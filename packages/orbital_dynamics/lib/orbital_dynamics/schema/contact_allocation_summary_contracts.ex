@@ -1,0 +1,1236 @@
+defmodule OrbitalDynamics.Schema.ContactAllocationSummaryContracts do
+  @moduledoc false
+
+  alias OrbitalDynamics.Schema.ContactAllocationReportContracts
+
+  import OrbitalDynamics.Schema.CollectionValidation, only: [validate_rows: 4]
+
+  import OrbitalDynamics.Schema.PrimitiveValidation,
+    only: [
+      expect_equal: 5,
+      expect_field_equals: 6,
+      expect_non_negative_integer: 4,
+      expect_number_field_equals: 6,
+      expect_one_of: 5,
+      expect_optional_field_equals: 6,
+      expect_optional_non_negative_number: 4,
+      expect_optional_number: 4,
+      expect_optional_type: 5,
+      expect_type: 5,
+      validate_non_negative_integer_count_map: 3,
+      validate_non_negative_number_map: 3,
+      validate_number_list_items: 4,
+      validate_optional_exact_model_limits: 5,
+      validate_string_list_items: 4
+    ]
+
+  import OrbitalDynamics.Schema.StableIdValidation,
+    only: [
+      validate_nested_stable_id_array_map: 3,
+      validate_stable_id_array_map: 3,
+      validate_stable_id_list: 3
+    ]
+
+  def validate_summary(issues, path, summary, row_validator, group_validator)
+      when is_function(row_validator, 3) and is_function(group_validator, 3) do
+    issues
+    |> expect_equal(path, summary, "schema_contract", "contact_allocation_summary.v1")
+    |> expect_equal(path, summary, "model", "artifact_only_contact_allocation_summary")
+    |> expect_one_of(path, summary, "source_artifact_type", [
+      "contact_allocation_report.v1"
+    ])
+    |> expect_optional_type(path, summary, "source", :binary)
+    |> expect_optional_type(path, summary, "model_limits", :list)
+    |> validate_string_list_items(path, summary, "model_limits")
+    |> validate_optional_exact_model_limits(
+      path,
+      summary,
+      contact_allocation_model_limits(),
+      "must match contact allocation model limits"
+    )
+    |> validate_field_types(path, summary)
+    |> expect_type(path, summary, "rows", :list)
+    |> validate_rows(
+      path <> ".rows",
+      Map.get(summary, "rows", []),
+      row_validator
+    )
+    |> expect_type(path, summary, "review_rows", :list)
+    |> validate_rows(
+      path <> ".review_rows",
+      Map.get(summary, "review_rows", []),
+      row_validator
+    )
+    |> expect_type(path, summary, "reduced_capacity_pack_groups", :list)
+    |> validate_rows(
+      path <> ".reduced_capacity_pack_groups",
+      Map.get(summary, "reduced_capacity_pack_groups", []),
+      group_validator
+    )
+    |> expect_type(path, summary, "assumptions", :map)
+    |> validate_assumptions(path, summary)
+    |> validate_counts(path, summary)
+  end
+
+  defp validate_field_types(issues, path, summary) do
+    issues =
+      Enum.reduce(count_fields(), issues, fn field, acc ->
+        expect_non_negative_integer(acc, path, summary, field)
+      end)
+
+    issues =
+      Enum.reduce(count_map_fields(), issues, fn field, acc ->
+        acc
+        |> expect_type(path, summary, field, :map)
+        |> validate_non_negative_integer_count_map(
+          path <> ".#{field}",
+          Map.get(summary, field)
+        )
+      end)
+
+    issues =
+      Enum.reduce(number_fields(), issues, fn field, acc ->
+        expect_optional_non_negative_number(acc, path, summary, field)
+      end)
+
+    issues =
+      Enum.reduce(number_map_fields(), issues, fn field, acc ->
+        acc
+        |> expect_type(path, summary, field, :map)
+        |> validate_non_negative_number_map(
+          path <> ".#{field}",
+          Map.get(summary, field)
+        )
+      end)
+
+    issues =
+      Enum.reduce(stable_id_list_fields(), issues, fn field, acc ->
+        acc
+        |> expect_type(path, summary, field, :list)
+        |> validate_stable_id_list(path <> ".#{field}", Map.get(summary, field))
+      end)
+
+    issues =
+      Enum.reduce(stable_id_array_map_fields(), issues, fn field, acc ->
+        acc
+        |> expect_type(path, summary, field, :map)
+        |> validate_stable_id_array_map(path <> ".#{field}", Map.get(summary, field))
+      end)
+
+    issues
+    |> expect_optional_type(
+      path,
+      summary,
+      "station_pressure_contact_ids_by_direction_and_ground_station_id",
+      :map
+    )
+    |> validate_nested_stable_id_array_map(
+      path <> ".station_pressure_contact_ids_by_direction_and_ground_station_id",
+      Map.get(summary, "station_pressure_contact_ids_by_direction_and_ground_station_id")
+    )
+    |> expect_optional_type(
+      path,
+      summary,
+      "station_pressure_contact_ids_by_status",
+      :map
+    )
+    |> validate_stable_id_array_map(
+      path <> ".station_pressure_contact_ids_by_status",
+      Map.get(summary, "station_pressure_contact_ids_by_status")
+    )
+    |> expect_optional_type(
+      path,
+      summary,
+      "station_pressure_contact_counts_by_status",
+      :map
+    )
+    |> validate_non_negative_integer_count_map(
+      path <> ".station_pressure_contact_counts_by_status",
+      Map.get(summary, "station_pressure_contact_counts_by_status")
+    )
+    |> expect_type(path, summary, "station_reservation_expires_at_s", :list)
+    |> validate_number_list_items(path, summary, "station_reservation_expires_at_s")
+    |> expect_optional_number(path, summary, "station_reservation_expiration_now_s")
+    |> expect_optional_number(
+      path,
+      summary,
+      "earliest_station_reservation_expires_at_s"
+    )
+  end
+
+  defp count_fields do
+    [
+      "input_contact_count",
+      "allocated_contact_count",
+      "returned_allocated_contact_count",
+      "policy_blocked_allocated_contact_count",
+      "deferred_contact_count",
+      "blocked_contact_count",
+      "invalid_contact_input_count",
+      "status_blocked_contact_count",
+      "resource_blocked_contact_count",
+      "duplicate_contact_id_count",
+      "reduced_capacity_pack_group_count",
+      "station_reservation_active_contact_count",
+      "station_reservation_expired_contact_count",
+      "station_reservation_missing_expiration_contact_count",
+      "station_reservation_declared_expiration_contact_count",
+      "review_row_count"
+    ]
+  end
+
+  defp count_map_fields do
+    [
+      "reduced_capacity_pack_status_counts",
+      "allocation_status_counts",
+      "effective_allocation_status_counts",
+      "allocation_reason_counts",
+      "capacity_pack_status_counts",
+      "required_capacity_fraction_source_counts",
+      "station_reservation_match_status_counts",
+      "station_reservation_status_counts",
+      "station_reserved_by_counts",
+      "station_reservation_expiration_status_counts",
+      "station_calendar_trust_boundary_status_counts",
+      "calendar_entry_trust_boundary_status_counts",
+      "resource_blocking_dimension_counts",
+      "station_pressure_contact_counts_by_ground_station_id",
+      "station_pressure_contact_counts_by_availability",
+      "station_pressure_contact_counts_by_precedence_availability",
+      "station_pressure_contact_counts_by_precedence_rank"
+    ]
+  end
+
+  defp number_fields do
+    [
+      "capacity_pack_required_capacity_fraction",
+      "capacity_pack_selected_required_capacity_fraction",
+      "capacity_pack_deferred_required_capacity_fraction"
+    ]
+  end
+
+  defp number_map_fields do
+    [
+      "capacity_pack_required_capacity_fraction_by_status",
+      "capacity_pack_required_capacity_fraction_by_ground_station_id",
+      "capacity_pack_selected_required_capacity_fraction_by_ground_station_id",
+      "capacity_pack_deferred_required_capacity_fraction_by_ground_station_id"
+    ]
+  end
+
+  defp stable_id_list_fields do
+    [
+      "allocated_contact_ids",
+      "returned_allocated_contact_ids",
+      "deferred_contact_ids",
+      "blocked_contact_ids",
+      "policy_blocked_contact_ids",
+      "invalid_contact_input_ids",
+      "status_blocked_contact_ids",
+      "resource_blocked_contact_ids",
+      "station_reservation_ids",
+      "reduced_capacity_packed_contact_ids",
+      "reduced_capacity_deferred_contact_ids",
+      "review_contact_ids"
+    ]
+  end
+
+  defp stable_id_array_map_fields do
+    [
+      "contact_ids_by_allocation_reason",
+      "allocated_contact_ids_by_ground_station_id",
+      "returned_allocated_contact_ids_by_ground_station_id",
+      "deferred_contact_ids_by_ground_station_id",
+      "blocked_contact_ids_by_ground_station_id",
+      "policy_blocked_contact_ids_by_ground_station_id",
+      "resource_blocked_contact_ids_by_blocking_dimension",
+      "resource_blocked_contact_ids_by_spacecraft_id",
+      "station_pressure_contact_ids_by_ground_station_id",
+      "station_pressure_contact_ids_by_availability",
+      "station_pressure_contact_ids_by_precedence_availability",
+      "station_pressure_contact_ids_by_precedence_rank",
+      "station_reservation_contact_ids_by_match_status",
+      "station_reservation_contact_ids_by_status",
+      "station_reservation_contact_ids_by_reserved_by",
+      "station_reservation_ids_by_match_status",
+      "station_reservation_ids_by_status",
+      "station_reservation_ids_by_reserved_by",
+      "station_reservation_contact_ids_by_expiration_status",
+      "station_reservation_ids_by_expiration_status",
+      "capacity_pack_contact_ids_by_status",
+      "capacity_pack_contact_ids_by_ground_station_id",
+      "capacity_pack_selected_contact_ids_by_ground_station_id",
+      "capacity_pack_deferred_contact_ids_by_ground_station_id",
+      "required_capacity_fraction_contact_ids_by_source"
+    ]
+  end
+
+  defp validate_assumptions(issues, path, summary) do
+    case Map.get(summary, "assumptions") do
+      %{} = assumptions ->
+        issues
+        |> expect_equal(
+          path <> ".assumptions",
+          assumptions,
+          "execution_boundary",
+          "artifact_only_no_provider_reservation_or_schedule_mutation"
+        )
+        |> expect_equal(
+          path <> ".assumptions",
+          assumptions,
+          "source",
+          "contact_allocation_report.v1"
+        )
+        |> expect_equal(
+          path <> ".assumptions",
+          assumptions,
+          "operator_authority",
+          "not_granted_by_summary"
+        )
+        |> expect_optional_field_equals(
+          path <> ".assumptions",
+          assumptions,
+          "row_statuses",
+          contact_allocation_row_statuses(),
+          "must match ContactAllocation row statuses"
+        )
+        |> expect_optional_field_equals(
+          path <> ".assumptions",
+          assumptions,
+          "effective_row_statuses",
+          contact_allocation_effective_row_statuses(),
+          "must match ContactAllocation effective row statuses"
+        )
+        |> expect_optional_field_equals(
+          path <> ".assumptions",
+          assumptions,
+          "station_unavailable_aliases",
+          contact_allocation_station_unavailable_aliases(),
+          "must match ContactAllocation station unavailable aliases"
+        )
+        |> expect_optional_field_equals(
+          path <> ".assumptions",
+          assumptions,
+          "station_blocking_availability",
+          contact_allocation_station_blocking_availability(),
+          "must match ContactAllocation station blocking availability"
+        )
+        |> expect_optional_field_equals(
+          path <> ".assumptions",
+          assumptions,
+          "station_availability_precedence",
+          contact_allocation_station_availability_precedence(),
+          "must match ContactAllocation station availability precedence"
+        )
+        |> expect_optional_field_equals(
+          path <> ".assumptions",
+          assumptions,
+          "capacity_pack_statuses",
+          contact_allocation_capacity_pack_statuses(),
+          "must match ContactAllocation capacity pack statuses"
+        )
+        |> expect_optional_field_equals(
+          path <> ".assumptions",
+          assumptions,
+          "reduced_capacity_pack_statuses",
+          contact_allocation_reduced_capacity_pack_statuses(),
+          "must match ContactAllocation reduced capacity pack statuses"
+        )
+        |> expect_optional_field_equals(
+          path <> ".assumptions",
+          assumptions,
+          "station_reservation_match_statuses",
+          contact_allocation_station_reservation_match_statuses(),
+          "must match ContactAllocation station reservation match statuses"
+        )
+        |> expect_optional_field_equals(
+          path <> ".assumptions",
+          assumptions,
+          "station_reservation_expiration_statuses",
+          contact_allocation_station_reservation_expiration_statuses(),
+          "must match ContactAllocation station reservation expiration statuses"
+        )
+        |> expect_optional_field_equals(
+          path <> ".assumptions",
+          assumptions,
+          "required_capacity_fraction_source_values",
+          contact_allocation_required_capacity_fraction_source_values(),
+          "must match ContactAllocation required capacity fraction source values"
+        )
+        |> expect_optional_field_equals(
+          path <> ".assumptions",
+          assumptions,
+          "required_capacity_value_paths",
+          contact_allocation_required_capacity_value_path_assumptions(),
+          "must match ContactAllocation required capacity value paths"
+        )
+        |> expect_optional_field_equals(
+          path <> ".assumptions",
+          assumptions,
+          "default_required_capacity_value_paths",
+          contact_allocation_default_required_capacity_value_path_assumptions(),
+          "must match ContactAllocation default required capacity value paths"
+        )
+        |> expect_optional_field_equals(
+          path <> ".assumptions",
+          assumptions,
+          "provider_direction_aliases",
+          contact_allocation_provider_direction_aliases(),
+          "must match ContactAllocation provider direction aliases"
+        )
+
+      _assumptions ->
+        issues
+    end
+  end
+
+  defp validate_counts(issues, path, summary) do
+    rows =
+      summary
+      |> Map.get("rows", [])
+      |> Enum.filter(&is_map/1)
+
+    review_rows = Enum.filter(rows, &ContactAllocationReportContracts.review_row?(&1))
+    station_pressure_rows = ContactAllocationReportContracts.station_pressure_rows(rows)
+    resource_blocked_rows = ContactAllocationReportContracts.resource_blocked_rows(rows)
+    capacity_pack_rows = ContactAllocationReportContracts.capacity_pack_rows(rows)
+
+    selected_capacity_pack_rows =
+      ContactAllocationReportContracts.selected_capacity_pack_rows(capacity_pack_rows)
+
+    deferred_capacity_pack_rows =
+      ContactAllocationReportContracts.deferred_capacity_pack_rows(capacity_pack_rows)
+
+    pack_groups = summary |> Map.get("reduced_capacity_pack_groups", []) |> Enum.filter(&is_map/1)
+
+    reservation_expiration_rows =
+      ContactAllocationReportContracts.reservation_expiration_rows(
+        rows,
+        Map.get(summary, "station_reservation_expiration_now_s")
+      )
+
+    issues
+    |> expect_field_equals(path, summary, "input_contact_count", length(rows))
+    |> expect_field_equals(
+      path,
+      summary,
+      "allocated_contact_count",
+      row_count_by(rows, "allocation_status", "allocated")
+    )
+    |> expect_field_equals(
+      path,
+      summary,
+      "returned_allocated_contact_count",
+      row_count_by(rows, "effective_allocation_status", "allocated")
+    )
+    |> expect_field_equals(
+      path,
+      summary,
+      "policy_blocked_allocated_contact_count",
+      row_count_by(rows, "effective_allocation_status", "policy_blocked")
+    )
+    |> expect_field_equals(
+      path,
+      summary,
+      "deferred_contact_count",
+      row_count_by(rows, "allocation_status", "deferred")
+    )
+    |> expect_field_equals(
+      path,
+      summary,
+      "blocked_contact_count",
+      row_count_by(rows, "allocation_status", "blocked")
+    )
+    |> expect_field_equals(
+      path,
+      summary,
+      "invalid_contact_input_count",
+      length(ContactAllocationReportContracts.invalid_contact_input_ids(rows)),
+      "must equal row-derived invalid_contact_input_count"
+    )
+    |> expect_field_equals(
+      path,
+      summary,
+      "status_blocked_contact_count",
+      length(ContactAllocationReportContracts.status_blocked_contact_ids(rows)),
+      "must equal row-derived status_blocked_contact_count"
+    )
+    |> expect_field_equals(
+      path,
+      summary,
+      "resource_blocked_contact_count",
+      length(ContactAllocationReportContracts.row_contact_ids(resource_blocked_rows)),
+      "must equal row-derived resource_blocked_contact_count"
+    )
+    |> expect_field_equals(
+      path,
+      summary,
+      "duplicate_contact_id_count",
+      duplicate_contact_group_count(rows),
+      "must equal row-derived duplicate_contact_id_count"
+    )
+    |> expect_field_equals(
+      path,
+      summary,
+      "reduced_capacity_pack_group_count",
+      length(pack_groups),
+      "must equal reduced-capacity-pack-group count"
+    )
+    |> expect_field_equals(
+      path,
+      summary,
+      "reduced_capacity_pack_status_counts",
+      frequency_map(pack_groups, "pack_status"),
+      "must equal reduced-capacity-pack-group-derived reduced_capacity_pack_status_counts"
+    )
+    |> expect_field_equals(
+      path,
+      summary,
+      "allocation_status_counts",
+      frequency_map(rows, "allocation_status"),
+      "must equal row-derived allocation_status_counts"
+    )
+    |> expect_field_equals(
+      path,
+      summary,
+      "effective_allocation_status_counts",
+      frequency_map(rows, "effective_allocation_status"),
+      "must equal row-derived effective_allocation_status_counts"
+    )
+    |> expect_field_equals(
+      path,
+      summary,
+      "allocation_reason_counts",
+      frequency_map(rows, "allocation_reason"),
+      "must equal row-derived allocation_reason_counts"
+    )
+    |> expect_field_equals(
+      path,
+      summary,
+      "contact_ids_by_allocation_reason",
+      row_ids_by_field(rows, "allocation_reason", "contact_id"),
+      "must equal row-derived contact_ids_by_allocation_reason"
+    )
+    |> expect_field_equals(
+      path,
+      summary,
+      "capacity_pack_status_counts",
+      frequency_map(rows, "capacity_pack_status"),
+      "must equal row-derived capacity_pack_status_counts"
+    )
+    |> expect_number_field_equals(
+      path,
+      summary,
+      "capacity_pack_required_capacity_fraction",
+      ContactAllocationReportContracts.capacity_pack_required_fraction(capacity_pack_rows),
+      "must equal row-derived capacity_pack_required_capacity_fraction"
+    )
+    |> expect_number_field_equals(
+      path,
+      summary,
+      "capacity_pack_selected_required_capacity_fraction",
+      ContactAllocationReportContracts.capacity_pack_required_fraction(
+        selected_capacity_pack_rows
+      ),
+      "must equal row-derived capacity_pack_selected_required_capacity_fraction"
+    )
+    |> expect_number_field_equals(
+      path,
+      summary,
+      "capacity_pack_deferred_required_capacity_fraction",
+      ContactAllocationReportContracts.capacity_pack_required_fraction(
+        deferred_capacity_pack_rows
+      ),
+      "must equal row-derived capacity_pack_deferred_required_capacity_fraction"
+    )
+    |> expect_field_equals(
+      path,
+      summary,
+      "capacity_pack_required_capacity_fraction_by_status",
+      ContactAllocationReportContracts.capacity_pack_required_fraction_by_field(
+        capacity_pack_rows,
+        "capacity_pack_status"
+      ),
+      "must equal row-derived capacity_pack_required_capacity_fraction_by_status"
+    )
+    |> expect_field_equals(
+      path,
+      summary,
+      "required_capacity_fraction_source_counts",
+      frequency_map(rows, "required_capacity_fraction_source"),
+      "must equal row-derived required_capacity_fraction_source_counts"
+    )
+    |> expect_field_equals(
+      path,
+      summary,
+      "station_reservation_match_status_counts",
+      frequency_map(rows, "station_reservation_match_status"),
+      "must equal row-derived station_reservation_match_status_counts"
+    )
+    |> expect_field_equals(
+      path,
+      summary,
+      "station_reservation_status_counts",
+      frequency_map(rows, "station_reservation_status"),
+      "must equal row-derived station_reservation_status_counts"
+    )
+    |> expect_field_equals(
+      path,
+      summary,
+      "station_reserved_by_counts",
+      frequency_map(rows, "station_reserved_by"),
+      "must equal row-derived station_reserved_by_counts"
+    )
+    |> expect_field_equals(
+      path,
+      summary,
+      "station_reservation_ids",
+      row_unique_values(rows, "station_reservation_id"),
+      "must equal row-derived station_reservation_ids"
+    )
+    |> expect_field_equals(
+      path,
+      summary,
+      "station_reservation_expires_at_s",
+      ContactAllocationReportContracts.reservation_expires_at_values(rows),
+      "must equal row-derived station_reservation_expires_at_s"
+    )
+    |> expect_field_equals(
+      path,
+      summary,
+      "station_reservation_expiration_status_counts",
+      frequency_map(reservation_expiration_rows, "station_reservation_expiration_status"),
+      "must equal row-derived station_reservation_expiration_status_counts"
+    )
+    |> expect_field_equals(
+      path,
+      summary,
+      "station_reservation_active_contact_count",
+      ContactAllocationReportContracts.reservation_expiration_count(
+        reservation_expiration_rows,
+        "active"
+      ),
+      "must equal row-derived station_reservation_active_contact_count"
+    )
+    |> expect_field_equals(
+      path,
+      summary,
+      "station_reservation_expired_contact_count",
+      ContactAllocationReportContracts.reservation_expiration_count(
+        reservation_expiration_rows,
+        "expired"
+      ),
+      "must equal row-derived station_reservation_expired_contact_count"
+    )
+    |> expect_field_equals(
+      path,
+      summary,
+      "station_reservation_missing_expiration_contact_count",
+      ContactAllocationReportContracts.reservation_expiration_count(
+        reservation_expiration_rows,
+        "missing"
+      ),
+      "must equal row-derived station_reservation_missing_expiration_contact_count"
+    )
+    |> expect_field_equals(
+      path,
+      summary,
+      "station_reservation_declared_expiration_contact_count",
+      ContactAllocationReportContracts.reservation_expiration_count(
+        reservation_expiration_rows,
+        "declared"
+      ),
+      "must equal row-derived station_reservation_declared_expiration_contact_count"
+    )
+    |> expect_optional_field_equals(
+      path,
+      summary,
+      "earliest_station_reservation_expires_at_s",
+      ContactAllocationReportContracts.earliest_reservation_expires_at_s(
+        reservation_expiration_rows
+      ),
+      "must equal row-derived earliest_station_reservation_expires_at_s"
+    )
+    |> expect_field_equals(
+      path,
+      summary,
+      "station_calendar_trust_boundary_status_counts",
+      frequency_map(rows, "station_calendar_trust_boundary_status"),
+      "must equal row-derived station_calendar_trust_boundary_status_counts"
+    )
+    |> expect_field_equals(
+      path,
+      summary,
+      "resource_blocking_dimension_counts",
+      frequency_map(resource_blocked_rows, "resource_blocking_dimension"),
+      "must equal row-derived resource_blocking_dimension_counts"
+    )
+    |> validate_id_fields(
+      path,
+      summary,
+      rows,
+      review_rows,
+      station_pressure_rows,
+      resource_blocked_rows,
+      capacity_pack_rows,
+      selected_capacity_pack_rows,
+      deferred_capacity_pack_rows,
+      reservation_expiration_rows
+    )
+  end
+
+  defp row_count_by(rows, field, value), do: Enum.count(rows, &(Map.get(&1, field) == value))
+
+  defp duplicate_contact_group_count(rows) do
+    rows
+    |> Enum.filter(&(Map.get(&1, "allocation_reason") == "duplicate_contact_id"))
+    |> length()
+  end
+
+  defp validate_id_fields(
+         issues,
+         path,
+         summary,
+         rows,
+         review_rows,
+         station_pressure_rows,
+         resource_blocked_rows,
+         capacity_pack_rows,
+         selected_capacity_pack_rows,
+         deferred_capacity_pack_rows,
+         reservation_expiration_rows
+       ) do
+    issues
+    |> expect_field_equals(
+      path,
+      summary,
+      "allocated_contact_ids",
+      row_ids_by_field_value(rows, "allocation_status", "allocated", "contact_id"),
+      "must equal row-derived allocated_contact_ids"
+    )
+    |> expect_field_equals(
+      path,
+      summary,
+      "allocated_contact_ids_by_ground_station_id",
+      row_ids_by_field(
+        Enum.filter(rows, &(Map.get(&1, "allocation_status") == "allocated")),
+        "ground_station_id",
+        "contact_id"
+      ),
+      "must equal row-derived allocated_contact_ids_by_ground_station_id"
+    )
+    |> expect_field_equals(
+      path,
+      summary,
+      "returned_allocated_contact_ids",
+      row_ids_by_field_value(rows, "effective_allocation_status", "allocated", "contact_id"),
+      "must equal row-derived returned_allocated_contact_ids"
+    )
+    |> expect_field_equals(
+      path,
+      summary,
+      "returned_allocated_contact_ids_by_ground_station_id",
+      row_ids_by_field(
+        Enum.filter(rows, &(Map.get(&1, "effective_allocation_status") == "allocated")),
+        "ground_station_id",
+        "contact_id"
+      ),
+      "must equal row-derived returned_allocated_contact_ids_by_ground_station_id"
+    )
+    |> expect_field_equals(
+      path,
+      summary,
+      "deferred_contact_ids",
+      row_ids_by_field_value(rows, "allocation_status", "deferred", "contact_id"),
+      "must equal row-derived deferred_contact_ids"
+    )
+    |> expect_field_equals(
+      path,
+      summary,
+      "deferred_contact_ids_by_ground_station_id",
+      row_ids_by_field(
+        Enum.filter(rows, &(Map.get(&1, "allocation_status") == "deferred")),
+        "ground_station_id",
+        "contact_id"
+      ),
+      "must equal row-derived deferred_contact_ids_by_ground_station_id"
+    )
+    |> expect_field_equals(
+      path,
+      summary,
+      "blocked_contact_ids",
+      row_ids_by_field_value(rows, "allocation_status", "blocked", "contact_id"),
+      "must equal row-derived blocked_contact_ids"
+    )
+    |> expect_field_equals(
+      path,
+      summary,
+      "blocked_contact_ids_by_ground_station_id",
+      row_ids_by_field(
+        Enum.filter(rows, &(Map.get(&1, "allocation_status") == "blocked")),
+        "ground_station_id",
+        "contact_id"
+      ),
+      "must equal row-derived blocked_contact_ids_by_ground_station_id"
+    )
+    |> expect_field_equals(
+      path,
+      summary,
+      "policy_blocked_contact_ids",
+      row_ids_by_field_value(rows, "effective_allocation_status", "policy_blocked", "contact_id"),
+      "must equal row-derived policy_blocked_contact_ids"
+    )
+    |> expect_field_equals(
+      path,
+      summary,
+      "policy_blocked_contact_ids_by_ground_station_id",
+      row_ids_by_field(
+        Enum.filter(rows, &(Map.get(&1, "effective_allocation_status") == "policy_blocked")),
+        "ground_station_id",
+        "contact_id"
+      ),
+      "must equal row-derived policy_blocked_contact_ids_by_ground_station_id"
+    )
+    |> expect_field_equals(
+      path,
+      summary,
+      "invalid_contact_input_ids",
+      ContactAllocationReportContracts.invalid_contact_input_ids(rows),
+      "must equal row-derived invalid_contact_input_ids"
+    )
+    |> expect_field_equals(
+      path,
+      summary,
+      "status_blocked_contact_ids",
+      ContactAllocationReportContracts.status_blocked_contact_ids(rows),
+      "must equal row-derived status_blocked_contact_ids"
+    )
+    |> expect_field_equals(
+      path,
+      summary,
+      "resource_blocked_contact_ids",
+      ContactAllocationReportContracts.row_contact_ids(resource_blocked_rows),
+      "must equal row-derived resource_blocked_contact_ids"
+    )
+    |> expect_field_equals(
+      path,
+      summary,
+      "resource_blocked_contact_ids_by_blocking_dimension",
+      row_ids_by_field(resource_blocked_rows, "resource_blocking_dimension", "contact_id"),
+      "must equal row-derived resource_blocked_contact_ids_by_blocking_dimension"
+    )
+    |> expect_field_equals(
+      path,
+      summary,
+      "resource_blocked_contact_ids_by_spacecraft_id",
+      row_ids_by_field(resource_blocked_rows, "spacecraft_id", "contact_id"),
+      "must equal row-derived resource_blocked_contact_ids_by_spacecraft_id"
+    )
+    |> expect_field_equals(
+      path,
+      summary,
+      "station_pressure_contact_ids_by_ground_station_id",
+      row_ids_by_field(station_pressure_rows, "ground_station_id", "contact_id"),
+      "must equal row-derived station_pressure_contact_ids_by_ground_station_id"
+    )
+    |> expect_field_equals(
+      path,
+      summary,
+      "station_pressure_contact_counts_by_ground_station_id",
+      station_pressure_rows
+      |> row_ids_by_field("ground_station_id", "contact_id")
+      |> id_array_count_map(),
+      "must equal row-derived station_pressure_contact_counts_by_ground_station_id"
+    )
+    |> expect_field_equals(
+      path,
+      summary,
+      "station_pressure_contact_ids_by_availability",
+      ContactAllocationReportContracts.station_pressure_ids_by_availability(
+        station_pressure_rows
+      ),
+      "must equal row-derived station_pressure_contact_ids_by_availability"
+    )
+    |> expect_field_equals(
+      path,
+      summary,
+      "station_pressure_contact_counts_by_availability",
+      station_pressure_rows
+      |> ContactAllocationReportContracts.station_pressure_ids_by_availability()
+      |> id_array_count_map(),
+      "must equal row-derived station_pressure_contact_counts_by_availability"
+    )
+    |> expect_field_equals(
+      path,
+      summary,
+      "station_pressure_contact_ids_by_precedence_availability",
+      row_ids_by_field(
+        station_pressure_rows,
+        "station_calendar_precedence_availability",
+        "contact_id"
+      ),
+      "must equal row-derived station_pressure_contact_ids_by_precedence_availability"
+    )
+    |> expect_field_equals(
+      path,
+      summary,
+      "station_pressure_contact_counts_by_precedence_availability",
+      station_pressure_rows
+      |> row_ids_by_field("station_calendar_precedence_availability", "contact_id")
+      |> id_array_count_map(),
+      "must equal row-derived station_pressure_contact_counts_by_precedence_availability"
+    )
+    |> expect_field_equals(
+      path,
+      summary,
+      "station_pressure_contact_ids_by_precedence_rank",
+      row_ids_by_string_field(
+        station_pressure_rows,
+        "station_calendar_precedence_rank",
+        "contact_id"
+      ),
+      "must equal row-derived station_pressure_contact_ids_by_precedence_rank"
+    )
+    |> expect_field_equals(
+      path,
+      summary,
+      "station_pressure_contact_counts_by_precedence_rank",
+      station_pressure_rows
+      |> row_ids_by_string_field("station_calendar_precedence_rank", "contact_id")
+      |> id_array_count_map(),
+      "must equal row-derived station_pressure_contact_counts_by_precedence_rank"
+    )
+    |> expect_field_equals(
+      path,
+      summary,
+      "station_pressure_contact_ids_by_status",
+      row_ids_by_field(station_pressure_rows, "station_calendar_status", "contact_id"),
+      "must equal row-derived station_pressure_contact_ids_by_status"
+    )
+    |> expect_field_equals(
+      path,
+      summary,
+      "station_pressure_contact_counts_by_status",
+      station_pressure_rows
+      |> row_ids_by_field("station_calendar_status", "contact_id")
+      |> id_array_count_map(),
+      "must equal row-derived station_pressure_contact_counts_by_status"
+    )
+    |> expect_optional_field_equals(
+      path,
+      summary,
+      "station_pressure_contact_ids_by_direction_and_ground_station_id",
+      row_ids_by_direction_and_ground_station(station_pressure_rows, "contact_id"),
+      "must equal row-derived station_pressure_contact_ids_by_direction_and_ground_station_id"
+    )
+    |> expect_field_equals(
+      path,
+      summary,
+      "station_reservation_contact_ids_by_match_status",
+      row_ids_by_field(rows, "station_reservation_match_status", "contact_id"),
+      "must equal row-derived station_reservation_contact_ids_by_match_status"
+    )
+    |> expect_field_equals(
+      path,
+      summary,
+      "station_reservation_contact_ids_by_status",
+      row_ids_by_field(rows, "station_reservation_status", "contact_id"),
+      "must equal row-derived station_reservation_contact_ids_by_status"
+    )
+    |> expect_field_equals(
+      path,
+      summary,
+      "station_reservation_contact_ids_by_reserved_by",
+      row_ids_by_field(rows, "station_reserved_by", "contact_id"),
+      "must equal row-derived station_reservation_contact_ids_by_reserved_by"
+    )
+    |> expect_field_equals(
+      path,
+      summary,
+      "station_reservation_ids_by_match_status",
+      row_ids_by_field(rows, "station_reservation_match_status", "station_reservation_id"),
+      "must equal row-derived station_reservation_ids_by_match_status"
+    )
+    |> expect_field_equals(
+      path,
+      summary,
+      "station_reservation_ids_by_status",
+      row_ids_by_field(rows, "station_reservation_status", "station_reservation_id"),
+      "must equal row-derived station_reservation_ids_by_status"
+    )
+    |> expect_field_equals(
+      path,
+      summary,
+      "station_reservation_ids_by_reserved_by",
+      row_ids_by_field(rows, "station_reserved_by", "station_reservation_id"),
+      "must equal row-derived station_reservation_ids_by_reserved_by"
+    )
+    |> expect_field_equals(
+      path,
+      summary,
+      "station_reservation_contact_ids_by_expiration_status",
+      row_ids_by_field(
+        reservation_expiration_rows,
+        "station_reservation_expiration_status",
+        "contact_id"
+      ),
+      "must equal row-derived station_reservation_contact_ids_by_expiration_status"
+    )
+    |> expect_field_equals(
+      path,
+      summary,
+      "station_reservation_ids_by_expiration_status",
+      ContactAllocationReportContracts.reservation_ids_by_expiration_status(
+        reservation_expiration_rows
+      ),
+      "must equal row-derived station_reservation_ids_by_expiration_status"
+    )
+    |> expect_field_equals(
+      path,
+      summary,
+      "capacity_pack_contact_ids_by_status",
+      row_ids_by_field(rows, "capacity_pack_status", "contact_id"),
+      "must equal row-derived capacity_pack_contact_ids_by_status"
+    )
+    |> expect_field_equals(
+      path,
+      summary,
+      "capacity_pack_contact_ids_by_ground_station_id",
+      row_ids_by_field(capacity_pack_rows, "ground_station_id", "contact_id"),
+      "must equal row-derived capacity_pack_contact_ids_by_ground_station_id"
+    )
+    |> expect_field_equals(
+      path,
+      summary,
+      "capacity_pack_selected_contact_ids_by_ground_station_id",
+      row_ids_by_field(selected_capacity_pack_rows, "ground_station_id", "contact_id"),
+      "must equal row-derived capacity_pack_selected_contact_ids_by_ground_station_id"
+    )
+    |> expect_field_equals(
+      path,
+      summary,
+      "capacity_pack_deferred_contact_ids_by_ground_station_id",
+      row_ids_by_field(deferred_capacity_pack_rows, "ground_station_id", "contact_id"),
+      "must equal row-derived capacity_pack_deferred_contact_ids_by_ground_station_id"
+    )
+    |> expect_field_equals(
+      path,
+      summary,
+      "capacity_pack_required_capacity_fraction_by_ground_station_id",
+      ContactAllocationReportContracts.capacity_pack_required_fraction_by_field(
+        capacity_pack_rows,
+        "ground_station_id"
+      ),
+      "must equal row-derived capacity_pack_required_capacity_fraction_by_ground_station_id"
+    )
+    |> expect_field_equals(
+      path,
+      summary,
+      "capacity_pack_selected_required_capacity_fraction_by_ground_station_id",
+      ContactAllocationReportContracts.capacity_pack_required_fraction_by_field(
+        selected_capacity_pack_rows,
+        "ground_station_id"
+      ),
+      "must equal row-derived capacity_pack_selected_required_capacity_fraction_by_ground_station_id"
+    )
+    |> expect_field_equals(
+      path,
+      summary,
+      "capacity_pack_deferred_required_capacity_fraction_by_ground_station_id",
+      ContactAllocationReportContracts.capacity_pack_required_fraction_by_field(
+        deferred_capacity_pack_rows,
+        "ground_station_id"
+      ),
+      "must equal row-derived capacity_pack_deferred_required_capacity_fraction_by_ground_station_id"
+    )
+    |> expect_field_equals(
+      path,
+      summary,
+      "required_capacity_fraction_contact_ids_by_source",
+      row_ids_by_field(rows, "required_capacity_fraction_source", "contact_id"),
+      "must equal row-derived required_capacity_fraction_contact_ids_by_source"
+    )
+    |> expect_field_equals(
+      path,
+      summary,
+      "reduced_capacity_packed_contact_ids",
+      row_ids_by_field_value(
+        rows,
+        "capacity_pack_status",
+        "selected_by_reduced_station_capacity_pack",
+        "contact_id"
+      ),
+      "must equal row-derived reduced_capacity_packed_contact_ids"
+    )
+    |> expect_field_equals(
+      path,
+      summary,
+      "reduced_capacity_deferred_contact_ids",
+      row_ids_by_field_value(
+        rows,
+        "capacity_pack_status",
+        "deferred_by_reduced_station_capacity_pack",
+        "contact_id"
+      ),
+      "must equal row-derived reduced_capacity_deferred_contact_ids"
+    )
+    |> expect_field_equals(
+      path,
+      summary,
+      "review_contact_ids",
+      ContactAllocationReportContracts.row_contact_ids(review_rows),
+      "must equal row-derived review_contact_ids"
+    )
+    |> expect_field_equals(
+      path,
+      summary,
+      "review_row_count",
+      length(review_rows),
+      "must equal row-derived review_row_count"
+    )
+    |> expect_field_equals(
+      path,
+      summary,
+      "review_rows",
+      review_rows,
+      "must equal row-derived review_rows"
+    )
+  end
+
+  defp row_unique_values(rows, field) do
+    rows
+    |> Enum.map(&Map.get(&1, field))
+    |> Enum.reject(&is_nil/1)
+    |> Enum.uniq()
+    |> Enum.sort()
+  end
+
+  defp row_ids_by_field(rows, group_field, id_field) do
+    rows
+    |> Enum.filter(&is_map/1)
+    |> Enum.group_by(&Map.get(&1, group_field), &Map.get(&1, id_field))
+    |> Enum.reject(fn {group, ids} -> is_nil(group) or Enum.all?(ids, &is_nil/1) end)
+    |> Map.new(fn {group, ids} ->
+      {group, ids |> Enum.reject(&is_nil/1) |> Enum.uniq() |> Enum.sort()}
+    end)
+  end
+
+  defp row_ids_by_field_value(rows, field, value, id_field) do
+    rows
+    |> Enum.filter(&(is_map(&1) and Map.get(&1, field) == value))
+    |> Enum.map(&Map.get(&1, id_field))
+    |> Enum.reject(&is_nil/1)
+    |> Enum.uniq()
+    |> Enum.sort()
+  end
+
+  defp row_ids_by_string_field(rows, group_field, id_field) do
+    rows
+    |> row_ids_by_field(group_field, id_field)
+    |> Map.new(fn {group, ids} -> {to_string(group), ids} end)
+  end
+
+  defp row_ids_by_direction_and_ground_station(rows, id_field) do
+    rows
+    |> Enum.filter(&is_map/1)
+    |> Enum.reduce(%{}, fn row, acc ->
+      direction = Map.get(row, "direction")
+      ground_station_id = Map.get(row, "ground_station_id")
+      id = Map.get(row, id_field)
+
+      if direction in [nil, ""] or ground_station_id in [nil, ""] or id in [nil, ""] do
+        acc
+      else
+        Map.update(acc, direction, %{ground_station_id => [id]}, fn station_map ->
+          Map.update(station_map, ground_station_id, [id], fn ids -> [id | ids] end)
+        end)
+      end
+    end)
+    |> Map.new(fn {direction, station_map} ->
+      {direction,
+       Map.new(station_map, fn {ground_station_id, ids} ->
+         {ground_station_id, ids |> Enum.uniq() |> Enum.sort()}
+       end)}
+    end)
+  end
+
+  defp id_array_count_map(id_arrays) when is_map(id_arrays) do
+    Map.new(id_arrays, fn {group, ids} ->
+      {group, length(Enum.filter(ids, &is_binary/1))}
+    end)
+  end
+
+  defp frequency_map(rows, field) do
+    rows
+    |> Enum.map(&Map.get(&1, field))
+    |> Enum.reject(&is_nil/1)
+    |> Enum.frequencies()
+    |> Map.new()
+  end
+
+  defp expect_field_equals(issues, path, map, field, nil),
+    do: expect_field_equals(issues, path, map, field, nil, nil)
+
+  defp expect_field_equals(issues, path, map, field, expected),
+    do: expect_field_equals(issues, path, map, field, expected, "must equal #{expected}")
+
+  defp contact_allocation_model_limits do
+    contact_allocation_capabilities()
+    |> Map.fetch!(:known_limits)
+    |> Enum.map(&Atom.to_string/1)
+  end
+
+  defp contact_allocation_capacity_pack_statuses,
+    do: Map.fetch!(contact_allocation_capabilities(), :capacity_pack_statuses)
+
+  defp contact_allocation_reduced_capacity_pack_statuses,
+    do: Map.fetch!(contact_allocation_capabilities(), :reduced_capacity_pack_statuses)
+
+  defp contact_allocation_station_reservation_match_statuses,
+    do: Map.fetch!(contact_allocation_capabilities(), :station_reservation_match_statuses)
+
+  defp contact_allocation_station_reservation_expiration_statuses,
+    do: Map.fetch!(contact_allocation_capabilities(), :station_reservation_expiration_statuses)
+
+  defp contact_allocation_row_statuses,
+    do: Map.fetch!(contact_allocation_capabilities(), :row_statuses)
+
+  defp contact_allocation_effective_row_statuses,
+    do: Map.fetch!(contact_allocation_capabilities(), :effective_row_statuses)
+
+  defp contact_allocation_station_unavailable_aliases,
+    do: Map.fetch!(contact_allocation_capabilities(), :station_unavailable_aliases)
+
+  defp contact_allocation_station_blocking_availability,
+    do: Map.fetch!(contact_allocation_capabilities(), :station_blocking_availability)
+
+  defp contact_allocation_station_availability_precedence,
+    do: Map.fetch!(contact_allocation_capabilities(), :station_availability_precedence)
+
+  defp contact_allocation_provider_direction_aliases,
+    do: Map.fetch!(contact_allocation_capabilities(), :provider_direction_aliases)
+
+  defp contact_allocation_required_capacity_fraction_source_values,
+    do: Map.fetch!(contact_allocation_capabilities(), :required_capacity_fraction_source_values)
+
+  defp contact_allocation_required_capacity_value_path_assumptions do
+    contact_allocation_capabilities()
+    |> Map.fetch!(:required_capacity_value_paths)
+    |> contact_allocation_capacity_value_path_assumptions()
+  end
+
+  defp contact_allocation_default_required_capacity_value_path_assumptions do
+    contact_allocation_capabilities()
+    |> Map.fetch!(:default_required_capacity_value_paths)
+    |> contact_allocation_capacity_value_path_assumptions()
+  end
+
+  defp contact_allocation_capacity_value_path_assumptions(paths) do
+    Enum.map(paths, fn %{unit: unit, path: path} ->
+      %{"unit" => Atom.to_string(unit), "path" => path}
+    end)
+  end
+
+  defp contact_allocation_capabilities,
+    do: OrbitalDynamics.Communications.ContactAllocation.capabilities()
+end
