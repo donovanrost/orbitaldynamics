@@ -1,9 +1,0 @@
-{
-  "schema_contract": "validation_check.v1",
-  "field": "activity_count",
-  "status": "pass",
-  "expected": 1,
-  "observed": 1,
-  "tolerance": 0,
-  "error": 0
-}

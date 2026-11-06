@@ -24,5 +24,16 @@ orbital_dynamics-*.tar
 
 .DS_Store
 
+# Independent workspace projects
+**/_build/
+**/deps/
+**/cover/
+**/tmp/
+**/*.db
+**/*.db-shm
+**/*.db-wal
+**/node_modules/
+**/var/
+
 # Local research / scratch notes
 /.claude/research/
