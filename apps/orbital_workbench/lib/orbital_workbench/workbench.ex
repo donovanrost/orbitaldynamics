@@ -5,6 +5,18 @@ defmodule OrbitalWorkbench.Workbench do
   alias OrbitalWorkbench.Workbench.{Spacecraft, Study, Run, Configuration}
   alias OrbitalDynamics.MissionAnalysis.ReferenceMission
 
+  @run_summary_fields [
+    :id,
+    :study_id,
+    :name,
+    :kind,
+    :status,
+    :phase,
+    :error,
+    :elapsed_ms,
+    :inserted_at
+  ]
+
   def list_spacecraft,
     do: Repo.all(from s in Spacecraft, order_by: [asc: s.inserted_at, asc: s.id])
 
@@ -16,10 +28,15 @@ defmodule OrbitalWorkbench.Workbench do
         from r in Run,
           order_by: [desc: r.inserted_at],
           limit: 30,
-          select: [:id, :study_id, :name, :kind, :status, :phase, :elapsed_ms, :inserted_at]
+          select: ^@run_summary_fields
       )
 
   def get_run!(id), do: Repo.get!(Run, id)
+
+  @doc "A run without its inputs or result, for progress updates."
+  def get_run_summary!(id),
+    do: Repo.one!(from r in Run, where: r.id == ^id, select: ^@run_summary_fields)
+
   def get_spacecraft!(id), do: Repo.get!(Spacecraft, id)
   def get_study!(id), do: Repo.get!(Study, id)
   def subscribe, do: Phoenix.PubSub.subscribe(OrbitalWorkbench.PubSub, "runs")
@@ -75,13 +92,28 @@ defmodule OrbitalWorkbench.Workbench do
     e in ArgumentError -> {:error, Exception.message(e)}
   end
 
-  def create_study(params) do
+  def create_study(params), do: save_study(%Study{}, params)
+
+  @doc "Replaces an illumination study's definition. Existing runs keep their captured inputs."
+  def update_study(id, params) do
+    case get_study!(id) do
+      %Study{kind: "illumination"} = study ->
+        save_study(study, params)
+
+      _ ->
+        {:error, "Scenario studies come from bundled example files and can't be edited here"}
+    end
+  rescue
+    e in [Ecto.NoResultsError, Ecto.Query.CastError] -> {:error, Exception.message(e)}
+  end
+
+  defp save_study(study, params) do
     craft = get_spacecraft!(params["spacecraft_id"])
     mission = Configuration.mission(params, craft, template("reference_illumination"))
     # Run library validation at the boundary before saving an executable definition.
     ReferenceMission.prepare!(mission)
 
-    %Study{}
+    study
     |> Study.changeset(%{
       name: Configuration.name!(params),
       kind: "illumination",
@@ -94,7 +126,7 @@ defmodule OrbitalWorkbench.Workbench do
         }
       }
     })
-    |> Repo.insert()
+    |> Repo.insert_or_update()
   rescue
     e in [ArgumentError, Ecto.NoResultsError, Ecto.Query.CastError] ->
       {:error, Exception.message(e)}

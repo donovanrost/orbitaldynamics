@@ -1,6 +1,5 @@
 defmodule OrbitalWorkbench.WorkbenchTest do
   use OrbitalWorkbenchWeb.ConnCase
-  import Phoenix.LiveViewTest
   alias OrbitalWorkbench.{Workbench, StudyRunner}
 
   setup do
@@ -95,12 +94,20 @@ defmodule OrbitalWorkbench.WorkbenchTest do
              Path.join(Workbench.run_directory(run.id), "step-01-execution_checkpoint.json")
            )
 
-    {:ok, view, _html} = live(conn, ~p"/runs/#{run.id}")
-    assert has_element?(view, ".scenario-stages button", "Initial plan")
-    view |> element("button[phx-value-index='1']") |> render_click()
-    assert has_element?(view, ".reason-row", "no available opportunity")
-    view |> element("button[phx-value-index='2']") |> render_click()
-    assert has_element?(view, ".scenario-stages button.active", "Restore payload")
+    # The client receives each accepted plan as its own stage, with the outage step's reasons.
+    body = conn |> get(~p"/api/runs/#{run.id}") |> json_response(200)
+
+    assert Enum.map(body["stages"], & &1["name"]) |> Enum.take(3) == [
+             "Initial plan",
+             "Extend with payload outage",
+             "Restore payload"
+           ]
+
+    late_1 = Enum.find(Enum.at(body["stages"], 1)["requests"], &(&1["id"] == "late-1"))
+    assert "no_available_opportunity" in late_1["reasons"]
+    assert [%{"asset" => "demo-1", "scope" => ["illuminate"]}] = hd(body["steps"])["outages"]
+    assert body["operations"]["verification"] == "passed"
+    refute Map.has_key?(hd(hd(body["stages"])["activities"]), "attitude_profile")
   end
 
   test "a physics error becomes a failed run, retaining its captured inputs", %{study: study} do

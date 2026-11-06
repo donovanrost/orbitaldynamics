@@ -1,0 +1,58 @@
+<script setup lang="ts">
+import { computed } from "vue"
+import { store, openStudy, runOpenStudy } from "../store"
+import { MOD } from "../commands"
+import GroundTrack from "./GroundTrack.vue"
+import PlanChanges from "./PlanChanges.vue"
+
+const run = computed(() => store.run)
+const study = computed(openStudy)
+</script>
+
+<template>
+  <div class="viewport">
+    <div class="vtabs" role="tablist">
+      <button class="vtab" role="tab" :aria-selected="store.view === 'map'" @click="store.view = 'map'">Ground track</button>
+      <button class="vtab" role="tab" :aria-selected="store.view === 'diff'" @click="store.view = 'diff'">Plan changes</button>
+    </div>
+    <div class="vbody">
+      <GroundTrack v-show="store.view === 'map'" />
+      <PlanChanges v-if="store.view === 'diff'" />
+
+      <div v-if="!store.ready || store.runLoading" class="overlay">
+        <div class="overlay-card"><span class="spinner"></span><div><h3>Loading…</h3></div></div>
+      </div>
+      <div v-else-if="!run && study" class="overlay">
+        <div class="overlay-card">
+          <div>
+            <h3>{{ study.name }} hasn't been run yet</h3>
+            <p>Runs capture the study's inputs and the library version, so every result can be reproduced.</p>
+            <div class="actions"><button class="btn primary" :disabled="store.starting" @click="runOpenStudy">Run study <kbd class="mono">{{ MOD }}↵</kbd></button></div>
+          </div>
+        </div>
+      </div>
+      <div v-else-if="run && (run.status === 'queued' || run.status === 'running')" class="overlay">
+        <div class="overlay-card">
+          <span class="spinner"></span>
+          <div>
+            <h3>{{ run.phase }}</h3>
+            <p>{{ run.status === "queued" ? "Waiting for the study queue." : "The engine is working. You can close this tab; the run continues on the server." }}</p>
+          </div>
+        </div>
+      </div>
+      <div v-else-if="run && run.status === 'failed'" class="overlay">
+        <div class="overlay-card failed">
+          <span class="err-mark">!</span>
+          <div>
+            <h3>{{ run.phase }}</h3>
+            <p>{{ run.error ?? "The run stopped without an explanation. Check the server log." }}</p>
+            <div class="actions">
+              <a class="btn" :href="`/runs/${run.id}/artifacts/inputs`">Download inputs</a>
+              <button class="btn primary" :disabled="store.starting" @click="runOpenStudy">Run again</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>

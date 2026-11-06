@@ -1,0 +1,248 @@
+defmodule OrbitalWorkbenchWeb.WorkbenchJSON do
+  @moduledoc """
+  Browser-facing shapes for saved designs, studies and runs.
+
+  Run results are stored as compact projections of library reports, but they
+  still carry evidence the workbench never draws (attitude profiles, window
+  evidence). `run/1` keeps only what the client renders, so a completed
+  operations run stays a few hundred kilobytes.
+  """
+  alias OrbitalWorkbench.Workbench.Configuration
+
+  def workspace(%{spacecraft: spacecraft, studies: studies, runs: runs}) do
+    %{
+      library_version: to_string(Application.spec(:orbital_dynamics, :vsn)),
+      spacecraft: Enum.map(spacecraft, &spacecraft/1),
+      studies: Enum.map(studies, &study/1),
+      runs: Enum.map(runs, &run_summary/1)
+    }
+  end
+
+  def spacecraft(craft) do
+    %{
+      id: craft.id,
+      name: craft.name,
+      updated_at: craft.updated_at,
+      params: Configuration.spacecraft_params(craft.configuration)
+    }
+  end
+
+  def study(study) do
+    mission = study.configuration["mission"] || %{}
+    steps = get_in(study.configuration, ["scenario", "steps"]) || []
+
+    %{
+      id: study.id,
+      name: study.name,
+      kind: study.kind,
+      editable: study.kind == "illumination",
+      inserted_at: study.inserted_at,
+      params:
+        if(study.kind == "illumination", do: Configuration.study_params(study.configuration)),
+      summary: %{
+        mission_id: mission["mission_id"],
+        epoch_s: mission["epoch_s"],
+        duration_s: mission["duration_s"],
+        asset_count: length(mission["assets"] || []),
+        request_count: length(mission["requests"] || []),
+        step_count: length(steps),
+        spacecraft_design: study.configuration["spacecraft_design"]
+      }
+    }
+  end
+
+  def run_summary(run) do
+    %{
+      id: run.id,
+      study_id: run.study_id,
+      name: run.name,
+      kind: run.kind,
+      status: run.status,
+      phase: run.phase,
+      error: run.error,
+      elapsed_ms: run.elapsed_ms,
+      inserted_at: run.inserted_at
+    }
+  end
+
+  def run(run) do
+    inputs = run.inputs || %{}
+    mission = inputs["mission"] || %{}
+    result = run.result || %{}
+
+    run
+    |> run_summary()
+    |> Map.merge(%{
+      library_version: result["library_version"] || inputs["library_version"],
+      captured_at: inputs["captured_at"],
+      epoch_s: mission["epoch_s"],
+      duration_s: mission["duration_s"],
+      mission:
+        Map.take(
+          mission,
+          ~w(mission_id max_step_s max_sample_gap_s sample_step_s asset_separation_s)
+        ),
+      spacecraft_design: inputs["spacecraft_design"],
+      assets: Enum.map(mission["assets"] || [], &asset/1),
+      requests: Enum.map(mission["requests"] || [], &request/1),
+      steps: Enum.map(get_in(inputs, ["scenario", "steps"]) || [], &step/1),
+      tracks: Enum.map(result["tracks"] || [], &track/1),
+      stages: Enum.map(result["stages"] || [], &stage/1),
+      operations: operations(result["operations"])
+    })
+  end
+
+  defp asset(a) do
+    payload = get_in(a, ["payloads", "illumination"]) || %{}
+
+    %{
+      id: a["id"],
+      altitude_km: a["altitude_km"],
+      dry_mass_kg: a["dry_mass_kg"],
+      initial_argument_of_latitude_deg: a["initial_argument_of_latitude_deg"],
+      local_time_ascending_node_h: a["local_time_ascending_node_h"],
+      mirror_area_m2: payload["mirror_area_m2"],
+      mirror_max_dimension_m: payload["mirror_max_dimension_m"],
+      reflectivity: payload["reflectivity"],
+      max_tracking_rate_deg_s: payload["max_tracking_rate_deg_s"],
+      max_mirror_incidence_deg: payload["max_mirror_incidence_deg"],
+      budgets: a["resource_budgets"] || %{}
+    }
+  end
+
+  defp request(r) do
+    target = r["target"] || %{}
+    params = r["parameters"] || %{}
+
+    %{
+      id: r["id"],
+      target: target["id"],
+      lat: target["latitude_deg"],
+      lon: target["longitude_deg"],
+      start: r["starts_at_s"],
+      end: r["ends_at_s"],
+      duration: r["duration_s"],
+      value: r["value"],
+      min_el: params["minimum_elevation_deg"] || target["minimum_elevation_deg"],
+      max_sun_el: params["maximum_target_sun_elevation_deg"],
+      min_irr: params["minimum_irradiance_w_m2"],
+      radius_km: params["target_radius_km"]
+    }
+  end
+
+  defp step(s) do
+    scheduling = s["scheduling"] || get_in(s, ["change", "scheduling"]) || %{}
+
+    %{
+      id: s["id"],
+      kind: s["kind"],
+      as_of: s["as_of_s"],
+      outages:
+        Enum.map(get_in(scheduling, ["availability", "outages"]) || [], fn o ->
+          %{
+            id: o["id"],
+            asset: o["asset_id"],
+            start: o["starts_at_s"],
+            end: o["ends_at_s"],
+            scope: get_in(o, ["scope", "ids"]) || []
+          }
+        end)
+    }
+  end
+
+  defp track(t) do
+    %{
+      id: t["id"],
+      p:
+        Enum.map(t["points"] || [], fn p ->
+          [p["t"], round4(p["lon"]), round4(p["lat"]), round4(p["sun_lon"]), round4(p["sun_lat"])]
+        end)
+    }
+  end
+
+  defp stage(s) do
+    %{
+      name: s["name"],
+      status: s["planning_status"],
+      budgets: s["budgets"] || %{},
+      limits: s["limits"] || [],
+      activities:
+        Enum.map(s["activities"] || [], fn a ->
+          %{
+            asset: a["asset_id"],
+            req: a["request_id"],
+            start: a["starts_at_s"],
+            end: a["ends_at_s"],
+            value: a["value"]
+          }
+        end),
+      requests:
+        Enum.map(s["requests"] || [], fn r ->
+          %{
+            id: r["request_id"],
+            status: r["status"],
+            reasons: r["reasons"] || [],
+            opps: r["opportunity_count"],
+            duration: r["required_duration_s"]
+          }
+        end),
+      opps:
+        Enum.map(s["opportunities"] || [], fn o ->
+          %{
+            asset: o["asset_id"],
+            req: o["request_id"],
+            start: o["starts_at_s"],
+            end: o["ends_at_s"]
+          }
+        end),
+      analyses:
+        Enum.map(s["analyses"] || [], fn a ->
+          %{
+            asset: a["asset_id"],
+            req: a["request_id"],
+            status: a["status"],
+            failed: a["failed_check_counts"] || %{},
+            ok: a["feasible_sample_count"] || 0,
+            n: a["evaluated_sample_count"] || 0,
+            s:
+              Enum.map(a["samples"] || [], fn x ->
+                [x["t"], if(x["feasible"], do: 1, else: 0), x["irradiance"], x["elevation"]]
+              end)
+          }
+        end),
+      resources:
+        Enum.map(s["resources"] || [], fn r ->
+          %{
+            asset: r["asset_id"],
+            reserve: r["reserve_wh"],
+            p: Enum.map(r["points"] || [], &[&1["t"], &1["value"]])
+          }
+        end)
+    }
+  end
+
+  defp operations(nil), do: nil
+
+  defp operations(ops) do
+    %{
+      verification: ops["verification_status"],
+      run_status: ops["run_status"],
+      execution: ops["execution_summary"] || %{},
+      closed:
+        Enum.map(
+          get_in(ops, ["final_accepted_execution_history", "closed_requests"]) || [],
+          fn c ->
+            %{
+              id: get_in(c, ["request", "id"]),
+              status: c["status"],
+              asset: get_in(c, ["baseline_activity", "asset_id"]),
+              reported_at: c["reported_at_s"]
+            }
+          end
+        )
+    }
+  end
+
+  defp round4(v) when is_float(v), do: Float.round(v, 4)
+  defp round4(v), do: v
+end

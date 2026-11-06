@@ -1,0 +1,378 @@
+import landGeo from "../data/land.json"
+import type { RunDetail, Selection } from "../types"
+import { clamp, fmtLat, fmtLon, fmtT, norm, wrap } from "../format"
+import { allActivities, assetToken, trackAt, targetSites, visibilityAngleDeg, type TargetSite } from "../domain"
+import { alpha, C, mono, ui } from "./canvas"
+
+type Ring = { pts: Float32Array; minLon: number; maxLon: number }
+
+// Natural Earth 1:110m land, flattened once into lon/lat rings.
+const LAND: Ring[] = (landGeo as { features: { geometry: { type: string; coordinates: number[][][] | number[][][][] } }[] }).features.flatMap((f) => {
+  const polys = (f.geometry.type === "Polygon" ? [f.geometry.coordinates] : f.geometry.coordinates) as number[][][][]
+  return polys.map(([outer]) => {
+    const pts = new Float32Array(outer.flat())
+    let minLon = 180
+    let maxLon = -180
+    for (let i = 0; i < pts.length; i += 2) {
+      minLon = Math.min(minLon, pts[i])
+      maxLon = Math.max(maxLon, pts[i])
+    }
+    return { pts, minLon, maxLon }
+  })
+})
+
+export interface Layers {
+  night: boolean
+  tracks: boolean
+  beams: boolean
+  mask: boolean
+  labels: boolean
+}
+
+export interface MapScene {
+  run: RunDetail | null
+  stage: number
+  t: number
+  sel: Selection
+  layers: Layers
+}
+
+export type MapHit =
+  | { kind: "asset"; id: string; lat: number; lon: number }
+  | { kind: "target"; site: TargetSite }
+
+/** Equirectangular view of the Earth in body-fixed coordinates. */
+export class MapView {
+  lon = -80
+  lat = 15
+  k = 4 // pixels per degree
+  w = 1
+  h = 1
+  private night = document.createElement("canvas")
+
+  proj = (lon: number, lat: number): [number, number] => [this.w / 2 + (lon - this.lon) * this.k, this.h / 2 - (lat - this.lat) * this.k]
+  unproj = (x: number, y: number): [number, number] => [this.lon + (x - this.w / 2) / this.k, this.lat - (y - this.h / 2) / this.k]
+  /** A longitude moved into the 360° window around the view centre. */
+  rel = (lon: number) => this.lon + norm(lon - this.lon)
+
+  fit(run: RunDetail | null, w: number, h: number) {
+    const lons: number[] = []
+    const lats: number[] = []
+    if (run) {
+      const ref = run.requests[0]?.lon ?? run.tracks[0]?.p[0]?.[1] ?? 0
+      this.lon = ref
+      for (const t of run.tracks) for (const p of t.p) (lons.push(this.rel(p[1])), lats.push(p[2]))
+      for (const r of run.requests) (lons.push(this.rel(r.lon)), lats.push(r.lat))
+    }
+    if (!lons.length) {
+      this.lon = 0
+      this.lat = 0
+      this.k = Math.max(1, Math.min(w / 360, h / 180))
+      return
+    }
+    const [x0, x1, y0, y1] = [Math.min(...lons), Math.max(...lons), Math.min(...lats), Math.max(...lats)]
+    this.k = clamp(Math.min((w - 120) / (x1 - x0 + 16), (h - 120) / (y1 - y0 + 8)), Math.min(w / 360, h / 180), 80)
+    this.lon = (x0 + x1) / 2
+    this.lat = clamp((y0 + y1) / 2, -80, 80)
+  }
+
+  zoomAt(x: number, y: number, factor: number) {
+    const [lon, lat] = this.unproj(x, y)
+    this.k = clamp(this.k * factor, Math.min(this.w / 360, this.h / 180), 160)
+    this.lon = lon - (x - this.w / 2) / this.k
+    this.lat = clamp(lat + (y - this.h / 2) / this.k, -85, 85)
+  }
+
+  centerOn(lon: number, lat: number, minK = 14) {
+    this.lon = this.rel(lon)
+    this.lat = lat
+    this.k = Math.max(this.k, minK)
+  }
+
+  hit(scene: MapScene, x: number, y: number): MapHit | null {
+    const run = scene.run
+    if (!run) return null
+    const abs = run.epoch_s + scene.t
+    for (const a of run.assets) {
+      const p = trackAt(run, a.id, abs)
+      if (!p) continue
+      const [sx, sy] = this.proj(this.rel(p.lon), p.lat)
+      if (Math.hypot(sx - x, sy - y) < 10) return { kind: "asset", id: a.id, lat: p.lat, lon: p.lon }
+    }
+    for (const site of targetSites(run)) {
+      const [sx, sy] = this.proj(this.rel(site.lon), site.lat)
+      if (Math.hypot(sx - x, sy - y) < 10) return { kind: "target", site }
+    }
+    return null
+  }
+
+  draw(g: CanvasRenderingContext2D, w: number, h: number, scene: MapScene) {
+    this.w = w
+    this.h = h
+    const { run, layers } = scene
+    g.fillStyle = C["--bg"]
+    g.fillRect(0, 0, w, h)
+    this.drawLand(g)
+    this.drawGraticule(g)
+    if (!run) return
+    const abs = run.epoch_s + scene.t
+    const sun = run.tracks.length ? trackAt(run, run.tracks[0].id, abs) : null
+    if (layers.night && sun) this.drawNight(g, sun.sunLon, sun.sunLat)
+
+    const acts = allActivities(run, scene.stage)
+    const sel = scene.sel
+    const selReq = sel.kind === "request" ? run.requests.find((r) => r.id === sel.id) : undefined
+    const maskAsset =
+      scene.sel.kind === "asset" ? scene.sel.id : selReq ? acts.find((a) => a.req === selReq.id)?.asset : undefined
+    if (layers.mask && maskAsset) this.drawMask(g, run, maskAsset, abs, selReq?.min_el ?? 10)
+    if (layers.tracks) this.drawTracks(g, run, abs, scene.sel)
+    this.drawTargets(g, run, abs, acts, selReq?.id, layers.labels)
+    this.drawSpacecraft(g, run, abs, acts, scene.sel, layers)
+  }
+
+  private drawLand(g: CanvasRenderingContext2D) {
+    const [lonL] = this.unproj(0, 0)
+    const [lonR] = this.unproj(this.w, 0)
+    g.fillStyle = C["--land"]
+    g.strokeStyle = C["--land-line"]
+    g.lineWidth = 1
+    for (const off of [-360, 0, 360]) {
+      if (lonR < -180 + off || lonL > 180 + off) continue
+      g.beginPath()
+      for (const ring of LAND) {
+        if (ring.maxLon + off < lonL || ring.minLon + off > lonR) continue
+        for (let i = 0; i < ring.pts.length; i += 2) {
+          const [x, y] = this.proj(ring.pts[i] + off, ring.pts[i + 1])
+          if (i) g.lineTo(x, y)
+          else g.moveTo(x, y)
+        }
+        g.closePath()
+      }
+      g.fill()
+      g.stroke()
+    }
+  }
+
+  private drawGraticule(g: CanvasRenderingContext2D) {
+    const [lonL, latT] = this.unproj(0, 0)
+    const [lonR, latB] = this.unproj(this.w, this.h)
+    const step = [1, 2, 5, 10, 15, 30, 45, 90].find((s) => s * this.k >= 64) ?? 90
+    g.strokeStyle = C["--grid"]
+    g.lineWidth = 1
+    g.beginPath()
+    for (let lo = Math.ceil(lonL / step) * step; lo <= lonR; lo += step) {
+      const x = Math.round(this.proj(lo, 0)[0]) + 0.5
+      g.moveTo(x, 0)
+      g.lineTo(x, this.h)
+    }
+    for (let la = Math.ceil(Math.max(latB, -90) / step) * step; la <= Math.min(latT, 90); la += step) {
+      const y = Math.round(this.proj(0, la)[1]) + 0.5
+      g.moveTo(0, y)
+      g.lineTo(this.w, y)
+    }
+    g.stroke()
+    g.fillStyle = C["--fg3"]
+    g.font = mono(10)
+    g.textBaseline = "top"
+    const label = (s: string) => s.replace(".00", "")
+    for (let lo = Math.ceil(lonL / step) * step; lo <= lonR; lo += step) g.fillText(label(fmtLon(wrap(lo))), this.proj(lo, 0)[0] + 4, 42)
+    for (let la = Math.ceil(Math.max(latB, -90) / step) * step; la <= Math.min(latT, 90); la += step)
+      g.fillText(label(fmtLat(la)), 10, this.proj(0, la)[1] + 3)
+  }
+
+  private drawNight(g: CanvasRenderingContext2D, sunLon: number, sunLat: number) {
+    const cell = 6
+    const nw = Math.ceil(this.w / cell)
+    const nh = Math.ceil(this.h / cell)
+    this.night.width = nw
+    this.night.height = nh
+    const ng = this.night.getContext("2d")!
+    const img = ng.createImageData(nw, nh)
+    const [r, gr, b] = C["--night-rgb"].split(",").map(Number)
+    const maxA = parseFloat(C["--night-a"]) || 0.5
+    const sl = (sunLat * Math.PI) / 180
+    const sinS = Math.sin(sl)
+    const cosS = Math.cos(sl)
+    for (let j = 0; j < nh; j++) {
+      const lat = (this.unproj(0, j * cell + cell / 2)[1] * Math.PI) / 180
+      const sa = Math.sin(lat)
+      const ca = Math.cos(lat)
+      for (let i = 0; i < nw; i++) {
+        const lon = this.unproj(i * cell + cell / 2, 0)[0]
+        const el = (Math.asin(sa * sinS + ca * cosS * Math.cos(((lon - sunLon) * Math.PI) / 180)) * 180) / Math.PI
+        // Fade through civil, nautical and astronomical twilight to full night at −18°.
+        const f = el > 0.8 ? 0 : clamp((0.8 - el) / 18.8, 0, 1)
+        const o = (j * nw + i) * 4
+        img.data[o] = r
+        img.data[o + 1] = gr
+        img.data[o + 2] = b
+        img.data[o + 3] = Math.round(255 * maxA * Math.pow(f, 0.55))
+      }
+    }
+    ng.putImageData(img, 0, 0)
+    g.imageSmoothingEnabled = true
+    g.drawImage(this.night, 0, 0, nw * cell, nh * cell)
+  }
+
+  private drawMask(g: CanvasRenderingContext2D, run: RunDetail, assetId: string, abs: number, elevation: number) {
+    const asset = run.assets.find((a) => a.id === assetId)
+    const p = trackAt(run, assetId, abs)
+    if (!asset || !p) return
+    const ang = (visibilityAngleDeg(asset.altitude_km, elevation) * Math.PI) / 180
+    const la1 = (p.lat * Math.PI) / 180
+    const lo0 = this.rel(p.lon)
+    g.beginPath()
+    let prev: number | null = null
+    for (let b = 0; b <= 360; b += 4) {
+      const br = (b * Math.PI) / 180
+      const la2 = Math.asin(Math.sin(la1) * Math.cos(ang) + Math.cos(la1) * Math.sin(ang) * Math.cos(br))
+      let lo2 = lo0 + (Math.atan2(Math.sin(br) * Math.sin(ang) * Math.cos(la1), Math.cos(ang) - Math.sin(la1) * Math.sin(la2)) * 180) / Math.PI
+      if (prev != null) lo2 = prev + norm(lo2 - prev)
+      prev = lo2
+      const [x, y] = this.proj(lo2, (la2 * 180) / Math.PI)
+      if (b) g.lineTo(x, y)
+      else g.moveTo(x, y)
+    }
+    g.closePath()
+    const col = C[assetToken(run, assetId) as keyof typeof C]
+    g.fillStyle = alpha(col, 0.08)
+    g.fill()
+    g.setLineDash([4, 4])
+    g.strokeStyle = alpha(col, 0.7)
+    g.lineWidth = 1
+    g.stroke()
+    g.setLineDash([])
+    const [lx, ly] = this.proj(lo0, p.lat + (ang * 180) / Math.PI)
+    g.fillStyle = col
+    g.font = mono(10)
+    g.textAlign = "center"
+    g.textBaseline = "bottom"
+    g.fillText(`${elevation}° elevation mask`, lx, ly - 4)
+    g.textAlign = "left"
+  }
+
+  private drawTracks(g: CanvasRenderingContext2D, run: RunDetail, abs: number, sel: Selection) {
+    for (const t of run.tracks) {
+      const col = C[assetToken(run, t.id) as keyof typeof C]
+      const selected = sel.kind === "asset" && sel.id === t.id
+      let prev: number | null = null
+      const pts = t.p.map((p) => {
+        const l: number = prev == null ? this.rel(p[1]) : prev + norm(p[1] - prev)
+        prev = l
+        return [l, p[2], p[0]] as const
+      })
+      g.lineWidth = selected ? 2 : 1.25
+      g.strokeStyle = alpha(col, 0.33)
+      g.beginPath()
+      pts.forEach(([l, la], i) => {
+        const [x, y] = this.proj(l, la)
+        if (i && Math.abs(l - pts[i - 1][0]) < 180) g.lineTo(x, y)
+        else g.moveTo(x, y)
+      })
+      g.stroke()
+      g.strokeStyle = col
+      g.beginPath()
+      let last: number | null = null
+      for (const [l, la, tt] of pts) {
+        if (tt > abs) break
+        const [x, y] = this.proj(l, la)
+        if (last == null) g.moveTo(x, y)
+        else g.lineTo(x, y)
+        last = l
+      }
+      const now = trackAt(run, t.id, abs)
+      if (last != null && now) g.lineTo(...this.proj(last + norm(now.lon - last), now.lat))
+      g.stroke()
+      if (selected) {
+        // Time ticks every two minutes along the selected track.
+        g.fillStyle = col
+        g.font = mono(10)
+        g.textBaseline = "middle"
+        const every = run.duration_s > 3600 ? 600 : 120
+        for (const [l, la, tt] of pts) {
+          const rel = Math.round(tt - run.epoch_s)
+          if (rel % every !== 0) continue
+          const [x, y] = this.proj(l, la)
+          g.beginPath()
+          g.arc(x, y, 2, 0, 7)
+          g.fill()
+          g.fillText(fmtT(rel), x + 7, y)
+        }
+      }
+    }
+  }
+
+  private drawTargets(g: CanvasRenderingContext2D, run: RunDetail, abs: number, acts: ReturnType<typeof allActivities>, selReq: string | undefined, labels: boolean) {
+    g.font = mono(10)
+    for (const site of targetSites(run)) {
+      const [x, y] = this.proj(this.rel(site.lon), site.lat)
+      const on = !!selReq && site.reqs.includes(selReq)
+      const active = acts.some((a) => site.reqs.includes(a.req) && a.start <= abs && abs <= a.end)
+      g.save()
+      g.translate(x, y)
+      g.rotate(Math.PI / 4)
+      g.fillStyle = active ? C["--sun"] : C["--panel"]
+      g.strokeStyle = active ? C["--sun"] : on ? C["--focus"] : C["--fg2"]
+      g.lineWidth = on ? 2 : 1.4
+      g.fillRect(-4, -4, 8, 8)
+      g.strokeRect(-4, -4, 8, 8)
+      g.restore()
+      if (on) {
+        g.beginPath()
+        g.arc(x, y, 11, 0, 7)
+        g.strokeStyle = C["--focus"]
+        g.lineWidth = 1.5
+        g.stroke()
+      }
+      if (labels) {
+        g.fillStyle = C["--fg2"]
+        g.textBaseline = "middle"
+        g.fillText(site.reqs.length > 1 ? `${site.site} · ${site.reqs.length} requests` : site.site, x + 14, y)
+      }
+    }
+  }
+
+  private drawSpacecraft(g: CanvasRenderingContext2D, run: RunDetail, abs: number, acts: ReturnType<typeof allActivities>, sel: Selection, layers: Layers) {
+    for (const a of run.assets) {
+      const p = trackAt(run, a.id, abs)
+      if (!p) continue
+      const [x, y] = this.proj(this.rel(p.lon), p.lat)
+      const col = C[assetToken(run, a.id) as keyof typeof C]
+      const act = acts.find((v) => v.asset === a.id && v.start <= abs && abs <= v.end)
+      const req = act && run.requests.find((r) => r.id === act.req)
+      if (req && layers.beams) {
+        const [tx, ty] = this.proj(this.rel(req.lon), req.lat)
+        g.save()
+        g.strokeStyle = C["--sun"]
+        g.lineWidth = 2
+        g.shadowColor = C["--sun"]
+        g.shadowBlur = 10
+        g.beginPath()
+        g.moveTo(x, y)
+        g.lineTo(tx, ty)
+        g.stroke()
+        g.restore()
+      }
+      if (sel.kind === "asset" && sel.id === a.id) {
+        g.beginPath()
+        g.arc(x, y, 10, 0, 7)
+        g.strokeStyle = C["--focus"]
+        g.lineWidth = 1.5
+        g.stroke()
+      }
+      g.beginPath()
+      g.arc(x, y, 4.5, 0, 7)
+      g.fillStyle = col
+      g.fill()
+      g.lineWidth = 2
+      g.strokeStyle = C["--bg"]
+      g.stroke()
+      if (layers.labels) {
+        g.fillStyle = C["--fg"]
+        g.font = ui(11, 500)
+        g.textBaseline = "middle"
+        g.fillText(a.id, x - 14 - g.measureText(a.id).width, y)
+      }
+    }
+  }
+}

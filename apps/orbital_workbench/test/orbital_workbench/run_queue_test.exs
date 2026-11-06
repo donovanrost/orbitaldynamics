@@ -18,6 +18,7 @@ defmodule OrbitalWorkbench.RunQueueTest do
     await_completion(second.id)
     assert Workbench.get_run!(first.id).status == "completed"
     assert Workbench.get_run!(second.id).status == "completed"
+    await_idle()
   end
 
   test "startup marks interrupted work failed and retains its inputs" do
@@ -30,6 +31,15 @@ defmodule OrbitalWorkbench.RunQueueTest do
     assert interrupted.status == "failed"
     assert interrupted.error =~ "restarted"
     assert interrupted.inputs == run.inputs
+    await_idle()
+  end
+
+  # Stopping the queue mid-query would leave the shared SQLite sandbox busy for the next test.
+  defp await_idle do
+    if :sys.get_state(RunQueue) != nil do
+      Process.sleep(10)
+      await_idle()
+    end
   end
 
   defp await_completion(id) do

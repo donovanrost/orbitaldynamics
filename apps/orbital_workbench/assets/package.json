@@ -1,0 +1,21 @@
+{
+  "name": "orbital-workbench-client",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "watch": "node scripts/watch.mjs",
+    "typecheck": "vue-tsc --noEmit"
+  },
+  "dependencies": {
+    "phoenix": "^1.8.16",
+    "vue": "^3.5.45"
+  },
+  "devDependencies": {
+    "@types/phoenix": "^1.6.8",
+    "@vitejs/plugin-vue": "^6.0.10",
+    "typescript": "^6.0.3",
+    "vite": "^8.3.6",
+    "vue-tsc": "^3.3.14"
+  }
+}

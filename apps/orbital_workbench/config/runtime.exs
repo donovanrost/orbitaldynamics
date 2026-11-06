@@ -24,6 +24,11 @@ config :orbital_workbench, OrbitalWorkbenchWeb.Endpoint,
   http: [port: String.to_integer(System.get_env("PORT", "4100"))]
 
 if config_env() == :dev do
+  # Point a second dev server at another database, e.g. WORKBENCH_DB=/tmp/copy.db PORT=4101.
+  if database = System.get_env("WORKBENCH_DB") do
+    config :orbital_workbench, OrbitalWorkbench.Repo, database: database
+  end
+
   # Reload browser tabs when matching files change.
   config :orbital_workbench, OrbitalWorkbenchWeb.Endpoint,
     live_reload: [
@@ -31,9 +36,9 @@ if config_env() == :dev do
       patterns: [
         # Static assets, except user uploads
         ~r"priv/static/(?!uploads/).*\.(js|css|png|jpeg|jpg|gif|svg)$"E,
-        # Router, Controllers, LiveViews and LiveComponents
+        # Router and controllers
         ~r"lib/orbital_workbench_web/router\.ex$"E,
-        ~r"lib/orbital_workbench_web/(controllers|live|components)/.*\.(ex|heex)$"E
+        ~r"lib/orbital_workbench_web/controllers/.*\.(ex|heex)$"E
       ]
     ]
 end

@@ -4,8 +4,6 @@ defmodule OrbitalWorkbenchWeb.Router do
   pipeline :browser do
     plug :accepts, ["html"]
     plug :fetch_session
-    plug :fetch_live_flash
-    plug :put_root_layout, html: {OrbitalWorkbenchWeb.Layouts, :root}
     plug :protect_from_forgery
     plug :put_secure_browser_headers
   end
@@ -14,18 +12,24 @@ defmodule OrbitalWorkbenchWeb.Router do
     plug :accepts, ["json"]
   end
 
+  scope "/api", OrbitalWorkbenchWeb do
+    pipe_through :api
+
+    get "/workspace", ApiController, :workspace
+    get "/runs/:id", ApiController, :show_run
+    post "/studies", ApiController, :create_study
+    put "/studies/:id", ApiController, :update_study
+    post "/studies/:id/runs", ApiController, :start_run
+    post "/spacecraft", ApiController, :create_spacecraft
+    put "/spacecraft/:id", ApiController, :update_spacecraft
+    match :*, "/*path", ApiController, :not_found
+  end
+
   scope "/", OrbitalWorkbenchWeb do
     pipe_through :browser
 
-    live "/", WorkbenchLive, :overview
-    live "/spacecraft", WorkbenchLive, :spacecraft
-    live "/studies/new", WorkbenchLive, :new_study
-    live "/runs/:id", WorkbenchLive, :run
     get "/runs/:id/artifacts/:type", ArtifactController, :download
+    # Client-side routes (/, /runs/:id, …) all load the workbench app.
+    get "/*path", PageController, :index
   end
-
-  # Other scopes may use custom stacks.
-  # scope "/api", OrbitalWorkbenchWeb do
-  #   pipe_through :api
-  # end
 end

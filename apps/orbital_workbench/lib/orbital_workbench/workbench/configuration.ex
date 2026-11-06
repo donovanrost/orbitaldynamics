@@ -71,6 +71,39 @@ defmodule OrbitalWorkbench.Workbench.Configuration do
     })
   end
 
+  @doc "Form values for a saved design, the inverse of `spacecraft/2`."
+  def spacecraft_params(%{"payloads" => %{"illumination" => p}} = c) do
+    %{
+      "altitude_km" => c["altitude_km"],
+      "node_hour" => c["local_time_ascending_node_h"],
+      "dry_mass_kg" => c["dry_mass_kg"],
+      "energy_wh" => get_in(c, ["resource_budgets", "energy_wh"]),
+      "mirror_area_m2" => p["mirror_area_m2"],
+      "mirror_dimension_m" => p["mirror_max_dimension_m"],
+      "reflectivity" => p["reflectivity"],
+      "tracking_rate" => p["max_tracking_rate_deg_s"]
+    }
+  end
+
+  def spacecraft_params(_), do: %{}
+
+  @doc "Form values for an illumination study definition, the inverse of `mission/3`."
+  def study_params(%{"mission" => %{"requests" => [request | _]} = mission} = config) do
+    %{
+      "spacecraft_id" => get_in(config, ["spacecraft_design", "id"]),
+      "fleet_size" => length(mission["assets"]),
+      "duration_s" => mission["duration_s"],
+      "sample_step_s" => mission["sample_step_s"],
+      "latitude_deg" => get_in(request, ["target", "latitude_deg"]),
+      "longitude_deg" => get_in(request, ["target", "longitude_deg"]),
+      "service_duration_s" => request["duration_s"],
+      "minimum_irradiance" => get_in(request, ["parameters", "minimum_irradiance_w_m2"]),
+      "target_radius_km" => get_in(request, ["parameters", "target_radius_km"])
+    }
+  end
+
+  def study_params(_), do: %{}
+
   def name!(params) do
     name = params |> Map.get("name", "") |> String.trim()
 

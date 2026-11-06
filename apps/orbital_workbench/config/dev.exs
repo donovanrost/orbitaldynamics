@@ -21,9 +21,9 @@ config :orbital_workbench, OrbitalWorkbenchWeb.Endpoint,
   code_reloader: true,
   debug_errors: true,
   secret_key_base: "JWw+DVOEqnR6OWes2NaZKT7fcKwZph6tNV0Vbk6DKBP0fy1XnSMtnQwk3ayLmJvo",
+  # Vite rebuilds the Vue client into priv/static/assets; live reload refreshes the tab.
   watchers: [
-    esbuild: {Esbuild, :install_and_run, [:orbital_workbench, ~w(--sourcemap=inline --watch)]},
-    tailwind: {Tailwind, :install_and_run, [:orbital_workbench, ~w(--watch)]}
+    npm: ["run", "watch", cd: Path.expand("../assets", __DIR__)]
   ]
 
 # ## SSL Support
@@ -61,11 +61,3 @@ config :phoenix, :stacktrace_depth, 20
 
 # Initialize plugs at runtime for faster development compilation
 config :phoenix, :plug_init_mode, :runtime
-
-config :phoenix_live_view,
-  # Include debug annotations and locations in rendered markup.
-  # Changing this configuration will require mix clean and a full recompile.
-  debug_heex_annotations: true,
-  debug_attributes: true,
-  # Enable helpful, but potentially expensive runtime checks
-  enable_expensive_runtime_checks: true

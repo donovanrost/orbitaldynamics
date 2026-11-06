@@ -1,0 +1,373 @@
+import { reactive, watch } from "vue"
+import { api, ApiError } from "./api"
+import { connectRuns } from "./socket"
+import { clamp, shortId } from "./format"
+import { stageMeta } from "./domain"
+import type { BottomTab, RunDetail, RunSummary, Selection, Spacecraft, Study } from "./types"
+
+export interface Toast {
+  id: number
+  message: string
+  tone?: "error"
+  action?: { label: string; run: () => void }
+}
+
+export interface MenuItem {
+  label?: string
+  kbd?: string
+  heading?: string
+  sep?: boolean
+  disabled?: boolean
+  run?: () => void
+}
+
+const narrow = window.matchMedia("(max-width: 760px)")
+
+function stored<T>(key: string, fallback: T): T {
+  try {
+    const raw = localStorage.getItem(key)
+    return raw ? { ...fallback, ...JSON.parse(raw) } : fallback
+  } catch {
+    return fallback
+  }
+}
+
+function persist(key: string, value: unknown) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value))
+  } catch {
+    /* storage unavailable: layout simply isn't remembered */
+  }
+}
+
+export const store = reactive({
+  ready: false,
+  bootError: null as string | null,
+  connected: false,
+  libraryVersion: "",
+  spacecraft: [] as Spacecraft[],
+  studies: [] as Study[],
+  runs: [] as RunSummary[],
+
+  openStudyId: null as string | null,
+  run: null as RunDetail | null,
+  runLoading: false,
+
+  stage: 0,
+  t: 0,
+  playing: false,
+  speed: 20,
+  sel: { kind: "none" } as Selection,
+  view: "map" as "map" | "diff",
+  tab: "timeline" as BottomTab,
+  layers: stored("owb.layers", { night: true, tracks: true, beams: true, mask: true, labels: true }),
+  panels: { ...stored("owb.panels", { left: true, right: true, bottom: true }), ...(narrow.matches ? { left: false, right: false } : {}) },
+  sizes: stored("owb.sizes", { left: 248, right: 312, bottom: 260 }),
+  theme: (stored("owb.theme", { value: "system" }) as { value: "system" | "light" | "dark" }).value,
+
+  /** Unsaved edits, keyed "study:<id>" or "design:<id>", field → raw input text. */
+  drafts: {} as Record<string, Record<string, string>>,
+  saving: false,
+  starting: false,
+  toasts: [] as Toast[],
+  palette: false,
+  menu: null as { x: number; y: number; items: MenuItem[] } | null,
+  compare: null as RunDetail | null,
+})
+
+watch(() => store.layers, (v) => persist("owb.layers", v), { deep: true })
+watch(() => store.panels, (v) => persist("owb.panels", v), { deep: true })
+watch(() => store.sizes, (v) => persist("owb.sizes", v), { deep: true })
+watch(() => store.theme, (v) => persist("owb.theme", { value: v }))
+
+export const isNarrow = () => narrow.matches
+narrow.addEventListener("change", () => {
+  store.panels.left = !narrow.matches
+  store.panels.right = !narrow.matches
+})
+
+// ---------- derived lookups ----------
+
+export const openStudy = () => store.studies.find((s) => s.id === store.openStudyId) ?? null
+export const studyRuns = (studyId: string | null) => store.runs.filter((r) => r.study_id === studyId)
+export const isSelected = (kind: Selection["kind"], id?: string) =>
+  store.sel.kind === kind && (id === undefined || ("id" in store.sel && store.sel.id === id))
+export const hasDraft = (key: string) => Object.keys(store.drafts[key] ?? {}).length > 0
+export const currentStage = () => store.run?.stages[store.stage]
+
+// ---------- toasts & menus ----------
+
+let toastId = 0
+export function toast(message: string, opts: Omit<Toast, "id" | "message"> = {}) {
+  const id = ++toastId
+  store.toasts.push({ id, message, ...opts })
+  setTimeout(() => dismissToast(id), opts.tone === "error" ? 8000 : 5000)
+}
+export const dismissToast = (id: number) => (store.toasts = store.toasts.filter((t) => t.id !== id))
+export const showMenu = (x: number, y: number, items: MenuItem[]) => (store.menu = { x, y, items })
+export const closeMenu = () => (store.menu = null)
+
+function fail(e: unknown) {
+  toast(e instanceof ApiError ? e.message : "Something went wrong. Check the server log for details.", { tone: "error" })
+}
+
+// ---------- selection, time, stages ----------
+
+export function select(sel: Selection, opts: { reveal?: boolean } = {}) {
+  store.sel = sel
+  if (opts.reveal && sel.kind === "request" && store.run) {
+    const act = currentStage()?.activities.find((a) => a.req === sel.id)
+    if (act) setTime(act.start - store.run.epoch_s)
+  }
+  if (narrow.matches) store.panels.left = false
+}
+
+export function setTime(t: number) {
+  store.t = clamp(t, 0, store.run?.duration_s ?? 0)
+}
+
+export function setStage(i: number) {
+  if (!store.run?.stages.length) return
+  store.stage = clamp(i, 0, store.run.stages.length - 1)
+  const asOf = stageMeta(store.run, store.stage).asOf
+  if (asOf != null && store.t < asOf - store.run.epoch_s) setTime(asOf - store.run.epoch_s)
+}
+
+let lastFrame = 0
+function tick(ts: number) {
+  if (!store.playing || !store.run) return
+  const dt = lastFrame ? (ts - lastFrame) / 1000 : 0
+  lastFrame = ts
+  store.t = Math.min(store.run.duration_s, store.t + dt * store.speed)
+  if (store.t >= store.run.duration_s) store.playing = false
+  else requestAnimationFrame(tick)
+}
+
+export function play(on = !store.playing) {
+  if (!store.run?.tracks.length) return
+  store.playing = on
+  lastFrame = 0
+  if (on) {
+    if (store.t >= store.run.duration_s) store.t = 0
+    requestAnimationFrame(tick)
+  }
+}
+
+// ---------- loading ----------
+
+function firstServiceTime(run: RunDetail) {
+  const starts = run.stages[0]?.activities.map((a) => a.start) ?? []
+  return starts.length ? Math.max(0, Math.min(...starts) - run.epoch_s + 4) : 0
+}
+
+export async function openRun(id: string, opts: { push?: boolean } = {}) {
+  store.runLoading = true
+  try {
+    const run = await api.run(id)
+    const sameRun = store.run?.id === id
+    store.run = run
+    store.openStudyId = run.study_id
+    store.compare = null
+    if (!sameRun) {
+      store.playing = false
+      store.stage = 0
+      store.t = firstServiceTime(run)
+      if (!["asset", "request"].includes(store.sel.kind) || !run.assets.length) select({ kind: "study", id: run.study_id })
+    }
+    const path = `/runs/${id}`
+    if (location.pathname !== path) history[opts.push ? "pushState" : "replaceState"](null, "", path)
+  } catch (e) {
+    fail(e)
+  } finally {
+    store.runLoading = false
+  }
+}
+
+export async function openStudyById(id: string) {
+  store.openStudyId = id
+  select({ kind: "study", id })
+  const runs = studyRuns(id)
+  const best = runs.find((r) => r.status === "completed") ?? runs[0]
+  if (best) await openRun(best.id, { push: true })
+  else {
+    store.run = null
+    store.playing = false
+    if (location.pathname !== "/") history.pushState(null, "", "/")
+  }
+}
+
+export async function boot() {
+  try {
+    const ws = await api.workspace()
+    store.libraryVersion = ws.library_version
+    store.spacecraft = ws.spacecraft
+    store.studies = ws.studies
+    store.runs = ws.runs
+    const fromUrl = location.pathname.match(/^\/runs\/([0-9a-f-]{36})$/)?.[1]
+    if (fromUrl) await openRun(fromUrl)
+    else if (ws.runs.find((r) => r.status === "completed")) await openRun(ws.runs.find((r) => r.status === "completed")!.id)
+    else if (ws.studies.length) await openStudyById(ws.studies.find((s) => s.kind === "operations")?.id ?? ws.studies[0].id)
+    store.ready = true
+  } catch (e) {
+    store.bootError = e instanceof ApiError ? e.message : String(e)
+  }
+  connectRuns(onRunUpdated, (connected) => (store.connected = connected))
+  window.addEventListener("popstate", () => {
+    const id = location.pathname.match(/^\/runs\/([0-9a-f-]{36})$/)?.[1]
+    if (id && id !== store.run?.id) openRun(id)
+  })
+}
+
+function onRunUpdated(summary: RunSummary) {
+  const i = store.runs.findIndex((r) => r.id === summary.id)
+  const before = i >= 0 ? store.runs[i] : null
+  if (i >= 0) store.runs[i] = summary
+  else store.runs.unshift(summary)
+
+  if (store.run?.id === summary.id) {
+    Object.assign(store.run, summary)
+    if (summary.status === "completed" && before?.status !== "completed") openRun(summary.id)
+  }
+  if (before && before.status !== summary.status) {
+    if (summary.status === "completed")
+      toast(`Run ${shortId(summary.id)} finished in ${((summary.elapsed_ms ?? 0) / 1000).toFixed(1)} s`, {
+        action: store.run?.id === summary.id ? undefined : { label: "Open", run: () => openRun(summary.id, { push: true }) },
+      })
+    if (summary.status === "failed") toast(`Run ${shortId(summary.id)} failed: ${summary.error ?? summary.phase}`, { tone: "error" })
+  }
+}
+
+// ---------- editing ----------
+
+export function setDraft(key: string, field: string, value: string, original: string) {
+  const draft = { ...(store.drafts[key] ?? {}) }
+  if (value === original) delete draft[field]
+  else draft[field] = value
+  store.drafts[key] = draft
+}
+
+export const revertDraft = (key: string) => delete store.drafts[key]
+
+const asForm = (params: object) =>
+  Object.fromEntries(Object.entries(params).map(([k, v]) => [k, v == null ? "" : String(v)])) as Record<string, string>
+
+export async function saveStudy(id: string): Promise<boolean> {
+  const study = store.studies.find((s) => s.id === id)
+  if (!study?.params) return false
+  const draft = store.drafts[`study:${id}`] ?? {}
+  const params: Record<string, string> = { name: study.name, ...asForm(study.params), ...draft }
+  if (!params.spacecraft_id) params.spacecraft_id = store.spacecraft[0]?.id ?? ""
+  store.saving = true
+  try {
+    const saved = await api.updateStudy(id, params)
+    store.studies = store.studies.map((s) => (s.id === id ? saved : s))
+    revertDraft(`study:${id}`)
+    return true
+  } catch (e) {
+    fail(e)
+    return false
+  } finally {
+    store.saving = false
+  }
+}
+
+export async function saveDesign(id: string) {
+  const craft = store.spacecraft.find((s) => s.id === id)
+  if (!craft) return
+  const params = { name: craft.name, ...asForm(craft.params), ...(store.drafts[`design:${id}`] ?? {}) }
+  store.saving = true
+  try {
+    const saved = await api.updateSpacecraft(id, params)
+    store.spacecraft = store.spacecraft.map((s) => (s.id === id ? saved : s))
+    revertDraft(`design:${id}`)
+    toast(`Saved ${saved.name}. Studies keep the copy they captured; edit a study to pick up the change.`)
+  } catch (e) {
+    fail(e)
+  } finally {
+    store.saving = false
+  }
+}
+
+const DESIGN_DEFAULTS = {
+  altitude_km: 600,
+  node_hour: 18,
+  dry_mass_kg: 250,
+  energy_wh: 100,
+  mirror_area_m2: 400,
+  mirror_dimension_m: 20,
+  reflectivity: 0.9,
+  tracking_rate: 2,
+}
+
+export async function createDesign(from?: Spacecraft) {
+  try {
+    const craft = await api.createSpacecraft({
+      ...asForm({ ...DESIGN_DEFAULTS, ...(from?.params ?? {}) }),
+      name: from ? `${from.name} (copy)`.slice(0, 80) : "New mirror spacecraft",
+    })
+    store.spacecraft.push(craft)
+    select({ kind: "design", id: craft.id })
+  } catch (e) {
+    fail(e)
+  }
+}
+
+export async function createStudyFromDesign(design: Spacecraft) {
+  try {
+    const study = await api.createStudy({
+      name: `${design.name} study`.slice(0, 80),
+      spacecraft_id: design.id,
+      fleet_size: "1",
+      duration_s: "6000",
+      sample_step_s: "20",
+      latitude_deg: "0",
+      longitude_deg: "-79.222322111382",
+      service_duration_s: "40",
+      minimum_irradiance: "0.0001",
+      target_radius_km: "1",
+    })
+    store.studies.push(study)
+    await openStudyById(study.id)
+    toast(`Created ${study.name}. Adjust it in the inspector, then run it.`)
+  } catch (e) {
+    fail(e)
+  }
+}
+
+/** Runs the open study, saving its pending edits first. */
+export async function runOpenStudy() {
+  const study = openStudy()
+  if (!study || store.starting) return
+  store.starting = true
+  try {
+    if (hasDraft(`study:${study.id}`) && !(await saveStudy(study.id))) return
+    const run = await api.startRun(study.id)
+    if (!store.runs.some((r) => r.id === run.id)) store.runs.unshift(run)
+    await openRun(run.id, { push: true })
+  } catch (e) {
+    fail(e)
+  } finally {
+    store.starting = false
+  }
+}
+
+export async function loadComparison(id: string | null) {
+  if (!id) return (store.compare = null)
+  try {
+    store.compare = await api.run(id)
+  } catch (e) {
+    fail(e)
+  }
+}
+
+// ---------- layout ----------
+
+export function setPanel(which: "left" | "right" | "bottom", on = !store.panels[which]) {
+  store.panels[which] = on
+  if (narrow.matches && on && which !== "bottom") store.panels[which === "left" ? "right" : "left"] = false
+}
+
+export function setTheme(theme?: "light" | "dark") {
+  const darkNow = getComputedStyle(document.documentElement).colorScheme.includes("dark")
+  store.theme = theme ?? (darkNow ? "light" : "dark")
+}
