@@ -1,0 +1,167 @@
+defmodule OrbitalWorkbench.WorkbenchTest do
+  use OrbitalWorkbenchWeb.ConnCase
+  import Phoenix.LiveViewTest
+  alias OrbitalWorkbench.{Workbench, StudyRunner}
+
+  setup do
+    Workbench.ensure_examples!()
+
+    %{
+      craft: hd(Workbench.list_spacecraft()),
+      study: Enum.find(Workbench.list_studies(), &(&1.kind == "illumination"))
+    }
+  end
+
+  test "editing a reusable design cannot change captured study or run inputs", %{craft: craft} do
+    params = study_params(craft.id)
+    assert {:ok, study} = Workbench.create_study(params)
+    assert {:ok, run} = Workbench.start_run(study.id)
+    old = run.inputs
+    assert {:ok, _} = Workbench.save_spacecraft(craft.id, design_params("900"))
+    assert Workbench.get_spacecraft!(craft.id).configuration["altitude_km"] == 900
+    assert Workbench.get_run!(run.id).inputs == old
+
+    assert Workbench.get_study!(study.id).configuration["mission"]["assets"]
+           |> hd()
+           |> Map.fetch!("altitude_km") == 600
+
+    assert old["library_version"] != ""
+  end
+
+  test "numeric boundaries reject fractional fleets and unsupported orbit configurations", %{
+    craft: craft
+  } do
+    assert {:error, error} =
+             Workbench.create_study(Map.put(study_params(craft.id), "fleet_size", "2.5"))
+
+    assert error =~ "whole number"
+    assert {:error, error} = Workbench.save_spacecraft(craft.id, design_params("NaN"))
+    assert error =~ "altitude"
+
+    assert {:error, _} =
+             Workbench.create_study(Map.put(study_params(craft.id), "sample_step_s", "0"))
+  end
+
+  test "a reference run persists the real schedule, ground tracks, nulls and exportable evidence",
+       %{study: study} do
+    {:ok, run} = Workbench.start_run(study.id)
+    on_exit(fn -> File.rm_rf!(Workbench.run_directory(run.id)) end)
+    StudyRunner.execute(run)
+    completed = Workbench.get_run!(run.id)
+    assert completed.status == "completed", inspect(completed.error)
+    assert [stage] = completed.result["stages"]
+    assert length(stage["activities"]) == 1
+    assert stage["planning_status"] == nil
+    assert [%{"points" => points}] = completed.result["tracks"]
+    assert length(points) == 301
+
+    assert Enum.all?(
+             points,
+             &(&1["lat"] >= -90 and &1["lat"] <= 90 and &1["lon"] >= -180 and &1["lon"] < 180)
+           )
+
+    report =
+      Workbench.run_directory(run.id)
+      |> Path.join("report.json")
+      |> File.read!()
+      |> Jason.decode!()
+
+    assert report["activities"] == stage["activities"]
+    assert report["attitude_planning"] == nil
+    assert completed.inputs == run.inputs
+  end
+
+  @tag timeout: 120_000
+  test "operations expose outage and recovery as distinct actual accepted plans", %{conn: conn} do
+    study = Enum.find(Workbench.list_studies(), &(&1.kind == "operations"))
+    {:ok, run} = Workbench.start_run(study.id)
+    on_exit(fn -> File.rm_rf!(Workbench.run_directory(run.id)) end)
+    StudyRunner.execute(run)
+    completed = Workbench.get_run!(run.id)
+    assert completed.status == "completed", inspect(completed.error)
+    assert [baseline, outage, restored, _, _] = completed.result["stages"]
+    assert length(baseline["activities"]) == 3
+    refute Enum.any?(outage["activities"], &(&1["request_id"] == "late-1"))
+    assert Enum.any?(restored["activities"], &(&1["request_id"] == "late-1"))
+
+    assert length(
+             completed.result["operations"]["final_accepted_execution_history"]["closed_requests"]
+           ) == 6
+
+    assert length(baseline["resources"]) == 3
+    assert Enum.all?(baseline["resources"], &(length(&1["points"]) > 1))
+
+    assert File.regular?(
+             Path.join(Workbench.run_directory(run.id), "step-01-execution_checkpoint.json")
+           )
+
+    {:ok, view, _html} = live(conn, ~p"/runs/#{run.id}")
+    assert has_element?(view, ".scenario-stages button", "Initial plan")
+    view |> element("button[phx-value-index='1']") |> render_click()
+    assert has_element?(view, ".reason-row", "no available opportunity")
+    view |> element("button[phx-value-index='2']") |> render_click()
+    assert has_element?(view, ".scenario-stages button.active", "Restore payload")
+  end
+
+  test "a physics error becomes a failed run, retaining its captured inputs", %{study: study} do
+    {:ok, run} = Workbench.start_run(study.id)
+    # Persisted input snapshots cannot be rewritten through the progress API.
+    unchanged = Workbench.update_run!(run, %{inputs: %{"tampered" => true}})
+    assert unchanged.inputs == run.inputs
+    # Model a bad captured source definition to exercise the actual runner failure path.
+    bad_configuration = put_in(study.configuration, ["mission", "epoch_s"], 0)
+
+    study =
+      study
+      |> Ecto.Changeset.change(configuration: bad_configuration)
+      |> OrbitalWorkbench.Repo.update!()
+
+    {:ok, run} = Workbench.start_run(study.id)
+    on_exit(fn -> File.rm_rf!(Workbench.run_directory(run.id)) end)
+    ExUnit.CaptureLog.capture_log(fn -> StudyRunner.execute(run) end)
+    failed = Workbench.get_run!(run.id)
+    assert failed.status == "failed"
+    assert is_binary(failed.error)
+    assert failed.result == nil
+    assert File.regular?(Path.join(Workbench.run_directory(run.id), "inputs.json"))
+  end
+
+  test "bundled example copies remain identical to the standalone library studies" do
+    root = Path.expand("../../../../packages/orbital_dynamics/studies", __DIR__)
+
+    for name <-
+          ~w(reference_illumination reflect_like_assessment_reference reflect_like_assessment_planning reflect_like_assessment_operations) do
+      assert Workbench.template(name) ==
+               OrbitalDynamics.MissionAnalysis.ReferenceMission.load!(
+                 Path.join(root, "#{name}.json")
+               )
+    end
+  end
+
+  defp study_params(craft_id),
+    do: %{
+      "name" => "Saved study",
+      "spacecraft_id" => craft_id,
+      "fleet_size" => "1",
+      "duration_s" => "6000",
+      "sample_step_s" => "20",
+      "latitude_deg" => "0",
+      "longitude_deg" => "-79.222322111382",
+      "service_duration_s" => "40",
+      "minimum_irradiance" => "0.0001",
+      "target_radius_km" => "1"
+    }
+
+  defp design_params(altitude),
+    do: %{
+      "name" => "Edited craft",
+      "altitude_km" => altitude,
+      "node_hour" => "18",
+      "dry_mass_kg" => "250",
+      "energy_wh" => "100",
+      "mirror_area_m2" => "400",
+      "mirror_dimension_m" => "20",
+      "reflectivity" => "0.9",
+      "tracking_rate" => "2"
+    }
+end

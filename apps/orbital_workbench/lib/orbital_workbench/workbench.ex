@@ -1,0 +1,141 @@
+defmodule OrbitalWorkbench.Workbench do
+  @moduledoc "Saved designs, reproducible study definitions, and immutable run inputs."
+  import Ecto.Query
+  alias OrbitalWorkbench.Repo
+  alias OrbitalWorkbench.Workbench.{Spacecraft, Study, Run, Configuration}
+  alias OrbitalDynamics.MissionAnalysis.ReferenceMission
+
+  def list_spacecraft,
+    do: Repo.all(from s in Spacecraft, order_by: [asc: s.inserted_at, asc: s.id])
+
+  def list_studies, do: Repo.all(from s in Study, order_by: [asc: s.inserted_at, asc: s.id])
+
+  def list_runs,
+    do:
+      Repo.all(
+        from r in Run,
+          order_by: [desc: r.inserted_at],
+          limit: 30,
+          select: [:id, :study_id, :name, :kind, :status, :phase, :elapsed_ms, :inserted_at]
+      )
+
+  def get_run!(id), do: Repo.get!(Run, id)
+  def get_spacecraft!(id), do: Repo.get!(Spacecraft, id)
+  def get_study!(id), do: Repo.get!(Study, id)
+  def subscribe, do: Phoenix.PubSub.subscribe(OrbitalWorkbench.PubSub, "runs")
+
+  def broadcast(run),
+    do: Phoenix.PubSub.broadcast(OrbitalWorkbench.PubSub, "runs", {:run_updated, run.id})
+
+  def template(name),
+    do:
+      ReferenceMission.load!(
+        Application.app_dir(:orbital_workbench, "priv/examples/#{name}.json")
+      )
+
+  def ensure_examples! do
+    # Seeding is explicit and idempotent; application startup never recreates user data.
+    Repo.transaction(fn ->
+      if Repo.aggregate(Spacecraft, :count) == 0 do
+        %Spacecraft{}
+        |> Spacecraft.changeset(%{
+          name: "Helios · reference mirror",
+          configuration: hd(template("reference_illumination")["assets"])
+        })
+        |> Repo.insert!()
+      end
+
+      if Repo.aggregate(Study, :count) == 0 do
+        for {name, kind, config} <- [
+              {"Illumination feasibility", "illumination",
+               %{"mission" => template("reference_illumination")}},
+              {"Payload outage & recovery", "operations",
+               %{
+                 "mission" => template("reflect_like_assessment_reference"),
+                 "planning" => template("reflect_like_assessment_planning"),
+                 "scenario" => template("reflect_like_assessment_operations")
+               }}
+            ] do
+          %Study{}
+          |> Study.changeset(%{name: name, kind: kind, configuration: config})
+          |> Repo.insert!()
+        end
+      end
+    end)
+  end
+
+  def save_spacecraft(id, params) do
+    craft = if id, do: get_spacecraft!(id), else: %Spacecraft{}
+    base = craft.configuration || hd(template("reference_illumination")["assets"])
+
+    craft
+    |> Spacecraft.changeset(Configuration.spacecraft(params, base))
+    |> Repo.insert_or_update()
+  rescue
+    e in ArgumentError -> {:error, Exception.message(e)}
+  end
+
+  def create_study(params) do
+    craft = get_spacecraft!(params["spacecraft_id"])
+    mission = Configuration.mission(params, craft, template("reference_illumination"))
+    # Run library validation at the boundary before saving an executable definition.
+    ReferenceMission.prepare!(mission)
+
+    %Study{}
+    |> Study.changeset(%{
+      name: Configuration.name!(params),
+      kind: "illumination",
+      configuration: %{
+        "mission" => mission,
+        "spacecraft_design" => %{
+          "id" => craft.id,
+          "name" => craft.name,
+          "updated_at" => DateTime.to_iso8601(craft.updated_at)
+        }
+      }
+    })
+    |> Repo.insert()
+  rescue
+    e in [ArgumentError, Ecto.NoResultsError, Ecto.Query.CastError] ->
+      {:error, Exception.message(e)}
+  end
+
+  def start_run(study_id) do
+    study = get_study!(study_id)
+
+    inputs =
+      Map.merge(study.configuration, %{
+        "library_version" => to_string(Application.spec(:orbital_dynamics, :vsn)),
+        "workbench_version" => to_string(Application.spec(:orbital_workbench, :vsn)),
+        "runtime" => %{"elixir" => System.version(), "erlang_otp" => System.otp_release()},
+        "captured_at" => DateTime.to_iso8601(DateTime.utc_now())
+      })
+
+    with {:ok, run} <-
+           %Run{}
+           |> Run.changeset(%{
+             study_id: study.id,
+             name: study.name,
+             kind: study.kind,
+             inputs: inputs
+           })
+           |> Repo.insert() do
+      if Application.get_env(:orbital_workbench, :run_queue, true),
+        do: OrbitalWorkbench.RunQueue.enqueue()
+
+      broadcast(run)
+      {:ok, run}
+    end
+  end
+
+  def update_run!(run, attrs) do
+    updated = run |> Run.progress_changeset(attrs) |> Repo.update!()
+    broadcast(updated)
+    updated
+  end
+
+  def run_directory(id) do
+    root = Application.get_env(:orbital_workbench, :artifact_directory, Path.expand("var/runs"))
+    Path.join(root, id)
+  end
+end

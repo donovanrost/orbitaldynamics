@@ -1,0 +1,118 @@
+defmodule OrbitalWorkbench.StudyRunner do
+  @moduledoc "Adapters from saved workbench inputs to library analyses and browser-sized results."
+  alias OrbitalWorkbench.{Workbench, ResultProjection}
+  alias OrbitalDynamics.MissionAnalysis.ReferenceMission
+  alias OrbitalDynamics.MissionAnalysis.Operations.Scenario
+
+  def execute(run) do
+    started = System.monotonic_time(:millisecond)
+    directory = Workbench.run_directory(run.id)
+    File.mkdir_p!(directory)
+    write!(directory, "inputs.json", run.inputs)
+    prepared = ReferenceMission.prepare!(run.inputs["mission"])
+    tracks = ResultProjection.tracks(prepared)
+    result = analyze(run, directory, prepared)
+
+    result =
+      Map.merge(result, %{
+        "tracks" => tracks,
+        "mission" => run.inputs["mission"],
+        "library_version" => run.inputs["library_version"]
+      })
+
+    Workbench.update_run!(run, %{
+      status: "completed",
+      phase: "Results ready",
+      result: result,
+      elapsed_ms: System.monotonic_time(:millisecond) - started
+    })
+  rescue
+    exception ->
+      require Logger
+
+      Logger.error(
+        "Study #{run.id} failed: #{Exception.format(:error, exception, __STACKTRACE__)}"
+      )
+
+      Workbench.update_run!(run, %{
+        status: "failed",
+        phase: "Study failed",
+        error: Exception.message(exception)
+      })
+  end
+
+  defp analyze(%{kind: "illumination"} = run, directory, prepared) do
+    Workbench.update_run!(run, %{
+      phase: "Finding illumination opportunities and scheduling service"
+    })
+
+    {:ok, report} =
+      OrbitalDynamics.MissionAnalysis.run(
+        prepared.assets,
+        prepared.requests,
+        prepared.context,
+        prepared.options
+      )
+
+    report = Map.put(report, "reference_mission", prepared.metadata) |> json_value()
+    write!(directory, "report.json", report)
+    %{"stages" => [ResultProjection.stage(report, "Study result")], "operations" => nil}
+  end
+
+  defp analyze(%{kind: "operations"} = run, directory, _) do
+    # Only compact projections are retained here; full snapshots are persisted as emitted.
+    key = {:stages, run.id}
+    Process.put(key, [])
+
+    emit = fn name, value ->
+      value = json_value(value)
+      write!(directory, name, value)
+
+      if name == "baseline_snapshot.json" or String.ends_with?(name, "revised_snapshot.json") do
+        label =
+          if name == "baseline_snapshot.json",
+            do: "Initial plan",
+            else: stage_label(name, run.inputs["scenario"])
+
+        stage = ResultProjection.stage(value["payload"]["report"], label)
+        Process.put(key, Process.get(key) ++ [stage])
+        Workbench.update_run!(run, %{phase: label})
+      end
+    end
+
+    operations =
+      Scenario.run!(run.inputs["mission"], run.inputs["planning"], run.inputs["scenario"], emit)
+      |> json_value()
+
+    write!(directory, "report.json", operations)
+
+    unless operations["verification_status"] == "passed" and
+             operations["run_status"] == "completed",
+           do: raise(ArgumentError, "Operations stopped for review; inspect the saved report")
+
+    %{
+      "stages" => Process.delete(key),
+      "operations" =>
+        Map.take(
+          operations,
+          ~w(verification_status run_status execution_summary final_accepted_execution_history limits)
+        )
+    }
+  end
+
+  defp stage_label(name, script) do
+    [_, number] = Regex.run(~r/step-(\d+)/, name)
+
+    script["steps"]
+    |> Enum.at(String.to_integer(number) - 1)
+    |> Map.fetch!("id")
+    |> String.replace("_", " ")
+    |> String.capitalize()
+  end
+
+  defp write!(directory, name, value),
+    do: File.write!(Path.join(directory, name), Jason.encode!(value))
+
+  # The library uses Erlang JSON's :null sentinel; Phoenix/Ecto use nil.
+  defp json_value(value), do: value |> :json.encode() |> IO.iodata_to_binary() |> Jason.decode!()
+end
