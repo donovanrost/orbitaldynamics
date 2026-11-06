@@ -61,6 +61,8 @@ export const store = reactive({
   view: "map" as "map" | "diff",
   tab: "timeline" as BottomTab,
   layers: stored("owb.layers", { night: true, tracks: true, beams: true, mask: true, labels: true }),
+  /** Ground-track window in orbits behind and ahead of the playhead; −1 shows everything. */
+  track: stored("owb.track", { trail: 1, lead: 0.5 }),
   panels: { ...stored("owb.panels", { left: true, right: true, bottom: true }), ...(narrow.matches ? { left: false, right: false } : {}) },
   sizes: stored("owb.sizes", { left: 248, right: 312, bottom: 260 }),
   theme: (stored("owb.theme", { value: "system" }) as { value: "system" | "light" | "dark" }).value,
@@ -76,6 +78,7 @@ export const store = reactive({
 })
 
 watch(() => store.layers, (v) => persist("owb.layers", v), { deep: true })
+watch(() => store.track, (v) => persist("owb.track", v), { deep: true })
 watch(() => store.panels, (v) => persist("owb.panels", v), { deep: true })
 watch(() => store.sizes, (v) => persist("owb.sizes", v), { deep: true })
 watch(() => store.theme, (v) => persist("owb.theme", { value: v }))

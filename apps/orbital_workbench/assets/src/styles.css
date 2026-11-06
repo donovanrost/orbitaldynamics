@@ -314,3 +314,6 @@ a.btn{text-decoration:none}
 .toast .x{color:var(--fg3);padding:0 2px}
 .offline{color:var(--warn)}
 .log .error{color:var(--bad)}
+
+.track-chip{color:var(--fg2)}.track-chip svg{width:12px;height:12px}
+.menu button{white-space:pre}

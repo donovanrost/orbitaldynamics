@@ -1,7 +1,7 @@
 import landGeo from "../data/land.json"
 import type { RunDetail, Selection } from "../types"
 import { clamp, fmtLat, fmtLon, fmtT, norm, wrap } from "../format"
-import { allActivities, assetToken, trackAt, targetSites, visibilityAngleDeg, type TargetSite } from "../domain"
+import { allActivities, assetToken, orbitalPeriodS, trackAt, targetSites, visibilityAngleDeg, type TargetSite } from "../domain"
 import { alpha, C, mono, ui } from "./canvas"
 
 type Ring = { pts: Float32Array; minLon: number; maxLon: number }
@@ -29,13 +29,27 @@ export interface Layers {
   labels: boolean
 }
 
+/** How much of each ground track to draw, in orbits of that spacecraft. A negative value means all of it. */
+export interface TrackWindow {
+  trail: number
+  lead: number
+}
+
 export interface MapScene {
   run: RunDetail | null
   stage: number
   t: number
   sel: Selection
   layers: Layers
+  track: TrackWindow
 }
+
+type TrackPt = readonly [lon: number, lat: number, t: number]
+
+/** Fading the trail in steps keeps a week of 20 s samples to a handful of strokes. */
+const TRAIL_BANDS = 10
+/** Opacity for a point on the trail, from 0 (oldest shown) to 1 (now). */
+const trailAlpha = (freshness: number) => 0.08 + 0.92 * Math.max(0, Math.min(1, freshness)) ** 1.5
 
 export type MapHit =
   | { kind: "asset"; id: string; lat: number; lon: number }
@@ -125,7 +139,7 @@ export class MapView {
     const maskAsset =
       scene.sel.kind === "asset" ? scene.sel.id : selReq ? acts.find((a) => a.req === selReq.id)?.asset : undefined
     if (layers.mask && maskAsset) this.drawMask(g, run, maskAsset, abs, selReq?.min_el ?? 10)
-    if (layers.tracks) this.drawTracks(g, run, abs, scene.sel)
+    if (layers.tracks) this.drawTracks(g, run, abs, scene.sel, scene.track)
     this.drawTargets(g, run, abs, acts, selReq?.id, layers.labels)
     this.drawSpacecraft(g, run, abs, acts, scene.sel, layers)
   }
@@ -251,54 +265,110 @@ export class MapView {
     g.textAlign = "left"
   }
 
-  private drawTracks(g: CanvasRenderingContext2D, run: RunDetail, abs: number, sel: Selection) {
+  /**
+   * Offsets (multiples of 360°) at which a span of unwrapped longitudes must be drawn so that
+   * every world copy in view shows it, matching how the land is repeated.
+   */
+  private copies(minLon: number, maxLon: number): number[] {
+    const [lonL] = this.unproj(0, 0)
+    const [lonR] = this.unproj(this.w, 0)
+    const out: number[] = []
+    for (let n = Math.floor((lonL - maxLon) / 360); n <= Math.ceil((lonR - minLon) / 360); n++) out.push(n * 360)
+    return out
+  }
+
+  private drawTracks(g: CanvasRenderingContext2D, run: RunDetail, abs: number, sel: Selection, win: TrackWindow) {
     for (const t of run.tracks) {
+      const asset = run.assets.find((a) => a.id === t.id)
       const col = C[assetToken(run, t.id) as keyof typeof C]
       const selected = sel.kind === "asset" && sel.id === t.id
+      // Unwrap so each pass is one continuous line. A multi-orbit track then spans more than
+      // 360° and is drawn once per world copy, so later passes sit over the right coastline.
       let prev: number | null = null
-      const pts = t.p.map((p) => {
+      const pts: TrackPt[] = t.p.map((p) => {
         const l: number = prev == null ? this.rel(p[1]) : prev + norm(p[1] - prev)
         prev = l
-        return [l, p[2], p[0]] as const
+        return [l, p[2], p[0]]
       })
-      g.lineWidth = selected ? 2 : 1.25
-      g.strokeStyle = alpha(col, 0.33)
-      g.beginPath()
-      pts.forEach(([l, la], i) => {
-        const [x, y] = this.proj(l, la)
-        if (i && Math.abs(l - pts[i - 1][0]) < 180) g.lineTo(x, y)
-        else g.moveTo(x, y)
-      })
-      g.stroke()
-      g.strokeStyle = col
-      g.beginPath()
-      let last: number | null = null
-      for (const [l, la, tt] of pts) {
-        if (tt > abs) break
-        const [x, y] = this.proj(l, la)
-        if (last == null) g.moveTo(x, y)
-        else g.lineTo(x, y)
-        last = l
-      }
-      const now = trackAt(run, t.id, abs)
-      if (last != null && now) g.lineTo(...this.proj(last + norm(now.lon - last), now.lat))
-      g.stroke()
-      if (selected) {
-        // Time ticks every two minutes along the selected track.
-        g.fillStyle = col
-        g.font = mono(10)
-        g.textBaseline = "middle"
-        const every = run.duration_s > 3600 ? 600 : 120
-        for (const [l, la, tt] of pts) {
-          const rel = Math.round(tt - run.epoch_s)
-          if (rel % every !== 0) continue
-          const [x, y] = this.proj(l, la)
+      if (pts.length < 2) continue
+
+      const period = asset ? orbitalPeriodS(asset.altitude_km) : run.duration_s
+      const trailS = win.trail < 0 ? Infinity : win.trail * period
+      const leadS = win.lead < 0 ? Infinity : win.lead * period
+      const past = this.slice(run, t.id, pts, abs - trailS, abs)
+      const ahead = leadS > 0 ? this.slice(run, t.id, pts, abs, abs + leadS) : []
+      const shown = [...past, ...ahead]
+      if (!shown.length) continue
+      const lons = shown.map((p) => p[0])
+      const t0 = abs - trailS
+      const bands = Number.isFinite(trailS)
+        ? Array.from({ length: TRAIL_BANDS }, (_, b) => ({
+            pts: this.slice(run, t.id, pts, t0 + (trailS * b) / TRAIL_BANDS, t0 + (trailS * (b + 1)) / TRAIL_BANDS),
+            alpha: trailAlpha((b + 1) / TRAIL_BANDS),
+          }))
+        : null
+      // Labels fade with the line they sit on; projected times stay at the dashed line's weight.
+      const tickAlpha = (tt: number) => (tt > abs ? 0.6 : Number.isFinite(trailS) ? trailAlpha(1 - (abs - tt) / trailS) : 1)
+
+      for (const off of this.copies(Math.min(...lons), Math.max(...lons))) {
+        const stroke = (seq: TrackPt[]) => {
+          if (seq.length < 2) return
           g.beginPath()
-          g.arc(x, y, 2, 0, 7)
-          g.fill()
-          g.fillText(fmtT(rel), x + 7, y)
+          seq.forEach(([l, la], i) => (i ? g.lineTo(...this.proj(l + off, la)) : g.moveTo(...this.proj(l + off, la))))
+          g.stroke()
         }
+        g.lineWidth = selected ? 2 : 1.5
+        g.lineCap = "round"
+        // Projection: where the spacecraft will be, dashed and lighter than the trail.
+        g.setLineDash([5, 5])
+        g.strokeStyle = alpha(col, 0.55)
+        stroke(ahead)
+        g.setLineDash([])
+        // Trail: opacity falls with age, so older passes recede instead of piling up.
+        if (bands) {
+          for (const band of bands) {
+            g.strokeStyle = alpha(col, band.alpha)
+            stroke(band.pts)
+          }
+        } else {
+          g.strokeStyle = col
+          stroke(past)
+        }
+        if (selected) this.drawTicks(g, run, shown, off, col, tickAlpha)
       }
+    }
+  }
+
+  /** Track points between two times, with interpolated end points on the unwrapped line. */
+  private slice(run: RunDetail, id: string, pts: TrackPt[], from: number, to: number): TrackPt[] {
+    const start = Math.max(from, pts[0][2])
+    const end = Math.min(to, pts[pts.length - 1][2])
+    if (end <= start) return []
+    const at = (time: number, near: TrackPt): TrackPt | null => {
+      const p = trackAt(run, id, time)
+      return p ? [near[0] + norm(p.lon - near[0]), p.lat, time] : null
+    }
+    const inner = pts.filter((p) => p[2] > start && p[2] < end)
+    const before = [...pts].reverse().find((p) => p[2] <= start) ?? pts[0]
+    const a = at(start, before)
+    const b = at(end, inner.length ? inner[inner.length - 1] : (a ?? before))
+    return [...(a ? [a] : []), ...inner, ...(b ? [b] : [])]
+  }
+
+  private drawTicks(g: CanvasRenderingContext2D, run: RunDetail, shown: TrackPt[], off: number, col: string, fade: (t: number) => number) {
+    g.font = mono(10)
+    g.textBaseline = "middle"
+    const span = shown[shown.length - 1][2] - shown[0][2]
+    const every = [60, 120, 300, 600, 1200, 1800, 3600, 7200, 21600].find((s) => span / s <= 24) ?? 21600
+    for (const [l, la, tt] of shown) {
+      const rel = Math.round(tt - run.epoch_s)
+      if (rel % every !== 0) continue
+      const [x, y] = this.proj(l + off, la)
+      g.fillStyle = alpha(col, fade(tt))
+      g.beginPath()
+      g.arc(x, y, 2, 0, 7)
+      g.fill()
+      g.fillText(fmtT(rel), x + 7, y)
     }
   }
 

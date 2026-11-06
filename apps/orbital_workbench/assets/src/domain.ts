@@ -120,6 +120,12 @@ export function visibilityAngleDeg(altitudeKm: number, elevationDeg: number) {
   return ((Math.acos((EARTH_RADIUS_KM / (EARTH_RADIUS_KM + altitudeKm)) * Math.cos(e)) - e) * 180) / Math.PI
 }
 
+const EARTH_MU_KM3_S2 = 398600.4418
+
+/** Two-body period of a circular orbit; used to size track trails, not to propagate. */
+export const orbitalPeriodS = (altitudeKm: number) =>
+  2 * Math.PI * Math.sqrt((EARTH_RADIUS_KM + altitudeKm) ** 3 / EARTH_MU_KM3_S2)
+
 export interface TargetSite {
   site: string
   lat: number

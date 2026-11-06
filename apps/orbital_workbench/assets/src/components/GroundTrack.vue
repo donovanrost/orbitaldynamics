@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref, watch } from "vue"
+import { computed, onMounted, onUnmounted, ref, watch } from "vue"
 import Icon from "./Icon.vue"
-import { store, select } from "../store"
+import { store, select, showMenu } from "../store"
 import { LAYER_LABELS, mapControls } from "../commands"
 import { MapView, type MapHit } from "../draw/map"
 import { paletteVersion, sizeCanvas } from "../draw/canvas"
@@ -15,6 +15,29 @@ const tip = ref<{ x: number; y: number; hit: MapHit } | null>(null)
 const scale = ref("")
 let frame = 0
 let fitted: string | null = null
+const scene = () => ({ run: store.run, stage: store.stage, t: store.t, sel: store.sel, layers: store.layers, track: store.track })
+
+const TRAILS = [
+  { v: 0.25, label: "¼ orbit" },
+  { v: 0.5, label: "½ orbit" },
+  { v: 1, label: "1 orbit" },
+  { v: 3, label: "3 orbits" },
+  { v: 15, label: "1 day (15 orbits)" },
+  { v: -1, label: "Whole run" },
+]
+const LEADS = [{ v: 0, label: "Off" }, ...TRAILS.slice(0, 3), { v: -1, label: "Rest of run" }]
+const short = (v: number, none: string) => (v < 0 ? "all" : v === 0 ? none : (TRAILS.find((o) => o.v === v)?.label.split(" (")[0] ?? `${v} orbits`))
+const trackLabel = computed(() => `Track: ${short(store.track.trail, "none")} back · ${short(store.track.lead, "none")} ahead`)
+function trackMenu(e: MouseEvent) {
+  const r = (e.currentTarget as HTMLElement).getBoundingClientRect()
+  showMenu(r.left, r.bottom + 4, [
+    { heading: "Trail · fades with age" },
+    ...TRAILS.map((o) => ({ label: `${store.track.trail === o.v ? "✓ " : "   "}${o.label}`, run: () => (store.track.trail = o.v) })),
+    { sep: true },
+    { heading: "Projection · dashed, ahead" },
+    ...LEADS.map((o) => ({ label: `${store.track.lead === o.v ? "✓ " : "   "}${o.label}`, run: () => (store.track.lead = o.v) })),
+  ])
+}
 
 function draw() {
   frame = 0
@@ -29,13 +52,13 @@ function draw() {
     view.fit(store.run, w, h)
     fitted = key
   }
-  view.draw(g, w, h, { run: store.run, stage: store.stage, t: store.t, sel: store.sel, layers: store.layers })
+  view.draw(g, w, h, scene())
   scale.value = `${Math.round((111.195 / view.k) * 100).toLocaleString()} km / 100 px at the equator`
 }
 const redraw = () => (frame ||= requestAnimationFrame(draw))
 
 watch(() => [store.run, store.run?.status, store.stage, store.t, store.sel, store.view, paletteVersion.value], redraw)
-watch(() => store.layers, redraw, { deep: true })
+watch(() => [store.layers, store.track], redraw, { deep: true })
 
 function fit() {
   const cv = canvas.value
@@ -83,13 +106,13 @@ function move(e: PointerEvent) {
   }
   const [lon, lat] = view.unproj(x, y)
   cursor.text = `cursor ${fmtLat(clamp(lat, -90, 90))} ${fmtLon(wrap(lon))}`
-  const hit = view.hit({ run: store.run, stage: store.stage, t: store.t, sel: store.sel, layers: store.layers }, x, y)
+  const hit = view.hit(scene(), x, y)
   tip.value = hit ? { x, y, hit } : null
 }
 function up(e: PointerEvent) {
   if (drag && !drag.moved) {
     const [x, y] = local(e)
-    const hit = view.hit({ run: store.run, stage: store.stage, t: store.t, sel: store.sel, layers: store.layers }, x, y)
+    const hit = view.hit(scene(), x, y)
     if (hit?.kind === "asset") select({ kind: "asset", id: hit.id })
     else if (hit?.kind === "target") {
       const reqs = hit.site.reqs
@@ -144,6 +167,9 @@ onUnmounted(() => ro.disconnect())
         @click="store.layers[key] = !store.layers[key]"
       >
         <i></i>{{ label }}
+      </button>
+      <button v-if="store.layers.tracks" class="chip track-chip" aria-haspopup="menu" title="How much of each ground track to show" @click="trackMenu">
+        <svg class="i" aria-hidden="true"><use href="#i-chev" /></svg>{{ trackLabel }}
       </button>
     </div>
     <div class="float zoom">
