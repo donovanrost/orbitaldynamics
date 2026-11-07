@@ -53,3 +53,20 @@ export function checkLabel(key: string): string {
   for (const [re, unit] of units) if (re.test(key)) return humanize(key.replace(re, "")) + unit
   return humanize(key)
 }
+
+/** Engine units to display form: deg → °, W/m2 → " W/m²", ratio → none. */
+export function fmtUnit(unit: string | null | undefined): string {
+  if (!unit || unit === "ratio" || unit === "1") return ""
+  return ({ deg: "°", "deg/s": "°/s", W_m2: " W/m²", "W/m2": " W/m²" } as Record<string, string>)[unit] ?? ` ${unit}`
+}
+
+/** A check id as words, without its unit suffix: "minimum_nominal_irradiance_w_m2" → "Minimum nominal irradiance". */
+export const checkName = (id: string) => checkLabel(id).replace(/ \(.*\)$/, "")
+
+/** "0.000088 W/m² against a 0.0001 W/m² minimum", or "not met" for yes/no checks. */
+export function fmtCheck(b: { actual: unknown; limit: unknown; unit: string | null; comparison: string | null }): string {
+  if (typeof b.actual !== "number" || typeof b.limit !== "number") return typeof b.limit === "number" ? `${fmtNum(b.limit, 2)}${fmtUnit(b.unit)} limit not met` : "not met"
+  const u = fmtUnit(b.unit)
+  const kind = b.comparison?.includes("min") ? "minimum" : b.comparison?.includes("max") ? "maximum" : "limit"
+  return `${fmtNum(b.actual, 2)}${u} against a ${fmtNum(b.limit, 2)}${u} ${kind}`
+}

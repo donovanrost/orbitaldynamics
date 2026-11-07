@@ -209,9 +209,18 @@ defmodule OrbitalWorkbenchWeb.WorkbenchJSON do
             failed: a["failed_check_counts"] || %{},
             ok: a["feasible_sample_count"] || 0,
             n: a["evaluated_sample_count"] || 0,
+            # Runs from before per-sample checks were kept have none; the client copes.
+            checks: a["checks"] || [],
             s:
               Enum.map(a["samples"] || [], fn x ->
-                [x["t"], if(x["feasible"], do: 1, else: 0), x["irradiance"], x["elevation"]]
+                [
+                  x["t"],
+                  if(x["feasible"], do: 1, else: 0),
+                  x["irradiance"],
+                  x["elevation"],
+                  x["failed_mask"] || 0,
+                  x["near"]
+                ]
               end)
           }
         end),

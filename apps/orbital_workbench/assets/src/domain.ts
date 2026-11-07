@@ -1,5 +1,5 @@
 // Pure derivations over a run. Everything here reads engine output; nothing invents state.
-import type { Activity, EventType, OrbitEvent, Outage, RunDetail, Stage } from "./types"
+import type { Activity, Analysis, EventType, OrbitEvent, Outage, RunDetail, Stage } from "./types"
 import { norm, wrap } from "./format"
 
 export const EARTH_RADIUS_KM = 6371.0088
@@ -213,3 +213,72 @@ export const eventDisplay = (t: EventType & { display?: string }): "condition" |
 /** Directions that point "up" get an upward marker; anything else points down. */
 export const risingDirection = (d: string | null) =>
   !!d && ["northbound", "ascending", "increasing", "rising", "entry", "aos", "start"].includes(d)
+
+// ---------- why a request was not served ----------
+
+export interface Blocker {
+  id: string
+  actual: number | boolean | null
+  limit: number | boolean | null
+  unit: string | null
+  comparison: string | null
+  margin: number | null
+}
+
+/** The checks one spacecraft failed for one request at the sample nearest time `abs`. */
+export function blockersAt(a: Analysis, abs: number): { t: number; blockers: Blocker[] } | null {
+  if (!a.s.length || !a.checks) return null
+  let best = a.s[0]
+  for (const s of a.s) if (Math.abs(s[0] - abs) < Math.abs(best[0] - abs)) best = s
+  return { t: best[0], blockers: toBlockers(a, best) }
+}
+
+/** Failed checks of one sample: ids from its bitmask, actual values when the sample kept them. */
+function toBlockers(a: Analysis, s: Analysis["s"][number]): Blocker[] {
+  const mask = s[4] ?? 0
+  const actuals = new Map((s[5] ?? []).map(([i, v]) => [i, v]))
+  const out: Blocker[] = []
+  ;(a.checks ?? []).forEach((spec, i) => {
+    if (!(mask & (1 << i))) return
+    const actual = actuals.has(i) ? actuals.get(i)! : undefined
+    const limit = spec.limit
+    // Margin is how far past the limit the actual was, in the check's own units.
+    const margin =
+      typeof actual === "number" && typeof limit === "number" ? (spec.comparison?.includes("max") ? limit - actual : actual - limit) : null
+    out.push({ id: spec.id, actual: actual ?? null, limit, unit: spec.unit, comparison: spec.comparison, margin })
+  })
+  return out
+}
+
+/** How far a sample is from passing: fewer failed checks first, then the smallest relative shortfall. */
+function missScore(blockers: Blocker[]) {
+  const shortfall = blockers.reduce((sum, b) => {
+    const scale = typeof b.limit === "number" && b.limit !== 0 ? Math.abs(b.limit) : 1
+    return sum + (typeof b.margin === "number" ? Math.abs(b.margin) / scale : 1)
+  }, 0)
+  return blockers.length * 1e6 + shortfall
+}
+
+export type NearestMiss =
+  | { kind: "feasible"; asset: string; t: number }
+  | { kind: "miss"; asset: string; t: number; blockers: Blocker[] }
+  | { kind: "unknown" }
+
+/**
+ * For a request, the sample (across every spacecraft) that came closest to passing: the fewest
+ * failed checks, then the smallest shortfall. Works for any request model, since it reads the
+ * model's own checks. "feasible" means some sample passed everything and scheduling, not geometry,
+ * left the request out.
+ */
+export function nearestMiss(run: RunDetail, stageIndex: number, req: string): NearestMiss {
+  const analyses = (run.stages[stageIndex]?.analyses ?? []).filter((a) => a.req === req && a.checks)
+  let best: { asset: string; t: number; blockers: Blocker[]; score: number } | null = null
+  for (const a of analyses)
+    for (const s of a.s) {
+      if (s[1]) return { kind: "feasible", asset: a.asset, t: s[0] }
+      const blockers = toBlockers(a, s)
+      const score = missScore(blockers)
+      if (!best || score < best.score) best = { asset: a.asset, t: s[0], blockers, score }
+    }
+  return best ? { kind: "miss", asset: best.asset, t: best.t, blockers: best.blockers } : { kind: "unknown" }
+}

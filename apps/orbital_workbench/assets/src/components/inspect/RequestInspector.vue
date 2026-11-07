@@ -2,8 +2,8 @@
 import { computed, nextTick, onMounted, ref, watch } from "vue"
 import Section from "../Section.vue"
 import { store, select } from "../../store"
-import { assetToken, requestState, statusLabel, statusTone } from "../../domain"
-import { checkLabel, fmtLat, fmtLon, fmtNum, fmtT, humanize } from "../../format"
+import { assetToken, nearestMiss, requestState, statusLabel, statusTone } from "../../domain"
+import { checkLabel, checkName, fmtCheck, fmtLat, fmtLon, fmtNum, fmtT, humanize } from "../../format"
 import { C, paletteVersion } from "../../draw/canvas"
 import { mapControls, setTab } from "../../commands"
 
@@ -13,6 +13,14 @@ const r = computed(() => run.value.requests.find((x) => x.id === props.id)!)
 const state = computed(() => requestState(run.value, store.stage, props.id))
 const analyses = computed(() => (run.value.stages[store.stage]?.analyses ?? []).filter((a) => a.req === props.id))
 const rel = (t: number) => fmtT(t - run.value.epoch_s)
+// Only worth computing for requests the plan left out.
+const miss = computed(() => (["scheduled", "completed"].includes(state.value.status) ? null : nearestMiss(run.value, store.stage, props.id)))
+const goToMiss = () => {
+  const m = miss.value
+  if (!m || m.kind === "unknown") return
+  setTab("timeline")
+  store.t = m.t - run.value.epoch_s
+}
 const strips = ref<HTMLCanvasElement[]>([])
 
 // Each strip shows which sampled instants passed every check, across the request window.
@@ -70,6 +78,24 @@ const reveal = () => (setTab("timeline"), select({ kind: "request", id: props.id
       <p v-if="state.status === 'outside_horizon'" class="note">This stage no longer plans this request.</p>
       <template v-if="state.opps != null"><div class="k">Opportunities found</div><div class="v">{{ state.opps }}</div></template>
       <p v-if="state.status === 'unfulfilled' && !state.reasons.length" class="note">The search did not place this request at the configured resolution.</p>
+    </div>
+  </Section>
+  <Section v-if="miss && miss.kind !== 'unknown'" title="Nearest miss" :aside="`${miss.asset} · ${rel(miss.t)}`">
+    <div class="props">
+      <template v-if="miss.kind === 'feasible'">
+        <p class="note full">
+          {{ miss.asset }} passed every check at {{ rel(miss.t) }}, so geometry and lighting allowed it. Scheduling left it out: see the
+          reason above.
+        </p>
+      </template>
+      <template v-else>
+        <p class="note full">
+          The closest any spacecraft came: {{ miss.asset }} at {{ rel(miss.t) }}, failing
+          {{ miss.blockers.length === 1 ? "one check" : `${miss.blockers.length} checks` }}.
+        </p>
+        <div v-for="b in miss.blockers" :key="b.id" class="reason">✕ {{ checkName(b.id) }} · {{ fmtCheck(b) }}</div>
+      </template>
+      <div class="actions full"><button class="btn" @click="goToMiss">Go to {{ rel(miss.t) }}</button></div>
     </div>
   </Section>
   <Section title="Target">

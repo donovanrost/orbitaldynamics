@@ -86,7 +86,7 @@ export type TimelineItem =
   | { kind: "outage"; asset: string; id: string; start: number; end: number; scope: string[] }
   | { kind: "window"; ids: string[]; start: number; end: number }
   | { kind: "row"; row: RowKind; id: string; collapsible: boolean }
-  | { kind: "event"; event: OrbitEvent; type: EventType }
+  | { kind: "event"; event: OrbitEvent; type: EventType; request?: string }
   | { kind: "orbit"; asset: string; n: number; start: number; end: number }
 
 interface HitRect {
@@ -562,7 +562,7 @@ export class Timeline {
         const [a, b] = this.span(axis, e.start, e.end ?? e.start)
         g.fillStyle = alpha(this.eventColor(type), 0.9)
         g.fillRect(a, lane.y, b - a, EVENT_LANE_H)
-        this.hit(a, b, lane.y - 2, lane.y + EVENT_LANE_H + 2, 2.5, { kind: "event", event: e, type })
+        this.hit(a, b, lane.y - 2, lane.y + EVENT_LANE_H + 2, 2.5, { kind: "event", event: e, type, request: row.kind === "request" ? row.id : undefined })
       }
   }
 

@@ -116,6 +116,20 @@ defmodule OrbitalWorkbench.WorkbenchTest do
       |> Jason.decode!()
 
     assert report["activities"] == stage["activities"]
+
+    # Every sample keeps the checks it failed, so an infeasible sample can be explained.
+    [analysis] = stage["analyses"]
+    assert Enum.map(analysis["checks"], & &1["id"]) |> Enum.member?("minimum_elevation_deg")
+
+    for sample <- analysis["samples"] do
+      assert sample["feasible"] == (sample["failed_mask"] == 0)
+
+      for [i, _actual] <- sample["near"] || [] do
+        assert Enum.at(analysis["checks"], i)["id"]
+        assert Bitwise.band(sample["failed_mask"], Bitwise.bsl(1, i)) != 0
+      end
+    end
+
     assert report["attitude_planning"] == nil
     assert completed.inputs == run.inputs
   end

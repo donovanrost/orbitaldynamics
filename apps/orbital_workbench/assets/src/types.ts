@@ -151,8 +151,22 @@ export interface Opportunity {
   end: number
 }
 
-/** [t, feasible, nominal irradiance W/m², elevation °] */
-export type Sample = [number, 0 | 1, number | null, number | null]
+/** One check a request model evaluates at every sample. */
+export interface CheckSpec {
+  id: string
+  limit: number | boolean | null
+  unit: string | null
+  comparison: "min" | "max" | "strict_min" | "strict_max" | null
+}
+
+/** A failed check's actual value at a near-miss sample: [index into the analysis's checks, actual]. */
+export type NearCheck = [number, number | boolean | null]
+
+/**
+ * [t, feasible, nominal irradiance W/m², elevation °, failed-check bitmask over `checks`,
+ *  actual values of the failed checks when there were only a few, else null]
+ */
+export type Sample = [number, 0 | 1, number | null, number | null, number?, (NearCheck[] | null)?]
 
 export interface Analysis {
   asset: string
@@ -161,6 +175,7 @@ export interface Analysis {
   failed: Record<string, number>
   ok: number
   n: number
+  checks?: CheckSpec[]
   s: Sample[]
 }
 

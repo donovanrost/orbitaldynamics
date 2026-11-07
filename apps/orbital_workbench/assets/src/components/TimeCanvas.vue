@@ -3,9 +3,9 @@ import { computed, onMounted, onUnmounted, ref, watch } from "vue"
 import { store, select, setTime, timeWindow, setTimeView, zoomTime, panTime } from "../store"
 import { paletteVersion, sizeCanvas } from "../draw/canvas"
 import { Timeline, drawBattery, layoutTimeline, GUTTER, AXIS_H, type TimeAxis, type TimelineItem } from "../draw/timeline"
-import { requestState, statusLabel } from "../domain"
+import { blockersAt, requestState, statusLabel } from "../domain"
 import { describeEvent } from "../events"
-import { clamp, fmtT, fmtNum, humanize } from "../format"
+import { checkName, clamp, fmtCheck, fmtT, fmtNum, humanize } from "../format"
 import TimeOverview from "./TimeOverview.vue"
 
 const props = defineProps<{ kind: "timeline" | "battery" }>()
@@ -61,8 +61,17 @@ const tipText = computed(() => {
         title: `${it.count} overlapping ${it.count === 1 ? "window" : "windows"}`,
         lines: [`${it.subject} · ${when(it.start, it.end)}`, `${it.total} windows in ${it.lanes} lanes · click the row name to expand`],
       }
-    case "event":
-      return describeEvent(run, it.type, it.event)
+    case "event": {
+      const base = describeEvent(run, it.type, it.event)
+      // In a request row, say what blocked this spacecraft at the hovered moment.
+      const analysis = it.request && it.event.asset ? run.stages[store.stage]?.analyses.find((a) => a.req === it.request && a.asset === it.event.asset) : null
+      const here = analysis && axis ? blockersAt(analysis, run.epoch_s + axis.t(tip.value!.x)) : null
+      if (!here) return base
+      const verdict = here.blockers.length
+        ? `At ${rel(here.t)} blocked by: ${here.blockers.map((b) => `${checkName(b.id).toLowerCase()} (${fmtCheck(b)})`).join("; ")}`
+        : `At ${rel(here.t)} every check passed`
+      return { title: base.title, lines: [...base.lines.slice(0, -1), verdict, base.lines[base.lines.length - 1]] }
+    }
     case "orbit":
       return { title: `Orbit ${it.n} · ${it.asset}`, lines: [when(it.start, it.end), "Orbits start at each northbound equator crossing"] }
     case "outage":
