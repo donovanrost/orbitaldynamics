@@ -30,8 +30,9 @@ defmodule OrbitalDynamics.MissionAnalysis.Path.Checks.ReflectedBeam do
     padding = Input.number!(config["beam_padding_deg"], "beam_padding_deg", 0, 10)
     regions = config["exclusion_regions"]
 
-    unless is_list(regions) and length(regions) in 1..100,
-      do: raise(ArgumentError, "1..100 exclusion regions required")
+    # An empty list is an explicit statement that nothing on the ground is kept out.
+    unless is_list(regions) and length(regions) in 0..100,
+      do: raise(ArgumentError, "0..100 exclusion regions required")
 
     radius = scene.body.equatorial_radius_km
 
@@ -154,9 +155,21 @@ defmodule OrbitalDynamics.MissionAnalysis.Path.Checks.ReflectedBeam do
           misses = angle(beam, nadir) > limb + s.cone + @guard_deg
 
           checks =
-            Enum.map(s.regions, fn region ->
-              region_check(r, beam, radius, e.rotation_angle_rad, s.cone, misses, region)
-            end)
+            case s.regions do
+              [] ->
+                [
+                  %CheckResult{
+                    id: "exclusion_regions",
+                    status: :supported,
+                    details: %{"reason" => "no_exclusion_regions_declared"}
+                  }
+                ]
+
+              regions ->
+                Enum.map(regions, fn region ->
+                  region_check(r, beam, radius, e.rotation_angle_rad, s.cone, misses, region)
+                end)
+            end
 
           location =
             case hit do

@@ -1,0 +1,206 @@
+defmodule OrbitalWorkbench.MissionsTest do
+  use OrbitalWorkbench.DataCase
+  alias OrbitalWorkbench.{Catalog, Missions, Workbench, StudyRunner}
+  alias OrbitalWorkbench.Catalog.Assembly
+  alias OrbitalDynamics.MissionAnalysis.ReferenceMission
+
+  setup do
+    Workbench.ensure_examples!()
+    parts = Map.new(Catalog.list_components(), &{&1.name, &1.id})
+    %{parts: parts, craft: hd(Workbench.list_spacecraft())}
+  end
+
+  # A mirror spacecraft built from generic parts, varied per test.
+  defp build(craft, parts, opts) do
+    battery = Map.fetch!(parts, opts[:battery] || "Generic Li-ion pack · 500 Wh")
+    wheel = Map.fetch!(parts, opts[:wheel] || "Generic medium wheel · 1 N·m·s")
+    panel = Map.fetch!(parts, "Generic deployable panel · 2 m²")
+
+    entries =
+      [
+        {battery, opts[:battery_count] || 2, nil},
+        {panel, 1, %{"normal" => [0, 1, 0]}},
+        {panel, 1, %{"normal" => [0, -1, 0]}},
+        {Map.fetch!(parts, "Generic flat mirror · 400 m²"), 1, nil}
+      ] ++ for(axis <- [[1, 0, 0], [0, 1, 0], [0, 0, 1]], do: {wheel, 1, %{"axis" => axis}})
+
+    assembly =
+      Assembly.empty()
+      |> put_in(["bus", "structure_mass_kg"], 150)
+      |> put_in(["bus", "base_load_w"], 20)
+      |> put_in(["bus", "modes", "payload_w"], opts[:payload_w])
+      |> update_in(["bus", "thermal", "heat_capacity_j_k"], &(opts[:heat_capacity_j_k] || &1))
+      |> Map.put(
+        "parts",
+        for(
+          {{id, qty, placement}, i} <- Enum.with_index(entries),
+          do: %{
+            "id" => "p#{i}",
+            "component_id" => id,
+            "quantity" => qty,
+            "placement" => placement
+          }
+        )
+      )
+
+    {:ok, copy} = Workbench.save_spacecraft(nil, design_params(craft))
+    {:ok, saved} = Catalog.save_assembly(copy, assembly)
+    saved
+  end
+
+  defp design_params(craft) do
+    OrbitalWorkbench.Workbench.Configuration.spacecraft_params(craft.configuration)
+    |> Map.new(fn {k, v} -> {to_string(k), to_string(v)} end)
+    |> Map.put("name", "Test mirror")
+  end
+
+  # One equatorial target passed about 900 s into a 2400 s horizon, so a slew has time to finish.
+  defp document(design, fidelity) do
+    doc = Missions.new_document(design)
+    epoch = doc["epoch_s"]
+    [req] = doc["requests"]
+    [target] = doc["targets"]
+
+    %{
+      doc
+      | "duration_s" => 2400,
+        "fidelity" => fidelity,
+        "fleet" => [
+          Map.merge(hd(doc["fleet"]), %{"altitude_km" => 600, "ltan_h" => 18, "phase_deg" => -60})
+        ],
+        "targets" => [%{target | "latitude_deg" => 0}],
+        "requests" => [
+          %{req | "starts_at_s" => epoch, "ends_at_s" => epoch + 2400, "duration_s" => 40}
+        ]
+    }
+  end
+
+  defp run!(doc) do
+    {:ok, study} = Missions.create_study(%{"name" => "Probe", "document" => doc})
+    {:ok, run} = Workbench.start_run(study.id)
+    on_exit(fn -> File.rm_rf!(Workbench.run_directory(run.id)) end)
+    StudyRunner.execute(run)
+    done = Workbench.get_run!(run.id)
+    assert done.status == "completed", inspect(done.error)
+    {done, hd(done.result["stages"])}
+  end
+
+  test "a converted illumination study compiles to the same manifest and schedule", %{
+    craft: craft
+  } do
+    template = Workbench.template("reference_illumination")
+    {:ok, compiled} = Missions.compile(Missions.from_manifest(template, craft.id))
+    mission = compiled["mission"]
+
+    assert mission["assets"] == template["assets"]
+
+    for {ours, theirs} <- Enum.zip(mission["requests"], template["requests"]),
+        do: assert(Map.take(ours, Map.keys(theirs)) == theirs)
+
+    activities = fn m -> ReferenceMission.run!(m)["activities"] end
+    assert activities.(mission) == activities.(template)
+    assert compiled["planning"] == nil
+
+    legacy = Enum.find(Workbench.list_studies(), &(&1.kind == "illumination"))
+    assert {:ok, converted} = Missions.convert_study(legacy, craft.id)
+    assert converted.kind == "mission"
+  end
+
+  test "documents are checked with messages a planner can act on", %{craft: craft} do
+    doc = Missions.new_document(craft)
+    assert Missions.validate(doc) == :ok
+
+    assert {:error, msg} =
+             Missions.validate(%{
+               doc
+               | "requests" => [%{hd(doc["requests"]) | "target" => "nowhere"}]
+             })
+
+    assert msg =~ "isn't in this mission"
+
+    assert {:error, msg} =
+             Missions.validate(%{doc | "fleet" => [%{hd(doc["fleet"]) | "count" => 101}]})
+
+    assert msg =~ "at most 100"
+
+    [req] = doc["requests"]
+    early = %{req | "starts_at_s" => doc["epoch_s"] - 60}
+    assert {:error, msg} = Missions.validate(%{doc | "requests" => [early]})
+    assert msg =~ "within the planning horizon"
+
+    late = %{
+      req
+      | "starts_at_s" => doc["epoch_s"] + doc["duration_s"] - 10,
+        "ends_at_s" => doc["epoch_s"] + doc["duration_s"] + 600
+    }
+
+    assert {:error, msg} = Missions.validate(%{doc | "requests" => [late]})
+    assert msg =~ "within the planning horizon"
+
+    # A window that runs past a shortened horizon is clipped rather than rejected.
+    {:ok, compiled} = Missions.compile(%{doc | "duration_s" => 3000})
+    horizon_end = doc["epoch_s"] + 3000
+    assert [%{"ends_at_s" => ^horizon_end}] = compiled["mission"]["requests"]
+
+    assert {:error, msg} =
+             Missions.compile(%{
+               doc
+               | "fleet" => [%{hd(doc["fleet"]) | "design_id" => Ecto.UUID.generate()}]
+             })
+
+    assert msg =~ "no longer exists"
+    assert {:error, msg} = Missions.compile(%{doc | "fidelity" => "detailed"})
+    assert msg =~ "built from parts"
+  end
+
+  @tag timeout: 180_000
+  test "detailed fidelity plans slews and resources from the design's parts", %{
+    craft: craft,
+    parts: parts
+  } do
+    design = build(craft, parts, [])
+    assert Missions.default_fidelity(design) == "detailed"
+    {run, stage} = run!(document(design, "detailed"))
+
+    assert run.inputs["planning"]["attitude"]["assets"]
+           |> Map.values()
+           |> hd()
+           |> Map.fetch!("max_rate_deg_s") > 1
+
+    assert run.inputs["designs"][design.id]["compiled"]["resource_models"] != []
+    assert [activity] = stage["activities"]
+    assert activity["request_id"] == "#{hd(document(design, "detailed")["requests"])["id"]}"
+    assert stage["planning_status"] != nil
+
+    # Small wheels can't slew to the target in time; the same pass goes unserved.
+    slow = build(craft, parts, wheel: "Generic small wheel · 0.05 N·m·s")
+    {_, stage} = run!(document(slow, "detailed"))
+    assert stage["activities"] == []
+    assert [%{"status" => "unfulfilled"}] = stage["requests"]
+  end
+
+  @tag timeout: 180_000
+  test "a battery too small for the payload's draw removes the service", %{
+    craft: craft,
+    parts: parts
+  } do
+    # 10 kW for 40 s is about 111 Wh: within two 500 Wh packs, beyond one 100 Wh pack's reserve.
+    # A large thermal mass keeps that heat from deciding the outcome, so only the battery differs.
+    hot = [payload_w: 10_000, heat_capacity_j_k: 1.0e6]
+
+    # With the default 5 kJ/K node the same draw overheats the bus, which is also a lost service.
+    {_, stage} = run!(document(build(craft, parts, payload_w: 10_000), "detailed"))
+    assert stage["activities"] == []
+
+    big = build(craft, parts, hot)
+    {_, stage} = run!(document(big, "detailed"))
+    assert length(stage["activities"]) == 1
+
+    small =
+      build(craft, parts, hot ++ [battery: "Generic Li-ion pack · 100 Wh", battery_count: 1])
+
+    {_, stage} = run!(document(small, "detailed"))
+    assert stage["activities"] == []
+    assert [%{"status" => "unfulfilled"}] = stage["requests"]
+  end
+end

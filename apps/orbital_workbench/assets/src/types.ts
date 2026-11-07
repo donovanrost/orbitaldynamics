@@ -1,7 +1,7 @@
 // Shapes served by OrbitalWorkbenchWeb.WorkbenchJSON. Times are seconds since J2000.
 
 export type RunStatus = "queued" | "running" | "completed" | "failed"
-export type StudyKind = "illumination" | "operations"
+export type StudyKind = "illumination" | "operations" | "mission"
 
 export interface RunSummary {
   id: string
@@ -34,6 +34,7 @@ export interface Spacecraft {
   /** Present when the design is built from catalog parts. */
   assembly: Assembly | null
   compiled: Compiled | null
+  agility?: { max_accel_deg_s2: number; max_rate_deg_s: number; settling_s: number } | null
 }
 
 // ---------- component catalog ----------
@@ -99,6 +100,9 @@ export interface Assembly {
     principal_moments_kg_m2: number[]
     base_load_w: number
     thermal: Record<string, number>
+    settling_s?: number | null
+    modes?: { maneuver_w?: number | null; payload_w?: number | null }
+    payload_axis?: number[] | null
   }
   parts: AssemblyPart[]
   targets?: { mass_kg?: number | null }
@@ -148,11 +152,64 @@ export interface DesignRef {
   updated_at: string
 }
 
+// ---------- mission documents (OrbitalWorkbench.Missions) ----------
+
+export type Fidelity = "geometric" | "detailed"
+
+export interface FleetGroup {
+  id: string
+  design_id: string
+  count: number
+  altitude_km: number
+  ltan_h: number
+  phase_deg: number
+  /** Phase step between spacecraft in the group; null spaces them 2° apart, or evenly when that won't fit. */
+  spacing_deg?: number | null
+}
+
+export interface MissionTarget {
+  id: string
+  name: string
+  latitude_deg: number
+  longitude_deg: number
+  altitude_km: number
+  minimum_elevation_deg: number
+}
+
+export interface MissionRequest {
+  id: string
+  model: string
+  activity_type?: string
+  target: string
+  starts_at_s: number
+  ends_at_s: number
+  duration_s: number
+  value: number
+  parameters: Record<string, number | string | boolean | null> | null
+  resource_costs: Record<string, number>
+}
+
+export interface MissionDocument {
+  format: "workbench_mission.v1"
+  mission_id: string
+  epoch_s: number
+  duration_s: number
+  sample_step_s: number
+  asset_separation_s?: number
+  fidelity: Fidelity
+  fleet: FleetGroup[]
+  targets: MissionTarget[]
+  requests: MissionRequest[]
+  exclusion_regions: unknown[]
+}
+
 export interface Study {
   id: string
   name: string
   kind: StudyKind
   editable: boolean
+  /** Present for mission studies; the authored source the run compiles from. */
+  document: MissionDocument | null
   inserted_at: string
   params: StudyParams | null
   summary: {
@@ -362,6 +419,8 @@ export type Selection =
   | { kind: "study"; id: string }
   | { kind: "asset"; id: string }
   | { kind: "request"; id: string }
+  | { kind: "fleet"; id: string }
+  | { kind: "target"; id: string }
   | { kind: "run"; id: string }
   | { kind: "design"; id: string }
   | { kind: "component"; id: string }

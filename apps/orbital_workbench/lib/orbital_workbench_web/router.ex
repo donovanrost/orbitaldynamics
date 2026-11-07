@@ -19,6 +19,9 @@ defmodule OrbitalWorkbenchWeb.Router do
     get "/runs/:id", ApiController, :show_run
     post "/studies", ApiController, :create_study
     put "/studies/:id", ApiController, :update_study
+    post "/missions", ApiController, :create_mission
+    put "/missions/:id/document", ApiController, :update_mission_document
+    post "/studies/:id/convert", ApiController, :convert_study
     post "/studies/:id/runs", ApiController, :start_run
     post "/spacecraft", ApiController, :create_spacecraft
     put "/spacecraft/:id", ApiController, :update_spacecraft

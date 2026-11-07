@@ -28,13 +28,25 @@ defmodule OrbitalWorkbenchWeb.WorkbenchJSON do
   end
 
   def spacecraft(craft, components \\ nil) do
+    compiled = craft.assembly && Catalog.compile(craft, components || Catalog.components_map())
+
     %{
       id: craft.id,
       name: craft.name,
       updated_at: craft.updated_at,
       params: Configuration.spacecraft_params(craft.configuration),
       assembly: craft.assembly,
-      compiled: craft.assembly && Catalog.compile(craft, components || Catalog.components_map())
+      compiled: compiled,
+      # What detailed planning will assume for slews, derived from the wheels and inertia.
+      agility:
+        case compiled &&
+               OrbitalWorkbench.Missions.Compiler.agility(%{
+                 spacecraft: craft,
+                 compiled: compiled
+               }) do
+          {:ok, a} -> Map.drop(a, ["rigid_body"])
+          _ -> nil
+        end
     }
   end
 
@@ -69,6 +81,7 @@ defmodule OrbitalWorkbenchWeb.WorkbenchJSON do
       name: study.name,
       kind: study.kind,
       editable: OrbitalWorkbench.Workbench.editable_study?(study),
+      document: study.configuration["document"],
       inserted_at: study.inserted_at,
       params:
         if(OrbitalWorkbench.Workbench.editable_study?(study),

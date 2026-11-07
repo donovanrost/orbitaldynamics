@@ -36,4 +36,24 @@ defmodule OrbitalDynamics.MissionAnalysis.Path.ReferenceTest do
     captured = report["attitude_planning"]["path_constraints"]["captured_rules"]
     assert Enum.any?(captured, &(&1["rule_id"] == "reflected_beam"))
   end
+
+  test "a reflected-beam rule with no exclusion regions states that nothing is kept out" do
+    study =
+      ReferenceMission.load!("studies/illumination_path.json")
+      |> put_in(["path_constraints", "sample_steps_s"], [5, 1])
+      |> update_in(["path_constraints", "assets", "demo-1", "rules"], fn rules ->
+        Enum.map(rules, fn
+          %{"id" => "reflected_beam"} = r -> put_in(r, ["configuration", "exclusion_regions"], [])
+          r -> r
+        end)
+      end)
+
+    mission =
+      ReferenceMission.load!("studies/reference_attitude.json") |> Map.put("duration_s", 250)
+
+    report = Reference.run!(mission, study)
+    [a] = report["activities"]
+    assert a["path_evidence"]["status"] == "supported"
+    assert report |> :json.encode() |> IO.iodata_to_binary() =~ "no_exclusion_regions_declared"
+  end
 end

@@ -7,7 +7,8 @@ defmodule OrbitalWorkbench.Catalog.Assembly do
 
   A design's assembly is
 
-      %{"bus" => %{"structure_mass_kg", "principal_moments_kg_m2", "base_load_w", "thermal" => %{…}},
+      %{"bus" => %{"structure_mass_kg", "principal_moments_kg_m2", "base_load_w", "thermal" => %{…},
+                   "settling_s", "modes" => %{"maneuver_w", "payload_w"}, "payload_axis"},
         "parts" => [%{"id", "component_id", "quantity", "placement"}]}
 
   Missing datasheet values never get invented defaults: the model that needs them is left
@@ -32,12 +33,17 @@ defmodule OrbitalWorkbench.Catalog.Assembly do
         "base_load_w" => 0,
         "thermal" => %{
           "heat_capacity_j_k" => 5000,
-          "conductance_w_k" => 1,
+          # Enough rejection to hold a ~60 W bus near 303 K against a 290 K sink.
+          "conductance_w_k" => 5,
           "sink_temperature_k" => 290,
           "initial_temperature_k" => 295,
           "minimum_temperature_k" => 273,
           "maximum_temperature_k" => 318
-        }
+        },
+        # How the design operates in detailed planning. A missing mode load means "same as standby".
+        "settling_s" => 5,
+        "modes" => %{"maneuver_w" => nil, "payload_w" => nil},
+        "payload_axis" => [0, 0, 1]
       },
       "parts" => [],
       # The design's own limits; budgets are drawn against them.

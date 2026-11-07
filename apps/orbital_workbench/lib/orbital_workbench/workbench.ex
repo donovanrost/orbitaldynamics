@@ -159,8 +159,19 @@ defmodule OrbitalWorkbench.Workbench do
   def start_run(study_id) do
     study = get_study!(study_id)
 
+    with {:ok, captured} <- captured_inputs(study),
+         do: insert_run(study, captured)
+  end
+
+  # Mission studies compile against their designs' current parts at the moment a run starts.
+  defp captured_inputs(%Study{kind: "mission"} = study),
+    do: OrbitalWorkbench.Missions.run_inputs(study)
+
+  defp captured_inputs(study), do: {:ok, study.configuration}
+
+  defp insert_run(study, captured) do
     inputs =
-      Map.merge(study.configuration, %{
+      Map.merge(captured, %{
         "library_version" => to_string(Application.spec(:orbital_dynamics, :vsn)),
         "workbench_version" => to_string(Application.spec(:orbital_workbench, :vsn)),
         "runtime" => %{"elixir" => System.version(), "erlang_otp" => System.otp_release()},

@@ -1,7 +1,7 @@
 defmodule OrbitalWorkbenchWeb.ApiController do
   @moduledoc "JSON endpoints for the workbench client. Engine work always goes through the run queue."
   use OrbitalWorkbenchWeb, :controller
-  alias OrbitalWorkbench.Workbench
+  alias OrbitalWorkbench.{Workbench, Missions}
   alias OrbitalWorkbenchWeb.WorkbenchJSON
 
   action_fallback OrbitalWorkbenchWeb.ApiFallback
@@ -44,6 +44,23 @@ defmodule OrbitalWorkbenchWeb.ApiController do
   def update_study(conn, %{"id" => id, "study" => params}) do
     with {:ok, _} <- fetch(fn -> Workbench.get_study!(id) end),
          {:ok, study} <- Workbench.update_study(id, params),
+         do: json(conn, WorkbenchJSON.study(study))
+  end
+
+  def create_mission(conn, %{"mission" => params}) do
+    with {:ok, study} <- Missions.create_study(params),
+         do: conn |> put_status(:created) |> json(WorkbenchJSON.study(study))
+  end
+
+  def update_mission_document(conn, %{"id" => id, "document" => doc} = params) do
+    with {:ok, study} <- fetch(fn -> Workbench.get_study!(id) end),
+         {:ok, study} <- Missions.update_document(study, doc, params["name"]),
+         do: json(conn, WorkbenchJSON.study(study))
+  end
+
+  def convert_study(conn, %{"id" => id, "design_id" => design_id}) do
+    with {:ok, study} <- fetch(fn -> Workbench.get_study!(id) end),
+         {:ok, study} <- Missions.convert_study(study, design_id),
          do: json(conn, WorkbenchJSON.study(study))
   end
 

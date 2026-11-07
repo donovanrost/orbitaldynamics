@@ -3,7 +3,8 @@ import { api, ApiError } from "./api"
 import { connectRuns } from "./socket"
 import { clamp, shortId } from "./format"
 import { executed, stageMeta } from "./domain"
-import type { Assembly, BottomTab, Component, ComponentKind, RunDetail, RunSummary, Selection, Spacecraft, Study, WorkspaceId } from "./types"
+import { applyDrafts, cannotDelete, findItem, itemPrefix, items, newItem, newRequest, type ItemKind } from "./mission"
+import type { Assembly, BottomTab, Component, ComponentKind, MissionDocument, RunDetail, RunSummary, Selection, Spacecraft, Study, WorkspaceId } from "./types"
 
 export interface Toast {
   id: number
@@ -366,6 +367,7 @@ const asForm = (params: object) =>
 
 export async function saveStudy(id: string): Promise<boolean> {
   const study = store.studies.find((s) => s.id === id)
+  if (study?.kind === "mission") return saveMission(id)
   if (!study?.params) return false
   const draft = store.drafts[`study:${id}`] ?? {}
   const params: Record<string, string> = { name: study.name, ...asForm(study.params), ...draft }
@@ -425,23 +427,99 @@ export async function createDesign(from?: Spacecraft) {
   }
 }
 
-export async function createStudyFromDesign(design: Spacecraft) {
+// ---------- missions ----------
+
+/**
+ * Saves a mission study's pending edits, after applying `edit` to the edited document. `edit`
+ * may return a message to cancel the save. The server compiles and checks the result.
+ */
+export async function saveMission(id: string, edit?: (doc: MissionDocument) => string | void, message?: string): Promise<boolean> {
+  const study = store.studies.find((s) => s.id === id)
+  if (!study?.document) return false
+  const key = `study:${id}`
+  const drafts = store.drafts[key] ?? {}
+  let applied
   try {
-    const study = await api.createStudy({
-      name: `${design.name} study`.slice(0, 80),
-      spacecraft_id: design.id,
-      fleet_size: "1",
-      duration_s: "6000",
-      sample_step_s: "20",
-      latitude_deg: "0",
-      longitude_deg: "-79.222322111382",
-      service_duration_s: "40",
-      minimum_irradiance: "0.0001",
-      target_radius_km: "1",
-    })
+    applied = applyDrafts(study.document, drafts)
+    const problem = edit?.(applied.doc)
+    if (problem) return toast(problem, { tone: "error" }), false
+  } catch (e) {
+    return toast((e as Error).message, { tone: "error" }), false
+  }
+  store.saving = true
+  try {
+    const saved = await api.updateMission(id, applied.doc, drafts.name ?? study.name)
+    store.studies = store.studies.map((s) => (s.id === id ? saved : s))
+    revertDraft(key)
+    // Keep a renamed item selected under its new name.
+    const sel = store.sel
+    const renamed = applied.renames.find(([k, from]) => sel.kind === k && "id" in sel && sel.id === from)
+    if (renamed) store.sel = { kind: renamed[0], id: renamed[2] }
+    if (message) toast(message)
+    return true
+  } catch (e) {
+    fail(e)
+    return false
+  } finally {
+    store.saving = false
+  }
+}
+
+/** Drops pending edits to one fleet group, target or request. */
+export function revertItem(studyId: string, kind: ItemKind, id: string) {
+  const key = `study:${studyId}`
+  const draft = Object.fromEntries(Object.entries(store.drafts[key] ?? {}).filter(([k]) => !k.startsWith(itemPrefix(kind, id))))
+  if (Object.keys(draft).length) store.drafts[key] = draft
+  else revertDraft(key)
+}
+
+const NOUN: Record<ItemKind, string> = { fleet: "fleet group", target: "target", request: "request" }
+
+/** Adds a fleet group, target or request (a copy of `sourceId` when given) and selects it. */
+export async function addMissionItem(studyId: string, kind: ItemKind, opts: { from?: string; target?: string } = {}) {
+  let id = ""
+  const ok = await saveMission(studyId, (doc) => {
+    const item = kind === "request" && opts.target ? newRequest(doc, opts.target) : newItem(doc, kind, opts.from ? findItem(doc, kind, opts.from) : undefined)
+    id = item.id
+    ;(items(doc, kind) as unknown[]).push(item)
+  })
+  if (ok) {
+    select({ kind, id })
+    toast(`Added ${NOUN[kind]} ${id}.`)
+  }
+}
+
+export async function deleteMissionItem(studyId: string, kind: ItemKind, id: string) {
+  const ok = await saveMission(studyId, (doc) => {
+    const problem = cannotDelete(doc, kind, id)
+    if (problem) return problem
+    const list = items(doc, kind) as { id: string }[]
+    list.splice(list.findIndex((x) => x.id === id), 1)
+  })
+  if (ok) {
+    if (store.sel.kind === kind && store.sel.id === id) select({ kind: "study", id: studyId })
+    toast(`Deleted ${NOUN[kind]} ${id}.`)
+  }
+}
+
+export async function createMission(design: Spacecraft) {
+  try {
+    const study = await api.createMission({ design_id: design.id, name: `${design.name.split(" ·")[0]} mission`.slice(0, 80) })
     store.studies.push(study)
     await openStudyById(study.id)
-    toast(`Created ${study.name}. Adjust it in the inspector, then run it.`)
+    toast(`Created ${study.name}. Add spacecraft, targets and requests in the explorer, then run it.`)
+  } catch (e) {
+    fail(e)
+  }
+}
+
+/** Turns an illumination study into an editable mission in place; its past runs are kept. */
+export async function convertToMission(studyId: string, designId: string) {
+  try {
+    const saved = await api.convertStudy(studyId, designId)
+    store.studies = store.studies.map((s) => (s.id === studyId ? saved : s))
+    revertDraft(`study:${studyId}`)
+    toast(`${saved.name} is now a mission. Its spacecraft use ${store.spacecraft.find((c) => c.id === designId)?.name}.`)
   } catch (e) {
     fail(e)
   }

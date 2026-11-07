@@ -1,4 +1,4 @@
-import type { Assembly, Component, PartPreview, RunDetail, RunSummary, Spacecraft, SpacecraftParams, Study, StudyParams, Workspace } from "./types"
+import type { Assembly, Component, MissionDocument, PartPreview, RunDetail, RunSummary, Spacecraft, SpacecraftParams, Study, StudyParams, Workspace } from "./types"
 
 export class ApiError extends Error {}
 
@@ -26,6 +26,10 @@ export const api = {
   startRun: (studyId: string) => call<RunSummary>("POST", `/api/studies/${studyId}/runs`),
   createStudy: (study: Form<StudyParams>) => call<Study>("POST", "/api/studies", { study }),
   updateStudy: (id: string, study: Form<StudyParams>) => call<Study>("PUT", `/api/studies/${id}`, { study }),
+  createMission: (mission: { design_id: string; name?: string }) => call<Study>("POST", "/api/missions", { mission }),
+  updateMission: (id: string, document: MissionDocument, name?: string) =>
+    call<Study>("PUT", `/api/missions/${id}/document`, { document, name }),
+  convertStudy: (id: string, designId: string) => call<Study>("POST", `/api/studies/${id}/convert`, { design_id: designId }),
   createSpacecraft: (spacecraft: Form<SpacecraftParams>) =>
     call<Spacecraft>("POST", "/api/spacecraft", { spacecraft }),
   updateSpacecraft: (id: string, spacecraft: Form<SpacecraftParams>) =>

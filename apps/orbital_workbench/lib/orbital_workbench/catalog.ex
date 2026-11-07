@@ -224,6 +224,21 @@ defmodule OrbitalWorkbench.Catalog do
       Enum.any?(~w(structure_mass_kg base_load_w), &(not (is_number(bus[&1]) and bus[&1] >= 0))) ->
         {:error, "Structure mass and base load must be zero or more."}
 
+      not (is_nil(bus["settling_s"]) or
+               (is_number(bus["settling_s"]) and bus["settling_s"] >= 0 and
+                  bus["settling_s"] <= 600)) ->
+        {:error, "Settling time must be from 0 to 600 seconds."}
+
+      not is_map(bus["modes"] || %{}) or
+          Enum.any?(
+            Map.values(bus["modes"] || %{}),
+            &(not (is_nil(&1) or (is_number(&1) and &1 >= 0)))
+          ) ->
+        {:error, "Mode loads must be zero or more, or left empty to match standby."}
+
+      not (is_nil(bus["payload_axis"]) or not bad_vector?(bus["payload_axis"])) ->
+        {:error, "The payload axis must be three numbers that aren't all zero."}
+
       not is_map(targets) or
           Enum.any?(Map.values(targets), &(not (is_nil(&1) or (is_number(&1) and &1 > 0)))) ->
         {:error, "Targets must be positive numbers or left empty."}
@@ -235,15 +250,12 @@ defmodule OrbitalWorkbench.Catalog do
 
   defp validate_assembly(_, _), do: {:error, "An assembly needs a bus and a list of parts."}
 
-  defp bad_vectors?(part) do
-    Enum.any?(Map.values(part["placement"] || %{}), fn
-      [x, y, z] when is_number(x) and is_number(y) and is_number(z) ->
-        x == 0 and y == 0 and z == 0
+  defp bad_vectors?(part), do: Enum.any?(Map.values(part["placement"] || %{}), &bad_vector?/1)
 
-      _ ->
-        true
-    end)
-  end
+  defp bad_vector?([x, y, z]) when is_number(x) and is_number(y) and is_number(z),
+    do: x == 0 and y == 0 and z == 0
+
+  defp bad_vector?(_), do: true
 
   # ---------- built-in generic parts ----------
 

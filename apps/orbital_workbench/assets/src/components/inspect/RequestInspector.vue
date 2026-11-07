@@ -1,20 +1,30 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from "vue"
 import Section from "../Section.vue"
-import { store, select } from "../../store"
+import MissionRequestEditor from "./MissionRequestEditor.vue"
+import MissionItemActions from "./MissionItemActions.vue"
+import { store, select, openStudy } from "../../store"
+import { findItem } from "../../mission"
 import { assetToken, nearestMiss, requestState, statusLabel, statusTone } from "../../domain"
 import { checkLabel, checkName, fmtCheck, fmtLat, fmtLon, fmtNum, fmtT, humanize } from "../../format"
 import { C, paletteVersion } from "../../draw/canvas"
 import { mapControls, setTab } from "../../commands"
 
 const props = defineProps<{ id: string }>()
+// A mission request may exist only in the document (added since the last run), only in the run
+// (renamed or deleted since), or in both.
+const study = computed(openStudy)
+const def = computed(() => (study.value?.kind === "mission" ? findItem(study.value.document, "request", props.id) : undefined))
+const inRun = computed(() => !!store.run?.requests.some((x) => x.id === props.id))
 const run = computed(() => store.run!)
 const r = computed(() => run.value.requests.find((x) => x.id === props.id)!)
-const state = computed(() => requestState(run.value, store.stage, props.id))
-const analyses = computed(() => (run.value.stages[store.stage]?.analyses ?? []).filter((a) => a.req === props.id))
+const state = computed(() => (inRun.value ? requestState(run.value, store.stage, props.id) : { status: "pending", reasons: [], opps: null }))
+const analyses = computed(() => (inRun.value ? (run.value.stages[store.stage]?.analyses ?? []).filter((a) => a.req === props.id) : []))
 const rel = (t: number) => fmtT(t - run.value.epoch_s)
 // Only worth computing for requests the plan left out.
-const miss = computed(() => (["scheduled", "completed"].includes(state.value.status) ? null : nearestMiss(run.value, store.stage, props.id)))
+const miss = computed(() =>
+  !inRun.value || ["scheduled", "completed"].includes(state.value.status) ? null : nearestMiss(run.value, store.stage, props.id),
+)
 const goToMiss = () => {
   const m = miss.value
   if (!m || m.kind === "unknown") return
@@ -59,19 +69,22 @@ const reveal = () => (setTab("timeline"), select({ kind: "request", id: props.id
 
 <template>
   <div class="insp-head">
-    <div class="kind">Illumination request</div>
+    <div class="kind">{{ humanize(def?.model ?? "illumination") }} request</div>
     <h2>{{ id }}</h2>
-    <div class="actions">
+    <p v-if="def && !inRun">Not in the open run yet. Save and run the mission to see whether it can be scheduled.</p>
+    <p v-else-if="study?.kind === 'mission' && !def">This request is in the open run but no longer in the mission.</p>
+    <div v-if="inRun" class="actions">
       <span :class="['pill', statusTone(state.status)]">{{ statusLabel(state.status) }}</span>
       <span class="pill neutral">Value {{ fmtNum(r.value) }}</span>
       <span class="pill neutral">{{ fmtNum(r.duration) }} s</span>
     </div>
-    <div class="actions">
+    <MissionItemActions v-if="def" :study-id="study!.id" kind="request" :id="id" />
+    <div v-if="inRun" class="actions">
       <button class="btn" @click="mapControls.focus()">Focus on map</button>
       <button class="btn" @click="reveal">Show in timeline</button>
     </div>
   </div>
-  <Section title="Decision" :aside="run.stages[store.stage]?.name">
+  <Section v-if="inRun" title="Decision" :aside="run.stages[store.stage]?.name">
     <div class="props">
       <div v-if="state.act" class="good">✓ {{ state.executed ? "Executed" : "Assigned" }} to {{ state.act.asset }}, {{ rel(state.act.start) }}–{{ rel(state.act.end) }}</div>
       <div v-for="why in state.reasons" :key="why" class="reason">↳ {{ humanize(why) }}</div>
@@ -98,7 +111,8 @@ const reveal = () => (setTab("timeline"), select({ kind: "request", id: props.id
       <div class="actions full"><button class="btn" @click="goToMiss">Go to {{ rel(miss.t) }}</button></div>
     </div>
   </Section>
-  <Section title="Target">
+  <MissionRequestEditor v-if="def" :study-id="study!.id" :id="id" />
+  <Section v-if="inRun && !def" title="Target">
     <div class="props">
       <div class="k">Site</div><div class="v">{{ r.target }}</div>
       <div class="k">Position</div><div class="v">{{ fmtLat(r.lat) }} {{ fmtLon(r.lon) }}</div>
@@ -106,7 +120,7 @@ const reveal = () => (setTab("timeline"), select({ kind: "request", id: props.id
       <div class="k">Target radius</div><div class="v">{{ fmtNum(r.radius_km, 2) }} km</div>
     </div>
   </Section>
-  <Section title="Constraints">
+  <Section v-if="inRun && !def" title="Constraints">
     <div class="props">
       <div class="k">Minimum elevation</div><div class="v">{{ fmtNum(r.min_el) }}°</div>
       <div class="k">Max target sun elevation</div><div class="v">{{ fmtNum(r.max_sun_el) }}°</div>

@@ -13,7 +13,7 @@ defmodule OrbitalWorkbench.Workbench.Study do
     study
     |> cast(attrs, [:name, :kind, :configuration])
     |> validate_required([:name, :kind, :configuration])
-    |> validate_inclusion(:kind, ["illumination", "operations"])
+    |> validate_inclusion(:kind, ["illumination", "operations", "mission"])
     |> validate_length(:name, max: 80)
   end
 end

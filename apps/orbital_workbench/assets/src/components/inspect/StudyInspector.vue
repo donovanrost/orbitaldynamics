@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed } from "vue"
+import { computed, ref } from "vue"
 import Section from "../Section.vue"
 import Field from "../Field.vue"
-import { store, hasDraft, revertDraft, saveStudy, runOpenStudy, openStudyById, setStage, setDraft, select } from "../../store"
+import { store, hasDraft, revertDraft, saveStudy, runOpenStudy, openStudyById, setStage, setDraft, select, convertToMission } from "../../store"
 import { fmtUTC, fmtT } from "../../format"
 import { assetToken, stageMeta } from "../../domain"
 
@@ -14,6 +14,9 @@ const run = computed(() => (store.run?.study_id === props.id ? store.run : null)
 const isOpen = computed(() => store.openStudyId === props.id)
 const designId = computed(() => store.drafts[key.value]?.spacecraft_id ?? p.value?.spacecraft_id ?? store.spacecraft[0]?.id ?? "")
 const limits = computed(() => run.value?.stages[0]?.limits ?? [])
+// Converting keeps the study's orbits, targets and requests and gives every spacecraft one design.
+const converting = ref(false)
+const convertDesign = ref(p.value?.spacecraft_id ?? study.value.summary.spacecraft_design?.id ?? store.spacecraft[0]?.id ?? "")
 const pickDesign = (e: Event) => setDraft(key.value, "spacecraft_id", (e.target as HTMLSelectElement).value, p.value?.spacecraft_id ?? "")
 </script>
 
@@ -33,8 +36,25 @@ const pickDesign = (e: Event) => setDraft(key.value, "spacecraft_id", (e.target 
         <button v-if="hasDraft(key)" class="btn" @click="revertDraft(key)">Revert</button>
       </template>
       <button v-else class="btn primary" @click="openStudyById(id)">Open study</button>
+      <button v-if="study.kind === 'illumination' && !hasDraft(key) && !converting" class="btn" @click="converting = true">Convert to mission…</button>
     </div>
   </div>
+  <Section v-if="converting" title="Convert to mission">
+    <div class="props">
+      <p class="note">
+        Makes this study an editable mission with the same orbits, targets and requests, planned geometrically. Every spacecraft uses the design you choose.
+        Past runs are kept.
+      </p>
+      <label class="k" for="conv-design">Design</label>
+      <select id="conv-design" v-model="convertDesign" class="select">
+        <option v-for="c in store.spacecraft" :key="c.id" :value="c.id">{{ c.name }}</option>
+      </select>
+      <div class="actions full">
+        <button class="btn primary" :disabled="!convertDesign" @click="convertToMission(id, convertDesign).then(() => (converting = false))">Convert</button>
+        <button class="btn" @click="converting = false">Cancel</button>
+      </div>
+    </div>
+  </Section>
 
   <template v-if="study.editable && p">
     <Section title="Study">

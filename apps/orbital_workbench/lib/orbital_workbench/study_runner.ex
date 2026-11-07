@@ -1,7 +1,7 @@
 defmodule OrbitalWorkbench.StudyRunner do
   @moduledoc "Adapters from saved workbench inputs to library analyses and browser-sized results."
   alias OrbitalWorkbench.{Workbench, ResultProjection}
-  alias OrbitalDynamics.MissionAnalysis.ReferenceMission
+  alias OrbitalDynamics.MissionAnalysis.{ReferenceMission, Attitude}
   alias OrbitalDynamics.MissionAnalysis.Operations.Scenario
 
   def execute(run) do
@@ -44,7 +44,19 @@ defmodule OrbitalWorkbench.StudyRunner do
       })
   end
 
-  defp analyze(%{kind: "illumination"} = run, directory, prepared) do
+  defp analyze(%{kind: "mission", inputs: %{"planning" => planning}} = run, directory, _prepared)
+       when is_map(planning) do
+    Workbench.update_run!(run, %{
+      phase: "Planning slews and checking battery, wheels and temperature"
+    })
+
+    report = plan!(run.inputs["mission"], planning) |> json_value()
+    write!(directory, "report.json", report)
+    %{"stages" => [ResultProjection.stage(report, "Detailed plan")], "operations" => nil}
+  end
+
+  defp analyze(%{kind: kind} = run, directory, prepared)
+       when kind in ["illumination", "mission"] do
     Workbench.update_run!(run, %{
       phase: "Finding illumination opportunities and scheduling service"
     })
@@ -101,6 +113,26 @@ defmodule OrbitalWorkbench.StudyRunner do
           ~w(verification_status run_status execution_summary final_accepted_execution_history limits)
         )
     }
+  end
+
+  # The planner re-checks the whole horizon for each candidate start, so budgets run out on
+  # long, busy missions; say what to change rather than surfacing the library's reason code.
+  defp plan!(mission, planning) do
+    Attitude.Reference.run!(mission, planning)
+  rescue
+    e in ArgumentError ->
+      if Exception.message(e) =~ "budget_exhausted",
+        do:
+          reraise(
+            ArgumentError,
+            [
+              message:
+                "Detailed planning reached its evaluation limit before finishing. Shorten the horizon, " <>
+                  "plan fewer requests at once, or switch the mission to geometric fidelity."
+            ],
+            __STACKTRACE__
+          ),
+        else: reraise(e, __STACKTRACE__)
   end
 
   defp stage_label(name, script) do
