@@ -5,7 +5,7 @@ defmodule OrbitalWorkbench.Events do
   Each adapter wraps one library detector (or one kind of declared input) and returns
   events as plain maps:
 
-      %{"type" => "eclipse", "asset" => "demo-1", "station" => nil,
+      %{"type" => "eclipse", "asset" => "demo-1", "station" => nil, "target" => nil,
         "start" => 820497600.0, "end" => 820499100.0 | nil, "direction" => nil,
         "uncertainty_s" => 0.001, "attrs" => %{}}
 
@@ -18,9 +18,16 @@ defmodule OrbitalWorkbench.Events do
   A failing adapter never fails the run: its catalog entry records the failure instead.
   """
   require Logger
-  alias OrbitalWorkbench.Events.{Eclipse, EquatorCrossings, CommandContacts}
 
-  @adapters [Eclipse, EquatorCrossings, CommandContacts]
+  alias OrbitalWorkbench.Events.{
+    Eclipse,
+    EquatorCrossings,
+    CommandContacts,
+    TargetDarkness,
+    TargetVisibility
+  }
+
+  @adapters [Eclipse, EquatorCrossings, CommandContacts, TargetDarkness, TargetVisibility]
 
   @doc "Adapters a study gets when its inputs do not choose."
   def adapters, do: @adapters
@@ -72,6 +79,7 @@ defmodule OrbitalWorkbench.Events do
         "type" => type,
         "asset" => nil,
         "station" => nil,
+        "target" => nil,
         "start" => nil,
         "end" => nil,
         "direction" => nil,

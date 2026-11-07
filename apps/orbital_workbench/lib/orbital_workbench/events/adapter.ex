@@ -4,7 +4,7 @@ defmodule OrbitalWorkbench.Events.Adapter do
 
     * `"id"`, `"label"`, `"description"`
     * `"shape"`: `"interval"` or `"instant"`
-    * `"subject"`: `"asset"`, `"asset_station"`, `"target"`, `"request"` or `"mission"`
+    * `"subject"`: `"asset"`, `"asset_station"`, `"asset_target"`, `"target"`, `"request"` or `"mission"`
     * `"category"`: `"environment"`, `"geometry"`, `"orbit"`, `"communications"` or `"operations"`
     * `"source"`: `"computed"` (engine detector) or `"declared"` (study inputs)
     * `"color"`: a palette name the client maps to a theme token

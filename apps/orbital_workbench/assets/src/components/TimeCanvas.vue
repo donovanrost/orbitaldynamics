@@ -14,7 +14,7 @@ const timeline = new Timeline()
 // The timeline is as tall as its rows need; the pane scrolls when that exceeds the panel.
 const minHeight = computed(() =>
   props.kind === "timeline" && store.run?.stages.length
-    ? `${layoutTimeline(store.run, store.stage, store.expandedRows, store.hiddenEvents).height}px`
+    ? `${layoutTimeline(store.run, store.stage, store.expandedRows, store.hiddenEvents, store.timelineRows).height}px`
     : "0px",
 )
 let axis: TimeAxis | null = null
@@ -28,13 +28,13 @@ function draw() {
   const [w, h, g] = sizeCanvas(cv)
   const view = timeWindow()
   if (props.kind === "timeline") {
-    timeline.draw(g, w, h, run, store.stage, store.t, store.sel, view, store.expandedRows, store.timelineStyle, store.hiddenEvents)
+    timeline.draw(g, w, h, run, store.stage, store.t, store.sel, view, store.expandedRows, store.timelineStyle, store.hiddenEvents, store.timelineRows)
     axis = timeline.axis
   } else axis = drawBattery(g, w, h, run, store.stage, store.t, store.sel, view)
 }
 const redraw = () => (frame ||= requestAnimationFrame(draw))
 watch(() => [store.run, store.stage, store.t, store.sel, store.timeView, paletteVersion.value], redraw)
-watch(() => [store.expandedRows, store.timelineStyle, store.hiddenEvents], redraw, { deep: true })
+watch(() => [store.expandedRows, store.timelineStyle, store.hiddenEvents, store.timelineRows], redraw, { deep: true })
 
 // ---------- popover ----------
 
@@ -59,7 +59,7 @@ const tipText = computed(() => {
     case "density":
       return {
         title: `${it.count} overlapping ${it.count === 1 ? "window" : "windows"}`,
-        lines: [`${it.asset} · ${when(it.start, it.end)}`, `${it.total} windows in ${it.lanes} lanes · click the row name to expand`],
+        lines: [`${it.subject} · ${when(it.start, it.end)}`, `${it.total} windows in ${it.lanes} lanes · click the row name to expand`],
       }
     case "event":
       return describeEvent(run, it.type, it.event)
@@ -97,8 +97,15 @@ function down(e: PointerEvent) {
   }
   const item = props.kind === "timeline" ? timeline.itemAt(x, y) : null
   if (item?.kind === "service" || item?.kind === "opportunity") return select({ kind: "request", id: item.req })
-  if (item?.kind === "row" && item.collapsible) store.expandedRows[item.asset] = !store.expandedRows[item.asset]
-  if (item?.kind === "outage" || item?.kind === "row" || item?.kind === "density") return select({ kind: "asset", id: item.asset })
+  if (item?.kind === "row" && item.collapsible) {
+    const key = item.row === "asset" ? item.id : `req:${item.id}`
+    store.expandedRows[key] = !store.expandedRows[key]
+  }
+  if (item?.kind === "row" || item?.kind === "density") {
+    const id = item.kind === "row" ? item.id : item.subject
+    return select(item.row === "asset" ? { kind: "asset", id } : { kind: "request", id })
+  }
+  if (item?.kind === "outage") return select({ kind: "asset", id: item.asset })
   if (item?.kind === "window") {
     const cur = store.sel.kind === "request" ? item.ids.indexOf(store.sel.id) : -1
     return select({ kind: "request", id: item.ids[(cur + 1) % item.ids.length] })

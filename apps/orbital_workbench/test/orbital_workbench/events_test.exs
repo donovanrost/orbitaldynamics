@@ -110,6 +110,49 @@ defmodule OrbitalWorkbench.EventsTest do
            ] = types
   end
 
+  test "every planner opportunity lies inside its target's darkness and the spacecraft's visibility" do
+    inputs = illumination(18)
+    prepared = ReferenceMission.prepare!(inputs["mission"])
+
+    {:ok, report} =
+      OrbitalDynamics.MissionAnalysis.run(
+        prepared.assets,
+        prepared.requests,
+        prepared.context,
+        prepared.options
+      )
+
+    %{"types" => types, "events" => events} = Events.compute(prepared, inputs)
+    assert Enum.all?(types, &(&1["status"] == "complete"))
+    [request] = inputs["mission"]["requests"]
+    target = request["target"]["id"]
+    dark = Enum.filter(events, &(&1["type"] == "target_darkness" and &1["target"] == target))
+    seen = Enum.filter(events, &(&1["type"] == "target_visibility" and &1["target"] == target))
+    assert dark != [] and seen != []
+    assert hd(dark)["attrs"]["max_sun_elevation_deg"] == -6
+
+    # The run starts at local dusk and ends in darkness, so the last dark window is cut by the run's end.
+    assert List.last(dark)["attrs"]["clipped"]
+    assert hd(seen)["attrs"]["requests"] == [request["id"]]
+
+    opportunities = report["opportunities"]
+    assert opportunities != []
+
+    inside? = fn windows, o ->
+      Enum.any?(
+        windows,
+        &(&1["start"] <= o["starts_at_s"] + 1 and &1["end"] >= o["ends_at_s"] - 1)
+      )
+    end
+
+    for o <- opportunities do
+      assert inside?.(dark, o), "opportunity #{inspect(o["id"])} outside target darkness"
+
+      assert inside?.(Enum.filter(seen, &(&1["asset"] == o["asset_id"])), o),
+             "opportunity outside visibility"
+    end
+  end
+
   test "a study can choose which event types to compute" do
     inputs = Map.put(illumination(18), "events", ["equator_crossing"])
     %{"types" => types} = compute(inputs)

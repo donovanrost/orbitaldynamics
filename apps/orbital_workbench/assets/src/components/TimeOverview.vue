@@ -80,6 +80,25 @@ function eventsMenu(e: MouseEvent) {
   ])
 }
 
+const SORTS = [
+  { v: "status", label: "Unscheduled first" },
+  { v: "window", label: "By window start" },
+  { v: "id", label: "By name" },
+] as const
+const rowsLabel = computed(() => (store.timelineRows.mode === "assets" ? "Spacecraft" : "Requests"))
+function rowsMenu(e: MouseEvent) {
+  const r = (e.currentTarget as HTMLElement).getBoundingClientRect()
+  const mark = (on: boolean) => (on ? "✓ " : "   ")
+  showMenu(r.left, r.bottom + 4, [
+    { heading: "Rows" },
+    { label: `${mark(store.timelineRows.mode === "assets")}One per spacecraft`, run: () => (store.timelineRows.mode = "assets") },
+    { label: `${mark(store.timelineRows.mode === "requests")}One per request`, run: () => (store.timelineRows.mode = "requests") },
+    { sep: true },
+    { heading: "Order requests" },
+    ...SORTS.map((o) => ({ label: mark(store.timelineRows.sort === o.v) + o.label, disabled: store.timelineRows.mode !== "requests", run: () => (store.timelineRows.sort = o.v) })),
+  ])
+}
+
 function styleMenu(e: MouseEvent) {
   const r = (e.currentTarget as HTMLElement).getBoundingClientRect()
   const mark = (on: boolean) => (on ? "✓ " : "   ")
@@ -143,6 +162,7 @@ onUnmounted(() => ro.disconnect())
       @pointerup="drag = null"
       @dblclick="store.timeView = null"
     ></canvas>
+    <button class="tbtn rows-btn" aria-haspopup="menu" title="Timeline rows" @click="rowsMenu">{{ rowsLabel }}<Icon name="chev" /></button>
     <span class="overview-range mono" :title="zoomed ? 'Double-click the strip to show the whole run' : ''">
       <template v-if="zoomed">{{ shown }} <button class="link" @click="store.timeView = null">Show all</button></template>
       <template v-else>Whole run · ⌘/Ctrl + scroll to zoom</template>

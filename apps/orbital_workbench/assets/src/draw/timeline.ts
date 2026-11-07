@@ -1,9 +1,9 @@
 import type { EventType, OrbitEvent, RunDetail, Selection, Stage } from "../types"
 import { clamp, fmtClock } from "../format"
-import { assetToken, eventDisplay, eventIndex, eventToken, executed, orbitStarts, risingDirection, stageMeta, stageResources, batteryAt } from "../domain"
+import { assetToken, eventDisplay, eventIndex, eventToken, executed, orbitStarts, requestState, risingDirection, stageMeta, stageResources, batteryAt } from "../domain"
 import { alpha, C, mono, ui } from "./canvas"
 
-export const GUTTER = 108
+export const GUTTER = 128
 /** Height of the time-axis header (ticks, then the orbit ruler), where dragging pans the view. */
 export const AXIS_H = 38
 const RULER_Y = 22
@@ -82,10 +82,10 @@ export class TimeAxis {
 export type TimelineItem =
   | { kind: "service"; asset: string; req: string; start: number; end: number; done: boolean }
   | { kind: "opportunity"; asset: string; req: string; start: number; end: number; used: boolean }
-  | { kind: "density"; asset: string; start: number; end: number; count: number; total: number; lanes: number }
+  | { kind: "density"; row: RowKind; subject: string; start: number; end: number; count: number; total: number; lanes: number }
   | { kind: "outage"; asset: string; id: string; start: number; end: number; scope: string[] }
   | { kind: "window"; ids: string[]; start: number; end: number }
-  | { kind: "row"; asset: string; collapsible: boolean }
+  | { kind: "row"; row: RowKind; id: string; collapsible: boolean }
   | { kind: "event"; event: OrbitEvent; type: EventType }
   | { kind: "orbit"; asset: string; n: number; start: number; end: number }
 
@@ -146,8 +146,15 @@ export interface Slot {
   services: Service[]
 }
 
+/** Timeline rows are either spacecraft or requests; both use the same lanes. */
+export type RowKind = "asset" | "request"
+export type RowMode = { mode: "assets" | "requests"; sort: "status" | "window" | "id" }
+
 export interface RowLayout {
-  asset: string
+  kind: RowKind
+  id: string
+  /** Request rows: the request's allowed window, drawn faintly behind the row. */
+  window: { start: number; end: number } | null
   y: number
   h: number
   /** Packed lanes; empty when the row is collapsed. */
@@ -166,13 +173,34 @@ export interface RowLayout {
 const EVENT_LANE_H = 6
 const MARK_H = 8
 
-/** A spacecraft's shown events split by how the catalog says to place them. */
-function eventsFor(run: RunDetail, asset: string, hidden: Record<string, boolean>) {
-  const types = new Map((run.event_types ?? []).filter((t) => !hidden[t.id] && t.status === "complete").map((t) => [t.id, t]))
-  const own = (eventIndex(run).byAsset.get(asset) ?? []).filter((e) => types.has(e.type))
+const SPACECRAFT_SUBJECTS = ["asset", "asset_station"]
+const TARGET_SUBJECTS = ["target", "asset_target"]
+
+/**
+ * A row's shown events, split by how the catalog says to place them. Spacecraft rows take events
+ * about the spacecraft (and its stations); request rows take events about the request's target,
+ * limited to ones that name the request when the event lists its requests.
+ */
+function eventsFor(run: RunDetail, row: { kind: RowKind; id: string }, hidden: Record<string, boolean>) {
+  const subjects = row.kind === "asset" ? SPACECRAFT_SUBJECTS : TARGET_SUBJECTS
+  const types = new Map(
+    (run.event_types ?? []).filter((t) => !hidden[t.id] && t.status === "complete" && subjects.includes(t.subject)).map((t) => [t.id, t]),
+  )
+  let own: OrbitEvent[]
+  if (row.kind === "asset") own = eventIndex(run).byAsset.get(row.id) ?? []
+  else {
+    const target = run.requests.find((r) => r.id === row.id)?.target
+    own = (run.events ?? []).filter((e) => {
+      const reqs = e.attrs.requests
+      return e.target != null && e.target === target && (!Array.isArray(reqs) || reqs.includes(row.id))
+    })
+  }
+  own = own.filter((e) => types.has(e.type))
   const by = (d: string) => own.filter((e) => eventDisplay(types.get(e.type)!) === d)
   return { conditions: by("condition"), lane: by("lane"), markers: by("marker") }
 }
+
+const STATUS_ORDER: Record<string, number> = { unfulfilled: 0, scheduled: 1, completed: 2 }
 
 export interface TimelineLayout {
   requestRow: { y: number; h: number }
@@ -206,9 +234,16 @@ function slotsFor(opps: Opp[], services: Service[]): Slot[] {
 
 const layoutCache = new WeakMap<Stage, { key: string; layout: TimelineLayout }>()
 
-export function layoutTimeline(run: RunDetail, stageIndex: number, expanded: Record<string, boolean>, hidden: Record<string, boolean> = {}): TimelineLayout {
+export function layoutTimeline(
+  run: RunDetail,
+  stageIndex: number,
+  expanded: Record<string, boolean>,
+  hidden: Record<string, boolean> = {},
+  rows: RowMode = { mode: "assets", sort: "status" },
+): TimelineLayout {
   const stage = run.stages[stageIndex]
-  const key = `${run.id}:${run.assets.map((a) => (expanded[a.id] ? 1 : 0)).join("")}:${Object.keys(hidden).filter((k) => hidden[k]).sort().join(",")}`
+  const on = (m: Record<string, boolean>) => Object.keys(m).filter((k) => m[k]).sort().join(",")
+  const key = `${run.id}:${rows.mode}:${rows.sort}:${on(expanded)}:${on(hidden)}`
   const cached = stage && layoutCache.get(stage)
   if (cached && cached.key === key) return cached.layout
 
@@ -216,18 +251,33 @@ export function layoutTimeline(run: RunDetail, stageIndex: number, expanded: Rec
     ...executed(run, stageIndex).map((a) => ({ ...a, done: true })),
     ...(stage?.activities ?? []).map((a) => ({ ...a, done: false })),
   ]
-  const requestRow = { y: AXIS_H + 8, h: REQUEST_ROW_H }
+  const opps = stage?.opps ?? []
+  // The "Requests" summary band only makes sense above spacecraft rows.
+  const requestRow = { y: AXIS_H + 8, h: rows.mode === "assets" ? REQUEST_ROW_H : 0 }
   let y = requestRow.y + requestRow.h
-  const rows: RowLayout[] = run.assets.map((a) => {
-    const slots = slotsFor((stage?.opps ?? []).filter((o) => o.asset === a.id), services.filter((sv) => sv.asset === a.id))
+
+  const subjects =
+    rows.mode === "assets"
+      ? run.assets.map((a) => ({ kind: "asset" as const, id: a.id, window: null, opps: opps.filter((o) => o.asset === a.id), services: services.filter((sv) => sv.asset === a.id) }))
+      : [...run.requests]
+          .sort((a, b) => {
+            if (rows.sort === "id") return a.id.localeCompare(b.id)
+            const status = (id: string) => STATUS_ORDER[requestState(run, stageIndex, id).status] ?? 3
+            return (rows.sort === "status" ? status(a.id) - status(b.id) : 0) || a.start - b.start || a.id.localeCompare(b.id)
+          })
+          .map((r) => ({ kind: "request" as const, id: r.id, window: { start: r.start, end: r.end }, opps: opps.filter((o) => o.req === r.id), services: services.filter((sv) => sv.req === r.id) }))
+
+  const laid: RowLayout[] = subjects.map((sub) => {
+    const slots = slotsFor(sub.opps, sub.services)
     const packed = packLanes(slots)
-    const collapsed = packed.length > MAX_LANES && !expanded[a.id]
+    const expandKey = sub.kind === "asset" ? sub.id : `req:${sub.id}`
+    const collapsed = packed.length > MAX_LANES && !expanded[expandKey]
     let inner = y + ROW_PAD
     const lanes = collapsed ? [] : packed.map((laneSlots) => ({ y: (inner += LANE_H + LANE_GAP) - LANE_H - LANE_GAP, slots: laneSlots }))
     const density = collapsed ? { y: inner, slots } : null
     if (density) inner += DENSITY_H + LANE_GAP
     if (!lanes.length && !density) inner = Math.max(inner, y + MIN_ROW_H - ROW_PAD + LANE_GAP)
-    const ev = eventsFor(run, a.id, hidden)
+    const ev = eventsFor(run, sub, hidden)
     const eventLanes = packLanes(ev.lane.map((e) => ({ ...e, end: e.end ?? e.start }))).map((events) => {
       const lane = { y: inner, events }
       inner += EVENT_LANE_H + LANE_GAP
@@ -236,11 +286,11 @@ export function layoutTimeline(run: RunDetail, stageIndex: number, expanded: Rec
     const markerY = inner
     if (ev.markers.length) inner += MARK_H + LANE_GAP
     const h = Math.max(MIN_ROW_H, inner - LANE_GAP + ROW_PAD - y)
-    const row = { asset: a.id, y, h, lanes, density, laneCount: packed.length, conditions: ev.conditions, eventLanes, markers: ev.markers, markerY }
+    const row = { kind: sub.kind, id: sub.id, window: sub.window, y, h, lanes, density, laneCount: packed.length, conditions: ev.conditions, eventLanes, markers: ev.markers, markerY }
     y += h
     return row
   })
-  const layout = { requestRow, rows, height: y + LEGEND_H }
+  const layout = { requestRow, rows: laid, height: y + LEGEND_H }
   if (stage) layoutCache.set(stage, { key, layout })
   return layout
 }
@@ -262,6 +312,7 @@ export class Timeline {
     expanded: Record<string, boolean>,
     style: TimelineStyle = DEFAULT_STYLE,
     hidden: Record<string, boolean> = {},
+    rowMode: RowMode = { mode: "assets", sort: "status" },
   ) {
     const axis = (this.axis = new TimeAxis(run, view))
     axis.w = w
@@ -270,7 +321,7 @@ export class Timeline {
     g.fillRect(0, 0, w, h)
     const stage = run.stages[stageIndex]
     if (!stage) return
-    const layout = layoutTimeline(run, stageIndex, expanded, hidden)
+    const layout = layoutTimeline(run, stageIndex, expanded, hidden, rowMode)
     this.types = new Map((run.event_types ?? []).map((t) => [t.id, t]))
     const meta = stageMeta(run, stageIndex)
     const done = executed(run, stageIndex)
@@ -283,22 +334,36 @@ export class Timeline {
     const visible = (a: { start: number; end: number }) => a.end >= lo && a.start <= hi
 
     // Row headers and separators, outside the plot clip.
-    const header = (label: string, y: number, rh: number, asset?: string, collapsible = false, open = false) => {
+    const statusColor = (st: string) => (st === "scheduled" ? C["--ok"] : st === "unfulfilled" ? C["--warn"] : st === "completed" ? C["--sun"] : C["--fg3"])
+    const header = (label: string, y: number, rh: number, row?: { kind: RowKind; id: string }, collapsible = false, open = false) => {
+      if (rh <= 0) return
       g.strokeStyle = C["--line-soft"]
       g.beginPath()
       g.moveTo(0, y + rh + 0.5)
       g.lineTo(w, y + rh + 0.5)
       g.stroke()
-      const cy = y + Math.min(rh, MIN_ROW_H) / 2 + (asset ? 1 : 0)
-      const selected = !!asset && sel.kind === "asset" && sel.id === asset
-      if (asset) {
-        g.fillStyle = C[assetToken(run, asset) as keyof typeof C]
+      const cy = y + Math.min(rh, MIN_ROW_H) / 2 + (row ? 1 : 0)
+      const selected = !!row && sel.kind === (row.kind === "asset" ? "asset" : "request") && "id" in sel && sel.id === row.id
+      if (selected) {
+        g.fillStyle = alpha(C["--focus"], 0.08)
+        g.fillRect(0, y + 1, w, rh - 1)
+      }
+      if (row?.kind === "asset") {
+        g.fillStyle = C[assetToken(run, row.id) as keyof typeof C]
         g.fillRect(16, cy - 4, 8, 8)
+      } else if (row) {
+        // Request rows lead with their status in this stage.
+        g.fillStyle = statusColor(requestState(run, stageIndex, row.id).status)
+        g.beginPath()
+        g.arc(20, cy, 3.5, 0, 7)
+        g.fill()
       }
       g.fillStyle = selected ? C["--fg"] : C["--fg2"]
       g.font = ui(11.5, selected ? 600 : 400)
       g.textBaseline = "middle"
-      g.fillText(label, asset ? 30 : 16, cy)
+      let text = label
+      while (text.length > 4 && g.measureText(text).width > GUTTER - (collapsible ? 48 : 36)) text = text.slice(0, -2) + "…"
+      g.fillText(text, row ? 30 : 16, cy)
       if (collapsible) {
         // Disclosure for rows that can collapse to a density bar.
         g.fillStyle = C["--fg3"]
@@ -311,8 +376,9 @@ export class Timeline {
     header("Requests", layout.requestRow.y, layout.requestRow.h)
     for (const row of layout.rows) {
       const collapsible = row.laneCount > MAX_LANES
-      header(row.asset, row.y, row.h, row.asset, collapsible, !!expanded[row.asset])
-      this.hits.push({ x0: 0, x1: GUTTER, y0: row.y, y1: row.y + row.h, z: 0, item: { kind: "row", asset: row.asset, collapsible } })
+      const expandKey = row.kind === "asset" ? row.id : `req:${row.id}`
+      header(row.id, row.y, row.h, row, collapsible, !!expanded[expandKey])
+      this.hits.push({ x0: 0, x1: GUTTER, y0: row.y, y1: row.y + row.h, z: 0, item: { kind: "row", row: row.kind, id: row.id, collapsible } })
     }
 
     // Orbit ruler: numbered from the run's orbit-counter events, for the selected spacecraft.
@@ -345,7 +411,7 @@ export class Timeline {
     }
 
     // Request windows: requests sharing a window are one band.
-    {
+    if (layout.requestRow.h > 0) {
       const cy = layout.requestRow.y + layout.requestRow.h / 2
       const groups = new Map<string, { start: number; end: number; ids: string[] }>()
       for (const r of run.requests) {
@@ -371,9 +437,14 @@ export class Timeline {
     }
 
     for (const row of layout.rows) {
-      const col = C[assetToken(run, row.asset) as keyof typeof C]
+      const col = C[assetToken(run, row.id) as keyof typeof C]
+      if (row.window && visible(row.window)) {
+        const [a, b] = this.span(axis, row.window.start, row.window.end)
+        g.fillStyle = alpha(C["--fg3"], 0.08)
+        g.fillRect(a, row.y + 1, b - a, row.h - 1)
+      }
       this.drawConditions(g, axis, row, lo, hi)
-      for (const o of meta.outages.filter((o) => o.asset === row.asset && visible(o))) {
+      for (const o of meta.outages.filter((o) => row.kind === "asset" && o.asset === row.id && visible(o))) {
         const [x0, x1] = this.span(axis, o.start, o.end)
         const y0 = row.y + 2
         const y1 = row.y + row.h - 2
@@ -394,17 +465,22 @@ export class Timeline {
         this.hit(x0, x1, y0, y1, 1, { kind: "outage", asset: o.asset, id: o.id, start: o.start, end: o.end, scope: o.scope })
       }
 
+      // Request rows mix spacecraft, so each window takes its own spacecraft's colour; selecting a
+      // request highlights its row there rather than dimming every other row.
+      const slotColour = (slot: Slot) => (row.kind === "asset" ? col : C[assetToken(run, slot.opp?.asset ?? slot.services[0]?.asset ?? "") as keyof typeof C])
+      const dims = row.kind === "asset" && !!selReq
       for (const lane of row.lanes)
         for (const slot of lane.slots) {
           if (!visible(slot)) continue
+          const sc = slotColour(slot)
           if (slot.opp) {
             const o = slot.opp
             const isUsed = slot.services.length > 0
             // Trim 1 px at each end so windows that touch still read as separate.
             let [x0, x1] = this.span(axis, o.start, o.end)
             if (x1 - x0 > 4) [x0, x1] = [x0 + 1, x1 - 1]
-            const on = o.req === selReq
-            this.window(g, x0, x1, lane.y, col, style, selReq ? (on ? 1 : 0.2) : isUsed ? 1 : 0.6)
+            const on = dims && o.req === selReq
+            this.window(g, x0, x1, lane.y, sc, style, dims ? (on ? 1 : 0.2) : isUsed ? 1 : 0.6)
             if (on) {
               g.strokeStyle = C["--focus"]
               g.lineWidth = 1.5
@@ -413,13 +489,13 @@ export class Timeline {
             }
             this.hit(x0, x1, lane.y, lane.y + LANE_H, 2, { kind: "opportunity", asset: o.asset, req: o.req, start: o.start, end: o.end, used: isUsed })
           }
-          for (const sv of slot.services) this.bar(g, axis, sv, lane.y - 1, LANE_H + 2, selReq, col, style)
+          for (const sv of slot.services) this.bar(g, axis, sv, lane.y - 1, LANE_H + 2, dims ? selReq : null, sc, style)
         }
 
       if (row.density) {
-        this.drawDensity(g, axis, row, col, visible, selReq)
+        this.drawDensity(g, axis, row, row.kind === "asset" ? col : C["--fg2"], visible, dims ? selReq : null)
         for (const slot of row.density.slots)
-          for (const sv of slot.services) if (visible(sv)) this.bar(g, axis, sv, row.density.y - 1, DENSITY_H + 2, selReq, col, style)
+          for (const sv of slot.services) if (visible(sv)) this.bar(g, axis, sv, row.density.y - 1, DENSITY_H + 2, dims ? selReq : null, slotColour(slot), style)
       }
 
       this.drawEventLanes(g, axis, row, lo, hi)
@@ -558,7 +634,7 @@ export class Timeline {
       const hasSel = !!selReq && opps.some((o) => o.req === selReq && o.start < seg.end && o.end > seg.start)
       g.fillStyle = hasSel ? alpha(C["--focus"], 0.6) : alpha(col, 0.18 + 0.72 * (count / max))
       g.fillRect(x0, d.y, x1 - x0, DENSITY_H)
-      this.hit(x0, x1, d.y - 1, d.y + DENSITY_H + 1, 2, { kind: "density", asset: row.asset, start: seg.start, end: seg.end, count, total: opps.length, lanes: row.laneCount })
+      this.hit(x0, x1, d.y - 1, d.y + DENSITY_H + 1, 2, { kind: "density", row: row.kind, subject: row.id, start: seg.start, end: seg.end, count, total: opps.length, lanes: row.laneCount })
     }
   }
 

@@ -195,7 +195,7 @@ export interface EventType {
   label: string
   description?: string
   shape: "interval" | "instant"
-  subject: "asset" | "asset_station" | "target" | "request" | "mission"
+  subject: "asset" | "asset_station" | "asset_target" | "target" | "request" | "mission"
   category: string
   source: "computed" | "declared"
   /** Palette name mapped to a theme token, e.g. "shadow" → --ev-shadow. */
@@ -213,6 +213,7 @@ export interface OrbitEvent {
   type: string
   asset: string | null
   station: string | null
+  target: string | null
   start: number
   end: number | null
   direction: string | null

@@ -155,6 +155,7 @@ export const assetToken = (run: RunDetail | null, id: string) =>
 
 const EVENT_COLORS: Record<string, string> = {
   shadow: "--ev-shadow",
+  night: "--ev-night",
   orbit: "--ev-orbit",
   comm: "--ev-comm",
   geometry: "--ev-geo",

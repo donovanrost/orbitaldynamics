@@ -371,7 +371,8 @@ export class MapView {
     const t1 = shown[shown.length - 1][2]
     for (const e of eventIndex(run).byAsset.get(id) ?? []) {
       const type = run.event_types.find((x) => x.id === e.type)
-      if (!type || hidden[type.id] || e.start > t1 || (e.end ?? e.start) < t0) continue
+      // Only events about the spacecraft itself; per-target events belong to the request view.
+      if (!type || hidden[type.id] || !["asset", "asset_station"].includes(type.subject) || e.start > t1 || (e.end ?? e.start) < t0) continue
       const col = C[eventToken(type) as keyof typeof C] ?? C["--fg3"]
       if (e.end != null) {
         const seg = this.slice(run, id, pts, Math.max(e.start, t0), Math.min(e.end, t1))
