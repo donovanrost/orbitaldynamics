@@ -1,7 +1,7 @@
 import landGeo from "../data/land.json"
 import type { RunDetail, Selection } from "../types"
 import { clamp, fmtLat, fmtLon, fmtT, norm, wrap } from "../format"
-import { allActivities, assetToken, orbitalPeriodS, trackAt, targetSites, visibilityAngleDeg, type TargetSite } from "../domain"
+import { allActivities, assetToken, eventIndex, eventToken, orbitalPeriodS, risingDirection, trackAt, targetSites, visibilityAngleDeg, type TargetSite } from "../domain"
 import { alpha, C, mono, ui } from "./canvas"
 
 type Ring = { pts: Float32Array; minLon: number; maxLon: number }
@@ -42,6 +42,8 @@ export interface MapScene {
   sel: Selection
   layers: Layers
   track: TrackWindow
+  /** Event types the user has hidden; everything else in the run's catalog is drawn. */
+  hiddenEvents?: Record<string, boolean>
 }
 
 type TrackPt = readonly [lon: number, lat: number, t: number]
@@ -139,7 +141,7 @@ export class MapView {
     const maskAsset =
       scene.sel.kind === "asset" ? scene.sel.id : selReq ? acts.find((a) => a.req === selReq.id)?.asset : undefined
     if (layers.mask && maskAsset) this.drawMask(g, run, maskAsset, abs, selReq?.min_el ?? 10)
-    if (layers.tracks) this.drawTracks(g, run, abs, scene.sel, scene.track)
+    if (layers.tracks) this.drawTracks(g, run, abs, scene.sel, scene.track, scene.hiddenEvents ?? {})
     this.drawTargets(g, run, abs, acts, selReq?.id, layers.labels)
     this.drawSpacecraft(g, run, abs, acts, scene.sel, layers)
   }
@@ -277,7 +279,7 @@ export class MapView {
     return out
   }
 
-  private drawTracks(g: CanvasRenderingContext2D, run: RunDetail, abs: number, sel: Selection, win: TrackWindow) {
+  private drawTracks(g: CanvasRenderingContext2D, run: RunDetail, abs: number, sel: Selection, win: TrackWindow, hidden: Record<string, boolean>) {
     for (const t of run.tracks) {
       const asset = run.assets.find((a) => a.id === t.id)
       const col = C[assetToken(run, t.id) as keyof typeof C]
@@ -334,7 +336,10 @@ export class MapView {
           g.strokeStyle = col
           stroke(past)
         }
-        if (selected) this.drawTicks(g, run, shown, off, col, tickAlpha)
+        if (selected) {
+          this.drawTrackEvents(g, run, t.id, pts, shown, off, hidden)
+          this.drawTicks(g, run, shown, off, col, tickAlpha)
+        }
       }
     }
   }
@@ -353,6 +358,48 @@ export class MapView {
     const a = at(start, before)
     const b = at(end, inner.length ? inner[inner.length - 1] : (a ?? before))
     return [...(a ? [a] : []), ...inner, ...(b ? [b] : [])]
+  }
+
+  /**
+   * Events of the selected spacecraft along its visible track: intervals as a wide translucent
+   * band over that stretch, instants as direction markers. Only the selected spacecraft, so a
+   * fleet's events never bury the map.
+   */
+  private drawTrackEvents(g: CanvasRenderingContext2D, run: RunDetail, id: string, pts: TrackPt[], shown: TrackPt[], off: number, hidden: Record<string, boolean>) {
+    if (shown.length < 2) return
+    const t0 = shown[0][2]
+    const t1 = shown[shown.length - 1][2]
+    for (const e of eventIndex(run).byAsset.get(id) ?? []) {
+      const type = run.event_types.find((x) => x.id === e.type)
+      if (!type || hidden[type.id] || e.start > t1 || (e.end ?? e.start) < t0) continue
+      const col = C[eventToken(type) as keyof typeof C] ?? C["--fg3"]
+      if (e.end != null) {
+        const seg = this.slice(run, id, pts, Math.max(e.start, t0), Math.min(e.end, t1))
+        if (seg.length < 2) continue
+        g.save()
+        g.strokeStyle = alpha(col, 0.35)
+        g.lineWidth = 7
+        g.lineCap = "butt"
+        g.beginPath()
+        seg.forEach(([l, la], i) => (i ? g.lineTo(...this.proj(l + off, la)) : g.moveTo(...this.proj(l + off, la))))
+        g.stroke()
+        g.restore()
+      } else {
+        const [p] = this.slice(run, id, pts, e.start, e.start + 1e-3)
+        if (!p) continue
+        const [x, y] = this.proj(p[0] + off, p[1])
+        const up = risingDirection(e.direction)
+        g.fillStyle = col
+        g.strokeStyle = C["--bg"]
+        g.lineWidth = 1.5
+        g.beginPath()
+        if (up) (g.moveTo(x, y - 5), g.lineTo(x + 4.5, y + 3.5), g.lineTo(x - 4.5, y + 3.5))
+        else (g.moveTo(x, y + 5), g.lineTo(x + 4.5, y - 3.5), g.lineTo(x - 4.5, y - 3.5))
+        g.closePath()
+        g.stroke()
+        g.fill()
+      }
+    }
   }
 
   private drawTicks(g: CanvasRenderingContext2D, run: RunDetail, shown: TrackPt[], off: number, col: string, fade: (t: number) => number) {

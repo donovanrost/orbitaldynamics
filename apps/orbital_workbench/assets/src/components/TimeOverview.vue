@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from "vue"
 import Icon from "./Icon.vue"
-import { store, timeWindow, setTimeView, zoomTime, fitServices } from "../store"
+import { store, timeWindow, setTimeView, zoomTime, fitServices, showMenu } from "../store"
 import { alpha, C, paletteVersion, sizeCanvas } from "../draw/canvas"
 import { GUTTER } from "../draw/timeline"
 import { executed } from "../domain"
@@ -34,7 +34,7 @@ function draw() {
     for (const o of stage.opps) g.fillRect(x(o.start - run.epoch_s), h / 2 - 3, Math.max(1, x(o.end - o.start)), 6)
     g.fillStyle = C["--fg3"]
     for (const a of executed(run, store.stage)) g.fillRect(x(a.start - run.epoch_s), h / 2 - 5, Math.max(2, x(a.end - a.start)), 10)
-    g.fillStyle = C["--sun"]
+    g.fillStyle = store.timelineStyle.service === "sun" ? C["--sun"] : C["--fg"]
     for (const a of stage.activities) g.fillRect(x(a.start - run.epoch_s), h / 2 - 5, Math.max(2, x(a.end - a.start)), 10)
   }
   const v = timeWindow()
@@ -51,7 +51,47 @@ function draw() {
   g.fillRect(Math.round(x(store.t)), 2, 1, h - 4)
 }
 const redraw = () => (frame ||= requestAnimationFrame(draw))
-watch(() => [store.run, store.stage, store.t, store.timeView, paletteVersion.value], redraw)
+
+// Temporary: lets us compare timeline encodings on real runs before settling on one.
+const SERVICE_STYLES = [
+  { v: "sun", label: "Amber (matches map beams)" },
+  { v: "asset", label: "Spacecraft colour" },
+  { v: "asset-edge", label: "Spacecraft colour, edged" },
+  { v: "neutral", label: "Neutral" },
+] as const
+const WINDOW_STYLES = [
+  { v: "fill", label: "Filled" },
+  { v: "faint", label: "Faint fill" },
+  { v: "outline", label: "Outline" },
+] as const
+// Event layers come from the run's catalog, so new detectors appear here without code changes.
+function eventsMenu(e: MouseEvent) {
+  const r = (e.currentTarget as HTMLElement).getBoundingClientRect()
+  const types = store.run?.event_types ?? []
+  showMenu(r.left, r.bottom + 4, [
+    { heading: "Event layers" },
+    ...(types.length
+      ? types.map((t) => ({
+          label: `${store.hiddenEvents[t.id] ? "   " : "✓ "}${t.label}${t.status === "complete" ? ` (${t.count})` : " · failed"}`,
+          disabled: t.status !== "complete",
+          run: () => (store.hiddenEvents[t.id] = !store.hiddenEvents[t.id]),
+        }))
+      : [{ label: "   None in this run", disabled: true }]),
+  ])
+}
+
+function styleMenu(e: MouseEvent) {
+  const r = (e.currentTarget as HTMLElement).getBoundingClientRect()
+  const mark = (on: boolean) => (on ? "✓ " : "   ")
+  showMenu(r.left, r.bottom + 4, [
+    { heading: "Service colour" },
+    ...SERVICE_STYLES.map((o) => ({ label: mark(store.timelineStyle.service === o.v) + o.label, run: () => (store.timelineStyle.service = o.v) })),
+    { sep: true },
+    { heading: "Opportunity window" },
+    ...WINDOW_STYLES.map((o) => ({ label: mark(store.timelineStyle.window === o.v) + o.label, run: () => (store.timelineStyle.window = o.v) })),
+  ])
+}
+watch(() => [store.run, store.stage, store.t, store.timeView, store.timelineStyle.service, paletteVersion.value], redraw)
 
 let drag: { x: number; start: number; span: number } | null = null
 const toTime = (e: PointerEvent) => {
@@ -85,10 +125,12 @@ onUnmounted(() => ro.disconnect())
 
 <template>
   <div class="overview">
-    <div class="overview-tools" :style="{ width: `${GUTTER}px` }">
+    <div class="overview-tools" :style="{ minWidth: `${GUTTER}px` }">
       <button class="tbtn icon" title="Zoom time out" @click="zoomTime(1 / 1.6)"><Icon name="minus" /></button>
       <button class="tbtn icon" title="Zoom time in" @click="zoomTime(1.6)"><Icon name="plus" /></button>
       <button class="tbtn icon" title="Fit opportunities and services" @click="fitServices"><Icon name="fit" /></button>
+      <button class="tbtn icon" title="Event layers" aria-haspopup="menu" @click="eventsMenu"><Icon name="layers" /></button>
+      <button class="tbtn icon" title="Timeline style (experimental)" aria-haspopup="menu" @click="styleMenu"><Icon name="theme" /></button>
     </div>
     <canvas
       ref="canvas"

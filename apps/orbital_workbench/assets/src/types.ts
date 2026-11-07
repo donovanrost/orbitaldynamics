@@ -189,6 +189,37 @@ export interface Operations {
   closed: { id: string; status: string; asset: string | null; reported_at: number | null }[]
 }
 
+/** Catalog entry for one kind of event in a run; the client renders from this, never by id. */
+export interface EventType {
+  id: string
+  label: string
+  description?: string
+  shape: "interval" | "instant"
+  subject: "asset" | "asset_station" | "target" | "request" | "mission"
+  category: string
+  source: "computed" | "declared"
+  /** Palette name mapped to a theme token, e.g. "shadow" → --ev-shadow. */
+  color: string
+  /** Timeline placement hint; see eventDisplay. */
+  display?: "condition" | "lane" | "marker"
+  limits: string[]
+  roles?: { orbit_counter?: string }
+  status: string
+  count: number
+}
+
+/** One event. `end` is null for instants. Times are seconds since J2000. */
+export interface OrbitEvent {
+  type: string
+  asset: string | null
+  station: string | null
+  start: number
+  end: number | null
+  direction: string | null
+  uncertainty_s: number | null
+  attrs: Record<string, unknown>
+}
+
 export interface RunDetail extends RunSummary {
   library_version: string | null
   captured_at: string | null
@@ -208,6 +239,8 @@ export interface RunDetail extends RunSummary {
   tracks: Track[]
   stages: Stage[]
   operations: Operations | null
+  event_types: EventType[]
+  events: OrbitEvent[]
 }
 
 export type Selection =
@@ -218,4 +251,4 @@ export type Selection =
   | { kind: "design"; id: string }
   | { kind: "none" }
 
-export type BottomTab = "timeline" | "requests" | "battery" | "checks" | "log"
+export type BottomTab = "timeline" | "requests" | "battery" | "checks" | "events" | "log"

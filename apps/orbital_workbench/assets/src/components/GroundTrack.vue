@@ -15,7 +15,7 @@ const tip = ref<{ x: number; y: number; hit: MapHit } | null>(null)
 const scale = ref("")
 let frame = 0
 let fitted: string | null = null
-const scene = () => ({ run: store.run, stage: store.stage, t: store.t, sel: store.sel, layers: store.layers, track: store.track })
+const scene = () => ({ run: store.run, stage: store.stage, t: store.t, sel: store.sel, layers: store.layers, track: store.track, hiddenEvents: store.hiddenEvents })
 
 const TRAILS = [
   { v: 0.25, label: "¼ orbit" },
@@ -58,7 +58,7 @@ function draw() {
 const redraw = () => (frame ||= requestAnimationFrame(draw))
 
 watch(() => [store.run, store.run?.status, store.stage, store.t, store.sel, store.view, paletteVersion.value], redraw)
-watch(() => [store.layers, store.track], redraw, { deep: true })
+watch(() => [store.layers, store.track, store.hiddenEvents], redraw, { deep: true })
 
 function fit() {
   const cv = canvas.value

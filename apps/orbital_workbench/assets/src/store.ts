@@ -57,6 +57,15 @@ export const store = reactive({
   t: 0,
   /** Visible part of the run on the timeline and battery charts, seconds from epoch; null shows it all. */
   timeView: null as { start: number; end: number } | null,
+  /** Experimental timeline encoding; see TimelineStyle. */
+  timelineStyle: stored("owb.timelineStyle", { service: "sun", window: "fill" }) as {
+    service: "sun" | "asset" | "asset-edge" | "neutral"
+    window: "fill" | "outline" | "faint"
+  },
+  /** Event types hidden from the timeline and map; anything not listed is shown. */
+  hiddenEvents: stored("owb.hiddenEvents", {}) as Record<string, boolean>,
+  /** Spacecraft rows expanded past the lane limit on the timeline. */
+  expandedRows: {} as Record<string, boolean>,
   playing: false,
   speed: 20,
   sel: { kind: "none" } as Selection,
@@ -81,6 +90,8 @@ export const store = reactive({
 
 watch(() => store.layers, (v) => persist("owb.layers", v), { deep: true })
 watch(() => store.track, (v) => persist("owb.track", v), { deep: true })
+watch(() => store.timelineStyle, (v) => persist("owb.timelineStyle", v), { deep: true })
+watch(() => store.hiddenEvents, (v) => persist("owb.hiddenEvents", v), { deep: true })
 watch(() => store.panels, (v) => persist("owb.panels", v), { deep: true })
 watch(() => store.sizes, (v) => persist("owb.sizes", v), { deep: true })
 watch(() => store.theme, (v) => persist("owb.theme", { value: v }))
@@ -229,6 +240,7 @@ export async function openRun(id: string, opts: { push?: boolean } = {}) {
     if (!sameRun) {
       store.playing = false
       store.timeView = null
+      store.expandedRows = {}
       store.stage = 0
       store.t = firstServiceTime(run)
       if (!["asset", "request"].includes(store.sel.kind) || !run.assets.length) select({ kind: "study", id: run.study_id })

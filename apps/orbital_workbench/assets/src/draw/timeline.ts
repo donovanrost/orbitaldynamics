@@ -1,11 +1,12 @@
-import type { RunDetail, Selection } from "../types"
+import type { EventType, OrbitEvent, RunDetail, Selection, Stage } from "../types"
 import { clamp, fmtClock } from "../format"
-import { assetToken, executed, stageMeta, stageResources, batteryAt } from "../domain"
+import { assetToken, eventDisplay, eventIndex, eventToken, executed, orbitStarts, risingDirection, stageMeta, stageResources, batteryAt } from "../domain"
 import { alpha, C, mono, ui } from "./canvas"
 
 export const GUTTER = 108
-/** Height of the time-axis header, where dragging pans the view. */
-export const AXIS_H = 26
+/** Height of the time-axis header (ticks, then the orbit ruler), where dragging pans the view. */
+export const AXIS_H = 38
+const RULER_Y = 22
 const RIGHT_PAD = 16
 
 /** Visible span of the run, in seconds from its epoch. */
@@ -80,10 +81,13 @@ export class TimeAxis {
 /** Something drawn on the timeline that the popover can describe. Times are absolute. */
 export type TimelineItem =
   | { kind: "service"; asset: string; req: string; start: number; end: number; done: boolean }
-  | { kind: "opportunity"; asset: string; req: string; start: number; end: number }
+  | { kind: "opportunity"; asset: string; req: string; start: number; end: number; used: boolean }
+  | { kind: "density"; asset: string; start: number; end: number; count: number; total: number; lanes: number }
   | { kind: "outage"; asset: string; id: string; start: number; end: number; scope: string[] }
   | { kind: "window"; ids: string[]; start: number; end: number }
-  | { kind: "row"; asset: string }
+  | { kind: "row"; asset: string; collapsible: boolean }
+  | { kind: "event"; event: OrbitEvent; type: EventType }
+  | { kind: "orbit"; asset: string; n: number; start: number; end: number }
 
 interface HitRect {
   x0: number
@@ -98,11 +102,167 @@ interface HitRect {
 const MIN_BAR_PX = 3
 const MIN_HIT_PX = 8
 
+// ---------- row layout ----------
+//
+// A spacecraft row stacks lanes of opportunity windows, packed so that no two overlapping windows
+// share a lane. Each service is drawn inside the window it fills; a service with no window in this
+// stage (executed earlier) takes a slot of its own. Later strips (eclipse, contacts) append below
+// the lanes without changing how they are laid out.
+
+const ROW_PAD = 6
+const LANE_H = 10
+const LANE_GAP = 4
+const DENSITY_H = 10
+/**
+ * Experimental encodings, switchable from the timeline toolbar while we settle on one.
+ * service: how a scheduled service is coloured; window: how an opportunity window is drawn.
+ */
+export interface TimelineStyle {
+  service: "sun" | "asset" | "asset-edge" | "neutral"
+  window: "fill" | "outline" | "faint"
+}
+export const DEFAULT_STYLE: TimelineStyle = { service: "sun", window: "fill" }
+
+/** Rows with more lanes than this collapse to a density bar until expanded. */
+export const MAX_LANES = 4
+const REQUEST_ROW_H = 28
+const MIN_ROW_H = 26
+/** Space under the rows for the legend. */
+export const LEGEND_H = 24
+
+type Opp = Stage["opps"][number]
+export interface Service {
+  asset: string
+  req: string
+  start: number
+  end: number
+  done: boolean
+}
+/** One packed item: an opportunity window with the services inside it, or a service on its own. */
+export interface Slot {
+  start: number
+  end: number
+  opp: Opp | null
+  services: Service[]
+}
+
+export interface RowLayout {
+  asset: string
+  y: number
+  h: number
+  /** Packed lanes; empty when the row is collapsed. */
+  lanes: { y: number; slots: Slot[] }[]
+  density: { y: number; slots: Slot[] } | null
+  laneCount: number
+  /** Condition intervals (e.g. eclipse), tinted behind the whole row. */
+  conditions: OrbitEvent[]
+  /** Interval events sharing one events lane, packed so overlaps stack. */
+  eventLanes: { y: number; events: OrbitEvent[] }[]
+  /** Instants, drawn on the row's baseline. */
+  markers: OrbitEvent[]
+  markerY: number
+}
+
+const EVENT_LANE_H = 6
+const MARK_H = 8
+
+/** A spacecraft's shown events split by how the catalog says to place them. */
+function eventsFor(run: RunDetail, asset: string, hidden: Record<string, boolean>) {
+  const types = new Map((run.event_types ?? []).filter((t) => !hidden[t.id] && t.status === "complete").map((t) => [t.id, t]))
+  const own = (eventIndex(run).byAsset.get(asset) ?? []).filter((e) => types.has(e.type))
+  const by = (d: string) => own.filter((e) => eventDisplay(types.get(e.type)!) === d)
+  return { conditions: by("condition"), lane: by("lane"), markers: by("marker") }
+}
+
+export interface TimelineLayout {
+  requestRow: { y: number; h: number }
+  rows: RowLayout[]
+  height: number
+}
+
+/** Greedy interval partitioning: each slot takes the first lane whose last slot has ended. */
+export function packLanes<T extends { start: number; end: number }>(items: T[]): T[][] {
+  const lanes: { end: number; items: T[] }[] = []
+  for (const o of [...items].sort((a, b) => a.start - b.start || a.end - b.end)) {
+    const lane = lanes.find((l) => l.end <= o.start)
+    if (lane) {
+      lane.items.push(o)
+      lane.end = o.end
+    } else lanes.push({ end: o.end, items: [o] })
+  }
+  return lanes.map((l) => l.items)
+}
+
+/** Groups a spacecraft's services into the windows that contain them. */
+function slotsFor(opps: Opp[], services: Service[]): Slot[] {
+  const slots: Slot[] = opps.map((o) => ({ start: o.start, end: o.end, opp: o, services: [] }))
+  for (const sv of services) {
+    const home = slots.find((sl) => sl.opp!.req === sv.req && sv.start >= sl.start - 1e-6 && sv.end <= sl.end + 1e-6)
+    if (home) home.services.push(sv)
+    else slots.push({ start: sv.start, end: sv.end, opp: null, services: [sv] })
+  }
+  return slots
+}
+
+const layoutCache = new WeakMap<Stage, { key: string; layout: TimelineLayout }>()
+
+export function layoutTimeline(run: RunDetail, stageIndex: number, expanded: Record<string, boolean>, hidden: Record<string, boolean> = {}): TimelineLayout {
+  const stage = run.stages[stageIndex]
+  const key = `${run.id}:${run.assets.map((a) => (expanded[a.id] ? 1 : 0)).join("")}:${Object.keys(hidden).filter((k) => hidden[k]).sort().join(",")}`
+  const cached = stage && layoutCache.get(stage)
+  if (cached && cached.key === key) return cached.layout
+
+  const services: Service[] = [
+    ...executed(run, stageIndex).map((a) => ({ ...a, done: true })),
+    ...(stage?.activities ?? []).map((a) => ({ ...a, done: false })),
+  ]
+  const requestRow = { y: AXIS_H + 8, h: REQUEST_ROW_H }
+  let y = requestRow.y + requestRow.h
+  const rows: RowLayout[] = run.assets.map((a) => {
+    const slots = slotsFor((stage?.opps ?? []).filter((o) => o.asset === a.id), services.filter((sv) => sv.asset === a.id))
+    const packed = packLanes(slots)
+    const collapsed = packed.length > MAX_LANES && !expanded[a.id]
+    let inner = y + ROW_PAD
+    const lanes = collapsed ? [] : packed.map((laneSlots) => ({ y: (inner += LANE_H + LANE_GAP) - LANE_H - LANE_GAP, slots: laneSlots }))
+    const density = collapsed ? { y: inner, slots } : null
+    if (density) inner += DENSITY_H + LANE_GAP
+    if (!lanes.length && !density) inner = Math.max(inner, y + MIN_ROW_H - ROW_PAD + LANE_GAP)
+    const ev = eventsFor(run, a.id, hidden)
+    const eventLanes = packLanes(ev.lane.map((e) => ({ ...e, end: e.end ?? e.start }))).map((events) => {
+      const lane = { y: inner, events }
+      inner += EVENT_LANE_H + LANE_GAP
+      return lane
+    })
+    const markerY = inner
+    if (ev.markers.length) inner += MARK_H + LANE_GAP
+    const h = Math.max(MIN_ROW_H, inner - LANE_GAP + ROW_PAD - y)
+    const row = { asset: a.id, y, h, lanes, density, laneCount: packed.length, conditions: ev.conditions, eventLanes, markers: ev.markers, markerY }
+    y += h
+    return row
+  })
+  const layout = { requestRow, rows, height: y + LEGEND_H }
+  if (stage) layoutCache.set(stage, { key, layout })
+  return layout
+}
+
 export class Timeline {
   axis: TimeAxis | null = null
   private hits: HitRect[] = []
+  private types = new Map<string, EventType>()
 
-  draw(g: CanvasRenderingContext2D, w: number, h: number, run: RunDetail, stageIndex: number, t: number, sel: Selection, view: TimeWindow) {
+  draw(
+    g: CanvasRenderingContext2D,
+    w: number,
+    h: number,
+    run: RunDetail,
+    stageIndex: number,
+    t: number,
+    sel: Selection,
+    view: TimeWindow,
+    expanded: Record<string, boolean>,
+    style: TimelineStyle = DEFAULT_STYLE,
+    hidden: Record<string, boolean> = {},
+  ) {
     const axis = (this.axis = new TimeAxis(run, view))
     axis.w = w
     this.hits = []
@@ -110,38 +270,66 @@ export class Timeline {
     g.fillRect(0, 0, w, h)
     const stage = run.stages[stageIndex]
     if (!stage) return
+    const layout = layoutTimeline(run, stageIndex, expanded, hidden)
+    this.types = new Map((run.event_types ?? []).map((t) => [t.id, t]))
     const meta = stageMeta(run, stageIndex)
     const done = executed(run, stageIndex)
     const top = AXIS_H
-    const bottom = h - 22
-    const rowH = clamp((h - top - 34) / (run.assets.length + 1), 22, 38)
+    const bottom = Math.min(h, layout.height) - LEGEND_H
     const selReq = sel.kind === "request" ? sel.id : null
-    const rows = [{ kind: "req" as const, id: "" }, ...run.assets.map((a) => ({ kind: "asset" as const, id: a.id }))]
-    const rowY = (i: number) => top + 14 + i * rowH
+    // Times outside the view (plus a margin) are skipped, so long runs draw only what is visible.
+    const lo = run.epoch_s + view.start - axis.span * 0.02
+    const hi = run.epoch_s + view.end + axis.span * 0.02
+    const visible = (a: { start: number; end: number }) => a.end >= lo && a.start <= hi
 
     // Row headers and separators, outside the plot clip.
-    rows.forEach((row, i) => {
-      const y = rowY(i)
-      const cy = y + rowH / 2
+    const header = (label: string, y: number, rh: number, asset?: string, collapsible = false, open = false) => {
       g.strokeStyle = C["--line-soft"]
       g.beginPath()
-      g.moveTo(0, y + rowH + 0.5)
-      g.lineTo(w, y + rowH + 0.5)
+      g.moveTo(0, y + rh + 0.5)
+      g.lineTo(w, y + rh + 0.5)
       g.stroke()
-      const selected = row.kind === "asset" && sel.kind === "asset" && sel.id === row.id
-      if (row.kind === "asset") {
-        g.fillStyle = C[assetToken(run, row.id) as keyof typeof C]
+      const cy = y + Math.min(rh, MIN_ROW_H) / 2 + (asset ? 1 : 0)
+      const selected = !!asset && sel.kind === "asset" && sel.id === asset
+      if (asset) {
+        g.fillStyle = C[assetToken(run, asset) as keyof typeof C]
         g.fillRect(16, cy - 4, 8, 8)
-        this.hits.push({ x0: 0, x1: GUTTER, y0: y, y1: y + rowH, z: 0, item: { kind: "row", asset: row.id } })
       }
       g.fillStyle = selected ? C["--fg"] : C["--fg2"]
       g.font = ui(11.5, selected ? 600 : 400)
       g.textBaseline = "middle"
-      g.fillText(row.kind === "req" ? "Requests" : row.id, row.kind === "asset" ? 30 : 16, cy)
-    })
+      g.fillText(label, asset ? 30 : 16, cy)
+      if (collapsible) {
+        // Disclosure for rows that can collapse to a density bar.
+        g.fillStyle = C["--fg3"]
+        g.font = mono(10)
+        g.textAlign = "right"
+        g.fillText(open ? "▾" : "▸", GUTTER - 10, cy)
+        g.textAlign = "left"
+      }
+    }
+    header("Requests", layout.requestRow.y, layout.requestRow.h)
+    for (const row of layout.rows) {
+      const collapsible = row.laneCount > MAX_LANES
+      header(row.asset, row.y, row.h, row.asset, collapsible, !!expanded[row.asset])
+      this.hits.push({ x0: 0, x1: GUTTER, y0: row.y, y1: row.y + row.h, z: 0, item: { kind: "row", asset: row.asset, collapsible } })
+    }
+
+    // Orbit ruler: numbered from the run's orbit-counter events, for the selected spacecraft.
+    const rulerAsset = sel.kind === "asset" ? sel.id : run.assets.find((a) => (orbitStarts(run, a.id)?.length ?? 0) > 1)?.id
+    const starts = rulerAsset ? orbitStarts(run, rulerAsset) : null
+    if (starts) {
+      g.font = ui(9.5)
+      g.fillStyle = C["--fg3"]
+      g.textBaseline = "middle"
+      g.textAlign = "right"
+      g.fillText(`orbits · ${rulerAsset}`, GUTTER - 8, RULER_Y + 7)
+      g.textAlign = "left"
+    }
 
     axis.clipPlot(g, h)
     axis.drawTicks(g, top, bottom)
+    if (starts && rulerAsset) this.drawRuler(g, axis, run, rulerAsset, starts)
 
     if (meta.asOf != null) {
       const x = axis.x(meta.asOf)
@@ -158,7 +346,7 @@ export class Timeline {
 
     // Request windows: requests sharing a window are one band.
     {
-      const cy = rowY(0) + rowH / 2
+      const cy = layout.requestRow.y + layout.requestRow.h / 2
       const groups = new Map<string, { start: number; end: number; ids: string[] }>()
       for (const r of run.requests) {
         const key = `${r.start}-${r.end}`
@@ -168,6 +356,7 @@ export class Timeline {
       }
       const list = [...groups.values()]
       list.forEach((gr, k) => {
+        if (!visible(gr)) return
         // Overlapping windows alternate between two half-height bands so each stays visible.
         const overlaps = list.some((o, j) => j !== k && o.start < gr.end && gr.start < o.end)
         const half = overlaps ? (k % 2 ? 1 : -1) : 0
@@ -181,57 +370,196 @@ export class Timeline {
       })
     }
 
-    rows.slice(1).forEach((row, i) => {
-      const y = rowY(i + 1)
-      const cy = y + rowH / 2
-      const col = C[assetToken(run, row.id) as keyof typeof C]
-      for (const o of meta.outages.filter((o) => o.asset === row.id)) {
+    for (const row of layout.rows) {
+      const col = C[assetToken(run, row.asset) as keyof typeof C]
+      this.drawConditions(g, axis, row, lo, hi)
+      for (const o of meta.outages.filter((o) => o.asset === row.asset && visible(o))) {
         const [x0, x1] = this.span(axis, o.start, o.end)
+        const y0 = row.y + 2
+        const y1 = row.y + row.h - 2
         g.save()
         g.beginPath()
-        g.rect(x0, y + 3, x1 - x0, rowH - 6)
+        g.rect(x0, y0, x1 - x0, y1 - y0)
         g.clip()
-        g.strokeStyle = alpha(C["--bad"], 0.5)
-        for (let k = x0 - rowH; k < x1; k += 6) {
+        g.strokeStyle = alpha(C["--bad"], 0.35)
+        for (let k = x0 - row.h; k < x1; k += 6) {
           g.beginPath()
-          g.moveTo(k, y + rowH)
-          g.lineTo(k + rowH, y)
+          g.moveTo(k, y1)
+          g.lineTo(k + row.h, y0)
           g.stroke()
         }
         g.restore()
         g.strokeStyle = C["--bad"]
-        g.strokeRect(x0 + 0.5, y + 3.5, x1 - x0 - 1, rowH - 7)
-        this.hit(x0, x1, y + 3, y + rowH - 3, 1, { kind: "outage", asset: o.asset, id: o.id, start: o.start, end: o.end, scope: o.scope })
+        g.strokeRect(x0 + 0.5, y0 + 0.5, x1 - x0 - 1, y1 - y0 - 1)
+        this.hit(x0, x1, y0, y1, 1, { kind: "outage", asset: o.asset, id: o.id, start: o.start, end: o.end, scope: o.scope })
       }
-      for (const o of stage.opps.filter((o) => o.asset === row.id)) {
-        const [x0, x1] = this.span(axis, o.start, o.end)
-        const on = o.req === selReq
-        g.strokeStyle = on ? C["--focus"] : alpha(col, 0.6)
-        g.lineWidth = on ? 1.5 : 1
-        g.strokeRect(x0 + 0.5, cy - 7.5, x1 - x0 - 1, 15)
-        g.lineWidth = 1
-        this.hit(x0, x1, cy - 8, cy + 8, 2, { kind: "opportunity", asset: o.asset, req: o.req, start: o.start, end: o.end })
+
+      for (const lane of row.lanes)
+        for (const slot of lane.slots) {
+          if (!visible(slot)) continue
+          if (slot.opp) {
+            const o = slot.opp
+            const isUsed = slot.services.length > 0
+            // Trim 1 px at each end so windows that touch still read as separate.
+            let [x0, x1] = this.span(axis, o.start, o.end)
+            if (x1 - x0 > 4) [x0, x1] = [x0 + 1, x1 - 1]
+            const on = o.req === selReq
+            this.window(g, x0, x1, lane.y, col, style, selReq ? (on ? 1 : 0.2) : isUsed ? 1 : 0.6)
+            if (on) {
+              g.strokeStyle = C["--focus"]
+              g.lineWidth = 1.5
+              g.strokeRect(x0 - 1, lane.y - 1, x1 - x0 + 2, LANE_H + 2)
+              g.lineWidth = 1
+            }
+            this.hit(x0, x1, lane.y, lane.y + LANE_H, 2, { kind: "opportunity", asset: o.asset, req: o.req, start: o.start, end: o.end, used: isUsed })
+          }
+          for (const sv of slot.services) this.bar(g, axis, sv, lane.y - 1, LANE_H + 2, selReq, col, style)
+        }
+
+      if (row.density) {
+        this.drawDensity(g, axis, row, col, visible, selReq)
+        for (const slot of row.density.slots)
+          for (const sv of slot.services) if (visible(sv)) this.bar(g, axis, sv, row.density.y - 1, DENSITY_H + 2, selReq, col, style)
       }
-      for (const a of done.filter((a) => a.asset === row.id)) this.bar(g, axis, { ...a, done: true }, cy, selReq)
-      for (const a of stage.activities.filter((a) => a.asset === row.id)) this.bar(g, axis, { ...a, done: false }, cy, selReq)
-    })
+
+      this.drawEventLanes(g, axis, row, lo, hi)
+      this.drawMarkers(g, axis, row, lo, hi)
+    }
 
     axis.drawPlayhead(g, t, top, bottom)
     g.restore()
 
     let lx = GUTTER
-    const ly = h - 10
+    const ly = bottom + LEGEND_H / 2
     g.font = mono(10)
+    g.textBaseline = "middle"
     const legend = (mark: (x: number, y: number) => void, label: string) => {
       mark(lx, ly)
       g.fillStyle = C["--fg3"]
       g.fillText(label, lx + 16, ly)
       lx += 28 + g.measureText(label).width
     }
-    legend((x, y) => ((g.strokeStyle = C["--fg3"]), g.strokeRect(x + 0.5, y - 4.5, 11, 9)), "opportunity")
-    legend((x, y) => ((g.fillStyle = C["--sun"]), g.fillRect(x, y - 4, 11, 8)), "planned service")
-    if (done.length) legend((x, y) => ((g.fillStyle = C["--fg3"]), g.fillRect(x, y - 4, 11, 8)), "executed")
+    const sample = C["--fg2"]
+    legend((x, y) => this.window(g, x, x + 11, y - 5, sample, style, 1), "opportunity window")
+    legend((x, y) => (this.window(g, x - 4, x + 15, y - 5, sample, style, 1), this.serviceFill(g, x + 1, x + 9, y - 6, LANE_H + 2, sample, style, false)), "service in its window")
+    if (done.length) legend((x, y) => ((g.fillStyle = C["--fg3"]), g.fillRect(x, y - 6, 11, LANE_H + 2)), "executed")
     if (meta.outages.length) legend((x, y) => ((g.strokeStyle = C["--bad"]), g.strokeRect(x + 0.5, y - 4.5, 11, 9)), "outage")
+    // Event types come from the catalog; a type with nothing in this run says so.
+    for (const type of run.event_types ?? []) {
+      if (hidden[type.id] || type.status !== "complete") continue
+      const col = this.eventColor(type)
+      const display = eventDisplay(type)
+      const label = type.count ? type.label.toLowerCase() : `${type.label.toLowerCase()} · none`
+      legend((x, y) => {
+        g.fillStyle = type.count ? col : alpha(col, 0.35)
+        if (display === "marker") (g.beginPath(), g.moveTo(x + 5.5, y - 4), g.lineTo(x + 10, y + 4), g.lineTo(x + 1, y + 4), g.closePath(), g.fill())
+        else if (display === "condition") ((g.fillStyle = alpha(col, type.count ? 0.25 : 0.12)), g.fillRect(x, y - 5, 11, 10), (g.fillStyle = col), g.fillRect(x, y - 5, 11, 2))
+        else g.fillRect(x, y - 3, 11, EVENT_LANE_H)
+      }, label)
+    }
+  }
+
+  private eventColor(type: EventType) {
+    return C[eventToken(type) as keyof typeof C] ?? C["--fg3"]
+  }
+
+  /** Conditions shade the full row behind its lanes, with a bar along the top edge. */
+  private drawConditions(g: CanvasRenderingContext2D, axis: TimeAxis, row: RowLayout, lo: number, hi: number) {
+    for (const e of row.conditions) {
+      if ((e.end ?? e.start) < lo || e.start > hi) continue
+      const type = this.types.get(e.type)!
+      const col = this.eventColor(type)
+      const [a, b] = this.span(axis, e.start, e.end ?? e.start)
+      g.fillStyle = alpha(col, 0.13)
+      g.fillRect(a, row.y + 1, b - a, row.h - 1)
+      g.fillStyle = alpha(col, 0.8)
+      g.fillRect(a, row.y + 1, b - a, 2)
+      this.hit(a, b, row.y, row.y + row.h, 0.4, { kind: "event", event: e, type })
+    }
+  }
+
+  private drawEventLanes(g: CanvasRenderingContext2D, axis: TimeAxis, row: RowLayout, lo: number, hi: number) {
+    for (const lane of row.eventLanes)
+      for (const e of lane.events) {
+        if ((e.end ?? e.start) < lo || e.start > hi) continue
+        const type = this.types.get(e.type)!
+        const [a, b] = this.span(axis, e.start, e.end ?? e.start)
+        g.fillStyle = alpha(this.eventColor(type), 0.9)
+        g.fillRect(a, lane.y, b - a, EVENT_LANE_H)
+        this.hit(a, b, lane.y - 2, lane.y + EVENT_LANE_H + 2, 2.5, { kind: "event", event: e, type })
+      }
+  }
+
+  /** Instants on the row's baseline: direction markers, or plain ticks when too dense to tell apart. */
+  private drawMarkers(g: CanvasRenderingContext2D, axis: TimeAxis, row: RowLayout, lo: number, hi: number) {
+    const shown = row.markers.filter((e) => e.start >= lo && e.start <= hi)
+    const xs = shown.map((e) => axis.x(e.start))
+    const dense = xs.some((x, i) => i > 0 && x - xs[i - 1] < 6)
+    const y = row.markerY
+    shown.forEach((e, i) => {
+      const type = this.types.get(e.type)!
+      const col = this.eventColor(type)
+      const x = xs[i]
+      if (dense) {
+        g.fillStyle = alpha(col, 0.6)
+        return g.fillRect(Math.round(x), y + 1, 1, MARK_H - 2)
+      }
+      g.fillStyle = col
+      g.beginPath()
+      if (e.direction == null) g.rect(x - 1, y, 2, MARK_H)
+      else if (risingDirection(e.direction)) (g.moveTo(x, y), g.lineTo(x + 4, y + MARK_H), g.lineTo(x - 4, y + MARK_H))
+      else (g.moveTo(x, y + MARK_H), g.lineTo(x + 4, y), g.lineTo(x - 4, y))
+      g.closePath()
+      g.fill()
+      this.hit(x - 5, x + 5, y - 2, y + MARK_H + 2, 2.6, { kind: "event", event: e, type })
+    })
+  }
+
+  /** Orbit numbers between orbit-counter events, drawn under the tick labels. */
+  private drawRuler(g: CanvasRenderingContext2D, axis: TimeAxis, run: RunDetail, asset: string, starts: number[]) {
+    const end = run.epoch_s + run.duration_s
+    g.font = mono(9.5)
+    g.textBaseline = "middle"
+    starts.forEach((s0, i) => {
+      const s1 = starts[i + 1] ?? end
+      const xa = axis.x(s0)
+      const xb = axis.x(s1)
+      if (xb < GUTTER || xa > axis.w) return
+      g.fillStyle = alpha(C["--fg3"], i % 2 ? 0.1 : 0.18)
+      g.fillRect(xa, RULER_Y, xb - xa, 14)
+      if (i > 0) {
+        g.fillStyle = C["--fg3"]
+        g.fillRect(Math.round(xa), RULER_Y, 1, 14)
+      }
+      const width = Math.min(xb, axis.w) - Math.max(xa, GUTTER)
+      const label = width > 64 ? `orbit ${i + 1}` : width > 16 ? `${i + 1}` : ""
+      if (label) {
+        g.fillStyle = C["--fg2"]
+        g.textAlign = "center"
+        g.fillText(label, (Math.max(xa, GUTTER) + Math.min(xb, axis.w)) / 2, RULER_Y + 7)
+        g.textAlign = "left"
+      }
+      this.hits.push({ x0: Math.max(xa, GUTTER), x1: xb, y0: RULER_Y, y1: RULER_Y + 14, z: 1, item: { kind: "orbit", asset, n: i + 1, start: s0, end: s1 } })
+    })
+  }
+
+  /** Collapsed rows: shade by how many windows overlap at each moment. */
+  private drawDensity(g: CanvasRenderingContext2D, axis: TimeAxis, row: RowLayout, col: string, visible: (a: { start: number; end: number }) => boolean, selReq: string | null) {
+    const d = row.density!
+    const opps = d.slots.flatMap((sl) => (sl.opp ? [sl.opp] : []))
+    const edges = [...new Set(opps.flatMap((o) => [o.start, o.end]))].sort((a, b) => a - b)
+    const max = row.laneCount
+    for (let i = 0; i < edges.length - 1; i++) {
+      const seg = { start: edges[i], end: edges[i + 1] }
+      if (!visible(seg)) continue
+      const count = opps.filter((o) => o.start < seg.end && o.end > seg.start).length
+      if (!count) continue
+      const [x0, x1] = this.span(axis, seg.start, seg.end)
+      const hasSel = !!selReq && opps.some((o) => o.req === selReq && o.start < seg.end && o.end > seg.start)
+      g.fillStyle = hasSel ? alpha(C["--focus"], 0.6) : alpha(col, 0.18 + 0.72 * (count / max))
+      g.fillRect(x0, d.y, x1 - x0, DENSITY_H)
+      this.hit(x0, x1, d.y - 1, d.y + DENSITY_H + 1, 2, { kind: "density", asset: row.asset, start: seg.start, end: seg.end, count, total: opps.length, lanes: row.laneCount })
+    }
   }
 
   /** Screen extent of a time span, widened to stay visible when it is shorter than a few pixels. */
@@ -251,17 +579,41 @@ export class Timeline {
     this.hits.push({ x0, x1, y0, y1, z, item })
   }
 
-  private bar(g: CanvasRenderingContext2D, axis: TimeAxis, a: { asset: string; req: string; start: number; end: number; done: boolean }, cy: number, selReq: string | null) {
+  /** An opportunity window in the chosen style; `weight` scales it down when dimmed or unused. */
+  private window(g: CanvasRenderingContext2D, x0: number, x1: number, y: number, col: string, style: TimelineStyle, weight: number) {
+    if (style.window === "outline") {
+      g.strokeStyle = alpha(col, 0.75 * weight)
+      g.strokeRect(x0 + 0.5, y + 0.5, x1 - x0 - 1, LANE_H - 1)
+    } else {
+      g.fillStyle = alpha(col, (style.window === "faint" ? 0.22 : 0.5) * weight)
+      g.fillRect(x0, y, x1 - x0, LANE_H)
+    }
+  }
+
+  private serviceFill(g: CanvasRenderingContext2D, x0: number, x1: number, y: number, h: number, col: string, style: TimelineStyle, done: boolean) {
+    const fill = done ? C["--fg3"] : style.service === "sun" ? C["--sun"] : style.service === "neutral" ? C["--fg"] : col
+    g.fillStyle = fill
+    g.fillRect(x0, y, x1 - x0, h)
+    if (style.service === "asset-edge" && !done) {
+      // A panel-coloured edge separates a service from a window of the same hue.
+      g.strokeStyle = C["--panel"]
+      g.lineWidth = 1.5
+      g.strokeRect(x0 + 0.75, y + 0.75, x1 - x0 - 1.5, h - 1.5)
+      g.lineWidth = 1
+    }
+  }
+
+  /** A service, drawn a pixel taller than its window on each side so it reads as the part used. */
+  private bar(g: CanvasRenderingContext2D, axis: TimeAxis, a: Service, y: number, h: number, selReq: string | null, col: string, style: TimelineStyle) {
     const [x0, x1] = this.span(axis, a.start, a.end)
-    g.fillStyle = a.done ? C["--fg3"] : C["--sun"]
-    g.fillRect(x0, cy - 6, x1 - x0, 12)
+    this.serviceFill(g, x0, x1, y, h, col, style, a.done)
     if (a.req === selReq) {
       g.strokeStyle = C["--focus"]
       g.lineWidth = 2
-      g.strokeRect(x0 - 1.5, cy - 7.5, x1 - x0 + 3, 15)
+      g.strokeRect(x0 - 1.5, y - 1.5, x1 - x0 + 3, h + 3)
       g.lineWidth = 1
     }
-    this.hit(x0, x1, cy - 7, cy + 7, 3, { kind: "service", ...a })
+    this.hit(x0, x1, y, y + h, 3, { kind: "service", asset: a.asset, req: a.req, start: a.start, end: a.end, done: a.done })
   }
 
   /** The topmost item under a point: services over opportunities over windows; narrower wins ties. */

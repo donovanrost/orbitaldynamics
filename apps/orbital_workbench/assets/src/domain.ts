@@ -1,5 +1,5 @@
 // Pure derivations over a run. Everything here reads engine output; nothing invents state.
-import type { Activity, Outage, RunDetail, Stage } from "./types"
+import type { Activity, EventType, OrbitEvent, Outage, RunDetail, Stage } from "./types"
 import { norm, wrap } from "./format"
 
 export const EARTH_RADIUS_KM = 6371.0088
@@ -150,3 +150,65 @@ export const planValue = (stage: Stage | undefined) =>
 const ASSET_TOKENS = ["--a1", "--a2", "--a3", "--a4", "--a5", "--a6"]
 export const assetToken = (run: RunDetail | null, id: string) =>
   ASSET_TOKENS[Math.max(0, run?.assets.findIndex((a) => a.id === id) ?? 0) % ASSET_TOKENS.length]
+
+// ---------- events ----------
+
+const EVENT_COLORS: Record<string, string> = {
+  shadow: "--ev-shadow",
+  orbit: "--ev-orbit",
+  comm: "--ev-comm",
+  geometry: "--ev-geo",
+  operations: "--ev-ops",
+}
+/** Theme token for an event type's palette name; unknown names fall back to a neutral. */
+export const eventToken = (t: Pick<EventType, "color">) => EVENT_COLORS[t.color] ?? "--fg3"
+
+interface EventIndex {
+  byType: Map<string, OrbitEvent[]>
+  byAsset: Map<string, OrbitEvent[]>
+}
+const eventIndexCache = new WeakMap<RunDetail, EventIndex>()
+
+/** Events grouped by type and by spacecraft, each sorted by start; built once per run. */
+export function eventIndex(run: RunDetail): EventIndex {
+  const cached = eventIndexCache.get(run)
+  if (cached) return cached
+  const byType = new Map<string, OrbitEvent[]>()
+  const byAsset = new Map<string, OrbitEvent[]>()
+  for (const e of [...(run.events ?? [])].sort((a, b) => a.start - b.start)) {
+    byType.set(e.type, [...(byType.get(e.type) ?? []), e])
+    if (e.asset) byAsset.set(e.asset, [...(byAsset.get(e.asset) ?? []), e])
+  }
+  const index = { byType, byAsset }
+  eventIndexCache.set(run, index)
+  return index
+}
+
+export const eventType = (run: RunDetail, id: string) => run.event_types?.find((t) => t.id === id)
+
+/**
+ * Orbit boundaries for one spacecraft from whichever event type declares the orbit-counter role
+ * (northbound equator crossings for Earth orbits). Orbit 1 starts at the run epoch.
+ */
+export function orbitStarts(run: RunDetail, asset: string): number[] | null {
+  const counter = run.event_types?.find((t) => t.roles?.orbit_counter)
+  if (!counter) return null
+  const marks = (eventIndex(run).byType.get(counter.id) ?? [])
+    .filter((e) => e.asset === asset && e.direction === counter.roles!.orbit_counter)
+    .map((e) => e.start)
+  return [run.epoch_s, ...marks.filter((t) => t > run.epoch_s + 1)]
+}
+
+/** Where the timeline places a type: its catalog hint, else instants as markers, environment intervals as conditions. */
+export const eventDisplay = (t: EventType & { display?: string }): "condition" | "lane" | "marker" =>
+  t.display === "condition" || t.display === "lane" || t.display === "marker"
+    ? t.display
+    : t.shape === "instant"
+      ? "marker"
+      : t.category === "environment"
+        ? "condition"
+        : "lane"
+
+/** Directions that point "up" get an upward marker; anything else points down. */
+export const risingDirection = (d: string | null) =>
+  !!d && ["northbound", "ascending", "increasing", "rising", "entry", "aos", "start"].includes(d)

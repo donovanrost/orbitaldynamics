@@ -4,6 +4,7 @@ const TOKENS = [
   "--bg", "--panel", "--raised", "--fg", "--fg2", "--fg3", "--line", "--line-soft", "--sun", "--ok", "--warn",
   "--bad", "--focus", "--land", "--land-line", "--grid", "--night-rgb", "--night-a",
   "--a1", "--a2", "--a3", "--a4", "--a5", "--a6", "--font-ui", "--font-mono",
+  "--ev-shadow", "--ev-orbit", "--ev-comm", "--ev-geo", "--ev-ops",
 ] as const
 
 /** Theme tokens resolved for canvas drawing; refreshed when the theme changes. */

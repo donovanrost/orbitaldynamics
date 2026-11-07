@@ -49,6 +49,13 @@ defmodule OrbitalWorkbenchWeb.ApiControllerTest do
     assert [%{"name" => "Study result", "activities" => [activity]}] = done["stages"]
     assert %{"asset" => "demo-1", "req" => "illumination-demo"} = activity
     assert [%{"p" => [[_t, _lon, _lat, _sun_lon, _sun_lat] | _]}] = done["tracks"]
+    assert Enum.map(done["event_types"], & &1["id"]) == ["eclipse", "equator_crossing"]
+
+    assert Enum.any?(
+             done["events"],
+             &(&1["type"] == "equator_crossing" and &1["asset"] == "demo-1")
+           )
+
     assert conn |> get(~p"/runs/#{created["id"]}/artifacts/report") |> response(200)
   end
 

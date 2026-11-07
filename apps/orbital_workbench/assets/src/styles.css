@@ -6,7 +6,7 @@
   --bg:#0c0f14;--chrome:#13161c;--panel:#171b22;--raised:#1e232c;--line:#272d37;--line-soft:#1e232b;
   --fg:#dde2ea;--fg2:#a0a8b6;--fg3:#6c7585;--hover:#1f2530;--sel:#1d3150;--sel-fg:#e8f0fc;--focus:#5a9cf8;--on-focus:#06101f;
   --sun:#f2b64e;--sun-soft:rgba(242,182,78,.16);--on-sun:#1d1405;--ok:#5bc48d;--warn:#e88a5c;--bad:#ef6b6b;
-  --a1:#67c3ea;--a2:#ad98f2;--a3:#e889c2;--a4:#7fd3a8;--a5:#e0c36a;--a6:#8fa4ff;
+  --a1:#67c3ea;--a2:#ad98f2;--a3:#e889c2;--a4:#7fd3a8;--a5:#e0c36a;--a6:#8fa4ff;--ev-shadow:#7d8bd6;--ev-orbit:#8a93a3;--ev-comm:#4fc7b0;--ev-geo:#c9a86a;--ev-ops:#e0748f;
   --land:#252e3b;--land-line:#364252;--grid:rgba(150,170,200,.08);--night-rgb:2,4,10;--night-a:.5;
   --shadow:0 10px 32px rgba(0,0,0,.55);color-scheme:dark;
 }
@@ -14,21 +14,21 @@
   --bg:#e6ebf1;--chrome:#f3f5f8;--panel:#fafbfc;--raised:#ffffff;--line:#d6dce4;--line-soft:#e5e9ef;
   --fg:#1a202a;--fg2:#4c5666;--fg3:#7b8594;--hover:#e8ecf2;--sel:#d6e5fb;--sel-fg:#0e2a55;--focus:#2f74e0;--on-focus:#ffffff;
   --sun:#c07d0e;--sun-soft:rgba(192,125,14,.15);--on-sun:#ffffff;--ok:#1d9558;--warn:#c25a2a;--bad:#d03c3c;
-  --a1:#1b8cc2;--a2:#7458d4;--a3:#c04790;--a4:#1f9466;--a5:#a7861b;--a6:#4a61d6;
+  --a1:#1b8cc2;--a2:#7458d4;--a3:#c04790;--a4:#1f9466;--a5:#a7861b;--a6:#4a61d6;--ev-shadow:#4f5db8;--ev-orbit:#6b7484;--ev-comm:#17907c;--ev-geo:#93702a;--ev-ops:#c04466;
   --land:#d2d9e2;--land-line:#b9c3cf;--grid:rgba(40,60,90,.09);--night-rgb:22,32,58;--night-a:.34;
   --shadow:0 10px 32px rgba(25,35,55,.18);color-scheme:light;}}
 :root[data-theme="light"]{
   --bg:#e6ebf1;--chrome:#f3f5f8;--panel:#fafbfc;--raised:#ffffff;--line:#d6dce4;--line-soft:#e5e9ef;
   --fg:#1a202a;--fg2:#4c5666;--fg3:#7b8594;--hover:#e8ecf2;--sel:#d6e5fb;--sel-fg:#0e2a55;--focus:#2f74e0;--on-focus:#ffffff;
   --sun:#c07d0e;--sun-soft:rgba(192,125,14,.15);--on-sun:#ffffff;--ok:#1d9558;--warn:#c25a2a;--bad:#d03c3c;
-  --a1:#1b8cc2;--a2:#7458d4;--a3:#c04790;--a4:#1f9466;--a5:#a7861b;--a6:#4a61d6;
+  --a1:#1b8cc2;--a2:#7458d4;--a3:#c04790;--a4:#1f9466;--a5:#a7861b;--a6:#4a61d6;--ev-shadow:#4f5db8;--ev-orbit:#6b7484;--ev-comm:#17907c;--ev-geo:#93702a;--ev-ops:#c04466;
   --land:#d2d9e2;--land-line:#b9c3cf;--grid:rgba(40,60,90,.09);--night-rgb:22,32,58;--night-a:.34;
   --shadow:0 10px 32px rgba(25,35,55,.18);color-scheme:light;}
 :root[data-theme="dark"]{
   --bg:#0c0f14;--chrome:#13161c;--panel:#171b22;--raised:#1e232c;--line:#272d37;--line-soft:#1e232b;
   --fg:#dde2ea;--fg2:#a0a8b6;--fg3:#6c7585;--hover:#1f2530;--sel:#1d3150;--sel-fg:#e8f0fc;--focus:#5a9cf8;--on-focus:#06101f;
   --sun:#f2b64e;--sun-soft:rgba(242,182,78,.16);--on-sun:#1d1405;--ok:#5bc48d;--warn:#e88a5c;--bad:#ef6b6b;
-  --a1:#67c3ea;--a2:#ad98f2;--a3:#e889c2;--a4:#7fd3a8;--a5:#e0c36a;--a6:#8fa4ff;
+  --a1:#67c3ea;--a2:#ad98f2;--a3:#e889c2;--a4:#7fd3a8;--a5:#e0c36a;--a6:#8fa4ff;--ev-shadow:#7d8bd6;--ev-orbit:#8a93a3;--ev-comm:#4fc7b0;--ev-geo:#c9a86a;--ev-ops:#e0748f;
   --land:#252e3b;--land-line:#364252;--grid:rgba(150,170,200,.08);--night-rgb:2,4,10;--night-a:.5;
   --shadow:0 10px 32px rgba(0,0,0,.55);color-scheme:dark;}
 
@@ -320,7 +320,7 @@ a.btn{text-decoration:none}
 .time-rows{flex:1;min-height:0;overflow-y:auto;position:relative;scrollbar-width:thin}
 .time-surface{position:relative;height:100%}
 .overview{height:30px;flex-shrink:0;display:flex;align-items:center;border-bottom:1px solid var(--line-soft);position:relative}
-.overview-tools{display:flex;gap:2px;padding-left:12px;flex-shrink:0}
+.overview-tools{display:flex;gap:2px;padding-left:4px;flex-shrink:0}
 .overview-tools .tbtn.icon{width:24px;height:24px}
 .overview-strip{flex:1;min-width:0;height:22px;display:block}
 .overview-range{position:static;transform:none;display:inline-flex;gap:8px;align-items:center;padding:0 16px 0 10px;color:var(--fg3);white-space:nowrap}
@@ -331,3 +331,4 @@ a.btn{text-decoration:none}
 @media (max-width:760px){.overview-range{display:none}}
 .track-chip{color:var(--fg2)}.track-chip svg{width:12px;height:12px}
 .menu button{white-space:pre}
+.ev-filter{height:22px;width:auto;font:500 10.5px var(--font-ui);text-transform:none;letter-spacing:0}

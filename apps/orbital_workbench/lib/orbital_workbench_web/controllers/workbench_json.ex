@@ -90,7 +90,10 @@ defmodule OrbitalWorkbenchWeb.WorkbenchJSON do
       steps: Enum.map(get_in(inputs, ["scenario", "steps"]) || [], &step/1),
       tracks: Enum.map(result["tracks"] || [], &track/1),
       stages: Enum.map(result["stages"] || [], &stage/1),
-      operations: operations(result["operations"])
+      operations: operations(result["operations"]),
+      # Runs from before events existed have neither key.
+      event_types: get_in(result, ["events", "types"]) || [],
+      events: get_in(result, ["events", "events"]) || []
     })
   end
 

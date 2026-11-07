@@ -16,6 +16,7 @@
     <symbol id="i-fit" viewBox="0 0 16 16"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10" /></symbol>
     <symbol id="i-theme" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5" /><path d="M8 2.5a5.5 5.5 0 0 0 0 11z" fill="currentColor" /></symbol>
     <symbol id="i-more" viewBox="0 0 16 16"><circle cx="4" cy="8" r=".8" fill="currentColor" /><circle cx="8" cy="8" r=".8" fill="currentColor" /><circle cx="12" cy="8" r=".8" fill="currentColor" /></symbol>
+    <symbol id="i-layers" viewBox="0 0 16 16"><path d="M8 2.5l5.5 3L8 8.5 2.5 5.5z" /><path d="M2.5 8.5L8 11.5l5.5-3" /><path d="M2.5 11L8 14l5.5-3" /></symbol>
     <symbol id="i-x" viewBox="0 0 16 16"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7" /></symbol>
   </svg>
 </template>

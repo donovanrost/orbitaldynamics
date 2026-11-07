@@ -12,10 +12,13 @@ defmodule OrbitalWorkbench.StudyRunner do
     prepared = ReferenceMission.prepare!(run.inputs["mission"])
     tracks = ResultProjection.tracks(prepared)
     result = analyze(run, directory, prepared)
+    Workbench.update_run!(run, %{phase: "Detecting orbital events"})
+    events = OrbitalWorkbench.Events.compute(prepared, run.inputs)
 
     result =
       Map.merge(result, %{
         "tracks" => tracks,
+        "events" => events,
         "mission" => run.inputs["mission"],
         "library_version" => run.inputs["library_version"]
       })
