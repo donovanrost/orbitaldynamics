@@ -101,7 +101,7 @@ defmodule OrbitalWorkbench.Workbench do
   end
 
   def editable_study?(%Study{kind: "illumination", configuration: %{"mission" => mission}}),
-    do: length(mission["requests"] || []) == 1 and length(mission["assets"] || []) <= 6
+    do: length(mission["requests"] || []) == 1
 
   def editable_study?(_), do: false
 

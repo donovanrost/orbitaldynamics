@@ -47,6 +47,30 @@ defmodule OrbitalWorkbench.WorkbenchTest do
     assert old["library_version"] != ""
   end
 
+  test "fleets above six spacecraft can be created and edited", %{craft: craft} do
+    params = study_params(craft.id) |> Map.put("fleet_size", "12")
+    assert {:ok, study} = Workbench.create_study(params)
+    assert length(study.configuration["mission"]["assets"]) == 12
+    assert OrbitalWorkbenchWeb.WorkbenchJSON.study(study).editable
+    assert {:ok, updated} = Workbench.update_study(study.id, Map.put(params, "fleet_size", "13"))
+    assert length(updated.configuration["mission"]["assets"]) == 13
+  end
+
+  test "large fleets fit distinct phases within one orbit", %{craft: craft} do
+    mission =
+      OrbitalWorkbench.Workbench.Configuration.mission(
+        Map.put(study_params(craft.id), "fleet_size", "182"),
+        craft,
+        Workbench.template("reference_illumination")
+      )
+
+    assert length(mission["assets"]) == 182
+    assert length(Enum.uniq_by(mission["assets"], & &1["id"])) == 182
+    phases = Enum.map(mission["assets"], & &1["initial_argument_of_latitude_deg"])
+    assert length(Enum.uniq(phases)) == 182
+    assert Enum.all?(phases, &(&1 >= 0 and &1 < 360))
+  end
+
   test "numeric boundaries reject fractional fleets and unsupported orbit configurations", %{
     craft: craft
   } do
@@ -54,6 +78,12 @@ defmodule OrbitalWorkbench.WorkbenchTest do
              Workbench.create_study(Map.put(study_params(craft.id), "fleet_size", "2.5"))
 
     assert error =~ "whole number"
+
+    for invalid <- ["0", "-1", "", "NaN", "12abc"] do
+      assert {:error, _} =
+               Workbench.create_study(Map.put(study_params(craft.id), "fleet_size", invalid))
+    end
+
     assert {:error, error} = Workbench.save_spacecraft(craft.id, design_params("NaN"))
     assert error =~ "altitude"
 

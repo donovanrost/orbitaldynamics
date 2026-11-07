@@ -47,7 +47,7 @@ const pickDesign = (e: Event) => setDraft(key.value, "spacecraft_id", (e.target 
         <Field :draft-key="key" field="fleet_size" label="Spacecraft" :value="p.fleet_size" />
         <Field :draft-key="key" field="duration_s" label="Horizon" :value="p.duration_s" unit="s" />
         <Field :draft-key="key" field="sample_step_s" label="Sample interval" :value="p.sample_step_s" unit="s" />
-        <p class="note">Spacecraft share the design and are spaced 2° apart in argument of latitude. Each study keeps its own copy of the design.</p>
+        <p class="note">Spacecraft share the design and are spaced 2° apart in argument of latitude, or evenly around the orbit for fleets above 180. Each study keeps its own copy of the design.</p>
       </div>
     </Section>
     <Section title="Target & service">

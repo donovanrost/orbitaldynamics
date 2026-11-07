@@ -29,7 +29,7 @@ defmodule OrbitalWorkbench.Workbench.Configuration do
   end
 
   def mission(params, craft, template) do
-    count = integer!(params, "fleet_size", 1, 6)
+    count = positive_integer!(params, "fleet_size")
     duration = number!(params, "duration_s", 300, 6000)
     cadence = number!(params, "sample_step_s", 5, 60)
     service_duration = number!(params, "service_duration_s", 5, 300)
@@ -37,11 +37,13 @@ defmodule OrbitalWorkbench.Workbench.Configuration do
     if service_duration > duration,
       do: raise(ArgumentError, "Service duration exceeds study horizon")
 
+    spacing_deg = min(2, 360 / count)
+
     assets =
       for n <- 1..count do
         craft.configuration
         |> Map.put("id", "spacecraft-#{n}")
-        |> Map.put("initial_argument_of_latitude_deg", (n - 1) * 2)
+        |> Map.put("initial_argument_of_latitude_deg", (n - 1) * spacing_deg)
       end
 
     request =
@@ -123,9 +125,14 @@ defmodule OrbitalWorkbench.Workbench.Configuration do
     end
   end
 
-  defp integer!(params, key, low, high) do
-    value = number!(params, key, low, high)
-    if value != trunc(value), do: raise(ArgumentError, "#{key} must be a whole number")
-    trunc(value)
+  defp positive_integer!(params, key) do
+    case Float.parse(to_string(params[key] || "")) do
+      {value, ""} when value >= 1 ->
+        if value != trunc(value), do: raise(ArgumentError, "#{key} must be a whole number")
+        trunc(value)
+
+      _ ->
+        raise ArgumentError, "#{String.replace(key, "_", " ")} must be a positive whole number"
+    end
   end
 end
