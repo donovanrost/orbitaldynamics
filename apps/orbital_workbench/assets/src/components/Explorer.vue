@@ -103,7 +103,7 @@ function itemMenu(e: MouseEvent, kind: ItemKind, id: string) {
                 </button>
               </template>
             </template>
-            <div class="titem thead" style="--d: 1"><span class="name">Targets</span><span class="meta">{{ doc.targets.length }}</span><button class="add" title="Add a target" aria-label="Add a target" @click="add('target')">+</button></div>
+            <div class="titem thead" style="--d: 1" @contextmenu="menu($event, [{ label: 'Add a target', run: () => add('target') }, { label: 'Generate a grid of targets…', run: () => select({ kind: 'generate' }) }])"><span class="name">Targets</span><span class="meta">{{ doc.targets.length }}</span><button class="add" title="Add a target" aria-label="Add a target" @click="add('target')">+</button></div>
             <button
               v-for="t in doc.targets"
               :key="t.id"
@@ -115,7 +115,7 @@ function itemMenu(e: MouseEvent, kind: ItemKind, id: string) {
               <span class="glyph">⌖</span><span class="name">{{ t.name }}</span>
               <span class="meta"><span v-if="edited('target', t.id)" class="dirty">●</span>{{ t.latitude_deg.toFixed(1) }}°, {{ t.longitude_deg.toFixed(1) }}°</span>
             </button>
-            <div class="titem thead" style="--d: 1"><span class="name">Requests</span><span class="meta">{{ doc.requests.length }}</span><button class="add" title="Add a request" aria-label="Add a request" @click="add('request')">+</button></div>
+            <div class="titem thead" style="--d: 1" @contextmenu="menu($event, [{ label: 'Add a request', run: () => add('request') }, { label: 'Generate requests…', run: () => select({ kind: 'generate' }) }])"><span class="name">Requests</span><span class="meta">{{ doc.requests.length }}</span><button class="add" title="Add a request" aria-label="Add a request" @click="add('request')">+</button></div>
             <button
               v-for="r in doc.requests"
               :key="r.id"

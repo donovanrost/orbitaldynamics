@@ -5,6 +5,7 @@ import { findItem } from "../mission"
 import MissionInspector from "./inspect/MissionInspector.vue"
 import FleetInspector from "./inspect/FleetInspector.vue"
 import TargetInspector from "./inspect/TargetInspector.vue"
+import GenerateInspector from "./inspect/GenerateInspector.vue"
 import StudyInspector from "./inspect/StudyInspector.vue"
 import AssetInspector from "./inspect/AssetInspector.vue"
 import RequestInspector from "./inspect/RequestInspector.vue"
@@ -24,6 +25,7 @@ const valid = computed(() => {
     case "study": return store.studies.some((x) => x.id === s.id)
     case "asset": return !!run?.assets.some((a) => a.id === s.id)
     case "request": return !!run?.requests.some((r) => r.id === s.id) || !!findItem(openStudy()?.document, "request", s.id)
+    case "generate": return !!openStudy()?.document
     case "fleet":
     case "target": return !!findItem(openStudy()?.document, s.kind, s.id)
     case "run": return run?.id === s.id
@@ -41,6 +43,7 @@ const valid = computed(() => {
       <template v-if="valid && sel.kind !== 'none'">
         <MissionInspector v-if="sel.kind === 'study' && isMission" :id="sel.id" :key="`m-${sel.id}`" />
         <StudyInspector v-else-if="sel.kind === 'study'" :id="sel.id" :key="`s-${sel.id}`" />
+        <GenerateInspector v-else-if="sel.kind === 'generate'" :key="`g-${store.openStudyId}`" />
         <FleetInspector v-else-if="sel.kind === 'fleet'" :id="sel.id" :key="`f-${sel.id}`" />
         <TargetInspector v-else-if="sel.kind === 'target'" :id="sel.id" :key="`t-${sel.id}`" />
         <AssetInspector v-else-if="sel.kind === 'asset'" :id="sel.id" />

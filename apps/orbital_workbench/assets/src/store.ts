@@ -3,8 +3,8 @@ import { api, ApiError } from "./api"
 import { connectRuns } from "./socket"
 import { clamp, shortId } from "./format"
 import { executed, stageMeta } from "./domain"
-import { applyDrafts, cannotDelete, findItem, itemPrefix, items, newItem, newRequest, type ItemKind } from "./mission"
-import type { Assembly, BottomTab, Component, ComponentKind, MissionDocument, RunDetail, RunSummary, Selection, Spacecraft, Study, WorkspaceId } from "./types"
+import { applyDrafts, cannotDelete, findItem, generate, itemPrefix, items, newItem, newRequest, type GenerateSpec, type ItemKind } from "./mission"
+import type { Assembly, BottomTab, Component, ComponentKind, MissionDocument, MissionTarget, RunDetail, RunSummary, Selection, Spacecraft, Study, WorkspaceId } from "./types"
 
 export interface Toast {
   id: number
@@ -487,6 +487,37 @@ export async function addMissionItem(studyId: string, kind: ItemKind, opts: { fr
     select({ kind, id })
     toast(`Added ${NOUN[kind]} ${id}.`)
   }
+}
+
+/** Adds a target where the user clicked on the map, optionally with a request at it. */
+export async function addTargetAt(studyId: string, lon: number, lat: number, withRequest = false) {
+  let id = ""
+  const ok = await saveMission(studyId, (doc) => {
+    const t = newItem(doc, "target") as MissionTarget
+    id = t.id
+    Object.assign(t, { latitude_deg: +lat.toFixed(4), longitude_deg: +lon.toFixed(4) })
+    doc.targets.push(t)
+    if (withRequest) doc.requests.push(newRequest(doc, id))
+  })
+  if (ok) select({ kind: "target", id })
+  return ok
+}
+
+/** Adds generated targets and requests in one save. */
+export async function generateRequests(studyId: string, spec: GenerateSpec) {
+  let made = { targets: 0, requests: 0 }
+  const ok = await saveMission(studyId, (doc) => {
+    const out = generate(doc, spec)
+    if (!out.requests.length) return "Those settings produce no requests: check the windows fit the service duration."
+    doc.targets.push(...out.targets)
+    doc.requests = spec.replace ? out.requests : [...doc.requests, ...out.requests]
+    made = { targets: out.targets.length, requests: out.requests.length }
+  })
+  if (ok) {
+    select({ kind: "study", id: studyId })
+    toast(`Added ${made.requests} requests${made.targets ? ` at ${made.targets} new targets` : ""}${spec.replace ? ", replacing the previous requests" : ""}.`)
+  }
+  return ok
 }
 
 export async function deleteMissionItem(studyId: string, kind: ItemKind, id: string) {

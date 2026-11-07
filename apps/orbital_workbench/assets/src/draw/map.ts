@@ -1,7 +1,7 @@
 import landGeo from "../data/land.json"
 import type { RunDetail, Selection } from "../types"
 import { clamp, fmtLat, fmtLon, fmtT, norm, wrap } from "../format"
-import { allActivities, assetToken, eventIndex, eventToken, orbitalPeriodS, risingDirection, trackAt, targetSites, visibilityAngleDeg, type TargetSite } from "../domain"
+import { allActivities, assetToken, eventIndex, eventToken, orbitalPeriodS, risingDirection, trackAt, targetGhosts, targetSites, visibilityAngleDeg, type TargetGhost, type TargetSite } from "../domain"
 import { alpha, C, mono, ui } from "./canvas"
 
 type Ring = { pts: Float32Array; minLon: number; maxLon: number }
@@ -44,6 +44,8 @@ export interface MapScene {
   track: TrackWindow
   /** Event types the user has hidden; everything else in the run's catalog is drawn. */
   hiddenEvents?: Record<string, boolean>
+  /** A mission's authored targets, drawn in place of the run's when given (and without a run). */
+  targets?: TargetSite[] | null
 }
 
 type TrackPt = readonly [lon: number, lat: number, t: number]
@@ -56,6 +58,7 @@ const trailAlpha = (freshness: number) => 0.08 + 0.92 * Math.max(0, Math.min(1, 
 export type MapHit =
   | { kind: "asset"; id: string; lat: number; lon: number }
   | { kind: "target"; site: TargetSite }
+  | { kind: "ghost"; ghost: TargetGhost }
 
 /** Equirectangular view of the Earth in body-fixed coordinates. */
 export class MapView {
@@ -71,15 +74,15 @@ export class MapView {
   /** A longitude moved into the 360° window around the view centre. */
   rel = (lon: number) => this.lon + norm(lon - this.lon)
 
-  fit(run: RunDetail | null, w: number, h: number) {
+  fit(run: RunDetail | null, w: number, h: number, sites?: TargetSite[] | null) {
     const lons: number[] = []
     const lats: number[] = []
+    this.lon = sites?.[0]?.lon ?? run?.requests[0]?.lon ?? run?.tracks[0]?.p[0]?.[1] ?? 0
     if (run) {
-      const ref = run.requests[0]?.lon ?? run.tracks[0]?.p[0]?.[1] ?? 0
-      this.lon = ref
       for (const t of run.tracks) for (const p of t.p) (lons.push(this.rel(p[1])), lats.push(p[2]))
       for (const r of run.requests) (lons.push(this.rel(r.lon)), lats.push(r.lat))
     }
+    for (const t of sites ?? []) (lons.push(this.rel(t.lon)), lats.push(t.lat))
     if (!lons.length) {
       this.lon = 0
       this.lat = 0
@@ -87,7 +90,9 @@ export class MapView {
       return
     }
     const [x0, x1, y0, y1] = [Math.min(...lons), Math.max(...lons), Math.min(...lats), Math.max(...lats)]
-    this.k = clamp(Math.min((w - 120) / (x1 - x0 + 16), (h - 120) / (y1 - y0 + 8)), Math.min(w / 360, h / 180), 80)
+    // Targets alone (no tracks yet) shouldn't zoom to street level around a single point.
+    const most = run?.tracks.length ? 80 : 10
+    this.k = clamp(Math.min((w - 120) / (x1 - x0 + 16), (h - 120) / (y1 - y0 + 8)), Math.min(w / 360, h / 180), most)
     this.lon = (x0 + x1) / 2
     this.lat = clamp((y0 + y1) / 2, -80, 80)
   }
@@ -105,19 +110,26 @@ export class MapView {
     this.k = Math.max(this.k, minK)
   }
 
+  private sites = (scene: MapScene) => scene.targets ?? (scene.run ? targetSites(scene.run) : [])
+  /** Only a mission's authored targets can drift from where its open run served them. */
+  private ghosts = (scene: MapScene) => (scene.run && scene.targets ? targetGhosts(scene.run, scene.targets) : [])
+
   hit(scene: MapScene, x: number, y: number): MapHit | null {
     const run = scene.run
-    if (!run) return null
-    const abs = run.epoch_s + scene.t
-    for (const a of run.assets) {
-      const p = trackAt(run, a.id, abs)
+    for (const a of run?.assets ?? []) {
+      const abs = run!.epoch_s + scene.t
+      const p = trackAt(run!, a.id, abs)
       if (!p) continue
       const [sx, sy] = this.proj(this.rel(p.lon), p.lat)
       if (Math.hypot(sx - x, sy - y) < 10) return { kind: "asset", id: a.id, lat: p.lat, lon: p.lon }
     }
-    for (const site of targetSites(run)) {
+    for (const site of this.sites(scene)) {
       const [sx, sy] = this.proj(this.rel(site.lon), site.lat)
       if (Math.hypot(sx - x, sy - y) < 10) return { kind: "target", site }
+    }
+    for (const ghost of this.ghosts(scene)) {
+      const [sx, sy] = this.proj(this.rel(ghost.lon), ghost.lat)
+      if (Math.hypot(sx - x, sy - y) < 10) return { kind: "ghost", ghost }
     }
     return null
   }
@@ -130,7 +142,7 @@ export class MapView {
     g.fillRect(0, 0, w, h)
     this.drawLand(g)
     this.drawGraticule(g)
-    if (!run) return
+    if (!run) return this.drawTargets(g, this.sites(scene), 0, [], scene.sel, scene.layers.labels)
     const abs = run.epoch_s + scene.t
     const sun = run.tracks.length ? trackAt(run, run.tracks[0].id, abs) : null
     if (layers.night && sun) this.drawNight(g, sun.sunLon, sun.sunLat)
@@ -142,7 +154,11 @@ export class MapView {
       scene.sel.kind === "asset" ? scene.sel.id : selReq ? acts.find((a) => a.req === selReq.id)?.asset : undefined
     if (layers.mask && maskAsset) this.drawMask(g, run, maskAsset, abs, selReq?.min_el ?? 10)
     if (layers.tracks) this.drawTracks(g, run, abs, scene.sel, scene.track, scene.hiddenEvents ?? {})
-    this.drawTargets(g, run, abs, acts, selReq?.id, layers.labels)
+    const ghosts = this.ghosts(scene)
+    this.drawGhosts(g, ghosts, abs, acts)
+    // A moved target's services happened at its ghost, so only the ghost lights up for them.
+    const servedElsewhere = new Set(ghosts.flatMap((gh) => gh.reqs))
+    this.drawTargets(g, this.sites(scene), abs, acts.filter((a) => !servedElsewhere.has(a.req)), scene.sel, layers.labels)
     this.drawSpacecraft(g, run, abs, acts, scene.sel, layers)
   }
 
@@ -420,11 +436,41 @@ export class MapView {
     }
   }
 
-  private drawTargets(g: CanvasRenderingContext2D, run: RunDetail, abs: number, acts: ReturnType<typeof allActivities>, selReq: string | undefined, labels: boolean) {
+  /** Where the open run served targets that have since moved: dashed, and tied to the new spot. */
+  private drawGhosts(g: CanvasRenderingContext2D, ghosts: TargetGhost[], abs: number, acts: ReturnType<typeof allActivities>) {
+    if (!ghosts.length) return
+    g.save()
+    g.setLineDash([3, 3])
+    for (const gh of ghosts) {
+      const [x, y] = this.proj(this.rel(gh.lon), gh.lat)
+      if (gh.to) {
+        const [tx, ty] = this.proj(this.rel(gh.to.lon), gh.to.lat)
+        g.strokeStyle = alpha(C["--fg3"], 0.8)
+        g.lineWidth = 1
+        g.beginPath()
+        g.moveTo(x, y)
+        g.lineTo(tx, ty)
+        g.stroke()
+      }
+      const active = acts.some((a) => gh.reqs.includes(a.req) && a.start <= abs && abs <= a.end)
+      g.save()
+      g.translate(x, y)
+      g.rotate(Math.PI / 4)
+      g.strokeStyle = active ? C["--sun"] : C["--fg3"]
+      g.lineWidth = 1.3
+      g.strokeRect(-4, -4, 8, 8)
+      g.restore()
+    }
+    g.restore()
+  }
+
+  private drawTargets(g: CanvasRenderingContext2D, sites: TargetSite[], abs: number, acts: ReturnType<typeof allActivities>, sel: Selection, labels: boolean) {
     g.font = mono(10)
-    for (const site of targetSites(run)) {
-      const [x, y] = this.proj(this.rel(site.lon), site.lat)
-      const on = !!selReq && site.reqs.includes(selReq)
+    const isOn = (site: TargetSite) => (sel.kind === "request" && site.reqs.includes(sel.id)) || (sel.kind === "target" && sel.id === site.id)
+    // Markers first, then labels: selected first, each skipped where it would cover a marker
+    // or a label already drawn.
+    const pts = sites.map((site) => ({ site, on: isOn(site), xy: this.proj(this.rel(site.lon), site.lat) }))
+    for (const { site, on, xy: [x, y] } of pts) {
       const active = acts.some((a) => site.reqs.includes(a.req) && a.start <= abs && abs <= a.end)
       g.save()
       g.translate(x, y)
@@ -442,11 +488,25 @@ export class MapView {
         g.lineWidth = 1.5
         g.stroke()
       }
-      if (labels) {
-        g.fillStyle = C["--fg2"]
-        g.textBaseline = "middle"
-        g.fillText(site.reqs.length > 1 ? `${site.site} · ${site.reqs.length} requests` : site.site, x + 14, y)
+    }
+    if (!labels) return
+    type Box = [number, number, number, number]
+    const overlaps = (a: Box, b: Box) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3]
+    const markers: Box[] = pts.map(({ xy: [x, y] }) => [x - 7, y - 7, x + 7, y + 7])
+    const placed: Box[] = []
+    g.textBaseline = "middle"
+    for (const { site, on, xy: [x, y] } of [...pts].sort((a, b) => Number(b.on) - Number(a.on))) {
+      // The request count is dropped before the whole label is.
+      const texts = site.reqs.length === 1 ? [site.site] : [`${site.site} · ${site.reqs.length || "no"} requests`, site.site]
+      const fits = (text: string): Box | null => {
+        const box: Box = [x + 12, y - 7, x + 16 + g.measureText(text).width, y + 7]
+        return on || !(placed.some((p) => overlaps(box, p)) || markers.some((m) => overlaps(box, m))) ? box : null
       }
+      const text = texts.find((t) => fits(t))
+      if (!text) continue
+      placed.push(fits(text)!)
+      g.fillStyle = on ? C["--fg"] : C["--fg2"]
+      g.fillText(text, x + 14, y)
     }
   }
 

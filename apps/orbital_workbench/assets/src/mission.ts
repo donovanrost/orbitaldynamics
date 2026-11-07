@@ -161,3 +161,87 @@ export function paramLabel(key: string): { label: string; unit: string } {
   const hit = units.find(([re]) => re.test(key))
   return { label: humanize(hit ? key.replace(hit[0], "") : key), unit: hit?.[1] ?? "" }
 }
+
+// ---------- bulk generation ----------
+
+export interface GenerateSpec {
+  targets:
+    | { mode: "existing"; ids: string[] }
+    | { mode: "grid"; lat: [number, number]; lon: [number, number]; spacing: number; minElevation: number }
+  windows: { mode: "horizon" } | { mode: "repeat"; every: number; length: number; offset: number }
+  duration: number
+  value: number
+  /** Request whose model, parameters and costs the new requests copy. */
+  template: string
+  replace: boolean
+}
+
+export const MAX_REQUESTS = 100
+export const MAX_GRID_TARGETS = 100
+
+const hemi = (v: number, pos: string, neg: string) => `${+Math.abs(v).toFixed(2)}${v >= 0 ? pos : neg}`
+const unique = (base: string, used: Set<string>) => {
+  let id = base
+  for (let n = 2; used.has(id); n++) id = `${base}-${n}`
+  used.add(id)
+  return id
+}
+
+/** Grid points from `a` to `b` inclusive, `step` apart (a float-safe count, not repeated addition). */
+function steps(a: number, b: number, step: number): number[] {
+  const [lo, hi] = a <= b ? [a, b] : [b, a]
+  if (!(step > 0)) return [lo]
+  const n = Math.floor((hi - lo) / step + 1e-9)
+  return Array.from({ length: n + 1 }, (_, i) => +(lo + i * step).toFixed(6))
+}
+
+/** Service windows as [start, end] epoch seconds, each long enough for the service. */
+export function windows(doc: MissionDocument, spec: GenerateSpec): [number, number][] {
+  const end = doc.epoch_s + doc.duration_s
+  const w = spec.windows
+  if (w.mode === "horizon") return spec.duration <= doc.duration_s ? [[doc.epoch_s, end]] : []
+  if (!(w.every > 0) || !(w.length > 0)) return []
+  const out: [number, number][] = []
+  for (let s = doc.epoch_s + Math.max(0, w.offset); s + spec.duration <= end && out.length <= MAX_REQUESTS; s += w.every) {
+    const e = Math.min(s + w.length, end)
+    if (e - s >= spec.duration) out.push([s, e])
+  }
+  return out
+}
+
+export function gridTargets(spec: GenerateSpec): { lat: number; lon: number }[] {
+  const t = spec.targets
+  if (t.mode !== "grid") return []
+  const lats = steps(Math.max(-89, t.lat[0]), Math.min(89, t.lat[1]), t.spacing)
+  const lons = steps(t.lon[0], t.lon[1], t.spacing)
+  return lats.flatMap((lat) => lons.map((lon) => ({ lat, lon: wrap180(lon) })))
+}
+
+/** New targets and requests for `spec`; nothing in `doc` is changed. */
+export function generate(doc: MissionDocument, spec: GenerateSpec): { targets: MissionTarget[]; requests: MissionRequest[] } {
+  const template = doc.requests.find((r) => r.id === spec.template) ?? doc.requests[0]
+  const usedTargets = new Set(doc.targets.map((t) => t.id))
+  const usedRequests = new Set(spec.replace ? [] : doc.requests.map((r) => r.id))
+  const t = spec.targets
+  const targets: MissionTarget[] =
+    t.mode === "grid"
+      ? gridTargets(spec).map(({ lat, lon }) => {
+          const id = unique(`grid-${hemi(lat, "N", "S")}-${hemi(lon, "E", "W")}`, usedTargets)
+          return { id, name: id, latitude_deg: lat, longitude_deg: lon, altitude_km: 0, minimum_elevation_deg: t.minElevation }
+        })
+      : []
+  const at = t.mode === "grid" ? targets.map((x) => x.id) : t.ids
+  const spans = windows(doc, spec)
+  const requests = at.flatMap((target) =>
+    spans.map(([start, end], i) => ({
+      ...JSON.parse(JSON.stringify(template)),
+      id: unique(spans.length === 1 ? `${target}-request` : `${target}-${i + 1}`, usedRequests),
+      target,
+      starts_at_s: start,
+      ends_at_s: end,
+      duration_s: spec.duration,
+      value: spec.value,
+    })),
+  )
+  return { targets, requests }
+}

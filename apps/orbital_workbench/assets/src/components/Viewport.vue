@@ -22,12 +22,13 @@ const study = computed(openStudy)
       <div v-if="!store.ready || store.runLoading" class="overlay">
         <div class="overlay-card"><span class="spinner"></span><div><h3>Loading…</h3></div></div>
       </div>
-      <div v-else-if="!run && study" class="overlay">
+      <div v-else-if="!run && study" :class="['overlay', { 'at-foot': !!study.document }]">
         <div class="overlay-card">
           <div>
             <h3>{{ study.name }} hasn't been run yet</h3>
-            <p>Runs capture the study's inputs and the library version, so every result can be reproduced.</p>
-            <div class="actions"><button class="btn primary" :disabled="store.starting" @click="runOpenStudy">Run study <kbd class="mono">{{ MOD }}↵</kbd></button></div>
+            <p v-if="study.document">Drag targets to move them, or right-click the map to add one. Runs capture the inputs and library version, so every result can be reproduced.</p>
+            <p v-else>Runs capture the study's inputs and the library version, so every result can be reproduced.</p>
+            <div class="actions"><button class="btn primary" :disabled="store.starting" @click="runOpenStudy">{{ study.document ? "Run mission" : "Run study" }} <kbd class="mono">{{ MOD }}↵</kbd></button></div>
           </div>
         </div>
       </div>

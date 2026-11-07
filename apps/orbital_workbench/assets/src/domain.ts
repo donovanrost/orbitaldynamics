@@ -131,6 +131,8 @@ export interface TargetSite {
   lat: number
   lon: number
   reqs: string[]
+  /** Set for a mission document's target, which can be selected and moved. */
+  id?: string
 }
 
 export function targetSites(run: RunDetail): TargetSite[] {
@@ -142,6 +144,33 @@ export function targetSites(run: RunDetail): TargetSite[] {
     sites.set(key, site)
   }
   return [...sites.values()]
+}
+
+/** Where a run served a target that has since moved, been renamed or been deleted in the mission. */
+export interface TargetGhost {
+  target: string
+  lat: number
+  lon: number
+  reqs: string[]
+  /** The target's current position when it still exists under the same name. */
+  to?: TargetSite
+}
+
+const samePlace = (a: { lat: number; lon: number }, b: { lat: number; lon: number }) =>
+  Math.abs(a.lat - b.lat) < 1e-6 && Math.abs(norm(a.lon - b.lon)) < 1e-6
+
+/** Run target positions that no current mission target matches. Results refer to these. */
+export function targetGhosts(run: RunDetail, sites: TargetSite[]): TargetGhost[] {
+  const ghosts = new Map<string, TargetGhost>()
+  for (const r of run.requests) {
+    const now = sites.find((s) => s.id === r.target)
+    if (now && samePlace(now, r)) continue
+    const key = `${r.target}@${r.lat},${r.lon}`
+    const g = ghosts.get(key) ?? { target: r.target, lat: r.lat, lon: r.lon, reqs: [], to: now }
+    g.reqs.push(r.id)
+    ghosts.set(key, g)
+  }
+  return [...ghosts.values()]
 }
 
 export const planValue = (stage: Stage | undefined) =>

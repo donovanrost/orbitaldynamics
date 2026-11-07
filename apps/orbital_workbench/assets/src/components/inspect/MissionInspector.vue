@@ -47,6 +47,7 @@ const heavy = computed(() => spacecraft.value * doc.value.requests.length > 4 ||
         <button v-if="hasDraft(key)" class="btn" @click="revertDraft(key)">Revert all</button>
       </template>
       <button v-else class="btn primary" @click="openStudyById(id)">Open mission</button>
+      <button v-if="isOpen && !hasDraft(key)" class="btn" @click="select({ kind: 'generate' })">Generate requests…</button>
     </div>
   </div>
 

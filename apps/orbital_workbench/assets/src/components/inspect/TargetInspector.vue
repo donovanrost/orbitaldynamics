@@ -5,7 +5,7 @@ import Field from "../Field.vue"
 import MissionItemActions from "./MissionItemActions.vue"
 import { store, openStudy, select, addMissionItem, hasDraft } from "../../store"
 import { fieldKey, findItem } from "../../mission"
-import { fmtLat, fmtLon } from "../../format"
+import { fmtLat, fmtLon, shortId } from "../../format"
 import type { MissionTarget } from "../../types"
 
 const props = defineProps<{ id: string }>()
@@ -14,7 +14,26 @@ const key = computed(() => `study:${study.value.id}`)
 const t = computed(() => findItem(study.value.document, "target", props.id) as MissionTarget)
 const f = (name: string) => fieldKey("target", props.id, name)
 const requests = computed(() => study.value.document!.requests.filter((r) => r.target === props.id))
+// The open run's results refer to where the target was when it ran, which may differ now.
+const run = computed(() => (store.run?.study_id === study.value.id && store.run.status === "completed" ? store.run : null))
+const ranAt = computed(() => run.value?.requests.find((r) => r.target === props.id))
+const draftMoved = computed(() => Object.keys(store.drafts[key.value] ?? {}).some((k) => k === f("latitude_deg") || k === f("longitude_deg")))
+const moved = computed(
+  () => !!ranAt.value && (Math.abs(ranAt.value.lat - t.value.latitude_deg) > 1e-6 || Math.abs(ranAt.value.lon - t.value.longitude_deg) > 1e-6),
+)
 </script>
+
+<style scoped>
+.stale {
+  margin: 0 16px 10px;
+  padding: 7px 9px;
+  border: 1px dashed var(--line);
+  border-radius: 5px;
+  color: var(--fg2);
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+</style>
 
 <template>
   <div class="insp-head">
@@ -26,6 +45,11 @@ const requests = computed(() => study.value.document!.requests.filter((r) => r.t
     </MissionItemActions>
   </div>
 
+  <p v-if="run && ranAt && (moved || draftMoved)" class="stale">
+    Run {{ shortId(run.id) }} served this target at {{ fmtLat(ranAt.lat) }} {{ fmtLon(ranAt.lon) }}, shown dashed on the map. Its results don't reflect the
+    {{ moved ? "new position" : "move you haven't saved yet" }}; run the mission again to plan there.
+  </p>
+  <p v-else-if="run && !ranAt" class="stale">Added since run {{ shortId(run.id) }}. Run the mission to plan it.</p>
   <Section title="Target">
     <div class="props">
       <Field :draft-key="key" :field="f('id')" label="Name" :value="t.id" type="text" />

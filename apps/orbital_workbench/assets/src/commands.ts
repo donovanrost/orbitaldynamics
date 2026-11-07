@@ -46,6 +46,13 @@ export function commands(): Command[] {
     )
   }
   if (study) list.push({ group: "Inspect", label: "Study settings", run: () => select({ kind: "study", id: study.id }) })
+  if (study?.document) {
+    list.push(
+      { group: "Mission", label: "Generate requests…", run: () => select({ kind: "generate" }) },
+      ...study.document.targets.map((t) => ({ group: "Mission", label: `Target ${t.name}`, run: () => (select({ kind: "target", id: t.id }), mapControls.focus()) })),
+      ...study.document.fleet.map((g) => ({ group: "Mission", label: `Fleet group ${g.id}`, run: () => select({ kind: "fleet", id: g.id }) })),
+    )
+  }
   list.push(
     ...store.studies.map((s) => ({ group: "Open", label: `Study ${s.name}`, run: () => openStudyById(s.id) })),
     ...store.runs.slice(0, 12).map((r) => ({ group: "Open", label: `Run ${shortId(r.id)} · ${r.name} · ${r.status}`, run: () => openRun(r.id, { push: true }) })),

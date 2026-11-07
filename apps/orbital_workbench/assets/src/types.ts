@@ -421,6 +421,7 @@ export type Selection =
   | { kind: "request"; id: string }
   | { kind: "fleet"; id: string }
   | { kind: "target"; id: string }
+  | { kind: "generate" }
   | { kind: "run"; id: string }
   | { kind: "design"; id: string }
   | { kind: "component"; id: string }
