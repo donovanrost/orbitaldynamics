@@ -1,4 +1,4 @@
-import type { RunDetail, RunSummary, Spacecraft, SpacecraftParams, Study, StudyParams, Workspace } from "./types"
+import type { Assembly, Component, PartPreview, RunDetail, RunSummary, Spacecraft, SpacecraftParams, Study, StudyParams, Workspace } from "./types"
 
 export class ApiError extends Error {}
 
@@ -13,7 +13,7 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
   } catch {
     throw new ApiError("Can't reach the workbench server. Check that `mix phx.server` is running.")
   }
-  const data = await res.json().catch(() => ({}))
+  const data = res.status === 204 ? {} : await res.json().catch(() => ({}))
   if (!res.ok) throw new ApiError(data.error ?? `Request failed (${res.status})`)
   return data as T
 }
@@ -30,4 +30,12 @@ export const api = {
     call<Spacecraft>("POST", "/api/spacecraft", { spacecraft }),
   updateSpacecraft: (id: string, spacecraft: Form<SpacecraftParams>) =>
     call<Spacecraft>("PUT", `/api/spacecraft/${id}`, { spacecraft }),
+  saveAssembly: (id: string, assembly: Assembly) => call<Spacecraft>("PUT", `/api/spacecraft/${id}/assembly`, { assembly }),
+  previewParts: (id: string, lineId: string | null, componentIds: string[]) =>
+    call<PartPreview[]>("POST", `/api/spacecraft/${id}/preview_parts`, { line_id: lineId, component_ids: componentIds }),
+  buildFromParts: (id: string) => call<Spacecraft>("POST", `/api/spacecraft/${id}/build_from_parts`),
+  createComponent: (component: Partial<Component>) => call<Component>("POST", "/api/components", { component }),
+  updateComponent: (id: string, component: Partial<Component>) => call<Component>("PUT", `/api/components/${id}`, { component }),
+  duplicateComponent: (id: string) => call<Component>("POST", `/api/components/${id}/duplicate`),
+  deleteComponent: (id: string) => call<Record<string, never>>("DELETE", `/api/components/${id}`),
 }

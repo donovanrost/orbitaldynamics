@@ -36,6 +36,8 @@ function studyMenu(e: MouseEvent) {
       <span class="wordmark">Orbital Workbench</span>
     </div>
     <div class="sep hide-xs"></div>
+    <span v-if="store.workspace !== 'missions'" class="crumb">{{ store.workspace === "catalog" ? "Catalog" : "Spacecraft" }}</span>
+    <template v-if="store.workspace === 'missions'">
     <button class="tbtn study-switch" aria-haspopup="menu" @click="studyMenu">
       <span>{{ study?.name ?? "Choose a study" }}</span><Icon name="chev" />
     </button>
@@ -57,14 +59,16 @@ function studyMenu(e: MouseEvent) {
         <option v-for="s in [5, 10, 20, 60, 120]" :key="s" :value="s">{{ s }}×</option>
       </select>
     </div>
+    </template>
+    <span v-else class="grow-spacer"></span>
 
     <button class="search-btn" title="Command palette" @click="store.palette = true">
       <Icon name="search" /><span class="lbl">Search or run a command</span><kbd>{{ MOD }}K</kbd>
     </button>
     <div class="sep hide-xs"></div>
-    <button class="tbtn icon" :aria-pressed="store.panels.left" :title="`Toggle explorer (${MOD}B)`" @click="setPanel('left')"><Icon name="left" /></button>
-    <button class="tbtn icon hide-xs" :aria-pressed="store.panels.bottom" :title="`Toggle panel (${MOD}J)`" @click="setPanel('bottom')"><Icon name="bottom" /></button>
-    <button class="tbtn icon" :aria-pressed="store.panels.right" :title="`Toggle inspector (${MOD}I)`" @click="setPanel('right')"><Icon name="right" /></button>
+    <button v-if="store.workspace === 'missions'" class="tbtn icon" :aria-pressed="store.panels.left" :title="`Toggle explorer (${MOD}B)`" @click="setPanel('left')"><Icon name="left" /></button>
+    <button v-if="store.workspace === 'missions'" class="tbtn icon hide-xs" :aria-pressed="store.panels.bottom" :title="`Toggle panel (${MOD}J)`" @click="setPanel('bottom')"><Icon name="bottom" /></button>
+    <button v-if="store.workspace === 'missions'" class="tbtn icon" :aria-pressed="store.panels.right" :title="`Toggle inspector (${MOD}I)`" @click="setPanel('right')"><Icon name="right" /></button>
     <button class="tbtn icon hide-xs" title="Switch theme" @click="setTheme()"><Icon name="theme" /></button>
   </header>
 </template>

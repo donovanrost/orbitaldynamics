@@ -9,7 +9,8 @@ const dragging = ref(false)
 function down(e: PointerEvent) {
   e.preventDefault()
   const el = e.currentTarget as HTMLElement
-  const work = document.getElementById("work")!.getBoundingClientRect()
+  // Measure against the workspace this splitter lives in; others may be hidden.
+  const work = (el.closest(".work, .ws") as HTMLElement).getBoundingClientRect()
   el.setPointerCapture(e.pointerId)
   dragging.value = true
   const move = (ev: PointerEvent) => {

@@ -14,6 +14,9 @@ import CommandPalette from "./components/CommandPalette.vue"
 import ContextMenu from "./components/ContextMenu.vue"
 import Toasts from "./components/Toasts.vue"
 import Splitter from "./components/Splitter.vue"
+import WorkspaceRail from "./components/WorkspaceRail.vue"
+import CatalogWorkspace from "./components/CatalogWorkspace.vue"
+import SpacecraftWorkspace from "./components/SpacecraftWorkspace.vue"
 
 const systemDark = window.matchMedia("(prefers-color-scheme: dark)")
 const applyTheme = () => {
@@ -47,7 +50,10 @@ onUnmounted(() => window.removeEventListener("keydown", handleKey))
     :style="{ '--lw': `${store.sizes.left}px`, '--rw': `${store.sizes.right}px`, '--bh': `${store.sizes.bottom}px` }"
   >
     <Toolbar />
-    <div class="work" id="work">
+    <WorkspaceRail />
+    <CatalogWorkspace v-if="store.workspace === 'catalog'" />
+    <SpacecraftWorkspace v-else-if="store.workspace === 'spacecraft'" />
+    <div v-show="store.workspace === 'missions'" class="work" id="work">
       <aside v-show="store.panels.left" class="side left" aria-label="Explorer">
         <Explorer />
         <Splitter edge="left" />

@@ -47,6 +47,54 @@ defmodule OrbitalWorkbenchWeb.ApiController do
          do: json(conn, WorkbenchJSON.study(study))
   end
 
+  def create_component(conn, %{"component" => params}) do
+    with {:ok, c} <- OrbitalWorkbench.Catalog.create_component(params),
+         do: conn |> put_status(:created) |> json(WorkbenchJSON.component(c))
+  end
+
+  def update_component(conn, %{"id" => id, "component" => params}) do
+    with {:ok, _} <- fetch(fn -> OrbitalWorkbench.Catalog.get_component!(id) end),
+         {:ok, c} <- OrbitalWorkbench.Catalog.update_component(id, params),
+         do: json(conn, WorkbenchJSON.component(c))
+  end
+
+  def duplicate_component(conn, %{"id" => id}) do
+    with {:ok, _} <- fetch(fn -> OrbitalWorkbench.Catalog.get_component!(id) end),
+         {:ok, c} <- OrbitalWorkbench.Catalog.duplicate_component(id),
+         do: conn |> put_status(:created) |> json(WorkbenchJSON.component(c))
+  end
+
+  def delete_component(conn, %{"id" => id}) do
+    with {:ok, _} <- fetch(fn -> OrbitalWorkbench.Catalog.get_component!(id) end),
+         {:ok, _} <- OrbitalWorkbench.Catalog.delete_component(id),
+         do: send_resp(conn, :no_content, "")
+  end
+
+  def save_assembly(conn, %{"id" => id, "assembly" => assembly}) do
+    with {:ok, craft} <- fetch(fn -> Workbench.get_spacecraft!(id) end),
+         {:ok, craft} <- OrbitalWorkbench.Catalog.save_assembly(craft, assembly),
+         do: json(conn, WorkbenchJSON.spacecraft(craft))
+  end
+
+  def preview_parts(conn, %{"id" => id} = params) do
+    with {:ok, craft} <- fetch(fn -> Workbench.get_spacecraft!(id) end),
+         do:
+           json(
+             conn,
+             OrbitalWorkbench.Catalog.preview_parts(
+               craft,
+               params["line_id"],
+               params["component_ids"] || []
+             )
+           )
+  end
+
+  def build_from_parts(conn, %{"id" => id}) do
+    with {:ok, craft} <- fetch(fn -> Workbench.get_spacecraft!(id) end),
+         {:ok, craft} <- OrbitalWorkbench.Catalog.build_from_parts(craft),
+         do: json(conn, WorkbenchJSON.spacecraft(craft))
+  end
+
   def not_found(_conn, _params), do: {:error, :not_found}
 
   defp save_spacecraft(conn, id, params) do

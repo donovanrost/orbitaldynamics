@@ -6,6 +6,7 @@ import AssetInspector from "./inspect/AssetInspector.vue"
 import RequestInspector from "./inspect/RequestInspector.vue"
 import RunInspector from "./inspect/RunInspector.vue"
 import DesignInspector from "./inspect/DesignInspector.vue"
+import ComponentInspector from "./inspect/ComponentInspector.vue"
 
 const sel = computed(() => store.sel)
 const valid = computed(() => {
@@ -17,6 +18,7 @@ const valid = computed(() => {
     case "request": return !!run?.requests.some((r) => r.id === s.id)
     case "run": return run?.id === s.id
     case "design": return store.spacecraft.some((c) => c.id === s.id)
+    case "component": return store.components.some((c) => c.id === s.id)
     default: return false
   }
 })
@@ -32,6 +34,7 @@ const valid = computed(() => {
         <RequestInspector v-else-if="sel.kind === 'request'" :id="sel.id" />
         <RunInspector v-else-if="sel.kind === 'run'" />
         <DesignInspector v-else-if="sel.kind === 'design'" :id="sel.id" :key="`d-${sel.id}`" />
+        <ComponentInspector v-else-if="sel.kind === 'component'" :id="sel.id" :key="`c-${sel.id}`" />
       </template>
       <p v-else class="empty">Select a study, spacecraft, request or run to inspect it.</p>
     </div>

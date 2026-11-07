@@ -3,7 +3,7 @@ import { api, ApiError } from "./api"
 import { connectRuns } from "./socket"
 import { clamp, shortId } from "./format"
 import { executed, stageMeta } from "./domain"
-import type { BottomTab, RunDetail, RunSummary, Selection, Spacecraft, Study } from "./types"
+import type { Assembly, BottomTab, Component, ComponentKind, RunDetail, RunSummary, Selection, Spacecraft, Study, WorkspaceId } from "./types"
 
 export interface Toast {
   id: number
@@ -46,6 +46,8 @@ export const store = reactive({
   connected: false,
   libraryVersion: "",
   spacecraft: [] as Spacecraft[],
+  componentKinds: [] as ComponentKind[],
+  components: [] as Component[],
   studies: [] as Study[],
   runs: [] as RunSummary[],
 
@@ -53,6 +55,23 @@ export const store = reactive({
   run: null as RunDetail | null,
   runLoading: false,
 
+  /** Which workspace the rail shows. */
+  workspace: (stored("owb.workspace", { value: "missions" }) as { value: WorkspaceId }).value,
+  /** Spacecraft workspace: the open design and the selected bill-of-materials line. */
+  designId: null as string | null,
+  designLine: null as string | null,
+  /** Catalog workspace view. */
+  catalog: {
+    kind: "battery",
+    search: "",
+    filters: {} as Record<string, Record<string, [string, string]>>,
+    origins: { built_in: true, team: true },
+    verifiedOnly: false,
+    showRecorded: false,
+    sort: { col: "name", dir: 1 },
+    pinned: [] as string[],
+    part: null as string | null,
+  },
   stage: 0,
   t: 0,
   /** Visible part of the run on the timeline and battery charts, seconds from epoch; null shows it all. */
@@ -98,6 +117,7 @@ watch(() => store.timelineRows, (v) => persist("owb.timelineRows", v), { deep: t
 watch(() => store.panels, (v) => persist("owb.panels", v), { deep: true })
 watch(() => store.sizes, (v) => persist("owb.sizes", v), { deep: true })
 watch(() => store.theme, (v) => persist("owb.theme", { value: v }))
+watch(() => store.workspace, (v) => persist("owb.workspace", { value: v }))
 
 export const isNarrow = () => narrow.matches
 narrow.addEventListener("change", () => {
@@ -132,7 +152,24 @@ function fail(e: unknown) {
 
 // ---------- selection, time, stages ----------
 
+export function setWorkspace(ws: WorkspaceId) {
+  store.workspace = ws
+  if (ws === "spacecraft" && !store.spacecraft.some((s) => s.id === store.designId)) store.designId = store.spacecraft[0]?.id ?? null
+}
+
 export function select(sel: Selection, opts: { reveal?: boolean } = {}) {
+  // Designs and parts have their own workspaces; selecting one opens it there.
+  if (sel.kind === "design") {
+    store.designId = sel.id
+    store.designLine = null
+    return setWorkspace("spacecraft")
+  }
+  if (sel.kind === "component") {
+    const c = store.components.find((x) => x.id === sel.id)
+    if (c) store.catalog.kind = c.kind
+    store.catalog.part = sel.id
+    return setWorkspace("catalog")
+  }
   store.sel = sel
   if (opts.reveal && sel.kind === "request" && store.run) {
     const act = currentStage()?.activities.find((a) => a.req === sel.id)
@@ -275,6 +312,8 @@ export async function boot() {
     const ws = await api.workspace()
     store.libraryVersion = ws.library_version
     store.spacecraft = ws.spacecraft
+    store.componentKinds = ws.component_kinds ?? []
+    store.components = ws.components ?? []
     store.studies = ws.studies
     store.runs = ws.runs
     const fromUrl = location.pathname.match(/^\/runs\/([0-9a-f-]{36})$/)?.[1]
@@ -429,6 +468,109 @@ export async function loadComparison(id: string | null) {
   if (!id) return (store.compare = null)
   try {
     store.compare = await api.run(id)
+  } catch (e) {
+    fail(e)
+  }
+}
+
+// ---------- component catalog ----------
+
+export const kindOf = (id: string) => store.componentKinds.find((k) => k.id === id)
+export const componentById = (id: string) => store.components.find((c) => c.id === id)
+
+/** Designs compile against the catalog, so a part change can change any design; reload both. */
+export async function refreshCatalog() {
+  const ws = await api.workspace()
+  store.spacecraft = ws.spacecraft
+  store.components = ws.components
+  store.componentKinds = ws.component_kinds
+}
+
+export async function createComponent(kind: string) {
+  try {
+    const label = kindOf(kind)?.label ?? "Component"
+    const c = await api.createComponent({ kind, name: `New ${label.toLowerCase()}`, datasheet: {}, sources: [] })
+    await refreshCatalog()
+    select({ kind: "component", id: c.id })
+  } catch (e) {
+    fail(e)
+  }
+}
+
+export async function updateComponent(id: string, patch: Partial<Component>, message?: string) {
+  store.saving = true
+  try {
+    await api.updateComponent(id, patch)
+    await refreshCatalog()
+    if (message) toast(message)
+    return true
+  } catch (e) {
+    fail(e)
+    return false
+  } finally {
+    store.saving = false
+  }
+}
+
+export async function duplicateComponent(id: string) {
+  try {
+    const c = await api.duplicateComponent(id)
+    await refreshCatalog()
+    select({ kind: "component", id: c.id })
+    toast(`Created ${c.name}. It's yours to edit.`)
+  } catch (e) {
+    fail(e)
+  }
+}
+
+export async function deleteComponent(id: string) {
+  try {
+    const name = componentById(id)?.name
+    await api.deleteComponent(id)
+    await refreshCatalog()
+    store.sel = { kind: "none" }
+    toast(`Deleted ${name}.`)
+  } catch (e) {
+    fail(e)
+  }
+}
+
+/** Applies an edit to a design's parts list and saves it straight away. */
+export async function editAssembly(designId: string, edit: (a: Assembly) => void) {
+  const craft = store.spacecraft.find((s) => s.id === designId)
+  if (!craft?.assembly) return
+  const next: Assembly = JSON.parse(JSON.stringify(craft.assembly))
+  edit(next)
+  try {
+    const saved = await api.saveAssembly(designId, next)
+    store.spacecraft = store.spacecraft.map((s) => (s.id === designId ? saved : s))
+    return true
+  } catch (e) {
+    fail(e)
+    return false
+  }
+}
+
+/** Adds a part to a design and selects the new line. */
+export async function addPartToDesign(designId: string, componentId: string) {
+  const c = componentById(componentId)
+  const kind = c && kindOf(c.kind)
+  const id = `p${Date.now().toString(36)}`
+  const ok = await editAssembly(designId, (a) => {
+    a.parts.push({ id, component_id: componentId, quantity: 1, placement: kind?.default_placement ? JSON.parse(JSON.stringify(kind.default_placement)) : null })
+  })
+  if (ok) {
+    store.designLine = id
+    toast(`Added ${c?.name} to ${store.spacecraft.find((s) => s.id === designId)?.name}`)
+  }
+  return ok
+}
+
+export async function buildFromParts(designId: string) {
+  try {
+    await api.buildFromParts(designId)
+    await refreshCatalog()
+    toast("This design is now built from parts. Its mirror became a team part you can edit.")
   } catch (e) {
     fail(e)
   }

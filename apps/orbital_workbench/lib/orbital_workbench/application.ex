@@ -16,6 +16,9 @@ defmodule OrbitalWorkbench.Application do
         {DNSCluster,
          query: Application.get_env(:orbital_workbench, :dns_cluster_query) || :ignore},
         {Phoenix.PubSub, name: OrbitalWorkbench.PubSub},
+        if(Application.get_env(:orbital_workbench, :seed_catalog, true),
+          do: {Task, &OrbitalWorkbench.Catalog.ensure_built_ins_quietly/0}
+        ),
         {Task.Supervisor, name: OrbitalWorkbench.StudySupervisor},
         if(Application.get_env(:orbital_workbench, :run_queue, true),
           do: OrbitalWorkbench.RunQueue

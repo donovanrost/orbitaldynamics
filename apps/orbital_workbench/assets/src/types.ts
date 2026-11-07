@@ -31,6 +31,103 @@ export interface Spacecraft {
   name: string
   updated_at: string
   params: Partial<SpacecraftParams>
+  /** Present when the design is built from catalog parts. */
+  assembly: Assembly | null
+  compiled: Compiled | null
+}
+
+// ---------- component catalog ----------
+
+export interface FieldSpec {
+  id: string
+  label: string
+  unit: string
+  min: number
+  max: number
+  /** False when the datasheet value is recorded but the current model ignores it. */
+  used: boolean
+  help: string | null
+}
+
+export interface ComponentKind {
+  id: string
+  label: string
+  group: string
+  fields: FieldSpec[]
+  model: { library_model: string; record: string | null; summary: string; ignores: string }
+  default_placement: Record<string, number[]> | null
+}
+
+export interface DatasheetValue {
+  value: number | null
+  source?: { document?: string; page?: string | number | null } | null
+  verified?: boolean
+}
+
+export interface SourceDoc {
+  id: string
+  title: string
+  revision?: string | null
+  url?: string | null
+}
+
+export interface Component {
+  id: string
+  kind: string
+  name: string
+  manufacturer: string | null
+  part_number: string | null
+  revision: string | null
+  origin: "built_in" | "team"
+  datasheet: Record<string, DatasheetValue>
+  sources: SourceDoc[]
+  notes: string | null
+  used_by: { id: string; name: string }[]
+  updated_at: string
+}
+
+export interface AssemblyPart {
+  id: string
+  component_id: string
+  quantity: number
+  placement: Record<string, number[]> | null
+}
+
+export interface Assembly {
+  bus: {
+    structure_mass_kg: number
+    principal_moments_kg_m2: number[]
+    base_load_w: number
+    thermal: Record<string, number>
+  }
+  parts: AssemblyPart[]
+  targets?: { mass_kg?: number | null }
+}
+
+/** What a design's budgets would become with a candidate part swapped in or added. */
+export interface PartPreview {
+  component_id: string
+  budgets: Compiled["budgets"]
+  new_issues: Compiled["issues"]
+}
+
+export type WorkspaceId = "missions" | "spacecraft" | "catalog"
+
+export interface Compiled {
+  budgets: {
+    mass_kg: number
+    mass_by_kind: Record<string, number>
+    battery_capacity_wh: number
+    battery_usable_wh: number
+    solar_peak_w: number
+    steady_load_w: number
+    wheel_count: number
+    wheel_momentum_nms: (number | null)[]
+    targets: { mass_kg?: number | null }
+  }
+  payloads: Record<string, Record<string, number>>
+  resource_models: { id: string; model: string; configuration: Record<string, unknown> }[]
+  issues: { severity: "error" | "warning" | "info"; message: string }[]
 }
 
 export interface StudyParams {
@@ -71,6 +168,8 @@ export interface Study {
 
 export interface Workspace {
   library_version: string
+  component_kinds: ComponentKind[]
+  components: Component[]
   spacecraft: Spacecraft[]
   studies: Study[]
   runs: RunSummary[]
@@ -265,6 +364,7 @@ export type Selection =
   | { kind: "request"; id: string }
   | { kind: "run"; id: string }
   | { kind: "design"; id: string }
+  | { kind: "component"; id: string }
   | { kind: "none" }
 
 export type BottomTab = "timeline" | "requests" | "battery" | "checks" | "events" | "log"

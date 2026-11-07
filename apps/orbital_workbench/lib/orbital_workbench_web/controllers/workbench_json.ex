@@ -8,22 +8,55 @@ defmodule OrbitalWorkbenchWeb.WorkbenchJSON do
   operations run stays a few hundred kilobytes.
   """
   alias OrbitalWorkbench.Workbench.Configuration
+  alias OrbitalWorkbench.Catalog
 
-  def workspace(%{spacecraft: spacecraft, studies: studies, runs: runs}) do
+  def workspace(%{spacecraft: spacecraft, studies: studies, runs: runs} = ws) do
+    components = ws[:components] || Catalog.components_map()
+
     %{
       library_version: to_string(Application.spec(:orbital_dynamics, :vsn)),
-      spacecraft: Enum.map(spacecraft, &spacecraft/1),
+      component_kinds: Catalog.describe_kinds(),
+      components:
+        components
+        |> Map.values()
+        |> Enum.sort_by(&{&1.kind, &1.origin != "built_in", &1.name})
+        |> Enum.map(&component(&1, spacecraft)),
+      spacecraft: Enum.map(spacecraft, &spacecraft(&1, components)),
       studies: Enum.map(studies, &study/1),
       runs: Enum.map(runs, &run_summary/1)
     }
   end
 
-  def spacecraft(craft) do
+  def spacecraft(craft, components \\ nil) do
     %{
       id: craft.id,
       name: craft.name,
       updated_at: craft.updated_at,
-      params: Configuration.spacecraft_params(craft.configuration)
+      params: Configuration.spacecraft_params(craft.configuration),
+      assembly: craft.assembly,
+      compiled: craft.assembly && Catalog.compile(craft, components || Catalog.components_map())
+    }
+  end
+
+  def component(c, designs \\ nil) do
+    used_by =
+      for d <- designs || OrbitalWorkbench.Workbench.list_spacecraft(),
+          Enum.any?((d.assembly || %{})["parts"] || [], &(&1["component_id"] == c.id)),
+          do: %{id: d.id, name: d.name}
+
+    %{
+      id: c.id,
+      kind: c.kind,
+      name: c.name,
+      manufacturer: c.manufacturer,
+      part_number: c.part_number,
+      revision: c.revision,
+      origin: c.origin,
+      datasheet: c.datasheet,
+      sources: c.sources,
+      notes: c.notes,
+      used_by: used_by,
+      updated_at: c.updated_at
     }
   end
 

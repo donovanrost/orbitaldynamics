@@ -52,6 +52,8 @@ defmodule OrbitalWorkbench.Workbench do
 
   def ensure_examples! do
     # Seeding is explicit and idempotent; application startup never recreates user data.
+    OrbitalWorkbench.Catalog.ensure_built_ins!()
+
     Repo.transaction(fn ->
       if Repo.aggregate(Spacecraft, :count) == 0 do
         %Spacecraft{}

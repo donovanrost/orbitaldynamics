@@ -1,4 +1,4 @@
-import { store, openStudy, play, setStage, setTime, select, setPanel, setTheme, runOpenStudy, openStudyById, openRun } from "./store"
+import { store, openStudy, play, setStage, setTime, select, setPanel, setTheme, runOpenStudy, openStudyById, openRun, setWorkspace } from "./store"
 import { fmtT, shortId } from "./format"
 import type { BottomTab } from "./types"
 
@@ -49,7 +49,11 @@ export function commands(): Command[] {
   list.push(
     ...store.studies.map((s) => ({ group: "Open", label: `Study ${s.name}`, run: () => openStudyById(s.id) })),
     ...store.runs.slice(0, 12).map((r) => ({ group: "Open", label: `Run ${shortId(r.id)} · ${r.name} · ${r.status}`, run: () => openRun(r.id, { push: true }) })),
-    ...store.spacecraft.map((c) => ({ group: "Inspect", label: `Design ${c.name}`, run: () => select({ kind: "design", id: c.id }) })),
+    { group: "Workspace", label: "Missions", run: () => setWorkspace("missions") },
+    { group: "Workspace", label: "Spacecraft", run: () => setWorkspace("spacecraft") },
+    { group: "Workspace", label: "Catalog", run: () => setWorkspace("catalog") },
+    ...store.spacecraft.map((c) => ({ group: "Design", label: c.name, run: () => select({ kind: "design", id: c.id }) })),
+    ...store.components.map((c) => ({ group: "Part", label: c.name, run: () => select({ kind: "component", id: c.id }) })),
     { group: "View", label: "Ground track", run: () => (store.view = "map") },
     { group: "View", label: "Plan changes", run: () => (store.view = "diff") },
     { group: "View", label: "Fit map to mission", kbd: "F", run: () => mapControls.fit() },
