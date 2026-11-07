@@ -4,25 +4,42 @@ import { assetToken, executed, stageMeta, stageResources, batteryAt } from "../d
 import { alpha, C, mono, ui } from "./canvas"
 
 export const GUTTER = 108
+/** Height of the time-axis header, where dragging pans the view. */
+export const AXIS_H = 26
+const RIGHT_PAD = 16
+
+/** Visible span of the run, in seconds from its epoch. */
+export interface TimeWindow {
+  start: number
+  end: number
+}
 
 /** Shared time axis for the timeline and battery charts, so they line up. */
 export class TimeAxis {
   w = 1
-  constructor(public run: RunDetail) {}
-  x = (abs: number) => GUTTER + ((abs - this.run.epoch_s) / this.run.duration_s) * (this.w - GUTTER - 16)
-  t = (x: number) => clamp(((x - GUTTER) / (this.w - GUTTER - 16)) * this.run.duration_s, 0, this.run.duration_s)
-
-  tickStep() {
-    const span = this.run.duration_s
-    const px = this.w - GUTTER - 16
-    return [10, 30, 60, 120, 300, 600, 900, 1800, 3600].find((s) => (s / span) * px >= 64) ?? 3600
+  constructor(
+    public run: RunDetail,
+    public view: TimeWindow,
+  ) {}
+  get span() {
+    return Math.max(1e-6, this.view.end - this.view.start)
+  }
+  get px() {
+    return Math.max(1, this.w - GUTTER - RIGHT_PAD)
+  }
+  x = (abs: number) => GUTTER + ((abs - this.run.epoch_s - this.view.start) / this.span) * this.px
+  t = (x: number) => clamp(this.view.start + ((x - GUTTER) / this.px) * this.span, 0, this.run.duration_s)
+  /** Seconds represented by one pixel. */
+  get secondsPerPx() {
+    return this.span / this.px
   }
 
   drawTicks(g: CanvasRenderingContext2D, top: number, bottom: number) {
     g.font = mono(10)
     g.textBaseline = "middle"
-    const step = this.tickStep()
-    for (let s = 0; s <= this.run.duration_s; s += step) {
+    const steps = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600, 7200, 21600, 43200, 86400]
+    const step = steps.find((s) => (s / this.span) * this.px >= 70) ?? 86400
+    for (let s = Math.ceil(this.view.start / step) * step; s <= this.view.end; s += step) {
       const x = Math.round(this.x(this.run.epoch_s + s)) + 0.5
       g.strokeStyle = C["--line-soft"]
       g.beginPath()
@@ -32,6 +49,14 @@ export class TimeAxis {
       g.fillStyle = C["--fg3"]
       g.fillText(fmtClock(s), x + 4, 12)
     }
+  }
+
+  /** Restricts drawing to the plot area so zoomed-out items never spill into the row headers. */
+  clipPlot(g: CanvasRenderingContext2D, h: number) {
+    g.save()
+    g.beginPath()
+    g.rect(GUTTER, 0, this.w - GUTTER, h)
+    g.clip()
   }
 
   drawPlayhead(g: CanvasRenderingContext2D, t: number, top: number, bottom: number) {
@@ -52,125 +77,147 @@ export class TimeAxis {
   }
 }
 
-export type TimelineHit = { req: string } | { asset: string } | null
+/** Something drawn on the timeline that the popover can describe. Times are absolute. */
+export type TimelineItem =
+  | { kind: "service"; asset: string; req: string; start: number; end: number; done: boolean }
+  | { kind: "opportunity"; asset: string; req: string; start: number; end: number }
+  | { kind: "outage"; asset: string; id: string; start: number; end: number; scope: string[] }
+  | { kind: "window"; ids: string[]; start: number; end: number }
+  | { kind: "row"; asset: string }
 
-interface Row {
-  kind: "req" | "asset"
-  id?: string
-  y: number
-  h: number
-  groups?: { x0: number; x1: number; ids: string[] }[]
+interface HitRect {
+  x0: number
+  x1: number
+  y0: number
+  y1: number
+  z: number
+  item: TimelineItem
 }
 
-export class Timeline {
-  rows: Row[] = []
-  axis: TimeAxis | null = null
+/** Items narrower than this stay drawable and hoverable when zoomed out. */
+const MIN_BAR_PX = 3
+const MIN_HIT_PX = 8
 
-  draw(g: CanvasRenderingContext2D, w: number, h: number, run: RunDetail, stageIndex: number, t: number, sel: Selection) {
-    const axis = (this.axis = new TimeAxis(run))
+export class Timeline {
+  axis: TimeAxis | null = null
+  private hits: HitRect[] = []
+
+  draw(g: CanvasRenderingContext2D, w: number, h: number, run: RunDetail, stageIndex: number, t: number, sel: Selection, view: TimeWindow) {
+    const axis = (this.axis = new TimeAxis(run, view))
     axis.w = w
+    this.hits = []
     g.fillStyle = C["--panel"]
     g.fillRect(0, 0, w, h)
     const stage = run.stages[stageIndex]
     if (!stage) return
     const meta = stageMeta(run, stageIndex)
     const done = executed(run, stageIndex)
-    const top = 26
+    const top = AXIS_H
+    const bottom = h - 22
     const rowH = clamp((h - top - 34) / (run.assets.length + 1), 22, 38)
-    axis.drawTicks(g, top, h - 22)
+    const selReq = sel.kind === "request" ? sel.id : null
+    const rows = [{ kind: "req" as const, id: "" }, ...run.assets.map((a) => ({ kind: "asset" as const, id: a.id }))]
+    const rowY = (i: number) => top + 14 + i * rowH
 
-    if (meta.asOf != null) {
-      const x = axis.x(meta.asOf)
-      g.fillStyle = alpha(C["--fg3"], 0.11)
-      g.fillRect(GUTTER, top, x - GUTTER, h - top - 22)
-      g.strokeStyle = C["--fg3"]
-      g.setLineDash([3, 3])
-      g.beginPath()
-      g.moveTo(x + 0.5, top)
-      g.lineTo(x + 0.5, h - 22)
-      g.stroke()
-      g.setLineDash([])
-      g.fillStyle = C["--fg2"]
-      g.font = mono(10)
-      g.fillText(`as of ${fmtClock(meta.asOf - run.epoch_s)}`, x + 5, top + 8)
-    }
-
-    this.rows = []
-    const rows: Row[] = [{ kind: "req", y: 0, h: 0 }, ...run.assets.map((a) => ({ kind: "asset" as const, id: a.id, y: 0, h: 0 }))]
+    // Row headers and separators, outside the plot clip.
     rows.forEach((row, i) => {
-      row.y = top + 14 + i * rowH
-      row.h = rowH
-      const cy = row.y + rowH / 2
+      const y = rowY(i)
+      const cy = y + rowH / 2
       g.strokeStyle = C["--line-soft"]
       g.beginPath()
-      g.moveTo(0, row.y + rowH + 0.5)
-      g.lineTo(w, row.y + rowH + 0.5)
+      g.moveTo(0, y + rowH + 0.5)
+      g.lineTo(w, y + rowH + 0.5)
       g.stroke()
       const selected = row.kind === "asset" && sel.kind === "asset" && sel.id === row.id
       if (row.kind === "asset") {
-        g.fillStyle = C[assetToken(run, row.id!) as keyof typeof C]
+        g.fillStyle = C[assetToken(run, row.id) as keyof typeof C]
         g.fillRect(16, cy - 4, 8, 8)
+        this.hits.push({ x0: 0, x1: GUTTER, y0: y, y1: y + rowH, z: 0, item: { kind: "row", asset: row.id } })
       }
       g.fillStyle = selected ? C["--fg"] : C["--fg2"]
       g.font = ui(11.5, selected ? 600 : 400)
       g.textBaseline = "middle"
-      g.fillText(row.kind === "req" ? "Requests" : row.id!, row.kind === "asset" ? 30 : 16, cy)
-      g.font = mono(10)
-      this.rows.push(row)
+      g.fillText(row.kind === "req" ? "Requests" : row.id, row.kind === "asset" ? 30 : 16, cy)
+    })
 
-      if (row.kind === "req") {
-        const groups = new Map<string, { start: number; end: number; ids: string[] }>()
-        for (const r of run.requests) {
-          const key = `${r.start}-${r.end}`
-          const gr = groups.get(key) ?? { start: r.start, end: r.end, ids: [] }
-          gr.ids.push(r.id)
-          groups.set(key, gr)
-        }
-        row.groups = []
-        for (const gr of groups.values()) {
-          const x0 = axis.x(gr.start)
-          const x1 = axis.x(gr.end)
-          const on = sel.kind === "request" && gr.ids.includes(sel.id)
-          g.fillStyle = on ? alpha(C["--focus"], 0.2) : C["--line"]
-          g.fillRect(x0, cy - 7, x1 - x0, 14)
-          g.fillStyle = on ? C["--fg"] : C["--fg2"]
-          const label = gr.ids.length > 1 ? `${gr.ids[0].replace(/-\d+$/, "")} ×${gr.ids.length}` : gr.ids[0]
-          g.fillText(label, x0 + 6, cy)
-          row.groups.push({ x0, x1, ids: gr.ids })
-        }
-        return
+    axis.clipPlot(g, h)
+    axis.drawTicks(g, top, bottom)
+
+    if (meta.asOf != null) {
+      const x = axis.x(meta.asOf)
+      g.fillStyle = alpha(C["--fg3"], 0.11)
+      g.fillRect(GUTTER, top, x - GUTTER, bottom - top)
+      g.strokeStyle = C["--fg3"]
+      g.setLineDash([3, 3])
+      g.beginPath()
+      g.moveTo(x + 0.5, top)
+      g.lineTo(x + 0.5, bottom)
+      g.stroke()
+      g.setLineDash([])
+    }
+
+    // Request windows: requests sharing a window are one band.
+    {
+      const cy = rowY(0) + rowH / 2
+      const groups = new Map<string, { start: number; end: number; ids: string[] }>()
+      for (const r of run.requests) {
+        const key = `${r.start}-${r.end}`
+        const gr = groups.get(key) ?? { start: r.start, end: r.end, ids: [] }
+        gr.ids.push(r.id)
+        groups.set(key, gr)
       }
+      const list = [...groups.values()]
+      list.forEach((gr, k) => {
+        // Overlapping windows alternate between two half-height bands so each stays visible.
+        const overlaps = list.some((o, j) => j !== k && o.start < gr.end && gr.start < o.end)
+        const half = overlaps ? (k % 2 ? 1 : -1) : 0
+        const y0 = half ? cy + (half < 0 ? -8 : 1) : cy - 7
+        const hh = half ? 7 : 14
+        const [x0, x1] = this.span(axis, gr.start, gr.end)
+        const on = !!selReq && gr.ids.includes(selReq)
+        g.fillStyle = on ? alpha(C["--focus"], 0.35) : C["--line"]
+        g.fillRect(x0, y0, x1 - x0, hh)
+        this.hit(x0, x1, y0, y0 + hh, 1, { kind: "window", ids: gr.ids, start: gr.start, end: gr.end })
+      })
+    }
 
+    rows.slice(1).forEach((row, i) => {
+      const y = rowY(i + 1)
+      const cy = y + rowH / 2
+      const col = C[assetToken(run, row.id) as keyof typeof C]
       for (const o of meta.outages.filter((o) => o.asset === row.id)) {
-        const x0 = axis.x(o.start)
-        const x1 = axis.x(o.end)
+        const [x0, x1] = this.span(axis, o.start, o.end)
         g.save()
         g.beginPath()
-        g.rect(x0, row.y + 3, x1 - x0, rowH - 6)
+        g.rect(x0, y + 3, x1 - x0, rowH - 6)
         g.clip()
         g.strokeStyle = alpha(C["--bad"], 0.5)
         for (let k = x0 - rowH; k < x1; k += 6) {
           g.beginPath()
-          g.moveTo(k, row.y + rowH)
-          g.lineTo(k + rowH, row.y)
+          g.moveTo(k, y + rowH)
+          g.lineTo(k + rowH, y)
           g.stroke()
         }
         g.restore()
         g.strokeStyle = C["--bad"]
-        g.strokeRect(x0 + 0.5, row.y + 3.5, x1 - x0 - 1, rowH - 7)
-        g.fillStyle = C["--bad"]
-        g.fillText(o.id.replace(/_/g, " "), x0 + 6, row.y + 10)
+        g.strokeRect(x0 + 0.5, y + 3.5, x1 - x0 - 1, rowH - 7)
+        this.hit(x0, x1, y + 3, y + rowH - 3, 1, { kind: "outage", asset: o.asset, id: o.id, start: o.start, end: o.end, scope: o.scope })
       }
       for (const o of stage.opps.filter((o) => o.asset === row.id)) {
-        g.strokeStyle = alpha(C[assetToken(run, row.id!) as keyof typeof C], 0.6)
+        const [x0, x1] = this.span(axis, o.start, o.end)
+        const on = o.req === selReq
+        g.strokeStyle = on ? C["--focus"] : alpha(col, 0.6)
+        g.lineWidth = on ? 1.5 : 1
+        g.strokeRect(x0 + 0.5, cy - 7.5, x1 - x0 - 1, 15)
         g.lineWidth = 1
-        g.strokeRect(axis.x(o.start) + 0.5, cy - 7.5, axis.x(o.end) - axis.x(o.start) - 1, 15)
+        this.hit(x0, x1, cy - 8, cy + 8, 2, { kind: "opportunity", asset: o.asset, req: o.req, start: o.start, end: o.end })
       }
-      for (const a of done.filter((a) => a.asset === row.id)) this.bar(g, axis, a, cy, true, sel)
-      for (const a of stage.activities.filter((a) => a.asset === row.id)) this.bar(g, axis, a, cy, false, sel)
+      for (const a of done.filter((a) => a.asset === row.id)) this.bar(g, axis, { ...a, done: true }, cy, selReq)
+      for (const a of stage.activities.filter((a) => a.asset === row.id)) this.bar(g, axis, { ...a, done: false }, cy, selReq)
     })
 
-    axis.drawPlayhead(g, t, top, h - 22)
+    axis.drawPlayhead(g, t, top, bottom)
+    g.restore()
 
     let lx = GUTTER
     const ly = h - 10
@@ -187,45 +234,49 @@ export class Timeline {
     if (meta.outages.length) legend((x, y) => ((g.strokeStyle = C["--bad"]), g.strokeRect(x + 0.5, y - 4.5, 11, 9)), "outage")
   }
 
-  private bar(g: CanvasRenderingContext2D, axis: TimeAxis, a: { start: number; end: number; req: string }, cy: number, done: boolean, sel: Selection) {
-    const x0 = axis.x(a.start)
-    const x1 = Math.max(axis.x(a.end), x0 + 3)
-    g.fillStyle = done ? C["--fg3"] : C["--sun"]
+  /** Screen extent of a time span, widened to stay visible when it is shorter than a few pixels. */
+  private span(axis: TimeAxis, start: number, end: number): [number, number] {
+    const x0 = axis.x(start)
+    const x1 = axis.x(end)
+    if (x1 - x0 >= MIN_BAR_PX) return [x0, x1]
+    const mid = (x0 + x1) / 2
+    return [mid - MIN_BAR_PX / 2, mid + MIN_BAR_PX / 2]
+  }
+
+  private hit(x0: number, x1: number, y0: number, y1: number, z: number, item: TimelineItem) {
+    if (x1 - x0 < MIN_HIT_PX) {
+      const mid = (x0 + x1) / 2
+      ;[x0, x1] = [mid - MIN_HIT_PX / 2, mid + MIN_HIT_PX / 2]
+    }
+    this.hits.push({ x0, x1, y0, y1, z, item })
+  }
+
+  private bar(g: CanvasRenderingContext2D, axis: TimeAxis, a: { asset: string; req: string; start: number; end: number; done: boolean }, cy: number, selReq: string | null) {
+    const [x0, x1] = this.span(axis, a.start, a.end)
+    g.fillStyle = a.done ? C["--fg3"] : C["--sun"]
     g.fillRect(x0, cy - 6, x1 - x0, 12)
-    if (sel.kind === "request" && sel.id === a.req) {
+    if (a.req === selReq) {
       g.strokeStyle = C["--focus"]
       g.lineWidth = 2
       g.strokeRect(x0 - 1.5, cy - 7.5, x1 - x0 + 3, 15)
       g.lineWidth = 1
     }
-    g.fillStyle = C["--fg"]
-    g.fillText((done ? "✓ " : "") + a.req, x1 + 5, cy)
+    this.hit(x0, x1, cy - 7, cy + 7, 3, { kind: "service", ...a })
   }
 
-  hit(run: RunDetail, stageIndex: number, sel: Selection, x: number, y: number): TimelineHit {
-    const axis = this.axis
-    const stage = run.stages[stageIndex]
-    if (!axis || !stage) return null
-    const acts = [...stage.activities, ...executed(run, stageIndex)]
-    for (const row of this.rows) {
-      if (y < row.y || y > row.y + row.h) continue
-      if (row.kind === "req") {
-        for (const gr of row.groups ?? [])
-          if (x >= gr.x0 && x <= gr.x1) {
-            const cur = sel.kind === "request" ? gr.ids.indexOf(sel.id) : -1
-            return { req: gr.ids[(cur + 1) % gr.ids.length] }
-          }
-        return null
-      }
-      for (const a of acts) if (a.asset === row.id && x >= axis.x(a.start) - 3 && x <= axis.x(a.end) + 50) return { req: a.req }
-      if (x < GUTTER) return { asset: row.id! }
+  /** The topmost item under a point: services over opportunities over windows; narrower wins ties. */
+  itemAt(x: number, y: number): TimelineItem | null {
+    let best: HitRect | null = null
+    for (const r of this.hits) {
+      if (x < r.x0 || x > r.x1 || y < r.y0 || y > r.y1) continue
+      if (!best || r.z > best.z || (r.z === best.z && r.x1 - r.x0 < best.x1 - best.x0)) best = r
     }
-    return null
+    return best?.item ?? null
   }
 }
 
-export function drawBattery(g: CanvasRenderingContext2D, w: number, h: number, run: RunDetail, stageIndex: number, t: number, sel: Selection): TimeAxis {
-  const axis = new TimeAxis(run)
+export function drawBattery(g: CanvasRenderingContext2D, w: number, h: number, run: RunDetail, stageIndex: number, t: number, sel: Selection, view: TimeWindow): TimeAxis {
+  const axis = new TimeAxis(run, view)
   axis.w = w
   g.fillStyle = C["--panel"]
   g.fillRect(0, 0, w, h)
@@ -234,35 +285,35 @@ export function drawBattery(g: CanvasRenderingContext2D, w: number, h: number, r
   const values = res.flatMap((r) => r.p.map((p) => p[1])).concat(res.flatMap((r) => (r.reserve == null ? [] : [r.reserve])))
   const lo = Math.floor(Math.min(...values)) - 0.5
   const hi = Math.ceil(Math.max(...values)) + 0.5
-  const top = 26
+  const top = AXIS_H
   const bottom = h - 20
   const y = (v: number) => bottom - ((v - lo) / (hi - lo)) * (bottom - top)
-  axis.drawTicks(g, top, bottom)
   const vstep = Math.max(1, Math.ceil((hi - lo) / 6))
   g.font = mono(10)
+  g.textBaseline = "middle"
   for (let v = Math.ceil(lo); v <= hi; v += vstep) {
     const yy = Math.round(y(v)) + 0.5
     g.strokeStyle = C["--line-soft"]
     g.beginPath()
     g.moveTo(GUTTER, yy)
-    g.lineTo(w - 16, yy)
+    g.lineTo(w - RIGHT_PAD, yy)
     g.stroke()
     g.fillStyle = C["--fg3"]
     g.textAlign = "right"
     g.fillText(`${v} Wh`, GUTTER - 8, yy)
     g.textAlign = "left"
   }
+  axis.clipPlot(g, h)
+  axis.drawTicks(g, top, bottom)
   const reserve = res[0].reserve
   if (reserve != null) {
     g.strokeStyle = C["--bad"]
     g.setLineDash([4, 3])
     g.beginPath()
     g.moveTo(GUTTER, y(reserve))
-    g.lineTo(w - 16, y(reserve))
+    g.lineTo(w - RIGHT_PAD, y(reserve))
     g.stroke()
     g.setLineDash([])
-    g.fillStyle = C["--bad"]
-    g.fillText(`reserve ${reserve} Wh`, GUTTER + 6, y(reserve) - 8)
   }
   for (const r of res) {
     g.strokeStyle = C[assetToken(run, r.asset) as keyof typeof C]
@@ -272,20 +323,33 @@ export function drawBattery(g: CanvasRenderingContext2D, w: number, h: number, r
     g.stroke()
   }
   const px = axis.drawPlayhead(g, t, top, bottom)
-  res.forEach((r, i) => {
+  for (const r of res) {
     const b = batteryAt(run, stageIndex, r.asset, run.epoch_s + t)
-    if (!b) return
-    const col = C[assetToken(run, r.asset) as keyof typeof C]
-    const ly = top + 6 + i * 17
-    g.fillStyle = col
+    if (!b) continue
+    g.fillStyle = C[assetToken(run, r.asset) as keyof typeof C]
     g.beginPath()
     g.arc(px, y(b.value), 3.5, 0, 7)
     g.fill()
+  }
+  g.restore()
+  // Legend with values at the playhead, and the reserve label, drawn over the plot.
+  g.font = mono(10)
+  res.forEach((r, i) => {
+    const b = batteryAt(run, stageIndex, r.asset, run.epoch_s + t)
+    if (!b) return
+    const ly = top + 6 + i * 17
+    g.fillStyle = C[assetToken(run, r.asset) as keyof typeof C]
     g.fillRect(GUTTER + 8, ly - 4, 8, 8)
     g.fillStyle = C["--fg2"]
     g.fillText(r.asset, GUTTER + 22, ly)
     g.fillStyle = C["--fg"]
     g.fillText(`${b.value.toFixed(2)} Wh`, GUTTER + 30 + g.measureText(r.asset).width, ly)
   })
+  if (reserve != null) {
+    g.fillStyle = C["--bad"]
+    g.textAlign = "right"
+    g.fillText(`reserve ${reserve} Wh`, w - RIGHT_PAD - 4, y(reserve) - 8)
+    g.textAlign = "left"
+  }
   return axis
 }

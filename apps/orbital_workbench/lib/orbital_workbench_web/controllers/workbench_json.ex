@@ -35,10 +35,12 @@ defmodule OrbitalWorkbenchWeb.WorkbenchJSON do
       id: study.id,
       name: study.name,
       kind: study.kind,
-      editable: study.kind == "illumination",
+      editable: OrbitalWorkbench.Workbench.editable_study?(study),
       inserted_at: study.inserted_at,
       params:
-        if(study.kind == "illumination", do: Configuration.study_params(study.configuration)),
+        if(OrbitalWorkbench.Workbench.editable_study?(study),
+          do: Configuration.study_params(study.configuration)
+        ),
       summary: %{
         mission_id: mission["mission_id"],
         epoch_s: mission["epoch_s"],

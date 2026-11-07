@@ -1,0 +1,1178 @@
+{
+  "mission_id": "large_illumination",
+  "epoch_s": 820497600,
+  "duration_s": 6000,
+  "sample_step_s": 20,
+  "max_step_s": 10,
+  "solar_year_s": 31556925.216,
+  "max_sample_gap_s": 20,
+  "asset_separation_s": 30,
+  "assets": [
+    {
+      "id": "fleet-01",
+      "altitude_km": 600,
+      "local_time_ascending_node_h": 18,
+      "initial_argument_of_latitude_deg": 0,
+      "dry_mass_kg": 250,
+      "payloads": {
+        "illumination": {
+          "mirror_area_m2": 400,
+          "mirror_max_dimension_m": 20,
+          "reflectivity": 0.9,
+          "atmospheric_transmission": 0.8,
+          "solar_irradiance_w_m2": 1361,
+          "solar_angular_diameter_deg": 0.53,
+          "max_mirror_incidence_deg": 80,
+          "max_tracking_rate_deg_s": 2
+        }
+      },
+      "resource_budgets": {
+        "energy_wh": 100
+      }
+    },
+    {
+      "id": "fleet-02",
+      "altitude_km": 600,
+      "local_time_ascending_node_h": 18,
+      "initial_argument_of_latitude_deg": 30,
+      "dry_mass_kg": 250,
+      "payloads": {
+        "illumination": {
+          "mirror_area_m2": 400,
+          "mirror_max_dimension_m": 20,
+          "reflectivity": 0.9,
+          "atmospheric_transmission": 0.8,
+          "solar_irradiance_w_m2": 1361,
+          "solar_angular_diameter_deg": 0.53,
+          "max_mirror_incidence_deg": 80,
+          "max_tracking_rate_deg_s": 2
+        }
+      },
+      "resource_budgets": {
+        "energy_wh": 100
+      }
+    },
+    {
+      "id": "fleet-03",
+      "altitude_km": 600,
+      "local_time_ascending_node_h": 18,
+      "initial_argument_of_latitude_deg": 60,
+      "dry_mass_kg": 250,
+      "payloads": {
+        "illumination": {
+          "mirror_area_m2": 400,
+          "mirror_max_dimension_m": 20,
+          "reflectivity": 0.9,
+          "atmospheric_transmission": 0.8,
+          "solar_irradiance_w_m2": 1361,
+          "solar_angular_diameter_deg": 0.53,
+          "max_mirror_incidence_deg": 80,
+          "max_tracking_rate_deg_s": 2
+        }
+      },
+      "resource_budgets": {
+        "energy_wh": 100
+      }
+    },
+    {
+      "id": "fleet-04",
+      "altitude_km": 600,
+      "local_time_ascending_node_h": 18,
+      "initial_argument_of_latitude_deg": 90,
+      "dry_mass_kg": 250,
+      "payloads": {
+        "illumination": {
+          "mirror_area_m2": 400,
+          "mirror_max_dimension_m": 20,
+          "reflectivity": 0.9,
+          "atmospheric_transmission": 0.8,
+          "solar_irradiance_w_m2": 1361,
+          "solar_angular_diameter_deg": 0.53,
+          "max_mirror_incidence_deg": 80,
+          "max_tracking_rate_deg_s": 2
+        }
+      },
+      "resource_budgets": {
+        "energy_wh": 100
+      }
+    },
+    {
+      "id": "fleet-05",
+      "altitude_km": 600,
+      "local_time_ascending_node_h": 18,
+      "initial_argument_of_latitude_deg": 120,
+      "dry_mass_kg": 250,
+      "payloads": {
+        "illumination": {
+          "mirror_area_m2": 400,
+          "mirror_max_dimension_m": 20,
+          "reflectivity": 0.9,
+          "atmospheric_transmission": 0.8,
+          "solar_irradiance_w_m2": 1361,
+          "solar_angular_diameter_deg": 0.53,
+          "max_mirror_incidence_deg": 80,
+          "max_tracking_rate_deg_s": 2
+        }
+      },
+      "resource_budgets": {
+        "energy_wh": 100
+      }
+    },
+    {
+      "id": "fleet-06",
+      "altitude_km": 600,
+      "local_time_ascending_node_h": 18,
+      "initial_argument_of_latitude_deg": 150,
+      "dry_mass_kg": 250,
+      "payloads": {
+        "illumination": {
+          "mirror_area_m2": 400,
+          "mirror_max_dimension_m": 20,
+          "reflectivity": 0.9,
+          "atmospheric_transmission": 0.8,
+          "solar_irradiance_w_m2": 1361,
+          "solar_angular_diameter_deg": 0.53,
+          "max_mirror_incidence_deg": 80,
+          "max_tracking_rate_deg_s": 2
+        }
+      },
+      "resource_budgets": {
+        "energy_wh": 100
+      }
+    },
+    {
+      "id": "fleet-07",
+      "altitude_km": 600,
+      "local_time_ascending_node_h": 18,
+      "initial_argument_of_latitude_deg": 180,
+      "dry_mass_kg": 250,
+      "payloads": {
+        "illumination": {
+          "mirror_area_m2": 400,
+          "mirror_max_dimension_m": 20,
+          "reflectivity": 0.9,
+          "atmospheric_transmission": 0.8,
+          "solar_irradiance_w_m2": 1361,
+          "solar_angular_diameter_deg": 0.53,
+          "max_mirror_incidence_deg": 80,
+          "max_tracking_rate_deg_s": 2
+        }
+      },
+      "resource_budgets": {
+        "energy_wh": 100
+      }
+    },
+    {
+      "id": "fleet-08",
+      "altitude_km": 600,
+      "local_time_ascending_node_h": 18,
+      "initial_argument_of_latitude_deg": 210,
+      "dry_mass_kg": 250,
+      "payloads": {
+        "illumination": {
+          "mirror_area_m2": 400,
+          "mirror_max_dimension_m": 20,
+          "reflectivity": 0.9,
+          "atmospheric_transmission": 0.8,
+          "solar_irradiance_w_m2": 1361,
+          "solar_angular_diameter_deg": 0.53,
+          "max_mirror_incidence_deg": 80,
+          "max_tracking_rate_deg_s": 2
+        }
+      },
+      "resource_budgets": {
+        "energy_wh": 100
+      }
+    },
+    {
+      "id": "fleet-09",
+      "altitude_km": 600,
+      "local_time_ascending_node_h": 18,
+      "initial_argument_of_latitude_deg": 240,
+      "dry_mass_kg": 250,
+      "payloads": {
+        "illumination": {
+          "mirror_area_m2": 400,
+          "mirror_max_dimension_m": 20,
+          "reflectivity": 0.9,
+          "atmospheric_transmission": 0.8,
+          "solar_irradiance_w_m2": 1361,
+          "solar_angular_diameter_deg": 0.53,
+          "max_mirror_incidence_deg": 80,
+          "max_tracking_rate_deg_s": 2
+        }
+      },
+      "resource_budgets": {
+        "energy_wh": 100
+      }
+    },
+    {
+      "id": "fleet-10",
+      "altitude_km": 600,
+      "local_time_ascending_node_h": 18,
+      "initial_argument_of_latitude_deg": 270,
+      "dry_mass_kg": 250,
+      "payloads": {
+        "illumination": {
+          "mirror_area_m2": 400,
+          "mirror_max_dimension_m": 20,
+          "reflectivity": 0.9,
+          "atmospheric_transmission": 0.8,
+          "solar_irradiance_w_m2": 1361,
+          "solar_angular_diameter_deg": 0.53,
+          "max_mirror_incidence_deg": 80,
+          "max_tracking_rate_deg_s": 2
+        }
+      },
+      "resource_budgets": {
+        "energy_wh": 100
+      }
+    },
+    {
+      "id": "fleet-11",
+      "altitude_km": 600,
+      "local_time_ascending_node_h": 18,
+      "initial_argument_of_latitude_deg": 300,
+      "dry_mass_kg": 250,
+      "payloads": {
+        "illumination": {
+          "mirror_area_m2": 400,
+          "mirror_max_dimension_m": 20,
+          "reflectivity": 0.9,
+          "atmospheric_transmission": 0.8,
+          "solar_irradiance_w_m2": 1361,
+          "solar_angular_diameter_deg": 0.53,
+          "max_mirror_incidence_deg": 80,
+          "max_tracking_rate_deg_s": 2
+        }
+      },
+      "resource_budgets": {
+        "energy_wh": 100
+      }
+    },
+    {
+      "id": "fleet-12",
+      "altitude_km": 600,
+      "local_time_ascending_node_h": 18,
+      "initial_argument_of_latitude_deg": 330,
+      "dry_mass_kg": 250,
+      "payloads": {
+        "illumination": {
+          "mirror_area_m2": 400,
+          "mirror_max_dimension_m": 20,
+          "reflectivity": 0.9,
+          "atmospheric_transmission": 0.8,
+          "solar_irradiance_w_m2": 1361,
+          "solar_angular_diameter_deg": 0.53,
+          "max_mirror_incidence_deg": 80,
+          "max_tracking_rate_deg_s": 2
+        }
+      },
+      "resource_budgets": {
+        "energy_wh": 100
+      }
+    }
+  ],
+  "requests": [
+    {
+      "id": "site-01-pass-1",
+      "model": "illumination",
+      "activity_type": "illuminate",
+      "target": {
+        "id": "synthetic-site-01",
+        "latitude_deg": -55,
+        "longitude_deg": -79.222322111382,
+        "altitude_km": 0,
+        "minimum_elevation_deg": 10
+      },
+      "starts_at_s": 820497600,
+      "ends_at_s": 820500000,
+      "duration_s": 40,
+      "value": 10,
+      "parameters": {
+        "minimum_elevation_deg": 10,
+        "maximum_target_sun_elevation_deg": -6,
+        "minimum_irradiance_w_m2": 0.0001,
+        "target_radius_km": 1
+      },
+      "resource_costs": {
+        "energy_wh": 2
+      }
+    },
+    {
+      "id": "site-01-pass-2",
+      "model": "illumination",
+      "activity_type": "illuminate",
+      "target": {
+        "id": "synthetic-site-01",
+        "latitude_deg": -55,
+        "longitude_deg": -79.222322111382,
+        "altitude_km": 0,
+        "minimum_elevation_deg": 10
+      },
+      "starts_at_s": 820499400,
+      "ends_at_s": 820501800,
+      "duration_s": 40,
+      "value": 10,
+      "parameters": {
+        "minimum_elevation_deg": 10,
+        "maximum_target_sun_elevation_deg": -6,
+        "minimum_irradiance_w_m2": 0.0001,
+        "target_radius_km": 1
+      },
+      "resource_costs": {
+        "energy_wh": 2
+      }
+    },
+    {
+      "id": "site-01-pass-3",
+      "model": "illumination",
+      "activity_type": "illuminate",
+      "target": {
+        "id": "synthetic-site-01",
+        "latitude_deg": -55,
+        "longitude_deg": -79.222322111382,
+        "altitude_km": 0,
+        "minimum_elevation_deg": 10
+      },
+      "starts_at_s": 820501200,
+      "ends_at_s": 820503600,
+      "duration_s": 40,
+      "value": 10,
+      "parameters": {
+        "minimum_elevation_deg": 10,
+        "maximum_target_sun_elevation_deg": -6,
+        "minimum_irradiance_w_m2": 0.0001,
+        "target_radius_km": 1
+      },
+      "resource_costs": {
+        "energy_wh": 2
+      }
+    },
+    {
+      "id": "site-02-pass-1",
+      "model": "illumination",
+      "activity_type": "illuminate",
+      "target": {
+        "id": "synthetic-site-02",
+        "latitude_deg": -45,
+        "longitude_deg": -79.222322111382,
+        "altitude_km": 0,
+        "minimum_elevation_deg": 10
+      },
+      "starts_at_s": 820497600,
+      "ends_at_s": 820500000,
+      "duration_s": 40,
+      "value": 11,
+      "parameters": {
+        "minimum_elevation_deg": 10,
+        "maximum_target_sun_elevation_deg": -6,
+        "minimum_irradiance_w_m2": 0.0001,
+        "target_radius_km": 1
+      },
+      "resource_costs": {
+        "energy_wh": 2
+      }
+    },
+    {
+      "id": "site-02-pass-2",
+      "model": "illumination",
+      "activity_type": "illuminate",
+      "target": {
+        "id": "synthetic-site-02",
+        "latitude_deg": -45,
+        "longitude_deg": -79.222322111382,
+        "altitude_km": 0,
+        "minimum_elevation_deg": 10
+      },
+      "starts_at_s": 820499400,
+      "ends_at_s": 820501800,
+      "duration_s": 40,
+      "value": 11,
+      "parameters": {
+        "minimum_elevation_deg": 10,
+        "maximum_target_sun_elevation_deg": -6,
+        "minimum_irradiance_w_m2": 0.0001,
+        "target_radius_km": 1
+      },
+      "resource_costs": {
+        "energy_wh": 2
+      }
+    },
+    {
+      "id": "site-02-pass-3",
+      "model": "illumination",
+      "activity_type": "illuminate",
+      "target": {
+        "id": "synthetic-site-02",
+        "latitude_deg": -45,
+        "longitude_deg": -79.222322111382,
+        "altitude_km": 0,
+        "minimum_elevation_deg": 10
+      },
+      "starts_at_s": 820501200,
+      "ends_at_s": 820503600,
+      "duration_s": 40,
+      "value": 11,
+      "parameters": {
+        "minimum_elevation_deg": 10,
+        "maximum_target_sun_elevation_deg": -6,
+        "minimum_irradiance_w_m2": 0.0001,
+        "target_radius_km": 1
+      },
+      "resource_costs": {
+        "energy_wh": 2
+      }
+    },
+    {
+      "id": "site-03-pass-1",
+      "model": "illumination",
+      "activity_type": "illuminate",
+      "target": {
+        "id": "synthetic-site-03",
+        "latitude_deg": -35,
+        "longitude_deg": -79.222322111382,
+        "altitude_km": 0,
+        "minimum_elevation_deg": 10
+      },
+      "starts_at_s": 820497600,
+      "ends_at_s": 820500000,
+      "duration_s": 40,
+      "value": 12,
+      "parameters": {
+        "minimum_elevation_deg": 10,
+        "maximum_target_sun_elevation_deg": -6,
+        "minimum_irradiance_w_m2": 0.0001,
+        "target_radius_km": 1
+      },
+      "resource_costs": {
+        "energy_wh": 2
+      }
+    },
+    {
+      "id": "site-03-pass-2",
+      "model": "illumination",
+      "activity_type": "illuminate",
+      "target": {
+        "id": "synthetic-site-03",
+        "latitude_deg": -35,
+        "longitude_deg": -79.222322111382,
+        "altitude_km": 0,
+        "minimum_elevation_deg": 10
+      },
+      "starts_at_s": 820499400,
+      "ends_at_s": 820501800,
+      "duration_s": 40,
+      "value": 12,
+      "parameters": {
+        "minimum_elevation_deg": 10,
+        "maximum_target_sun_elevation_deg": -6,
+        "minimum_irradiance_w_m2": 0.0001,
+        "target_radius_km": 1
+      },
+      "resource_costs": {
+        "energy_wh": 2
+      }
+    },
+    {
+      "id": "site-03-pass-3",
+      "model": "illumination",
+      "activity_type": "illuminate",
+      "target": {
+        "id": "synthetic-site-03",
+        "latitude_deg": -35,
+        "longitude_deg": -79.222322111382,
+        "altitude_km": 0,
+        "minimum_elevation_deg": 10
+      },
+      "starts_at_s": 820501200,
+      "ends_at_s": 820503600,
+      "duration_s": 40,
+      "value": 12,
+      "parameters": {
+        "minimum_elevation_deg": 10,
+        "maximum_target_sun_elevation_deg": -6,
+        "minimum_irradiance_w_m2": 0.0001,
+        "target_radius_km": 1
+      },
+      "resource_costs": {
+        "energy_wh": 2
+      }
+    },
+    {
+      "id": "site-04-pass-1",
+      "model": "illumination",
+      "activity_type": "illuminate",
+      "target": {
+        "id": "synthetic-site-04",
+        "latitude_deg": -25,
+        "longitude_deg": -79.222322111382,
+        "altitude_km": 0,
+        "minimum_elevation_deg": 10
+      },
+      "starts_at_s": 820497600,
+      "ends_at_s": 820500000,
+      "duration_s": 40,
+      "value": 13,
+      "parameters": {
+        "minimum_elevation_deg": 10,
+        "maximum_target_sun_elevation_deg": -6,
+        "minimum_irradiance_w_m2": 0.0001,
+        "target_radius_km": 1
+      },
+      "resource_costs": {
+        "energy_wh": 2
+      }
+    },
+    {
+      "id": "site-04-pass-2",
+      "model": "illumination",
+      "activity_type": "illuminate",
+      "target": {
+        "id": "synthetic-site-04",
+        "latitude_deg": -25,
+        "longitude_deg": -79.222322111382,
+        "altitude_km": 0,
+        "minimum_elevation_deg": 10
+      },
+      "starts_at_s": 820499400,
+      "ends_at_s": 820501800,
+      "duration_s": 40,
+      "value": 13,
+      "parameters": {
+        "minimum_elevation_deg": 10,
+        "maximum_target_sun_elevation_deg": -6,
+        "minimum_irradiance_w_m2": 0.0001,
+        "target_radius_km": 1
+      },
+      "resource_costs": {
+        "energy_wh": 2
+      }
+    },
+    {
+      "id": "site-04-pass-3",
+      "model": "illumination",
+      "activity_type": "illuminate",
+      "target": {
+        "id": "synthetic-site-04",
+        "latitude_deg": -25,
+        "longitude_deg": -79.222322111382,
+        "altitude_km": 0,
+        "minimum_elevation_deg": 10
+      },
+      "starts_at_s": 820501200,
+      "ends_at_s": 820503600,
+      "duration_s": 40,
+      "value": 13,
+      "parameters": {
+        "minimum_elevation_deg": 10,
+        "maximum_target_sun_elevation_deg": -6,
+        "minimum_irradiance_w_m2": 0.0001,
+        "target_radius_km": 1
+      },
+      "resource_costs": {
+        "energy_wh": 2
+      }
+    },
+    {
+      "id": "site-05-pass-1",
+      "model": "illumination",
+      "activity_type": "illuminate",
+      "target": {
+        "id": "synthetic-site-05",
+        "latitude_deg": -15,
+        "longitude_deg": -79.222322111382,
+        "altitude_km": 0,
+        "minimum_elevation_deg": 10
+      },
+      "starts_at_s": 820497600,
+      "ends_at_s": 820500000,
+      "duration_s": 40,
+      "value": 14,
+      "parameters": {
+        "minimum_elevation_deg": 10,
+        "maximum_target_sun_elevation_deg": -6,
+        "minimum_irradiance_w_m2": 0.0001,
+        "target_radius_km": 1
+      },
+      "resource_costs": {
+        "energy_wh": 2
+      }
+    },
+    {
+      "id": "site-05-pass-2",
+      "model": "illumination",
+      "activity_type": "illuminate",
+      "target": {
+        "id": "synthetic-site-05",
+        "latitude_deg": -15,
+        "longitude_deg": -79.222322111382,
+        "altitude_km": 0,
+        "minimum_elevation_deg": 10
+      },
+      "starts_at_s": 820499400,
+      "ends_at_s": 820501800,
+      "duration_s": 40,
+      "value": 14,
+      "parameters": {
+        "minimum_elevation_deg": 10,
+        "maximum_target_sun_elevation_deg": -6,
+        "minimum_irradiance_w_m2": 0.0001,
+        "target_radius_km": 1
+      },
+      "resource_costs": {
+        "energy_wh": 2
+      }
+    },
+    {
+      "id": "site-05-pass-3",
+      "model": "illumination",
+      "activity_type": "illuminate",
+      "target": {
+        "id": "synthetic-site-05",
+        "latitude_deg": -15,
+        "longitude_deg": -79.222322111382,
+        "altitude_km": 0,
+        "minimum_elevation_deg": 10
+      },
+      "starts_at_s": 820501200,
+      "ends_at_s": 820503600,
+      "duration_s": 40,
+      "value": 14,
+      "parameters": {
+        "minimum_elevation_deg": 10,
+        "maximum_target_sun_elevation_deg": -6,
+        "minimum_irradiance_w_m2": 0.0001,
+        "target_radius_km": 1
+      },
+      "resource_costs": {
+        "energy_wh": 2
+      }
+    },
+    {
+      "id": "site-06-pass-1",
+      "model": "illumination",
+      "activity_type": "illuminate",
+      "target": {
+        "id": "synthetic-site-06",
+        "latitude_deg": -5,
+        "longitude_deg": -79.222322111382,
+        "altitude_km": 0,
+        "minimum_elevation_deg": 10
+      },
+      "starts_at_s": 820497600,
+      "ends_at_s": 820500000,
+      "duration_s": 40,
+      "value": 15,
+      "parameters": {
+        "minimum_elevation_deg": 10,
+        "maximum_target_sun_elevation_deg": -6,
+        "minimum_irradiance_w_m2": 0.0001,
+        "target_radius_km": 1
+      },
+      "resource_costs": {
+        "energy_wh": 2
+      }
+    },
+    {
+      "id": "site-06-pass-2",
+      "model": "illumination",
+      "activity_type": "illuminate",
+      "target": {
+        "id": "synthetic-site-06",
+        "latitude_deg": -5,
+        "longitude_deg": -79.222322111382,
+        "altitude_km": 0,
+        "minimum_elevation_deg": 10
+      },
+      "starts_at_s": 820499400,
+      "ends_at_s": 820501800,
+      "duration_s": 40,
+      "value": 15,
+      "parameters": {
+        "minimum_elevation_deg": 10,
+        "maximum_target_sun_elevation_deg": -6,
+        "minimum_irradiance_w_m2": 0.0001,
+        "target_radius_km": 1
+      },
+      "resource_costs": {
+        "energy_wh": 2
+      }
+    },
+    {
+      "id": "site-06-pass-3",
+      "model": "illumination",
+      "activity_type": "illuminate",
+      "target": {
+        "id": "synthetic-site-06",
+        "latitude_deg": -5,
+        "longitude_deg": -79.222322111382,
+        "altitude_km": 0,
+        "minimum_elevation_deg": 10
+      },
+      "starts_at_s": 820501200,
+      "ends_at_s": 820503600,
+      "duration_s": 40,
+      "value": 15,
+      "parameters": {
+        "minimum_elevation_deg": 10,
+        "maximum_target_sun_elevation_deg": -6,
+        "minimum_irradiance_w_m2": 0.0001,
+        "target_radius_km": 1
+      },
+      "resource_costs": {
+        "energy_wh": 2
+      }
+    },
+    {
+      "id": "site-07-pass-1",
+      "model": "illumination",
+      "activity_type": "illuminate",
+      "target": {
+        "id": "synthetic-site-07",
+        "latitude_deg": 5,
+        "longitude_deg": -79.222322111382,
+        "altitude_km": 0,
+        "minimum_elevation_deg": 10
+      },
+      "starts_at_s": 820497600,
+      "ends_at_s": 820500000,
+      "duration_s": 40,
+      "value": 16,
+      "parameters": {
+        "minimum_elevation_deg": 10,
+        "maximum_target_sun_elevation_deg": -6,
+        "minimum_irradiance_w_m2": 0.0001,
+        "target_radius_km": 1
+      },
+      "resource_costs": {
+        "energy_wh": 2
+      }
+    },
+    {
+      "id": "site-07-pass-2",
+      "model": "illumination",
+      "activity_type": "illuminate",
+      "target": {
+        "id": "synthetic-site-07",
+        "latitude_deg": 5,
+        "longitude_deg": -79.222322111382,
+        "altitude_km": 0,
+        "minimum_elevation_deg": 10
+      },
+      "starts_at_s": 820499400,
+      "ends_at_s": 820501800,
+      "duration_s": 40,
+      "value": 16,
+      "parameters": {
+        "minimum_elevation_deg": 10,
+        "maximum_target_sun_elevation_deg": -6,
+        "minimum_irradiance_w_m2": 0.0001,
+        "target_radius_km": 1
+      },
+      "resource_costs": {
+        "energy_wh": 2
+      }
+    },
+    {
+      "id": "site-07-pass-3",
+      "model": "illumination",
+      "activity_type": "illuminate",
+      "target": {
+        "id": "synthetic-site-07",
+        "latitude_deg": 5,
+        "longitude_deg": -79.222322111382,
+        "altitude_km": 0,
+        "minimum_elevation_deg": 10
+      },
+      "starts_at_s": 820501200,
+      "ends_at_s": 820503600,
+      "duration_s": 40,
+      "value": 16,
+      "parameters": {
+        "minimum_elevation_deg": 10,
+        "maximum_target_sun_elevation_deg": -6,
+        "minimum_irradiance_w_m2": 0.0001,
+        "target_radius_km": 1
+      },
+      "resource_costs": {
+        "energy_wh": 2
+      }
+    },
+    {
+      "id": "site-08-pass-1",
+      "model": "illumination",
+      "activity_type": "illuminate",
+      "target": {
+        "id": "synthetic-site-08",
+        "latitude_deg": 15,
+        "longitude_deg": -79.222322111382,
+        "altitude_km": 0,
+        "minimum_elevation_deg": 10
+      },
+      "starts_at_s": 820497600,
+      "ends_at_s": 820500000,
+      "duration_s": 40,
+      "value": 17,
+      "parameters": {
+        "minimum_elevation_deg": 10,
+        "maximum_target_sun_elevation_deg": -6,
+        "minimum_irradiance_w_m2": 0.0001,
+        "target_radius_km": 1
+      },
+      "resource_costs": {
+        "energy_wh": 2
+      }
+    },
+    {
+      "id": "site-08-pass-2",
+      "model": "illumination",
+      "activity_type": "illuminate",
+      "target": {
+        "id": "synthetic-site-08",
+        "latitude_deg": 15,
+        "longitude_deg": -79.222322111382,
+        "altitude_km": 0,
+        "minimum_elevation_deg": 10
+      },
+      "starts_at_s": 820499400,
+      "ends_at_s": 820501800,
+      "duration_s": 40,
+      "value": 17,
+      "parameters": {
+        "minimum_elevation_deg": 10,
+        "maximum_target_sun_elevation_deg": -6,
+        "minimum_irradiance_w_m2": 0.0001,
+        "target_radius_km": 1
+      },
+      "resource_costs": {
+        "energy_wh": 2
+      }
+    },
+    {
+      "id": "site-08-pass-3",
+      "model": "illumination",
+      "activity_type": "illuminate",
+      "target": {
+        "id": "synthetic-site-08",
+        "latitude_deg": 15,
+        "longitude_deg": -79.222322111382,
+        "altitude_km": 0,
+        "minimum_elevation_deg": 10
+      },
+      "starts_at_s": 820501200,
+      "ends_at_s": 820503600,
+      "duration_s": 40,
+      "value": 17,
+      "parameters": {
+        "minimum_elevation_deg": 10,
+        "maximum_target_sun_elevation_deg": -6,
+        "minimum_irradiance_w_m2": 0.0001,
+        "target_radius_km": 1
+      },
+      "resource_costs": {
+        "energy_wh": 2
+      }
+    },
+    {
+      "id": "site-09-pass-1",
+      "model": "illumination",
+      "activity_type": "illuminate",
+      "target": {
+        "id": "synthetic-site-09",
+        "latitude_deg": 25,
+        "longitude_deg": -79.222322111382,
+        "altitude_km": 0,
+        "minimum_elevation_deg": 10
+      },
+      "starts_at_s": 820497600,
+      "ends_at_s": 820500000,
+      "duration_s": 40,
+      "value": 18,
+      "parameters": {
+        "minimum_elevation_deg": 10,
+        "maximum_target_sun_elevation_deg": -6,
+        "minimum_irradiance_w_m2": 0.0001,
+        "target_radius_km": 1
+      },
+      "resource_costs": {
+        "energy_wh": 2
+      }
+    },
+    {
+      "id": "site-09-pass-2",
+      "model": "illumination",
+      "activity_type": "illuminate",
+      "target": {
+        "id": "synthetic-site-09",
+        "latitude_deg": 25,
+        "longitude_deg": -79.222322111382,
+        "altitude_km": 0,
+        "minimum_elevation_deg": 10
+      },
+      "starts_at_s": 820499400,
+      "ends_at_s": 820501800,
+      "duration_s": 40,
+      "value": 18,
+      "parameters": {
+        "minimum_elevation_deg": 10,
+        "maximum_target_sun_elevation_deg": -6,
+        "minimum_irradiance_w_m2": 0.0001,
+        "target_radius_km": 1
+      },
+      "resource_costs": {
+        "energy_wh": 2
+      }
+    },
+    {
+      "id": "site-09-pass-3",
+      "model": "illumination",
+      "activity_type": "illuminate",
+      "target": {
+        "id": "synthetic-site-09",
+        "latitude_deg": 25,
+        "longitude_deg": -79.222322111382,
+        "altitude_km": 0,
+        "minimum_elevation_deg": 10
+      },
+      "starts_at_s": 820501200,
+      "ends_at_s": 820503600,
+      "duration_s": 40,
+      "value": 18,
+      "parameters": {
+        "minimum_elevation_deg": 10,
+        "maximum_target_sun_elevation_deg": -6,
+        "minimum_irradiance_w_m2": 0.0001,
+        "target_radius_km": 1
+      },
+      "resource_costs": {
+        "energy_wh": 2
+      }
+    },
+    {
+      "id": "site-10-pass-1",
+      "model": "illumination",
+      "activity_type": "illuminate",
+      "target": {
+        "id": "synthetic-site-10",
+        "latitude_deg": 35,
+        "longitude_deg": -79.222322111382,
+        "altitude_km": 0,
+        "minimum_elevation_deg": 10
+      },
+      "starts_at_s": 820497600,
+      "ends_at_s": 820500000,
+      "duration_s": 40,
+      "value": 19,
+      "parameters": {
+        "minimum_elevation_deg": 10,
+        "maximum_target_sun_elevation_deg": -6,
+        "minimum_irradiance_w_m2": 0.0001,
+        "target_radius_km": 1
+      },
+      "resource_costs": {
+        "energy_wh": 2
+      }
+    },
+    {
+      "id": "site-10-pass-2",
+      "model": "illumination",
+      "activity_type": "illuminate",
+      "target": {
+        "id": "synthetic-site-10",
+        "latitude_deg": 35,
+        "longitude_deg": -79.222322111382,
+        "altitude_km": 0,
+        "minimum_elevation_deg": 10
+      },
+      "starts_at_s": 820499400,
+      "ends_at_s": 820501800,
+      "duration_s": 40,
+      "value": 19,
+      "parameters": {
+        "minimum_elevation_deg": 10,
+        "maximum_target_sun_elevation_deg": -6,
+        "minimum_irradiance_w_m2": 0.0001,
+        "target_radius_km": 1
+      },
+      "resource_costs": {
+        "energy_wh": 2
+      }
+    },
+    {
+      "id": "site-10-pass-3",
+      "model": "illumination",
+      "activity_type": "illuminate",
+      "target": {
+        "id": "synthetic-site-10",
+        "latitude_deg": 35,
+        "longitude_deg": -79.222322111382,
+        "altitude_km": 0,
+        "minimum_elevation_deg": 10
+      },
+      "starts_at_s": 820501200,
+      "ends_at_s": 820503600,
+      "duration_s": 40,
+      "value": 19,
+      "parameters": {
+        "minimum_elevation_deg": 10,
+        "maximum_target_sun_elevation_deg": -6,
+        "minimum_irradiance_w_m2": 0.0001,
+        "target_radius_km": 1
+      },
+      "resource_costs": {
+        "energy_wh": 2
+      }
+    },
+    {
+      "id": "site-11-pass-1",
+      "model": "illumination",
+      "activity_type": "illuminate",
+      "target": {
+        "id": "synthetic-site-11",
+        "latitude_deg": 45,
+        "longitude_deg": -79.222322111382,
+        "altitude_km": 0,
+        "minimum_elevation_deg": 10
+      },
+      "starts_at_s": 820497600,
+      "ends_at_s": 820500000,
+      "duration_s": 40,
+      "value": 20,
+      "parameters": {
+        "minimum_elevation_deg": 10,
+        "maximum_target_sun_elevation_deg": -6,
+        "minimum_irradiance_w_m2": 0.0001,
+        "target_radius_km": 1
+      },
+      "resource_costs": {
+        "energy_wh": 2
+      }
+    },
+    {
+      "id": "site-11-pass-2",
+      "model": "illumination",
+      "activity_type": "illuminate",
+      "target": {
+        "id": "synthetic-site-11",
+        "latitude_deg": 45,
+        "longitude_deg": -79.222322111382,
+        "altitude_km": 0,
+        "minimum_elevation_deg": 10
+      },
+      "starts_at_s": 820499400,
+      "ends_at_s": 820501800,
+      "duration_s": 40,
+      "value": 20,
+      "parameters": {
+        "minimum_elevation_deg": 10,
+        "maximum_target_sun_elevation_deg": -6,
+        "minimum_irradiance_w_m2": 0.0001,
+        "target_radius_km": 1
+      },
+      "resource_costs": {
+        "energy_wh": 2
+      }
+    },
+    {
+      "id": "site-11-pass-3",
+      "model": "illumination",
+      "activity_type": "illuminate",
+      "target": {
+        "id": "synthetic-site-11",
+        "latitude_deg": 45,
+        "longitude_deg": -79.222322111382,
+        "altitude_km": 0,
+        "minimum_elevation_deg": 10
+      },
+      "starts_at_s": 820501200,
+      "ends_at_s": 820503600,
+      "duration_s": 40,
+      "value": 20,
+      "parameters": {
+        "minimum_elevation_deg": 10,
+        "maximum_target_sun_elevation_deg": -6,
+        "minimum_irradiance_w_m2": 0.0001,
+        "target_radius_km": 1
+      },
+      "resource_costs": {
+        "energy_wh": 2
+      }
+    },
+    {
+      "id": "site-12-pass-1",
+      "model": "illumination",
+      "activity_type": "illuminate",
+      "target": {
+        "id": "synthetic-site-12",
+        "latitude_deg": 55,
+        "longitude_deg": -79.222322111382,
+        "altitude_km": 0,
+        "minimum_elevation_deg": 10
+      },
+      "starts_at_s": 820497600,
+      "ends_at_s": 820500000,
+      "duration_s": 40,
+      "value": 21,
+      "parameters": {
+        "minimum_elevation_deg": 10,
+        "maximum_target_sun_elevation_deg": -6,
+        "minimum_irradiance_w_m2": 0.0001,
+        "target_radius_km": 1
+      },
+      "resource_costs": {
+        "energy_wh": 2
+      }
+    },
+    {
+      "id": "site-12-pass-2",
+      "model": "illumination",
+      "activity_type": "illuminate",
+      "target": {
+        "id": "synthetic-site-12",
+        "latitude_deg": 55,
+        "longitude_deg": -79.222322111382,
+        "altitude_km": 0,
+        "minimum_elevation_deg": 10
+      },
+      "starts_at_s": 820499400,
+      "ends_at_s": 820501800,
+      "duration_s": 40,
+      "value": 21,
+      "parameters": {
+        "minimum_elevation_deg": 10,
+        "maximum_target_sun_elevation_deg": -6,
+        "minimum_irradiance_w_m2": 0.0001,
+        "target_radius_km": 1
+      },
+      "resource_costs": {
+        "energy_wh": 2
+      }
+    },
+    {
+      "id": "site-12-pass-3",
+      "model": "illumination",
+      "activity_type": "illuminate",
+      "target": {
+        "id": "synthetic-site-12",
+        "latitude_deg": 55,
+        "longitude_deg": -79.222322111382,
+        "altitude_km": 0,
+        "minimum_elevation_deg": 10
+      },
+      "starts_at_s": 820501200,
+      "ends_at_s": 820503600,
+      "duration_s": 40,
+      "value": 21,
+      "parameters": {
+        "minimum_elevation_deg": 10,
+        "maximum_target_sun_elevation_deg": -6,
+        "minimum_irradiance_w_m2": 0.0001,
+        "target_radius_km": 1
+      },
+      "resource_costs": {
+        "energy_wh": 2
+      }
+    }
+  ]
+}

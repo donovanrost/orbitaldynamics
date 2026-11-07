@@ -2,7 +2,7 @@ import { reactive, watch } from "vue"
 import { api, ApiError } from "./api"
 import { connectRuns } from "./socket"
 import { clamp, shortId } from "./format"
-import { stageMeta } from "./domain"
+import { executed, stageMeta } from "./domain"
 import type { BottomTab, RunDetail, RunSummary, Selection, Spacecraft, Study } from "./types"
 
 export interface Toast {
@@ -55,6 +55,8 @@ export const store = reactive({
 
   stage: 0,
   t: 0,
+  /** Visible part of the run on the timeline and battery charts, seconds from epoch; null shows it all. */
+  timeView: null as { start: number; end: number } | null,
   playing: false,
   speed: 20,
   sel: { kind: "none" } as Selection,
@@ -136,6 +138,59 @@ export function setStage(i: number) {
   if (asOf != null && store.t < asOf - store.run.epoch_s) setTime(asOf - store.run.epoch_s)
 }
 
+// ---------- time window ----------
+
+/** Zooming stops at a span where a 1 s step is still a few pixels wide. */
+const MIN_SPAN_S = 20
+
+export const timeWindow = () => store.timeView ?? { start: 0, end: store.run?.duration_s ?? 1 }
+
+export function setTimeView(start: number, end: number) {
+  const total = store.run?.duration_s ?? 0
+  if (!total) return
+  const span = clamp(end - start, Math.min(MIN_SPAN_S, total), total)
+  const from = clamp(start, 0, total - span)
+  store.timeView = span >= total ? null : { start: from, end: from + span }
+}
+
+/** Zooms by `factor` (>1 zooms in) keeping time `at` under the same point. */
+export function zoomTime(factor: number, at?: number) {
+  const v = timeWindow()
+  const anchor = at ?? (v.start + v.end) / 2
+  const f = (anchor - v.start) / (v.end - v.start)
+  const span = (v.end - v.start) / factor
+  setTimeView(anchor - f * span, anchor - f * span + span)
+}
+
+export function panTime(seconds: number) {
+  const v = timeWindow()
+  setTimeView(v.start + seconds, v.end + seconds)
+}
+
+/** Frames every opportunity and service in the current stage. */
+export function fitServices() {
+  const run = store.run
+  const stage = run?.stages[store.stage]
+  if (!run || !stage) return
+  const spans = [...stage.opps, ...stage.activities, ...executed(run, store.stage)]
+  if (!spans.length) return (store.timeView = null)
+  const lo = Math.min(...spans.map((s) => s.start)) - run.epoch_s
+  const hi = Math.max(...spans.map((s) => s.end)) - run.epoch_s
+  const pad = Math.max(10, (hi - lo) * 0.06)
+  setTimeView(lo - pad, hi + pad)
+}
+
+// Keep the playhead in view while it plays or steps past the edge.
+watch(
+  () => store.t,
+  (t) => {
+    const v = store.timeView
+    if (!v || (t >= v.start && t <= v.end)) return
+    const span = v.end - v.start
+    setTimeView(t - span * 0.1, t + span * 0.9)
+  },
+)
+
 let lastFrame = 0
 function tick(ts: number) {
   if (!store.playing || !store.run) return
@@ -173,6 +228,7 @@ export async function openRun(id: string, opts: { push?: boolean } = {}) {
     store.compare = null
     if (!sameRun) {
       store.playing = false
+      store.timeView = null
       store.stage = 0
       store.t = firstServiceTime(run)
       if (!["asset", "request"].includes(store.sel.kind) || !run.assets.length) select({ kind: "study", id: run.study_id })

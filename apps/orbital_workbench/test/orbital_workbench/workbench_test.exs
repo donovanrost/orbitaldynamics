@@ -11,6 +11,26 @@ defmodule OrbitalWorkbench.WorkbenchTest do
     }
   end
 
+  @tag timeout: 120_000
+  test "large fleet demo is repeatable, preserves all requests and produces a real schedule" do
+    {:ok, study} = Workbench.ensure_large_example!()
+    assert {:ok, same} = Workbench.ensure_large_example!()
+    assert same.id == study.id
+    assert length(study.configuration["mission"]["assets"]) == 12
+    assert length(study.configuration["mission"]["requests"]) == 36
+    refute OrbitalWorkbenchWeb.WorkbenchJSON.study(study).editable
+    assert {:error, _} = Workbench.update_study(study.id, %{})
+    {:ok, run} = Workbench.start_run(study.id)
+    on_exit(fn -> File.rm_rf!(Workbench.run_directory(run.id)) end)
+    StudyRunner.execute(run)
+    completed = Workbench.get_run!(run.id)
+    assert completed.status == "completed", inspect(completed.error)
+    assert length(completed.result["tracks"]) == 12
+    assert [stage] = completed.result["stages"]
+    assert length(stage["requests"]) == 36
+    assert length(stage["activities"]) > 0
+  end
+
   test "editing a reusable design cannot change captured study or run inputs", %{craft: craft} do
     params = study_params(craft.id)
     assert {:ok, study} = Workbench.create_study(params)

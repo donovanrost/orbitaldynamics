@@ -81,6 +81,30 @@ defmodule OrbitalWorkbench.Workbench do
     end)
   end
 
+  @doc "Adds the larger synthetic demo without changing existing studies."
+  def ensure_large_example! do
+    Repo.transaction(fn ->
+      mission = template("large_illumination")
+
+      Enum.find(
+        list_studies(),
+        &(get_in(&1.configuration, ["mission", "mission_id"]) == mission["mission_id"])
+      ) ||
+        %Study{}
+        |> Study.changeset(%{
+          name: "Fleet illumination · 12 spacecraft / 36 requests",
+          kind: "illumination",
+          configuration: %{"mission" => mission}
+        })
+        |> Repo.insert!()
+    end)
+  end
+
+  def editable_study?(%Study{kind: "illumination", configuration: %{"mission" => mission}}),
+    do: length(mission["requests"] || []) == 1 and length(mission["assets"] || []) <= 6
+
+  def editable_study?(_), do: false
+
   def save_spacecraft(id, params) do
     craft = if id, do: get_spacecraft!(id), else: %Spacecraft{}
     base = craft.configuration || hd(template("reference_illumination")["assets"])
@@ -96,13 +120,11 @@ defmodule OrbitalWorkbench.Workbench do
 
   @doc "Replaces an illumination study's definition. Existing runs keep their captured inputs."
   def update_study(id, params) do
-    case get_study!(id) do
-      %Study{kind: "illumination"} = study ->
-        save_study(study, params)
+    study = get_study!(id)
 
-      _ ->
-        {:error, "Scenario studies come from bundled example files and can't be edited here"}
-    end
+    if editable_study?(study),
+      do: save_study(study, params),
+      else: {:error, "This study uses a bundled definition and can't be edited here"}
   rescue
     e in [Ecto.NoResultsError, Ecto.Query.CastError] -> {:error, Exception.message(e)}
   end

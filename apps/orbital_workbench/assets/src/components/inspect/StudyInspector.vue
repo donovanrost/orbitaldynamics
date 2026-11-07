@@ -24,6 +24,7 @@ const pickDesign = (e: Event) => setDraft(key.value, "spacecraft_id", (e.target 
     <p v-if="study.kind === 'operations'">
       {{ study.summary.asset_count }} mirror spacecraft serve {{ study.summary.request_count }} night-side illumination requests through {{ study.summary.step_count }} scripted operations steps.
     </p>
+    <p v-else-if="!study.editable">{{ study.summary.asset_count }} mirror spacecraft search for opportunities across {{ study.summary.request_count }} synthetic illumination requests.</p>
     <p v-else>Searches the horizon for illumination opportunities at one site and schedules the service.</p>
     <div class="actions">
       <template v-if="isOpen">
@@ -66,7 +67,7 @@ const pickDesign = (e: Event) => setDraft(key.value, "spacecraft_id", (e.target 
       <div class="k">Horizon</div><div class="v">{{ study.summary.duration_s }} s</div>
       <div class="k">Spacecraft</div><div class="v">{{ study.summary.asset_count }}</div>
       <div class="k">Requests</div><div class="v">{{ study.summary.request_count }}</div>
-      <p class="note">Scenario studies come from the library's bundled example files, so they are read-only here.</p>
+      <p class="note">This study uses a bundled definition and is read-only here.</p>
     </div>
   </Section>
 

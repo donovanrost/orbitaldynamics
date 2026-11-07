@@ -21,3 +21,9 @@ Open http://localhost:4100. `mix setup` runs `npm install` in `assets/`; in deve
 To run a second dev server against a copy of the database: `WORKBENCH_DB=/path/copy.db PORT=4187 mix phx.server`. Use the Erlang / Elixir versions pinned at the repository root.
 
 The app owns saved designs, studies, run execution and presentation; `../../packages/orbital_dynamics` owns the calculations. See the root README for the demo script, architecture, persistence and current scope.
+
+## Larger fleet demo
+
+With the dev server stopped, run `mise exec -- mix run priv/repo/large_demo.exs` from this app directory. It adds a synthetic study with 12 spacecraft spaced 30° apart, 36 requests at 12 sites, and a 100-minute horizon at 20-second cadence. It runs the actual library analysis and prints a result URL. Start `mix phx.server` and open that URL to inspect the map, scrollable fleet timeline, requests and checks. Repeating the command reuses the study and creates a fresh run.
+
+The bundled multi-request definition is read-only because the current form edits one target at a time. Existing studies and runs are preserved.
