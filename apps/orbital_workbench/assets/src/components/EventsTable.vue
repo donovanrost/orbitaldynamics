@@ -16,6 +16,8 @@ const rows = computed(() => {
   const scoped = store.sel.kind === "asset" ? all.filter((e) => e.asset === (store.sel as { id: string }).id) : all
   return filter.value ? scoped.filter((e) => e.type === filter.value) : scoped
 })
+// Moves only the playhead; the row itself also selects the event's spacecraft.
+const jump = (abs: number) => setTime(abs - run.value.epoch_s)
 const open = (e: OrbitEvent) => {
   setTime(e.start - run.value.epoch_s)
   if (e.asset) select({ kind: "asset", id: e.asset })
@@ -43,8 +45,11 @@ const open = (e: OrbitEvent) => {
             <td class="strong"><span class="swatch" :style="{ background: `var(${eventToken(typeOf(e.type) ?? { color: '' })})` }"></span> {{ typeOf(e.type)?.label ?? e.type }}</td>
             <td>{{ e.asset ?? "—" }}</td>
             <td>{{ e.station ?? "—" }}</td>
-            <td class="mono">{{ fmtT(e.start - run.epoch_s) }}</td>
-            <td class="mono">{{ e.end != null ? fmtT(e.end - run.epoch_s) : "—" }}</td>
+            <td><button class="row-link mono" :aria-label="`Jump to ${fmtT(e.start - run.epoch_s)}`" title="Jump to time" @click.stop="jump(e.start)">{{ fmtT(e.start - run.epoch_s) }}</button></td>
+            <td>
+              <button v-if="e.end != null" class="row-link mono" :aria-label="`Jump to ${fmtT(e.end - run.epoch_s)}`" title="Jump to time" @click.stop="jump(e.end)">{{ fmtT(e.end - run.epoch_s) }}</button>
+              <span v-else class="mono">—</span>
+            </td>
             <td class="mono">{{ e.end != null ? `${fmtNum(e.end - e.start)} s` : "instant" }}</td>
             <td>{{ e.direction ? humanize(e.direction) : "—" }}</td>
             <td>{{ typeOf(e.type) ? describeLimits(typeOf(e.type)!) : "" }}</td>

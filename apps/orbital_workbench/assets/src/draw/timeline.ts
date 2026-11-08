@@ -401,6 +401,9 @@ export class Timeline {
     axis.clipPlot(g, h)
     axis.drawTicks(g, top, bottom)
     if (starts && rulerAsset) this.drawRuler(g, axis, run, rulerAsset, starts)
+    // The selected service's interval on the ruler, readable even when its row is scrolled away.
+    const selService = selReq ? selAct ?? done.find((a) => a.req === selReq) : undefined
+    if (selService) this.markInterval(g, axis, selService.start, selService.end)
 
     if (meta.asOf != null) {
       const x = axis.x(meta.asOf)
@@ -712,6 +715,26 @@ export class Timeline {
       g.lineWidth = 1
     }
     this.hit(x0, x1, y, y + h, 3, { kind: "service", asset: a.asset, req: a.req, start: a.start, end: a.end, done: a.done })
+  }
+
+  private markInterval(g: CanvasRenderingContext2D, axis: TimeAxis, start: number, end: number) {
+    const x0 = axis.x(start)
+    const x1 = Math.max(x0 + 2, axis.x(end))
+    g.fillStyle = alpha(C["--focus"], 0.14)
+    g.fillRect(x0, 0, x1 - x0, AXIS_H)
+    g.fillStyle = C["--focus"]
+    g.fillRect(Math.round(x0), 0, 1.5, AXIS_H)
+    g.fillRect(Math.round(x1) - 1, 0, 1.5, AXIS_H)
+    const rel = (abs: number) => fmtClock(abs - axis.run.epoch_s)
+    const label = `${rel(start)}–${rel(end)}`
+    g.font = mono(10)
+    const tw = g.measureText(label).width
+    const lx = Math.min(Math.max(GUTTER + 2, (x0 + x1) / 2 - tw / 2), axis.w - tw - 4)
+    g.fillStyle = C["--panel"]
+    g.fillRect(lx - 3, 4, tw + 6, 15)
+    g.fillStyle = C["--focus"]
+    g.textBaseline = "middle"
+    g.fillText(label, lx, 12)
   }
 
   /** The topmost item under a point: services over opportunities over windows; narrower wins ties. */

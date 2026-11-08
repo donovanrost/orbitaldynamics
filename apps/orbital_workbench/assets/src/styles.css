@@ -253,6 +253,9 @@ svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5;stro
 .bbody{flex:1;min-height:0;position:relative}
 .bbody>section{position:absolute;inset:0}
 .time-surface>canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.time-surface>canvas:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+.ruler-pin{position:sticky;top:0;display:block;width:100%;height:38px;margin-bottom:-38px;z-index:3;visibility:hidden}
+.ruler-pin.shown{visibility:visible}
 .table-wrap{position:absolute;inset:0;overflow:auto;scrollbar-width:thin}
 table{border-collapse:collapse;width:100%;font-size:12px;font-variant-numeric:tabular-nums}
 th{position:sticky;top:0;background:var(--panel);text-align:left;font-weight:500;color:var(--fg3);font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;padding:6px 10px;border-bottom:1px solid var(--line);white-space:nowrap;z-index:1}

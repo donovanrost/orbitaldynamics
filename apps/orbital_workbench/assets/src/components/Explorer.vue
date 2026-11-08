@@ -8,7 +8,7 @@ import {
 import { groupAssets, itemDrafted, stationUplink, type ItemKind } from "../mission"
 import { requestState, assetToken } from "../domain"
 import { fmtRunTime, humanize, shortId } from "../format"
-import { mapControls, setTab } from "../commands"
+import { mapControls, showServiceInTimeline } from "../commands"
 
 const collapsed = reactive<Record<string, boolean>>({})
 const study = computed(openStudy)
@@ -50,7 +50,7 @@ function itemMenu(e: MouseEvent, kind: ItemKind, id: string) {
   menu(e, [
     { label: "Inspect", run: () => select({ kind, id }) },
     ...(kind === "request" && runHas("request", id)
-      ? [{ label: "Show in timeline", run: () => (setTab("timeline"), select({ kind: "request", id }, { reveal: true })) }]
+      ? [{ label: "Show service in timeline", run: () => showServiceInTimeline(id) }]
       : []),
     ...(kind === "target" ? [{ label: "New request here", run: () => add("request", { target: id }) }] : []),
     { sep: true },
@@ -174,7 +174,7 @@ function itemMenu(e: MouseEvent, kind: ItemKind, id: string) {
               :class="['titem', 'doc', { sel: isSelected('request', r.id) }]"
               style="--d: 2"
               @click="select({ kind: 'request', id: r.id })"
-              @contextmenu="menu($event, [{ label: 'Inspect', run: () => select({ kind: 'request', id: r.id }) }, { label: 'Show in timeline', run: () => (setTab('timeline'), select({ kind: 'request', id: r.id }, { reveal: true })) }, { label: 'Focus on map', run: () => (select({ kind: 'request', id: r.id }), mapControls.focus()) }])"
+              @contextmenu="menu($event, [{ label: 'Inspect', run: () => select({ kind: 'request', id: r.id }) }, { label: 'Show service in timeline', run: () => showServiceInTimeline(r.id) }, { label: 'Focus on map', run: () => (select({ kind: 'request', id: r.id }), mapControls.focus()) }])"
             >
               <span :class="['dot', dot(requestState(run, store.stage, r.id).status)]"></span><span class="name">{{ r.id }}</span><span class="meta">{{ r.target }}</span>
             </button>

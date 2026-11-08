@@ -1,4 +1,5 @@
-import { store, openStudy, reviewing, editMission, backToReview, play, setStage, setTime, select, setPanel, setTheme, runOpenStudy, openStudyById, openRun, setWorkspace } from "./store"
+import { allActivities, requestState } from "./domain"
+import { store, openStudy, reviewing, editMission, backToReview, play, setStage, setTime, select, setPanel, setTheme, runOpenStudy, openStudyById, openRun, setWorkspace, setTimeView } from "./store"
 import { fmtT, shortId } from "./format"
 import type { BottomTab } from "./types"
 
@@ -18,6 +19,50 @@ export const mapControls: MapControls = { fit: () => {}, focus: () => {}, frame:
 export const setTab = (tab: BottomTab) => {
   store.tab = tab
   if (!store.panels.bottom) setPanel("bottom", true)
+}
+
+/**
+ * Shows a span on the timeline: opens it, zooms to the span with some margin, puts the playhead at
+ * its start and scrolls the given row into view.
+ */
+export function showSpanInTimeline(absStart: number, absEnd: number, row: { kind: "asset" | "request" | "requests"; id: string }) {
+  const run = store.run
+  if (!run) return
+  setTab("timeline")
+  const e = run.epoch_s
+  const pad = Math.max(30, (absEnd - absStart) * 0.5)
+  setTimeView(absStart - e - pad, absEnd - e + pad)
+  setTime(absStart - e)
+  store.timelineFocus = { ...row, nonce: (store.timelineFocus?.nonce ?? 0) + 1 }
+}
+
+/**
+ * The one way to show a request in the timeline: selects it, then shows its service (or, if it
+ * wasn't served, its window) with the row that holds it in view.
+ */
+export function showServiceInTimeline(reqId: string) {
+  const run = store.run
+  const r = run?.requests.find((x) => x.id === reqId)
+  if (!run || !r) return
+  select({ kind: "request", id: reqId })
+  const act = requestState(run, store.stage, reqId).act
+  const byRequest = store.timelineRows.mode === "requests"
+  if (act) showSpanInTimeline(act.start, act.end, byRequest ? { kind: "request", id: reqId } : { kind: "asset", id: act.asset })
+  else showSpanInTimeline(r.start, r.end, byRequest ? { kind: "request", id: reqId } : { kind: "requests", id: reqId })
+}
+
+/** Shows a spacecraft's row, at its next service from the playhead (or its first). */
+export function showAssetInTimeline(assetId: string) {
+  const run = store.run
+  if (!run) return
+  const acts = allActivities(run, store.stage).filter((a) => a.asset === assetId).sort((a, b) => a.start - b.start)
+  const next = acts.find((a) => a.end >= run.epoch_s + store.t) ?? acts[0]
+  if (store.timelineRows.mode !== "assets") store.timelineRows.mode = "assets"
+  if (next) showSpanInTimeline(next.start, next.end, { kind: "asset", id: assetId })
+  else {
+    setTab("timeline")
+    store.timelineFocus = { kind: "asset", id: assetId, nonce: (store.timelineFocus?.nonce ?? 0) + 1 }
+  }
 }
 
 export function commands(): Command[] {

@@ -53,6 +53,8 @@ export const store = reactive({
   groundSites: [] as GroundSite[],
   /** Catalog sites ticked in the station picker, shared with the map. */
   stationPick: [] as string[],
+  /** A timeline row to bring into view; the nonce makes repeating the same request scroll again. */
+  timelineFocus: null as { kind: "asset" | "request" | "requests"; id: string; nonce: number } | null,
   /** Targets the request generator would add, previewed on the map until applied or abandoned. */
   gridPreview: null as ProposedGrid | null,
   /** Catalog sites the picker's filter currently shows. */

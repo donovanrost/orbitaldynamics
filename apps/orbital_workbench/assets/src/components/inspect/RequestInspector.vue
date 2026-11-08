@@ -3,12 +3,12 @@ import { computed, nextTick, onMounted, ref, watch } from "vue"
 import Section from "../Section.vue"
 import MissionRequestEditor from "./MissionRequestEditor.vue"
 import MissionItemActions from "./MissionItemActions.vue"
-import { store, select, openStudy, reviewing, editMission, setTime, setTimeView } from "../../store"
+import { store, openStudy, reviewing, editMission } from "../../store"
 import { findItem } from "../../mission"
 import { assetToken, decisionLead, nearestMiss, spacecraftDecisions, requestState, statusLabel, statusTone, uplinkPasses, uplinkView } from "../../domain"
 import { checkLabel, checkName, fmtCheck, fmtLat, fmtLon, fmtNum, fmtT, humanize } from "../../format"
 import { C, paletteVersion } from "../../draw/canvas"
-import { mapControls, setTab } from "../../commands"
+import { mapControls, showServiceInTimeline, showSpanInTimeline } from "../../commands"
 
 const props = defineProps<{ id: string }>()
 // A mission request may exist only in the document (added since the last run), only in the run
@@ -35,12 +35,12 @@ const miss = computed(() =>
 const goToMiss = () => {
   const m = miss.value
   if (!m || m.kind === "unknown") return
-  setTab("timeline")
-  store.t = m.t - run.value.epoch_s
+  showSpanInTimeline(m.t, m.t, { kind: "asset", id: m.asset })
 }
 // How the request's command reaches its spacecraft, when the run planned uplinks.
 const uplink = computed(() => (inRun.value ? uplinkView(run.value, props.id, state.value.act) : null))
-const showAt = (abs: number) => (setTab("timeline"), (store.t = abs - run.value.epoch_s))
+// Passes sit in their spacecraft's event lane, so that row is the one brought into view.
+const showPass = (p: { start: number; end: number; asset: string }) => showSpanInTimeline(p.start, p.end, { kind: "asset", id: p.asset })
 /** For a request left out: per spacecraft, why no pass could carry its command in time. */
 const uplinkWhy = computed(() => {
   const u = uplink.value
@@ -102,18 +102,8 @@ function drawStrips() {
 }
 watch(() => [analyses.value, state.value, paletteVersion.value, store.sizes.right], () => nextTick(drawStrips))
 onMounted(drawStrips)
-/**
- * Follows the decision into time: zooms the timeline to a span and puts the playhead at its start.
- * The run, stage, selection and the panes beside it stay as they are.
- */
-function showSpan(absStart: number, absEnd: number) {
-  const e = run.value.epoch_s
-  const pad = Math.max(30, (absEnd - absStart) * 0.5)
-  setTab("timeline")
-  setTimeView(absStart - e - pad, absEnd - e + pad)
-  setTime(absStart - e)
-}
-const reveal = () => (setTab("timeline"), select({ kind: "request", id: props.id }, { reveal: true }))
+// One way into the timeline for this request: its service (or window), zoomed, with its row in view.
+const showService = () => showServiceInTimeline(props.id)
 </script>
 
 <template>
@@ -130,7 +120,7 @@ const reveal = () => (setTab("timeline"), select({ kind: "request", id: props.id
     <MissionItemActions v-if="def" :study-id="study!.id" kind="request" :id="id" />
     <div v-if="inRun" class="actions">
       <button class="btn" @click="mapControls.focus()">Focus on map</button>
-      <button class="btn" @click="reveal">Show in timeline</button>
+      <button class="btn" @click="showService">{{ state.act ? "Show service in timeline" : "Show window in timeline" }}</button>
       <button v-if="authored && !def" class="btn" @click="editMission({ kind: 'request', id })">Edit in mission</button>
     </div>
   </div>
@@ -138,7 +128,6 @@ const reveal = () => (setTab("timeline"), select({ kind: "request", id: props.id
     <div class="props">
       <div v-if="state.act" class="good">
         <span>✓ {{ state.executed ? "Executed" : "Assigned" }} to {{ state.act.asset }}, {{ rel(state.act.start) }}–{{ rel(state.act.end) }}</span>
-        <button class="row-link link follow" @click="showSpan(state.act.start, state.act.end)">Show</button>
       </div>
       <template v-else-if="gates.length">
         <div v-if="lead" class="reason">{{ lead }}</div>
@@ -155,7 +144,7 @@ const reveal = () => (setTab("timeline"), select({ kind: "request", id: props.id
         </table>
         <p v-for="d in gates.filter((x) => x.why)" :key="d.asset" class="note gate-why">
           <b>{{ d.asset }}</b> · {{ d.why }}
-          <button v-if="d.outage" class="row-link link" @click="showSpan(d.outage.start, d.outage.end)">Show outage</button>
+          <button v-if="d.outage" class="row-link link" @click="showSpanInTimeline(d.outage.start, d.outage.end, { kind: 'asset', id: d.asset })">Show outage</button>
         </p>
         <p v-if="state.reasons.length" class="note">Planner reasons: {{ state.reasons.map(humanize).join(", ").toLowerCase() }}.</p>
       </template>
@@ -180,8 +169,8 @@ const reveal = () => (setTab("timeline"), select({ kind: "request", id: props.id
           </p>
         </template>
         <div class="actions full">
-          <button class="btn" @click="showAt(uplink.carrying.start)">Show pass</button>
-          <button v-if="uplink.bookBy && uplink.bookBy.id !== uplink.carrying.id" class="btn" @click="showAt(uplink.bookBy.start)">Show last pass</button>
+          <button class="btn" @click="showPass(uplink.carrying)">Show pass</button>
+          <button v-if="uplink.bookBy && uplink.bookBy.id !== uplink.carrying.id" class="btn" @click="showPass(uplink.bookBy)">Show last pass</button>
         </div>
       </template>
       <p v-else-if="state.act" class="note full">Served without a matching pass in the run's results. Rerun the mission to refresh its uplink data.</p>

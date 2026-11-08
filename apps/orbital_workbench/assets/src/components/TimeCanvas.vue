@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from "vue"
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue"
 import { store, select, setTime, timeWindow, setTimeView, zoomTime, panTime } from "../store"
 import { paletteVersion, sizeCanvas } from "../draw/canvas"
 import { Timeline, drawBattery, layoutTimeline, GUTTER, AXIS_H, type TimeAxis, type TimelineItem } from "../draw/timeline"
@@ -10,6 +10,10 @@ import TimeOverview from "./TimeOverview.vue"
 
 const props = defineProps<{ kind: "timeline" | "battery" }>()
 const canvas = ref<HTMLCanvasElement>()
+// The ruler strip, pinned above the rows so time stays readable while scrolling through spacecraft.
+const ruler = ref<HTMLCanvasElement>()
+const rows = ref<HTMLElement>()
+const scrolled = ref(false)
 const timeline = new Timeline()
 // The timeline is as tall as its rows need; the pane scrolls when that exceeds the panel.
 const minHeight = computed(() =>
@@ -31,7 +35,42 @@ function draw() {
     timeline.draw(g, w, h, run, store.stage, store.t, store.sel, view, store.expandedRows, store.timelineStyle, store.hiddenEvents, store.timelineRows)
     axis = timeline.axis
   } else axis = drawBattery(g, w, h, run, store.stage, store.t, store.sel, view)
+  pinRuler()
 }
+
+/** Copies the ruler from the top of the plot into the pinned strip. */
+function pinRuler() {
+  const cv = canvas.value
+  const rc = ruler.value
+  if (!cv || !rc) return
+  const [w, , rg] = sizeCanvas(rc)
+  const dpr = window.devicePixelRatio || 1
+  rg.setTransform(1, 0, 0, 1, 0, 0)
+  rg.clearRect(0, 0, rc.width, rc.height)
+  rg.drawImage(cv, 0, 0, cv.width, Math.min(cv.height, AXIS_H * dpr), 0, 0, rc.width, rc.height)
+  rg.setTransform(dpr, 0, 0, dpr, 0, 0)
+  rg.fillStyle = "rgba(0,0,0,0.12)"
+  rg.fillRect(0, AXIS_H - 1, w, 1)
+}
+
+// ---------- bringing a row into view ----------
+
+let handled = 0
+function scrollToFocus() {
+  const f = store.timelineFocus
+  const el = rows.value
+  const run = store.run
+  if (!f || f.nonce === handled || !el || !run || props.kind !== "timeline") return
+  handled = f.nonce
+  const layout = layoutTimeline(run, store.stage, store.expandedRows, store.hiddenEvents, store.timelineRows)
+  const row = f.kind === "requests" ? layout.requestRow : layout.rows.find((r) => r.kind === f.kind && r.id === f.id)
+  if (!row) return
+  // Below the pinned ruler, and only when the row isn't already fully in view.
+  const top = el.scrollTop + AXIS_H
+  const bottom = el.scrollTop + el.clientHeight
+  if (row.y < top || row.y + row.h > bottom) el.scrollTo({ top: Math.max(0, row.y - AXIS_H - 6), behavior: "smooth" })
+}
+watch(() => store.timelineFocus?.nonce, () => nextTick(scrollToFocus))
 const redraw = () => (frame ||= requestAnimationFrame(draw))
 watch(() => [store.run, store.stage, store.t, store.sel, store.timeView, paletteVersion.value], redraw)
 watch(() => [store.expandedRows, store.timelineStyle, store.hiddenEvents, store.timelineRows], redraw, { deep: true })
@@ -91,14 +130,15 @@ watch(() => [store.timeView, store.stage, store.run], () => (tip.value = null))
 
 type Drag = { mode: "scrub" } | { mode: "pan"; x: number; start: number; end: number }
 let drag: Drag | null = null
+// Both the plot and the pinned ruler handle pointers; the ruler's coordinates are the plot's top strip.
 const local = (e: PointerEvent | WheelEvent) => {
-  const r = canvas.value!.getBoundingClientRect()
+  const r = (e.currentTarget as HTMLElement).getBoundingClientRect()
   return [e.clientX - r.left, e.clientY - r.top] as const
 }
 
 function down(e: PointerEvent) {
   const [x, y] = local(e)
-  canvas.value!.setPointerCapture(e.pointerId)
+  ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
   if (y < AXIS_H && x > GUTTER) {
     const v = timeWindow()
     drag = { mode: "pan", x: e.clientX, start: v.start, end: v.end }
@@ -134,7 +174,7 @@ function move(e: PointerEvent) {
   }
   const item = props.kind === "timeline" ? timeline.itemAt(x, y) : null
   tip.value = item && item.kind !== "row" ? { x, y, item } : null
-  canvas.value!.style.cursor = y < AXIS_H && x > GUTTER ? "grab" : item ? "pointer" : x > GUTTER ? "col-resize" : ""
+  ;(e.currentTarget as HTMLElement).style.cursor = y < AXIS_H && x > GUTTER ? "grab" : item ? "pointer" : x > GUTTER ? "col-resize" : ""
 }
 
 function up() {
@@ -154,11 +194,34 @@ function wheel(e: WheelEvent) {
   }
 }
 
+// ---------- keyboard playhead ----------
+
+// The plot is a slider for the playhead: arrows step, Page keys move a tenth of the view, Home/End jump.
+const valueText = computed(() => `${fmtT(store.t)} of ${store.run ? fmtT(store.run.duration_s) : "—"}`)
+function key(e: KeyboardEvent) {
+  if (!store.run) return
+  const span = timeWindow().end - timeWindow().start
+  const step = e.shiftKey ? 60 : 10
+  const to =
+    e.key === "ArrowRight" || e.key === "ArrowUp" ? store.t + step
+    : e.key === "ArrowLeft" || e.key === "ArrowDown" ? store.t - step
+    : e.key === "PageUp" ? store.t + span / 10
+    : e.key === "PageDown" ? store.t - span / 10
+    : e.key === "Home" ? 0
+    : e.key === "End" ? store.run.duration_s
+    : null
+  if (to == null) return
+  e.preventDefault()
+  e.stopPropagation()
+  setTime(to)
+}
+
 let ro: ResizeObserver
 onMounted(() => {
   ro = new ResizeObserver(redraw)
   ro.observe(canvas.value!)
   redraw()
+  nextTick(scrollToFocus)
 })
 onUnmounted(() => ro.disconnect())
 </script>
@@ -166,12 +229,29 @@ onUnmounted(() => ro.disconnect())
 <template>
   <section class="time-pane">
     <TimeOverview />
-    <div class="time-rows" @scroll="tip = null">
+    <div ref="rows" class="time-rows" @scroll="(tip = null), (scrolled = rows!.scrollTop > 0)">
+      <canvas
+        ref="ruler"
+        :class="['ruler-pin', { shown: scrolled }]"
+        aria-hidden="true"
+        @pointerdown="down"
+        @pointermove="move"
+        @pointerup="up"
+        @pointerleave="tip = null"
+        @wheel="wheel"
+      ></canvas>
       <div class="time-surface" :style="{ minHeight }">
         <canvas
           ref="canvas"
-          role="img"
-          :aria-label="kind === 'timeline' ? 'Plan timeline: request windows, opportunities, scheduled and executed services per spacecraft' : 'Modeled battery energy per spacecraft'"
+          role="slider"
+          tabindex="0"
+          :aria-label="kind === 'timeline' ? 'Playhead on the plan timeline' : 'Playhead on the battery chart'"
+          :aria-describedby="`${kind}-desc`"
+          aria-valuemin="0"
+          :aria-valuemax="store.run?.duration_s ?? 0"
+          :aria-valuenow="Math.round(store.t)"
+          :aria-valuetext="valueText"
+          @keydown="key"
           @pointerdown="down"
           @pointermove="move"
           @pointerup="up"
@@ -179,6 +259,10 @@ onUnmounted(() => ro.disconnect())
           @wheel="wheel"
           @dblclick.self="store.timeView = null"
         ></canvas>
+        <p :id="`${kind}-desc`" class="sr">
+          {{ kind === "timeline" ? "Request windows, opportunities, scheduled and executed services per spacecraft." : "Modeled battery energy per spacecraft." }}
+          Arrow keys move the playhead 10 seconds, with Shift a minute; Page Up and Page Down move a tenth of the view; Home and End go to the start and end.
+        </p>
         <div v-if="tip && tipText" class="tooltip time-tip" :style="{ left: `${tip.x + 14}px`, top: `${tip.y + 14}px` }">
           <b>{{ tipText.title }}</b>
           <span v-for="(l, i) in tipText.lines" :key="i" class="mono">{{ l }}</span>

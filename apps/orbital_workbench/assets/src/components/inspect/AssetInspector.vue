@@ -5,7 +5,7 @@ import { store, select, openStudy, editMission } from "../../store"
 import { groupAssets } from "../../mission"
 import { allActivities, assetToken, batteryAt, stageMeta, trackAt, visibilityAngleDeg, EARTH_RADIUS_KM } from "../../domain"
 import { fmtLat, fmtLon, fmtNum, fmtT, humanize } from "../../format"
-import { mapControls, setTab } from "../../commands"
+import { mapControls, showAssetInTimeline, showServiceInTimeline } from "../../commands"
 
 const props = defineProps<{ id: string }>()
 const run = computed(() => store.run!)
@@ -19,11 +19,7 @@ const outages = computed(() => stageMeta(run.value, store.stage).outages.filter(
 const minEl = computed(() => run.value.requests[0]?.min_el ?? 10)
 const vis = computed(() => visibilityAngleDeg(a.value.altitude_km, minEl.value))
 const group = computed(() => openStudy()?.document?.fleet.find((g) => groupAssets(g).includes(props.id)))
-const showInTimeline = () => {
-  setTab("timeline")
-  const first = acts.value.find((x) => !x.done) ?? acts.value[0]
-  if (first) store.t = first.start - run.value.epoch_s
-}
+const showInTimeline = () => showAssetInTimeline(props.id)
 </script>
 
 <template>
@@ -80,10 +76,10 @@ const showInTimeline = () => {
   <Section title="Services this stage" :aside="acts.length">
     <div class="props">
       <div class="list">
-        <div v-for="x in acts" :key="x.req + x.start" class="li" @click="select({ kind: 'request', id: x.req })">
+        <button v-for="x in acts" :key="x.req + x.start" class="li" :title="`Show ${x.req} in the timeline`" @click="showServiceInTimeline(x.req)">
           <span :class="['dot', x.done ? 'ok' : 'done']"></span>{{ x.req }}
           <span class="mono">{{ fmtT(x.start - run.epoch_s) }}–{{ fmtT(x.end - run.epoch_s) }}{{ x.done ? " ✓" : "" }}</span>
-        </div>
+        </button>
         <div v-if="!acts.length" class="k">No services in this stage</div>
       </div>
     </div>
