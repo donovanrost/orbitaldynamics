@@ -22,6 +22,7 @@ defmodule OrbitalWorkbenchWeb.Router do
     post "/missions", ApiController, :create_mission
     put "/missions/:id/document", ApiController, :update_mission_document
     post "/studies/:id/convert", ApiController, :convert_study
+    get "/studies/:id/runs", ApiController, :run_history
     post "/studies/:id/runs", ApiController, :start_run
     post "/spacecraft", ApiController, :create_spacecraft
     put "/spacecraft/:id", ApiController, :update_spacecraft

@@ -33,6 +33,31 @@ defmodule OrbitalWorkbench.Workbench do
 
   def get_run!(id), do: Repo.get!(Run, id)
 
+  @doc """
+  A study's runs, newest first, each with its captured inputs and a few outcome figures.
+
+  Results are megabytes (tracks, samples), so the outcome is read inside SQLite rather than
+  decoding them; inputs are small enough to load whole.
+  """
+  def run_history(study_id) do
+    Repo.all(
+      from r in Run,
+        where: r.study_id == ^study_id,
+        order_by: [desc: r.inserted_at],
+        select: %{
+          run: map(r, ^(@run_summary_fields ++ [:inputs])),
+          library_version: fragment("json_extract(?, '$.library_version')", r.result),
+          stage_count: fragment("json_array_length(?, '$.stages')", r.result),
+          initial_scheduled: fragment("json_array_length(?, '$.stages[0].activities')", r.result),
+          completed_services:
+            fragment(
+              "json_extract(?, '$.operations.execution.simulated_completion_count')",
+              r.result
+            )
+        }
+    )
+  end
+
   @doc "A run without its inputs or result, for progress updates."
   def get_run_summary!(id),
     do: Repo.one!(from r in Run, where: r.id == ^id, select: ^@run_summary_fields)

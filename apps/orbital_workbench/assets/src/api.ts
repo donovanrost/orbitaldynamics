@@ -1,4 +1,4 @@
-import type { Assembly, Component, MissionDocument, PartPreview, RunDetail, RunSummary, Spacecraft, SpacecraftParams, Study, StudyParams, Workspace } from "./types"
+import type { Assembly, Component, MissionDocument, PartPreview, RunDetail, RunHistoryEntry, RunSummary, Spacecraft, SpacecraftParams, Study, StudyParams, Workspace } from "./types"
 
 export class ApiError extends Error {}
 
@@ -23,6 +23,7 @@ type Form<T> = { [K in keyof T]?: string | number | null } & { name?: string }
 export const api = {
   workspace: () => call<Workspace>("GET", "/api/workspace"),
   run: (id: string) => call<RunDetail>("GET", `/api/runs/${id}`),
+  runHistory: (studyId: string) => call<RunHistoryEntry[]>("GET", `/api/studies/${studyId}/runs`),
   startRun: (studyId: string) => call<RunSummary>("POST", `/api/studies/${studyId}/runs`),
   createStudy: (study: Form<StudyParams>) => call<Study>("POST", "/api/studies", { study }),
   updateStudy: (id: string, study: Form<StudyParams>) => call<Study>("PUT", `/api/studies/${id}`, { study }),

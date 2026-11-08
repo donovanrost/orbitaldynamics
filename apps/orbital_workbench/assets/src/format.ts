@@ -42,6 +42,13 @@ export function fmtAgo(iso: string): string {
   return new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" })
 }
 
+/** A run's start as an absolute local time, e.g. "Nov 6, 04:42" (with the year when it isn't this year). */
+export function fmtRunTime(iso: string): string {
+  const d = new Date(iso)
+  const year = d.getFullYear() === new Date().getFullYear() ? undefined : "numeric"
+  return d.toLocaleString(undefined, { year, month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false })
+}
+
 /** "minimum_nominal_irradiance_w_m2" → "Minimum nominal irradiance (W/m²)" */
 export function checkLabel(key: string): string {
   const units: [RegExp, string][] = [

@@ -61,6 +61,35 @@ defmodule OrbitalWorkbenchWeb.ApiControllerTest do
     assert conn |> get(~p"/runs/#{created["id"]}/artifacts/report") |> response(200)
   end
 
+  test "run history lists a study's runs newest first with inputs and what changed", %{
+    conn: conn
+  } do
+    study = Enum.find(Workbench.list_studies(), &(&1.kind == "illumination"))
+    {:ok, first} = Workbench.start_run(study.id)
+    {:ok, second} = Workbench.start_run(study.id)
+
+    on_exit(fn ->
+      for r <- [first, second], do: File.rm_rf!(Workbench.run_directory(r.id))
+    end)
+
+    StudyRunner.execute(Workbench.get_run!(second.id))
+
+    assert [newest, oldest] =
+             conn |> get(~p"/api/studies/#{study.id}/runs") |> json_response(200)
+
+    assert newest["id"] == second.id and oldest["id"] == first.id
+    assert newest["status"] == "completed"
+    assert newest["stage_count"] == 1
+    assert newest["initial_scheduled"] == 1
+    assert %{"asset_count" => 1, "request_count" => 1, "duration_s" => 6000} = newest["inputs"]
+    # Same study definition, so nothing differs; the first run has nothing to compare with.
+    assert newest["changed"] == []
+    assert oldest["changed"] == nil
+    assert oldest["stage_count"] == 0
+
+    assert conn |> get(~p"/api/studies/#{Ecto.UUID.generate()}/runs") |> json_response(404)
+  end
+
   test "designs and illumination studies save through the validated boundary", %{conn: conn} do
     craft = hd(Workbench.list_spacecraft())
 

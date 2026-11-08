@@ -15,6 +15,20 @@ export interface RunSummary {
   inserted_at: string
 }
 
+/** A run in a study's history: when, the outcome, its captured inputs in brief. */
+export interface RunHistoryEntry extends RunSummary {
+  library_version: string | null
+  captured_at: string | null
+  stage_count: number
+  /** Services in the first plan; null until the run completes. */
+  initial_scheduled: number | null
+  /** Operations runs: services the simulated execution completed. */
+  completed_services: number | null
+  inputs: { asset_count: number; request_count: number; duration_s: number | null; step_count: number; spacecraft_design: string | null }
+  /** Input sections that differ from the previous run; null for the study's first run. */
+  changed: string[] | null
+}
+
 export interface SpacecraftParams {
   altitude_km: number
   node_hour: number
@@ -258,6 +272,7 @@ export interface Study {
   /** Present for mission studies; the authored source the run compiles from. */
   document: MissionDocument | null
   inserted_at: string
+  updated_at: string
   params: StudyParams | null
   summary: {
     mission_id: string | null

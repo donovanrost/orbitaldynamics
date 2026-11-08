@@ -1,6 +1,6 @@
 // Pure derivations over a run. Everything here reads engine output; nothing invents state.
 import type { Activity, Analysis, EventType, OrbitEvent, Outage, RunDetail, Stage, UplinkPass, UplinkRequirement } from "./types"
-import { norm, wrap } from "./format"
+import { fmtT, humanize, norm, wrap } from "./format"
 
 export const EARTH_RADIUS_KM = 6371.0088
 
@@ -353,3 +353,70 @@ export function uplinkView(run: RunDetail, reqId: string, act?: Activity): Uplin
   const usable = uplinkPasses(run, req, act.asset, true).filter(before)
   return { req, carrying, bookBy: usable[usable.length - 1] ?? null }
 }
+
+// ---------- why a request was or wasn't served ----------
+
+/**
+ * The library decides each spacecraft in three gates, in order: physical opportunities (geometry
+ * and lighting), availability (declared outages clip them), then command delivery. A gate only
+ * runs on what the previous one left, so a spacecraft's final status names the first gate that
+ * emptied it, and later gates were never checked.
+ */
+export type Gate = "clear" | "blocked" | "unchecked"
+
+export interface SpacecraftDecision {
+  asset: string
+  physical: Gate
+  available: Gate
+  command: Gate
+  /** The first gate that blocked it, in words; null when every gate is clear. */
+  why: string | null
+  outage?: Outage
+  /** The outage's span in mission time, e.g. "T+06:20–T+08:50". */
+  outageSpan?: string
+}
+
+const PHYSICALLY_OK = new Set(["opportunities_found", "no_available_opportunity", "no_command_delivery_opportunity"])
+
+export function spacecraftDecisions(run: RunDetail, stageIndex: number, req: string): SpacecraftDecision[] {
+  const r = run.requests.find((x) => x.id === req)
+  const outages = stageMeta(run, stageIndex).outages
+  const rel = (t: number) => fmtT(t - run.epoch_s)
+  return (run.stages[stageIndex]?.analyses ?? [])
+    .filter((a) => a.req === req)
+    .map((a) => {
+      if (!PHYSICALLY_OK.has(a.status))
+        return { asset: a.asset, physical: "blocked", available: "unchecked", command: "unchecked", why: a.ok ? `${humanize(a.status)}.` : "No sampled instant passed every geometry and lighting check." }
+      const outage = r && outages.find((o) => o.asset === a.asset && o.start < r.end && o.end > r.start)
+      if (a.status === "no_available_opportunity") {
+        const outageSpan = outage ? `${rel(outage.start)}–${rel(outage.end)}` : undefined
+        return {
+          asset: a.asset, physical: "clear", available: "blocked", command: "unchecked", outage, outageSpan,
+          why: outage ? `${humanize(outage.id)} outage, ${outageSpan}, covers every time geometry allowed.` : "Unavailable at every time geometry allowed.",
+        }
+      }
+      if (a.status === "no_command_delivery_opportunity" || a.cmd?.reason === "no_eligible_command_contact")
+        return { asset: a.asset, physical: "clear", available: "clear", command: "blocked", why: "No contact could deliver its command before the last feasible start." }
+      return { asset: a.asset, physical: "clear", available: "clear", command: "clear", why: null }
+    })
+}
+
+/** One sentence that leads the decision: the specific blocker when the run records one. */
+export function decisionLead(ds: SpacecraftDecision[]): string | null {
+  if (!ds.length) return null
+  const names = (xs: SpacecraftDecision[]) => listJoin(xs.map((d) => d.asset))
+  const clear = ds.filter((d) => !d.why)
+  if (clear.length) return `${names(clear)} could serve it, so the scheduler left it out rather than a constraint.`
+  const feasible = ds.filter((d) => d.physical === "clear")
+  if (!feasible.length) return "No spacecraft met the geometry and lighting checks during the window."
+  const parts: string[] = []
+  for (const d of feasible.filter((d) => d.outage)) parts.push(`${d.asset} was in the ${humanize(d.outage!.id).toLowerCase()} outage (${d.outageSpan})`)
+  const off = feasible.filter((d) => d.available === "blocked" && !d.outage)
+  if (off.length) parts.push(`${names(off)} ${off.length === 1 ? "was" : "were"} unavailable`)
+  const cmd = feasible.filter((d) => d.command === "blocked")
+  if (cmd.length) parts.push(`${names(cmd)} couldn't receive ${cmd.length === 1 ? "its" : "their"} command in time`)
+  const clauses = parts.length < 2 ? parts[0] : `${parts.slice(0, -1).join(", ")}, and ${parts[parts.length - 1]}`
+  return `Geometry and lighting allowed it, but ${clauses}.`
+}
+
+const listJoin = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`)

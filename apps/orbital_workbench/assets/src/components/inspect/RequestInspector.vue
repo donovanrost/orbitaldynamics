@@ -5,7 +5,7 @@ import MissionRequestEditor from "./MissionRequestEditor.vue"
 import MissionItemActions from "./MissionItemActions.vue"
 import { store, select, openStudy } from "../../store"
 import { findItem } from "../../mission"
-import { assetToken, nearestMiss, requestState, statusLabel, statusTone, uplinkPasses, uplinkView } from "../../domain"
+import { assetToken, decisionLead, nearestMiss, spacecraftDecisions, requestState, statusLabel, statusTone, uplinkPasses, uplinkView } from "../../domain"
 import { checkLabel, checkName, fmtCheck, fmtLat, fmtLon, fmtNum, fmtT, humanize } from "../../format"
 import { C, paletteVersion } from "../../draw/canvas"
 import { mapControls, setTab } from "../../commands"
@@ -19,6 +19,11 @@ const inRun = computed(() => !!store.run?.requests.some((x) => x.id === props.id
 const run = computed(() => store.run!)
 const r = computed(() => run.value.requests.find((x) => x.id === props.id)!)
 const state = computed(() => (inRun.value ? requestState(run.value, store.stage, props.id) : { status: "pending", reasons: [], opps: null }))
+// Per spacecraft: which of the library's gates (geometry and light, availability, command) stopped it.
+const gates = computed(() => (inRun.value && !state.value.act ? spacecraftDecisions(run.value, store.stage, props.id) : []))
+const lead = computed(() => decisionLead(gates.value))
+const GATE_MARK = { clear: "✓", blocked: "✕", unchecked: "–" }
+const GATE_TITLE = { clear: "Clear", blocked: "Blocked", unchecked: "Not checked: an earlier gate blocked it" }
 const analyses = computed(() => (inRun.value ? (run.value.stages[store.stage]?.analyses ?? []).filter((a) => a.req === props.id) : []))
 const rel = (t: number) => fmtT(t - run.value.epoch_s)
 // Only worth computing for requests the plan left out.
@@ -118,7 +123,23 @@ const reveal = () => (setTab("timeline"), select({ kind: "request", id: props.id
   <Section v-if="inRun" title="Decision" :aside="run.stages[store.stage]?.name">
     <div class="props">
       <div v-if="state.act" class="good">✓ {{ state.executed ? "Executed" : "Assigned" }} to {{ state.act.asset }}, {{ rel(state.act.start) }}–{{ rel(state.act.end) }}</div>
-      <div v-for="why in state.reasons" :key="why" class="reason">↳ {{ humanize(why) }}</div>
+      <template v-else-if="gates.length">
+        <div v-if="lead" class="reason">{{ lead }}</div>
+        <table class="cmp gates full">
+          <thead><tr><th>Spacecraft</th><th title="Geometry and lighting checks">Geometry</th><th>Available</th><th>Command</th></tr></thead>
+          <tbody>
+            <tr v-for="d in gates" :key="d.asset">
+              <td><span class="st"><span class="swatch" :style="{ background: `var(${assetToken(run, d.asset)})` }"></span>{{ d.asset }}</span></td>
+              <td v-for="g in (['physical', 'available', 'command'] as const)" :key="g" :class="['gate', d[g]]" :title="GATE_TITLE[d[g]]">
+                <span aria-hidden="true">{{ GATE_MARK[d[g]] }}</span><span class="sr">{{ GATE_TITLE[d[g]] }}</span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <p v-for="d in gates.filter((x) => x.why)" :key="d.asset" class="note gate-why"><b>{{ d.asset }}</b> · {{ d.why }}</p>
+        <p v-if="state.reasons.length" class="note">Planner reasons: {{ state.reasons.map(humanize).join(", ").toLowerCase() }}.</p>
+      </template>
+      <div v-for="why in gates.length ? [] : state.reasons" :key="why" class="reason">↳ {{ humanize(why) }}</div>
       <p v-if="state.status === 'outside_horizon'" class="note">This stage no longer plans this request.</p>
       <template v-if="state.opps != null"><div class="k">Opportunities found</div><div class="v">{{ state.opps }}</div></template>
       <p v-if="state.status === 'unfulfilled' && !state.reasons.length" class="note">The search did not place this request at the configured resolution.</p>
@@ -153,21 +174,13 @@ const reveal = () => (setTab("timeline"), select({ kind: "request", id: props.id
       </template>
     </div>
   </Section>
-  <Section v-if="miss && miss.kind !== 'unknown'" title="Nearest miss" :aside="`${miss.asset} · ${rel(miss.t)}`">
+  <Section v-if="miss && miss.kind === 'miss'" title="Nearest miss" :aside="`${miss.asset} · ${rel(miss.t)}`">
     <div class="props">
-      <template v-if="miss.kind === 'feasible'">
-        <p class="note full">
-          {{ miss.asset }} passed every check at {{ rel(miss.t) }}, so geometry and lighting allowed it.
-          {{ uplink ? "The uplink section above says why it wasn't scheduled." : "Scheduling left it out: see the reason above." }}
-        </p>
-      </template>
-      <template v-else>
-        <p class="note full">
-          The closest any spacecraft came: {{ miss.asset }} at {{ rel(miss.t) }}, failing
-          {{ miss.blockers.length === 1 ? "one check" : `${miss.blockers.length} checks` }}.
-        </p>
-        <div v-for="b in miss.blockers" :key="b.id" class="reason">✕ {{ checkName(b.id) }} · {{ fmtCheck(b) }}</div>
-      </template>
+      <p class="note full">
+        The closest any spacecraft came: {{ miss.asset }} at {{ rel(miss.t) }}, failing
+        {{ miss.blockers.length === 1 ? "one check" : `${miss.blockers.length} checks` }}.
+      </p>
+      <div v-for="b in miss.blockers" :key="b.id" class="reason">✕ {{ checkName(b.id) }} · {{ fmtCheck(b) }}</div>
       <div class="actions full"><button class="btn" @click="goToMiss">Go to {{ rel(miss.t) }}</button></div>
     </div>
   </Section>

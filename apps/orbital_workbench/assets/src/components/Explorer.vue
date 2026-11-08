@@ -7,7 +7,7 @@ import {
 } from "../store"
 import { groupAssets, itemDrafted, type ItemKind } from "../mission"
 import { requestState, assetToken } from "../domain"
-import { fmtAgo, humanize, shortId } from "../format"
+import { fmtRunTime, humanize, shortId } from "../format"
 import { mapControls, setTab } from "../commands"
 
 const collapsed = reactive<Record<string, boolean>>({})
@@ -191,16 +191,17 @@ function itemMenu(e: MouseEvent, kind: ItemKind, id: string) {
         <button :class="['tgroup', { collapsed: collapsed.runs }]" @click="toggle('runs')"><Icon name="chev" />Runs<span class="count">{{ runs.length }}</span></button>
         <template v-if="!collapsed.runs">
           <button
-            v-for="r in runs"
+            v-for="(r, i) in runs"
             :key="r.id"
             :class="['titem', { sel: isSelected('run', r.id) }]"
             style="--d: 0"
-            :title="r.error ?? r.phase"
+            :title="`${shortId(r.id)} · ${r.error ?? r.phase}`"
             @click="store.run?.id === r.id ? select({ kind: 'run', id: r.id }) : openRun(r.id, { push: true })"
           >
-            <span :class="['dot', runDot(r.status)]"></span><span class="name mono">{{ shortId(r.id) }}</span>
-            <span class="meta">{{ store.run?.id === r.id ? "open" : r.status === "completed" ? fmtAgo(r.inserted_at) : humanize(r.status) }}</span>
+            <span :class="['dot', runDot(r.status)]"></span><span class="name">{{ fmtRunTime(r.inserted_at) }}</span>
+            <span class="meta">{{ store.run?.id === r.id ? "open" : i === 0 ? "latest" : r.status === "completed" ? "" : humanize(r.status) }}</span>
           </button>
+          <button v-if="runs.length > 1" class="titem empty" style="--d: 0" @click="store.view = 'runs'">Compare runs…</button>
           <p v-if="!runs.length" class="empty">No runs yet. Press Run to start one.</p>
         </template>
       </template>

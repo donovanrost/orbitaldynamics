@@ -84,6 +84,7 @@ defmodule OrbitalWorkbenchWeb.WorkbenchJSON do
       editable: OrbitalWorkbench.Workbench.editable_study?(study),
       document: study.configuration["document"],
       inserted_at: study.inserted_at,
+      updated_at: study.updated_at,
       params:
         if(OrbitalWorkbench.Workbench.editable_study?(study),
           do: Configuration.study_params(study.configuration)
@@ -112,6 +113,59 @@ defmodule OrbitalWorkbenchWeb.WorkbenchJSON do
       elapsed_ms: run.elapsed_ms,
       inserted_at: run.inserted_at
     }
+  end
+
+  # Inputs that are bookkeeping, not part of what the run computed from.
+  @volatile_inputs ~w(captured_at library_version workbench_version)
+
+  @doc """
+  A study's runs for the history view: when, outcome, the captured inputs in brief, and which
+  inputs changed from the run before it.
+  """
+  def run_history(rows) do
+    rows
+    |> Enum.reverse()
+    |> Enum.map_reduce(nil, fn row, previous ->
+      inputs = row.run.inputs || %{}
+      {history_entry(row, inputs, previous), inputs}
+    end)
+    |> elem(0)
+    |> Enum.reverse()
+  end
+
+  defp history_entry(row, inputs, previous) do
+    mission = inputs["mission"] || %{}
+
+    row.run
+    |> Map.delete(:inputs)
+    |> run_summary()
+    |> Map.merge(%{
+      library_version: row.library_version || inputs["library_version"],
+      captured_at: inputs["captured_at"],
+      stage_count: row.stage_count || 0,
+      initial_scheduled: row.initial_scheduled,
+      completed_services: row.completed_services,
+      inputs: %{
+        asset_count: length(mission["assets"] || []),
+        request_count: length(mission["requests"] || []),
+        duration_s: mission["duration_s"],
+        step_count: length(get_in(inputs, ["scenario", "steps"]) || []),
+        spacecraft_design: get_in(inputs, ["spacecraft_design", "name"])
+      },
+      changed: previous && changed_inputs(previous, inputs)
+    })
+  end
+
+  # Names the parts of the inputs that differ, one level into the mission.
+  defp changed_inputs(before, now) do
+    {b_mission, b_rest} = Map.pop(Map.drop(before, @volatile_inputs), "mission", %{})
+    {n_mission, n_rest} = Map.pop(Map.drop(now, @volatile_inputs), "mission", %{})
+
+    differing = fn a, b ->
+      (Map.keys(a) ++ Map.keys(b)) |> Enum.uniq() |> Enum.filter(&(a[&1] != b[&1]))
+    end
+
+    Enum.sort(differing.(b_mission || %{}, n_mission || %{}) ++ differing.(b_rest, n_rest))
   end
 
   def run(run) do

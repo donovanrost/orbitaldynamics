@@ -22,6 +22,11 @@ defmodule OrbitalWorkbenchWeb.ApiController do
          do: json(conn, WorkbenchJSON.run(run))
   end
 
+  def run_history(conn, %{"id" => study_id}) do
+    with {:ok, _study} <- fetch(fn -> Workbench.get_study!(study_id) end),
+         do: json(conn, WorkbenchJSON.run_history(Workbench.run_history(study_id)))
+  end
+
   def start_run(conn, %{"id" => study_id}) do
     with {:ok, _study} <- fetch(fn -> Workbench.get_study!(study_id) end),
          {:ok, run} <- Workbench.start_run(study_id) do

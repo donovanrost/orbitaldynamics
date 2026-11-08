@@ -96,7 +96,7 @@ export const store = reactive({
   playing: false,
   speed: 20,
   sel: { kind: "none" } as Selection,
-  view: "map" as "map" | "diff",
+  view: "map" as "map" | "diff" | "runs",
   tab: "timeline" as BottomTab,
   /** Which requests the Requests table lists. */
   requestFilter: "all" as RequestFilter,
@@ -137,6 +137,20 @@ narrow.addEventListener("change", () => {
 
 export const openStudy = () => store.studies.find((s) => s.id === store.openStudyId) ?? null
 export const studyRuns = (studyId: string | null) => store.runs.filter((r) => r.study_id === studyId)
+/** The open study's newest run. */
+export const latestRun = () => studyRuns(store.openStudyId)[0] ?? null
+/**
+ * When the open run may not reflect a study's settings: it isn't the newest run, the study was
+ * saved after it started, or there are unsaved edits. Returns that run, otherwise null.
+ */
+export function staleOpenRun(studyId: string) {
+  const run = store.run?.study_id === studyId ? store.run : null
+  const study = store.studies.find((s) => s.id === studyId)
+  if (!run || !study) return null
+  const older = studyRuns(studyId)[0]?.id !== run.id
+  const edited = new Date(study.updated_at).getTime() > new Date(run.inserted_at).getTime() || hasDraft(`study:${studyId}`)
+  return older || edited ? run : null
+}
 export const isSelected = (kind: Selection["kind"], id?: string) =>
   store.sel.kind === kind && (id === undefined || ("id" in store.sel && store.sel.id === id))
 export const hasDraft = (key: string) => Object.keys(store.drafts[key] ?? {}).length > 0
