@@ -70,6 +70,13 @@ defmodule OrbitalDynamics.MissionAnalysis.Attitude.Reference do
 
     r = study["refinement"]
 
+    if Map.has_key?(mission, "scheduling"),
+      do:
+        raise(
+          ArgumentError,
+          "attitude planning takes scheduling from its planning study, not the mission manifest"
+        )
+
     {:ok, p} =
       ReferenceResolution.prepare(mission, study["resolution_level"],
         tracking_lookback_s: r["tracking_lookback_s"],

@@ -50,6 +50,7 @@ export function commands(): Command[] {
     list.push(
       { group: "Mission", label: "Generate requests…", run: () => select({ kind: "generate" }) },
       ...study.document.targets.map((t) => ({ group: "Mission", label: `Target ${t.name}`, run: () => (select({ kind: "target", id: t.id }), mapControls.focus()) })),
+      ...(study.document.stations ?? []).map((st) => ({ group: "Mission", label: `Ground station ${st.name}`, run: () => (select({ kind: "station", id: st.id }), mapControls.focus()) })),
       ...study.document.fleet.map((g) => ({ group: "Mission", label: `Fleet group ${g.id}`, run: () => select({ kind: "fleet", id: g.id }) })),
     )
   }

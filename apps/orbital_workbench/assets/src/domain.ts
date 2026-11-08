@@ -133,6 +133,8 @@ export interface TargetSite {
   reqs: string[]
   /** Set for a mission document's target, which can be selected and moved. */
   id?: string
+  /** Elevation mask, for ground stations' coverage circles. */
+  minElevation?: number
 }
 
 export function targetSites(run: RunDetail): TargetSite[] {

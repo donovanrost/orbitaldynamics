@@ -1,6 +1,7 @@
 defmodule OrbitalDynamics.MissionAnalysis.PlanValidation.Commands do
   @moduledoc "Independent declared-contact feasibility and synthetic receipt accounting; no allocator calls."
   alias OrbitalDynamics.MissionAnalysis.PlanValidation.Checker, as: C
+  alias OrbitalDynamics.MissionAnalysis.Scheduling.CommandDelivery
 
   def snapshot(inputs, report, label) do
     case get_in(inputs, ["study", "scheduling", "command_delivery"]) do
@@ -15,15 +16,14 @@ defmodule OrbitalDynamics.MissionAnalysis.PlanValidation.Commands do
           contacts = Map.new(c["contacts"], &{&1["id"], &1})
           allocated = Enum.filter(rows, &(&1["effective_allocation_status"] == "allocated"))
           ids = Enum.map(rows, & &1["contact_id"])
-          claims = Enum.flat_map(c["requirements"], & &1["contact_ids"])
 
           schema =
             c["time_scale"] == inputs["study"]["horizon"]["time_scale"] and
-              length(c["contacts"]) <= 128 and length(c["requirements"]) <= 100 and
-              length(c["station_calendar"]) <= 128 and
+              length(c["contacts"]) <= CommandDelivery.max_contacts() and
+              length(c["requirements"]) <= CommandDelivery.max_requirements() and
+              length(c["station_calendar"]) <= CommandDelivery.max_calendar() and
               length(Enum.uniq(ids)) == length(ids) and
               Enum.sort(ids) == Enum.sort(Map.keys(contacts)) and
-              length(claims) == length(Enum.uniq(claims)) and
               length(Enum.uniq_by(c["requirements"], & &1["request_id"])) ==
                 length(c["requirements"]) and
               Enum.all?(rows, fn row ->

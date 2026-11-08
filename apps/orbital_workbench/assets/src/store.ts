@@ -3,8 +3,8 @@ import { api, ApiError } from "./api"
 import { connectRuns } from "./socket"
 import { clamp, shortId } from "./format"
 import { executed, stageMeta } from "./domain"
-import { applyDrafts, cannotDelete, findItem, generate, itemPrefix, items, newItem, newRequest, type GenerateSpec, type ItemKind } from "./mission"
-import type { Assembly, BottomTab, Component, ComponentKind, MissionDocument, MissionTarget, RunDetail, RunSummary, Selection, Spacecraft, Study, WorkspaceId } from "./types"
+import { applyDrafts, cannotDelete, findItem, generate, itemPrefix, items, newItem, newRequest, NOUN, type GenerateSpec, type ItemKind } from "./mission"
+import type { Assembly, BottomTab, Component, ComponentKind, MissionDocument, MissionStation, MissionTarget, RunDetail, RunSummary, Selection, Spacecraft, Study, WorkspaceId } from "./types"
 
 export interface Toast {
   id: number
@@ -473,7 +473,6 @@ export function revertItem(studyId: string, kind: ItemKind, id: string) {
   else revertDraft(key)
 }
 
-const NOUN: Record<ItemKind, string> = { fleet: "fleet group", target: "target", request: "request" }
 
 /** Adds a fleet group, target or request (a copy of `sourceId` when given) and selects it. */
 export async function addMissionItem(studyId: string, kind: ItemKind, opts: { from?: string; target?: string } = {}) {
@@ -500,6 +499,19 @@ export async function addTargetAt(studyId: string, lon: number, lat: number, wit
     if (withRequest) doc.requests.push(newRequest(doc, id))
   })
   if (ok) select({ kind: "target", id })
+  return ok
+}
+
+/** Adds a ground station where the user clicked on the map. */
+export async function addStationAt(studyId: string, lon: number, lat: number) {
+  let id = ""
+  const ok = await saveMission(studyId, (doc) => {
+    const st = newItem(doc, "station") as MissionStation
+    id = st.id
+    Object.assign(st, { latitude_deg: +lat.toFixed(4), longitude_deg: +lon.toFixed(4) })
+    items(doc, "station").push(st)
+  })
+  if (ok) select({ kind: "station", id })
   return ok
 }
 

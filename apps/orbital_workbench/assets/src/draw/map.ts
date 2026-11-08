@@ -46,6 +46,9 @@ export interface MapScene {
   hiddenEvents?: Record<string, boolean>
   /** A mission's authored targets, drawn in place of the run's when given (and without a run). */
   targets?: TargetSite[] | null
+  /** Ground stations, and the lowest fleet altitude for the selected station's coverage circle. */
+  stations?: TargetSite[] | null
+  coverageAltitudeKm?: number | null
 }
 
 type TrackPt = readonly [lon: number, lat: number, t: number]
@@ -59,6 +62,7 @@ export type MapHit =
   | { kind: "asset"; id: string; lat: number; lon: number }
   | { kind: "target"; site: TargetSite }
   | { kind: "ghost"; ghost: TargetGhost }
+  | { kind: "station"; site: TargetSite }
 
 /** Equirectangular view of the Earth in body-fixed coordinates. */
 export class MapView {
@@ -74,7 +78,7 @@ export class MapView {
   /** A longitude moved into the 360° window around the view centre. */
   rel = (lon: number) => this.lon + norm(lon - this.lon)
 
-  fit(run: RunDetail | null, w: number, h: number, sites?: TargetSite[] | null) {
+  fit(run: RunDetail | null, w: number, h: number, sites?: TargetSite[] | null, stations?: TargetSite[] | null) {
     const lons: number[] = []
     const lats: number[] = []
     this.lon = sites?.[0]?.lon ?? run?.requests[0]?.lon ?? run?.tracks[0]?.p[0]?.[1] ?? 0
@@ -82,7 +86,7 @@ export class MapView {
       for (const t of run.tracks) for (const p of t.p) (lons.push(this.rel(p[1])), lats.push(p[2]))
       for (const r of run.requests) (lons.push(this.rel(r.lon)), lats.push(r.lat))
     }
-    for (const t of sites ?? []) (lons.push(this.rel(t.lon)), lats.push(t.lat))
+    for (const t of [...(sites ?? []), ...(stations ?? [])]) (lons.push(this.rel(t.lon)), lats.push(t.lat))
     if (!lons.length) {
       this.lon = 0
       this.lat = 0
@@ -123,6 +127,10 @@ export class MapView {
       const [sx, sy] = this.proj(this.rel(p.lon), p.lat)
       if (Math.hypot(sx - x, sy - y) < 10) return { kind: "asset", id: a.id, lat: p.lat, lon: p.lon }
     }
+    for (const site of scene.stations ?? []) {
+      const [sx, sy] = this.proj(this.rel(site.lon), site.lat)
+      if (Math.hypot(sx - x, sy - y) < 10) return { kind: "station", site }
+    }
     for (const site of this.sites(scene)) {
       const [sx, sy] = this.proj(this.rel(site.lon), site.lat)
       if (Math.hypot(sx - x, sy - y) < 10) return { kind: "target", site }
@@ -142,7 +150,10 @@ export class MapView {
     g.fillRect(0, 0, w, h)
     this.drawLand(g)
     this.drawGraticule(g)
-    if (!run) return this.drawTargets(g, this.sites(scene), 0, [], scene.sel, scene.layers.labels)
+    if (!run) {
+      this.drawStations(g, scene, null, 0)
+      return this.drawTargets(g, this.sites(scene), 0, [], scene.sel, scene.layers.labels)
+    }
     const abs = run.epoch_s + scene.t
     const sun = run.tracks.length ? trackAt(run, run.tracks[0].id, abs) : null
     if (layers.night && sun) this.drawNight(g, sun.sunLon, sun.sunLat)
@@ -154,6 +165,7 @@ export class MapView {
       scene.sel.kind === "asset" ? scene.sel.id : selReq ? acts.find((a) => a.req === selReq.id)?.asset : undefined
     if (layers.mask && maskAsset) this.drawMask(g, run, maskAsset, abs, selReq?.min_el ?? 10)
     if (layers.tracks) this.drawTracks(g, run, abs, scene.sel, scene.track, scene.hiddenEvents ?? {})
+    this.drawStations(g, scene, run, abs)
     const ghosts = this.ghosts(scene)
     this.drawGhosts(g, ghosts, abs, acts)
     // A moved target's services happened at its ghost, so only the ghost lights up for them.
@@ -251,21 +263,8 @@ export class MapView {
     const p = trackAt(run, assetId, abs)
     if (!asset || !p) return
     const ang = (visibilityAngleDeg(asset.altitude_km, elevation) * Math.PI) / 180
-    const la1 = (p.lat * Math.PI) / 180
     const lo0 = this.rel(p.lon)
-    g.beginPath()
-    let prev: number | null = null
-    for (let b = 0; b <= 360; b += 4) {
-      const br = (b * Math.PI) / 180
-      const la2 = Math.asin(Math.sin(la1) * Math.cos(ang) + Math.cos(la1) * Math.sin(ang) * Math.cos(br))
-      let lo2 = lo0 + (Math.atan2(Math.sin(br) * Math.sin(ang) * Math.cos(la1), Math.cos(ang) - Math.sin(la1) * Math.sin(la2)) * 180) / Math.PI
-      if (prev != null) lo2 = prev + norm(lo2 - prev)
-      prev = lo2
-      const [x, y] = this.proj(lo2, (la2 * 180) / Math.PI)
-      if (b) g.lineTo(x, y)
-      else g.moveTo(x, y)
-    }
-    g.closePath()
+    this.circlePath(g, lo0, p.lat, ang)
     const col = C[assetToken(run, assetId) as keyof typeof C]
     g.fillStyle = alpha(col, 0.08)
     g.fill()
@@ -281,6 +280,87 @@ export class MapView {
     g.textBaseline = "bottom"
     g.fillText(`${elevation}° elevation mask`, lx, ly - 4)
     g.textAlign = "left"
+  }
+
+  /** A small circle of angular radius `ang` (radians) around a ground point, as a closed path. */
+  private circlePath(g: CanvasRenderingContext2D, lon: number, lat: number, ang: number) {
+    const la1 = (lat * Math.PI) / 180
+    const lo0 = this.rel(lon)
+    g.beginPath()
+    let prev: number | null = null
+    for (let b = 0; b <= 360; b += 4) {
+      const br = (b * Math.PI) / 180
+      const la2 = Math.asin(Math.sin(la1) * Math.cos(ang) + Math.cos(la1) * Math.sin(ang) * Math.cos(br))
+      let lo2 = lo0 + (Math.atan2(Math.sin(br) * Math.sin(ang) * Math.cos(la1), Math.cos(ang) - Math.sin(la1) * Math.sin(la2)) * 180) / Math.PI
+      if (prev != null) lo2 = prev + norm(lo2 - prev)
+      prev = lo2
+      const [x, y] = this.proj(lo2, (la2 * 180) / Math.PI)
+      if (b) g.lineTo(x, y)
+      else g.moveTo(x, y)
+    }
+    g.closePath()
+  }
+
+  /**
+   * Ground stations: a triangle each, the selected one's coverage circle for the fleet's lowest
+   * altitude, and a link line to every spacecraft in contact at the playhead.
+   */
+  private drawStations(g: CanvasRenderingContext2D, scene: MapScene, run: RunDetail | null, abs: number) {
+    const stations = scene.stations ?? []
+    if (!stations.length) return
+    const col = C["--ev-comm"]
+    const sel = scene.sel
+    const selected = sel.kind === "station" ? stations.find((s) => s.id === sel.id) : undefined
+    if (selected && scene.coverageAltitudeKm != null && scene.layers.mask) {
+      const ang = (visibilityAngleDeg(scene.coverageAltitudeKm, selected.minElevation ?? 5) * Math.PI) / 180
+      this.circlePath(g, selected.lon, selected.lat, ang)
+      g.fillStyle = alpha(col, 0.07)
+      g.fill()
+      g.setLineDash([4, 4])
+      g.strokeStyle = alpha(col, 0.75)
+      g.lineWidth = 1
+      g.stroke()
+      g.setLineDash([])
+    }
+    if (run && !scene.hiddenEvents?.["station_contact"]) {
+      g.save()
+      g.strokeStyle = col
+      g.lineWidth = 1.5
+      g.setLineDash([6, 3])
+      for (const e of run.events) {
+        if (e.type !== "station_contact" || e.end == null || abs < e.start || abs > e.end) continue
+        const st = stations.find((s) => s.id === e.station)
+        const p = e.asset && trackAt(run, e.asset, abs)
+        if (!st || !p) continue
+        const [x0, y0] = this.proj(this.rel(p.lon), p.lat)
+        const [x1, y1] = this.proj(this.rel(st.lon), st.lat)
+        g.beginPath()
+        g.moveTo(x0, y0)
+        g.lineTo(x1, y1)
+        g.stroke()
+      }
+      g.restore()
+    }
+    g.font = mono(10)
+    g.textBaseline = "middle"
+    for (const st of stations) {
+      const [x, y] = this.proj(this.rel(st.lon), st.lat)
+      const on = st.id === selected?.id
+      g.beginPath()
+      g.moveTo(x, y - 6)
+      g.lineTo(x + 5.5, y + 4)
+      g.lineTo(x - 5.5, y + 4)
+      g.closePath()
+      g.fillStyle = on ? col : C["--panel"]
+      g.fill()
+      g.strokeStyle = on ? C["--focus"] : col
+      g.lineWidth = on ? 2 : 1.5
+      g.stroke()
+      if (scene.layers.labels) {
+        g.fillStyle = on ? C["--fg"] : col
+        g.fillText(st.site, x + 10, y)
+      }
+    }
   }
 
   /**

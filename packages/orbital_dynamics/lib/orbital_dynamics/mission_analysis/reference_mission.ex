@@ -51,7 +51,8 @@ defmodule OrbitalDynamics.MissionAnalysis.ReferenceMission do
   def prepare!(config) do
     fields!(
       config,
-      ~w(mission_id epoch_s duration_s sample_step_s max_step_s solar_year_s max_sample_gap_s asset_separation_s assets requests)
+      ~w(mission_id epoch_s duration_s sample_step_s max_step_s solar_year_s max_sample_gap_s asset_separation_s assets requests) ++
+        Enum.filter(~w(scheduling), &Map.has_key?(config, &1))
     )
 
     id = Input.id!(config["mission_id"])
@@ -135,10 +136,11 @@ defmodule OrbitalDynamics.MissionAnalysis.ReferenceMission do
       assets: Enum.map(pairs, &elem(&1, 0)),
       requests: requests,
       context: scene,
-      options: [
-        max_sample_gap_s: config["max_sample_gap_s"],
-        asset_separation_s: config["asset_separation_s"]
-      ],
+      options:
+        [
+          max_sample_gap_s: config["max_sample_gap_s"],
+          asset_separation_s: config["asset_separation_s"]
+        ] ++ scheduling_option(config),
       metadata: %{
         "mission_id" => id,
         "configuration" => config,
@@ -152,6 +154,12 @@ defmodule OrbitalDynamics.MissionAnalysis.ReferenceMission do
       }
     }
   end
+
+  # Optional scheduling policy (strategy, availability, command delivery...) for sampled plans.
+  defp scheduling_option(%{"scheduling" => s}),
+    do: [scheduling: OrbitalDynamics.MissionAnalysis.Scheduling.Reference.policy!(s)]
+
+  defp scheduling_option(_), do: []
 
   @doc "Parse one trusted reference request, also used to preserve original sessions for activity segments."
   def request!(spec) do

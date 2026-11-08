@@ -137,6 +137,10 @@ defmodule OrbitalWorkbench.MissionsTest do
     assert {:error, msg} = Missions.validate(%{doc | "requests" => [late]})
     assert msg =~ "within the planning horizon"
 
+    bad_station = %{"id" => "north", "latitude_deg" => 95, "longitude_deg" => 0}
+    assert {:error, msg} = Missions.validate(Map.put(doc, "stations", [bad_station]))
+    assert msg =~ "Ground station north"
+
     # A window that runs past a shortened horizon is clipped rather than rejected.
     {:ok, compiled} = Missions.compile(%{doc | "duration_s" => 3000})
     horizon_end = doc["epoch_s"] + 3000
@@ -151,6 +155,56 @@ defmodule OrbitalWorkbench.MissionsTest do
     assert msg =~ "no longer exists"
     assert {:error, msg} = Missions.compile(%{doc | "fidelity" => "detailed"})
     assert msg =~ "built from parts"
+  end
+
+  test "each run finds contact windows between every spacecraft and ground station", %{
+    craft: craft
+  } do
+    doc = Missions.new_document(craft)
+    [target] = doc["targets"]
+
+    # One station under the service pass, one on the far side of the Earth.
+    stations = [
+      %{
+        "id" => "under-pass",
+        "name" => "under-pass",
+        "latitude_deg" => target["latitude_deg"],
+        "longitude_deg" => target["longitude_deg"],
+        "altitude_km" => 0,
+        "minimum_elevation_deg" => 5
+      },
+      %{
+        "id" => "antipode",
+        "name" => "antipode",
+        "latitude_deg" => -target["latitude_deg"],
+        "longitude_deg" => target["longitude_deg"] + 180,
+        "altitude_km" => 0,
+        "minimum_elevation_deg" => 5
+      }
+    ]
+
+    {run, _stage} = run!(Map.put(doc, "stations", stations))
+    assert run.inputs["stations"] == stations
+
+    contacts = Enum.filter(run.result["events"]["events"], &(&1["type"] == "station_contact"))
+    under = Enum.filter(contacts, &(&1["station"] == "under-pass"))
+    assert under != []
+
+    assert Enum.all?(
+             contacts,
+             &(&1["end"] > &1["start"] and &1["asset"] == hd(doc["fleet"])["id"])
+           )
+
+    # The scheduled service happens while the station under it is in contact.
+    [act] = hd(run.result["stages"])["activities"]
+
+    assert Enum.any?(
+             under,
+             &(&1["start"] <= act["starts_at_s"] and act["ends_at_s"] <= &1["end"])
+           )
+
+    type = Enum.find(run.result["events"]["types"], &(&1["id"] == "station_contact"))
+    assert type["status"] == "complete"
   end
 
   @tag timeout: 180_000

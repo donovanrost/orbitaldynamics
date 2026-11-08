@@ -1,7 +1,10 @@
 # Command delivery feasibility
 
 `scheduling.command_delivery` adds explicit command prerequisites to service
-planning. It uses the existing `StationCalendar.overlay_contacts`,
+planning. It applies to attitude planning studies and, through an optional
+`scheduling` section on a reference mission manifest, to sampled plans without an
+attitude study. Attitude planning takes `scheduling` only from its planning study
+and rejects one on the manifest. It uses the existing `StationCalendar.overlay_contacts`,
 `ContactAllocation.allocate_contacts` and `CommandWindow.report` contracts.
 Their original reports are retained under `scheduling_search.command_delivery`.
 No provider reservation, approval, radio transmission or command execution occurs.
@@ -10,9 +13,11 @@ The configuration declares `time_scale`, `source_id`, `contacts`,
 `station_calendar`, `requirements` and `receipts`. Contact rows use the repository
 fields `id`, `type: "command"`, `scenario_id` (the mission asset),
 `ground_station_id`, `starts_at_s`, `ends_at_s`, `source_window_id` and `score`.
-At most 128 contacts and calendar intervals are accepted. Calendar rows declare
+At most 1000 contacts and 1000 calendar intervals are accepted, enough for
+computed station contacts over a day-long, multi-spacecraft run. Calendar rows declare
 station, positive start/end and `available`, `unavailable` or `maintenance` status.
-The input contacts are declared access assumptions, not computed radio visibility.
+The input contacts are declared access assumptions; a caller may compute them from
+geometry, but this bridge does not check them against visibility.
 
 Each prerequisite declares `request_id`, `minimum_contact_duration_s`,
 `lead_time_s`, absolute `deadline_s` and eligible `contact_ids`. A suitable
@@ -26,11 +31,14 @@ modeled by this bridge.
 Contacts are allocated before service search using the existing deterministic
 priority/contention policy. This is deliberately conservative: an unused command
 contact can consume capacity, and the bridge does not jointly optimize service
-and network allocation or resize a contact. One contact belongs to at most one
-prerequisite; batching multiple commands into undeclared capacity is not inferred.
+and network allocation or resize a contact. One contact may serve several prerequisites, as a pass uplinks a batch of
+commands; per-contact uplink capacity is not modelled, so any number of
+prerequisites can share a long-enough contact.
 Half-open contact intervals permit adjacent reservations.
 
-A planned contact before the current boundary requires a receipt with
+The boundary is the attitude study's horizon start or, for a sampled plan, the
+earliest asset trajectory start. A planned contact before the current boundary
+requires a receipt with
 `request_id`, `asset_id`, `contact_id`, `source_id`, `delivered_at_s` and `kind`.
 Delivery time must equal the eligible allocated contact's end and be no later
 than the common boundary. `observed` is a declared fact, not authenticated

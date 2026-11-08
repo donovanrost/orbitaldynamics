@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from "vue"
 import Icon from "./Icon.vue"
-import { store, select, showMenu, openStudy, setDraft, addTargetAt } from "../store"
+import { store, select, showMenu, openStudy, setDraft, addTargetAt, addStationAt } from "../store"
 import { applyDrafts, fieldKey } from "../mission"
+import type { MissionDocument } from "../types"
 import type { TargetSite } from "../domain"
 import { LAYER_LABELS, mapControls } from "../commands"
 import { MapView, type MapHit } from "../draw/map"
@@ -23,15 +24,27 @@ const mission = computed(() => {
   const study = openStudy()
   return study?.document ? study : null
 })
-const sites = computed<TargetSite[] | null>(() => {
+const drafted = computed<MissionDocument | null>(() => {
   const study = mission.value
   if (!study) return null
-  let doc = study.document!
   try {
-    doc = applyDrafts(doc, store.drafts[`study:${study.id}`]).doc
+    return applyDrafts(study.document!, store.drafts[`study:${study.id}`]).doc
   } catch {
-    /* an unparsable edit elsewhere: show the saved positions */
+    return study.document! // an unparsable edit elsewhere: show the saved positions
   }
+})
+const stations = computed<TargetSite[] | null>(() => {
+  const list = drafted.value ? drafted.value.stations ?? [] : store.run?.stations ?? []
+  return list.map((s) => ({ id: s.id, site: s.name, lat: s.latitude_deg, lon: s.longitude_deg, reqs: [], minElevation: s.minimum_elevation_deg }))
+})
+/** Coverage circles are drawn for the lowest spacecraft, which sees the least. */
+const coverageAltitudeKm = computed(() => {
+  const alts = drafted.value ? drafted.value.fleet.map((g) => g.altitude_km) : store.run?.assets.map((a) => a.altitude_km) ?? []
+  return alts.length ? Math.min(...alts) : null
+})
+const sites = computed<TargetSite[] | null>(() => {
+  const doc = drafted.value
+  if (!doc) return null
   return doc.targets.map((t) => ({
     id: t.id,
     site: t.name,
@@ -41,7 +54,7 @@ const sites = computed<TargetSite[] | null>(() => {
   }))
 })
 const placing = ref(false)
-const scene = () => ({ run: store.run, stage: store.stage, t: store.t, sel: store.sel, layers: store.layers, track: store.track, hiddenEvents: store.hiddenEvents, targets: sites.value })
+const scene = () => ({ run: store.run, stage: store.stage, t: store.t, sel: store.sel, layers: store.layers, track: store.track, hiddenEvents: store.hiddenEvents, targets: sites.value, stations: stations.value, coverageAltitudeKm: coverageAltitudeKm.value })
 
 const TRAILS = [
   { v: 0.25, label: "¼ orbit" },
@@ -75,7 +88,7 @@ function draw() {
   if (fitted !== key && w > 1) {
     view.w = w
     view.h = h
-    view.fit(store.run, w, h, sites.value)
+    view.fit(store.run, w, h, sites.value, stations.value)
     fitted = key
   }
   view.draw(g, w, h, scene())
@@ -85,21 +98,22 @@ const redraw = () => (frame ||= requestAnimationFrame(draw))
 
 watch(() => [store.run, store.run?.status, store.stage, store.t, store.sel, store.view, paletteVersion.value], redraw)
 watch(() => [store.layers, store.track, store.hiddenEvents], redraw, { deep: true })
-watch(sites, redraw)
+watch([sites, stations, coverageAltitudeKm], redraw)
 watch(mission, (m) => !m && (placing.value = false))
 
 function fit() {
   const cv = canvas.value
   if (!cv) return
   const r = cv.getBoundingClientRect()
-  view.fit(store.run, r.width, r.height, sites.value)
+  view.fit(store.run, r.width, r.height, sites.value, stations.value)
   redraw()
 }
 function focus() {
   store.view = "map"
   const run = store.run
   const sel = store.sel
-  const target = sel.kind === "target" ? sites.value?.find((t) => t.id === sel.id) : undefined
+  const target =
+    sel.kind === "target" ? sites.value?.find((t) => t.id === sel.id) : sel.kind === "station" ? stations.value?.find((t) => t.id === sel.id) : undefined
   if (target) return view.centerOn(target.lon, target.lat), redraw()
   if (!run) return fit()
   if (store.sel.kind === "asset") {
@@ -113,21 +127,22 @@ function focus() {
   redraw()
 }
 
-let drag: { x: number; y: number; lon: number; lat: number; moved: boolean; target?: string } | null = null
+let drag: { x: number; y: number; lon: number; lat: number; moved: boolean; item?: { kind: "target" | "station"; id: string } } | null = null
 const round4 = (v: number) => +v.toFixed(4)
 const ground = (x: number, y: number) => {
   const [lon, lat] = view.unproj(x, y)
   return [round4(wrap(lon)), round4(clamp(lat, -89, 89))] as const
 }
-/** Moves a mission target as an unsaved edit, like typing into its fields. */
-function moveTarget(id: string, x: number, y: number) {
+/** Moves a mission target or station as an unsaved edit, like typing into its fields. */
+function moveItem(item: { kind: "target" | "station"; id: string }, x: number, y: number) {
   const study = mission.value!
-  const saved = study.document!.targets.find((t) => t.id === id)
+  const list = item.kind === "target" ? study.document!.targets : study.document!.stations ?? []
+  const saved = list.find((t) => t.id === item.id)
   if (!saved) return
   const [lon, lat] = ground(x, y)
   const key = `study:${study.id}`
-  setDraft(key, fieldKey("target", id, "latitude_deg"), String(lat), String(saved.latitude_deg))
-  setDraft(key, fieldKey("target", id, "longitude_deg"), String(lon), String(saved.longitude_deg))
+  setDraft(key, fieldKey(item.kind, item.id, "latitude_deg"), String(lat), String(saved.latitude_deg))
+  setDraft(key, fieldKey(item.kind, item.id, "longitude_deg"), String(lon), String(saved.longitude_deg))
 }
 const local = (e: PointerEvent | WheelEvent) => {
   const r = canvas.value!.getBoundingClientRect()
@@ -137,8 +152,9 @@ function down(e: PointerEvent) {
   if (e.button !== 0) return
   const [x, y] = local(e)
   const hit = mission.value ? view.hit(scene(), x, y) : null
-  const target = hit?.kind === "target" ? hit.site.id : undefined
-  drag = { x: e.clientX, y: e.clientY, lon: view.lon, lat: view.lat, moved: false, target }
+  const item =
+    (hit?.kind === "target" || hit?.kind === "station") && hit.site.id ? { kind: hit.kind, id: hit.site.id } : undefined
+  drag = { x: e.clientX, y: e.clientY, lon: view.lon, lat: view.lat, moved: false, item }
   canvas.value!.setPointerCapture(e.pointerId)
 }
 function move(e: PointerEvent) {
@@ -147,9 +163,9 @@ function move(e: PointerEvent) {
     const dx = e.clientX - drag.x
     const dy = e.clientY - drag.y
     if (Math.abs(dx) + Math.abs(dy) > 3) drag.moved = true
-    if (drag.moved && drag.target) {
+    if (drag.moved && drag.item) {
       tip.value = null
-      return moveTarget(drag.target, x, y)
+      return moveItem(drag.item, x, y)
     }
     if (drag.moved) {
       view.lon = drag.lon - dx / view.k
@@ -164,7 +180,7 @@ function move(e: PointerEvent) {
   tip.value = hit ? { x, y, hit } : null
 }
 function up(e: PointerEvent) {
-  if (drag?.target) select({ kind: "target", id: drag.target })
+  if (drag?.item) select({ kind: drag.item.kind, id: drag.item.id })
   else if (drag && !drag.moved) {
     const [x, y] = local(e)
     const hit = view.hit(scene(), x, y)
@@ -199,6 +215,7 @@ function contextMenu(e: MouseEvent) {
     { heading: `${fmtLat(lat)} ${fmtLon(lon)}` },
     { label: "Add target here", run: () => addTargetAt(study.id, lon, lat) },
     { label: "Add target and request here", run: () => addTargetAt(study.id, lon, lat, true) },
+    { label: "Add ground station here", run: () => addStationAt(study.id, lon, lat) },
     { sep: true },
     { label: placing.value ? "Stop placing targets" : "Place targets by clicking", run: () => (placing.value = !placing.value) },
   ])
@@ -223,8 +240,8 @@ onUnmounted(() => ro.disconnect())
     <canvas
       id="map"
       ref="canvas"
-      :class="{ panning: drag?.moved && !drag?.target }"
-      :style="{ cursor: drag?.target ? 'grabbing' : tip?.hit.kind === 'target' && tip.hit.site.id ? 'move' : tip ? 'pointer' : placing ? 'crosshair' : undefined }"
+      :class="{ panning: drag?.moved && !drag?.item }"
+      :style="{ cursor: drag?.item ? 'grabbing' : (tip?.hit.kind === 'target' || tip?.hit.kind === 'station') && tip.hit.site.id && mission ? 'move' : tip ? 'pointer' : placing ? 'crosshair' : undefined }"
       role="img"
       aria-label="Ground tracks, targets and spacecraft at the playhead time"
       @pointerdown="down"
@@ -269,6 +286,11 @@ onUnmounted(() => ro.disconnect())
     <div v-if="tip" class="tooltip" :style="{ left: `${tip.x + 14}px`, top: `${tip.y + 12}px` }">
       <template v-if="tip.hit.kind === 'asset'">
         <b>{{ tip.hit.id }}</b><span class="mono">{{ fmtLat(tip.hit.lat) }} {{ fmtLon(tip.hit.lon) }} · {{ store.run?.assets.find((a) => a.id === (tip!.hit as { id: string }).id)?.altitude_km }} km</span>
+      </template>
+      <template v-else-if="tip.hit.kind === 'station'">
+        <b>▲ {{ tip.hit.site.site }}</b>
+        <span class="mono">{{ fmtLat(tip.hit.site.lat) }} {{ fmtLon(tip.hit.site.lon) }} · {{ tip.hit.site.minElevation }}° mask</span>
+        <span v-if="mission" class="hint">Ground station · drag to move · click for coverage</span>
       </template>
       <template v-else-if="tip.hit.kind === 'ghost'">
         <b>{{ tip.hit.ghost.target }} · where the open run served it</b>

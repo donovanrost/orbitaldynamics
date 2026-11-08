@@ -115,6 +115,18 @@ function itemMenu(e: MouseEvent, kind: ItemKind, id: string) {
               <span class="glyph">⌖</span><span class="name">{{ t.name }}</span>
               <span class="meta"><span v-if="edited('target', t.id)" class="dirty">●</span>{{ t.latitude_deg.toFixed(1) }}°, {{ t.longitude_deg.toFixed(1) }}°</span>
             </button>
+            <div class="titem thead" style="--d: 1"><span class="name">Ground stations</span><span class="meta">{{ doc.stations?.length ?? 0 }}</span><button class="add" title="Add a ground station" aria-label="Add a ground station" @click="add('station')">+</button></div>
+            <button
+              v-for="st in doc.stations ?? []"
+              :key="st.id"
+              :class="['titem', 'doc', { sel: isSelected('station', st.id) }]"
+              style="--d: 2"
+              @click="select({ kind: 'station', id: st.id })"
+              @contextmenu="itemMenu($event, 'station', st.id)"
+            >
+              <span class="glyph">▲</span><span class="name">{{ st.name }}</span>
+              <span class="meta"><span v-if="edited('station', st.id)" class="dirty">●</span>{{ st.latitude_deg.toFixed(1) }}°, {{ st.longitude_deg.toFixed(1) }}°</span>
+            </button>
             <div class="titem thead" style="--d: 1" @contextmenu="menu($event, [{ label: 'Add a request', run: () => add('request') }, { label: 'Generate requests…', run: () => select({ kind: 'generate' }) }])"><span class="name">Requests</span><span class="meta">{{ doc.requests.length }}</span><button class="add" title="Add a request" aria-label="Add a request" @click="add('request')">+</button></div>
             <button
               v-for="r in doc.requests"

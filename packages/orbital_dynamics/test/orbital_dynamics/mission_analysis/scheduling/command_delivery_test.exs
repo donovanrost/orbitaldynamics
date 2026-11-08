@@ -86,6 +86,117 @@ defmodule OrbitalDynamics.MissionAnalysis.Scheduling.CommandDeliveryTest do
     end
   end
 
+  test "one contact carries the commands for several prerequisites" do
+    # An early pass (+5..+10) commands both the wheel unload (window from +20) and the service.
+    shared =
+      config()
+      |> put_in(["contacts", Access.at(0), "starts_at_s"], @t + 5)
+      |> put_in(["contacts", Access.at(0), "ends_at_s"], @t + 10)
+      |> Map.update!("requirements", fn [r] ->
+        [r, %{r | "request_id" => "unload", "deadline_s" => @t + 60}]
+      end)
+
+    assert CommandDelivery.validate!(shared)
+    {m, s} = inputs(shared)
+    root = Reference.create!(m, s)
+    activities = root["payload"]["report"]["activities"]
+    assert Enum.sort(Enum.map(activities, & &1["request_id"])) == ["service", "unload"]
+    assert Enum.all?(activities, &(&1["starts_at_s"] >= @t + 10 + 10))
+    # The independent checks accept a contact shared between prerequisites.
+    assert Checker.snapshot(root)["status"] == "passed"
+  end
+
+  test "a sampled plan without an attitude study gates services on command contacts" do
+    m = ReferenceMission.load!("studies/reference_energy.json")
+    t0 = m["epoch_s"]
+
+    contact = %{
+      "id" => "pass",
+      "type" => "command",
+      "scenario_id" => "demo-1",
+      "ground_station_id" => "gs",
+      "starts_at_s" => t0 + 10,
+      "ends_at_s" => t0 + 40,
+      "source_window_id" => "w",
+      "score" => 1
+    }
+
+    delivery = fn deadline ->
+      %{
+        "time_scale" => "utc",
+        "source_id" => "sampled",
+        "contacts" => [contact],
+        "station_calendar" => [],
+        "requirements" =>
+          for r <- m["requests"] do
+            %{
+              "request_id" => r["id"],
+              "minimum_contact_duration_s" => 5,
+              "lead_time_s" => 20,
+              "deadline_s" => deadline,
+              "contact_ids" => ["pass"]
+            }
+          end,
+        "receipts" => []
+      }
+    end
+
+    plan = fn c ->
+      ReferenceMission.run!(
+        Map.put(m, "scheduling", %{
+          "strategy" => "greedy",
+          "max_trials" => 1,
+          "command_delivery" => c
+        })
+      )
+    end
+
+    # Without the gate both services start at +20; one shared contact delays both to +60.
+    assert Enum.any?(ReferenceMission.run!(m)["activities"], &(&1["starts_at_s"] < t0 + 60))
+    gated = plan.(delivery.(t0 + 1000))
+    assert length(gated["activities"]) == 2
+    assert Enum.all?(gated["activities"], &(&1["starts_at_s"] >= t0 + 60))
+
+    # A contact that misses the command deadline leaves nothing deliverable.
+    missed = plan.(delivery.(t0 + 30))
+    assert missed["activities"] == []
+    assert Enum.all?(missed["analyses"], &(&1["status"] == "no_command_delivery_opportunity"))
+  end
+
+  test "computed contacts for long, multi-spacecraft runs fit the contact limit" do
+    many = fn n ->
+      Map.put(
+        config(),
+        "contacts",
+        for i <- 1..n do
+          %{
+            hd(config()["contacts"])
+            | "id" => if(i == 1, do: "cmd", else: "c#{i}"),
+              "starts_at_s" => @t + 50 + 10 * i,
+              "ends_at_s" => @t + 55 + 10 * i
+          }
+        end
+      )
+    end
+
+    assert CommandDelivery.validate!(many.(CommandDelivery.max_contacts()))
+
+    assert_raise ArgumentError, fn ->
+      CommandDelivery.validate!(many.(CommandDelivery.max_contacts() + 1))
+    end
+  end
+
+  test "attitude planning takes scheduling only from its planning study" do
+    {m, s} = inputs()
+
+    assert_raise ArgumentError, ~r/planning study/, fn ->
+      OrbitalDynamics.MissionAnalysis.Attitude.Reference.run!(
+        Map.put(m, "scheduling", %{"strategy" => "greedy", "max_trials" => 1}),
+        s
+      )
+    end
+  end
+
   test "same station and spacecraft contention are delegated to the existing allocator" do
     c = config()
     first = hd(c["contacts"])

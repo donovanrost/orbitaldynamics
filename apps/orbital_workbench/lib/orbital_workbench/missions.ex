@@ -11,8 +11,11 @@ defmodule OrbitalWorkbench.Missions do
         "fleet" => [%{"id", "design_id", "count", "altitude_km", "ltan_h", "phase_deg", "spacing_deg"}],
         "targets" => [%{"id", "name", "latitude_deg", "longitude_deg", "altitude_km", "minimum_elevation_deg"}],
         "requests" => [%{"id", "model", "target", "starts_at_s", "ends_at_s", "duration_s", "value", "parameters"}],
-        "exclusion_regions" => [%{"id", "latitude_deg", "longitude_deg", "radius_km"}]
+        "exclusion_regions" => [%{"id", "latitude_deg", "longitude_deg", "radius_km"}],
+        "stations" => [%{"id", "name", "latitude_deg", "longitude_deg", "altitude_km", "minimum_elevation_deg"}]
       }
+
+  Stations are optional. Each run finds every spacecraft's contact windows with each station.
 
   Geometric fidelity checks orbit and lighting geometry against fixed energy budgets. Detailed
   fidelity also plans attitude slews and checks battery, wheel momentum and temperature from
@@ -27,6 +30,7 @@ defmodule OrbitalWorkbench.Missions do
   @fidelities ~w(geometric detailed)
   @max_assets 100
   @max_requests 100
+  @max_stations 50
 
   # ---------- documents ----------
 
@@ -55,7 +59,8 @@ defmodule OrbitalWorkbench.Missions do
       ],
       "targets" => [target_from(req["target"])],
       "requests" => [request_from(req, req["target"]["id"])],
-      "exclusion_regions" => []
+      "exclusion_regions" => [],
+      "stations" => []
     }
   end
 
@@ -91,7 +96,8 @@ defmodule OrbitalWorkbench.Missions do
         end),
       "targets" => targets,
       "requests" => Enum.map(manifest["requests"], &request_from(&1, &1["target"]["id"])),
-      "exclusion_regions" => []
+      "exclusion_regions" => [],
+      "stations" => []
     }
   end
 
@@ -110,6 +116,7 @@ defmodule OrbitalWorkbench.Missions do
     fleet = list(doc["fleet"])
     targets = list(doc["targets"])
     requests = list(doc["requests"])
+    stations = list(doc["stations"])
     target_ids = MapSet.new(targets, & &1["id"])
 
     asset_count =
@@ -161,6 +168,16 @@ defmodule OrbitalWorkbench.Missions do
 
       (r = Enum.find(requests, &(not window?(&1)))) != nil ->
         {:error, "Request #{r["id"]} needs a window that is at least as long as its service."}
+
+      length(stations) > @max_stations ->
+        {:error, "A mission can have at most #{@max_stations} ground stations."}
+
+      duplicate_ids?(stations) ->
+        {:error, "Ground station names must be unique."}
+
+      (s = Enum.find(stations, &(not site?(&1)))) != nil ->
+        {:error,
+         "Ground station #{s["id"]} needs a latitude within ±90°, a longitude within ±180° and a minimum elevation within ±90°."}
 
       (r = Enum.find(requests, &(not in_horizon?(&1, doc)))) != nil ->
         {:error,
@@ -238,7 +255,8 @@ defmodule OrbitalWorkbench.Missions do
          "mission" => compiled["mission"],
          "planning" => compiled["planning"],
          "designs" => compiled["designs"],
-         "fleet_assets" => compiled["assets"]
+         "fleet_assets" => compiled["assets"],
+         "stations" => doc["stations"] || []
        }}
     end
   end
@@ -321,6 +339,14 @@ defmodule OrbitalWorkbench.Missions do
   defp list(_), do: []
   defp positive?(x), do: is_number(x) and x > 0
   defp duplicate_ids?(xs), do: length(Enum.uniq_by(xs, & &1["id"])) != length(xs)
+
+  defp site?(s) do
+    is_binary(s["id"]) and s["id"] != "" and in_range?(s["latitude_deg"], 90) and
+      in_range?(s["longitude_deg"], 180) and in_range?(s["minimum_elevation_deg"] || 5, 90) and
+      is_number(s["altitude_km"] || 0)
+  end
+
+  defp in_range?(x, limit), do: is_number(x) and x >= -limit and x <= limit
 
   # The compiler clips a window to the horizon, so what's left must still fit the service.
   defp in_horizon?(r, doc) do

@@ -38,7 +38,7 @@ const heavy = computed(() => spacecraft.value * doc.value.requests.length > 4 ||
     <p>
       {{ spacecraft }} spacecraft in {{ doc.fleet.length }} {{ doc.fleet.length === 1 ? "group" : "groups" }} ·
       {{ doc.requests.length }} {{ doc.requests.length === 1 ? "request" : "requests" }} at {{ doc.targets.length }}
-      {{ doc.targets.length === 1 ? "target" : "targets" }} · {{ fidelity }} planning. Edit the parts in the explorer.
+      {{ doc.targets.length === 1 ? "target" : "targets" }}{{ doc.stations?.length ? ` · ${doc.stations.length} ground ${doc.stations.length === 1 ? "station" : "stations"}` : "" }} · {{ fidelity }} planning. Edit the parts in the explorer.
     </p>
     <div class="actions">
       <template v-if="isOpen">

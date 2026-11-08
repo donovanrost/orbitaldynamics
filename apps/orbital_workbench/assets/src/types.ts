@@ -176,6 +176,16 @@ export interface MissionTarget {
   minimum_elevation_deg: number
 }
 
+/** A ground station; contact windows with every spacecraft are found each run. */
+export interface MissionStation {
+  id: string
+  name: string
+  latitude_deg: number
+  longitude_deg: number
+  altitude_km: number
+  minimum_elevation_deg: number
+}
+
 export interface MissionRequest {
   id: string
   model: string
@@ -201,6 +211,7 @@ export interface MissionDocument {
   targets: MissionTarget[]
   requests: MissionRequest[]
   exclusion_regions: unknown[]
+  stations?: MissionStation[]
 }
 
 export interface Study {
@@ -405,6 +416,8 @@ export interface RunDetail extends RunSummary {
     asset_separation_s?: number
   }
   spacecraft_design: DesignRef | null
+  /** Ground stations the run captured (missions only). */
+  stations?: MissionStation[]
   assets: Asset[]
   requests: Request[]
   steps: Step[]
@@ -421,6 +434,7 @@ export type Selection =
   | { kind: "request"; id: string }
   | { kind: "fleet"; id: string }
   | { kind: "target"; id: string }
+  | { kind: "station"; id: string }
   | { kind: "generate" }
   | { kind: "run"; id: string }
   | { kind: "design"; id: string }

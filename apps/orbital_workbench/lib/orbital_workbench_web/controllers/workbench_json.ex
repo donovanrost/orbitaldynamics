@@ -131,6 +131,7 @@ defmodule OrbitalWorkbenchWeb.WorkbenchJSON do
           ~w(mission_id max_step_s max_sample_gap_s sample_step_s asset_separation_s)
         ),
       spacecraft_design: inputs["spacecraft_design"],
+      stations: inputs["stations"] || [],
       assets: Enum.map(mission["assets"] || [], &asset/1),
       requests: Enum.map(mission["requests"] || [], &request/1),
       steps: Enum.map(get_in(inputs, ["scenario", "steps"]) || [], &step/1),

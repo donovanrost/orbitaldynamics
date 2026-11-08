@@ -4,6 +4,18 @@ defmodule OrbitalDynamics.MissionAnalysis.Scheduling.CommandDelivery do
   alias OrbitalDynamics.MissionAnalysis.Models.SurfaceSupport, as: S
   alias OrbitalDynamics.Communications.{StationCalendar, ContactAllocation, CommandWindow}
 
+  # Computed station contacts for a day-long, multi-spacecraft mission run to hundreds.
+  @max_contacts 1000
+  @max_calendar 1000
+  @max_requirements 100
+
+  @doc "Largest accepted number of declared contacts."
+  def max_contacts, do: @max_contacts
+  @doc "Largest accepted number of station-calendar intervals."
+  def max_calendar, do: @max_calendar
+  @doc "Largest accepted number of command prerequisites."
+  def max_requirements, do: @max_requirements
+
   def validate!(nil), do: nil
 
   def validate!(c) do
@@ -19,10 +31,10 @@ defmodule OrbitalDynamics.MissionAnalysis.Scheduling.CommandDelivery do
     Input.id!(c["source_id"])
 
     for {key, max} <- [
-          {"contacts", 128},
-          {"station_calendar", 128},
-          {"requirements", 100},
-          {"receipts", 100}
+          {"contacts", @max_contacts},
+          {"station_calendar", @max_calendar},
+          {"requirements", @max_requirements},
+          {"receipts", @max_requirements}
         ] do
       unless is_list(c[key]) and length(c[key]) <= max,
         do: raise(ArgumentError, "bounded command #{key} required")
@@ -77,7 +89,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Scheduling.CommandDelivery do
       Input.number!(x["lead_time_s"], "command lead time", 0, 1.0e9)
       Input.number!(x["deadline_s"], "command deadline", -1.0e12, 1.0e12)
 
-      unless is_list(x["contact_ids"]) and length(x["contact_ids"]) in 1..128 and
+      unless is_list(x["contact_ids"]) and length(x["contact_ids"]) in 1..@max_contacts and
                length(Enum.uniq(x["contact_ids"])) == length(x["contact_ids"]) and
                Enum.all?(x["contact_ids"], fn id ->
                  Enum.any?(c["contacts"], &(&1["id"] == id))
@@ -85,11 +97,9 @@ defmodule OrbitalDynamics.MissionAnalysis.Scheduling.CommandDelivery do
              do: raise(ArgumentError, "prerequisite must name unique known contacts")
     end)
 
+    # One contact may carry the commands for several prerequisites, as a real pass uplinks a
+    # batch. Per-contact uplink capacity is not modelled.
     unique!(c["requirements"], "request_id")
-    claimed = Enum.flat_map(c["requirements"], & &1["contact_ids"])
-
-    unless length(claimed) == length(Enum.uniq(claimed)),
-      do: raise(ArgumentError, "one contact can serve only one declared command prerequisite")
 
     Enum.each(c["receipts"], &validate_receipt!/1)
     unique!(c["receipts"], "request_id")
@@ -138,11 +148,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Scheduling.CommandDelivery do
   def apply(reports, nil, _, _, _), do: reports
 
   def apply(reports, c, assets, requests, attitude) do
-    unless attitude && attitude.horizon,
-      do: raise(ArgumentError, "command delivery requires an explicit horizon")
-
-    boundary = attitude.horizon.start.seconds_since_j2000
-    scale = Atom.to_string(attitude.horizon.start.scale)
+    {boundary, scale} = boundary!(attitude, assets)
     unless c["time_scale"] == scale, do: raise(ArgumentError, "command time scale mismatch")
     ids = Enum.map(assets, & &1.id)
 
@@ -247,6 +253,22 @@ defmodule OrbitalDynamics.MissionAnalysis.Scheduling.CommandDelivery do
       end
     end)
   end
+
+  # The planning boundary separates past contacts (which need receipts) from future ones. An
+  # attitude study declares it; a sampled plan starts where its trajectories start.
+  defp boundary!(%{horizon: %{start: start}}, _assets),
+    do: {start.seconds_since_j2000, Atom.to_string(start.scale)}
+
+  defp boundary!(_attitude, [_ | _] = assets) do
+    first =
+      assets |> Enum.map(&hd(&1.trajectory.states).epoch) |> Enum.min_by(& &1.seconds_since_j2000)
+
+    {first.seconds_since_j2000, Atom.to_string(first.scale)}
+  end
+
+  defp boundary!(_, _),
+    do:
+      raise(ArgumentError, "command delivery requires an explicit horizon or asset trajectories")
 
   def receipts!(c, a, boundary) do
     Enum.each(c["receipts"], fn receipt ->

@@ -2,15 +2,15 @@
 // under keys like "fleet|helios|altitude_km" or "request|r1|parameters|target_radius_km", so
 // one Save sends every pending change and the server checks the whole document at once.
 import { humanize } from "./format"
-import type { FleetGroup, MissionDocument, MissionRequest, MissionTarget } from "./types"
+import type { FleetGroup, MissionDocument, MissionRequest, MissionStation, MissionTarget } from "./types"
 
-export type ItemKind = "fleet" | "target" | "request"
+export type ItemKind = "fleet" | "target" | "request" | "station"
 
 export const SEP = "|"
 export const fieldKey = (...parts: string[]) => parts.join(SEP)
 
-const LIST = { fleet: "fleet", target: "targets", request: "requests" } as const
-const NOUN = { fleet: "fleet group", target: "target", request: "request" } as const
+const LIST = { fleet: "fleet", target: "targets", request: "requests", station: "stations" } as const
+export const NOUN = { fleet: "fleet group", target: "target", request: "request", station: "ground station" } as const
 /** Fields whose draft text is kept as text rather than parsed as a number. */
 const TEXT = new Set(["design_id", "target", "model", "fidelity", "activity_type"])
 /** Numbers that may be left blank to fall back to a default. */
@@ -18,9 +18,10 @@ const OPTIONAL = new Set(["spacing_deg"])
 /** Request windows are edited as seconds after the mission epoch. */
 export const RELATIVE = new Set(["starts_at_s", "ends_at_s"])
 
-type Item = FleetGroup | MissionTarget | MissionRequest
-type ItemOf = { fleet: FleetGroup; target: MissionTarget; request: MissionRequest }
-export const items = (doc: MissionDocument, kind: ItemKind): Item[] => doc[LIST[kind]]
+type Item = FleetGroup | MissionTarget | MissionRequest | MissionStation
+type ItemOf = { fleet: FleetGroup; target: MissionTarget; request: MissionRequest; station: MissionStation }
+/** The document's list of `kind`; stations are optional, so their list is created on first use. */
+export const items = (doc: MissionDocument, kind: ItemKind): Item[] => (kind === "station" ? (doc.stations ??= []) : doc[LIST[kind]])
 export const findItem = <K extends ItemKind>(doc: MissionDocument | null | undefined, kind: K, id: string): ItemOf[K] | undefined =>
   doc ? (items(doc, kind).find((x) => x.id === id) as ItemOf[K] | undefined) : undefined
 
@@ -76,6 +77,7 @@ export function applyDrafts(saved: MissionDocument, drafts: Record<string, strin
   for (const [kind, from, to] of renames) {
     const item = items(doc, kind).find((x) => x.id === from)!
     item.id = to
+    if (kind === "station") (item as MissionStation).name = to
     if (kind === "target") {
       ;(item as MissionTarget).name = to
       doc.requests.forEach((r) => r.target === from && (r.target = to))
@@ -103,18 +105,21 @@ const wrap360 = (deg: number) => ((deg % 360) + 360) % 360
 const wrap180 = (deg: number) => ((((deg + 180) % 360) + 360) % 360) - 180
 
 /** A copy of `source` (or the last item) under a fresh name, nudged so the two are distinguishable. */
+/** The first station of a mission that has none: a high-latitude site that sees every polar orbit. */
+const FIRST_STATION: MissionStation = { id: "station", name: "station", latitude_deg: 78.23, longitude_deg: 15.39, altitude_km: 0.5, minimum_elevation_deg: 5 }
+
 export function newItem(doc: MissionDocument, kind: ItemKind, source?: Item): Item {
   const list = items(doc, kind)
-  const from = JSON.parse(JSON.stringify(source ?? list[list.length - 1])) as Item
+  const from = JSON.parse(JSON.stringify(source ?? list[list.length - 1] ?? FIRST_STATION)) as Item
   from.id = uniqueId(doc, kind, from.id)
   if (kind === "fleet") {
     const g = from as FleetGroup
     g.phase_deg = wrap360((g.phase_deg ?? 0) + 30)
     if (!source) g.count = 1
-  } else if (kind === "target") {
+  } else if (kind === "target" || kind === "station") {
     const t = from as MissionTarget
     t.name = t.id
-    t.longitude_deg = wrap180(t.longitude_deg + (source ? 1 : 10))
+    if (list.length) t.longitude_deg = wrap180(t.longitude_deg + (source ? 1 : 10))
   }
   return from
 }
@@ -135,6 +140,7 @@ export function newRequest(doc: MissionDocument, targetId: string): MissionReque
 export function cannotDelete(doc: MissionDocument, kind: ItemKind, id: string): string | null {
   if (kind === "fleet" && doc.fleet.length === 1) return "A mission needs at least one fleet group."
   if (kind === "request" && doc.requests.length === 1) return "A mission needs at least one request."
+  if (kind === "station") return null
   if (kind === "target") {
     const n = doc.requests.filter((r) => r.target === id).length
     if (n) return `${id} is used by ${n === 1 ? "a request" : `${n} requests`}. Retarget or delete ${n === 1 ? "it" : "them"} first.`

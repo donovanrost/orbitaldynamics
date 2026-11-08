@@ -23,11 +23,19 @@ defmodule OrbitalWorkbench.Events do
     Eclipse,
     EquatorCrossings,
     CommandContacts,
+    StationContacts,
     TargetDarkness,
     TargetVisibility
   }
 
-  @adapters [Eclipse, EquatorCrossings, CommandContacts, TargetDarkness, TargetVisibility]
+  @adapters [
+    Eclipse,
+    EquatorCrossings,
+    CommandContacts,
+    StationContacts,
+    TargetDarkness,
+    TargetVisibility
+  ]
 
   @doc "Adapters a study gets when its inputs do not choose."
   def adapters, do: @adapters
