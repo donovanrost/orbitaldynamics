@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue"
-import { store, openStudy, setPanel } from "../store"
+import { store, openStudy, setPanel, reviewing } from "../store"
+import EditHeader from "./EditHeader.vue"
 import Icon from "./Icon.vue"
 import { findItem } from "../mission"
 import MissionInspector from "./inspect/MissionInspector.vue"
@@ -21,6 +22,10 @@ const isMission = computed(() => {
   const s = sel.value
   return s.kind === "study" && !!store.studies.find((x) => x.id === s.id)?.document
 })
+// Review is read-only: anything that would open an editor shows the run instead.
+const EDITORS = new Set(["study", "fleet", "target", "station", "generate", "pick-stations"])
+const showRun = computed(() => reviewing() && EDITORS.has(sel.value.kind))
+const editing = computed(() => store.workspace === "missions" && !reviewing() && !!openStudy() && EDITORS.has(sel.value.kind))
 const valid = computed(() => {
   const s = sel.value
   const run = store.run
@@ -43,12 +48,14 @@ const valid = computed(() => {
 
 <template>
   <div class="pane-head">
-    <span class="pane-title">Inspector</span>
+    <span class="pane-title">{{ editing ? "Mission editor" : "Inspector" }}</span>
     <button class="tbtn icon narrow-only" title="Close inspector" aria-label="Close inspector" @click="setPanel('right', false)"><Icon name="x" /></button>
   </div>
   <div class="scroll">
+    <EditHeader v-if="editing && store.editing" />
     <div class="insp">
-      <template v-if="valid && sel.kind !== 'none'">
+      <RunInspector v-if="showRun" />
+      <template v-else-if="valid && sel.kind !== 'none'">
         <MissionInspector v-if="sel.kind === 'study' && isMission" :id="sel.id" :key="`m-${sel.id}`" />
         <StudyInspector v-else-if="sel.kind === 'study'" :id="sel.id" :key="`s-${sel.id}`" />
         <GenerateInspector v-else-if="sel.kind === 'generate'" :key="`g-${store.openStudyId}`" />

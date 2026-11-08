@@ -1,4 +1,4 @@
-import { store, openStudy, play, setStage, setTime, select, setPanel, setTheme, runOpenStudy, openStudyById, openRun, setWorkspace } from "./store"
+import { store, openStudy, reviewing, editMission, backToReview, play, setStage, setTime, select, setPanel, setTheme, runOpenStudy, openStudyById, openRun, setWorkspace } from "./store"
 import { fmtT, shortId } from "./format"
 import type { BottomTab } from "./types"
 
@@ -25,6 +25,10 @@ export function commands(): Command[] {
   const study = openStudy()
   const list: Command[] = []
   if (study) list.push({ group: "Run", label: `Run ${study.name}`, kbd: `${MOD}↵`, run: runOpenStudy })
+  if (study && (study.document || study.editable)) {
+    if (reviewing()) list.push({ group: "Run", label: "Edit mission", run: () => editMission() })
+    else if (store.editing) list.push({ group: "Run", label: "Back to review", run: backToReview })
+  }
   if (run?.tracks.length) {
     list.push(
       { group: "Playback", label: store.playing ? "Pause" : "Play", kbd: "Space", run: () => play() },

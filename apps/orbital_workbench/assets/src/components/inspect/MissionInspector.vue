@@ -2,13 +2,12 @@
 import { computed } from "vue"
 import Section from "../Section.vue"
 import Field from "../Field.vue"
-import { store, staleOpenRun, hasDraft, revertDraft, saveStudy, runOpenStudy, openStudyById, setDraft, select } from "../../store"
+import { store, hasDraft, revertDraft, saveStudy, runOpenStudy, openStudyById, setDraft, select } from "../../store"
 import { COMMANDING_DEFAULTS, COMMANDING_KEY, assetCount, fieldKey } from "../../mission"
-import { fmtNum, fmtRunTime, fmtT, fmtUTC } from "../../format"
+import { fmtNum, fmtT, fmtUTC } from "../../format"
 import type { Fidelity } from "../../types"
 
 const props = defineProps<{ id: string }>()
-const stale = computed(() => staleOpenRun(props.id))
 const study = computed(() => store.studies.find((s) => s.id === props.id)!)
 const doc = computed(() => study.value.document!)
 const key = computed(() => `study:${props.id}`)
@@ -46,16 +45,12 @@ const blockingDesigns = computed(() => designs.value.filter((d) => d.craft?.asse
 
 <template>
   <div class="insp-head">
-    <div class="kind">{{ stale ? "Mission · current settings" : "Mission" }}</div>
+    <div class="kind">Mission</div>
     <h2>{{ study.name }}</h2>
     <p>
       {{ spacecraft }} spacecraft in {{ doc.fleet.length }} {{ doc.fleet.length === 1 ? "group" : "groups" }} ·
       {{ doc.requests.length }} {{ doc.requests.length === 1 ? "request" : "requests" }} at {{ doc.targets.length }}
       {{ doc.targets.length === 1 ? "target" : "targets" }}{{ doc.stations?.length ? ` · ${doc.stations.length} ground ${doc.stations.length === 1 ? "station" : "stations"}` : "" }} · {{ fidelity }} planning. Edit the parts in the explorer.
-    </p>
-    <p v-if="stale" class="current-note">
-      These are the current mission settings. The run open on the map started {{ fmtRunTime(stale.inserted_at) }} and used the inputs captured then; edits apply to
-      the next run. <button class="row-link link" @click="store.view = 'runs'">Run history</button>
     </p>
     <div class="actions">
       <template v-if="isOpen">

@@ -307,3 +307,35 @@ export function generate(doc: MissionDocument, spec: GenerateSpec): { targets: M
   )
   return { targets, requests }
 }
+
+// ---------- what changed since a run ----------
+
+const SETTINGS: [keyof MissionDocument, string][] = [
+  ["epoch_s", "Epoch"],
+  ["duration_s", "Horizon"],
+  ["sample_step_s", "Sample interval"],
+  ["asset_separation_s", "Time between services"],
+  ["fidelity", "Planning fidelity"],
+  ["commanding", "Commanding"],
+  ["exclusion_regions", "Exclusion regions"],
+]
+const LISTS: [ItemKind, string][] = [["fleet", "Fleet groups"], ["target", "Targets"], ["station", "Ground stations"], ["request", "Requests"]]
+const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null)
+
+/**
+ * The differences between a run's captured document and the mission now, as short phrases:
+ * "Horizon", "Requests: 2 changed, 1 added". Empty when the authored inputs match.
+ */
+export function documentChanges(before: MissionDocument, after: MissionDocument): string[] {
+  const out: string[] = SETTINGS.filter(([k]) => !same(before[k], after[k])).map(([, label]) => label)
+  for (const [kind, noun] of LISTS) {
+    const was = new Map(items(before, kind).map((x) => [x.id, x]))
+    const now = new Map(items(after, kind).map((x) => [x.id, x]))
+    const added = [...now.keys()].filter((id) => !was.has(id)).length
+    const removed = [...was.keys()].filter((id) => !now.has(id)).length
+    const changed = [...now].filter(([id, x]) => was.has(id) && !same(was.get(id), x)).length
+    const parts = [changed && `${changed} changed`, added && `${added} added`, removed && `${removed} removed`].filter(Boolean)
+    if (parts.length) out.push(`${noun}: ${parts.join(", ")}`)
+  }
+  return out
+}

@@ -2,12 +2,11 @@
 import { computed, ref } from "vue"
 import Section from "../Section.vue"
 import Field from "../Field.vue"
-import { store, staleOpenRun, hasDraft, revertDraft, saveStudy, runOpenStudy, openStudyById, setStage, setDraft, select, convertToMission } from "../../store"
-import { fmtRunTime, fmtUTC, fmtT } from "../../format"
+import { store, hasDraft, revertDraft, saveStudy, runOpenStudy, openStudyById, setStage, setDraft, select, convertToMission } from "../../store"
+import { fmtUTC, fmtT } from "../../format"
 import { assetToken, stageMeta } from "../../domain"
 
 const props = defineProps<{ id: string }>()
-const stale = computed(() => staleOpenRun(props.id))
 const study = computed(() => store.studies.find((s) => s.id === props.id)!)
 const key = computed(() => `study:${props.id}`)
 const p = computed(() => study.value.params)
@@ -23,17 +22,13 @@ const pickDesign = (e: Event) => setDraft(key.value, "spacecraft_id", (e.target 
 
 <template>
   <div class="insp-head">
-    <div class="kind">{{ study.kind === "operations" ? "Operations scenario" : "Illumination study" }}{{ stale ? " · current settings" : "" }}</div>
+    <div class="kind">{{ study.kind === "operations" ? "Operations scenario" : "Illumination study" }}</div>
     <h2>{{ study.name }}</h2>
     <p v-if="study.kind === 'operations'">
       {{ study.summary.asset_count }} mirror spacecraft serve {{ study.summary.request_count }} night-side illumination requests through {{ study.summary.step_count }} scripted operations steps.
     </p>
     <p v-else-if="!study.editable">{{ study.summary.asset_count }} mirror spacecraft search for opportunities across {{ study.summary.request_count }} synthetic illumination requests.</p>
     <p v-else>Searches the horizon for illumination opportunities at one site and schedules the service.</p>
-    <p v-if="stale" class="current-note">
-      These are the current study settings. The run open on the map started {{ fmtRunTime(stale.inserted_at) }} and used the inputs captured then; edits apply to
-      the next run. <button class="row-link link" @click="store.view = 'runs'">Run history</button>
-    </p>
     <div class="actions">
       <template v-if="isOpen">
         <button class="btn primary" :disabled="store.starting || store.saving" @click="runOpenStudy">{{ hasDraft(key) ? "Save & run" : "Run study" }}</button>

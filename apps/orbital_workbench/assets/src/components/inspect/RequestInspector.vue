@@ -3,7 +3,7 @@ import { computed, nextTick, onMounted, ref, watch } from "vue"
 import Section from "../Section.vue"
 import MissionRequestEditor from "./MissionRequestEditor.vue"
 import MissionItemActions from "./MissionItemActions.vue"
-import { store, select, openStudy } from "../../store"
+import { store, select, openStudy, reviewing, editMission, setTime, setTimeView } from "../../store"
 import { findItem } from "../../mission"
 import { assetToken, decisionLead, nearestMiss, spacecraftDecisions, requestState, statusLabel, statusTone, uplinkPasses, uplinkView } from "../../domain"
 import { checkLabel, checkName, fmtCheck, fmtLat, fmtLon, fmtNum, fmtT, humanize } from "../../format"
@@ -14,7 +14,9 @@ const props = defineProps<{ id: string }>()
 // A mission request may exist only in the document (added since the last run), only in the run
 // (renamed or deleted since), or in both.
 const study = computed(openStudy)
-const def = computed(() => (study.value?.kind === "mission" ? findItem(study.value.document, "request", props.id) : undefined))
+// The authored request, for editing. Review shows only what the run captured.
+const authored = computed(() => (study.value?.kind === "mission" ? findItem(study.value.document, "request", props.id) : undefined))
+const def = computed(() => (reviewing() ? undefined : authored.value))
 const inRun = computed(() => !!store.run?.requests.some((x) => x.id === props.id))
 const run = computed(() => store.run!)
 const r = computed(() => run.value.requests.find((x) => x.id === props.id)!)
@@ -100,6 +102,17 @@ function drawStrips() {
 }
 watch(() => [analyses.value, state.value, paletteVersion.value, store.sizes.right], () => nextTick(drawStrips))
 onMounted(drawStrips)
+/**
+ * Follows the decision into time: zooms the timeline to a span and puts the playhead at its start.
+ * The run, stage, selection and the panes beside it stay as they are.
+ */
+function showSpan(absStart: number, absEnd: number) {
+  const e = run.value.epoch_s
+  const pad = Math.max(30, (absEnd - absStart) * 0.5)
+  setTab("timeline")
+  setTimeView(absStart - e - pad, absEnd - e + pad)
+  setTime(absStart - e)
+}
 const reveal = () => (setTab("timeline"), select({ kind: "request", id: props.id }, { reveal: true }))
 </script>
 
@@ -108,7 +121,7 @@ const reveal = () => (setTab("timeline"), select({ kind: "request", id: props.id
     <div class="kind">{{ humanize(def?.model ?? "illumination") }} request</div>
     <h2>{{ id }}</h2>
     <p v-if="def && !inRun">Not in the open run yet. Save and run the mission to see whether it can be scheduled.</p>
-    <p v-else-if="study?.kind === 'mission' && !def">This request is in the open run but no longer in the mission.</p>
+    <p v-else-if="study?.kind === 'mission' && !authored">This request is in the open run but no longer in the mission.</p>
     <div v-if="inRun" class="actions">
       <span :class="['pill', statusTone(state.status)]">{{ statusLabel(state.status) }}</span>
       <span class="pill neutral">Value {{ fmtNum(r.value) }}</span>
@@ -118,11 +131,15 @@ const reveal = () => (setTab("timeline"), select({ kind: "request", id: props.id
     <div v-if="inRun" class="actions">
       <button class="btn" @click="mapControls.focus()">Focus on map</button>
       <button class="btn" @click="reveal">Show in timeline</button>
+      <button v-if="authored && !def" class="btn" @click="editMission({ kind: 'request', id })">Edit in mission</button>
     </div>
   </div>
   <Section v-if="inRun" title="Decision" :aside="run.stages[store.stage]?.name">
     <div class="props">
-      <div v-if="state.act" class="good">✓ {{ state.executed ? "Executed" : "Assigned" }} to {{ state.act.asset }}, {{ rel(state.act.start) }}–{{ rel(state.act.end) }}</div>
+      <div v-if="state.act" class="good">
+        <span>✓ {{ state.executed ? "Executed" : "Assigned" }} to {{ state.act.asset }}, {{ rel(state.act.start) }}–{{ rel(state.act.end) }}</span>
+        <button class="row-link link follow" @click="showSpan(state.act.start, state.act.end)">Show</button>
+      </div>
       <template v-else-if="gates.length">
         <div v-if="lead" class="reason">{{ lead }}</div>
         <table class="cmp gates full">
@@ -136,7 +153,10 @@ const reveal = () => (setTab("timeline"), select({ kind: "request", id: props.id
             </tr>
           </tbody>
         </table>
-        <p v-for="d in gates.filter((x) => x.why)" :key="d.asset" class="note gate-why"><b>{{ d.asset }}</b> · {{ d.why }}</p>
+        <p v-for="d in gates.filter((x) => x.why)" :key="d.asset" class="note gate-why">
+          <b>{{ d.asset }}</b> · {{ d.why }}
+          <button v-if="d.outage" class="row-link link" @click="showSpan(d.outage.start, d.outage.end)">Show outage</button>
+        </p>
         <p v-if="state.reasons.length" class="note">Planner reasons: {{ state.reasons.map(humanize).join(", ").toLowerCase() }}.</p>
       </template>
       <div v-for="why in gates.length ? [] : state.reasons" :key="why" class="reason">↳ {{ humanize(why) }}</div>

@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed } from "vue"
-import { store, openStudy, runOpenStudy, openRun, studyRuns, latestRun } from "../store"
-import { fmtRunTime } from "../format"
+import { store, openStudy, runOpenStudy, studyRuns } from "../store"
 import RunHistory from "./RunHistory.vue"
+import ReviewBar from "./ReviewBar.vue"
 import { MOD } from "../commands"
 import GroundTrack from "./GroundTrack.vue"
 import PlanChanges from "./PlanChanges.vue"
@@ -10,7 +10,6 @@ import PlanChanges from "./PlanChanges.vue"
 const run = computed(() => store.run)
 const study = computed(openStudy)
 const runs = computed(() => studyRuns(store.openStudyId))
-const latest = computed(latestRun)
 </script>
 
 <template>
@@ -21,16 +20,12 @@ const latest = computed(latestRun)
       <button v-if="study" class="vtab" role="tab" :aria-selected="store.view === 'runs'" @click="store.view = 'runs'">
         Runs<span v-if="runs.length" class="n">{{ runs.length }}</span>
       </button>
-      <div v-if="run && run.study_id === store.openStudyId" class="open-run">
-        <button class="open-run-label" title="Show every run of this study" @click="store.view = 'runs'">
-          <span class="k">Showing</span> run from {{ fmtRunTime(run.inserted_at) }}<span v-if="latest && latest.id !== run.id" class="older"> · older run</span>
-        </button>
-        <button v-if="latest && latest.id !== run.id" class="btn sm" @click="openRun(latest.id, { push: true })">Open latest</button>
-      </div>
+      <ReviewBar />
     </div>
     <div class="vbody">
-      <GroundTrack v-show="store.view === 'map'" />
-      <PlanChanges v-if="store.view === 'diff'" />
+      <!-- Plan changes sits beside the map, so following a change keeps both in view. -->
+      <GroundTrack v-show="store.view !== 'runs'" :class="{ 'beside-diff': store.view === 'diff' }" />
+      <PlanChanges v-if="store.view === 'diff'" class="side" />
       <RunHistory v-if="store.view === 'runs'" />
 
       <template v-if="store.view !== 'runs'">

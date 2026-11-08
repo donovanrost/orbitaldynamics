@@ -497,6 +497,8 @@ export interface RunDetail extends RunSummary {
     asset_separation_s?: number
   }
   spacecraft_design: DesignRef | null
+  /** The mission document the run compiled from (missions only). */
+  document?: MissionDocument | null
   /** Ground stations the run captured (missions only). */
   stations?: MissionStation[]
   assets: Asset[]

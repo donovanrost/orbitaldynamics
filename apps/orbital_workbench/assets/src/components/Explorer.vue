@@ -2,7 +2,7 @@
 import { computed, reactive } from "vue"
 import Icon from "./Icon.vue"
 import {
-  store, openStudy, studyRuns, isSelected, hasDraft, select, setStage, openRun, openStudyById, showMenu,
+  store, openStudy, studyRuns, isSelected, hasDraft, select, setStage, openRun, openStudyById, showMenu, reviewing,
   createDesign, createMission, runOpenStudy, addMissionItem, deleteMissionItem, type MenuItem,
 } from "../store"
 import { groupAssets, itemDrafted, type ItemKind } from "../mission"
@@ -14,6 +14,8 @@ const collapsed = reactive<Record<string, boolean>>({})
 const study = computed(openStudy)
 const run = computed(() => (store.run && store.run.study_id === store.openStudyId ? store.run : null))
 const runs = computed(() => studyRuns(store.openStudyId))
+// Review lists what the open run contains; editing lists the mission document.
+const review = computed(reviewing)
 const dot = (s: string) => (s === "scheduled" || s === "completed" ? "ok" : s === "unfulfilled" ? "warn" : "")
 const runDot = (s: string) => (s === "completed" ? "ok" : s === "failed" ? "bad" : "run")
 
@@ -77,7 +79,7 @@ function itemMenu(e: MouseEvent, kind: ItemKind, id: string) {
             <span class="glyph">◎</span><span class="name">{{ study.name }}</span>
             <span class="meta"><span v-if="hasDraft(`study:${study.id}`)" style="color: var(--sun)">●</span><template v-else>{{ study.kind === "operations" ? "scenario" : study.kind === "mission" ? doc?.fidelity : "study" }}</template></span>
           </button>
-          <template v-if="doc">
+          <template v-if="doc && !review">
             <div class="titem thead" style="--d: 1"><span class="name">Fleet</span><span class="meta">{{ doc.fleet.length }}</span><button class="add" title="Add a fleet group" aria-label="Add a fleet group" @click="add('fleet')">+</button></div>
             <template v-for="g in doc.fleet" :key="g.id">
               <button

@@ -186,6 +186,9 @@ defmodule OrbitalWorkbenchWeb.WorkbenchJSON do
           ~w(mission_id max_step_s max_sample_gap_s sample_step_s asset_separation_s)
         ),
       spacecraft_design: inputs["spacecraft_design"],
+      # Mission runs capture the authored document they compiled from, so the editor can say
+      # what has changed since.
+      document: inputs["document"],
       stations: inputs["stations"] || [],
       assets: Enum.map(mission["assets"] || [], &asset/1),
       requests: Enum.map(mission["requests"] || [], &request/1),

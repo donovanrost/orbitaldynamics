@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue"
-import Icon from "./Icon.vue"
-import { store, setStage, showMenu } from "../store"
+import { store } from "../store"
 import { isServed, requestState, stageResources } from "../domain"
 import TimeCanvas from "./TimeCanvas.vue"
 import RequestsTable from "./RequestsTable.vue"
@@ -26,10 +25,6 @@ const tabs: { id: BottomTab; label: string }[] = [
 ]
 const completed = computed(() => run.value?.status === "completed" && stages.value.length > 0)
 
-function stageMenu(e: MouseEvent) {
-  const r = (e.currentTarget as HTMLElement).getBoundingClientRect()
-  showMenu(r.left, r.top - 8 - stages.value.length * 28, stages.value.map((s, i) => ({ label: `${i + 1}  ${s.name}`, run: () => setStage(i) })))
-}
 </script>
 
 <template>
@@ -38,13 +33,6 @@ function stageMenu(e: MouseEvent) {
       {{ t.label }}<span v-if="t.id === 'requests' && run?.requests.length && completed" class="n">{{ served }} of {{ run.requests.length }} scheduled</span
       ><span v-if="t.id === 'events' && run?.events?.length" class="n">{{ run.events.length }}</span>
     </button>
-    <div v-if="stages.length > 1" class="stage-step">
-      <button class="tbtn icon" title="Previous stage ([)" @click="setStage(store.stage - 1)"><Icon name="prev" /></button>
-      <button class="stage-label" aria-haspopup="menu" @click="stageMenu">
-        <span class="mono">{{ store.stage + 1 }}/{{ stages.length }}</span><span class="nm">{{ stages[store.stage].name }}</span><Icon name="chev" />
-      </button>
-      <button class="tbtn icon" title="Next stage (])" @click="setStage(store.stage + 1)"><Icon name="next" /></button>
-    </div>
   </div>
   <div class="bbody">
     <template v-if="store.tab === 'log'"><RunLog /></template>

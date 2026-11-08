@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed, ref } from "vue"
-import { store, select, loadComparison, studyRuns } from "../store"
+import { store, select, isSelected, loadComparison, studyRuns } from "../store"
 import { requestState, stageMeta, statusLabel, type RequestState } from "../domain"
 import { fmtRunTime, fmtT, humanize } from "../format"
 import type { RunDetail } from "../types"
 
 const run = computed(() => store.run)
-const inspect = (id: string) => select({ kind: "request", id }, { inspect: true })
+// Selecting a change keeps this list, moves the playhead to the request's service and shows its decision.
+const inspect = (id: string) => select({ kind: "request", id }, { inspect: true, reveal: true })
 
 // The baseline is another run of the same study when one is chosen, otherwise the previous stage.
 const others = computed(() => studyRuns(store.openStudyId).filter((r) => r.status === "completed" && r.id !== run.value?.id))
@@ -98,8 +99,9 @@ const lower = (s: string) => s.toLowerCase()
         >
       </p>
       <div v-if="visible.length" class="diff-row head"><span>Request</span><span>Change</span><span>Before</span><span>After</span></div>
-      <div v-for="r in visible" :key="r.id" class="diff-row" @click="inspect(r.id)">
-        <button class="row-link mono" @click.stop="inspect(r.id)">{{ r.id }}</button><span :class="['chg', r.tone]">{{ r.change }}</span><span>{{ r.before }}</span><span>{{ r.after }}</span>
+      <div v-for="r in visible" :key="r.id" :class="['diff-row', { sel: isSelected('request', r.id) }]" @click="inspect(r.id)">
+        <button class="row-link mono" :aria-current="isSelected('request', r.id) || undefined" @click.stop="inspect(r.id)">{{ r.id }}</button
+        ><span :class="['chg', r.tone]">{{ r.change }}</span><span v-if="base" class="was">{{ r.before }}</span><span class="now">{{ r.after }}</span>
       </div>
       <button v-if="unchanged && unchanged < rows.length" class="btn diff-more" :aria-expanded="showUnchanged" @click="showUnchanged = !showUnchanged">
         {{ showUnchanged ? "Hide" : "Show" }} {{ unchanged }} unchanged

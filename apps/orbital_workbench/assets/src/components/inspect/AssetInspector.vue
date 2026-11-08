@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue"
 import Section from "../Section.vue"
-import { store, select, openStudy } from "../../store"
+import { store, select, openStudy, editMission } from "../../store"
 import { groupAssets } from "../../mission"
 import { allActivities, assetToken, batteryAt, stageMeta, trackAt, visibilityAngleDeg, EARTH_RADIUS_KM } from "../../domain"
 import { fmtLat, fmtLon, fmtNum, fmtT, humanize } from "../../format"
@@ -34,7 +34,7 @@ const showInTimeline = () => {
     <div class="actions">
       <button class="btn" @click="mapControls.focus()">Focus on map</button>
       <button class="btn" @click="showInTimeline">Show in timeline</button>
-      <button v-if="group" class="btn" @click="select({ kind: 'fleet', id: group.id })">Edit fleet group</button>
+      <button v-if="group" class="btn" @click="editMission({ kind: 'fleet', id: group.id })">Edit fleet group</button>
       <button v-if="run.spacecraft_design" class="btn" @click="select({ kind: 'design', id: run.spacecraft_design.id })">Edit design</button>
     </div>
   </div>

@@ -140,12 +140,26 @@ svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5;stro
 .vtab{display:flex;align-items:center;gap:7px;padding:0 14px;white-space:nowrap;flex-shrink:0;color:var(--fg3);border-right:1px solid var(--line-soft);position:relative}
 .vtab:hover{color:var(--fg2)}
 .vtab .n{font:10px var(--font-mono);color:var(--fg3)}
-.open-run{margin-left:auto;display:flex;align-items:center;gap:8px;padding:0 12px;min-width:0;font-size:11.5px;color:var(--fg2)}
-.open-run-label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-.open-run-label:hover{color:var(--fg)}
-.open-run .k{color:var(--fg3)}
-.open-run .older{color:var(--warn)}
 .btn.sm{height:22px;padding:0 8px;font-size:11px}
+.ctx{margin-left:auto;display:flex;align-items:center;gap:6px;padding:0 10px;min-width:0;font-size:11.5px;color:var(--fg2);white-space:nowrap}
+.ctx .k{color:var(--fg3)}
+.ctx-run{display:flex;align-items:center;gap:5px;min-width:0}
+.ctx-run:hover{color:var(--fg)}
+.ctx .older{font-size:10px;padding:1px 5px;border-radius:8px;background:color-mix(in srgb,var(--warn) 15%,transparent);color:var(--warn)}
+.ctx-sep{width:1px;height:14px;background:var(--line)}
+.ctx-step{width:22px;height:22px}
+.ctx-stage{display:flex;align-items:center;gap:6px;min-width:0;max-width:240px;height:22px;padding:0 6px;border-radius:5px}
+.ctx-stage:hover{background:var(--hover)}
+.ctx-stage .mono{color:var(--fg3)}
+.ctx-stage .nm{overflow:hidden;text-overflow:ellipsis;color:var(--fg)}
+.ctx-t{color:var(--fg);font-variant-numeric:tabular-nums}
+.ctx-edit{margin-left:4px}
+.ctx.editing{color:var(--fg2)}
+.ctx-mode{font-weight:600;color:var(--sun)}
+.edit-ref{margin:10px 12px 0;padding:8px 10px;border-radius:6px;border:1px solid color-mix(in srgb,var(--sun) 45%,var(--line));background:var(--sun-soft);font-size:11.5px;color:var(--fg2)}
+.edit-ref-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.edit-ref-mode{font-weight:600;color:var(--fg)}
+.edit-ref p{margin:4px 0 0;line-height:1.45}
 .history{position:absolute;inset:0;overflow:auto;padding:18px 20px 24px}
 .history h2{font-size:14px;font-weight:600;margin:0 0 2px}
 .history .sub{color:var(--fg3);margin:0 0 14px;max-width:72ch}
@@ -166,6 +180,15 @@ svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5;stro
 .vtab[aria-selected="true"]::before{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:var(--focus)}
 .vbody{flex:1;min-height:0;position:relative}
 #view-map{position:absolute;inset:0}
+.map-view{position:absolute;inset:0}
+.map-view.beside-diff{right:min(440px,48%)}
+.diff.side{box-sizing:border-box;left:auto;width:min(440px,48%);border-left:1px solid var(--line);background:var(--bg);padding:16px 16px 24px}
+.diff.side .diff-row{grid-template-columns:auto minmax(0,1fr);row-gap:2px}
+.diff.side .diff-row.head{display:none}
+.diff.side .diff-row>.was,.diff.side .diff-row>.now{grid-column:1/-1;color:var(--fg2);font-size:11.5px}
+.diff.side .diff-row>.was::before{content:"Before: ";color:var(--fg3)}
+.diff.side .diff-row>.now::before{content:"After: ";color:var(--fg3)}
+.diff-row.sel{background:var(--sel)}
 #map{position:absolute;inset:0;width:100%;height:100%;cursor:grab;display:block}
 #map.panning{cursor:grabbing}
 .float{position:absolute;display:flex;gap:4px;z-index:2}
@@ -255,7 +278,6 @@ tbody tr.empty td{background:none;color:var(--fg3);white-space:normal}
 .kind{font-size:10.5px;color:var(--fg3);text-transform:uppercase;letter-spacing:.07em;display:flex;align-items:center;gap:6px}
 .insp-head h2{font-size:15px;font-weight:600;margin:4px 0 0;line-height:1.3;text-wrap:balance}
 .insp-head p{margin:6px 0 0;color:var(--fg2);font-size:12px;line-height:1.5}
-.insp-head p.current-note{padding:7px 9px;border-radius:5px;background:var(--raised);border:1px solid var(--line-soft);color:var(--fg2);font-size:11.5px}
 .actions{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
 .btn{height:26px;padding:0 10px;border-radius:5px;border:1px solid var(--line);background:var(--raised);color:var(--fg2);display:inline-flex;align-items:center;gap:6px;font-size:12px}
 .btn:hover{color:var(--fg);border-color:var(--fg3)}
@@ -342,9 +364,12 @@ tbody tr.empty td{background:none;color:var(--fg3);white-space:normal}
   .layers{right:52px}
   .stage-label .nm{display:none}
   .vtab{padding:0 10px}
-  .open-run{padding:0 6px}.open-run-label{display:none}
+  .vtabs{flex-wrap:wrap;height:auto}.vtab{height:32px}
+  .ctx{flex-basis:100%;height:30px;padding:0 10px;border-top:1px solid var(--line-soft);background:var(--bg)}
+  .ctx .k,.ctx-stage .nm,.ctx-ref{display:none}
   .chip{height:22px;padding:0 7px;font-size:11px}
   .bottom{height:42%}
+  .diff.side{width:100%}.map-view.beside-diff{display:none}
   .diff-row{grid-template-columns:80px minmax(0,1fr)}
   .diff-row>:nth-child(n+3){grid-column:2}
 }
@@ -387,6 +412,7 @@ a.btn{text-decoration:none}
 .gates th:not(:first-child){text-align:center}
 .gate.clear{color:var(--ok)}.gate.blocked{color:var(--bad)}.gate.unchecked{color:var(--fg3)}
 .gate-why{margin:0}
+.good .follow{margin-left:auto;color:var(--ok)}
 .gate-why b{color:var(--fg2);font-weight:500}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .dot.done{background:var(--sun)}

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue"
 import Section from "../Section.vue"
-import { store, loadComparison } from "../../store"
+import { store, loadComparison, editMission, openStudy } from "../../store"
 import { planValue } from "../../domain"
 import { fmtElapsed, fmtNum, fmtUTC, humanize, shortId } from "../../format"
 
@@ -18,6 +18,10 @@ const rows = computed(() =>
     elapsed: fmtElapsed(r!.elapsed_ms),
   })),
 )
+const canEdit = computed(() => {
+  const s = openStudy()
+  return s?.id === run.value.study_id && (!!s.document || s.editable)
+})
 const ex = computed(() => run.value.operations?.execution ?? {})
 </script>
 
@@ -30,7 +34,9 @@ const ex = computed(() => run.value.operations?.execution ?? {})
       <span :class="['pill', run.status === 'completed' ? 'ok' : run.status === 'failed' ? 'warn' : 'neutral']">{{ humanize(run.status) }}</span>
       <span v-if="run.operations?.verification" :class="['pill', run.operations.verification === 'passed' ? 'ok' : 'warn']">Verification {{ run.operations.verification }}</span>
     </div>
+    <p class="note">Read-only: every value here is what this run used. Edit the mission to try something else; the new run will be compared with this one.</p>
     <div class="actions">
+      <button v-if="canEdit" class="btn primary" @click="editMission()">Edit mission</button>
       <a class="btn" :href="`/runs/${run.id}/artifacts/inputs`">Download inputs</a>
       <a v-if="run.status === 'completed'" class="btn" :href="`/runs/${run.id}/artifacts/report`">Download report</a>
     </div>

@@ -1,7 +1,7 @@
 import { reactive, watch } from "vue"
 import { api, ApiError } from "./api"
 import { connectRuns } from "./socket"
-import { clamp, shortId } from "./format"
+import { clamp, fmtRunTime, shortId } from "./format"
 import { executed, stageMeta } from "./domain"
 import { applyDrafts, cannotDelete, findItem, generate, itemPrefix, items, newItem, newRequest, NOUN, stationFromSite, type GenerateSpec, type ItemKind } from "./mission"
 import type { Assembly, BottomTab, Component, ComponentKind, GroundSite, MissionDocument, MissionStation, MissionTarget, RunDetail, RunSummary, Selection, RequestFilter, Spacecraft, Study, WorkspaceId } from "./types"
@@ -98,6 +98,15 @@ export const store = reactive({
   sel: { kind: "none" } as Selection,
   view: "map" as "map" | "diff" | "runs",
   tab: "timeline" as BottomTab,
+  /**
+   * Edit mode opens the current mission for changes. Otherwise a completed run is reviewed
+   * read-only, and every value shown comes from that run.
+   */
+  editing: false,
+  /** What review looked like when editing began, so returning restores it. */
+  reviewReturn: null as { runId: string; sel: Selection } | null,
+  /** A run started from the editor, and the run under review then: offered as its baseline. */
+  baselineFor: null as { runId: string; baselineId: string } | null,
   /** Which requests the Requests table lists. */
   requestFilter: "all" as RequestFilter,
   layers: stored("owb.layers", { night: true, tracks: true, beams: true, mask: true, labels: true }),
@@ -137,20 +146,28 @@ narrow.addEventListener("change", () => {
 
 export const openStudy = () => store.studies.find((s) => s.id === store.openStudyId) ?? null
 export const studyRuns = (studyId: string | null) => store.runs.filter((r) => r.study_id === studyId)
+/** Reviewing: a completed run of the open study is open and the mission editor isn't. */
+export const reviewing = () =>
+  !store.editing && store.run?.status === "completed" && store.run.study_id === store.openStudyId && store.workspace === "missions"
+
+/** Opens the current mission for editing, remembering the review to come back to. */
+export function editMission(sel?: Selection) {
+  if (store.run && !store.editing) store.reviewReturn = { runId: store.run.id, sel: store.sel }
+  store.editing = true
+  select(sel ?? (store.openStudyId ? { kind: "study", id: store.openStudyId } : { kind: "none" }), { inspect: true })
+}
+
+/** Back to read-only review of the open run, with the selection it had. */
+export function backToReview() {
+  store.editing = false
+  const back = store.reviewReturn
+  store.reviewReturn = null
+  if (back && back.runId === store.run?.id) store.sel = back.sel
+  else if (store.run) store.sel = { kind: "run", id: store.run.id }
+}
+
 /** The open study's newest run. */
 export const latestRun = () => studyRuns(store.openStudyId)[0] ?? null
-/**
- * When the open run may not reflect a study's settings: it isn't the newest run, the study was
- * saved after it started, or there are unsaved edits. Returns that run, otherwise null.
- */
-export function staleOpenRun(studyId: string) {
-  const run = store.run?.study_id === studyId ? store.run : null
-  const study = store.studies.find((s) => s.id === studyId)
-  if (!run || !study) return null
-  const older = studyRuns(studyId)[0]?.id !== run.id
-  const edited = new Date(study.updated_at).getTime() > new Date(run.inserted_at).getTime() || hasDraft(`study:${studyId}`)
-  return older || edited ? run : null
-}
 export const isSelected = (kind: Selection["kind"], id?: string) =>
   store.sel.kind === kind && (id === undefined || ("id" in store.sel && store.sel.id === id))
 export const hasDraft = (key: string) => Object.keys(store.drafts[key] ?? {}).length > 0
@@ -307,6 +324,9 @@ export async function openRun(id: string, opts: { push?: boolean } = {}) {
     store.openStudyId = run.study_id
     store.compare = null
     if (!sameRun) {
+      // Opening another run means reviewing it.
+      store.editing = false
+      store.reviewReturn = null
       store.playing = false
       store.timeView = null
       store.expandedRows = {}
@@ -325,6 +345,8 @@ export async function openRun(id: string, opts: { push?: boolean } = {}) {
 
 export async function openStudyById(id: string) {
   store.openStudyId = id
+  store.editing = false
+  store.reviewReturn = null
   select({ kind: "study", id })
   const runs = studyRuns(id)
   const best = runs.find((r) => r.status === "completed") ?? runs[0]
@@ -369,7 +391,7 @@ function onRunUpdated(summary: RunSummary) {
 
   if (store.run?.id === summary.id) {
     Object.assign(store.run, summary)
-    if (summary.status === "completed" && before?.status !== "completed") openRun(summary.id)
+    if (summary.status === "completed" && before?.status !== "completed") openRun(summary.id).then(() => offerBaseline(summary.id))
   }
   if (before && before.status !== summary.status) {
     if (summary.status === "completed")
@@ -620,16 +642,33 @@ export async function runOpenStudy() {
   const study = openStudy()
   if (!study || store.starting) return
   store.starting = true
+  // The run being reviewed (or edited against) becomes the new run's suggested baseline.
+  const reference = store.run?.study_id === study.id && store.run.status === "completed" ? store.run : null
   try {
     if (hasDraft(`study:${study.id}`) && !(await saveStudy(study.id))) return
     const run = await api.startRun(study.id)
     if (!store.runs.some((r) => r.id === run.id)) store.runs.unshift(run)
+    store.baselineFor = reference ? { runId: run.id, baselineId: reference.id } : null
+    store.editing = false
+    store.reviewReturn = null
     await openRun(run.id, { push: true })
   } catch (e) {
     fail(e)
   } finally {
     store.starting = false
   }
+}
+
+/** A run started from review or the editor compares against the run reviewed before it. */
+async function offerBaseline(runId: string) {
+  const b = store.baselineFor
+  if (!b || b.runId !== runId || store.run?.id !== runId) return
+  store.baselineFor = null
+  const from = store.runs.find((r) => r.id === b.baselineId)
+  await loadComparison(b.baselineId)
+  toast(`Comparing with the run you were reviewing${from ? ` (${fmtRunTime(from.inserted_at)})` : ""}`, {
+    action: { label: "Show changes", run: () => (store.view = "diff") },
+  })
 }
 
 export async function loadComparison(id: string | null) {

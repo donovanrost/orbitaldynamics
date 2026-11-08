@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue"
 import Icon from "./Icon.vue"
-import { store, select, showMenu, openStudy, setDraft, addTargetAt, addStationAt } from "../store"
+import { store, select, showMenu, openStudy, setDraft, addTargetAt, addStationAt, reviewing } from "../store"
 import { applyDrafts, fieldKey } from "../mission"
 import type { MissionDocument } from "../types"
 import type { TargetSite } from "../domain"
@@ -22,7 +22,8 @@ let fitted: string | null = null
 // and dragged before (and between) runs.
 const mission = computed(() => {
   const study = openStudy()
-  return study?.document ? study : null
+  // Review is read-only: the map shows the run's sites and nothing can be dragged or placed.
+  return study?.document && !reviewing() ? study : null
 })
 const drafted = computed<MissionDocument | null>(() => {
   const study = mission.value
