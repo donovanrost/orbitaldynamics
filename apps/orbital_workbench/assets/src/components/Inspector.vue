@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue"
-import { store, openStudy } from "../store"
+import { store, openStudy, setPanel } from "../store"
+import Icon from "./Icon.vue"
 import { findItem } from "../mission"
 import MissionInspector from "./inspect/MissionInspector.vue"
 import FleetInspector from "./inspect/FleetInspector.vue"
@@ -41,7 +42,10 @@ const valid = computed(() => {
 </script>
 
 <template>
-  <div class="pane-head"><span class="pane-title">Inspector</span></div>
+  <div class="pane-head">
+    <span class="pane-title">Inspector</span>
+    <button class="tbtn icon narrow-only" title="Close inspector" aria-label="Close inspector" @click="setPanel('right', false)"><Icon name="x" /></button>
+  </div>
   <div class="scroll">
     <div class="insp">
       <template v-if="valid && sel.kind !== 'none'">

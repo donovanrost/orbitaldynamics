@@ -2,7 +2,7 @@
 import { computed } from "vue"
 import Icon from "./Icon.vue"
 import { store, setStage, showMenu } from "../store"
-import { executed, stageResources } from "../domain"
+import { isServed, requestState, stageResources } from "../domain"
 import TimeCanvas from "./TimeCanvas.vue"
 import RequestsTable from "./RequestsTable.vue"
 import ChecksTable from "./ChecksTable.vue"
@@ -12,7 +12,10 @@ import type { BottomTab } from "../types"
 
 const run = computed(() => store.run)
 const stages = computed(() => run.value?.stages ?? [])
-const served = computed(() => (run.value && stages.value.length ? stages.value[store.stage].activities.length + executed(run.value, store.stage).length : 0))
+const served = computed(() => {
+  const r = run.value
+  return r && stages.value.length ? r.requests.filter((q) => isServed(requestState(r, store.stage, q.id).status)).length : 0
+})
 const tabs: { id: BottomTab; label: string }[] = [
   { id: "timeline", label: "Timeline" },
   { id: "requests", label: "Requests" },
@@ -32,7 +35,7 @@ function stageMenu(e: MouseEvent) {
 <template>
   <div class="btabs" role="tablist">
     <button v-for="t in tabs" :key="t.id" class="btab" role="tab" :aria-selected="store.tab === t.id" @click="store.tab = t.id">
-      {{ t.label }}<span v-if="t.id === 'requests' && run?.requests.length && completed" class="n">{{ served }}/{{ run.requests.length }}</span
+      {{ t.label }}<span v-if="t.id === 'requests' && run?.requests.length && completed" class="n">{{ served }} of {{ run.requests.length }} scheduled</span
       ><span v-if="t.id === 'events' && run?.events?.length" class="n">{{ run.events.length }}</span>
     </button>
     <div v-if="stages.length > 1" class="stage-step">

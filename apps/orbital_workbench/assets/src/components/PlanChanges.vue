@@ -5,6 +5,7 @@ import { requestState, stageMeta, type RequestState } from "../domain"
 import { fmtT, humanize } from "../format"
 
 const run = computed(() => store.run)
+const inspect = (id: string) => select({ kind: "request", id }, { inspect: true })
 const rows = computed(() => {
   const r = run.value
   if (!r?.stages.length) return []
@@ -46,8 +47,8 @@ const subtitle = computed(() => {
       <h2>{{ run.stages[store.stage].name }}</h2>
       <p class="sub">{{ subtitle }}</p>
       <div class="diff-row head"><span>Request</span><span>Change</span><span>Before</span><span>After</span></div>
-      <div v-for="r in rows" :key="r.id" class="diff-row" @click="select({ kind: 'request', id: r.id })">
-        <span class="mono">{{ r.id }}</span><span :class="['chg', r.tone]">{{ r.change }}</span><span>{{ r.before }}</span><span>{{ r.after }}</span>
+      <div v-for="r in rows" :key="r.id" class="diff-row" @click="inspect(r.id)">
+        <button class="row-link mono" @click.stop="inspect(r.id)">{{ r.id }}</button><span :class="['chg', r.tone]">{{ r.change }}</span><span>{{ r.before }}</span><span>{{ r.after }}</span>
       </div>
     </template>
     <p v-else class="sub">Plan changes appear once a run completes.</p>

@@ -68,6 +68,9 @@ svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5;stro
 .clock{display:flex;flex-direction:column;align-items:flex-start;line-height:1.15;padding:0 10px;min-width:150px}
 .clock b{font:500 12px var(--font-mono);color:var(--fg);font-variant-numeric:tabular-nums}
 .clock span{font:10px var(--font-mono);color:var(--fg3)}
+.clock-xs,.speed-xs,.narrow-only{display:none}
+.clock-xs{font:500 11.5px var(--font-mono);color:var(--fg);font-variant-numeric:tabular-nums;padding:0 4px;white-space:nowrap}
+.speed-xs{font:11px var(--font-mono);padding:0 6px}
 .speed{height:24px;background:var(--raised);border:1px solid var(--line);border-radius:5px;font:11px var(--font-mono);padding:0 4px;color:var(--fg2)}
 .search-btn{height:28px;display:flex;align-items:center;gap:8px;padding:0 8px 0 10px;border:1px solid var(--line);border-radius:6px;color:var(--fg3);min-width:190px;background:var(--panel)}
 .search-btn:hover{border-color:var(--fg3);color:var(--fg2)}
@@ -198,6 +201,17 @@ tbody tr:hover td{background:var(--hover)}
 tbody tr.sel td{background:var(--sel);color:var(--sel-fg)}
 td.strong{color:var(--fg);font-weight:500}
 tbody tr.sel td.strong{color:inherit}
+.rq .tbl-bar{position:absolute;top:0;left:0;right:0;height:32px;display:flex;align-items:center;gap:4px;padding:0 12px;border-bottom:1px solid var(--line-soft);overflow-x:auto;scrollbar-width:none}
+.rq .table-wrap{top:32px}
+.seg{height:22px;padding:0 9px;border-radius:5px;border:1px solid transparent;color:var(--fg3);font-size:11.5px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.seg:hover{color:var(--fg2);background:var(--hover)}
+.seg[aria-pressed="true"]{color:var(--fg);background:var(--raised);border-color:var(--line)}
+.seg .n{font:10px var(--font-mono);color:var(--fg3)}
+.row-link{font:inherit;color:inherit;padding:0;text-align:left;border-radius:3px}
+.row-link:hover{text-decoration:underline;text-underline-offset:2px}
+.row-link:focus-visible{outline-offset:2px}
+tbody tr.empty{cursor:default}
+tbody tr.empty td{background:none;color:var(--fg3);white-space:normal}
 .st{display:inline-flex;align-items:center;gap:6px}
 .bar{display:inline-block;width:70px;height:5px;border-radius:3px;background:var(--line);vertical-align:middle;margin-right:8px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--ok)}
@@ -284,6 +298,7 @@ tbody tr.sel td.strong{color:inherit}
 @media (max-width:860px){
   .search-btn{min-width:0}.search-btn .lbl,.search-btn kbd{display:none}
   .clock{min-width:0}.clock span,.speed,.hide-sm{display:none}
+  .speed-xs{display:inline-flex}
 }
 @media (max-width:760px){
   .side{position:absolute;top:0;bottom:0;z-index:20;box-shadow:var(--shadow);max-width:86vw}
@@ -292,7 +307,8 @@ tbody tr.sel td.strong{color:inherit}
   .brand .wordmark,.status-chip .txt,.run-btn kbd,.statusbar .hide-xs,.hide-xs{display:none}
   .toolbar{gap:2px;overflow:hidden}
   .transport{margin:0 0 0 auto;padding:0}
-  .transport .clock,.transport>.tbtn:not(#play),.status-chip,.search-btn,.sep{display:none}
+  .transport .clock,.transport>.tbtn.icon:not(#play),.status-chip,.search-btn,.sep{display:none}
+  .clock-xs{display:inline}.narrow-only{display:inline-flex}
   .layers{right:52px}
   .stage-label .nm{display:none}
   .chip{height:22px;padding:0 7px;font-size:11px}

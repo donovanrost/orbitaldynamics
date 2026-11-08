@@ -54,6 +54,9 @@ export const allActivities = (run: RunDetail, i: number): (Activity & { done?: b
   ...(run.stages[i]?.activities ?? []),
 ]
 
+/** Scheduled in this stage, or already executed by an earlier one: the plan serves it. */
+export const isServed = (s: string) => s === "scheduled" || s === "completed"
+
 export const statusTone = (s: string) =>
   s === "scheduled" ? "ok" : s === "completed" ? "done" : s === "unfulfilled" ? "warn" : "neutral"
 

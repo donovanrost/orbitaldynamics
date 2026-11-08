@@ -511,3 +511,5 @@ export type Selection =
   | { kind: "none" }
 
 export type BottomTab = "timeline" | "requests" | "battery" | "checks" | "events" | "log"
+/** Requests-table filter: scheduled includes requests already executed in an earlier stage. */
+export type RequestFilter = "all" | "scheduled" | "unscheduled"

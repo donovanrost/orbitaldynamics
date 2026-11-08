@@ -3,7 +3,7 @@ import { computed } from "vue"
 import Icon from "./Icon.vue"
 import { store, openStudy, hasDraft, runOpenStudy, play, setStage, setPanel, setTheme, showMenu, openStudyById } from "../store"
 import { MOD, clockLabel } from "../commands"
-import { fmtUTC } from "../format"
+import { fmtT, fmtUTC } from "../format"
 
 const study = computed(openStudy)
 const changes = computed(() => (study.value ? Object.keys(store.drafts[`study:${study.value.id}`] ?? {}).length : 0))
@@ -16,6 +16,15 @@ const chip = computed(() => {
   return { tone: "run", text: r.phase }
 })
 const busy = computed(() => store.starting || store.saving || (!!run.value && ["queued", "running"].includes(run.value.status)))
+
+const SPEEDS = [5, 10, 20, 60, 120]
+function speedMenu(e: MouseEvent) {
+  const r = (e.currentTarget as HTMLElement).getBoundingClientRect()
+  showMenu(r.left, r.bottom + 4, [
+    { heading: "Playback speed" },
+    ...SPEEDS.map((v) => ({ label: `${store.speed === v ? "✓ " : "   "}${v}×`, run: () => (store.speed = v) })),
+  ])
+}
 
 function studyMenu(e: MouseEvent) {
   const r = (e.currentTarget as HTMLElement).getBoundingClientRect()
@@ -50,14 +59,16 @@ function studyMenu(e: MouseEvent) {
     <div class="transport">
       <button class="tbtn icon" :disabled="!run || run.stages.length < 2" title="Previous stage ([)" @click="setStage(store.stage - 1)"><Icon name="back" /></button>
       <button id="play" class="tbtn icon" :disabled="!run?.tracks.length" title="Play / pause (Space)" @click="play()"><Icon :name="store.playing ? 'pause' : 'play'" /></button>
+      <span class="clock-xs" title="Elapsed time">{{ fmtT(run ? store.t : 0) }}</span>
       <button class="tbtn icon" :disabled="!run || run.stages.length < 2" title="Next stage (])" @click="setStage(store.stage + 1)"><Icon name="fwd" /></button>
       <div class="clock">
         <b>{{ clockLabel() }}</b>
         <span>{{ run ? fmtUTC(run.epoch_s + store.t) : "—" }}</span>
       </div>
       <select v-model.number="store.speed" class="speed" aria-label="Playback speed">
-        <option v-for="s in [5, 10, 20, 60, 120]" :key="s" :value="s">{{ s }}×</option>
+        <option v-for="s in SPEEDS" :key="s" :value="s">{{ s }}×</option>
       </select>
+      <button class="tbtn speed-xs" aria-haspopup="menu" :aria-label="`Playback speed ${store.speed}×`" @click="speedMenu">{{ store.speed }}×</button>
     </div>
     </template>
     <span v-else class="grow-spacer"></span>

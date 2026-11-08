@@ -4,7 +4,7 @@ import { connectRuns } from "./socket"
 import { clamp, shortId } from "./format"
 import { executed, stageMeta } from "./domain"
 import { applyDrafts, cannotDelete, findItem, generate, itemPrefix, items, newItem, newRequest, NOUN, stationFromSite, type GenerateSpec, type ItemKind } from "./mission"
-import type { Assembly, BottomTab, Component, ComponentKind, GroundSite, MissionDocument, MissionStation, MissionTarget, RunDetail, RunSummary, Selection, Spacecraft, Study, WorkspaceId } from "./types"
+import type { Assembly, BottomTab, Component, ComponentKind, GroundSite, MissionDocument, MissionStation, MissionTarget, RunDetail, RunSummary, Selection, RequestFilter, Spacecraft, Study, WorkspaceId } from "./types"
 
 export interface Toast {
   id: number
@@ -98,6 +98,8 @@ export const store = reactive({
   sel: { kind: "none" } as Selection,
   view: "map" as "map" | "diff",
   tab: "timeline" as BottomTab,
+  /** Which requests the Requests table lists. */
+  requestFilter: "all" as RequestFilter,
   layers: stored("owb.layers", { night: true, tracks: true, beams: true, mask: true, labels: true }),
   /** Ground-track window in orbits behind and ahead of the playhead; −1 shows everything. */
   track: stored("owb.track", { trail: 1, lead: 0.5 }),
@@ -163,7 +165,11 @@ export function setWorkspace(ws: WorkspaceId) {
   if (ws === "spacecraft" && !store.spacecraft.some((s) => s.id === store.designId)) store.designId = store.spacecraft[0]?.id ?? null
 }
 
-export function select(sel: Selection, opts: { reveal?: boolean } = {}) {
+/**
+ * `reveal` moves the playhead to a request's service; `inspect` says the user asked to see the
+ * item's details (a table row), so narrow layouts open the inspector over the panel.
+ */
+export function select(sel: Selection, opts: { reveal?: boolean; inspect?: boolean } = {}) {
   // Designs and parts have their own workspaces; selecting one opens it there.
   if (sel.kind === "design") {
     store.designId = sel.id
@@ -181,7 +187,10 @@ export function select(sel: Selection, opts: { reveal?: boolean } = {}) {
     const act = currentStage()?.activities.find((a) => a.req === sel.id)
     if (act) setTime(act.start - store.run.epoch_s)
   }
-  if (narrow.matches) store.panels.left = false
+  if (narrow.matches) {
+    store.panels.left = false
+    if (opts.inspect) store.panels.right = true
+  }
 }
 
 export function setTime(t: number) {

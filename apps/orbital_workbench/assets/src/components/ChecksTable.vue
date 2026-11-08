@@ -6,6 +6,7 @@ import { checkLabel, humanize } from "../format"
 
 const run = computed(() => store.run!)
 const stage = computed(() => run.value.stages[store.stage])
+const inspect = (id: string) => select({ kind: "request", id }, { reveal: true, inspect: true })
 const keys = computed(() => [...new Set(run.value.stages.flatMap((s) => s.analyses.flatMap((a) => Object.keys(a.failed))))].sort())
 </script>
 
@@ -20,8 +21,8 @@ const keys = computed(() => [...new Set(run.value.stages.flatMap((s) => s.analys
           </tr>
         </thead>
         <tbody>
-          <tr v-for="a in stage.analyses" :key="a.asset + a.req" :class="{ sel: isSelected('request', a.req) }" @click="select({ kind: 'request', id: a.req }, { reveal: true })">
-            <td class="strong">{{ a.req }}</td>
+          <tr v-for="a in stage.analyses" :key="a.asset + a.req" :class="{ sel: isSelected('request', a.req) }" @click="inspect(a.req)">
+            <td class="strong"><button class="row-link" :aria-current="isSelected('request', a.req) || undefined" @click.stop="inspect(a.req)">{{ a.req }}</button></td>
             <td><span class="st"><span class="swatch" :style="{ background: `var(${assetToken(run, a.asset)})` }"></span>{{ a.asset }}</span></td>
             <td>{{ humanize(a.status) }}</td>
             <td class="mono"><span class="bar"><i :style="{ width: `${a.n ? (a.ok / a.n) * 100 : 0}%` }"></i></span>{{ a.ok }} / {{ a.n }}</td>
