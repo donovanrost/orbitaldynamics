@@ -126,9 +126,26 @@ export interface Assembly {
 
 /** What a design's budgets would become with a candidate part swapped in or added. */
 export interface PartPreview {
-  component_id: string
+  /** Absent for a removal preview. */
+  component_id?: string
   budgets: Compiled["budgets"]
   new_issues: Compiled["issues"]
+  /** Whether detailed planning could fly the design as it would be. */
+  detailed_planning?: { ready: boolean }
+  /** For an addition: where the part would go. */
+  placement?: Record<string, number[]> | null
+}
+
+/** A part change being considered in the Spacecraft workspace, before it's applied. */
+export interface PartChange {
+  designId: string
+  mode: "add" | "swap" | "remove"
+  /** The line swapped or removed. */
+  lineId: string | null
+  /** The part kind listed when adding. */
+  kind: string
+  /** The candidate being previewed. */
+  chosen: string | null
 }
 
 export type WorkspaceId = "missions" | "spacecraft" | "catalog"

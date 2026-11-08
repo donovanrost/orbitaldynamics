@@ -194,6 +194,17 @@ defmodule OrbitalWorkbench.Missions.Compiler do
   end
 
   @doc """
+  Whether missions can plan a design at detailed fidelity, as a preview annotation:
+  `%{"detailed_planning" => %{"ready" => boolean}}`.
+  """
+  def detailed_planning(craft, compiled),
+    do: %{
+      "detailed_planning" => %{
+        "ready" => match?({:ok, _}, agility(%{spacecraft: craft, compiled: compiled}))
+      }
+    }
+
+  @doc """
   Slew limits from the design's wheels and inertia: the weakest axis's motor torque over its
   moment of inertia bounds acceleration, its momentum capacity over inertia bounds rate (an
   ideal-transfer upper bound). The payload's own tracking limit caps the rate.

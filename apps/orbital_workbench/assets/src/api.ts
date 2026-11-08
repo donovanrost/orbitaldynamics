@@ -39,6 +39,7 @@ export const api = {
   saveAssembly: (id: string, assembly: Assembly) => call<Spacecraft>("PUT", `/api/spacecraft/${id}/assembly`, { assembly }),
   previewParts: (id: string, lineId: string | null, componentIds: string[]) =>
     call<PartPreview[]>("POST", `/api/spacecraft/${id}/preview_parts`, { line_id: lineId, component_ids: componentIds }),
+  previewRemoval: (id: string, lineId: string) => call<PartPreview>("POST", `/api/spacecraft/${id}/preview_parts`, { remove_line_id: lineId }),
   buildFromParts: (id: string) => call<Spacecraft>("POST", `/api/spacecraft/${id}/build_from_parts`),
   createComponent: (component: Partial<Component>) => call<Component>("POST", "/api/components", { component }),
   updateComponent: (id: string, component: Partial<Component>) => call<Component>("PUT", `/api/components/${id}`, { component }),

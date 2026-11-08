@@ -97,8 +97,14 @@ defmodule OrbitalWorkbench.Catalog do
   Budgets and new coverage issues if each candidate replaced one part of a design (`line_id`)
   or were added to it (`line_id` nil). Uses the same compiler as saving, so the picker's deltas
   are exactly what choosing the part would give.
+
+  `annotate` receives the design as it would be and its compiled parts, and returns extra fields
+  for each preview; callers use it to add verdicts this module doesn't own, such as whether
+  detailed planning could fly the result.
   """
-  def preview_parts(%Spacecraft{assembly: assembly} = craft, line_id, candidate_ids)
+  def preview_parts(craft, line_id, candidate_ids, annotate \\ fn _craft, _compiled -> %{} end)
+
+  def preview_parts(%Spacecraft{assembly: assembly} = craft, line_id, candidate_ids, annotate)
       when is_map(assembly) do
     components = components_map()
     base = compile(craft, components)
@@ -123,24 +129,85 @@ defmodule OrbitalWorkbench.Catalog do
                       "id" => "preview",
                       "component_id" => id,
                       "quantity" => 1,
-                      "placement" => Kind.fetch(candidate.kind).default_placement()
+                      "placement" => placement_for(candidate, assembly["parts"], components)
                     }
                   ]
 
-          trial = Assembly.compile(Map.put(assembly, "parts", parts), components)
+          preview = Map.put(trial(craft, parts, base, components, annotate), "component_id", id)
 
+          # An addition also says where the part would go, so applying it matches the preview.
           [
-            %{
-              "component_id" => id,
-              "budgets" => trial["budgets"],
-              "new_issues" => Enum.reject(trial["issues"], &(&1 in base["issues"]))
-            }
+            if(line_id,
+              do: preview,
+              else: Map.put(preview, "placement", List.last(parts)["placement"])
+            )
           ]
       end
     end)
   end
 
-  def preview_parts(_craft, _line_id, _ids), do: []
+  def preview_parts(_craft, _line_id, _ids, _annotate), do: []
+
+  @doc "The same preview for taking one line off the design."
+  def preview_removal(craft, line_id, annotate \\ fn _craft, _compiled -> %{} end)
+
+  def preview_removal(%Spacecraft{assembly: assembly} = craft, line_id, annotate)
+      when is_map(assembly) do
+    components = components_map()
+    parts = Enum.reject(assembly["parts"], &(&1["id"] == line_id))
+
+    if length(parts) == length(assembly["parts"]),
+      do: nil,
+      else: trial(craft, parts, compile(craft, components), components, annotate)
+  end
+
+  def preview_removal(_craft, _line_id, _annotate), do: nil
+
+  @body_axes [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
+
+  @doc """
+  Where a newly added part goes. A reaction wheel takes the first body axis no installed wheel
+  spins about, so adding wheels one at a time builds a working three-axis set; other kinds use
+  their default placement.
+  """
+  def placement_for(%{kind: "reaction_wheel"} = candidate, parts, components) do
+    taken =
+      for p <- parts,
+          components[p["component_id"]] && components[p["component_id"]].kind == "reaction_wheel",
+          _ <- 1..max(p["quantity"] || 1, 1),
+          do: get_in(p, ["placement", "axis"]) || [1, 0, 0]
+
+    case Enum.find(@body_axes, fn axis -> not Enum.any?(taken, &parallel?(&1, axis)) end) do
+      nil -> Kind.fetch(candidate.kind).default_placement()
+      axis -> %{"axis" => axis}
+    end
+  end
+
+  def placement_for(candidate, _parts, _components),
+    do: Kind.fetch(candidate.kind).default_placement()
+
+  defp parallel?([a, b, c] = v, [x, y, z] = w) do
+    norm =
+      :math.sqrt(Enum.sum(Enum.map(v, &(&1 * &1)))) *
+        :math.sqrt(Enum.sum(Enum.map(w, &(&1 * &1))))
+
+    norm > 0 and abs(a * x + b * y + c * z) / norm > 0.999
+  end
+
+  defp parallel?(_, _), do: false
+
+  defp trial(craft, parts, base, components, annotate) do
+    assembly = Map.put(craft.assembly, "parts", parts)
+    compiled = Assembly.compile(assembly, components)
+
+    Map.merge(
+      %{
+        "budgets" => compiled["budgets"],
+        "new_issues" => Enum.reject(compiled["issues"], &(&1 in base["issues"]))
+      },
+      annotate.(%{craft | assembly: assembly}, compiled)
+    )
+  end
 
   @doc "Starts a parts list for a design that was defined by flat fields, keeping its mirror as a team part."
   def build_from_parts(%Spacecraft{assembly: nil} = craft) do

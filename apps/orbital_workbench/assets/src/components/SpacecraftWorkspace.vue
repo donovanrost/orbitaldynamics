@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { computed, ref } from "vue"
+import { computed, ref, watch } from "vue"
 import Splitter from "./Splitter.vue"
-import PartPicker from "./PartPicker.vue"
+import PartPanel from "./PartPanel.vue"
 import DesignInspector from "./inspect/DesignInspector.vue"
 import LineInspector from "./inspect/LineInspector.vue"
-import { store, componentById, editAssembly, buildFromParts, createDesign, createMission, setWorkspace, openStudyById, designUsers } from "../store"
+import { store, componentById, buildFromParts, createDesign, createMission, setWorkspace, openStudyById, designUsers, openPartChange, closePartChange } from "../store"
 import { detailedPlanning } from "../design"
 import { fmtNum, humanize } from "../format"
 import type { AssemblyPart } from "../types"
@@ -16,7 +16,12 @@ const b = computed(() => compiled.value?.budgets ?? null)
 const usedBy = computed(() => (craft.value ? designUsers(craft.value.id) : []))
 const readiness = computed(() => detailedPlanning(craft.value))
 const tab = ref<"coverage" | "models">("coverage")
-const picker = ref<{ lineId: string | null; kind: string } | null>(null)
+// A part change being previewed for this design: its projected budgets, and which line it touches.
+const change = computed(() => (store.partChange && store.partChange.designId === craft.value?.id ? store.partChange : null))
+const proj = computed(() => (change.value ? store.partPreview?.budgets ?? null : null))
+const moved = (now: number | undefined, was: number) => now != null && Math.abs(now - was) > 1e-9
+const pendingPart = computed(() => (change.value?.chosen ? componentById(change.value.chosen) : null))
+watch(() => craft.value?.id, (id) => store.partChange && store.partChange.designId !== id && closePartChange())
 
 const SUBSYSTEMS: [string, string[]][] = [
   ["Payload", ["illumination_mirror", "imaging_camera"]],
@@ -67,14 +72,10 @@ function modelSummary(m: { model: string; configuration: Record<string, unknown>
 }
 
 const removeLine = (l: AssemblyPart) =>
-  craft.value &&
-  editAssembly(craft.value.id, (asm) => {
-    asm.parts = asm.parts.filter((x) => x.id !== l.id)
-  }).then((ok) => {
-    if (ok && store.designLine === l.id) store.designLine = null
-  })
-const openSwap = (l: AssemblyPart) => (picker.value = { lineId: l.id, kind: componentById(l.component_id)?.kind ?? "battery" })
-const openAdd = (kind = "battery") => (picker.value = { lineId: null, kind })
+  craft.value && openPartChange({ designId: craft.value.id, mode: "remove", lineId: l.id, kind: componentById(l.component_id)?.kind ?? "battery" })
+const openSwap = (l: AssemblyPart) =>
+  craft.value && openPartChange({ designId: craft.value.id, mode: "swap", lineId: l.id, kind: componentById(l.component_id)?.kind ?? "battery" })
+const openAdd = (kind = "battery") => craft.value && openPartChange({ designId: craft.value.id, mode: "add", lineId: null, kind })
 function openUser(id: string) {
   setWorkspace("missions")
   openStudyById(id)
@@ -126,27 +127,27 @@ const selectedLine = computed(() => (a.value?.parts.some((p) => p.id === store.d
             <div class="board">
               <div class="budget">
                 <div class="k">Mass</div>
-                <div class="big">{{ fmtNum(b.mass_kg, 1) }} <small>{{ limit ? `of ${fmtNum(limit)} kg limit` : "kg" }}</small></div>
-                <div :class="['meter', meterClass(massFrac)]"><i :style="{ width: pct(massFrac ?? 0) }"></i></div>
+                <div class="big">{{ fmtNum(b.mass_kg, 1) }}<span v-if="proj && moved(proj.mass_kg, b.mass_kg)" class="proj"> → {{ fmtNum(proj.mass_kg, 1) }}</span> <small>{{ limit ? `of ${fmtNum(limit)} kg limit` : "kg" }}</small></div>
+                <div :class="['meter', meterClass(proj && limit ? proj.mass_kg / limit : massFrac)]"><i :style="{ width: pct(proj && limit ? proj.mass_kg / limit : massFrac ?? 0) }"></i></div>
                 <div class="detail">{{ limit ? `${fmtNum(limit - b.mass_kg, 1)} kg margin` : "Set a launch mass limit in the inspector" }} · structure {{ fmtNum(a.bus.structure_mass_kg) }} kg</div>
               </div>
               <div class="budget">
                 <div class="k">Power</div>
-                <div class="big">{{ fmtNum(b.solar_peak_w, 0) }} <small>W solar peak</small></div>
+                <div class="big">{{ fmtNum(b.solar_peak_w, 0) }}<span v-if="proj && moved(proj.solar_peak_w, b.solar_peak_w)" class="proj"> → {{ fmtNum(proj.solar_peak_w, 0) }}</span> <small>W solar peak</small></div>
                 <div :class="['meter', margin < 0 ? 'bad' : '']"><i :style="{ width: pct(b.solar_peak_w ? b.steady_load_w / b.solar_peak_w : 1) }"></i></div>
-                <div class="detail">{{ fmtNum(b.steady_load_w, 1) }} W steady load · {{ margin >= 0 ? `${fmtNum(margin, 0)} W spare in sunlight` : `${fmtNum(-margin, 0)} W short in sunlight` }}</div>
+                <div class="detail">{{ fmtNum(b.steady_load_w, 1) }}<span v-if="proj && moved(proj.steady_load_w, b.steady_load_w)" class="proj"> → {{ fmtNum(proj.steady_load_w, 1) }}</span> W steady load · {{ margin >= 0 ? `${fmtNum(margin, 0)} W spare in sunlight` : `${fmtNum(-margin, 0)} W short in sunlight` }}</div>
               </div>
               <div class="budget">
                 <div class="k">Energy</div>
-                <div class="big">{{ fmtNum(b.battery_usable_wh, 0) }} <small>Wh usable of {{ fmtNum(b.battery_capacity_wh, 0) }}</small></div>
+                <div class="big">{{ fmtNum(b.battery_usable_wh, 0) }}<span v-if="proj && moved(proj.battery_usable_wh, b.battery_usable_wh)" class="proj"> → {{ fmtNum(proj.battery_usable_wh, 0) }}</span> <small>Wh usable of {{ fmtNum(b.battery_capacity_wh, 0) }}</small></div>
                 <div class="meter"><i :style="{ width: pct(b.battery_capacity_wh ? b.battery_usable_wh / b.battery_capacity_wh : 0) }"></i></div>
                 <div class="detail">{{ shadowHours != null ? `Carries the steady load for ${fmtNum(shadowHours, 1)} h in shadow` : "No battery or no load" }}</div>
               </div>
               <div class="budget">
                 <div class="k">Momentum</div>
                 <div class="big">{{ b.wheel_count ? fmtNum(Math.min(...b.wheel_momentum_nms.map((x) => x ?? 0)), 3) : "—" }} <small>N·m·s per axis</small></div>
-                <div :class="['meter', b.wheel_count === 3 ? '' : 'warn']"><i :style="{ width: pct(b.wheel_count / 3) }"></i></div>
-                <div class="detail">{{ b.wheel_count }} wheel{{ b.wheel_count === 1 ? "" : "s" }}{{ b.wheel_count ? ` · ${linesOf(['reaction_wheel']).flatMap((l) => Array(l.quantity).fill(axisName(l.placement?.axis))).join(" ")}` : "" }}</div>
+                <div :class="['meter', (proj?.wheel_count ?? b.wheel_count) === 3 ? '' : 'warn']"><i :style="{ width: pct((proj?.wheel_count ?? b.wheel_count) / 3) }"></i></div>
+                <div class="detail">{{ b.wheel_count }}<span v-if="proj && moved(proj.wheel_count, b.wheel_count)" class="proj"> → {{ proj.wheel_count }}</span> wheel{{ (proj?.wheel_count ?? b.wheel_count) === 1 ? "" : "s" }}{{ b.wheel_count ? ` · ${linesOf(['reaction_wheel']).flatMap((l) => Array(l.quantity).fill(axisName(l.placement?.axis))).join(" ")}` : "" }}</div>
               </div>
             </div>
             <div class="bom">
@@ -155,8 +156,13 @@ const selectedLine = computed(() => (a.value?.parts.some((p) => p.id === store.d
                 <table>
                   <thead><tr><th>Part</th><th>Qty</th><th>Placement</th><th>Rating</th><th>Mass</th><th>Steady power</th><th></th></tr></thead>
                   <tbody>
-                    <tr v-for="l in linesOf(kinds)" :key="l.id" :class="{ sel: selectedLine === l.id }" @click="store.designLine = l.id">
-                      <td class="strong">{{ componentById(l.component_id)?.name ?? "Missing part" }}<span :class="['origin', { team: componentById(l.component_id)?.origin === 'team' }]">{{ componentById(l.component_id)?.origin === "team" ? "team" : "generic" }}</span></td>
+                    <tr
+                      v-for="l in linesOf(kinds)"
+                      :key="l.id"
+                      :class="{ sel: selectedLine === l.id, removing: change?.mode === 'remove' && change.lineId === l.id, swapping: change?.mode === 'swap' && change.lineId === l.id }"
+                      @click="store.designLine = l.id"
+                    >
+                      <td class="strong">{{ componentById(l.component_id)?.name ?? "Missing part" }}<span v-if="change?.mode === 'swap' && change.lineId === l.id && pendingPart" class="pending-to"> → {{ pendingPart.name }}</span><span :class="['origin', { team: componentById(l.component_id)?.origin === 'team' }]">{{ componentById(l.component_id)?.origin === "team" ? "team" : "generic" }}</span></td>
                       <td class="mono">{{ l.quantity }}</td>
                       <td>{{ placement(l) }}</td>
                       <td class="mono">{{ rating(l) }}</td>
@@ -164,7 +170,10 @@ const selectedLine = computed(() => (a.value?.parts.some((p) => p.id === store.d
                       <td class="mono">{{ value(l, "steady_power_w") ? `${fmtNum((value(l, "steady_power_w") ?? 0) * l.quantity, 1)} W` : "—" }}</td>
                       <td @click.stop><div class="act"><button @click="openSwap(l)">Swap…</button><button :aria-label="`Remove ${componentById(l.component_id)?.name}`" @click="removeLine(l)">✕</button></div></td>
                     </tr>
-                    <tr v-if="!linesOf(kinds).length" style="cursor: default">
+                    <tr v-if="change?.mode === 'add' && pendingPart && kinds.includes(pendingPart.kind)" class="pending-add">
+                      <td class="strong" colspan="7">＋ {{ pendingPart.name }} <span class="pending-note">pending · shown in the budgets above</span></td>
+                    </tr>
+                    <tr v-if="!linesOf(kinds).length && !(change?.mode === 'add' && pendingPart && kinds.includes(pendingPart.kind))" style="cursor: default">
                       <td colspan="7" style="color: var(--fg3)">No {{ group.toLowerCase() }} parts. <button class="btn" style="margin-left: 8px" @click="openAdd(kinds[0])">Add…</button></td>
                     </tr>
                   </tbody>
@@ -202,8 +211,10 @@ const selectedLine = computed(() => (a.value?.parts.some((p) => p.id === store.d
       <div v-else class="cta"><h2>No designs yet</h2><p>Create one to start building from parts.</p><div class="actions" style="justify-content: center"><button class="btn primary" @click="createDesign()">New design</button></div></div>
     </div>
 
-    <aside class="side right">
+    <aside :class="['side', 'right', { 'with-parts': !!change }]">
       <Splitter edge="right" />
+      <PartPanel v-if="change" :key="`${change.designId}:${change.mode}:${change.lineId}`" />
+      <template v-else>
       <div class="pane-head"><span class="pane-title">Inspector</span></div>
       <div class="scroll">
         <div class="insp">
@@ -211,7 +222,7 @@ const selectedLine = computed(() => (a.value?.parts.some((p) => p.id === store.d
           <DesignInspector v-else-if="craft" :id="craft.id" :key="craft.id" />
         </div>
       </div>
+      </template>
     </aside>
-    <PartPicker v-if="picker && craft" :design-id="craft.id" :line-id="picker.lineId" :kind="picker.kind" @close="picker = null" />
   </section>
 </template>

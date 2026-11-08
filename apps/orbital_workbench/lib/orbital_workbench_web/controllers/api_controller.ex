@@ -1,7 +1,8 @@
 defmodule OrbitalWorkbenchWeb.ApiController do
   @moduledoc "JSON endpoints for the workbench client. Engine work always goes through the run queue."
   use OrbitalWorkbenchWeb, :controller
-  alias OrbitalWorkbench.{Workbench, Missions}
+  alias OrbitalWorkbench.{Catalog, Workbench, Missions}
+  alias OrbitalWorkbench.Missions.Compiler
   alias OrbitalWorkbenchWeb.WorkbenchJSON
 
   action_fallback OrbitalWorkbenchWeb.ApiFallback
@@ -104,15 +105,26 @@ defmodule OrbitalWorkbenchWeb.ApiController do
          do: json(conn, WorkbenchJSON.spacecraft(craft))
   end
 
+  # Each preview also says whether detailed planning could fly the design as it would be.
+  def preview_parts(conn, %{"id" => id, "remove_line_id" => line_id}) do
+    with {:ok, craft} <- fetch(fn -> Workbench.get_spacecraft!(id) end) do
+      case Catalog.preview_removal(craft, line_id, &Compiler.detailed_planning/2) do
+        nil -> {:error, :not_found}
+        preview -> json(conn, preview)
+      end
+    end
+  end
+
   def preview_parts(conn, %{"id" => id} = params) do
     with {:ok, craft} <- fetch(fn -> Workbench.get_spacecraft!(id) end),
          do:
            json(
              conn,
-             OrbitalWorkbench.Catalog.preview_parts(
+             Catalog.preview_parts(
                craft,
                params["line_id"],
-               params["component_ids"] || []
+               params["component_ids"] || [],
+               &Compiler.detailed_planning/2
              )
            )
   end

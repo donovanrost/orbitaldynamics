@@ -165,6 +165,35 @@ defmodule OrbitalWorkbench.CatalogTest do
              Catalog.save_assembly(saved, Map.put(saved.assembly, "targets", %{"mass_kg" => -1}))
   end
 
+  test "previews say whether detailed planning could fly the design as it would be",
+       %{parts: parts, craft: craft} do
+    wheel = part(parts, "Generic medium wheel · 1 N·m·s")
+    verdict = &OrbitalWorkbench.Missions.Compiler.detailed_planning/2
+    two = assembly(for axis <- [[1, 0, 0], [0, 1, 0]], do: {wheel, 1, %{"axis" => axis}})
+    {:ok, saved} = Catalog.save_assembly(craft, two)
+
+    # The third wheel takes the axis the other two leave free, so the set works.
+    [add] = Catalog.preview_parts(saved, nil, [wheel], verdict)
+    assert add["placement"] == %{"axis" => [0, 0, 1]}
+    assert add["detailed_planning"] == %{"ready" => true}
+    assert add["budgets"]["wheel_count"] == 3
+
+    {:ok, three} =
+      Catalog.save_assembly(
+        saved,
+        assembly(for axis <- [[1, 0, 0], [0, 1, 0], [0, 0, 1]], do: {wheel, 1, %{"axis" => axis}})
+      )
+
+    removal = Catalog.preview_removal(three, hd(three.assembly["parts"])["id"], verdict)
+    assert removal["detailed_planning"] == %{"ready" => false}
+    assert removal["budgets"]["wheel_count"] == 2
+    assert Catalog.preview_removal(three, "no-such-line", verdict) == nil
+
+    # Without an annotation the preview carries only budgets and issues.
+    [plain] = Catalog.preview_parts(saved, nil, [wheel])
+    refute Map.has_key?(plain, "detailed_planning")
+  end
+
   test "parts in use can't be deleted, and a flat design can switch to parts", %{
     parts: parts,
     craft: craft

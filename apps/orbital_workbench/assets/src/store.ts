@@ -4,7 +4,7 @@ import { connectRuns } from "./socket"
 import { clamp, fmtRunTime, shortId } from "./format"
 import { executed, stageMeta } from "./domain"
 import { applyDrafts, cannotDelete, findItem, generate, itemPrefix, items, newItem, newRequest, NOUN, stationFromSite, type GenerateSpec, type ItemKind } from "./mission"
-import type { Assembly, BottomTab, Component, ComponentKind, GroundSite, MissionDocument, MissionStation, MissionTarget, RunDetail, RunSummary, Selection, RequestFilter, Spacecraft, Study, WorkspaceId } from "./types"
+import type { Assembly, BottomTab, Component, ComponentKind, GroundSite, MissionDocument, MissionStation, MissionTarget, RunDetail, RunSummary, Selection, PartChange, PartPreview, RequestFilter, Spacecraft, Study, WorkspaceId } from "./types"
 
 export interface Toast {
   id: number
@@ -107,6 +107,9 @@ export const store = reactive({
   reviewReturn: null as { runId: string; sel: Selection } | null,
   /** A run started from the editor, and the run under review then: offered as its baseline. */
   baselineFor: null as { runId: string; baselineId: string } | null,
+  /** The part change open in the Spacecraft workspace, and the chosen option's preview. */
+  partChange: null as PartChange | null,
+  partPreview: null as PartPreview | null,
   /** Which requests the Requests table lists. */
   requestFilter: "all" as RequestFilter,
   layers: stored("owb.layers", { night: true, tracks: true, beams: true, mask: true, labels: true }),
@@ -764,12 +767,14 @@ export async function editAssembly(designId: string, edit: (a: Assembly) => void
 }
 
 /** Adds a part to a design and selects the new line. */
-export async function addPartToDesign(designId: string, componentId: string) {
+/** Adds a part; `placement` comes from its preview, so the result matches what was shown. */
+export async function addPartToDesign(designId: string, componentId: string, placement?: Record<string, number[]> | null) {
   const c = componentById(componentId)
   const kind = c && kindOf(c.kind)
   const id = `p${Date.now().toString(36)}`
+  const place = placement !== undefined ? placement : kind?.default_placement
   const ok = await editAssembly(designId, (a) => {
-    a.parts.push({ id, component_id: componentId, quantity: 1, placement: kind?.default_placement ? JSON.parse(JSON.stringify(kind.default_placement)) : null })
+    a.parts.push({ id, component_id: componentId, quantity: 1, placement: place ? JSON.parse(JSON.stringify(place)) : null })
   })
   if (ok) {
     store.designLine = id
@@ -777,6 +782,23 @@ export async function addPartToDesign(designId: string, componentId: string) {
   }
   return ok
 }
+
+export async function removeDesignLine(designId: string, lineId: string) {
+  const ok = await editAssembly(designId, (a) => {
+    a.parts = a.parts.filter((x) => x.id !== lineId)
+  })
+  if (ok && store.designLine === lineId) store.designLine = null
+  return ok
+}
+
+/** Opens the part panel in the Spacecraft workspace, optionally with a candidate already chosen. */
+export function openPartChange(change: Omit<PartChange, "chosen"> & { chosen?: string | null }) {
+  store.designId = change.designId
+  store.partPreview = null
+  store.partChange = { chosen: null, ...change }
+  setWorkspace("spacecraft")
+}
+export const closePartChange = () => ((store.partChange = null), (store.partPreview = null))
 
 export async function buildFromParts(designId: string) {
   try {
