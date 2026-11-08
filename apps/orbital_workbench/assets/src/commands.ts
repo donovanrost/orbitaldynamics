@@ -98,7 +98,8 @@ export function handleKey(e: KeyboardEvent) {
     if (typing) target.blur()
     return
   }
-  if (typing || store.palette) return
+  // Dialogs own their keys; a focused control keeps Space for activating itself.
+  if (typing || store.palette || target.closest("[role=dialog]")) return
   if (mod && key === "b") return e.preventDefault(), setPanel("left")
   if (mod && key === "j") return e.preventDefault(), setPanel("bottom")
   if (mod && key === "i") return e.preventDefault(), setPanel("right")
@@ -106,6 +107,7 @@ export function handleKey(e: KeyboardEvent) {
   const step = e.shiftKey ? 60 : 10
   switch (e.key) {
     case " ":
+      if (target.closest("button, a[href], summary, [role=button], [role=menuitem], [role=tab]")) return
       e.preventDefault()
       return play()
     case "]":

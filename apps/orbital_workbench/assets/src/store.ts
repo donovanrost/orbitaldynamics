@@ -166,6 +166,10 @@ export function backToReview() {
   else if (store.run) store.sel = { kind: "run", id: store.run.id }
 }
 
+/** Studies that fly a design: illumination studies by their spacecraft, missions by any fleet group. */
+export const designUsers = (designId: string) =>
+  store.studies.filter((s) => s.params?.spacecraft_id === designId || !!s.document?.fleet.some((g) => g.design_id === designId))
+
 /** The open study's newest run. */
 export const latestRun = () => studyRuns(store.openStudyId)[0] ?? null
 export const isSelected = (kind: Selection["kind"], id?: string) =>
@@ -618,6 +622,7 @@ export async function createMission(design: Spacecraft) {
   try {
     const study = await api.createMission({ design_id: design.id, name: `${design.name.split(" ·")[0]} mission`.slice(0, 80) })
     store.studies.push(study)
+    setWorkspace("missions")
     await openStudyById(study.id)
     toast(`Created ${study.name}. Add spacecraft, targets and requests in the explorer, then run it.`)
   } catch (e) {

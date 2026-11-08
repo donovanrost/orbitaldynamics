@@ -7,6 +7,7 @@ import { store, openStudy, setDraft, select } from "../../store"
 import { fieldKey, findItem, groupAssets } from "../../mission"
 import { assetToken } from "../../domain"
 import { fmtNum } from "../../format"
+import { detailedPlanning } from "../../design"
 import type { FleetGroup } from "../../types"
 
 const props = defineProps<{ id: string }>()
@@ -69,7 +70,7 @@ const inRun = computed(() => (run.value ? groupAssets(g.value).filter((a) => run
         <div class="k">Slew rate</div><div class="v">{{ fmtNum(design.agility.max_rate_deg_s, 2) }} °/s</div>
         <div class="k">Slew acceleration</div><div class="v">{{ fmtNum(design.agility.max_accel_deg_s2, 3) }} °/s²</div>
       </template>
-      <p v-else class="note">Geometric planning only: {{ design.assembly ? "detailed planning needs three reaction wheels" : "the design isn't built from parts" }}.</p>
+      <p v-else class="note">Geometric planning only. {{ detailedPlanning(design).label }}.</p>
       <div class="actions full"><button class="btn" @click="select({ kind: 'design', id: design.id })">Open design</button></div>
     </div>
   </Section>

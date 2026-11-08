@@ -2,14 +2,17 @@
 import { computed } from "vue"
 import Section from "../Section.vue"
 import Field from "../Field.vue"
-import { store, hasDraft, revertDraft, saveDesign, createMission, createDesign, editAssembly, buildFromParts } from "../../store"
+import { store, hasDraft, revertDraft, saveDesign, createMission, createDesign, editAssembly, buildFromParts, designUsers, setWorkspace, openStudyById } from "../../store"
 import { fmtNum } from "../../format"
+import { detailedPlanning } from "../../design"
 
 const props = defineProps<{ id: string }>()
 const craft = computed(() => store.spacecraft.find((c) => c.id === props.id)!)
+const readiness = computed(() => detailedPlanning(craft.value))
 const key = computed(() => `design:${props.id}`)
 const p = computed(() => craft.value.params)
-const usedBy = computed(() => store.studies.filter((s) => s.params?.spacecraft_id === props.id))
+const usedBy = computed(() => designUsers(props.id))
+const openUser = (id: string) => (setWorkspace("missions"), openStudyById(id))
 const a = computed(() => craft.value.assembly)
 const vec = (v?: number[]) => (v ?? []).map((x) => fmtNum(x, 3)).join(", ")
 const compiled = computed(() => craft.value.compiled)
@@ -88,7 +91,7 @@ const THERMAL = [
     <div class="props">
       <Field :draft-key="key" field="altitude_km" label="Orbit altitude" :value="p.altitude_km" unit="km" />
       <Field :draft-key="key" field="node_hour" label="Ascending node local time" :value="p.node_hour" unit="h" />
-      <p class="note">Circular sun-synchronous orbit. Orbits move into the mission itself when mission authoring lands.</p>
+      <p class="note">Circular sun-synchronous orbit, flown by illumination studies. Missions set each fleet group's orbit instead.</p>
     </div>
   </Section>
 
@@ -112,9 +115,10 @@ const THERMAL = [
       </div>
     </Section>
 
-    <Section title="Operations" :aside="craft.agility ? 'detailed planning' : 'needs 3 wheels'">
+    <Section title="Operations" :aside="readiness.ready ? 'detailed planning ready' : 'detailed planning blocked'">
       <div class="props">
         <p class="note full">How the design flies in detailed planning: slews between services, settles, then tracks. Every watt drawn is assumed to heat the thermal node.</p>
+        <p v-if="!readiness.ready" class="note full">Detailed planning is blocked: {{ readiness.reason }}. These settings apply once it isn't.</p>
         <template v-if="craft.agility">
           <div class="k">Slew acceleration</div><div class="v">{{ fmtNum(craft.agility.max_accel_deg_s2, 3) }} °/s²</div>
           <div class="k">Slew rate</div><div class="v">{{ fmtNum(craft.agility.max_rate_deg_s, 3) }} °/s</div>
@@ -169,8 +173,8 @@ const THERMAL = [
   <Section title="Used by" :aside="usedBy.length">
     <div class="props">
       <div class="list">
-        <div v-for="s in usedBy" :key="s.id" class="li">{{ s.name }}<span class="mono">study</span></div>
-        <div v-if="!usedBy.length" class="k">No studies use this design yet</div>
+        <button v-for="s in usedBy" :key="s.id" class="li" :title="`Open ${s.name}`" @click="openUser(s.id)">{{ s.name }}<span class="mono">{{ s.document ? "mission" : "study" }}</span></button>
+        <div v-if="!usedBy.length" class="k">No mission or study uses this design yet</div>
       </div>
     </div>
   </Section>

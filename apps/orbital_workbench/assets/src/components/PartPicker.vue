@@ -2,6 +2,7 @@
 import { computed, onMounted, ref, watch } from "vue"
 import { store, kindOf, componentById, editAssembly, addPartToDesign, toast } from "../store"
 import { api } from "../api"
+import PartEffect from "./PartEffect.vue"
 import { fmtNum } from "../format"
 import type { PartPreview } from "../types"
 
@@ -18,6 +19,11 @@ const base = computed(() => craft.value.compiled!.budgets)
 const candidates = computed(() =>
   store.components.filter((c) => c.kind === kind.value && (!search.value || c.name.toLowerCase().includes(search.value.toLowerCase()))),
 )
+// A choice is previewed first and applied only from the preview.
+const chosen = ref<string | null>(null)
+const chosenPart = computed(() => (chosen.value ? componentById(chosen.value) ?? null : null))
+const partCount = computed(() => craft.value.assembly?.parts.reduce((n, l) => n + l.quantity, 0) ?? 0)
+watch(kind, () => (chosen.value = null))
 const mainFields = computed(() => (kindOf(kind.value)?.fields ?? []).filter((f) => f.used).slice(0, 3))
 
 async function load() {
@@ -80,9 +86,9 @@ async function choose(id: string) {
             </tr>
           </thead>
           <tbody>
-            <tr v-for="c in candidates" :key="c.id" :class="{ current: line?.component_id === c.id }" @click="choose(c.id)">
+            <tr v-for="c in candidates" :key="c.id" :class="{ current: line?.component_id === c.id, chosen: chosen === c.id }" @click="chosen = c.id">
               <td class="strong">
-                {{ c.name }}<span :class="['origin', { team: c.origin === 'team' }]">{{ c.origin === "team" ? "team" : "generic" }}</span>
+                <button class="row-link" :aria-pressed="chosen === c.id" @click.stop="chosen = c.id">{{ c.name }}</button><span :class="['origin', { team: c.origin === 'team' }]">{{ c.origin === "team" ? "team" : "generic" }}</span>
                 <span v-if="line?.component_id === c.id" style="color: var(--fg3); font-size: 11px"> current</span>
               </td>
               <td v-for="f in mainFields" :key="f.id" class="mono" style="text-align: right">{{ c.datasheet[f.id]?.value == null ? "—" : fmtNum(c.datasheet[f.id].value, 3) }}</td>
@@ -99,7 +105,18 @@ async function choose(id: string) {
           </tbody>
         </table>
       </div>
-      <footer>The design's budgets with this part {{ line ? "in place of the current one" : "added" }}, computed by the same compiler as saving. Click a row to choose it.</footer>
+      <PartEffect
+        v-if="chosenPart"
+        :title="line ? `Swap ${componentById(line.component_id)?.name} for ${chosenPart.name}` : `Add ${chosenPart.name} to ${craft.name}`"
+        :subtitle="`${partCount} parts now`"
+        :base="base"
+        :preview="previews[chosenPart.id]"
+        :apply-label="line ? 'Swap part' : 'Add part'"
+        :busy="store.saving"
+        @apply="choose(chosenPart.id)"
+        @cancel="chosen = null"
+      />
+      <footer v-else>Deltas are the design's budgets with each part {{ line ? "in place of the current one" : "added" }}, from the same compiler as saving. Choose a part to preview it before applying.</footer>
     </div>
   </div>
 </template>

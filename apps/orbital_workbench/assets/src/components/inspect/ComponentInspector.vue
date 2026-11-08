@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import AddToDesign from "../AddToDesign.vue"
 import { computed, ref } from "vue"
 import Section from "../Section.vue"
 import Field from "../Field.vue"
-import { store, hasDraft, revertDraft, select, kindOf, updateComponent, duplicateComponent, deleteComponent, showMenu, addPartToDesign, setWorkspace } from "../../store"
+import { store, hasDraft, revertDraft, select, kindOf, updateComponent, duplicateComponent, deleteComponent } from "../../store"
 import { fmtNum } from "../../format"
 import type { DatasheetValue, FieldSpec } from "../../types"
 
@@ -67,16 +68,7 @@ async function removeSource(id: string) {
 }
 const confirmDelete = ref(false)
 
-function addToDesign(e: MouseEvent) {
-  const r = (e.currentTarget as HTMLElement).getBoundingClientRect()
-  const designs = store.spacecraft.filter((d) => d.assembly)
-  showMenu(r.left, r.bottom + 4, [
-    { heading: "Add to design" },
-    ...(designs.length
-      ? designs.map((d) => ({ label: d.name, run: () => addPartToDesign(d.id, props.id).then((ok) => ok && ((store.designId = d.id), setWorkspace("spacecraft"))) }))
-      : [{ label: "No designs are built from parts yet", disabled: true }]),
-  ])
-}
+const adding = ref(false)
 </script>
 
 <template>
@@ -93,7 +85,7 @@ function addToDesign(e: MouseEvent) {
         <button class="btn" @click="revertDraft(key)">Revert</button>
       </template>
       <button v-else class="btn" @click="duplicateComponent(id)">Duplicate</button>
-      <button v-if="!hasDraft(key)" class="btn" aria-haspopup="menu" @click="addToDesign">Add to design…</button>
+      <button v-if="!hasDraft(key)" class="btn" aria-haspopup="dialog" @click="adding = true">Add to design…</button>
       <template v-if="editable && !hasDraft(key)">
         <button v-if="!confirmDelete" class="btn" @click="confirmDelete = true">Delete…</button>
         <template v-else>
@@ -188,6 +180,7 @@ function addToDesign(e: MouseEvent) {
       </div>
     </div>
   </Section>
+  <AddToDesign v-if="adding" :component-id="id" @close="adding = false" />
 </template>
 
 <style scoped>

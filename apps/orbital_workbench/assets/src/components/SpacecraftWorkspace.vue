@@ -4,7 +4,8 @@ import Splitter from "./Splitter.vue"
 import PartPicker from "./PartPicker.vue"
 import DesignInspector from "./inspect/DesignInspector.vue"
 import LineInspector from "./inspect/LineInspector.vue"
-import { store, componentById, editAssembly, buildFromParts, createDesign, setWorkspace, openStudyById, toast } from "../store"
+import { store, componentById, editAssembly, buildFromParts, createDesign, createMission, setWorkspace, openStudyById, designUsers } from "../store"
+import { detailedPlanning } from "../design"
 import { fmtNum, humanize } from "../format"
 import type { AssemblyPart } from "../types"
 
@@ -12,7 +13,8 @@ const craft = computed(() => store.spacecraft.find((s) => s.id === store.designI
 const a = computed(() => craft.value?.assembly ?? null)
 const compiled = computed(() => craft.value?.compiled ?? null)
 const b = computed(() => compiled.value?.budgets ?? null)
-const usedBy = computed(() => store.studies.filter((s) => s.params?.spacecraft_id === craft.value?.id))
+const usedBy = computed(() => (craft.value ? designUsers(craft.value.id) : []))
+const readiness = computed(() => detailedPlanning(craft.value))
 const tab = ref<"coverage" | "models">("coverage")
 const picker = ref<{ lineId: string | null; kind: string } | null>(null)
 
@@ -73,12 +75,9 @@ const removeLine = (l: AssemblyPart) =>
   })
 const openSwap = (l: AssemblyPart) => (picker.value = { lineId: l.id, kind: componentById(l.component_id)?.kind ?? "battery" })
 const openAdd = (kind = "battery") => (picker.value = { lineId: null, kind })
-function useInMission() {
-  const study = usedBy.value[0]
-  if (study) {
-    setWorkspace("missions")
-    openStudyById(study.id)
-  } else toast("No study uses this design yet. Create one from the design's inspector.")
+function openUser(id: string) {
+  setWorkspace("missions")
+  openStudyById(id)
 }
 const selectedLine = computed(() => (a.value?.parts.some((p) => p.id === store.designLine) ? store.designLine : null))
 </script>
@@ -108,9 +107,13 @@ const selectedLine = computed(() => (a.value?.parts.some((p) => p.id === store.d
       <template v-if="craft">
         <div class="ws-head">
           <h1>{{ craft.name }}</h1>
-          <span class="sub">{{ usedBy.length ? `Used by ${usedBy.map((s) => s.name).join(", ")}` : "Not used by any study yet" }}</span>
+          <span :class="['ready-badge', readiness.ready ? 'ok' : 'warn']">{{ readiness.label }}</span>
           <span class="grow"></span>
-          <button class="btn" @click="useInMission">Open in mission</button>
+          <template v-if="usedBy.length">
+            <span class="sub">Used by</span>
+            <button v-for="s in usedBy" :key="s.id" class="btn" :title="`Open ${s.name}`" @click="openUser(s.id)">{{ s.name }}</button>
+          </template>
+          <button v-else class="btn" @click="createMission(craft)">New mission from design</button>
           <button v-if="a" class="btn primary" @click="openAdd()">Add part…</button>
         </div>
         <div class="ws-body" @click.self="store.designLine = null">
@@ -188,7 +191,9 @@ const selectedLine = computed(() => (a.value?.parts.some((p) => p.id === store.d
               <template v-else>
                 <div v-for="m in compiled.resource_models" :key="m.id"><span style="display: inline-block; width: 170px; color: var(--fg3)">{{ humanize(m.model) }}</span>{{ modelSummary(m) }}</div>
                 <div v-for="model in Object.keys(compiled.payloads)" :key="model"><span style="display: inline-block; width: 170px; color: var(--fg3)">{{ humanize(model) }} payload</span>from catalog part</div>
-                <div style="color: var(--fg3); margin-top: 6px">Battery, wheel and thermal models take part in runs once mission authoring compiles them into studies.</div>
+                <div style="color: var(--fg3); margin-top: 6px">
+                  {{ readiness.ready ? "Missions planned at detailed fidelity simulate these models with this design." : `Missions use these models only at detailed fidelity, which is blocked: ${readiness.reason}.` }}
+                </div>
               </template>
             </div>
           </div>

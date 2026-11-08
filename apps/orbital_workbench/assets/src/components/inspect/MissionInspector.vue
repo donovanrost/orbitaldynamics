@@ -6,6 +6,7 @@ import { store, hasDraft, revertDraft, saveStudy, runOpenStudy, openStudyById, s
 import { COMMANDING_DEFAULTS, COMMANDING_KEY, assetCount, fieldKey } from "../../mission"
 import { fmtNum, fmtT, fmtUTC } from "../../format"
 import type { Fidelity } from "../../types"
+import { detailedPlanning } from "../../design"
 
 const props = defineProps<{ id: string }>()
 const study = computed(() => store.studies.find((s) => s.id === props.id)!)
@@ -24,7 +25,12 @@ const designs = computed(() =>
   [...new Set(doc.value.fleet.map((g) => g.design_id))].map((id) => ({ id, craft: store.spacecraft.find((c) => c.id === id) })),
 )
 /** Designs detailed planning can't model: not built from parts, or without three working wheels. */
-const notDetailed = computed(() => designs.value.filter((d) => !d.craft?.agility).map((d) => d.craft?.name.split(" ·")[0] ?? "a missing design"))
+const notDetailed = computed(() =>
+  designs.value
+    .map((d) => ({ name: d.craft?.name.split(" ·")[0] ?? "A missing design", r: detailedPlanning(d.craft) }))
+    .filter((d) => !d.r.ready)
+    .map((d) => `${d.name}: ${d.r.reason}`),
+)
 const spacecraft = computed(() => assetCount(doc.value))
 // What we've measured so far (see the slice 1 notes): one spacecraft and request over 6,000 s plans
 // in a few seconds; 12 × 36 over 6,000 s runs out of evaluations. Warn well before the latter.
@@ -98,10 +104,7 @@ const blockingDesigns = computed(() => designs.value.filter((d) => d.craft?.asse
           <small>Also plans each slew from the reaction wheels and inertia, and checks battery charge, wheel momentum and temperature from the parts.</small>
         </label>
       </div>
-      <p v-if="notDetailed.length" class="note">
-        Detailed planning needs every design built from parts with three reaction wheels. {{ notDetailed.join(", ") }}
-        {{ notDetailed.length === 1 ? "isn't" : "aren't" }}.
-      </p>
+      <p v-if="notDetailed.length" class="note">Detailed planning blocked · {{ notDetailed.join(" · ") }}.</p>
       <p v-if="fidelity === 'detailed' && heavy" class="note warnnote">
         This mission plans {{ spacecraft }} spacecraft × {{ doc.requests.length }} requests over {{ fmtNum(horizon) }} s. Detailed planning takes a few seconds for 1 × 1 over
         6,000 s, but 12 × 36 over 6,000 s ran out of evaluations after about 4 minutes. If it stops, shorten the horizon or use geometric planning.
@@ -148,7 +151,7 @@ const blockingDesigns = computed(() => designs.value.filter((d) => d.craft?.asse
       <div class="list">
         <div v-for="d in designs" :key="d.id" class="li" @click="d.craft && select({ kind: 'design', id: d.id })">
           <span class="glyph">◇</span>{{ d.craft?.name ?? "Missing design" }}
-          <span class="mono">{{ d.craft?.agility ? `${fmtNum(d.craft.agility.max_rate_deg_s, 2)} °/s` : d.craft?.assembly ? "needs 3 wheels" : "fields only" }}</span>
+          <span class="mono" :title="detailedPlanning(d.craft).label">{{ d.craft?.agility ? `${fmtNum(d.craft.agility.max_rate_deg_s, 2)} °/s` : detailedPlanning(d.craft).reason }}</span>
         </div>
       </div>
       <p class="note">Runs use each design's parts as they are when the run starts.</p>
