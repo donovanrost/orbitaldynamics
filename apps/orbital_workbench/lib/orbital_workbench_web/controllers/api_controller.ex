@@ -31,6 +31,12 @@ defmodule OrbitalWorkbenchWeb.ApiController do
 
   def create_spacecraft(conn, %{"spacecraft" => params}), do: save_spacecraft(conn, nil, params)
 
+  def duplicate_spacecraft(conn, %{"id" => id}) do
+    with {:ok, craft} <- fetch(fn -> Workbench.get_spacecraft!(id) end),
+         {:ok, copy} <- Workbench.duplicate_spacecraft(craft),
+         do: conn |> put_status(:created) |> json(WorkbenchJSON.spacecraft(copy))
+  end
+
   def update_spacecraft(conn, %{"id" => id, "spacecraft" => params}) do
     with {:ok, _} <- fetch(fn -> Workbench.get_spacecraft!(id) end),
          do: save_spacecraft(conn, id, params)

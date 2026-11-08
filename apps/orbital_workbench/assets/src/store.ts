@@ -416,10 +416,9 @@ const DESIGN_DEFAULTS = {
 
 export async function createDesign(from?: Spacecraft) {
   try {
-    const craft = await api.createSpacecraft({
-      ...asForm({ ...DESIGN_DEFAULTS, ...(from?.params ?? {}) }),
-      name: from ? `${from.name} (copy)`.slice(0, 80) : "New mirror spacecraft",
-    })
+    const craft = from
+      ? await api.duplicateSpacecraft(from.id)
+      : await api.createSpacecraft({ ...asForm(DESIGN_DEFAULTS), name: "New mirror spacecraft" })
     store.spacecraft.push(craft)
     select({ kind: "design", id: craft.id })
   } catch (e) {

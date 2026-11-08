@@ -34,6 +34,7 @@ export const api = {
     call<Spacecraft>("POST", "/api/spacecraft", { spacecraft }),
   updateSpacecraft: (id: string, spacecraft: Form<SpacecraftParams>) =>
     call<Spacecraft>("PUT", `/api/spacecraft/${id}`, { spacecraft }),
+  duplicateSpacecraft: (id: string) => call<Spacecraft>("POST", `/api/spacecraft/${id}/duplicate`),
   saveAssembly: (id: string, assembly: Assembly) => call<Spacecraft>("PUT", `/api/spacecraft/${id}/assembly`, { assembly }),
   previewParts: (id: string, lineId: string | null, componentIds: string[]) =>
     call<PartPreview[]>("POST", `/api/spacecraft/${id}/preview_parts`, { line_id: lineId, component_ids: componentIds }),

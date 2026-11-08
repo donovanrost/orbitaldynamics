@@ -2,10 +2,10 @@ defmodule OrbitalWorkbench.Workbench.Configuration do
   @moduledoc "Typed form boundary for the first illumination-study adapter."
 
   def spacecraft(params, base) do
+    %{configuration: config} = spacecraft_orbit(params, base)
+
     config =
-      base
-      |> Map.put("altitude_km", number!(params, "altitude_km", 150, 2000))
-      |> Map.put("local_time_ascending_node_h", number!(params, "node_hour", 0, 24))
+      config
       |> Map.put("dry_mass_kg", number!(params, "dry_mass_kg", 1, 100_000))
       |> put_in(["resource_budgets", "energy_wh"], number!(params, "energy_wh", 0, 1_000_000))
       |> put_in(
@@ -28,6 +28,16 @@ defmodule OrbitalWorkbench.Workbench.Configuration do
     %{name: name!(params), configuration: config}
   end
 
+  @doc "Name and orbit edits for a design whose other properties come from parts."
+  def spacecraft_orbit(params, base) do
+    config =
+      base
+      |> Map.put("altitude_km", number!(params, "altitude_km", 150, 2000))
+      |> Map.put("local_time_ascending_node_h", number!(params, "node_hour", 0, 24))
+
+    %{name: name!(params), configuration: config}
+  end
+
   def mission(params, craft, template) do
     count = positive_integer!(params, "fleet_size")
     duration = number!(params, "duration_s", 300, 6000)
@@ -39,9 +49,11 @@ defmodule OrbitalWorkbench.Workbench.Configuration do
 
     spacing_deg = min(2, 360 / count)
 
+    configuration = OrbitalWorkbench.Catalog.configuration(craft)
+
     assets =
       for n <- 1..count do
-        craft.configuration
+        configuration
         |> Map.put("id", "spacecraft-#{n}")
         |> Map.put("initial_argument_of_latitude_deg", (n - 1) * spacing_deg)
       end
@@ -74,7 +86,9 @@ defmodule OrbitalWorkbench.Workbench.Configuration do
   end
 
   @doc "Form values for a saved design, the inverse of `spacecraft/2`."
-  def spacecraft_params(%{"payloads" => %{"illumination" => p}} = c) do
+  def spacecraft_params(c) do
+    p = get_in(c, ["payloads", "illumination"]) || %{}
+
     %{
       "altitude_km" => c["altitude_km"],
       "node_hour" => c["local_time_ascending_node_h"],
@@ -86,8 +100,6 @@ defmodule OrbitalWorkbench.Workbench.Configuration do
       "tracking_rate" => p["max_tracking_rate_deg_s"]
     }
   end
-
-  def spacecraft_params(_), do: %{}
 
   @doc "Form values for an illumination study definition, the inverse of `mission/3`."
   def study_params(%{"mission" => %{"requests" => [request | _]} = mission} = config) do

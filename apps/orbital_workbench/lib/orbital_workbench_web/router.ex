@@ -25,6 +25,7 @@ defmodule OrbitalWorkbenchWeb.Router do
     post "/studies/:id/runs", ApiController, :start_run
     post "/spacecraft", ApiController, :create_spacecraft
     put "/spacecraft/:id", ApiController, :update_spacecraft
+    post "/spacecraft/:id/duplicate", ApiController, :duplicate_spacecraft
     put "/spacecraft/:id/assembly", ApiController, :save_assembly
     post "/spacecraft/:id/build_from_parts", ApiController, :build_from_parts
     post "/spacecraft/:id/preview_parts", ApiController, :preview_parts

@@ -176,32 +176,25 @@ defmodule OrbitalWorkbench.Catalog do
 
   def build_from_parts(%Spacecraft{} = craft), do: {:ok, craft}
 
+  @doc "Library configuration from the current parts; field-defined designs keep their saved values."
+  def configuration(craft, compiled \\ nil)
+  def configuration(%Spacecraft{assembly: nil, configuration: config}, _compiled), do: config
+
+  def configuration(%Spacecraft{} = craft, compiled),
+    do: derive(craft.configuration, compiled || compile(craft))
+
   defp derive(config, compiled) do
-    mass = compiled["budgets"]["mass_kg"]
-    config = if mass > 0, do: Map.put(config, "dry_mass_kg", mass), else: config
-
-    config =
-      case compiled["payloads"]["illumination"] do
-        nil ->
-          config
-
-        mirror ->
-          put_in(
-            config,
-            ["payloads", "illumination"],
-            Map.merge(config["payloads"]["illumination"] || %{}, mirror)
-          )
-      end
-
-    # Today's illumination studies schedule against a fixed energy budget; the usable battery is that budget.
-    if compiled["budgets"]["battery_usable_wh"] > 0,
-      do:
-        put_in(
-          config,
-          ["resource_budgets", "energy_wh"],
-          compiled["budgets"]["battery_usable_wh"]
-        ),
-      else: config
+    config
+    |> Map.put("dry_mass_kg", compiled["budgets"]["mass_kg"])
+    |> Map.put("payloads", compiled["payloads"])
+    |> Map.put(
+      "resource_budgets",
+      Map.put(
+        config["resource_budgets"] || %{},
+        "energy_wh",
+        compiled["budgets"]["battery_usable_wh"]
+      )
+    )
   end
 
   defp validate_assembly(%{"parts" => parts, "bus" => bus} = assembly, components)

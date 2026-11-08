@@ -106,6 +106,120 @@ defmodule OrbitalWorkbench.MissionsTest do
     assert converted.kind == "mission"
   end
 
+  test "new run inputs follow catalog edits while captured inputs stay unchanged", %{
+    craft: craft,
+    parts: parts
+  } do
+    design = build(craft, parts, [])
+    mirror_id = parts["Generic flat mirror · 400 m²"]
+    battery_id = parts["Generic Li-ion pack · 500 Wh"]
+    {:ok, mirror} = Catalog.duplicate_component(mirror_id)
+    {:ok, battery} = Catalog.duplicate_component(battery_id)
+    replacements = %{mirror_id => mirror.id, battery_id => battery.id}
+
+    assembly =
+      update_in(design.assembly, ["parts"], fn lines ->
+        Enum.map(lines, fn line ->
+          Map.update!(line, "component_id", &Map.get(replacements, &1, &1))
+        end)
+      end)
+
+    {:ok, design} = Catalog.save_assembly(design, assembly)
+
+    studies =
+      for fidelity <- ["geometric", "detailed"] do
+        {:ok, study} = Missions.create_study(%{"document" => document(design, fidelity)})
+        {:ok, captured} = Missions.run_inputs(study)
+        {study, captured}
+      end
+
+    {:ok, _} =
+      Catalog.update_component(mirror.id, %{
+        "datasheet" =>
+          mirror.datasheet
+          |> put_in(["mirror_area_m2", "value"], 40)
+          |> put_in(["max_tracking_rate_deg_s", "value"], 0.25)
+          |> put_in(["mass_kg", "value"], 6)
+      })
+
+    {:ok, _} =
+      Catalog.update_component(battery.id, %{
+        "datasheet" => put_in(battery.datasheet, ["capacity_wh", "value"], 100)
+      })
+
+    for {study, captured} <- studies do
+      {:ok, current} = Missions.run_inputs(study)
+      [asset] = current["mission"]["assets"]
+      assert asset["payloads"]["illumination"]["mirror_area_m2"] == 40
+      assert_in_delta asset["resource_budgets"]["energy_wh"], 160, 1.0e-9
+      assert current["designs"][design.id]["configuration"]["payloads"] == asset["payloads"]
+
+      assert asset["dry_mass_kg"] ==
+               current["designs"][design.id]["compiled"]["budgets"]["mass_kg"]
+
+      assert asset["dry_mass_kg"] < hd(captured["mission"]["assets"])["dry_mass_kg"]
+
+      rendered =
+        OrbitalWorkbenchWeb.WorkbenchJSON.spacecraft(Workbench.get_spacecraft!(design.id))
+
+      assert rendered.params["mirror_area_m2"] == 40
+      assert rendered.agility["max_rate_deg_s"] == 0.25
+
+      assert hd(captured["mission"]["assets"])["payloads"]["illumination"]["mirror_area_m2"] ==
+               400
+
+      assert_in_delta hd(captured["mission"]["assets"])["resource_budgets"]["energy_wh"],
+                      800,
+                      1.0e-9
+
+      assert Workbench.get_study!(study.id).configuration == study.configuration
+
+      if current["planning"] do
+        [attitude] = Map.values(current["planning"]["attitude"]["assets"])
+        assert attitude["max_rate_deg_s"] == 0.25
+        [models] = Map.values(current["planning"]["resources"]["assets"])
+        battery_model = Enum.find(models, &(&1["model"] == "battery"))
+        assert battery_model["configuration"]["capacity_wh"] == 200
+      end
+    end
+  end
+
+  test "removed parts cannot supply payloads or an old energy budget", %{
+    craft: craft,
+    parts: parts
+  } do
+    design = build(craft, parts, [])
+    doc = document(design, "geometric")
+    {:ok, study} = Missions.create_study(%{"document" => doc})
+    battery_id = parts["Generic Li-ion pack · 500 Wh"]
+
+    no_battery =
+      update_in(
+        design.assembly,
+        ["parts"],
+        &Enum.reject(&1, fn p -> p["component_id"] == battery_id end)
+      )
+
+    {:ok, design} = Catalog.save_assembly(design, no_battery)
+    assert design.configuration["resource_budgets"]["energy_wh"] == 0
+    {:ok, inputs} = Missions.run_inputs(study)
+    assert hd(inputs["mission"]["assets"])["resource_budgets"]["energy_wh"] == 0
+
+    mirror_id = parts["Generic flat mirror · 400 m²"]
+
+    no_mirror =
+      update_in(
+        design.assembly,
+        ["parts"],
+        &Enum.reject(&1, fn p -> p["component_id"] == mirror_id end)
+      )
+
+    {:ok, design} = Catalog.save_assembly(design, no_mirror)
+    assert design.configuration["payloads"] == %{}
+    assert {:error, message} = Missions.run_inputs(study)
+    assert message =~ "payloads must be a nonempty object"
+  end
+
   test "documents are checked with messages a planner can act on", %{craft: craft} do
     doc = Missions.new_document(craft)
     assert Missions.validate(doc) == :ok

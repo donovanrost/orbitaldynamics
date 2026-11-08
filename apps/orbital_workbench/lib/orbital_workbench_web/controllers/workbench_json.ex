@@ -34,7 +34,7 @@ defmodule OrbitalWorkbenchWeb.WorkbenchJSON do
       id: craft.id,
       name: craft.name,
       updated_at: craft.updated_at,
-      params: Configuration.spacecraft_params(craft.configuration),
+      params: Configuration.spacecraft_params(Catalog.configuration(craft, compiled)),
       assembly: craft.assembly,
       compiled: compiled,
       # What detailed planning will assume for slews, derived from the wheels and inertia.

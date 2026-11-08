@@ -1,6 +1,6 @@
 defmodule OrbitalWorkbenchWeb.ApiControllerTest do
   use OrbitalWorkbenchWeb.ConnCase
-  alias OrbitalWorkbench.{Workbench, StudyRunner}
+  alias OrbitalWorkbench.{Catalog, Workbench, StudyRunner}
 
   setup do
     Workbench.ensure_examples!()
@@ -111,6 +111,65 @@ defmodule OrbitalWorkbenchWeb.ApiControllerTest do
     operations = Enum.find(Workbench.list_studies(), &(&1.kind == "operations"))
     refused = conn |> put(~p"/api/studies/#{operations.id}", study: study_params)
     assert json_response(refused, 422)["error"] =~ "can't be edited"
+  end
+
+  test "duplicating a design preserves its assembly and independent bus settings", %{conn: conn} do
+    craft = hd(Workbench.list_spacecraft())
+    flat = conn |> post(~p"/api/spacecraft/#{craft.id}/duplicate") |> json_response(201)
+    assert flat["id"] != craft.id
+    assert flat["assembly"] == nil
+    assert Workbench.get_spacecraft!(flat["id"]).configuration == craft.configuration
+
+    {:ok, built} = Catalog.build_from_parts(craft)
+
+    assembly =
+      built.assembly
+      |> put_in(["bus", "base_load_w"], 42)
+      |> put_in(["bus", "thermal", "heat_capacity_j_k"], 9000)
+      |> put_in(["bus", "serve_during_uplink"], false)
+      |> put_in(["targets", "mass_kg"], 500)
+
+    {:ok, built} = Catalog.save_assembly(built, assembly)
+    copy = conn |> post(~p"/api/spacecraft/#{built.id}/duplicate") |> json_response(201)
+    assert copy["id"] != built.id
+    assert copy["name"] == "#{built.name} (copy)"
+    assert copy["assembly"] == assembly
+    assert Workbench.get_spacecraft!(copy["id"]).configuration == built.configuration
+
+    conn
+    |> put(~p"/api/spacecraft/#{copy["id"]}/assembly",
+      assembly: put_in(assembly, ["bus", "base_load_w"], 99)
+    )
+    |> json_response(200)
+
+    assert Workbench.get_spacecraft!(built.id).assembly == assembly
+
+    assert conn
+           |> post(~p"/api/spacecraft/#{Ecto.UUID.generate()}/duplicate")
+           |> json_response(404)
+  end
+
+  test "parts-built designs remain editable after their last payload is removed", %{conn: conn} do
+    {:ok, built} = Catalog.build_from_parts(hd(Workbench.list_spacecraft()))
+    assembly = Map.put(built.assembly, "parts", [])
+
+    removed =
+      conn
+      |> put(~p"/api/spacecraft/#{built.id}/assembly", assembly: assembly)
+      |> json_response(200)
+
+    assert removed["params"]["altitude_km"] == 600
+    assert removed["params"]["mirror_area_m2"] == nil
+
+    renamed =
+      conn
+      |> put(~p"/api/spacecraft/#{built.id}",
+        spacecraft: Map.put(removed["params"], "name", "Bus without payload")
+      )
+      |> json_response(200)
+
+    assert renamed["name"] == "Bus without payload"
+    assert renamed["compiled"]["payloads"] == %{}
   end
 
   test "unknown records and API paths return JSON 404s", %{conn: conn} do

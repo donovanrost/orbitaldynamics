@@ -111,11 +111,27 @@ defmodule OrbitalWorkbench.Workbench do
     craft = if id, do: get_spacecraft!(id), else: %Spacecraft{}
     base = craft.configuration || hd(template("reference_illumination")["assets"])
 
+    attrs =
+      if craft.assembly,
+        do: Configuration.spacecraft_orbit(params, OrbitalWorkbench.Catalog.configuration(craft)),
+        else: Configuration.spacecraft(params, base)
+
     craft
-    |> Spacecraft.changeset(Configuration.spacecraft(params, base))
+    |> Spacecraft.changeset(attrs)
     |> Repo.insert_or_update()
   rescue
     e in ArgumentError -> {:error, Exception.message(e)}
+  end
+
+  @doc "Copies a complete design, retaining its assembly and references to catalog components."
+  def duplicate_spacecraft(%Spacecraft{} = craft) do
+    %Spacecraft{}
+    |> Spacecraft.changeset(%{
+      name: String.slice("#{craft.name} (copy)", 0, 80),
+      configuration: OrbitalWorkbench.Catalog.configuration(craft),
+      assembly: craft.assembly
+    })
+    |> Repo.insert()
   end
 
   def create_study(params), do: save_study(%Study{}, params)

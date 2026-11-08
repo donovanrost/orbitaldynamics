@@ -66,7 +66,7 @@ defmodule OrbitalWorkbench.Missions.Compiler do
               id = if count == 1, do: group["id"], else: "#{group["id"]}-#{n}"
 
               config =
-                design.spacecraft.configuration
+                OrbitalWorkbench.Catalog.configuration(design.spacecraft, design.compiled)
                 |> Map.merge(%{
                   "id" => id,
                   "altitude_km" => group["altitude_km"],
@@ -210,7 +210,11 @@ defmodule OrbitalWorkbench.Missions.Compiler do
       rate = axes |> Enum.map(fn {_t, h, i} -> h / i end) |> Enum.min()
 
       tracking =
-        get_in(craft.configuration, ["payloads", "illumination", "max_tracking_rate_deg_s"]) ||
+        get_in(OrbitalWorkbench.Catalog.configuration(craft, compiled), [
+          "payloads",
+          "illumination",
+          "max_tracking_rate_deg_s"
+        ]) ||
           1.0e9
 
       {:ok,

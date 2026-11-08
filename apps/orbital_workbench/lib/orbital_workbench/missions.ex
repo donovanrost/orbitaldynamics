@@ -231,7 +231,7 @@ defmodule OrbitalWorkbench.Missions do
        %{
          "name" => d.spacecraft.name,
          "updated_at" => DateTime.to_iso8601(d.spacecraft.updated_at),
-         "configuration" => d.spacecraft.configuration,
+         "configuration" => Catalog.configuration(d.spacecraft, d.compiled),
          "assembly" => d.spacecraft.assembly,
          "compiled" => d.compiled
        }}
