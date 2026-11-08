@@ -28,7 +28,7 @@ defmodule OrbitalWorkbench.Missions.Compiler do
        %{
          "mission" => manifest,
          "planning" => planning,
-         "assets" => Enum.map(assets, &Map.take(&1, ~w(id design_id)))
+         "assets" => Enum.map(assets, &%{"id" => &1.id, "design_id" => &1.design_id})
        }}
     end
   end

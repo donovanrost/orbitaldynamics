@@ -53,6 +53,7 @@ defmodule OrbitalWorkbench.ResultProjection do
     |> Map.take(
       ~w(asset_id request_id status failed_check_counts feasible_sample_count evaluated_sample_count)
     )
+    |> Map.put("command", command(a["command_delivery_evidence"]))
     |> Map.put(
       "checks",
       Enum.map(
@@ -83,6 +84,16 @@ defmodule OrbitalWorkbench.ResultProjection do
       end)
     )
   end
+
+  # The uplink gate's verdict for this spacecraft and request, without the eligible-pass list.
+  defp command(nil), do: nil
+
+  defp command(e),
+    do: %{
+      "reason" => e["reason"],
+      "ready_at_s" => e["earliest_activity_start_s"],
+      "eligible_count" => length(e["eligible_contact_ids"] || [])
+    }
 
   defp failed(sample), do: Enum.filter(sample["checks"] || [], &(&1["passed"] == false))
 

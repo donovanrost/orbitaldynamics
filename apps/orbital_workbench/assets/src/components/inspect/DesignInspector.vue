@@ -40,6 +40,10 @@ const setMode = (field: "maneuver_w" | "payload_w", raw: string) =>
     const n = raw.trim() === "" ? null : Number(raw)
     if (n === null || (Number.isFinite(n) && n >= 0)) asm.bus.modes = { ...(asm.bus.modes ?? {}), [field]: n }
   })
+const setServeDuringUplink = (on: boolean) =>
+  editAssembly(props.id, (asm) => {
+    asm.bus.serve_during_uplink = on
+  })
 const setAxis = (raw: string) =>
   editAssembly(props.id, (asm) => {
     const nums = raw.split(/[\s,]+/).filter(Boolean).map(Number)
@@ -125,6 +129,10 @@ const THERMAL = [
         <span class="inp"><input id="ops-pay" type="number" step="any" min="0" :placeholder="`${fmtNum(standby, 3)} (standby)`" :value="a.bus.modes?.payload_w ?? ''" @change="setMode('payload_w', ($event.target as HTMLInputElement).value)" /><em>W</em></span>
         <label class="k" for="ops-axis">Mirror normal</label>
         <span class="inp"><input id="ops-axis" :value="vec(a.bus.payload_axis ?? [0, 0, 1])" @change="setAxis(($event.target as HTMLInputElement).value)" /><em>body</em></span>
+        <label class="check full">
+          <input type="checkbox" :checked="a.bus.serve_during_uplink !== false" @change="setServeDuringUplink(($event.target as HTMLInputElement).checked)" /> Can serve during uplink passes
+        </label>
+        <p class="note full">Off when the antenna and the mirror can't point where they need to at once. Then every pass to the spacecraft blocks service, in any planning fidelity.</p>
       </div>
     </Section>
 

@@ -183,8 +183,10 @@ defmodule OrbitalWorkbench.MissionsTest do
       }
     ]
 
-    {run, _stage} = run!(Map.put(doc, "stations", stations))
+    # Commanding off: this test is about the contacts themselves (see the uplink test below).
+    {run, _stage} = run!(doc |> Map.put("stations", stations) |> Map.put("commanding", nil))
     assert run.inputs["stations"] == stations
+    assert run.result["commanding"] == nil
 
     contacts = Enum.filter(run.result["events"]["events"], &(&1["type"] == "station_contact"))
     under = Enum.filter(contacts, &(&1["station"] == "under-pass"))
@@ -205,6 +207,72 @@ defmodule OrbitalWorkbench.MissionsTest do
 
     type = Enum.find(run.result["events"]["types"], &(&1["id"] == "station_contact"))
     assert type["status"] == "complete"
+  end
+
+  test "services wait for a ground station pass that can carry their command", %{craft: craft} do
+    doc = document(craft, "geometric")
+    [req] = doc["requests"]
+
+    # Where the spacecraft is 600 s before its service, from a run without stations.
+    {first, stage} = run!(doc)
+    [act] = stage["activities"]
+    %{"points" => points} = hd(first.result["tracks"])
+    p = Enum.min_by(points, &abs(&1["t"] - (act["starts_at_s"] - 600)))
+
+    station = %{
+      "id" => "upstream",
+      "name" => "upstream",
+      "latitude_deg" => p["lat"],
+      "longitude_deg" => p["lon"],
+      "altitude_km" => 0,
+      "minimum_elevation_deg" => 5
+    }
+
+    commanding = %{"routing" => "direct", "lead_time_s" => 60, "minimum_contact_s" => 30}
+    doc = Map.merge(doc, %{"stations" => [station], "commanding" => commanding})
+
+    {run, stage} = run!(doc)
+    [pass] = Enum.filter(run.result["commanding"]["passes"], &(&1["status"] == "allocated"))
+    assert pass["station"] == "upstream" and pass["end"] < act["starts_at_s"]
+    [served] = stage["activities"]
+    assert served["starts_at_s"] >= pass["end"] + 60
+
+    assert [%{"request_id" => id, "deadline_s" => deadline}] =
+             run.result["commanding"]["requirements"]
+
+    assert id == req["id"] and deadline == req["ends_at_s"] - 40 - 60
+
+    # Booked after that pass started: nothing can carry the command in time.
+    late = put_in(doc, ["requests", Access.at(0), "booked_at_s"], pass["start"] + 1)
+    {_run, stage} = run!(late)
+    assert stage["activities"] == []
+    [analysis] = stage["analyses"]
+    assert analysis["status"] == "no_command_delivery_opportunity"
+    assert analysis["command"]["reason"] == "no_eligible_command_contact"
+
+    # A design that can't serve during a pass has every pass to its spacecraft block service.
+    asset = hd(doc["fleet"])["id"]
+    assert run.inputs["fleet_assets"] == [%{"id" => asset, "design_id" => craft.id}]
+    assert run.result["commanding"]["blocking_asset_ids"] == []
+
+    blocking =
+      put_in(run.inputs, ["designs", craft.id, "assembly"], %{
+        "bus" => %{"serve_during_uplink" => false}
+      })
+
+    assert {:ok, %{"service_blocking_asset_ids" => [^asset]}} =
+             OrbitalWorkbench.Missions.Commanding.delivery(blocking, [])
+
+    # A request that doesn't need an uplink is served anyway.
+    {_run, stage} = run!(put_in(late, ["requests", Access.at(0), "needs_uplink"], false))
+    assert length(stage["activities"]) == 1
+
+    assert {:error, _} =
+             Missions.validate(
+               put_in(doc, ["requests", Access.at(0), "booked_at_s"], req["ends_at_s"])
+             )
+
+    assert {:error, _} = Missions.validate(put_in(doc, ["commanding", "minimum_contact_s"], 0))
   end
 
   @tag timeout: 180_000

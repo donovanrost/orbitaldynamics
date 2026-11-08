@@ -12,10 +12,13 @@ defmodule OrbitalWorkbench.Missions do
         "targets" => [%{"id", "name", "latitude_deg", "longitude_deg", "altitude_km", "minimum_elevation_deg"}],
         "requests" => [%{"id", "model", "target", "starts_at_s", "ends_at_s", "duration_s", "value", "parameters"}],
         "exclusion_regions" => [%{"id", "latitude_deg", "longitude_deg", "radius_km"}],
-        "stations" => [%{"id", "name", "latitude_deg", "longitude_deg", "altitude_km", "minimum_elevation_deg"}]
+        "stations" => [%{"id", "name", "latitude_deg", "longitude_deg", "altitude_km", "minimum_elevation_deg"}],
+        "commanding" => %{"routing", "lead_time_s", "minimum_contact_s"} | nil
       }
 
   Stations are optional. Each run finds every spacecraft's contact windows with each station.
+  With commanding on and at least one station, services wait for a pass that can carry their
+  command; requests may set `needs_uplink` and `booked_at_s`. See `Missions.Commanding`.
 
   Geometric fidelity checks orbit and lighting geometry against fixed energy budgets. Detailed
   fidelity also plans attitude slews and checks battery, wheel momentum and temperature from
@@ -23,7 +26,7 @@ defmodule OrbitalWorkbench.Missions do
   """
   alias OrbitalWorkbench.{Repo, Workbench, Catalog}
   alias OrbitalWorkbench.Workbench.{Study, Spacecraft}
-  alias OrbitalWorkbench.Missions.Compiler
+  alias OrbitalWorkbench.Missions.{Compiler, Commanding}
   alias OrbitalDynamics.MissionAnalysis.ReferenceMission
 
   @format "workbench_mission.v1"
@@ -60,7 +63,8 @@ defmodule OrbitalWorkbench.Missions do
       "targets" => [target_from(req["target"])],
       "requests" => [request_from(req, req["target"]["id"])],
       "exclusion_regions" => [],
-      "stations" => []
+      "stations" => [],
+      "commanding" => Commanding.defaults()
     }
   end
 
@@ -97,7 +101,8 @@ defmodule OrbitalWorkbench.Missions do
       "targets" => targets,
       "requests" => Enum.map(manifest["requests"], &request_from(&1, &1["target"]["id"])),
       "exclusion_regions" => [],
-      "stations" => []
+      "stations" => [],
+      "commanding" => Commanding.defaults()
     }
   end
 
@@ -182,6 +187,9 @@ defmodule OrbitalWorkbench.Missions do
       (r = Enum.find(requests, &(not in_horizon?(&1, doc)))) != nil ->
         {:error,
          "Request #{r["id"]}'s window must open within the planning horizon and leave room for its service before the horizon ends."}
+
+      (problem = Commanding.problem(doc)) != nil ->
+        {:error, problem}
 
       true ->
         :ok

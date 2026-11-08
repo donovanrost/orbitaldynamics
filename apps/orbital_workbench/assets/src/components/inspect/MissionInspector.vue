@@ -3,7 +3,7 @@ import { computed } from "vue"
 import Section from "../Section.vue"
 import Field from "../Field.vue"
 import { store, hasDraft, revertDraft, saveStudy, runOpenStudy, openStudyById, setDraft, select } from "../../store"
-import { assetCount, fieldKey } from "../../mission"
+import { COMMANDING_DEFAULTS, COMMANDING_KEY, assetCount, fieldKey } from "../../mission"
 import { fmtNum, fmtT, fmtUTC } from "../../format"
 import type { Fidelity } from "../../types"
 
@@ -29,6 +29,17 @@ const spacecraft = computed(() => assetCount(doc.value))
 // What we've measured so far (see the slice 1 notes): one spacecraft and request over 6,000 s plans
 // in a few seconds; 12 × 36 over 6,000 s runs out of evaluations. Warn well before the latter.
 const heavy = computed(() => spacecraft.value * doc.value.requests.length > 4 || horizon.value > 6000)
+
+const commandingOn = computed(() => {
+  const d = drafts.value[COMMANDING_KEY]
+  return d ? d === "on" : !!doc.value.commanding
+})
+const cmd = computed(() => doc.value.commanding ?? COMMANDING_DEFAULTS)
+const setCommanding = (on: boolean) => setDraft(key.value, COMMANDING_KEY, on ? "on" : "off", doc.value.commanding ? "on" : "off")
+const stationCount = computed(() => doc.value.stations?.length ?? 0)
+const exempt = computed(() => doc.value.requests.filter((r) => r.needs_uplink === false).length)
+/** Designs whose spacecraft stop serving during a pass. */
+const blockingDesigns = computed(() => designs.value.filter((d) => d.craft?.assembly?.bus.serve_during_uplink === false).map((d) => d.craft!.name.split(" ·")[0]))
 </script>
 
 <template>
@@ -94,6 +105,30 @@ const heavy = computed(() => spacecraft.value * doc.value.requests.length > 4 ||
         This mission plans {{ spacecraft }} spacecraft × {{ doc.requests.length }} requests over {{ fmtNum(horizon) }} s. Detailed planning takes a few seconds for 1 × 1 over
         6,000 s, but 12 × 36 over 6,000 s ran out of evaluations after about 4 minutes. If it stops, shorten the horizon or use geometric planning.
       </p>
+    </div>
+  </Section>
+
+  <Section title="Commanding" :aside="commandingOn ? 'uplink required' : 'off'">
+    <div class="props">
+      <label class="check full"><input type="checkbox" :checked="commandingOn" @change="setCommanding(($event.target as HTMLInputElement).checked)" /> Services wait for a command uplink</label>
+      <template v-if="commandingOn">
+        <label class="k" for="cmd-route">Delivery</label>
+        <select id="cmd-route" class="select" disabled title="Relaying over crosslinks isn't modelled yet">
+          <option>Direct from a ground station</option>
+        </select>
+        <Field :draft-key="key" :field="fieldKey('doc', 'commanding', 'lead_time_s')" label="Lead time" :value="cmd.lead_time_s" unit="s" />
+        <Field :draft-key="key" :field="fieldKey('doc', 'commanding', 'minimum_contact_s')" label="Minimum pass" :value="cmd.minimum_contact_s" unit="s" />
+        <p class="note">
+          A service waits for a pass to its own spacecraft that starts after the request is booked, lasts at least the minimum pass, and ends at least the lead
+          time before the service starts. Relaying commands between spacecraft over crosslinks isn't modelled yet.
+        </p>
+        <p v-if="!stationCount" class="note warnnote">Add a ground station to plan uplinks. Until then, runs don't check them.</p>
+        <p v-if="exempt" class="note">{{ exempt }} {{ exempt === 1 ? "request doesn't" : "requests don't" }} need an uplink.</p>
+        <p class="note">
+          <template v-if="blockingDesigns.length">{{ blockingDesigns.join(", ") }} can't serve during a pass, so every pass to {{ blockingDesigns.length === 1 ? "it" : "them" }} blocks service, even one that carries nothing. </template>
+          <template v-else>Spacecraft keep serving during passes. A design can say otherwise in its Operations section.</template>
+        </p>
+      </template>
     </div>
   </Section>
 

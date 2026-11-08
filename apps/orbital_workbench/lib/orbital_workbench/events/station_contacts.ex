@@ -29,7 +29,36 @@ defmodule OrbitalWorkbench.Events.StationContacts do
 
   @impl true
   def events(%{prepared: prepared, inputs: inputs}) do
-    pairs = for asset <- prepared.assets, station <- stations(inputs), do: {asset, station}
+    # The runner computes contacts before planning when services need an uplink; reuse them.
+    found =
+      case inputs["computed_station_contacts"] do
+        nil -> windows(prepared, stations(inputs))
+        list -> {:ok, list}
+      end
+
+    with {:ok, windows} <- found do
+      {:ok,
+       for w <- windows do
+         Events.event("station_contact", %{
+           "asset" => w.asset,
+           "station" => w.station,
+           "start" => w.start,
+           "end" => w.end,
+           "attrs" => %{
+             "minimum_elevation_deg" => w.minimum_elevation_deg,
+             "clipped" => w.clipped
+           }
+         })
+       end}
+    end
+  end
+
+  @doc """
+  Every spacecraft's geometric contact windows with every station, in asset then station order:
+  `%{asset, station, start, end, clipped, minimum_elevation_deg}`.
+  """
+  def windows(prepared, stations) do
+    pairs = for asset <- prepared.assets, station <- stations, do: {asset, station}
 
     Enum.reduce_while(pairs, {:ok, []}, fn {asset, s}, {:ok, acc} ->
       site =
@@ -48,21 +77,19 @@ defmodule OrbitalWorkbench.Events.StationContacts do
              margin
            ) do
         {:ok, windows} ->
-          events =
+          found =
             for w <- windows do
-              Events.event("station_contact", %{
-                "asset" => asset.id,
-                "station" => s["id"],
-                "start" => w.start,
-                "end" => w.end,
-                "attrs" => %{
-                  "minimum_elevation_deg" => site.minimum_elevation_deg,
-                  "clipped" => w.clipped
-                }
-              })
+              %{
+                asset: asset.id,
+                station: s["id"],
+                start: w.start,
+                end: w.end,
+                clipped: w.clipped,
+                minimum_elevation_deg: site.minimum_elevation_deg
+              }
             end
 
-          {:cont, {:ok, acc ++ events}}
+          {:cont, {:ok, acc ++ found}}
 
         {:error, reason} ->
           {:halt, {:error, {asset.id, s["id"], reason}}}

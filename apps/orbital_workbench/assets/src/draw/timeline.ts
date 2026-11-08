@@ -1,6 +1,6 @@
-import type { EventType, OrbitEvent, RunDetail, Selection, Stage } from "../types"
+import type { EventType, OrbitEvent, RunDetail, Selection, Stage, UplinkPass } from "../types"
 import { clamp, fmtClock } from "../format"
-import { assetToken, eventDisplay, eventIndex, eventToken, executed, orbitStarts, requestState, risingDirection, stageMeta, stageResources, batteryAt } from "../domain"
+import { assetToken, eventDisplay, eventIndex, eventToken, executed, orbitStarts, requestState, risingDirection, stageMeta, stageResources, batteryAt, uplinkView } from "../domain"
 import { alpha, C, mono, ui } from "./canvas"
 
 export const GUTTER = 128
@@ -299,6 +299,7 @@ export class Timeline {
   axis: TimeAxis | null = null
   private hits: HitRect[] = []
   private types = new Map<string, EventType>()
+  private carry: { pass: UplinkPass; serviceStart: number } | null = null
 
   draw(
     g: CanvasRenderingContext2D,
@@ -328,6 +329,10 @@ export class Timeline {
     const top = AXIS_H
     const bottom = Math.min(h, layout.height) - LEGEND_H
     const selReq = sel.kind === "request" ? sel.id : null
+    // The pass carrying the selected request's command, outlined in its spacecraft's event lane.
+    const selAct = selReq ? stage.activities.find((a) => a.req === selReq) : undefined
+    const carrying = selReq && selAct ? uplinkView(run, selReq, selAct)?.carrying : null
+    this.carry = carrying && selAct ? { pass: carrying, serviceStart: selAct.start } : null
     // Times outside the view (plus a margin) are skipped, so long runs draw only what is visible.
     const lo = run.epoch_s + view.start - axis.span * 0.02
     const hi = run.epoch_s + view.end + axis.span * 0.02
@@ -562,6 +567,23 @@ export class Timeline {
         const [a, b] = this.span(axis, e.start, e.end ?? e.start)
         g.fillStyle = alpha(this.eventColor(type), 0.9)
         g.fillRect(a, lane.y, b - a, EVENT_LANE_H)
+        const c = this.carry
+        if (c && row.kind === "asset" && row.id === c.pass.asset && e.type === "station_contact" && e.station === c.pass.station && Math.abs(e.start - c.pass.start) < 1) {
+          // Outline the pass, then a dashed lead from its end to the service it commands.
+          g.save()
+          g.strokeStyle = C["--sun"]
+          g.lineWidth = 1.5
+          g.strokeRect(a - 1, lane.y - 1, b - a + 2, EVENT_LANE_H + 2)
+          const xs = axis.x(c.serviceStart)
+          if (xs > b) {
+            g.setLineDash([3, 3])
+            g.beginPath()
+            g.moveTo(b + 1, lane.y + EVENT_LANE_H / 2)
+            g.lineTo(xs, lane.y + EVENT_LANE_H / 2)
+            g.stroke()
+          }
+          g.restore()
+        }
         this.hit(a, b, lane.y - 2, lane.y + EVENT_LANE_H + 2, 2.5, { kind: "event", event: e, type, request: row.kind === "request" ? row.id : undefined })
       }
   }

@@ -1,7 +1,7 @@
 import landGeo from "../data/land.json"
 import type { RunDetail, Selection } from "../types"
 import { clamp, fmtLat, fmtLon, fmtT, norm, wrap } from "../format"
-import { allActivities, assetToken, eventIndex, eventToken, orbitalPeriodS, risingDirection, trackAt, targetGhosts, targetSites, visibilityAngleDeg, type TargetGhost, type TargetSite } from "../domain"
+import { allActivities, assetToken, eventIndex, eventToken, orbitalPeriodS, risingDirection, trackAt, targetGhosts, targetSites, visibilityAngleDeg, uplinkView, type TargetGhost, type TargetSite } from "../domain"
 import { alpha, C, mono, ui } from "./canvas"
 
 type Ring = { pts: Float32Array; minLon: number; maxLon: number }
@@ -323,15 +323,20 @@ export class MapView {
       g.setLineDash([])
     }
     if (run && !scene.hiddenEvents?.["station_contact"]) {
+      // During the pass that carries the selected request's command, its link stands out.
+      const sel = scene.sel
+      const act = sel.kind === "request" ? run.stages[scene.stage]?.activities.find((a) => a.req === sel.id) : undefined
+      const carrying = sel.kind === "request" && act ? uplinkView(run, sel.id, act)?.carrying : null
       g.save()
-      g.strokeStyle = col
-      g.lineWidth = 1.5
       g.setLineDash([6, 3])
       for (const e of run.events) {
         if (e.type !== "station_contact" || e.end == null || abs < e.start || abs > e.end) continue
         const st = stations.find((s) => s.id === e.station)
         const p = e.asset && trackAt(run, e.asset, abs)
         if (!st || !p) continue
+        const on = !!carrying && carrying.asset === e.asset && carrying.station === e.station && Math.abs(carrying.start - e.start) < 1
+        g.strokeStyle = on ? C["--sun"] : col
+        g.lineWidth = on ? 2.5 : 1.5
         const [x0, y0] = this.proj(this.rel(p.lon), p.lat)
         const [x1, y1] = this.proj(this.rel(st.lon), st.lat)
         g.beginPath()

@@ -1,5 +1,5 @@
 // Pure derivations over a run. Everything here reads engine output; nothing invents state.
-import type { Activity, Analysis, EventType, OrbitEvent, Outage, RunDetail, Stage } from "./types"
+import type { Activity, Analysis, EventType, OrbitEvent, Outage, RunDetail, Stage, UplinkPass, UplinkRequirement } from "./types"
 import { norm, wrap } from "./format"
 
 export const EARTH_RADIUS_KM = 6371.0088
@@ -312,4 +312,41 @@ export function nearestMiss(run: RunDetail, stageIndex: number, req: string): Ne
       if (!best || score < best.score) best = { asset: a.asset, t: s[0], blockers, score }
     }
   return best ? { kind: "miss", asset: best.asset, t: best.t, blockers: best.blockers } : { kind: "unknown" }
+}
+
+// ---------- uplinks ----------
+
+export interface UplinkView {
+  req: UplinkRequirement
+  /** For a served request: the first pass after booking that could carry its command. */
+  carrying: UplinkPass | null
+  /** For a served request: the last pass that still could, so booking must come before its start. */
+  bookBy: UplinkPass | null
+}
+
+/**
+ * Passes that could carry `req`'s command to `asset` under direct routing: allocated, to that
+ * spacecraft, long enough, ending by the deadline and starting after the booking. With crosslinks
+ * this would follow relay paths instead.
+ */
+export function uplinkPasses(run: RunDetail, req: UplinkRequirement, asset: string, ignoreBooking = false): UplinkPass[] {
+  return (run.commanding?.passes ?? []).filter(
+    (p) =>
+      p.status === "allocated" &&
+      p.asset === asset &&
+      p.end - p.start >= req.minimum_contact_s &&
+      p.end <= req.deadline_s &&
+      (ignoreBooking || req.booked_at_s == null || p.start >= req.booked_at_s),
+  )
+}
+
+/** How a request's command reaches its spacecraft in the run, or null when it didn't need one. */
+export function uplinkView(run: RunDetail, reqId: string, act?: Activity): UplinkView | null {
+  const req = run.commanding?.requirements.find((r) => r.request_id === reqId)
+  if (!req) return null
+  if (!act) return { req, carrying: null, bookBy: null }
+  const before = (p: UplinkPass) => p.end + req.lead_time_s <= act.start
+  const carrying = uplinkPasses(run, req, act.asset).find(before) ?? null
+  const usable = uplinkPasses(run, req, act.asset, true).filter(before)
+  return { req, carrying, bookBy: usable[usable.length - 1] ?? null }
 }

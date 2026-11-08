@@ -29,7 +29,10 @@ const form = reactive({
   value: first?.value ?? 10,
   template: first?.id ?? "",
   replace: false,
+  /** Text so blank can mean "booked before the mission starts". */
+  bookedBefore: "",
 })
+const commanding = computed(() => !!doc.value.commanding)
 
 const spec = computed<GenerateSpec>(() => ({
   targets:
@@ -41,6 +44,7 @@ const spec = computed<GenerateSpec>(() => ({
   value: form.value,
   template: form.template,
   replace: form.replace,
+  bookedBefore: commanding.value && String(form.bookedBefore).trim() !== "" ? Number(form.bookedBefore) : null,
 }))
 
 const grid = computed(() => gridTargets(spec.value).length)
@@ -53,6 +57,7 @@ const problem = computed(() => {
   if (!targetCount.value) return "Choose at least one target."
   if (!(form.duration > 0)) return "The service needs a duration."
   if (!spans.value.length) return "No window fits the service inside the horizon."
+  if (spec.value.bookedBefore != null && !Number.isFinite(spec.value.bookedBefore)) return "The booking time needs a number of seconds, or blank."
   if (total.value > MAX_REQUESTS) return `The mission would have ${total.value} requests; the limit is ${MAX_REQUESTS}.`
   return null
 })
@@ -143,6 +148,10 @@ const toggle = (id: string, on: boolean) => (form.ids = on ? [...form.ids, id] :
         <option v-for="r in doc.requests" :key="r.id" :value="r.id">{{ r.id }}</option>
       </select>
       <p class="note">The new requests copy that request's model, its parameters and fixed costs.</p>
+      <template v-if="commanding">
+        <label class="k" for="g-booked">Booked before window</label><span class="inp"><input id="g-booked" v-model="form.bookedBefore" type="number" step="any" placeholder="before start" /><em>s</em></span>
+        <p class="note">Each request is booked this long before its window opens, so only passes after that can carry its command. Blank means booked before the mission starts.</p>
+      </template>
       <label class="check full"><input v-model="form.replace" type="checkbox" /> Replace the mission's current {{ doc.requests.length }} {{ doc.requests.length === 1 ? "request" : "requests" }}</label>
     </div>
   </Section>

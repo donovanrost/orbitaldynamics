@@ -55,10 +55,14 @@ defmodule OrbitalDynamics.MissionAnalysis.Scheduling.CommandDeliveryTest do
       "scheduling" => %{"strategy" => "greedy", "max_trials" => 1}
     }
 
-  test "existing allocation and command-window contracts provide an eligible prerequisite" do
+  test "allocated contacts and the command-window contract provide an eligible prerequisite" do
     a = CommandDelivery.allocation(config())
     assert Enum.map(a.contacts, & &1["id"]) == ["cmd"]
-    assert a.report["contact_allocation"]["schema_contract"] == "contact_allocation_report.v1"
+    assert a.report["contact_allocation"]["schema_contract"] == "command_contact_allocation.v1"
+
+    assert [%{"effective_allocation_status" => "allocated"}] =
+             a.report["contact_allocation"]["rows"]
+
     assert a.report["command_windows"]["schema_contract"] == "command_window_report.v1"
     assert a.report["command_windows"]["invalid_activity_input_count"] == 0
     {m, s} = inputs()
@@ -197,7 +201,66 @@ defmodule OrbitalDynamics.MissionAnalysis.Scheduling.CommandDeliveryTest do
     end
   end
 
-  test "same station and spacecraft contention are delegated to the existing allocator" do
+  test "contention is pairwise: a chain of overlaps keeps every contact that doesn't conflict" do
+    base = hd(config()["contacts"])
+
+    contact = fn id, sc, gs, a, b, score ->
+      Map.merge(base, %{
+        "id" => id,
+        "scenario_id" => sc,
+        "ground_station_id" => gs,
+        "starts_at_s" => @t + a,
+        "ends_at_s" => @t + b,
+        "source_window_id" => "w_" <> id,
+        "score" => score
+      })
+    end
+
+    # A and B share sc1; B and C share gs2; A and C share nothing.
+    c =
+      Map.put(config(), "contacts", [
+        contact.("a", "sc1", "gs1", 0, 10, 3),
+        contact.("b", "sc1", "gs2", 5, 15, 2),
+        contact.("c", "sc2", "gs2", 12, 20, 1)
+      ])
+      |> Map.put("requirements", [])
+
+    a = CommandDelivery.allocation(c)
+    assert Enum.map(a.contacts, & &1["id"]) == ["a", "c"]
+
+    assert %{"reason" => "capacity_conflict", "conflicting_contact_id" => "a"} =
+             Enum.find(a.report["contact_allocation"]["rows"], &(&1["contact_id"] == "b"))
+  end
+
+  test "spacecraft that can serve during passes keep their service time" do
+    c =
+      config()
+      |> put_in(["contacts", Access.at(0), "starts_at_s"], @t + 27)
+      |> put_in(["contacts", Access.at(0), "ends_at_s"], @t + 32)
+
+    {m, s} = inputs(Map.put(c, "service_blocking_asset_ids", []))
+    root = Reference.create!(m, s)
+    unload = Enum.find(root["payload"]["report"]["activities"], &(&1["request_id"] == "unload"))
+    # Blocking would push the unload past +32 (see the test below); here it keeps +20.
+    assert unload["starts_at_s"] < @t + 27
+    assert Checker.snapshot(root)["status"] == "passed"
+  end
+
+  test "a prerequisite with no eligible contact withholds service and says why" do
+    c = put_in(config(), ["requirements", Access.at(0), "contact_ids"], [])
+    assert CommandDelivery.validate!(c)
+    {m, s} = inputs(c)
+    report = Reference.create!(m, s)["payload"]["report"]
+    refute Enum.any?(report["activities"], &(&1["request_id"] == "service"))
+
+    assert Enum.any?(
+             report["analyses"],
+             &(&1["request_id"] == "service" and
+                 &1["command_delivery_evidence"]["reason"] == "no_eligible_command_contact")
+           )
+  end
+
+  test "same station and spacecraft contention keep the higher-priority contact" do
     c = config()
     first = hd(c["contacts"])
 

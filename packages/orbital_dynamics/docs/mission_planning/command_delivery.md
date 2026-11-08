@@ -4,10 +4,10 @@
 planning. It applies to attitude planning studies and, through an optional
 `scheduling` section on a reference mission manifest, to sampled plans without an
 attitude study. Attitude planning takes `scheduling` only from its planning study
-and rejects one on the manifest. It uses the existing `StationCalendar.overlay_contacts`,
-`ContactAllocation.allocate_contacts` and `CommandWindow.report` contracts.
-Their original reports are retained under `scheduling_search.command_delivery`.
-No provider reservation, approval, radio transmission or command execution occurs.
+and rejects one on the manifest. It allocates contacts itself (below) and reuses the
+`CommandWindow.report` contract for the allocated contacts; both reports are retained
+under `scheduling_search.command_delivery`. No provider reservation, approval, radio
+transmission or command execution occurs.
 
 The configuration declares `time_scale`, `source_id`, `contacts`,
 `station_calendar`, `requirements` and `receipts`. Contact rows use the repository
@@ -20,16 +20,25 @@ The input contacts are declared access assumptions; a caller may compute them fr
 geometry, but this bridge does not check them against visibility.
 
 Each prerequisite declares `request_id`, `minimum_contact_duration_s`,
-`lead_time_s`, absolute `deadline_s` and eligible `contact_ids`. A suitable
+`lead_time_s`, absolute `deadline_s` and eligible `contact_ids`. The list may be empty: no declared contact
+can carry that command, so the request is withheld with reason
+`no_eligible_command_contact`. A suitable
 allocated contact must name the correct spacecraft, last long enough, finish by
 the deadline, and finish at least the lead time before activity start. Physical
 opportunities are clipped before shared scheduling, so every strategy uses the
 same gate. Allocated contacts also reserve their spacecraft interval against
-service/maintenance. Contact pointing, radio power and link reliability are not
-modeled by this bridge.
+service/maintenance, unless the optional `service_blocking_asset_ids` lists the
+spacecraft whose contacts block service; spacecraft left out of that list can serve
+during a pass. Contact pointing, radio power and link reliability are not modeled by
+this bridge. Delivery is direct: a command is on board the pass's own spacecraft when
+the pass ends (`CommandDelivery.delivered_at/1`); relayed delivery over crosslinks is
+not modeled.
 
-Contacts are allocated before service search using the existing deterministic
-priority/contention policy. This is deliberately conservative: an unused command
+Contacts are allocated before service search. A contact overlapping an unavailable or
+maintenance calendar interval at its station is blocked. The rest are taken greedily by
+priority (highest `score`, then earliest start, then id), and a contact is deferred only
+when it overlaps an allocated contact at the same station or for the same spacecraft.
+Conflicts are pairwise, so a chain of overlaps does not drop contacts that share nothing. This is deliberately conservative: an unused command
 contact can consume capacity, and the bridge does not jointly optimize service
 and network allocation or resize a contact. One contact may serve several prerequisites, as a pass uplinks a batch of
 commands; per-contact uplink capacity is not modelled, so any number of

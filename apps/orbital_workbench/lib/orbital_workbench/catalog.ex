@@ -239,6 +239,9 @@ defmodule OrbitalWorkbench.Catalog do
       not (is_nil(bus["payload_axis"]) or not bad_vector?(bus["payload_axis"])) ->
         {:error, "The payload axis must be three numbers that aren't all zero."}
 
+      bus["serve_during_uplink"] not in [nil, true, false] ->
+        {:error, "Serving during uplink passes must be on or off."}
+
       not is_map(targets) or
           Enum.any?(Map.values(targets), &(not (is_nil(&1) or (is_number(&1) and &1 > 0)))) ->
         {:error, "Targets must be positive numbers or left empty."}

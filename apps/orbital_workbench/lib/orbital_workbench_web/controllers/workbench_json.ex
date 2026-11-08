@@ -140,7 +140,8 @@ defmodule OrbitalWorkbenchWeb.WorkbenchJSON do
       operations: operations(result["operations"]),
       # Runs from before events existed have neither key.
       event_types: get_in(result, ["events", "types"]) || [],
-      events: get_in(result, ["events", "events"]) || []
+      events: get_in(result, ["events", "events"]) || [],
+      commanding: result["commanding"]
     })
   end
 
@@ -258,6 +259,7 @@ defmodule OrbitalWorkbenchWeb.WorkbenchJSON do
             n: a["evaluated_sample_count"] || 0,
             # Runs from before per-sample checks were kept have none; the client copes.
             checks: a["checks"] || [],
+            cmd: a["command"],
             s:
               Enum.map(a["samples"] || [], fn x ->
                 [

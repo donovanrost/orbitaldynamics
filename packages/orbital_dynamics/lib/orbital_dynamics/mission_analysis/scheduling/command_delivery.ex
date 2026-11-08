@@ -1,8 +1,12 @@
 defmodule OrbitalDynamics.MissionAnalysis.Scheduling.CommandDelivery do
-  @moduledoc "Bounded bridge to existing station calendars, contact allocation and command-window artifacts. Feasibility only."
+  @moduledoc """
+  Bounded command-delivery gate: allocates declared command contacts against station and
+  spacecraft capacity, then holds each service until its command can be on board. Feasibility
+  only; nothing is reserved or transmitted.
+  """
   alias OrbitalDynamics.MissionAnalysis.Input
   alias OrbitalDynamics.MissionAnalysis.Models.SurfaceSupport, as: S
-  alias OrbitalDynamics.Communications.{StationCalendar, ContactAllocation, CommandWindow}
+  alias OrbitalDynamics.Communications.CommandWindow
 
   # Computed station contacts for a day-long, multi-spacecraft mission run to hundreds.
   @max_contacts 1000
@@ -21,9 +25,24 @@ defmodule OrbitalDynamics.MissionAnalysis.Scheduling.CommandDelivery do
   def validate!(c) do
     S.fields!(
       c,
-      ~w(time_scale source_id contacts station_calendar requirements receipts),
+      ~w(time_scale source_id contacts station_calendar requirements receipts) ++
+        if(Map.has_key?(c, "service_blocking_asset_ids"),
+          do: ["service_blocking_asset_ids"],
+          else: []
+        ),
       "command delivery"
     )
+
+    case Map.fetch(c, "service_blocking_asset_ids") do
+      {:ok, ids} ->
+        unless is_list(ids) and length(ids) <= 1000 and length(Enum.uniq(ids)) == length(ids),
+          do: raise(ArgumentError, "service blocking assets must be a list of unique IDs")
+
+        Enum.each(ids, &Input.id!/1)
+
+      :error ->
+        :ok
+    end
 
     unless c["time_scale"] in ~w(utc tai tdb),
       do: raise(ArgumentError, "command time scale required")
@@ -89,7 +108,9 @@ defmodule OrbitalDynamics.MissionAnalysis.Scheduling.CommandDelivery do
       Input.number!(x["lead_time_s"], "command lead time", 0, 1.0e9)
       Input.number!(x["deadline_s"], "command deadline", -1.0e12, 1.0e12)
 
-      unless is_list(x["contact_ids"]) and length(x["contact_ids"]) in 1..@max_contacts and
+      # An empty list is allowed: no declared contact can carry the command, so the request
+      # cannot be served, and the evidence says so.
+      unless is_list(x["contact_ids"]) and length(x["contact_ids"]) <= @max_contacts and
                length(Enum.uniq(x["contact_ids"])) == length(x["contact_ids"]) and
                Enum.all?(x["contact_ids"], fn id ->
                  Enum.any?(c["contacts"], &(&1["id"] == id))
@@ -122,28 +143,92 @@ defmodule OrbitalDynamics.MissionAnalysis.Scheduling.CommandDelivery do
     r
   end
 
+  @doc """
+  Allocates the declared contacts. A contact is blocked by an unavailable or maintenance
+  interval at its station. The rest are taken greedily by priority (highest score, then
+  earliest start, then id); a contact is deferred only when it overlaps an already allocated
+  contact at the same station or for the same spacecraft. Conflicts are pairwise, so a chain
+  of overlaps (A and B share a spacecraft, B and C a station) still allocates A and C.
+  Half-open intervals let adjacent contacts share a resource.
+  """
   def allocation(c) do
-    {annotated, calendar} =
-      StationCalendar.overlay_contacts(c["contacts"], c["station_calendar"],
-        source: c["source_id"]
-      )
+    {blocked, open} =
+      Enum.split_with(c["contacts"], fn x ->
+        Enum.any?(
+          c["station_calendar"],
+          &(&1["ground_station_id"] == x["ground_station_id"] and
+              &1["status"] in ~w(unavailable maintenance) and overlap?(&1, x))
+        )
+      end)
 
-    {contacts, allocation} =
-      ContactAllocation.allocate_contacts(annotated, [], source: c["source_id"])
+    {allocated, deferred} =
+      open
+      |> Enum.sort_by(&{-&1["score"], &1["starts_at_s"], &1["id"]})
+      |> Enum.reduce({[], []}, fn x, {taken, put_off} ->
+        case Enum.find(taken, &conflict?(&1, x)) do
+          nil -> {[x | taken], put_off}
+          y -> {taken, [{x, y["id"]} | put_off]}
+        end
+      end)
 
-    windows = CommandWindow.report(contacts, source: c["source_id"])
+    allocated = Enum.sort_by(allocated, &{&1["starts_at_s"], &1["id"]})
+
+    rows =
+      (Enum.map(allocated, &row(&1, "allocated", "allocated", :null)) ++
+         Enum.map(deferred, fn {x, by} -> row(x, "deferred", "capacity_conflict", by) end) ++
+         Enum.map(blocked, &row(&1, "blocked", "station_unavailable", :null)))
+      |> Enum.sort_by(&{&1["starts_at_s"], &1["contact_id"]})
+
+    windows = CommandWindow.report(allocated, source: c["source_id"])
 
     %{
-      contacts: contacts,
+      contacts: allocated,
       report: %{
-        "station_calendar" => calendar,
-        "contact_allocation" => allocation,
+        "contact_allocation" => %{
+          "schema_contract" => "command_contact_allocation.v1",
+          "model" => "pairwise_station_and_spacecraft_capacity_greedy_by_priority",
+          "source" => c["source_id"],
+          "rows" => rows,
+          "allocated_count" => length(allocated),
+          "deferred_count" => length(deferred),
+          "blocked_count" => length(blocked)
+        },
         "command_windows" => windows,
         "scope" => "declared_contact_feasibility_no_command_execution",
         "allocation_policy" => "allocate_declared_contacts_before_service_search"
       }
     }
   end
+
+  defp row(x, status, reason, by),
+    do:
+      Map.take(x, ~w(scenario_id ground_station_id starts_at_s ends_at_s source_window_id type))
+      |> Map.merge(%{
+        "contact_id" => x["id"],
+        "score" => x["score"],
+        "allocation_status" => status,
+        "effective_allocation_status" => status,
+        "reason" => reason,
+        "conflicting_contact_id" => by
+      })
+
+  defp conflict?(a, b),
+    do:
+      overlap?(a, b) and
+        (a["ground_station_id"] == b["ground_station_id"] or a["scenario_id"] == b["scenario_id"])
+
+  defp overlap?(a, b), do: a["starts_at_s"] < b["ends_at_s"] and b["starts_at_s"] < a["ends_at_s"]
+
+  @doc "Spacecraft whose allocated contacts block service: all of them unless the config names some."
+  def service_blocking?(c, asset_id),
+    do: asset_id in Map.get(c, "service_blocking_asset_ids", [asset_id])
+
+  @doc """
+  When a command carried by `contact` is on board. Direct delivery only: the pass's own
+  spacecraft, at the end of the pass. Relayed delivery (crosslinks) would change this and
+  `eligible?/3` together.
+  """
+  def delivered_at(contact), do: contact["ends_at_s"]
 
   def apply(reports, nil, _, _, _), do: reports
 
@@ -167,6 +252,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Scheduling.CommandDelivery do
       "time_scale" => c["time_scale"],
       "outages" =>
         Enum.with_index(a.contacts, 1)
+        |> Enum.filter(fn {contact, _} -> service_blocking?(c, contact["scenario_id"]) end)
         |> Enum.map(fn {contact, n} ->
           %{
             "id" => "command_contact_#{n}",
@@ -210,14 +296,16 @@ defmodule OrbitalDynamics.MissionAnalysis.Scheduling.CommandDelivery do
           if request.segment do
             Enum.filter(
               contacts,
-              &(&1["ends_at_s"] + req["lead_time_s"] <= request.segment.starts_at_s)
+              &(delivered_at(&1) + req["lead_time_s"] <= request.segment.starts_at_s)
             )
           else
             contacts
           end
 
         ready =
-          contacts |> Enum.map(&(&1["ends_at_s"] + req["lead_time_s"])) |> Enum.min(fn -> nil end)
+          contacts
+          |> Enum.map(&(delivered_at(&1) + req["lead_time_s"]))
+          |> Enum.min(fn -> nil end)
 
         original = report["opportunities"]
 

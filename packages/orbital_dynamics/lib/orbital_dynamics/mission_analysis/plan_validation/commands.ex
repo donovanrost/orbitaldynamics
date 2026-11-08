@@ -93,13 +93,16 @@ defmodule OrbitalDynamics.MissionAnalysis.PlanValidation.Commands do
                 )
               end)
 
+          blocking = Map.get(c, "service_blocking_asset_ids")
+
           busy_errors =
             Enum.flat_map(report["activities"], fn act ->
               C.check(
-                not Enum.any?(
-                  allocated,
-                  &(&1["scenario_id"] == act["asset_id"] and overlap?(&1, act))
-                ),
+                (blocking != nil and act["asset_id"] not in blocking) or
+                  not Enum.any?(
+                    allocated,
+                    &(&1["scenario_id"] == act["asset_id"] and overlap?(&1, act))
+                  ),
                 "command_spacecraft_busy",
                 label,
                 "service overlaps allocated command contact"

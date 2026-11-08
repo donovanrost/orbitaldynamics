@@ -2,7 +2,7 @@
 // under keys like "fleet|helios|altitude_km" or "request|r1|parameters|target_radius_km", so
 // one Save sends every pending change and the server checks the whole document at once.
 import { humanize } from "./format"
-import type { FleetGroup, MissionDocument, MissionRequest, MissionStation, MissionTarget } from "./types"
+import type { Commanding, FleetGroup, MissionDocument, MissionRequest, MissionStation, MissionTarget } from "./types"
 
 export type ItemKind = "fleet" | "target" | "request" | "station"
 
@@ -14,9 +14,16 @@ export const NOUN = { fleet: "fleet group", target: "target", request: "request"
 /** Fields whose draft text is kept as text rather than parsed as a number. */
 const TEXT = new Set(["design_id", "target", "model", "fidelity", "activity_type"])
 /** Numbers that may be left blank to fall back to a default. */
-const OPTIONAL = new Set(["spacing_deg"])
-/** Request windows are edited as seconds after the mission epoch. */
-export const RELATIVE = new Set(["starts_at_s", "ends_at_s"])
+const OPTIONAL = new Set(["spacing_deg", "booked_at_s"])
+/** On/off fields that may be absent from the saved document. */
+const BOOLEAN = new Set(["needs_uplink"])
+/** Request times are edited as seconds after the mission epoch. */
+export const RELATIVE = new Set(["starts_at_s", "ends_at_s", "booked_at_s"])
+
+/** Commanding settings for a mission that turns uplinks on. Examples, not anyone's requirement. */
+export const COMMANDING_DEFAULTS: Commanding = { routing: "direct", lead_time_s: 300, minimum_contact_s: 60 }
+/** Draft key that turns commanding on ("on") or off ("off"). */
+export const COMMANDING_KEY = fieldKey("doc", "commanding")
 
 type Item = FleetGroup | MissionTarget | MissionRequest | MissionStation
 type ItemOf = { fleet: FleetGroup; target: MissionTarget; request: MissionRequest; station: MissionStation }
@@ -31,7 +38,7 @@ export const itemDrafted = (drafts: Record<string, string> | undefined, kind: It
 
 function parse(field: string, raw: string, before: unknown, what: string): unknown {
   if (TEXT.has(field) || typeof before === "string") return raw.trim()
-  if (typeof before === "boolean") return raw.trim() === "true"
+  if (typeof before === "boolean" || BOOLEAN.has(field)) return raw.trim() === "true"
   if (raw.trim() === "" && OPTIONAL.has(field)) return null
   const n = Number(raw)
   if (raw.trim() === "" || !Number.isFinite(n)) throw new Error(`${what} needs a number.`)
@@ -48,11 +55,21 @@ export interface Applied {
 export function applyDrafts(saved: MissionDocument, drafts: Record<string, string> = {}): Applied {
   const doc: MissionDocument = JSON.parse(JSON.stringify(saved))
   const renames: Applied["renames"] = []
+  // Turning commanding on or off goes first, so its settings' edits have somewhere to land.
+  if (drafts[COMMANDING_KEY] === "off") doc.commanding = null
+  if (drafts[COMMANDING_KEY] === "on") doc.commanding ??= { ...COMMANDING_DEFAULTS }
   for (const [key, raw] of Object.entries(drafts)) {
+    if (key === COMMANDING_KEY) continue
     const [head, ...rest] = key.split(SEP)
     if (head === "doc") {
-      const f = rest[0] as keyof MissionDocument
-      ;(doc as unknown as Record<string, unknown>)[f] = parse(f, raw, doc[f], humanize(f))
+      // "doc|duration_s" or a nested setting like "doc|commanding|lead_time_s".
+      let obj = doc as unknown as Record<string, unknown>
+      for (const p of rest.slice(0, -1)) {
+        if (obj[p] == null) obj = {}
+        else obj = obj[p] as Record<string, unknown>
+      }
+      const f = rest[rest.length - 1]
+      obj[f] = parse(f, raw, obj[f], humanize(f))
       continue
     }
     if (!(head in LIST)) continue
@@ -180,6 +197,8 @@ export interface GenerateSpec {
   /** Request whose model, parameters and costs the new requests copy. */
   template: string
   replace: boolean
+  /** Each request is booked this many seconds before its window opens; null means before the mission starts. */
+  bookedBefore: number | null
 }
 
 export const MAX_REQUESTS = 100
@@ -247,6 +266,7 @@ export function generate(doc: MissionDocument, spec: GenerateSpec): { targets: M
       ends_at_s: end,
       duration_s: spec.duration,
       value: spec.value,
+      booked_at_s: spec.bookedBefore == null ? null : start - spec.bookedBefore,
     })),
   )
   return { targets, requests }

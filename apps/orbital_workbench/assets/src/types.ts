@@ -103,6 +103,8 @@ export interface Assembly {
     settling_s?: number | null
     modes?: { maneuver_w?: number | null; payload_w?: number | null }
     payload_axis?: number[] | null
+    /** False when an uplink pass stops the spacecraft serving; absent means it can serve. */
+    serve_during_uplink?: boolean | null
   }
   parts: AssemblyPart[]
   targets?: { mass_kg?: number | null }
@@ -197,6 +199,17 @@ export interface MissionRequest {
   value: number
   parameters: Record<string, number | string | boolean | null> | null
   resource_costs: Record<string, number>
+  /** Absent means true: the service waits for an uplink when the mission's commanding is on. */
+  needs_uplink?: boolean
+  /** When the order exists (epoch seconds); null or absent means before the horizon starts. */
+  booked_at_s?: number | null
+}
+
+/** How commands reach spacecraft. Only direct ground-station uplinks exist so far. */
+export interface Commanding {
+  routing: "direct"
+  lead_time_s: number
+  minimum_contact_s: number
 }
 
 export interface MissionDocument {
@@ -212,6 +225,8 @@ export interface MissionDocument {
   requests: MissionRequest[]
   exclusion_regions: unknown[]
   stations?: MissionStation[]
+  /** Null or absent: services don't wait for an uplink. */
+  commanding?: Commanding | null
 }
 
 export interface Study {
@@ -344,6 +359,35 @@ export interface Analysis {
   n: number
   checks?: CheckSpec[]
   s: Sample[]
+  /** The uplink gate's verdict for this spacecraft, when the run planned uplinks. */
+  cmd?: { reason: "eligible_declared_contact" | "no_eligible_command_contact"; ready_at_s: number | null; eligible_count: number } | null
+}
+
+/** A ground station pass the run allocated (or not) for carrying commands. */
+export interface UplinkPass {
+  id: string
+  asset: string
+  station: string
+  start: number
+  end: number
+  status: "allocated" | "deferred" | "blocked"
+  /** For a deferred pass, the allocated pass it overlapped at the same station or spacecraft. */
+  conflict: string | null
+}
+
+export interface UplinkRequirement {
+  request_id: string
+  booked_at_s: number | null
+  deadline_s: number
+  lead_time_s: number
+  minimum_contact_s: number
+}
+
+export interface RunCommanding {
+  settings: Commanding
+  blocking_asset_ids: string[]
+  passes: UplinkPass[]
+  requirements: UplinkRequirement[]
 }
 
 export interface Resource {
@@ -426,6 +470,8 @@ export interface RunDetail extends RunSummary {
   operations: Operations | null
   event_types: EventType[]
   events: OrbitEvent[]
+  /** Uplink planning, when the mission's services waited for commands. */
+  commanding?: RunCommanding | null
 }
 
 export type Selection =

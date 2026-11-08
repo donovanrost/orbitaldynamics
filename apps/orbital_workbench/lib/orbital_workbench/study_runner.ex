@@ -1,7 +1,9 @@
 defmodule OrbitalWorkbench.StudyRunner do
   @moduledoc "Adapters from saved workbench inputs to library analyses and browser-sized results."
   alias OrbitalWorkbench.{Workbench, ResultProjection}
-  alias OrbitalDynamics.MissionAnalysis.{ReferenceMission, Attitude}
+  alias OrbitalWorkbench.Missions.Commanding
+  alias OrbitalWorkbench.Events.StationContacts
+  alias OrbitalDynamics.MissionAnalysis.{ReferenceMission, Attitude, Scheduling}
   alias OrbitalDynamics.MissionAnalysis.Operations.Scenario
 
   def execute(run) do
@@ -11,16 +13,18 @@ defmodule OrbitalWorkbench.StudyRunner do
     write!(directory, "inputs.json", run.inputs)
     prepared = ReferenceMission.prepare!(run.inputs["mission"])
     tracks = ResultProjection.tracks(prepared)
-    result = analyze(run, directory, prepared)
+    {inputs, delivery} = commanding(run, prepared, directory)
+    result = analyze(run, directory, prepared, delivery)
     Workbench.update_run!(run, %{phase: "Detecting orbital events"})
-    events = OrbitalWorkbench.Events.compute(prepared, run.inputs)
+    events = OrbitalWorkbench.Events.compute(prepared, inputs)
 
     result =
       Map.merge(result, %{
         "tracks" => tracks,
         "events" => events,
         "mission" => run.inputs["mission"],
-        "library_version" => run.inputs["library_version"]
+        "library_version" => run.inputs["library_version"],
+        "commanding" => delivery && Commanding.summary(run.inputs, delivery)
       })
 
     Workbench.update_run!(run, %{
@@ -44,29 +48,79 @@ defmodule OrbitalWorkbench.StudyRunner do
       })
   end
 
-  defp analyze(%{kind: "mission", inputs: %{"planning" => planning}} = run, directory, _prepared)
+  # Services that need an uplink: find every pass first, since the planner holds each service
+  # until a pass that could carry its command. The passes are reused for the event lanes.
+  defp commanding(%{kind: "mission", inputs: inputs} = run, prepared, directory) do
+    if Commanding.applies?(inputs["document"]) do
+      Workbench.update_run!(run, %{phase: "Finding ground station passes for uplinks"})
+
+      windows =
+        case StationContacts.windows(prepared, inputs["stations"]) do
+          {:ok, windows} ->
+            windows
+
+          {:error, reason} ->
+            raise ArgumentError, "Station pass search failed: #{inspect(reason)}"
+        end
+
+      case Commanding.delivery(inputs, windows) do
+        {:ok, delivery} ->
+          write!(directory, "command_delivery.json", delivery)
+          {Map.put(inputs, "computed_station_contacts", windows), delivery}
+
+        {:error, message} ->
+          raise ArgumentError, message
+      end
+    else
+      {inputs, nil}
+    end
+  end
+
+  defp commanding(run, _prepared, _directory), do: {run.inputs, nil}
+
+  defp analyze(
+         %{kind: "mission", inputs: %{"planning" => planning}} = run,
+         directory,
+         _prepared,
+         delivery
+       )
        when is_map(planning) do
     Workbench.update_run!(run, %{
       phase: "Planning slews and checking battery, wheels and temperature"
     })
+
+    planning =
+      if delivery,
+        do: Map.put(planning, "scheduling", Commanding.scheduling(delivery)),
+        else: planning
 
     report = plan!(run.inputs["mission"], planning) |> json_value()
     write!(directory, "report.json", report)
     %{"stages" => [ResultProjection.stage(report, "Detailed plan")], "operations" => nil}
   end
 
-  defp analyze(%{kind: kind} = run, directory, prepared)
+  defp analyze(%{kind: kind} = run, directory, prepared, delivery)
        when kind in ["illumination", "mission"] do
     Workbench.update_run!(run, %{
       phase: "Finding illumination opportunities and scheduling service"
     })
+
+    options =
+      if delivery,
+        do:
+          Keyword.put(
+            prepared.options,
+            :scheduling,
+            Scheduling.Reference.policy!(Commanding.scheduling(delivery))
+          ),
+        else: prepared.options
 
     {:ok, report} =
       OrbitalDynamics.MissionAnalysis.run(
         prepared.assets,
         prepared.requests,
         prepared.context,
-        prepared.options
+        options
       )
 
     report = Map.put(report, "reference_mission", prepared.metadata) |> json_value()
@@ -74,7 +128,7 @@ defmodule OrbitalWorkbench.StudyRunner do
     %{"stages" => [ResultProjection.stage(report, "Study result")], "operations" => nil}
   end
 
-  defp analyze(%{kind: "operations"} = run, directory, _) do
+  defp analyze(%{kind: "operations"} = run, directory, _, _) do
     # Only compact projections are retained here; full snapshots are persisted as emitted.
     key = {:stages, run.id}
     Process.put(key, [])

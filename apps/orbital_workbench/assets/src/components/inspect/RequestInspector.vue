@@ -5,7 +5,7 @@ import MissionRequestEditor from "./MissionRequestEditor.vue"
 import MissionItemActions from "./MissionItemActions.vue"
 import { store, select, openStudy } from "../../store"
 import { findItem } from "../../mission"
-import { assetToken, nearestMiss, requestState, statusLabel, statusTone } from "../../domain"
+import { assetToken, nearestMiss, requestState, statusLabel, statusTone, uplinkPasses, uplinkView } from "../../domain"
 import { checkLabel, checkName, fmtCheck, fmtLat, fmtLon, fmtNum, fmtT, humanize } from "../../format"
 import { C, paletteVersion } from "../../draw/canvas"
 import { mapControls, setTab } from "../../commands"
@@ -31,6 +31,37 @@ const goToMiss = () => {
   setTab("timeline")
   store.t = m.t - run.value.epoch_s
 }
+// How the request's command reaches its spacecraft, when the run planned uplinks.
+const uplink = computed(() => (inRun.value ? uplinkView(run.value, props.id, state.value.act) : null))
+const showAt = (abs: number) => (setTab("timeline"), (store.t = abs - run.value.epoch_s))
+/** For a request left out: per spacecraft, why no pass could carry its command in time. */
+const uplinkWhy = computed(() => {
+  const u = uplink.value
+  if (!u || state.value.act) return []
+  const req = u.req
+  // Only spacecraft that could have served it otherwise; the rest are explained by their checks.
+  return analyses.value
+    .filter((a) => a.cmd && a.ok > 0)
+    .map((a) => {
+      const all = (run.value.commanding?.passes ?? []).filter((p) => p.asset === a.asset)
+      const given = all.filter((p) => p.status === "allocated")
+      const long = given.filter((p) => p.end - p.start >= req.minimum_contact_s)
+      const inTime = long.filter((p) => p.end <= req.deadline_s)
+      const lost = all.filter((p) => p.status !== "allocated" && p.end <= req.deadline_s).length
+      const lostNote = lost ? ` ${lost} ${lost === 1 ? "pass" : "passes"} went to other spacecraft or an unavailable station.` : ""
+      let text: string
+      if (a.cmd!.reason === "eligible_declared_contact")
+        text = `The command could be on board by ${a.cmd!.ready_at_s == null ? "?" : rel(a.cmd!.ready_at_s)}, but there is no service opportunity after that.`
+      else if (!all.length) text = "No ground station sees it during the horizon."
+      else if (!long.length) text = `No pass lasts the ${fmtNum(req.minimum_contact_s)} s minimum.${lostNote}`
+      else if (!inTime.length)
+        text = `No long-enough pass ends by ${rel(req.deadline_s)}, the window close less the service and lead time. The first ends at ${rel(long[0].end)}.${lostNote}`
+      else if (!uplinkPasses(run.value, req, a.asset).length)
+        text = `Booked at ${rel(req.booked_at_s!)}, after the last pass that could carry it started (${rel(inTime[inTime.length - 1].start)}).${lostNote}`
+      else text = `A pass could carry the command, but there is no service opportunity after it.${lostNote}`
+      return { asset: a.asset, text }
+    })
+})
 const strips = ref<HTMLCanvasElement[]>([])
 
 // Each strip shows which sampled instants passed every check, across the request window.
@@ -93,12 +124,41 @@ const reveal = () => (setTab("timeline"), select({ kind: "request", id: props.id
       <p v-if="state.status === 'unfulfilled' && !state.reasons.length" class="note">The search did not place this request at the configured resolution.</p>
     </div>
   </Section>
+  <Section v-if="uplink" title="Uplink" :aside="uplink.req.booked_at_s == null ? 'booked before start' : `booked ${rel(uplink.req.booked_at_s)}`">
+    <div class="props">
+      <template v-if="state.act && uplink.carrying">
+        <div class="good">✓ {{ uplink.carrying.station }} pass to {{ uplink.carrying.asset }}, {{ rel(uplink.carrying.start) }}–{{ rel(uplink.carrying.end) }}</div>
+        <p class="note full">
+          The first pass after booking that could carry the command. It's on board at {{ rel(uplink.carrying.end) }}, so with the
+          {{ fmtNum(uplink.req.lead_time_s) }} s lead time the service could start from {{ rel(uplink.carrying.end + uplink.req.lead_time_s) }}.
+        </p>
+        <template v-if="uplink.bookBy">
+          <div class="k">Book by</div><div class="v">{{ rel(uplink.bookBy.start) }}</div>
+          <p class="note full">
+            The last pass that still makes this service starts then ({{ uplink.bookBy.station }}). A later booking would lose this slot.
+          </p>
+        </template>
+        <div class="actions full">
+          <button class="btn" @click="showAt(uplink.carrying.start)">Show pass</button>
+          <button v-if="uplink.bookBy && uplink.bookBy.id !== uplink.carrying.id" class="btn" @click="showAt(uplink.bookBy.start)">Show last pass</button>
+        </div>
+      </template>
+      <p v-else-if="state.act" class="note full">Served without a matching pass in the run's results. Rerun the mission to refresh its uplink data.</p>
+      <template v-else>
+        <div v-for="w in uplinkWhy" :key="w.asset" class="reason">✕ {{ w.asset }}: {{ w.text }}</div>
+        <p v-if="!uplinkWhy.length" class="note full">
+          No spacecraft could serve it even with the command on board, so the uplink isn't what stopped it. The command would need a pass ending by
+          {{ rel(uplink.req.deadline_s) }}.
+        </p>
+      </template>
+    </div>
+  </Section>
   <Section v-if="miss && miss.kind !== 'unknown'" title="Nearest miss" :aside="`${miss.asset} · ${rel(miss.t)}`">
     <div class="props">
       <template v-if="miss.kind === 'feasible'">
         <p class="note full">
-          {{ miss.asset }} passed every check at {{ rel(miss.t) }}, so geometry and lighting allowed it. Scheduling left it out: see the
-          reason above.
+          {{ miss.asset }} passed every check at {{ rel(miss.t) }}, so geometry and lighting allowed it.
+          {{ uplink ? "The uplink section above says why it wasn't scheduled." : "Scheduling left it out: see the reason above." }}
         </p>
       </template>
       <template v-else>
