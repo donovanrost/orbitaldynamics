@@ -1,0 +1,3956 @@
+[
+ {
+  "id": "atlas-accra",
+  "provider": "ATLAS",
+  "name": "Accra",
+  "country": "Ghana",
+  "latitude_deg": 5.74,
+  "longitude_deg": -0.3,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": false,
+    "downlink": true
+   },
+   {
+    "band": "Ka",
+    "uplink": false,
+    "downlink": true
+   }
+  ],
+  "status": "partner antenna",
+  "sources": [
+   "https://atlasspace.com/wp-content/uploads/2026/04/04102026-ATLAS-Antenna-Network-Map-Specs-FINAL-WEB.pdf"
+  ],
+  "notes": "ATLAS 'digital partner' site; same antenna as Viasat RTE Accra. Do not double count. 7.3 m. ATLAS spec sheet (Apr 2026) gives Rx/Tx per antenna; Tx is S-band only, X/Ka receive only. Sheet coordinates are rounded to 0.01 deg."
+ },
+ {
+  "id": "atlas-alice-springs",
+  "provider": "ATLAS",
+  "name": "Alice Springs",
+  "country": "Australia",
+  "latitude_deg": -23.75,
+  "longitude_deg": 133.88,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": false,
+    "downlink": true
+   },
+   {
+    "band": "Ka",
+    "uplink": false,
+    "downlink": true
+   }
+  ],
+  "status": "partner antenna",
+  "sources": [
+   "https://atlasspace.com/wp-content/uploads/2026/04/04102026-ATLAS-Antenna-Network-Map-Specs-FINAL-WEB.pdf"
+  ],
+  "notes": "ATLAS 'digital partner' site; same antenna as Viasat RTE Alice Springs. Do not double count. 7.3 m. ATLAS spec sheet (Apr 2026) gives Rx/Tx per antenna; Tx is S-band only, X/Ka receive only. Sheet coordinates are rounded to 0.01 deg."
+ },
+ {
+  "id": "atlas-awarua",
+  "provider": "ATLAS",
+  "name": "Awarua",
+  "country": "New Zealand",
+  "latitude_deg": -46.52,
+  "longitude_deg": 168.38,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": false,
+    "downlink": true
+   }
+  ],
+  "status": null,
+  "sources": [
+   "https://atlasspace.com/wp-content/uploads/2026/04/04102026-ATLAS-Antenna-Network-Map-Specs-FINAL-WEB.pdf"
+  ],
+  "notes": "ATLAS 'enterprise' (owned) site. 3.7 m. ATLAS spec sheet (Apr 2026) gives Rx/Tx per antenna; Tx is S-band only, X/Ka receive only. Sheet coordinates are rounded to 0.01 deg."
+ },
+ {
+  "id": "atlas-cape-town",
+  "provider": "ATLAS",
+  "name": "Cape Town",
+  "country": "South Africa",
+  "latitude_deg": -34.0275,
+  "longitude_deg": 18.71861,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": false,
+    "downlink": true
+   }
+  ],
+  "status": "partner antenna",
+  "sources": [
+   "https://atlasspace.com/wp-content/uploads/2026/04/04102026-ATLAS-Antenna-Network-Map-Specs-FINAL-WEB.pdf",
+   "https://atlasspace.com/atlas-federated-ground-network-triples-in-size-following-integration-with-viasat-real-time-earth/",
+   "https://www.fcc.report/ELS/k2-space-corporation/0949-EX-CN-2026/412777.pdf?raw=1"
+  ],
+  "notes": "ATLAS digital partner, 5.4 m, no coordinates published by ATLAS. The set of 11 dash-coordinate 5.4 m sites matches AWS Ground Station locations (ATLAS added 11 AWS sites in Feb 2023). Coordinates are inferred: taken from the K2 Space FCC exhibit's 5.4 m antenna at Cape Town (labelled KSAT there); assumed to be the same antenna. Weakly sourced. ATLAS spec sheet (Apr 2026) gives Rx/Tx per antenna; Tx is S-band only, X/Ka receive only. Sheet coordinates are rounded to 0.01 deg."
+ },
+ {
+  "id": "atlas-chitose",
+  "provider": "ATLAS",
+  "name": "Chitose",
+  "country": "Japan",
+  "latitude_deg": 42.77,
+  "longitude_deg": 141.62,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": false,
+    "downlink": true
+   }
+  ],
+  "status": null,
+  "sources": [
+   "https://atlasspace.com/wp-content/uploads/2026/04/04102026-ATLAS-Antenna-Network-Map-Specs-FINAL-WEB.pdf"
+  ],
+  "notes": "ATLAS 'enterprise' (owned) site. 3.4 m. ATLAS spec sheet (Apr 2026) gives Rx/Tx per antenna; Tx is S-band only, X/Ka receive only. Sheet coordinates are rounded to 0.01 deg."
+ },
+ {
+  "id": "atlas-columbus-oh",
+  "provider": "ATLAS",
+  "name": "Columbus, OH",
+  "country": "United States",
+  "latitude_deg": 40.10083,
+  "longitude_deg": -83.1975,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": false,
+    "downlink": true
+   }
+  ],
+  "status": "partner antenna",
+  "sources": [
+   "https://atlasspace.com/wp-content/uploads/2026/04/04102026-ATLAS-Antenna-Network-Map-Specs-FINAL-WEB.pdf",
+   "https://atlasspace.com/atlas-federated-ground-network-triples-in-size-following-integration-with-viasat-real-time-earth/",
+   "https://www.fcc.report/ELS/k2-space-corporation/0949-EX-CN-2026/412777.pdf?raw=1"
+  ],
+  "notes": "ATLAS digital partner, 5.4 m, no coordinates published by ATLAS. The set of 11 dash-coordinate 5.4 m sites matches AWS Ground Station locations (ATLAS added 11 AWS sites in Feb 2023). Coordinates are inferred: taken from the K2 Space FCC exhibit's 5.4 m antenna at Columbus, OH (labelled KSAT there); assumed to be the same antenna. Weakly sourced. ATLAS spec sheet (Apr 2026) gives Rx/Tx per antenna; Tx is S-band only, X/Ka receive only. Sheet coordinates are rounded to 0.01 deg."
+ },
+ {
+  "id": "atlas-cordoba",
+  "provider": "ATLAS",
+  "name": "Cordoba",
+  "country": "Argentina",
+  "latitude_deg": -31.52,
+  "longitude_deg": -64.46,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": false,
+    "downlink": true
+   }
+  ],
+  "status": "partner antenna",
+  "sources": [
+   "https://atlasspace.com/wp-content/uploads/2026/04/04102026-ATLAS-Antenna-Network-Map-Specs-FINAL-WEB.pdf"
+  ],
+  "notes": "ATLAS 'digital partner' site; same antenna as Viasat RTE Cordoba. Do not double count. 5.4 m. ATLAS spec sheet (Apr 2026) gives Rx/Tx per antenna; Tx is S-band only, X/Ka receive only. Sheet coordinates are rounded to 0.01 deg."
+ },
+ {
+  "id": "atlas-deadhorse-ak",
+  "provider": "ATLAS",
+  "name": "Deadhorse, AK",
+  "country": "United States",
+  "latitude_deg": 70.20389,
+  "longitude_deg": -148.47333,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": false,
+    "downlink": true
+   }
+  ],
+  "status": "partner antenna",
+  "sources": [
+   "https://atlasspace.com/wp-content/uploads/2026/04/04102026-ATLAS-Antenna-Network-Map-Specs-FINAL-WEB.pdf",
+   "https://atlasspace.com/atlas-federated-ground-network-triples-in-size-following-integration-with-viasat-real-time-earth/",
+   "https://www.fcc.report/ELS/k2-space-corporation/0949-EX-CN-2026/412777.pdf?raw=1"
+  ],
+  "notes": "ATLAS digital partner, 5.4 m, no coordinates published by ATLAS. The set of 11 dash-coordinate 5.4 m sites matches AWS Ground Station locations (ATLAS added 11 AWS sites in Feb 2023). Coordinates are inferred: taken from the K2 Space FCC exhibit's 5.4 m antenna at Deadhorse, AK (labelled KSAT there); assumed to be the same antenna. Weakly sourced. ATLAS spec sheet (Apr 2026) gives Rx/Tx per antenna; Tx is S-band only, X/Ka receive only. Sheet coordinates are rounded to 0.01 deg."
+ },
+ {
+  "id": "atlas-dubai",
+  "provider": "ATLAS",
+  "name": "Dubai",
+  "country": "United Arab Emirates",
+  "latitude_deg": 24.94,
+  "longitude_deg": 55.35,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": false,
+    "downlink": true
+   }
+  ],
+  "status": null,
+  "sources": [
+   "https://atlasspace.com/wp-content/uploads/2026/04/04102026-ATLAS-Antenna-Network-Map-Specs-FINAL-WEB.pdf"
+  ],
+  "notes": "ATLAS 'enterprise' (owned) site. 3.7 m. ATLAS spec sheet (Apr 2026) gives Rx/Tx per antenna; Tx is S-band only, X/Ka receive only. Sheet coordinates are rounded to 0.01 deg."
+ },
+ {
+  "id": "atlas-dubbo",
+  "provider": "ATLAS",
+  "name": "Dubbo",
+  "country": "Australia",
+  "latitude_deg": -32.17528,
+  "longitude_deg": 148.61556,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": false,
+    "downlink": true
+   }
+  ],
+  "status": "partner antenna",
+  "sources": [
+   "https://atlasspace.com/wp-content/uploads/2026/04/04102026-ATLAS-Antenna-Network-Map-Specs-FINAL-WEB.pdf",
+   "https://atlasspace.com/atlas-federated-ground-network-triples-in-size-following-integration-with-viasat-real-time-earth/",
+   "https://www.fcc.report/ELS/k2-space-corporation/0949-EX-CN-2026/412777.pdf?raw=1"
+  ],
+  "notes": "ATLAS digital partner, 5.4 m, no coordinates published by ATLAS. The set of 11 dash-coordinate 5.4 m sites matches AWS Ground Station locations (ATLAS added 11 AWS sites in Feb 2023). Coordinates are inferred: taken from the K2 Space FCC exhibit's 5.4 m antenna at 'Sydney' (coordinates are near Dubbo) (labelled KSAT there); assumed to be the same antenna. Weakly sourced. ATLAS spec sheet (Apr 2026) gives Rx/Tx per antenna; Tx is S-band only, X/Ka receive only. Sheet coordinates are rounded to 0.01 deg."
+ },
+ {
+  "id": "atlas-dublin",
+  "provider": "ATLAS",
+  "name": "Dublin",
+  "country": "Ireland",
+  "latitude_deg": 53.40667,
+  "longitude_deg": -6.22444,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": false,
+    "downlink": true
+   }
+  ],
+  "status": "partner antenna",
+  "sources": [
+   "https://atlasspace.com/wp-content/uploads/2026/04/04102026-ATLAS-Antenna-Network-Map-Specs-FINAL-WEB.pdf",
+   "https://atlasspace.com/atlas-federated-ground-network-triples-in-size-following-integration-with-viasat-real-time-earth/",
+   "https://www.fcc.report/ELS/k2-space-corporation/0949-EX-CN-2026/412777.pdf?raw=1"
+  ],
+  "notes": "ATLAS digital partner, 5.4 m, no coordinates published by ATLAS. The set of 11 dash-coordinate 5.4 m sites matches AWS Ground Station locations (ATLAS added 11 AWS sites in Feb 2023). Coordinates are inferred: taken from the K2 Space FCC exhibit's 5.4 m antenna at Dublin (labelled KSAT there); assumed to be the same antenna. Weakly sourced. ATLAS spec sheet (Apr 2026) gives Rx/Tx per antenna; Tx is S-band only, X/Ka receive only. Sheet coordinates are rounded to 0.01 deg."
+ },
+ {
+  "id": "atlas-dundee",
+  "provider": "ATLAS",
+  "name": "Dundee",
+  "country": "United Kingdom",
+  "latitude_deg": 56.4,
+  "longitude_deg": -3.18,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": false,
+    "downlink": true
+   }
+  ],
+  "status": null,
+  "sources": [
+   "https://atlasspace.com/wp-content/uploads/2026/04/04102026-ATLAS-Antenna-Network-Map-Specs-FINAL-WEB.pdf"
+  ],
+  "notes": "ATLAS 'enterprise' (owned) site. 3.7 m. ATLAS spec sheet (Apr 2026) gives Rx/Tx per antenna; Tx is S-band only, X/Ka receive only. Sheet coordinates are rounded to 0.01 deg."
+ },
+ {
+  "id": "atlas-guildford",
+  "provider": "ATLAS",
+  "name": "Guildford",
+  "country": "United Kingdom",
+  "latitude_deg": 51.24,
+  "longitude_deg": -0.61,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": false,
+    "downlink": true
+   }
+  ],
+  "status": "partner antenna",
+  "sources": [
+   "https://atlasspace.com/wp-content/uploads/2026/04/04102026-ATLAS-Antenna-Network-Map-Specs-FINAL-WEB.pdf"
+  ],
+  "notes": "ATLAS 'digital partner' site; same antenna as Viasat RTE Guildford. Do not double count. 5.4 m. ATLAS spec sheet (Apr 2026) gives Rx/Tx per antenna; Tx is S-band only, X/Ka receive only. Sheet coordinates are rounded to 0.01 deg."
+ },
+ {
+  "id": "atlas-harmon",
+  "provider": "ATLAS",
+  "name": "Harmon",
+  "country": "Guam",
+  "latitude_deg": 13.51356,
+  "longitude_deg": 144.82531,
+  "altitude_m": 72,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": false,
+    "downlink": true
+   }
+  ],
+  "status": null,
+  "sources": [
+   "https://atlasspace.com/wp-content/uploads/2026/04/04102026-ATLAS-Antenna-Network-Map-Specs-FINAL-WEB.pdf",
+   "https://www.fcc.report/IBFS/SES-LIC-20181224-03650/1593686",
+   "https://www.fcc.report/IBFS/SES-LIC-20181224-03650/1593684"
+  ],
+  "notes": "ATLAS 'enterprise' (owned) site. 3.7 m. Coordinates/elevation from Comsearch FCC coordination report (NAD83, 72 m ground). The 2018 filing also covered a UHF uplink antenna; the current sheet lists only S/X. ATLAS spec sheet (Apr 2026) gives Rx/Tx per antenna; Tx is S-band only, X/Ka receive only. Sheet coordinates are rounded to 0.01 deg."
+ },
+ {
+  "id": "atlas-kapolei-hi",
+  "provider": "ATLAS",
+  "name": "Kapolei, HI",
+  "country": "United States",
+  "latitude_deg": 21.33667,
+  "longitude_deg": -158.09,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": false,
+    "downlink": true
+   }
+  ],
+  "status": "partner antenna",
+  "sources": [
+   "https://atlasspace.com/wp-content/uploads/2026/04/04102026-ATLAS-Antenna-Network-Map-Specs-FINAL-WEB.pdf",
+   "https://atlasspace.com/atlas-federated-ground-network-triples-in-size-following-integration-with-viasat-real-time-earth/",
+   "https://www.fcc.report/ELS/k2-space-corporation/0949-EX-CN-2026/412777.pdf?raw=1"
+  ],
+  "notes": "ATLAS digital partner, 5.4 m, no coordinates published by ATLAS. The set of 11 dash-coordinate 5.4 m sites matches AWS Ground Station locations (ATLAS added 11 AWS sites in Feb 2023). Coordinates are inferred: taken from the K2 Space FCC exhibit's 5.4 m antenna at Kapolei, HI (labelled KSAT there); assumed to be the same antenna. Weakly sourced. ATLAS spec sheet (Apr 2026) gives Rx/Tx per antenna; Tx is S-band only, X/Ka receive only. Sheet coordinates are rounded to 0.01 deg."
+ },
+ {
+  "id": "atlas-mingenew",
+  "provider": "ATLAS",
+  "name": "Mingenew",
+  "country": "Australia",
+  "latitude_deg": -29.01,
+  "longitude_deg": 115.34,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": false,
+    "downlink": true
+   },
+   {
+    "band": "Ka",
+    "uplink": false,
+    "downlink": true
+   }
+  ],
+  "status": "partner antenna",
+  "sources": [
+   "https://atlasspace.com/wp-content/uploads/2026/04/04102026-ATLAS-Antenna-Network-Map-Specs-FINAL-WEB.pdf"
+  ],
+  "notes": "ATLAS digital partner; owner not stated. Two antennas: 5.0 m (S up/down, X down) and 7.3 m (S up/down, X/Ka down). Same host area as Leaf Nangetty and KSAT Mingenew. ATLAS spec sheet (Apr 2026) gives Rx/Tx per antenna; Tx is S-band only, X/Ka receive only. Sheet coordinates are rounded to 0.01 deg."
+ },
+ {
+  "id": "atlas-muonio",
+  "provider": "ATLAS",
+  "name": "Muonio",
+  "country": "Finland",
+  "latitude_deg": 67.89,
+  "longitude_deg": 23.92,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": false,
+    "downlink": true
+   }
+  ],
+  "status": null,
+  "sources": [
+   "https://atlasspace.com/wp-content/uploads/2026/04/04102026-ATLAS-Antenna-Network-Map-Specs-FINAL-WEB.pdf"
+  ],
+  "notes": "ATLAS 'enterprise' (owned) site. 3.9 m; S Tx 2070-2110 MHz. ATLAS spec sheet (Apr 2026) gives Rx/Tx per antenna; Tx is S-band only, X/Ka receive only. Sheet coordinates are rounded to 0.01 deg."
+ },
+ {
+  "id": "atlas-mwulire",
+  "provider": "ATLAS",
+  "name": "Mwulire",
+  "country": "Rwanda",
+  "latitude_deg": -1.96,
+  "longitude_deg": 30.39,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": false,
+    "downlink": true
+   }
+  ],
+  "status": null,
+  "sources": [
+   "https://atlasspace.com/wp-content/uploads/2026/04/04102026-ATLAS-Antenna-Network-Map-Specs-FINAL-WEB.pdf",
+   "https://atlasspace.com/york-space-systems-atlas-activate-new-antenna-in-mwulire-rwanda/"
+  ],
+  "notes": "ATLAS 'enterprise' (owned) site. Two antennas: 9.3 m (S up/down, X down) and 3.7 m (S downlink only). ATLAS spec sheet (Apr 2026) gives Rx/Tx per antenna; Tx is S-band only, X/Ka receive only. Sheet coordinates are rounded to 0.01 deg."
+ },
+ {
+  "id": "atlas-north-pole-ak",
+  "provider": "ATLAS",
+  "name": "North Pole, AK",
+  "country": "United States",
+  "latitude_deg": 64.79,
+  "longitude_deg": -147.53,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": false,
+    "downlink": true
+   },
+   {
+    "band": "Ka",
+    "uplink": false,
+    "downlink": true
+   }
+  ],
+  "status": "partner antenna",
+  "sources": [
+   "https://atlasspace.com/wp-content/uploads/2026/04/04102026-ATLAS-Antenna-Network-Map-Specs-FINAL-WEB.pdf"
+  ],
+  "notes": "ATLAS 'digital partner' site; same antenna as Viasat RTE Fairbanks/North Pole. Do not double count. 7.3 m. ATLAS spec sheet (Apr 2026) gives Rx/Tx per antenna; Tx is S-band only, X/Ka receive only. Sheet coordinates are rounded to 0.01 deg."
+ },
+ {
+  "id": "atlas-obihiro",
+  "provider": "ATLAS",
+  "name": "Obihiro",
+  "country": "Japan",
+  "latitude_deg": 42.59,
+  "longitude_deg": 143.45,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": false,
+    "downlink": true
+   },
+   {
+    "band": "Ka",
+    "uplink": false,
+    "downlink": true
+   }
+  ],
+  "status": "partner antenna",
+  "sources": [
+   "https://atlasspace.com/wp-content/uploads/2026/04/04102026-ATLAS-Antenna-Network-Map-Specs-FINAL-WEB.pdf"
+  ],
+  "notes": "ATLAS 'digital partner' site; same antenna as Viasat RTE Hokkaido/Obihiro. Do not double count. 7.3 m. ATLAS spec sheet (Apr 2026) gives Rx/Tx per antenna; Tx is S-band only, X/Ka receive only. Sheet coordinates are rounded to 0.01 deg."
+ },
+ {
+  "id": "atlas-paumalu-hi",
+  "provider": "ATLAS",
+  "name": "Paumalu, HI",
+  "country": "United States",
+  "latitude_deg": 21.67,
+  "longitude_deg": -158.03,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": false,
+    "downlink": true
+   }
+  ],
+  "status": null,
+  "sources": [
+   "https://atlasspace.com/wp-content/uploads/2026/04/04102026-ATLAS-Antenna-Network-Map-Specs-FINAL-WEB.pdf",
+   "https://fcc.report/IBFS/SES-LIC-20260611-01745"
+  ],
+  "notes": "ATLAS 'enterprise' (owned) site. 7.3 m. ATLAS has a pending FCC licence (E260476) for a 'Haleiwa, Hawaii' earth station, probably this site (not confirmed). ATLAS spec sheet (Apr 2026) gives Rx/Tx per antenna; Tx is S-band only, X/Ka receive only. Sheet coordinates are rounded to 0.01 deg."
+ },
+ {
+  "id": "atlas-pendergrass-ga",
+  "provider": "ATLAS",
+  "name": "Pendergrass, GA",
+  "country": "United States",
+  "latitude_deg": 34.17,
+  "longitude_deg": -83.67,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": false,
+    "downlink": true
+   }
+  ],
+  "status": "partner antenna",
+  "sources": [
+   "https://atlasspace.com/wp-content/uploads/2026/04/04102026-ATLAS-Antenna-Network-Map-Specs-FINAL-WEB.pdf"
+  ],
+  "notes": "ATLAS 'digital partner' site; same antenna as Viasat RTE Pendergrass. Do not double count. 5.4 m. ATLAS spec sheet (Apr 2026) gives Rx/Tx per antenna; Tx is S-band only, X/Ka receive only. Sheet coordinates are rounded to 0.01 deg."
+ },
+ {
+  "id": "atlas-portland-or",
+  "provider": "ATLAS",
+  "name": "Portland, OR",
+  "country": "United States",
+  "latitude_deg": 45.85444,
+  "longitude_deg": -119.63194,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": false,
+    "downlink": true
+   }
+  ],
+  "status": "partner antenna",
+  "sources": [
+   "https://atlasspace.com/wp-content/uploads/2026/04/04102026-ATLAS-Antenna-Network-Map-Specs-FINAL-WEB.pdf",
+   "https://atlasspace.com/atlas-federated-ground-network-triples-in-size-following-integration-with-viasat-real-time-earth/",
+   "https://www.fcc.report/ELS/k2-space-corporation/0949-EX-CN-2026/412777.pdf?raw=1"
+  ],
+  "notes": "ATLAS digital partner, 5.4 m, no coordinates published by ATLAS. The set of 11 dash-coordinate 5.4 m sites matches AWS Ground Station locations (ATLAS added 11 AWS sites in Feb 2023). Coordinates are inferred: taken from the K2 Space FCC exhibit's 5.4 m antenna at Boardman, OR (labelled KSAT there); assumed to be the same antenna. Weakly sourced. ATLAS spec sheet (Apr 2026) gives Rx/Tx per antenna; Tx is S-band only, X/Ka receive only. Sheet coordinates are rounded to 0.01 deg. ATLAS names it Portland; the K2 site is at Boardman, about 250 km east of Portland."
+ },
+ {
+  "id": "atlas-pretoria",
+  "provider": "ATLAS",
+  "name": "Pretoria",
+  "country": "South Africa",
+  "latitude_deg": -25.88,
+  "longitude_deg": 27.7,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": false,
+    "downlink": true
+   },
+   {
+    "band": "Ka",
+    "uplink": false,
+    "downlink": true
+   }
+  ],
+  "status": "partner antenna",
+  "sources": [
+   "https://atlasspace.com/wp-content/uploads/2026/04/04102026-ATLAS-Antenna-Network-Map-Specs-FINAL-WEB.pdf"
+  ],
+  "notes": "ATLAS 'digital partner' site; same antenna as Viasat RTE Pretoria (Hartebeesthoek). Do not double count. 7.3 m. ATLAS spec sheet (Apr 2026) gives Rx/Tx per antenna; Tx is S-band only, X/Ka receive only. Sheet coordinates are rounded to 0.01 deg."
+ },
+ {
+  "id": "atlas-punta-arenas",
+  "provider": "ATLAS",
+  "name": "Punta Arenas",
+  "country": "Chile",
+  "latitude_deg": -52.94222,
+  "longitude_deg": -70.84972,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": false,
+    "downlink": true
+   }
+  ],
+  "status": "partner antenna",
+  "sources": [
+   "https://atlasspace.com/wp-content/uploads/2026/04/04102026-ATLAS-Antenna-Network-Map-Specs-FINAL-WEB.pdf",
+   "https://atlasspace.com/atlas-federated-ground-network-triples-in-size-following-integration-with-viasat-real-time-earth/",
+   "https://www.fcc.report/ELS/k2-space-corporation/0949-EX-CN-2026/412777.pdf?raw=1"
+  ],
+  "notes": "ATLAS digital partner, 5.4 m, no coordinates published by ATLAS. The set of 11 dash-coordinate 5.4 m sites matches AWS Ground Station locations (ATLAS added 11 AWS sites in Feb 2023). Coordinates are inferred: taken from the K2 Space FCC exhibit's 5.4 m antenna at Punta Arenas (5.4 m) (labelled KSAT there); assumed to be the same antenna. Weakly sourced. ATLAS spec sheet (Apr 2026) gives Rx/Tx per antenna; Tx is S-band only, X/Ka receive only. Sheet coordinates are rounded to 0.01 deg."
+ },
+ {
+  "id": "atlas-singapore",
+  "provider": "ATLAS",
+  "name": "Singapore",
+  "country": "Singapore",
+  "latitude_deg": 1.31639,
+  "longitude_deg": 103.70083,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": false,
+    "downlink": true
+   }
+  ],
+  "status": "partner antenna",
+  "sources": [
+   "https://atlasspace.com/wp-content/uploads/2026/04/04102026-ATLAS-Antenna-Network-Map-Specs-FINAL-WEB.pdf",
+   "https://atlasspace.com/atlas-federated-ground-network-triples-in-size-following-integration-with-viasat-real-time-earth/",
+   "https://www.fcc.report/ELS/k2-space-corporation/0949-EX-CN-2026/412777.pdf?raw=1"
+  ],
+  "notes": "ATLAS digital partner, 5.4 m, no coordinates published by ATLAS. The set of 11 dash-coordinate 5.4 m sites matches AWS Ground Station locations (ATLAS added 11 AWS sites in Feb 2023). Coordinates are inferred: taken from the K2 Space FCC exhibit's 5.4 m antenna at Singapore (labelled KSAT there); assumed to be the same antenna. Weakly sourced. ATLAS spec sheet (Apr 2026) gives Rx/Tx per antenna; Tx is S-band only, X/Ka receive only. Sheet coordinates are rounded to 0.01 deg."
+ },
+ {
+  "id": "atlas-sodankyla",
+  "provider": "ATLAS",
+  "name": "Sodankylä",
+  "country": "Finland",
+  "latitude_deg": 67.36,
+  "longitude_deg": 26.63,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": false,
+    "downlink": true
+   }
+  ],
+  "status": null,
+  "sources": [
+   "https://atlasspace.com/wp-content/uploads/2026/04/04102026-ATLAS-Antenna-Network-Map-Specs-FINAL-WEB.pdf"
+  ],
+  "notes": "ATLAS 'enterprise' (owned) site. 7.3 m. ATLAS spec sheet (Apr 2026) gives Rx/Tx per antenna; Tx is S-band only, X/Ka receive only. Sheet coordinates are rounded to 0.01 deg."
+ },
+ {
+  "id": "atlas-stockholm",
+  "provider": "ATLAS",
+  "name": "Stockholm",
+  "country": "Sweden",
+  "latitude_deg": 59.64917,
+  "longitude_deg": 16.58472,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": false,
+    "downlink": true
+   }
+  ],
+  "status": "partner antenna",
+  "sources": [
+   "https://atlasspace.com/wp-content/uploads/2026/04/04102026-ATLAS-Antenna-Network-Map-Specs-FINAL-WEB.pdf",
+   "https://atlasspace.com/atlas-federated-ground-network-triples-in-size-following-integration-with-viasat-real-time-earth/",
+   "https://www.fcc.report/ELS/k2-space-corporation/0949-EX-CN-2026/412777.pdf?raw=1"
+  ],
+  "notes": "ATLAS digital partner, 5.4 m, no coordinates published by ATLAS. The set of 11 dash-coordinate 5.4 m sites matches AWS Ground Station locations (ATLAS added 11 AWS sites in Feb 2023). Coordinates are inferred: taken from the K2 Space FCC exhibit's 5.4 m antenna at Stockholm (labelled KSAT there); assumed to be the same antenna. Weakly sourced. ATLAS spec sheet (Apr 2026) gives Rx/Tx per antenna; Tx is S-band only, X/Ka receive only. Sheet coordinates are rounded to 0.01 deg."
+ },
+ {
+  "id": "atlas-sunyani",
+  "provider": "ATLAS",
+  "name": "Sunyani",
+  "country": "Ghana",
+  "latitude_deg": 7.34,
+  "longitude_deg": -2.34,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   }
+  ],
+  "status": null,
+  "sources": [
+   "https://atlasspace.com/wp-content/uploads/2026/04/04102026-ATLAS-Antenna-Network-Map-Specs-FINAL-WEB.pdf"
+  ],
+  "notes": "ATLAS 'enterprise' (owned) site. 3.0 m, S-band only. ATLAS spec sheet (Apr 2026) gives Rx/Tx per antenna; Tx is S-band only, X/Ka receive only. Sheet coordinates are rounded to 0.01 deg."
+ },
+ {
+  "id": "atlas-tafuna",
+  "provider": "ATLAS",
+  "name": "Tafuna",
+  "country": "American Samoa",
+  "latitude_deg": -14.33047,
+  "longitude_deg": -170.71369,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": false,
+    "downlink": true
+   }
+  ],
+  "status": null,
+  "sources": [
+   "https://atlasspace.com/wp-content/uploads/2026/04/04102026-ATLAS-Antenna-Network-Map-Specs-FINAL-WEB.pdf",
+   "https://fcc.report/IBFS/SES-STA-20260813-02228",
+   "https://atlasspace.com/port-administration-of-american-samoa-and-atlas-space-operations-finalize-agreement-for-new-satellite-ground-station/"
+  ],
+  "notes": "ATLAS 'enterprise' (owned) site. 3.7 m. Coordinates from FCC STA (2026). ATLAS spec sheet (Apr 2026) gives Rx/Tx per antenna; Tx is S-band only, X/Ka receive only. Sheet coordinates are rounded to 0.01 deg."
+ },
+ {
+  "id": "atlas-urcuqui",
+  "provider": "ATLAS",
+  "name": "Urcuqui",
+  "country": "Ecuador",
+  "latitude_deg": 0.43,
+  "longitude_deg": -78.2,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": false,
+    "downlink": true
+   },
+   {
+    "band": "Ka",
+    "uplink": false,
+    "downlink": true
+   }
+  ],
+  "status": "partner antenna",
+  "sources": [
+   "https://atlasspace.com/wp-content/uploads/2026/04/04102026-ATLAS-Antenna-Network-Map-Specs-FINAL-WEB.pdf"
+  ],
+  "notes": "ATLAS digital-partner 7.3 m S/X/Ka antenna; owner not stated. Possibly the Astralintu/Viasat RTE Ecuador antenna (announced Feb 2026), but not confirmed. ATLAS spec sheet (Apr 2026) gives Rx/Tx per antenna; Tx is S-band only, X/Ka receive only. Sheet coordinates are rounded to 0.01 deg."
+ },
+ {
+  "id": "atlas-ushuaia",
+  "provider": "ATLAS",
+  "name": "Ushuaia",
+  "country": "Argentina",
+  "latitude_deg": -54.51,
+  "longitude_deg": -67.11,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": false,
+    "downlink": true
+   }
+  ],
+  "status": "partner antenna",
+  "sources": [
+   "https://atlasspace.com/wp-content/uploads/2026/04/04102026-ATLAS-Antenna-Network-Map-Specs-FINAL-WEB.pdf"
+  ],
+  "notes": "ATLAS 'digital partner' site; same antenna as Viasat RTE Ushuaia. Do not double count. 7.3 m. ATLAS spec sheet (Apr 2026) gives Rx/Tx per antenna; Tx is S-band only, X/Ka receive only. Sheet coordinates are rounded to 0.01 deg."
+ },
+ {
+  "id": "atlas-utqiagvik-ak",
+  "provider": "ATLAS",
+  "name": "Utqiagvik, AK",
+  "country": "United States",
+  "latitude_deg": 71.27511,
+  "longitude_deg": -156.80611,
+  "altitude_m": 8,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": false,
+    "downlink": true
+   }
+  ],
+  "status": null,
+  "sources": [
+   "https://atlasspace.com/wp-content/uploads/2026/04/04102026-ATLAS-Antenna-Network-Map-Specs-FINAL-WEB.pdf",
+   "https://fcc.report/IBFS/SES-AMD-20210507-00781",
+   "https://fcc.report/IBFS/SES-STA-20260526-01422"
+  ],
+  "notes": "ATLAS 'enterprise' (owned) site. 3.7 m Orbit Gaia 100; FCC call sign E202173 (site BOAQ, NAD83). Altitude = max antenna AMSL 15 m minus 7 m AGL. ATLAS spec sheet (Apr 2026) gives Rx/Tx per antenna; Tx is S-band only, X/Ka receive only. Sheet coordinates are rounded to 0.01 deg."
+ },
+ {
+  "id": "atlas-zallaq",
+  "provider": "ATLAS",
+  "name": "Zallaq",
+  "country": "Bahrain",
+  "latitude_deg": 26.05,
+  "longitude_deg": 50.49,
+  "altitude_m": null,
+  "precision": "city",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": false,
+    "downlink": true
+   }
+  ],
+  "status": "partner antenna",
+  "sources": [
+   "https://atlasspace.com/wp-content/uploads/2026/04/04102026-ATLAS-Antenna-Network-Map-Specs-FINAL-WEB.pdf",
+   "https://atlasspace.com/atlas-federated-ground-network-triples-in-size-following-integration-with-viasat-real-time-earth/"
+  ],
+  "notes": "ATLAS digital partner, 5.4 m (AWS Ground Station Bahrain pattern, inferred). No site coordinate found; Zallaq town coordinates used. ATLAS spec sheet (Apr 2026) gives Rx/Tx per antenna; Tx is S-band only, X/Ka receive only. Sheet coordinates are rounded to 0.01 deg."
+ },
+ {
+  "id": "atlas-ojebyn",
+  "provider": "ATLAS",
+  "name": "Öjebyn",
+  "country": "Sweden",
+  "latitude_deg": 65.33,
+  "longitude_deg": 21.42,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": false,
+    "downlink": true
+   },
+   {
+    "band": "Ka",
+    "uplink": false,
+    "downlink": true
+   }
+  ],
+  "status": "partner antenna",
+  "sources": [
+   "https://atlasspace.com/wp-content/uploads/2026/04/04102026-ATLAS-Antenna-Network-Map-Specs-FINAL-WEB.pdf"
+  ],
+  "notes": "ATLAS 'digital partner' site; same antenna as Viasat RTE Piteå/Öjebyn. Do not double count. 7.3 m. ATLAS spec sheet (Apr 2026) gives Rx/Tx per antenna; Tx is S-band only, X/Ka receive only. Sheet coordinates are rounded to 0.01 deg."
+ },
+ {
+  "id": "aws-ground-station-alaska-1",
+  "provider": "AWS Ground Station",
+  "name": "Alaska 1",
+  "country": "United States",
+  "latitude_deg": 70.20394,
+  "longitude_deg": -148.47406,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": false,
+    "downlink": true
+   }
+  ],
+  "status": null,
+  "sources": [
+   "https://docs.aws.amazon.com/ground-station/latest/ug/aws-ground-station-antenna-locations.html",
+   "https://docs.aws.amazon.com/ground-station/latest/ug/locations.capabilities.html",
+   "https://fcc.report/IBFS/SES-STA-20260415-00868",
+   "https://aws.amazon.com/about-aws/whats-new/2023/12/aws-ground-station-antenna-alaska/"
+  ],
+  "notes": "Coords from FCC earth station E230174 (Prudhoe Bay, AK) licensed to Moynk Properties LLC (same licensee as Hawaii 1). Attribution to AWS is inferred from the shared licensee/counsel pattern and 'Alaska - ...' filing titles, not stated by AWS. X-band wideband (WB DigIF) not supported here; X narrowband and demod/decode downlink only. K2 Space's FCC exhibit also lists a 5.4 m antenna at Deadhorse at the same point."
+ },
+ {
+  "id": "aws-ground-station-bahrain-1",
+  "provider": "AWS Ground Station",
+  "name": "Bahrain 1",
+  "country": "Bahrain",
+  "latitude_deg": 26.05,
+  "longitude_deg": 50.49,
+  "altitude_m": null,
+  "precision": "city",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": false,
+    "downlink": true
+   }
+  ],
+  "status": null,
+  "sources": [
+   "https://docs.aws.amazon.com/ground-station/latest/ug/aws-ground-station-antenna-locations.html",
+   "https://docs.aws.amazon.com/ground-station/latest/ug/locations.capabilities.html",
+   "https://rbcsignals.com/ground-station-as-a-service/",
+   "https://atlasspace.com/wp-content/uploads/2026/04/04102026-ATLAS-Antenna-Network-Map-Specs-FINAL-WEB.pdf"
+  ],
+  "notes": "AWS gives only 'Bahrain'. Zallaq town coordinates, inferred: both RBC Signals and ATLAS (AWS integrators) list a Bahrain site at Zallaq, but AWS does not confirm it."
+ },
+ {
+  "id": "aws-ground-station-cape-town-1",
+  "provider": "AWS Ground Station",
+  "name": "Cape Town 1",
+  "country": "South Africa",
+  "latitude_deg": -34.0275,
+  "longitude_deg": 18.71861,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": false,
+    "downlink": true
+   }
+  ],
+  "status": null,
+  "sources": [
+   "https://docs.aws.amazon.com/ground-station/latest/ug/aws-ground-station-antenna-locations.html",
+   "https://docs.aws.amazon.com/ground-station/latest/ug/locations.capabilities.html",
+   "https://www.fcc.report/ELS/k2-space-corporation/0949-EX-CN-2026/412777.pdf?raw=1"
+  ],
+  "notes": "AWS publishes only the location name. Coordinates are those of a 5.4 m antenna in K2 Space's 2026 FCC exhibit, where it is labelled KSAT (KSAT resells this capacity). Attribution to AWS is inferred: AWS uses 5.4 m antennas, and the same exhibit's 5.4 m rows for Ohio, Oregon, Hawaii and Deadhorse match the FCC filings of AWS's earth-station licensees to within ~50 m. ATLAS also lists this antenna as an 11-site AWS-pattern partner. Town fallback: -33.9249, 18.4241."
+ },
+ {
+  "id": "aws-ground-station-dubbo-1",
+  "provider": "AWS Ground Station",
+  "name": "Dubbo 1",
+  "country": "Australia",
+  "latitude_deg": -32.17528,
+  "longitude_deg": 148.61556,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": false,
+    "downlink": true
+   }
+  ],
+  "status": null,
+  "sources": [
+   "https://docs.aws.amazon.com/ground-station/latest/ug/aws-ground-station-antenna-locations.html",
+   "https://docs.aws.amazon.com/ground-station/latest/ug/locations.capabilities.html",
+   "https://www.fcc.report/ELS/k2-space-corporation/0949-EX-CN-2026/412777.pdf?raw=1"
+  ],
+  "notes": "AWS publishes only the location name. Coordinates are those of a 5.4 m antenna (labelled 'Sydney' there) in K2 Space's 2026 FCC exhibit, where it is labelled KSAT (KSAT resells this capacity). Attribution to AWS is inferred: AWS uses 5.4 m antennas, and the same exhibit's 5.4 m rows for Ohio, Oregon, Hawaii and Deadhorse match the FCC filings of AWS's earth-station licensees to within ~50 m. ATLAS also lists this antenna as an 11-site AWS-pattern partner. Town fallback: -32.2569, 148.6011. Not physically in an AWS region."
+ },
+ {
+  "id": "aws-ground-station-hawaii-1",
+  "provider": "AWS Ground Station",
+  "name": "Hawaii 1",
+  "country": "United States",
+  "latitude_deg": 21.33656,
+  "longitude_deg": -158.08989,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": false,
+    "downlink": true
+   }
+  ],
+  "status": null,
+  "sources": [
+   "https://docs.aws.amazon.com/ground-station/latest/ug/aws-ground-station-antenna-locations.html",
+   "https://docs.aws.amazon.com/ground-station/latest/ug/locations.capabilities.html",
+   "https://fcc.report/IBFS/SES-STA-20260827-02413",
+   "https://www.fcc.report/IBFS/SES-LIC-20200527-00571"
+  ],
+  "notes": "Coords from FCC earth station E202006 (Kapolei, HI) licensed to Moynk Properties LLC. Attribution to AWS is inferred: same registered address, counsel and filing pattern as the Ohio/Oregon AWS licensees, and filings titled 'Hawaii - ...'. The licence application also lists UHF 401-403/432-438/450 MHz, which AWS docs do not offer."
+ },
+ {
+  "id": "aws-ground-station-ireland-1",
+  "provider": "AWS Ground Station",
+  "name": "Ireland 1",
+  "country": "Ireland",
+  "latitude_deg": 53.40667,
+  "longitude_deg": -6.22444,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": false,
+    "downlink": true
+   }
+  ],
+  "status": null,
+  "sources": [
+   "https://docs.aws.amazon.com/ground-station/latest/ug/aws-ground-station-antenna-locations.html",
+   "https://docs.aws.amazon.com/ground-station/latest/ug/locations.capabilities.html",
+   "https://www.comreg.ie/media/2022/07/ComReg-2256s.pdf",
+   "https://www.fcc.report/ELS/k2-space-corporation/0949-EX-CN-2026/412777.pdf?raw=1"
+  ],
+  "notes": "AWS publishes only the location name. Coordinates are those of a 5.4 m antenna in K2 Space's 2026 FCC exhibit, where it is labelled KSAT (KSAT resells this capacity). Attribution to AWS is inferred: AWS uses 5.4 m antennas, and the same exhibit's 5.4 m rows for Ohio, Oregon, Hawaii and Deadhorse match the FCC filings of AWS's earth-station licensees to within ~50 m. ATLAS also lists this antenna as an 11-site AWS-pattern partner. Town fallback: 53.3498, -6.2603."
+ },
+ {
+  "id": "aws-ground-station-ohio-1",
+  "provider": "AWS Ground Station",
+  "name": "Ohio 1",
+  "country": "United States",
+  "latitude_deg": 40.10053,
+  "longitude_deg": -83.19755,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": false,
+    "downlink": true
+   }
+  ],
+  "status": null,
+  "sources": [
+   "https://docs.aws.amazon.com/ground-station/latest/ug/aws-ground-station-antenna-locations.html",
+   "https://docs.aws.amazon.com/ground-station/latest/ug/locations.capabilities.html",
+   "https://www.fcc.report/IBFS/SES-STA-20260622-01871/d785e90bcf6d0710cd52f1642f851ce0.pdf?raw=1",
+   "https://spectrum.ieee.org/meet-haras-and-maris-amazons-first-satellite-ground-stations"
+  ],
+  "notes": "Coords from FCC earth station E181423 (Dublin, OH; 40°6'01.911\"N 83°11'51.177\"W) licensed to Haras Development; IEEE Spectrum identified Haras as AWS's Ohio ground station. Filing shows S-band uplink 2047.5/2086.9 MHz and X downlink 8200 MHz."
+ },
+ {
+  "id": "aws-ground-station-oregon-1",
+  "provider": "AWS Ground Station",
+  "name": "Oregon 1",
+  "country": "United States",
+  "latitude_deg": 45.85444,
+  "longitude_deg": -119.63194,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": false,
+    "downlink": true
+   }
+  ],
+  "status": null,
+  "sources": [
+   "https://docs.aws.amazon.com/ground-station/latest/ug/aws-ground-station-antenna-locations.html",
+   "https://docs.aws.amazon.com/ground-station/latest/ug/locations.capabilities.html",
+   "https://fcc.report/IBFS/SES-STA-20180827-02509",
+   "https://spectrum.ieee.org/meet-haras-and-maris-amazons-first-satellite-ground-stations"
+  ],
+  "notes": "Coords from FCC earth station E181611 (Boardman, OR) licensed to Maris Developments; IEEE Spectrum identified Maris as AWS's Boardman ground station. AWS itself does not name the licensee."
+ },
+ {
+  "id": "aws-ground-station-punta-arenas-1",
+  "provider": "AWS Ground Station",
+  "name": "Punta Arenas 1",
+  "country": "Chile",
+  "latitude_deg": -52.94222,
+  "longitude_deg": -70.84972,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": false,
+    "downlink": true
+   }
+  ],
+  "status": null,
+  "sources": [
+   "https://docs.aws.amazon.com/ground-station/latest/ug/aws-ground-station-antenna-locations.html",
+   "https://docs.aws.amazon.com/ground-station/latest/ug/locations.capabilities.html",
+   "https://www.fcc.report/ELS/k2-space-corporation/0949-EX-CN-2026/412777.pdf?raw=1"
+  ],
+  "notes": "AWS publishes only the location name. Coordinates are those of a 5.4 m antenna in K2 Space's 2026 FCC exhibit, where it is labelled KSAT (KSAT resells this capacity). Attribution to AWS is inferred: AWS uses 5.4 m antennas, and the same exhibit's 5.4 m rows for Ohio, Oregon, Hawaii and Deadhorse match the FCC filings of AWS's earth-station licensees to within ~50 m. ATLAS also lists this antenna as an 11-site AWS-pattern partner. Town fallback: -53.1638, -70.9171. Not physically in an AWS region. X-band wideband (WB DigIF) not supported here."
+ },
+ {
+  "id": "aws-ground-station-singapore-1",
+  "provider": "AWS Ground Station",
+  "name": "Singapore 1",
+  "country": "Singapore",
+  "latitude_deg": 1.31639,
+  "longitude_deg": 103.70083,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": false,
+    "downlink": true
+   }
+  ],
+  "status": null,
+  "sources": [
+   "https://docs.aws.amazon.com/ground-station/latest/ug/aws-ground-station-antenna-locations.html",
+   "https://docs.aws.amazon.com/ground-station/latest/ug/locations.capabilities.html",
+   "https://www.fcc.report/ELS/k2-space-corporation/0949-EX-CN-2026/412777.pdf?raw=1"
+  ],
+  "notes": "AWS publishes only the location name. Coordinates are those of a 5.4 m antenna in K2 Space's 2026 FCC exhibit, where it is labelled KSAT (KSAT resells this capacity). Attribution to AWS is inferred: AWS uses 5.4 m antennas, and the same exhibit's 5.4 m rows for Ohio, Oregon, Hawaii and Deadhorse match the FCC filings of AWS's earth-station licensees to within ~50 m. ATLAS also lists this antenna as an 11-site AWS-pattern partner. Town fallback: 1.3521, 103.8198."
+ },
+ {
+  "id": "aws-ground-station-stockholm-1",
+  "provider": "AWS Ground Station",
+  "name": "Stockholm 1",
+  "country": "Sweden",
+  "latitude_deg": 59.64917,
+  "longitude_deg": 16.58472,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": false,
+    "downlink": true
+   }
+  ],
+  "status": null,
+  "sources": [
+   "https://docs.aws.amazon.com/ground-station/latest/ug/aws-ground-station-antenna-locations.html",
+   "https://docs.aws.amazon.com/ground-station/latest/ug/locations.capabilities.html",
+   "https://www.fcc.report/ELS/k2-space-corporation/0949-EX-CN-2026/412777.pdf?raw=1"
+  ],
+  "notes": "AWS publishes only the location name. Coordinates are those of a 5.4 m antenna in K2 Space's 2026 FCC exhibit, where it is labelled KSAT (KSAT resells this capacity). Attribution to AWS is inferred: AWS uses 5.4 m antennas, and the same exhibit's 5.4 m rows for Ohio, Oregon, Hawaii and Deadhorse match the FCC filings of AWS's earth-station licensees to within ~50 m. ATLAS also lists this antenna as an 11-site AWS-pattern partner. Town fallback: 59.3293, 18.0686."
+ },
+ {
+  "id": "goonhilly-goonhilly",
+  "provider": "Goonhilly",
+  "name": "Goonhilly",
+  "country": "United Kingdom",
+  "latitude_deg": 50.04806,
+  "longitude_deg": -5.18194,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "VHF",
+    "uplink": null,
+    "downlink": null
+   },
+   {
+    "band": "UHF",
+    "uplink": null,
+    "downlink": null
+   },
+   {
+    "band": "C",
+    "uplink": true,
+    "downlink": null
+   },
+   {
+    "band": "Ku",
+    "uplink": true,
+    "downlink": null
+   },
+   {
+    "band": "Ka",
+    "uplink": true,
+    "downlink": null
+   }
+  ],
+  "status": null,
+  "sources": [
+   "https://www.goonhilly.org/LEO-MEO",
+   "https://www.goonhilly.org/ghy-6-32m-x/s-band",
+   "https://www.goonhilly.org/satellite-Services",
+   "https://en.wikipedia.org/wiki/Goonhilly_Satellite_Earth_Station"
+  ],
+  "notes": "Coords from Wikipedia. S/X uplink is confirmed only for the 32 m GHY-6 deep-space antenna. The LEO 3.8/5.0 m S/X tracking antennas have no published direction. C/Ku/Ka uplink is for GEO; VHF/UHF are mostly hosted customer antennas."
+ },
+ {
+  "id": "ksat-awarua",
+  "provider": "KSAT",
+  "name": "Awarua",
+  "country": "New Zealand",
+  "latitude_deg": -46.52833,
+  "longitude_deg": 168.37889,
+  "altitude_m": 13,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": false,
+    "downlink": true
+   }
+  ],
+  "status": null,
+  "sources": [
+   "https://www.fcc.report/ELS/k2-space-corporation/0949-EX-CN-2026/412777.pdf?raw=1",
+   "https://apps.fcc.gov/els/GetAtt.html?id=314383&x=."
+  ],
+  "notes": "Coords = KSAT 3.7/3.9 m antennas in K2 Space FCC exhibit; altitude 13 m from Muon FCC annex (-46.525,168.381)."
+ },
+ {
+  "id": "ksat-bangalore",
+  "provider": "KSAT",
+  "name": "Bangalore",
+  "country": "India",
+  "latitude_deg": 12.9716,
+  "longitude_deg": 77.5946,
+  "altitude_m": null,
+  "precision": "city",
+  "bands": [],
+  "status": "partner antenna",
+  "sources": [
+   "https://www.ksat.no/globalassets/ksat/files/ksat_a-company-presentation_web_.pdf",
+   "https://linkedin.com/company/kongsberg-satellite-services"
+  ],
+  "notes": "Partner station (KSAT also lists Bangalore among its own sites). City coordinates; host facility not identified."
+ },
+ {
+  "id": "ksat-cordoba",
+  "provider": "KSAT",
+  "name": "Cordoba",
+  "country": "Argentina",
+  "latitude_deg": -31.52407,
+  "longitude_deg": -64.46352,
+  "altitude_m": 730,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": false,
+    "downlink": true
+   }
+  ],
+  "status": "partner antenna",
+  "sources": [
+   "https://www.ksat.no/globalassets/ksat/files/ksat_a-company-presentation_web_.pdf",
+   "https://www.argentina.gob.ar/ciencia/conae/centros-y-estaciones/estacion-terrena-cordoba/ubicacion",
+   "https://veng.com.ar/segmento-terreno/estaciones-terrenas/"
+  ],
+  "notes": "Partner station; assumed to be CONAE Estacion Terrena Cordoba (coords/alt from CONAE). Bands = CONAE/VENG station capability (S TT&C, X downlink), not KSAT-confirmed."
+ },
+ {
+  "id": "ksat-dubai",
+  "provider": "KSAT",
+  "name": "Dubai",
+  "country": "United Arab Emirates",
+  "latitude_deg": 25.2048,
+  "longitude_deg": 55.2708,
+  "altitude_m": null,
+  "precision": "city",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": null
+   },
+   {
+    "band": "X",
+    "uplink": false,
+    "downlink": true
+   }
+  ],
+  "status": null,
+  "sources": [
+   "https://apps.fcc.gov/els/GetAtt.html?id=197812&x=",
+   "https://www.ksat.no/globalassets/ksat/ksatlite/ksatlite-network-overview.pdf"
+  ],
+  "notes": "City coordinates; SpaceX FCC exhibit lists KSAT DU1 (7.3 m) at 25.2,55.5 (0.1 deg precision) with S-band transmit and X-band receive."
+ },
+ {
+  "id": "ksat-fairbanks",
+  "provider": "KSAT",
+  "name": "Fairbanks",
+  "country": "United States",
+  "latitude_deg": 64.81778,
+  "longitude_deg": -147.71917,
+  "altitude_m": 134,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": null
+   },
+   {
+    "band": "X",
+    "uplink": false,
+    "downlink": true
+   }
+  ],
+  "status": null,
+  "sources": [
+   "https://fcc.report/IBFS/SES-MFS-20170825-00955",
+   "https://fcc.report/IBFS/SES-STA-20260901-02480",
+   "https://www.fcc.report/ELS/k2-space-corporation/0949-EX-CN-2026/412777.pdf?raw=1"
+  ],
+  "notes": "FCC licence site KSAT_USA_AK01, 900 Bidwill Ave (E160028 elev 134 m AMSL; E240138 at 64 49 3.7N 147 43 9.0W): transmit 2025-2110 MHz, receive 8025-8400 MHz. S downlink per KSATlite spec, not in this filing. A second KSAT Fairbanks filing (E260377, LEOP STA) is at 64 53 26.53N 147 31 42.96W. Older E120025 at 64 48 47N 147 44 0W. The Muon Space FCC annex gives 'KSAT Fairbanks' as 64.794, -147.536, which is also Viasat RTE's North Pole site; not used."
+ },
+ {
+  "id": "ksat-hartebeesthoek",
+  "provider": "KSAT",
+  "name": "Hartebeesthoek",
+  "country": "South Africa",
+  "latitude_deg": -25.88611,
+  "longitude_deg": 27.70611,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": false,
+    "downlink": true
+   }
+  ],
+  "status": null,
+  "sources": [
+   "https://www.fcc.report/ELS/k2-space-corporation/0949-EX-CN-2026/412777.pdf?raw=1",
+   "https://apps.fcc.gov/els/GetAtt.html?id=314383&x=.",
+   "https://apps.fcc.gov/els/GetAtt.html?id=197812&x="
+  ],
+  "notes": "Coords = KSAT 3.7 m antenna in K2 Space FCC exhibit. Muon FCC annex gives -25.889,27.684,1378 m (another KSAT antenna ~2 km away). Hosted at SANSA Hartebeesthoek."
+ },
+ {
+  "id": "ksat-hawaii-maui",
+  "provider": "KSAT",
+  "name": "Hawaii (Maui)",
+  "country": "United States",
+  "latitude_deg": 20.81725,
+  "longitude_deg": -156.45447,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": false,
+    "downlink": true
+   }
+  ],
+  "status": null,
+  "sources": [
+   "https://fcc.report/IBFS/SES-AMD-20230501-00923",
+   "https://fcc.report/IBFS/SES-LIC-20221019-01103"
+  ],
+  "notes": "FCC call sign E220160, 226 Nopu St, Puunene, Maui. Licence frequencies: 2061-2079 MHz Earth-to-space, 2240-2262 and 8035-8305 MHz space-to-Earth."
+ },
+ {
+  "id": "ksat-inuvik-csgsi",
+  "provider": "KSAT",
+  "name": "Inuvik (CSGSI)",
+  "country": "Canada",
+  "latitude_deg": 68.325,
+  "longitude_deg": -133.562,
+  "altitude_m": 62,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": false,
+    "downlink": true
+   }
+  ],
+  "status": null,
+  "sources": [
+   "https://apps.fcc.gov/els/GetAtt.html?id=314383&x=.",
+   "https://www.ksat.no/news/news-archive/2019/operational-license-inuvik/"
+  ],
+  "notes": "Coords from Muon Space FCC technical annex (KSAT station list, 3-decimal). KSAT-owned Canadian Satellite Ground Station Inuvik. S uplink + X downlink per Muon annex; S downlink also listed there."
+ },
+ {
+  "id": "ksat-jeju",
+  "provider": "KSAT",
+  "name": "Jeju",
+  "country": "South Korea",
+  "latitude_deg": 33.38722,
+  "longitude_deg": 126.31694,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": false,
+    "downlink": true
+   }
+  ],
+  "status": null,
+  "sources": [
+   "https://www.fcc.report/ELS/k2-space-corporation/0949-EX-CN-2026/412777.pdf?raw=1",
+   "https://www.ksat.no/news/news-archive/2023/ksatlite-network-expansion-adding-new-ground-station-in-south-korea/"
+  ],
+  "notes": "Coords = KSAT 3.7 m antenna in K2 Space FCC exhibit. KSATlite site (3 systems, 2023) on Contec-owned site."
+ },
+ {
+  "id": "ksat-ksat-lunar-arizona-yuma",
+  "provider": "KSAT",
+  "name": "KSAT Lunar Arizona (Yuma)",
+  "country": "United States",
+  "latitude_deg": 32.6927,
+  "longitude_deg": -114.6277,
+  "altitude_m": null,
+  "precision": "city",
+  "bands": [
+   {
+    "band": "X",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "Ka",
+    "uplink": true,
+    "downlink": true
+   }
+  ],
+  "status": "planned (under construction 2026)",
+  "sources": [
+   "https://ksatus.com/ksatlunarupdate",
+   "https://fcc.report/IBFS/SES-LIC-20260519-01368"
+  ],
+  "notes": "Yuma city coordinates ('near Yuma'); FCC licence application E260493 pending, X/Ka tri-band T/R."
+ },
+ {
+  "id": "ksat-las-cruces",
+  "provider": "KSAT",
+  "name": "Las Cruces",
+  "country": "United States",
+  "latitude_deg": 32.26764,
+  "longitude_deg": -106.91478,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": null
+   },
+   {
+    "band": "X",
+    "uplink": false,
+    "downlink": true
+   }
+  ],
+  "status": "pending (FCC STA filed Aug 2026)",
+  "sources": [
+   "https://fcc.report/IBFS/SES-STA-20260823-02367"
+  ],
+  "notes": "New KSAT earth station in FCC STA request: 2061.5/2062.5 MHz Earth-to-space, 8175/8385/8390 MHz space-to-Earth. S downlink not in filing."
+ },
+ {
+  "id": "ksat-los-angeles",
+  "provider": "KSAT",
+  "name": "Los Angeles",
+  "country": "United States",
+  "latitude_deg": 34.0522,
+  "longitude_deg": -118.2437,
+  "altitude_m": null,
+  "precision": "city",
+  "bands": [],
+  "status": null,
+  "sources": [
+   "https://www.ksat.no/globalassets/ksat/ksatlite/ksatlite-network-overview.pdf",
+   "https://www.ksat.no/globalassets/ksat/files/ksat-annual-report-2017.pdf"
+  ],
+  "notes": "City coordinates; inaugurated 2017. No FCC filing under KSAT found for this site; bands not documented per site."
+ },
+ {
+  "id": "ksat-maspalomas",
+  "provider": "KSAT",
+  "name": "Maspalomas",
+  "country": "Spain",
+  "latitude_deg": 27.76339,
+  "longitude_deg": -15.6335,
+  "altitude_m": 205,
+  "precision": "site",
+  "bands": [],
+  "status": null,
+  "sources": [
+   "https://www.ksat.no/news/news-archive/2022/inauguration-of-new-ksat-antenna-in-maspalomas/",
+   "https://en.wikipedia.org/wiki/Maspalomas_Station"
+  ],
+  "notes": "KSAT 5 m antenna hosted at INTA Maspalomas station (2022). Coords/altitude are the INTA station from Wikipedia, not the KSAT antenna. Bands not documented."
+ },
+ {
+  "id": "ksat-mauritius-bel-ombre",
+  "provider": "KSAT",
+  "name": "Mauritius (Bel Ombre)",
+  "country": "Mauritius",
+  "latitude_deg": -20.50056,
+  "longitude_deg": 57.45083,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": false,
+    "downlink": true
+   }
+  ],
+  "status": null,
+  "sources": [
+   "https://www.fcc.report/ELS/k2-space-corporation/0949-EX-CN-2026/412777.pdf?raw=1",
+   "https://apps.fcc.gov/els/GetAtt.html?id=197812&x="
+  ],
+  "notes": "Coords = KSAT Bel Ombre 3.7 m antenna in K2 Space FCC exhibit; SpaceX exhibit MA1 (7.3 m) S transmit/X receive at -20.5,57.5."
+ },
+ {
+  "id": "ksat-mingenew-western-australia",
+  "provider": "KSAT",
+  "name": "Mingenew (Western Australia)",
+  "country": "Australia",
+  "latitude_deg": -29.01083,
+  "longitude_deg": 115.34139,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": false,
+    "downlink": true
+   }
+  ],
+  "status": null,
+  "sources": [
+   "https://www.fcc.report/ELS/k2-space-corporation/0949-EX-CN-2026/412777.pdf?raw=1",
+   "https://www.ksat.no/news/news-archive/2024/ksat-operationalizing-australia-site/"
+  ],
+  "notes": "Coords = 'KSAT Mingenew' 3.7 m antenna in K2 Space FCC exhibit; this is KSAT's 'existing Western Australia' service location per 2024 news (adjacent to Leaf Space Nangetty)."
+ },
+ {
+  "id": "ksat-nemea-athens",
+  "provider": "KSAT",
+  "name": "Nemea (Athens)",
+  "country": "Greece",
+  "latitude_deg": 37.84528,
+  "longitude_deg": 22.62389,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": false,
+    "downlink": true
+   }
+  ],
+  "status": null,
+  "sources": [
+   "https://www.fcc.report/ELS/k2-space-corporation/0949-EX-CN-2026/412777.pdf?raw=1",
+   "https://www.ksat.no/globalassets/ksat/ksatlite/ksatlite-network-overview.pdf"
+  ],
+  "notes": "Coords = KSAT 'Athens' 3.7 m antenna in K2 Space FCC exhibit (location is near Nemea). KSATlite site."
+ },
+ {
+  "id": "ksat-nuuk",
+  "provider": "KSAT",
+  "name": "Nuuk",
+  "country": "Greenland",
+  "latitude_deg": 64.1814,
+  "longitude_deg": -51.6942,
+  "altitude_m": null,
+  "precision": "city",
+  "bands": [],
+  "status": null,
+  "sources": [
+   "https://www.ksat.no/globalassets/ksat/ksatlite/ksatlite-network-overview.pdf",
+   "https://www.sermitsiaq.ag/erhverv/antenneparken-i-nuuk-forbinder-himmel-og-hav/152392"
+  ],
+  "notes": "Town coordinates; site is near Niaqornannguaq, Nuuk (21 dishes, opened ~Dec 2021, OneWeb-linked). Bands not documented."
+ },
+ {
+  "id": "ksat-panama",
+  "provider": "KSAT",
+  "name": "Panama",
+  "country": "Panama",
+  "latitude_deg": 8.9833,
+  "longitude_deg": -79.5167,
+  "altitude_m": null,
+  "precision": "city",
+  "bands": [],
+  "status": null,
+  "sources": [
+   "https://www.ksat.no/globalassets/ksat/ksatlite/ksatlite-network-overview.pdf",
+   "https://www.ksat.no/globalassets/ksat/files/ksat_a-company-presentation_web_.pdf"
+  ],
+  "notes": "Panama City coordinates; antenna location not found. Bands not documented per site."
+ },
+ {
+  "id": "ksat-peterborough-south-australia",
+  "provider": "KSAT",
+  "name": "Peterborough (South Australia)",
+  "country": "Australia",
+  "latitude_deg": -32.9728,
+  "longitude_deg": 138.8406,
+  "altitude_m": null,
+  "precision": "city",
+  "bands": [],
+  "status": null,
+  "sources": [
+   "https://www.ksat.no/news/news-archive/2024/ksat-operationalizing-australia-site/"
+  ],
+  "notes": "Town coordinates; operational Feb 2024 with Nova Systems. Bands not documented."
+ },
+ {
+  "id": "ksat-puertollano",
+  "provider": "KSAT",
+  "name": "Puertollano",
+  "country": "Spain",
+  "latitude_deg": 38.67222,
+  "longitude_deg": -4.16278,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": false,
+    "downlink": true
+   }
+  ],
+  "status": null,
+  "sources": [
+   "https://www.fcc.report/ELS/k2-space-corporation/0949-EX-CN-2026/412777.pdf?raw=1",
+   "https://www.ksat.no/globalassets/ksat/ksatlite/ksatlite-network-overview.pdf"
+  ],
+  "notes": "Coords = KSAT 3.7 m antenna in K2 Space FCC exhibit. KSATlite site."
+ },
+ {
+  "id": "ksat-punta-arenas",
+  "provider": "KSAT",
+  "name": "Punta Arenas",
+  "country": "Chile",
+  "latitude_deg": -52.93556,
+  "longitude_deg": -70.87333,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": false,
+    "downlink": true
+   },
+   {
+    "band": "Ka",
+    "uplink": false,
+    "downlink": true
+   }
+  ],
+  "status": null,
+  "sources": [
+   "https://www.fcc.report/ELS/k2-space-corporation/0949-EX-CN-2026/412777.pdf?raw=1",
+   "https://ntrs.nasa.gov/api/citations/20205005784/downloads/453NENUGRev5__clean_final_82420.pdf",
+   "https://apps.fcc.gov/els/GetAtt.html?id=314383&x=."
+  ],
+  "notes": "Coords = KSAT 3.7/3.9 m antennas in K2 Space FCC exhibit; KSAT 5.4 m antenna listed at 52 56 32S 70 50 59W. NEN PA1 11.3 m: S up 2025-2120, S down, X down 8025-8500, Ka down 25.5-27 GHz."
+ },
+ {
+  "id": "ksat-singapore",
+  "provider": "KSAT",
+  "name": "Singapore",
+  "country": "Singapore",
+  "latitude_deg": 1.39611,
+  "longitude_deg": 103.83417,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": false,
+    "downlink": true
+   }
+  ],
+  "status": null,
+  "sources": [
+   "https://ntrs.nasa.gov/api/citations/20205005784/downloads/453NENUGRev5__clean_final_82420.pdf",
+   "https://apps.fcc.gov/els/GetAtt.html?id=197812&x="
+  ],
+  "notes": "Coords = NASA NEN antenna SI1 (9.1 m): S up 2025-2120, S down 2200-2300, X down 7985-8500 MHz. (A separate '5.4 m KSAT' Singapore entry in K2 exhibit at 1.3164,103.7008 appears to be a partner/AWS site.)"
+ },
+ {
+  "id": "ksat-svalbard-svalsat",
+  "provider": "KSAT",
+  "name": "Svalbard (SvalSat)",
+  "country": "Norway",
+  "latitude_deg": 78.23083,
+  "longitude_deg": 15.38944,
+  "altitude_m": 498,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": false,
+    "downlink": true
+   },
+   {
+    "band": "Ka",
+    "uplink": false,
+    "downlink": true
+   }
+  ],
+  "status": null,
+  "sources": [
+   "https://ntrs.nasa.gov/api/citations/20205005784/downloads/453NENUGRev5__clean_final_82420.pdf",
+   "https://apps.fcc.gov/els/GetAtt.html?id=314383&x=.",
+   "https://www.ksat.no/globalassets/ksat/files/ksat_a-company-presentation_web_.pdf"
+  ],
+  "notes": "Coords = NASA NEN antenna SG1 (SG2/SG3 within ~1 km). Altitude from Muon Space FCC annex (KSAT Svalbard 78.227,15.417,498 m). S up 2025-2120, S down 2200-2400, X down 7500-8500 MHz (NEN); Ka down 25.5-27 GHz on SG12/SG22 (NEN Rev5). Some antennas host UHF per KSAT marketing, not per-antenna documented."
+ },
+ {
+  "id": "ksat-tokyo",
+  "provider": "KSAT",
+  "name": "Tokyo",
+  "country": "Japan",
+  "latitude_deg": 35.6895,
+  "longitude_deg": 139.6917,
+  "altitude_m": null,
+  "precision": "city",
+  "bands": [],
+  "status": null,
+  "sources": [
+   "https://www.ksat.no/globalassets/ksat/ksatlite/ksatlite-network-overview.pdf",
+   "https://www.ksat.no/globalassets/ksat/files/ksat_a-company-presentation_web_.pdf"
+  ],
+  "notes": "City coordinates; antenna location not found. Bands not documented per site."
+ },
+ {
+  "id": "ksat-tolhuin",
+  "provider": "KSAT",
+  "name": "Tolhuin",
+  "country": "Argentina",
+  "latitude_deg": -54.5108,
+  "longitude_deg": -67.1955,
+  "altitude_m": null,
+  "precision": "city",
+  "bands": [],
+  "status": "partner antenna",
+  "sources": [
+   "https://linkedin.com/company/kongsberg-satellite-services",
+   "https://en.wikipedia.org/wiki/Kongsberg_Satellite_Services"
+  ],
+  "notes": "Partner station; town coordinates. Not on KSAT's own network map PDFs."
+ },
+ {
+  "id": "ksat-trollsat-troll",
+  "provider": "KSAT",
+  "name": "TrollSat (Troll)",
+  "country": "Antarctica",
+  "latitude_deg": -72.00215,
+  "longitude_deg": 2.52501,
+  "altitude_m": 1416,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": false,
+    "downlink": true
+   },
+   {
+    "band": "Ka",
+    "uplink": false,
+    "downlink": true
+   }
+  ],
+  "status": null,
+  "sources": [
+   "https://ntrs.nasa.gov/api/citations/20205005784/downloads/453NENUGRev5__clean_final_82420.pdf",
+   "https://www.ksat.no/globalassets/ksat/files/ksat_a-company-presentation_web_.pdf"
+  ],
+  "notes": "Coords/height = NASA NEN antenna TR3 (height 1416.35 m, likely ellipsoidal). S up 2025-2120, S/X down; Ka down 25.5-27 GHz on TR2 (NEN Rev5)."
+ },
+ {
+  "id": "ksat-troms-tnoc",
+  "provider": "KSAT",
+  "name": "Tromsø (TNOC)",
+  "country": "Norway",
+  "latitude_deg": 69.66222,
+  "longitude_deg": 18.94139,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": false,
+    "downlink": true
+   }
+  ],
+  "status": null,
+  "sources": [
+   "https://www.fcc.report/ELS/k2-space-corporation/0949-EX-CN-2026/412777.pdf?raw=1",
+   "https://apps.fcc.gov/els/GetAtt.html?id=197812&x=",
+   "https://en.wikipedia.org/wiki/Kongsberg_Satellite_Services"
+  ],
+  "notes": "Coords = KSAT 3.0 m antenna in K2 Space FCC exhibit (2026). KSAT HQ/network ops center; SpaceX FCC exhibit lists TG2/TG6 S-band transmit + X receive. Wikipedia HQ coord 69.66196,18.94225 agrees."
+ },
+ {
+  "id": "ksat-vard",
+  "provider": "KSAT",
+  "name": "Vardø",
+  "country": "Norway",
+  "latitude_deg": 70.3706,
+  "longitude_deg": 31.1107,
+  "altitude_m": null,
+  "precision": "city",
+  "bands": [],
+  "status": null,
+  "sources": [
+   "https://www.ksat.no/globalassets/ksat/ksatlite/ksatlite-network-overview.pdf",
+   "https://www.ksat.no/globalassets/ksat/files/ksat_a-company-presentation_web_.pdf"
+  ],
+  "notes": "Town coordinates; no authoritative antenna location found (aggregators disagree: 70.3705,31.0222 vs 70.3678,31.1251). Bands not documented by KSAT."
+ },
+ {
+  "id": "leaf-space-absheron",
+  "provider": "Leaf Space",
+  "name": "Absheron",
+  "country": "Azerbaijan",
+  "latitude_deg": 40.46639,
+  "longitude_deg": 49.48611,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": null,
+    "downlink": true
+   }
+  ],
+  "status": null,
+  "sources": [
+   "https://leaf.space/leaf-line/",
+   "https://satsearch.co/products/leafspace-leafline",
+   "https://www.fcc.report/ELS/k2-space-corporation/0949-EX-CN-2026/412777.pdf?raw=1"
+  ],
+  "notes": "2 antennas. S uplink confirmed per-site by K2 Space FCC exhibit (Leaf site listed with S uplink, S/X downlink). Band presence from Leaf map/satsearch; X and Ka treated as downlink per Leaf's band table (X/Ka downlink only)."
+ },
+ {
+  "id": "leaf-space-al-ain",
+  "provider": "Leaf Space",
+  "name": "Al Ain",
+  "country": "United Arab Emirates",
+  "latitude_deg": 24.199,
+  "longitude_deg": 55.68331,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": null,
+    "downlink": true
+   }
+  ],
+  "status": "planned",
+  "sources": [
+   "https://leaf.space/leaf-line/",
+   "https://satsearch.co/products/leafspace-leafline",
+   "https://www.fcc.report/ELS/k2-space-corporation/0949-EX-CN-2026/412777.pdf?raw=1"
+  ],
+  "notes": "Satsearch (Oct 2026): 2 antennas, 'Pending Deployment'. S uplink confirmed per-site by K2 Space FCC exhibit (Leaf site listed with S uplink, S/X downlink). Band presence from Leaf map/satsearch; X and Ka treated as downlink per Leaf's band table (X/Ka downlink only)."
+ },
+ {
+  "id": "leaf-space-awarua",
+  "provider": "Leaf Space",
+  "name": "Awarua",
+  "country": "New Zealand",
+  "latitude_deg": -46.52808,
+  "longitude_deg": 168.37914,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": null,
+    "downlink": true
+   },
+   {
+    "band": "Ka",
+    "uplink": null,
+    "downlink": true
+   }
+  ],
+  "status": null,
+  "sources": [
+   "https://leaf.space/leaf-line/",
+   "https://satsearch.co/products/leafspace-leafline",
+   "https://www.fcc.report/ELS/k2-space-corporation/0949-EX-CN-2026/412777.pdf?raw=1"
+  ],
+  "notes": "3-4 antennas (S/X and S/X/Ka). S uplink confirmed per-site by K2 Space FCC exhibit (Leaf site listed with S uplink, S/X downlink). Band presence from Leaf map/satsearch; X and Ka treated as downlink per Leaf's band table (X/Ka downlink only)."
+ },
+ {
+  "id": "leaf-space-blonduos",
+  "provider": "Leaf Space",
+  "name": "Blönduós",
+  "country": "Iceland",
+  "latitude_deg": 65.64719,
+  "longitude_deg": -20.24511,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": null,
+    "downlink": true
+   },
+   {
+    "band": "Ka",
+    "uplink": null,
+    "downlink": true
+   }
+  ],
+  "status": null,
+  "sources": [
+   "https://leaf.space/leaf-line/",
+   "https://satsearch.co/products/leafspace-leafline",
+   "https://www.fcc.report/ELS/k2-space-corporation/0949-EX-CN-2026/412777.pdf?raw=1",
+   "https://spacenews.com/leaf-space-deploys-first-ground-antenna-with-high-speed-ka-band/"
+  ],
+  "notes": "3-5 antennas (S/X and S/X/Ka); first Leaf Ka antenna (2024). K2 FCC exhibit gives 20°14'21\"W (different antenna). S uplink confirmed per-site by K2 Space FCC exhibit (Leaf site listed with S uplink, S/X downlink). Band presence from Leaf map/satsearch; X and Ka treated as downlink per Leaf's band table (X/Ka downlink only)."
+ },
+ {
+  "id": "leaf-space-hartebeesthoek",
+  "provider": "Leaf Space",
+  "name": "Hartebeesthoek",
+  "country": "South Africa",
+  "latitude_deg": -25.89,
+  "longitude_deg": 27.69,
+  "altitude_m": null,
+  "precision": "city",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": null,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": null,
+    "downlink": true
+   }
+  ],
+  "status": null,
+  "sources": [
+   "https://leaf.space/leaf-line/"
+  ],
+  "notes": "Only on Leaf map (1 antenna S-X); its marker reuses the Pretoria coordinate, so Hartebeesthoek locality coordinates used instead. Likely a partner antenna; not in satsearch or K2 lists. Uplink null: no per-site uplink doc found; Leaf claims TT&C commanding network-wide and lists S-band uplink 2025-2110 MHz generically. Band presence from Leaf map/satsearch; X and Ka treated as downlink per Leaf's band table (X/Ka downlink only)."
+ },
+ {
+  "id": "leaf-space-kandy",
+  "provider": "Leaf Space",
+  "name": "Kandy",
+  "country": "Sri Lanka",
+  "latitude_deg": 7.27428,
+  "longitude_deg": 80.72483,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": null,
+    "downlink": true
+   }
+  ],
+  "status": null,
+  "sources": [
+   "https://leaf.space/leaf-line/",
+   "https://satsearch.co/products/leafspace-leafline",
+   "https://www.fcc.report/ELS/k2-space-corporation/0949-EX-CN-2026/412777.pdf?raw=1"
+  ],
+  "notes": "1 antenna. S uplink confirmed per-site by K2 Space FCC exhibit (Leaf site listed with S uplink, S/X downlink). Band presence from Leaf map/satsearch; X and Ka treated as downlink per Leaf's band table (X/Ka downlink only)."
+ },
+ {
+  "id": "leaf-space-kaspichan",
+  "provider": "Leaf Space",
+  "name": "Kaspichan",
+  "country": "Bulgaria",
+  "latitude_deg": 43.31,
+  "longitude_deg": 27.15,
+  "altitude_m": null,
+  "precision": "city",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": null,
+    "downlink": true
+   }
+  ],
+  "status": null,
+  "sources": [
+   "https://leaf.space/leaf-line/"
+  ],
+  "notes": "Only on Leaf map (1 antenna, S only). Marker rounded to 0.01 deg at the town. Not in satsearch or K2 lists. Uplink null: no per-site uplink doc found; Leaf claims TT&C commanding network-wide and lists S-band uplink 2025-2110 MHz generically."
+ },
+ {
+  "id": "leaf-space-la-paz",
+  "provider": "Leaf Space",
+  "name": "La Paz",
+  "country": "Mexico",
+  "latitude_deg": 24.09967,
+  "longitude_deg": -110.38625,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": null,
+    "downlink": true
+   }
+  ],
+  "status": null,
+  "sources": [
+   "https://leaf.space/leaf-line/",
+   "https://satsearch.co/products/leafspace-leafline",
+   "https://www.fcc.report/ELS/k2-space-corporation/0949-EX-CN-2026/412777.pdf?raw=1"
+  ],
+  "notes": "2 antennas. S uplink confirmed per-site by K2 Space FCC exhibit (Leaf site listed with S uplink, S/X downlink). Band presence from Leaf map/satsearch; X and Ka treated as downlink per Leaf's band table (X/Ka downlink only)."
+ },
+ {
+  "id": "leaf-space-longwood-st-helena",
+  "provider": "Leaf Space",
+  "name": "Longwood, St Helena",
+  "country": "Saint Helena (UK)",
+  "latitude_deg": -15.94,
+  "longitude_deg": -5.65,
+  "altitude_m": null,
+  "precision": "city",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": null,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": null,
+    "downlink": true
+   }
+  ],
+  "status": "planned",
+  "sources": [
+   "https://leaf.space/leaf-line/",
+   "https://owiki.org/wiki/Leaf_Space"
+  ],
+  "notes": "Only on Leaf map (0.01 deg marker). Not in Oct 2026 satsearch list; third-party wiki says planned. Uplink null: no per-site uplink doc found; Leaf claims TT&C commanding network-wide and lists S-band uplink 2025-2110 MHz generically. Band presence from Leaf map/satsearch; X and Ka treated as downlink per Leaf's band table (X/Ka downlink only)."
+ },
+ {
+  "id": "leaf-space-maui-hawaii",
+  "provider": "Leaf Space",
+  "name": "Maui, Hawaii",
+  "country": "United States",
+  "latitude_deg": 20.79,
+  "longitude_deg": -156.33,
+  "altitude_m": null,
+  "precision": "city",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": null,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": null,
+    "downlink": true
+   }
+  ],
+  "status": "planned",
+  "sources": [
+   "https://leaf.space/leaf-line/",
+   "https://owiki.org/wiki/Leaf_Space"
+  ],
+  "notes": "Only on Leaf map; marker longitude published as +156.33 (sign error) - corrected to west. Not in Oct 2026 satsearch list; third-party wiki says planned. Uplink null: no per-site uplink doc found; Leaf claims TT&C commanding network-wide and lists S-band uplink 2025-2110 MHz generically. Band presence from Leaf map/satsearch; X and Ka treated as downlink per Leaf's band table (X/Ka downlink only)."
+ },
+ {
+  "id": "leaf-space-mon-loisir",
+  "provider": "Leaf Space",
+  "name": "Mon Loisir",
+  "country": "Mauritius",
+  "latitude_deg": -20.13931,
+  "longitude_deg": 57.68697,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": null,
+    "downlink": true
+   }
+  ],
+  "status": null,
+  "sources": [
+   "https://leaf.space/leaf-line/",
+   "https://satsearch.co/products/leafspace-leafline",
+   "https://www.fcc.report/ELS/k2-space-corporation/0949-EX-CN-2026/412777.pdf?raw=1"
+  ],
+  "notes": "1 antenna (3.9 m). S uplink confirmed per-site by K2 Space FCC exhibit (Leaf site listed with S uplink, S/X downlink). Band presence from Leaf map/satsearch; X and Ka treated as downlink per Leaf's band table (X/Ka downlink only)."
+ },
+ {
+  "id": "leaf-space-montsec",
+  "provider": "Leaf Space",
+  "name": "Montsec",
+  "country": "Spain",
+  "latitude_deg": 42.05167,
+  "longitude_deg": 0.73111,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": null,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": null,
+    "downlink": true
+   },
+   {
+    "band": "Ka",
+    "uplink": null,
+    "downlink": true
+   }
+  ],
+  "status": null,
+  "sources": [
+   "https://satsearch.co/products/leafspace-leafline",
+   "https://leaf.space/leaf-line/"
+  ],
+  "notes": "Satsearch (Oct 2026): 1 antenna S/X/Ka at Montsec, Catalonia. Leaf map marker says 2 antennas S-X but its coordinate (38.67,-4.16) is actually the Puertollano site (KSAT Puertollano in K2 FCC exhibit) - stale marker, not used. Uplink null: no per-site uplink doc found; Leaf claims TT&C commanding network-wide and lists S-band uplink 2025-2110 MHz generically. Band presence from Leaf map/satsearch; X and Ka treated as downlink per Leaf's band table (X/Ka downlink only)."
+ },
+ {
+  "id": "leaf-space-nangetty",
+  "provider": "Leaf Space",
+  "name": "Nangetty",
+  "country": "Australia",
+  "latitude_deg": -29.01039,
+  "longitude_deg": 115.34222,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": null,
+    "downlink": true
+   }
+  ],
+  "status": null,
+  "sources": [
+   "https://leaf.space/leaf-line/",
+   "https://satsearch.co/products/leafspace-leafline",
+   "https://www.fcc.report/ELS/k2-space-corporation/0949-EX-CN-2026/412777.pdf?raw=1"
+  ],
+  "notes": "2 antennas; Leaf map spells 'Nanghetty'. Same Mingenew-area host site as ATLAS 'Mingenew' partner antennas. S uplink confirmed per-site by K2 Space FCC exhibit (Leaf site listed with S uplink, S/X downlink). Band presence from Leaf map/satsearch; X and Ka treated as downlink per Leaf's band table (X/Ka downlink only)."
+ },
+ {
+  "id": "leaf-space-nova-scotia-spaceport-nova-scotia-canso",
+  "provider": "Leaf Space",
+  "name": "Nova Scotia (Spaceport Nova Scotia, Canso)",
+  "country": "Canada",
+  "latitude_deg": 45.31778,
+  "longitude_deg": -61.03589,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": null,
+    "downlink": true
+   }
+  ],
+  "status": null,
+  "sources": [
+   "https://satsearch.co/products/leafspace-leafline",
+   "https://www.fcc.report/ELS/k2-space-corporation/0949-EX-CN-2026/412777.pdf?raw=1",
+   "https://leaf.space/leaf-space-extends-its-global-network-with-first-ground-station-in-canadas-spaceport-nova-scotia-2/",
+   "https://leaf.space/leaf-line/"
+  ],
+  "notes": "1 antenna, with Maritime Launch Services near Canso. Leaf map marker (44.68,-63.74) is ~200 km off; not used. S uplink confirmed per-site by K2 Space FCC exhibit (Leaf site listed with S uplink, S/X downlink). Band presence from Leaf map/satsearch; X and Ka treated as downlink per Leaf's band table (X/Ka downlink only)."
+ },
+ {
+  "id": "leaf-space-peterborough",
+  "provider": "Leaf Space",
+  "name": "Peterborough",
+  "country": "Australia",
+  "latitude_deg": -32.96197,
+  "longitude_deg": 138.8495,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": null,
+    "downlink": true
+   }
+  ],
+  "status": null,
+  "sources": [
+   "https://leaf.space/leaf-line/",
+   "https://satsearch.co/products/leafspace-leafline",
+   "https://www.fcc.report/ELS/k2-space-corporation/0949-EX-CN-2026/412777.pdf?raw=1"
+  ],
+  "notes": "1 antenna (3.7 m). S uplink confirmed per-site by K2 Space FCC exhibit (Leaf site listed with S uplink, S/X downlink). Band presence from Leaf map/satsearch; X and Ka treated as downlink per Leaf's band table (X/Ka downlink only)."
+ },
+ {
+  "id": "leaf-space-plana",
+  "provider": "Leaf Space",
+  "name": "Plana",
+  "country": "Bulgaria",
+  "latitude_deg": 42.48292,
+  "longitude_deg": 23.44458,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": null,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": null,
+    "downlink": true
+   }
+  ],
+  "status": null,
+  "sources": [
+   "https://leaf.space/leaf-line/",
+   "https://satsearch.co/products/leafspace-leafline"
+  ],
+  "notes": "1 antenna. Coordinates from satsearch vendor listing (no regulatory doc found). Uplink null: no per-site uplink doc found; Leaf claims TT&C commanding network-wide and lists S-band uplink 2025-2110 MHz generically. Band presence from Leaf map/satsearch; X and Ka treated as downlink per Leaf's band table (X/Ka downlink only)."
+ },
+ {
+  "id": "leaf-space-pretoria",
+  "provider": "Leaf Space",
+  "name": "Pretoria",
+  "country": "South Africa",
+  "latitude_deg": -25.86031,
+  "longitude_deg": 28.45375,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": null,
+    "downlink": true
+   }
+  ],
+  "status": null,
+  "sources": [
+   "https://leaf.space/leaf-line/",
+   "https://satsearch.co/products/leafspace-leafline",
+   "https://www.fcc.report/ELS/k2-space-corporation/0949-EX-CN-2026/412777.pdf?raw=1"
+  ],
+  "notes": "2 antennas. S uplink confirmed per-site by K2 Space FCC exhibit (Leaf site listed with S uplink, S/X downlink). Band presence from Leaf map/satsearch; X and Ka treated as downlink per Leaf's band table (X/Ka downlink only)."
+ },
+ {
+  "id": "leaf-space-punta-arenas",
+  "provider": "Leaf Space",
+  "name": "Punta Arenas",
+  "country": "Chile",
+  "latitude_deg": -53.04156,
+  "longitude_deg": -70.84694,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": null,
+    "downlink": true
+   },
+   {
+    "band": "Ka",
+    "uplink": null,
+    "downlink": true
+   }
+  ],
+  "status": null,
+  "sources": [
+   "https://leaf.space/leaf-line/",
+   "https://satsearch.co/products/leafspace-leafline",
+   "https://www.fcc.report/ELS/k2-space-corporation/0949-EX-CN-2026/412777.pdf?raw=1"
+  ],
+  "notes": "3 antennas per Leaf map, 5 per satsearch; mix of S/X and S/X/Ka. K2 FCC exhibit gives 53°02'30\"S 70°50'45\"W. S uplink confirmed per-site by K2 Space FCC exhibit (Leaf site listed with S uplink, S/X downlink). Band presence from Leaf map/satsearch; X and Ka treated as downlink per Leaf's band table (X/Ka downlink only)."
+ },
+ {
+  "id": "leaf-space-santa-maria-azores",
+  "provider": "Leaf Space",
+  "name": "Santa Maria, Azores",
+  "country": "Portugal",
+  "latitude_deg": 36.99753,
+  "longitude_deg": -25.13731,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": null,
+    "downlink": true
+   }
+  ],
+  "status": null,
+  "sources": [
+   "https://leaf.space/leaf-line/",
+   "https://satsearch.co/products/leafspace-leafline",
+   "https://www.fcc.report/ELS/k2-space-corporation/0949-EX-CN-2026/412777.pdf?raw=1"
+  ],
+  "notes": "2-3 antennas. S uplink confirmed per-site by K2 Space FCC exhibit (Leaf site listed with S uplink, S/X downlink). Band presence from Leaf map/satsearch; X and Ka treated as downlink per Leaf's band table (X/Ka downlink only)."
+ },
+ {
+  "id": "leaf-space-santiago",
+  "provider": "Leaf Space",
+  "name": "Santiago",
+  "country": "Chile",
+  "latitude_deg": -33.36464,
+  "longitude_deg": -70.77225,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": null,
+    "downlink": true
+   }
+  ],
+  "status": null,
+  "sources": [
+   "https://leaf.space/leaf-line/",
+   "https://satsearch.co/products/leafspace-leafline",
+   "https://www.fcc.report/ELS/k2-space-corporation/0949-EX-CN-2026/412777.pdf?raw=1"
+  ],
+  "notes": "3 antennas. S uplink confirmed per-site by K2 Space FCC exhibit (Leaf site listed with S uplink, S/X downlink). Band presence from Leaf map/satsearch; X and Ka treated as downlink per Leaf's band table (X/Ka downlink only)."
+ },
+ {
+  "id": "leaf-space-talkeetna",
+  "provider": "Leaf Space",
+  "name": "Talkeetna",
+  "country": "United States",
+  "latitude_deg": 62.33194,
+  "longitude_deg": -150.03253,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": null,
+    "downlink": true
+   }
+  ],
+  "status": null,
+  "sources": [
+   "https://leaf.space/leaf-line/",
+   "https://satsearch.co/products/leafspace-leafline",
+   "https://www.fcc.report/ELS/k2-space-corporation/0949-EX-CN-2026/412777.pdf?raw=1"
+  ],
+  "notes": "1 antenna; active per satsearch (Oct 2026). K2 FCC exhibit lists S uplink but only X downlink here (likely US S-band downlink not licensed for that mission); S downlink true is from Leaf's S-X listing. Band presence from Leaf map/satsearch; X and Ka treated as downlink per Leaf's band table (X/Ka downlink only)."
+ },
+ {
+  "id": "leaf-space-unst-shetland",
+  "provider": "Leaf Space",
+  "name": "Unst, Shetland",
+  "country": "United Kingdom",
+  "latitude_deg": 60.74836,
+  "longitude_deg": -0.85844,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": null,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": null,
+    "downlink": true
+   }
+  ],
+  "status": null,
+  "sources": [
+   "https://leaf.space/leaf-line/",
+   "https://satsearch.co/products/leafspace-leafline"
+  ],
+  "notes": "Leaf map: 2 antennas ('S-X, S' - one may be S-only); satsearch: 1 S/X antenna. Coordinates from satsearch vendor listing. Uplink null: no per-site uplink doc found; Leaf claims TT&C commanding network-wide and lists S-band uplink 2025-2110 MHz generically. Band presence from Leaf map/satsearch; X and Ka treated as downlink per Leaf's band table (X/Ka downlink only)."
+ },
+ {
+  "id": "leaf-space-utqiagvik",
+  "provider": "Leaf Space",
+  "name": "Utqiagvik",
+  "country": "United States",
+  "latitude_deg": 71.29,
+  "longitude_deg": -156.78,
+  "altitude_m": null,
+  "precision": "city",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": null,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": null,
+    "downlink": true
+   },
+   {
+    "band": "Ka",
+    "uplink": null,
+    "downlink": true
+   }
+  ],
+  "status": "planned",
+  "sources": [
+   "https://leaf.space/leaf-line/",
+   "https://owiki.org/wiki/Leaf_Space"
+  ],
+  "notes": "Only on Leaf map (marker rounded to 0.01 deg, 1 antenna S-X-Ka). Not in Oct 2026 satsearch list; third-party wiki (Nov 2025) says planned. Uplink null: no per-site uplink doc found; Leaf claims TT&C commanding network-wide and lists S-band uplink 2025-2110 MHz generically. Band presence from Leaf map/satsearch; X and Ka treated as downlink per Leaf's band table (X/Ka downlink only)."
+ },
+ {
+  "id": "rbc-signals-deadhorse",
+  "provider": "RBC Signals",
+  "name": "Deadhorse",
+  "country": "United States",
+  "latitude_deg": 70.21167,
+  "longitude_deg": -148.41194,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": null
+   },
+   {
+    "band": "X",
+    "uplink": null,
+    "downlink": null
+   },
+   {
+    "band": "UHF",
+    "uplink": null,
+    "downlink": null
+   }
+  ],
+  "status": null,
+  "sources": [
+   "https://fcc.report/IBFS/SES-AMD-20230425-00672",
+   "https://rbcsignals.com/ground-station-as-a-service/",
+   "https://newspacemarket.com/companies/rbc-signals-viasat/"
+  ],
+  "notes": "Coords and S-band transmit (2045-2085 MHz, 6.0 m SeaTel EO 6000 S/X) from FCC E220185. X and UHF from secondary sources; direction not documented. RBC's other ~70 listed locations are mostly aggregated partner antennas without published per-site data and are not included."
+ },
+ {
+  "id": "ssc-bengaluru",
+  "provider": "SSC",
+  "name": "Bengaluru",
+  "country": "India",
+  "latitude_deg": 13.12,
+  "longitude_deg": 76.13,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": true,
+    "downlink": true
+   }
+  ],
+  "status": "partner antenna",
+  "sources": [
+   "https://sscspace.com/services/satellite-ground-stations/our-stations/",
+   "https://newspacemarket.com/wp-content/uploads/kls-datasheets/bb4b1bd4b153830df0adeda2249f227e104db5fd.pdf",
+   "https://sscspace.com/wp-content/uploads/2022/08/SSCConnectFolder_web.pdf"
+  ],
+  "notes": "Partner station (operator not named, presumably ISRO). SSC-published coords are ~150 km west of Bengaluru city (near Hassan) - name/coords mismatch unresolved. The published 13.12, 76.13 is at Hassan, Karnataka, which matches ISRO's Master Control Facility, so this is probably ISRO MCF Hassan rather than Bengaluru city."
+ },
+ {
+  "id": "ssc-clewiston",
+  "provider": "SSC",
+  "name": "Clewiston",
+  "country": "United States (Florida)",
+  "latitude_deg": 26.75,
+  "longitude_deg": -81.05,
+  "altitude_m": 5,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": null
+   },
+   {
+    "band": "X",
+    "uplink": null,
+    "downlink": true
+   }
+  ],
+  "status": null,
+  "sources": [
+   "https://sscspace.com/services/satellite-ground-stations/our-stations/clewiston-station/",
+   "https://newspacemarket.com/wp-content/uploads/kls-datasheets/bb4b1bd4b153830df0adeda2249f227e104db5fd.pdf",
+   "https://sscspace.com/wp-content/uploads/2022/08/SSCConnectFolder_web.pdf",
+   "https://fcc.report/IBFS/SES-LIC-20111114-01353"
+  ],
+  "notes": "Coords from SSC page (decimal; DMS 26°44'N 81°02'W). Page: 'S-Band uplink and dual X-Band downlink'. 2022 SSC folder lists Rx X / Tx S; 2024 datasheet shows them swapped (Rx S / Tx X, apparently an error), so S downlink and X uplink left null. FCC E110171 (USN Clewiston) lists 2086 MHz and 8025-8380 MHz, no coords seen."
+ },
+ {
+  "id": "ssc-esrange-space-center",
+  "provider": "SSC",
+  "name": "Esrange Space Center",
+  "country": "Sweden",
+  "latitude_deg": 67.8896,
+  "longitude_deg": 21.0657,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": false,
+    "downlink": true
+   },
+   {
+    "band": "Ka",
+    "uplink": false,
+    "downlink": true
+   },
+   {
+    "band": "UHF",
+    "uplink": null,
+    "downlink": true
+   }
+  ],
+  "status": null,
+  "sources": [
+   "https://sscspace.com/services/satellite-ground-stations/our-stations/esrange-space-center-station/",
+   "https://newspacemarket.com/wp-content/uploads/kls-datasheets/bb4b1bd4b153830df0adeda2249f227e104db5fd.pdf",
+   "https://ntrs.nasa.gov/api/citations/20205005784/downloads/453NENUGRev5__clean_final_82420.pdf"
+  ],
+  "notes": "Coords = NASA NEN KU1S 13m antenna (NEN UG Rev5 Table 2-1); KU2S at 67.8791,21.0380; SSC page gives 67.88,21.07. S up/down from SSC TT&C + NEN; X/Ka receive-only per SSC. UHF receive on one TT&C system per NEN. false = band absent from SSC's published transmit/receive list (SSC capabilities datasheet c.2024)."
+ },
+ {
+  "id": "ssc-fucino",
+  "provider": "SSC",
+  "name": "Fucino",
+  "country": "Italy",
+  "latitude_deg": 41.97,
+  "longitude_deg": 13.6,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "C",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "Ku",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "DBS",
+    "uplink": true,
+    "downlink": true
+   }
+  ],
+  "status": "partner antenna",
+  "sources": [
+   "https://sscspace.com/services/satellite-ground-stations/our-stations/",
+   "https://newspacemarket.com/wp-content/uploads/kls-datasheets/bb4b1bd4b153830df0adeda2249f227e104db5fd.pdf",
+   "https://sscspace.com/wp-content/uploads/2022/08/SSCConnectFolder_web.pdf"
+  ],
+  "notes": "Partner station (Telespazio Fucino). Coords/Rx/Tx from SSC partner table."
+ },
+ {
+  "id": "ssc-hartebeesthoek",
+  "provider": "SSC",
+  "name": "Hartebeesthoek",
+  "country": "South Africa",
+  "latitude_deg": -25.8869,
+  "longitude_deg": 27.7067,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "C",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": true,
+    "downlink": true
+   }
+  ],
+  "status": "partner antenna",
+  "sources": [
+   "https://sscspace.com/services/satellite-ground-stations/our-stations/",
+   "https://ntrs.nasa.gov/api/citations/20205005784/downloads/453NENUGRev5__clean_final_82420.pdf",
+   "https://newspacemarket.com/wp-content/uploads/kls-datasheets/bb4b1bd4b153830df0adeda2249f227e104db5fd.pdf"
+  ],
+  "notes": "SANSA-owned partner station. Coords = NEN HBK02 10m S/X (HBK01 at -25.8870,27.7120). SSC table lists Rx and Tx 'C, S, X, K' (last band truncated, omitted here). NEN shows X receive only on HBK02, so X uplink rests on SSC table alone."
+ },
+ {
+  "id": "ssc-hokkaido",
+  "provider": "SSC",
+  "name": "Hokkaido",
+  "country": "Japan",
+  "latitude_deg": 42.77,
+  "longitude_deg": 141.62,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": false,
+    "downlink": true
+   }
+  ],
+  "status": "partner antenna",
+  "sources": [
+   "https://sscspace.com/services/satellite-ground-stations/our-stations/",
+   "https://newspacemarket.com/wp-content/uploads/kls-datasheets/bb4b1bd4b153830df0adeda2249f227e104db5fd.pdf",
+   "https://sscspace.com/wp-content/uploads/2022/08/SSCConnectFolder_web.pdf"
+  ],
+  "notes": "Partner station; operator not named. Coords/Rx/Tx from SSC partner table. false = band absent from SSC's published transmit/receive list (SSC capabilities datasheet c.2024)."
+ },
+ {
+  "id": "ssc-inuvik",
+  "provider": "SSC",
+  "name": "Inuvik",
+  "country": "Canada",
+  "latitude_deg": 68.32,
+  "longitude_deg": -133.54,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": false,
+    "downlink": true
+   },
+   {
+    "band": "Ka",
+    "uplink": false,
+    "downlink": true
+   }
+  ],
+  "status": null,
+  "sources": [
+   "https://sscspace.com/services/satellite-ground-stations/our-stations/inuvik-station/",
+   "https://newspacemarket.com/wp-content/uploads/kls-datasheets/bb4b1bd4b153830df0adeda2249f227e104db5fd.pdf",
+   "https://sscspace.com/wp-content/uploads/2022/08/SSCConnectFolder_web.pdf"
+  ],
+  "notes": "Coords from SSC station page (2 decimals, ~1 km); datasheet gives 68.31,-133.53. Bands/directions only from SSC datasheet Rx/Tx table; station page gives no direction. false = band absent from SSC's published transmit/receive list (SSC capabilities datasheet c.2024)."
+ },
+ {
+  "id": "ssc-irbene",
+  "provider": "SSC",
+  "name": "Irbene",
+  "country": "Latvia",
+  "latitude_deg": 57.56,
+  "longitude_deg": 21.86,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "Ka",
+    "uplink": true,
+    "downlink": true
+   }
+  ],
+  "status": "partner antenna",
+  "sources": [
+   "https://sscspace.com/services/satellite-ground-stations/our-stations/irbene-ground-station/",
+   "https://newspacemarket.com/wp-content/uploads/kls-datasheets/bb4b1bd4b153830df0adeda2249f227e104db5fd.pdf",
+   "https://publications.spaceops.org/2025/download_by_id.php?id=0087"
+  ],
+  "notes": "Owned by Viratec (VIRAC radio telescopes, 16m X/Ka and 32m S/X); SSC calls it an SSC station but also a 'highly integrated partner station'. SSC list page shows lat 56.56 (typo; detail page 57.56, datasheet 57.55). Ka uplink: datasheet lists Ka Tx, but SpaceOps 2025 paper says Ka uplink was still being invested in."
+ },
+ {
+  "id": "ssc-kentucky",
+  "provider": "SSC",
+  "name": "Kentucky",
+  "country": "United States (Kentucky)",
+  "latitude_deg": 38.19,
+  "longitude_deg": -83.43,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": true,
+    "downlink": true
+   }
+  ],
+  "status": "partner antenna",
+  "sources": [
+   "https://newspacemarket.com/wp-content/uploads/kls-datasheets/bb4b1bd4b153830df0adeda2249f227e104db5fd.pdf"
+  ],
+  "notes": "21m partner antenna (likely Morehead State Univ.) in c.2024 SSC datasheet; absent from current SSC station page."
+ },
+ {
+  "id": "ssc-madrid",
+  "provider": "SSC",
+  "name": "Madrid",
+  "country": "Spain",
+  "latitude_deg": 40.82,
+  "longitude_deg": -3.77,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": false,
+    "downlink": true
+   }
+  ],
+  "status": "partner antenna",
+  "sources": [
+   "https://sscspace.com/services/satellite-ground-stations/our-stations/",
+   "https://newspacemarket.com/wp-content/uploads/kls-datasheets/bb4b1bd4b153830df0adeda2249f227e104db5fd.pdf",
+   "https://sscspace.com/wp-content/uploads/2022/08/SSCConnectFolder_web.pdf"
+  ],
+  "notes": "Partner station; operator not named by SSC. Coords/Rx/Tx from SSC partner table (2 decimals). false = band absent from SSC's published transmit/receive list (SSC capabilities datasheet c.2024)."
+ },
+ {
+  "id": "ssc-maspalomas",
+  "provider": "SSC",
+  "name": "Maspalomas",
+  "country": "Spain",
+  "latitude_deg": 27.76,
+  "longitude_deg": -15.59,
+  "altitude_m": null,
+  "precision": "city",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": true,
+    "downlink": true
+   }
+  ],
+  "status": "partner antenna",
+  "sources": [
+   "https://sscspace.com/services/satellite-ground-stations/our-stations/",
+   "https://newspacemarket.com/wp-content/uploads/kls-datasheets/bb4b1bd4b153830df0adeda2249f227e104db5fd.pdf"
+  ],
+  "notes": "Partner station. SSC datasheet gives 27.95,-15.10, which falls in the sea east of Gran Canaria, so Maspalomas town coords used instead. Rx/Tx from SSC datasheet."
+ },
+ {
+  "id": "ssc-muonio",
+  "provider": "SSC",
+  "name": "Muonio",
+  "country": "Finland",
+  "latitude_deg": 67.96,
+  "longitude_deg": 23.68,
+  "altitude_m": null,
+  "precision": "city",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": false,
+    "downlink": true
+   }
+  ],
+  "status": "partner antenna",
+  "sources": [
+   "https://sscspace.com/services/satellite-ground-stations/our-stations/",
+   "https://sscspace.com/news/ssc-space-partners-with-northbase-in-finland-to-expand-its-global-ground-station-network/",
+   "http://www.oh3ac.fi/NorthBase.pdf"
+  ],
+  "notes": "Partner since 2026 (NorthBase-2). Coords are Muonio village (approx), not the antenna. Bands from NorthBase presentation (3.9m antenna: 'S band RX/TX, X band RX'), not an SSC source."
+ },
+ {
+  "id": "ssc-north-pole",
+  "provider": "SSC",
+  "name": "North Pole",
+  "country": "United States (Alaska)",
+  "latitude_deg": 64.8042,
+  "longitude_deg": -147.5002,
+  "altitude_m": 149,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": false,
+    "downlink": true
+   },
+   {
+    "band": "L",
+    "uplink": true,
+    "downlink": null
+   },
+   {
+    "band": "Ka",
+    "uplink": null,
+    "downlink": null
+   }
+  ],
+  "status": null,
+  "sources": [
+   "https://sscspace.com/services/satellite-ground-stations/our-stations/north-pole-station/",
+   "https://ntrs.nasa.gov/api/citations/20205005784/downloads/453NENUGRev5__clean_final_82420.pdf",
+   "https://newspacemarket.com/wp-content/uploads/kls-datasheets/bb4b1bd4b153830df0adeda2249f227e104db5fd.pdf"
+  ],
+  "notes": "Coords = NEN USAK01 13m antenna (other antennas USAK03/04/05 within ~0.003 deg); altitude from SSC page. SSC: 'S-Band (up and down)', 'X-Band (down only)', 'SGLS (uplink)' (L-band 1750-1850 MHz on USAK01 per NEN). Ka named only for 4m-class Go antennas, no direction."
+ },
+ {
+  "id": "ssc-o-higgins",
+  "provider": "SSC",
+  "name": "O'Higgins",
+  "country": "Antarctica",
+  "latitude_deg": -63.32,
+  "longitude_deg": -57.9,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": false,
+    "downlink": true
+   }
+  ],
+  "status": "partner antenna",
+  "sources": [
+   "https://sscspace.com/services/satellite-ground-stations/our-stations/",
+   "https://newspacemarket.com/wp-content/uploads/kls-datasheets/bb4b1bd4b153830df0adeda2249f227e104db5fd.pdf",
+   "https://sscspace.com/wp-content/uploads/2022/08/SSCConnectFolder_web.pdf"
+  ],
+  "notes": "Partner station (DLR GARS O'Higgins). Coords and Rx/Tx from SSC partner table. false = band absent from SSC's published transmit/receive list (SSC capabilities datasheet c.2024)."
+ },
+ {
+  "id": "ssc-okinawa",
+  "provider": "SSC",
+  "name": "Okinawa",
+  "country": "Japan",
+  "latitude_deg": 26.14,
+  "longitude_deg": 127.66,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": false,
+    "downlink": true
+   }
+  ],
+  "status": "partner antenna",
+  "sources": [
+   "https://sscspace.com/services/satellite-ground-stations/our-stations/",
+   "https://newspacemarket.com/wp-content/uploads/kls-datasheets/bb4b1bd4b153830df0adeda2249f227e104db5fd.pdf",
+   "https://sscspace.com/wp-content/uploads/2022/08/SSCConnectFolder_web.pdf"
+  ],
+  "notes": "Partner station; operator not named. Coords/Rx/Tx from SSC partner table. false = band absent from SSC's published transmit/receive list (SSC capabilities datasheet c.2024)."
+ },
+ {
+  "id": "ssc-punta-arenas",
+  "provider": "SSC",
+  "name": "Punta Arenas",
+  "country": "Chile",
+  "latitude_deg": -52.93,
+  "longitude_deg": -70.85,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": false,
+    "downlink": true
+   },
+   {
+    "band": "Ka",
+    "uplink": false,
+    "downlink": true
+   }
+  ],
+  "status": null,
+  "sources": [
+   "https://sscspace.com/services/satellite-ground-stations/our-stations/punta-arenas-station/",
+   "https://newspacemarket.com/wp-content/uploads/kls-datasheets/bb4b1bd4b153830df0adeda2249f227e104db5fd.pdf"
+  ],
+  "notes": "Coords from SSC page (2 decimals). Directions only from SSC datasheet Rx/Tx table. Distinct from KSAT's Punta Arenas station used by NEN. false = band absent from SSC's published transmit/receive list (SSC capabilities datasheet c.2024)."
+ },
+ {
+  "id": "ssc-santiago",
+  "provider": "SSC",
+  "name": "Santiago",
+  "country": "Chile",
+  "latitude_deg": -33.1511,
+  "longitude_deg": -70.6664,
+  "altitude_m": 723.4,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": true,
+    "downlink": true
+   }
+  ],
+  "status": null,
+  "sources": [
+   "https://sscspace.com/services/satellite-ground-stations/our-stations/santiago-station/",
+   "https://ntrs.nasa.gov/api/citations/20205005784/downloads/453NENUGRev5__clean_final_82420.pdf",
+   "https://newspacemarket.com/wp-content/uploads/kls-datasheets/bb4b1bd4b153830df0adeda2249f227e104db5fd.pdf"
+  ],
+  "notes": "Coords = NEN SA1 9m antenna (SA2/SA3 within ~0.004 deg); SSC page 33°09'S 70°40'W. Altitude from SSC page (NEN says 733 m). X up/down on 13.5m lunar antenna ('receive and transmit in both S and X-band')."
+ },
+ {
+  "id": "ssc-siracha",
+  "provider": "SSC",
+  "name": "Siracha",
+  "country": "Thailand",
+  "latitude_deg": 13.1,
+  "longitude_deg": 100.93,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": false,
+    "downlink": true
+   },
+   {
+    "band": "Ka",
+    "uplink": false,
+    "downlink": null
+   }
+  ],
+  "status": null,
+  "sources": [
+   "https://sscspace.com/services/satellite-ground-stations/our-stations/siracha-station/",
+   "https://newspacemarket.com/wp-content/uploads/kls-datasheets/bb4b1bd4b153830df0adeda2249f227e104db5fd.pdf"
+  ],
+  "notes": "Coords from SSC page (2 decimals; datasheet 100.92). Single 7.3m antenna: 'S-Band (uplink and downlink)', 'X-Band (downlink)'. Ka: station page says Ka could be added in future, but datasheet lists Ka receive - conflicting, left null."
+ },
+ {
+  "id": "ssc-south-point",
+  "provider": "SSC",
+  "name": "South Point",
+  "country": "United States (Hawaii)",
+  "latitude_deg": 19.014,
+  "longitude_deg": -155.6633,
+  "altitude_m": 367,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "Ku",
+    "uplink": true,
+    "downlink": true
+   }
+  ],
+  "status": null,
+  "sources": [
+   "https://sscspace.com/services/satellite-ground-stations/our-stations/south-point-station/",
+   "https://ntrs.nasa.gov/api/citations/20205005784/downloads/453NENUGRev5__clean_final_82420.pdf",
+   "https://newspacemarket.com/wp-content/uploads/kls-datasheets/bb4b1bd4b153830df0adeda2249f227e104db5fd.pdf"
+  ],
+  "notes": "Coords = NEN USHI01 13m (USHI02 at 19.0138,-155.6629); altitude from SSC page. SSC: S, X, Ku all 'up and down'; NEN shows X-band transmit 7025-7200 MHz on USHI02."
+ },
+ {
+  "id": "ssc-stockholm-teleport-agesta",
+  "provider": "SSC",
+  "name": "Stockholm Teleport (Ågesta)",
+  "country": "Sweden",
+  "latitude_deg": 59.21,
+  "longitude_deg": 18.08,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "Ku",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "Ka",
+    "uplink": true,
+    "downlink": false
+   }
+  ],
+  "status": null,
+  "sources": [
+   "https://sscspace.com/services/satellite-ground-stations/our-stations/stockholm-teleport/",
+   "https://newspacemarket.com/wp-content/uploads/kls-datasheets/bb4b1bd4b153830df0adeda2249f227e104db5fd.pdf"
+  ],
+  "notes": "Broadcast/telecom teleport, not a TT&C site. Receive 10.7-12.75 GHz; transmit 12.8-14.5 GHz or 17.3-18.4 GHz (latter is a Ka/BSS feeder-link band). Coords from SSC page (2 decimals)."
+ },
+ {
+  "id": "ssc-weilheim",
+  "provider": "SSC",
+  "name": "Weilheim",
+  "country": "Germany",
+  "latitude_deg": 47.87,
+  "longitude_deg": 11.08,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "C",
+    "uplink": false,
+    "downlink": true
+   },
+   {
+    "band": "L",
+    "uplink": false,
+    "downlink": true
+   },
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": false,
+    "downlink": true
+   },
+   {
+    "band": "Ku",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "Ka",
+    "uplink": true,
+    "downlink": true
+   }
+  ],
+  "status": "partner antenna",
+  "sources": [
+   "https://sscspace.com/services/satellite-ground-stations/our-stations/",
+   "https://newspacemarket.com/wp-content/uploads/kls-datasheets/bb4b1bd4b153830df0adeda2249f227e104db5fd.pdf",
+   "https://sscspace.com/wp-content/uploads/2022/08/SSCConnectFolder_web.pdf"
+  ],
+  "notes": "Partner station (DLR Weilheim). Coords/Rx/Tx from SSC partner table. false = band absent from SSC's published transmit/receive list (SSC capabilities datasheet c.2024)."
+ },
+ {
+  "id": "ssc-western-australia-space-center",
+  "provider": "SSC",
+  "name": "Western Australia Space Center",
+  "country": "Australia",
+  "latitude_deg": -29.0457,
+  "longitude_deg": 115.3487,
+  "altitude_m": 250,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "Ku",
+    "uplink": true,
+    "downlink": true
+   }
+  ],
+  "status": null,
+  "sources": [
+   "https://sscspace.com/services/satellite-ground-stations/our-stations/wasc/",
+   "https://ntrs.nasa.gov/api/citations/20205005784/downloads/453NENUGRev5__clean_final_82420.pdf",
+   "https://newspacemarket.com/wp-content/uploads/kls-datasheets/bb4b1bd4b153830df0adeda2249f227e104db5fd.pdf"
+  ],
+  "notes": "Near Dongara. Coords = NEN AUWA01 13m (AUWA02 X-uplink antenna co-located); altitude from SSC page. Directions from SSC datasheet; NEN confirms S up/down, X down (AUWA01) and X uplink 7025-7200 MHz (AUWA02). Ku direction from datasheet only."
+ },
+ {
+  "id": "telespazio-fucino-space-centre-piero-fanti",
+  "provider": "Telespazio",
+  "name": "Fucino Space Centre (Piero Fanti)",
+  "country": "Italy",
+  "latitude_deg": 41.979,
+  "longitude_deg": 13.6007,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "L",
+    "uplink": null,
+    "downlink": null
+   },
+   {
+    "band": "S",
+    "uplink": null,
+    "downlink": null
+   },
+   {
+    "band": "C",
+    "uplink": null,
+    "downlink": null
+   },
+   {
+    "band": "Ku",
+    "uplink": null,
+    "downlink": null
+   },
+   {
+    "band": "Ka",
+    "uplink": null,
+    "downlink": null
+   }
+  ],
+  "status": null,
+  "sources": [
+   "https://www.telespazio.com/en/business/space-players/teleport-services",
+   "https://www.telespazio.com/en/business/space-centres-teleports/fucino-space-centre",
+   "https://en.wikipedia.org/wiki/Fucino_Space_Centre"
+  ],
+  "notes": "Coords from Wikipedia. Telespazio advertises about 50 TT&C antennas in L/S/C/Ku/Ka. TT&C implies command uplink, but direction per band is not published. Mostly GEO/LEOP-oriented; not a self-service GSaaS."
+ },
+ {
+  "id": "viasat-rte-accra-kuntunse",
+  "provider": "Viasat RTE",
+  "name": "Accra (Kuntunse)",
+  "country": "Ghana",
+  "latitude_deg": 5.7499,
+  "longitude_deg": -0.30619,
+  "altitude_m": 91,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": false,
+    "downlink": true
+   },
+   {
+    "band": "Ka",
+    "uplink": false,
+    "downlink": true
+   },
+   {
+    "band": "L",
+    "uplink": null,
+    "downlink": null
+   }
+  ],
+  "status": null,
+  "sources": [
+   "https://www.viasat.com/government/space/real-time-earth/",
+   "https://apps.fcc.gov/els/GetAtt.html?id=311987&x=.",
+   "https://atlasspace.com/wp-content/uploads/2026/04/04102026-ATLAS-Antenna-Network-Map-Specs-FINAL-WEB.pdf",
+   "https://investors.viasat.com/news-releases/news-release-details/viasat-partners-ghana-space-science-and-technology-institute"
+  ],
+  "notes": "7.3 m at Ghana Radio Astronomy Observatory (GSSTI partner). Viasat page lists L/S/X/Ka; L-band direction not documented. S uplink 2025-2110 MHz, S downlink and Ka downlink from Viasat site table in FCC ELS exhibit; X downlink from Viasat page (S/X) plus ATLAS sheet (X Rx only, no X/Ka Tx)."
+ },
+ {
+  "id": "viasat-rte-alice-springs",
+  "provider": "Viasat RTE",
+  "name": "Alice Springs",
+  "country": "Australia",
+  "latitude_deg": -23.7586,
+  "longitude_deg": 133.8809,
+  "altitude_m": 576.74,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": false,
+    "downlink": true
+   },
+   {
+    "band": "Ka",
+    "uplink": false,
+    "downlink": true
+   },
+   {
+    "band": "L",
+    "uplink": null,
+    "downlink": null
+   }
+  ],
+  "status": null,
+  "sources": [
+   "https://www.viasat.com/government/space/real-time-earth/",
+   "https://apps.fcc.gov/els/GetAtt.html?id=311987&x=.",
+   "https://atlasspace.com/wp-content/uploads/2026/04/04102026-ATLAS-Antenna-Network-Map-Specs-FINAL-WEB.pdf"
+  ],
+  "notes": "Two 7.3 m antennas (ASP01, ASP02). L-band listed on Viasat page; direction not documented. S uplink 2025-2110 MHz, S downlink and Ka downlink from Viasat site table in FCC ELS exhibit; X downlink from Viasat page (S/X) plus ATLAS sheet (X Rx only, no X/Ka Tx)."
+ },
+ {
+  "id": "viasat-rte-cordoba-conae-veng",
+  "provider": "Viasat RTE",
+  "name": "Cordoba (CONAE/VENG)",
+  "country": "Argentina",
+  "latitude_deg": -31.5242,
+  "longitude_deg": -64.4636,
+  "altitude_m": 730,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": false,
+    "downlink": true
+   }
+  ],
+  "status": null,
+  "sources": [
+   "https://www.viasat.com/government/space/real-time-earth/",
+   "https://apps.fcc.gov/els/GetAtt.html?id=311987&x=.",
+   "https://atlasspace.com/wp-content/uploads/2026/04/04102026-ATLAS-Antenna-Network-Map-Specs-FINAL-WEB.pdf"
+  ],
+  "notes": "5.4 m S/X at CONAE Teofilo Tabanera centre. S uplink 2025-2110 MHz, S downlink and Ka downlink from Viasat site table in FCC ELS exhibit; X downlink from Viasat page (S/X) plus ATLAS sheet (X Rx only, no X/Ka Tx)."
+ },
+ {
+  "id": "viasat-rte-fairbanks-north-pole-alaska",
+  "provider": "Viasat RTE",
+  "name": "Fairbanks (North Pole), Alaska",
+  "country": "United States",
+  "latitude_deg": 64.794,
+  "longitude_deg": -147.536,
+  "altitude_m": 144,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": false,
+    "downlink": true
+   },
+   {
+    "band": "Ka",
+    "uplink": false,
+    "downlink": true
+   }
+  ],
+  "status": null,
+  "sources": [
+   "https://www.viasat.com/government/space/real-time-earth/",
+   "https://apps.fcc.gov/els/GetAtt.html?id=311987&x=.",
+   "https://atlasspace.com/wp-content/uploads/2026/04/04102026-ATLAS-Antenna-Network-Map-Specs-FINAL-WEB.pdf",
+   "https://asf.alaska.edu/museum-groundstation/"
+  ],
+  "notes": "7.3 m, FCC call sign E140023, 1625 Richardson Hwy, North Pole AK (Alaska Satellite Facility site). The FCC exhibit notes S-band telemetry downlink was not used in the US for that mission. S uplink 2025-2110 MHz, S downlink and Ka downlink from Viasat site table in FCC ELS exhibit; X downlink from Viasat page (S/X) plus ATLAS sheet (X Rx only, no X/Ka Tx)."
+ },
+ {
+  "id": "viasat-rte-guildford",
+  "provider": "Viasat RTE",
+  "name": "Guildford",
+  "country": "United Kingdom",
+  "latitude_deg": 51.242,
+  "longitude_deg": -0.6186,
+  "altitude_m": 136.67,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": false,
+    "downlink": true
+   }
+  ],
+  "status": null,
+  "sources": [
+   "https://www.viasat.com/government/space/real-time-earth/",
+   "https://apps.fcc.gov/els/GetAtt.html?id=311987&x=.",
+   "https://atlasspace.com/wp-content/uploads/2026/04/04102026-ATLAS-Antenna-Network-Map-Specs-FINAL-WEB.pdf"
+  ],
+  "notes": "5.4 m S/X. S uplink 2025-2110 MHz, S downlink and Ka downlink from Viasat site table in FCC ELS exhibit; X downlink from Viasat page (S/X) plus ATLAS sheet (X Rx only, no X/Ka Tx)."
+ },
+ {
+  "id": "viasat-rte-hokkaido-obihiro-taiki",
+  "provider": "Viasat RTE",
+  "name": "Hokkaido (Obihiro / Taiki)",
+  "country": "Japan",
+  "latitude_deg": 42.59809,
+  "longitude_deg": 143.4543,
+  "altitude_m": 17,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": false,
+    "downlink": true
+   },
+   {
+    "band": "Ka",
+    "uplink": false,
+    "downlink": true
+   }
+  ],
+  "status": null,
+  "sources": [
+   "https://www.viasat.com/government/space/real-time-earth/",
+   "https://apps.fcc.gov/els/GetAtt.html?id=311987&x=.",
+   "https://www.viasat.com/news/latest-news/government/2023/viasat-real-time-earth-opens-ground-station-in-japan/",
+   "https://atlasspace.com/wp-content/uploads/2026/04/04102026-ATLAS-Antenna-Network-Map-Specs-FINAL-WEB.pdf"
+  ],
+  "notes": "7.3 m S/X/Ka hosted by Infostellar in Taiki, Hokkaido (2023). S uplink 2025-2110 MHz, S downlink and Ka downlink from Viasat site table in FCC ELS exhibit; X downlink from Viasat page (S/X) plus ATLAS sheet (X Rx only, no X/Ka Tx)."
+ },
+ {
+  "id": "viasat-rte-inuvik-yev",
+  "provider": "Viasat RTE",
+  "name": "Inuvik (YEV)",
+  "country": "Canada",
+  "latitude_deg": 68.3607,
+  "longitude_deg": -133.52,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "Ka",
+    "uplink": false,
+    "downlink": true
+   }
+  ],
+  "status": null,
+  "sources": [
+   "https://apps.fcc.gov/els/GetAtt.html?id=311987&x=."
+  ],
+  "notes": "Listed only in the FCC ELS exhibit as 'Canada (YEV)' (S up/down, Ka down); not on the current Viasat deployments page. Operational status unverified. Weakly sourced."
+ },
+ {
+  "id": "viasat-rte-pendergrass-georgia",
+  "provider": "Viasat RTE",
+  "name": "Pendergrass, Georgia",
+  "country": "United States",
+  "latitude_deg": 34.1746,
+  "longitude_deg": -83.6718,
+  "altitude_m": 204.85,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": false,
+    "downlink": true
+   }
+  ],
+  "status": null,
+  "sources": [
+   "https://www.viasat.com/government/space/real-time-earth/",
+   "https://apps.fcc.gov/els/GetAtt.html?id=311987&x=.",
+   "https://atlasspace.com/wp-content/uploads/2026/04/04102026-ATLAS-Antenna-Network-Map-Specs-FINAL-WEB.pdf"
+  ],
+  "notes": "5.4 m, FCC call sign E160161, 1236 Wayne Poultry Rd. The same FCC exhibit also prints 33°10'29\"N / 230 m; that disagrees with its own table and the Viasat page (34.18 N), so 34.1746 is used. S uplink 2025-2110 MHz, S downlink and Ka downlink from Viasat site table in FCC ELS exhibit; X downlink from Viasat page (S/X) plus ATLAS sheet (X Rx only, no X/Ka Tx)."
+ },
+ {
+  "id": "viasat-rte-pitea-ojebyn",
+  "provider": "Viasat RTE",
+  "name": "Piteå (Öjebyn)",
+  "country": "Sweden",
+  "latitude_deg": 65.33698,
+  "longitude_deg": 21.42607,
+  "altitude_m": 12,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": false,
+    "downlink": true
+   },
+   {
+    "band": "Ka",
+    "uplink": false,
+    "downlink": true
+   }
+  ],
+  "status": null,
+  "sources": [
+   "https://www.viasat.com/government/space/real-time-earth/",
+   "https://apps.fcc.gov/els/GetAtt.html?id=311987&x=.",
+   "https://atlasspace.com/wp-content/uploads/2026/04/04102026-ATLAS-Antenna-Network-Map-Specs-FINAL-WEB.pdf"
+  ],
+  "notes": "7.3 m. Viasat page says 'X-Y band' (apparent typo); FCC exhibit lists S up/down and Ka down; altitude ~12 m. S uplink 2025-2110 MHz, S downlink and Ka downlink from Viasat site table in FCC ELS exhibit; X downlink from Viasat page (S/X) plus ATLAS sheet (X Rx only, no X/Ka Tx)."
+ },
+ {
+  "id": "viasat-rte-pretoria",
+  "provider": "Viasat RTE",
+  "name": "Pretoria",
+  "country": "South Africa",
+  "latitude_deg": -25.88333,
+  "longitude_deg": 27.7,
+  "altitude_m": 1530,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": false,
+    "downlink": true
+   },
+   {
+    "band": "Ka",
+    "uplink": false,
+    "downlink": true
+   }
+  ],
+  "status": null,
+  "sources": [
+   "https://www.viasat.com/government/space/real-time-earth/",
+   "https://apps.fcc.gov/els/GetAtt.html?id=311987&x=.",
+   "https://atlasspace.com/wp-content/uploads/2026/04/04102026-ATLAS-Antenna-Network-Map-Specs-FINAL-WEB.pdf"
+  ],
+  "notes": "7.3 m S/X/Ka at Hartebeesthoek. FCC exhibit gives only arc-minute precision (25°53'S 27°42'E); Viasat page prints '25.88 N' (sign typo). S uplink 2025-2110 MHz, S downlink and Ka downlink from Viasat site table in FCC ELS exhibit; X downlink from Viasat page (S/X) plus ATLAS sheet (X Rx only, no X/Ka Tx)."
+ },
+ {
+  "id": "viasat-rte-shimoji-shima",
+  "provider": "Viasat RTE",
+  "name": "Shimoji-shima",
+  "country": "Japan",
+  "latitude_deg": 24.8268,
+  "longitude_deg": 125.1491,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "Ka",
+    "uplink": false,
+    "downlink": true
+   }
+  ],
+  "status": null,
+  "sources": [
+   "https://apps.fcc.gov/els/GetAtt.html?id=311987&x=."
+  ],
+  "notes": "Listed only in the FCC ELS exhibit's Viasat international site table (S up/down, Ka down); not on the current Viasat deployments page. Operational status unverified; X not documented. Weakly sourced."
+ },
+ {
+  "id": "viasat-rte-ushuaia",
+  "provider": "Viasat RTE",
+  "name": "Ushuaia",
+  "country": "Argentina",
+  "latitude_deg": -54.5,
+  "longitude_deg": -67.11,
+  "altitude_m": null,
+  "precision": "site",
+  "bands": [
+   {
+    "band": "S",
+    "uplink": true,
+    "downlink": true
+   },
+   {
+    "band": "X",
+    "uplink": false,
+    "downlink": true
+   }
+  ],
+  "status": null,
+  "sources": [
+   "https://www.viasat.com/government/space/real-time-earth/",
+   "https://atlasspace.com/wp-content/uploads/2026/04/04102026-ATLAS-Antenna-Network-Map-Specs-FINAL-WEB.pdf"
+  ],
+  "notes": "7.3 m S/X (Ka upgradable) per Viasat page, which publishes coordinates to 0.01 deg. S Tx 2025-2110 MHz and X Rx only per ATLAS sheet. Not in FCC exhibit."
+ }
+]

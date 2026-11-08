@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from "vue"
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue"
 import Icon from "./Icon.vue"
 import { store, select, showMenu, openStudy, setDraft, addTargetAt, addStationAt } from "../store"
 import { applyDrafts, fieldKey } from "../mission"
 import type { MissionDocument } from "../types"
 import type { TargetSite } from "../domain"
 import { LAYER_LABELS, mapControls } from "../commands"
-import { MapView, type MapHit } from "../draw/map"
+import { MapView, type CatalogMark, type MapHit } from "../draw/map"
 import { paletteVersion, sizeCanvas } from "../draw/canvas"
 import { trackAt } from "../domain"
 import { clamp, fmtLat, fmtLon, wrap } from "../format"
@@ -53,8 +53,23 @@ const sites = computed<TargetSite[] | null>(() => {
     reqs: doc.requests.filter((r) => r.target === t.id).map((r) => r.id),
   }))
 })
+/** While choosing ground stations, every catalog site is on the map and clicking one ticks it. */
+const catalog = computed<CatalogMark[] | null>(() => {
+  if (store.sel.kind !== "pick-stations") return null
+  const present = new Set((drafted.value?.stations ?? []).map((s) => s.site_id).filter(Boolean))
+  const picked = new Set(store.stationPick)
+  const shown = new Set(store.stationShown)
+  return store.groundSites.filter((s) => shown.has(s.id) || picked.has(s.id)).map((s) => ({
+    id: s.id,
+    name: s.name,
+    provider: s.provider,
+    lon: s.longitude_deg,
+    lat: s.latitude_deg,
+    state: present.has(s.id) ? "present" : picked.has(s.id) ? "picked" : "available",
+  }))
+})
 const placing = ref(false)
-const scene = () => ({ run: store.run, stage: store.stage, t: store.t, sel: store.sel, layers: store.layers, track: store.track, hiddenEvents: store.hiddenEvents, targets: sites.value, stations: stations.value, coverageAltitudeKm: coverageAltitudeKm.value })
+const scene = () => ({ run: store.run, stage: store.stage, t: store.t, sel: store.sel, layers: store.layers, track: store.track, hiddenEvents: store.hiddenEvents, targets: sites.value, stations: stations.value, coverageAltitudeKm: coverageAltitudeKm.value, catalog: catalog.value })
 
 const TRAILS = [
   { v: 0.25, label: "¼ orbit" },
@@ -98,16 +113,22 @@ const redraw = () => (frame ||= requestAnimationFrame(draw))
 
 watch(() => [store.run, store.run?.status, store.stage, store.t, store.sel, store.view, paletteVersion.value], redraw)
 watch(() => [store.layers, store.track, store.hiddenEvents], redraw, { deep: true })
-watch([sites, stations, coverageAltitudeKm], redraw)
+watch([sites, stations, coverageAltitudeKm, catalog], redraw)
 watch(mission, (m) => !m && (placing.value = false))
 
 function fit() {
   const cv = canvas.value
   if (!cv) return
   const r = cv.getBoundingClientRect()
-  view.fit(store.run, r.width, r.height, sites.value, stations.value)
+  // While choosing ground stations, the catalog sites on show are part of what to fit.
+  const marks = (catalog.value ?? []).map((m) => ({ id: m.id, site: m.name, lat: m.lat, lon: m.lon, reqs: [] }))
+  view.fit(store.run, r.width, r.height, sites.value, [...(stations.value ?? []), ...marks])
   redraw()
 }
+watch(
+  () => store.sel.kind === "pick-stations",
+  (picking) => picking && nextTick(fit),
+)
 function focus() {
   store.view = "map"
   const run = store.run
@@ -184,7 +205,10 @@ function up(e: PointerEvent) {
   else if (drag && !drag.moved) {
     const [x, y] = local(e)
     const hit = view.hit(scene(), x, y)
-    if (hit?.kind === "asset") select({ kind: "asset", id: hit.id })
+    if (hit?.kind === "catalog") {
+      const id = hit.site.id
+      store.stationPick = store.stationPick.includes(id) ? store.stationPick.filter((x) => x !== id) : [...store.stationPick, id]
+    } else if (hit?.kind === "asset") select({ kind: "asset", id: hit.id })
     else if (hit?.kind === "target" && hit.site.id) select({ kind: "target", id: hit.site.id })
     else if (hit?.kind === "ghost") hit.ghost.to?.id ? select({ kind: "target", id: hit.ghost.to.id }) : select({ kind: "request", id: hit.ghost.reqs[0] })
     else if (!hit && placing.value && mission.value) addTargetAt(mission.value.id, ...ground(x, y))
@@ -291,6 +315,11 @@ onUnmounted(() => ro.disconnect())
         <b>▲ {{ tip.hit.site.site }}</b>
         <span class="mono">{{ fmtLat(tip.hit.site.lat) }} {{ fmtLon(tip.hit.site.lon) }} · {{ tip.hit.site.minElevation }}° mask</span>
         <span v-if="mission" class="hint">Ground station · drag to move · click for coverage</span>
+      </template>
+      <template v-else-if="tip.hit.kind === 'catalog'">
+        <b>{{ tip.hit.site.provider }} {{ tip.hit.site.name }}</b>
+        <span class="mono">{{ fmtLat(tip.hit.site.lat) }} {{ fmtLon(tip.hit.site.lon) }}</span>
+        <span class="hint">{{ tip.hit.site.state === "picked" ? "Ticked · click to untick" : "Click to tick" }}</span>
       </template>
       <template v-else-if="tip.hit.kind === 'ghost'">
         <b>{{ tip.hit.ghost.target }} · where the open run served it</b>

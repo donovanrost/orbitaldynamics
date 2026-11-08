@@ -2,7 +2,7 @@
 // under keys like "fleet|helios|altitude_km" or "request|r1|parameters|target_radius_km", so
 // one Save sends every pending change and the server checks the whole document at once.
 import { humanize } from "./format"
-import type { Commanding, FleetGroup, MissionDocument, MissionRequest, MissionStation, MissionTarget } from "./types"
+import type { Commanding, FleetGroup, GroundSite, MissionDocument, MissionRequest, MissionStation, MissionTarget } from "./types"
 
 export type ItemKind = "fleet" | "target" | "request" | "station"
 
@@ -16,7 +16,7 @@ const TEXT = new Set(["design_id", "target", "model", "fidelity", "activity_type
 /** Numbers that may be left blank to fall back to a default. */
 const OPTIONAL = new Set(["spacing_deg", "booked_at_s"])
 /** On/off fields that may be absent from the saved document. */
-const BOOLEAN = new Set(["needs_uplink"])
+const BOOLEAN = new Set(["needs_uplink", "uplink"])
 /** Request times are edited as seconds after the mission epoch. */
 export const RELATIVE = new Set(["starts_at_s", "ends_at_s", "booked_at_s"])
 
@@ -139,6 +139,42 @@ export function newItem(doc: MissionDocument, kind: ItemKind, source?: Item): It
     if (list.length) t.longitude_deg = wrap180(t.longitude_deg + (source ? 1 : 10))
   }
   return from
+}
+
+/**
+ * Whether commands can be uplinked from a catalog site: true if any band is documented as
+ * uplink, false if every band is documented as receive-only, null when unknown. (The server's
+ * `GroundSites.uplink?/1` says the same.)
+ */
+export function siteUplink(site: GroundSite): boolean | null {
+  if (site.bands.some((b) => b.uplink === true)) return true
+  if (site.bands.length && site.bands.every((b) => b.uplink === false)) return false
+  return null
+}
+
+const slug = (s: string) =>
+  s
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "") || "station"
+
+/**
+ * A mission station copied from a catalog site, named like "ksat-svalbard" or "aws-oregon-1".
+ * Five degrees is a common commercial elevation mask.
+ */
+export function stationFromSite(doc: MissionDocument, site: GroundSite): MissionStation {
+  const id = uniqueId(doc, "station", slug(`${site.provider.split(" ")[0]} ${site.name.split(/[(,]/)[0]}`))
+  return {
+    id,
+    name: id,
+    latitude_deg: site.latitude_deg,
+    longitude_deg: site.longitude_deg,
+    altitude_km: site.altitude_m == null ? 0 : +(site.altitude_m / 1000).toFixed(4),
+    minimum_elevation_deg: 5,
+    site_id: site.id,
+    uplink: siteUplink(site),
+  }
 }
 
 /** A request at `targetId` covering the whole horizon, modelled on the mission's last request. */

@@ -37,6 +37,7 @@ const commandingOn = computed(() => {
 const cmd = computed(() => doc.value.commanding ?? COMMANDING_DEFAULTS)
 const setCommanding = (on: boolean) => setDraft(key.value, COMMANDING_KEY, on ? "on" : "off", doc.value.commanding ? "on" : "off")
 const stationCount = computed(() => doc.value.stations?.length ?? 0)
+const receiveOnly = computed(() => (doc.value.stations ?? []).filter((s) => s.uplink === false).length)
 const exempt = computed(() => doc.value.requests.filter((r) => r.needs_uplink === false).length)
 /** Designs whose spacecraft stop serving during a pass. */
 const blockingDesigns = computed(() => designs.value.filter((d) => d.craft?.assembly?.bus.serve_during_uplink === false).map((d) => d.craft!.name.split(" ·")[0]))
@@ -122,7 +123,17 @@ const blockingDesigns = computed(() => designs.value.filter((d) => d.craft?.asse
           A service waits for a pass to its own spacecraft that starts after the request is booked, lasts at least the minimum pass, and ends at least the lead
           time before the service starts. Relaying commands between spacecraft over crosslinks isn't modelled yet.
         </p>
-        <p v-if="!stationCount" class="note warnnote">Add a ground station to plan uplinks. Until then, runs don't check them.</p>
+        <template v-if="!stationCount">
+          <p class="note warnnote">Add a ground station to plan uplinks. Until then, runs don't check them.</p>
+          <div class="actions full">
+            <button class="btn" :disabled="!isOpen" @click="select({ kind: 'pick-stations' })">Choose ground stations…</button>
+          </div>
+          <p class="note">
+            {{ isOpen ? "Pick from known commercial sites (KSAT, SSC, AWS and others)." : "Open the mission to add one." }} You can also right-click the map for a custom
+            site.
+          </p>
+        </template>
+        <p v-if="stationCount && receiveOnly === stationCount" class="note warnnote">Every ground station in this mission is receive-only, so no pass can carry a command.</p>
         <p v-if="exempt" class="note">{{ exempt }} {{ exempt === 1 ? "request doesn't" : "requests don't" }} need an uplink.</p>
         <p class="note">
           <template v-if="blockingDesigns.length">{{ blockingDesigns.join(", ") }} can't serve during a pass, so every pass to {{ blockingDesigns.length === 1 ? "it" : "them" }} blocks service, even one that carries nothing. </template>

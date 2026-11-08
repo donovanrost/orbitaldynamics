@@ -16,6 +16,7 @@ defmodule OrbitalWorkbenchWeb.WorkbenchJSON do
     %{
       library_version: to_string(Application.spec(:orbital_dynamics, :vsn)),
       component_kinds: Catalog.describe_kinds(),
+      ground_sites: OrbitalWorkbench.GroundSites.list(),
       components:
         components
         |> Map.values()

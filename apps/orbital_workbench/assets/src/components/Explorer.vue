@@ -115,7 +115,17 @@ function itemMenu(e: MouseEvent, kind: ItemKind, id: string) {
               <span class="glyph">⌖</span><span class="name">{{ t.name }}</span>
               <span class="meta"><span v-if="edited('target', t.id)" class="dirty">●</span>{{ t.latitude_deg.toFixed(1) }}°, {{ t.longitude_deg.toFixed(1) }}°</span>
             </button>
-            <div class="titem thead" style="--d: 1"><span class="name">Ground stations</span><span class="meta">{{ doc.stations?.length ?? 0 }}</span><button class="add" title="Add a ground station" aria-label="Add a ground station" @click="add('station')">+</button></div>
+            <div
+              class="titem thead"
+              style="--d: 1"
+              @contextmenu="menu($event, [{ label: 'Choose from the catalog…', run: () => select({ kind: 'pick-stations' }) }, { label: 'Add a custom station', run: () => add('station') }])"
+            >
+              <span class="name">Ground stations</span><span class="meta">{{ doc.stations?.length ?? 0 }}</span>
+              <button class="add" title="Choose ground stations from the catalog" aria-label="Choose ground stations" @click="select({ kind: 'pick-stations' })">+</button>
+            </div>
+            <button v-if="!doc.stations?.length" class="titem empty" style="--d: 2" title="Known commercial sites, for uplinks and coverage" @click="select({ kind: 'pick-stations' })">
+              <span class="glyph">+</span><span class="name">Choose ground stations</span>
+            </button>
             <button
               v-for="st in doc.stations ?? []"
               :key="st.id"

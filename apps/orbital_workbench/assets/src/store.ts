@@ -3,8 +3,8 @@ import { api, ApiError } from "./api"
 import { connectRuns } from "./socket"
 import { clamp, shortId } from "./format"
 import { executed, stageMeta } from "./domain"
-import { applyDrafts, cannotDelete, findItem, generate, itemPrefix, items, newItem, newRequest, NOUN, type GenerateSpec, type ItemKind } from "./mission"
-import type { Assembly, BottomTab, Component, ComponentKind, MissionDocument, MissionStation, MissionTarget, RunDetail, RunSummary, Selection, Spacecraft, Study, WorkspaceId } from "./types"
+import { applyDrafts, cannotDelete, findItem, generate, itemPrefix, items, newItem, newRequest, NOUN, stationFromSite, type GenerateSpec, type ItemKind } from "./mission"
+import type { Assembly, BottomTab, Component, ComponentKind, GroundSite, MissionDocument, MissionStation, MissionTarget, RunDetail, RunSummary, Selection, Spacecraft, Study, WorkspaceId } from "./types"
 
 export interface Toast {
   id: number
@@ -49,6 +49,11 @@ export const store = reactive({
   spacecraft: [] as Spacecraft[],
   componentKinds: [] as ComponentKind[],
   components: [] as Component[],
+  groundSites: [] as GroundSite[],
+  /** Catalog sites ticked in the station picker, shared with the map. */
+  stationPick: [] as string[],
+  /** Catalog sites the picker's filter currently shows. */
+  stationShown: [] as string[],
   studies: [] as Study[],
   runs: [] as RunSummary[],
 
@@ -315,6 +320,7 @@ export async function boot() {
     store.spacecraft = ws.spacecraft
     store.componentKinds = ws.component_kinds ?? []
     store.components = ws.components ?? []
+    store.groundSites = ws.ground_sites ?? []
     store.studies = ws.studies
     store.runs = ws.runs
     const fromUrl = location.pathname.match(/^\/runs\/([0-9a-f-]{36})$/)?.[1]
@@ -511,6 +517,25 @@ export async function addStationAt(studyId: string, lon: number, lat: number) {
     items(doc, "station").push(st)
   })
   if (ok) select({ kind: "station", id })
+  return ok
+}
+
+/** Adds the chosen catalog sites as mission stations in one save, with any pending edits. */
+export async function addCatalogStations(studyId: string, siteIds: string[]) {
+  const sites = siteIds.map((id) => store.groundSites.find((s) => s.id === id)).filter((s): s is GroundSite => !!s)
+  let added: string[] = []
+  const ok = await saveMission(studyId, (doc) => {
+    added = sites.map((site) => {
+      const st = stationFromSite(doc, site)
+      items(doc, "station").push(st)
+      return st.id
+    })
+  })
+  if (ok) {
+    store.stationPick = []
+    select(added.length === 1 ? { kind: "station", id: added[0] } : { kind: "study", id: studyId })
+    toast(`Added ${added.length} ground ${added.length === 1 ? "station" : "stations"}.`)
+  }
   return ok
 }
 

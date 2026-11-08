@@ -12,11 +12,15 @@ defmodule OrbitalWorkbench.Missions do
         "targets" => [%{"id", "name", "latitude_deg", "longitude_deg", "altitude_km", "minimum_elevation_deg"}],
         "requests" => [%{"id", "model", "target", "starts_at_s", "ends_at_s", "duration_s", "value", "parameters"}],
         "exclusion_regions" => [%{"id", "latitude_deg", "longitude_deg", "radius_km"}],
-        "stations" => [%{"id", "name", "latitude_deg", "longitude_deg", "altitude_km", "minimum_elevation_deg"}],
+        "stations" => [%{"id", "name", "latitude_deg", "longitude_deg", "altitude_km", "minimum_elevation_deg",
+                         "site_id" (catalog site it came from, optional), "uplink" (true | false | nil)}],
         "commanding" => %{"routing", "lead_time_s", "minimum_contact_s"} | nil
       }
 
   Stations are optional. Each run finds every spacecraft's contact windows with each station.
+  A station with `"uplink" => false` can't transmit, so it counts for coverage but never carries
+  commands; nil means unknown and is treated as able to uplink. See `OrbitalWorkbench.GroundSites`
+  for the catalog stations are usually chosen from.
   With commanding on and at least one station, services wait for a pass that can carry their
   command; requests may set `needs_uplink` and `booked_at_s`. See `Missions.Commanding`.
 
@@ -182,7 +186,7 @@ defmodule OrbitalWorkbench.Missions do
 
       (s = Enum.find(stations, &(not site?(&1)))) != nil ->
         {:error,
-         "Ground station #{s["id"]} needs a latitude within ±90°, a longitude within ±180° and a minimum elevation within ±90°."}
+         "Ground station #{s["id"]} needs a latitude within ±90°, a longitude within ±180°, a minimum elevation within ±90° and an uplink setting that is on, off or unknown."}
 
       (r = Enum.find(requests, &(not in_horizon?(&1, doc)))) != nil ->
         {:error,
@@ -351,7 +355,8 @@ defmodule OrbitalWorkbench.Missions do
   defp site?(s) do
     is_binary(s["id"]) and s["id"] != "" and in_range?(s["latitude_deg"], 90) and
       in_range?(s["longitude_deg"], 180) and in_range?(s["minimum_elevation_deg"] || 5, 90) and
-      is_number(s["altitude_km"] || 0)
+      is_number(s["altitude_km"] || 0) and s["uplink"] in [nil, true, false] and
+      (s["site_id"] == nil or is_binary(s["site_id"]))
   end
 
   defp in_range?(x, limit), do: is_number(x) and x >= -limit and x <= limit

@@ -49,6 +49,17 @@ export interface MapScene {
   /** Ground stations, and the lowest fleet altitude for the selected station's coverage circle. */
   stations?: TargetSite[] | null
   coverageAltitudeKm?: number | null
+  /** Catalog sites shown while choosing ground stations: ticked, already in the mission, or available. */
+  catalog?: CatalogMark[] | null
+}
+
+export interface CatalogMark {
+  id: string
+  name: string
+  provider: string
+  lon: number
+  lat: number
+  state: "picked" | "present" | "available"
 }
 
 type TrackPt = readonly [lon: number, lat: number, t: number]
@@ -63,6 +74,7 @@ export type MapHit =
   | { kind: "target"; site: TargetSite }
   | { kind: "ghost"; ghost: TargetGhost }
   | { kind: "station"; site: TargetSite }
+  | { kind: "catalog"; site: CatalogMark }
 
 /** Equirectangular view of the Earth in body-fixed coordinates. */
 export class MapView {
@@ -127,6 +139,11 @@ export class MapView {
       const [sx, sy] = this.proj(this.rel(p.lon), p.lat)
       if (Math.hypot(sx - x, sy - y) < 10) return { kind: "asset", id: a.id, lat: p.lat, lon: p.lon }
     }
+    for (const site of scene.catalog ?? []) {
+      if (site.state === "present") continue
+      const [sx, sy] = this.proj(this.rel(site.lon), site.lat)
+      if (Math.hypot(sx - x, sy - y) < 8) return { kind: "catalog", site }
+    }
     for (const site of scene.stations ?? []) {
       const [sx, sy] = this.proj(this.rel(site.lon), site.lat)
       if (Math.hypot(sx - x, sy - y) < 10) return { kind: "station", site }
@@ -152,6 +169,7 @@ export class MapView {
     this.drawGraticule(g)
     if (!run) {
       this.drawStations(g, scene, null, 0)
+      this.drawCatalog(g, scene.catalog)
       return this.drawTargets(g, this.sites(scene), 0, [], scene.sel, scene.layers.labels)
     }
     const abs = run.epoch_s + scene.t
@@ -166,6 +184,7 @@ export class MapView {
     if (layers.mask && maskAsset) this.drawMask(g, run, maskAsset, abs, selReq?.min_el ?? 10)
     if (layers.tracks) this.drawTracks(g, run, abs, scene.sel, scene.track, scene.hiddenEvents ?? {})
     this.drawStations(g, scene, run, abs)
+    this.drawCatalog(g, scene.catalog)
     const ghosts = this.ghosts(scene)
     this.drawGhosts(g, ghosts, abs, acts)
     // A moved target's services happened at its ghost, so only the ghost lights up for them.
@@ -305,6 +324,36 @@ export class MapView {
    * Ground stations: a triangle each, the selected one's coverage circle for the fleet's lowest
    * altitude, and a link line to every spacecraft in contact at the playhead.
    */
+  /** Catalog sites while picking: small open triangles, filled once ticked; ticked ones are labelled. */
+  private drawCatalog(g: CanvasRenderingContext2D, marks: CatalogMark[] | null | undefined) {
+    if (!marks?.length) return
+    g.save()
+    g.font = mono(10)
+    g.textBaseline = "middle"
+    for (const m of marks) {
+      if (m.state === "present") continue // drawn as a mission station already
+      for (const off of this.copies(m.lon, m.lon)) {
+        const [x, y] = this.proj(this.rel(m.lon) + off, m.lat)
+        const picked = m.state === "picked"
+        g.beginPath()
+        g.moveTo(x, y - 4.5)
+        g.lineTo(x + 4, y + 3)
+        g.lineTo(x - 4, y + 3)
+        g.closePath()
+        g.fillStyle = picked ? C["--focus"] : alpha(C["--panel"], 0.8)
+        g.fill()
+        g.strokeStyle = picked ? C["--focus"] : alpha(C["--fg2"], 0.8)
+        g.lineWidth = 1.2
+        g.stroke()
+        if (picked) {
+          g.fillStyle = C["--focus"]
+          g.fillText(m.name, x + 8, y)
+        }
+      }
+    }
+    g.restore()
+  }
+
   private drawStations(g: CanvasRenderingContext2D, scene: MapScene, run: RunDetail | null, abs: number) {
     const stations = scene.stations ?? []
     if (!stations.length) return

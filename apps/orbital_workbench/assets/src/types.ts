@@ -186,6 +186,27 @@ export interface MissionStation {
   longitude_deg: number
   altitude_km: number
   minimum_elevation_deg: number
+  /** The catalog site this station was chosen from, if any. */
+  site_id?: string | null
+  /** False for a receive-only station: it counts for coverage but can't carry commands. Null or absent: unknown, treated as able. */
+  uplink?: boolean | null
+}
+
+/** A known commercial ground station site, from the workbench's catalog. */
+export interface GroundSite {
+  id: string
+  provider: string
+  name: string
+  country: string | null
+  latitude_deg: number
+  longitude_deg: number
+  altitude_m: number | null
+  /** "site": the antenna farm itself; "city": only the nearby town is published. */
+  precision: "site" | "city"
+  bands: { band: string; uplink: boolean | null; downlink: boolean | null }[]
+  status: string | null
+  sources: string[]
+  notes: string | null
 }
 
 export interface MissionRequest {
@@ -253,6 +274,7 @@ export interface Workspace {
   library_version: string
   component_kinds: ComponentKind[]
   components: Component[]
+  ground_sites?: GroundSite[]
   spacecraft: Spacecraft[]
   studies: Study[]
   runs: RunSummary[]
@@ -482,6 +504,7 @@ export type Selection =
   | { kind: "target"; id: string }
   | { kind: "station"; id: string }
   | { kind: "generate" }
+  | { kind: "pick-stations" }
   | { kind: "run"; id: string }
   | { kind: "design"; id: string }
   | { kind: "component"; id: string }

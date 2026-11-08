@@ -18,6 +18,8 @@ defmodule OrbitalWorkbench.Missions.Commanding do
   to that spacecraft itself. Relayed delivery over crosslinks would be another routing that
   changes which passes are eligible and when the command is on board.
 
+  Passes over a station with `"uplink" => false` (receive-only) never carry commands.
+
   Whether a spacecraft can keep serving during a pass is a property of its design
   (`assembly.bus.serve_during_uplink`, default true). Designs that can't have every allocated
   pass block their service, which is conservative: passes that carry nothing block too.
@@ -81,6 +83,12 @@ defmodule OrbitalWorkbench.Missions.Commanding do
   def delivery(inputs, windows) do
     doc = inputs["document"]
     c = doc["commanding"]
+
+    # Receive-only stations still count for coverage, but can't carry commands.
+    receive_only =
+      for st <- inputs["stations"] || [], st["uplink"] == false, into: MapSet.new(), do: st["id"]
+
+    windows = Enum.reject(windows, &MapSet.member?(receive_only, &1.station))
 
     if length(windows) > CommandDelivery.max_contacts() do
       {:error,

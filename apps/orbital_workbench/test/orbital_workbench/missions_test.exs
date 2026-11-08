@@ -377,6 +377,19 @@ defmodule OrbitalWorkbench.MissionsTest do
     assert {:ok, %{"service_blocking_asset_ids" => [^asset]}} =
              OrbitalWorkbench.Missions.Commanding.delivery(blocking, [])
 
+    # A receive-only station counts for coverage but its passes carry no commands.
+    receive_only = put_in(run.inputs, ["stations", Access.at(0), "uplink"], false)
+    window = %{asset: asset, station: "upstream", start: 1.0, end: 100.0, clipped: false}
+
+    assert {:ok, %{"contacts" => []}} =
+             OrbitalWorkbench.Missions.Commanding.delivery(receive_only, [window])
+
+    assert {:ok, %{"contacts" => [_]}} =
+             OrbitalWorkbench.Missions.Commanding.delivery(run.inputs, [window])
+
+    assert {:error, _} =
+             Missions.validate(put_in(doc, ["stations", Access.at(0), "uplink"], "maybe"))
+
     # A request that doesn't need an uplink is served anyway.
     {_run, stage} = run!(put_in(late, ["requests", Access.at(0), "needs_uplink"], false))
     assert length(stage["activities"]) == 1
