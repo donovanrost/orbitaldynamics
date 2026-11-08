@@ -339,3 +339,13 @@ export function documentChanges(before: MissionDocument, after: MissionDocument)
   }
   return out
 }
+
+/**
+ * A station's uplink standing as planning will treat it. Unknown counts as able, so it's
+ * labelled as an assumption wherever the station appears.
+ */
+export function stationUplink(st: Pick<MissionStation, "uplink">): { short: string; label: string; tone: "ok" | "warn" | "neutral" } {
+  if (st.uplink === true) return { short: "uplink", label: "Can uplink", tone: "ok" }
+  if (st.uplink === false) return { short: "receive only", label: "Receive only", tone: "neutral" }
+  return { short: "uplink assumed", label: "Uplink assumed (not documented)", tone: "warn" }
+}

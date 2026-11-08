@@ -11,9 +11,9 @@ export interface Command {
   run: () => void
 }
 
-type MapControls = { fit: () => void; focus: () => void }
+type MapControls = { fit: () => void; focus: () => void; frame: (box: [number, number, number, number]) => void }
 /** The ground-track view registers its camera controls here when mounted. */
-export const mapControls: MapControls = { fit: () => {}, focus: () => {} }
+export const mapControls: MapControls = { fit: () => {}, focus: () => {}, frame: () => {} }
 
 export const setTab = (tab: BottomTab) => {
   store.tab = tab

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Chooses ground stations from the catalog of known commercial sites. Ticked sites also light up
 // on the map, where clicking one ticks it too. Nothing is saved until Add.
-import { computed, onUnmounted, ref, watchEffect } from "vue";
+import { computed, onUnmounted, reactive, ref, watchEffect } from "vue";
 import Section from "../Section.vue";
 import {
   store,
@@ -18,7 +18,24 @@ const study = computed(() => openStudy()!);
 const doc = computed(() => study.value.document!);
 const query = ref("");
 const provider = ref("");
-const uplinkOnly = ref(!!doc.value.commanding);
+// Three kinds of site, filtered separately: planning treats "unknown" as able to uplink, which
+// matters when the mission needs command delivery.
+type UplinkKind = "documented" | "unknown" | "receive";
+const kindOf = (s: GroundSite): UplinkKind => {
+  const u = siteUplink(s);
+  return u === true ? "documented" : u === false ? "receive" : "unknown";
+};
+const showKinds = reactive<Record<UplinkKind, boolean>>({
+  documented: true,
+  unknown: true,
+  receive: !doc.value.commanding,
+});
+const UPLINK_FILTERS: { id: UplinkKind; label: string }[] = [
+  { id: "documented", label: "Documented uplink" },
+  { id: "unknown", label: "Uplink unknown" },
+  { id: "receive", label: "Receive only" },
+];
+const kindCount = (k: UplinkKind) => store.groundSites.filter((s) => kindOf(s) === k).length;
 
 const inMission = computed(
   () =>
@@ -32,7 +49,7 @@ const shown = computed(() => {
   return store.groundSites.filter(
     (s) =>
       (!provider.value || s.provider === provider.value) &&
-      (!uplinkOnly.value || siteUplink(s) !== false) &&
+      showKinds[kindOf(s)] &&
       (!q ||
         `${s.name} ${s.provider} ${s.country ?? ""}`.toLowerCase().includes(q)),
   );
@@ -65,10 +82,12 @@ const bandLabel = (b: GroundSite["bands"][number]) =>
 const uplinkNote = (s: GroundSite) => {
   const u = siteUplink(s);
   return u === true
-    ? "can uplink"
+    ? "documented uplink"
     : u === false
       ? "receive only"
-      : "uplink unknown";
+      : doc.value.commanding
+        ? "uplink unknown · planning assumes it can"
+        : "uplink unknown";
 };
 const cancel = () => (
   (store.stationPick = []),
@@ -119,14 +138,24 @@ onUnmounted(() => {
         <option value="">All providers</option>
         <option v-for="p in providers" :key="p" :value="p">{{ p }}</option>
       </select>
-      <label class="check full"
-        ><input v-model="uplinkOnly" type="checkbox" /> Hide receive-only
-        sites</label
-      >
+      <div class="k">Uplink</div>
+      <div class="uplink-filters" role="group" aria-label="Show sites by uplink">
+        <button
+          v-for="f in UPLINK_FILTERS"
+          :key="f.id"
+          class="seg"
+          :aria-pressed="showKinds[f.id]"
+          @click="showKinds[f.id] = !showKinds[f.id]"
+        >
+          {{ f.label }}<span class="n">{{ kindCount(f.id) }}</span>
+        </button>
+      </div>
       <p v-if="doc.commanding" class="note">
-        This mission plans command uplinks, and only sites that can transmit
-        carry commands. Sites whose uplink isn't documented are kept and assumed
-        able; you can change that per station.
+        This mission delivers commands by uplink. Receive-only sites never carry
+        commands. Planning assumes a site with an undocumented uplink can
+        transmit; its station is marked "uplink assumed" and the run records the
+        assumption. Untick "Can uplink commands" on a station if you know
+        otherwise.
       </p>
     </div>
   </Section>
@@ -243,5 +272,10 @@ onUnmounted(() => {
 }
 .pad {
   padding: 0 16px 8px;
+}
+.uplink-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
 }
 </style>

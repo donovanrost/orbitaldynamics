@@ -22,6 +22,8 @@ const canEdit = computed(() => {
   const s = openStudy()
   return s?.id === run.value.study_id && (!!s.document || s.editable)
 })
+// Stations whose uplink this run assumed (older runs didn't record the basis, so fall back to the flag).
+const assumed = computed(() => (run.value.stations ?? []).filter((s) => (s.uplink_basis ? s.uplink_basis === "assumed_can_uplink" : s.uplink == null)))
 const ex = computed(() => run.value.operations?.execution ?? {})
 </script>
 
@@ -63,6 +65,13 @@ const ex = computed(() => run.value.operations?.execution ?? {})
       <div class="k">Epoch</div><div class="v">{{ fmtUTC(run.epoch_s) }}</div>
       <div class="k">Horizon</div><div class="v">{{ run.duration_s }} s</div>
       <template v-if="run.spacecraft_design"><div class="k">Design</div><div class="v text">{{ run.spacecraft_design.name }}</div></template>
+      <template v-if="run.stations?.length">
+        <div class="k">Ground stations</div>
+        <div class="v text">{{ run.stations.length }}{{ assumed.length ? ` · ${assumed.length} uplink assumed` : "" }}</div>
+        <p v-if="assumed.length" class="note">
+          Planning assumed {{ assumed.map((s) => s.name).join(", ") }} could uplink: their uplink isn't documented. Uplink results that rely on them rest on that.
+        </p>
+      </template>
     </div>
   </Section>
   <Section title="Compare" :aside="others.length ? `${others.length} other runs` : ''">

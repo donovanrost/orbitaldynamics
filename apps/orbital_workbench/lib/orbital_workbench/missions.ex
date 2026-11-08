@@ -268,9 +268,22 @@ defmodule OrbitalWorkbench.Missions do
          "planning" => compiled["planning"],
          "designs" => compiled["designs"],
          "fleet_assets" => compiled["assets"],
-         "stations" => doc["stations"] || []
+         "stations" => Enum.map(doc["stations"] || [], &with_uplink_basis/1)
        }}
     end
+  end
+
+  # Planning treats a station whose uplink isn't documented as able to uplink. The run records
+  # that it was an assumption, so results that depend on it can say so.
+  defp with_uplink_basis(station) do
+    basis =
+      case station["uplink"] do
+        true -> "can_uplink"
+        false -> "receive_only"
+        _ -> "assumed_can_uplink"
+      end
+
+    Map.put(station, "uplink_basis", basis)
   end
 
   @doc "Turns an illumination study into a mission study that uses `design_id` for its spacecraft."

@@ -221,6 +221,8 @@ export interface MissionStation {
   site_id?: string | null
   /** False for a receive-only station: it counts for coverage but can't carry commands. Null or absent: unknown, treated as able. */
   uplink?: boolean | null
+  /** In a run's captured inputs: how planning treated the uplink. */
+  uplink_basis?: "can_uplink" | "receive_only" | "assumed_can_uplink"
 }
 
 /** A known commercial ground station site, from the workbench's catalog. */

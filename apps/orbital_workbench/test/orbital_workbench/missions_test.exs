@@ -299,7 +299,10 @@ defmodule OrbitalWorkbench.MissionsTest do
 
     # Commanding off: this test is about the contacts themselves (see the uplink test below).
     {run, _stage} = run!(doc |> Map.put("stations", stations) |> Map.put("commanding", nil))
-    assert run.inputs["stations"] == stations
+    # Neither documents its uplink, so the run records that planning assumed both could.
+    assert run.inputs["stations"] ==
+             Enum.map(stations, &Map.put(&1, "uplink_basis", "assumed_can_uplink"))
+
     assert run.result["commanding"] == nil
 
     contacts = Enum.filter(run.result["events"]["events"], &(&1["type"] == "station_contact"))

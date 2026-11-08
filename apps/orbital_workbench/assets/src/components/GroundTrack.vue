@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue"
 import Icon from "./Icon.vue"
-import { store, select, showMenu, openStudy, setDraft, addTargetAt, addStationAt, reviewing } from "../store"
+import { store, select, showMenu, openStudy, setDraft, addTargetAt, addStationAt, reviewing, referenceRun } from "../store"
 import { applyDrafts, fieldKey } from "../mission"
 import type { MissionDocument } from "../types"
 import type { TargetSite } from "../domain"
@@ -9,7 +9,7 @@ import { LAYER_LABELS, mapControls } from "../commands"
 import { MapView, type CatalogMark, type MapHit } from "../draw/map"
 import { paletteVersion, sizeCanvas } from "../draw/canvas"
 import { trackAt } from "../domain"
-import { clamp, fmtLat, fmtLon, wrap } from "../format"
+import { clamp, fmtLat, fmtLon, wrap, fmtRunTime } from "../format"
 import { cursor } from "./cursor"
 
 const canvas = ref<HTMLCanvasElement>()
@@ -70,7 +70,8 @@ const catalog = computed<CatalogMark[] | null>(() => {
   }))
 })
 const placing = ref(false)
-const scene = () => ({ run: store.run, stage: store.stage, t: store.t, sel: store.sel, layers: store.layers, track: store.track, hiddenEvents: store.hiddenEvents, targets: sites.value, stations: stations.value, coverageAltitudeKm: coverageAltitudeKm.value, catalog: catalog.value })
+const reference = computed(referenceRun)
+const scene = () => ({ run: store.run, stage: store.stage, t: store.t, sel: store.sel, layers: store.layers, track: store.track, hiddenEvents: store.hiddenEvents, targets: sites.value, stations: stations.value, coverageAltitudeKm: coverageAltitudeKm.value, catalog: catalog.value, proposed: store.sel.kind === "generate" ? store.gridPreview : null })
 
 const TRAILS = [
   { v: 0.25, label: "¼ orbit" },
@@ -114,7 +115,7 @@ const redraw = () => (frame ||= requestAnimationFrame(draw))
 
 watch(() => [store.run, store.run?.status, store.stage, store.t, store.sel, store.view, paletteVersion.value], redraw)
 watch(() => [store.layers, store.track, store.hiddenEvents], redraw, { deep: true })
-watch([sites, stations, coverageAltitudeKm, catalog], redraw)
+watch([sites, stations, coverageAltitudeKm, catalog, () => store.gridPreview], redraw)
 watch(mission, (m) => !m && (placing.value = false))
 
 function fit() {
@@ -122,7 +123,10 @@ function fit() {
   if (!cv) return
   const r = cv.getBoundingClientRect()
   // While choosing ground stations, the catalog sites on show are part of what to fit.
-  const marks = (catalog.value ?? []).map((m) => ({ id: m.id, site: m.name, lat: m.lat, lon: m.lon, reqs: [] }))
+  const marks = (catalog.value ?? []).map((m) => ({ id: m.id, site: m.name, lat: m.lat, lon: m.lon, reqs: [] as string[] }))
+  // So does a proposed target grid's box.
+  const p = store.sel.kind === "generate" ? store.gridPreview : null
+  if (p) for (const [lat, lon] of [[p.box[0], p.box[2]], [p.box[1], p.box[3]]]) marks.push({ id: "", site: "", lat, lon, reqs: [] })
   view.fit(store.run, r.width, r.height, sites.value, [...(stations.value ?? []), ...marks])
   redraw()
 }
@@ -130,6 +134,16 @@ watch(
   () => store.sel.kind === "pick-stations",
   (picking) => picking && nextTick(fit),
 )
+/** Frames one [south, north, west, east] box, such as a proposed target grid. */
+function frameBox(box: [number, number, number, number]) {
+  const cv = canvas.value
+  if (!cv) return
+  const r = cv.getBoundingClientRect()
+  const corners = [[box[0], box[2]], [box[1], box[3]]].map(([lat, lon]) => ({ id: "", site: "", lat, lon, reqs: [] as string[] }))
+  store.view = store.view === "runs" ? "map" : store.view
+  view.fit(null, r.width, r.height, corners, [])
+  redraw()
+}
 function focus() {
   store.view = "map"
   const run = store.run
@@ -252,6 +266,7 @@ onUnmounted(() => window.removeEventListener("keydown", escape))
 let ro: ResizeObserver
 onMounted(() => {
   mapControls.fit = fit
+  mapControls.frame = frameBox
   mapControls.focus = focus
   ro = new ResizeObserver(redraw)
   ro.observe(canvas.value!)
@@ -304,6 +319,10 @@ onUnmounted(() => ro.disconnect())
       <button title="Zoom in" @click="zoom(1.4)"><Icon name="plus" /></button>
       <button title="Zoom out" @click="zoom(1 / 1.4)"><Icon name="minus" /></button>
       <button title="Fit to mission (double-click)" @click="fit"><Icon name="fit" /></button>
+    </div>
+    <div v-if="mission && reference" class="float map-legend" aria-label="What the map shows">
+      <div><i class="lg-mission"></i><b>Current mission</b> · targets and stations, unsaved edits included</div>
+      <div><i class="lg-run"></i><b>Reference run</b> · {{ fmtRunTime(reference.inserted_at) }} · tracks, spacecraft and services</div>
     </div>
     <div class="map-foot">
       <span>{{ scale }}</span><span class="hide-xs">Equirectangular · Earth body-fixed · night side from the run's sun direction</span>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue"
-import { store } from "../store"
+import { store, referenceRun } from "../store"
+import { fmtRunTime } from "../format"
 import { isServed, requestState, stageResources } from "../domain"
 import TimeCanvas from "./TimeCanvas.vue"
 import RequestsTable from "./RequestsTable.vue"
@@ -23,6 +24,7 @@ const tabs: { id: BottomTab; label: string }[] = [
   { id: "events", label: "Events" },
   { id: "log", label: "Log" },
 ]
+const reference = computed(referenceRun)
 const completed = computed(() => run.value?.status === "completed" && stages.value.length > 0)
 
 </script>
@@ -33,6 +35,9 @@ const completed = computed(() => run.value?.status === "completed" && stages.val
       {{ t.label }}<span v-if="t.id === 'requests' && run?.requests.length && completed" class="n">{{ served }} of {{ run.requests.length }} scheduled</span
       ><span v-if="t.id === 'events' && run?.events?.length" class="n">{{ run.events.length }}</span>
     </button>
+    <span v-if="reference && completed" class="ref-label" title="These results come from the reference run, not the mission being edited">
+      Reference run · {{ fmtRunTime(reference.inserted_at) }}
+    </span>
   </div>
   <div class="bbody">
     <template v-if="store.tab === 'log'"><RunLog /></template>

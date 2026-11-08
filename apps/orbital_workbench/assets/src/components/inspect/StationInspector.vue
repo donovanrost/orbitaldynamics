@@ -4,7 +4,7 @@ import Section from "../Section.vue"
 import Field from "../Field.vue"
 import MissionItemActions from "./MissionItemActions.vue"
 import { store, openStudy, select, setDraft } from "../../store"
-import { fieldKey, findItem, siteUplink } from "../../mission"
+import { fieldKey, findItem, siteUplink, stationUplink } from "../../mission"
 import { assetToken } from "../../domain"
 import { fmtClock, fmtLat, fmtLon, fmtNum, fmtT, shortId } from "../../format"
 import type { MissionStation } from "../../types"
@@ -53,6 +53,8 @@ const anyCoverage = computed(() => {
 // Where the station came from, and whether it can transmit commands.
 const site = computed(() => (st.value.site_id ? store.groundSites.find((x) => x.id === st.value.site_id) : undefined))
 const uplinkDraft = computed(() => store.drafts[key.value]?.[f("uplink")])
+// As planning will treat it, unsaved tick included.
+const uplinkStatus = computed(() => stationUplink({ uplink: uplinkDraft.value != null ? uplinkDraft.value === "true" : st.value.uplink }))
 const canUplink = computed(() => (uplinkDraft.value != null ? uplinkDraft.value === "true" : st.value.uplink !== false))
 const setUplink = (on: boolean) => setDraft(key.value, f("uplink"), String(on), String(st.value.uplink !== false))
 const bandLabel = (b: { band: string; uplink: boolean | null; downlink: boolean | null }) =>
@@ -72,6 +74,7 @@ const dur = (s: number) => (s >= 3600 ? fmtClock(s) : `${fmtNum(s / 60, 1)} min`
     <div class="kind">Ground station</div>
     <h2>{{ st.name }}</h2>
     <p>At {{ fmtLat(st.latitude_deg) }} {{ fmtLon(st.longitude_deg) }}. A spacecraft is in contact while it is above {{ st.minimum_elevation_deg }}° elevation here.</p>
+    <div class="actions"><span :class="['pill', uplinkStatus.tone]">{{ uplinkStatus.label }}</span></div>
     <MissionItemActions :study-id="study.id" kind="station" :id="id" />
   </div>
   <p v-if="run && ranAt && moved" class="stale">Run {{ shortId(run.id) }} used this station at {{ fmtLat(ranAt.latitude_deg) }} {{ fmtLon(ranAt.longitude_deg) }}, {{ ranAt.minimum_elevation_deg }}° mask. Run again for contacts from the new settings.</p>

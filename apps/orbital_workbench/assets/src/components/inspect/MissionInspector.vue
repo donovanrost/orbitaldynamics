@@ -65,7 +65,7 @@ const blockingDesigns = computed(() => designs.value.filter((d) => d.craft?.asse
         <button v-if="hasDraft(key)" class="btn" @click="revertDraft(key)">Revert all</button>
       </template>
       <button v-else class="btn primary" @click="openStudyById(id)">Open mission</button>
-      <button v-if="isOpen && !hasDraft(key)" class="btn" @click="select({ kind: 'generate' })">Generate requests…</button>
+      <button v-if="isOpen" class="btn" @click="select({ kind: 'generate' })">Generate requests…</button>
     </div>
   </div>
 

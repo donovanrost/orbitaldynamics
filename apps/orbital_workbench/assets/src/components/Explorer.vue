@@ -5,7 +5,7 @@ import {
   store, openStudy, studyRuns, isSelected, hasDraft, select, setStage, openRun, openStudyById, showMenu, reviewing,
   createDesign, createMission, runOpenStudy, addMissionItem, deleteMissionItem, type MenuItem,
 } from "../store"
-import { groupAssets, itemDrafted, type ItemKind } from "../mission"
+import { groupAssets, itemDrafted, stationUplink, type ItemKind } from "../mission"
 import { requestState, assetToken } from "../domain"
 import { fmtRunTime, humanize, shortId } from "../format"
 import { mapControls, setTab } from "../commands"
@@ -137,7 +137,10 @@ function itemMenu(e: MouseEvent, kind: ItemKind, id: string) {
               @contextmenu="itemMenu($event, 'station', st.id)"
             >
               <span class="glyph">▲</span><span class="name">{{ st.name }}</span>
-              <span class="meta"><span v-if="edited('station', st.id)" class="dirty">●</span>{{ st.latitude_deg.toFixed(1) }}°, {{ st.longitude_deg.toFixed(1) }}°</span>
+              <span class="meta" :title="stationUplink(st).label"
+                ><span v-if="edited('station', st.id)" class="dirty">●</span
+                ><span v-if="doc.commanding" :class="['up', stationUplink(st).tone]">{{ stationUplink(st).short }} · </span>{{ st.latitude_deg.toFixed(1) }}°, {{ st.longitude_deg.toFixed(1) }}°</span
+              >
             </button>
             <div class="titem thead" style="--d: 1" @contextmenu="menu($event, [{ label: 'Add a request', run: () => add('request') }, { label: 'Generate requests…', run: () => select({ kind: 'generate' }) }])"><span class="name">Requests</span><span class="meta">{{ doc.requests.length }}</span><button class="add" title="Add a request" aria-label="Add a request" @click="add('request')">+</button></div>
             <button

@@ -51,6 +51,14 @@ export interface MapScene {
   coverageAltitudeKm?: number | null
   /** Catalog sites shown while choosing ground stations: ticked, already in the mission, or available. */
   catalog?: CatalogMark[] | null
+  /** Unsaved targets a generator proposes: its bounding box and each point, drawn apart from saved targets. */
+  proposed?: ProposedGrid | null
+}
+
+export interface ProposedGrid {
+  /** [south, north, west, east] in degrees. */
+  box: [number, number, number, number]
+  points: { lat: number; lon: number }[]
 }
 
 export interface CatalogMark {
@@ -170,6 +178,7 @@ export class MapView {
     if (!run) {
       this.drawStations(g, scene, null, 0)
       this.drawCatalog(g, scene.catalog)
+      this.drawProposed(g, scene.proposed)
       return this.drawTargets(g, this.sites(scene), 0, [], scene.sel, scene.layers.labels)
     }
     const abs = run.epoch_s + scene.t
@@ -191,6 +200,49 @@ export class MapView {
     const servedElsewhere = new Set(ghosts.flatMap((gh) => gh.reqs))
     this.drawTargets(g, this.sites(scene), abs, acts.filter((a) => !servedElsewhere.has(a.req)), scene.sel, layers.labels)
     this.drawSpacecraft(g, run, abs, acts, scene.sel, layers)
+    this.drawProposed(g, scene.proposed)
+  }
+
+  /** A generator's proposed grid: dashed box, hollow dashed points, and an "unsaved" count. */
+  private drawProposed(g: CanvasRenderingContext2D, p: ProposedGrid | null | undefined) {
+    if (!p) return
+    const [s, n, w, e] = p.box
+    const col = C["--sun"]
+    g.save()
+    g.strokeStyle = col
+    g.fillStyle = alpha(col, 0.07)
+    g.lineWidth = 1.2
+    g.setLineDash([5, 4])
+    for (const off of this.copies(w, e)) {
+      const [x0, y0] = this.proj(this.rel(w) + off, n)
+      const [x1, y1] = this.proj(this.rel(w) + (e - w) + off, s)
+      g.fillRect(x0, y0, x1 - x0, y1 - y0)
+      g.strokeRect(x0, y0, x1 - x0, y1 - y0)
+      g.setLineDash([])
+      g.font = mono(10)
+      g.textBaseline = "bottom"
+      g.fillStyle = col
+      g.fillText(`${p.points.length} new ${p.points.length === 1 ? "target" : "targets"} · unsaved`, x0 + 2, y0 - 3)
+      g.fillStyle = alpha(col, 0.07)
+      g.setLineDash([5, 4])
+    }
+    g.setLineDash([2, 2])
+    g.lineWidth = 1.2
+    for (const pt of p.points)
+      for (const off of this.copies(pt.lon, pt.lon)) {
+        const [x, y] = this.proj(this.rel(pt.lon) + off, pt.lat)
+        g.beginPath()
+        g.moveTo(x, y - 5)
+        g.lineTo(x + 5, y)
+        g.lineTo(x, y + 5)
+        g.lineTo(x - 5, y)
+        g.closePath()
+        g.fillStyle = alpha(C["--panel"], 0.85)
+        g.fill()
+        g.strokeStyle = col
+        g.stroke()
+      }
+    g.restore()
   }
 
   private drawLand(g: CanvasRenderingContext2D) {

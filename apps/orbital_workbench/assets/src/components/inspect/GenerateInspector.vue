@@ -1,10 +1,11 @@
 <script setup lang="ts">
 // Generates many requests at once: at existing targets or a new grid of them, over one window
-// or repeating windows. Nothing is saved until Generate, which saves with the mission's other edits.
-import { computed, reactive } from "vue"
+// or repeating windows. Nothing is saved until the reviewed changes are applied, which also saves
+// the mission's other pending edits; the review lists those too.
+import { computed, nextTick, onUnmounted, reactive, ref, watch, watchEffect } from "vue"
 import Section from "../Section.vue"
 import { store, openStudy, select, generateRequests } from "../../store"
-import { MAX_GRID_TARGETS, MAX_REQUESTS, generate, gridTargets, windows, type GenerateSpec } from "../../mission"
+import { MAX_GRID_TARGETS, MAX_REQUESTS, applyDrafts, documentChanges, generate, gridTargets, windows, type GenerateSpec } from "../../mission"
 import { fmtT } from "../../format"
 import { mapControls } from "../../commands"
 
@@ -62,6 +63,43 @@ const problem = computed(() => {
   return null
 })
 const sample = computed(() => (problem.value ? [] : generate(doc.value, spec.value).requests.slice(0, 3).map((r) => r.id)))
+
+// The mission as it will be saved: pending edits applied first, exactly as Apply does.
+const drafted = computed<{ doc: typeof doc.value | null; error: string | null }>(() => {
+  try {
+    return { doc: applyDrafts(doc.value, store.drafts[`study:${study.value.id}`]).doc, error: null }
+  } catch (e) {
+    return { doc: null, error: e instanceof Error ? e.message : String(e) }
+  }
+})
+const otherEdits = computed(() => (drafted.value.doc ? documentChanges(doc.value, drafted.value.doc) : []))
+const outcome = computed(() => {
+  const d = drafted.value.doc
+  if (!d || problem.value) return null
+  const out = generate(d, spec.value)
+  return { targets: out.targets.length, requests: out.requests.length, replaced: form.replace ? d.requests.length : 0, total: out.requests.length + (form.replace ? 0 : d.requests.length) }
+})
+
+// Review, then apply. Changing anything after reviewing goes back to the form.
+const reviewing = ref(false)
+const reviewEl = ref<HTMLElement>()
+watch(spec, () => (reviewing.value = false), { deep: true })
+async function review() {
+  reviewing.value = true
+  await nextTick()
+  reviewEl.value?.scrollIntoView({ block: "nearest", behavior: "smooth" })
+}
+const apply = () => generateRequests(study.value.id, spec.value).then((ok) => ok && mapControls.fit())
+
+// The proposed grid on the map, in an unsaved style, while this form is open.
+watchEffect(() => {
+  if (form.targetMode !== "grid") return (store.gridPreview = null)
+  const lats = [Math.min(form.lat0, form.lat1), Math.max(form.lat0, form.lat1)]
+  const lons = [Math.min(form.lon0, form.lon1), Math.max(form.lon0, form.lon1)]
+  const pts = gridTargets(spec.value)
+  store.gridPreview = { box: [lats[0], lats[1], lons[0], lons[1]], points: pts.length <= 1000 ? pts : [] }
+})
+onUnmounted(() => (store.gridPreview = null))
 const rel = (abs: number) => fmtT(abs - doc.value.epoch_s)
 const toggle = (id: string, on: boolean) => (form.ids = on ? [...form.ids, id] : form.ids.filter((x) => x !== id))
 </script>
@@ -70,11 +108,7 @@ const toggle = (id: string, on: boolean) => (form.ids = on ? [...form.ids, id] :
   <div class="insp-head">
     <div class="kind">Generate requests</div>
     <h2>{{ study.name }}</h2>
-    <p>Creates requests in bulk with the same service, at existing targets or a new grid of targets. Unsaved edits are saved with them.</p>
-    <div class="actions">
-      <button class="btn primary" :disabled="!!problem || store.saving" @click="generateRequests(study.id, spec).then((ok) => ok && mapControls.fit())">Generate {{ problem ? "" : `${adds} requests` }}</button>
-      <button class="btn" @click="select({ kind: 'study', id: study.id })">Cancel</button>
-    </div>
+    <p>Creates requests in bulk with the same service, at existing targets or a new grid of targets. Set it up below, then review the changes before applying them.</p>
     <p :class="problem ? 'gen-problem' : 'gen-summary'">
       <template v-if="problem">{{ problem }}</template>
       <template v-else>
@@ -111,7 +145,8 @@ const toggle = (id: string, on: boolean) => (form.ids = on ? [...form.ids, id] :
         <label class="k" for="g-lon1">Longitude to</label><span class="inp"><input id="g-lon1" v-model.number="form.lon1" type="number" step="any" /><em>°</em></span>
         <label class="k" for="g-spacing">Spacing</label><span class="inp"><input id="g-spacing" v-model.number="form.spacing" type="number" step="any" min="0.01" /><em>°</em></span>
         <label class="k" for="g-minel">Minimum elevation</label><span class="inp"><input id="g-minel" v-model.number="form.minElevation" type="number" step="any" /><em>°</em></span>
-        <p class="note">{{ grid }} grid {{ grid === 1 ? "point" : "points" }}. North and east are positive.</p>
+        <p class="note">{{ grid }} grid {{ grid === 1 ? "point" : "points" }}, drawn on the map as dashed, unsaved targets. North and east are positive.</p>
+        <div class="actions full"><button class="btn" @click="store.gridPreview && mapControls.frame(store.gridPreview.box)">Show on map</button></div>
       </template>
     </div>
   </Section>
@@ -152,12 +187,75 @@ const toggle = (id: string, on: boolean) => (form.ids = on ? [...form.ids, id] :
         <label class="k" for="g-booked">Booked before window</label><span class="inp"><input id="g-booked" v-model="form.bookedBefore" type="number" step="any" placeholder="before start" /><em>s</em></span>
         <p class="note">Each request is booked this long before its window opens, so only passes after that can carry its command. Blank means booked before the mission starts.</p>
       </template>
-      <label class="check full"><input v-model="form.replace" type="checkbox" /> Replace the mission's current {{ doc.requests.length }} {{ doc.requests.length === 1 ? "request" : "requests" }}</label>
     </div>
   </Section>
+
+  <Section title="Existing requests">
+    <div class="props">
+      <div class="choice full" role="radiogroup" aria-label="Existing requests">
+        <label :class="{ on: !form.replace }">
+          <input v-model="form.replace" type="radio" :value="false" />
+          <b>Keep the current {{ doc.requests.length }}</b>
+          <small>The new requests are added alongside them.</small>
+        </label>
+        <label :class="{ on: form.replace }">
+          <input v-model="form.replace" type="radio" :value="true" />
+          <b>Replace all {{ doc.requests.length }}</b>
+          <small>Every current request is removed. Targets stay.</small>
+        </label>
+      </div>
+    </div>
+  </Section>
+
+  <div ref="reviewEl" class="gen-review">
+    <template v-if="!reviewing">
+      <div class="actions">
+        <button class="btn primary" :disabled="!!problem || !outcome" @click="review">Review changes</button>
+        <button class="btn" @click="select({ kind: 'study', id: study.id })">Cancel</button>
+      </div>
+      <p v-if="problem" class="gen-problem">{{ problem }}</p>
+      <p v-else-if="drafted.error" class="gen-problem">A pending edit can't be saved yet: {{ drafted.error }} Fix it before generating.</p>
+    </template>
+    <template v-else-if="outcome">
+      <h3>Applying will save these changes</h3>
+      <ul>
+        <li v-if="outcome.targets"><b>Add {{ outcome.targets }} {{ outcome.targets === 1 ? "target" : "targets" }}</b> on the grid shown dashed on the map</li>
+        <li><b>Add {{ outcome.requests }} {{ outcome.requests === 1 ? "request" : "requests" }}</b>, named like {{ sample.join(", ") }}{{ outcome.requests > 3 ? "…" : "" }}</li>
+        <li v-if="outcome.replaced" class="warn"><b>Remove all {{ outcome.replaced }} current {{ outcome.replaced === 1 ? "request" : "requests" }}</b></li>
+        <li>The mission will have {{ outcome.total }} of {{ MAX_REQUESTS }} requests</li>
+        <li v-if="otherEdits.length" class="warn"><b>Also save your other pending edits:</b> {{ otherEdits.join(" · ") }}</li>
+        <li v-else class="quiet">No other pending edits are saved with it</li>
+      </ul>
+      <div class="actions">
+        <button class="btn primary" :disabled="store.saving" @click="apply">Apply</button>
+        <button class="btn" @click="reviewing = false">Back</button>
+      </div>
+    </template>
+  </div>
 </template>
 
 <style scoped>
+.gen-review {
+  padding: 12px 16px 16px;
+  border-top: 1px solid var(--line-soft);
+}
+.gen-review h3 {
+  margin: 0 0 6px;
+  font-size: 12.5px;
+}
+.gen-review ul {
+  margin: 0 0 10px;
+  padding-left: 18px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--fg2);
+}
+.gen-review li.warn {
+  color: var(--warn);
+}
+.gen-review li.quiet {
+  color: var(--fg3);
+}
 .gen-summary,
 .gen-problem {
   font-size: 11.5px;

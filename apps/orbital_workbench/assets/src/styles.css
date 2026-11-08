@@ -119,6 +119,7 @@ svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5;stro
 .titem.thead:hover{background:none;color:var(--fg2)}
 /* an empty list's call to action, e.g. a mission without ground stations */
 .titem.empty{color:var(--focus)}
+.titem .up.warn{color:var(--warn)}
 .titem.empty:hover{color:var(--focus)}
 .titem .add{width:18px;height:18px;margin-left:4px;border-radius:4px;color:var(--fg3);font:14px/1 var(--font-ui);display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
 .titem .add:hover{background:var(--hover);color:var(--fg);outline:1px solid var(--line)}
@@ -184,6 +185,12 @@ svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5;stro
 .vbody{flex:1;min-height:0;position:relative}
 #view-map{position:absolute;inset:0}
 .map-view{position:absolute;inset:0}
+.map-legend{left:10px;bottom:26px;display:flex;flex-direction:column;gap:3px;padding:6px 9px;border-radius:6px;background:color-mix(in srgb,var(--panel) 90%,transparent);border:1px solid var(--line);font-size:11px;color:var(--fg2);backdrop-filter:blur(6px);max-width:calc(100% - 20px)}
+.map-legend b{color:var(--fg);font-weight:600}
+.map-legend i{display:inline-block;width:12px;height:8px;margin-right:6px;vertical-align:middle}
+.map-legend .lg-mission{border:1.5px solid var(--fg);transform:rotate(45deg);width:7px;height:7px;margin:0 8px 0 2px}
+.map-legend .lg-run{height:0;border-top:2px dashed var(--focus)}
+.ref-label{margin-left:auto;align-self:center;font-size:11px;padding:2px 8px;border-radius:10px;background:var(--sun-soft);color:var(--sun);white-space:nowrap}
 .map-view.beside-diff{right:min(440px,48%)}
 .diff.side{box-sizing:border-box;left:auto;width:min(440px,48%);border-left:1px solid var(--line);background:var(--bg);padding:16px 16px 24px}
 .diff.side .diff-row{grid-template-columns:auto minmax(0,1fr);row-gap:2px}

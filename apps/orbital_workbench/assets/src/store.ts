@@ -4,6 +4,7 @@ import { connectRuns } from "./socket"
 import { clamp, fmtRunTime, shortId } from "./format"
 import { executed, stageMeta } from "./domain"
 import { applyDrafts, cannotDelete, findItem, generate, itemPrefix, items, newItem, newRequest, NOUN, stationFromSite, type GenerateSpec, type ItemKind } from "./mission"
+import type { ProposedGrid } from "./draw/map"
 import type { Assembly, BottomTab, Component, ComponentKind, GroundSite, MissionDocument, MissionStation, MissionTarget, RunDetail, RunSummary, Selection, PartChange, PartPreview, RequestFilter, Spacecraft, Study, WorkspaceId } from "./types"
 
 export interface Toast {
@@ -52,6 +53,8 @@ export const store = reactive({
   groundSites: [] as GroundSite[],
   /** Catalog sites ticked in the station picker, shared with the map. */
   stationPick: [] as string[],
+  /** Targets the request generator would add, previewed on the map until applied or abandoned. */
+  gridPreview: null as ProposedGrid | null,
   /** Catalog sites the picker's filter currently shows. */
   stationShown: [] as string[],
   studies: [] as Study[],
@@ -152,6 +155,13 @@ export const studyRuns = (studyId: string | null) => store.runs.filter((r) => r.
 /** Reviewing: a completed run of the open study is open and the mission editor isn't. */
 export const reviewing = () =>
   !store.editing && store.run?.status === "completed" && store.run.study_id === store.openStudyId && store.workspace === "missions"
+
+/**
+ * While editing, the run whose results still show beside the current mission (tracks, timeline,
+ * request results). Null when reviewing, since then everything shown is the run's.
+ */
+export const referenceRun = () =>
+  store.workspace === "missions" && !reviewing() && store.run?.status === "completed" && store.run.study_id === store.openStudyId ? store.run : null
 
 /** Opens the current mission for editing, remembering the review to come back to. */
 export function editMission(sel?: Selection) {
