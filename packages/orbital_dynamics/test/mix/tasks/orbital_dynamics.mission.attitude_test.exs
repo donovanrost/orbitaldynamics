@@ -43,7 +43,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Mission.AttitudeTest do
   end
 
   @tag :tmp_dir
-  test "screen-pairs preserves physical replay and records interval exclusions", %{tmp_dir: dir} do
+  test "compact proofs appear in both CLI reports", %{tmp_dir: dir} do
     {mission, study} = OrbitalDynamics.MissionAnalysis.ConstellationScaling.distinct_inputs!(6)
     File.write!(Path.join(dir, "mission.json"), :json.encode(mission))
     input = Path.join(dir, "study.json")
@@ -57,12 +57,18 @@ defmodule Mix.Tasks.OrbitalDynamics.Mission.AttitudeTest do
         "--output-dir",
         out,
         "--screen-pairs",
-        "--beam-intervals"
+        "--beam-intervals",
+        "--idle-battery-bounds"
       ])
     end)
 
     report = out |> Path.join("report.json") |> File.read!() |> :json.decode()
-    assert is_map(report["attitude_planning"]["resource_feasibility"])
+
+    assert Enum.any?(report["attitude_planning"]["resource_feasibility"]["assets"], fn {_id, row} ->
+             Enum.any?(row["models"], &is_map(&1["reserve_certificate"]))
+           end)
+
+    assert File.read!(Path.join(out, "README.md")) =~ "idle bound"
 
     assert Enum.any?(report["attitude_planning"]["horizon_coverage"]["assets"], fn {_id, row} ->
              match?([_ | _], row["terminal_path_evidence"]["beam_interval_proofs"]) and

@@ -356,6 +356,15 @@ defmodule OrbitalDynamics.MissionAnalysis do
         else: {:ok, nil}
 
     with {:ok, runtime} <- prepared do
+      state_at = fn asset, t -> sampled_state(asset, t, refinement) end
+
+      runtime =
+        if attitude && refinement && refinement.idle_battery_bounds do
+          put_in(runtime, [:initial_cache, :idle_battery_source], {state_at, refinement})
+        else
+          runtime
+        end
+
       physical = fn ordered, reservations ->
         if attitude do
           OrbitalDynamics.MissionAnalysis.Attitude.Evaluator.evaluate(
@@ -363,7 +372,7 @@ defmodule OrbitalDynamics.MissionAnalysis do
             ordered,
             refinement,
             separation,
-            fn asset, t -> sampled_state(asset, t, refinement) end,
+            state_at,
             reservations
           )
         else
@@ -502,6 +511,7 @@ defmodule OrbitalDynamics.MissionAnalysis do
             max_extra_evaluations: r.max_extra_evaluations
           )
           |> Map.put(:reference_screen, r.reference_screen)
+          |> Map.put(:idle_battery_bounds, not include and r.idle_battery_bounds)
           |> Map.put(:beam_intervals, not include and r.beam_intervals)
           |> Map.put(:limb_lookup, if(opts[:include_samples] == false, do: r.limb_lookup))
 

@@ -25,7 +25,8 @@ defmodule OrbitalDynamics.MissionAnalysis.Attitude.Reference do
                  :include_samples,
                  :refined_screen,
                  :limb_intervals,
-                 :beam_intervals
+                 :beam_intervals,
+                 :idle_battery_bounds
                ] == [] and
              length(Keyword.keys(opts)) == length(Enum.uniq(Keyword.keys(opts))),
            do: raise(ArgumentError, "invalid reference planner options")
@@ -50,6 +51,11 @@ defmodule OrbitalDynamics.MissionAnalysis.Attitude.Reference do
 
     unless is_boolean(beam?) and (not beam? or limb?),
       do: raise(ArgumentError, "beam_intervals requires limb_intervals")
+
+    idle? = Keyword.get(opts, :idle_battery_bounds, false)
+
+    unless is_boolean(idle?) and (not idle? or limb?),
+      do: raise(ArgumentError, "idle_battery_bounds requires compact reference interval bounds")
 
     unavailable = Keyword.get(opts, :service_unavailable_asset_ids, [])
 
@@ -247,7 +253,10 @@ defmodule OrbitalDynamics.MissionAnalysis.Attitude.Reference do
            p.requests,
            p.context,
            p.options
-           |> Keyword.update!(:window_refinement, &%{&1 | beam_intervals: beam?})
+           |> Keyword.update!(
+             :window_refinement,
+             &%{&1 | beam_intervals: beam?, idle_battery_bounds: idle?}
+           )
            |> Keyword.put(:include_samples, include_samples)
            |> Keyword.put(:attitude, policy)
            |> opportunity_options(study)

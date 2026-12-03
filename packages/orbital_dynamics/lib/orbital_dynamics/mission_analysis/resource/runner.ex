@@ -74,7 +74,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Resource.Runner do
 
       true ->
         case segments(asset, timeline, policy, cache.resource) do
-          {:ok, segments} -> evaluate(asset, segments, policy, state_at, cache)
+          {:ok, segments} -> evaluate(asset, segments, policy, state_at, cache, timeline == [])
           {:infeasible, reason} -> {:ok, unknown(policy, reason), cache}
         end
     end
@@ -114,7 +114,12 @@ defmodule OrbitalDynamics.MissionAnalysis.Resource.Runner do
            "model_evaluation_count" => cache.resource.evaluations,
            "assets" => reports,
            "limits" =>
-             "Declared models and tested integration cadences only; no continuous certification, telemetry or hardware validation."
+             if(cache[:idle_battery_source],
+               do:
+                 "Declared models with sampled replay or explicit idle reserve bounds. Telemetry and hardware validation remain outside scope.",
+               else:
+                 "Declared models and tested integration cadences only; no continuous certification, telemetry or hardware validation."
+             )
          }, cache}
 
       error ->
@@ -298,7 +303,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Resource.Runner do
     end
   end
 
-  defp evaluate(asset, segments, policy, state_at, cache) do
+  defp evaluate(asset, segments, policy, state_at, cache, idle?) do
     cache = Map.put(cache, :resource_state_at, state_at)
     {models, cache} = search_boundaries(asset, policy, state_at, cache)
     boundaries = Enum.flat_map(models, & &1.boundaries)
@@ -310,38 +315,71 @@ defmodule OrbitalDynamics.MissionAnalysis.Resource.Runner do
 
     {reports, cache} =
       Enum.map_reduce(models, cache, fn model, cache ->
-        {levels, cache} =
-          Enum.map_reduce(grids, cache, fn {step, grid}, cache ->
-            grid =
-              if model.boundary_status != :complete,
-                do: {:unknown, :resource_contact_search_incomplete},
-                else: grid
+        proof =
+          if idle?,
+            do:
+              OrbitalDynamics.MissionAnalysis.Resource.IdleBattery.certify(
+                model,
+                asset,
+                segments,
+                grids,
+                policy,
+                state_at,
+                cache
+              )
 
-            case grid do
-              {:unknown, reason} -> {unknown_level(step, policy, reason), cache}
-              {:ok, intervals} -> level(asset, model, intervals, step, policy, state_at, cache)
-            end
-          end)
-
-        statuses = Enum.map(levels, & &1["status"])
-
-        {%{
-           "id" => model.id,
-           "status" => status(statuses),
-           "assumptions" => model.assumptions,
-           "state_comparison" =>
-             OrbitalDynamics.MissionAnalysis.Resource.Comparison.summarize(levels),
-           "resolution_status" =>
-             if(length(Enum.uniq(statuses)) == 1,
-               do: "agrees_across_tested_steps",
-               else: "changes_across_tested_steps"
-             ),
-           "levels" => report_levels(levels)
-         }, cache}
+        if proof do
+          {%{
+             "id" => model.id,
+             "status" => "supported",
+             "assumptions" => model.assumptions,
+             "reserve_certificate" => proof,
+             "levels" => [],
+             "resolution_status" => "certified_by_energy_bound",
+             "state_comparison" => %{
+               "status" => "bounded_only",
+               "final_state_range" => :null,
+               "minimum_state_range" => :null
+             }
+           }, charge(cache)}
+        else
+          replay_model(model, asset, grids, policy, state_at, cache)
+        end
       end)
 
     {:ok, %{"status" => status(Enum.map(reports, & &1["status"])), "models" => reports},
      Map.delete(cache, :resource_state_at)}
+  end
+
+  defp replay_model(model, asset, grids, policy, state_at, cache) do
+    {levels, cache} =
+      Enum.map_reduce(grids, cache, fn {step, grid}, cache ->
+        grid =
+          if model.boundary_status != :complete,
+            do: {:unknown, :resource_contact_search_incomplete},
+            else: grid
+
+        case grid do
+          {:unknown, reason} -> {unknown_level(step, policy, reason), cache}
+          {:ok, intervals} -> level(asset, model, intervals, step, policy, state_at, cache)
+        end
+      end)
+
+    statuses = Enum.map(levels, & &1["status"])
+
+    {%{
+       "id" => model.id,
+       "status" => status(statuses),
+       "assumptions" => model.assumptions,
+       "state_comparison" =>
+         OrbitalDynamics.MissionAnalysis.Resource.Comparison.summarize(levels),
+       "resolution_status" =>
+         if(length(Enum.uniq(statuses)) == 1,
+           do: "agrees_across_tested_steps",
+           else: "changes_across_tested_steps"
+         ),
+       "levels" => report_levels(levels)
+     }, cache}
   end
 
   defp search_boundaries(asset, policy, state_at, cache) do
@@ -659,12 +697,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Resource.Runner do
   end
 
   defp call(model, state, input, dt, cache) do
-    if cache.resource.evaluations >= cache.resource.policy.max_evaluations,
-      do: throw({:resource_evaluation_failed, :resource_evaluation_budget_exhausted, cache})
-
-    cache = update_in(cache.resource.evaluations, &(&1 + 1))
-
-    OrbitalDynamics.MissionAnalysis.Scheduling.Work.charge!("resource")
+    cache = charge(cache)
 
     case model.module.step(state, input, dt, model.session) do
       {:ok, next, %Result{} = result} ->
@@ -676,6 +709,14 @@ defmodule OrbitalDynamics.MissionAnalysis.Resource.Runner do
       _ ->
         raise ArgumentError, "invalid resource step result"
     end
+  end
+
+  defp charge(cache) do
+    if cache.resource.evaluations >= cache.resource.policy.max_evaluations,
+      do: throw({:resource_evaluation_failed, :resource_evaluation_budget_exhausted, cache})
+
+    OrbitalDynamics.MissionAnalysis.Scheduling.Work.charge!("resource")
+    update_in(cache.resource.evaluations, &(&1 + 1))
   end
 
   defp report_levels(levels) do

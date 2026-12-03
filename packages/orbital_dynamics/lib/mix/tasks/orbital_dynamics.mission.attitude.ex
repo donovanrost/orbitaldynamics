@@ -13,7 +13,8 @@ defmodule Mix.Tasks.OrbitalDynamics.Mission.Attitude do
           output_dir: :string,
           screen_pairs: :boolean,
           limb_intervals: :boolean,
-          beam_intervals: :boolean
+          beam_intervals: :boolean,
+          idle_battery_bounds: :boolean
         ]
       )
 
@@ -21,7 +22,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Mission.Attitude do
              is_binary(opts[:study]),
            do:
              Mix.raise(
-               "required: --study PATH --output-dir DIRECTORY [--screen-pairs] [--limb-intervals] [--beam-intervals]"
+               "required: --study PATH --output-dir DIRECTORY [--screen-pairs] [--limb-intervals] [--beam-intervals] [--idle-battery-bounds]"
              )
 
     Mix.Task.run("app.start")
@@ -29,7 +30,8 @@ defmodule Mix.Tasks.OrbitalDynamics.Mission.Attitude do
     mission_path = Path.expand(study["mission_manifest"], Path.dirname(Path.expand(opts[:study])))
     mission = ReferenceMission.load!(mission_path)
     beam? = Keyword.get(opts, :beam_intervals, false)
-    limb? = beam? or Keyword.get(opts, :limb_intervals, false)
+    idle? = Keyword.get(opts, :idle_battery_bounds, false)
+    limb? = idle? or beam? or Keyword.get(opts, :limb_intervals, false)
     screen = limb? or Keyword.get(opts, :screen_pairs, false)
 
     report =
@@ -37,6 +39,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Mission.Attitude do
         refined_screen: screen,
         limb_intervals: limb?,
         beam_intervals: beam?,
+        idle_battery_bounds: idle?,
         include_samples: not screen
       )
 

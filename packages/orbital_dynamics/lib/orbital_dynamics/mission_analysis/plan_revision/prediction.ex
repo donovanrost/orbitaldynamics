@@ -125,7 +125,7 @@ defmodule OrbitalDynamics.MissionAnalysis.PlanRevision.Prediction do
   defp sample_state!(report, id, model, t) do
     evidence = get_in(report, ["attitude_planning", "resource_feasibility", "assets", id])
     m = Enum.find(evidence["models"], &(&1["id"] == model["id"]))
-    level = Enum.min_by(m["levels"], & &1["sample_step_s"])
+    level = Enum.min_by(m["levels"] || [], & &1["sample_step_s"], fn -> nil end)
     sample = Enum.find(level["samples"] || [], &(&1["epoch_s"] == t))
 
     unless evidence["status"] == "supported" and level["status"] == "supported" and sample,

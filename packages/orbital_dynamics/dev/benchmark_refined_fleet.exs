@@ -17,13 +17,15 @@ size = String.to_integer(size_arg)
       profile_path: :boolean,
       limb_intervals: :boolean,
       beam_intervals: :boolean,
-      beam_outcomes: :boolean
+      beam_outcomes: :boolean,
+      idle_battery_bounds: :boolean
     ]
   )
 
 {mission, study} = ConstellationScaling.distinct_inputs!(size)
 beam? = Keyword.get(opts, :beam_intervals, false)
-limb? = beam? or Keyword.get(opts, :limb_intervals, false)
+idle? = Keyword.get(opts, :idle_battery_bounds, false)
+limb? = idle? or beam? or Keyword.get(opts, :limb_intervals, false)
 screen = limb? || Keyword.get(opts, :screen, false)
 shared_sun = Keyword.get(opts, :shared_sun, false)
 
@@ -36,7 +38,8 @@ controls =
       include_samples: false,
       refined_screen: true,
       limb_intervals: limb?,
-      beam_intervals: beam?
+      beam_intervals: beam?,
+      idle_battery_bounds: idle?
     ],
     else: [include_samples: false]
 
@@ -242,6 +245,12 @@ result =
       "path_evaluations" =>
         get_in(report, ["attitude_planning", "path_constraints", "rule_evaluation_count"]),
       "resource_status" => summary["resource_status"],
+      "idle_battery_certificates" =>
+        Enum.sum(
+          for {_id, asset} <- report["attitude_planning"]["resource_feasibility"]["assets"] do
+            Enum.count(asset["models"] || [], &Map.has_key?(&1, "reserve_certificate"))
+          end
+        ),
       "resource_evaluations" => summary["resource_model_evaluation_count"],
       "horizon_asset_status_counts" =>
         Enum.frequencies_by(report["attitude_planning"]["horizon_coverage"]["assets"], fn {_, row} ->
@@ -318,6 +327,7 @@ IO.puts(
       "shared_sun" => shared_sun,
       "limb_intervals" => limb?,
       "beam_intervals" => beam?,
+      "idle_battery_bounds" => idle?,
       "propagation_ms" => propagation,
       "discovery_probe_ms" => discovery,
       "schedule_except_replay_ms" => scheduling,

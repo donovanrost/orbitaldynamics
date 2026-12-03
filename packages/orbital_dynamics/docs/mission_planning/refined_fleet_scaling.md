@@ -150,3 +150,19 @@ With beam intervals enabled at 1,000 spacecraft, total path evaluations fell fro
 At 2,000 spacecraft the control stopped at exactly 1,000,000 path callbacks before final resource replay. Beam intervals allowed the entire path pass to finish with 655,589 evaluations. Final resource replay then exhausted its separate 1,000,000-evaluation allowance. The run took 316 s to that stopping point and peaked at 5.60 GB RSS. The full refined planner therefore still has a resource-capacity limit on this fixture. For scale, a fully covered 250-second battery replay uses at least 650 integration intervals per spacecraft across its 10 s, 2 s and 0.5 s cadences, before zero-duration initial checks and additional segment or contact boundaries.
 
 A 1,400-spacecraft run finished in 202 s of planner time and peaked at 4.63 GB RSS including benchmark verification. It found 322 opportunities and scheduled five activities. It used 426,890 path and 920,024 resource evaluations. Resource replay reported supported; horizon results were supported for 887 spacecraft and violated for 513. This is the largest completed refined run in this sweep. The exact cutoff between 1,400 and 2,000 remains unmeasured.
+
+## Battery reserve on idle spacecraft
+
+The attitude CLI and refined benchmark accept `--idle-battery-bounds`. The library option is `idle_battery_bounds: true` with compact refined screening and limb intervals enabled. The default produces sampled battery evidence at every configured cadence. The flag keeps trial activities and final scheduled timelines on that replay path. It applies only to the built-in ideal battery and fixed solar panels on eligible, entirely idle terminal timelines.
+
+For a horizon of duration `h` hours and maximum known idle load `P` watts, the planner bounds stored energy below by `initial_wh − P × h / discharge_efficiency`, with an outward roundoff allowance. Zero sunlight gives the worst-case discharge for the entire horizon. The upper bound assumes peak generation for the whole horizon and clips charge at battery capacity. A lower bound strictly above reserve establishes both sufficient reserve and zero unmet demand. The proof requires complete contact search, valid cadence grids, covered campaign geometry and known inputs. An inconclusive bound or unsupported configuration goes through ordinary replay, including all first-issue and crossing diagnostics.
+
+Each proof consumes one resource evaluation. The battery row carries `reserve_certificate` with the covered interval, load and generation assumptions, energy bounds and guaranteed reserve margin. Its empty cadence list distinguishes a proof from measured extrema and endpoint states. Use default replay when exact sampled charge or a revision state is required.
+
+At 100 spacecraft, the bound reduced resource evaluations from 67,424 to 4,083 (94%). All 97 certificates enclosed the minimum and maximum stored energy at every reference cadence. The analyses, schedule, decisions, horizon evidence and scheduled battery rows matched.
+
+At 2,000 spacecraft, the refined planner completed with 8,645 resource evaluations, including 1,995 idle certificates. The earlier run exhausted one million resource evaluations before completion. The completed run took 283 s of planner time, including 161 s in opportunity generation, and peaked at 4.66 GB RSS including report verification. Final resource verification took 4.54 s of profiled call time. It found 350 opportunities, scheduled five activities and used 655,589 path evaluations. Resource status was supported. The horizon check independently reported 1,476 supported and 524 violated spacecraft. This measures a 250-second synthetic study with 25 requests.
+
+```sh
+/usr/bin/time -l env MIX_ENV=test mix run dev/benchmark_refined_fleet.exs 2000 --beam-intervals --shared-sun --idle-battery-bounds --profile-path
+```

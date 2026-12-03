@@ -229,31 +229,37 @@ defmodule OrbitalDynamics.MissionAnalysis.Attitude.Report do
                 ]
 
               models ->
-                Enum.flat_map(models, fn m ->
-                  Enum.map(m["levels"], fn level ->
-                    battery? = get_in(m, ["assumptions", "model"]) == "ideal_energy_balance_v1"
+                Enum.flat_map(models, fn
+                  %{"reserve_certificate" => cert} = m ->
+                    [
+                      "| #{asset} | #{m["id"]} | idle bound | #{m["status"]} | ≥ #{cert["lower_energy_wh"]} | #{cert["lower_energy_wh"]} to #{cert["upper_energy_wh"]} | ≥ #{cert["lower_reserve_margin_wh"]} | — |"
+                    ]
 
-                    minimum =
-                      if battery?,
-                        do: get_in(level, ["state_extrema", "energy_wh", "min"]) || "—",
-                        else: "—"
+                  m ->
+                    Enum.map(m["levels"], fn level ->
+                      battery? = get_in(m, ["assumptions", "model"]) == "ideal_energy_balance_v1"
 
-                    final =
-                      if battery? and is_map(level["final_state"]),
-                        do: Map.get(level["final_state"], "energy_wh", "—"),
-                        else: "—"
+                      minimum =
+                        if battery?,
+                          do: get_in(level, ["state_extrema", "energy_wh", "min"]) || "—",
+                          else: "—"
 
-                    margin =
-                      get_in(level, ["minimum_margins", "battery_reserve", "margin"]) || "—"
+                      final =
+                        if battery? and is_map(level["final_state"]),
+                          do: Map.get(level["final_state"], "energy_wh", "—"),
+                          else: "—"
 
-                    issue =
-                      if is_map(level["first_issue"]),
-                        do:
-                          "#{level["first_issue"]["starts_at_s"]}–#{level["first_issue"]["ends_at_s"]}",
-                        else: Map.get(level, "reason", "—")
+                      margin =
+                        get_in(level, ["minimum_margins", "battery_reserve", "margin"]) || "—"
 
-                    "| #{asset} | #{m["id"]} | #{level["sample_step_s"]} | #{level["status"]} | #{minimum} | #{final} | #{margin} | #{issue} |"
-                  end)
+                      issue =
+                        if is_map(level["first_issue"]),
+                          do:
+                            "#{level["first_issue"]["starts_at_s"]}–#{level["first_issue"]["ends_at_s"]}",
+                          else: Map.get(level, "reason", "—")
+
+                      "| #{asset} | #{m["id"]} | #{level["sample_step_s"]} | #{level["status"]} | #{minimum} | #{final} | #{margin} | #{issue} |"
+                    end)
                 end)
             end
           end)
@@ -265,6 +271,14 @@ defmodule OrbitalDynamics.MissionAnalysis.Attitude.Report do
               "| --- | --- | --- | --- | --- | --- | --- | --- |"
             ] ++ rows,
             "\n"
+          ) <>
+          if(
+            Enum.any?(resources["assets"], fn {_id, r} ->
+              Enum.any?(r["models"] || [], &Map.has_key?(&1, "reserve_certificate"))
+            end),
+            do:
+              "\n\nIdle bound rows give conservative energy bounds over the horizon. Exact extrema and final charge require sampled replay.",
+            else: ""
           ) <>
           "\n\nEach cadence replays the complete timeline from the declared initial state, including idle and terminal behavior. Battery columns apply to the ideal battery model; report.json contains all model states, margins and uncovered intervals. Charging and loads are declared assumptions."
 
