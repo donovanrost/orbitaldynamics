@@ -168,12 +168,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Resource.Generation.SolarArray do
       true ->
         case SphericalScene.environment_at(session.scene, input.spacecraft_state) do
           {:ok, environment} ->
-            if session.shadow_model == "finite_sun" do
-              with {:ok, _, _} <- finite_geometry(input.spacecraft_state, environment, session),
-                   do: generation(input, environment, session)
-            else
-              generation(input, environment, session)
-            end
+            generation(input, environment, session)
 
           {:error, :environment_outside_coverage} ->
             {:unknown, :solar_environment_outside_coverage}
@@ -194,15 +189,27 @@ defmodule OrbitalDynamics.MissionAnalysis.Resource.Generation.SolarArray do
     perpendicular = V.norm(V.subtract(r, V.scale(sun, axial)))
     radius = s.scene.body.equatorial_radius_km
 
-    {fraction, regime, sun} =
-      if s.shadow_model == "finite_sun" do
-        {:ok, g, sun} = finite_geometry(input.spacecraft_state, environment, s)
-        {g.metadata["visible_fraction"], g.metadata["regime"], sun}
-      else
-        lit = not (axial < 0 and perpendicular < radius)
-        {if(lit, do: 1.0, else: 0.0), if(lit, do: "none", else: "umbra"), sun}
-      end
+    margin = max(axial, perpendicular - radius)
 
+    if s.shadow_model == "finite_sun" do
+      with {:ok, g, ray} <- finite_geometry(input.spacecraft_state, environment, s) do
+        panel_power(input, s, ray, g.metadata["visible_fraction"], g.metadata["regime"], margin)
+      end
+    else
+      lit = not (axial < 0 and perpendicular < radius)
+
+      panel_power(
+        input,
+        s,
+        sun,
+        if(lit, do: 1.0, else: 0.0),
+        if(lit, do: "none", else: "umbra"),
+        margin
+      )
+    end
+  end
+
+  defp panel_power(input, s, sun, fraction, regime, margin) do
     sunlit = fraction > 0
 
     panels =
@@ -231,7 +238,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Resource.Generation.SolarArray do
        "visible_fraction" => fraction,
        "occultation_regime" => regime,
        "shadow_model" => s.shadow_model,
-       "shadow_margin_km" => max(axial, perpendicular - radius),
+       "shadow_margin_km" => margin,
        "sun_direction_inertial" => Tuple.to_list(sun),
        "panels" => panels
      }}
