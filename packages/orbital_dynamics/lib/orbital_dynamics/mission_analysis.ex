@@ -685,28 +685,30 @@ defmodule OrbitalDynamics.MissionAnalysis do
     sources = shared_search_sources(requests, context, refinement)
 
     analyze = fn chunk, policy ->
-      analyze_assets(
-        chunk,
-        requests,
-        sources,
-        fn asset ->
-          geometry = if screen, do: SampledScreen.prepare(asset, context)
+      for_asset = fn asset ->
+        geometry = if screen, do: SampledScreen.prepare(asset, context)
 
-          fn request ->
-            analyze_pair(
-              asset,
-              request,
-              context,
-              gap,
-              include?,
-              policy,
-              opportunity_search,
-              geometry
-            )
-          end
-        end,
-        policy != nil
-      )
+        fn request ->
+          analyze_pair(
+            asset,
+            request,
+            context,
+            gap,
+            include?,
+            policy,
+            opportunity_search,
+            geometry
+          )
+        end
+      end
+
+      run = fn -> analyze_assets(chunk, requests, sources, for_asset, policy != nil) end
+
+      if policy do
+        OrbitalDynamics.MissionAnalysis.Environments.Campaign.with_epoch_cache(context, run)
+      else
+        run.()
+      end
     end
 
     # At most 16 spacecraft per worker message, including for large fleets.

@@ -219,3 +219,20 @@ The benchmark also used to construct one binary containing the entire attitude r
 | Whole VM high-water mark from the OS | 5.27 | 3.94 | 3.85 |
 
 Each column is a separate run with the scheduling epoch cache enabled. These runs locate the peak and measure the new reductions. They do not isolate the effect of enabling the epoch cache. All three matched the existing analysis, decision, window and physics hashes and the original evaluation counts. Serializing batches of up to 16 asset entries gave 11.6 s of benchmark time outside the planner, compared with 9.8 s at baseline and 41–42 s in two experiments serializing individual entries. The final planner run took 113.7 s, including 38.8 s in scheduling.
+
+## Reusing campaign epochs during refined discovery
+
+Each refined discovery shard now opens the same bounded campaign-environment cache used during scheduling. A serial run opens it for the discovery pass. Entries match the exact UTC epoch and immutable dataset, and the cache is released when the pass or shard returns. Each worker can retain up to 4,096 entries. Workers exchange no cache entries. This requires no additional planner options.
+
+On the four-worker, 100-spacecraft fixture, instrumentation counted 89,472 campaign lookups across seven shards. The sum of the distinct epoch counts within each shard was 3,302. With reuse enabled, all 89,472 requests still ran and 3,302 reached the provider computation, a 96.3% reduction. Summed elapsed time inside that computation went from 1.216 s to 0.075 s across workers. These instrumented times are separate from planner wall time.
+
+Four local workers ran the 2,000-spacecraft memory-profiled benchmark twice per configuration in fresh VMs.
+
+| Run | Discovery cache | Discovery | Total planner | Sampled discovery peak RSS | Whole-run peak RSS |
+| ---: | --- | ---: | ---: | ---: | ---: |
+| 1 | Disabled | 59.29 s | 106.85 s | 1.35 GB | 3.14 GB |
+| 1 | Enabled | 49.68 s | 96.88 s | 1.31 GB | 4.15 GB |
+| 2 | Disabled | 53.95 s | 100.69 s | 1.49 GB | 2.95 GB |
+| 2 | Enabled | 48.82 s | 97.60 s | 1.48 GB | 3.44 GB |
+
+All runs matched the analysis, decision, window and physics hashes, found 350 opportunities and scheduled five activities. Each used 655,589 path evaluations against the one-million limit, and 8,645 resource evaluations. These runs measure the existing 2,000-spacecraft fixture.
