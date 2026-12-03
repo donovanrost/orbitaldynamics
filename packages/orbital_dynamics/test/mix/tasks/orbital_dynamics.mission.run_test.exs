@@ -29,6 +29,56 @@ defmodule Mix.Tasks.OrbitalDynamics.Mission.RunTest do
              output |> File.read!() |> :json.decode()
   end
 
+  @tag :tmp_dir
+  test "compact concurrent output contains the complete projected report", %{tmp_dir: dir} do
+    alias OrbitalDynamics.MissionAnalysis.ReferenceMission
+    path = "studies/small_constellation.json"
+    output = Path.join(dir, "compact.json")
+    config = ReferenceMission.load!(path)
+    expected = ReferenceMission.run!(config, include_samples: false)
+
+    capture_io(fn ->
+      Mix.Tasks.OrbitalDynamics.Mission.Run.run([
+        "--manifest",
+        path,
+        "--output",
+        output,
+        "--compact",
+        "--discovery-workers",
+        "2"
+      ])
+    end)
+
+    assert output |> File.read!() |> :json.decode() == expected
+  end
+
+  @tag :tmp_dir
+  test "screen-pairs emits compact evidence through the CLI", %{tmp_dir: dir} do
+    alias OrbitalDynamics.MissionAnalysis.ReferenceMission
+    config = ReferenceMission.load!("studies/reference_illumination.json")
+    [r] = config["requests"]
+    start = config["epoch_s"] + config["duration_s"] + 100
+    r = %{r | "starts_at_s" => start, "ends_at_s" => start + r["duration_s"]}
+    input = Path.join(dir, "mission.json")
+    output = Path.join(dir, "screened.json")
+    File.write!(input, :json.encode(%{config | "requests" => [r]}))
+
+    capture_io(fn ->
+      Mix.Tasks.OrbitalDynamics.Mission.Run.run([
+        "--manifest",
+        input,
+        "--output",
+        output,
+        "--screen-pairs"
+      ])
+    end)
+
+    [pair] = File.read!(output) |> :json.decode() |> Map.fetch!("analyses")
+    assert pair["status"] == "no_ephemeris_samples_in_request_window"
+    assert pair["sampled_pair_screen"]["samples_in_request_window"] == 0
+    refute Map.has_key?(pair, "samples")
+  end
+
   test "requires distinct manifest/output paths and rejects unrecognized options" do
     assert_raise Mix.Error, fn -> Mix.Tasks.OrbitalDynamics.Mission.Run.run(["--unknown"]) end
 

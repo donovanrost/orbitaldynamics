@@ -50,6 +50,57 @@ defmodule OrbitalDynamics.MissionAnalysis.ReferenceMissionTest do
     assert second["starts_at_s"] >= first["ends_at_s"] + config["asset_separation_s"]
   end
 
+  defmodule IndependentEnvironment do
+    alias OrbitalDynamics.MissionAnalysis.Environments.Campaign
+    defdelegate at(epoch, dataset), to: Campaign
+    defdelegate describe(dataset), to: Campaign
+  end
+
+  test "shared and parallel searches preserve the independent complete report" do
+    alias OrbitalDynamics.MissionAnalysis
+    base = ReferenceMission.load!("studies/small_constellation.json")
+    # Cross a worker chunk boundary; the first three requests share physics
+    # while retaining distinct IDs, costs and scheduling priorities.
+    assets = for i <- 1..20, do: %{hd(base["assets"]) | "id" => "asset-#{i}"}
+    [a, b, c | _] = base["requests"]
+    requests = [a, %{b | "resource_costs" => %{}}, %{c | "value" => 99}]
+    p = ReferenceMission.prepare!(%{base | "assets" => assets, "requests" => requests})
+    independent = %{p.context | environment_provider: IndependentEnvironment}
+
+    for samples <- [true, false] do
+      opts = Keyword.put(p.options, :include_samples, samples)
+      assert {:ok, report} = MissionAnalysis.run(p.assets, p.requests, independent, opts)
+
+      for workers <- [1, 2] do
+        assert {:ok, ^report} =
+                 MissionAnalysis.run(
+                   p.assets,
+                   p.requests,
+                   p.context,
+                   Keyword.put(opts, :discovery_workers, workers)
+                 )
+      end
+    end
+  end
+
+  test "oversized reference workloads fail before building trajectories" do
+    config = ReferenceMission.load!("studies/small_constellation.json")
+    assets = List.duplicate(hd(config["assets"]), 6000)
+
+    assert_raise ArgumentError, ~r/3000000/, fn ->
+      ReferenceMission.prepare!(%{
+        config
+        | "assets" => assets,
+          "sample_step_s" => 1,
+          "max_step_s" => 1
+      })
+    end
+
+    assert_raise ArgumentError, ~r/6000 entries/, fn ->
+      ReferenceMission.prepare!(%{config | "assets" => [hd(assets) | assets]})
+    end
+  end
+
   test "reference format rejects unknown models, ignored fields and duplicate JSON keys" do
     config = ReferenceMission.load!("studies/reference_illumination.json")
     assert_raise ArgumentError, fn -> ReferenceMission.run!(Map.put(config, "typo", 1)) end

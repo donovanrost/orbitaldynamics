@@ -9,7 +9,7 @@ defmodule OrbitalDynamics.MissionAnalysis.WindowRefinement do
   """
   alias OrbitalDynamics.MissionAnalysis.Input
   @enforce_keys [:state_at, :tracking_lookback_s, :time_tolerance_s, :max_extra_evaluations]
-  defstruct @enforce_keys
+  defstruct @enforce_keys ++ [reference_screen: nil, limb_lookup: nil]
 
   def new!(opts) do
     keys = ~w(state_at tracking_lookback_s time_tolerance_s max_extra_evaluations)a

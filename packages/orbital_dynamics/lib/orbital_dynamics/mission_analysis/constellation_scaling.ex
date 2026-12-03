@@ -7,25 +7,58 @@ defmodule OrbitalDynamics.MissionAnalysis.ConstellationScaling do
     unless is_integer(size) and size in 6..100 and is_integer(demand) and demand in 1..100,
       do: raise(ArgumentError, "scaling requires 6..100 spacecraft and 1..100 requests")
 
+    build_inputs(size, demand, false)
+  end
+
+  def distinct_inputs!(size) when is_integer(size) and size in 6..1000,
+    do: build_inputs(size, 25, true)
+
+  defp build_inputs(size, demand, distinct?) do
     m = ReferenceMission.load!("studies/small_constellation.json")
     s = ReferenceMission.load!("studies/small_constellation_planning.json")
 
     requests =
       for i <- 0..(demand - 1) do
-        q = Enum.at(m["requests"], rem(i, 9))
-        Map.put(q, "id", if(i < 9, do: q["id"], else: "request-#{i + 1}"))
+        q =
+          if distinct? do
+            base = hd(m["requests"])
+
+            target = %{
+              base["target"]
+              | "id" => "site-#{i}",
+                "latitude_deg" => rem(i * 37, 141) - 70,
+                "longitude_deg" => rem(i * 137, 360) - 180
+            }
+
+            %{base | "target" => target}
+          else
+            Enum.at(m["requests"], rem(i, 9))
+          end
+
+        Map.put(q, "id", if(i < 9 and not distinct?, do: q["id"], else: "request-#{i + 1}"))
       end
 
     assets =
       for i <- 0..(size - 1) do
         a = Enum.at(m["assets"], rem(i, 6))
-        g = div(i, 6)
-        angle = a["initial_argument_of_latitude_deg"] + 0.25 * g
 
-        a
-        |> Map.put("id", "demo-#{i + 1}")
-        |> Map.put("initial_argument_of_latitude_deg", angle - 360 * :math.floor(angle / 360))
-        |> Map.update!("local_time_ascending_node_h", &(&1 + 0.01 * g))
+        {phase, local_time} =
+          if distinct? do
+            {rem(i * 137, 360), rem(div(i, 360) + 18, 24)}
+          else
+            group = div(i, 6)
+            angle = a["initial_argument_of_latitude_deg"] + 0.25 * group
+
+            {angle - 360 * :math.floor(angle / 360),
+             a["local_time_ascending_node_h"] + 0.01 * group}
+          end
+
+        %{
+          a
+          | "id" => "demo-#{i + 1}",
+            "initial_argument_of_latitude_deg" => phase,
+            "local_time_ascending_node_h" => local_time
+        }
       end
 
     s =

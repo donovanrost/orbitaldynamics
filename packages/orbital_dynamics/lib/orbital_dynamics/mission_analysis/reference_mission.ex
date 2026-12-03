@@ -16,7 +16,7 @@ defmodule OrbitalDynamics.MissionAnalysis.ReferenceMission do
 
   def load!(path) do
     bytes = File.read!(path)
-    if byte_size(bytes) > 1_000_000, do: raise(ArgumentError, "manifest exceeds 1 MB")
+    if byte_size(bytes) > 16_000_000, do: raise(ArgumentError, "manifest exceeds 16 MB")
 
     decoders = %{
       object_start: fn _ -> %{} end,
@@ -33,14 +33,22 @@ defmodule OrbitalDynamics.MissionAnalysis.ReferenceMission do
     end
   end
 
-  def run!(config) do
+  def run!(config, opts \\ []) do
+    opts =
+      Keyword.validate!(opts, [
+        :include_samples,
+        :discovery_workers,
+        :discovery_nodes,
+        :screen_pairs
+      ])
+
     prepared = prepare!(config)
 
     case MissionAnalysis.run(
            prepared.assets,
            prepared.requests,
            prepared.context,
-           prepared.options
+           Keyword.merge(prepared.options, opts)
          ) do
       {:ok, report} -> Map.put(report, "reference_mission", prepared.metadata)
       {:error, reason} -> raise ArgumentError, "mission analysis failed: #{inspect(reason)}"
@@ -48,7 +56,12 @@ defmodule OrbitalDynamics.MissionAnalysis.ReferenceMission do
   end
 
   @doc "Builds explicit core inputs, also available to independent baseline comparisons."
-  def prepare!(config) do
+  def prepare!(config), do: prepare(config, :all_pairs)
+
+  @doc false
+  def prepare_anchors!(config), do: prepare(config, :anchors)
+
+  defp prepare(config, admission) do
     fields!(
       config,
       ~w(mission_id epoch_s duration_s sample_step_s max_step_s solar_year_s max_sample_gap_s asset_separation_s assets requests) ++
@@ -60,8 +73,17 @@ defmodule OrbitalDynamics.MissionAnalysis.ReferenceMission do
     step = Input.number!(config["sample_step_s"], "sample_step_s", 1, duration)
     max_step = Input.number!(config["max_step_s"], "max_step_s", 0.1, step)
     if duration / step > 9999, do: raise(ArgumentError, "too many trajectory samples")
-    bounded_list!(config["assets"], 100, "assets")
+    bounded_list!(config["assets"], 6000, "assets")
     bounded_list!(config["requests"], 100, "requests", 0)
+    # The refined screen charges surviving pairs after building the anchor mesh.
+    multiplier = if admission == :anchors, do: 1, else: max(length(config["requests"]), 1)
+
+    if length(config["assets"]) > 100 and
+         length(config["assets"]) * (ceil(duration / step) + 1) *
+           multiplier > 3_000_000,
+       do:
+         raise(ArgumentError, "large fleet exceeds 3000000 trajectory sample/request evaluations")
+
     epoch = Epoch.new!(Input.number!(config["epoch_s"], "epoch_s", -1.0e12, 1.0e12), :utc)
     body = CentralBody.earth()
     frame = Frame.earth_inertial_j2000()
@@ -118,7 +140,7 @@ defmodule OrbitalDynamics.MissionAnalysis.ReferenceMission do
             central_body: body
           )
 
-        {:ok, trajectory} = J2.propagate(scenario, max_step_s: max_step)
+        trajectory = propagate_reference!(scenario, max_step)
 
         unless is_map(spec["payloads"]) and map_size(spec["payloads"]) > 0,
           do: raise(ArgumentError, "payloads must be a nonempty object")
@@ -153,6 +175,11 @@ defmodule OrbitalDynamics.MissionAnalysis.ReferenceMission do
         ]
       }
     }
+  end
+
+  defp propagate_reference!(scenario, max_step) do
+    {:ok, trajectory} = J2.propagate(scenario, max_step_s: max_step)
+    trajectory
   end
 
   # Optional scheduling policy (strategy, availability, command delivery...) for sampled plans.

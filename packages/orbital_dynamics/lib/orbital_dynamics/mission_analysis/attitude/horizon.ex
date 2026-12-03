@@ -267,7 +267,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Attitude.Horizon do
               {:result, "violated", base, evidence, source["epoch_s"], cache}
 
             {:ok, plan} ->
-              case check(asset, plan, policy, state_at, cache) do
+              case final_check(asset, plan, policy, state_at, cache) do
                 {status, evidence, cache} when status == :ok ->
                   {:result, "supported", Map.put(base, "terminal_motion", plan), evidence,
                    source["epoch_s"], cache}
@@ -320,6 +320,31 @@ defmodule OrbitalDynamics.MissionAnalysis.Attitude.Horizon do
 
       error ->
         error
+    end
+  end
+
+  defp final_check(asset, plan, policy, state_at, cache) do
+    alias OrbitalDynamics.MissionAnalysis.Path.LimbIntervals
+
+    case LimbIntervals.prepare(cache, asset, plan) do
+      [] ->
+        check(asset, plan, policy, state_at, cache)
+
+      proofs ->
+        cache = Map.put(cache, :limb_intervals, LimbIntervals.index(proofs))
+
+        case check(asset, plan, policy, state_at, cache) do
+          {:ok, evidence, next} ->
+            {:ok, Map.put(evidence, "limb_interval_proofs", proofs),
+             Map.delete(next, :limb_intervals)}
+
+          {status, reason, evidence, next} ->
+            {status, reason, Map.put(evidence, "limb_interval_proofs", proofs),
+             Map.delete(next, :limb_intervals)}
+
+          error ->
+            error
+        end
     end
   end
 

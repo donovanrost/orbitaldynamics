@@ -6,7 +6,8 @@ defmodule OrbitalDynamics.MissionAnalysis.Path.Reference do
   def policy!(config) do
     S.fields!(
       config,
-      ~w(assets sample_steps_s max_evaluations max_samples_per_segment),
+      ~w(assets sample_steps_s max_evaluations max_samples_per_segment) ++
+        Enum.filter(~w(reuse_sun_checks), &Map.has_key?(config, &1)),
       "path policy"
     )
 
@@ -38,6 +39,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Path.Reference do
       end)
 
     Policy.new!(assets,
+      reuse_sun_checks: Map.get(config, "reuse_sun_checks", false),
       sample_steps_s: config["sample_steps_s"],
       max_evaluations: config["max_evaluations"],
       max_samples_per_segment: config["max_samples_per_segment"]

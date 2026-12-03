@@ -19,7 +19,13 @@ defmodule OrbitalDynamics.MissionAnalysis.Attitude.Reference do
   @doc "Typed planner failures for review workflows; malformed reference inputs still raise."
   def run_profiled(mission, study, opts \\ []) do
     unless Keyword.keyword?(opts) and
-             Keyword.keys(opts) -- [:service_unavailable_asset_ids, :include_samples] == [] and
+             Keyword.keys(opts) --
+               [
+                 :service_unavailable_asset_ids,
+                 :include_samples,
+                 :refined_screen,
+                 :limb_intervals
+               ] == [] and
              length(Keyword.keys(opts)) == length(Enum.uniq(Keyword.keys(opts))),
            do: raise(ArgumentError, "invalid reference planner options")
 
@@ -27,6 +33,17 @@ defmodule OrbitalDynamics.MissionAnalysis.Attitude.Reference do
 
     unless is_boolean(include_samples),
       do: raise(ArgumentError, "include_samples must be boolean")
+
+    screen = Keyword.get(opts, :refined_screen, false)
+
+    unless is_boolean(screen) and
+             (not screen or (not include_samples and is_map(study["opportunity_search"]))),
+           do: raise(ArgumentError, "refined_screen requires compact refined opportunity search")
+
+    limb? = Keyword.get(opts, :limb_intervals, false)
+
+    unless is_boolean(limb?) and (not limb? or screen),
+      do: raise(ArgumentError, "limb_intervals requires compact refined screening")
 
     unavailable = Keyword.get(opts, :service_unavailable_asset_ids, [])
 
@@ -78,10 +95,16 @@ defmodule OrbitalDynamics.MissionAnalysis.Attitude.Reference do
         )
 
     {:ok, p} =
-      ReferenceResolution.prepare(mission, study["resolution_level"],
-        tracking_lookback_s: r["tracking_lookback_s"],
-        time_tolerance_s: r["time_tolerance_s"],
-        max_extra_evaluations: r["max_extra_evaluations"]
+      ReferenceResolution.prepare(
+        mission,
+        study["resolution_level"],
+        [
+          tracking_lookback_s: r["tracking_lookback_s"],
+          time_tolerance_s: r["time_tolerance_s"],
+          max_extra_evaluations: r["max_extra_evaluations"]
+        ],
+        screen,
+        limb?
       )
 
     coverage =

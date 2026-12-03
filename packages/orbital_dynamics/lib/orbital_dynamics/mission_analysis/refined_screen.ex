@@ -1,0 +1,182 @@
+defmodule OrbitalDynamics.MissionAnalysis.RefinedScreen do
+  @moduledoc false
+  alias OrbitalDynamics.{CentralBody, Vector3}
+  alias OrbitalDynamics.MissionAnalysis.{J2Sampler, SphericalScene}
+  alias OrbitalDynamics.MissionAnalysis.Models.{Imaging, Illumination}
+  alias OrbitalDynamics.MissionAnalysis.Environments.Campaign
+
+  # Construct both callbacks from the same immutable anchors. Comparing the
+  # actual sampler and scene also prevents reusing bounds after replacing either.
+  def build!(assets, step, scene) do
+    {sample, lookup, _} = build!(assets, step, scene, false)
+    {sample, lookup}
+  end
+
+  def build!(assets, step, %SphericalScene{environment_provider: Campaign} = scene, limb?) do
+    body = CentralBody.earth()
+    unless scene.body === body, do: raise(ArgumentError, "refined reference bounds require Earth")
+    sampler = J2Sampler.new!(assets, body, step)
+    radius = body.equatorial_radius_km
+    acceleration = body.mu_km3_s2 / (radius * radius) * (1 + 6 * abs(body.j2))
+    samples = scene.environment_config.samples
+
+    rotation_rate =
+      samples
+      |> Enum.chunk_every(2, 1, :discard)
+      |> Enum.map(fn [a, b] ->
+        abs(b.earth_rotation_angle_rad - a.earth_rotation_angle_rad) /
+          (b.seconds_since_j2000 - a.seconds_since_j2000)
+      end)
+      |> Enum.max()
+
+    bounds =
+      Map.new(assets, fn asset ->
+        blocks =
+          asset.trajectory.states
+          |> Enum.chunk_every(17, 16, [])
+          |> Enum.reject(&(length(&1) < 2))
+
+        balls = Enum.map(blocks, &ball(&1, step, radius, acceleration))
+
+        rotating =
+          Enum.zip_with(balls, blocks, fn ball, [a | _] ->
+            rotating_ball(ball, scene, a, rotation_rate)
+          end)
+
+        {asset.id, {rotating, if(limb?, do: balls)}}
+      end)
+
+    lookup = fn current_sampler, current_scene, asset, request ->
+      if current_sampler === sampler and current_scene === scene do
+        states = asset.trajectory.states
+        start = max(hd(states).epoch.seconds_since_j2000, request.starts_at_s)
+        stop = min(List.last(states).epoch.seconds_since_j2000, request.ends_at_s)
+        {rotating, _} = Map.get(bounds, asset.id, {[], nil})
+        exclude(rotating, radius, request, start, stop)
+      end
+    end
+
+    limb_lookup =
+      if limb? do
+        fn current_sampler, current_scene, id ->
+          if current_sampler === sampler and current_scene === scene do
+            {_, balls} = Map.get(bounds, id, {[], []})
+            balls
+          else
+            []
+          end
+        end
+      end
+
+    {sampler, lookup, limb_lookup}
+  end
+
+  def exclusion(
+        lookup,
+        sampler,
+        asset,
+        %{scene: scene},
+        %{model: model, subject: target} = request
+      )
+      when is_function(lookup, 4) and model in [Imaging, Illumination] and target.altitude_km == 0 do
+    if Function.info(lookup, :module) == {:module, __MODULE__},
+      do: lookup.(sampler, scene, asset, request)
+  end
+
+  def exclusion(_, _, _, _, _), do: nil
+
+  def within_budget?(_, _, _, %{reference_screen: nil}, _), do: false
+
+  def within_budget?(assets, requests, context, refinement, limit) do
+    Enum.reduce_while(assets, 0, fn asset, used ->
+      survivors =
+        Enum.count(requests, fn request ->
+          request.segment != nil or
+            is_nil(
+              exclusion(
+                refinement.reference_screen,
+                refinement.state_at,
+                asset,
+                %{scene: context},
+                request
+              )
+            )
+        end)
+
+      used = used + survivors * length(asset.trajectory.states)
+      if used > limit, do: {:halt, used}, else: {:cont, used}
+    end) <= limit
+  end
+
+  defp ball([a | _] = states, step, radius, accel) do
+    b = List.last(states)
+    start = a.epoch.seconds_since_j2000
+    stop = b.epoch.seconds_since_j2000
+    center = a.position_km
+    # For each anchor interval the four RK4 stage positions and the output
+    # lie within h*(|v|+h*A) of its anchor, provided that ball is exterior.
+    # Induction over k1..k4 then justifies using the exterior J2 bound A.
+    # Include the final stored anchor independently, including rounded epochs.
+    distances =
+      states
+      |> Enum.chunk_every(2, 1, :discard)
+      |> Enum.reduce_while(0.0, fn [p, q], max_d ->
+        h = q.epoch.seconds_since_j2000 - p.epoch.seconds_since_j2000
+        d = h * (Vector3.norm(p.velocity_km_s) + h * accel) + 1.0e-6
+
+        if h > 0 and h <= step and Vector3.norm(p.position_km) - d > radius do
+          {:cont, max(max_d, Vector3.norm(Vector3.subtract(p.position_km, center)) + d)}
+        else
+          {:halt, nil}
+        end
+      end)
+
+    if is_number(distances) do
+      d = max(distances, Vector3.norm(Vector3.subtract(b.position_km, center)))
+      {start, stop, center, d}
+    else
+      {start, stop, :unknown, 0}
+    end
+  end
+
+  defp rotating_ball({start, stop, center, d}, scene, a, omega) do
+    with true <- center != :unknown,
+         {:ok, env} <- SphericalScene.environment_at(scene, a) do
+      r = Vector3.norm(center)
+      # A rotation through theta moves a vector by at most |vector|*|theta|.
+      # The campaign rotation angle is piecewise linear between dataset knots.
+      reach = d + r * omega * (stop - start) + 1.0e-6
+      c = :math.cos(env.rotation_angle_rad)
+      s = :math.sin(env.rotation_angle_rad)
+      {x, y, z} = center
+      {start, stop, {c * x + s * y, -s * x + c * y, z}, reach}
+    else
+      _ -> {start, stop, :unknown, 0}
+    end
+  end
+
+  defp exclude([], _, _, _, _), do: nil
+
+  defp exclude(balls, radius, request, start, stop) do
+    phi = SphericalScene.radians(request.subject.latitude_deg)
+    lon = SphericalScene.radians(request.subject.longitude_deg)
+    up = {:math.cos(phi) * :math.cos(lon), :math.cos(phi) * :math.sin(lon), :math.sin(phi)}
+
+    relevant =
+      Enum.filter(balls, fn {start, stop, _, _} ->
+        start <= request.ends_at_s and stop >= request.starts_at_s
+      end)
+
+    if start < stop and start >= elem(hd(balls), 0) and stop <= elem(List.last(balls), 1) and
+         relevant != [] and Enum.all?(relevant, fn {_, _, p, _} -> p != :unknown end) do
+      upper = Enum.max(for {_, _, p, reach} <- relevant, do: Vector3.dot(p, up) + reach - radius)
+
+      if upper < 0,
+        do: %{
+          "method" => "j2_rk4_rotating_horizon_enclosure",
+          "upper_horizon_numerator_km" => upper,
+          "checked_blocks" => length(relevant)
+        }
+    end
+  end
+end

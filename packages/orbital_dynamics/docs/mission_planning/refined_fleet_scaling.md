@@ -1,0 +1,87 @@
+# Refined fleet capacity
+
+The benchmark uses the same 25 distinct illumination sites and distributed orbit initialization as the sampled fleet benchmark. It uses the existing small-constellation attitude, path, horizon and battery policies. Across fleet sizes it holds the 250-second horizon, 1-second J2 anchors and output states, 2-second event scans, 0.01-second root tolerance, 0.5-second inward margins, and one-million-evaluation subsystem budgets fixed. The synthetic initialization can violate a path constraint on an idle spacecraft. A completed analysis records that violation.
+
+From the package directory, run one size per VM. Append `--screen` for the optimized planner. On macOS, `/usr/bin/time -l` reports peak RSS in bytes.
+
+```sh
+/usr/bin/time -l env MIX_ENV=test mix run dev/benchmark_refined_fleet.exs 100
+/usr/bin/time -l env MIX_ENV=test mix run dev/benchmark_refined_fleet.exs 100 --screen
+```
+
+For a saved reference study, use `mix orbital_dynamics.mission.attitude --study study.json --output-dir results --screen-pairs`. The flag selects compact refined evidence. The library equivalent is `Attitude.Reference.run!(mission, study, include_samples: false, refined_screen: true)`.
+
+## Exclusion rule
+
+For built-in zero-altitude surface imaging and illumination, eligibility requires positive elevation. In Earth-fixed coordinates a necessary condition is that the spacecraft position projected onto the target's unit surface normal exceeds the body radius. The planner bounds this projection over *every* anchor interval overlapping the request.
+
+For a partial fixed-anchor RK4 step of duration at most `h`, starting at velocity `v`, the stage and output positions fit within `h (|v| + h A)` of the anchor when this ball lies wholly outside the reference radius `R`. The bound follows stage by stage from the four RK4 derivatives and the positive integration weights. Outside `R` the implemented acceleration has norm at most `A = μ/R² (1 + 6 |J2|)`: the absolute component multipliers in the J2 correction are at most four. The implementation adds outward numerical slack. It includes the stored endpoint independently.
+
+The planner groups up to 16 intervals into one enclosing ball. It inflates the ball by the motion of its center under Earth rotation using the largest absolute slope across the campaign table's piecewise-linear angle segments. For each overlapping ball it evaluates an upper bound on the horizon numerator. Only a strictly negative upper bound across all overlapping balls excludes a pair. A possible, grazing or uncertain interval sends the whole pair through the original event search, endpoint checks and physical planner. Proofs are bound to the exact J2 sampler and scene. They concern the implemented numerical trajectory and spherical visibility model.
+
+Each excluded pair records the method, number of blocks, upper bound in km, and zero event-search evaluations. Other constraints can remain unexamined on a geographically excluded pair. Full diagnostics and caller-supplied state samplers retain the original search path.
+
+## Admission and measurement
+
+Exhaustive analysis charges every sample–request combination against the three-million work limit. The compact screened reference path bounds anchor and output state storage separately, then charges full trajectory sample counts for pairs without a visibility exclusion. Missing certificates, segments and unsupported models retain the full charge. The original ceiling and the attitude, path and resource budgets still apply.
+
+Planner stage clocks measure wall time. The benchmark also collects OTP call-time observations for initial J2 propagation, discovery, scheduling and final resource replay. Replay is included in scheduling wall time. On failed runs the call-time observations help locate the stopping stage. Peak RSS covers the VM, including fixture generation and verification of completed reports.
+
+## Measured capacity
+
+On an Apple M1, the following single-VM runs used 25 distinct requests. Times are single observations rounded to seconds. Discovery is part of total planner time. RSS uses decimal GB and includes report verification. Failed runs stop at different stages, so their peak memory does not estimate the memory required to finish.
+
+| Spacecraft | Exhaustive planner | Screened planner | Discovery, exhaustive → screened | Peak RSS, exhaustive → screened | Pairs excluded | Windows / scheduled |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 100 | 124 s | 18 s | 115 → 8 s | 1.16 → 0.88 GB | 2,356 / 2,500 | 34 / 3 |
+| 250 | 320 s | 48 s | 293 → 19 s | 2.02 → 1.95 GB | 5,886 / 6,250 | 81 / 3 |
+| 500 | Admission limit | Path budget | Screened discovery 39 s¹ | — | — | — |
+| 1,000 | Admission limit | Path budget | Screened discovery 81 s¹ | — | — | — |
+
+¹ OTP discovery call time on failed runs. Exhaustive admission charges 251 samples × 25 requests per spacecraft and first exceeds three million at 479 spacecraft for this fixture. Screening admitted both larger runs. At 100 and 250, screening reduced event evaluations from 8,708,942 to 520,862 and from 21,772,954 to 1,316,409. The deterministic hashes matched exhaustive results for windows, activities, selection decisions, remaining resource budgets and the complete attitude and resource report. Excluded requests carry a visibility proof, so their explanations can differ.
+
+## Reusing identical Sun checks
+
+Set `"reuse_sun_checks": true` inside the study's `path_constraints` object, or append `--shared-sun` to the benchmark command. During the final horizon pass the planner can share up to 8,192 exact results for the built-in campaign Sun-angle rule across assets. Each hit requires the same epoch, attitude quaternion, rule ID, axis and angular limits after checking the state domain. Cache misses consume the existing budget. Path reports count actual rule evaluations.
+
+With both options enabled, 500 spacecraft completed in 136 s of planner time with peak RSS of 3.19 GB. Discovery took 43 s and scheduling took 89 s, including 48 s of final resource replay. The run excluded 11,748 of 12,500 pairs, found 162 windows, scheduled four activities and consumed 744,534 path evaluations. Resource replay reported supported. The final horizon check reported 298 supported and 202 violated spacecraft. This measures capacity to finish the analysis, including reporting violations.
+
+At 1,000 spacecraft, the same two options exhausted the one-million path-evaluation budget before final resource replay. The run stopped after 124 s and peaked at 2.58 GB RSS. The largest completed refined size with screening and shared Sun checks alone was 500. The exact cutoff between 500 and 1,000 and the capacity of other request geometries remain unmeasured.
+
+## Path evaluations at 1,000 spacecraft
+
+Run the benchmark from the package directory to count uncached rule invocations by phase, including a run that stops at the budget boundary.
+
+```sh
+MIX_ENV=test mix run dev/benchmark_refined_fleet.exs 1000 --screen --shared-sun --profile-path
+```
+
+| Callback | Scheduling before final horizon | Final horizon | Total charged |
+| --- | ---: | ---: | ---: |
+| Body-limb angle | 57,319 | 413,513 | 470,832 |
+| Reflected beam | 57,319 | 413,512 | 470,831 |
+| Sun angle | 57,319 | 1,001 | 58,320 |
+| Service-mode compatibility | 17 | 0 | 17 |
+| **Total** | **171,974** | **828,026** | **1,000,000** |
+
+These are invocations through the point of exhaustion with 25 distinct requests. The remaining horizon work was never reached. Resource replay had zero calls to its final pass. The two geometry rules together consumed 94.2% of the entire allowance. Every reflected-beam invocation used the reflecting mode, so caching the blocked-mode result would save zero calls here. Their counts show the pressure on the evaluation budget. They do not measure CPU time spent in each rule.
+
+The profiler traces actual callbacks for the benchmark fixture in the planner process and uses entry into the final horizon pass as the phase boundary. Checks served from cache generate no callback. The VM emits only function arity and a classification tag to the tracer. The six-spacecraft control reconciled all 11,089 invocations to the planner's own count, with identical schedule, decision and physics hashes with tracing enabled and disabled.
+
+## Fixed-attitude body-limb intervals
+
+Add `--limb-intervals` to the attitude CLI to enable compact refined discovery and limb evidence. The library options are `include_samples: false, refined_screen: true, limb_intervals: true`. For the scaling fixture run the following from the package directory.
+
+```sh
+MIX_ENV=test mix run dev/benchmark_refined_fleet.exs 1000 --limb-intervals --shared-sun --profile-path
+```
+
+The final horizon pass examines a generated terminal hold with zero angular velocity and acceleration. It uses inertial position enclosures from the same fixed-anchor J2 sampler as discovery. For a position ball of radius `d` centered at distance `r`, the direction to nadir stays within `asin(d/r)` of its center direction. The apparent Earth radius lies between `asin(R/(r+d))` and `asin(R/(r-d))`, where `R` is the reference body radius. A block must stay outside the body. Both clearance bounds, padded outwards, must fall strictly inside the rule's configured limits.
+
+A certified sample's limb rule carries a zero-based `interval_proof_index` into its terminal path evidence's `limb_interval_proofs`. The record gives the time interval, fixed quaternion, position enclosure and clearance bounds in degrees. At each sample the planner verifies the position is in the enclosure, the attitude matches and the environment is available. Other rules keep their original cadences. Every first unsupported sample retains the exact rule metrics and margins, including when a different rule caused the issue. Slews, uncertain blocks, saved motion phases and full-detail runs keep sampled limb evidence.
+
+The 1,000-spacecraft run completed under the one-million path-evaluation budget. It charged 815,261 callbacks, including 16,329 final-horizon limb calls and 625,957 final-horizon reflected-beam calls. Discovery found 275 windows and the planner scheduled five activities. Horizon status was supported for 609 spacecraft and violated for 391. Resource replay completed with supported status. The verified M1 run took 377 s of planner time, including 238 s in final resource replay, and peaked at 3.40 GB RSS including benchmark verification. These are observations of this fixture and runtime load.
+
+In the 100-spacecraft case the window and schedule hash matched the original exhaustive run, with the same 59 supported and 41 violated horizon results. The grazing regression constructs a block whose endpoints pass and whose interior violates the lower clearance limit. At all three configured sampling cadences the optimized path reports the exact original first-issue sample, including the precise margins for a second limb rule certified elsewhere in the same block.
+
+At 500 spacecraft, enabling limb intervals with shared Sun checks reduced path callbacks from 744,534 to 446,863 (40%). Windows, schedule, decision hashes, horizon status counts and resource status matched the shared-Sun baseline. Both runs took approximately 136 s; peak RSS observations were 3.19 GB before and 2.55 GB with interval evidence. Runs were measured under varying host load.

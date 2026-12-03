@@ -33,7 +33,39 @@ defmodule OrbitalDynamics.MissionAnalysis.Opportunity.Runner do
         {:ok, [], [], %{"status" => "model_opportunity_constraints_unavailable", "windows" => []}}
 
       true ->
-        search(asset, request, session, refinement, policy, source, start, stop, include_samples?)
+        bound =
+          if not include_samples?,
+            do:
+              OrbitalDynamics.MissionAnalysis.RefinedScreen.exclusion(
+                refinement.reference_screen,
+                refinement.state_at,
+                asset,
+                session,
+                request
+              )
+
+        if bound do
+          {:ok, [], [],
+           %{
+             "status" => "excluded_by_visibility_bound",
+             "windows" => [],
+             "searched_window" => %{"starts_at_s" => start, "ends_at_s" => stop},
+             "refined_visibility_bound" => bound,
+             "total_evaluation_count" => 0
+           }}
+        else
+          search(
+            asset,
+            request,
+            session,
+            refinement,
+            policy,
+            source,
+            start,
+            stop,
+            include_samples?
+          )
+        end
     end
   end
 

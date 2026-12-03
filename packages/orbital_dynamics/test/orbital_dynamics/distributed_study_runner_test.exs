@@ -82,10 +82,36 @@ defmodule OrbitalDynamics.DistributedStudyRunnerTest do
     end
   end
 
+  test "sampled mission discovery preserves complete reports across nodes" do
+    alias OrbitalDynamics.MissionAnalysis.ReferenceMission
+
+    case start_peer() do
+      {:ok, peer, peer_node, cleanup} ->
+        try do
+          base = ReferenceMission.load!("studies/small_constellation.json")
+          assets = for i <- 1..33, do: %{hd(base["assets"]) | "id" => "peer-#{i}"}
+          mission = %{base | "assets" => assets}
+          expected = ReferenceMission.run!(mission, include_samples: false)
+
+          assert ReferenceMission.run!(mission,
+                   include_samples: false,
+                   discovery_workers: 2,
+                   discovery_nodes: [peer_node, node()]
+                 ) == expected
+        after
+          stop_peer(peer)
+          cleanup.()
+        end
+
+      {:skip, _reason} ->
+        :ok
+    end
+  end
+
   defp start_peer do
     with {:ok, stop_node?} <- ensure_distributed_node(),
          {:ok, peer, peer_node} <- start_peer_node() do
-      case prepare_peer(peer) do
+      case prepare_peer(peer, peer_node) do
         :ok ->
           {:ok, peer, peer_node, fn -> if stop_node?, do: Node.stop() end}
 
@@ -118,7 +144,7 @@ defmodule OrbitalDynamics.DistributedStudyRunnerTest do
   defp start_peer_node do
     peer_name = :"orbital_dynamics_peer_#{System.unique_integer([:positive])}"
 
-    case :peer.start_link(%{name: peer_name}) do
+    case :peer.start_link(%{name: peer_name, connection: :standard_io}) do
       {:ok, peer, peer_node} -> {:ok, peer, peer_node}
       {:error, reason} -> {:error, reason}
     end
@@ -126,7 +152,8 @@ defmodule OrbitalDynamics.DistributedStudyRunnerTest do
     :exit, reason -> {:error, reason}
   end
 
-  defp prepare_peer(peer) do
+  defp prepare_peer(peer, peer_node) do
+    true = Node.connect(peer_node)
     :ok = :peer.call(peer, :code, :add_paths, [:code.get_path()])
 
     case :peer.call(peer, Application, :ensure_all_started, [:orbital_dynamics]) do

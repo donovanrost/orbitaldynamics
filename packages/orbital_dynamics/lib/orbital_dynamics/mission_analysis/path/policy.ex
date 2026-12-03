@@ -3,14 +3,17 @@ defmodule OrbitalDynamics.MissionAnalysis.Path.Policy do
   alias OrbitalDynamics.MissionAnalysis.Input
   alias OrbitalDynamics.Schema.JsonSafety
   @enforce_keys [:assets, :sample_steps_s, :max_evaluations, :max_samples_per_segment]
-  defstruct @enforce_keys
+  defstruct @enforce_keys ++ [reuse_sun_checks: false]
 
   def new!(assets, opts) when is_map(assets) do
     keys = ~w(sample_steps_s max_evaluations max_samples_per_segment)a
 
-    unless Keyword.keyword?(opts) and Enum.sort(Keyword.keys(opts)) == Enum.sort(keys),
-      do: raise(ArgumentError, "explicit path sampling and budgets required")
+    unless Keyword.keyword?(opts) and
+             Enum.sort(Keyword.keys(opts) -- [:reuse_sun_checks]) == Enum.sort(keys),
+           do: raise(ArgumentError, "explicit path sampling and budgets required")
 
+    reuse = Keyword.get(opts, :reuse_sun_checks, false)
+    unless is_boolean(reuse), do: raise(ArgumentError, "reuse_sun_checks must be boolean")
     steps = opts[:sample_steps_s]
 
     unless is_list(steps) and length(steps) in 1..6,
@@ -83,6 +86,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Path.Policy do
 
     %__MODULE__{
       assets: assets,
+      reuse_sun_checks: reuse,
       sample_steps_s: Enum.sort(steps, :desc),
       max_evaluations: integer!(opts[:max_evaluations], "max_evaluations", 1_000_000),
       max_samples_per_segment:
@@ -93,6 +97,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Path.Policy do
   def validate!(%__MODULE__{} = p),
     do:
       new!(p.assets,
+        reuse_sun_checks: p.reuse_sun_checks,
         sample_steps_s: p.sample_steps_s,
         max_evaluations: p.max_evaluations,
         max_samples_per_segment: p.max_samples_per_segment
@@ -106,32 +111,33 @@ defmodule OrbitalDynamics.MissionAnalysis.Path.Policy do
   end
 
   def describe(p),
-    do: %{
-      "sample_steps_s" => p.sample_steps_s,
-      "max_evaluations" => p.max_evaluations,
-      "max_samples_per_segment" => p.max_samples_per_segment,
-      "assets" =>
-        Map.new(p.assets, fn {id, a} ->
-          {id,
-           %{
-             "activity_modes" => a.activity_modes,
-             "modes" => a.modes,
-             "transition_mode" => a.transition_mode,
-             "rules" =>
-               Enum.map(a.rules, fn r ->
-                 %{
-                   "id" => r.id,
-                   "module" => Atom.to_string(r.module),
-                   "configuration" => r.configuration
-                 }
-               end)
-           }}
-        end),
-      "limits" => [
-        "only declared rules at tested epochs; continuous violations may remain undetected",
-        "all tested cadences gate selection; a violation on any tested grid vetoes the candidate",
-        "payload mode switches are instantaneous declared assumptions, not validated mechanisms or switch latency",
-        "coverage is segment-local; terminal and idle coverage requires an explicit attitude horizon and is reported separately"
-      ]
-    }
+    do:
+      Map.merge(if(p.reuse_sun_checks, do: %{"reuse_sun_checks" => true}, else: %{}), %{
+        "sample_steps_s" => p.sample_steps_s,
+        "max_evaluations" => p.max_evaluations,
+        "max_samples_per_segment" => p.max_samples_per_segment,
+        "assets" =>
+          Map.new(p.assets, fn {id, a} ->
+            {id,
+             %{
+               "activity_modes" => a.activity_modes,
+               "modes" => a.modes,
+               "transition_mode" => a.transition_mode,
+               "rules" =>
+                 Enum.map(a.rules, fn r ->
+                   %{
+                     "id" => r.id,
+                     "module" => Atom.to_string(r.module),
+                     "configuration" => r.configuration
+                   }
+                 end)
+             }}
+          end),
+        "limits" => [
+          "only declared rules at tested epochs; continuous violations may remain undetected",
+          "all tested cadences gate selection; a violation on any tested grid vetoes the candidate",
+          "payload mode switches are instantaneous declared assumptions, not validated mechanisms or switch latency",
+          "coverage is segment-local; terminal and idle coverage requires an explicit attitude horizon and is reported separately"
+        ]
+      })
 end

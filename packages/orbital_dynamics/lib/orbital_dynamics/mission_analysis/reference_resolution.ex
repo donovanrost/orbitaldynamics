@@ -11,15 +11,27 @@ defmodule OrbitalDynamics.MissionAnalysis.ReferenceResolution do
   end
 
   @doc "Builds sampled inputs and the matching refinement policy for optional planning extensions."
-  def prepare(config, level, refinement_options) do
+  def prepare(config, level, refinement_options, screen? \\ false, limb? \\ false) do
     try do
       h = OrbitalDynamics.MissionAnalysis.Input.positive!(level["max_step_s"], "max_step_s")
 
       step =
         OrbitalDynamics.MissionAnalysis.Input.positive!(level["sample_step_s"], "sample_step_s")
 
-      p = ReferenceMission.prepare!(%{config | "sample_step_s" => h, "max_step_s" => h})
-      state_at = J2Sampler.new!(p.assets, CentralBody.earth(), h)
+      anchor_config = %{config | "sample_step_s" => h, "max_step_s" => h}
+
+      p =
+        if screen?,
+          do: ReferenceMission.prepare_anchors!(anchor_config),
+          else: ReferenceMission.prepare!(anchor_config)
+
+      if screen? and length(p.assets) * (ceil(config["duration_s"] / step) + 1) > 3_000_000,
+        do: raise(ArgumentError, "refined fleet exceeds 3000000 output states")
+
+      {state_at, screen, limb_lookup} =
+        if screen?,
+          do: OrbitalDynamics.MissionAnalysis.RefinedScreen.build!(p.assets, h, p.context, limb?),
+          else: {J2Sampler.new!(p.assets, CentralBody.earth(), h), nil, nil}
 
       assets =
         Enum.map(p.assets, fn asset ->
@@ -58,7 +70,7 @@ defmodule OrbitalDynamics.MissionAnalysis.ReferenceResolution do
          options: [
            max_sample_gap_s: step,
            asset_separation_s: config["asset_separation_s"],
-           window_refinement: policy
+           window_refinement: %{policy | reference_screen: screen, limb_lookup: limb_lookup}
          ]
        }}
     rescue

@@ -127,6 +127,11 @@ defmodule OrbitalDynamics.MissionAnalysis.Attitude.Evaluator do
                )
     end
 
+    cache =
+      if refinement && Map.get(refinement, :limb_lookup),
+        do: Map.put(cache, :limb_refinement, refinement),
+        else: cache
+
     balances = Map.new(assets, fn {id, a} -> {id, a.resource_budgets} end)
 
     with {:ok, seeded, decisions, cache} <-
@@ -268,15 +273,22 @@ defmodule OrbitalDynamics.MissionAnalysis.Attitude.Evaluator do
   defp finish_horizon(assets, policy, state_at, result, cache) do
     # The continuation captures only final output, not the incoming cache. The
     # horizon loop can retire each asset without the caller retaining old versions.
-    Horizon.finish(assets, result.activities, policy, state_at, cache, fn horizon, cache ->
-      finish_resources(
-        assets,
-        policy,
-        state_at,
-        Map.put(result, :horizon, horizon),
-        PathRunner.release(cache)
-      )
-    end)
+    Horizon.finish(
+      assets,
+      result.activities,
+      policy,
+      state_at,
+      PathRunner.begin_horizon(cache),
+      fn horizon, cache ->
+        finish_resources(
+          assets,
+          policy,
+          state_at,
+          Map.put(result, :horizon, horizon),
+          PathRunner.release(cache)
+        )
+      end
+    )
   end
 
   defp finish_resources(assets, policy, state_at, result, cache) do

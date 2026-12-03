@@ -11,6 +11,15 @@ defmodule OrbitalDynamics.MissionAnalysis do
   after all audits, retaining outcomes, unknown intervals, counters and first
   failed-check examples. Full diagnostics remain the default.
 
+  With compact sampled diagnostics, `:screen_pairs` can exclude built-in surface
+  searches whose possibly visible samples cannot span the service duration.
+  Screened analyses record their reason and omit model evaluations.
+
+  For sampled studies, set `:discovery_workers` to run independent asset chunks
+  concurrently. Model and environment callbacks must support independent processes.
+  Pass `:discovery_nodes` to distribute bounded chunks round-robin over BEAM
+  nodes running the same code. With default options discovery runs in the caller.
+
   All times are absolute seconds since J2000 in one explicitly declared scale.
   No frame/time transformation, propagation, command execution, or legacy
   campaign-artifact adaptation is implicit. Every request asks for one continuous
@@ -20,7 +29,7 @@ defmodule OrbitalDynamics.MissionAnalysis do
   alias OrbitalDynamics.{Frame, StateVector}
   alias OrbitalDynamics.MissionAnalysis.{Asset, Evaluation, Input, Request, WindowRefinement}
   alias OrbitalDynamics.MissionAnalysis.Attitude.Policy
-  alias OrbitalDynamics.MissionAnalysis.Scheduling
+  alias OrbitalDynamics.MissionAnalysis.{DiscoveryBatch, SampledScreen, Scheduling}
   alias OrbitalDynamics.Schema.JsonSafety
 
   @limits [
@@ -47,18 +56,53 @@ defmodule OrbitalDynamics.MissionAnalysis do
       {gap, separation, include_samples?, refinement, attitude, opportunity_search, scheduling} =
         options!(opts)
 
+      workers = Keyword.get(opts, :discovery_workers, 1)
+
+      unless is_integer(workers) and workers in 1..64,
+        do: raise(ArgumentError, "discovery_workers must be in 1..64")
+
+      nodes = Keyword.get(opts, :discovery_nodes, [node()])
+
+      unless is_list(nodes) and nodes != [] and Enum.all?(nodes, &is_atom/1),
+        do: raise(ArgumentError, "discovery_nodes must contain BEAM node names")
+
+      if (workers > 1 or nodes != [node()]) and refinement,
+        do: raise(ArgumentError, "parallel discovery requires sampled analysis")
+
+      screen = Keyword.get(opts, :screen_pairs, false)
+
+      unless is_boolean(screen) and (not screen or (not include_samples? and is_nil(refinement))),
+        do: raise(ArgumentError, "screen_pairs requires compact sampled discovery")
+
       validate_inputs!(assets, requests, attitude)
-      pairs = for asset <- assets, request <- requests, do: {asset, request}
+      samples = Enum.sum(Enum.map(assets, &length(&1.trajectory.states)))
+
+      if samples * length(requests) > 3_000_000 do
+        unless not include_samples? and opportunity_search != nil and refinement != nil and
+                 samples <= 3_000_000 and
+                 OrbitalDynamics.MissionAnalysis.RefinedScreen.within_budget?(
+                   assets,
+                   requests,
+                   context,
+                   refinement,
+                   3_000_000
+                 ),
+               do: raise(ArgumentError, "mission analysis exceeds 3000000 sample evaluations")
+      end
 
       with {opportunity_us, {:ok, reports, sessions}} <-
              :timer.tc(fn ->
                case analyze_pairs(
-                      pairs,
+                      assets,
+                      requests,
                       context,
                       gap,
                       include_samples?,
                       refinement,
-                      opportunity_search
+                      opportunity_search,
+                      workers,
+                      nodes,
+                      screen
                     ) do
                  {:ok, reports, sessions} ->
                    reports =
@@ -85,12 +129,13 @@ defmodule OrbitalDynamics.MissionAnalysis do
                    error
                end
              end),
+           opportunities = Enum.flat_map(reports, & &1["opportunities"]),
            {scheduling_us, {:ok, activities, decisions, balances, attitude_report, search_report}} <-
              :timer.tc(fn ->
                schedule_selected(
                  assets,
                  requests,
-                 Enum.flat_map(reports, & &1["opportunities"]),
+                 opportunities,
                  sessions,
                  attitude,
                  refinement,
@@ -109,7 +154,6 @@ defmodule OrbitalDynamics.MissionAnalysis do
                    else:
                      verify_activity_endpoints(activities, assets, requests, sessions, refinement)
                end) do
-          opportunities = Enum.flat_map(reports, & &1["opportunities"])
           activities = attach_opportunity_evidence(activities, opportunities, opportunity_search)
           request_by_id = Map.new(requests, &{&1.id, &1})
 
@@ -122,10 +166,15 @@ defmodule OrbitalDynamics.MissionAnalysis do
           decisions = attach_opportunity_evidence(decisions, opportunities, opportunity_search)
           scheduled = Map.new(activities, &{&1["request_id"], &1["id"]})
 
+          reports_by_request = Enum.group_by(reports, & &1["request_id"])
+          opportunity_counts = Enum.frequencies_by(opportunities, & &1["request_id"])
+          decisions_by_request = Enum.group_by(decisions, & &1["request_id"])
+
           request_reports =
             Enum.map(requests, fn request ->
-              pair_reports = Enum.filter(reports, &(&1["request_id"] == request.id))
-              count = Enum.count(opportunities, &(&1["request_id"] == request.id))
+              pair_reports = Map.fetch!(reports_by_request, request.id)
+              decisions = Map.get(decisions_by_request, request.id, [])
+              count = Map.get(opportunity_counts, request.id, 0)
               activity_id = Map.get(scheduled, request.id)
 
               row = %{
@@ -420,6 +469,9 @@ defmodule OrbitalDynamics.MissionAnalysis do
                  :max_sample_gap_s,
                  :asset_separation_s,
                  :include_samples,
+                 :screen_pairs,
+                 :discovery_workers,
+                 :discovery_nodes,
                  :window_refinement,
                  :opportunity_search,
                  :attitude,
@@ -449,6 +501,8 @@ defmodule OrbitalDynamics.MissionAnalysis do
             time_tolerance_s: r.time_tolerance_s,
             max_extra_evaluations: r.max_extra_evaluations
           )
+          |> Map.put(:reference_screen, r.reference_screen)
+          |> Map.put(:limb_lookup, if(opts[:include_samples] == false, do: r.limb_lookup))
 
         _ ->
           raise ArgumentError, "window_refinement must be a WindowRefinement policy"
@@ -580,9 +634,6 @@ defmodule OrbitalDynamics.MissionAnalysis do
         t
       end)
     end)
-
-    if Enum.sum(Enum.map(assets, &length(&1.trajectory.states))) * length(requests) > 3_000_000,
-      do: raise(ArgumentError, "mission analysis exceeds 3000000 sample evaluations")
   end
 
   defp unique_ids!(values) do
@@ -590,14 +641,51 @@ defmodule OrbitalDynamics.MissionAnalysis do
     if length(ids) != length(Enum.uniq(ids)), do: raise(ArgumentError, "duplicate mission IDs")
   end
 
-  defp analyze_pairs(pairs, context, gap, include?, refinement, opportunity_search) do
-    Enum.reduce_while(pairs, {:ok, [], %{}}, fn {asset, request}, {:ok, reports, sessions} ->
-      case analyze_pair(asset, request, context, gap, include?, refinement, opportunity_search) do
-        {:ok, report, session} ->
-          {:cont, {:ok, [report | reports], Map.put(sessions, {asset.id, request.id}, session)}}
+  defp analyze_pairs(
+         assets,
+         requests,
+         context,
+         gap,
+         include?,
+         refinement,
+         opportunity_search,
+         workers,
+         nodes,
+         screen
+       ) do
+    sources = shared_search_sources(requests, context, refinement)
 
-        {:error, reason} ->
-          {:halt, {:error, {:model_error, asset.id, request.id, reason}}}
+    analyze = fn asset ->
+      geometry = if screen, do: SampledScreen.prepare(asset, context)
+
+      fn request ->
+        analyze_pair(
+          asset,
+          request,
+          context,
+          gap,
+          include?,
+          refinement,
+          opportunity_search,
+          geometry
+        )
+      end
+    end
+
+    if workers == 1 and nodes == [node()] do
+      analyze_assets(assets, requests, sources, analyze, refinement != nil)
+    else
+      DiscoveryBatch.run(assets, workers, nodes, fn chunk ->
+        analyze_assets(chunk, requests, sources, analyze, false)
+      end)
+    end
+  end
+
+  defp analyze_assets(assets, requests, sources, analyze, keep_sessions?) do
+    Enum.reduce_while(assets, {:ok, [], %{}}, fn asset, acc ->
+      case analyze_asset(asset, requests, sources, analyze.(asset), acc, keep_sessions?) do
+        {:ok, _, _} = result -> {:cont, result}
+        error -> {:halt, error}
       end
     end)
     |> case do
@@ -606,7 +694,89 @@ defmodule OrbitalDynamics.MissionAnalysis do
     end
   end
 
-  defp analyze_pair(asset, request, context, gap, include?, refinement, opportunity_search) do
+  # These built-in sampled models read only the physical request fields. Opaque
+  # providers, caller-owned refinement functions and activity segments keep
+  # their original evaluation order and invocation semantics.
+  defp shared_search_sources(
+         requests,
+         %OrbitalDynamics.MissionAnalysis.SphericalScene{
+           environment_provider: OrbitalDynamics.MissionAnalysis.Environments.Campaign
+         },
+         nil
+       ) do
+    requests
+    |> Enum.filter(fn r ->
+      is_nil(r.segment) and
+        r.model in [
+          OrbitalDynamics.MissionAnalysis.Models.Imaging,
+          OrbitalDynamics.MissionAnalysis.Models.Illumination
+        ]
+    end)
+    |> Enum.group_by(&Map.drop(&1, [:id, :value, :resource_costs]))
+    |> Enum.flat_map(fn
+      {_, [_]} -> []
+      {_, [first | _] = group} -> Enum.map(group, &{&1.id, first.id})
+    end)
+    |> Map.new()
+  end
+
+  defp shared_search_sources(_, _, _), do: %{}
+
+  defp analyze_asset(asset, requests, sources, analyze, {:ok, reports, sessions}, keep_sessions?) do
+    Enum.reduce_while(requests, {reports, sessions, %{}}, fn request, {rows, sessions, shared} ->
+      source_id = sources[request.id]
+
+      result =
+        if source_id && source_id != request.id do
+          original = Map.fetch!(shared, source_id)
+
+          opportunities =
+            original["opportunities"]
+            |> Enum.with_index(1)
+            |> Enum.map(fn {o, i} ->
+              %{o | "request_id" => request.id, "id" => opportunity_id(asset.id, request.id, i)}
+            end)
+
+          {:ok, %{original | "request_id" => request.id, "opportunities" => opportunities}, nil}
+        else
+          analyze.(request)
+        end
+
+      case result do
+        {:ok, report, session} ->
+          shared =
+            if source_id == request.id, do: Map.put(shared, source_id, report), else: shared
+
+          sessions =
+            if keep_sessions?,
+              do: Map.put(sessions, {asset.id, request.id}, session),
+              else: sessions
+
+          {:cont, {[report | rows], sessions, shared}}
+
+        {:error, reason} ->
+          {:halt, {:error, {:model_error, asset.id, request.id, reason}}}
+      end
+    end)
+    |> case do
+      {:error, _} = error -> error
+      {rows, sessions, _} -> {:ok, rows, sessions}
+    end
+  end
+
+  defp opportunity_id(asset, request, index),
+    do: "opportunity:#{byte_size(asset)}:#{asset}:#{byte_size(request)}:#{request}:#{index}"
+
+  defp analyze_pair(
+         asset,
+         request,
+         context,
+         gap,
+         include?,
+         refinement,
+         opportunity_search,
+         geometry
+       ) do
     model = request.model
 
     unless Code.ensure_loaded?(model) and function_exported?(model, :prepare, 3) and
@@ -645,130 +815,175 @@ defmodule OrbitalDynamics.MissionAnalysis do
          }), nil}
 
       {:ok, config} ->
-        with {:ok, session, assumptions} <- prepare_model(model, request, config, context),
-             {:ok, windows, samples, extra_count, event_evidence} <-
-               pair_windows(
-                 asset,
-                 if(request.segment, do: request.segment.request, else: request),
-                 session,
-                 gap,
-                 refinement,
-                 opportunity_search,
-                 include?
-               ) do
-          # A segment inherits the original physical request window and its
-          # discovery margins. Reapplying those margins to a five-second prefix
-          # would erase the reserved slot or fail on a coarse discovery grid.
-          # Profiles/endpoints and complete subsystem checks still re-evaluate
-          # the exact segment against the current declared environment.
-          windows =
-            if request.segment,
-              do:
-                Enum.flat_map(windows, fn window ->
-                  a = max(window["starts_at_s"], request.starts_at_s)
-                  b = min(window["ends_at_s"], request.ends_at_s)
-
-                  if b > a,
-                    do: [
-                      window
-                      |> Map.put("starts_at_s", a)
-                      |> Map.put("ends_at_s", b)
-                      |> Map.put("segment_source_window", window)
-                      |> Map.put("sample_count_scope", "original_physical_request_window")
-                    ],
-                    else: []
-                end),
-              else: windows
-
-          opportunities =
-            windows
-            |> Enum.filter(&(&1["ends_at_s"] - &1["starts_at_s"] >= request.duration_s))
-            |> Enum.with_index(1)
-            |> Enum.map(fn {window, index} ->
-              %{
-                "id" =>
-                  "opportunity:#{byte_size(asset.id)}:#{asset.id}:#{byte_size(request.id)}:#{request.id}:#{index}",
-                "asset_id" => asset.id,
-                "request_id" => request.id,
-                "activity_type" => request.activity_type,
-                "starts_at_s" => window["starts_at_s"],
-                "ends_at_s" => window["ends_at_s"],
-                "sample_count" => window["sample_count"]
-              }
-              |> Map.merge(
-                if(event_evidence,
-                  do: %{"window_evidence" => Map.get(window, "segment_source_window", window)},
-                  else: %{}
-                )
+        with {:ok, session, assumptions} <- prepare_model(model, request, config, context) do
+          case SampledScreen.reject(geometry, request, gap) do
+            nil ->
+              evaluated_pair(
+                base,
+                asset,
+                request,
+                session,
+                assumptions,
+                gap,
+                refinement,
+                opportunity_search,
+                include?
               )
-              |> then(fn opportunity ->
-                if request.segment,
-                  do:
-                    Map.put(opportunity, "activity_segment", Request.segment_description(request)),
-                  else: opportunity
-              end)
-            end)
 
-          failures =
-            samples
-            |> Enum.flat_map(& &1["checks"])
-            |> Enum.reject(& &1["passed"])
-            |> Enum.frequencies_by(& &1["id"])
+            evidence ->
+              status =
+                if evidence["samples_in_request_window"] == 0,
+                  do: "no_ephemeris_samples_in_request_window",
+                  else: "no_sample_supported_opportunity"
 
-          status =
-            cond do
-              event_evidence &&
-                  event_evidence["status"] in [
-                    "no_state_coverage",
-                    "model_opportunity_constraints_unavailable"
-                  ] ->
-                event_evidence["status"]
+              report =
+                Map.merge(base, %{
+                  "status" => status,
+                  "assumptions" => JsonSafety.normalize_input!(assumptions, "model assumptions"),
+                  "evaluated_sample_count" => 0,
+                  "feasible_sample_count" => 0,
+                  "failed_check_counts" => %{},
+                  "opportunities" => [],
+                  "sampled_pair_screen" => evidence
+                })
 
-              event_evidence && opportunities == [] && event_evidence["windows"] != [] ->
-                "no_conservative_opportunity"
-
-              event_evidence && opportunities == [] && event_evidence["status"] == "unknown" ->
-                "opportunity_search_incomplete"
-
-              event_evidence && opportunities == [] ->
-                "no_conservative_opportunity"
-
-              samples == [] ->
-                "no_ephemeris_samples_in_request_window"
-
-              opportunities == [] ->
-                "no_sample_supported_opportunity"
-
-              true ->
-                "opportunities_found"
-            end
-
-          report =
-            Map.merge(base, %{
-              "status" => status,
-              "assumptions" => JsonSafety.normalize_input!(assumptions, "model assumptions"),
-              "evaluated_sample_count" => length(samples),
-              "feasible_sample_count" => Enum.count(samples, & &1["feasible"]),
-              "failed_check_counts" => failures,
-              "opportunities" => opportunities
-            })
-
-          report =
-            if refinement && opportunity_search == nil,
-              do:
-                Map.merge(report, %{
-                  "window_evidence" => windows,
-                  "transition_refinement_evaluation_count" => extra_count
-                }),
-              else: report
-
-          report =
-            if event_evidence,
-              do: Map.put(report, "opportunity_evidence", event_evidence),
-              else: report
-
-          {:ok, if(include?, do: Map.put(report, "samples", samples), else: report), session}
+              {:ok, report, session}
+          end
         end
+    end
+  end
+
+  defp evaluated_pair(
+         base,
+         asset,
+         request,
+         session,
+         assumptions,
+         gap,
+         refinement,
+         opportunity_search,
+         include?
+       ) do
+    with {:ok, windows, samples, extra_count, event_evidence} <-
+           pair_windows(
+             asset,
+             if(request.segment, do: request.segment.request, else: request),
+             session,
+             gap,
+             refinement,
+             opportunity_search,
+             include?
+           ) do
+      # A segment inherits the original physical request window and its
+      # discovery margins. Reapplying those margins to a five-second prefix
+      # would erase the reserved slot or fail on a coarse discovery grid.
+      # Profiles/endpoints and complete subsystem checks still re-evaluate
+      # the exact segment against the current declared environment.
+      windows =
+        if request.segment,
+          do:
+            Enum.flat_map(windows, fn window ->
+              a = max(window["starts_at_s"], request.starts_at_s)
+              b = min(window["ends_at_s"], request.ends_at_s)
+
+              if b > a,
+                do: [
+                  window
+                  |> Map.put("starts_at_s", a)
+                  |> Map.put("ends_at_s", b)
+                  |> Map.put("segment_source_window", window)
+                  |> Map.put("sample_count_scope", "original_physical_request_window")
+                ],
+                else: []
+            end),
+          else: windows
+
+      opportunities =
+        windows
+        |> Enum.filter(&(&1["ends_at_s"] - &1["starts_at_s"] >= request.duration_s))
+        |> Enum.with_index(1)
+        |> Enum.map(fn {window, index} ->
+          %{
+            "id" => opportunity_id(asset.id, request.id, index),
+            "asset_id" => asset.id,
+            "request_id" => request.id,
+            "activity_type" => request.activity_type,
+            "starts_at_s" => window["starts_at_s"],
+            "ends_at_s" => window["ends_at_s"],
+            "sample_count" => window["sample_count"]
+          }
+          |> Map.merge(
+            if(event_evidence,
+              do: %{"window_evidence" => Map.get(window, "segment_source_window", window)},
+              else: %{}
+            )
+          )
+          |> then(fn opportunity ->
+            if request.segment,
+              do: Map.put(opportunity, "activity_segment", Request.segment_description(request)),
+              else: opportunity
+          end)
+        end)
+
+      failures =
+        samples
+        |> Enum.flat_map(& &1["checks"])
+        |> Enum.reject(& &1["passed"])
+        |> Enum.frequencies_by(& &1["id"])
+
+      status =
+        cond do
+          event_evidence &&
+              event_evidence["status"] in [
+                "no_state_coverage",
+                "model_opportunity_constraints_unavailable"
+              ] ->
+            event_evidence["status"]
+
+          event_evidence && opportunities == [] && event_evidence["windows"] != [] ->
+            "no_conservative_opportunity"
+
+          event_evidence && opportunities == [] && event_evidence["status"] == "unknown" ->
+            "opportunity_search_incomplete"
+
+          event_evidence && opportunities == [] ->
+            "no_conservative_opportunity"
+
+          samples == [] ->
+            "no_ephemeris_samples_in_request_window"
+
+          opportunities == [] ->
+            "no_sample_supported_opportunity"
+
+          true ->
+            "opportunities_found"
+        end
+
+      report =
+        Map.merge(base, %{
+          "status" => status,
+          "assumptions" => JsonSafety.normalize_input!(assumptions, "model assumptions"),
+          "evaluated_sample_count" => length(samples),
+          "feasible_sample_count" => Enum.count(samples, & &1["feasible"]),
+          "failed_check_counts" => failures,
+          "opportunities" => opportunities
+        })
+
+      report =
+        if refinement && opportunity_search == nil,
+          do:
+            Map.merge(report, %{
+              "window_evidence" => windows,
+              "transition_refinement_evaluation_count" => extra_count
+            }),
+          else: report
+
+      report =
+        if event_evidence,
+          do: Map.put(report, "opportunity_evidence", event_evidence),
+          else: report
+
+      {:ok, if(include?, do: Map.put(report, "samples", samples), else: report), session}
     end
   end
 
@@ -834,21 +1049,26 @@ defmodule OrbitalDynamics.MissionAnalysis do
     |> Enum.reduce_while({:ok, [], nil}, fn state, {:ok, samples, previous} ->
       t = state.epoch.seconds_since_j2000
 
-      if t >= request.starts_at_s and t <= request.ends_at_s do
-        prior =
-          if previous && t - previous.epoch.seconds_since_j2000 <= gap, do: previous, else: nil
+      cond do
+        t > request.ends_at_s ->
+          {:halt, {:ok, samples, previous}}
 
-        result =
-          if refinement,
-            do: sample_at(asset, request, session, t, refinement),
-            else: evaluate_result(request.model, session, state, prior)
+        t >= request.starts_at_s ->
+          prior =
+            if previous && t - previous.epoch.seconds_since_j2000 <= gap, do: previous, else: nil
 
-        case result do
-          {:ok, sample} -> {:cont, {:ok, [sample | samples], state}}
-          {:error, reason} -> {:halt, {:error, reason}}
-        end
-      else
-        {:cont, {:ok, samples, state}}
+          result =
+            if refinement,
+              do: sample_at(asset, request, session, t, refinement),
+              else: evaluate_result(request.model, session, state, prior)
+
+          case result do
+            {:ok, sample} -> {:cont, {:ok, [sample | samples], state}}
+            {:error, reason} -> {:halt, {:error, reason}}
+          end
+
+        true ->
+          {:cont, {:ok, samples, state}}
       end
     end)
     |> case do

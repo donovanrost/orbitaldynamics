@@ -82,7 +82,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Models.Imaging do
   @impl true
   def evaluate(state, previous, session) do
     with {:ok, scene} <- SphericalScene.at(session.scene, state, session.target),
-         {:ok, rate} <- Support.rate(state, previous, session, & &1.target_direction) do
+         {:ok, rate} <- Support.rate(scene, state, previous, session, & &1.target_direction) do
       cosine = max(0.0, :math.sin(SphericalScene.radians(scene.elevation_deg)))
 
       width_m =

@@ -7,16 +7,36 @@ defmodule Mix.Tasks.OrbitalDynamics.Mission.Attitude do
   @impl true
   def run(args) do
     {opts, rest, invalid} =
-      OptionParser.parse(args, strict: [study: :string, output_dir: :string])
+      OptionParser.parse(args,
+        strict: [
+          study: :string,
+          output_dir: :string,
+          screen_pairs: :boolean,
+          limb_intervals: :boolean
+        ]
+      )
 
-    unless rest == [] and invalid == [] and Enum.sort(Keyword.keys(opts)) == [:output_dir, :study],
-      do: Mix.raise("required: --study PATH --output-dir DIRECTORY")
+    unless rest == [] and invalid == [] and is_binary(opts[:output_dir]) and
+             is_binary(opts[:study]),
+           do:
+             Mix.raise(
+               "required: --study PATH --output-dir DIRECTORY [--screen-pairs] [--limb-intervals]"
+             )
 
     Mix.Task.run("app.start")
     study = ReferenceMission.load!(opts[:study])
     mission_path = Path.expand(study["mission_manifest"], Path.dirname(Path.expand(opts[:study])))
     mission = ReferenceMission.load!(mission_path)
-    report = Reference.run!(mission, study)
+    limb? = Keyword.get(opts, :limb_intervals, false)
+    screen = limb? or Keyword.get(opts, :screen_pairs, false)
+
+    report =
+      Reference.run!(mission, study,
+        refined_screen: screen,
+        limb_intervals: limb?,
+        include_samples: not screen
+      )
+
     directory = Path.expand(opts[:output_dir])
 
     outputs = [

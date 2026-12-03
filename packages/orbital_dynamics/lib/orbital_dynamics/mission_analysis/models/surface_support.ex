@@ -38,11 +38,10 @@ defmodule OrbitalDynamics.MissionAnalysis.Models.SurfaceSupport do
     SphericalScene.describe(scene, request.subject)
   end
 
-  def rate(_state, nil, _session, _pointing_fun), do: {:ok, nil}
+  def rate(_scene, _state, nil, _session, _pointing_fun), do: {:ok, nil}
 
-  def rate(%StateVector{} = state, previous, session, pointing_fun) do
-    with {:ok, prior_scene} <- SphericalScene.at(session.scene, previous, session.target),
-         {:ok, current_scene} <- SphericalScene.at(session.scene, state, session.target) do
+  def rate(current_scene, %StateVector{} = state, previous, session, pointing_fun) do
+    with {:ok, prior_scene} <- SphericalScene.at(session.scene, previous, session.target) do
       before = pointing_fun.(prior_scene)
       now = pointing_fun.(current_scene)
 

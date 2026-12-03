@@ -41,4 +41,36 @@ defmodule Mix.Tasks.OrbitalDynamics.Mission.AttitudeTest do
     assert File.read!(Path.join(out, "README.md")) =~ "Declared kinematic assumptions only"
     assert report["execution_boundary"] == "analysis_only_no_command_execution"
   end
+
+  @tag :tmp_dir
+  test "screen-pairs preserves physical replay and records interval exclusions", %{tmp_dir: dir} do
+    {mission, study} = OrbitalDynamics.MissionAnalysis.ConstellationScaling.distinct_inputs!(6)
+    File.write!(Path.join(dir, "mission.json"), :json.encode(mission))
+    input = Path.join(dir, "study.json")
+    File.write!(input, :json.encode(%{study | "mission_manifest" => "mission.json"}))
+    out = Path.join(dir, "results")
+
+    capture_io(fn ->
+      Mix.Tasks.OrbitalDynamics.Mission.Attitude.run([
+        "--study",
+        input,
+        "--output-dir",
+        out,
+        "--screen-pairs",
+        "--limb-intervals"
+      ])
+    end)
+
+    report = out |> Path.join("report.json") |> File.read!() |> :json.decode()
+    assert is_map(report["attitude_planning"]["resource_feasibility"])
+
+    assert Enum.any?(report["attitude_planning"]["horizon_coverage"]["assets"], fn {_id, row} ->
+             match?([_ | _], row["terminal_path_evidence"]["limb_interval_proofs"])
+           end)
+
+    assert Enum.any?(
+             report["analyses"],
+             &get_in(&1, ["opportunity_evidence", "refined_visibility_bound"])
+           )
+  end
 end

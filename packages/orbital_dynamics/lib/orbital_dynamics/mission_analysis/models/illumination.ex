@@ -92,7 +92,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Models.Illumination do
   @impl true
   def evaluate(state, previous, session) do
     with {:ok, scene} <- SphericalScene.at(session.scene, state, session.target),
-         {:ok, rate} <- Support.rate(state, previous, session, &normal/1) do
+         {:ok, rate} <- Support.rate(scene, state, previous, session, &normal/1) do
       n = normal(scene)
       cosine = if n, do: max(0, Vector3.dot(n, scene.sun_direction)), else: 0.0
       incidence = SphericalScene.degrees(:math.acos(SphericalScene.clamp(cosine)))

@@ -10,6 +10,10 @@ after selecting a mission-planning slice.
 
 ## Documents
 
+- [Refined fleet capacity](refined_fleet_scaling.md) covers bounded visibility exclusion, physical planning and admission at larger fleet sizes.
+
+- [6,000-spacecraft sampled planning](sampled_fleet_scaling.md) covers local and distributed discovery, memory use and benchmark controls.
+
 - [environment_validation_reuse.md](environment_validation_reuse.md) — reuse exact
   validated dataset values without repeated hashing, with code-version binding.
 

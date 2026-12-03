@@ -3,6 +3,10 @@ defmodule OrbitalDynamics.MissionAnalysis.Path.Runner do
   alias OrbitalDynamics.MissionAnalysis.Path.{Policy, Result}
   alias OrbitalDynamics.MissionAnalysis.Attitude.{Pointing, Motion, Quaternion}
   alias OrbitalDynamics.Schema.JsonSafety
+  alias OrbitalDynamics.{Frame, Vector3}
+  alias OrbitalDynamics.MissionAnalysis.Environments.Campaign
+  alias OrbitalDynamics.MissionAnalysis.Path.Checks.Angular
+  @max_shared_sun_results 8192
 
   def prepare(nil, _assets, _requests, _context), do: nil
 
@@ -35,7 +39,14 @@ defmodule OrbitalDynamics.MissionAnalysis.Path.Runner do
         end)
       end)
 
-    %{policy: p, sessions: sessions, values: %{}, evaluations: 0, released_assets: MapSet.new()}
+    %{
+      policy: p,
+      sessions: sessions,
+      values: %{},
+      evaluations: 0,
+      shared_sun: nil,
+      released_assets: MapSet.new()
+    }
   end
 
   def activity(asset, request, session, start, stop, pointing_at, state_at, cache) do
@@ -346,7 +357,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Path.Runner do
                   {rules, cache} =
                     Enum.map_reduce(cache.path.policy.assets[asset.id].rules, cache, fn rule,
                                                                                         cache ->
-                      evaluate_rule(asset, state, point, mode, rule, cache)
+                      sample_rule(asset, state, point, mode, rule, cache)
                     end)
 
                   statuses = Enum.map(rules, & &1["status"])
@@ -356,6 +367,18 @@ defmodule OrbitalDynamics.MissionAnalysis.Path.Runner do
                       "violated" in statuses -> "violated"
                       "unknown" in statuses -> "unknown"
                       true -> "supported"
+                    end
+
+                  {rules, cache} =
+                    if status != "supported" and Map.has_key?(cache, :limb_intervals) do
+                      Enum.zip(rules, cache.path.policy.assets[asset.id].rules)
+                      |> Enum.map_reduce(cache, fn {row, rule}, c ->
+                        if Map.has_key?(row, "interval_proof_index"),
+                          do: evaluate_rule(asset, state, point, mode, rule, c),
+                          else: {row, c}
+                      end)
+                    else
+                      {rules, cache}
                     end
 
                   {:ok,
@@ -418,6 +441,25 @@ defmodule OrbitalDynamics.MissionAnalysis.Path.Runner do
     end
   end
 
+  defp sample_rule(asset, state, point, mode, rule, %{limb_intervals: index} = cache)
+       when is_map_key(index, rule.id) do
+    scene = cache.path.sessions[{asset.id, rule.id}].session.scene
+
+    case OrbitalDynamics.MissionAnalysis.Path.LimbIntervals.result(
+           index,
+           rule.id,
+           state,
+           point,
+           scene
+         ) do
+      nil -> evaluate_rule(asset, state, point, mode, rule, cache)
+      result -> {result, cache}
+    end
+  end
+
+  defp sample_rule(asset, state, point, mode, rule, cache),
+    do: evaluate_rule(asset, state, point, mode, rule, cache)
+
   defp evaluate_rule(asset, state, point, mode, rule, cache) do
     runtime = cache.path
 
@@ -430,41 +472,92 @@ defmodule OrbitalDynamics.MissionAnalysis.Path.Runner do
         {result, cache}
 
       :error ->
-        if runtime.evaluations >= runtime.policy.max_evaluations,
-          do: throw({:path_evaluation_failed, :path_evaluation_budget_exhausted, cache})
-
         captured = runtime.sessions[{asset.id, rule.id}]
+        sun_key = sun_key(runtime.shared_sun, captured, rule.id, state, point)
 
-        OrbitalDynamics.MissionAnalysis.Scheduling.Work.charge!("path")
-
-        case captured.module.evaluate(state, point, mode, captured.session) do
-          {:ok, %Result{} = r} ->
-            r = Result.validate!(r)
-
-            result = %{
-              "rule_id" => rule.id,
-              "status" => Result.status(r),
-              "checks" => r.checks,
-              "metrics" =>
-                OrbitalDynamics.MissionAnalysis.ReportData.pending(r.metrics, "path metrics")
-            }
-
-            runtime = %{
-              runtime
-              | values: put_cached(runtime.values, asset.id, key, result),
-                evaluations: runtime.evaluations + 1
-            }
-
-            {result, %{cache | path: runtime}}
-
-          {:error, reason} ->
-            throw({:path_evaluation_failed, {:path_rule_error, rule.id, reason}, cache})
-
-          _ ->
-            throw({:path_evaluation_failed, {:invalid_path_rule_result, rule.id}, cache})
+        case sun_key && Map.get(runtime.shared_sun, sun_key) do
+          nil -> invoke_rule(asset, state, point, mode, rule, cache, captured, key, sun_key)
+          result -> {result, cache}
         end
     end
   end
+
+  # Only the built-in angular Sun rule ignores position after validating the
+  # spacecraft domain. The campaign provider depends exclusively on epoch and
+  # its immutable dataset, shared within this one path runtime.
+  defp sun_key(nil, _, _, _, _), do: nil
+
+  defp sun_key(
+         _,
+         %{
+           module: Angular,
+           session:
+             %{
+               kind: "sun",
+               scene:
+                 %{environment_provider: Campaign} =
+                   scene
+             } = s
+         },
+         id,
+         state,
+         point
+       ) do
+    if Frame.compatible?(point.frame, state.frame) and
+         Frame.compatible?(scene.frame, state.frame) and
+         state.epoch.scale == scene.time_scale and
+         Vector3.norm(state.position_km) > scene.body.equatorial_radius_km do
+      {id, s.axis, s.low, s.high, state.epoch, point.quaternion}
+    end
+  end
+
+  defp sun_key(_, _, _, _, _), do: nil
+
+  defp invoke_rule(asset, state, point, mode, rule, cache, captured, key, sun_key) do
+    runtime = cache.path
+
+    if runtime.evaluations >= runtime.policy.max_evaluations,
+      do: throw({:path_evaluation_failed, :path_evaluation_budget_exhausted, cache})
+
+    OrbitalDynamics.MissionAnalysis.Scheduling.Work.charge!("path")
+
+    case captured.module.evaluate(state, point, mode, captured.session) do
+      {:ok, %Result{} = r} ->
+        r = Result.validate!(r)
+
+        result = %{
+          "rule_id" => rule.id,
+          "status" => Result.status(r),
+          "checks" => r.checks,
+          "metrics" =>
+            OrbitalDynamics.MissionAnalysis.ReportData.pending(r.metrics, "path metrics")
+        }
+
+        runtime = %{
+          runtime
+          | values: put_cached(runtime.values, asset.id, key, result),
+            evaluations: runtime.evaluations + 1
+        }
+
+        runtime =
+          if sun_key && map_size(runtime.shared_sun) < @max_shared_sun_results,
+            do: %{runtime | shared_sun: Map.put(runtime.shared_sun, sun_key, result)},
+            else: runtime
+
+        {result, %{cache | path: runtime}}
+
+      {:error, reason} ->
+        throw({:path_evaluation_failed, {:path_rule_error, rule.id, reason}, cache})
+
+      _ ->
+        throw({:path_evaluation_failed, {:invalid_path_rule_result, rule.id}, cache})
+    end
+  end
+
+  def begin_horizon(%{path: %{policy: %{reuse_sun_checks: true}}} = cache),
+    do: put_in(cache, [:path, :shared_sun], %{})
+
+  def begin_horizon(cache), do: cache
 
   def brief(%{"levels" => levels} = e),
     do: %{e | "levels" => Enum.map(levels, &Map.delete(&1, "samples"))}
@@ -505,6 +598,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Path.Runner do
       | path: %{
           runtime
           | values: %{},
+            shared_sun: nil,
             released_assets:
               MapSet.union(runtime.released_assets, MapSet.new(Map.keys(runtime.policy.assets)))
         }
