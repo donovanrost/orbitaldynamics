@@ -537,16 +537,22 @@ defmodule OrbitalDynamics.MissionAnalysis.Path.Runner do
             OrbitalDynamics.MissionAnalysis.ReportData.pending(r.metrics, "path metrics")
         }
 
+        # Shared final-horizon Sun rows are already closed evidence. Project
+        # them once so each asset's report can retain the same checks and metrics.
+        {result, shared_sun} =
+          if sun_key && map_size(runtime.shared_sun) < @max_shared_sun_results do
+            row = OrbitalDynamics.MissionAnalysis.ReportData.encode(result)
+            {row, Map.put(runtime.shared_sun, sun_key, row)}
+          else
+            {result, runtime.shared_sun}
+          end
+
         runtime = %{
           runtime
           | values: put_cached(runtime.values, asset.id, key, result),
+            shared_sun: shared_sun,
             evaluations: runtime.evaluations + 1
         }
-
-        runtime =
-          if sun_key && map_size(runtime.shared_sun) < @max_shared_sun_results,
-            do: %{runtime | shared_sun: Map.put(runtime.shared_sun, sun_key, result)},
-            else: runtime
 
         {result, %{cache | path: runtime}}
 

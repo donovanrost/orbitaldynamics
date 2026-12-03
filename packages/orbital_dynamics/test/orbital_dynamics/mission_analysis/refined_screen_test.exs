@@ -212,6 +212,16 @@ defmodule OrbitalDynamics.MissionAnalysis.RefinedScreenTest do
     assert before["path_constraints"]["captured_rules"] ==
              after_reuse["path_constraints"]["captured_rules"]
 
+    # Both idle assets encounter the same Sun rule at the initial epoch.
+    [a, b] =
+      for id <- ["demo-3", "demo-5"] do
+        evidence = after_reuse["horizon_coverage"]["assets"][id]["terminal_path_evidence"]
+        sample = hd(hd(evidence["levels"])["samples"])
+        Enum.find(sample["rules"], &(&1["rule_id"] == "sun_axis"))
+      end
+
+    assert is_map(a) and :erts_debug.same(a, b)
+
     budget = after_reuse["path_constraints"]["rule_evaluation_count"]
     assert budget < before["path_constraints"]["rule_evaluation_count"]
 
