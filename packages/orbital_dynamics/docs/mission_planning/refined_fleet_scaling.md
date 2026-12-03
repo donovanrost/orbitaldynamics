@@ -107,3 +107,13 @@ A separate baseline run used temporary per-process elapsed-time probes inside fi
 | 100 | 1.58 | 0.11 | 0.36 | 1.32 | 0.56 | 3.89 |
 | 500 | 63.92 | 0.73 | 2.18 | 9.52 | 3.25 | 81.04 |
 | 1,000 | 214.12 | 1.30 | 4.34 | 15.76 | 6.87 | 245.43 |
+
+## Opportunity discovery and callback metadata
+
+A 100-spacecraft call-time profile recorded 4.73 s in JSON input normalization across the benchmark. Inspection showed that the event scanner validated scalar values and normalized metadata a second time on successful calls. The scanner now reuses the validated result from `EventSearch.Function.call/2`. The callback boundary still enforces numeric, metadata and resource limits. Sampling, cache identity, accounting and contradiction audits use the same rules as before.
+
+For 1,000 spacecraft, discovery took 138.1 s before and 124.1 s after the change. Total planner time was 229.0 s before and 213.9 s after. The two VMs shared the host during this comparison, so use these numbers as a paired observation. Earlier timings from a different host load are listed above. The full per-pair analysis hash, schedule and decision hashes, and complete attitude and resource report hash matched. Both runs performed 5,769,891 opportunity evaluations.
+
+The benchmark emits `analysis_sha256` by feeding the deterministic encoding of each pair's analysis, in report order, into SHA-256. This includes the retained discovery evidence for failed requests and avoids allocating a serialized copy of all analyses at once.
+
+Four consecutive single-VM runs at 100 spacecraft gave baseline discovery times of 7.38 and 7.19 s, bracketing optimized runs of 6.86 and 7.02 s. Mean discovery time fell by 4.7%. The same hashes and counts matched across all four runs.

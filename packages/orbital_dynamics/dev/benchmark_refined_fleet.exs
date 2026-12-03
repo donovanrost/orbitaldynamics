@@ -140,6 +140,14 @@ result =
 
     %{
       "status" => "completed",
+      # Hash one pair at a time to avoid a serialized copy of the entire fleet report.
+      "analysis_sha256" =>
+        report["analyses"]
+        |> Enum.reduce(:crypto.hash_init(:sha256), fn row, digest ->
+          :crypto.hash_update(digest, :erlang.term_to_binary(row, [:deterministic]))
+        end)
+        |> :crypto.hash_final()
+        |> Base.encode16(case: :lower),
       "timings" => summary["timings"],
       "planning_status" => summary["planning_status"],
       "path_evaluations" =>

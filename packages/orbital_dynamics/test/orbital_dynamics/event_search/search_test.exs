@@ -408,6 +408,20 @@ defmodule OrbitalDynamics.EventSearch.SearchTest do
     assert Enum.all?(r["results"], &(&1["events"] == []))
   end
 
+  test "scan samples retain normalized callback metadata and reject invalid metadata" do
+    f = function("metadata", fn _ -> {:ok, 1, nil, %{values: [:ok, nil]}} end)
+    assert {:ok, report} = search(f)
+
+    assert Enum.all?(
+             result(report)["scan_samples"],
+             &(&1["metadata"] == %{"values" => ["ok", :null]})
+           )
+
+    bad = %{f | evaluate: fn _ -> {:ok, 1, nil, %{values: [self()]}} end}
+    assert {:error, {:invalid_event_search, reason}} = search(bad)
+    assert reason =~ "event metadata"
+  end
+
   test "optional function observations retain nested refinement evidence without extra work or changing ordinary reports" do
     model =
       function("model", fn s -> {:ok, 1, nil, %{"epoch" => s.epoch.seconds_since_j2000}} end)

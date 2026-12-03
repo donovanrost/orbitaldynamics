@@ -7,7 +7,6 @@ defmodule OrbitalDynamics.EventSearch do
   """
   alias OrbitalDynamics.{Epoch, EventSearch.Source, EventSearch.Function}
   alias OrbitalDynamics.MissionAnalysis.Input
-  alias OrbitalDynamics.Schema.JsonSafety
 
   def run(%Source{} = source, functions, opts) do
     previous_context = OrbitalDynamics.EventSearch.Context.current()
@@ -612,19 +611,10 @@ defmodule OrbitalDynamics.EventSearch do
 
               s =
                 case Function.call(f, state) do
-                  {:ok, value, rate, metadata} when is_map(metadata) ->
-                    Input.number!(value, "event function value", -1.0e30, 1.0e30)
-
-                    if rate != nil,
-                      do: Input.number!(rate, "event function rate", -1.0e30, 1.0e30)
-
-                    %{
-                      t: t,
-                      status: :known,
-                      value: value,
-                      rate: rate,
-                      metadata: JsonSafety.normalize_input!(metadata, "event metadata")
-                    }
+                  {:ok, value, rate, metadata} ->
+                    # Function.call/2 validates scalar values and normalizes metadata
+                    # before caching the callback result, including nested calls.
+                    %{t: t, status: :known, value: value, rate: rate, metadata: metadata}
 
                   {:unknown, reason} ->
                     %{t: t, status: :unknown, reason: reason}
