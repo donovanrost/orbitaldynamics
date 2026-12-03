@@ -200,3 +200,22 @@ Spacecraft checked at the same UTC epoch use the same campaign Sun direction and
 A coordinator profile at 100 spacecraft recorded 213,641 requests to the campaign adapter. Before reuse, those calls took 2.21 s of profiled time. After reuse, 5,079 reached the underlying computation. This count includes coordinator work outside the scheduling cache. In the four-worker benchmark, scheduling dropped from 3.95 s to 2.14 s. Opportunity analyses, decisions and the full attitude and resource evidence matched the serially verified hashes at both 100 and 2,000 spacecraft.
 
 At 2,000 spacecraft with four local discovery workers, the prior run took 87.4 s in scheduling, 150.7 s in the full planner and 4.68 GB peak RSS. Two runs with environment reuse measured 46.0 s scheduling, 122.5 s total and 5.26 GB peak RSS and 42.4 s scheduling, 105.2 s total and 5.57 GB peak RSS, respectively. Peak RSS includes report verification. All runs found 350 opportunities and scheduled five activities.
+
+## Where the refined benchmark uses memory
+
+Add `--profile-memory` to the benchmark command to collect process RSS for each stage. The benchmark uses an independent OTP trace session for phase boundaries and samples `ps -o rss=` approximately every 100 ms and at phase changes. The sampler measures the entire VM, including discovery workers. The phase identifies when pages were resident. Earlier stages can still own some of those pages. Short spikes can fall between samples, so use `/usr/bin/time -l` for the whole-run high-water mark on macOS.
+
+For 2,000 spacecraft, four local discovery workers and the same 25 requests, the initial profile peaked during verification of the complete attitude report. In the planner, memory accumulated during the final horizon pass. The Sun rule already shared numerical evaluations across spacecraft, but closing each asset's report repeatedly converted the same native checks to report maps. The planner now performs this conversion when it inserts a result into the shared horizon cache. Reports retain a reference to that completed row and serialize to the same values.
+
+The benchmark also used to construct one binary containing the entire attitude report for its SHA-256 check. The verifier now feeds the same deterministic external term bytes to SHA-256 in bounded groups of map entries. This change is confined to the benchmark.
+
+| Peak RSS, decimal GB | Baseline | Shared Sun report rows | Shared rows and batched hashing |
+| --- | ---: | ---: | ---: |
+| Discovery | 1.37 | 1.44 | 1.43 |
+| Candidate scheduling | 1.77 | 1.84 | 1.86 |
+| Final horizon checks | 4.79 | 3.24 | 2.92 |
+| Final resource checks and scheduling finalization | 4.84 | 3.43 | 3.81 |
+| Attitude report hashing | 5.27 | 3.94 | 3.09 |
+| Whole VM high-water mark from the OS | 5.27 | 3.94 | 3.85 |
+
+Each column is a separate run with the scheduling epoch cache enabled. These runs locate the peak and measure the new reductions. They do not isolate the effect of enabling the epoch cache. All three matched the existing analysis, decision, window and physics hashes and the original evaluation counts. Serializing batches of up to 16 asset entries gave 11.6 s of benchmark time outside the planner, compared with 9.8 s at baseline and 41–42 s in two experiments serializing individual entries. The final planner run took 113.7 s, including 38.8 s in scheduling.

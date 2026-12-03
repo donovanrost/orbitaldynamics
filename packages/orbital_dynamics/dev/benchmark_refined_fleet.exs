@@ -16,6 +16,7 @@ size = String.to_integer(size_arg)
       discovery_workers: :integer,
       shared_sun: :boolean,
       profile_path: :boolean,
+      profile_memory: :boolean,
       limb_intervals: :boolean,
       beam_intervals: :boolean,
       beam_outcomes: :boolean,
@@ -23,6 +24,9 @@ size = String.to_integer(size_arg)
     ]
   )
 
+Code.require_file("refined_fleet_memory.exs", __DIR__)
+Code.require_file("refined_fleet_digest.exs", __DIR__)
+memory = if opts[:profile_memory], do: RefinedFleetMemory.start()
 {mission, study} = ConstellationScaling.distinct_inputs!(size)
 beam? = Keyword.get(opts, :beam_intervals, false)
 idle? = Keyword.get(opts, :idle_battery_bounds, false)
@@ -228,6 +232,8 @@ result =
   try do
     {summary, report} = ConstellationBenchmark.run_case!(mission, study, size, controls)
 
+    RefinedFleetMemory.phase(memory, "benchmark_hashes")
+
     decisions =
       Map.take(
         report,
@@ -279,20 +285,20 @@ result =
       "decisions_sha256" =>
         Base.encode16(:crypto.hash(:sha256, :erlang.term_to_binary(decisions, [:deterministic])),
           case: :lower
-        ),
-      "physics_sha256" =>
-        Base.encode16(
-          :crypto.hash(
-            :sha256,
-            :erlang.term_to_binary(report["attitude_planning"], [:deterministic])
-          ),
-          case: :lower
         )
     }
 
-    if opts[:beam_outcomes],
-      do: Map.put(result, "hold_outcomes", RefinedFleetPathProfile.hold_outcomes(report)),
-      else: result
+    RefinedFleetMemory.phase(memory, "attitude_report_hash")
+
+    result =
+      Map.put(result, "physics_sha256", RefinedFleetDigest.physics(report["attitude_planning"]))
+
+    if opts[:beam_outcomes] do
+      RefinedFleetMemory.phase(memory, "beam_diagnostics")
+      Map.put(result, "hold_outcomes", RefinedFleetPathProfile.hold_outcomes(report))
+    else
+      result
+    end
   rescue
     e -> %{"status" => "failed", "reason" => Exception.message(e)}
   end
@@ -314,6 +320,11 @@ result =
   else
     result
   end
+
+result =
+  if memory,
+    do: Map.put(result, "sampled_peak_rss_bytes", RefinedFleetMemory.finish(memory)),
+    else: result
 
 clocks =
   for mfa <- probes do
