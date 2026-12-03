@@ -52,6 +52,10 @@ defmodule OrbitalDynamics.CampaignEnvironmentProviderTest do
 
     assert provenance["coverage"]["starts_at_s"] == @coverage_start_s
     assert provenance["coverage"]["ends_at_s"] == @coverage_end_s
+    for limit <- dataset.known_limits do
+      assert :binary.referenced_byte_size(limit) == byte_size(limit)
+    end
+
     assert length(provenance["source_products"]) == 3
     assert Enum.all?(provenance["source_products"], &is_binary(&1["response_sha256"]))
   end

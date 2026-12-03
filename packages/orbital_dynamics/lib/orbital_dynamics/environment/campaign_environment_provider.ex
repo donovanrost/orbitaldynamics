@@ -649,6 +649,9 @@ defmodule OrbitalDynamics.Environment.CampaignEnvironmentProvider do
 
   defp decode_table(bytes) do
     decoders = %{
+      # Provenance strings travel with worker reports. Keeping slices of the
+      # source file charges its entire size to the receiving binary heap per reference.
+      string: &:binary.copy/1,
       object_start: fn _old_acc -> %{} end,
       object_push: fn key, value, object ->
         if Map.has_key?(object, key) do
