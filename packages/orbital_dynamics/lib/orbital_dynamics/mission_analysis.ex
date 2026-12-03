@@ -144,16 +144,21 @@ defmodule OrbitalDynamics.MissionAnalysis do
            opportunities = Enum.flat_map(reports, & &1["opportunities"]),
            {scheduling_us, {:ok, activities, decisions, balances, attitude_report, search_report}} <-
              :timer.tc(fn ->
-               schedule_selected(
-                 assets,
-                 requests,
-                 opportunities,
-                 sessions,
-                 attitude,
-                 refinement,
-                 separation,
+               OrbitalDynamics.MissionAnalysis.Environments.Campaign.with_epoch_cache(
                  context,
-                 scheduling
+                 fn ->
+                   schedule_selected(
+                     assets,
+                     requests,
+                     opportunities,
+                     sessions,
+                     attitude,
+                     refinement,
+                     separation,
+                     context,
+                     scheduling
+                   )
+                 end
                )
              end) do
         with {verification_us, {:ok, activities}} <-

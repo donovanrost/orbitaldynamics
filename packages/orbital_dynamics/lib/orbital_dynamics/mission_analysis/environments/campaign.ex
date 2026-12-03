@@ -10,8 +10,49 @@ defmodule OrbitalDynamics.MissionAnalysis.Environments.Campaign do
   alias OrbitalDynamics.Environment.CampaignEnvironmentProvider, as: Provider
   alias OrbitalDynamics.Environment.CampaignEnvironmentProvider.Dataset
 
+  @cache_key {__MODULE__, :epochs}
+  @max_epochs 4096
+
+  @doc false
+  def with_epoch_cache(
+        %{environment_provider: __MODULE__, environment_config: %Dataset{} = dataset},
+        run
+      ) do
+    previous = Process.put(@cache_key, {dataset, %{}})
+
+    try do
+      run.()
+    after
+      if previous == nil, do: Process.delete(@cache_key), else: Process.put(@cache_key, previous)
+    end
+  end
+
+  def with_epoch_cache(_context, run), do: run.()
+
   @impl true
   def at(%Epoch{scale: :utc} = epoch, %Dataset{body: "earth", time_scale: "utc"} = dataset) do
+    case Process.get(@cache_key) do
+      {^dataset, epochs} ->
+        case Map.fetch(epochs, epoch) do
+          {:ok, environment} ->
+            {:ok, environment}
+
+          :error ->
+            with {:ok, environment} <- environment_at(epoch, dataset) do
+              epochs = if map_size(epochs) >= @max_epochs, do: %{}, else: epochs
+              Process.put(@cache_key, {dataset, Map.put(epochs, epoch, environment)})
+              {:ok, environment}
+            end
+        end
+
+      _ ->
+        environment_at(epoch, dataset)
+    end
+  end
+
+  def at(_epoch, _dataset), do: {:error, :campaign_environment_requires_earth_j2000_utc}
+
+  defp environment_at(epoch, dataset) do
     opts = [dataset: dataset, seconds_since_j2000: epoch.seconds_since_j2000]
 
     with {:ok, sun} <- Provider.fetch(:sun_direction, opts),
@@ -25,8 +66,6 @@ defmodule OrbitalDynamics.MissionAnalysis.Environments.Campaign do
        }}
     end
   end
-
-  def at(_epoch, _dataset), do: {:error, :campaign_environment_requires_earth_j2000_utc}
 
   @impl true
   def describe(%Dataset{} = dataset) do

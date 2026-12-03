@@ -256,6 +256,37 @@ defmodule OrbitalDynamics.MissionAnalysis.PhysicsTest do
     assert {:error, _} = Campaign.at(Epoch.shift(epoch, -1), dataset)
   end
 
+  test "scheduling reuses only exact campaign epochs from the captured dataset" do
+    {:ok, dataset} = Provider.load(Provider.checked_in_options())
+    context = %{environment_provider: Campaign, environment_config: dataset}
+    first = Epoch.new!(820_497_600, :utc)
+
+    epochs = [
+      first,
+      Epoch.new!(820_497_600.0, :utc),
+      Epoch.shift(first, 0.25),
+      Epoch.shift(first, -1),
+      %{first | scale: :tdb}
+    ]
+
+    expected = Enum.map(epochs, &Campaign.at(&1, dataset))
+    altered = %{dataset | dataset_revision: "changed"}
+    assert {:error, _} = invalid = Campaign.at(first, altered)
+
+    assert_raise RuntimeError, "interrupted", fn ->
+      Campaign.with_epoch_cache(context, fn ->
+        for _ <- 1..2 do
+          assert Enum.map(epochs, &Campaign.at(&1, dataset)) === expected
+          assert Campaign.at(first, altered) === invalid
+        end
+
+        raise "interrupted"
+      end)
+    end
+
+    refute {Campaign, :epochs} in Process.get_keys()
+  end
+
   test "circular SSO estimate has expected retrograde inclination and nodal rate" do
     body = CentralBody.earth()
     year = 31_556_925.216
