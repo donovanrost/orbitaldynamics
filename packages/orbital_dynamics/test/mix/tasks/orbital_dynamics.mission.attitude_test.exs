@@ -56,6 +56,8 @@ defmodule Mix.Tasks.OrbitalDynamics.Mission.AttitudeTest do
         input,
         "--output-dir",
         out,
+        "--discovery-workers",
+        "2",
         "--screen-pairs",
         "--beam-intervals",
         "--idle-battery-bounds"

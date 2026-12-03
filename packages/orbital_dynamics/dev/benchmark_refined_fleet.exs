@@ -13,6 +13,7 @@ size = String.to_integer(size_arg)
   OptionParser.parse!(flags,
     strict: [
       screen: :boolean,
+      discovery_workers: :integer,
       shared_sun: :boolean,
       profile_path: :boolean,
       limb_intervals: :boolean,
@@ -42,6 +43,9 @@ controls =
       idle_battery_bounds: idle?
     ],
     else: [include_samples: false]
+
+workers = Keyword.get(opts, :discovery_workers, 1)
+controls = Keyword.put(controls, :discovery_workers, workers)
 
 # One VM per run. OTP call-time counters avoid copying arguments or report terms.
 # Separate the initial J2 integrations and final resource replay. OTP charges
@@ -323,13 +327,15 @@ IO.puts(
   :json.encode(
     Map.merge(result, %{
       "assets" => size,
+      "discovery_workers" => workers,
       "screen" => screen,
       "shared_sun" => shared_sun,
       "limb_intervals" => limb?,
       "beam_intervals" => beam?,
       "idle_battery_bounds" => idle?,
       "propagation_ms" => propagation,
-      "discovery_probe_ms" => discovery,
+      # Only the coordinator is traced. Use opportunity_generation_ms for parallel wall time.
+      "discovery_probe_ms" => if(workers == 1, do: discovery, else: :null),
       "schedule_except_replay_ms" => scheduling,
       "final_resource_replay_ms" => replay,
       "elapsed_ms" => System.monotonic_time(:millisecond) - started

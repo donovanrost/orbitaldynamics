@@ -119,6 +119,71 @@ defmodule OrbitalDynamics.MissionAnalysis.RefinedScreenTest do
     assert RefinedScreen.within_budget?([asset], [request], p.context, policy, 2)
   end
 
+  test "each shard samples only its own spacecraft from the original off-grid anchors" do
+    {mission, _study} = ConstellationScaling.distinct_inputs!(6)
+
+    for screened? <- [false, true] do
+      {:ok, p} =
+        OrbitalDynamics.MissionAnalysis.ReferenceResolution.prepare(
+          mission,
+          %{"sample_step_s" => 7, "max_step_s" => 2},
+          [tracking_lookback_s: 1, time_tolerance_s: 0.1, max_extra_evaluations: 32],
+          screened?
+        )
+
+      [asset, other | _] = p.assets
+      policy = p.options[:window_refinement]
+
+      factory =
+        policy.discovery_shard.(policy.state_at, policy.reference_screen, p.context, [asset.id])
+
+      {sampler, _screen} = factory.()
+      epoch = hd(asset.trajectory.states).epoch.seconds_since_j2000 + 4.5
+      assert sampler.(asset, epoch) == policy.state_at.(asset, epoch)
+      assert_raise KeyError, fn -> sampler.(other, epoch) end
+    end
+  end
+
+  test "a discovery shard cannot silently replace a caller's changed sampler" do
+    mission = ReferenceMission.load!("studies/reference_illumination.json")
+
+    {:ok, p} =
+      OrbitalDynamics.MissionAnalysis.ReferenceResolution.prepare(
+        mission,
+        %{"sample_step_s" => 10, "max_step_s" => 5},
+        [tracking_lookback_s: 1, time_tolerance_s: 0.1, max_extra_evaluations: 32],
+        true
+      )
+
+    opts =
+      p.options
+      |> Keyword.update!(:window_refinement, fn r ->
+        %{r | state_at: fn asset, t -> r.state_at.(asset, t) end}
+      end)
+      |> Keyword.put(:discovery_workers, 2)
+
+    assert {:error, {:invalid_mission_analysis, "reference discovery sampler or scene changed"}} =
+             OrbitalDynamics.MissionAnalysis.run(p.assets, p.requests, p.context, opts)
+  end
+
+  test "local discovery shards preserve the complete refined report across different anchor and output meshes" do
+    {mission, study} = ConstellationScaling.distinct_inputs!(33)
+    study = put_in(study, ["resolution_level", "sample_step_s"], 5)
+
+    opts = [
+      include_samples: false,
+      refined_screen: true,
+      limb_intervals: true,
+      beam_intervals: true,
+      idle_battery_bounds: true,
+      service_unavailable_asset_ids: ["demo-17"]
+    ]
+
+    exact = Reference.run!(mission, study, opts)
+    assert exact["activities"] != []
+    assert Reference.run!(mission, study, Keyword.put(opts, :discovery_workers, 3)) == exact
+  end
+
   @tag :integration
   test "final Sun reuse preserves all physical samples, including different angle limits" do
     {m, s} = ConstellationScaling.distinct_inputs!(6)

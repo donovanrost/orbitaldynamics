@@ -20,6 +20,10 @@ defmodule OrbitalDynamics.MissionAnalysis do
   Pass `:discovery_nodes` to distribute bounded chunks round-robin over BEAM
   nodes running the same code. With default options discovery runs in the caller.
 
+  Reference J2 refinement also supports local discovery workers. Each worker
+  receives the integration anchors and visibility bounds for its spacecraft.
+  Reports retain asset/request order, and physical scheduling reuses the model sessions.
+
   All times are absolute seconds since J2000 in one explicitly declared scale.
   No frame/time transformation, propagation, command execution, or legacy
   campaign-artifact adaptation is implicit. Every request asks for one continuous
@@ -66,8 +70,16 @@ defmodule OrbitalDynamics.MissionAnalysis do
       unless is_list(nodes) and nodes != [] and Enum.all?(nodes, &is_atom/1),
         do: raise(ArgumentError, "discovery_nodes must contain BEAM node names")
 
-      if (workers > 1 or nodes != [node()]) and refinement,
-        do: raise(ArgumentError, "parallel discovery requires sampled analysis")
+      if refinement && (workers > 1 or nodes != [node()]) do
+        unless nodes == [node()] and is_function(refinement.discovery_shard, 4) and
+                 Function.info(refinement.discovery_shard, :module) ==
+                   {:module, OrbitalDynamics.MissionAnalysis.ReferenceResolution},
+               do:
+                 raise(
+                   ArgumentError,
+                   "parallel refined discovery requires a local reference sampler"
+                 )
+      end
 
       screen = Keyword.get(opts, :screen_pairs, false)
 
@@ -511,6 +523,7 @@ defmodule OrbitalDynamics.MissionAnalysis do
             max_extra_evaluations: r.max_extra_evaluations
           )
           |> Map.put(:reference_screen, r.reference_screen)
+          |> Map.put(:discovery_shard, r.discovery_shard)
           |> Map.put(:idle_battery_bounds, not include and r.idle_battery_bounds)
           |> Map.put(:beam_intervals, not include and r.beam_intervals)
           |> Map.put(:limb_lookup, if(opts[:include_samples] == false, do: r.limb_lookup))
@@ -666,29 +679,75 @@ defmodule OrbitalDynamics.MissionAnalysis do
        ) do
     sources = shared_search_sources(requests, context, refinement)
 
-    analyze = fn asset ->
-      geometry = if screen, do: SampledScreen.prepare(asset, context)
+    analyze = fn chunk, policy ->
+      analyze_assets(
+        chunk,
+        requests,
+        sources,
+        fn asset ->
+          geometry = if screen, do: SampledScreen.prepare(asset, context)
 
-      fn request ->
-        analyze_pair(
-          asset,
-          request,
-          context,
-          gap,
-          include?,
-          refinement,
-          opportunity_search,
-          geometry
-        )
-      end
+          fn request ->
+            analyze_pair(
+              asset,
+              request,
+              context,
+              gap,
+              include?,
+              policy,
+              opportunity_search,
+              geometry
+            )
+          end
+        end,
+        policy != nil
+      )
     end
 
-    if workers == 1 and nodes == [node()] do
-      analyze_assets(assets, requests, sources, analyze, refinement != nil)
-    else
-      DiscoveryBatch.run(assets, workers, nodes, fn chunk ->
-        analyze_assets(chunk, requests, sources, analyze, false)
-      end)
+    # At most 16 spacecraft per worker message, including for large fleets.
+    chunk_size = max(1, min(16, ceil(length(assets) / workers)))
+    chunks = Stream.chunk_every(assets, chunk_size)
+
+    cond do
+      workers == 1 and nodes == [node()] ->
+        analyze.(assets, refinement)
+
+      refinement == nil ->
+        DiscoveryBatch.run(chunks, workers, nodes, fn chunk -> analyze.(chunk, nil) end)
+
+      true ->
+        jobs =
+          Stream.map(chunks, fn chunk ->
+            input =
+              refinement.discovery_shard.(
+                refinement.state_at,
+                refinement.reference_screen,
+                context,
+                Enum.map(chunk, & &1.id)
+              )
+
+            {chunk, input}
+          end)
+
+        # Never capture fleet-wide sampler or lookup closures in a worker.
+        template = %{
+          refinement
+          | state_at: nil,
+            reference_screen: nil,
+            limb_lookup: nil,
+            discovery_shard: nil
+        }
+
+        DiscoveryBatch.run(
+          jobs,
+          workers,
+          nodes,
+          fn {chunk, shard} ->
+            {sampler, lookup} = shard.()
+            analyze.(chunk, %{template | state_at: sampler, reference_screen: lookup})
+          end,
+          context
+        )
     end
   end
 

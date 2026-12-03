@@ -11,6 +11,12 @@ defmodule OrbitalDynamics.MissionAnalysis.J2Sampler do
   alias OrbitalDynamics.Propagators.J2
 
   def new!(assets, body, anchor_step_s) do
+    {sampler, _subset} = projectable!(assets, body, anchor_step_s)
+    sampler
+  end
+
+  @doc false
+  def projectable!(assets, body, anchor_step_s) do
     OrbitalDynamics.MissionAnalysis.Input.positive!(anchor_step_s, "anchor_step_s")
 
     tables =
@@ -43,6 +49,11 @@ defmodule OrbitalDynamics.MissionAnalysis.J2Sampler do
         {asset.id, {List.to_tuple(states), first, List.last(states).epoch.seconds_since_j2000}}
       end)
 
+    {sampler(tables, body, anchor_step_s),
+     fn ids -> sampler(Map.take(tables, ids), body, anchor_step_s) end}
+  end
+
+  defp sampler(tables, body, anchor_step_s) do
     fn asset, t ->
       {states, start, stop} = Map.fetch!(tables, asset.id)
 

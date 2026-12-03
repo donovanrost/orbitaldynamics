@@ -10,6 +10,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Mission.Attitude do
       OptionParser.parse(args,
         strict: [
           study: :string,
+          discovery_workers: :integer,
           output_dir: :string,
           screen_pairs: :boolean,
           limb_intervals: :boolean,
@@ -22,7 +23,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Mission.Attitude do
              is_binary(opts[:study]),
            do:
              Mix.raise(
-               "required: --study PATH --output-dir DIRECTORY [--screen-pairs] [--limb-intervals] [--beam-intervals] [--idle-battery-bounds]"
+               "required: --study PATH --output-dir DIRECTORY [--discovery-workers N] [--screen-pairs] [--limb-intervals] [--beam-intervals] [--idle-battery-bounds]"
              )
 
     Mix.Task.run("app.start")
@@ -37,6 +38,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Mission.Attitude do
     report =
       Reference.run!(mission, study,
         refined_screen: screen,
+        discovery_workers: Keyword.get(opts, :discovery_workers, 1),
         limb_intervals: limb?,
         beam_intervals: beam?,
         idle_battery_bounds: idle?,

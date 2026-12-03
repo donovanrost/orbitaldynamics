@@ -23,6 +23,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Attitude.Reference do
                [
                  :service_unavailable_asset_ids,
                  :include_samples,
+                 :discovery_workers,
                  :refined_screen,
                  :limb_intervals,
                  :beam_intervals,
@@ -258,6 +259,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Attitude.Reference do
              &%{&1 | beam_intervals: beam?, idle_battery_bounds: idle?}
            )
            |> Keyword.put(:include_samples, include_samples)
+           |> Keyword.put(:discovery_workers, Keyword.get(opts, :discovery_workers, 1))
            |> Keyword.put(:attitude, policy)
            |> opportunity_options(study)
            |> scheduling_options(study)

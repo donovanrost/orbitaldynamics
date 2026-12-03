@@ -5,10 +5,9 @@ defmodule OrbitalDynamics.MissionAnalysis.DiscoveryBatch do
   # batch so the coordinator can retain shared references when it rejoins rows.
   @evidence ~w(model trajectory_assumptions assumptions sampled_pair_screen)
 
-  def run(assets, workers, nodes, evaluate) do
+  def run(chunks, workers, nodes, evaluate, scene \\ nil) do
     # A window bounds completed results waiting behind a slower earlier chunk.
-    assets
-    |> Stream.chunk_every(16)
+    chunks
     |> Stream.zip(Stream.cycle(nodes))
     |> Stream.chunk_every(workers)
     |> Stream.flat_map(fn window ->
@@ -17,7 +16,7 @@ defmodule OrbitalDynamics.MissionAnalysis.DiscoveryBatch do
         fn {chunk, worker_node} ->
           on_node(worker_node, fn ->
             try do
-              evaluate.(chunk) |> pack()
+              evaluate.(chunk) |> pack(scene)
             rescue
               exception -> {:raised, exception, __STACKTRACE__}
             end
@@ -28,10 +27,17 @@ defmodule OrbitalDynamics.MissionAnalysis.DiscoveryBatch do
         timeout: :infinity
       )
     end)
-    |> Enum.reduce_while({:ok, [], %{}}, fn
-      {:ok, {:ok, refs, table}}, {:ok, chunks, shared} ->
+    |> Enum.reduce_while({:ok, [], %{}, %{}}, fn
+      {:ok, {:ok, refs, table, sessions}}, {:ok, chunks, shared, retained} ->
         {table, shared} = share_evidence(table, shared)
-        {:cont, {:ok, [unpack(refs, table) | chunks], shared}}
+
+        retained =
+          Enum.reduce(sessions, retained, fn
+            {id, {:scene, fields}}, acc -> Map.put(acc, id, Map.put(fields, :scene, scene))
+            {id, {:value, value}}, acc -> Map.put(acc, id, value)
+          end)
+
+        {:cont, {:ok, [unpack(refs, table) | chunks], shared, retained}}
 
       {:ok, {:error, _} = error}, _ ->
         {:halt, error}
@@ -43,8 +49,11 @@ defmodule OrbitalDynamics.MissionAnalysis.DiscoveryBatch do
         {:halt, {:error, {:discovery_worker_exit, reason}}}
     end)
     |> case do
-      {:ok, chunks, _shared} -> {:ok, chunks |> Enum.reverse() |> Enum.concat(), %{}}
-      error -> error
+      {:ok, chunks, _shared, sessions} ->
+        {:ok, chunks |> Enum.reverse() |> Enum.concat(), sessions}
+
+      error ->
+        error
     end
   end
 
@@ -56,9 +65,9 @@ defmodule OrbitalDynamics.MissionAnalysis.DiscoveryBatch do
     :error, {:erpc, reason} -> {:error, {:discovery_node_failure, worker, reason}}
   end
 
-  defp pack({:error, _} = error), do: error
+  defp pack({:error, _} = error, _), do: error
 
-  defp pack({:ok, rows, _sessions}) do
+  defp pack({:ok, rows, sessions}, scene) do
     {references, index} =
       Enum.map_reduce(rows, %{}, fn row, index ->
         {evidence, values} = Map.split(row, @evidence)
@@ -73,7 +82,15 @@ defmodule OrbitalDynamics.MissionAnalysis.DiscoveryBatch do
         end
       end)
 
-    {:ok, references, Map.new(index, fn {evidence, id} -> {id, evidence} end)}
+    # The campaign dataset is shared by all surface-model sessions. Reattach
+    # the coordinator's identical scene after crossing the process boundary.
+    sessions =
+      Enum.map(sessions, fn
+        {id, %{scene: ^scene} = value} -> {id, {:scene, Map.delete(value, :scene)}}
+        {id, value} -> {id, {:value, value}}
+      end)
+
+    {:ok, references, Map.new(index, fn {evidence, id} -> {id, evidence} end), sessions}
   end
 
   # The same provenance often arrives from hundreds of workers. Reuse exact

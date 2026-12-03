@@ -28,10 +28,23 @@ defmodule OrbitalDynamics.MissionAnalysis.ReferenceResolution do
       if screen? and length(p.assets) * (ceil(config["duration_s"] / step) + 1) > 3_000_000,
         do: raise(ArgumentError, "refined fleet exceeds 3000000 output states")
 
-      {state_at, screen, limb_lookup} =
-        if screen?,
-          do: OrbitalDynamics.MissionAnalysis.RefinedScreen.build!(p.assets, h, p.context, limb?),
-          else: {J2Sampler.new!(p.assets, CentralBody.earth(), h), nil, nil}
+      {state_at, screen, limb_lookup, subset} =
+        if screen? do
+          OrbitalDynamics.MissionAnalysis.RefinedScreen.projectable!(
+            p.assets,
+            h,
+            p.context,
+            limb?
+          )
+        else
+          {sampler, slice} = J2Sampler.projectable!(p.assets, CentralBody.earth(), h)
+
+          {sampler, nil, nil,
+           fn ids ->
+             local = slice.(ids)
+             fn -> {local, nil} end
+           end}
+        end
 
       assets =
         Enum.map(p.assets, fn asset ->
@@ -62,6 +75,15 @@ defmodule OrbitalDynamics.MissionAnalysis.ReferenceResolution do
 
       policy = WindowRefinement.new!(Keyword.put(refinement_options, :state_at, state_at))
 
+      scene = p.context
+
+      # Projection runs on the coordinator. Workers receive only their original
+      # integration anchors, which can differ from the output sampling mesh.
+      shard = fn
+        ^state_at, ^screen, ^scene, ids -> subset.(ids)
+        _, _, _, _ -> raise ArgumentError, "reference discovery sampler or scene changed"
+      end
+
       {:ok,
        %{
          assets: assets,
@@ -70,7 +92,12 @@ defmodule OrbitalDynamics.MissionAnalysis.ReferenceResolution do
          options: [
            max_sample_gap_s: step,
            asset_separation_s: config["asset_separation_s"],
-           window_refinement: %{policy | reference_screen: screen, limb_lookup: limb_lookup}
+           window_refinement: %{
+             policy
+             | reference_screen: screen,
+               limb_lookup: limb_lookup,
+               discovery_shard: shard
+           }
          ]
        }}
     rescue

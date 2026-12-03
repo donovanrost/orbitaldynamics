@@ -12,10 +12,15 @@ defmodule OrbitalDynamics.MissionAnalysis.RefinedScreen do
     {sample, lookup}
   end
 
-  def build!(assets, step, %SphericalScene{environment_provider: Campaign} = scene, limb?) do
+  def build!(assets, step, scene, limb?) do
+    {sampler, screen, limb_lookup, _subset} = projectable!(assets, step, scene, limb?)
+    {sampler, screen, limb_lookup}
+  end
+
+  def projectable!(assets, step, %SphericalScene{environment_provider: Campaign} = scene, limb?) do
     body = CentralBody.earth()
     unless scene.body === body, do: raise(ArgumentError, "refined reference bounds require Earth")
-    sampler = J2Sampler.new!(assets, body, step)
+    {sampler, subset_sampler} = J2Sampler.projectable!(assets, body, step)
     radius = body.equatorial_radius_km
     acceleration = body.mu_km3_s2 / (radius * radius) * (1 + 6 * abs(body.j2))
     samples = scene.environment_config.samples
@@ -46,15 +51,7 @@ defmodule OrbitalDynamics.MissionAnalysis.RefinedScreen do
         {asset.id, {rotating, if(limb?, do: balls)}}
       end)
 
-    lookup = fn current_sampler, current_scene, asset, request ->
-      if current_sampler === sampler and current_scene === scene do
-        states = asset.trajectory.states
-        start = max(hd(states).epoch.seconds_since_j2000, request.starts_at_s)
-        stop = min(List.last(states).epoch.seconds_since_j2000, request.ends_at_s)
-        {rotating, _} = Map.get(bounds, asset.id, {[], nil})
-        exclude(rotating, radius, request, start, stop)
-      end
-    end
+    lookup = lookup(sampler, scene, bounds, radius)
 
     limb_lookup =
       if limb? do
@@ -68,7 +65,25 @@ defmodule OrbitalDynamics.MissionAnalysis.RefinedScreen do
         end
       end
 
-    {sampler, lookup, limb_lookup}
+    subset = fn ids ->
+      shard_sampler = subset_sampler.(ids)
+      shard_bounds = Map.take(bounds, ids)
+      fn -> {shard_sampler, lookup(shard_sampler, scene, shard_bounds, radius)} end
+    end
+
+    {sampler, lookup, limb_lookup, subset}
+  end
+
+  defp lookup(sampler, scene, bounds, radius) do
+    fn current_sampler, current_scene, asset, request ->
+      if current_sampler === sampler and current_scene === scene do
+        states = asset.trajectory.states
+        start = max(hd(states).epoch.seconds_since_j2000, request.starts_at_s)
+        stop = min(List.last(states).epoch.seconds_since_j2000, request.ends_at_s)
+        {rotating, _} = Map.get(bounds, asset.id, {[], nil})
+        exclude(rotating, radius, request, start, stop)
+      end
+    end
   end
 
   def exclusion(

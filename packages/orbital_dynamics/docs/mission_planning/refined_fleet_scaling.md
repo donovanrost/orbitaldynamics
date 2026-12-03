@@ -166,3 +166,29 @@ At 2,000 spacecraft, the refined planner completed with 8,645 resource evaluatio
 ```sh
 /usr/bin/time -l env MIX_ENV=test mix run dev/benchmark_refined_fleet.exs 2000 --beam-intervals --shared-sun --idle-battery-bounds --profile-path
 ```
+
+## Local parallel opportunity generation
+
+Use `--discovery-workers N` on the attitude CLI or refined fleet benchmark. The library equivalent is `Attitude.Reference.run!(mission, study, discovery_workers: n)`. One worker runs discovery in the caller and remains the default. The reference planner accepts 1 to 64 local workers. The sampled planner also supports remote BEAM nodes.
+
+Workers search whole spacecraft timelines, including tracking lookback and event refinement. The coordinator selects the J2 anchor tables and visibility bounds for each shard before sending it. The output state cadence may differ from the integration anchor cadence. Each worker processes up to 16 spacecraft. At most one window of worker results waits for ordered collection. The coordinator restores the shared campaign scene in the returned model sessions, merges reports in original asset/request order, and runs scheduling and endpoint verification against the original fleet sampler.
+
+The following comparison uses fresh BEAM VMs, 25 distinct requests, the same numerical controls and the same subsystem budgets. Use the opportunity-generation **wall time** for comparison. A coordinator-only call-time trace excludes worker execution. Peak RSS includes report verification.
+
+```sh
+/usr/bin/time -l env MIX_ENV=test mix run dev/benchmark_refined_fleet.exs 2000 \
+  --idle-battery-bounds --beam-intervals --shared-sun --discovery-workers 4
+```
+
+| Spacecraft | Workers | Opportunity generation | Total planner | Peak RSS |
+| ---: | ---: | ---: | ---: | ---: |
+| 100 | 1 | 6.46 s | 11.13 s | 0.71 GB |
+| 100 | 2 | 3.78 s | 8.11 s | 0.64 GB |
+| 100 | 4 | 2.78 s | 7.11 s | 0.66 GB |
+| 2,000 | 1 | 152.45 s | 248.46 s | 4.96 GB |
+| 2,000 | 2 | 87.70 s | 184.33 s | 4.85 GB |
+| 2,000 | 4 | 54.47 s | 150.71 s | 4.68 GB |
+
+At each fleet size, all three worker counts matched the serial hashes for pair analyses, opportunities and scheduling decisions, and the complete attitude and subsystem report. Each 2,000-spacecraft run found 350 opportunities, scheduled five activities and used 12,025,429 opportunity evaluations. Four workers reduced discovery wall time by 64% and total planner time by 39%. Scheduling took 87.4 s with four workers, including final horizon and subsystem checks. These are single measurements per configuration on the Apple M1.
+
+During development, 100 spacecraft produced over 2,000 references to the same 8,311-byte campaign JSON binary in the coordinator after worker collection. The provider now copies the decoded strings once during load. This preserves the dataset digest and avoids charging a complete input file to the receiving process's binary heap for each provenance string sliced from it.

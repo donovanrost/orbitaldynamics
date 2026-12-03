@@ -12,6 +12,7 @@ defmodule OrbitalDynamics.MissionAnalysis.WindowRefinement do
   defstruct @enforce_keys ++
               [
                 reference_screen: nil,
+                discovery_shard: nil,
                 limb_lookup: nil,
                 beam_intervals: false,
                 idle_battery_bounds: false
