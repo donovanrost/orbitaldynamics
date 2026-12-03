@@ -10,7 +10,7 @@ defmodule OrbitalDynamics.MissionAnalysis.ConstellationScaling do
     build_inputs(size, demand, false)
   end
 
-  def distinct_inputs!(size) when is_integer(size) and size in 6..1000,
+  def distinct_inputs!(size) when is_integer(size) and size in 6..2000,
     do: build_inputs(size, 25, true)
 
   defp build_inputs(size, demand, distinct?) do

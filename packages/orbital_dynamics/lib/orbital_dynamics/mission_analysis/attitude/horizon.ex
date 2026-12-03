@@ -324,27 +324,37 @@ defmodule OrbitalDynamics.MissionAnalysis.Attitude.Horizon do
   end
 
   defp final_check(asset, plan, policy, state_at, cache) do
-    alias OrbitalDynamics.MissionAnalysis.Path.LimbIntervals
+    alias OrbitalDynamics.MissionAnalysis.Path.{BeamIntervals, LimbIntervals}
+    limbs = LimbIntervals.prepare(cache, asset, plan)
+    beams = BeamIntervals.prepare(cache, asset, plan, policy.horizon.terminals[asset.id].mode)
 
-    case LimbIntervals.prepare(cache, asset, plan) do
-      [] ->
-        check(asset, plan, policy, state_at, cache)
+    if limbs == [] and beams == [] do
+      check(asset, plan, policy, state_at, cache)
+    else
+      index =
+        Map.merge(
+          LimbIntervals.index(limbs),
+          LimbIntervals.index(beams, "beam_interval_proof_index")
+        )
 
-      proofs ->
-        cache = Map.put(cache, :limb_intervals, LimbIntervals.index(proofs))
+      cache = Map.put(cache, :limb_intervals, index)
 
-        case check(asset, plan, policy, state_at, cache) do
-          {:ok, evidence, next} ->
-            {:ok, Map.put(evidence, "limb_interval_proofs", proofs),
-             Map.delete(next, :limb_intervals)}
+      tables =
+        for {key, rows} <- [{"limb_interval_proofs", limbs}, {"beam_interval_proofs", beams}],
+            rows != [],
+            into: %{},
+            do: {key, rows}
 
-          {status, reason, evidence, next} ->
-            {status, reason, Map.put(evidence, "limb_interval_proofs", proofs),
-             Map.delete(next, :limb_intervals)}
+      case check(asset, plan, policy, state_at, cache) do
+        {:ok, evidence, next} ->
+          {:ok, Map.merge(evidence, tables), Map.delete(next, :limb_intervals)}
 
-          error ->
-            error
-        end
+        {status, reason, evidence, next} ->
+          {status, reason, Map.merge(evidence, tables), Map.delete(next, :limb_intervals)}
+
+        error ->
+          error
+      end
     end
   end
 

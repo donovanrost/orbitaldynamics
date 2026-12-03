@@ -373,9 +373,10 @@ defmodule OrbitalDynamics.MissionAnalysis.Path.Runner do
                     if status != "supported" and Map.has_key?(cache, :limb_intervals) do
                       Enum.zip(rules, cache.path.policy.assets[asset.id].rules)
                       |> Enum.map_reduce(cache, fn {row, rule}, c ->
-                        if Map.has_key?(row, "interval_proof_index"),
-                          do: evaluate_rule(asset, state, point, mode, rule, c),
-                          else: {row, c}
+                        if Map.has_key?(row, "interval_proof_index") or
+                             Map.has_key?(row, "beam_interval_proof_index"),
+                           do: evaluate_rule(asset, state, point, mode, rule, c),
+                           else: {row, c}
                       end)
                     else
                       {rules, cache}
@@ -442,7 +443,10 @@ defmodule OrbitalDynamics.MissionAnalysis.Path.Runner do
   end
 
   defp sample_rule(asset, state, point, mode, rule, %{limb_intervals: index} = cache)
-       when is_map_key(index, rule.id) do
+       when is_map_key(index, rule.id) and
+              (rule.module != OrbitalDynamics.MissionAnalysis.Path.Checks.ReflectedBeam or
+                 :erlang.map_get("optical_behavior", :erlang.map_get("parameters", mode)) ==
+                   "reflecting") do
     scene = cache.path.sessions[{asset.id, rule.id}].session.scene
 
     case OrbitalDynamics.MissionAnalysis.Path.LimbIntervals.result(

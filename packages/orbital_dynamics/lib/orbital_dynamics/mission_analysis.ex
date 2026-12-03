@@ -502,6 +502,7 @@ defmodule OrbitalDynamics.MissionAnalysis do
             max_extra_evaluations: r.max_extra_evaluations
           )
           |> Map.put(:reference_screen, r.reference_screen)
+          |> Map.put(:beam_intervals, not include and r.beam_intervals)
           |> Map.put(:limb_lookup, if(opts[:include_samples] == false, do: r.limb_lookup))
 
         _ ->

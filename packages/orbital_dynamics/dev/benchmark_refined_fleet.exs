@@ -15,12 +15,16 @@ size = String.to_integer(size_arg)
       screen: :boolean,
       shared_sun: :boolean,
       profile_path: :boolean,
-      limb_intervals: :boolean
+      limb_intervals: :boolean,
+      beam_intervals: :boolean,
+      beam_outcomes: :boolean
     ]
   )
 
 {mission, study} = ConstellationScaling.distinct_inputs!(size)
-screen = opts[:limb_intervals] || Keyword.get(opts, :screen, false)
+beam? = Keyword.get(opts, :beam_intervals, false)
+limb? = beam? or Keyword.get(opts, :limb_intervals, false)
+screen = limb? || Keyword.get(opts, :screen, false)
 shared_sun = Keyword.get(opts, :shared_sun, false)
 
 study =
@@ -31,7 +35,8 @@ controls =
     do: [
       include_samples: false,
       refined_screen: true,
-      limb_intervals: opts[:limb_intervals] || false
+      limb_intervals: limb?,
+      beam_intervals: beam?
     ],
     else: [include_samples: false]
 
@@ -56,8 +61,74 @@ defmodule RefinedFleetPathProfile do
   alias OrbitalDynamics.MissionAnalysis.{Models.Illumination, Path}
   alias Path.Checks.{Angular, ReflectedBeam}
 
-  def start do
-    tracer = spawn_link(fn -> collect("scheduling", %{}) end)
+  # Persistence is measured on one time-ordered cadence per terminal hold.
+  # Callback counts also include cache misses on other cadences and in slews.
+  def hold_outcomes(report) do
+    runs =
+      for {_id, asset} <- report["attitude_planning"]["horizon_coverage"]["assets"],
+          plan = asset["terminal_motion"],
+          is_map(plan),
+          {a, b, _} <-
+            List.wrap(OrbitalDynamics.MissionAnalysis.Path.LimbIntervals.terminal_hold(plan)),
+          level <-
+            List.wrap(
+              Enum.min_by(
+                asset["terminal_path_evidence"]["levels"] || [],
+                & &1["sample_step_s"],
+                fn -> nil end
+              )
+            ),
+          reduce: %{} do
+        acc ->
+          samples =
+            for row <- level["samples"] || [],
+                t = row["epoch_s"],
+                t >= a and t <= b,
+                rule <- row["rules"],
+                rule["rule_id"] == "reflected_beam" do
+              reason =
+                if Map.has_key?(rule, "beam_interval_proof_index"),
+                  do: "certified_cone_misses_body",
+                  else: reasons(rule["checks"])
+
+              {t, reason}
+            end
+
+          samples
+          |> Enum.chunk_by(&elem(&1, 1))
+          |> Enum.reduce(acc, fn run, rows ->
+            {start, reason} = hd(run)
+            {stop, _} = List.last(run)
+            item = {length(run), stop - start}
+            Map.update(rows, reason, [item], &[item | &1])
+          end)
+      end
+
+    Map.new(runs, fn {reason, spans} ->
+      durations = spans |> Enum.map(&elem(&1, 1)) |> Enum.sort()
+      n = length(spans)
+      median = (Enum.at(durations, div(n - 1, 2)) + Enum.at(durations, div(n, 2))) / 2
+
+      {reason,
+       %{
+         "samples" => Enum.sum(for {count, _} <- spans, do: count),
+         "runs" => n,
+         "median_s" => median,
+         "max_s" => List.last(durations)
+       }}
+    end)
+  end
+
+  defp reasons(checks),
+    do:
+      checks
+      |> Enum.map(&Map.fetch!(&1, "reason"))
+      |> Enum.uniq()
+      |> Enum.sort()
+      |> Enum.join(" + ")
+
+  def start(outcomes?) do
+    tracer = spawn_link(fn -> collect("scheduling", %{}, %{}) end)
 
     probes = [
       {{Path.Runner, :begin_horizon, 1}, [{:_, [], [{:message, :horizon}]}]},
@@ -78,6 +149,14 @@ defmodule RefinedFleetPathProfile do
 
     for {{m, _, _} = mfa, spec} <- probes do
       Code.ensure_loaded!(m)
+
+      spec =
+        if outcomes? and m == ReflectedBeam do
+          for {head, guards, actions} <- spec, do: {head, guards, [{:return_trace} | actions]}
+        else
+          spec
+        end
+
       1 = :erlang.trace_pattern(mfa, spec, [:local])
     end
 
@@ -99,10 +178,10 @@ defmodule RefinedFleetPathProfile do
     end
   end
 
-  defp collect(phase, counts) do
+  defp collect(phase, counts, outcomes) do
     receive do
       {:trace, _, :call, _, :horizon} ->
-        collect("final_horizon", counts)
+        collect("final_horizon", counts, outcomes)
 
       {:trace, _, :call, _, rule} when is_binary(rule) ->
         counts =
@@ -110,17 +189,27 @@ defmodule RefinedFleetPathProfile do
             Map.update(rows, rule, 1, &(&1 + 1))
           end)
 
-        collect(phase, counts)
+        collect(phase, counts, outcomes)
+
+      {:trace, _, :return_from, {ReflectedBeam, :evaluate, 4}, {:ok, result}} ->
+        key = reasons(Enum.map(result.checks, & &1.details))
+
+        outcomes =
+          Map.update(outcomes, phase, %{key => 1}, fn rows ->
+            Map.update(rows, key, 1, &(&1 + 1))
+          end)
+
+        collect(phase, counts, outcomes)
 
       {:finish, caller} ->
-        send(caller, {:counts, counts})
+        send(caller, {:counts, {counts, outcomes}})
     end
   end
 end
 
 tracer =
-  if opts[:profile_path] do
-    RefinedFleetPathProfile.start()
+  if opts[:profile_path] || opts[:beam_outcomes] do
+    RefinedFleetPathProfile.start(opts[:beam_outcomes] == true)
   else
     :erlang.trace(self(), true, [:call])
     nil
@@ -138,7 +227,7 @@ result =
         ~w(requests opportunities activities selection_decisions remaining_resource_budgets)
       )
 
-    %{
+    result = %{
       "status" => "completed",
       # Hash one pair at a time to avoid a serialized copy of the entire fleet report.
       "analysis_sha256" =>
@@ -153,6 +242,7 @@ result =
       "path_evaluations" =>
         get_in(report, ["attitude_planning", "path_constraints", "rule_evaluation_count"]),
       "resource_status" => summary["resource_status"],
+      "resource_evaluations" => summary["resource_model_evaluation_count"],
       "horizon_asset_status_counts" =>
         Enum.frequencies_by(report["attitude_planning"]["horizon_coverage"]["assets"], fn {_, row} ->
           row["status"]
@@ -186,17 +276,26 @@ result =
           case: :lower
         )
     }
+
+    if opts[:beam_outcomes],
+      do: Map.put(result, "hold_outcomes", RefinedFleetPathProfile.hold_outcomes(report)),
+      else: result
   rescue
     e -> %{"status" => "failed", "reason" => Exception.message(e)}
   end
 
 result =
   if tracer do
-    counts = RefinedFleetPathProfile.finish(tracer)
+    {counts, outcomes} = RefinedFleetPathProfile.finish(tracer)
     total = Enum.sum(for {_phase, rules} <- counts, {_rule, n} <- rules, do: n)
 
     if result["status"] == "completed" and total != result["path_evaluations"],
       do: raise("path trace count disagrees with planner accounting")
+
+    result =
+      if opts[:beam_outcomes],
+        do: Map.put(result, "beam_callback_outcomes", outcomes),
+        else: result
 
     Map.merge(result, %{"path_callbacks" => counts, "traced_path_evaluations" => total})
   else
@@ -217,7 +316,8 @@ IO.puts(
       "assets" => size,
       "screen" => screen,
       "shared_sun" => shared_sun,
-      "limb_intervals" => opts[:limb_intervals] || false,
+      "limb_intervals" => limb?,
+      "beam_intervals" => beam?,
       "propagation_ms" => propagation,
       "discovery_probe_ms" => discovery,
       "schedule_except_replay_ms" => scheduling,

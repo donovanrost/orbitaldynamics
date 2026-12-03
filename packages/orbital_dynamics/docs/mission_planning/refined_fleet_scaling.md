@@ -66,7 +66,7 @@ MIX_ENV=test mix run dev/benchmark_refined_fleet.exs 1000 --screen --shared-sun 
 
 These are invocations through the point of exhaustion with 25 distinct requests. The remaining horizon work was never reached. Resource replay had zero calls to its final pass. The two geometry rules together consumed 94.2% of the entire allowance. Every reflected-beam invocation used the reflecting mode, so caching the blocked-mode result would save zero calls here. Their counts show the pressure on the evaluation budget. They do not measure CPU time spent in each rule.
 
-The profiler traces actual callbacks for the benchmark fixture in the planner process and uses entry into the final horizon pass as the phase boundary. Checks served from cache generate no callback. The VM emits only function arity and a classification tag to the tracer. The six-spacecraft control reconciled all 11,089 invocations to the planner's own count, with identical schedule, decision and physics hashes with tracing enabled and disabled.
+The profiler traces actual callbacks for the benchmark fixture in the planner process and uses entry into the final horizon pass as the phase boundary. Checks served from cache generate no callback. With ordinary path profiling the VM sends function arity and a classification tag to the tracer. The optional beam-outcome profile also inspects the returned checks from the reflected-beam rule. The six-spacecraft control reconciled all 11,089 invocations to the planner's own count, with identical schedule, decision and physics hashes with tracing enabled and disabled.
 
 ## Fixed-attitude body-limb intervals
 
@@ -117,3 +117,36 @@ For 1,000 spacecraft, discovery took 138.1 s before and 124.1 s after the change
 The benchmark emits `analysis_sha256` by feeding the deterministic encoding of each pair's analysis, in report order, into SHA-256. This includes the retained discovery evidence for failed requests and avoids allocating a serialized copy of all analyses at once.
 
 Four consecutive single-VM runs at 100 spacecraft gave baseline discovery times of 7.38 and 7.19 s, bracketing optimized runs of 6.86 and 7.02 s. Mean discovery time fell by 4.7%. The same hashes and counts matched across all four runs.
+
+## Reflected-beam capacity during terminal holds
+
+The 1,000-spacecraft control with limb intervals and shared Sun checks made 625,957 exact reflected-beam callbacks during final horizon checking. A separate finest-cadence count grouped consecutive samples within the same spacecraft's terminal hold. A callback can be reused across cadences; the two counts measure different things.
+
+| Exact outcome | Final-horizon callbacks | Finest-cadence hold samples |
+| --- | ---: | ---: |
+| Cone misses Earth | 411,458 | 409,029 |
+| Cone clears the exclusion-region bound | 83,686 | 83,083 |
+| Region is below the horizon | 67,058 | 66,621 |
+| Solar disk fully occulted | 63,755 | 63,235 |
+
+The 409,029 observed cone-miss samples formed 445 runs, with a median duration of 248 s. To collect both counts for the control, run the following from the package directory.
+
+```sh
+MIX_ENV=test mix run dev/benchmark_refined_fleet.exs 1000 --limb-intervals --shared-sun --beam-outcomes
+```
+
+Use `--beam-intervals` on the attitude CLI or benchmark to enable compact proofs for cone misses. This also enables limb intervals and compact refined discovery. For the library, add `beam_intervals: true` to the existing limb-interval options. Reproduction at the larger size uses the same model, sampling cadences, integration tolerances and one-million path-evaluation allowance.
+
+```sh
+MIX_ENV=test mix run dev/benchmark_refined_fleet.exs 2000 --beam-intervals --shared-sun --profile-path
+```
+
+For a fixed terminal attitude, reflection preserves angular distances between incoming directions. Within a single campaign interpolation bracket, the normalized Sun direction stays on the minor arc between its endpoint directions. The planner subtracts a conservative angular drift allowance from the lower axis-to-limb clearance bound for each trajectory block. The result must strictly exceed the cone half-angle plus the rule's numerical guard. Unknown back-face behavior, changing attitude, a hold spanning a campaign knot, or insufficient clearance leave the rule on the sampled path.
+
+Certified samples reference the record in `terminal_path_evidence.beam_interval_proofs` using `beam_interval_proof_index`. These records establish that the cone cannot reach Earth during the covered hold. The full evaluator still supplies all rule checks and metrics for an unsupported sample. The opt-in proof changes the representation of supported samples; the exact sampled path remains available for ray and margin diagnostics.
+
+With beam intervals enabled at 1,000 spacecraft, total path evaluations fell from 815,261 to 363,478. Exact final-horizon beam calls fell from 625,957 to 174,174. Some certified blocks would previously have reported occultation first. The certificate proves that even a reflected cone misses the body. The analysis, schedule and decision hashes matched, as did the 609 supported and 391 violated horizon results and supported resource status. At 100 spacecraft an independent comparison matched every horizon outcome and first-issue record at every cadence, all transitions, the full resource report and the schedule.
+
+At 2,000 spacecraft the control stopped at exactly 1,000,000 path callbacks before final resource replay. Beam intervals allowed the entire path pass to finish with 655,589 evaluations. Final resource replay then exhausted its separate 1,000,000-evaluation allowance. The run took 316 s to that stopping point and peaked at 5.60 GB RSS. The full refined planner therefore still has a resource-capacity limit on this fixture. For scale, a fully covered 250-second battery replay uses at least 650 integration intervals per spacecraft across its 10 s, 2 s and 0.5 s cadences, before zero-duration initial checks and additional segment or contact boundaries.
+
+A 1,400-spacecraft run finished in 202 s of planner time and peaked at 4.63 GB RSS including benchmark verification. It found 322 opportunities and scheduled five activities. It used 426,890 path and 920,024 resource evaluations. Resource replay reported supported; horizon results were supported for 887 spacecraft and violated for 513. This is the largest completed refined run in this sweep. The exact cutoff between 1,400 and 2,000 remains unmeasured.

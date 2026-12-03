@@ -57,7 +57,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Mission.AttitudeTest do
         "--output-dir",
         out,
         "--screen-pairs",
-        "--limb-intervals"
+        "--beam-intervals"
       ])
     end)
 
@@ -65,7 +65,8 @@ defmodule Mix.Tasks.OrbitalDynamics.Mission.AttitudeTest do
     assert is_map(report["attitude_planning"]["resource_feasibility"])
 
     assert Enum.any?(report["attitude_planning"]["horizon_coverage"]["assets"], fn {_id, row} ->
-             match?([_ | _], row["terminal_path_evidence"]["limb_interval_proofs"])
+             match?([_ | _], row["terminal_path_evidence"]["beam_interval_proofs"]) and
+               match?([_ | _], row["terminal_path_evidence"]["limb_interval_proofs"])
            end)
 
     assert Enum.any?(

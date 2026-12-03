@@ -10,6 +10,9 @@ defmodule OrbitalDynamics.MissionAnalysis.Path.Checks.ReflectedBeam do
 
   @guard_deg 1.0e-8
 
+  @doc false
+  def guard_deg, do: @guard_deg
+
   def prepare(_asset, %SphericalScene{} = scene, config) do
     S.fields!(
       config,

@@ -24,7 +24,8 @@ defmodule OrbitalDynamics.MissionAnalysis.Attitude.Reference do
                  :service_unavailable_asset_ids,
                  :include_samples,
                  :refined_screen,
-                 :limb_intervals
+                 :limb_intervals,
+                 :beam_intervals
                ] == [] and
              length(Keyword.keys(opts)) == length(Enum.uniq(Keyword.keys(opts))),
            do: raise(ArgumentError, "invalid reference planner options")
@@ -44,6 +45,11 @@ defmodule OrbitalDynamics.MissionAnalysis.Attitude.Reference do
 
     unless is_boolean(limb?) and (not limb? or screen),
       do: raise(ArgumentError, "limb_intervals requires compact refined screening")
+
+    beam? = Keyword.get(opts, :beam_intervals, false)
+
+    unless is_boolean(beam?) and (not beam? or limb?),
+      do: raise(ArgumentError, "beam_intervals requires limb_intervals")
 
     unavailable = Keyword.get(opts, :service_unavailable_asset_ids, [])
 
@@ -241,6 +247,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Attitude.Reference do
            p.requests,
            p.context,
            p.options
+           |> Keyword.update!(:window_refinement, &%{&1 | beam_intervals: beam?})
            |> Keyword.put(:include_samples, include_samples)
            |> Keyword.put(:attitude, policy)
            |> opportunity_options(study)

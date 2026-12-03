@@ -11,17 +11,11 @@ defmodule OrbitalDynamics.MissionAnalysis.Path.LimbIntervals do
         plan
       ) do
     lookup = refinement.limb_lookup
-    phases = Enum.filter(plan["phases"], &(&1["ends_after_s"] > &1["starts_after_s"]))
 
-    with %{} = phase <- List.last(phases),
+    with {start, stop, q} <- terminal_hold(plan),
          %{rules: rules} <- policy.assets[asset.id],
-         true <- fixed_hold?(phase),
          true <- is_function(lookup, 3),
-         {:module, RefinedScreen} <- Function.info(lookup, :module),
-         start = plan["source_epoch_s"] + phase["starts_after_s"],
-         stop = plan["source_epoch_s"] + phase["ends_after_s"],
-         q = Quaternion.new!(Motion.at_epoch(plan, start).quaternion),
-         true <- q === Quaternion.new!(Motion.at_epoch(plan, stop).quaternion) do
+         {:module, RefinedScreen} <- Function.info(lookup, :module) do
       for rule <- rules,
           %{module: Angular, session: %{kind: "body_limb"} = s} <- [sessions[{asset.id, rule.id}]],
           {a, b, center, reach} <- lookup.(refinement.state_at, s.scene, asset.id),
@@ -55,6 +49,21 @@ defmodule OrbitalDynamics.MissionAnalysis.Path.LimbIntervals do
 
   def prepare(_, _, _), do: []
 
+  def terminal_hold(plan) do
+    phases = Enum.filter(plan["phases"], &(&1["ends_after_s"] > &1["starts_after_s"]))
+
+    with %{} = phase <- List.last(phases),
+         true <- fixed_hold?(phase),
+         start = plan["source_epoch_s"] + phase["starts_after_s"],
+         stop = plan["source_epoch_s"] + phase["ends_after_s"],
+         q = Quaternion.new!(Motion.at_epoch(plan, start).quaternion),
+         true <- q === Quaternion.new!(Motion.at_epoch(plan, stop).quaternion) do
+      {start, stop, q}
+    else
+      _ -> nil
+    end
+  end
+
   defp fixed_hold?(phase) do
     phase["kind"] == "hold" and phase["source_phase"] == nil and
       Enum.all?(phase["angular_velocity_inertial_deg_s"], &(&1 == 0)) and
@@ -76,13 +85,13 @@ defmodule OrbitalDynamics.MissionAnalysis.Path.LimbIntervals do
     end
   end
 
-  def index(proofs) do
+  def index(proofs, reference_field \\ "interval_proof_index") do
     proofs
     |> Enum.with_index()
     |> Enum.group_by(fn {p, _} -> p["rule_id"] end, fn {p, i} ->
       {p["starts_at_s"], p["ends_at_s"], List.to_tuple(p["quaternion_wxyz"]),
        List.to_tuple(p["center_inertial_km"]), p["reach_km"],
-       %{"rule_id" => p["rule_id"], "status" => "supported", "interval_proof_index" => i}}
+       %{"rule_id" => p["rule_id"], "status" => "supported", reference_field => i}}
     end)
   end
 
