@@ -355,21 +355,26 @@ defmodule OrbitalDynamics.MissionAnalysis.Resource.Runner do
       )
 
     Enum.map_reduce(cache.resource.prepared[asset.id], cache, fn model, cache ->
-      key = {asset.id, model.id, source.start, source.stop, state_at}
+      # Hashing the sampler function also hashes its captured fleet trajectories.
+      # Compare sampler identity only among entries for this asset/model/horizon.
+      key = {asset.id, model.id, source.start, source.stop}
       searches = Map.get(cache, :resource_boundary_searches, %{})
+      entries = Map.get(searches, key, [])
 
-      result =
-        case Map.fetch(searches, key) do
-          {:ok, result} ->
-            result
+      {result, cache} =
+        case Enum.find(entries, fn {sampler, _} -> sampler === state_at end) do
+          {^state_at, result} ->
+            {result, cache}
 
-          :error ->
-            if function_exported?(model.module, :search_boundaries, 2),
-              do: model.module.search_boundaries(model.session, source),
-              else: {:ok, [], :null}
+          nil ->
+            result =
+              if function_exported?(model.module, :search_boundaries, 2),
+                do: model.module.search_boundaries(model.session, source),
+                else: {:ok, [], :null}
+
+            searches = Map.put(searches, key, [{state_at, result} | entries])
+            {result, Map.put(cache, :resource_boundary_searches, searches)}
         end
-
-      cache = Map.put(cache, :resource_boundary_searches, Map.put(searches, key, result))
 
       case result do
         {:ok, boundaries, evidence} ->

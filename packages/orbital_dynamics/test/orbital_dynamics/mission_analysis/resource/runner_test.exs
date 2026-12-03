@@ -516,6 +516,36 @@ defmodule OrbitalDynamics.MissionAnalysis.Resource.RunnerTest do
     end
   end
 
+  test "contact searches are reused only for the same sampler and horizon" do
+    alias OrbitalDynamics.MissionAnalysis.Resource.Runner
+    a = asset()
+    p = policy([], module: Fuel, configuration: %{"contact" => "unknown"})
+    resource = Runner.prepare(p.resources, %{a.id => a}, %{}, %{}, nil)
+    initial = %{resource: resource}
+    sampler = fn _, t -> {:ok, state(t)} end
+    other = fn asset, t -> sampler.(asset, t + 1) end
+
+    assess = fn policy, f, cache ->
+      {:ok, %{"status" => "unknown"}, next} = Runner.assess(a, [], policy, f, cache)
+      next
+    end
+
+    cache = assess.(p, sampler, initial)
+    assert_receive {:contact_source, _}
+    cache = assess.(p, other, cache)
+    assert_receive {:contact_source, _}
+    cache = assess.(p, sampler, cache)
+    refute_received {:contact_source, _}
+
+    assess.(
+      policy([], stop: 45, module: Fuel, configuration: %{"contact" => "unknown"}),
+      sampler,
+      cache
+    )
+
+    assert_receive {:contact_source, _}
+  end
+
   test "contact callback failures abort while unknown sources preserve independent resource violations" do
     assert {:error, :contact_provider_down} =
              run([], module: Fuel, configuration: %{"contact" => "error"})

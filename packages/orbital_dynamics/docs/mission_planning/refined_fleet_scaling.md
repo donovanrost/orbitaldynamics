@@ -85,3 +85,25 @@ The 1,000-spacecraft run completed under the one-million path-evaluation budget.
 In the 100-spacecraft case the window and schedule hash matched the original exhaustive run, with the same 59 supported and 41 violated horizon results. The grazing regression constructs a block whose endpoints pass and whose interior violates the lower clearance limit. At all three configured sampling cadences the optimized path reports the exact original first-issue sample, including the precise margins for a second limb rule certified elsewhere in the same block.
 
 At 500 spacecraft, enabling limb intervals with shared Sun checks reduced path callbacks from 744,534 to 446,863 (40%). Windows, schedule, decision hashes, horizon status counts and resource status matched the shared-Sun baseline. Both runs took approximately 136 s; peak RSS observations were 3.19 GB before and 2.55 GB with interval evidence. Runs were measured under varying host load.
+
+## Resource replay cache scaling
+
+The contact-search cache now indexes each entry by spacecraft ID, model ID and horizon endpoints. It compares the exact state-sampler function within that entry and writes the cache only on a miss. Previously each map lookup and write hashed a function that captured the fleet's trajectory data. Different samplers and horizons still get independent results, including when a contact search reports unknown coverage.
+
+The following observations use the same 25-request fixture, shared Sun checks, limb intervals and path profiling. Replay is included in total planner time. The baseline is the earlier run without additional resource timing probes. Measurements were taken under varying host load.
+
+| Spacecraft | Replay before | Replay after | Planner before | Planner after |
+| ---: | ---: | ---: | ---: | ---: |
+| 100 | 4.0 s | 2.5 s | 16.8 s | 29.5 s |
+| 500 | 66.3 s | 12.9 s | 135.9 s | 99.8 s |
+| 1,000 | 237.6 s | 30.8 s | 377.1 s | 172.8 s |
+
+At all three sizes the complete attitude and resource report hash, schedule hash, decision hash and path evaluation counts matched the baseline. At 1,000 spacecraft peak process RSS was 3.48 GB versus 3.40 GB in the earlier run, including report hashing. Opportunity discovery took 90.6 s in the optimized run.
+
+A separate baseline run used temporary per-process elapsed-time probes inside final replay. Map work includes both fetch and insertion. Columns cover the measured stages and omit other replay work. All times are seconds.
+
+| Spacecraft | Cache operations | Boundary search callback | Model input | Model step callback | Model report projection | Total replay |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 100 | 1.58 | 0.11 | 0.36 | 1.32 | 0.56 | 3.89 |
+| 500 | 63.92 | 0.73 | 2.18 | 9.52 | 3.25 | 81.04 |
+| 1,000 | 214.12 | 1.30 | 4.34 | 15.76 | 6.87 | 245.43 |
