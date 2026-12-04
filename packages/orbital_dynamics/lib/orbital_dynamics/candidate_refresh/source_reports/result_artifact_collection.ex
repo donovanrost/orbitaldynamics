@@ -8,7 +8,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.ResultArtifactCollectio
   def reports(refresh) do
     ReportCollection.direct_reports(
       refresh,
-      ReportCollection.direct_paths("source_result_artifact", "result_artifact"),
+      ReportCollection.direct_paths(["source_result_artifact", "result_artifact"]),
       fn path, artifact_or_artifacts ->
         EntryFallbacks.entries(path, artifact_or_artifacts, fn entry_path, entry_artifact ->
           {entry_path, ReportCollection.stringify_keys(entry_artifact)}

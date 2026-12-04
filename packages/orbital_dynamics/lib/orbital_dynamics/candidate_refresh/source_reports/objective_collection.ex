@@ -9,10 +9,15 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.ObjectiveCollection do
     only: [compact_map: 1]
 
   import OrbitalDynamics.CandidateRefresh.SourceReports.ReportCollection,
-    only: [field: 2, maybe_put: 3, stringify_keys_preserving_lists: 1, trust_boundary: 1]
+    only: [
+      field: 2,
+      maybe_put: 3,
+      normalized_token: 1,
+      stringify_keys_preserving_lists: 1,
+      trust_boundary: 1
+    ]
 
   alias OrbitalDynamics.CandidateRefresh.SourceReports.ReportCollection
-  alias OrbitalDynamics.CandidateRefresh.ValueEncoding
 
   @met_tokens ["satisfied", "complete", "completed", "selected", "met"]
 
@@ -228,20 +233,6 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.ObjectiveCollection do
   defp status_token(status) when status in @candidate_available_tokens, do: "candidate_available"
   defp status_token(status) when status in @no_candidate_window_tokens, do: "no_candidate_window"
   defp status_token(status), do: status
-
-  defp normalized_token(value) do
-    case ValueEncoding.encode_value_preserving_lists(value) do
-      nil ->
-        nil
-
-      value ->
-        value
-        |> String.trim()
-        |> String.downcase()
-        |> String.replace(~r/[\s-]+/, "_")
-        |> String.trim("_")
-    end
-  end
 
   # -- objective tradeoff -----------------------------------------------------
 

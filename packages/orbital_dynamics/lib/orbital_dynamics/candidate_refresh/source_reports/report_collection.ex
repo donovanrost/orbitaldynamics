@@ -4,12 +4,16 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.ReportCollection do
   # Collection steps shared by the readiness, validation, candidate outcome,
   # objective, score term, resource and provider counteroffer report families.
   #
-  # A family's reports live under a `source_` key and a plain key in six direct
-  # places (accepted planning state, mission state and the refresh root), and
-  # inside each source result artifact (the artifact itself plus named fields).
-  # Review-backed families also rebuild reports from the rows of operator review
-  # packages and cadence import manifests. Entry functions take `(path, value)`
-  # and return `{path, report}` entries.
+  # A family's reports live under its keys (a `source_` key and a plain key,
+  # sometimes several pairs) in three direct places (accepted planning state,
+  # mission state and the refresh root), and inside each source result artifact
+  # (the artifact itself plus named fields). Review-backed families also
+  # rebuild reports from the rows of operator review packages and cadence
+  # import manifests. Entry functions take `(path, value)` and return
+  # `{path, report}` entries.
+  #
+  # Artifacts and collected reports have their keys stringified with keyword
+  # lists turned into maps (`:maps`, the default) or kept as lists (`:lists`).
 
   alias OrbitalDynamics.CandidateRefresh.SourceReports.EntryFallbacks
   alias OrbitalDynamics.CandidateRefresh.ValueEncoding
@@ -19,11 +23,11 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.ReportCollection do
     cadence_import: {"source_cadence_import_manifest", "cadence_import_manifest"}
   }
 
-  @doc "The six direct paths of `source_key` and `key`, in lookup order."
-  def direct_paths(source_key, key) do
+  @doc "The direct paths of `keys`: each key below accepted planning state, then mission state, then the root."
+  def direct_paths(keys) do
     for prefix <- ["accepted_planning_state.", "mission_state.", ""],
-        report_key <- [source_key, key],
-        do: prefix <> report_key
+        key <- keys,
+        do: prefix <> key
   end
 
   @doc """
@@ -47,20 +51,20 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.ReportCollection do
 
   @doc """
   Entries of each source result artifact's `fields` (`:artifact` for the
-  artifact itself), keys stringified with keyword lists as maps, each value
-  inheriting the artifact's trust boundary.
+  artifact itself), each value inheriting the artifact's trust boundary.
   """
   def artifact_reports(
         refresh,
         source_result_artifacts_fun,
         inherit_result_artifact_trust_boundary_fun,
         fields,
-        entries
+        entries,
+        keyword_lists \\ :maps
       ) do
     refresh
     |> source_result_artifacts_fun.()
     |> Enum.flat_map(fn {path, artifact} ->
-      artifact = stringify_keys(artifact)
+      artifact = stringify_keys(artifact, keyword_lists)
 
       fields
       |> Enum.map(fn
@@ -74,9 +78,10 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.ReportCollection do
   end
 
   @doc """
-  Review artifact entries: direct `source_key`/`artifact_key` entries, then each
-  source result artifact and its `artifact_key` field. The artifact entries are
-  built first.
+  Review artifact entries: the direct `source_key`/`artifact_key` entries and
+  each source result artifact's (itself and its `artifact_key` field). The
+  artifact entries come last but are built first unless `direct_first: true`.
+  `keyword_lists:` as for `artifact_reports/6`.
   """
   def review_artifact_reports(
         refresh,
@@ -84,24 +89,36 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.ReportCollection do
         inherit_result_artifact_trust_boundary_fun,
         entries,
         source_key,
-        artifact_key
+        artifact_key,
+        opts \\ []
       ) do
-    embedded =
+    direct = fn -> direct_reports(refresh, direct_paths([source_key, artifact_key]), entries) end
+
+    embedded = fn ->
       artifact_reports(
         refresh,
         source_result_artifacts_fun,
         inherit_result_artifact_trust_boundary_fun,
         [:artifact, artifact_key],
-        entries
+        entries,
+        Keyword.get(opts, :keyword_lists, :maps)
       )
+    end
 
-    direct_reports(refresh, direct_paths(source_key, artifact_key), entries) ++ embedded
+    if Keyword.get(opts, :direct_first, false) do
+      direct_reports = direct.()
+      direct_reports ++ embedded.()
+    else
+      embedded_reports = embedded.()
+      direct.() ++ embedded_reports
+    end
   end
 
   @doc """
-  Review artifact entries built by each of `reviews`, in order: a keyword list
-  mapping `:operator_review` / `:cadence_import` to a builder called with each
-  review package or import manifest map as `(path, package)`.
+  Review artifact entries built by each review in `reviews`, in order: a
+  keyword list mapping `:operator_review` / `:cadence_import` to a builder
+  called with each review package or import manifest map as `(path, package)`,
+  plus `review_artifact_reports/7` options.
   """
   def review_reports(
         refresh,
@@ -109,7 +126,9 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.ReportCollection do
         inherit_result_artifact_trust_boundary_fun,
         reviews
       ) do
-    Enum.flat_map(reviews, fn {review, builder} ->
+    {opts, builders} = Keyword.split(reviews, [:direct_first, :keyword_lists])
+
+    Enum.flat_map(builders, fn {review, builder} ->
       {source_key, artifact_key} = Map.fetch!(@review_keys, review)
 
       review_artifact_reports(
@@ -118,16 +137,17 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.ReportCollection do
         inherit_result_artifact_trust_boundary_fun,
         fn path, value -> EntryFallbacks.entries(path, value, builder) end,
         source_key,
-        artifact_key
+        artifact_key,
+        opts
       )
     end)
   end
 
-  @doc "Keeps the entries whose report passes `report?`, keys stringified (keyword lists as maps)."
-  def collect(entries, report?) do
+  @doc "Keeps the entries whose report passes `report?`, keys stringified."
+  def collect(entries, report?, keyword_lists \\ :maps) do
     entries
     |> Enum.filter(fn {_path, report} -> report?.(report) end)
-    |> Enum.map(fn {path, report} -> {path, stringify_keys(report)} end)
+    |> Enum.map(fn {path, report} -> {path, stringify_keys(report, keyword_lists)} end)
   end
 
   @doc """
@@ -146,7 +166,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.ReportCollection do
     entries = fn path, value -> report_entries(path, value, report?) end
 
     refresh
-    |> direct_reports(direct_paths(source_key, key), entries)
+    |> direct_reports(direct_paths([source_key, key]), entries)
     |> Kernel.++(
       artifact_reports(
         refresh,
@@ -192,9 +212,27 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.ReportCollection do
   @doc "Stringifies keys and atoms; keyword lists become maps."
   def stringify_keys(value), do: ValueEncoding.stringify_keys(value)
 
+  def stringify_keys(value, :maps), do: ValueEncoding.stringify_keys(value)
+  def stringify_keys(value, :lists), do: ValueEncoding.stringify_keys_preserving_lists(value)
+
   @doc "Stringifies keys and atoms; keyword lists stay lists."
   def stringify_keys_preserving_lists(value),
     do: ValueEncoding.stringify_keys_preserving_lists(value)
+
+  @doc "An encoded value trimmed, downcased and snake_cased (`nil` stays `nil`)."
+  def normalized_token(value) do
+    case ValueEncoding.encode_value_preserving_lists(value) do
+      nil ->
+        nil
+
+      value ->
+        value
+        |> String.trim()
+        |> String.downcase()
+        |> String.replace(~r/[\s-]+/, "_")
+        |> String.trim("_")
+    end
+  end
 
   @doc "`report[\"key\"] || report[:key]`."
   def field(report, key) when is_atom(key),

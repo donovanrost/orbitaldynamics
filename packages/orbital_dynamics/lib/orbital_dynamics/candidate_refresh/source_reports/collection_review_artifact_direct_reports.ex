@@ -7,7 +7,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.CollectionReviewArtifac
     do:
       ReportCollection.direct_reports(
         refresh,
-        ReportCollection.direct_paths(source_key, artifact_key),
+        ReportCollection.direct_paths([source_key, artifact_key]),
         entries
       )
 end
