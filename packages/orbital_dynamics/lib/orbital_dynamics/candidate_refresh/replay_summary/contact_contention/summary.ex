@@ -8,11 +8,18 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.ContactContention.Summa
 
   alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.ContactContention.CountFields.InvalidInputs
 
-  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.ContactContention.CountFields.CountMaps.GroundStations
+  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.ContactContention.CountFields.CountMaps.{
+    GroundStations,
+    RequiredOperatorActions,
+    ResourceScopes
+  }
 
-  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.ContactContention.CountFields.CountMaps.RequiredOperatorActions
-
-  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.ContactContention.CountFields.CountMaps.ResourceScopes
+  # Correlated count maps, which default to `%{}` in the replay summary.
+  @map_fields ~w(
+    resource_scope_counts contact_contention_ground_station_counts
+    contact_contention_contact_id_counts required_operator_action_counts direction_counts
+    contact_ids_by_direction direction_routing
+  )
 
   def summary(contention_summary, summary_source, replay_scope) do
     conflict_group_count = summary_integer(contention_summary, "conflict_group_count")
@@ -20,60 +27,9 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.ContactContention.Summa
     invalid_contact_input_count =
       summary_integer(contention_summary, "invalid_contact_input_count")
 
-    invalid_contact_input_ids =
-      InvalidInputs.correlated_ids(
-        invalid_contact_input_count,
-        Map.get(contention_summary, "invalid_contact_input_ids")
-      )
-
-    resource_scope_counts =
-      ResourceScopes.correlated_counts(
-        conflict_group_count,
-        Map.get(contention_summary, "resource_scope_counts")
-      ) || %{}
-
-    ground_station_counts =
-      GroundStations.correlated_counts(
-        resource_scope_counts,
-        Map.get(contention_summary, "contact_contention_ground_station_counts")
-      ) || %{}
-
-    raw_contact_id_counts =
-      contention_summary
-      |> Map.get("contact_contention_contact_id_counts")
-      |> Correlation.map_or_empty()
-
-    required_action_counts =
-      RequiredOperatorActions.correlated_counts(
-        conflict_group_count,
-        invalid_contact_input_count,
-        Map.get(contention_summary, "required_operator_action_counts")
-      ) || %{}
-
-    direction_counts =
-      contention_summary
-      |> Map.get("direction_counts")
-      |> Correlation.direction_counts()
-
-    raw_contact_ids_by_direction = Map.get(contention_summary, "contact_ids_by_direction")
-
-    contact_id_counts =
-      Correlation.contact_id_counts(
-        direction_counts,
-        raw_contact_ids_by_direction,
-        raw_contact_id_counts
-      ) || %{}
-
-    contact_ids_by_direction =
-      Correlation.contact_ids_by_direction(
-        direction_counts,
-        raw_contact_ids_by_direction,
-        contact_id_counts
-      ) || %{}
-
-    direction_routing =
-      RouteMap.field(Correlation.positive_counts(direction_counts), contact_ids_by_direction) ||
-        %{}
+    correlated = correlate(conflict_group_count, invalid_contact_input_count, contention_summary)
+    invalid_contact_input_ids = Map.fetch!(correlated, "invalid_contact_input_ids")
+    maps = Map.new(@map_fields, &{&1, Map.fetch!(correlated, &1) || %{}})
 
     %{
       "model" => "artifact_only_candidate_refresh_contact_contention_replay_summary",
@@ -86,26 +42,17 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.ContactContention.Summa
       "conflict_group_count" => conflict_group_count,
       "invalid_contact_input_count" => invalid_contact_input_count,
       "invalid_contact_input_ids" => invalid_contact_input_ids,
-      "resource_scope_counts" => resource_scope_counts,
-      "contact_contention_ground_station_counts" => ground_station_counts,
-      "contact_contention_contact_id_counts" => contact_id_counts,
-      "required_operator_action_counts" => required_action_counts,
-      "direction_counts" => direction_counts,
-      "contact_ids_by_direction" => contact_ids_by_direction,
-      "direction_routing" => direction_routing,
       "trust_boundary_status" => Map.get(contention_summary, "trust_boundary_status"),
       "trust_boundaries" => Map.get(contention_summary, "trust_boundaries", []),
       "branch_local_contact_contention_pressure" =>
         conflict_group_count + invalid_contact_input_count > 0 or
           invalid_contact_input_ids not in [nil, []] or
-          map_size(resource_scope_counts) > 0 or map_size(ground_station_counts) > 0 or
-          map_size(contact_id_counts) > 0 or map_size(required_action_counts) > 0 or
-          map_size(direction_counts) > 0 or map_size(contact_ids_by_direction) > 0 or
-          map_size(direction_routing) > 0,
+          Enum.any?(maps, fn {_field, map} -> map_size(map) > 0 end),
       "branch_local_contact_contention_conflict_pressure" => conflict_group_count > 0,
       "branch_local_invalid_contact_input_pressure" =>
         invalid_contact_input_count > 0 or invalid_contact_input_ids not in [nil, []],
-      "branch_local_contact_contention_review_pressure" => map_size(required_action_counts) > 0,
+      "branch_local_contact_contention_review_pressure" =>
+        map_size(maps["required_operator_action_counts"]) > 0,
       "assumptions" => %{
         "execution_boundary" => "artifact_only_no_refresh_replay_mutation",
         "replay_scope" => replay_scope,
@@ -117,7 +64,62 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.ContactContention.Summa
         "candidate_generation" => "not_performed_by_summary"
       }
     }
+    |> Map.merge(maps)
     |> compact_map()
+  end
+
+  @doc """
+  Correlates raw contention values (keyed by summary field) against the conflict
+  group and invalid input counts. Uncorrelated or empty values are `nil`.
+  """
+  def correlate(conflict_group_count, invalid_contact_input_count, raw) do
+    resource_scope_counts =
+      ResourceScopes.correlated_counts(
+        conflict_group_count,
+        Map.get(raw, "resource_scope_counts")
+      )
+
+    direction_counts = Correlation.direction_counts_or_nil(Map.get(raw, "direction_counts"))
+    raw_contact_ids_by_direction = Map.get(raw, "contact_ids_by_direction")
+
+    contact_id_counts =
+      Correlation.contact_id_counts(
+        direction_counts,
+        raw_contact_ids_by_direction,
+        Map.get(raw, "contact_contention_contact_id_counts")
+      )
+
+    contact_ids_by_direction =
+      Correlation.contact_ids_by_direction(
+        direction_counts,
+        raw_contact_ids_by_direction,
+        contact_id_counts
+      )
+
+    %{
+      "invalid_contact_input_ids" =>
+        InvalidInputs.correlated_ids(
+          invalid_contact_input_count,
+          Map.get(raw, "invalid_contact_input_ids")
+        ),
+      "resource_scope_counts" => resource_scope_counts,
+      "contact_contention_ground_station_counts" =>
+        GroundStations.correlated_counts(
+          resource_scope_counts,
+          Map.get(raw, "contact_contention_ground_station_counts")
+        ),
+      "contact_contention_contact_id_counts" => contact_id_counts,
+      "required_operator_action_counts" =>
+        RequiredOperatorActions.correlated_counts(
+          conflict_group_count,
+          invalid_contact_input_count,
+          Map.get(raw, "required_operator_action_counts")
+        ),
+      "direction_counts" => direction_counts,
+      "contact_ids_by_direction" => contact_ids_by_direction,
+      "direction_routing" =>
+        RouteMap.field(Correlation.positive_counts(direction_counts), contact_ids_by_direction)
+    }
   end
 
   defp source_report_summary_contract(summary, default_contract) when map_size(summary) > 0 do
