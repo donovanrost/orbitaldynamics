@@ -1,27 +1,35 @@
 defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.TimelineActivityState.Summary do
   @moduledoc false
 
+  # Count maps reported as `nil` when empty.
+  @source_count_map_fields ~w(source_summary_model_counts source_summary_schema_contract_counts)
+
+  # Count maps defaulting to `%{}`.
+  @count_map_fields ~w(
+    state_status_counts transition_decision_counts required_operator_action_counts
+    import_action_counts activity_id_counts timeline_id_counts review_activity_id_counts
+  )
+
   def summary(state_summary, summary_source, replay_scope) do
     row_count = summary_integer(state_summary, "row_count")
     review_required_count = summary_integer(state_summary, "review_required_count")
-    state_status_counts = Map.get(state_summary, "state_status_counts", %{})
-    transition_decision_counts = Map.get(state_summary, "transition_decision_counts", %{})
-    required_action_counts = Map.get(state_summary, "required_operator_action_counts", %{})
-    import_action_counts = Map.get(state_summary, "import_action_counts", %{})
-    activity_id_counts = Map.get(state_summary, "activity_id_counts", %{})
-    timeline_id_counts = Map.get(state_summary, "timeline_id_counts", %{})
-    review_activity_id_counts = Map.get(state_summary, "review_activity_id_counts", %{})
-    action_routing = Map.get(state_summary, "action_routing", %{}) |> empty_map_if_nil()
 
-    source_summary_model_counts =
-      Map.get(state_summary, "source_summary_model_counts", %{}) |> non_empty_map()
+    fields =
+      Map.new(
+        @source_count_map_fields,
+        &{&1, state_summary |> Map.get(&1, %{}) |> non_empty_map()}
+      )
+      |> Map.merge(Map.new(@count_map_fields, &{&1, Map.get(state_summary, &1, %{})}))
+      |> Map.put(
+        "action_routing",
+        state_summary |> Map.get("action_routing", %{}) |> empty_map_if_nil()
+      )
 
-    source_summary_schema_contract_counts =
-      Map.get(state_summary, "source_summary_schema_contract_counts", %{})
-      |> non_empty_map()
+    present? = &(map_size(Map.fetch!(fields, &1)) > 0)
 
     review_action_counts =
-      required_action_counts
+      fields
+      |> Map.fetch!("required_operator_action_counts")
       |> Enum.filter(fn {action, _count} ->
         is_binary(action) and String.starts_with?(action, "review")
       end)
@@ -29,11 +37,13 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.TimelineActivityState.S
 
     review_pressure =
       review_required_count > 0 or map_size(review_action_counts) > 0 or
-        map_size(review_activity_id_counts) > 0
+        present?.("review_activity_id_counts")
 
     routing_pressure =
-      map_size(activity_id_counts) > 0 or map_size(timeline_id_counts) > 0 or
-        map_size(review_activity_id_counts) > 0 or map_size(action_routing) > 0
+      Enum.any?(
+        ~w(activity_id_counts timeline_id_counts review_activity_id_counts action_routing),
+        present?
+      )
 
     %{
       "model" => "artifact_only_candidate_refresh_timeline_activity_state_replay_summary",
@@ -42,25 +52,17 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.TimelineActivityState.S
       "source_report_count" => summary_integer(state_summary, "count"),
       "source_report_row_count" => row_count,
       "source_report_paths" => Map.get(state_summary, "paths", []),
-      "source_summary_model_counts" => source_summary_model_counts,
-      "source_summary_schema_contract_counts" => source_summary_schema_contract_counts,
       "review_required_count" => review_required_count,
-      "state_status_counts" => state_status_counts,
-      "transition_decision_counts" => transition_decision_counts,
-      "required_operator_action_counts" => required_action_counts,
-      "import_action_counts" => import_action_counts,
-      "activity_id_counts" => activity_id_counts,
-      "timeline_id_counts" => timeline_id_counts,
-      "review_activity_id_counts" => review_activity_id_counts,
-      "action_routing" => action_routing,
       "trust_boundary_status" => Map.get(state_summary, "trust_boundary_status"),
       "trust_boundaries" => Map.get(state_summary, "trust_boundaries", []),
       "branch_local_timeline_activity_state_pressure" =>
-        row_count > 0 or map_size(state_status_counts) > 0 or
-          map_size(transition_decision_counts) > 0 or map_size(import_action_counts) > 0 or
-          review_pressure or routing_pressure,
+        row_count > 0 or
+          Enum.any?(
+            ~w(state_status_counts transition_decision_counts import_action_counts),
+            present?
+          ) or review_pressure or routing_pressure,
       "branch_local_activity_state_review_pressure" => review_pressure,
-      "branch_local_activity_state_action_pressure" => map_size(action_routing) > 0,
+      "branch_local_activity_state_action_pressure" => present?.("action_routing"),
       "branch_local_activity_state_routing_pressure" => routing_pressure,
       "assumptions" => %{
         "execution_boundary" => "artifact_only_no_refresh_replay_mutation",
@@ -75,6 +77,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.TimelineActivityState.S
         "candidate_generation" => "not_performed_by_summary"
       }
     }
+    |> Map.merge(fields)
     |> compact_map()
   end
 
