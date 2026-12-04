@@ -1,21 +1,17 @@
 defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.TimelineFeedback.Summary do
   @moduledoc false
 
+  @map_fields ~w(
+    status_counts feedback_kind_counts match_strategy_counts activity_id_counts
+    cadence_import_status_counts
+  )
+
+  @reservation_count_fields ~w(
+    station_reservation_evidence_row_count station_reservation_expiration_evidence_row_count
+  )
+
   def summary(feedback_summary, summary_source, replay_scope) do
-    input_keys = Map.get(feedback_summary, "input_keys", [])
-    status_counts = Map.get(feedback_summary, "status_counts", %{})
-    feedback_kind_counts = Map.get(feedback_summary, "feedback_kind_counts", %{})
-    match_strategy_counts = Map.get(feedback_summary, "match_strategy_counts", %{})
-    activity_id_counts = Map.get(feedback_summary, "activity_id_counts", %{})
-
-    cadence_import_status_counts =
-      Map.get(feedback_summary, "cadence_import_status_counts", %{})
-
-    reservation_count =
-      summary_integer(feedback_summary, "station_reservation_evidence_row_count")
-
-    reservation_expiration_count =
-      summary_integer(feedback_summary, "station_reservation_expiration_evidence_row_count")
+    fields = fields(feedback_summary)
 
     %{
       "model" => "artifact_only_candidate_refresh_timeline_feedback_replay_summary",
@@ -25,27 +21,8 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.TimelineFeedback.Summar
       "source_report_count" => summary_integer(feedback_summary, "count"),
       "source_report_row_count" => summary_integer(feedback_summary, "row_count"),
       "source_report_paths" => Map.get(feedback_summary, "paths", []),
-      "input_keys" => input_keys,
-      "status_counts" => status_counts,
-      "feedback_kind_counts" => feedback_kind_counts,
-      "match_strategy_counts" => match_strategy_counts,
-      "activity_id_counts" => activity_id_counts,
-      "cadence_import_status_counts" => cadence_import_status_counts,
-      "station_reservation_evidence_row_count" => reservation_count,
-      "station_reservation_expiration_evidence_row_count" => reservation_expiration_count,
       "trust_boundary_status" => Map.get(feedback_summary, "trust_boundary_status"),
       "trust_boundaries" => Map.get(feedback_summary, "trust_boundaries", []),
-      "branch_local_timeline_feedback_pressure" =>
-        input_keys != [] or map_size(status_counts) > 0 or map_size(feedback_kind_counts) > 0 or
-          map_size(match_strategy_counts) > 0 or map_size(activity_id_counts) > 0 or
-          map_size(cadence_import_status_counts) > 0 or
-          reservation_count + reservation_expiration_count > 0,
-      "branch_local_feedback_input_pressure" => input_keys != [],
-      "branch_local_activity_routing_pressure" => map_size(activity_id_counts) > 0,
-      "branch_local_match_review_pressure" => map_size(match_strategy_counts) > 0,
-      "branch_local_import_review_pressure" => map_size(cadence_import_status_counts) > 0,
-      "branch_local_station_reservation_pressure" =>
-        reservation_count + reservation_expiration_count > 0,
       "assumptions" => %{
         "execution_boundary" => "artifact_only_no_refresh_replay_mutation",
         "replay_scope" => replay_scope,
@@ -58,7 +35,35 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.TimelineFeedback.Summar
         "candidate_generation" => "not_performed_by_summary"
       }
     }
+    |> Map.merge(fields)
+    |> Map.merge(pressure(fields))
     |> compact_map()
+  end
+
+  def pressure_fields(feedback_summary), do: feedback_summary |> fields() |> pressure()
+
+  defp fields(feedback_summary) do
+    Map.new(@map_fields, &{&1, Map.get(feedback_summary, &1, %{})})
+    |> Map.merge(Map.new(@reservation_count_fields, &{&1, summary_integer(feedback_summary, &1)}))
+    |> Map.put("input_keys", Map.get(feedback_summary, "input_keys", []))
+  end
+
+  defp pressure(fields) do
+    present? = &(map_size(Map.fetch!(fields, &1)) > 0)
+    input = Map.fetch!(fields, "input_keys") != []
+
+    reservation =
+      @reservation_count_fields |> Enum.map(&Map.fetch!(fields, &1)) |> Enum.sum() > 0
+
+    %{
+      "branch_local_timeline_feedback_pressure" =>
+        input or Enum.any?(@map_fields, present?) or reservation,
+      "branch_local_feedback_input_pressure" => input,
+      "branch_local_activity_routing_pressure" => present?.("activity_id_counts"),
+      "branch_local_match_review_pressure" => present?.("match_strategy_counts"),
+      "branch_local_import_review_pressure" => present?.("cadence_import_status_counts"),
+      "branch_local_station_reservation_pressure" => reservation
+    }
   end
 
   defp source_report_summary_contract(summary, default_contract) when map_size(summary) > 0 do
@@ -70,6 +75,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.TimelineFeedback.Summar
 
   defp source_report_summary_contract(_summary, _default_contract), do: nil
 
+  # Unlike the other replay families, strings are parsed without trimming.
   defp summary_integer(%{} = summary, field) do
     case Map.get(summary, field) do
       value when is_integer(value) ->

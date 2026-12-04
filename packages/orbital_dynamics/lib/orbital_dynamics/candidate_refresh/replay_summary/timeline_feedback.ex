@@ -29,10 +29,6 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.TimelineFeedback do
         }
       end
 
-    summary(feedback_summary, summary_source, replay_scope)
-  end
-
-  def summary(feedback_summary, summary_source, replay_scope) do
     Summary.summary(feedback_summary, summary_source, replay_scope)
   end
 
