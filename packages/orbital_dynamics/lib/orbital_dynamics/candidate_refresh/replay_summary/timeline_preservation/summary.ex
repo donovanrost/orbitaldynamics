@@ -2,12 +2,35 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.TimelinePreservation.Su
   @moduledoc false
 
   alias OrbitalDynamics.CandidateRefresh.ReplaySummary.TimelinePreservation.ReplayInput
-  alias __MODULE__.Counts
-  alias __MODULE__.RowValues
+  alias OrbitalDynamics.CandidateRefresh.ValueEncoding
+
+  # {output field, row field}: normalized token counts over the review rows
+  @count_fields [
+    {"required_operator_action_counts", "required_operator_action"},
+    {"timeline_preservation_status_counts", "timeline_preservation_status"},
+    {"protection_decision_counts", "timeline_preservation_protection_decision"},
+    {"protection_category_counts", "timeline_preservation_protection_category"},
+    {"protection_reason_counts", "timeline_preservation_protection_reason"}
+  ]
+
+  # {row group, row field, value}: each group reports `<group>_activity_ids` and
+  # `<group>_timeline_ids`
+  @id_groups [
+    {"preservation_required", "timeline_preservation_status", "preservation_required"},
+    {"review_required", "timeline_preservation_status", "review_required"},
+    {"preserve", "timeline_preservation_protection_decision", "preserve"},
+    {"review_change", "timeline_preservation_protection_decision", "review_change"}
+  ]
+
+  # {route field, row field}: sorted values per required operator action
+  @route_fields [
+    {"timeline_preservation_statuses", "timeline_preservation_status"},
+    {"protection_decisions", "timeline_preservation_protection_decision"},
+    {"protection_categories", "timeline_preservation_protection_category"}
+  ]
 
   def summary(refresh_or_artifact) do
-    {rows, branch_rows?} =
-      ReplayInput.rows_with_source(refresh_or_artifact)
+    {rows, branch_rows?} = ReplayInput.rows_with_source(refresh_or_artifact)
 
     {summary_source, replay_scope} =
       if branch_rows? do
@@ -22,68 +45,50 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.TimelinePreservation.Su
         }
       end
 
-    counts = Counts.counts(rows)
+    counts =
+      Map.new(@count_fields, fn {output, field} ->
+        {output, rows |> Enum.map(&Map.get(&1, field)) |> count_values()}
+      end)
 
-    preservation_required_rows =
-      Enum.filter(rows, &(&1["timeline_preservation_status"] == "preservation_required"))
+    activity_id_counts = count_ids(rows, "activity_id")
+    timeline_id_counts = count_ids(rows, "timeline_id")
 
-    review_required_rows =
-      Enum.filter(rows, &(&1["timeline_preservation_status"] == "review_required"))
+    groups =
+      Map.new(@id_groups, fn {group, field, value} ->
+        {group, Enum.filter(rows, &(&1[field] == value))}
+      end)
 
-    preserve_rows =
-      Enum.filter(rows, &(&1["timeline_preservation_protection_decision"] == "preserve"))
+    group_ids =
+      Map.new(
+        for {group, group_rows} <- groups,
+            field <- ~w(activity timeline),
+            do: {"#{group}_#{field}_ids", ids(group_rows, field <> "_id")}
+      )
 
-    review_change_rows =
-      Enum.filter(rows, &(&1["timeline_preservation_protection_decision"] == "review_change"))
-
-    action_routing = RowValues.action_routing(rows) |> empty_map_if_nil()
-
-    trust_boundaries =
-      rows
-      |> RowValues.trust_boundaries()
-
-    review_pressure = review_required_rows != []
-    preservation_pressure = preservation_required_rows != [] or preserve_rows != []
-
-    routing_pressure =
-      map_size(counts.activity_id_counts) > 0 or map_size(counts.timeline_id_counts) > 0
-
-    action_pressure = map_size(action_routing) > 0
+    action_routing = action_routing(rows)
+    trust_boundaries = trust_boundaries(rows)
 
     %{
       "model" => "artifact_only_candidate_refresh_timeline_preservation_replay_summary",
       "source" => summary_source,
-      "contract" => source_report_summary_contract(%{"contract" => nil}, nil),
-      "source_artifact_count" => length(counts.source_paths),
+      "source_artifact_count" => length(source_paths(rows)),
       "source_report_row_count" => length(rows),
-      "source_report_paths" => counts.source_paths,
-      "source_summary_schema_contract_counts" => counts.source_contract_counts,
-      "source_summary_model_counts" => counts.source_model_counts,
-      "timeline_preservation_status_counts" => counts.preservation_status_counts,
-      "required_operator_action_counts" => counts.required_action_counts,
-      "protection_decision_counts" => counts.protection_decision_counts,
-      "protection_category_counts" => counts.protection_category_counts,
-      "protection_reason_counts" => counts.protection_reason_counts,
-      "activity_id_counts" => counts.activity_id_counts,
-      "timeline_id_counts" => counts.timeline_id_counts,
-      "preservation_required_activity_ids" =>
-        RowValues.ids(preservation_required_rows, "activity_id"),
-      "preservation_required_timeline_ids" =>
-        RowValues.ids(preservation_required_rows, "timeline_id"),
-      "review_required_activity_ids" => RowValues.ids(review_required_rows, "activity_id"),
-      "review_required_timeline_ids" => RowValues.ids(review_required_rows, "timeline_id"),
-      "preserve_activity_ids" => RowValues.ids(preserve_rows, "activity_id"),
-      "preserve_timeline_ids" => RowValues.ids(preserve_rows, "timeline_id"),
-      "review_change_activity_ids" => RowValues.ids(review_change_rows, "activity_id"),
-      "review_change_timeline_ids" => RowValues.ids(review_change_rows, "timeline_id"),
+      "source_report_paths" => source_paths(rows),
+      "source_summary_schema_contract_counts" =>
+        rows |> Enum.map(&source_contract/1) |> count_values(),
+      "source_summary_model_counts" => rows |> Enum.map(&source_model/1) |> count_values(),
+      "activity_id_counts" => activity_id_counts,
+      "timeline_id_counts" => timeline_id_counts,
       "action_routing" => action_routing,
       "trust_boundary_status" => if(trust_boundaries == [], do: "missing", else: "declared"),
       "trust_boundaries" => trust_boundaries,
       "branch_local_timeline_preservation_pressure" => rows != [],
-      "branch_local_timeline_preservation_review_pressure" => review_pressure,
-      "branch_local_timeline_preservation_record_pressure" => preservation_pressure,
-      "branch_local_timeline_preservation_action_pressure" => action_pressure,
-      "branch_local_timeline_preservation_routing_pressure" => routing_pressure,
+      "branch_local_timeline_preservation_review_pressure" => groups["review_required"] != [],
+      "branch_local_timeline_preservation_record_pressure" =>
+        groups["preservation_required"] != [] or groups["preserve"] != [],
+      "branch_local_timeline_preservation_action_pressure" => map_size(action_routing) > 0,
+      "branch_local_timeline_preservation_routing_pressure" =>
+        map_size(activity_id_counts) > 0 or map_size(timeline_id_counts) > 0,
       "assumptions" => %{
         "execution_boundary" => "artifact_only_no_refresh_replay_mutation",
         "replay_scope" => replay_scope,
@@ -97,24 +102,112 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.TimelinePreservation.Su
         "candidate_generation" => "not_performed_by_summary"
       }
     }
-    |> compact_map()
+    |> Map.merge(counts)
+    |> Map.merge(group_ids)
   end
 
-  defp source_report_summary_contract(summary, default_contract) when map_size(summary) > 0 do
-    case Map.get(summary, "contract", default_contract) do
-      contract when is_binary(contract) and contract != "" -> contract
-      _contract -> nil
+  defp action_routing(rows) do
+    rows
+    |> Enum.group_by(&Map.get(&1, "required_operator_action"))
+    |> Map.drop([nil, "none"])
+    |> Map.new(fn {action, action_rows} ->
+      route =
+        Map.new(@route_fields, fn {output, field} ->
+          {output, action_rows |> Enum.map(&Map.get(&1, field)) |> sorted_string_values()}
+        end)
+        |> Map.merge(%{
+          "review_count" => length(action_rows),
+          "activity_ids" => ids(action_rows, "activity_id"),
+          "timeline_ids" => ids(action_rows, "timeline_id")
+        })
+
+      {action, route}
+    end)
+  end
+
+  defp source_contract(%{} = row) do
+    source = Map.get(row, "source")
+    source_state = Map.get(row, "source_timeline_preservation", %{})
+
+    cond do
+      is_binary(Map.get(source_state, "schema_contract")) ->
+        Map.get(source_state, "schema_contract")
+
+      is_binary(source) and String.ends_with?(source, ".status") ->
+        "timeline_preservation_status.v1"
+
+      is_binary(source) and String.ends_with?(source, ".rows") ->
+        "timeline_preservation_report.v1"
+
+      true ->
+        nil
     end
   end
 
-  defp source_report_summary_contract(_summary, _default_contract), do: nil
+  defp source_model(%{} = row) do
+    source = Map.get(row, "source")
+    source_state = Map.get(row, "source_timeline_preservation", %{})
 
-  defp empty_map_if_nil(%{} = map), do: map
-  defp empty_map_if_nil(_map), do: %{}
+    cond do
+      is_binary(Map.get(source_state, "model")) ->
+        Map.get(source_state, "model")
 
-  defp compact_map(map) when is_map(map) do
-    map
-    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
-    |> Map.new()
+      source_contract(row) == "timeline_preservation_status.v1" ->
+        "artifact_only_lifecycle_preservation_status"
+
+      is_binary(source) and String.ends_with?(source, ".rows") ->
+        "artifact_only_lifecycle_preservation_summary"
+
+      true ->
+        nil
+    end
+  end
+
+  defp source_paths(rows), do: rows |> Enum.map(&Map.get(&1, "source")) |> sorted_string_values()
+
+  defp count_ids(rows, field), do: rows |> Enum.flat_map(&row_ids(&1, field)) |> count_values()
+
+  defp ids(rows, field), do: rows |> Enum.flat_map(&row_ids(&1, field)) |> sorted_string_values()
+
+  defp row_ids(%{} = row, "activity_id") do
+    [row["activity_id"], get_in(row, ["source_timeline_preservation", "activity_id"])]
+  end
+
+  defp row_ids(%{} = row, "timeline_id") do
+    [
+      row["timeline_id"],
+      row["subject_id"],
+      get_in(row, ["source_timeline_preservation", "timeline_id"])
+    ]
+  end
+
+  defp trust_boundaries(rows) do
+    rows
+    |> Enum.flat_map(fn row ->
+      [
+        Map.get(row, "trust_boundary"),
+        get_in(row, ["provenance", "trust_boundary"]),
+        get_in(row, ["metadata", "trust_boundary"])
+        | List.wrap(Map.get(row, "trust_boundaries"))
+      ]
+    end)
+    |> sorted_string_values()
+  end
+
+  defp count_values(values) do
+    values
+    |> Enum.map(&ValueEncoding.normalized_token/1)
+    |> Enum.reject(&(&1 in [nil, ""]))
+    |> Enum.frequencies()
+  end
+
+  # Unlike SourceReportProjection's string lists, values are encoded with
+  # ValueEncoding.encode_value/1 (integers stay integers) rather than to_string/1.
+  defp sorted_string_values(values) do
+    values
+    |> Enum.map(&ValueEncoding.encode_value/1)
+    |> Enum.reject(&(&1 in [nil, ""]))
+    |> Enum.uniq()
+    |> Enum.sort()
   end
 end

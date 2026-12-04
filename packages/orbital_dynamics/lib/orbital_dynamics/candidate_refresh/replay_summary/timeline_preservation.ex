@@ -4,32 +4,24 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.TimelinePreservation do
   alias __MODULE__.ReplayInput
   alias __MODULE__.Summary
 
-  def source_report_flags(refresh_or_artifact) do
-    summary =
-      if ReplayInput.input?(refresh_or_artifact) do
-        summary(refresh_or_artifact)
-      else
-        %{
-          "branch_local_timeline_preservation_pressure" => false,
-          "branch_local_timeline_preservation_review_pressure" => false,
-          "branch_local_timeline_preservation_record_pressure" => false,
-          "branch_local_timeline_preservation_action_pressure" => false,
-          "branch_local_timeline_preservation_routing_pressure" => false
-        }
-      end
+  @prefix "source_report_timeline_preservation_"
 
-    %{
-      "source_report_timeline_preservation_branch_local_timeline_preservation_pressure" =>
-        Map.get(summary, "branch_local_timeline_preservation_pressure"),
-      "source_report_timeline_preservation_branch_local_review_pressure" =>
-        Map.get(summary, "branch_local_timeline_preservation_review_pressure"),
-      "source_report_timeline_preservation_branch_local_record_pressure" =>
-        Map.get(summary, "branch_local_timeline_preservation_record_pressure"),
-      "source_report_timeline_preservation_branch_local_action_pressure" =>
-        Map.get(summary, "branch_local_timeline_preservation_action_pressure"),
-      "source_report_timeline_preservation_branch_local_routing_pressure" =>
-        Map.get(summary, "branch_local_timeline_preservation_routing_pressure")
-    }
+  # {output suffix, replay summary field}
+  @pressure_fields [
+    {"branch_local_timeline_preservation_pressure",
+     "branch_local_timeline_preservation_pressure"},
+    {"branch_local_review_pressure", "branch_local_timeline_preservation_review_pressure"},
+    {"branch_local_record_pressure", "branch_local_timeline_preservation_record_pressure"},
+    {"branch_local_action_pressure", "branch_local_timeline_preservation_action_pressure"},
+    {"branch_local_routing_pressure", "branch_local_timeline_preservation_routing_pressure"}
+  ]
+
+  def source_report_flags(refresh_or_artifact) do
+    summary = if ReplayInput.input?(refresh_or_artifact), do: summary(refresh_or_artifact)
+
+    Map.new(@pressure_fields, fn {suffix, field} ->
+      {@prefix <> suffix, if(summary, do: Map.get(summary, field), else: false)}
+    end)
   end
 
   def summary(refresh_or_artifact) do

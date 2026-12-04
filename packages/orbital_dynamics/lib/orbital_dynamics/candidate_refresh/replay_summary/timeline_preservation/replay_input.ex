@@ -1,12 +1,14 @@
 defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.TimelinePreservation.ReplayInput do
   @moduledoc false
 
+  alias OrbitalDynamics.CandidateRefresh.ValueEncoding
+
   def input?(value) when is_list(value) do
     Enum.any?(value, &input?/1)
   end
 
   def input?(%{} = value) do
-    artifact = stringify_keys(value)
+    artifact = ValueEncoding.stringify_keys(value)
 
     Map.get(artifact, "schema_contract") in [
       "timeline_preservation_report.v1",
@@ -42,7 +44,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.TimelinePreservation.Re
     refresh_or_artifact
     |> package()
     |> Map.get("rows", [])
-    |> Enum.map(&stringify_keys/1)
+    |> Enum.map(&ValueEncoding.stringify_keys/1)
     |> Enum.filter(&(&1["review_type"] == "timeline_preservation_review"))
   end
 
@@ -63,7 +65,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.TimelinePreservation.Re
   defp value?(_value), do: false
 
   defp candidate_source(refresh_or_artifact) do
-    artifact = stringify_keys(refresh_or_artifact)
+    artifact = ValueEncoding.stringify_keys(refresh_or_artifact)
     candidate_source = Map.get(artifact, "candidate_source")
 
     cond do
@@ -94,7 +96,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.TimelinePreservation.Re
   end
 
   defp package(refresh_or_artifact) do
-    artifact = stringify_keys(refresh_or_artifact)
+    artifact = ValueEncoding.stringify_keys(refresh_or_artifact)
 
     case Map.get(artifact, "schema_contract") do
       "timeline_preservation_report.v1" ->
@@ -107,31 +109,4 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.TimelinePreservation.Re
         OrbitalDynamics.OperatorReview.from_candidate_refresh_artifact(artifact)
     end
   end
-
-  defp stringify_keys(%_struct{} = struct), do: struct |> Map.from_struct() |> stringify_keys()
-
-  defp stringify_keys(%{} = map) do
-    Map.new(map, fn {key, value} -> {encode_value(key), stringify_keys(value)} end)
-  end
-
-  defp stringify_keys(values) when is_list(values), do: Enum.map(values, &stringify_keys/1)
-  defp stringify_keys(value), do: encode_value(value)
-
-  defp encode_value(%{} = map) do
-    Map.new(map, fn {key, value} -> {encode_value(key), encode_value(value)} end)
-  end
-
-  defp encode_value(values) when is_list(values) do
-    if Keyword.keyword?(values) do
-      Map.new(values, fn {key, value} -> {encode_value(key), encode_value(value)} end)
-    else
-      Enum.map(values, &encode_value/1)
-    end
-  end
-
-  defp encode_value(value) when is_tuple(value), do: value |> Tuple.to_list() |> encode_value()
-  defp encode_value(nil), do: nil
-  defp encode_value(value) when is_boolean(value), do: value
-  defp encode_value(value) when is_atom(value), do: Atom.to_string(value)
-  defp encode_value(value), do: value
 end
