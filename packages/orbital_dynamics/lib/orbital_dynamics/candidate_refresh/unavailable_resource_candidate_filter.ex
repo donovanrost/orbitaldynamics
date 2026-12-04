@@ -12,8 +12,8 @@ defmodule OrbitalDynamics.CandidateRefresh.UnavailableResourceCandidateFilter do
     ResultArtifactCollection
   }
 
-  alias OrbitalDynamics.CandidateRefresh.ReplaySummary.ContactAllocation.SourceReportFields.Allocation.Report.Rows,
-    as: ContactAllocationRows
+  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.ContactAllocation.Report,
+    as: ContactAllocationReport
 
   alias OrbitalDynamics.Timeline
 
@@ -276,7 +276,7 @@ defmodule OrbitalDynamics.CandidateRefresh.UnavailableResourceCandidateFilter do
     |> Enum.flat_map(fn {path, report} ->
       if report["schema_contract"] == "contact_allocation_report.v1" do
         report
-        |> ContactAllocationRows.resource_blocked_rows()
+        |> ContactAllocationReport.resource_blocked_rows()
         |> Enum.flat_map(&contact_allocation_row_source(path, report, &1))
       else
         []
@@ -285,7 +285,7 @@ defmodule OrbitalDynamics.CandidateRefresh.UnavailableResourceCandidateFilter do
   end
 
   defp contact_allocation_row_source(path, report, row) do
-    contact_id = ContactAllocationRows.summary_contact_id(row)
+    contact_id = ContactAllocationReport.summary_contact_id(row)
     spacecraft_id = stable_string(row["spacecraft_id"])
     resource_suppression = row["source_resource_suppression"]
 
@@ -296,7 +296,7 @@ defmodule OrbitalDynamics.CandidateRefresh.UnavailableResourceCandidateFilter do
       )
 
     if contact_id && spacecraft_id && resource_blocking_dimension &&
-         ContactAllocationRows.effective_status(row) == "blocked" &&
+         ContactAllocationReport.effective_status(row) == "blocked" &&
          is_map(resource_suppression) && map_size(resource_suppression) > 0 do
       [
         %{

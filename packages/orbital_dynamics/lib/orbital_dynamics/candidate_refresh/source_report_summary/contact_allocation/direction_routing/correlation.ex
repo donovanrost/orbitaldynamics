@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.ContactAllocation.DirectionRouting.Correlation do
   @moduledoc false
 
-  alias OrbitalDynamics.CandidateRefresh.ReplaySummary.ContactAllocation.SourceReportFields.Allocation.Report.Rows.RowValues.Normalization
+  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.ContactAllocation.Report
   alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common.StableIds
 
   def direction_counts(%{} = counts) do
@@ -59,7 +59,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.ContactAllocation
 
   defp canonical_direction(direction) do
     direction
-    |> Normalization.normalize_direction()
+    |> Report.normalize_direction()
     |> StableIds.stable_id_or_nil()
   end
 
