@@ -1,8 +1,9 @@
 defmodule OrbitalDynamics.CampaignPlanner.DirectOperationalFeedback do
   @moduledoc false
 
+  alias OrbitalDynamics.CampaignPlanner.SourceReports.Collection
+
   alias OrbitalDynamics.CampaignPlanner.{
-    BranchRefreshSourceInputs,
     OperationalFeedbackNormalization,
     OperationalFeedbackSourceMetadata,
     ValueEncoding
@@ -201,10 +202,10 @@ defmodule OrbitalDynamics.CampaignPlanner.DirectOperationalFeedback do
   end
 
   defp prior_plan_result_artifacts_with_source(prior_plan) do
-    BranchRefreshSourceInputs.result_artifacts_with_source(prior_plan, "prior_plan")
+    Collection.result_artifacts(prior_plan, "prior_plan")
   end
 
   defp mission_state_result_artifacts_with_source(mission_state) do
-    BranchRefreshSourceInputs.result_artifacts_with_source(mission_state, "mission_state")
+    Collection.result_artifacts(mission_state, "mission_state")
   end
 end

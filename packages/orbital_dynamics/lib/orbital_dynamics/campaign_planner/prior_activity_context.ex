@@ -1,7 +1,8 @@
 defmodule OrbitalDynamics.CampaignPlanner.PriorActivityContext do
   @moduledoc false
 
-  alias OrbitalDynamics.CampaignPlanner.BranchRefreshSourceInputs
+  alias OrbitalDynamics.CampaignPlanner.SourceReports.Collection
+
   alias OrbitalDynamics.CampaignPlanner.CollectionLatencyMaps
   alias OrbitalDynamics.CampaignPlanner.RealizedFeedbackContext
   alias OrbitalDynamics.CampaignPlanner.StrategyPriorPlanCandidates
@@ -54,8 +55,7 @@ defmodule OrbitalDynamics.CampaignPlanner.PriorActivityContext do
   defp strategy_prior_plan_candidate_callbacks,
     do: [
       result_artifacts_with_source: &result_artifacts_with_source/1,
-      put_inherited_trust_boundary:
-        &BranchRefreshSourceInputs.put_inherited_result_artifact_trust_boundary/2
+      put_inherited_trust_boundary: &Collection.inherit/2
     ]
 
   defp result_artifact_activity_rows(prior_plan) do
@@ -66,9 +66,7 @@ defmodule OrbitalDynamics.CampaignPlanner.PriorActivityContext do
       |> Map.get("activities")
       |> activity_rows()
       |> normalize_rows()
-      |> Enum.map(
-        &BranchRefreshSourceInputs.put_inherited_result_artifact_trust_boundary(&1, artifact)
-      )
+      |> Enum.map(&Collection.inherit(&1, artifact))
     end)
   end
 
@@ -80,14 +78,12 @@ defmodule OrbitalDynamics.CampaignPlanner.PriorActivityContext do
       |> Map.get("proposed_contacts")
       |> proposed_contact_rows()
       |> normalize_rows()
-      |> Enum.map(
-        &BranchRefreshSourceInputs.put_inherited_result_artifact_trust_boundary(&1, artifact)
-      )
+      |> Enum.map(&Collection.inherit(&1, artifact))
     end)
   end
 
   defp result_artifacts_with_source(prior_plan) do
-    BranchRefreshSourceInputs.result_artifacts_with_source(prior_plan, "prior_plan")
+    Collection.result_artifacts(prior_plan, "prior_plan")
   end
 
   defp activity_rows(rows) when is_list(rows), do: rows

@@ -1,28 +1,28 @@
 defmodule OrbitalDynamics.CampaignPlanner.TimelineSourceReports.PressureRows do
   @moduledoc false
 
+  alias OrbitalDynamics.CampaignPlanner.ValueEncoding
+
   def pressure_entries(entries) do
     entries
     |> Enum.with_index(1)
     |> Enum.map(fn {{entry, source_path}, index} -> {entry, source_path, index} end)
   end
 
-  def timeline_preservation_report_pressure_rows(reports, opts) do
-    callbacks = callbacks!(opts)
-
+  def timeline_preservation_report_pressure_rows(reports) do
     reports
     |> Enum.flat_map(fn {report, source_path} ->
-      report = callbacks.stringify_keys.(report)
+      report = ValueEncoding.stringify_keys(report)
 
       trust_boundary =
         Map.get(report, "trust_boundary") || get_in(report, ["provenance", "trust_boundary"])
 
-      report_context = timeline_preservation_report_pressure_context(report, callbacks)
+      report_context = timeline_preservation_report_pressure_context(report)
 
       report
       |> Map.get("rows", [])
       |> List.wrap()
-      |> Enum.map(&callbacks.stringify_keys.(&1))
+      |> Enum.map(&ValueEncoding.stringify_keys/1)
       |> Enum.with_index(1)
       |> Enum.map(fn {row, index} ->
         row =
@@ -35,44 +35,37 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineSourceReports.PressureRows do
     end)
   end
 
-  def timeline_preservation_status_pressure_rows(statuses, opts) do
-    callbacks = callbacks!(opts)
-
+  def timeline_preservation_status_pressure_rows(statuses) do
     statuses
     |> Enum.with_index(1)
     |> Enum.map(fn {{status, source_path}, index} ->
-      {callbacks.stringify_keys.(status), source_path, index}
+      {ValueEncoding.stringify_keys(status), source_path, index}
     end)
   end
 
-  def timeline_transition_application_pressure_row(row, opts) do
-    callbacks = callbacks!(opts)
-    row = callbacks.stringify_keys.(row)
+  def timeline_transition_application_pressure_row(row) do
+    row = ValueEncoding.stringify_keys(row)
 
     row
     |> Map.get("source_timeline_diff", %{})
-    |> callbacks.stringify_keys.()
+    |> ValueEncoding.stringify_keys()
     |> Map.merge(Map.drop(row, ["source_timeline_diff"]))
     |> Map.put("source_timeline_application", row)
   end
 
-  def timeline_diff_pressure_rows(diff_reports, transition_application_reports, opts) do
+  def timeline_diff_pressure_rows(diff_reports, transition_application_reports) do
     diff_rows =
       diff_reports
-      |> report_pressure_rows("rows", opts)
+      |> report_pressure_rows("rows")
 
     transition_application_rows =
       transition_application_reports
-      |> report_pressure_rows("applications", opts,
-        transform: &timeline_transition_application_pressure_row(&1, opts)
-      )
+      |> report_pressure_rows("applications", &timeline_transition_application_pressure_row/1)
 
     diff_rows ++ transition_application_rows
   end
 
-  def timeline_integrity_pressure_rows(reports, opts) do
-    callbacks = callbacks!(opts)
-
+  def timeline_integrity_pressure_rows(reports) do
     reports
     |> Enum.flat_map(fn {report, source_path} ->
       trust_boundary =
@@ -80,7 +73,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineSourceReports.PressureRows do
 
       report
       |> Map.get("rows", [])
-      |> Enum.map(&callbacks.stringify_keys.(&1))
+      |> Enum.map(&ValueEncoding.stringify_keys/1)
       |> Enum.with_index(1)
       |> Enum.map(fn {row, index} ->
         {
@@ -92,9 +85,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineSourceReports.PressureRows do
     end)
   end
 
-  def timeline_dependency_impact_pressure_rows(summaries, opts) do
-    callbacks = callbacks!(opts)
-
+  def timeline_dependency_impact_pressure_rows(summaries) do
     summaries
     |> Enum.flat_map(fn {summary, source_path} ->
       trust_boundary =
@@ -102,7 +93,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineSourceReports.PressureRows do
 
       summary
       |> Map.get("dependency_impact_rows", [])
-      |> Enum.map(&callbacks.stringify_keys.(&1))
+      |> Enum.map(&ValueEncoding.stringify_keys/1)
       |> Enum.with_index(1)
       |> Enum.map(fn {row, index} ->
         {
@@ -114,14 +105,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineSourceReports.PressureRows do
     end)
   end
 
-  defp report_pressure_rows(reports, row_key, opts) do
-    report_pressure_rows(reports, row_key, opts, transform: & &1)
-  end
-
-  defp report_pressure_rows(reports, row_key, opts, options) do
-    callbacks = callbacks!(opts)
-    transform = Keyword.fetch!(options, :transform)
-
+  defp report_pressure_rows(reports, row_key, transform \\ & &1) do
     reports
     |> Enum.flat_map(fn {report, source_path} ->
       trust_boundary =
@@ -130,7 +114,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineSourceReports.PressureRows do
       report
       |> Map.get(row_key, [])
       |> Enum.map(&transform.(&1))
-      |> Enum.map(&callbacks.stringify_keys.(&1))
+      |> Enum.map(&ValueEncoding.stringify_keys/1)
       |> Enum.with_index(1)
       |> Enum.map(fn {row, index} ->
         {Map.put(row, "_source_report_trust_boundary", trust_boundary), source_path, index}
@@ -138,7 +122,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineSourceReports.PressureRows do
     end)
   end
 
-  defp timeline_preservation_report_pressure_context(report, callbacks) do
+  defp timeline_preservation_report_pressure_context(report) do
     %{
       "timeline_preservation_status" => report["timeline_preservation_status"],
       "activity_count" => report["activity_count"],
@@ -168,19 +152,6 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineSourceReports.PressureRows do
       "assumptions" => report["assumptions"],
       "source" => report["source"]
     }
-    |> callbacks.reject_empty_values.()
-  end
-
-  defp callbacks!(opts) do
-    %{
-      source_report_entries: Keyword.fetch!(opts, :source_report_entries),
-      result_artifacts_with_source: Keyword.fetch!(opts, :result_artifacts_with_source),
-      result_artifact_embedded_report_entries:
-        Keyword.fetch!(opts, :result_artifact_embedded_report_entries),
-      put_inherited_result_artifact_trust_boundary:
-        Keyword.fetch!(opts, :put_inherited_result_artifact_trust_boundary),
-      stringify_keys: Keyword.fetch!(opts, :stringify_keys),
-      reject_empty_values: Keyword.fetch!(opts, :reject_empty_values)
-    }
+    |> ValueEncoding.reject_empty_values()
   end
 end

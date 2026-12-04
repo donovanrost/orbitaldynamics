@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.CampaignPlanner.OperationalFeedbackSources do
   @moduledoc false
 
+  alias OrbitalDynamics.CampaignPlanner.SourceReports.Collection
+
   alias OrbitalDynamics.CampaignPlanner.{
     ActivitySourceMetadata,
     ActivitySourceRows,
@@ -382,13 +384,13 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalFeedbackSources do
 
   defp prior_plan_result_artifacts(prior_plan) do
     prior_plan
-    |> BranchRefreshSourceInputs.result_artifacts_with_source("prior_plan")
+    |> Collection.result_artifacts("prior_plan")
     |> Enum.map(fn {artifact, _source_path} -> artifact end)
   end
 
   defp prior_plan_result_artifact_maneuver_review_rows(prior_plan) do
     prior_plan
-    |> BranchRefreshSourceInputs.result_artifacts_with_source("prior_plan")
+    |> Collection.result_artifacts("prior_plan")
     |> Enum.flat_map(fn {artifact, source_path} ->
       ManeuverReviewResultArtifactRows.rows(artifact, source_path)
     end)

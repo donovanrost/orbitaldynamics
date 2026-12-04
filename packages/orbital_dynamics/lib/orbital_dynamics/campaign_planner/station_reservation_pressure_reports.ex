@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.CampaignPlanner.StationReservationPressureReports do
   @moduledoc false
 
+  alias OrbitalDynamics.CampaignPlanner.SourceReports.Collection
+
   @review_summary_contract "station_reservation_review_summary.v1"
   @hold_summary_contract "station_reservation_hold_summary.v1"
   @hold_import_readiness_summary_contract "station_reservation_hold_import_readiness_summary.v1"
@@ -9,7 +11,6 @@ defmodule OrbitalDynamics.CampaignPlanner.StationReservationPressureReports do
   @provider_contention_row_type "provider_calendar_contention_group"
 
   alias OrbitalDynamics.CampaignPlanner.{
-    BranchRefreshSourceInputs,
     ScalarValues,
     StationSourceReports,
     ValueEncoding
@@ -26,21 +27,15 @@ defmodule OrbitalDynamics.CampaignPlanner.StationReservationPressureReports do
     |> Enum.flat_map(fn {field, source_path} ->
       mission_state
       |> Map.get(field)
-      |> BranchRefreshSourceInputs.source_report_entries(source_path)
+      |> Collection.entries(source_path)
     end)
     |> Kernel.++(
-      BranchRefreshSourceInputs.result_artifact_embedded_reports(
-        mission_state,
-        "mission_state",
+      Collection.embedded(mission_state, "mission_state", [
         "source_station_reservation_review_summary"
-      )
+      ])
     )
     |> Kernel.++(
-      BranchRefreshSourceInputs.result_artifact_embedded_reports(
-        mission_state,
-        "mission_state",
-        "station_reservation_review_summary"
-      )
+      Collection.embedded(mission_state, "mission_state", ["station_reservation_review_summary"])
     )
     |> Enum.map(fn {summary, source_path} ->
       {review_summary(summary), source_path}

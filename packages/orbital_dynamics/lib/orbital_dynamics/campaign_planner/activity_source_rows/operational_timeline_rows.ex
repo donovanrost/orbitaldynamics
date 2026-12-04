@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CampaignPlanner.ActivitySourceRows.OperationalTimelineRows do
   @moduledoc false
 
-  alias OrbitalDynamics.CampaignPlanner.SourceReportArtifacts
+  alias OrbitalDynamics.CampaignPlanner.SourceReports.Collection
 
   @planned_activity_source_keys [
     "source_planned_activity",
@@ -125,9 +125,8 @@ defmodule OrbitalDynamics.CampaignPlanner.ActivitySourceRows.OperationalTimeline
   defp standalone_proposed_contact_row?(_row, _stringify_keys), do: false
 
   defp result_artifact_rows_with_source(container, source_keys, stringify_keys, opts) do
-    SourceReportArtifacts.inherited_result_artifact_entries(
-      container,
-      opts,
+    Collection.inherited_entries(
+      Keyword.fetch!(opts, :result_artifacts_with_source).(container),
       stringify_keys,
       fn artifact, source_path ->
         container_rows_with_source(artifact, source_path, source_keys, stringify_keys)

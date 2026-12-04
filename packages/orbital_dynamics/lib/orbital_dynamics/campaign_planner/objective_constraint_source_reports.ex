@@ -1,130 +1,85 @@
 defmodule OrbitalDynamics.CampaignPlanner.ObjectiveConstraintSourceReports do
   @moduledoc false
 
+  # Constraint, objective satisfaction, objective tradeoff and score term
+  # reports. Mission state result artifacts are read from the mission state
+  # as given; a source report input with no direct report falls back to the
+  # key-stringified mission state's result artifacts.
+
   alias __MODULE__.PressureRows
-  alias __MODULE__.Reports
-  alias OrbitalDynamics.CampaignPlanner.BranchRefreshSourceInputs
+  alias OrbitalDynamics.CampaignPlanner.SourceReports.Collection
 
-  def constraint_reports(mission_state, opts \\ Reports.default_callbacks()),
-    do: Reports.constraint_reports(mission_state, opts)
+  @constraint_keys ["source_constraint_report", "constraint_report"]
+  @objective_satisfaction_keys [
+    "source_objective_satisfaction_report",
+    "objective_satisfaction_report"
+  ]
+  @objective_tradeoff_keys ["source_objective_tradeoff_report", "objective_tradeoff_report"]
+  @score_term_keys ["source_score_term_report", "score_term_report"]
 
-  def prior_constraint_reports(prior_plan, opts),
-    do: Reports.prior_constraint_reports(prior_plan, opts)
+  def constraint_reports(mission_state), do: reports(mission_state, @constraint_keys)
+  def prior_constraint_reports(prior_plan), do: prior_plan_reports(prior_plan, @constraint_keys)
 
-  def prior_constraint_reports(prior_plan),
-    do: Reports.prior_constraint_reports(prior_plan)
-
-  def source_constraint_reports(mission_state, opts \\ Reports.default_callbacks()),
-    do: Reports.source_constraint_reports(mission_state, opts)
-
-  def source_constraint_reports_with_result_artifact_fallback(
-        mission_state,
-        opts \\ Reports.default_callbacks()
-      ),
-      do: Reports.source_constraint_reports_with_result_artifact_fallback(mission_state, opts)
-
-  def canonical_constraint_reports(mission_state, opts \\ Reports.default_callbacks()),
-    do: Reports.canonical_constraint_reports(mission_state, opts)
-
-  def objective_satisfaction_reports(mission_state, opts \\ Reports.default_callbacks()),
-    do: Reports.objective_satisfaction_reports(mission_state, opts)
-
-  def prior_objective_satisfaction_reports(prior_plan, opts),
-    do: Reports.prior_objective_satisfaction_reports(prior_plan, opts)
+  def objective_satisfaction_reports(mission_state),
+    do: reports(mission_state, @objective_satisfaction_keys)
 
   def prior_objective_satisfaction_reports(prior_plan),
-    do: Reports.prior_objective_satisfaction_reports(prior_plan)
+    do: prior_plan_reports(prior_plan, @objective_satisfaction_keys)
 
-  def source_objective_satisfaction_reports(mission_state, opts \\ Reports.default_callbacks()),
-    do: Reports.source_objective_satisfaction_reports(mission_state, opts)
+  def objective_tradeoff_reports(mission_state),
+    do: reports(mission_state, @objective_tradeoff_keys)
 
-  def source_objective_satisfaction_reports_with_result_artifact_fallback(
-        mission_state,
-        opts \\ Reports.default_callbacks()
-      ) do
-    Reports.source_objective_satisfaction_reports_with_result_artifact_fallback(
+  def prior_objective_tradeoff_reports(prior_plan),
+    do: prior_plan_reports(prior_plan, @objective_tradeoff_keys)
+
+  def score_term_reports(mission_state), do: reports(mission_state, @score_term_keys)
+  def prior_score_term_reports(prior_plan), do: prior_plan_reports(prior_plan, @score_term_keys)
+
+  def candidate_refresh_source_inputs(mission_state) do
+    Collection.candidate_refresh_inputs(
       mission_state,
-      opts
+      Enum.flat_map(
+        [
+          @constraint_keys,
+          @objective_satisfaction_keys,
+          @objective_tradeoff_keys,
+          @score_term_keys
+        ],
+        fn [source_key, canonical_key] = keys ->
+          [
+            {source_key, &source_input(&1, keys)},
+            {canonical_key, &direct(&1, canonical_key)}
+          ]
+        end
+      )
     )
   end
 
-  def canonical_objective_satisfaction_reports(
-        mission_state,
-        opts \\ Reports.default_callbacks()
-      ),
-      do: Reports.canonical_objective_satisfaction_reports(mission_state, opts)
+  def pressure_rows(reports), do: PressureRows.pressure_rows(reports)
 
-  def objective_tradeoff_reports(mission_state, opts \\ Reports.default_callbacks()),
-    do: Reports.objective_tradeoff_reports(mission_state, opts)
+  def objective_tradeoff_pressure_rows(reports),
+    do: PressureRows.objective_tradeoff_pressure_rows(reports)
 
-  def prior_objective_tradeoff_reports(prior_plan, opts),
-    do: Reports.prior_objective_tradeoff_reports(prior_plan, opts)
+  defp reports(mission_state, keys) do
+    Collection.direct(Collection.stringified(mission_state), "mission_state", keys) ++
+      Collection.embedded(mission_state, "mission_state", keys)
+  end
 
-  def prior_objective_tradeoff_reports(prior_plan),
-    do: Reports.prior_objective_tradeoff_reports(prior_plan)
+  defp prior_plan_reports(prior_plan, keys) do
+    prior_plan = Collection.stringified(prior_plan)
 
-  def source_objective_tradeoff_reports(mission_state, opts \\ Reports.default_callbacks()),
-    do: Reports.source_objective_tradeoff_reports(mission_state, opts)
+    Collection.direct_maps(prior_plan, "prior_plan", keys) ++
+      Collection.embedded(prior_plan, "prior_plan", keys)
+  end
 
-  def source_objective_tradeoff_reports_with_result_artifact_fallback(
-        mission_state,
-        opts \\ Reports.default_callbacks()
-      ),
-      do:
-        Reports.source_objective_tradeoff_reports_with_result_artifact_fallback(
-          mission_state,
-          opts
-        )
-
-  def canonical_objective_tradeoff_reports(mission_state, opts \\ Reports.default_callbacks()),
-    do: Reports.canonical_objective_tradeoff_reports(mission_state, opts)
-
-  def score_term_reports(mission_state, opts \\ Reports.default_callbacks()),
-    do: Reports.score_term_reports(mission_state, opts)
-
-  def prior_score_term_reports(prior_plan, opts),
-    do: Reports.prior_score_term_reports(prior_plan, opts)
-
-  def prior_score_term_reports(prior_plan),
-    do: Reports.prior_score_term_reports(prior_plan)
-
-  def source_score_term_reports(mission_state, opts \\ Reports.default_callbacks()),
-    do: Reports.source_score_term_reports(mission_state, opts)
-
-  def source_score_term_reports_with_result_artifact_fallback(
-        mission_state,
-        opts \\ Reports.default_callbacks()
-      ),
-      do: Reports.source_score_term_reports_with_result_artifact_fallback(mission_state, opts)
-
-  def canonical_score_term_reports(mission_state, opts \\ Reports.default_callbacks()),
-    do: Reports.canonical_score_term_reports(mission_state, opts)
-
-  def candidate_refresh_source_inputs(mission_state) do
-    Map.new(candidate_refresh_source_input_collectors(), fn {key, collector} ->
-      {key, BranchRefreshSourceInputs.source_reports_or_reports(mission_state, collector)}
+  defp source_input(mission_state, [source_key | _keys] = keys) do
+    mission_state
+    |> direct(source_key)
+    |> Collection.or_else(fn ->
+      Collection.embedded(Collection.stringify(mission_state), "mission_state", keys)
     end)
   end
 
-  def pressure_rows(reports) do
-    PressureRows.pressure_rows(reports)
-  end
-
-  def objective_tradeoff_pressure_rows(reports) do
-    PressureRows.objective_tradeoff_pressure_rows(reports)
-  end
-
-  defp candidate_refresh_source_input_collectors,
-    do: [
-      {"source_constraint_report", &source_constraint_reports_with_result_artifact_fallback/1},
-      {"constraint_report", &canonical_constraint_reports/1},
-      {"source_objective_satisfaction_report",
-       &source_objective_satisfaction_reports_with_result_artifact_fallback/1},
-      {"objective_satisfaction_report", &canonical_objective_satisfaction_reports/1},
-      {"source_objective_tradeoff_report",
-       &source_objective_tradeoff_reports_with_result_artifact_fallback/1},
-      {"objective_tradeoff_report", &canonical_objective_tradeoff_reports/1},
-      {"source_score_term_report", &source_score_term_reports_with_result_artifact_fallback/1},
-      {"score_term_report", &canonical_score_term_reports/1}
-    ]
+  defp direct(mission_state, key),
+    do: Collection.direct(Collection.stringified(mission_state), "mission_state", [key])
 end

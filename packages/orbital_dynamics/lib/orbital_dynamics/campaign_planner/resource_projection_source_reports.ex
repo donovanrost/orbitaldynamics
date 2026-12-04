@@ -1,179 +1,100 @@
 defmodule OrbitalDynamics.CampaignPlanner.ResourceProjectionSourceReports do
   @moduledoc false
 
-  alias OrbitalDynamics.CampaignPlanner.{
-    BranchRefreshSourceInputs,
-    SourceReportArtifacts
-  }
+  # Resource projection reports, flow summaries and the result artifact
+  # wrappers that carry candidate refresh source reports.
 
-  @report_fields [
-    {"source_resource_projection_report", "mission_state.source_resource_projection_report"},
-    {"resource_projection_report", "mission_state.resource_projection_report"}
+  alias OrbitalDynamics.CampaignPlanner.{StrategyCandidateSource, ValueEncoding}
+  alias OrbitalDynamics.CampaignPlanner.SourceReports.Collection
+
+  @keys ["source_resource_projection_report", "resource_projection_report"]
+  @flow_summary_keys [
+    "source_resource_projection_flow_summary",
+    "resource_projection_flow_summary"
   ]
+  @artifact_keys ["source_result_artifact", "result_artifact"]
 
-  @prior_report_fields [
-    {"source_resource_projection_report", "prior_plan.source_resource_projection_report"},
-    {"resource_projection_report", "prior_plan.resource_projection_report"}
-  ]
+  def reports(mission_state) do
+    mission_state = Collection.stringified(mission_state)
 
-  def reports(mission_state), do: reports(mission_state, default_callbacks())
-
-  def reports(mission_state, opts) do
-    mission_state = stringify_keys(mission_state || %{})
-
-    direct_reports(mission_state, opts, @report_fields) ++
-      result_artifact_reports(mission_state, "source_resource_projection_report", opts) ++
-      result_artifact_reports(mission_state, "resource_projection_report", opts)
+    Collection.direct(mission_state, "mission_state", @keys) ++
+      Enum.flat_map(@keys, &Collection.inherited(mission_state, "mission_state", [&1]))
   end
 
   def source_reports(mission_state),
-    do: reports(mission_state, "source_resource_projection_report", default_callbacks())
+    do: direct(mission_state, "source_resource_projection_report")
 
-  def reports(mission_state, "source_resource_projection_report", opts) do
-    direct_reports(mission_state, opts, [
-      {"source_resource_projection_report", "mission_state.source_resource_projection_report"}
-    ])
-  end
+  def canonical_reports(mission_state), do: direct(mission_state, "resource_projection_report")
 
-  def reports(mission_state, "resource_projection_report", opts) do
-    direct_reports(mission_state, opts, [
-      {"resource_projection_report", "mission_state.resource_projection_report"}
-    ])
-  end
+  def flow_summaries(mission_state, key) when key in @flow_summary_keys,
+    do: direct(mission_state, key)
 
-  def canonical_reports(mission_state),
-    do: reports(mission_state, "resource_projection_report", default_callbacks())
-
-  def flow_summaries(mission_state, "source_resource_projection_flow_summary") do
-    BranchRefreshSourceInputs.resource_projection_flow_summaries(mission_state, [
-      {"source_resource_projection_flow_summary",
-       "mission_state.source_resource_projection_flow_summary"}
-    ])
-  end
-
-  def flow_summaries(mission_state, "resource_projection_flow_summary") do
-    BranchRefreshSourceInputs.resource_projection_flow_summaries(mission_state, [
-      {"resource_projection_flow_summary", "mission_state.resource_projection_flow_summary"}
-    ])
-  end
-
+  @doc """
+  The mission state's `artifact_key` artifacts (maps or lists of maps) cut
+  to their wrapper and candidate refresh source report fields, when they
+  carry a source report: `nil`, one artifact or the list.
+  """
   def flow_summary_result_artifacts(mission_state, artifact_key)
-      when artifact_key in ["source_result_artifact", "result_artifact"] do
-    BranchRefreshSourceInputs.resource_projection_flow_summary_result_artifacts(
-      mission_state,
-      artifact_key
-    )
+      when artifact_key in @artifact_keys do
+    mission_state = Collection.stringified(mission_state)
+
+    mission_state
+    |> Map.get(artifact_key)
+    |> Collection.artifact_entries("mission_state.#{artifact_key}")
+    |> Enum.flat_map(fn {artifact, _path} ->
+      artifact =
+        artifact
+        |> ValueEncoding.stringify_keys()
+        |> Map.take(wrapper_payload_keys())
+        |> ValueEncoding.compact_map()
+
+      if Enum.any?(source_report_payload_keys(), &Map.has_key?(artifact, &1)) do
+        [
+          artifact
+          |> Map.put_new("schema_contract", "result_artifact.v1")
+          |> Map.put_new("artifact_type", "mission_state_result_artifact")
+        ]
+      else
+        []
+      end
+    end)
+    |> case do
+      [] -> nil
+      [artifact] -> artifact
+      artifacts -> artifacts
+    end
   end
 
   def candidate_refresh_source_inputs(mission_state) do
     mission_state
-    |> source_report_candidate_refresh_inputs()
-    |> Map.merge(flow_summary_result_artifact_candidate_refresh_inputs(mission_state))
-  end
-
-  def prior_plan_reports(prior_plan), do: prior_plan_reports(prior_plan, prior_plan_callbacks())
-
-  def prior_plan_reports(prior_plan, opts) do
-    prior_plan = stringify_keys(prior_plan || %{})
-
-    SourceReportArtifacts.direct_reports(prior_plan, @prior_report_fields, &stringify_keys/1) ++
-      prior_plan_result_artifact_reports(prior_plan, opts)
-  end
-
-  defp source_report_candidate_refresh_inputs(mission_state) do
-    Map.new(candidate_refresh_source_input_collectors(), fn {key, collector} ->
-      {key, BranchRefreshSourceInputs.source_reports_or_reports(mission_state, collector)}
-    end)
-  end
-
-  defp candidate_refresh_source_input_collectors do
-    [
+    |> Collection.candidate_refresh_inputs([
       {"source_resource_projection_report", &source_reports/1},
-      {"resource_projection_report", &canonical_reports/1},
-      {"source_resource_projection_flow_summary",
-       &flow_summaries(&1, "source_resource_projection_flow_summary")},
-      {"resource_projection_flow_summary",
-       &flow_summaries(&1, "resource_projection_flow_summary")}
-    ]
+      {"resource_projection_report", &canonical_reports/1}
+      | for(key <- @flow_summary_keys, do: {key, &flow_summaries(&1, key)})
+    ])
+    |> Map.merge(Map.new(@artifact_keys, &{&1, flow_summary_result_artifacts(mission_state, &1)}))
   end
 
-  defp flow_summary_result_artifact_candidate_refresh_inputs(mission_state) do
-    Map.new(["source_result_artifact", "result_artifact"], fn artifact_key ->
-      {artifact_key, flow_summary_result_artifacts(mission_state, artifact_key)}
-    end)
+  def prior_plan_reports(prior_plan) do
+    prior_plan = Collection.stringified(prior_plan)
+
+    Collection.direct_maps(prior_plan, "prior_plan", @keys) ++
+      Collection.embedded(prior_plan, "prior_plan", @keys)
   end
 
-  defp direct_reports(mission_state, opts, fields) do
-    SourceReportArtifacts.source_reports(mission_state, fields, opts, &stringify_keys/1)
-  end
+  defp direct(mission_state, key),
+    do: Collection.direct(Collection.stringified(mission_state), "mission_state", [key])
 
-  defp result_artifact_reports(mission_state, report_key, opts) do
-    SourceReportArtifacts.inherited_result_artifact_reports(
-      mission_state,
-      [report_key],
-      opts,
-      &stringify_keys/1
+  defp wrapper_payload_keys do
+    Enum.uniq(
+      ["schema_contract", "artifact_type", "metadata", "provenance", "trust_boundary"] ++
+        source_report_payload_keys()
     )
   end
 
-  defp prior_plan_result_artifact_reports(prior_plan, opts) do
-    report_keys = Enum.map(@report_fields, &elem(&1, 0))
-    SourceReportArtifacts.embedded_reports(prior_plan, report_keys, opts)
+  defp source_report_payload_keys do
+    StrategyCandidateSource.source_report_input_fields()
+    |> Enum.flat_map(fn {source_key, canonical_key} -> [source_key, canonical_key] end)
+    |> Enum.uniq()
   end
-
-  defp prior_plan_callbacks do
-    [
-      result_artifact_embedded_reports: &prior_plan_result_artifact_embedded_reports/2
-    ]
-  end
-
-  defp prior_plan_result_artifact_embedded_reports(prior_plan, report_keys) do
-    BranchRefreshSourceInputs.result_artifact_embedded_reports(
-      prior_plan,
-      "prior_plan",
-      report_keys
-    )
-  end
-
-  defp default_callbacks do
-    [
-      source_report_entries: &BranchRefreshSourceInputs.source_report_entries/2,
-      result_artifacts_with_source: &mission_state_result_artifacts_with_source/1,
-      put_inherited_result_artifact_trust_boundary:
-        &BranchRefreshSourceInputs.put_inherited_result_artifact_trust_boundary/2
-    ]
-  end
-
-  defp mission_state_result_artifacts_with_source(mission_state) do
-    BranchRefreshSourceInputs.result_artifacts_with_source(mission_state, "mission_state")
-  end
-
-  defp stringify_keys(%_struct{} = struct), do: struct |> Map.from_struct() |> stringify_keys()
-
-  defp stringify_keys(%{} = map) do
-    Map.new(map, fn {key, value} -> {encode_value(key), stringify_keys(value)} end)
-  end
-
-  defp stringify_keys(values) when is_list(values), do: Enum.map(values, &stringify_keys/1)
-  defp stringify_keys(value), do: encode_value(value)
-
-  defp encode_value(%_{} = struct), do: struct |> Map.from_struct() |> encode_value()
-
-  defp encode_value(%{} = map) do
-    Map.new(map, fn {key, value} -> {encode_value(key), encode_value(value)} end)
-  end
-
-  defp encode_value(values) when is_list(values) do
-    if Keyword.keyword?(values) do
-      Map.new(values, fn {key, value} -> {encode_value(key), encode_value(value)} end)
-    else
-      Enum.map(values, &encode_value/1)
-    end
-  end
-
-  defp encode_value(value) when is_tuple(value), do: value |> Tuple.to_list() |> encode_value()
-  defp encode_value(nil), do: nil
-  defp encode_value(value) when is_boolean(value), do: value
-  defp encode_value(value) when is_atom(value), do: Atom.to_string(value)
-  defp encode_value(value), do: value
 end

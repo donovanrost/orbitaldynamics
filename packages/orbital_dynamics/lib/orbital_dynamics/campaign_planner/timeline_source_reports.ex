@@ -1,506 +1,256 @@
 defmodule OrbitalDynamics.CampaignPlanner.TimelineSourceReports do
   @moduledoc false
 
-  alias __MODULE__.MissionState
-  alias __MODULE__.PriorPlan
+  # Timeline reports and summaries of a mission state or prior plan, by
+  # kind (see `kind/1`): the source then canonical key's reports, then the
+  # result artifacts' (embedded reports, or for kinds with a contract each
+  # artifact that is one itself). Mission state keys are read with
+  # top-level keys converted by to_string/1; prior plans and all result
+  # artifacts are read as given (a nil one raises, atom keys are not found).
+  # Lifecycle state summaries carry their own trust boundary at the top
+  # level.
+
   alias __MODULE__.PressureRows
-  alias __MODULE__.ResultArtifacts
-  alias OrbitalDynamics.CampaignPlanner.{BranchRefreshSourceInputs, ValueEncoding}
+  alias OrbitalDynamics.CampaignPlanner.SourceReports.Collection
 
-  def result_artifact_timeline_diff_reports(container, opts) do
-    ResultArtifacts.timeline_diff_reports(container, opts)
-  end
+  # {keys, result artifact step, options}: `:embedded` or a contract;
+  # options `inherit_self:`, `lifecycle_trust_boundary:` (transform),
+  # `path_suffix:` and `prior_plan_direct: :maps` (single maps only).
+  defp kind(:diff),
+    do:
+      {["source_timeline_diff_report", "timeline_diff_report"], :embedded,
+       prior_plan_direct: :maps}
 
-  def result_artifact_timeline_integrity_reports(container, opts) do
-    ResultArtifacts.timeline_integrity_reports(container, opts)
-  end
+  defp kind(:integrity),
+    do:
+      {["source_timeline_integrity_report", "timeline_integrity_report"],
+       "timeline_integrity_report.v1", []}
 
-  def result_artifact_timeline_dependency_impact_summaries(container, opts) do
-    ResultArtifacts.timeline_dependency_impact_summaries(container, opts)
-  end
+  defp kind(:dependency_impact),
+    do:
+      {["source_timeline_dependency_impact_summary", "timeline_dependency_impact_summary"],
+       "timeline_dependency_impact_summary.v1", []}
 
-  def result_artifact_timeline_publication_summaries(container, opts) do
-    ResultArtifacts.timeline_publication_summaries(container, opts)
-  end
+  defp kind(:publication),
+    do:
+      {["source_timeline_publication_summary", "timeline_publication_summary"],
+       "timeline_publication_summary.v1", []}
 
-  def result_artifact_timeline_lifecycle_state_summaries(container, opts) do
-    ResultArtifacts.timeline_lifecycle_state_summaries(container, opts)
-  end
+  defp kind(:lifecycle_state),
+    do:
+      {["source_timeline_lifecycle_state_summary", "timeline_lifecycle_state_summary"],
+       "timeline_lifecycle_state_summary.v1", lifecycle_trust_boundary: true}
 
-  def result_artifact_timeline_activity_lifecycle_states(container, opts) do
-    ResultArtifacts.timeline_activity_lifecycle_states(container, opts)
-  end
+  defp kind(:activity_lifecycle_state),
+    do:
+      {["source_timeline_activity_lifecycle_state", "timeline_activity_lifecycle_state"],
+       "timeline_activity_lifecycle_state.v1", inherit_self: true}
 
-  def result_artifact_timeline_activity_precondition_summaries(container, opts) do
-    ResultArtifacts.timeline_activity_precondition_summaries(container, opts)
-  end
+  defp kind(:activity_precondition),
+    do:
+      {[
+         "source_timeline_activity_precondition_summary",
+         "timeline_activity_precondition_summary"
+       ], "timeline_activity_precondition_summary.v1", inherit_self: true}
 
-  def result_artifact_timeline_preservation_reports(container, opts) do
-    ResultArtifacts.timeline_preservation_reports(container, opts)
-  end
+  defp kind(:preservation_report),
+    do:
+      {["source_timeline_preservation_report", "timeline_preservation_report"],
+       "timeline_preservation_report.v1", inherit_self: true}
 
-  def result_artifact_timeline_preservation_statuses(container, opts) do
-    ResultArtifacts.timeline_preservation_statuses(container, opts)
-  end
+  defp kind(:preservation_status),
+    do:
+      {["source_timeline_preservation_status", "timeline_preservation_status"],
+       "timeline_preservation_status.v1", inherit_self: true}
 
-  def result_artifact_timeline_transition_application_reports(container, opts) do
-    ResultArtifacts.timeline_transition_application_reports(container, opts)
-  end
+  defp kind(:transition_application),
+    do:
+      {[
+         "source_timeline_transition_application_report",
+         "timeline_transition_application_report"
+       ], :embedded, path_suffix: ".applications", prior_plan_direct: :maps}
 
-  def prior_plan_timeline_publication_summaries(prior_plan, opts \\ prior_plan_callbacks()) do
-    PriorPlan.timeline_publication_summaries(prior_plan, opts)
-  end
+  def mission_state_timeline_diff_reports(mission_state),
+    do: mission_state_reports(mission_state, :diff)
 
-  def prior_plan_timeline_lifecycle_state_summaries(prior_plan, opts \\ prior_plan_callbacks()) do
-    PriorPlan.timeline_lifecycle_state_summaries(prior_plan, opts)
-  end
+  def mission_state_timeline_integrity_reports(mission_state),
+    do: mission_state_reports(mission_state, :integrity)
 
-  def prior_plan_timeline_activity_lifecycle_states(prior_plan, opts \\ prior_plan_callbacks()) do
-    PriorPlan.timeline_activity_lifecycle_states(prior_plan, opts)
-  end
+  def mission_state_timeline_dependency_impact_summaries(mission_state),
+    do: mission_state_reports(mission_state, :dependency_impact)
 
-  def prior_plan_timeline_activity_precondition_summaries(
-        prior_plan,
-        opts \\ prior_plan_callbacks()
-      ) do
-    PriorPlan.timeline_activity_precondition_summaries(prior_plan, opts)
-  end
+  def mission_state_timeline_publication_summaries(mission_state),
+    do: mission_state_reports(mission_state, :publication)
 
-  def prior_plan_timeline_preservation_reports(prior_plan, opts \\ prior_plan_callbacks()) do
-    PriorPlan.timeline_preservation_reports(prior_plan, opts)
-  end
+  def mission_state_timeline_lifecycle_state_summaries(mission_state),
+    do: mission_state_reports(mission_state, :lifecycle_state)
 
-  def prior_plan_timeline_preservation_statuses(prior_plan, opts \\ prior_plan_callbacks()) do
-    PriorPlan.timeline_preservation_statuses(prior_plan, opts)
-  end
+  def mission_state_timeline_activity_lifecycle_states(mission_state),
+    do: mission_state_reports(mission_state, :activity_lifecycle_state)
 
-  def prior_plan_timeline_dependency_impact_summaries(
-        prior_plan,
-        opts \\ prior_plan_callbacks()
-      ) do
-    PriorPlan.timeline_dependency_impact_summaries(prior_plan, opts)
-  end
+  def mission_state_timeline_activity_precondition_summaries(mission_state),
+    do: mission_state_reports(mission_state, :activity_precondition)
 
-  def prior_plan_timeline_integrity_reports(prior_plan, opts \\ prior_plan_callbacks()) do
-    PriorPlan.timeline_integrity_reports(prior_plan, opts)
-  end
+  def mission_state_timeline_preservation_reports(mission_state),
+    do: mission_state_reports(mission_state, :preservation_report)
 
-  def prior_plan_timeline_diff_reports(prior_plan, opts \\ prior_plan_callbacks()) do
-    PriorPlan.timeline_diff_reports(prior_plan, opts)
-  end
+  def mission_state_timeline_preservation_statuses(mission_state),
+    do: mission_state_reports(mission_state, :preservation_status)
 
-  def prior_plan_timeline_transition_application_reports(
-        prior_plan,
-        opts \\ prior_plan_callbacks()
-      ) do
-    PriorPlan.timeline_transition_application_reports(prior_plan, opts)
-  end
+  def mission_state_timeline_transition_application_reports(mission_state),
+    do: mission_state_reports(mission_state, :transition_application)
 
-  def mission_state_timeline_diff_reports(mission_state, opts \\ default_callbacks()) do
-    MissionState.mission_state_timeline_diff_reports(mission_state, opts)
-  end
+  def prior_plan_timeline_diff_reports(prior_plan), do: prior_plan_reports(prior_plan, :diff)
 
-  def mission_state_source_timeline_diff_reports(mission_state, opts \\ default_callbacks()) do
-    MissionState.mission_state_source_timeline_diff_reports(mission_state, opts)
-  end
+  def prior_plan_timeline_integrity_reports(prior_plan),
+    do: prior_plan_reports(prior_plan, :integrity)
 
-  def mission_state_canonical_timeline_diff_reports(mission_state, opts \\ default_callbacks()) do
-    MissionState.mission_state_canonical_timeline_diff_reports(mission_state, opts)
-  end
+  def prior_plan_timeline_dependency_impact_summaries(prior_plan),
+    do: prior_plan_reports(prior_plan, :dependency_impact)
 
-  def mission_state_source_timeline_diff_summaries(mission_state, opts \\ default_callbacks()) do
-    MissionState.mission_state_source_timeline_diff_summaries(mission_state, opts)
-  end
+  def prior_plan_timeline_publication_summaries(prior_plan),
+    do: prior_plan_reports(prior_plan, :publication)
 
-  def mission_state_canonical_timeline_diff_summaries(
-        mission_state,
-        opts \\ default_callbacks()
-      ) do
-    MissionState.mission_state_canonical_timeline_diff_summaries(mission_state, opts)
-  end
+  def prior_plan_timeline_lifecycle_state_summaries(prior_plan),
+    do: prior_plan_reports(prior_plan, :lifecycle_state)
 
-  def mission_state_timeline_transition_application_reports(
-        mission_state,
-        opts \\ default_callbacks()
-      ) do
-    MissionState.mission_state_timeline_transition_application_reports(mission_state, opts)
-  end
+  def prior_plan_timeline_activity_lifecycle_states(prior_plan),
+    do: prior_plan_reports(prior_plan, :activity_lifecycle_state)
 
-  def mission_state_source_timeline_transition_application_reports(
-        mission_state,
-        opts \\ default_callbacks()
-      ) do
-    MissionState.mission_state_source_timeline_transition_application_reports(mission_state, opts)
-  end
+  def prior_plan_timeline_activity_precondition_summaries(prior_plan),
+    do: prior_plan_reports(prior_plan, :activity_precondition)
 
-  def mission_state_canonical_timeline_transition_application_reports(
-        mission_state,
-        opts \\ default_callbacks()
-      ) do
-    MissionState.mission_state_canonical_timeline_transition_application_reports(
-      mission_state,
-      opts
-    )
-  end
+  def prior_plan_timeline_preservation_reports(prior_plan),
+    do: prior_plan_reports(prior_plan, :preservation_report)
 
-  def mission_state_timeline_lifecycle_state_summaries(
-        mission_state,
-        opts \\ default_callbacks()
-      ) do
-    MissionState.mission_state_timeline_lifecycle_state_summaries(mission_state, opts)
-  end
+  def prior_plan_timeline_preservation_statuses(prior_plan),
+    do: prior_plan_reports(prior_plan, :preservation_status)
 
-  def mission_state_source_timeline_lifecycle_state_summaries(
-        mission_state,
-        opts \\ default_callbacks()
-      ) do
-    MissionState.mission_state_source_timeline_lifecycle_state_summaries(mission_state, opts)
-  end
+  def prior_plan_timeline_transition_application_reports(prior_plan),
+    do: prior_plan_reports(prior_plan, :transition_application)
 
-  def mission_state_canonical_timeline_lifecycle_state_summaries(
-        mission_state,
-        opts \\ default_callbacks()
-      ) do
-    MissionState.mission_state_canonical_timeline_lifecycle_state_summaries(mission_state, opts)
-  end
-
-  def mission_state_timeline_integrity_reports(mission_state, opts \\ default_callbacks()) do
-    MissionState.mission_state_timeline_integrity_reports(mission_state, opts)
-  end
-
-  def mission_state_source_timeline_integrity_reports(mission_state, opts \\ default_callbacks()) do
-    MissionState.mission_state_source_timeline_integrity_reports(mission_state, opts)
-  end
-
-  def mission_state_canonical_timeline_integrity_reports(
-        mission_state,
-        opts \\ default_callbacks()
-      ) do
-    MissionState.mission_state_canonical_timeline_integrity_reports(mission_state, opts)
-  end
-
-  def mission_state_timeline_dependency_impact_summaries(
-        mission_state,
-        opts \\ default_callbacks()
-      ) do
-    MissionState.mission_state_timeline_dependency_impact_summaries(mission_state, opts)
-  end
-
-  def mission_state_source_timeline_dependency_impact_summaries(
-        mission_state,
-        opts \\ default_callbacks()
-      ) do
-    MissionState.mission_state_source_timeline_dependency_impact_summaries(mission_state, opts)
-  end
-
-  def mission_state_canonical_timeline_dependency_impact_summaries(
-        mission_state,
-        opts \\ default_callbacks()
-      ) do
-    MissionState.mission_state_canonical_timeline_dependency_impact_summaries(mission_state, opts)
-  end
-
-  def mission_state_timeline_publication_summaries(mission_state, opts \\ default_callbacks()) do
-    MissionState.mission_state_timeline_publication_summaries(mission_state, opts)
-  end
-
-  def mission_state_source_timeline_publication_summaries(
-        mission_state,
-        opts \\ default_callbacks()
-      ) do
-    MissionState.mission_state_source_timeline_publication_summaries(mission_state, opts)
-  end
-
-  def mission_state_canonical_timeline_publication_summaries(
-        mission_state,
-        opts \\ default_callbacks()
-      ) do
-    MissionState.mission_state_canonical_timeline_publication_summaries(mission_state, opts)
-  end
-
-  def mission_state_source_timeline_transition_application_summaries(
-        mission_state,
-        opts \\ default_callbacks()
-      ) do
-    MissionState.mission_state_source_timeline_transition_application_summaries(
-      mission_state,
-      opts
-    )
-  end
-
-  def mission_state_canonical_timeline_transition_application_summaries(
-        mission_state,
-        opts \\ default_callbacks()
-      ) do
-    MissionState.mission_state_canonical_timeline_transition_application_summaries(
-      mission_state,
-      opts
-    )
-  end
-
-  def mission_state_timeline_activity_precondition_summaries(
-        mission_state,
-        opts \\ default_callbacks()
-      ) do
-    MissionState.mission_state_timeline_activity_precondition_summaries(mission_state, opts)
-  end
-
-  def mission_state_source_timeline_activity_precondition_summaries(
-        mission_state,
-        opts \\ default_callbacks()
-      ) do
-    MissionState.mission_state_source_timeline_activity_precondition_summaries(
-      mission_state,
-      opts
-    )
-  end
-
-  def mission_state_canonical_timeline_activity_precondition_summaries(
-        mission_state,
-        opts \\ default_callbacks()
-      ) do
-    MissionState.mission_state_canonical_timeline_activity_precondition_summaries(
-      mission_state,
-      opts
-    )
-  end
-
-  def mission_state_timeline_preservation_reports(mission_state, opts \\ default_callbacks()) do
-    MissionState.mission_state_timeline_preservation_reports(mission_state, opts)
-  end
-
-  def mission_state_source_timeline_preservation_reports(
-        mission_state,
-        opts \\ default_callbacks()
-      ) do
-    MissionState.mission_state_source_timeline_preservation_reports(mission_state, opts)
-  end
-
-  def mission_state_canonical_timeline_preservation_reports(
-        mission_state,
-        opts \\ default_callbacks()
-      ) do
-    MissionState.mission_state_canonical_timeline_preservation_reports(mission_state, opts)
-  end
-
-  def mission_state_timeline_preservation_statuses(mission_state, opts \\ default_callbacks()) do
-    MissionState.mission_state_timeline_preservation_statuses(mission_state, opts)
-  end
-
-  def mission_state_source_timeline_preservation_statuses(
-        mission_state,
-        opts \\ default_callbacks()
-      ) do
-    MissionState.mission_state_source_timeline_preservation_statuses(mission_state, opts)
-  end
-
-  def mission_state_canonical_timeline_preservation_statuses(
-        mission_state,
-        opts \\ default_callbacks()
-      ) do
-    MissionState.mission_state_canonical_timeline_preservation_statuses(mission_state, opts)
-  end
-
-  def mission_state_timeline_activity_lifecycle_states(
-        mission_state,
-        opts \\ default_callbacks()
-      ) do
-    MissionState.mission_state_timeline_activity_lifecycle_states(mission_state, opts)
-  end
-
-  def mission_state_source_timeline_activity_lifecycle_states(
-        mission_state,
-        opts \\ default_callbacks()
-      ) do
-    MissionState.mission_state_source_timeline_activity_lifecycle_states(mission_state, opts)
-  end
-
-  def mission_state_canonical_timeline_activity_lifecycle_states(
-        mission_state,
-        opts \\ default_callbacks()
-      ) do
-    MissionState.mission_state_canonical_timeline_activity_lifecycle_states(mission_state, opts)
-  end
-
-  def mission_state_source_timeline_activity_states(mission_state, opts \\ default_callbacks()) do
-    MissionState.mission_state_source_timeline_activity_states(mission_state, opts)
-  end
-
-  def mission_state_canonical_timeline_activity_states(
-        mission_state,
-        opts \\ default_callbacks()
-      ) do
-    MissionState.mission_state_canonical_timeline_activity_states(mission_state, opts)
-  end
-
-  def mission_state_source_timeline_activity_status_states(
-        mission_state,
-        opts \\ default_callbacks()
-      ) do
-    MissionState.mission_state_source_timeline_activity_status_states(mission_state, opts)
-  end
-
-  def mission_state_canonical_timeline_activity_status_states(
-        mission_state,
-        opts \\ default_callbacks()
-      ) do
-    MissionState.mission_state_canonical_timeline_activity_status_states(mission_state, opts)
-  end
-
-  def mission_state_source_timeline_activity_approval_states(
-        mission_state,
-        opts \\ default_callbacks()
-      ) do
-    MissionState.mission_state_source_timeline_activity_approval_states(mission_state, opts)
-  end
-
-  def mission_state_canonical_timeline_activity_approval_states(
-        mission_state,
-        opts \\ default_callbacks()
-      ) do
-    MissionState.mission_state_canonical_timeline_activity_approval_states(mission_state, opts)
-  end
+  # Mission state keys given to candidate refresh, by kind (or `nil`: read
+  # as they are).
+  @candidate_refresh_inputs [
+    diff: "source_timeline_diff_report",
+    diff: "timeline_diff_report",
+    nil: "source_timeline_diff_summary",
+    nil: "timeline_diff_summary",
+    lifecycle_state: "source_timeline_lifecycle_state_summary",
+    lifecycle_state: "timeline_lifecycle_state_summary",
+    integrity: "source_timeline_integrity_report",
+    integrity: "timeline_integrity_report",
+    dependency_impact: "source_timeline_dependency_impact_summary",
+    dependency_impact: "timeline_dependency_impact_summary",
+    activity_precondition: "source_timeline_activity_precondition_summary",
+    activity_precondition: "timeline_activity_precondition_summary",
+    preservation_report: "source_timeline_preservation_report",
+    preservation_report: "timeline_preservation_report",
+    preservation_status: "source_timeline_preservation_status",
+    preservation_status: "timeline_preservation_status",
+    publication: "source_timeline_publication_summary",
+    publication: "timeline_publication_summary",
+    nil: "source_timeline_transition_application_summary",
+    nil: "timeline_transition_application_summary",
+    nil: "source_timeline_activity_state",
+    nil: "timeline_activity_state",
+    nil: "source_timeline_activity_status_state",
+    nil: "timeline_activity_status_state",
+    nil: "source_timeline_activity_approval_state",
+    nil: "timeline_activity_approval_state",
+    activity_lifecycle_state: "source_timeline_activity_lifecycle_state",
+    activity_lifecycle_state: "timeline_activity_lifecycle_state",
+    transition_application: "source_timeline_transition_application_report",
+    transition_application: "timeline_transition_application_report"
+  ]
 
   def candidate_refresh_source_inputs(mission_state) do
-    Map.new(candidate_refresh_source_input_collectors(), fn {key, collector} ->
-      {key, candidate_refresh_source_input(mission_state, collector)}
-    end)
+    Collection.candidate_refresh_inputs(
+      mission_state,
+      for {kind, key} <- @candidate_refresh_inputs do
+        options = if kind, do: elem(kind(kind), 2), else: []
+        {key, &mission_state_direct(&1, key, options)}
+      end
+    )
   end
 
-  def timeline_preservation_report_pressure_rows(reports, opts \\ pressure_row_callbacks()) do
-    PressureRows.timeline_preservation_report_pressure_rows(reports, opts)
+  defdelegate pressure_entries(entries), to: PressureRows
+  defdelegate timeline_preservation_report_pressure_rows(reports), to: PressureRows
+  defdelegate timeline_preservation_status_pressure_rows(statuses), to: PressureRows
+  defdelegate timeline_transition_application_pressure_row(row), to: PressureRows
+
+  defdelegate timeline_diff_pressure_rows(diff_reports, transition_application_reports),
+    to: PressureRows
+
+  defdelegate timeline_integrity_pressure_rows(reports), to: PressureRows
+  defdelegate timeline_dependency_impact_pressure_rows(summaries), to: PressureRows
+
+  ## Collection
+
+  defp mission_state_reports(mission_state, kind) do
+    {keys, _artifacts, options} = kind(kind)
+
+    Enum.flat_map(keys, &mission_state_direct(mission_state, &1, options)) ++
+      result_artifact_reports(mission_state, "mission_state", kind)
   end
 
-  def timeline_preservation_status_pressure_rows(statuses, opts \\ pressure_row_callbacks()) do
-    PressureRows.timeline_preservation_status_pressure_rows(statuses, opts)
+  defp mission_state_direct(mission_state, key, options) do
+    path = "mission_state.#{key}#{Keyword.get(options, :path_suffix, "")}"
+
+    mission_state
+    |> Kernel.||(%{})
+    |> Collection.top_level_string_keys()
+    |> Collection.direct("mission_state", [{key, path}])
+    |> transform(options)
   end
 
-  def pressure_entries(entries) do
-    PressureRows.pressure_entries(entries)
+  defp prior_plan_reports(prior_plan, kind) do
+    {keys, _artifacts, options} = kind(kind)
+    fields = Enum.map(keys, &{&1, "prior_plan.#{&1}#{Keyword.get(options, :path_suffix, "")}"})
+
+    direct =
+      case Keyword.get(options, :prior_plan_direct) do
+        :maps -> Collection.direct_maps(prior_plan, "prior_plan", fields)
+        nil -> Collection.direct(prior_plan, "prior_plan", fields)
+      end
+
+    transform(direct, options) ++ result_artifact_reports(prior_plan, "prior_plan", kind)
   end
 
-  def timeline_transition_application_pressure_row(row) do
-    PressureRows.timeline_transition_application_pressure_row(row, pressure_row_callbacks())
+  defp result_artifact_reports(container, prefix, kind) do
+    case kind(kind) do
+      {keys, :embedded, options} ->
+        Collection.embedded(container, prefix, keys, Keyword.get(options, :path_suffix, ""))
+
+      {keys, contract, options} ->
+        Collection.typed_or_embedded(container, prefix, contract, keys,
+          inherit_self: Keyword.get(options, :inherit_self, false),
+          transform: transformer(options)
+        )
+    end
   end
 
-  def timeline_transition_application_pressure_row(row, opts) do
-    PressureRows.timeline_transition_application_pressure_row(row, opts)
+  defp transform(entries, options) do
+    transformer = transformer(options)
+    Enum.map(entries, fn {report, path} -> {transformer.(report), path} end)
   end
 
-  def timeline_diff_pressure_rows(
-        diff_reports,
-        transition_application_reports,
-        opts \\ pressure_row_callbacks()
-      ) do
-    PressureRows.timeline_diff_pressure_rows(diff_reports, transition_application_reports, opts)
+  defp transformer(options) do
+    if Keyword.get(options, :lifecycle_trust_boundary, false),
+      do: &put_lifecycle_trust_boundary/1,
+      else: & &1
   end
 
-  def timeline_integrity_pressure_rows(reports, opts \\ pressure_row_callbacks()) do
-    PressureRows.timeline_integrity_pressure_rows(reports, opts)
-  end
+  # A lifecycle state summary's own, provenance or metadata trust boundary,
+  # at the top level.
+  defp put_lifecycle_trust_boundary(summary) do
+    trust_boundary =
+      Map.get(summary, "trust_boundary") ||
+        get_in(summary, ["provenance", "trust_boundary"]) ||
+        get_in(summary, ["metadata", "trust_boundary"])
 
-  def timeline_dependency_impact_pressure_rows(summaries, opts \\ pressure_row_callbacks()) do
-    PressureRows.timeline_dependency_impact_pressure_rows(summaries, opts)
-  end
-
-  defp candidate_refresh_source_input(mission_state, collector) do
-    BranchRefreshSourceInputs.source_reports_or_reports(mission_state, collector)
-  end
-
-  defp candidate_refresh_source_input_collectors,
-    do: [
-      {"source_timeline_diff_report", &mission_state_source_timeline_diff_reports/1},
-      {"timeline_diff_report", &mission_state_canonical_timeline_diff_reports/1},
-      {"source_timeline_diff_summary", &mission_state_source_timeline_diff_summaries/1},
-      {"timeline_diff_summary", &mission_state_canonical_timeline_diff_summaries/1},
-      {"source_timeline_lifecycle_state_summary",
-       &mission_state_source_timeline_lifecycle_state_summaries/1},
-      {"timeline_lifecycle_state_summary",
-       &mission_state_canonical_timeline_lifecycle_state_summaries/1},
-      {"source_timeline_integrity_report", &mission_state_source_timeline_integrity_reports/1},
-      {"timeline_integrity_report", &mission_state_canonical_timeline_integrity_reports/1},
-      {"source_timeline_dependency_impact_summary",
-       &mission_state_source_timeline_dependency_impact_summaries/1},
-      {"timeline_dependency_impact_summary",
-       &mission_state_canonical_timeline_dependency_impact_summaries/1},
-      {"source_timeline_activity_precondition_summary",
-       &mission_state_source_timeline_activity_precondition_summaries/1},
-      {"timeline_activity_precondition_summary",
-       &mission_state_canonical_timeline_activity_precondition_summaries/1},
-      {"source_timeline_preservation_report",
-       &mission_state_source_timeline_preservation_reports/1},
-      {"timeline_preservation_report", &mission_state_canonical_timeline_preservation_reports/1},
-      {"source_timeline_preservation_status",
-       &mission_state_source_timeline_preservation_statuses/1},
-      {"timeline_preservation_status", &mission_state_canonical_timeline_preservation_statuses/1},
-      {"source_timeline_publication_summary",
-       &mission_state_source_timeline_publication_summaries/1},
-      {"timeline_publication_summary", &mission_state_canonical_timeline_publication_summaries/1},
-      {"source_timeline_transition_application_summary",
-       &mission_state_source_timeline_transition_application_summaries/1},
-      {"timeline_transition_application_summary",
-       &mission_state_canonical_timeline_transition_application_summaries/1},
-      {"source_timeline_activity_state", &mission_state_source_timeline_activity_states/1},
-      {"timeline_activity_state", &mission_state_canonical_timeline_activity_states/1},
-      {"source_timeline_activity_status_state",
-       &mission_state_source_timeline_activity_status_states/1},
-      {"timeline_activity_status_state",
-       &mission_state_canonical_timeline_activity_status_states/1},
-      {"source_timeline_activity_approval_state",
-       &mission_state_source_timeline_activity_approval_states/1},
-      {"timeline_activity_approval_state",
-       &mission_state_canonical_timeline_activity_approval_states/1},
-      {"source_timeline_activity_lifecycle_state",
-       &mission_state_source_timeline_activity_lifecycle_states/1},
-      {"timeline_activity_lifecycle_state",
-       &mission_state_canonical_timeline_activity_lifecycle_states/1},
-      {"source_timeline_transition_application_report",
-       &mission_state_source_timeline_transition_application_reports/1},
-      {"timeline_transition_application_report",
-       &mission_state_canonical_timeline_transition_application_reports/1}
-    ]
-
-  defp default_callbacks,
-    do: [
-      source_report_entries: &BranchRefreshSourceInputs.source_report_entries/2,
-      result_artifacts_with_source: &mission_state_result_artifacts_with_source/1,
-      result_artifact_embedded_report_entries:
-        &BranchRefreshSourceInputs.result_artifact_embedded_report_entries/3,
-      put_inherited_result_artifact_trust_boundary:
-        &BranchRefreshSourceInputs.put_inherited_result_artifact_trust_boundary/2,
-      stringify_keys: &ValueEncoding.stringify_keys/1,
-      reject_empty_values: &ValueEncoding.reject_empty_values/1
-    ]
-
-  defp prior_plan_callbacks,
-    do: [
-      source_report_entries: &BranchRefreshSourceInputs.source_report_entries/2,
-      result_artifacts_with_source: &prior_plan_result_artifacts_with_source/1,
-      result_artifact_embedded_report_entries:
-        &BranchRefreshSourceInputs.result_artifact_embedded_report_entries/3,
-      put_inherited_result_artifact_trust_boundary:
-        &BranchRefreshSourceInputs.put_inherited_result_artifact_trust_boundary/2,
-      stringify_keys: &ValueEncoding.stringify_keys/1,
-      reject_empty_values: &ValueEncoding.reject_empty_values/1
-    ]
-
-  defp pressure_row_callbacks,
-    do: [
-      source_report_entries: &BranchRefreshSourceInputs.source_report_entries/2,
-      result_artifacts_with_source: &mission_state_result_artifacts_with_source/1,
-      result_artifact_embedded_report_entries:
-        &BranchRefreshSourceInputs.result_artifact_embedded_report_entries/3,
-      put_inherited_result_artifact_trust_boundary:
-        &BranchRefreshSourceInputs.put_inherited_result_artifact_trust_boundary/2,
-      stringify_keys: &ValueEncoding.stringify_keys/1,
-      reject_empty_values: &ValueEncoding.reject_empty_values/1
-    ]
-
-  defp mission_state_result_artifacts_with_source(mission_state) do
-    BranchRefreshSourceInputs.result_artifacts_with_source(mission_state, "mission_state")
-  end
-
-  defp prior_plan_result_artifacts_with_source(prior_plan) do
-    BranchRefreshSourceInputs.result_artifacts_with_source(prior_plan, "prior_plan")
+    if trust_boundary in [nil, ""],
+      do: summary,
+      else: Map.put(summary, "trust_boundary", trust_boundary)
   end
 end
