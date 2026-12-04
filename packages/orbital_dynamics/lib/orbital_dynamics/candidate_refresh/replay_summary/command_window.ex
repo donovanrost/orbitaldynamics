@@ -29,10 +29,6 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.CommandWindow do
         }
       end
 
-    summary(command_summary, summary_source, replay_scope)
-  end
-
-  def summary(command_summary, summary_source, replay_scope) do
     Summary.summary(command_summary, summary_source, replay_scope)
   end
 

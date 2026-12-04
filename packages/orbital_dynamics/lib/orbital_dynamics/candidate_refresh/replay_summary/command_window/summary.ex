@@ -1,14 +1,13 @@
 defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.CommandWindow.Summary do
   @moduledoc false
 
+  @map_fields ~w(
+    direction_counts activity_ids_by_direction window_ids_by_direction direction_routing
+    required_operator_action_counts
+  )
+
   def summary(command_summary, summary_source, replay_scope) do
-    command_feedback_count = summary_integer(command_summary, "command_feedback_count")
-    input_keys = Map.get(command_summary, "input_keys", [])
-    direction_counts = Map.get(command_summary, "direction_counts", %{})
-    activity_ids_by_direction = Map.get(command_summary, "activity_ids_by_direction", %{})
-    window_ids_by_direction = Map.get(command_summary, "window_ids_by_direction", %{})
-    direction_routing = Map.get(command_summary, "direction_routing", %{})
-    required_action_counts = Map.get(command_summary, "required_operator_action_counts", %{})
+    fields = fields(command_summary)
 
     %{
       "model" => "artifact_only_candidate_refresh_command_window_replay_summary",
@@ -17,21 +16,8 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.CommandWindow.Summary d
       "source_report_count" => summary_integer(command_summary, "count"),
       "source_report_row_count" => summary_integer(command_summary, "row_count"),
       "source_report_paths" => Map.get(command_summary, "paths", []),
-      "command_feedback_count" => command_feedback_count,
-      "input_keys" => input_keys,
-      "direction_counts" => direction_counts,
-      "activity_ids_by_direction" => activity_ids_by_direction,
-      "window_ids_by_direction" => window_ids_by_direction,
-      "direction_routing" => direction_routing,
-      "required_operator_action_counts" => required_action_counts,
       "trust_boundary_status" => Map.get(command_summary, "trust_boundary_status"),
       "trust_boundaries" => Map.get(command_summary, "trust_boundaries", []),
-      "branch_local_command_window_pressure" =>
-        command_feedback_count > 0 or input_keys != [] or map_size(direction_counts) > 0 or
-          map_size(activity_ids_by_direction) > 0 or map_size(window_ids_by_direction) > 0 or
-          map_size(direction_routing) > 0 or map_size(required_action_counts) > 0,
-      "branch_local_command_feedback_pressure" => command_feedback_count > 0 or input_keys != [],
-      "branch_local_command_window_action_pressure" => map_size(required_action_counts) > 0,
       "assumptions" => %{
         "execution_boundary" => "artifact_only_no_refresh_replay_mutation",
         "replay_scope" => replay_scope,
@@ -43,7 +29,34 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.CommandWindow.Summary d
         "candidate_generation" => "not_performed_by_summary"
       }
     }
+    |> Map.merge(fields)
+    |> Map.merge(pressure(fields))
     |> compact_map()
+  end
+
+  def pressure_fields(command_summary), do: command_summary |> fields() |> pressure()
+
+  defp fields(command_summary) do
+    Map.new(@map_fields, &{&1, Map.get(command_summary, &1, %{})})
+    |> Map.merge(%{
+      "command_feedback_count" => summary_integer(command_summary, "command_feedback_count"),
+      "input_keys" => Map.get(command_summary, "input_keys", [])
+    })
+  end
+
+  defp pressure(fields) do
+    present? = &(map_size(Map.fetch!(fields, &1)) > 0)
+
+    feedback =
+      Map.fetch!(fields, "command_feedback_count") > 0 or Map.fetch!(fields, "input_keys") != []
+
+    action = present?.("required_operator_action_counts")
+
+    %{
+      "branch_local_command_window_pressure" => feedback or Enum.any?(@map_fields, present?),
+      "branch_local_command_feedback_pressure" => feedback,
+      "branch_local_command_window_action_pressure" => action
+    }
   end
 
   defp source_report_summary_contract(summary, default_contract) when map_size(summary) > 0 do
