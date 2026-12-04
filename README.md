@@ -56,10 +56,10 @@ See the [library README](packages/orbital_dynamics/README.md) and [mission-plann
 mix workspace.graph
 mix workspace.check
 mix workspace.run -p orbital_workbench -t precommit
-mix workspace.run -p orbital_dynamics -t test.fast
+mix workspace.run -p orbital_dynamics -t precommit
 ```
 
-For focused app checks, run `mix precommit` in `apps/orbital_workbench`. It compiles with warnings treated as errors, checks dependencies, formats code, and runs the app's tests. The numerical baseline and full library suite remain separate checks.
+For focused app checks, run `mix precommit` in `apps/orbital_workbench`. It compiles with warnings treated as errors, checks dependencies, formats code, and runs the app's tests. `mix precommit` in `packages/orbital_dynamics` does the same for the library and also checks its internal layering (`mix orbital_dynamics.layers`, configured in `layers.exs`). The numerical baseline and full library suite remain separate checks.
 
 ## Architecture and extension points
 

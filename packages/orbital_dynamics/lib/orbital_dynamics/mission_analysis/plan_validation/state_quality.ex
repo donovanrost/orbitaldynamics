@@ -174,7 +174,10 @@ defmodule OrbitalDynamics.MissionAnalysis.PlanValidation.StateQuality do
           Enum.any?(
             get_in(i, ["study", "resources", "assets", id]) || [],
             &(&1["model"] == "thermal")
-          ), do: ["thermal_error_k"], else: [])
+          ),
+          do: ["thermal_error_k"],
+          else: []
+        )
 
   defp nonnegative?(v), do: is_number(v) and v >= 0 and v <= 1.0e12
   defp require!(true, _), do: :ok

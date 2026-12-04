@@ -117,7 +117,8 @@ defmodule OrbitalDynamics.Schema.ExecutionReproducibilityContractsTest do
       "completed_scenario_count" => 2,
       "failed_scenario_count" => 0,
       "event_result_count" => 0,
-      "model_limits" => OrbitalDynamics.ResultSet.ExecutionReport.retry_execution_report_model_limits(),
+      "model_limits" =>
+        OrbitalDynamics.ResultSet.ExecutionReport.retry_execution_report_model_limits(),
       "execution_plan" => %{
         "scenario_count" => 2,
         "resumability" => "failed_scenario_retry",

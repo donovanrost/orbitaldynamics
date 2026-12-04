@@ -73,7 +73,9 @@ defmodule OrbitalDynamics.ResultSet.ArtifactTest do
              "failed_scenarios_are_reported_not_retried"
            ]
 
-    assert artifact.execution_report.model_limits == OrbitalDynamics.ResultSet.ExecutionReport.execution_report_model_limits()
+    assert artifact.execution_report.model_limits ==
+             OrbitalDynamics.ResultSet.ExecutionReport.execution_report_model_limits()
+
     assert artifact.execution_report.execution_plan["scenario_count"] == 1
     assert artifact.execution_report.execution_plan["task_batch_count"] == 1
     assert artifact.execution_report.execution_plan["resumability"] == "not_resumable"

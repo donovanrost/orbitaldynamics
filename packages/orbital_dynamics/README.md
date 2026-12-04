@@ -371,6 +371,24 @@ Run the complete suite, including numerical, integration, and CLI checks:
 mix test
 ```
 
+### Layering
+
+The library is organized as layers, declared bottom to top in `layers.exs`:
+foundation, dynamics, analysis, mission analysis, ops planning, study pipeline,
+campaign, and harness. A module may depend only on its own layer or a lower one,
+and the five layers up to ops planning have no cycles between their top-level
+namespaces.
+Check this with:
+
+```bash
+mix orbital_dynamics.layers
+```
+
+The check reads the compiler's dependency graph, so it covers compile-time,
+export and runtime dependencies. A new top-level namespace must be added to a
+layer in `layers.exs`. `mix precommit` runs it together with a warnings-as-errors
+compile, formatting and `mix test.fast`.
+
 ### Duration-weighted test shards
 
 Opt-in profiling records cumulative ExUnit runtime and test counts for every
