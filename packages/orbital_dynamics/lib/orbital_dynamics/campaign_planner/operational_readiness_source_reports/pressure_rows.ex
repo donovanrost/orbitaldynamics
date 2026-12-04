@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.CampaignPlanner.OperationalReadinessSourceReports.PressureRows do
   @moduledoc false
 
+  alias OrbitalDynamics.CampaignPlanner.ValueEncoding
+
   alias OrbitalDynamics.CampaignPlanner.OperationalReadinessSourceReports.Context
 
   def pressure_rows(sources) do
@@ -23,7 +25,7 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalReadinessSourceReports.Pres
   end
 
   def pressure_rows_for_report(report) do
-    report = stringify_keys(report || %{})
+    report = ValueEncoding.stringify_keys(report || %{})
 
     if report["schema_contract"] == "operational_readiness_gate_summary.v1" do
       operational_readiness_gate_summary_pressure_rows(report)
@@ -77,7 +79,7 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalReadinessSourceReports.Pres
       report
       |> Map.get("gates", [])
       |> List.wrap()
-      |> Enum.map(&stringify_keys/1)
+      |> Enum.map(&ValueEncoding.stringify_keys/1)
       |> Enum.filter(&(Map.get(&1, "status") not in [nil, "passed"]))
       |> Enum.map(fn gate ->
         classification = operational_readiness_gate_pressure_classification(gate)
@@ -112,7 +114,7 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalReadinessSourceReports.Pres
   end
 
   defp operational_readiness_gate_summary_pressure_rows(summary) do
-    summary = stringify_keys(summary || %{})
+    summary = ValueEncoding.stringify_keys(summary || %{})
     classification = summary["import_classification"] || "review_only"
     non_passed_gates = operational_readiness_gate_summary_non_passed_gates(summary)
     gate_routing = operational_readiness_gate_summary_row_routing(summary, non_passed_gates)
@@ -190,7 +192,7 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalReadinessSourceReports.Pres
     |> Map.get("non_passed_gates", [])
     |> List.wrap()
     |> Enum.filter(&is_map/1)
-    |> Enum.map(&stringify_keys/1)
+    |> Enum.map(&ValueEncoding.stringify_keys/1)
   end
 
   defp operational_readiness_gate_summary_row_routing(summary, []),
@@ -269,38 +271,9 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalReadinessSourceReports.Pres
   defp operational_readiness_pressure_level("importable"), do: "import_eligible"
   defp operational_readiness_pressure_level(_classification), do: "operator_review"
 
-  defp stringify_keys(%_struct{} = struct), do: struct |> Map.from_struct() |> stringify_keys()
-
-  defp stringify_keys(%{} = map) do
-    Map.new(map, fn {key, value} -> {encode_value(key), stringify_keys(value)} end)
-  end
-
-  defp stringify_keys(values) when is_list(values), do: Enum.map(values, &stringify_keys/1)
-  defp stringify_keys(value), do: encode_value(value)
-
   defp compact_map(map) do
     map
     |> Enum.reject(fn {_key, value} -> is_nil(value) end)
     |> Map.new()
   end
-
-  defp encode_value(%_{} = struct), do: struct |> Map.from_struct() |> encode_value()
-
-  defp encode_value(%{} = map) do
-    Map.new(map, fn {key, value} -> {encode_value(key), encode_value(value)} end)
-  end
-
-  defp encode_value(values) when is_list(values) do
-    if Keyword.keyword?(values) do
-      Map.new(values, fn {key, value} -> {encode_value(key), encode_value(value)} end)
-    else
-      Enum.map(values, &encode_value/1)
-    end
-  end
-
-  defp encode_value(value) when is_tuple(value), do: value |> Tuple.to_list() |> encode_value()
-  defp encode_value(nil), do: nil
-  defp encode_value(value) when is_boolean(value), do: value
-  defp encode_value(value) when is_atom(value), do: Atom.to_string(value)
-  defp encode_value(value), do: value
 end

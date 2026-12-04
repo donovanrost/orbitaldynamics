@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.CampaignPlanner.QualityGateSourceReports.SummaryRows.OperationalSummaries.ImportReadiness.StatusRows do
   @moduledoc false
 
+  alias OrbitalDynamics.CampaignPlanner.ValueEncoding
+
   alias OrbitalDynamics.CampaignPlanner.QualityGateSourceReports.SummaryRows.OperationalSummaries.Common
 
   def gate_status(summary) do
@@ -119,7 +121,7 @@ defmodule OrbitalDynamics.CampaignPlanner.QualityGateSourceReports.SummaryRows.O
       {:ok, %{} = ids_by_status} ->
         {:ok,
          ids_by_status
-         |> Common.stringify_keys()
+         |> ValueEncoding.stringify_keys()
          |> Enum.map(fn {status, ids} -> {status, import_readiness_string_ids(ids)} end)
          |> Map.new()}
 
