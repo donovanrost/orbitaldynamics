@@ -1,6 +1,11 @@
 defmodule OrbitalDynamics.Schema.ValidationAcceptanceRegistryContracts do
   @moduledoc false
 
+  @behaviour OrbitalDynamics.Artifact.Contract
+
+  alias OrbitalDynamics.Schema.ValidationArtifactValidation
+
+  @impl true
   def contracts do
     %{
       "validation_record.v1" => %{
@@ -101,5 +106,23 @@ defmodule OrbitalDynamics.Schema.ValidationAcceptanceRegistryContracts do
         ]
       }
     }
+  end
+
+  @impl true
+  def validate_contract("validation_record.v1", _contract, artifact) do
+    ValidationArtifactValidation.validate([], "$", artifact, "validation_record.v1")
+  end
+
+  def validate_contract("model_acceptance_report.v1", _contract, artifact) do
+    ValidationArtifactValidation.validate([], "$", artifact, "model_acceptance_report.v1")
+  end
+
+  def validate_contract("validation_safety_case_summary.v1", _contract, artifact) do
+    ValidationArtifactValidation.validate(
+      [],
+      "$",
+      artifact,
+      "validation_safety_case_summary.v1"
+    )
   end
 end

@@ -1,6 +1,12 @@
 defmodule OrbitalDynamics.Schema.ValidationPolicyRegistryContracts do
   @moduledoc false
 
+  @behaviour OrbitalDynamics.Artifact.Contract
+
+  alias OrbitalDynamics.Schema.CapabilityCatalogValidation
+  alias OrbitalDynamics.Schema.ValidationPolicyValidation
+
+  @impl true
   def contracts do
     %{
       "validation_tolerance_policy.v1" => %{
@@ -50,5 +56,18 @@ defmodule OrbitalDynamics.Schema.ValidationPolicyRegistryContracts do
         "nested_contracts" => []
       }
     }
+  end
+
+  @impl true
+  def validate_contract("validation_tolerance_policy.v1", _contract, artifact) do
+    ValidationPolicyValidation.validate([], "$", artifact, "validation_tolerance_policy.v1")
+  end
+
+  def validate_contract("backend_acceptance_policy.v1", _contract, artifact) do
+    ValidationPolicyValidation.validate([], "$", artifact, "backend_acceptance_policy.v1")
+  end
+
+  def validate_contract("capability_catalog.v1", _contract, artifact) do
+    CapabilityCatalogValidation.validate([], "$", artifact)
   end
 end

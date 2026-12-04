@@ -1,6 +1,11 @@
 defmodule OrbitalDynamics.Schema.ExecutionReproducibilityRegistryContracts do
   @moduledoc false
 
+  @behaviour OrbitalDynamics.Artifact.Contract
+
+  alias OrbitalDynamics.Schema.ExecutionReproducibilityValidation
+
+  @impl true
   def contracts do
     %{
       "execution_report.v1" => %{
@@ -62,5 +67,19 @@ defmodule OrbitalDynamics.Schema.ExecutionReproducibilityRegistryContracts do
         "nested_contracts" => []
       }
     }
+  end
+
+  @impl true
+  def validate_contract("execution_report.v1", _contract, artifact) do
+    ExecutionReproducibilityValidation.validate([], "$", artifact, "execution_report.v1")
+  end
+
+  def validate_contract("monte_carlo_reproducibility_report.v1", _contract, artifact) do
+    ExecutionReproducibilityValidation.validate(
+      [],
+      "$",
+      artifact,
+      "monte_carlo_reproducibility_report.v1"
+    )
   end
 end

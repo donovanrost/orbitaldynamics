@@ -1,6 +1,11 @@
 defmodule OrbitalDynamics.Schema.OperatorReviewRegistryContracts do
   @moduledoc false
 
+  @behaviour OrbitalDynamics.Artifact.Contract
+
+  alias OrbitalDynamics.Schema.OperatorReviewValidation
+
+  @impl true
   def contracts do
     %{
       "operator_review_package.v1" => %{
@@ -175,5 +180,11 @@ defmodule OrbitalDynamics.Schema.OperatorReviewRegistryContracts do
         ]
       }
     }
+  end
+
+  @impl true
+  def validate_contract("operator_review_package.v1", _contract, artifact) do
+    []
+    |> OperatorReviewValidation.validate_package("$", artifact)
   end
 end

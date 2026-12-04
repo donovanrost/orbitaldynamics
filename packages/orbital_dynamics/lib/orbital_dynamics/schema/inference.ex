@@ -22,6 +22,8 @@ defmodule OrbitalDynamics.Schema.Inference do
     end
   end
 
+  def resolve(artifact, opts, contracts), do: artifact_for_validation(artifact, opts, contracts)
+
   def contract_name_from_opts(opts) do
     Keyword.get(opts, :contract) || Keyword.get(opts, :schema_contract)
   end

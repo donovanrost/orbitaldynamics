@@ -1,6 +1,11 @@
 defmodule OrbitalDynamics.Schema.TimelineActivityStateRegistryContracts do
   @moduledoc false
 
+  @behaviour OrbitalDynamics.Artifact.Contract
+
+  alias OrbitalDynamics.Schema.TimelineArtifactValidation
+
+  @impl true
   def contracts do
     %{
       "timeline_activity_status_state.v1" => %{
@@ -126,5 +131,18 @@ defmodule OrbitalDynamics.Schema.TimelineActivityStateRegistryContracts do
         "nested_contracts" => []
       }
     }
+  end
+
+  @impl true
+  def validate_contract("timeline_activity_status_state.v1", _contract, artifact) do
+    TimelineArtifactValidation.validate([], "$", artifact, "timeline_activity_status_state.v1")
+  end
+
+  def validate_contract("timeline_activity_approval_state.v1", _contract, artifact) do
+    TimelineArtifactValidation.validate([], "$", artifact, "timeline_activity_approval_state.v1")
+  end
+
+  def validate_contract("timeline_activity_lifecycle_state.v1", _contract, artifact) do
+    TimelineArtifactValidation.validate([], "$", artifact, "timeline_activity_lifecycle_state.v1")
   end
 end

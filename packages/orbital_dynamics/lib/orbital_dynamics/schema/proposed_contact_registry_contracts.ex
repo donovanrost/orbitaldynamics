@@ -1,6 +1,11 @@
 defmodule OrbitalDynamics.Schema.ProposedContactRegistryContracts do
   @moduledoc false
 
+  @behaviour OrbitalDynamics.Artifact.Contract
+
+  alias OrbitalDynamics.Schema.CampaignArtifactValidation
+
+  @impl true
   def contracts do
     %{
       "proposed_contact.v1" => %{
@@ -30,5 +35,10 @@ defmodule OrbitalDynamics.Schema.ProposedContactRegistryContracts do
         "nested_contracts" => []
       }
     }
+  end
+
+  @impl true
+  def validate_contract("proposed_contact.v1", _contract, artifact) do
+    CampaignArtifactValidation.validate_proposed_contact_artifact([], "$", artifact)
   end
 end

@@ -1,6 +1,11 @@
 defmodule OrbitalDynamics.Schema.ProviderCounterofferRegistryContracts do
   @moduledoc false
 
+  @behaviour OrbitalDynamics.Artifact.Contract
+
+  alias OrbitalDynamics.Schema.ProviderCounterofferValidation
+
+  @impl true
   def contracts do
     %{
       "provider_counteroffer_report.v1" => %{
@@ -133,5 +138,22 @@ defmodule OrbitalDynamics.Schema.ProviderCounterofferRegistryContracts do
         "nested_contracts" => ["provider_counteroffer_report.v1"]
       }
     }
+  end
+
+  @impl true
+  def validate_contract("provider_counteroffer_report.v1", _contract, artifact) do
+    ProviderCounterofferValidation.validate_report([], "$", artifact)
+  end
+
+  def validate_contract("provider_counteroffer_review_summary.v1", _contract, artifact) do
+    ProviderCounterofferValidation.validate_review_summary([], "$", artifact)
+  end
+
+  def validate_contract("provider_counteroffer_import_readiness_summary.v1", _contract, artifact) do
+    ProviderCounterofferValidation.validate_import_readiness_summary([], "$", artifact)
+  end
+
+  def validate_contract("provider_counteroffer_plan_impact_summary.v1", _contract, artifact) do
+    ProviderCounterofferValidation.validate_plan_impact_summary([], "$", artifact)
   end
 end

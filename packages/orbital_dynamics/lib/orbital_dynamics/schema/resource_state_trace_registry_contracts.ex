@@ -1,6 +1,9 @@
 defmodule OrbitalDynamics.Schema.ResourceStateTraceRegistryContracts do
   @moduledoc false
 
+  @behaviour OrbitalDynamics.Artifact.Contract
+
+  @impl true
   def contracts do
     %{
       "resource_state_trace.v1" => %{
@@ -33,5 +36,10 @@ defmodule OrbitalDynamics.Schema.ResourceStateTraceRegistryContracts do
         "nested_contracts" => []
       }
     }
+  end
+
+  @impl true
+  def validate_contract("resource_state_trace.v1", _contract, artifact) do
+    OrbitalDynamics.Schema.ResourceStateTraceContracts.validate([], "$", artifact)
   end
 end

@@ -9,9 +9,6 @@ defmodule OrbitalDynamics.Schema do
 
   alias OrbitalDynamics.Schema.TimelineCoreSchemaProviders
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation,
-    only: [error: 2]
-
   import OrbitalDynamics.Schema.CommandWindowCapabilityContext,
     only: [command_window_report_model_limits: 0]
 
@@ -262,10 +259,11 @@ defmodule OrbitalDynamics.Schema do
   `{:error, report}` otherwise. Reports are JSON-serializable maps.
   """
   def validate_artifact(artifact, opts \\ []) do
-    OrbitalDynamics.Schema.ArtifactValidation.validate(artifact, opts, contracts(),
-      contract: &contract/1,
-      error: &error/2,
-      validate_contract: &OrbitalDynamics.Schema.ArtifactValidationRouter.validate/3
+    OrbitalDynamics.Artifact.Contract.run(
+      artifact,
+      opts,
+      &OrbitalDynamics.Schema.RegistryCatalog.fetch/1,
+      &OrbitalDynamics.Schema.Inference.resolve(&1, &2, @contracts)
     )
   end
 

@@ -1,6 +1,11 @@
 defmodule OrbitalDynamics.Schema.QualityGateRegistryContracts do
   @moduledoc false
 
+  @behaviour OrbitalDynamics.Artifact.Contract
+
+  alias OrbitalDynamics.Schema.OperationalReadinessValidation
+
+  @impl true
   def contracts do
     %{
       "quality_gate_report.v1" => %{
@@ -47,5 +52,15 @@ defmodule OrbitalDynamics.Schema.QualityGateRegistryContracts do
         "nested_contracts" => ["operational_readiness_report.v1"]
       }
     }
+  end
+
+  @impl true
+  def validate_contract("quality_gate_report.v1", _contract, artifact) do
+    OperationalReadinessValidation.validate_artifact(
+      [],
+      "$",
+      artifact,
+      "quality_gate_report.v1"
+    )
   end
 end

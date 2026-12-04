@@ -1,6 +1,11 @@
 defmodule OrbitalDynamics.Schema.ObjectiveAnalysisRegistryContracts do
   @moduledoc false
 
+  @behaviour OrbitalDynamics.Artifact.Contract
+
+  alias OrbitalDynamics.Schema.DecisionSupportValidation
+
+  @impl true
   def contracts do
     %{
       "objective_tradeoff_report.v1" => %{
@@ -80,5 +85,22 @@ defmodule OrbitalDynamics.Schema.ObjectiveAnalysisRegistryContracts do
         "nested_contracts" => []
       }
     }
+  end
+
+  @impl true
+  def validate_contract("objective_tradeoff_report.v1", _contract, artifact) do
+    DecisionSupportValidation.validate_objective_tradeoff_report([], "$", artifact)
+  end
+
+  def validate_contract("objective_satisfaction_report.v1", _contract, artifact) do
+    DecisionSupportValidation.validate_objective_satisfaction_report([], "$", artifact)
+  end
+
+  def validate_contract("ranking_comparison_report.v1", _contract, artifact) do
+    DecisionSupportValidation.validate_ranking_comparison_report([], "$", artifact)
+  end
+
+  def validate_contract("pareto_frontier_report.v1", _contract, artifact) do
+    DecisionSupportValidation.validate_pareto_frontier_report([], "$", artifact)
   end
 end

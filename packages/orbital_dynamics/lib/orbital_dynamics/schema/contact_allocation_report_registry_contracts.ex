@@ -1,6 +1,11 @@
 defmodule OrbitalDynamics.Schema.ContactAllocationReportRegistryContracts do
   @moduledoc false
 
+  @behaviour OrbitalDynamics.Artifact.Contract
+
+  alias OrbitalDynamics.Schema.ContactAllocationValidation
+
+  @impl true
   def contracts do
     %{
       "contact_allocation_report.v1" => %{
@@ -97,5 +102,10 @@ defmodule OrbitalDynamics.Schema.ContactAllocationReportRegistryContracts do
         ]
       }
     }
+  end
+
+  @impl true
+  def validate_contract("contact_allocation_report.v1", _contract, artifact) do
+    ContactAllocationValidation.validate_report_artifact([], "$", artifact)
   end
 end

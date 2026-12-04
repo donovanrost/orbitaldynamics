@@ -1,6 +1,11 @@
 defmodule OrbitalDynamics.Schema.AcceptedStateRegistryContracts do
   @moduledoc false
 
+  @behaviour OrbitalDynamics.Artifact.Contract
+
+  alias OrbitalDynamics.Schema.StateRefreshArtifactValidation
+
+  @impl true
   def contracts do
     %{
       "accepted_planning_state.v1" => %{
@@ -58,5 +63,18 @@ defmodule OrbitalDynamics.Schema.AcceptedStateRegistryContracts do
         "nested_contracts" => []
       }
     }
+  end
+
+  @impl true
+  def validate_contract("accepted_planning_state.v1", _contract, artifact) do
+    StateRefreshArtifactValidation.validate([], "$", artifact, "accepted_planning_state.v1")
+  end
+
+  def validate_contract("spacecraft_state_estimate.v1", _contract, artifact) do
+    StateRefreshArtifactValidation.validate([], "$", artifact, "spacecraft_state_estimate.v1")
+  end
+
+  def validate_contract("maneuver_execution_delta.v1", _contract, artifact) do
+    StateRefreshArtifactValidation.validate([], "$", artifact, "maneuver_execution_delta.v1")
   end
 end

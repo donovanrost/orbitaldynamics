@@ -1,6 +1,11 @@
 defmodule OrbitalDynamics.Schema.StationReservationHoldRegistryContracts do
   @moduledoc false
 
+  @behaviour OrbitalDynamics.Artifact.Contract
+
+  alias OrbitalDynamics.Schema.StationReservationValidation
+
+  @impl true
   def contracts do
     %{
       "station_reservation_hold_summary.v1" => %{
@@ -76,5 +81,18 @@ defmodule OrbitalDynamics.Schema.StationReservationHoldRegistryContracts do
         "nested_contracts" => ["station_reservation_report.v1"]
       }
     }
+  end
+
+  @impl true
+  def validate_contract("station_reservation_hold_summary.v1", _contract, artifact) do
+    StationReservationValidation.validate_hold_artifact([], "$", artifact)
+  end
+
+  def validate_contract(
+        "station_reservation_hold_import_readiness_summary.v1",
+        _contract,
+        artifact
+      ) do
+    StationReservationValidation.validate_hold_import_artifact([], "$", artifact)
   end
 end

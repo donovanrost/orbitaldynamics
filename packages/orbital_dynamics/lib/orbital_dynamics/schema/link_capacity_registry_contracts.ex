@@ -1,6 +1,11 @@
 defmodule OrbitalDynamics.Schema.LinkCapacityRegistryContracts do
   @moduledoc false
 
+  @behaviour OrbitalDynamics.Artifact.Contract
+
+  alias OrbitalDynamics.Schema.LinkCapacityValidation
+
+  @impl true
   def contracts do
     %{
       "link_capacity_report.v1" => %{
@@ -170,5 +175,14 @@ defmodule OrbitalDynamics.Schema.LinkCapacityRegistryContracts do
         "nested_contracts" => ["link_capacity_report.v1"]
       }
     }
+  end
+
+  @impl true
+  def validate_contract("link_capacity_report.v1", _contract, artifact) do
+    LinkCapacityValidation.validate_report([], "$", artifact)
+  end
+
+  def validate_contract("link_capacity_summary.v1", _contract, artifact) do
+    LinkCapacityValidation.validate_summary([], "$", artifact)
   end
 end

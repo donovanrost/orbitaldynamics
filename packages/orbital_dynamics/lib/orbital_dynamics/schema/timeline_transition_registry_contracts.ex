@@ -1,6 +1,11 @@
 defmodule OrbitalDynamics.Schema.TimelineTransitionRegistryContracts do
   @moduledoc false
 
+  @behaviour OrbitalDynamics.Artifact.Contract
+
+  alias OrbitalDynamics.Schema.TimelineArtifactValidation
+
+  @impl true
   def contracts do
     %{
       "timeline_revision.v1" => %{
@@ -101,5 +106,28 @@ defmodule OrbitalDynamics.Schema.TimelineTransitionRegistryContracts do
         ]
       }
     }
+  end
+
+  @impl true
+  def validate_contract("timeline_transition_application_report.v1", _contract, artifact) do
+    TimelineArtifactValidation.validate(
+      [],
+      "$",
+      artifact,
+      "timeline_transition_application_report.v1"
+    )
+  end
+
+  def validate_contract("timeline_revision.v1", _contract, artifact) do
+    OrbitalDynamics.Schema.TimelineRevisionContracts.validate([], "$", artifact)
+  end
+
+  def validate_contract("timeline_transition_application_summary.v1", _contract, artifact) do
+    TimelineArtifactValidation.validate(
+      [],
+      "$",
+      artifact,
+      "timeline_transition_application_summary.v1"
+    )
   end
 end

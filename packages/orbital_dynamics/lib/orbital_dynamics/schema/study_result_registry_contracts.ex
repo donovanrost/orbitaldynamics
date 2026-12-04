@@ -1,6 +1,12 @@
 defmodule OrbitalDynamics.Schema.StudyResultRegistryContracts do
   @moduledoc false
 
+  @behaviour OrbitalDynamics.Artifact.Contract
+
+  alias OrbitalDynamics.Schema.ResultArtifactValidation
+  alias OrbitalDynamics.Schema.StudyResultValidation
+
+  @impl true
   def contracts do
     %{
       "study_benchmark.v1" => %{
@@ -77,5 +83,18 @@ defmodule OrbitalDynamics.Schema.StudyResultRegistryContracts do
         ]
       }
     }
+  end
+
+  @impl true
+  def validate_contract("study_benchmark.v1", _contract, artifact) do
+    StudyResultValidation.validate([], "$", artifact, "study_benchmark.v1")
+  end
+
+  def validate_contract("manifest_field_reference.v1", _contract, artifact) do
+    StudyResultValidation.validate([], "$", artifact, "manifest_field_reference.v1")
+  end
+
+  def validate_contract("result_artifact.v1", _contract, artifact) do
+    ResultArtifactValidation.validate([], "$", artifact)
   end
 end

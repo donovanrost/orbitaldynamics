@@ -1,6 +1,11 @@
 defmodule OrbitalDynamics.Schema.CandidateRefreshRegistryContracts do
   @moduledoc false
 
+  @behaviour OrbitalDynamics.Artifact.Contract
+
+  alias OrbitalDynamics.Schema.CandidateRefreshExecutionContracts
+  alias OrbitalDynamics.Schema.StateRefreshArtifactValidation
+
   @scoped_context_fields [
     "target_id",
     "target_ids",
@@ -120,6 +125,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshRegistryContracts do
   def publication_lineage_stable_id_array_map_fields,
     do: @publication_lineage_stable_id_array_map_fields
 
+  @impl true
   def contracts do
     %{
       "candidate_refresh.v1" => %{
@@ -393,5 +399,50 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshRegistryContracts do
         "nested_contracts" => []
       }
     }
+  end
+
+  @impl true
+  def validate_contract("candidate_activity.v1", _contract, artifact) do
+    StateRefreshArtifactValidation.validate([], "$", artifact, "candidate_activity.v1")
+  end
+
+  def validate_contract("candidate_diff_report.v1", _contract, artifact) do
+    OrbitalDynamics.Schema.CandidateDiffContracts.validate_optional_report([], "$", artifact)
+  end
+
+  def validate_contract("candidate_refresh.v1", _contract, artifact) do
+    StateRefreshArtifactValidation.validate([], "$", artifact, "candidate_refresh.v1")
+  end
+
+  def validate_contract("candidate_refresh_execution.v1", _contract, artifact) do
+    CandidateRefreshExecutionContracts.validate_standalone([], artifact)
+  end
+
+  def validate_contract("candidate_diff_row.v1", _contract, artifact) do
+    StateRefreshArtifactValidation.validate([], "$", artifact, "candidate_diff_row.v1")
+  end
+
+  def validate_contract("freshness_report.v1", _contract, artifact) do
+    StateRefreshArtifactValidation.validate([], "$", artifact, "freshness_report.v1")
+  end
+
+  def validate_contract("invalidated_candidate.v1", _contract, artifact) do
+    StateRefreshArtifactValidation.validate([], "$", artifact, "invalidated_candidate.v1")
+  end
+
+  def validate_contract("refresh_budget_report.v1", _contract, artifact) do
+    StateRefreshArtifactValidation.validate([], "$", artifact, "refresh_budget_report.v1")
+  end
+
+  def validate_contract("refreshed_window.v1", _contract, artifact) do
+    StateRefreshArtifactValidation.validate([], "$", artifact, "refreshed_window.v1")
+  end
+
+  def validate_contract("remaining_horizon.v1", _contract, artifact) do
+    StateRefreshArtifactValidation.validate([], "$", artifact, "remaining_horizon.v1")
+  end
+
+  def validate_contract("source_window_lineage.v1", _contract, artifact) do
+    StateRefreshArtifactValidation.validate([], "$", artifact, "source_window_lineage.v1")
   end
 end

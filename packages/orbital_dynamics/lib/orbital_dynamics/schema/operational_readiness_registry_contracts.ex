@@ -1,6 +1,11 @@
 defmodule OrbitalDynamics.Schema.OperationalReadinessRegistryContracts do
   @moduledoc false
 
+  @behaviour OrbitalDynamics.Artifact.Contract
+
+  alias OrbitalDynamics.Schema.OperationalReadinessValidation
+
+  @impl true
   def contracts do
     %{
       "operational_readiness_report.v1" => %{
@@ -131,5 +136,42 @@ defmodule OrbitalDynamics.Schema.OperationalReadinessRegistryContracts do
         "nested_contracts" => ["operational_readiness_report.v1"]
       }
     }
+  end
+
+  @impl true
+  def validate_contract("operational_readiness_report.v1", _contract, artifact) do
+    OperationalReadinessValidation.validate_artifact(
+      [],
+      "$",
+      artifact,
+      "operational_readiness_report.v1"
+    )
+  end
+
+  def validate_contract("operational_import_eligibility_summary.v1", _contract, artifact) do
+    OperationalReadinessValidation.validate_artifact(
+      [],
+      "$",
+      artifact,
+      "operational_import_eligibility_summary.v1"
+    )
+  end
+
+  def validate_contract("operational_readiness_gate_summary.v1", _contract, artifact) do
+    OperationalReadinessValidation.validate_artifact(
+      [],
+      "$",
+      artifact,
+      "operational_readiness_gate_summary.v1"
+    )
+  end
+
+  def validate_contract("operational_execution_boundary_summary.v1", _contract, artifact) do
+    OperationalReadinessValidation.validate_artifact(
+      [],
+      "$",
+      artifact,
+      "operational_execution_boundary_summary.v1"
+    )
   end
 end

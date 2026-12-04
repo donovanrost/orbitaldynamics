@@ -1,6 +1,11 @@
 defmodule OrbitalDynamics.Schema.ContactContentionRegistryContracts do
   @moduledoc false
 
+  @behaviour OrbitalDynamics.Artifact.Contract
+
+  alias OrbitalDynamics.Schema.ContactReportValidation
+
+  @impl true
   def contracts do
     %{
       "contact_contention_report.v1" => %{
@@ -90,5 +95,18 @@ defmodule OrbitalDynamics.Schema.ContactContentionRegistryContracts do
         "nested_contracts" => ["contact_contention_resolution_report.v1"]
       }
     }
+  end
+
+  @impl true
+  def validate_contract("contact_contention_report.v1", _contract, artifact) do
+    ContactReportValidation.validate_contention_artifact([], "$", artifact)
+  end
+
+  def validate_contract("contact_contention_resolution_report.v1", _contract, artifact) do
+    ContactReportValidation.validate_contention_resolution_artifact([], "$", artifact)
+  end
+
+  def validate_contract("contact_contention_resolution_summary.v1", _contract, artifact) do
+    ContactReportValidation.validate_contention_resolution_summary_artifact([], "$", artifact)
   end
 end

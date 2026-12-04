@@ -1,6 +1,11 @@
 defmodule OrbitalDynamics.Schema.PlannedActivityRegistryContracts do
   @moduledoc false
 
+  @behaviour OrbitalDynamics.Artifact.Contract
+
+  alias OrbitalDynamics.Schema.ActivityArtifactValidation
+
+  @impl true
   def contracts do
     %{
       "planned_activity.v1" => %{
@@ -78,5 +83,10 @@ defmodule OrbitalDynamics.Schema.PlannedActivityRegistryContracts do
         "nested_contracts" => []
       }
     }
+  end
+
+  @impl true
+  def validate_contract("planned_activity.v1", _contract, artifact) do
+    ActivityArtifactValidation.validate_planned([], "$", artifact)
   end
 end

@@ -1,6 +1,11 @@
 defmodule OrbitalDynamics.Schema.TimelinePublicationRegistryContracts do
   @moduledoc false
 
+  @behaviour OrbitalDynamics.Artifact.Contract
+
+  alias OrbitalDynamics.Schema.TimelineArtifactValidation
+
+  @impl true
   def contracts do
     %{
       "timeline_publication_summary.v1" => %{
@@ -58,5 +63,10 @@ defmodule OrbitalDynamics.Schema.TimelinePublicationRegistryContracts do
         ]
       }
     }
+  end
+
+  @impl true
+  def validate_contract("timeline_publication_summary.v1", _contract, artifact) do
+    TimelineArtifactValidation.validate([], "$", artifact, "timeline_publication_summary.v1")
   end
 end

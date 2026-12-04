@@ -1,6 +1,11 @@
 defmodule OrbitalDynamics.Schema.OperationalQualityGateRegistryContracts do
   @moduledoc false
 
+  @behaviour OrbitalDynamics.Artifact.Contract
+
+  alias OrbitalDynamics.Schema.OperationalReadinessValidation
+
+  @impl true
   def contracts do
     %{
       "operational_quality_gate_summary.v1" => %{
@@ -224,5 +229,67 @@ defmodule OrbitalDynamics.Schema.OperationalQualityGateRegistryContracts do
         "nested_contracts" => ["quality_gate_report.v1"]
       }
     }
+  end
+
+  @impl true
+  def validate_contract("operational_quality_gate_summary.v1", _contract, artifact) do
+    OperationalReadinessValidation.validate_artifact(
+      [],
+      "$",
+      artifact,
+      "operational_quality_gate_summary.v1"
+    )
+  end
+
+  def validate_contract(
+        "operational_quality_gate_operator_training_summary.v1",
+        _contract,
+        artifact
+      ) do
+    OperationalReadinessValidation.validate_artifact(
+      [],
+      "$",
+      artifact,
+      "operational_quality_gate_operator_training_summary.v1"
+    )
+  end
+
+  def validate_contract(
+        "operational_quality_gate_unavailable_resource_summary.v1",
+        _contract,
+        artifact
+      ) do
+    OperationalReadinessValidation.validate_artifact(
+      [],
+      "$",
+      artifact,
+      "operational_quality_gate_unavailable_resource_summary.v1"
+    )
+  end
+
+  def validate_contract(
+        "operational_quality_gate_schema_validation_summary.v1",
+        _contract,
+        artifact
+      ) do
+    OperationalReadinessValidation.validate_artifact(
+      [],
+      "$",
+      artifact,
+      "operational_quality_gate_schema_validation_summary.v1"
+    )
+  end
+
+  def validate_contract(
+        "operational_quality_gate_import_readiness_summary.v1",
+        _contract,
+        artifact
+      ) do
+    OperationalReadinessValidation.validate_artifact(
+      [],
+      "$",
+      artifact,
+      "operational_quality_gate_import_readiness_summary.v1"
+    )
   end
 end

@@ -1,6 +1,12 @@
 defmodule OrbitalDynamics.Schema.ValidationRegistryContracts do
   @moduledoc false
 
+  @behaviour OrbitalDynamics.Artifact.Contract
+
+  alias OrbitalDynamics.Schema.SchemaOperationsValidation
+  alias OrbitalDynamics.Schema.ValidationArtifactValidation
+
+  @impl true
   def contracts do
     %{
       "validation_reference_fixture_report.v1" => %{
@@ -120,5 +126,35 @@ defmodule OrbitalDynamics.Schema.ValidationRegistryContracts do
         "nested_contracts" => []
       }
     }
+  end
+
+  @impl true
+  def validate_contract("schema_validation_report.v1", _contract, artifact) do
+    SchemaOperationsValidation.validate([], "$", artifact, "schema_validation_report.v1")
+  end
+
+  def validate_contract("schema_validation_batch_report.v1", _contract, artifact) do
+    SchemaOperationsValidation.validate([], "$", artifact, "schema_validation_batch_report.v1")
+  end
+
+  def validate_contract("schema_migration_report.v1", _contract, artifact) do
+    SchemaOperationsValidation.validate([], "$", artifact, "schema_migration_report.v1")
+  end
+
+  def validate_contract("validation_reference_fixture_report.v1", _contract, artifact) do
+    ValidationArtifactValidation.validate(
+      [],
+      "$",
+      artifact,
+      "validation_reference_fixture_report.v1"
+    )
+  end
+
+  def validate_contract("validation_reference_report.v1", _contract, artifact) do
+    ValidationArtifactValidation.validate([], "$", artifact, "validation_reference_report.v1")
+  end
+
+  def validate_contract("validation_check.v1", _contract, artifact) do
+    ValidationArtifactValidation.validate([], "$", artifact, "validation_check.v1")
   end
 end

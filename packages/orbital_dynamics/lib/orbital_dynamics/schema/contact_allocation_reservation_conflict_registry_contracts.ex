@@ -1,6 +1,11 @@
 defmodule OrbitalDynamics.Schema.ContactAllocationReservationConflictRegistryContracts do
   @moduledoc false
 
+  @behaviour OrbitalDynamics.Artifact.Contract
+
+  alias OrbitalDynamics.Schema.ContactAllocationValidation
+
+  @impl true
   def contracts do
     %{
       "contact_allocation_reservation_conflict_summary.v1" => %{
@@ -50,5 +55,10 @@ defmodule OrbitalDynamics.Schema.ContactAllocationReservationConflictRegistryCon
         "nested_contracts" => ["contact_allocation_report.v1"]
       }
     }
+  end
+
+  @impl true
+  def validate_contract("contact_allocation_reservation_conflict_summary.v1", _contract, artifact) do
+    ContactAllocationValidation.validate_reservation_conflict_artifact([], "$", artifact)
   end
 end

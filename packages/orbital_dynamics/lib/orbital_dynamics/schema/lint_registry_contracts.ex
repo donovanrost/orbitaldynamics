@@ -1,6 +1,11 @@
 defmodule OrbitalDynamics.Schema.LintRegistryContracts do
   @moduledoc false
 
+  @behaviour OrbitalDynamics.Artifact.Contract
+
+  alias OrbitalDynamics.Schema.SchemaOperationsValidation
+
+  @impl true
   def contracts do
     %{
       "campaign_request_lint.v1" => %{
@@ -47,5 +52,14 @@ defmodule OrbitalDynamics.Schema.LintRegistryContracts do
         "nested_contracts" => []
       }
     }
+  end
+
+  @impl true
+  def validate_contract("campaign_request_lint.v1", _contract, artifact) do
+    SchemaOperationsValidation.validate([], "$", artifact, "campaign_request_lint.v1")
+  end
+
+  def validate_contract("study_manifest_lint.v1", _contract, artifact) do
+    SchemaOperationsValidation.validate([], "$", artifact, "study_manifest_lint.v1")
   end
 end

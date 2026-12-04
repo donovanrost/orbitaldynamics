@@ -1,6 +1,11 @@
 defmodule OrbitalDynamics.Schema.RealizedStateRegistryContracts do
   @moduledoc false
 
+  @behaviour OrbitalDynamics.Artifact.Contract
+
+  alias OrbitalDynamics.Schema.RealizedStateValidation
+
+  @impl true
   def contracts do
     %{
       "realized_activity.v1" => %{
@@ -213,5 +218,14 @@ defmodule OrbitalDynamics.Schema.RealizedStateRegistryContracts do
         "nested_contracts" => ["realized_activity.v1", "operator_review_package.v1"]
       }
     }
+  end
+
+  @impl true
+  def validate_contract("realized_activity.v1", _contract, artifact) do
+    RealizedStateValidation.validate_activity([], "$", artifact)
+  end
+
+  def validate_contract("realized_state_snapshot.v1", _contract, artifact) do
+    RealizedStateValidation.validate_snapshot([], "$", artifact)
   end
 end

@@ -4,9 +4,11 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
   alias OrbitalDynamics.{Optimizer, Schema, Validation}
   alias OrbitalDynamics.Optimizer.LocalSearchCertificate
 
+  alias OrbitalDynamics.Artifact.Contract
+
   alias OrbitalDynamics.Schema.{
-    ArtifactValidationRouter,
-    LocalSearchOptimizationCertificateContracts
+    LocalSearchOptimizationCertificateContracts,
+    OptimizationRegistryContracts
   }
 
   alias OrbitalDynamics.Artifact.JsonSafety
@@ -775,21 +777,17 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
 
     Enum.each(
       [
-        ArtifactValidationRouter.validate(nil, contract, certificate),
-        ArtifactValidationRouter.validate(
-          "local_search_optimization_certificate.v1",
-          nil,
-          certificate
+        Contract.validate(certificate, OptimizationRegistryContracts, schema_contract: nil),
+        Contract.validate(certificate, OptimizationRegistryContracts,
+          schema_contract: "unknown.v1"
         ),
-        ArtifactValidationRouter.validate(
-          "local_search_optimization_certificate.v1",
-          contract,
-          :artifact
+        Contract.validate(:artifact, OptimizationRegistryContracts,
+          schema_contract: "local_search_optimization_certificate.v1"
         )
       ],
-      fn issues ->
-        assert is_list(issues) and issues != []
-        assert_json_total(issues)
+      fn result ->
+        assert {:error, %{"errors" => [_ | _]} = report} = result
+        assert_json_total(report)
       end
     )
   end
@@ -1188,9 +1186,11 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
       assert direct ==
                LocalSearchOptimizationCertificateContracts.validate([], "$", artifact)
 
-      assert {:ok, executable_contract} = Schema.contract(contract)
+      assert {:error, %{"errors" => routed}} =
+               Contract.validate(artifact, OptimizationRegistryContracts,
+                 schema_contract: contract
+               )
 
-      routed = ArtifactValidationRouter.validate(contract, executable_contract, artifact)
       assert length(routed) <= length(direct)
       assert_bounded_issue_envelope(routed, maximum)
 

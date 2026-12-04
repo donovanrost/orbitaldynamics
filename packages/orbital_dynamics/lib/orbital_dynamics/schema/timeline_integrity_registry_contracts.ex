@@ -1,6 +1,11 @@
 defmodule OrbitalDynamics.Schema.TimelineIntegrityRegistryContracts do
   @moduledoc false
 
+  @behaviour OrbitalDynamics.Artifact.Contract
+
+  alias OrbitalDynamics.Schema.TimelineArtifactValidation
+
+  @impl true
   def contracts do
     %{
       "timeline_integrity_report.v1" => %{
@@ -95,5 +100,19 @@ defmodule OrbitalDynamics.Schema.TimelineIntegrityRegistryContracts do
         "nested_contracts" => ["timeline_diff_report.v1"]
       }
     }
+  end
+
+  @impl true
+  def validate_contract("timeline_integrity_report.v1", _contract, artifact) do
+    TimelineArtifactValidation.validate([], "$", artifact, "timeline_integrity_report.v1")
+  end
+
+  def validate_contract("timeline_dependency_impact_summary.v1", _contract, artifact) do
+    TimelineArtifactValidation.validate(
+      [],
+      "$",
+      artifact,
+      "timeline_dependency_impact_summary.v1"
+    )
   end
 end

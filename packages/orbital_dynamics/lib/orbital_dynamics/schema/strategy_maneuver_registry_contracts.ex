@@ -1,6 +1,12 @@
 defmodule OrbitalDynamics.Schema.StrategyManeuverRegistryContracts do
   @moduledoc false
 
+  @behaviour OrbitalDynamics.Artifact.Contract
+
+  alias OrbitalDynamics.Schema.CampaignArtifactValidation
+  alias OrbitalDynamics.Schema.DecisionSupportValidation
+
+  @impl true
   def contracts do
     %{
       "strategy_recommendation.v1" => %{
@@ -77,5 +83,18 @@ defmodule OrbitalDynamics.Schema.StrategyManeuverRegistryContracts do
         "nested_contracts" => ["maneuver_recommendation.v1"]
       }
     }
+  end
+
+  @impl true
+  def validate_contract("strategy_recommendation.v1", _contract, artifact) do
+    CampaignArtifactValidation.validate_recommendation_artifact([], "$", artifact)
+  end
+
+  def validate_contract("maneuver_recommendation.v1", _contract, artifact) do
+    DecisionSupportValidation.validate_maneuver_recommendation_artifact([], "$", artifact)
+  end
+
+  def validate_contract("maneuver_review_report.v1", _contract, artifact) do
+    DecisionSupportValidation.validate_maneuver_review_artifact([], "$", artifact)
   end
 end

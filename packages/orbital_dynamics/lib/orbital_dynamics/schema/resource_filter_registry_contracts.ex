@@ -1,6 +1,11 @@
 defmodule OrbitalDynamics.Schema.ResourceFilterRegistryContracts do
   @moduledoc false
 
+  @behaviour OrbitalDynamics.Artifact.Contract
+
+  alias OrbitalDynamics.Schema.ResourceValidation
+
+  @impl true
   def contracts do
     %{
       "resource_filter_report.v1" => %{
@@ -74,5 +79,14 @@ defmodule OrbitalDynamics.Schema.ResourceFilterRegistryContracts do
         "nested_contracts" => ["resource_filter_report.v1"]
       }
     }
+  end
+
+  @impl true
+  def validate_contract("resource_filter_report.v1", _contract, artifact) do
+    ResourceValidation.validate_artifact([], "$", artifact, "resource_filter_report.v1")
+  end
+
+  def validate_contract("resource_filter_summary.v1", _contract, artifact) do
+    ResourceValidation.validate_artifact([], "$", artifact, "resource_filter_summary.v1")
   end
 end

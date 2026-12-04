@@ -1,6 +1,11 @@
 defmodule OrbitalDynamics.Schema.OptimizationRegistryContracts do
   @moduledoc false
 
+  @behaviour OrbitalDynamics.Artifact.Contract
+
+  alias OrbitalDynamics.Schema.DecisionSupportValidation
+
+  @impl true
   def contracts do
     %{
       "branch_comparison_report.v1" => %{
@@ -125,4 +130,40 @@ defmodule OrbitalDynamics.Schema.OptimizationRegistryContracts do
       }
     }
   end
+
+  @impl true
+  def validate_contract("local_search_optimization_certificate.v1", _contract, artifact) do
+    OrbitalDynamics.Schema.LocalSearchOptimizationCertificateContracts.validate([], "$", artifact)
+  end
+
+  def validate_contract("branch_comparison_report.v1", _contract, artifact) do
+    DecisionSupportValidation.validate_branch_comparison_report([], "$", artifact)
+  end
+
+  def validate_contract("optimizer_contract.v1", _contract, artifact) do
+    DecisionSupportValidation.validate_optimizer_contract([], "$", artifact)
+  end
+
+  def validate_contract("constraint_report.v1", _contract, artifact) do
+    DecisionSupportValidation.validate_constraint_report([], "$", artifact)
+  end
+
+  def validate_contract("score_term_report.v1", _contract, artifact) do
+    DecisionSupportValidation.validate_score_term_report([], "$", artifact)
+  end
+
+  @impl true
+  def fit_report("local_search_optimization_certificate.v1", report) do
+    {_errors, report} =
+      OrbitalDynamics.Schema.LocalSearchValidationEnvelope.fit_issues(
+        report["errors"],
+        fn errors ->
+          %{report | "errors" => errors, "status" => if(errors == [], do: "pass", else: "fail")}
+        end
+      )
+
+    report
+  end
+
+  def fit_report(_contract_name, report), do: report
 end

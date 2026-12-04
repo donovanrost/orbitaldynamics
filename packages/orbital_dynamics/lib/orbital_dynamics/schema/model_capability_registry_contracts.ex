@@ -1,6 +1,11 @@
 defmodule OrbitalDynamics.Schema.ModelCapabilityRegistryContracts do
   @moduledoc false
 
+  @behaviour OrbitalDynamics.Artifact.Contract
+
+  alias OrbitalDynamics.Schema.ModelCapabilityValidation
+
+  @impl true
   def contracts do
     %{
       "environment_model_capability.v1" => %{
@@ -75,5 +80,18 @@ defmodule OrbitalDynamics.Schema.ModelCapabilityRegistryContracts do
         "nested_contracts" => []
       }
     }
+  end
+
+  @impl true
+  def validate_contract("environment_model_capability.v1", _contract, artifact) do
+    ModelCapabilityValidation.validate([], "$", artifact, "environment_model_capability.v1")
+  end
+
+  def validate_contract("environment_provider_capability.v1", _contract, artifact) do
+    ModelCapabilityValidation.validate([], "$", artifact, "environment_provider_capability.v1")
+  end
+
+  def validate_contract("subsystem_model_capability.v1", _contract, artifact) do
+    ModelCapabilityValidation.validate([], "$", artifact, "subsystem_model_capability.v1")
   end
 end

@@ -1,6 +1,11 @@
 defmodule OrbitalDynamics.Schema.ResourceSummaryRegistryContracts do
   @moduledoc false
 
+  @behaviour OrbitalDynamics.Artifact.Contract
+
+  alias OrbitalDynamics.Schema.ResourceValidation
+
+  @impl true
   def contracts do
     %{
       "resource_summary.v1" => %{
@@ -39,5 +44,10 @@ defmodule OrbitalDynamics.Schema.ResourceSummaryRegistryContracts do
         "nested_contracts" => []
       }
     }
+  end
+
+  @impl true
+  def validate_contract("resource_summary.v1", _contract, artifact) do
+    ResourceValidation.validate_artifact([], "$", artifact, "resource_summary.v1")
   end
 end

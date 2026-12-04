@@ -1,6 +1,11 @@
 defmodule OrbitalDynamics.Schema.RelayDataPathRegistryContracts do
   @moduledoc false
 
+  @behaviour OrbitalDynamics.Artifact.Contract
+
+  alias OrbitalDynamics.Schema.LinkCapacityValidation
+
+  @impl true
   def contracts do
     %{
       "relay_data_path_summary.v1" => %{
@@ -38,5 +43,10 @@ defmodule OrbitalDynamics.Schema.RelayDataPathRegistryContracts do
         "nested_contracts" => []
       }
     }
+  end
+
+  @impl true
+  def validate_contract("relay_data_path_summary.v1", _contract, artifact) do
+    LinkCapacityValidation.validate_relay_data_path_summary([], "$", artifact)
   end
 end

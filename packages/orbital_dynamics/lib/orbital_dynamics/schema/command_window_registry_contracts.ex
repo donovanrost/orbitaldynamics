@@ -1,6 +1,11 @@
 defmodule OrbitalDynamics.Schema.CommandWindowRegistryContracts do
   @moduledoc false
 
+  @behaviour OrbitalDynamics.Artifact.Contract
+
+  alias OrbitalDynamics.Schema.CommandWindowValidation
+
+  @impl true
   def contracts do
     %{
       "command_window_report.v1" => %{
@@ -29,5 +34,10 @@ defmodule OrbitalDynamics.Schema.CommandWindowRegistryContracts do
         "nested_contracts" => ["operational_timeline_report.v1"]
       }
     }
+  end
+
+  @impl true
+  def validate_contract("command_window_report.v1", _contract, artifact) do
+    CommandWindowValidation.validate_report([], "$", artifact)
   end
 end

@@ -1,6 +1,11 @@
 defmodule OrbitalDynamics.Schema.CadenceImportRegistryContracts do
   @moduledoc false
 
+  @behaviour OrbitalDynamics.Artifact.Contract
+
+  alias OrbitalDynamics.Schema.CadenceImportValidation
+
+  @impl true
   def contracts do
     %{
       "cadence_import_manifest.v1" => %{
@@ -138,5 +143,10 @@ defmodule OrbitalDynamics.Schema.CadenceImportRegistryContracts do
         "nested_contracts" => ["policy_decision.v1", "authority_context.v1"]
       }
     }
+  end
+
+  @impl true
+  def validate_contract("cadence_import_manifest.v1", _contract, artifact) do
+    CadenceImportValidation.validate_manifest_artifact([], "$", artifact)
   end
 end

@@ -1,6 +1,12 @@
 defmodule OrbitalDynamics.Schema.PlanChangeRegistryContracts do
   @moduledoc false
 
+  @behaviour OrbitalDynamics.Artifact.Contract
+
+  alias OrbitalDynamics.Schema.CampaignArtifactValidation
+  alias OrbitalDynamics.Schema.CandidateRejectionValidation
+
+  @impl true
   def contracts do
     %{
       "candidate_rejection_report.v1" => %{
@@ -59,5 +65,14 @@ defmodule OrbitalDynamics.Schema.PlanChangeRegistryContracts do
         "nested_contracts" => ["planned_activity.v1", "realized_activity.v1"]
       }
     }
+  end
+
+  @impl true
+  def validate_contract("candidate_rejection_report.v1", _contract, artifact) do
+    CandidateRejectionValidation.validate_report_artifact([], "$", artifact)
+  end
+
+  def validate_contract("plan_delta.v1", _contract, artifact) do
+    CampaignArtifactValidation.validate_delta_artifact([], "$", artifact)
   end
 end

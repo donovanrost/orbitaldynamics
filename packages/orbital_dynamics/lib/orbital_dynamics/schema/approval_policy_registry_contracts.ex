@@ -1,6 +1,11 @@
 defmodule OrbitalDynamics.Schema.ApprovalPolicyRegistryContracts do
   @moduledoc false
 
+  @behaviour OrbitalDynamics.Artifact.Contract
+
+  alias OrbitalDynamics.Schema.PolicyValidation
+
+  @impl true
   def contracts do
     %{
       "authority_context.v1" => %{
@@ -72,5 +77,22 @@ defmodule OrbitalDynamics.Schema.ApprovalPolicyRegistryContracts do
         "nested_contracts" => ["policy_decision.v1", "approval_requirement.v1"]
       }
     }
+  end
+
+  @impl true
+  def validate_contract("approval_requirement.v1", _contract, artifact) do
+    PolicyValidation.validate_artifact([], "$", artifact, "approval_requirement.v1")
+  end
+
+  def validate_contract("authority_context.v1", _contract, artifact) do
+    PolicyValidation.validate_artifact([], "$", artifact, "authority_context.v1")
+  end
+
+  def validate_contract("policy_decision.v1", _contract, artifact) do
+    PolicyValidation.validate_artifact([], "$", artifact, "policy_decision.v1")
+  end
+
+  def validate_contract("policy_bundle.v1", _contract, artifact) do
+    PolicyValidation.validate_artifact([], "$", artifact, "policy_bundle.v1")
   end
 end

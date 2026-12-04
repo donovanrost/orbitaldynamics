@@ -1,6 +1,11 @@
 defmodule OrbitalDynamics.Schema.CampaignRegistryContracts do
   @moduledoc false
 
+  @behaviour OrbitalDynamics.Artifact.Contract
+
+  alias OrbitalDynamics.Schema.CampaignArtifactValidation
+
+  @impl true
   def contracts do
     %{
       "campaign_plan.v1" => %{
@@ -397,5 +402,31 @@ defmodule OrbitalDynamics.Schema.CampaignRegistryContracts do
         "nested_contracts" => ["policy_decision.v1", "approval_requirement.v1"]
       }
     }
+  end
+
+  @impl true
+  def validate_contract("strategy_branch.v1", _contract, artifact) do
+    CampaignArtifactValidation.validate_branch_artifact([], "$", artifact)
+  end
+
+  def validate_contract("campaign_plan.v1", _contract, artifact) do
+    CampaignArtifactValidation.validate_plan([], artifact)
+  end
+
+  def validate_contract("campaign_plan_search_trace.v1", contract, artifact) do
+    OrbitalDynamics.Schema.CampaignPlanSearchContracts.validate_trace(
+      [],
+      "$",
+      artifact,
+      contract["required_fields"]
+    )
+  end
+
+  def validate_contract("campaign_repair.v2", _contract, artifact) do
+    CampaignArtifactValidation.validate_repair([], artifact)
+  end
+
+  def validate_contract("campaign_strategy.v3", _contract, artifact) do
+    CampaignArtifactValidation.validate_strategy([], artifact)
   end
 end
