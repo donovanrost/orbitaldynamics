@@ -1,108 +1,39 @@
 defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.TimelinePublicationContext.SourceReportFields do
-  @moduledoc false
+  @moduledoc """
+  Publication context fields projected from a source-report family (quality gate
+  or operational readiness) under `prefix`.
+  """
 
-  alias __MODULE__.Aggregates
+  alias OrbitalDynamics.CandidateRefresh.SourceReportProjection
+
+  @specs [
+    {"publication_status_counts", :merge_count_maps},
+    {"dependency_impact_status_counts", :merge_count_maps},
+    {"publication_authority_counts", :merge_count_maps},
+    {"timeline_publication_source_artifact_type_counts", :merge_count_maps},
+    {"publication_ids", :merge_string_lists},
+    {"source_artifact_ids", :merge_string_lists},
+    {"supersedes_artifact_ids", :merge_string_lists},
+    {"downstream_product_ids", :merge_string_lists},
+    {"invalidated_downstream_product_ids", :merge_string_lists},
+    {"downstream_invalidation_reason_counts", :merge_count_maps},
+    {"invalidated_downstream_product_ids_by_reason", :merge_string_list_maps},
+    {"dependency_impact_row_count", :count},
+    {"impacted_dependency_activity_ids", :merge_string_lists},
+    {"impacted_dependency_timeline_ids", :merge_string_lists},
+    {"impacted_exclusive_with_activity_ids", :merge_string_lists},
+    {"impacted_exclusive_with_timeline_ids", :merge_string_lists},
+    {"timeline_diff_row_count", :count},
+    {"timeline_diff_changed_count", :count},
+    {"timeline_diff_review_required_count", :count},
+    {"changed_field_counts", :merge_count_maps},
+    {"changed_timeline_ids", :merge_string_lists},
+    {"review_timeline_ids", :merge_string_lists},
+    {"timeline_ids_by_changed_field", :merge_string_list_maps}
+  ]
 
   def source_report_fields(source_reports, family, prefix) do
-    %{
-      "#{prefix}_publication_status_counts" =>
-        Aggregates.merge_count_maps(source_reports, family, "publication_status_counts"),
-      "#{prefix}_dependency_impact_status_counts" =>
-        Aggregates.merge_count_maps(
-          source_reports,
-          family,
-          "dependency_impact_status_counts"
-        ),
-      "#{prefix}_publication_authority_counts" =>
-        Aggregates.merge_count_maps(
-          source_reports,
-          family,
-          "publication_authority_counts"
-        ),
-      "#{prefix}_timeline_publication_source_artifact_type_counts" =>
-        Aggregates.merge_count_maps(
-          source_reports,
-          family,
-          "timeline_publication_source_artifact_type_counts"
-        ),
-      "#{prefix}_publication_ids" =>
-        Aggregates.merge_string_lists(source_reports, family, "publication_ids"),
-      "#{prefix}_source_artifact_ids" =>
-        Aggregates.merge_string_lists(source_reports, family, "source_artifact_ids"),
-      "#{prefix}_supersedes_artifact_ids" =>
-        Aggregates.merge_string_lists(
-          source_reports,
-          family,
-          "supersedes_artifact_ids"
-        ),
-      "#{prefix}_downstream_product_ids" =>
-        Aggregates.merge_string_lists(source_reports, family, "downstream_product_ids"),
-      "#{prefix}_invalidated_downstream_product_ids" =>
-        Aggregates.merge_string_lists(
-          source_reports,
-          family,
-          "invalidated_downstream_product_ids"
-        ),
-      "#{prefix}_downstream_invalidation_reason_counts" =>
-        Aggregates.merge_count_maps(
-          source_reports,
-          family,
-          "downstream_invalidation_reason_counts"
-        ),
-      "#{prefix}_invalidated_downstream_product_ids_by_reason" =>
-        Aggregates.merge_string_list_maps(
-          source_reports,
-          family,
-          "invalidated_downstream_product_ids_by_reason"
-        ),
-      "#{prefix}_dependency_impact_row_count" =>
-        Aggregates.count(source_reports, family, "dependency_impact_row_count"),
-      "#{prefix}_impacted_dependency_activity_ids" =>
-        Aggregates.merge_string_lists(
-          source_reports,
-          family,
-          "impacted_dependency_activity_ids"
-        ),
-      "#{prefix}_impacted_dependency_timeline_ids" =>
-        Aggregates.merge_string_lists(
-          source_reports,
-          family,
-          "impacted_dependency_timeline_ids"
-        ),
-      "#{prefix}_impacted_exclusive_with_activity_ids" =>
-        Aggregates.merge_string_lists(
-          source_reports,
-          family,
-          "impacted_exclusive_with_activity_ids"
-        ),
-      "#{prefix}_impacted_exclusive_with_timeline_ids" =>
-        Aggregates.merge_string_lists(
-          source_reports,
-          family,
-          "impacted_exclusive_with_timeline_ids"
-        ),
-      "#{prefix}_timeline_diff_row_count" =>
-        Aggregates.count(source_reports, family, "timeline_diff_row_count"),
-      "#{prefix}_timeline_diff_changed_count" =>
-        Aggregates.count(source_reports, family, "timeline_diff_changed_count"),
-      "#{prefix}_timeline_diff_review_required_count" =>
-        Aggregates.count(
-          source_reports,
-          family,
-          "timeline_diff_review_required_count"
-        ),
-      "#{prefix}_changed_field_counts" =>
-        Aggregates.merge_count_maps(source_reports, family, "changed_field_counts"),
-      "#{prefix}_changed_timeline_ids" =>
-        Aggregates.merge_string_lists(source_reports, family, "changed_timeline_ids"),
-      "#{prefix}_review_timeline_ids" =>
-        Aggregates.merge_string_lists(source_reports, family, "review_timeline_ids"),
-      "#{prefix}_timeline_ids_by_changed_field" =>
-        Aggregates.merge_string_list_maps(
-          source_reports,
-          family,
-          "timeline_ids_by_changed_field"
-        )
-    }
+    specs = Enum.map(@specs, fn {field, operation} -> {field, operation, field} end)
+    SourceReportProjection.project(source_reports, family, prefix <> "_", specs)
   end
 end
