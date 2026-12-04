@@ -1,9 +1,27 @@
 defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.ResourceFilter.Summary do
   @moduledoc false
 
+  @blocking_fields ~w(
+    resource_filter_spacecraft_counts resource_filter_resource_counts
+    resource_filter_blocking_dimension_counts candidate_ids_by_spacecraft
+    candidate_ids_by_resource candidate_ids_by_blocking_dimension
+  )
+
+  @direction_fields ~w(direction_counts directions candidate_ids_by_direction direction_routing)
+
+  # Count, id and routing maps (and the directions list) copied as-is, in the order
+  # the overall pressure tests them.
+  @copied_fields ~w(suppressed_reason_counts) ++
+                   @blocking_fields ++
+                   @direction_fields ++ ~w(candidate_ids_by_suppressed_reason)
+
+  @suppression_fields ~w(
+    suppressed_reason_counts candidate_ids_by_spacecraft candidate_ids_by_resource
+    candidate_ids_by_blocking_dimension candidate_ids_by_suppressed_reason
+  ) ++ @direction_fields
+
   def summary(filter_summary, summary_source, replay_scope) do
-    suppressed_candidate_count =
-      summary_integer(filter_summary, "suppressed_candidate_count")
+    suppressed_candidate_count = summary_integer(filter_summary, "suppressed_candidate_count")
 
     invalid_resource_summary_input_count =
       summary_integer(filter_summary, "invalid_resource_summary_input_count")
@@ -11,32 +29,18 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.ResourceFilter.Summary 
     invalid_resource_summary_input_ids =
       Map.get(filter_summary, "invalid_resource_summary_input_ids")
 
-    suppressed_reason_counts = Map.get(filter_summary, "suppressed_reason_counts", %{})
+    fields =
+      Map.new(@copied_fields, fn
+        "directions" -> {"directions", Map.get(filter_summary, "directions", [])}
+        field -> {field, Map.get(filter_summary, field, %{})}
+      end)
 
-    spacecraft_counts =
-      Map.get(filter_summary, "resource_filter_spacecraft_counts", %{})
+    present? = fn
+      "directions" -> length(List.wrap(Map.fetch!(fields, "directions"))) > 0
+      field -> map_size(Map.fetch!(fields, field)) > 0
+    end
 
-    resource_counts =
-      Map.get(filter_summary, "resource_filter_resource_counts", %{})
-
-    blocking_dimension_counts =
-      Map.get(filter_summary, "resource_filter_blocking_dimension_counts", %{})
-
-    candidate_ids_by_spacecraft = Map.get(filter_summary, "candidate_ids_by_spacecraft", %{})
-    candidate_ids_by_resource = Map.get(filter_summary, "candidate_ids_by_resource", %{})
-
-    candidate_ids_by_blocking_dimension =
-      Map.get(filter_summary, "candidate_ids_by_blocking_dimension", %{})
-
-    direction_counts = Map.get(filter_summary, "direction_counts", %{})
-    directions = Map.get(filter_summary, "directions", [])
-    candidate_ids_by_direction = Map.get(filter_summary, "candidate_ids_by_direction", %{})
-    direction_routing = Map.get(filter_summary, "direction_routing", %{})
-
-    candidate_ids_by_suppressed_reason =
-      Map.get(filter_summary, "candidate_ids_by_suppressed_reason", %{})
-
-    source_report_paths = Map.get(filter_summary, "paths") || []
+    invalid_ids? = invalid_resource_summary_input_ids not in [nil, []]
 
     %{
       "model" => "artifact_only_candidate_refresh_resource_filter_replay_summary",
@@ -44,49 +48,20 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.ResourceFilter.Summary 
       "contract" => source_report_summary_contract(filter_summary, "resource_filter_report.v1"),
       "source_report_count" => summary_integer(filter_summary, "count"),
       "source_report_row_count" => summary_integer(filter_summary, "row_count"),
-      "source_report_paths" => source_report_paths,
+      "source_report_paths" => Map.get(filter_summary, "paths") || [],
       "suppressed_candidate_count" => suppressed_candidate_count,
       "invalid_resource_summary_input_count" => invalid_resource_summary_input_count,
       "invalid_resource_summary_input_ids" => invalid_resource_summary_input_ids,
-      "suppressed_reason_counts" => suppressed_reason_counts,
-      "candidate_ids_by_suppressed_reason" => candidate_ids_by_suppressed_reason,
-      "resource_filter_spacecraft_counts" => spacecraft_counts,
-      "candidate_ids_by_spacecraft" => candidate_ids_by_spacecraft,
-      "resource_filter_resource_counts" => resource_counts,
-      "candidate_ids_by_resource" => candidate_ids_by_resource,
-      "resource_filter_blocking_dimension_counts" => blocking_dimension_counts,
-      "candidate_ids_by_blocking_dimension" => candidate_ids_by_blocking_dimension,
-      "direction_counts" => direction_counts,
-      "directions" => directions,
-      "candidate_ids_by_direction" => candidate_ids_by_direction,
-      "direction_routing" => direction_routing,
       "trust_boundary_status" => Map.get(filter_summary, "trust_boundary_status"),
       "trust_boundaries" => Map.get(filter_summary, "trust_boundaries", []),
       "branch_local_resource_filter_pressure" =>
         suppressed_candidate_count + invalid_resource_summary_input_count > 0 or
-          map_size(suppressed_reason_counts) > 0 or map_size(spacecraft_counts) > 0 or
-          map_size(resource_counts) > 0 or map_size(blocking_dimension_counts) > 0 or
-          map_size(candidate_ids_by_spacecraft) > 0 or map_size(candidate_ids_by_resource) > 0 or
-          map_size(candidate_ids_by_blocking_dimension) > 0 or
-          map_size(direction_counts) > 0 or length(List.wrap(directions)) > 0 or
-          map_size(candidate_ids_by_direction) > 0 or map_size(direction_routing) > 0 or
-          map_size(candidate_ids_by_suppressed_reason) > 0 or
-          invalid_resource_summary_input_ids not in [nil, []],
+          Enum.any?(@copied_fields, present?) or invalid_ids?,
       "branch_local_candidate_suppression_pressure" =>
-        suppressed_candidate_count > 0 or map_size(suppressed_reason_counts) > 0 or
-          map_size(candidate_ids_by_spacecraft) > 0 or map_size(candidate_ids_by_resource) > 0 or
-          map_size(candidate_ids_by_blocking_dimension) > 0 or
-          map_size(candidate_ids_by_suppressed_reason) > 0 or map_size(direction_counts) > 0 or
-          length(List.wrap(directions)) > 0 or map_size(candidate_ids_by_direction) > 0 or
-          map_size(direction_routing) > 0,
+        suppressed_candidate_count > 0 or Enum.any?(@suppression_fields, present?),
       "branch_local_invalid_resource_summary_pressure" =>
-        invalid_resource_summary_input_count > 0 or
-          invalid_resource_summary_input_ids not in [nil, []],
-      "branch_local_resource_blocking_pressure" =>
-        map_size(spacecraft_counts) > 0 or map_size(resource_counts) > 0 or
-          map_size(blocking_dimension_counts) > 0 or map_size(candidate_ids_by_spacecraft) > 0 or
-          map_size(candidate_ids_by_resource) > 0 or
-          map_size(candidate_ids_by_blocking_dimension) > 0,
+        invalid_resource_summary_input_count > 0 or invalid_ids?,
+      "branch_local_resource_blocking_pressure" => Enum.any?(@blocking_fields, present?),
       "assumptions" => %{
         "execution_boundary" => "artifact_only_no_refresh_replay_mutation",
         "replay_scope" => replay_scope,
@@ -98,6 +73,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.ResourceFilter.Summary 
         "candidate_generation" => "not_performed_by_summary"
       }
     }
+    |> Map.merge(fields)
     |> compact_map()
   end
 
