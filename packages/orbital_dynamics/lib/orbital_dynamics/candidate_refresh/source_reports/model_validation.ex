@@ -1,30 +1,46 @@
 defmodule OrbitalDynamics.CandidateRefresh.SourceReports.ModelValidation do
   @moduledoc false
 
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.ModelAcceptance
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.ModelValidationArtifactReports
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.ModelValidationDirectReports
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.ModelValidationValueEncoding
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.ValidationSafetyCase
+  # model_acceptance_report.v1 reports and validation_safety_case_summary.v1 summaries.
+
+  alias OrbitalDynamics.CandidateRefresh.SourceReports.ReportCollection
+
+  import ReportCollection, only: [field: 2]
+
+  @acceptance_count_keys [
+    "model_count",
+    "accepted_count",
+    "review_required_count",
+    "blocked_count",
+    "unknown_model_count",
+    "validation_level_counts",
+    "model_ids_by_status",
+    "model_ids_by_validation_level",
+    "model_ids_by_intended_use"
+  ]
+
+  @safety_case_count_keys [
+    "evidence_count",
+    "evidence_status_counts",
+    "evidence_refs_by_status",
+    "evidence_refs_by_contract",
+    "blocked_evidence_count",
+    "review_required_evidence_count",
+    "accepted_evidence_count"
+  ]
 
   def model_acceptance_reports(
         refresh,
         source_result_artifacts_fun,
         inherit_result_artifact_trust_boundary_fun
       ) do
-    refresh
-    |> ModelValidationDirectReports.model_acceptance_reports()
-    |> Kernel.++(
-      ModelValidationArtifactReports.model_acceptance_reports(
-        refresh,
-        source_result_artifacts_fun,
-        inherit_result_artifact_trust_boundary_fun
-      )
+    ReportCollection.reports(
+      refresh,
+      source_result_artifacts_fun,
+      inherit_result_artifact_trust_boundary_fun,
+      {"source_model_acceptance_report", "model_acceptance_report"},
+      &model_acceptance_report?/1
     )
-    |> Enum.filter(fn {_path, report} -> ModelAcceptance.report?(report) end)
-    |> Enum.map(fn {path, report} ->
-      {path, ModelValidationValueEncoding.stringify_keys(report)}
-    end)
   end
 
   def validation_safety_case_summaries(
@@ -32,18 +48,35 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.ModelValidation do
         source_result_artifacts_fun,
         inherit_result_artifact_trust_boundary_fun
       ) do
-    refresh
-    |> ModelValidationDirectReports.validation_safety_case_summaries()
-    |> Kernel.++(
-      ModelValidationArtifactReports.validation_safety_case_summaries(
-        refresh,
-        source_result_artifacts_fun,
-        inherit_result_artifact_trust_boundary_fun
-      )
+    ReportCollection.reports(
+      refresh,
+      source_result_artifacts_fun,
+      inherit_result_artifact_trust_boundary_fun,
+      {"source_validation_safety_case_summary", "validation_safety_case_summary"},
+      &validation_safety_case_summary?/1
     )
-    |> Enum.filter(fn {_path, report} -> ValidationSafetyCase.report?(report) end)
-    |> Enum.map(fn {path, report} ->
-      {path, ModelValidationValueEncoding.stringify_keys(report)}
-    end)
   end
+
+  defp model_acceptance_report?(%{} = report) do
+    schema_contract = field(report, :schema_contract)
+    intended_use = field(report, :intended_use)
+    status = field(report, :status)
+    has_acceptance_counts? = Enum.any?(@acceptance_count_keys, &Map.has_key?(report, &1))
+
+    schema_contract in [nil, "model_acceptance_report.v1"] and
+      (intended_use not in [nil, ""] or status not in [nil, ""] or has_acceptance_counts?)
+  end
+
+  defp model_acceptance_report?(_report), do: false
+
+  defp validation_safety_case_summary?(%{} = report) do
+    schema_contract = field(report, :schema_contract)
+    status = field(report, :status)
+    has_safety_case_counts? = Enum.any?(@safety_case_count_keys, &Map.has_key?(report, &1))
+
+    schema_contract in [nil, "validation_safety_case_summary.v1"] and
+      (status not in [nil, ""] or has_safety_case_counts?)
+  end
+
+  defp validation_safety_case_summary?(_report), do: false
 end

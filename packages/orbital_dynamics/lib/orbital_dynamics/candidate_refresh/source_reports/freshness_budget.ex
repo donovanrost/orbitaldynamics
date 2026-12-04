@@ -1,21 +1,30 @@
 defmodule OrbitalDynamics.CandidateRefresh.SourceReports.FreshnessBudget do
   @moduledoc false
 
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.Freshness
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.FreshnessBudgetTraversal
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.RefreshBudget
+  # freshness_report.v1 and refresh_budget_report.v1 reports.
+
+  alias OrbitalDynamics.CandidateRefresh.SourceReports.ReportCollection
+
+  import ReportCollection, only: [field: 2]
+
+  @budget_count_keys [
+    "input_candidate_count",
+    "kept_candidate_count",
+    "dropped_candidate_count",
+    "max_candidate_activities"
+  ]
 
   def freshness_reports(
         refresh,
         source_result_artifacts_fun,
         inherit_result_artifact_trust_boundary_fun
       ) do
-    FreshnessBudgetTraversal.reports(
+    ReportCollection.reports(
       refresh,
       source_result_artifacts_fun,
       inherit_result_artifact_trust_boundary_fun,
-      Freshness,
-      "freshness_report"
+      {"source_freshness_report", "freshness_report"},
+      &freshness_report?/1
     )
   end
 
@@ -24,12 +33,32 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.FreshnessBudget do
         source_result_artifacts_fun,
         inherit_result_artifact_trust_boundary_fun
       ) do
-    FreshnessBudgetTraversal.reports(
+    ReportCollection.reports(
       refresh,
       source_result_artifacts_fun,
       inherit_result_artifact_trust_boundary_fun,
-      RefreshBudget,
-      "refresh_budget_report"
+      {"source_refresh_budget_report", "refresh_budget_report"},
+      &refresh_budget_report?/1
     )
   end
+
+  defp freshness_report?(%{} = report) do
+    schema_contract = field(report, :schema_contract)
+    status = field(report, :status)
+    freshness_status = field(report, :freshness_status)
+
+    (status not in [nil, ""] or freshness_status not in [nil, ""]) and
+      schema_contract in [nil, "freshness_report.v1"]
+  end
+
+  defp freshness_report?(_report), do: false
+
+  defp refresh_budget_report?(%{} = report) do
+    schema_contract = field(report, :schema_contract)
+    has_budget_counts? = Enum.any?(@budget_count_keys, &Map.has_key?(report, &1))
+
+    has_budget_counts? and schema_contract in [nil, "refresh_budget_report.v1"]
+  end
+
+  defp refresh_budget_report?(_report), do: false
 end
