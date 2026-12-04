@@ -1,5 +1,7 @@
 defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.StationCalendar.ProviderContention do
   @moduledoc false
+
+  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common.Direction
   # Values read from the provider calendar contention groups of one station calendar
   # (or station reservation) report: their providers, ground stations, directions,
   # source calendar entries and capacity fractions.
@@ -253,7 +255,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.StationCalendar.P
     ]
     |> List.flatten()
     |> Enum.map(&ValueEncoding.encode_value/1)
-    |> Enum.map(&Report.normalize_direction/1)
+    |> Enum.map(&Direction.normalize/1)
     |> Enum.reject(&is_nil/1)
     |> Enum.uniq()
     |> Enum.sort()

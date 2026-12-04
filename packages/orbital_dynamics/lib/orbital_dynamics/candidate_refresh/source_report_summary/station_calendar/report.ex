@@ -1,5 +1,7 @@
 defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.StationCalendar.Report do
   @moduledoc false
+
+  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common.Direction
   # Values read from one `station_calendar_report.v1`: its affected contact rows and
   # the stations, availabilities, directions, reservations and capacities they carry.
   # Provider calendar contention groups are read by `StationCalendar.ProviderContention`.
@@ -11,31 +13,6 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.StationCalendar.R
 
   import OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common,
     only: [merge_count_maps: 1, merge_string_list_maps: 1, sorted_string_values: 1]
-
-  @direction_aliases %{
-    "cmd" => "command",
-    "commanding" => "command",
-    "commands" => "command",
-    "sband_command" => "command",
-    "s_band_command" => "command",
-    "uplink" => "uplink",
-    "up" => "uplink",
-    "up_link" => "uplink",
-    "dl" => "downlink",
-    "down" => "downlink",
-    "downlinking" => "downlink",
-    "downlink" => "downlink",
-    "down_link" => "downlink",
-    "tracking" => "tracking",
-    "track" => "tracking",
-    "track_ing" => "tracking",
-    "tracking_pass" => "tracking",
-    "health" => "health_check",
-    "health_check" => "health_check",
-    "healthcheck" => "health_check",
-    "health_check_window" => "health_check",
-    "contact" => "contact"
-  }
 
   @contact_id_fields ["contact_id", "source_contact_id", "candidate_id"]
 
@@ -195,7 +172,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.StationCalendar.R
     ]
     |> List.flatten()
     |> Enum.map(&ValueEncoding.encode_value/1)
-    |> Enum.map(&normalize_direction/1)
+    |> Enum.map(&Direction.normalize/1)
     |> Enum.reject(&is_nil/1)
     |> Enum.uniq()
     |> Enum.sort()
@@ -211,22 +188,6 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.StationCalendar.R
           nil
       end
     end)
-  end
-
-  def normalize_direction(direction) when direction in [nil, ""], do: nil
-
-  def normalize_direction(direction) do
-    direction
-    |> ValueEncoding.encode_value()
-    |> String.trim()
-    |> String.downcase()
-    |> String.replace(~r/[\s-]+/, "_")
-    |> case do
-      token when is_map_key(@direction_aliases, token) -> Map.fetch!(@direction_aliases, token)
-      "nil" -> nil
-      "" -> nil
-      value -> value
-    end
   end
 
   def normalize_number_list(nil), do: nil

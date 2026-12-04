@@ -1,10 +1,11 @@
 defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.ContactContention.DirectionRouting.Correlation do
   @moduledoc false
 
+  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common.Direction
+
   # Correlates contact contention direction counts, contact ids by direction and contact
   # id counts with each other.
 
-  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.ContactContention.DirectionRouting.ConflictGroupDirections.ContactPairs
   alias OrbitalDynamics.CandidateRefresh.ValueEncoding
 
   def contact_ids_by_direction(direction_counts, contact_ids_by_direction, contact_id_counts) do
@@ -107,7 +108,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.ContactContention
 
   defp canonical_direction(direction) do
     direction
-    |> ContactPairs.normalize_direction()
+    |> Direction.normalize()
     |> case do
       direction when direction in [nil, "", "mixed", "contact"] -> nil
       direction -> ValueEncoding.stable_id_or_nil(direction)

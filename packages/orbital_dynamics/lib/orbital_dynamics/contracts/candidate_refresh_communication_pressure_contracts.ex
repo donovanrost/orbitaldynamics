@@ -1,10 +1,11 @@
 defmodule OrbitalDynamics.Contracts.CandidateRefreshCommunicationPressureContracts do
   @moduledoc false
 
+  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common.Direction
+
   alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.ContactContention.CountFields.CountMaps.ResourceScopes
 
   alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.ContactContention.DirectionRouting.{
-    ConflictGroupDirections.ContactPairs,
     Correlation,
     RouteMap
   }
@@ -620,7 +621,7 @@ defmodule OrbitalDynamics.Contracts.CandidateRefreshCommunicationPressureContrac
        )
        when is_map(counts) do
     Enum.reduce(counts, issues, fn {direction, count}, acc ->
-      canonical_direction = ContactPairs.normalize_direction(direction)
+      canonical_direction = Direction.normalize(direction)
 
       if is_integer(count) and count > 0 and StableIdValidation.valid?(direction) and
            canonical_direction == direction and direction not in ["mixed", "contact"] do

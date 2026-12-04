@@ -1,5 +1,7 @@
 defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.LinkCapacity.Report do
   @moduledoc false
+
+  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common.Direction
   # Values read from one link capacity input: a `link_capacity_report.v1` report or a
   # `link_capacity_summary.v1` / `relay_data_path_summary.v1` summary. Values come from
   # the report's rows (the report itself when it has none) and fall back to the
@@ -81,31 +83,6 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.LinkCapacity.Repo
       {"relay_spacecraft_ids", ~w(relay_chain_spacecraft_ids relay_spacecraft_id)},
     "ground_downlink_contact_ids" =>
       {"ground_downlink_contact_ids", ~w(ground_downlink_contact_id)}
-  }
-
-  @direction_aliases %{
-    "cmd" => "command",
-    "commanding" => "command",
-    "commands" => "command",
-    "sband_command" => "command",
-    "s_band_command" => "command",
-    "uplink" => "uplink",
-    "up" => "uplink",
-    "up_link" => "uplink",
-    "dl" => "downlink",
-    "down" => "downlink",
-    "downlinking" => "downlink",
-    "downlink" => "downlink",
-    "down_link" => "downlink",
-    "tracking" => "tracking",
-    "track" => "tracking",
-    "track_ing" => "tracking",
-    "tracking_pass" => "tracking",
-    "health" => "health_check",
-    "health_check" => "health_check",
-    "healthcheck" => "health_check",
-    "health_check_window" => "health_check",
-    "contact" => "contact"
   }
 
   def identifiers, do: @identifiers
@@ -438,7 +415,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.LinkCapacity.Repo
       get_in(row, ["activity_context", "type"]),
       get_in(row, ["activity_context", "activity_type"])
     ]
-    |> Enum.map(&normalize_direction/1)
+    |> Enum.map(&Direction.normalize/1)
     |> Enum.find(&(&1 not in [nil, ""]))
   end
 
@@ -731,20 +708,4 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.LinkCapacity.Repo
   defp stringify_keys(value), do: ValueEncoding.stringify_keys(value)
   defp stable_id_or_nil(value), do: ValueEncoding.stable_id_or_nil(value)
   defp numeric_value(value), do: ValueEncoding.numeric_value(value)
-
-  defp normalize_direction(direction) when direction in [nil, ""], do: nil
-
-  defp normalize_direction(direction) do
-    direction
-    |> ValueEncoding.encode_value()
-    |> String.trim()
-    |> String.downcase()
-    |> String.replace(~r/[\s-]+/, "_")
-    |> case do
-      token when is_map_key(@direction_aliases, token) -> Map.fetch!(@direction_aliases, token)
-      "nil" -> nil
-      "" -> nil
-      value -> value
-    end
-  end
 end

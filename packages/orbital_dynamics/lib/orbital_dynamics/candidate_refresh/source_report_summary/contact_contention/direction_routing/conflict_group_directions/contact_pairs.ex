@@ -1,35 +1,12 @@
 defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.ContactContention.DirectionRouting.ConflictGroupDirections.ContactPairs do
   @moduledoc false
+
   # Reads the {direction, contact id} pairs out of a contact contention report's
   # conflict groups.
 
+  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common.Direction
   alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common.EncodedValue
   alias OrbitalDynamics.CandidateRefresh.ValueEncoding
-
-  @direction_aliases %{
-    "cmd" => "command",
-    "commanding" => "command",
-    "commands" => "command",
-    "sband_command" => "command",
-    "s_band_command" => "command",
-    "uplink" => "uplink",
-    "up" => "uplink",
-    "up_link" => "uplink",
-    "dl" => "downlink",
-    "down" => "downlink",
-    "downlinking" => "downlink",
-    "downlink" => "downlink",
-    "down_link" => "downlink",
-    "tracking" => "tracking",
-    "track" => "tracking",
-    "track_ing" => "tracking",
-    "tracking_pass" => "tracking",
-    "health" => "health_check",
-    "health_check" => "health_check",
-    "healthcheck" => "health_check",
-    "health_check_window" => "health_check",
-    "contact" => "contact"
-  }
 
   # Directions that do not route a contact on their own.
   @unrouted_directions [nil, "", "mixed", "contact"]
@@ -38,21 +15,6 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.ContactContention
     report
     |> Map.get("conflict_groups", [])
     |> Enum.flat_map(&group_pairs/1)
-  end
-
-  def normalize_direction(direction) when direction in [nil, ""], do: nil
-
-  def normalize_direction(direction) do
-    direction
-    |> EncodedValue.value()
-    |> String.trim()
-    |> String.downcase()
-    |> String.replace(~r/[\s-]+/, "_")
-    |> case do
-      token when is_map_key(@direction_aliases, token) -> Map.fetch!(@direction_aliases, token)
-      token when token in ["nil", ""] -> nil
-      token -> token
-    end
   end
 
   # The group's source contact candidates, or else each of its contacts in each of its
@@ -85,7 +47,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.ContactContention
   defp group_directions(group) do
     [group["directions"], group["direction"]]
     |> List.flatten()
-    |> Enum.map(&normalize_direction/1)
+    |> Enum.map(&Direction.normalize/1)
     |> Enum.reject(&(&1 in @unrouted_directions))
     |> Enum.uniq()
   end
@@ -107,7 +69,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.ContactContention
         get_in(contact, ["activity_context", "direction"]),
         group["direction"]
       ]
-      |> Enum.map(&normalize_direction/1)
+      |> Enum.map(&Direction.normalize/1)
       |> Enum.find(&(&1 not in @unrouted_directions))
 
     contact_id =

@@ -1,5 +1,7 @@
 defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.ResourceProjection.Report do
   @moduledoc false
+
+  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common.Direction
   # Values read from one `resource_projection_report.v1`: its counts, invalid inputs
   # and trust boundaries, and the identities, pressure and direction each projected
   # resource row carries. Rows name the same entity in several places (direct
@@ -117,31 +119,6 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.ResourceProjectio
     ["type"],
     ["source_activity", "type"]
   ]
-
-  @direction_aliases %{
-    "cmd" => "command",
-    "commanding" => "command",
-    "commands" => "command",
-    "sband_command" => "command",
-    "s_band_command" => "command",
-    "uplink" => "uplink",
-    "up" => "uplink",
-    "up_link" => "uplink",
-    "dl" => "downlink",
-    "down" => "downlink",
-    "downlinking" => "downlink",
-    "downlink" => "downlink",
-    "down_link" => "downlink",
-    "tracking" => "tracking",
-    "track" => "tracking",
-    "track_ing" => "tracking",
-    "tracking_pass" => "tracking",
-    "health" => "health_check",
-    "health_check" => "health_check",
-    "healthcheck" => "health_check",
-    "health_check_window" => "health_check",
-    "contact" => "contact"
-  }
 
   ## Counts
 
@@ -354,25 +331,8 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.ResourceProjectio
 
     @direction_paths
     |> Enum.map(&get_in(row, &1))
-    |> Enum.map(&normalize_direction/1)
+    |> Enum.map(&Direction.normalize/1)
     |> Enum.find(&(&1 not in [nil, ""]))
-  end
-
-  defp normalize_direction(direction) when direction in [nil, ""], do: nil
-
-  defp normalize_direction(direction) do
-    token =
-      direction
-      |> EncodedValue.value()
-      |> String.trim()
-      |> String.downcase()
-      |> String.replace(~r/[\s-]+/, "_")
-
-    case Map.fetch(@direction_aliases, token) do
-      {:ok, token} -> token
-      :error when token in ["nil", ""] -> nil
-      :error -> token
-    end
   end
 
   def direction_counts(report) do

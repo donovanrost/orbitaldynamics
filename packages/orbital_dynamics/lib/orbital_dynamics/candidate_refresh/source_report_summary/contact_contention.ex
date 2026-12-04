@@ -1,5 +1,7 @@
 defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.ContactContention do
   @moduledoc false
+
+  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common.Direction
   # Summarizes the `contact_contention_report.v1` inputs of a candidate refresh. Every
   # count map, id list and direction route is kept only when it correlates with the
   # conflict group and invalid input counts the reports declare.
@@ -152,7 +154,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.ContactContention
   defp declared_direction_counts(%{} = counts) do
     counts
     |> Enum.reduce(%{}, fn {direction, count}, acc ->
-      case {ContactPairs.normalize_direction(direction), NumericValue.value(count)} do
+      case {Direction.normalize(direction), NumericValue.value(count)} do
         {nil, _count} ->
           acc
 

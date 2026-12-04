@@ -1,5 +1,7 @@
 defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.ContactIntent.Report do
   @moduledoc false
+
+  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common.Direction
   # Reads values out of one contact intent input: a raw `contact_intent.v1` intent, or a
   # compact `contact_intent_summary.v1` summary.
 
@@ -9,31 +11,6 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.ContactIntent.Rep
   alias OrbitalDynamics.CandidateRefresh.StationCapacity
   alias OrbitalDynamics.CandidateRefresh.ValueEncoding
   alias OrbitalDynamics.Communications.ContactIntent, as: CommunicationsContactIntent
-
-  @direction_aliases %{
-    "cmd" => "command",
-    "commanding" => "command",
-    "commands" => "command",
-    "sband_command" => "command",
-    "s_band_command" => "command",
-    "uplink" => "uplink",
-    "up" => "uplink",
-    "up_link" => "uplink",
-    "dl" => "downlink",
-    "down" => "downlink",
-    "downlinking" => "downlink",
-    "downlink" => "downlink",
-    "down_link" => "downlink",
-    "tracking" => "tracking",
-    "track" => "tracking",
-    "track_ing" => "tracking",
-    "tracking_pass" => "tracking",
-    "health" => "health_check",
-    "health_check" => "health_check",
-    "healthcheck" => "health_check",
-    "health_check_window" => "health_check",
-    "contact" => "contact"
-  }
 
   ## Raw contact intents
 
@@ -56,7 +33,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.ContactIntent.Rep
       get_in(intent, ["source_activity", "direction"]),
       get_in(intent, ["source_activity", "activity_context", "direction"])
     ]
-    |> Enum.map(&normalize_direction/1)
+    |> Enum.map(&Direction.normalize/1)
     |> Enum.find(&(&1 not in [nil, ""]))
   end
 
@@ -73,20 +50,6 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.ContactIntent.Rep
     ]
     |> Enum.map(&ValueEncoding.stable_id_or_nil/1)
     |> Enum.find(&(&1 not in [nil, ""]))
-  end
-
-  defp normalize_direction(direction) when direction in [nil, ""], do: nil
-
-  defp normalize_direction(direction) do
-    direction
-    |> EncodedValue.value()
-    |> String.trim()
-    |> String.downcase()
-    |> String.replace(~r/[\s-]+/, "_")
-    |> case do
-      token when token in ["nil", ""] -> nil
-      token -> Map.get(@direction_aliases, token, token)
-    end
   end
 
   # The station calendar state an intent reports when its station is unavailable,

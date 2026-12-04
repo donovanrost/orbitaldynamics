@@ -1,5 +1,7 @@
 defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.ContactContentionResolution.Report do
   @moduledoc false
+
+  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common.Direction
   # Values read from one `contact_contention_resolution_report.v1`: its
   # recommendations, the selected and deferred contacts they name, their
   # directions and ground stations, and the station capacity those contacts
@@ -10,31 +12,6 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.ContactContention
   alias OrbitalDynamics.CandidateRefresh.ValueEncoding
 
   @stable_id_pattern ~r/^[A-Za-z0-9][A-Za-z0-9._:@-]*$/
-
-  @direction_aliases %{
-    "cmd" => "command",
-    "commanding" => "command",
-    "commands" => "command",
-    "sband_command" => "command",
-    "s_band_command" => "command",
-    "uplink" => "uplink",
-    "up" => "uplink",
-    "up_link" => "uplink",
-    "dl" => "downlink",
-    "down" => "downlink",
-    "downlinking" => "downlink",
-    "downlink" => "downlink",
-    "down_link" => "downlink",
-    "tracking" => "tracking",
-    "track" => "tracking",
-    "track_ing" => "tracking",
-    "tracking_pass" => "tracking",
-    "health" => "health_check",
-    "health_check" => "health_check",
-    "healthcheck" => "health_check",
-    "health_check_window" => "health_check",
-    "contact" => "contact"
-  }
 
   # A contact's required station capacity, as a fraction and then as a percent,
   # from the first of these fields that is numeric.
@@ -392,7 +369,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.ContactContention
         get_in(contact, ["activity_context", "direction"]),
         recommendation["direction"]
       ]
-      |> Enum.map(&normalize_direction/1)
+      |> Enum.map(&Direction.normalize/1)
       |> Enum.find(&(&1 not in [nil, "", "mixed", "contact"]))
 
     contact_id =
@@ -413,7 +390,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.ContactContention
   defp recommendation_directions(recommendation) do
     [recommendation["directions"], recommendation["direction"]]
     |> List.flatten()
-    |> Enum.map(&normalize_direction/1)
+    |> Enum.map(&Direction.normalize/1)
     |> Enum.reject(&(&1 in [nil, "", "mixed", "contact"]))
     |> Enum.uniq()
   end
@@ -508,7 +485,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.ContactContention
   defp normalize_direction_count_map(%{} = counts) do
     counts
     |> Enum.reduce(%{}, fn {direction, count}, acc ->
-      case {normalize_direction(direction), numeric_value(count)} do
+      case {Direction.normalize(direction), numeric_value(count)} do
         {nil, _count} -> acc
         {_direction, nil} -> acc
         {direction, count} -> Map.update(acc, direction, trunc(count), &(&1 + trunc(count)))
@@ -564,20 +541,4 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.ContactContention
     do: value |> Integer.to_string() |> stable_id_or_nil()
 
   defp stable_id_or_nil(_value), do: nil
-
-  defp normalize_direction(direction) when direction in [nil, ""], do: nil
-
-  defp normalize_direction(direction) do
-    direction
-    |> ValueEncoding.encode_value()
-    |> String.trim()
-    |> String.downcase()
-    |> String.replace(~r/[\s-]+/, "_")
-    |> case do
-      token when is_map_key(@direction_aliases, token) -> Map.fetch!(@direction_aliases, token)
-      "nil" -> nil
-      "" -> nil
-      value -> value
-    end
-  end
 end
