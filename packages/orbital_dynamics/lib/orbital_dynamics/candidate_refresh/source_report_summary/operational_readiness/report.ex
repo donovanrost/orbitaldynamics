@@ -1,5 +1,8 @@
 defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.OperationalReadiness.Report do
   @moduledoc false
+
+  alias OrbitalDynamics.OperationalReadiness.AvailabilityReasons
+  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common.StationAvailability
   # Values read from one `operational_readiness_report.v1`: its readiness flags, the
   # counts and ids its `evidence` map carries, its gates' analysis modes and
   # resource availability reasons, and its non-passed gates grouped by status and
@@ -17,19 +20,9 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.OperationalReadin
       sorted_string_values: 1
     ]
 
-  @station_availability_reasons ~w(
-    ground_station_capacity_zero
-    ground_station_reduced_capacity_insufficient
-    ground_station_reserved
-    ground_station_unavailable
-  )
+  @station_availability_reasons AvailabilityReasons.station_availability()
 
-  @unavailable_resource_reasons ~w(
-    antenna_unavailable
-    payload_unavailable
-    spacecraft_degraded_payload_unavailable
-    spacecraft_unavailable
-  )
+  @unavailable_resource_reasons AvailabilityReasons.unavailable_resource()
 
   # Reason id families: the gate field listing the ids, and the reasons kept (nil
   # keeps every reason).
@@ -132,8 +125,12 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.OperationalReadin
   # and the gates' station counts.
   def station_availability_reason_counts(report) do
     [
-      report |> evidence_map("station_availability_reason_counts") |> station_reason_counts(),
-      report |> evidence_map("resource_availability_reason_counts") |> station_reason_counts(),
+      report
+      |> evidence_map("station_availability_reason_counts")
+      |> StationAvailability.reason_counts(),
+      report
+      |> evidence_map("resource_availability_reason_counts")
+      |> StationAvailability.reason_counts(),
       report
       |> Map.get("gates", [])
       |> Enum.map(&gate_station_reason_counts/1)
@@ -142,31 +139,8 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.OperationalReadin
     |> Enum.find(%{}, &(&1 not in [nil, %{}]))
   end
 
-  defp gate_station_reason_counts(%{} = gate) do
-    station_counts =
-      gate |> Map.get("station_availability_reason_counts") |> station_reason_counts()
-
-    resource_counts =
-      gate |> Map.get("resource_availability_reason_counts") |> station_reason_counts()
-
-    if station_counts in [nil, %{}], do: resource_counts || %{}, else: station_counts
-  end
-
+  defp gate_station_reason_counts(%{} = gate), do: StationAvailability.row_reason_counts(gate)
   defp gate_station_reason_counts(_gate), do: %{}
-
-  defp station_reason_counts(%{} = counts) do
-    Enum.reduce(counts, %{}, fn {reason, count}, acc ->
-      reason = NormalizedToken.value(reason)
-
-      if reason in @station_availability_reasons and is_integer(count) and count > 0 do
-        Map.update(acc, reason, count, &(&1 + count))
-      else
-        acc
-      end
-    end)
-  end
-
-  defp station_reason_counts(_counts), do: %{}
 
   ## Gate ids
 

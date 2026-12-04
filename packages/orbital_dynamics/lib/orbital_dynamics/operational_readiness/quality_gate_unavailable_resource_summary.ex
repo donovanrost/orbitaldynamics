@@ -1,24 +1,16 @@
 defmodule OrbitalDynamics.OperationalReadiness.QualityGateUnavailableResourceSummary do
   @moduledoc false
 
+  alias OrbitalDynamics.OperationalReadiness.AvailabilityReasons
+
   alias OrbitalDynamics.OperationalReadiness.EvidenceNormalization
   alias OrbitalDynamics.OperationalReadiness.ResourceAvailabilityEvidence
 
   @schema_contract "operational_quality_gate_unavailable_resource_summary.v1"
 
-  @unavailable_resource_reasons ~w(
-    antenna_unavailable
-    payload_unavailable
-    spacecraft_degraded_payload_unavailable
-    spacecraft_unavailable
-  )
+  @unavailable_resource_reasons AvailabilityReasons.unavailable_resource()
 
-  @station_availability_reasons ~w(
-    ground_station_capacity_zero
-    ground_station_reduced_capacity_insufficient
-    ground_station_reserved
-    ground_station_unavailable
-  )
+  @station_availability_reasons AvailabilityReasons.station_availability()
 
   def build(quality_gate_report) do
     resource_rows = quality_gate_report |> rows() |> resource_availability_rows()

@@ -1,25 +1,17 @@
 defmodule OrbitalDynamics.OperationalReadiness.QualityGateRow do
   @moduledoc false
 
+  alias OrbitalDynamics.OperationalReadiness.AvailabilityReasons
+
   alias OrbitalDynamics.OperationalReadiness.AdapterBoundaryGate
   alias OrbitalDynamics.OperationalReadiness.CadenceImportGate
   alias OrbitalDynamics.OperationalReadiness.OperatorTrainingGate
   alias OrbitalDynamics.OperationalReadiness.ResourceAvailabilityEvidence
   alias OrbitalDynamics.OperationalReadiness.SourceIdentity
 
-  @unavailable_resource_reasons ~w(
-    antenna_unavailable
-    payload_unavailable
-    spacecraft_degraded_payload_unavailable
-    spacecraft_unavailable
-  )
+  @unavailable_resource_reasons AvailabilityReasons.unavailable_resource()
 
-  @station_availability_reasons ~w(
-    ground_station_capacity_zero
-    ground_station_reduced_capacity_insufficient
-    ground_station_reserved
-    ground_station_unavailable
-  )
+  @station_availability_reasons AvailabilityReasons.station_availability()
 
   def build(gate, readiness_report, rank) do
     %{

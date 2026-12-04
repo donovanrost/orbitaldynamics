@@ -1,5 +1,8 @@
 defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.QualityGate.Report do
   @moduledoc false
+
+  alias OrbitalDynamics.OperationalReadiness.AvailabilityReasons
+  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common.StationAvailability
   # Values read from one `quality_gate_report.v1`. Most values come from the
   # report's map rows when it has any, and from the report's own aggregate fields
   # otherwise; the `list/2` and `id_map/2` readers only read the aggregate fields.
@@ -38,19 +41,9 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.QualityGate.Repor
 
   @non_passed_statuses ["review_required", "analysis_only", "blocked"]
 
-  @station_availability_reasons ~w(
-    ground_station_capacity_zero
-    ground_station_reduced_capacity_insufficient
-    ground_station_reserved
-    ground_station_unavailable
-  )
+  @station_availability_reasons AvailabilityReasons.station_availability()
 
-  @unavailable_resource_reasons ~w(
-    antenna_unavailable
-    payload_unavailable
-    spacecraft_degraded_payload_unavailable
-    spacecraft_unavailable
-  )
+  @unavailable_resource_reasons AvailabilityReasons.unavailable_resource()
 
   # Reason id families: {report id field, report count field, row id field,
   # row count field, reasons kept (nil keeps every reason)}.
@@ -130,11 +123,11 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.QualityGate.Repor
       [] ->
         report
         |> Map.get("station_availability_reason_counts", %{})
-        |> station_reason_counts()
+        |> StationAvailability.reason_counts()
 
       rows ->
         rows
-        |> Enum.map(&row_station_reason_counts/1)
+        |> Enum.map(&StationAvailability.row_reason_counts/1)
         |> merge_count_maps()
     end
   end
@@ -153,30 +146,6 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.QualityGate.Repor
       reasons -> ids |> Enum.map(&NormalizedToken.value/1) |> Enum.filter(&(&1 in reasons))
     end
   end
-
-  defp row_station_reason_counts(%{} = row) do
-    station_counts =
-      row |> Map.get("station_availability_reason_counts") |> station_reason_counts()
-
-    resource_counts =
-      row |> Map.get("resource_availability_reason_counts") |> station_reason_counts()
-
-    if station_counts == %{}, do: resource_counts, else: station_counts
-  end
-
-  defp station_reason_counts(%{} = counts) do
-    Enum.reduce(counts, %{}, fn {reason, count}, acc ->
-      reason = NormalizedToken.value(reason)
-
-      if reason in @station_availability_reasons and is_integer(count) and count > 0 do
-        Map.update(acc, reason, count, &(&1 + count))
-      else
-        acc
-      end
-    end)
-  end
-
-  defp station_reason_counts(_counts), do: %{}
 
   defp context_reason_ids(%{} = context, id_field, count_field) do
     list_value(Map.get(context, id_field)) ++ Map.keys(Map.get(context, count_field) || %{})
