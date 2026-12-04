@@ -4,7 +4,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.StationReservatio
 
   alias __MODULE__.Report
 
-  alias OrbitalDynamics.CandidateRefresh.ReplaySummary.StationCalendar.SourceReportFields.ProviderContention.Report,
+  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.StationCalendar.ProviderContention,
     as: ProviderContentionReport
 
   alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common.EncodedValue
