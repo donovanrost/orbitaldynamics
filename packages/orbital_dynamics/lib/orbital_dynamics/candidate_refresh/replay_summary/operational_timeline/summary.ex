@@ -1,48 +1,39 @@
 defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.OperationalTimeline.Summary do
   @moduledoc false
 
+  @feedback_count_fields ~w(
+    contact_feedback_count command_feedback_count maneuver_feedback_count
+    observation_feedback_count station_throughput_feedback_count
+  )
+
+  @integrity_count_fields ~w(
+    timeline_integrity_issue_count dependency_integrity_issue_count
+    exclusivity_integrity_issue_count
+  )
+
+  @reservation_count_fields ~w(
+    station_reservation_evidence_row_count station_reservation_expiration_evidence_row_count
+  )
+
+  @review_map_fields ~w(
+    operational_kind_counts activity_status_counts approval_status_counts
+    required_operator_action_counts cadence_import_status_counts
+    timeline_integrity_issue_type_counts
+  )
+
   def summary(timeline_summary, summary_source, replay_scope) do
-    contact_count = summary_integer(timeline_summary, "contact_feedback_count")
-    command_count = summary_integer(timeline_summary, "command_feedback_count")
-    maneuver_count = summary_integer(timeline_summary, "maneuver_feedback_count")
-    observation_count = summary_integer(timeline_summary, "observation_feedback_count")
-
-    station_throughput_count =
-      summary_integer(timeline_summary, "station_throughput_feedback_count")
-
-    integrity_count = summary_integer(timeline_summary, "timeline_integrity_issue_count")
-    dependency_count = summary_integer(timeline_summary, "dependency_integrity_issue_count")
-    exclusivity_count = summary_integer(timeline_summary, "exclusivity_integrity_issue_count")
-
-    operational_kind_counts = Map.get(timeline_summary, "operational_kind_counts", %{})
-    activity_status_counts = Map.get(timeline_summary, "activity_status_counts", %{})
-    approval_status_counts = Map.get(timeline_summary, "approval_status_counts", %{})
-
-    required_action_counts =
-      Map.get(timeline_summary, "required_operator_action_counts", %{})
-
-    cadence_import_status_counts =
-      Map.get(timeline_summary, "cadence_import_status_counts", %{})
-
-    integrity_issue_type_counts =
-      Map.get(timeline_summary, "timeline_integrity_issue_type_counts", %{})
-
-    reservation_count =
-      summary_integer(timeline_summary, "station_reservation_evidence_row_count")
-
-    reservation_expiration_count =
-      summary_integer(timeline_summary, "station_reservation_expiration_evidence_row_count")
-
-    input_keys = Map.get(timeline_summary, "input_keys", [])
-    feedback_count = contact_count + command_count + maneuver_count + observation_count
-    integrity_pressure_count = integrity_count + dependency_count + exclusivity_count
-
-    activity_id_counts = Map.get(timeline_summary, "activity_id_counts", %{})
-
-    timeline_review_pressure =
-      map_size(operational_kind_counts) > 0 or map_size(activity_status_counts) > 0 or
-        map_size(approval_status_counts) > 0 or map_size(required_action_counts) > 0 or
-        map_size(cadence_import_status_counts) > 0 or map_size(integrity_issue_type_counts) > 0
+    fields =
+      Map.new(
+        @feedback_count_fields ++ @integrity_count_fields ++ @reservation_count_fields,
+        &{&1, summary_integer(timeline_summary, &1)}
+      )
+      |> Map.merge(
+        Map.new(
+          ["activity_id_counts" | @review_map_fields],
+          &{&1, Map.get(timeline_summary, &1, %{})}
+        )
+      )
+      |> Map.put("input_keys", Map.get(timeline_summary, "input_keys", []))
 
     %{
       "model" => "artifact_only_candidate_refresh_operational_timeline_replay_summary",
@@ -52,35 +43,8 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.OperationalTimeline.Sum
       "source_report_count" => summary_integer(timeline_summary, "count"),
       "source_report_row_count" => summary_integer(timeline_summary, "row_count"),
       "source_report_paths" => Map.get(timeline_summary, "paths", []),
-      "contact_feedback_count" => contact_count,
-      "command_feedback_count" => command_count,
-      "maneuver_feedback_count" => maneuver_count,
-      "observation_feedback_count" => observation_count,
-      "station_throughput_feedback_count" => station_throughput_count,
-      "operational_kind_counts" => operational_kind_counts,
-      "activity_id_counts" => activity_id_counts,
-      "activity_status_counts" => activity_status_counts,
-      "approval_status_counts" => approval_status_counts,
-      "required_operator_action_counts" => required_action_counts,
-      "cadence_import_status_counts" => cadence_import_status_counts,
-      "timeline_integrity_issue_count" => integrity_count,
-      "dependency_integrity_issue_count" => dependency_count,
-      "exclusivity_integrity_issue_count" => exclusivity_count,
-      "timeline_integrity_issue_type_counts" => integrity_issue_type_counts,
-      "station_reservation_evidence_row_count" => reservation_count,
-      "station_reservation_expiration_evidence_row_count" => reservation_expiration_count,
-      "input_keys" => input_keys,
       "trust_boundary_status" => Map.get(timeline_summary, "trust_boundary_status"),
       "trust_boundaries" => Map.get(timeline_summary, "trust_boundaries", []),
-      "branch_local_operational_timeline_pressure" =>
-        feedback_count + station_throughput_count + integrity_pressure_count > 0 or
-          input_keys != [] or map_size(activity_id_counts) > 0 or
-          reservation_count + reservation_expiration_count > 0 or timeline_review_pressure,
-      "branch_local_feedback_pressure" => feedback_count + station_throughput_count > 0,
-      "branch_local_activity_routing_pressure" => map_size(activity_id_counts) > 0,
-      "branch_local_integrity_pressure" => integrity_pressure_count > 0,
-      "branch_local_station_reservation_pressure" =>
-        reservation_count + reservation_expiration_count > 0,
       "assumptions" => %{
         "execution_boundary" => "artifact_only_no_refresh_replay_mutation",
         "replay_scope" => replay_scope,
@@ -93,7 +57,29 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.OperationalTimeline.Sum
         "candidate_generation" => "not_performed_by_summary"
       }
     }
+    |> Map.merge(fields)
+    |> Map.merge(pressure(fields))
     |> compact_map()
+  end
+
+  defp pressure(fields) do
+    sum = &(&1 |> Enum.map(fn field -> Map.fetch!(fields, field) end) |> Enum.sum())
+    present? = &(map_size(Map.fetch!(fields, &1)) > 0)
+
+    feedback_count = sum.(@feedback_count_fields)
+    integrity_count = sum.(@integrity_count_fields)
+    reservation = sum.(@reservation_count_fields) > 0
+    activity_routing = present?.("activity_id_counts")
+
+    %{
+      "branch_local_operational_timeline_pressure" =>
+        feedback_count + integrity_count > 0 or Map.fetch!(fields, "input_keys") != [] or
+          activity_routing or reservation or Enum.any?(@review_map_fields, present?),
+      "branch_local_feedback_pressure" => feedback_count > 0,
+      "branch_local_activity_routing_pressure" => activity_routing,
+      "branch_local_integrity_pressure" => integrity_count > 0,
+      "branch_local_station_reservation_pressure" => reservation
+    }
   end
 
   defp source_report_summary_contract(summary, default_contract) when map_size(summary) > 0 do
