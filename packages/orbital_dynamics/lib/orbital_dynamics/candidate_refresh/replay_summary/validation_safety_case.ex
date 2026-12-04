@@ -29,14 +29,6 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.ValidationSafetyCase do
         }
       end
 
-    summary(safety_case_summary, summary_source, replay_scope)
-  end
-
-  def pressure_fields(safety_case_summary) do
-    Summary.pressure_fields(safety_case_summary)
-  end
-
-  def summary(safety_case_summary, summary_source, replay_scope) do
     Summary.summary(safety_case_summary, summary_source, replay_scope)
   end
 
