@@ -1,71 +1,27 @@
 defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.TimelineDependencyImpact.Summary do
   @moduledoc false
 
+  # Integer counts copied under their own names.
+  @count_fields ~w(
+    source_activity_count replacement_activity_count changed_source_activity_count
+    changed_source_timeline_count dependent_activity_count source_dependent_activity_count
+    replacement_dependent_activity_count
+  )
+
+  # Count maps copied as-is, defaulting to `%{}`.
+  @map_fields ~w(
+    dependency_impact_status_counts dependency_impact_scope_counts
+    required_operator_action_counts impacted_source_activity_id_counts
+    impacted_source_timeline_id_counts impacted_dependency_activity_id_counts
+    impacted_dependency_timeline_id_counts impacted_exclusive_activity_id_counts
+    impacted_exclusive_timeline_id_counts dependent_activity_id_counts
+    dependent_timeline_id_counts
+  )
+
   def summary(impact_summary, summary_source, replay_scope) do
     row_count = summary_integer(impact_summary, "row_count")
-    source_activity_count = summary_integer(impact_summary, "source_activity_count")
-    replacement_activity_count = summary_integer(impact_summary, "replacement_activity_count")
-
-    changed_source_activity_count =
-      summary_integer(impact_summary, "changed_source_activity_count")
-
-    changed_source_timeline_count =
-      summary_integer(impact_summary, "changed_source_timeline_count")
-
-    dependent_activity_count = summary_integer(impact_summary, "dependent_activity_count")
-
-    source_dependent_activity_count =
-      summary_integer(impact_summary, "source_dependent_activity_count")
-
-    replacement_dependent_activity_count =
-      summary_integer(impact_summary, "replacement_dependent_activity_count")
-
-    status_counts = Map.get(impact_summary, "dependency_impact_status_counts", %{})
-    scope_counts = Map.get(impact_summary, "dependency_impact_scope_counts", %{})
-    required_action_counts = Map.get(impact_summary, "required_operator_action_counts", %{})
-
-    impacted_source_activity_id_counts =
-      Map.get(impact_summary, "impacted_source_activity_id_counts", %{})
-
-    impacted_source_timeline_id_counts =
-      Map.get(impact_summary, "impacted_source_timeline_id_counts", %{})
-
-    impacted_dependency_activity_id_counts =
-      Map.get(impact_summary, "impacted_dependency_activity_id_counts", %{})
-
-    impacted_dependency_timeline_id_counts =
-      Map.get(impact_summary, "impacted_dependency_timeline_id_counts", %{})
-
-    impacted_exclusive_activity_id_counts =
-      Map.get(impact_summary, "impacted_exclusive_activity_id_counts", %{})
-
-    impacted_exclusive_timeline_id_counts =
-      Map.get(impact_summary, "impacted_exclusive_timeline_id_counts", %{})
-
-    dependent_activity_id_counts = Map.get(impact_summary, "dependent_activity_id_counts", %{})
-    dependent_timeline_id_counts = Map.get(impact_summary, "dependent_timeline_id_counts", %{})
-
-    changed_source_pressure =
-      changed_source_activity_count + changed_source_timeline_count > 0 or
-        map_size(impacted_source_activity_id_counts) > 0 or
-        map_size(impacted_source_timeline_id_counts) > 0
-
-    dependency_pressure =
-      map_size(impacted_dependency_activity_id_counts) > 0 or
-        map_size(impacted_dependency_timeline_id_counts) > 0
-
-    exclusivity_pressure =
-      map_size(impacted_exclusive_activity_id_counts) > 0 or
-        map_size(impacted_exclusive_timeline_id_counts) > 0
-
-    dependent_activity_pressure =
-      dependent_activity_count + source_dependent_activity_count +
-        replacement_dependent_activity_count > 0 or map_size(dependent_activity_id_counts) > 0 or
-        map_size(dependent_timeline_id_counts) > 0
-
-    review_pressure =
-      summary_integer(status_counts, "review_required") > 0 or
-        required_action_counts |> Map.delete("none") |> map_size() > 0
+    counts = Map.new(@count_fields, &{&1, summary_integer(impact_summary, &1)})
+    fields = Map.new(@map_fields, &{&1, Map.get(impact_summary, &1, %{})})
 
     %{
       "model" => "artifact_only_candidate_refresh_timeline_dependency_impact_replay_summary",
@@ -78,36 +34,8 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.TimelineDependencyImpac
       "source_report_count" => summary_integer(impact_summary, "count"),
       "source_report_row_count" => row_count,
       "source_report_paths" => Map.get(impact_summary, "paths", []),
-      "source_activity_count" => source_activity_count,
-      "replacement_activity_count" => replacement_activity_count,
-      "changed_source_activity_count" => changed_source_activity_count,
-      "changed_source_timeline_count" => changed_source_timeline_count,
-      "dependent_activity_count" => dependent_activity_count,
-      "source_dependent_activity_count" => source_dependent_activity_count,
-      "replacement_dependent_activity_count" => replacement_dependent_activity_count,
-      "dependency_impact_status_counts" => status_counts,
-      "dependency_impact_scope_counts" => scope_counts,
-      "required_operator_action_counts" => required_action_counts,
-      "impacted_source_activity_id_counts" => impacted_source_activity_id_counts,
-      "impacted_source_timeline_id_counts" => impacted_source_timeline_id_counts,
-      "impacted_dependency_activity_id_counts" => impacted_dependency_activity_id_counts,
-      "impacted_dependency_timeline_id_counts" => impacted_dependency_timeline_id_counts,
-      "impacted_exclusive_activity_id_counts" => impacted_exclusive_activity_id_counts,
-      "impacted_exclusive_timeline_id_counts" => impacted_exclusive_timeline_id_counts,
-      "dependent_activity_id_counts" => dependent_activity_id_counts,
-      "dependent_timeline_id_counts" => dependent_timeline_id_counts,
       "trust_boundary_status" => Map.get(impact_summary, "trust_boundary_status"),
       "trust_boundaries" => Map.get(impact_summary, "trust_boundaries", []),
-      "branch_local_timeline_dependency_impact_pressure" =>
-        row_count > 0 or changed_source_pressure or dependency_pressure or
-          exclusivity_pressure or dependent_activity_pressure or review_pressure or
-          source_activity_count + replacement_activity_count > 0 or map_size(status_counts) > 0 or
-          map_size(scope_counts) > 0,
-      "branch_local_changed_source_pressure" => changed_source_pressure,
-      "branch_local_dependency_pressure" => dependency_pressure,
-      "branch_local_exclusivity_pressure" => exclusivity_pressure,
-      "branch_local_dependent_activity_pressure" => dependent_activity_pressure,
-      "branch_local_operator_review_pressure" => review_pressure,
       "assumptions" => %{
         "execution_boundary" => "artifact_only_no_refresh_replay_mutation",
         "replay_scope" => replay_scope,
@@ -119,7 +47,50 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.TimelineDependencyImpac
         "candidate_generation" => "not_performed_by_summary"
       }
     }
+    |> Map.merge(counts)
+    |> Map.merge(fields)
+    |> Map.merge(pressure(row_count, counts, fields))
     |> compact_map()
+  end
+
+  defp pressure(row_count, counts, fields) do
+    count = &Map.fetch!(counts, &1)
+    present? = &(map_size(Map.fetch!(fields, &1)) > 0)
+
+    changed_source =
+      count.("changed_source_activity_count") + count.("changed_source_timeline_count") > 0 or
+        present?.("impacted_source_activity_id_counts") or
+        present?.("impacted_source_timeline_id_counts")
+
+    dependency =
+      present?.("impacted_dependency_activity_id_counts") or
+        present?.("impacted_dependency_timeline_id_counts")
+
+    exclusivity =
+      present?.("impacted_exclusive_activity_id_counts") or
+        present?.("impacted_exclusive_timeline_id_counts")
+
+    dependent_activity =
+      count.("dependent_activity_count") + count.("source_dependent_activity_count") +
+        count.("replacement_dependent_activity_count") > 0 or
+        present?.("dependent_activity_id_counts") or present?.("dependent_timeline_id_counts")
+
+    review =
+      summary_integer(fields["dependency_impact_status_counts"], "review_required") > 0 or
+        fields["required_operator_action_counts"] |> Map.delete("none") |> map_size() > 0
+
+    %{
+      "branch_local_timeline_dependency_impact_pressure" =>
+        row_count > 0 or changed_source or dependency or exclusivity or dependent_activity or
+          review or count.("source_activity_count") + count.("replacement_activity_count") > 0 or
+          present?.("dependency_impact_status_counts") or
+          present?.("dependency_impact_scope_counts"),
+      "branch_local_changed_source_pressure" => changed_source,
+      "branch_local_dependency_pressure" => dependency,
+      "branch_local_exclusivity_pressure" => exclusivity,
+      "branch_local_dependent_activity_pressure" => dependent_activity,
+      "branch_local_operator_review_pressure" => review
+    }
   end
 
   defp source_report_summary_contract(summary, default_contract) when map_size(summary) > 0 do
