@@ -5,8 +5,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.ContactAllocation do
   # contact allocation summaries, and the contact allocation review rows of
   # review packages and import manifests.
 
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.ContactNetworkCollection, as: Collection
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.EntryFallbacks
+  alias OrbitalDynamics.CandidateRefresh.SourceReports.Collection
   alias OrbitalDynamics.CandidateRefresh.SourceReportSummary
 
   @fields [
@@ -44,7 +43,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.ContactAllocation do
 
   def reports(refresh, source_result_artifacts_fun, inherit_fun) do
     Collection.reports(refresh, source_result_artifacts_fun, inherit_fun,
-      direct: @fields,
+      direct: Collection.direct_paths(@fields),
       result_artifact: [:artifact | @fields],
       review: &review_report/3,
       entries: &entries/2,
@@ -52,9 +51,9 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.ContactAllocation do
     )
   end
 
-  def entries(path, value) do
-    EntryFallbacks.entries(path, value, fn entry_path, entry_value ->
-      report = Collection.stringify_keys(entry_value)
+  defp entries(path, value) do
+    Collection.entries(path, value, fn entry_path, entry_value ->
+      report = Collection.encode(entry_value, :lists)
 
       cond do
         report?(report) -> {entry_path, report}
@@ -64,14 +63,14 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.ContactAllocation do
     end)
   end
 
-  def report?(%{} = report) do
+  defp report?(%{} = report) do
     rows = Map.get(report, "rows") || Map.get(report, :rows)
     schema_contract = Map.get(report, "schema_contract") || Map.get(report, :schema_contract)
 
     is_list(rows) and schema_contract in [nil, "contact_allocation_report.v1"]
   end
 
-  def report?(_report), do: false
+  defp report?(_report), do: false
 
   defp report_from_summary(summary) do
     cond do
@@ -122,16 +121,16 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.ContactAllocation do
 
   defp report(path, source, rows, artifact) do
     report =
-      Collection.report(
+      Collection.with_review_provenance(
         %{
           "schema_contract" => "contact_allocation_report.v1",
           "model" => "preserved_contact_allocation_rows",
           "source" => source,
           "rows" => rows,
           "row_count" => length(rows),
-          "allocation_status_counts" => Collection.count_rows(rows, "allocation_status"),
+          "allocation_status_counts" => Collection.count_tokens(rows, "allocation_status"),
           "effective_allocation_status_counts" =>
-            Collection.count_rows(rows, "effective_allocation_status")
+            Collection.count_tokens(rows, "effective_allocation_status")
         },
         artifact
       )

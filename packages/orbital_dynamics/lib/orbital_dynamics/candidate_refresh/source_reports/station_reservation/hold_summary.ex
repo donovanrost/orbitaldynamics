@@ -11,7 +11,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.StationReservation.Hold
   import OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common,
     only: [compact_map: 1, sorted_string_values: 1]
 
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.ContactNetworkCollection, as: Collection
+  alias OrbitalDynamics.CandidateRefresh.SourceReports.Collection
   alias OrbitalDynamics.CandidateRefresh.ValueEncoding
 
   @contact_id_fields ["contact_id", "source_contact_id", "candidate_id"]
@@ -94,11 +94,11 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.StationReservation.Hold
         Enum.count(all_rows, &(row_values(&1, @expires_at_fields) != [])),
       "earliest_reservation_hold_expires_at_s" => earliest_expires_at_s(all_rows),
       "reservation_hold_expiration_status_counts" =>
-        Collection.count_rows(all_rows, "station_reservation_expiration_status"),
+        Collection.count_tokens(all_rows, "station_reservation_expiration_status"),
       "reservation_hold_status_counts" =>
         all_rows
         |> Enum.flat_map(&row_values(&1, @reservation_status_fields))
-        |> Enum.map(&Collection.encode_value/1)
+        |> Enum.map(&ValueEncoding.encode_value_preserving_lists/1)
         |> Collection.frequencies(),
       "reservation_hold_ids" => reservation_hold_ids,
       "reservation_hold_ids_by_expiration_status" =>
@@ -178,7 +178,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.StationReservation.Hold
   defp row_values(row, fields) do
     fields
     |> Enum.flat_map(&List.wrap(Map.get(row, &1)))
-    |> Enum.map(&Collection.encode_value/1)
+    |> Enum.map(&ValueEncoding.encode_value_preserving_lists/1)
     |> Enum.reject(&(&1 in [nil, ""]))
   end
 

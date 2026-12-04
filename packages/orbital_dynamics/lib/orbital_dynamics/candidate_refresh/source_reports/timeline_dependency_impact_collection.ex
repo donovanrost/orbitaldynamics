@@ -4,9 +4,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.TimelineDependencyImpac
   import OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common,
     only: [compact_map: 1, sorted_string_values: 1]
 
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.EmbeddedRowFallbacks
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.EntryFallbacks
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.TimelineCollection
+  alias OrbitalDynamics.CandidateRefresh.SourceReports.Collection
 
   @summary_keys [
     "source_timeline_dependency_impact_summary",
@@ -29,40 +27,15 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.TimelineDependencyImpac
     "activity_type"
   ]
 
-  def reports(
-        refresh,
-        source_result_artifacts_fun,
-        inherit_result_artifact_trust_boundary_fun
-      ) do
-    refresh
-    |> TimelineCollection.direct_entries(@summary_keys, &entries/2)
-    |> Kernel.++(
-      refresh
-      |> source_result_artifacts_fun.()
-      |> Enum.flat_map(fn {path, artifact} ->
-        TimelineCollection.nested_entries(
-          path,
-          TimelineCollection.stringify_keys(artifact),
-          @summary_keys,
-          &entries/2,
-          inherit_result_artifact_trust_boundary_fun
-        )
-      end)
+  def reports(refresh, source_result_artifacts_fun, inherit_fun) do
+    Collection.reports(refresh, source_result_artifacts_fun, inherit_fun,
+      direct: Collection.direct_paths(@summary_keys),
+      result_artifact: [:artifact_as_is | @summary_keys],
+      entries: :lists,
+      review: &review_summary/3,
+      review_build_order: :direct_first,
+      report?: &summary?/1
     )
-    |> Kernel.++(
-      TimelineCollection.review_reports(
-        refresh,
-        source_result_artifacts_fun,
-        inherit_result_artifact_trust_boundary_fun,
-        &TimelineCollection.stringify_keys/1,
-        &review_entries/3
-      )
-    )
-    |> TimelineCollection.accepted_reports(&summary?/1, &TimelineCollection.stringify_keys/1)
-  end
-
-  defp entries(path, value) do
-    TimelineCollection.entries(path, value, &stringify_keys/1, &summary?/1)
   end
 
   defp summary?(%{} = summary) do
@@ -81,25 +54,14 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.TimelineDependencyImpac
 
   ## Operator review packages and cadence import manifests
 
-  defp review_entries(path, value, kind) do
-    EntryFallbacks.entries(path, value, fn entry_path, entry_value ->
-      review_summary(entry_path, stringify_keys(entry_value), kind)
-    end)
-  end
-
-  defp review_summary(path, %{} = artifact, kind) do
+  defp review_summary(kind, path, container) do
+    artifact = encode(container)
     row_path = Map.fetch!(@review_row_paths, kind)
 
-    EmbeddedRowFallbacks.from_rows(
+    Collection.rows_report(
       "#{path}.#{row_path}",
       "#{kind}.#{row_path}",
-      TimelineCollection.review_rows(
-        artifact,
-        kind,
-        @review_types,
-        &stringify_keys/1,
-        &row_from_review_or_import_row/1
-      ),
+      Collection.review_rows(artifact, kind, @review_types, &row_from_review_or_import_row/1),
       artifact,
       fn path, source, rows, artifact -> {path, summary(source, rows, artifact)} end
     )
@@ -115,7 +77,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.TimelineDependencyImpac
       "dependent_activity_count" => length(rows)
     }
     |> Map.merge(derived_fields(rows, artifact))
-    |> TimelineCollection.maybe_put("provenance", Map.get(artifact, "provenance"))
+    |> Collection.maybe_put("provenance", Map.get(artifact, "provenance"))
     |> compact_map()
   end
 
@@ -135,7 +97,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.TimelineDependencyImpac
         summary_values(rows, "impacted_exclusive_with_activity_ids"),
       "impacted_exclusive_with_timeline_ids" =>
         summary_values(rows, "impacted_exclusive_with_timeline_ids"),
-      "trust_boundary" => TimelineCollection.trust_boundary(artifact, &stringify_keys/1)
+      "trust_boundary" => Collection.trust_boundary(artifact, :lists)
     }
   end
 
@@ -171,7 +133,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.TimelineDependencyImpac
         true ->
           %{}
       end
-      |> stringify_keys()
+      |> encode()
 
     row
     |> Map.drop(["source_review_row", "source_timeline_dependency_impact"])
@@ -199,21 +161,8 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.TimelineDependencyImpac
     end)
   end
 
-  defp row_scope(row) do
-    case TimelineCollection.encode_value_preserving_lists(
-           row["dependency_impact_scope"] || Map.get(row, "scope")
-         ) do
-      nil ->
-        nil
+  defp row_scope(row),
+    do: Collection.normalized_token(row["dependency_impact_scope"] || Map.get(row, "scope"))
 
-      value ->
-        value
-        |> String.trim()
-        |> String.downcase()
-        |> String.replace(~r/[\s-]+/, "_")
-        |> String.trim("_")
-    end
-  end
-
-  defp stringify_keys(value), do: TimelineCollection.stringify_keys_preserving_lists(value)
+  defp encode(value), do: Collection.encode(value, :lists)
 end

@@ -3,9 +3,9 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.ModelValidation do
 
   # model_acceptance_report.v1 reports and validation_safety_case_summary.v1 summaries.
 
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.ReportCollection
+  alias OrbitalDynamics.CandidateRefresh.SourceReports.Collection
 
-  import ReportCollection, only: [field: 2]
+  import Collection, only: [field: 2]
 
   @acceptance_count_keys [
     "model_count",
@@ -34,12 +34,15 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.ModelValidation do
         source_result_artifacts_fun,
         inherit_result_artifact_trust_boundary_fun
       ) do
-    ReportCollection.reports(
+    Collection.reports(
       refresh,
       source_result_artifacts_fun,
       inherit_result_artifact_trust_boundary_fun,
-      {"source_model_acceptance_report", "model_acceptance_report"},
-      &model_acceptance_report?/1
+      direct:
+        Collection.direct_paths(["source_model_acceptance_report", "model_acceptance_report"]),
+      result_artifact: [:artifact, "source_model_acceptance_report", "model_acceptance_report"],
+      entries: :lists,
+      report?: &model_acceptance_report?/1
     )
   end
 
@@ -48,12 +51,22 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.ModelValidation do
         source_result_artifacts_fun,
         inherit_result_artifact_trust_boundary_fun
       ) do
-    ReportCollection.reports(
+    Collection.reports(
       refresh,
       source_result_artifacts_fun,
       inherit_result_artifact_trust_boundary_fun,
-      {"source_validation_safety_case_summary", "validation_safety_case_summary"},
-      &validation_safety_case_summary?/1
+      direct:
+        Collection.direct_paths([
+          "source_validation_safety_case_summary",
+          "validation_safety_case_summary"
+        ]),
+      result_artifact: [
+        :artifact,
+        "source_validation_safety_case_summary",
+        "validation_safety_case_summary"
+      ],
+      entries: :lists,
+      report?: &validation_safety_case_summary?/1
     )
   end
 

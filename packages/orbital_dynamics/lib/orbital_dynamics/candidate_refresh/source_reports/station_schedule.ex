@@ -2,7 +2,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.StationSchedule do
   @moduledoc false
 
   # Station calendar and station reservation reports of a candidate refresh,
-  # each `{path, report}` (see ContactNetworkCollection).
+  # each `{path, report}` (see Collection).
 
   alias OrbitalDynamics.CandidateRefresh.SourceReports.StationCalendar
   alias OrbitalDynamics.CandidateRefresh.SourceReports.StationReservation

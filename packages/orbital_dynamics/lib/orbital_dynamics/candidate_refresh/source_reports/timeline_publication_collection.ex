@@ -4,8 +4,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.TimelinePublicationColl
   import OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common,
     only: [compact_map: 1]
 
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.EntryFallbacks
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.TimelineCollection
+  alias OrbitalDynamics.CandidateRefresh.SourceReports.Collection
 
   @summary_keys [
     "source_timeline_publication_summary",
@@ -60,40 +59,15 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.TimelinePublicationColl
     "timeline_ids_by_changed_field"
   ]
 
-  def reports(
-        refresh,
-        source_result_artifacts_fun,
-        inherit_result_artifact_trust_boundary_fun
-      ) do
-    refresh
-    |> TimelineCollection.direct_entries(@summary_keys, &entries/2)
-    |> Kernel.++(
-      refresh
-      |> source_result_artifacts_fun.()
-      |> Enum.flat_map(fn {path, artifact} ->
-        TimelineCollection.nested_entries(
-          path,
-          TimelineCollection.stringify_keys(artifact),
-          @summary_keys,
-          &entries/2,
-          inherit_result_artifact_trust_boundary_fun
-        )
-      end)
+  def reports(refresh, source_result_artifacts_fun, inherit_fun) do
+    Collection.reports(refresh, source_result_artifacts_fun, inherit_fun,
+      direct: Collection.direct_paths(@summary_keys),
+      result_artifact: [:artifact_as_is | @summary_keys],
+      entries: :lists,
+      review: &review_summary/3,
+      review_build_order: :direct_first,
+      report?: &summary?/1
     )
-    |> Kernel.++(
-      TimelineCollection.review_reports(
-        refresh,
-        source_result_artifacts_fun,
-        inherit_result_artifact_trust_boundary_fun,
-        &TimelineCollection.stringify_keys/1,
-        &review_entries/3
-      )
-    )
-    |> TimelineCollection.accepted_reports(&summary?/1, &TimelineCollection.stringify_keys/1)
-  end
-
-  defp entries(path, value) do
-    TimelineCollection.entries(path, value, &stringify_keys/1, &summary?/1)
   end
 
   defp summary?(%{} = summary) do
@@ -116,26 +90,22 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.TimelinePublicationColl
 
   # The first handoff row yields the summary: rebuilt from the row when it
   # carries replay details, otherwise the summary embedded in the row.
-  defp review_entries(path, value, kind) do
-    EntryFallbacks.entries(path, value, fn entry_path, entry_value ->
-      review_summary(entry_path, stringify_keys(entry_value), kind)
-    end)
-  end
 
-  defp review_summary(path, %{} = artifact, kind) do
+  defp review_summary(kind, path, container) do
+    artifact = encode(container)
     path = "#{path}.rows.source_timeline_publication_summary"
     row_type = Map.fetch!(@handoff_row_types, kind)
 
     artifact
     |> Map.get("rows", [])
     |> List.wrap()
-    |> Enum.map(&stringify_keys/1)
+    |> Enum.map(&encode/1)
     |> Enum.find_value(fn row ->
       if handoff_row?(row, row_type) do
         case summary_from_handoff_row(row) do
           %{} = summary ->
             if replay_detail_summary?(summary) do
-              {path, TimelineCollection.inherit_trust_boundary(summary, artifact)}
+              {path, Collection.inherit_trust_boundary(summary, artifact)}
             else
               embedded_handoff_summary(path, row, artifact)
             end
@@ -149,7 +119,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.TimelinePublicationColl
 
   defp embedded_handoff_summary(path, row, artifact) do
     case Map.get(row, "source_timeline_publication_summary") do
-      %{} = summary -> {path, TimelineCollection.inherit_trust_boundary(summary, artifact)}
+      %{} = summary -> {path, Collection.inherit_trust_boundary(summary, artifact)}
       _summary -> nil
     end
   end
@@ -166,7 +136,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.TimelinePublicationColl
         %{} = source_review_row -> source_review_row
         _source_review_row -> row
       end
-      |> stringify_keys()
+      |> encode()
 
     source_row
     |> summary_from_source_row()
@@ -205,5 +175,5 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.TimelinePublicationColl
   defp present_replay_detail?(value) when is_number(value), do: value != 0
   defp present_replay_detail?(_value), do: true
 
-  defp stringify_keys(value), do: TimelineCollection.stringify_keys_preserving_lists(value)
+  defp encode(value), do: Collection.encode(value, :lists)
 end

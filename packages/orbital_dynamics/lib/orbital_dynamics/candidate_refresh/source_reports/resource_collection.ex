@@ -10,17 +10,9 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.ResourceCollection do
   import OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common,
     only: [compact_map: 1, numeric_report_count: 2]
 
-  import OrbitalDynamics.CandidateRefresh.SourceReports.ReportCollection,
-    only: [
-      field: 2,
-      maybe_put: 3,
-      normalized_token: 1,
-      stringify_keys_preserving_lists: 1,
-      trust_boundary: 1
-    ]
+  import OrbitalDynamics.CandidateRefresh.SourceReports.Collection, only: [field: 2]
 
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.EntryFallbacks
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.ReportCollection
+  alias OrbitalDynamics.CandidateRefresh.SourceReports.Collection
   alias OrbitalDynamics.CandidateRefresh.SourceReportSummary
   alias OrbitalDynamics.CandidateRefresh.ValueEncoding
 
@@ -55,118 +47,32 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.ResourceCollection do
     "resource_pressure_station_calendar_provider_entry_ids_by_type"
   ]
 
-  def resource_projection_reports(
-        refresh,
-        source_result_artifacts_fun,
-        inherit_result_artifact_trust_boundary_fun
-      ) do
-    reports(
-      refresh,
-      source_result_artifacts_fun,
-      inherit_result_artifact_trust_boundary_fun,
-      @projection_keys,
-      [:artifact | @projection_keys],
-      &projection_entries/2,
-      &projection_report?/1,
-      operator_review: &projection_review_report(&1, &2, :operator_review),
-      cadence_import: &projection_review_report(&1, &2, :cadence_import),
-      direct_first: true
+  @projection_review {"resource_projection_review", "review_resource_projection",
+                      "source_resource_projection"}
+
+  @filter_review {"resource_suppression", "review_resource_suppression",
+                  "source_resource_suppression"}
+
+  def resource_projection_reports(refresh, source_result_artifacts_fun, inherit_fun) do
+    Collection.reports(refresh, source_result_artifacts_fun, inherit_fun,
+      direct: Collection.direct_paths(@projection_keys),
+      result_artifact: [:artifact | @projection_keys],
+      entries: &projection_entries/2,
+      review: &projection_review_report/3,
+      review_build_order: :direct_first,
+      report?: &projection_report?/1
     )
   end
 
-  def resource_filter_reports(
-        refresh,
-        source_result_artifacts_fun,
-        inherit_result_artifact_trust_boundary_fun
-      ) do
-    reports(
-      refresh,
-      source_result_artifacts_fun,
-      inherit_result_artifact_trust_boundary_fun,
-      @filter_keys,
-      [:artifact | @filter_artifact_fields],
-      &filter_entries/2,
-      &filter_report?/1,
-      operator_review: &filter_review_report(&1, &2, :operator_review),
-      cadence_import: &filter_review_report(&1, &2, :cadence_import),
-      direct_first: true
+  def resource_filter_reports(refresh, source_result_artifacts_fun, inherit_fun) do
+    Collection.reports(refresh, source_result_artifacts_fun, inherit_fun,
+      direct: Collection.direct_paths(@filter_keys),
+      result_artifact: [:artifact | @filter_artifact_fields],
+      entries: &filter_entries/2,
+      review: &filter_review_report/3,
+      review_build_order: :direct_first,
+      report?: &filter_report?/1
     )
-  end
-
-  defp reports(
-         refresh,
-         source_result_artifacts_fun,
-         inherit_result_artifact_trust_boundary_fun,
-         direct_keys,
-         artifact_fields,
-         entries,
-         report?,
-         reviews
-       ) do
-    refresh
-    |> ReportCollection.direct_reports(ReportCollection.direct_paths(direct_keys), entries)
-    |> Kernel.++(
-      ReportCollection.artifact_reports(
-        refresh,
-        source_result_artifacts_fun,
-        inherit_result_artifact_trust_boundary_fun,
-        artifact_fields,
-        entries
-      )
-    )
-    |> Kernel.++(
-      ReportCollection.review_reports(
-        refresh,
-        source_result_artifacts_fun,
-        inherit_result_artifact_trust_boundary_fun,
-        reviews
-      )
-    )
-    |> ReportCollection.collect(report?)
-  end
-
-  defp review_rows(package, :operator_review, review_type, _import_action) do
-    package
-    |> Map.get("rows", [])
-    |> Enum.map(&stringify_keys_preserving_lists/1)
-    |> Enum.filter(&(&1["review_type"] == review_type))
-  end
-
-  defp review_rows(manifest, :cadence_import, review_type, import_action) do
-    manifest
-    |> Map.get("rows", [])
-    |> Enum.map(&stringify_keys_preserving_lists/1)
-    |> Enum.filter(fn row ->
-      row["source_review_type"] == review_type or row["import_action"] == import_action
-    end)
-  end
-
-  defp embedded_row(row, key) do
-    embedded =
-      cond do
-        is_map(row[key]) -> row[key]
-        is_map(get_in(row, ["source_review_row", key])) -> get_in(row, ["source_review_row", key])
-        true -> %{}
-      end
-
-    case embedded do
-      %{} = embedded -> stringify_keys_preserving_lists(embedded)
-      _embedded -> %{}
-    end
-  end
-
-  defp review_source(:operator_review, rows_key), do: "operator_review_package.rows.#{rows_key}"
-  defp review_source(:cadence_import, rows_key), do: "cadence_import_manifest.rows.#{rows_key}"
-
-  defp token_counts(rows, field) do
-    rows
-    |> Enum.map(&normalized_token(Map.get(&1, field)))
-    |> Enum.reject(&(&1 in [nil, ""]))
-    |> Enum.frequencies()
-    |> case do
-      counts when counts == %{} -> nil
-      counts -> counts
-    end
   end
 
   # -- resource projection ----------------------------------------------------
@@ -190,8 +96,8 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.ResourceCollection do
   defp flow_summary?(_report), do: false
 
   defp projection_entries(path, value) do
-    EntryFallbacks.entries(path, value, fn entry_path, entry_value ->
-      report = stringify_keys_preserving_lists(entry_value)
+    Collection.entries(path, value, fn entry_path, entry_value ->
+      report = Collection.encode(entry_value, :lists)
 
       cond do
         projection_report?(report) -> {entry_path, report}
@@ -202,7 +108,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.ResourceCollection do
   end
 
   defp report_from_flow_summary(%{} = summary) do
-    summary = stringify_keys_preserving_lists(summary)
+    summary = Collection.encode(summary, :lists)
     activity_resource_flow = Map.get(summary, "activity_resource_flow", [])
 
     projected_resources =
@@ -251,10 +157,10 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.ResourceCollection do
   # behind their first resource pressure.
   defp enrich_projected_resources(projected_resources, flow_rows)
        when is_list(projected_resources) and is_list(flow_rows) do
-    flow_rows = Enum.map(flow_rows, &stringify_keys_preserving_lists/1)
+    flow_rows = Enum.map(flow_rows, &Collection.encode(&1, :lists))
 
     Enum.map(projected_resources, fn row ->
-      row = stringify_keys_preserving_lists(row)
+      row = Collection.encode(row, :lists)
 
       case pressure_flow_row(row, flow_rows) do
         nil ->
@@ -295,7 +201,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.ResourceCollection do
   defp source_window_station_id(flow_row) when is_map(flow_row) do
     case Map.get(flow_row, "source_window") do
       %{} = source_window ->
-        source_window = stringify_keys_preserving_lists(source_window)
+        source_window = Collection.encode(source_window, :lists)
         Enum.find_value(["ground_station_id", "station_id", "id"], &Map.get(source_window, &1))
 
       _source_window ->
@@ -303,81 +209,61 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.ResourceCollection do
     end
   end
 
-  defp projection_review_report(path, package, review) do
-    package = stringify_keys_preserving_lists(package)
-    rows_key = "source_resource_projection"
-
-    rows =
-      package
-      |> review_rows(review, "resource_projection_review", "review_resource_projection")
-      |> Enum.map(&projection_row/1)
-      |> Enum.reject(&is_nil/1)
-
-    projection_report_from_rows(
-      "#{path}.rows.#{rows_key}",
-      review_source(review, rows_key),
-      rows,
-      package
+  defp projection_review_report(kind, path, container) do
+    Collection.review_report(
+      kind,
+      path,
+      container,
+      @projection_review,
+      &projection_row/1,
+      &projection_report/4
     )
   end
 
-  defp projection_row(%{} = row) do
-    embedded = embedded_row(row, "source_resource_projection")
-
-    row
-    |> Map.drop(["source_review_row"])
-    |> Map.merge(embedded)
-    |> Map.put_new("spacecraft_id", row["spacecraft_id"] || row["subject_id"])
-    |> Map.put_new("resource_pressure_status", row["resource_pressure_status"])
-    |> Map.put_new("resource_pressure_types", row["resource_pressure_types"])
-    |> Map.put_new("projected_downlink_shortfall_mb", row["projected_downlink_shortfall_mb"])
-    |> Map.put_new(
-      "first_resource_pressure_ground_station_id",
-      row["first_resource_pressure_ground_station_id"]
-    )
-    |> Map.put_new(
-      "first_resource_pressure_activity_id",
-      row["first_resource_pressure_activity_id"]
-    )
-    |> compact_map()
+  defp projection_row(row) do
+    Collection.review_row(row, ["source_resource_projection"], [
+      {"spacecraft_id", row["spacecraft_id"] || row["subject_id"]},
+      {"resource_pressure_status", row["resource_pressure_status"]},
+      {"resource_pressure_types", row["resource_pressure_types"]},
+      {"projected_downlink_shortfall_mb", row["projected_downlink_shortfall_mb"]},
+      {"first_resource_pressure_ground_station_id",
+       row["first_resource_pressure_ground_station_id"]},
+      {"first_resource_pressure_activity_id", row["first_resource_pressure_activity_id"]}
+    ])
   end
 
-  defp projection_row(_row), do: nil
-
-  defp projection_report_from_rows(_path, _source, [], _artifact), do: nil
-
-  defp projection_report_from_rows(path, source, rows, artifact) do
+  defp projection_report(path, source, rows, artifact) do
     {projected_resources, invalid_activity_inputs, invalid_resource_summary_inputs} =
       split_projection_rows(rows)
 
     report =
-      %{
-        "schema_contract" => "resource_projection_report.v1",
-        "model" => "preserved_resource_projection_rows",
-        "source" => source,
-        "projected_resources" => projected_resources,
-        "invalid_activity_inputs" => invalid_activity_inputs,
-        "invalid_resource_summary_inputs" => invalid_resource_summary_inputs,
-        "row_count" => length(rows),
-        "projected_resource_count" => length(projected_resources),
-        "invalid_activity_input_count" => length(invalid_activity_inputs),
-        "invalid_resource_summary_input_count" => length(invalid_resource_summary_inputs),
-        "invalid_activity_input_ids" => input_ids(invalid_activity_inputs, "activity_id"),
-        "invalid_resource_summary_input_ids" =>
-          input_ids(invalid_resource_summary_inputs, "resource_summary_id"),
-        "resource_pressure_status_counts" =>
-          token_counts(projected_resources, "resource_pressure_status")
-      }
-      |> maybe_put("provenance", Map.get(artifact, "provenance"))
-      |> maybe_put("trust_boundary", trust_boundary(stringify_keys_preserving_lists(artifact)))
-      |> compact_map()
+      Collection.with_review_provenance(
+        %{
+          "schema_contract" => "resource_projection_report.v1",
+          "model" => "preserved_resource_projection_rows",
+          "source" => source,
+          "projected_resources" => projected_resources,
+          "invalid_activity_inputs" => invalid_activity_inputs,
+          "invalid_resource_summary_inputs" => invalid_resource_summary_inputs,
+          "row_count" => length(rows),
+          "projected_resource_count" => length(projected_resources),
+          "invalid_activity_input_count" => length(invalid_activity_inputs),
+          "invalid_resource_summary_input_count" => length(invalid_resource_summary_inputs),
+          "invalid_activity_input_ids" => input_ids(invalid_activity_inputs, "activity_id"),
+          "invalid_resource_summary_input_ids" =>
+            input_ids(invalid_resource_summary_inputs, "resource_summary_id"),
+          "resource_pressure_status_counts" =>
+            Collection.count_tokens(projected_resources, "resource_pressure_status")
+        },
+        artifact
+      )
 
     {path, report}
   end
 
   defp split_projection_rows(rows) do
     rows
-    |> Enum.map(&stringify_keys_preserving_lists/1)
+    |> Enum.map(&Collection.encode(&1, :lists))
     |> Enum.reduce({[], [], []}, fn row, {projected, invalid_activities, invalid_summaries} ->
       cond do
         invalid_projection_activity_row?(row) ->
@@ -436,8 +322,8 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.ResourceCollection do
   defp filter_summary?(_summary), do: false
 
   defp filter_entries(path, value) do
-    EntryFallbacks.entries(path, value, fn entry_path, entry_value ->
-      report = stringify_keys_preserving_lists(entry_value)
+    Collection.entries(path, value, fn entry_path, entry_value ->
+      report = Collection.encode(entry_value, :lists)
 
       cond do
         filter_summary?(report) ->
@@ -452,69 +338,55 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.ResourceCollection do
     end)
   end
 
-  defp filter_review_report(path, package, review) do
-    package = stringify_keys_preserving_lists(package)
-    rows_key = "source_resource_suppression"
-
-    rows =
-      package
-      |> review_rows(review, "resource_suppression", "review_resource_suppression")
-      |> Enum.map(&suppression_row/1)
-      |> Enum.reject(&is_nil/1)
-
-    filter_report_from_rows(
-      "#{path}.rows.#{rows_key}",
-      review_source(review, rows_key),
-      rows,
-      package
+  defp filter_review_report(kind, path, container) do
+    Collection.review_report(
+      kind,
+      path,
+      container,
+      @filter_review,
+      &suppression_row/1,
+      &filter_report/4
     )
   end
 
-  defp suppression_row(%{} = row) do
-    embedded = embedded_row(row, "source_resource_suppression")
-
-    row
-    |> Map.drop(["source_review_row"])
-    |> Map.merge(embedded)
-    |> Map.put_new("id", row["activity_id"] || row["subject_id"] || row["id"])
-    |> Map.put_new("spacecraft_id", row["spacecraft_id"])
-    |> Map.put_new("suppressed_reason", row["suppressed_reason"] || row["reason"])
-    |> compact_map()
+  defp suppression_row(row) do
+    Collection.review_row(row, ["source_resource_suppression"], [
+      {"id", row["activity_id"] || row["subject_id"] || row["id"]},
+      {"spacecraft_id", row["spacecraft_id"]},
+      {"suppressed_reason", row["suppressed_reason"] || row["reason"]}
+    ])
   end
 
-  defp suppression_row(_row), do: nil
-
-  defp filter_report_from_rows(_path, _source, [], _artifact), do: nil
-
-  defp filter_report_from_rows(path, source, rows, artifact) do
+  defp filter_report(path, source, rows, artifact) do
     {suppressed_candidates, invalid_resource_summary_inputs} = split_suppression_rows(rows)
 
     report =
-      %{
-        "schema_contract" => "resource_filter_report.v1",
-        "model" => "preserved_resource_suppression_rows",
-        "source" => source,
-        "suppressed_candidates" => suppressed_candidates,
-        "invalid_resource_summary_inputs" => invalid_resource_summary_inputs,
-        "suppressed_candidate_count" => length(suppressed_candidates),
-        "invalid_resource_summary_input_count" => length(invalid_resource_summary_inputs),
-        "invalid_resource_summary_input_ids" =>
-          Enum.map(
-            invalid_resource_summary_inputs,
-            &(&1["resource_summary_id"] || &1["subject_id"])
-          ),
-        "suppressed_reason_counts" => token_counts(suppressed_candidates, "suppressed_reason")
-      }
-      |> maybe_put("provenance", Map.get(artifact, "provenance"))
-      |> maybe_put("trust_boundary", trust_boundary(stringify_keys_preserving_lists(artifact)))
-      |> compact_map()
+      Collection.with_review_provenance(
+        %{
+          "schema_contract" => "resource_filter_report.v1",
+          "model" => "preserved_resource_suppression_rows",
+          "source" => source,
+          "suppressed_candidates" => suppressed_candidates,
+          "invalid_resource_summary_inputs" => invalid_resource_summary_inputs,
+          "suppressed_candidate_count" => length(suppressed_candidates),
+          "invalid_resource_summary_input_count" => length(invalid_resource_summary_inputs),
+          "invalid_resource_summary_input_ids" =>
+            Enum.map(
+              invalid_resource_summary_inputs,
+              &(&1["resource_summary_id"] || &1["subject_id"])
+            ),
+          "suppressed_reason_counts" =>
+            Collection.count_tokens(suppressed_candidates, "suppressed_reason")
+        },
+        artifact
+      )
 
     {path, report}
   end
 
   defp split_suppression_rows(rows) do
     rows
-    |> Enum.map(&stringify_keys_preserving_lists/1)
+    |> Enum.map(&Collection.encode(&1, :lists))
     |> Enum.reduce({[], []}, fn row, {suppressed, invalid_summaries} ->
       if invalid_suppression_summary_row?(row) do
         {suppressed, [row | invalid_summaries]}

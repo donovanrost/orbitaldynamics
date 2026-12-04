@@ -9,11 +9,9 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.SchemaValidationCollect
   import OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common,
     only: [compact_map: 1]
 
-  import OrbitalDynamics.CandidateRefresh.SourceReports.ReportCollection,
-    only: [field: 2, maybe_put: 3, stringify_keys_preserving_lists: 1, trust_boundary: 1]
+  import OrbitalDynamics.CandidateRefresh.SourceReports.Collection, only: [field: 2]
 
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.EntryFallbacks
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.ReportCollection
+  alias OrbitalDynamics.CandidateRefresh.SourceReports.Collection
 
   @direct_paths [
     "accepted_planning_state.source_schema_validation_report",
@@ -45,28 +43,18 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.SchemaValidationCollect
     "warnings"
   ]
 
-  def reports(refresh, source_result_artifacts_fun, inherit_result_artifact_trust_boundary_fun) do
-    refresh
-    |> ReportCollection.direct_reports(@direct_paths, &entries/2)
-    |> Kernel.++(
-      ReportCollection.artifact_reports(
-        refresh,
-        source_result_artifacts_fun,
-        inherit_result_artifact_trust_boundary_fun,
-        @artifact_fields,
-        &entries/2
-      )
+  @review_types {"schema_validation_review", "review_schema_validation"}
+
+  # Reports before batches below each direct scope, unlike `direct_paths/1`;
+  # result artifacts contribute fields only, not the artifact itself.
+  def reports(refresh, source_result_artifacts_fun, inherit_fun) do
+    Collection.reports(refresh, source_result_artifacts_fun, inherit_fun,
+      direct: @direct_paths,
+      result_artifact: @artifact_fields,
+      entries: &entries/2,
+      review: &review_report/3,
+      report?: &report?/1
     )
-    |> Kernel.++(
-      ReportCollection.review_reports(
-        refresh,
-        source_result_artifacts_fun,
-        inherit_result_artifact_trust_boundary_fun,
-        operator_review: &review_report(&1, &2, :operator_review),
-        cadence_import: &review_report(&1, &2, :cadence_import)
-      )
-    )
-    |> ReportCollection.collect(&report?/1)
   end
 
   defp report?(%{} = report) do
@@ -90,8 +78,8 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.SchemaValidationCollect
   defp batch_report?(_report), do: false
 
   defp entries(path, value) do
-    EntryFallbacks.entries(path, value, fn entry_path, entry_value ->
-      report = stringify_keys_preserving_lists(entry_value)
+    Collection.entries(path, value, fn entry_path, entry_value ->
+      report = Collection.encode(entry_value, :lists)
 
       cond do
         report?(report) -> {entry_path, report}
@@ -104,7 +92,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.SchemaValidationCollect
   # A batch's reports, each knowing its batch entry path and inheriting the
   # batch's trust boundary.
   defp batch_entries(path, %{} = value) do
-    value = stringify_keys_preserving_lists(value)
+    value = Collection.encode(value, :lists)
 
     batch_trust_boundary =
       Map.get(value, "trust_boundary") || get_in(value, ["provenance", "trust_boundary"])
@@ -114,9 +102,9 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.SchemaValidationCollect
     |> List.wrap()
     |> Enum.with_index()
     |> Enum.flat_map(fn {entry, index} ->
-      entry = stringify_keys_preserving_lists(entry)
+      entry = Collection.encode(entry, :lists)
 
-      case stringify_keys_preserving_lists(Map.get(entry, "report", %{})) do
+      case Collection.encode(Map.get(entry, "report", %{}), :lists) do
         %{} = report when map_size(report) > 0 ->
           report =
             report
@@ -139,57 +127,28 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.SchemaValidationCollect
   defp maybe_put_inherited_trust_boundary(report, trust_boundary),
     do: Map.put_new(report, "trust_boundary", trust_boundary)
 
-  defp review_report(path, package, review) do
-    package = stringify_keys_preserving_lists(package)
+  # The first schema validation report a row embeds, else one built from the
+  # rows.
+  defp review_report(kind, path, container) do
+    package = Collection.encode(container, :lists)
 
-    rows =
-      package
-      |> Map.get("rows", [])
-      |> Enum.map(&stringify_keys_preserving_lists/1)
-      |> Enum.filter(&review_row?(&1, review))
-
-    report_from_rows("#{path}.rows.source_schema_validation_report", rows, package)
+    Collection.rows_report(
+      "#{path}.rows.source_schema_validation_report",
+      "preserved_schema_validation_review_rows",
+      Collection.matching_review_rows(package, kind, @review_types),
+      package,
+      &report_from_rows/4
+    )
   end
 
-  defp review_row?(row, :operator_review), do: row["review_type"] == "schema_validation_review"
-
-  defp review_row?(row, :cadence_import) do
-    row["source_review_type"] == "schema_validation_review" or
-      row["import_action"] == "review_schema_validation"
-  end
-
-  defp report_from_rows(_path, [], _artifact), do: nil
-
-  defp report_from_rows(path, rows, artifact) do
+  defp report_from_rows(path, source, rows, package) do
     report =
-      case rows |> Enum.map(&embedded_report/1) |> Enum.reject(&is_nil/1) do
-        [embedded_report | _reports] -> stringify_keys_preserving_lists(embedded_report)
+      case Collection.embedded_reports(rows, "source_schema_validation_report") do
+        [embedded_report | _reports] -> Collection.encode(embedded_report, :lists)
         [] -> report_fields(rows)
       end
 
-    artifact = stringify_keys_preserving_lists(artifact)
-
-    report =
-      report
-      |> Map.put("source", "preserved_schema_validation_review_rows")
-      |> maybe_put("provenance", Map.get(artifact, "provenance"))
-      |> maybe_put("trust_boundary", trust_boundary(artifact))
-      |> compact_map()
-
-    {path, report}
-  end
-
-  defp embedded_report(%{} = row) do
-    cond do
-      is_map(get_in(row, ["source_review_row", "source_schema_validation_report"])) ->
-        get_in(row, ["source_review_row", "source_schema_validation_report"])
-
-      is_map(row["source_schema_validation_report"]) ->
-        row["source_schema_validation_report"]
-
-      true ->
-        nil
-    end
+    {path, report |> Map.put("source", source) |> Collection.with_review_provenance(package)}
   end
 
   defp report_fields(rows) do
@@ -233,7 +192,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.SchemaValidationCollect
   defp issue_from_row(row) do
     issue =
       case row["source_validation_issue"] do
-        %{} = issue -> stringify_keys_preserving_lists(issue)
+        %{} = issue -> Collection.encode(issue, :lists)
         _issue -> %{}
       end
 
@@ -247,7 +206,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.SchemaValidationCollect
   defp remediation_from_row(row) do
     remediation =
       case row["source_validation_remediation"] do
-        %{} = remediation -> stringify_keys_preserving_lists(remediation)
+        %{} = remediation -> Collection.encode(remediation, :lists)
         _remediation -> %{}
       end
 

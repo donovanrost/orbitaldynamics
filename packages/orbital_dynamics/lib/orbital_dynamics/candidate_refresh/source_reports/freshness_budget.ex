@@ -3,9 +3,9 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.FreshnessBudget do
 
   # freshness_report.v1 and refresh_budget_report.v1 reports.
 
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.ReportCollection
+  alias OrbitalDynamics.CandidateRefresh.SourceReports.Collection
 
-  import ReportCollection, only: [field: 2]
+  import Collection, only: [field: 2]
 
   @budget_count_keys [
     "input_candidate_count",
@@ -19,12 +19,14 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.FreshnessBudget do
         source_result_artifacts_fun,
         inherit_result_artifact_trust_boundary_fun
       ) do
-    ReportCollection.reports(
+    Collection.reports(
       refresh,
       source_result_artifacts_fun,
       inherit_result_artifact_trust_boundary_fun,
-      {"source_freshness_report", "freshness_report"},
-      &freshness_report?/1
+      direct: Collection.direct_paths(["source_freshness_report", "freshness_report"]),
+      result_artifact: [:artifact, "source_freshness_report", "freshness_report"],
+      entries: :lists,
+      report?: &freshness_report?/1
     )
   end
 
@@ -33,12 +35,14 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.FreshnessBudget do
         source_result_artifacts_fun,
         inherit_result_artifact_trust_boundary_fun
       ) do
-    ReportCollection.reports(
+    Collection.reports(
       refresh,
       source_result_artifacts_fun,
       inherit_result_artifact_trust_boundary_fun,
-      {"source_refresh_budget_report", "refresh_budget_report"},
-      &refresh_budget_report?/1
+      direct: Collection.direct_paths(["source_refresh_budget_report", "refresh_budget_report"]),
+      result_artifact: [:artifact, "source_refresh_budget_report", "refresh_budget_report"],
+      entries: :lists,
+      report?: &refresh_budget_report?/1
     )
   end
 

@@ -10,8 +10,10 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.ReadinessQualityGate.Su
   import OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common,
     only: [compact_map: 1, merge_count_maps: 1, numeric_report_count: 2, sorted_string_values: 1]
 
-  import OrbitalDynamics.CandidateRefresh.SourceReports.ReportCollection,
-    only: [field: 2, maybe_put: 3, stringify_keys_preserving_lists: 1]
+  import OrbitalDynamics.CandidateRefresh.SourceReports.Collection,
+    only: [field: 2, maybe_put: 3]
+
+  alias OrbitalDynamics.CandidateRefresh.SourceReports.Collection
 
   @summaries [
     {:quality_gate, "operational_quality_gate_summary.v1", "artifact_only_quality_gate_summary"},
@@ -132,7 +134,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.ReadinessQualityGate.Su
     case Enum.find(@summaries, fn {_kind, contract, model} ->
            summary?(summary, contract, model)
          end) do
-      {kind, _contract, _model} -> report(kind, stringify_keys_preserving_lists(summary))
+      {kind, _contract, _model} -> report(kind, Collection.encode(summary, :lists))
       nil -> nil
     end
   end

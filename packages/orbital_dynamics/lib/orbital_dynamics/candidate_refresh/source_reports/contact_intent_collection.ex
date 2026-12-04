@@ -2,7 +2,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.ContactIntentCollection
   @moduledoc false
 
   # Contact intent sources of a candidate refresh, each `{path, source}` (see
-  # ContactNetworkCollection).
+  # Collection).
 
   alias OrbitalDynamics.CandidateRefresh.SourceReports.ContactIntent
 

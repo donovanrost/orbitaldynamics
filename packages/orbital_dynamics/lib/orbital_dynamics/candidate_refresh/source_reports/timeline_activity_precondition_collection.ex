@@ -9,9 +9,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.TimelineActivityPrecond
       sum_report_count: 2
     ]
 
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.EmbeddedRowFallbacks
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.EntryFallbacks
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.TimelineCollection
+  alias OrbitalDynamics.CandidateRefresh.SourceReports.Collection
 
   @summary_keys [
     "source_timeline_activity_precondition_summary",
@@ -56,40 +54,15 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.TimelineActivityPrecond
     "review_required" => {"review_precondition_count", "review_precondition_types"}
   }
 
-  def reports(
-        refresh,
-        source_result_artifacts_fun,
-        inherit_result_artifact_trust_boundary_fun
-      ) do
-    refresh
-    |> TimelineCollection.direct_entries(@summary_keys, &entries/2)
-    |> Kernel.++(
-      refresh
-      |> source_result_artifacts_fun.()
-      |> Enum.flat_map(fn {path, artifact} ->
-        TimelineCollection.nested_entries(
-          path,
-          TimelineCollection.stringify_keys(artifact),
-          @summary_keys,
-          &entries/2,
-          inherit_result_artifact_trust_boundary_fun
-        )
-      end)
+  def reports(refresh, source_result_artifacts_fun, inherit_fun) do
+    Collection.reports(refresh, source_result_artifacts_fun, inherit_fun,
+      direct: Collection.direct_paths(@summary_keys),
+      result_artifact: [:artifact_as_is | @summary_keys],
+      entries: :lists,
+      review: &review_summary/3,
+      review_build_order: :direct_first,
+      report?: &summary?/1
     )
-    |> Kernel.++(
-      TimelineCollection.review_reports(
-        refresh,
-        source_result_artifacts_fun,
-        inherit_result_artifact_trust_boundary_fun,
-        &TimelineCollection.stringify_keys/1,
-        &review_entries/3
-      )
-    )
-    |> TimelineCollection.accepted_reports(&summary?/1, &TimelineCollection.stringify_keys/1)
-  end
-
-  defp entries(path, value) do
-    TimelineCollection.entries(path, value, &stringify_keys/1, &summary?/1)
   end
 
   defp summary?(%{} = summary) do
@@ -106,27 +79,15 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.TimelineActivityPrecond
 
   ## Operator review packages and cadence import manifests
 
-  defp review_entries(path, value, kind) do
-    EntryFallbacks.entries(path, value, fn entry_path, entry_value ->
-      review_summary(entry_path, entry_value, kind)
-    end)
-  end
-
-  defp review_summary(path, artifact, kind) do
-    artifact = stringify_keys(artifact)
+  defp review_summary(kind, path, container) do
+    artifact = encode(container)
 
     rows =
-      TimelineCollection.review_rows(
-        artifact,
-        kind,
-        @review_types,
-        &stringify_keys/1,
-        &summary_from_review_or_import_row/1
-      )
+      Collection.review_rows(artifact, kind, @review_types, &summary_from_review_or_import_row/1)
 
     row_path = Map.fetch!(@review_row_paths, kind)
 
-    EmbeddedRowFallbacks.from_rows(
+    Collection.rows_report(
       "#{path}.#{row_path}",
       "#{kind}.#{row_path}",
       rows,
@@ -163,7 +124,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.TimelineActivityPrecond
       true ->
         %{}
     end
-    |> stringify_keys()
+    |> encode()
   end
 
   defp put_row_defaults(row, source_row) do
@@ -198,7 +159,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.TimelineActivityPrecond
     precondition_rows =
       preconditions
       |> Enum.filter(&is_map/1)
-      |> Enum.map(&stringify_keys/1)
+      |> Enum.map(&encode/1)
 
     %{
       "precondition_status" => precondition_status(rows, precondition_rows),
@@ -274,7 +235,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.TimelineActivityPrecond
       "invalid_activity_input_count" => Enum.count(rows, &(&1["invalid_activity_input"] == true)),
       "invalid_activity_input_reasons" => invalid_activity_input_reasons(rows),
       "provenance" => Map.get(artifact, "provenance"),
-      "trust_boundary" => TimelineCollection.trust_boundary(artifact, &stringify_keys/1)
+      "trust_boundary" => Collection.trust_boundary(artifact, :lists)
     }
   end
 
@@ -303,5 +264,5 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.TimelineActivityPrecond
     |> sorted_string_values()
   end
 
-  defp stringify_keys(value), do: TimelineCollection.stringify_keys_preserving_lists(value)
+  defp encode(value), do: Collection.encode(value, :lists)
 end

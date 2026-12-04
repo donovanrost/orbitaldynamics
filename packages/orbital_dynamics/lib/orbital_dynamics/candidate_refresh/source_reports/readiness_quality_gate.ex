@@ -8,15 +8,10 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.ReadinessQualityGate do
   # rebuilt from the operational readiness review rows of operator review
   # packages and cadence import manifests).
 
-  import OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common,
-    only: [compact_map: 1]
+  import OrbitalDynamics.CandidateRefresh.SourceReports.Collection, only: [field: 2]
 
-  import OrbitalDynamics.CandidateRefresh.SourceReports.ReportCollection,
-    only: [field: 2, maybe_put: 3, stringify_keys_preserving_lists: 1, trust_boundary: 1]
-
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.EntryFallbacks
   alias OrbitalDynamics.CandidateRefresh.SourceReports.ReadinessQualityGate.Summaries
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.ReportCollection
+  alias OrbitalDynamics.CandidateRefresh.SourceReports.Collection
   alias OrbitalDynamics.OperationalReadiness, as: OperationalReadinessReport
 
   @quality_gate_keys [
@@ -64,58 +59,33 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.ReadinessQualityGate do
 
   @readiness_summary_contracts Enum.map(@readiness_summaries, &elem(&1, 1))
 
+  @readiness_review_types {"operational_readiness_review", "review_operational_readiness"}
+
   def quality_gate_reports(
         refresh,
         source_result_artifacts_fun,
         inherit_result_artifact_quality_gate_trust_boundary_fun
       ) do
-    refresh
-    |> ReportCollection.direct_reports(
-      ReportCollection.direct_paths(@quality_gate_keys),
-      &quality_gate_entries/2
+    Collection.reports(
+      refresh,
+      source_result_artifacts_fun,
+      inherit_result_artifact_quality_gate_trust_boundary_fun,
+      direct: Collection.direct_paths(@quality_gate_keys),
+      result_artifact: [:artifact | @quality_gate_keys],
+      entries: &quality_gate_entries/2,
+      report?: &quality_gate_report?/1
     )
-    |> Kernel.++(
-      ReportCollection.artifact_reports(
-        refresh,
-        source_result_artifacts_fun,
-        inherit_result_artifact_quality_gate_trust_boundary_fun,
-        [:artifact | @quality_gate_keys],
-        &quality_gate_entries/2
-      )
-    )
-    |> ReportCollection.collect(&quality_gate_report?/1)
   end
 
-  def operational_readiness_reports(
-        refresh,
-        source_result_artifacts_fun,
-        inherit_result_artifact_trust_boundary_fun
-      ) do
-    refresh
-    |> ReportCollection.direct_reports(
-      ReportCollection.direct_paths(@operational_readiness_keys),
-      &operational_readiness_entries/2
+  def operational_readiness_reports(refresh, source_result_artifacts_fun, inherit_fun) do
+    Collection.reports(refresh, source_result_artifacts_fun, inherit_fun,
+      direct: Collection.direct_paths(@operational_readiness_keys),
+      result_artifact: [:artifact | @operational_readiness_keys],
+      entries: &operational_readiness_entries/2,
+      review: &operational_readiness_review_report/3,
+      review_build_order: :direct_first,
+      report?: &operational_readiness_report?/1
     )
-    |> Kernel.++(
-      ReportCollection.artifact_reports(
-        refresh,
-        source_result_artifacts_fun,
-        inherit_result_artifact_trust_boundary_fun,
-        [:artifact | @operational_readiness_keys],
-        &operational_readiness_entries/2
-      )
-    )
-    |> Kernel.++(
-      ReportCollection.review_reports(
-        refresh,
-        source_result_artifacts_fun,
-        inherit_result_artifact_trust_boundary_fun,
-        operator_review: &operational_readiness_review_report(&1, &2, :operator_review),
-        cadence_import: &operational_readiness_review_report(&1, &2, :cadence_import),
-        direct_first: true
-      )
-    )
-    |> ReportCollection.collect(&operational_readiness_report?/1)
   end
 
   # -- quality gate -------------------------------------------------------------
@@ -133,8 +103,8 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.ReadinessQualityGate do
   defp quality_gate_report?(_report), do: false
 
   defp quality_gate_entries(path, value) do
-    EntryFallbacks.entries(path, value, fn entry_path, entry_value ->
-      report = stringify_keys_preserving_lists(entry_value)
+    Collection.entries(path, value, fn entry_path, entry_value ->
+      report = Collection.encode(entry_value, :lists)
 
       if quality_gate_report?(report) do
         {entry_path, report}
@@ -176,8 +146,8 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.ReadinessQualityGate do
   defp readiness_summary?(_summary), do: false
 
   defp operational_readiness_entries(path, value) do
-    EntryFallbacks.entries(path, value, fn entry_path, entry_value ->
-      report = stringify_keys_preserving_lists(entry_value)
+    Collection.entries(path, value, fn entry_path, entry_value ->
+      report = Collection.encode(entry_value, :lists)
 
       cond do
         readiness_summary?(report) -> {entry_path, report_from_readiness_summary(report)}
@@ -188,7 +158,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.ReadinessQualityGate do
   end
 
   defp report_from_readiness_summary(%{} = summary) do
-    summary = stringify_keys_preserving_lists(summary)
+    summary = Collection.encode(summary, :lists)
 
     summary
     |> Map.put("source_summary_schema_contract", Map.get(summary, "schema_contract"))
@@ -196,65 +166,32 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.ReadinessQualityGate do
     |> Map.put("source_artifact_type", Map.get(summary, "source_artifact_type"))
   end
 
-  defp operational_readiness_review_report(path, package, review) do
-    package = stringify_keys_preserving_lists(package)
+  # The first readiness report a row embeds, else one built from the rows.
+  defp operational_readiness_review_report(kind, path, container) do
+    package = Collection.encode(container, :lists)
 
-    rows =
-      package
-      |> Map.get("rows", [])
-      |> Enum.map(&stringify_keys_preserving_lists/1)
-      |> Enum.filter(&operational_readiness_review_row?(&1, review))
-
-    report_from_review_rows("#{path}.rows.source_operational_readiness_report", rows, package)
+    Collection.rows_report(
+      "#{path}.rows.source_operational_readiness_report",
+      "preserved_operational_readiness_review_rows",
+      Collection.matching_review_rows(package, kind, @readiness_review_types),
+      package,
+      &report_from_review_rows/4
+    )
   end
 
-  defp operational_readiness_review_row?(row, :operator_review),
-    do: row["review_type"] == "operational_readiness_review"
-
-  defp operational_readiness_review_row?(row, :cadence_import) do
-    row["source_review_type"] == "operational_readiness_review" or
-      row["import_action"] == "review_operational_readiness"
-  end
-
-  defp report_from_review_rows(_path, [], _artifact), do: nil
-
-  defp report_from_review_rows(path, rows, artifact) do
+  defp report_from_review_rows(path, source, rows, package) do
     report =
-      case rows |> Enum.map(&embedded_readiness_report/1) |> Enum.reject(&is_nil/1) do
+      case Collection.embedded_reports(rows, "source_operational_readiness_report") do
         [embedded_report | _reports] ->
-          stringify_keys_preserving_lists(embedded_report)
+          Collection.encode(embedded_report, :lists)
 
         [] ->
-          artifact
-          |> stringify_keys_preserving_lists()
+          package
+          |> Collection.encode(:lists)
           |> Map.put("rows", rows)
           |> OperationalReadinessReport.report()
       end
 
-    artifact = stringify_keys_preserving_lists(artifact)
-
-    report =
-      report
-      |> Map.put("source", "preserved_operational_readiness_review_rows")
-      |> maybe_put("provenance", Map.get(artifact, "provenance"))
-      |> maybe_put("trust_boundary", trust_boundary(stringify_keys_preserving_lists(artifact)))
-      |> compact_map()
-
-    {path, report}
+    {path, report |> Map.put("source", source) |> Collection.with_review_provenance(package)}
   end
-
-  defp embedded_readiness_report(%{} = row) do
-    cond do
-      is_map(get_in(row, ["source_review_row", "source_operational_readiness_report"])) ->
-        get_in(row, ["source_review_row", "source_operational_readiness_report"])
-
-      is_map(row["source_operational_readiness_report"]) ->
-        row["source_operational_readiness_report"]
-
-      true ->
-        nil
-    end
-  end
-
-  defp embedded_readiness_report(_row), do: nil
 end

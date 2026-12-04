@@ -5,8 +5,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.ContactContentionResolu
   # reports or resolution summaries, and the contact contention recommendation
   # rows of review packages and import manifests.
 
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.ContactNetworkCollection, as: Collection
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.EntryFallbacks
+  alias OrbitalDynamics.CandidateRefresh.SourceReports.Collection
   alias OrbitalDynamics.CandidateRefresh.SourceReportSummary
 
   @fields [
@@ -20,7 +19,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.ContactContentionResolu
 
   def reports(refresh, source_result_artifacts_fun, inherit_fun) do
     Collection.reports(refresh, source_result_artifacts_fun, inherit_fun,
-      direct: @fields,
+      direct: Collection.direct_paths(@fields),
       result_artifact: [:artifact | @fields],
       review: &review_report/3,
       entries: &entries/2,
@@ -28,9 +27,9 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.ContactContentionResolu
     )
   end
 
-  def entries(path, value) do
-    EntryFallbacks.entries(path, value, fn entry_path, entry_value ->
-      report = Collection.stringify_keys(entry_value)
+  defp entries(path, value) do
+    Collection.entries(path, value, fn entry_path, entry_value ->
+      report = Collection.encode(entry_value, :lists)
 
       cond do
         summary?(report) ->
@@ -46,7 +45,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.ContactContentionResolu
     end)
   end
 
-  def report?(%{} = report) do
+  defp report?(%{} = report) do
     recommendations = Map.get(report, "recommendations") || Map.get(report, :recommendations)
     schema_contract = Map.get(report, "schema_contract") || Map.get(report, :schema_contract)
 
@@ -59,7 +58,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.ContactContentionResolu
       source_summary_schema_contract == "contact_contention_resolution_summary.v1"
   end
 
-  def report?(_report), do: false
+  defp report?(_report), do: false
 
   defp summary?(summary) do
     model = Map.get(summary, "model") || Map.get(summary, :model)
@@ -84,7 +83,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.ContactContentionResolu
 
   defp report(path, source, recommendations, artifact) do
     report =
-      Collection.report(
+      Collection.with_review_provenance(
         %{
           "schema_contract" => "contact_contention_resolution_report.v1",
           "model" => "preserved_contact_contention_resolution_recommendations",

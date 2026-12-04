@@ -8,8 +8,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.StationReservation do
   import OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common,
     only: [compact_map: 1]
 
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.ContactNetworkCollection, as: Collection
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.EntryFallbacks
+  alias OrbitalDynamics.CandidateRefresh.SourceReports.Collection
   alias OrbitalDynamics.CandidateRefresh.SourceReports.StationReservation.HoldSummary
 
   @fields [
@@ -25,16 +24,16 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.StationReservation do
 
   def reports(refresh, source_result_artifacts_fun, inherit_fun) do
     Collection.reports(refresh, source_result_artifacts_fun, inherit_fun,
-      direct: @fields,
+      direct: Collection.direct_paths(@fields),
       result_artifact: [:artifact | @fields],
       entries: &entries/2,
       report?: &report?/1
     )
   end
 
-  def entries(path, value) do
-    EntryFallbacks.entries(path, value, fn entry_path, entry_value ->
-      report = Collection.stringify_keys(entry_value)
+  defp entries(path, value) do
+    Collection.entries(path, value, fn entry_path, entry_value ->
+      report = Collection.encode(entry_value, :lists)
 
       cond do
         report?(report) -> {entry_path, report}
@@ -46,7 +45,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.StationReservation do
     end)
   end
 
-  def report?(%{} = report) do
+  defp report?(%{} = report) do
     rows = Map.get(report, "affected_contacts") || Map.get(report, :affected_contacts)
 
     provider_groups =
@@ -59,7 +58,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.StationReservation do
       schema_contract in [nil, "station_reservation_report.v1"]
   end
 
-  def report?(_report), do: false
+  defp report?(_report), do: false
 
   # Summaries are key-stringified.
 

@@ -9,8 +9,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.StationCalendar do
   import OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common,
     only: [compact_map: 1]
 
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.ContactNetworkCollection, as: Collection
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.EntryFallbacks
+  alias OrbitalDynamics.CandidateRefresh.SourceReports.Collection
 
   @fields [
     "source_station_calendar_report",
@@ -22,7 +21,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.StationCalendar do
 
   def reports(refresh, source_result_artifacts_fun, inherit_fun) do
     Collection.reports(refresh, source_result_artifacts_fun, inherit_fun,
-      direct: @fields,
+      direct: Collection.direct_paths(@fields),
       result_artifact: [:artifact | @fields],
       review: &review_report/3,
       entries: &entries/2,
@@ -30,9 +29,9 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.StationCalendar do
     )
   end
 
-  def entries(path, value) do
-    EntryFallbacks.entries(path, value, fn entry_path, entry_value ->
-      report = Collection.stringify_keys(entry_value)
+  defp entries(path, value) do
+    Collection.entries(path, value, fn entry_path, entry_value ->
+      report = Collection.encode(entry_value, :lists)
 
       cond do
         precedence_summary?(report) -> {entry_path, report_from_precedence_summary(report)}
@@ -42,7 +41,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.StationCalendar do
     end)
   end
 
-  def report?(%{} = report) do
+  defp report?(%{} = report) do
     rows = Map.get(report, "affected_contacts") || Map.get(report, :affected_contacts)
 
     provider_groups =
@@ -57,7 +56,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.StationCalendar do
       source_summary_schema_contract == "station_calendar_precedence_summary.v1"
   end
 
-  def report?(_report), do: false
+  defp report?(_report), do: false
 
   # The summary is key-stringified.
   defp precedence_summary?(summary) do
@@ -91,7 +90,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.StationCalendar do
     provider_contention_groups = Enum.map(provider_contention_rows, &provider_contention_group/1)
 
     report =
-      Collection.report(
+      Collection.with_review_provenance(
         %{
           "schema_contract" => "station_calendar_report.v1",
           "model" => "preserved_station_calendar_review_rows",

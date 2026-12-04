@@ -5,34 +5,23 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.ContactContention do
   # (including the one a result artifact's contact allocation report nests), and
   # the contact contention review rows of review packages and import manifests.
 
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.ContactNetworkCollection, as: Collection
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.EntryFallbacks
+  alias OrbitalDynamics.CandidateRefresh.SourceReports.Collection
 
   @fields ["source_contact_contention_report", "contact_contention_report"]
   @review {"contact_contention_review", "review_contact_contention", "source_contact_contention"}
 
   def reports(refresh, source_result_artifacts_fun, inherit_fun) do
     Collection.reports(refresh, source_result_artifacts_fun, inherit_fun,
-      direct: @fields,
+      direct: Collection.direct_paths(@fields),
       result_artifact:
         [:artifact | @fields] ++ [["contact_allocation_report", "contact_contention_report"]],
       review: &review_report/3,
-      entries: &entries/2,
+      entries: :lists,
       report?: &report?/1
     )
   end
 
-  def entries(path, value) do
-    EntryFallbacks.entries(path, value, fn entry_path, entry_value ->
-      report = Collection.stringify_keys(entry_value)
-
-      if report?(report) do
-        {entry_path, report}
-      end
-    end)
-  end
-
-  def report?(%{} = report) do
+  defp report?(%{} = report) do
     conflict_groups = Map.get(report, "conflict_groups") || Map.get(report, :conflict_groups)
 
     invalid_contact_inputs =
@@ -44,7 +33,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.ContactContention do
       schema_contract in [nil, "contact_contention_report.v1"]
   end
 
-  def report?(_report), do: false
+  defp report?(_report), do: false
 
   defp review_report(artifact_key, path, container),
     do: Collection.review_report(artifact_key, path, container, @review, &row/1, &report/4)
@@ -63,7 +52,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.ContactContention do
     {invalid_inputs, conflict_groups} = Enum.split_with(rows, &invalid_input_row?/1)
 
     report =
-      Collection.report(
+      Collection.with_review_provenance(
         %{
           "schema_contract" => "contact_contention_report.v1",
           "model" => "preserved_contact_contention_review_rows",

@@ -5,40 +5,29 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.Constraint do
   # constraint review rows of review packages and import manifests.
 
   alias OrbitalDynamics.CandidateRefresh.SourceObjectives.Constraint, as: ConstraintObjectives
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.ContactNetworkCollection, as: Collection
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.EntryFallbacks
+  alias OrbitalDynamics.CandidateRefresh.SourceReports.Collection
 
   @fields ["source_constraint_report", "constraint_report"]
   @review {"constraint_review", "review_constraint", "source_constraint_row"}
 
   def reports(refresh, source_result_artifacts_fun, inherit_fun) do
     Collection.reports(refresh, source_result_artifacts_fun, inherit_fun,
-      direct: @fields,
+      direct: Collection.direct_paths(@fields),
       result_artifact: [:artifact | @fields],
       review: &review_report/3,
-      entries: &entries/2,
+      entries: :lists,
       report?: &report?/1
     )
   end
 
-  def entries(path, value) do
-    EntryFallbacks.entries(path, value, fn entry_path, entry_value ->
-      report = Collection.stringify_keys(entry_value)
-
-      if report?(report) do
-        {entry_path, report}
-      end
-    end)
-  end
-
-  def report?(%{} = report) do
+  defp report?(%{} = report) do
     rows = Map.get(report, "rows") || Map.get(report, :rows)
     schema_contract = Map.get(report, "schema_contract") || Map.get(report, :schema_contract)
 
     is_list(rows) and schema_contract in [nil, "constraint_report.v1"]
   end
 
-  def report?(_report), do: false
+  defp report?(_report), do: false
 
   defp review_report(artifact_key, path, container),
     do: Collection.review_report(artifact_key, path, container, @review, &row/1, &report/4)
@@ -54,7 +43,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.Constraint do
 
   defp report(path, source, rows, artifact) do
     report =
-      Collection.report(
+      Collection.with_review_provenance(
         %{
           "schema_contract" => "constraint_report.v1",
           "model" => "preserved_constraint_rows",
@@ -62,7 +51,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.Constraint do
           "rows" => rows,
           "row_count" => length(rows),
           "status_counts" =>
-            Collection.count_rows(rows, "status", &ConstraintObjectives.status_value/1)
+            Collection.count_tokens(rows, "status", &ConstraintObjectives.status_value/1)
         },
         artifact
       )

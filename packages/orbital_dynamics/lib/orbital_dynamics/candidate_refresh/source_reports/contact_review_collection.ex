@@ -2,7 +2,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.ContactReviewCollection
   @moduledoc false
 
   # Contact filter, allocation, contention and contention resolution reports of
-  # a candidate refresh, each `{path, report}` (see ContactNetworkCollection).
+  # a candidate refresh, each `{path, report}` (see Collection).
 
   alias OrbitalDynamics.CandidateRefresh.SourceReports.ContactAllocation
   alias OrbitalDynamics.CandidateRefresh.SourceReports.ContactContention

@@ -1,8 +1,13 @@
 defmodule OrbitalDynamics.CandidateRefresh.SourceReports.TimelineTransitionApplicationCollection do
   @moduledoc false
 
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.EntryFallbacks
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.TimelineCollection
+  # timeline_transition_application_report.v1 reports and summaries (as
+  # reports): direct reports then summaries, result artifacts themselves and
+  # their nested summaries and reports, then reports rebuilt from the
+  # applications timeline diff review rows embed. Values, review containers
+  # and rows use the `:string_keys` encoding.
+
+  alias OrbitalDynamics.CandidateRefresh.SourceReports.Collection
 
   @report_keys [
     "source_timeline_transition_application_report",
@@ -22,36 +27,22 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.TimelineTransitionAppli
     "cadence_import_manifest" => "rows.source_review_row"
   }
 
-  def reports(
-        refresh,
-        source_result_artifacts_fun,
-        inherit_result_artifact_trust_boundary_fun
-      ) do
-    (TimelineCollection.direct_sources(refresh, @report_keys) ++
-       TimelineCollection.direct_sources(refresh, @summary_keys))
-    |> TimelineCollection.flat_map_entries(&entries/2)
-    |> Kernel.++(
-      result_artifact_reports(
-        refresh,
-        source_result_artifacts_fun,
-        inherit_result_artifact_trust_boundary_fun
-      ) ++
-        TimelineCollection.review_reports(
-          refresh,
-          source_result_artifacts_fun,
-          inherit_result_artifact_trust_boundary_fun,
-          &TimelineCollection.stringify_keys/1,
-          &review_entries/3
-        )
+  def reports(refresh, source_result_artifacts_fun, inherit_fun) do
+    Collection.reports(refresh, source_result_artifacts_fun, inherit_fun,
+      direct: Collection.direct_paths(@report_keys) ++ Collection.direct_paths(@summary_keys),
+      result_artifact: [:artifact_as_is | @summary_keys ++ @report_keys],
+      entries: &entries/2,
+      review: &review_report/3,
+      review_build_order: :direct_first,
+      report?: &report?/1
     )
-    |> TimelineCollection.accepted_reports(&report?/1, &TimelineCollection.stringify_keys/1)
   end
 
   # Timeline diff reports rebuilt from transition application reports' rows,
   # for the timeline diff collection.
   def timeline_diff_entries(path, value, row_builder) do
-    EntryFallbacks.entries(path, value, fn entry_path, entry_value ->
-      timeline_diff_report(entry_path, stringify_keys(entry_value), row_builder)
+    Collection.entries(path, value, fn entry_path, entry_value ->
+      timeline_diff_report(entry_path, encode(entry_value), row_builder)
     end)
   end
 
@@ -74,23 +65,18 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.TimelineTransitionAppli
     end
   end
 
-  defp result_artifact_reports(refresh, source_result_artifacts_fun, inherit_fun) do
-    refresh
-    |> source_result_artifacts_fun.()
-    |> Enum.flat_map(fn {path, artifact} ->
-      TimelineCollection.nested_entries(
-        path,
-        TimelineCollection.stringify_keys(artifact),
-        @summary_keys ++ @report_keys,
-        &entries/2,
-        inherit_fun
-      )
-    end)
+  def duplicate_timeline_identity_row?(row) do
+    row["timeline_identity_collision"] == true or
+      row["duplicate_timeline_identity_scope"] in [
+        "source",
+        "replacement",
+        "source_and_replacement"
+      ]
   end
 
   defp entries(path, value) do
-    EntryFallbacks.entries(path, value, fn entry_path, entry_value ->
-      entry_value = stringify_keys(entry_value)
+    Collection.entries(path, value, fn entry_path, entry_value ->
+      entry_value = encode(entry_value)
 
       cond do
         summary?(entry_value) -> {entry_path, report_from_summary(entry_value)}
@@ -133,7 +119,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.TimelineTransitionAppli
   defp summary?(_summary), do: false
 
   defp report_from_summary(%{} = summary) do
-    summary = stringify_keys(summary)
+    summary = encode(summary)
 
     summary
     |> Map.put("applications", Map.get(summary, "review_applications", []))
@@ -144,27 +130,15 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.TimelineTransitionAppli
 
   ## Operator review packages and cadence import manifests
 
-  defp review_entries(path, value, kind) do
-    EntryFallbacks.entries(path, value, fn entry_path, entry_value ->
-      review_report(entry_path, stringify_keys(entry_value), kind)
-    end)
-  end
-
-  defp review_report(path, %{} = artifact, kind) do
-    review_rows =
-      TimelineCollection.matching_review_rows(
-        artifact,
-        kind,
-        @review_types,
-        &stringify_keys/1
-      )
-
+  defp review_report(kind, path, container) do
+    artifact = encode(container)
+    review_rows = Collection.matching_review_rows(artifact, kind, @review_types, :string_keys)
     row_path = Map.fetch!(@review_row_paths, kind)
 
     applications =
       review_rows
       |> Enum.map(&source_application/1)
-      |> Enum.map(&stringify_keys/1)
+      |> Enum.map(&encode/1)
       |> Enum.reject(&(map_size(&1) == 0))
 
     application_path =
@@ -181,14 +155,15 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.TimelineTransitionAppli
         "#{kind}.#{row_path}.source_timeline_transition_application"
       )
 
-    TimelineCollection.rows_report(
-      application_path,
-      source,
-      applications,
-      artifact,
-      &review_report_fields/2,
-      &stringify_keys/1
-    )
+    Collection.rows_report(application_path, source, applications, artifact, fn
+      path, source, applications, artifact ->
+        {path,
+         Collection.with_review_provenance(
+           review_report_fields(source, applications),
+           artifact,
+           :string_keys
+         )}
+    end)
   end
 
   defp review_application_path(rows, application_path, transition_application_path) do
@@ -231,19 +206,18 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.TimelineTransitionAppli
       "withheld_review_count" =>
         Enum.count(applications, &(&1["application_status"] == "operator_review_required")),
       "duplicate_timeline_identity_count" =>
-        Enum.count(applications, &TimelineCollection.duplicate_timeline_identity_row?/1),
+        Enum.count(applications, &duplicate_timeline_identity_row?/1),
       "duplicate_source_timeline_identity_count" =>
         Enum.count(applications, &duplicate_identity_scope?(&1, "source")),
       "duplicate_replacement_timeline_identity_count" =>
         Enum.count(applications, &duplicate_identity_scope?(&1, "replacement")),
-      "application_status_counts" =>
-        TimelineCollection.count_rows(applications, "application_status"),
+      "application_status_counts" => Collection.count_values(applications, "application_status"),
       "transition_decision_counts" =>
-        TimelineCollection.count_rows(applications, "transition_decision"),
+        Collection.count_values(applications, "transition_decision"),
       "required_operator_action_counts" =>
-        TimelineCollection.count_rows(applications, "required_operator_action"),
+        Collection.count_values(applications, "required_operator_action"),
       "duplicate_timeline_identity_scope_counts" =>
-        TimelineCollection.count_rows(applications, "duplicate_timeline_identity_scope")
+        Collection.count_values(applications, "duplicate_timeline_identity_scope")
     }
   end
 
@@ -261,17 +235,23 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.TimelineTransitionAppli
     rows =
       report
       |> Map.get("applications", [])
-      |> Enum.map(&stringify_keys/1)
+      |> Enum.map(&encode/1)
       |> Enum.map(row_builder)
       |> Enum.reject(&is_nil/1)
 
-    TimelineCollection.rows_report(
+    Collection.rows_report(
       "#{path}.applications.source_timeline_diff",
       "timeline_transition_application_report.applications.source_timeline_diff",
       rows,
       report,
-      &timeline_diff_report_fields/2,
-      &stringify_keys/1
+      fn path, source, rows, report ->
+        {path,
+         Collection.with_review_provenance(
+           timeline_diff_report_fields(source, rows),
+           report,
+           :string_keys
+         )}
+      end
     )
   end
 
@@ -282,11 +262,11 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.TimelineTransitionAppli
       "source" => source,
       "rows" => rows,
       "row_count" => length(rows),
-      "diff_status_counts" => TimelineCollection.count_rows(rows, "diff_status"),
+      "diff_status_counts" => Collection.count_values(rows, "diff_status"),
       "required_operator_action_counts" =>
-        TimelineCollection.count_rows(rows, "required_operator_action")
+        Collection.count_values(rows, "required_operator_action")
     }
   end
 
-  defp stringify_keys(value), do: TimelineCollection.stringify_keys_with_string_keys(value)
+  defp encode(value), do: Collection.encode(value, :string_keys)
 end

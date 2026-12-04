@@ -3,21 +3,23 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.CandidateOutcomeCollect
 
   # candidate_diff_report.v1 and candidate_rejection_report.v1 reports.
 
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.ReportCollection
+  alias OrbitalDynamics.CandidateRefresh.SourceReports.Collection
 
-  import ReportCollection, only: [field: 2]
+  import Collection, only: [field: 2]
 
   def candidate_diff_reports(
         refresh,
         source_result_artifacts_fun,
         inherit_result_artifact_trust_boundary_fun
       ) do
-    ReportCollection.reports(
+    Collection.reports(
       refresh,
       source_result_artifacts_fun,
       inherit_result_artifact_trust_boundary_fun,
-      {"source_candidate_diff_report", "candidate_diff_report"},
-      &candidate_diff_report?/1
+      direct: Collection.direct_paths(["source_candidate_diff_report", "candidate_diff_report"]),
+      result_artifact: [:artifact, "source_candidate_diff_report", "candidate_diff_report"],
+      entries: :lists,
+      report?: &candidate_diff_report?/1
     )
   end
 
@@ -26,12 +28,22 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.CandidateOutcomeCollect
         source_result_artifacts_fun,
         inherit_result_artifact_trust_boundary_fun
       ) do
-    ReportCollection.reports(
+    Collection.reports(
       refresh,
       source_result_artifacts_fun,
       inherit_result_artifact_trust_boundary_fun,
-      {"source_candidate_rejection_report", "candidate_rejection_report"},
-      &candidate_rejection_report?/1
+      direct:
+        Collection.direct_paths([
+          "source_candidate_rejection_report",
+          "candidate_rejection_report"
+        ]),
+      result_artifact: [
+        :artifact,
+        "source_candidate_rejection_report",
+        "candidate_rejection_report"
+      ],
+      entries: :lists,
+      report?: &candidate_rejection_report?/1
     )
   end
 

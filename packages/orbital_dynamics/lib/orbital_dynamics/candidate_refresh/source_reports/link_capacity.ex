@@ -5,8 +5,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.LinkCapacity do
   # capacity and relay data path summaries, and the link capacity review rows of
   # review packages and import manifests.
 
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.ContactNetworkCollection, as: Collection
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.EntryFallbacks
+  alias OrbitalDynamics.CandidateRefresh.SourceReports.Collection
 
   @link_capacity_summary {"artifact_only_link_capacity_summary", "link_capacity_summary.v1"}
   @relay_data_path_summary {"artifact_only_relay_data_path_summary", "relay_data_path_summary.v1"}
@@ -14,14 +13,15 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.LinkCapacity do
 
   def reports(refresh, source_result_artifacts_fun, inherit_fun) do
     Collection.reports(refresh, source_result_artifacts_fun, inherit_fun,
-      direct: [
-        "source_link_capacity_report",
-        "link_capacity_report",
-        "source_link_capacity_summary",
-        "link_capacity_summary",
-        "source_relay_data_path_summary",
-        "relay_data_path_summary"
-      ],
+      direct:
+        Collection.direct_paths([
+          "source_link_capacity_report",
+          "link_capacity_report",
+          "source_link_capacity_summary",
+          "link_capacity_summary",
+          "source_relay_data_path_summary",
+          "relay_data_path_summary"
+        ]),
       result_artifact: [
         :artifact,
         "source_link_capacity_summary",
@@ -37,9 +37,9 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.LinkCapacity do
     )
   end
 
-  def entries(path, value) do
-    EntryFallbacks.entries(path, value, fn entry_path, entry_value ->
-      report = Collection.stringify_keys(entry_value)
+  defp entries(path, value) do
+    Collection.entries(path, value, fn entry_path, entry_value ->
+      report = Collection.encode(entry_value, :lists)
 
       cond do
         summary?(report, "station_count", @link_capacity_summary) ->
@@ -57,7 +57,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.LinkCapacity do
     end)
   end
 
-  def report?(%{} = report) do
+  defp report?(%{} = report) do
     rows = Map.get(report, "rows") || Map.get(report, :rows)
     schema_contract = Map.get(report, "schema_contract") || Map.get(report, :schema_contract)
 
@@ -69,7 +69,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.LinkCapacity do
       source_summary_schema_contract in ["link_capacity_summary.v1", "relay_data_path_summary.v1"]
   end
 
-  def report?(_report), do: false
+  defp report?(_report), do: false
 
   # A link capacity summary counts stations, a relay data path summary routes;
   # the summary is key-stringified.
@@ -104,7 +104,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.LinkCapacity do
 
   defp report(path, source, rows, artifact) do
     report =
-      Collection.report(
+      Collection.with_review_provenance(
         %{
           "schema_contract" => "link_capacity_report.v1",
           "model" => "preserved_link_capacity_rows",
@@ -112,9 +112,9 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.LinkCapacity do
           "rows" => rows,
           "row_count" => length(rows),
           "downlink_requirement_status_counts" =>
-            Collection.count_rows(rows, "downlink_requirement_status"),
+            Collection.count_tokens(rows, "downlink_requirement_status"),
           "actual_downlink_requirement_status_counts" =>
-            Collection.count_rows(rows, "actual_downlink_requirement_status")
+            Collection.count_tokens(rows, "actual_downlink_requirement_status")
         },
         artifact
       )

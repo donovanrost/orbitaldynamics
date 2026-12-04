@@ -2,7 +2,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.LinkConstraintCollectio
   @moduledoc false
 
   # Constraint and link capacity reports of a candidate refresh, each
-  # `{path, report}` (see ContactNetworkCollection).
+  # `{path, report}` (see Collection).
 
   alias OrbitalDynamics.CandidateRefresh.SourceReports.Constraint
   alias OrbitalDynamics.CandidateRefresh.SourceReports.LinkCapacity

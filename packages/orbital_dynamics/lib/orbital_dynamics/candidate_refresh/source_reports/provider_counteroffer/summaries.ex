@@ -8,9 +8,10 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.ProviderCounteroffer.Su
   import OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common,
     only: [compact_map: 1, count_values: 1, numeric_report_count: 2, sorted_string_values: 1]
 
-  import OrbitalDynamics.CandidateRefresh.SourceReports.ReportCollection,
-    only: [field: 2, maybe_put: 3, normalized_token: 1, stringify_keys_preserving_lists: 1]
+  import OrbitalDynamics.CandidateRefresh.SourceReports.Collection,
+    only: [field: 2, maybe_put: 3, normalized_token: 1]
 
+  alias OrbitalDynamics.CandidateRefresh.SourceReports.Collection
   alias OrbitalDynamics.CandidateRefresh.ValueEncoding
 
   @summaries [
@@ -61,7 +62,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.ProviderCounteroffer.Su
     summary
     |> Map.get(rows_field, [])
     |> Enum.filter(&is_map/1)
-    |> Enum.map(&stringify_keys_preserving_lists/1)
+    |> Enum.map(&Collection.encode(&1, :lists))
   end
 
   defp report(:review, summary, rows) do
