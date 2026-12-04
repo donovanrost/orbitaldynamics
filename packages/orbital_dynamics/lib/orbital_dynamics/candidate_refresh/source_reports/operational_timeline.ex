@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.CandidateRefresh.SourceReports.OperationalTimelineCollection do
+defmodule OrbitalDynamics.CandidateRefresh.SourceReports.OperationalTimeline do
   @moduledoc false
 
   # operational_timeline_report.v1 reports: direct reports (mission state

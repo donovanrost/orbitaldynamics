@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.CandidateRefresh.SourceReports.TimelineActivityPreconditionCollection do
+defmodule OrbitalDynamics.CandidateRefresh.SourceReports.TimelineActivityPrecondition do
   @moduledoc false
 
   import OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common,

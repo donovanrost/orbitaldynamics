@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.CandidateRefresh.SourceReports.TimelinePublicationCollection do
+defmodule OrbitalDynamics.CandidateRefresh.SourceReports.TimelinePublication do
   @moduledoc false
 
   import OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common,

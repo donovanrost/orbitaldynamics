@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.CandidateRefresh.SourceReports.TimelineActivityStateCollection do
+defmodule OrbitalDynamics.CandidateRefresh.SourceReports.TimelineActivityState do
   @moduledoc false
 
   # Timeline activity, activity status and activity approval states: direct

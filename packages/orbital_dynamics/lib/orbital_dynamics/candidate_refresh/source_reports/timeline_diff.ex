@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.CandidateRefresh.SourceReports.TimelineDiffCollection do
+defmodule OrbitalDynamics.CandidateRefresh.SourceReports.TimelineDiff do
   @moduledoc false
 
   # timeline_diff_report.v1 reports and summaries (as reports): direct reports
@@ -11,7 +11,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.TimelineDiffCollection 
     only: [compact_map: 1]
 
   alias OrbitalDynamics.CandidateRefresh.SourceReports.Collection
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.TimelineTransitionApplicationCollection
+  alias OrbitalDynamics.CandidateRefresh.SourceReports.TimelineTransitionApplication
 
   @direct_keys [
     "source_timeline_diff_report",
@@ -104,7 +104,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.TimelineDiffCollection 
   end
 
   defp transition_application_entries(path, value) do
-    TimelineTransitionApplicationCollection.timeline_diff_entries(path, value, &row/1)
+    TimelineTransitionApplication.timeline_diff_entries(path, value, &row/1)
   end
 
   defp entries(path, value) do
@@ -201,7 +201,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.TimelineDiffCollection 
       "duplicate_timeline_identity_count" =>
         Enum.count(
           rows,
-          &TimelineTransitionApplicationCollection.duplicate_timeline_identity_row?/1
+          &TimelineTransitionApplication.duplicate_timeline_identity_row?/1
         ),
       "duplicate_timeline_identity_scope_counts" =>
         Collection.count_values(rows, "duplicate_timeline_identity_scope"),
@@ -215,7 +215,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.TimelineDiffCollection 
   defp row(%{} = row) do
     source_application =
       row
-      |> TimelineTransitionApplicationCollection.source_application()
+      |> TimelineTransitionApplication.source_application()
       |> encode()
 
     embedded = embedded_timeline_diff(row, source_application)

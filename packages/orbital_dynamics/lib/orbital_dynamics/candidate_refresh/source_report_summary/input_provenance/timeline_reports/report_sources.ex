@@ -3,16 +3,16 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.InputProvenance.T
 
   alias __MODULE__.InheritedSources
 
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.ResultArtifactCollection,
-    as: ResultArtifactCollectionSourceReports
+  alias OrbitalDynamics.CandidateRefresh.SourceReports.Collection,
+    as: SourceReportCollection
 
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.TimelineFeedbackCollection,
-    as: TimelineFeedbackCollectionSourceReports
+  alias OrbitalDynamics.CandidateRefresh.SourceReports.TimelineFeedback,
+    as: TimelineFeedbackSourceReports
 
   def reports(refresh, :source_timeline_feedback_reports) do
     result_artifact_source_reports(
       refresh,
-      &TimelineFeedbackCollectionSourceReports.reports/2
+      &TimelineFeedbackSourceReports.reports/2
     )
   end
 
@@ -20,6 +20,6 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.InputProvenance.T
     do: InheritedSources.reports(refresh, source)
 
   defp result_artifact_source_reports(refresh, reports_fun) do
-    reports_fun.(refresh, &ResultArtifactCollectionSourceReports.reports/1)
+    reports_fun.(refresh, &SourceReportCollection.result_artifacts/1)
   end
 end

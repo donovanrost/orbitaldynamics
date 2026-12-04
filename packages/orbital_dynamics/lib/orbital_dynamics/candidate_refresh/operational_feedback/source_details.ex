@@ -3,11 +3,11 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedback.SourceDetails do
 
   alias OrbitalDynamics.CandidateRefresh.SourceReportSummary
 
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.ResultArtifactCollection,
-    as: ResultArtifactCollectionSourceReports
+  alias OrbitalDynamics.CandidateRefresh.SourceReports.Collection,
+    as: SourceReportCollection
 
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.TimelineFeedbackCollection,
-    as: TimelineFeedbackCollectionSourceReports
+  alias OrbitalDynamics.CandidateRefresh.SourceReports.TimelineFeedback,
+    as: TimelineFeedbackSourceReports
 
   def timeline_feedback_report_paths(refresh) do
     timeline_feedback_report_paths(
@@ -115,9 +115,9 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedback.SourceDetails do
   end
 
   defp source_timeline_feedback_reports(refresh) do
-    TimelineFeedbackCollectionSourceReports.reports(
+    TimelineFeedbackSourceReports.reports(
       refresh,
-      &ResultArtifactCollectionSourceReports.reports/1
+      &SourceReportCollection.result_artifacts/1
     )
   end
 end

@@ -1,8 +1,8 @@
 defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedback.RealizedActivitySourceRows do
   @moduledoc false
 
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.ResultArtifactCollection,
-    as: ResultArtifactCollectionSourceReports
+  alias OrbitalDynamics.CandidateRefresh.SourceReports.Collection,
+    as: SourceReportCollection
 
   alias OrbitalDynamics.CandidateRefresh.OperationalFeedback.RowValues
 
@@ -13,7 +13,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedback.RealizedActivityS
       ) do
     rows(
       refresh,
-      &ResultArtifactCollectionSourceReports.reports/1,
+      &SourceReportCollection.result_artifacts/1,
       inherit_result_artifact_trust_boundary_fun,
       result_artifact_trust_boundary_fun
     )

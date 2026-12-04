@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.CandidateRefresh.SourceReports.SchemaValidationCollection do
+defmodule OrbitalDynamics.CandidateRefresh.SourceReports.SchemaValidation do
   @moduledoc false
 
   # schema_validation_report.v1 reports: direct and result artifact reports

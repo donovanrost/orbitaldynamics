@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.CandidateRefresh.SourceReports.TimelineIntegrityCollection do
+defmodule OrbitalDynamics.CandidateRefresh.SourceReports.TimelineIntegrity do
   @moduledoc false
 
   # timeline_integrity_report.v1 reports: direct reports and result artifacts

@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.CandidateRefresh.SourceReports.ResourceCollection do
+defmodule OrbitalDynamics.CandidateRefresh.SourceReports.Resource do
   @moduledoc false
 
   # resource_projection_report.v1 and resource_filter_report.v1 reports: direct

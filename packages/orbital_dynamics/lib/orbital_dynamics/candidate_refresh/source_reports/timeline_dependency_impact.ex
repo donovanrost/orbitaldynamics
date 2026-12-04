@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.CandidateRefresh.SourceReports.TimelineDependencyImpactCollection do
+defmodule OrbitalDynamics.CandidateRefresh.SourceReports.TimelineDependencyImpact do
   @moduledoc false
 
   import OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common,

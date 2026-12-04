@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.CandidateRefresh.SourceReports.TimelineFeedbackCollection do
+defmodule OrbitalDynamics.CandidateRefresh.SourceReports.TimelineFeedback do
   @moduledoc false
 
   # Timeline feedback reports are single maps: lists are not expanded,

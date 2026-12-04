@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.CandidateRefresh.SourceReports.ObjectiveCollection do
+defmodule OrbitalDynamics.CandidateRefresh.SourceReports.Objective do
   @moduledoc false
 
   # objective_satisfaction_report.v1 and objective_tradeoff_report.v1 reports:

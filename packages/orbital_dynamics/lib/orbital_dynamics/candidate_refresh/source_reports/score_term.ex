@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.CandidateRefresh.SourceReports.ScoreTermCollection do
+defmodule OrbitalDynamics.CandidateRefresh.SourceReports.ScoreTerm do
   @moduledoc false
 
   # score_term_report.v1 reports: direct and result artifact reports, then
@@ -13,7 +13,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.ScoreTermCollection do
   @keys ["source_score_term_report", "score_term_report"]
   @review {"score_term_review", "review_score_term", "source_score_term"}
 
-  def score_term_reports(refresh, source_result_artifacts_fun, inherit_fun) do
+  def reports(refresh, source_result_artifacts_fun, inherit_fun) do
     Collection.reports(refresh, source_result_artifacts_fun, inherit_fun,
       direct: Collection.direct_paths(@keys),
       result_artifact: [:artifact | @keys],

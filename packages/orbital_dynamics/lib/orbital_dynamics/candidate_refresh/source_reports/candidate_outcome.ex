@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.CandidateRefresh.SourceReports.CandidateOutcomeCollection do
+defmodule OrbitalDynamics.CandidateRefresh.SourceReports.CandidateOutcome do
   @moduledoc false
 
   # candidate_diff_report.v1 and candidate_rejection_report.v1 reports.

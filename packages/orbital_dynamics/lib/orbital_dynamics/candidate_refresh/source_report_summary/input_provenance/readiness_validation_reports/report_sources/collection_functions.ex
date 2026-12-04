@@ -10,8 +10,8 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.InputProvenance.R
   alias OrbitalDynamics.CandidateRefresh.SourceReports.ReadinessQualityGate,
     as: ReadinessQualityGateSourceReports
 
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.SchemaValidationCollection,
-    as: SchemaValidationCollectionSourceReports
+  alias OrbitalDynamics.CandidateRefresh.SourceReports.SchemaValidation,
+    as: SchemaValidationSourceReports
 
   def function_for(:source_freshness_reports),
     do: &FreshnessBudgetSourceReports.freshness_reports/3
@@ -32,5 +32,5 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.InputProvenance.R
     do: &ModelValidationSourceReports.validation_safety_case_summaries/3
 
   def function_for(:source_schema_validation_reports),
-    do: &SchemaValidationCollectionSourceReports.reports/3
+    do: &SchemaValidationSourceReports.reports/3
 end

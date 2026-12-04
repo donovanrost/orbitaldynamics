@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.CandidateRefresh.SourceReports.TimelineTransitionApplicationCollection do
+defmodule OrbitalDynamics.CandidateRefresh.SourceReports.TimelineTransitionApplication do
   @moduledoc false
 
   # timeline_transition_application_report.v1 reports and summaries (as

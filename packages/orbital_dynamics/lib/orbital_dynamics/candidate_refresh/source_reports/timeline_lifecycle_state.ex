@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.CandidateRefresh.SourceReports.TimelineLifecycleStateCollection do
+defmodule OrbitalDynamics.CandidateRefresh.SourceReports.TimelineLifecycleState do
   @moduledoc false
 
   # timeline_lifecycle_state_summary.v1 summaries: direct summaries, result

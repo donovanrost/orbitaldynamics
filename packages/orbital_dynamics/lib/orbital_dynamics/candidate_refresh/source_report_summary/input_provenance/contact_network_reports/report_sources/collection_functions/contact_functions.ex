@@ -1,30 +1,39 @@
 defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.InputProvenance.ContactNetworkReports.ReportSources.CollectionFunctions.ContactFunctions do
   @moduledoc false
 
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.ContactIntentCollection,
-    as: ContactIntentCollectionSourceReports
+  alias OrbitalDynamics.CandidateRefresh.SourceReports.ContactAllocation,
+    as: ContactAllocationSourceReports
 
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.ContactReviewCollection,
-    as: ContactReviewCollectionSourceReports
+  alias OrbitalDynamics.CandidateRefresh.SourceReports.ContactFilter,
+    as: ContactFilterSourceReports
 
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.LinkConstraintCollection,
-    as: LinkConstraintCollectionSourceReports
+  alias OrbitalDynamics.CandidateRefresh.SourceReports.ContactContention,
+    as: ContactContentionSourceReports
+
+  alias OrbitalDynamics.CandidateRefresh.SourceReports.ContactContentionResolution,
+    as: ContactContentionResolutionSourceReports
+
+  alias OrbitalDynamics.CandidateRefresh.SourceReports.ContactIntent,
+    as: ContactIntentSourceReports
+
+  alias OrbitalDynamics.CandidateRefresh.SourceReports.LinkCapacity,
+    as: LinkCapacitySourceReports
 
   def function_for(:source_contact_intents),
-    do: &ContactIntentCollectionSourceReports.reports/3
+    do: &ContactIntentSourceReports.reports/3
 
   def function_for(:source_contact_filter_reports),
-    do: &ContactReviewCollectionSourceReports.contact_filter_reports/3
+    do: &ContactFilterSourceReports.reports/3
 
   def function_for(:source_link_capacity_reports),
-    do: &LinkConstraintCollectionSourceReports.link_capacity_reports/3
+    do: &LinkCapacitySourceReports.reports/3
 
   def function_for(:source_contact_allocation_reports),
-    do: &ContactReviewCollectionSourceReports.contact_allocation_reports/3
+    do: &ContactAllocationSourceReports.reports/3
 
   def function_for(:source_contact_contention_reports),
-    do: &ContactReviewCollectionSourceReports.contact_contention_reports/3
+    do: &ContactContentionSourceReports.reports/3
 
   def function_for(:source_contact_contention_resolution_reports),
-    do: &ContactReviewCollectionSourceReports.contact_contention_resolution_reports/3
+    do: &ContactContentionResolutionSourceReports.reports/3
 end

@@ -1,6 +1,21 @@
 defmodule OrbitalDynamics.CandidateRefresh.BuildGroundNetwork do
   @moduledoc false
 
+  alias OrbitalDynamics.CandidateRefresh.SourceReports.ContactAllocation,
+    as: ContactAllocationSourceReports
+
+  alias OrbitalDynamics.CandidateRefresh.SourceReports.ContactFilter,
+    as: ContactFilterSourceReports
+
+  alias OrbitalDynamics.CandidateRefresh.SourceReports.ContactIntent,
+    as: ContactIntentSourceReports
+
+  alias OrbitalDynamics.CandidateRefresh.SourceReports.StationCalendar,
+    as: StationCalendarSourceReports
+
+  alias OrbitalDynamics.CandidateRefresh.SourceReports.Collection,
+    as: SourceReportCollection
+
   alias OrbitalDynamics.CandidateRefresh.{
     ContactIntentStationFeedback,
     ContactReportStationFeedback,
@@ -11,18 +26,6 @@ defmodule OrbitalDynamics.CandidateRefresh.BuildGroundNetwork do
   }
 
   alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common.EncodedValue
-
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.ContactIntentCollection,
-    as: ContactIntentCollectionSourceReports
-
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.ContactReviewCollection,
-    as: ContactReviewCollectionSourceReports
-
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.ResultArtifactCollection,
-    as: ResultArtifactCollectionSourceReports
-
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.StationSchedule,
-    as: StationScheduleSourceReports
 
   alias OrbitalDynamics.Communications.StationCalendar
 
@@ -102,35 +105,35 @@ defmodule OrbitalDynamics.CandidateRefresh.BuildGroundNetwork do
   defp source_reports(refresh, :source_station_calendar_reports) do
     inherited_result_artifact_source_reports(
       refresh,
-      &StationScheduleSourceReports.station_calendar_reports/3
+      &StationCalendarSourceReports.reports/3
     )
   end
 
   defp source_reports(refresh, :source_contact_intents) do
     inherited_result_artifact_source_reports(
       refresh,
-      &ContactIntentCollectionSourceReports.reports/3
+      &ContactIntentSourceReports.reports/3
     )
   end
 
   defp source_reports(refresh, :source_contact_filter_reports) do
     inherited_result_artifact_source_reports(
       refresh,
-      &ContactReviewCollectionSourceReports.contact_filter_reports/3
+      &ContactFilterSourceReports.reports/3
     )
   end
 
   defp source_reports(refresh, :source_contact_allocation_reports) do
     inherited_result_artifact_source_reports(
       refresh,
-      &ContactReviewCollectionSourceReports.contact_allocation_reports/3
+      &ContactAllocationSourceReports.reports/3
     )
   end
 
   defp inherited_result_artifact_source_reports(refresh, reports_fun) do
     reports_fun.(
       refresh,
-      &ResultArtifactCollectionSourceReports.reports/1,
+      &SourceReportCollection.result_artifacts/1,
       &ResultArtifactTrustBoundary.inherit/2
     )
   end
