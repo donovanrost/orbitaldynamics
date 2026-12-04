@@ -1,18 +1,14 @@
 defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.ContactContention do
   @moduledoc false
 
+  alias __MODULE__.Correlation
+  alias __MODULE__.Report
+
   alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common.Direction
   # Summarizes the `contact_contention_report.v1` inputs of a candidate refresh. Every
   # count map, id list and direction route is kept only when it correlates with the
   # conflict group and invalid input counts the reports declare.
 
-  alias __MODULE__.CountFields.CountMaps.GroundStations
-  alias __MODULE__.CountFields.CountMaps.RequiredOperatorActions
-  alias __MODULE__.CountFields.CountMaps.ResourceScopes
-  alias __MODULE__.CountFields.InvalidInputs
-  alias __MODULE__.DirectionRouting.ConflictGroupDirections.ContactPairs
-  alias __MODULE__.DirectionRouting.Correlation
-  alias __MODULE__.DirectionRouting.RouteMap
   alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common.NormalizedToken
   alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common.NumericValue
   alias OrbitalDynamics.CandidateRefresh.ValueEncoding
@@ -72,7 +68,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.ContactContention
   # contact ids by direction (from its conflict groups, or else its own maps), the
   # contact id counts of its conflict groups, and those correlated with each other.
   defp report_directions(report) do
-    pairs = ContactPairs.direction_contact_pairs(report)
+    pairs = Report.direction_contact_pairs(report)
 
     raw_direction_counts =
       case pairs do
@@ -124,7 +120,10 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.ContactContention
       "direction_counts" => direction_counts,
       "contact_ids_by_direction" => contact_ids_by_direction,
       "direction_routing" =>
-        RouteMap.field(Correlation.positive_counts(direction_counts), contact_ids_by_direction)
+        Correlation.route_map(
+          Correlation.positive_counts(direction_counts),
+          contact_ids_by_direction
+        )
     }
   end
 
@@ -195,7 +194,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.ContactContention
 
   defp count_fields(reports, directions) do
     # {conflict group count, invalid contact input count} per report.
-    counts = Enum.map(reports, &{conflict_group_count(&1), InvalidInputs.count(&1)})
+    counts = Enum.map(reports, &{conflict_group_count(&1), Report.invalid_input_count(&1)})
 
     count_sums = %{
       "row_count" => counts |> Enum.map(fn {groups, invalid} -> groups + invalid end) |> sum(),
@@ -205,7 +204,9 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.ContactContention
         reports
         |> Enum.zip(counts)
         |> Enum.flat_map(fn {report, {_groups, invalid}} ->
-          invalid |> InvalidInputs.correlated_ids(InvalidInputs.ids(report)) |> List.wrap()
+          invalid
+          |> Correlation.invalid_input_ids(Report.invalid_input_ids(report))
+          |> List.wrap()
         end)
         |> case do
           [] -> nil
@@ -217,7 +218,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.ContactContention
       reports
       |> Enum.zip(counts)
       |> Enum.map(fn {report, {groups, _invalid}} ->
-        ResourceScopes.correlated_counts(
+        Correlation.resource_scope_counts(
           groups,
           conflict_group_token_counts(report, "resource_scope") || %{}
         )
@@ -227,7 +228,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.ContactContention
       reports
       |> Enum.zip(resource_scope_counts)
       |> Enum.map(fn {report, resource_scope_counts} ->
-        GroundStations.correlated_counts(
+        Correlation.ground_station_counts(
           resource_scope_counts,
           conflict_group_stable_id_counts(report, "ground_station_id")
         )
@@ -249,11 +250,11 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.ContactContention
         action_counts =
           [
             conflict_group_token_counts(report, "required_operator_action"),
-            InvalidInputs.required_operator_action_counts(report)
+            Report.invalid_input_operator_action_counts(report)
           ]
           |> merge_count_maps()
 
-        RequiredOperatorActions.correlated_counts(groups, invalid, action_counts || %{})
+        Correlation.required_operator_action_counts(groups, invalid, action_counts || %{})
       end)
 
     Map.merge(count_sums, %{

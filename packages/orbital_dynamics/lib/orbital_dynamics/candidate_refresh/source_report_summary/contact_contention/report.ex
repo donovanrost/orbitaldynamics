@@ -1,12 +1,57 @@
-defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.ContactContention.DirectionRouting.ConflictGroupDirections.ContactPairs do
+defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.ContactContention.Report do
   @moduledoc false
-
-  # Reads the {direction, contact id} pairs out of a contact contention report's
-  # conflict groups.
+  # Reads one contact contention report: its invalid contact inputs and the
+  # (direction, contact id) pairs of its conflict groups.
 
   alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common.Direction
   alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common.EncodedValue
+  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common.NormalizedToken
   alias OrbitalDynamics.CandidateRefresh.ValueEncoding
+
+  import OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common,
+    only: [numeric_report_count: 2, sorted_string_values: 1]
+
+  # Reads the invalid contact inputs of a contact contention report.
+
+  # The declared count, or else the number of invalid input rows.
+  def invalid_input_count(report) do
+    case numeric_report_count(report, "invalid_contact_input_count") do
+      0 -> report |> rows() |> length()
+      count -> count
+    end
+  end
+
+  # The declared ids together with the ids of the invalid input rows.
+  def invalid_input_ids(report) do
+    explicit_ids = report |> Map.get("invalid_contact_input_ids") |> List.wrap()
+
+    row_ids =
+      report
+      |> rows()
+      |> Enum.map(&EncodedValue.stringify_keys/1)
+      |> Enum.map(
+        &ValueEncoding.stable_id_or_nil(&1["contact_id"] || &1["id"] || &1["subject_id"])
+      )
+
+    sorted_string_values(explicit_ids ++ row_ids)
+  end
+
+  def invalid_input_operator_action_counts(report) do
+    report
+    |> rows()
+    |> Enum.map(&NormalizedToken.value(Map.get(&1, "required_operator_action")))
+    |> Enum.reject(&(&1 in [nil, ""]))
+    |> Enum.frequencies()
+    |> case do
+      counts when counts == %{} -> nil
+      counts -> counts
+    end
+  end
+
+  defp rows(report), do: Map.get(report, "invalid_contact_inputs", [])
+
+  # Reads the {direction, contact id} pairs out of a contact contention report's
+  # conflict groups.
 
   # Directions that do not route a contact on their own.
   @unrouted_directions [nil, "", "mixed", "contact"]

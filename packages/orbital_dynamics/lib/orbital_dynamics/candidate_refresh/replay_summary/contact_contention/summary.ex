@@ -1,18 +1,7 @@
 defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.ContactContention.Summary do
   @moduledoc false
 
-  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.ContactContention.DirectionRouting.{
-    Correlation,
-    RouteMap
-  }
-
-  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.ContactContention.CountFields.InvalidInputs
-
-  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.ContactContention.CountFields.CountMaps.{
-    GroundStations,
-    RequiredOperatorActions,
-    ResourceScopes
-  }
+  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.ContactContention.Correlation
 
   # Correlated count maps, which default to `%{}` in the replay summary.
   @map_fields ~w(
@@ -74,7 +63,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.ContactContention.Summa
   """
   def correlate(conflict_group_count, invalid_contact_input_count, raw) do
     resource_scope_counts =
-      ResourceScopes.correlated_counts(
+      Correlation.resource_scope_counts(
         conflict_group_count,
         Map.get(raw, "resource_scope_counts")
       )
@@ -98,19 +87,19 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.ContactContention.Summa
 
     %{
       "invalid_contact_input_ids" =>
-        InvalidInputs.correlated_ids(
+        Correlation.invalid_input_ids(
           invalid_contact_input_count,
           Map.get(raw, "invalid_contact_input_ids")
         ),
       "resource_scope_counts" => resource_scope_counts,
       "contact_contention_ground_station_counts" =>
-        GroundStations.correlated_counts(
+        Correlation.ground_station_counts(
           resource_scope_counts,
           Map.get(raw, "contact_contention_ground_station_counts")
         ),
       "contact_contention_contact_id_counts" => contact_id_counts,
       "required_operator_action_counts" =>
-        RequiredOperatorActions.correlated_counts(
+        Correlation.required_operator_action_counts(
           conflict_group_count,
           invalid_contact_input_count,
           Map.get(raw, "required_operator_action_counts")
@@ -118,7 +107,10 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.ContactContention.Summa
       "direction_counts" => direction_counts,
       "contact_ids_by_direction" => contact_ids_by_direction,
       "direction_routing" =>
-        RouteMap.field(Correlation.positive_counts(direction_counts), contact_ids_by_direction)
+        Correlation.route_map(
+          Correlation.positive_counts(direction_counts),
+          contact_ids_by_direction
+        )
     }
   end
 

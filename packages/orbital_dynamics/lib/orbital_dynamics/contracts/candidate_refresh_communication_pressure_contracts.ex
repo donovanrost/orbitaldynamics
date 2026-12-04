@@ -1,14 +1,9 @@
 defmodule OrbitalDynamics.Contracts.CandidateRefreshCommunicationPressureContracts do
   @moduledoc false
 
+  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.ContactContention.Correlation
+
   alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common.Direction
-
-  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.ContactContention.CountFields.CountMaps.ResourceScopes
-
-  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.ContactContention.DirectionRouting.{
-    Correlation,
-    RouteMap
-  }
 
   alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.ContactAllocation.DirectionRouting,
     as: ContactAllocationDirectionRouting
@@ -513,7 +508,7 @@ defmodule OrbitalDynamics.Contracts.CandidateRefreshCommunicationPressureContrac
     if is_map(counts) do
       issues =
         Enum.reduce(counts, issues, fn {scope, count}, acc ->
-          if scope in ResourceScopes.canonical_scopes() and is_integer(count) and count > 0 do
+          if scope in Correlation.canonical_scopes() and is_integer(count) and count > 0 do
             acc
           else
             [
@@ -770,7 +765,7 @@ defmodule OrbitalDynamics.Contracts.CandidateRefreshCommunicationPressureContrac
         contact_id_counts
       )
 
-    expected_routing = RouteMap.field(direction_counts, contact_ids_by_direction) || %{}
+    expected_routing = Correlation.route_map(direction_counts, contact_ids_by_direction) || %{}
 
     if direction_routing == expected_routing do
       issues
