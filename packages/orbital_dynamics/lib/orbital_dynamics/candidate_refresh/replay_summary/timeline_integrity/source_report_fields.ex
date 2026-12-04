@@ -2,75 +2,52 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.TimelineIntegrity.Sourc
   @moduledoc false
 
   alias OrbitalDynamics.CandidateRefresh.ReplaySummary.TimelineIntegrity.Summary
-  alias __MODULE__.Pressure
+  alias OrbitalDynamics.CandidateRefresh.SourceReportProjection
 
-  import __MODULE__.Aggregation
+  @family "timeline_integrity_report"
+  @prefix "source_report_timeline_integrity_"
+
+  @pressure_fields ~w(
+    branch_local_timeline_integrity_pressure branch_local_timeline_integrity_review_pressure
+    branch_local_dependency_integrity_pressure branch_local_exclusivity_integrity_pressure
+  )
+
+  @summary_fields [
+    {"contract", :field, "contract"},
+    {"count", :identity_count, "count"},
+    {"row_count", :identity_count, "row_count"},
+    {"paths", :identity_field, "paths"},
+    {"issue_count", :count, "timeline_integrity_issue_count"},
+    {"review_count", :count, "timeline_integrity_review_count"},
+    {"dependency_issue_count", :count, "dependency_issue_count"},
+    {"exclusivity_issue_count", :count, "exclusivity_issue_count"},
+    {"status_counts", :merge_count_maps, "timeline_integrity_status_counts"},
+    {"issue_type_counts", :merge_count_maps, "timeline_integrity_issue_type_counts"},
+    {"required_operator_action_counts", :merge_count_maps, "required_operator_action_counts"},
+    {"review_activity_id_counts", :merge_count_maps, "review_activity_id_counts"},
+    {"review_timeline_id_counts", :merge_count_maps, "review_timeline_id_counts"},
+    {"missing_dependency_activity_id_counts", :merge_count_maps,
+     "missing_dependency_activity_id_counts"},
+    {"missing_dependency_timeline_id_counts", :merge_count_maps,
+     "missing_dependency_timeline_id_counts"},
+    {"exclusivity_violation_activity_id_counts", :merge_count_maps,
+     "exclusivity_violation_activity_id_counts"},
+    {"exclusivity_violation_timeline_id_counts", :merge_count_maps,
+     "exclusivity_violation_timeline_id_counts"}
+  ]
 
   def source_report_fields(source_reports) do
     summary =
       source_reports
-      |> Map.get("timeline_integrity_report", %{})
+      |> Map.get(@family, %{})
       |> Summary.summary(
         "candidate_refresh.source_report_provenance.timeline_integrity_report",
         "timeline_integrity_source_report_provenance_only"
       )
 
-    summary
-    |> Pressure.source_report_fields()
-    |> Map.merge(flattened_source_report_fields(source_reports))
-  end
-
-  defp flattened_source_report_fields(source_reports) do
-    %{
-      "source_report_timeline_integrity_contract" =>
-        source_report_family_field(source_reports, "contract"),
-      "source_report_timeline_integrity_count" =>
-        source_report_family_identity_count(source_reports, "count"),
-      "source_report_timeline_integrity_row_count" =>
-        source_report_family_identity_count(source_reports, "row_count"),
-      "source_report_timeline_integrity_paths" =>
-        source_report_family_identity_field(source_reports, "paths"),
-      "source_report_timeline_integrity_issue_count" =>
-        source_report_family_count(source_reports, "timeline_integrity_issue_count"),
-      "source_report_timeline_integrity_review_count" =>
-        source_report_family_count(source_reports, "timeline_integrity_review_count"),
-      "source_report_timeline_integrity_dependency_issue_count" =>
-        source_report_family_count(source_reports, "dependency_issue_count"),
-      "source_report_timeline_integrity_exclusivity_issue_count" =>
-        source_report_family_count(source_reports, "exclusivity_issue_count"),
-      "source_report_timeline_integrity_status_counts" =>
-        source_report_family_merge_count_maps(source_reports, "timeline_integrity_status_counts"),
-      "source_report_timeline_integrity_issue_type_counts" =>
-        source_report_family_merge_count_maps(
-          source_reports,
-          "timeline_integrity_issue_type_counts"
-        ),
-      "source_report_timeline_integrity_required_operator_action_counts" =>
-        source_report_family_merge_count_maps(source_reports, "required_operator_action_counts"),
-      "source_report_timeline_integrity_review_activity_id_counts" =>
-        source_report_family_merge_count_maps(source_reports, "review_activity_id_counts"),
-      "source_report_timeline_integrity_review_timeline_id_counts" =>
-        source_report_family_merge_count_maps(source_reports, "review_timeline_id_counts"),
-      "source_report_timeline_integrity_missing_dependency_activity_id_counts" =>
-        source_report_family_merge_count_maps(
-          source_reports,
-          "missing_dependency_activity_id_counts"
-        ),
-      "source_report_timeline_integrity_missing_dependency_timeline_id_counts" =>
-        source_report_family_merge_count_maps(
-          source_reports,
-          "missing_dependency_timeline_id_counts"
-        ),
-      "source_report_timeline_integrity_exclusivity_violation_activity_id_counts" =>
-        source_report_family_merge_count_maps(
-          source_reports,
-          "exclusivity_violation_activity_id_counts"
-        ),
-      "source_report_timeline_integrity_exclusivity_violation_timeline_id_counts" =>
-        source_report_family_merge_count_maps(
-          source_reports,
-          "exclusivity_violation_timeline_id_counts"
-        )
-    }
+    Map.new(@pressure_fields, &{@prefix <> &1, Map.get(summary, &1)})
+    |> Map.merge(
+      SourceReportProjection.project(source_reports, @family, @prefix, @summary_fields)
+    )
   end
 end
