@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.LinkCapacityHandoffContracts do
   @moduledoc false
 
-  alias OrbitalDynamics.Schema.PrimitiveValidation
+  alias OrbitalDynamics.Artifact.PrimitiveValidation
 
   @count_list_pairs [
     {"contact_count", "contact_ids"},

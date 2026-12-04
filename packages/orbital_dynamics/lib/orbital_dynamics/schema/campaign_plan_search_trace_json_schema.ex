@@ -28,7 +28,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanSearchTraceJsonSchema do
   def property(field) when field in ["id", "plan_id"] do
     %{
       "type" => "string",
-      "pattern" => OrbitalDynamics.Schema.StableIdValidation.pattern()
+      "pattern" => OrbitalDynamics.Artifact.StableIdValidation.pattern()
     }
   end
 
@@ -68,7 +68,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanSearchTraceJsonSchema do
       when field in ["selected_alternative_id", "selected_timeline_scenario_id"] do
     %{
       "type" => ["string", "null"],
-      "pattern" => OrbitalDynamics.Schema.StableIdValidation.pattern()
+      "pattern" => OrbitalDynamics.Artifact.StableIdValidation.pattern()
     }
   end
 
@@ -85,7 +85,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanSearchTraceJsonSchema do
       "uniqueItems" => true,
       "items" => %{
         "type" => "string",
-        "pattern" => OrbitalDynamics.Schema.StableIdValidation.pattern()
+        "pattern" => OrbitalDynamics.Artifact.StableIdValidation.pattern()
       }
     }
   end
@@ -236,7 +236,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanSearchTraceJsonSchema do
   defp count_schema, do: %{"type" => "integer", "minimum" => 0}
 
   defp stable_id_schema do
-    %{"type" => "string", "pattern" => OrbitalDynamics.Schema.StableIdValidation.pattern()}
+    %{"type" => "string", "pattern" => OrbitalDynamics.Artifact.StableIdValidation.pattern()}
   end
 
   defp nullable_stable_id_schema do

@@ -4,7 +4,7 @@ defmodule OrbitalDynamics.Optimizer.HardFeasibility do
   alias OrbitalDynamics.Communications.DownlinkLinkBudget
   alias OrbitalDynamics.Optimizer.SourceEvidenceRegistry
   alias OrbitalDynamics.Schema
-  alias OrbitalDynamics.Schema.JsonSafety
+  alias OrbitalDynamics.Artifact.JsonSafety
 
   @stable_id ~r/^[A-Za-z0-9][A-Za-z0-9._:@-]*$/
   @max_float 1.7976931348623157e308

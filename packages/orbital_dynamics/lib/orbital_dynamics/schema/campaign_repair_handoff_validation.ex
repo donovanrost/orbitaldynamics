@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.CampaignRepairHandoffValidation do
   @moduledoc false
 
-  import OrbitalDynamics.Schema.PrimitiveValidation, only: [error: 2]
+  import OrbitalDynamics.Artifact.PrimitiveValidation, only: [error: 2]
 
   def indexed_rows(rows, predicate) when is_list(rows) do
     rows

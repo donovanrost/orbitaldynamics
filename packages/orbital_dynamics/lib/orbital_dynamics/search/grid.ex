@@ -4,7 +4,7 @@ defmodule OrbitalDynamics.Search.Grid do
   """
 
   alias OrbitalDynamics.Maneuver.ImpulsiveBurn
-  alias OrbitalDynamics.Schema.StableIdValidation
+  alias OrbitalDynamics.Artifact.StableIdValidation
   alias OrbitalDynamics.{Epoch, Scenario, Vector3}
 
   @doc """

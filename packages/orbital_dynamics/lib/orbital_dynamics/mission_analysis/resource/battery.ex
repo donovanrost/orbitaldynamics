@@ -76,7 +76,10 @@ defmodule OrbitalDynamics.MissionAnalysis.Resource.Battery do
     with {:ok, generation_session, assumptions} when is_map(assumptions) <-
            provider.prepare(asset, context, provider_config) do
       assumptions =
-        OrbitalDynamics.Schema.JsonSafety.normalize_input!(assumptions, "generation assumptions")
+        OrbitalDynamics.Artifact.JsonSafety.normalize_input!(
+          assumptions,
+          "generation assumptions"
+        )
 
       {:ok,
        %Session{

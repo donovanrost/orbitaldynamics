@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.CampaignStrategyOperatorReviewContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Schema.PrimitiveValidation, only: [error: 2]
+  import OrbitalDynamics.Artifact.PrimitiveValidation, only: [error: 2]
 
   @top_level_sources [
     {"campaign_strategy.recommendation", ["recommendation"], "source_recommendation"},

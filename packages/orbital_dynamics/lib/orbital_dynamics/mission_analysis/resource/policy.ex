@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.MissionAnalysis.Resource.Policy do
   @moduledoc "Explicit dynamic resource models and bounded independent integration cadences."
   alias OrbitalDynamics.MissionAnalysis.Input
-  alias OrbitalDynamics.Schema.JsonSafety
+  alias OrbitalDynamics.Artifact.JsonSafety
   @enforce_keys [:assets, :sample_steps_s, :max_intervals_per_asset, :max_evaluations]
   defstruct @enforce_keys
 

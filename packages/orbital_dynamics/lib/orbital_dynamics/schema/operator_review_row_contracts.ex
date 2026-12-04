@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.Schema.OperatorReviewRowContracts do
 
   import OrbitalDynamics.Schema.CollectionValidation, only: [validate_optional_rows: 4]
 
-  import OrbitalDynamics.Schema.PrimitiveValidation,
+  import OrbitalDynamics.Artifact.PrimitiveValidation,
     only: [
       expect_field_at_least: 5,
       expect_number: 4,
@@ -22,7 +22,7 @@ defmodule OrbitalDynamics.Schema.OperatorReviewRowContracts do
       validate_string_list_items: 4
     ]
 
-  import OrbitalDynamics.Schema.StableIdValidation,
+  import OrbitalDynamics.Artifact.StableIdValidation,
     only: [
       validate_nested_id_match: 7,
       validate_optional_stable_id_list: 4,

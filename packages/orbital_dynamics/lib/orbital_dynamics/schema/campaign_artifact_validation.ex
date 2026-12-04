@@ -47,7 +47,7 @@ defmodule OrbitalDynamics.Schema.CampaignArtifactValidation do
   @plan_delta "plan_delta.v1"
   @proposed_contact "proposed_contact.v1"
 
-  import OrbitalDynamics.Schema.PrimitiveValidation,
+  import OrbitalDynamics.Artifact.PrimitiveValidation,
     only: [expect_equal: 5, require_fields: 4]
 
   def validate_plan(issues, artifact),
@@ -143,11 +143,11 @@ defmodule OrbitalDynamics.Schema.CampaignArtifactValidation do
 
   defp plan_callbacks do
     [
-      require_fields: &OrbitalDynamics.Schema.PrimitiveValidation.require_fields/4,
-      validate_stable_ids: &OrbitalDynamics.Schema.StableIdValidation.validate_stable_ids/4,
-      expect_equal: &OrbitalDynamics.Schema.PrimitiveValidation.expect_equal/5,
-      expect_type: &OrbitalDynamics.Schema.PrimitiveValidation.expect_type/5,
-      expect_optional_type: &OrbitalDynamics.Schema.PrimitiveValidation.expect_optional_type/5,
+      require_fields: &OrbitalDynamics.Artifact.PrimitiveValidation.require_fields/4,
+      validate_stable_ids: &OrbitalDynamics.Artifact.StableIdValidation.validate_stable_ids/4,
+      expect_equal: &OrbitalDynamics.Artifact.PrimitiveValidation.expect_equal/5,
+      expect_type: &OrbitalDynamics.Artifact.PrimitiveValidation.expect_type/5,
+      expect_optional_type: &OrbitalDynamics.Artifact.PrimitiveValidation.expect_optional_type/5,
       validate_optional_contact_contention_report:
         &ContactReportValidation.validate_optional_contention_report/2,
       validate_optional_contact_contention_resolution_report:
@@ -202,13 +202,13 @@ defmodule OrbitalDynamics.Schema.CampaignArtifactValidation do
 
   defp repair_callbacks do
     [
-      require_fields: &OrbitalDynamics.Schema.PrimitiveValidation.require_fields/4,
-      validate_stable_ids: &OrbitalDynamics.Schema.StableIdValidation.validate_stable_ids/4,
-      expect_equal: &OrbitalDynamics.Schema.PrimitiveValidation.expect_equal/5,
-      expect_type: &OrbitalDynamics.Schema.PrimitiveValidation.expect_type/5,
-      expect_optional_type: &OrbitalDynamics.Schema.PrimitiveValidation.expect_optional_type/5,
+      require_fields: &OrbitalDynamics.Artifact.PrimitiveValidation.require_fields/4,
+      validate_stable_ids: &OrbitalDynamics.Artifact.StableIdValidation.validate_stable_ids/4,
+      expect_equal: &OrbitalDynamics.Artifact.PrimitiveValidation.expect_equal/5,
+      expect_type: &OrbitalDynamics.Artifact.PrimitiveValidation.expect_type/5,
+      expect_optional_type: &OrbitalDynamics.Artifact.PrimitiveValidation.expect_optional_type/5,
       validate_string_list_items:
-        &OrbitalDynamics.Schema.PrimitiveValidation.validate_string_list_items/4,
+        &OrbitalDynamics.Artifact.PrimitiveValidation.validate_string_list_items/4,
       validate_optional_embedded_remaining_horizon:
         &OrbitalDynamics.Schema.CandidateRefreshWindowContracts.validate_optional_embedded_remaining_horizon/3,
       validate_optional_candidate_refresh_model_limits:
@@ -217,9 +217,9 @@ defmodule OrbitalDynamics.Schema.CampaignArtifactValidation do
         &OrbitalDynamics.Schema.CandidateRefreshAcceptedPlanningStateContracts.validate/3,
       validate_optional_operational_feedback_at:
         &OrbitalDynamics.Schema.OperationalFeedbackContracts.validate_at/3,
-      expect_one_of: &OrbitalDynamics.Schema.PrimitiveValidation.expect_one_of/5,
+      expect_one_of: &OrbitalDynamics.Artifact.PrimitiveValidation.expect_one_of/5,
       validate_optional_stable_ids:
-        &OrbitalDynamics.Schema.StableIdValidation.validate_optional_stable_ids/4,
+        &OrbitalDynamics.Artifact.StableIdValidation.validate_optional_stable_ids/4,
       validate_realized_state_snapshot:
         &OrbitalDynamics.Schema.RealizedStateSnapshotContracts.validate/3,
       validate_optional_source_realized_state_snapshot:
@@ -404,11 +404,11 @@ defmodule OrbitalDynamics.Schema.CampaignArtifactValidation do
       validate_plan_delta: &OrbitalDynamics.Schema.PlanDeltaContracts.validate/3,
       validate_approval_requirement: &PolicyValidation.validate_approval_requirement/3,
       validate_policy_decision: &PolicyValidation.validate_decision/3,
-      require_nested: &OrbitalDynamics.Schema.PrimitiveValidation.require_nested/4,
+      require_nested: &OrbitalDynamics.Artifact.PrimitiveValidation.require_nested/4,
       validate_optional_timeline_protection_summary:
         &TimelineContextValidation.validate_optional_timeline_protection_summary/4,
       expect_field_equals_with_message:
-        &OrbitalDynamics.Schema.PrimitiveValidation.expect_field_equals/6
+        &OrbitalDynamics.Artifact.PrimitiveValidation.expect_field_equals/6
     ]
   end
 

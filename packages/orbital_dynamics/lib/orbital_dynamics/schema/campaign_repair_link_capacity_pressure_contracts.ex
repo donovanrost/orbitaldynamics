@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairLinkCapacityPressureContracts do
 
   alias OrbitalDynamics.CampaignPlanner.ScalarValues
 
-  import OrbitalDynamics.Schema.PrimitiveValidation, only: [error: 2]
+  import OrbitalDynamics.Artifact.PrimitiveValidation, only: [error: 2]
 
   @penalty_field "link_capacity_pressure_penalty"
   @shortfall_field "link_capacity_pressure_shortfall_mb"

@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.TimelineIntegrityEvidenceContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Schema.PrimitiveValidation,
+  import OrbitalDynamics.Artifact.PrimitiveValidation,
     only: [
       error: 2,
       expect_field_equals: 6,
@@ -9,7 +9,7 @@ defmodule OrbitalDynamics.Schema.TimelineIntegrityEvidenceContracts do
       validate_string_list_allowed: 5
     ]
 
-  import OrbitalDynamics.Schema.StableIdValidation, only: [validate_stable_id: 3]
+  import OrbitalDynamics.Artifact.StableIdValidation, only: [validate_stable_id: 3]
 
   @evidence_id_fields [
     "missing_dependency_activity_id",

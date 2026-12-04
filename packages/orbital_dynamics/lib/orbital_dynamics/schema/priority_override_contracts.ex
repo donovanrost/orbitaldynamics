@@ -1,8 +1,8 @@
 defmodule OrbitalDynamics.Schema.PriorityOverrideContracts do
   @moduledoc false
 
-  alias OrbitalDynamics.Schema.PrimitiveValidation
-  alias OrbitalDynamics.Schema.StableIdValidation
+  alias OrbitalDynamics.Artifact.PrimitiveValidation
+  alias OrbitalDynamics.Artifact.StableIdValidation
 
   def validate_map(issues, path, overrides) when is_map(overrides) do
     Enum.reduce(overrides, issues, fn {contact_id, priority}, acc ->

@@ -8,7 +8,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairContactIntentPressureContracts do
     ScalarValues
   }
 
-  import OrbitalDynamics.Schema.PrimitiveValidation, only: [error: 2]
+  import OrbitalDynamics.Artifact.PrimitiveValidation, only: [error: 2]
 
   @penalty_field "contact_intent_pressure_penalty"
   @statuses_field "contact_intent_pressure_statuses"

@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.ActivityTemplateContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Schema.PrimitiveValidation,
+  import OrbitalDynamics.Artifact.PrimitiveValidation,
     only: [
       error: 2,
       expect_equal: 5,
@@ -12,7 +12,7 @@ defmodule OrbitalDynamics.Schema.ActivityTemplateContracts do
       validate_string_list_items: 4
     ]
 
-  import OrbitalDynamics.Schema.StableIdValidation, only: [validate_stable_id: 3]
+  import OrbitalDynamics.Artifact.StableIdValidation, only: [validate_stable_id: 3]
 
   alias OrbitalDynamics.Schema.CollectionAggregation
 

@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairStationPressureContracts do
 
   alias OrbitalDynamics.CampaignPlanner.{RepairStationPressure, ScalarValues}
 
-  import OrbitalDynamics.Schema.PrimitiveValidation, only: [error: 2]
+  import OrbitalDynamics.Artifact.PrimitiveValidation, only: [error: 2]
 
   @penalty_field "station_calendar_pressure_penalty"
   @sources_field "station_calendar_pressure_sources"

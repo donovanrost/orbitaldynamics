@@ -3,11 +3,12 @@ defmodule OrbitalDynamics.Schema.ResultArtifactValidation do
 
   alias OrbitalDynamics.Schema.{
     ExecutionReproducibilityValidation,
-    PrimitiveValidation,
     Registry,
     ResultArtifactContracts,
     StudyResultRegistryContracts
   }
+
+  alias OrbitalDynamics.Artifact.PrimitiveValidation
 
   @result_artifact "result_artifact.v1"
   @execution_report "execution_report.v1"

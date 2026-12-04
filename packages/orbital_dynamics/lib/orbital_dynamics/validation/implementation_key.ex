@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Validation.ImplementationKey do
   @moduledoc false
 
-  alias OrbitalDynamics.Schema.StableIdValidation
+  alias OrbitalDynamics.Artifact.StableIdValidation
 
   def pattern, do: StableIdValidation.pattern()
 

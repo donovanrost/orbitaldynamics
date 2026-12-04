@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.StateRefreshArtifactValidation do
   @moduledoc false
 
-  import OrbitalDynamics.Schema.PrimitiveValidation,
+  import OrbitalDynamics.Artifact.PrimitiveValidation,
     only: [expect_equal: 5, require_fields: 4]
 
   alias OrbitalDynamics.Schema.{

@@ -4,7 +4,7 @@ defmodule OrbitalDynamics.Schema.ContactContentionResolutionSummaryContracts do
   import OrbitalDynamics.Schema.CollectionAggregation,
     only: [list_count: 2, sorted_unique_binary_values: 1]
 
-  import OrbitalDynamics.Schema.PrimitiveValidation,
+  import OrbitalDynamics.Artifact.PrimitiveValidation,
     only: [
       error: 2,
       expect_equal: 5,
@@ -19,7 +19,7 @@ defmodule OrbitalDynamics.Schema.ContactContentionResolutionSummaryContracts do
       validate_string_list_items: 4
     ]
 
-  import OrbitalDynamics.Schema.StableIdValidation,
+  import OrbitalDynamics.Artifact.StableIdValidation,
     only: [validate_stable_id_array_map: 3, validate_stable_id_list: 3]
 
   def validate(issues, path, summary, contact_contention_report_model_limits, policy_validator)

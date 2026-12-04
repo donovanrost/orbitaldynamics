@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.CampaignPlanActivityCadenceSchemaContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Schema.PrimitiveValidation, only: [error: 2]
+  import OrbitalDynamics.Artifact.PrimitiveValidation, only: [error: 2]
 
   @activity_type_mappings [
     {"downlink", "proposed_contact.v1"},

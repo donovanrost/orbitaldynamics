@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.Schema.OptimizerContractContracts do
 
   import OrbitalDynamics.Schema.CollectionValidation, only: [expect_list_count_equals: 5]
 
-  import OrbitalDynamics.Schema.PrimitiveValidation,
+  import OrbitalDynamics.Artifact.PrimitiveValidation,
     only: [
       error: 2,
       expect_equal: 5,
@@ -12,7 +12,7 @@ defmodule OrbitalDynamics.Schema.OptimizerContractContracts do
       expect_type: 5
     ]
 
-  import OrbitalDynamics.Schema.StableIdValidation,
+  import OrbitalDynamics.Artifact.StableIdValidation,
     only: [validate_stable_id_list: 4, validate_stable_ids: 4]
 
   def validate(issues, path, contract) do

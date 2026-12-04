@@ -2,7 +2,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Path.Runner do
   @moduledoc false
   alias OrbitalDynamics.MissionAnalysis.Path.{Policy, Result}
   alias OrbitalDynamics.MissionAnalysis.Attitude.{Pointing, Motion, Quaternion}
-  alias OrbitalDynamics.Schema.JsonSafety
+  alias OrbitalDynamics.Artifact.JsonSafety
   alias OrbitalDynamics.{Frame, Vector3}
   alias OrbitalDynamics.MissionAnalysis.Environments.Campaign
   alias OrbitalDynamics.MissionAnalysis.Path.Checks.Angular

@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.CandidateRefreshModelLimitContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Schema.PrimitiveValidation, only: [error: 2]
+  import OrbitalDynamics.Artifact.PrimitiveValidation, only: [error: 2]
 
   def validate(issues, _path, nil), do: issues
   def validate(issues, _path, :null), do: issues

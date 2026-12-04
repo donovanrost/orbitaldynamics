@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.MissionAnalysis.PlanRevision.Snapshot do
   @moduledoc "Versioned content-bound analysis inputs/report; content identity is not authentication or approval."
   alias OrbitalDynamics.MissionAnalysis.Input
-  alias OrbitalDynamics.Schema.JsonSafety
+  alias OrbitalDynamics.Artifact.JsonSafety
   @format "mission_analysis_plan_snapshot.v1"
   @canonicalization "sorted_json_keys.v1"
   @max_bytes 64 * 1024 * 1024

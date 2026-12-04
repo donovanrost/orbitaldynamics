@@ -2,7 +2,7 @@ defmodule OrbitalDynamics.Validation.LocalSearchOptimizationCertificateFixtureTe
   use ExUnit.Case, async: false
 
   alias OrbitalDynamics.Optimizer.LocalSearchCertificate
-  alias OrbitalDynamics.Schema.JsonSafety
+  alias OrbitalDynamics.Artifact.JsonSafety
   alias OrbitalDynamics.{Schema, Validation}
 
   alias OrbitalDynamics.Validation.ArtifactObservations.LocalSearchOptimizationCertificate,

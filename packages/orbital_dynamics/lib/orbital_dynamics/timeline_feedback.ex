@@ -37,7 +37,7 @@ defmodule OrbitalDynamics.TimelineFeedback do
     "cancel" => "canceled"
   }
   @command_contact_directions ~w(command uplink)
-  @stable_id_validation OrbitalDynamics.Schema.StableIdValidation
+  @stable_id_validation OrbitalDynamics.Artifact.StableIdValidation
   @provider_result_map_value_keys ~w(result results outcome outcomes status state disposition provider_result provider_results provider_outcome provider_outcomes provider_status provider_state provider_code code reason reasons message messages error errors details metadata provider diagnostics)
   @realized_status_policy {
     @realized_terminal_statuses,

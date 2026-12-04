@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.TimelinePreconditionContracts do
   @moduledoc false
 
-  alias OrbitalDynamics.Schema.PrimitiveValidation
+  alias OrbitalDynamics.Artifact.PrimitiveValidation
 
   def validate_optional(issues, path, map, field) when is_map(map) do
     case Map.get(map, field) do

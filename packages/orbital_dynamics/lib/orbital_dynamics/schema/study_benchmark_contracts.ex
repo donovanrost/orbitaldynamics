@@ -4,7 +4,7 @@ defmodule OrbitalDynamics.Schema.StudyBenchmarkContracts do
   import OrbitalDynamics.Schema.CollectionValidation, only: [validate_rows: 4]
   import OrbitalDynamics.Schema.SchemaContractField, only: [validate_optional: 4]
 
-  import OrbitalDynamics.Schema.PrimitiveValidation,
+  import OrbitalDynamics.Artifact.PrimitiveValidation,
     only: [
       expect_equal: 5,
       expect_field_equals: 6,

@@ -1,7 +1,7 @@
-defmodule OrbitalDynamics.Schema.JsonSafety do
+defmodule OrbitalDynamics.Artifact.JsonSafety do
   @moduledoc false
 
-  alias OrbitalDynamics.Schema.PrimitiveValidation
+  alias OrbitalDynamics.Artifact.PrimitiveValidation
 
   @max_float 1.7976931348623157e308
   @max_depth 64

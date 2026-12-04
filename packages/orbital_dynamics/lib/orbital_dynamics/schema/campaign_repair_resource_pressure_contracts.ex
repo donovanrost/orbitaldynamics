@@ -4,7 +4,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairResourcePressureContracts do
   alias OrbitalDynamics.CampaignPlanner.ScalarValues
   alias OrbitalDynamics.ResourceProjection.ResourceSummaryInput
 
-  import OrbitalDynamics.Schema.PrimitiveValidation, only: [error: 2]
+  import OrbitalDynamics.Artifact.PrimitiveValidation, only: [error: 2]
 
   @penalty_field "resource_projection_pressure_penalty"
   @indicators_field "resource_projection_pressure_risk_indicators"

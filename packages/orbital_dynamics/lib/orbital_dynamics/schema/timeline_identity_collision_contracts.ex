@@ -1,10 +1,10 @@
 defmodule OrbitalDynamics.Schema.TimelineIdentityCollisionContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Schema.PrimitiveValidation,
+  import OrbitalDynamics.Artifact.PrimitiveValidation,
     only: [expect_optional_non_negative_integer: 4, expect_optional_type: 5]
 
-  import OrbitalDynamics.Schema.StableIdValidation,
+  import OrbitalDynamics.Artifact.StableIdValidation,
     only: [validate_optional_stable_id_list: 4]
 
   def validate_fields(issues, path, row) do

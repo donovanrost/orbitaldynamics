@@ -9,7 +9,7 @@ defmodule OrbitalDynamics.Schema do
 
   alias OrbitalDynamics.Schema.TimelineCoreSchemaProviders
 
-  import OrbitalDynamics.Schema.PrimitiveValidation,
+  import OrbitalDynamics.Artifact.PrimitiveValidation,
     only: [error: 2]
 
   import OrbitalDynamics.Schema.CommandWindowCapabilityContext,
@@ -137,7 +137,7 @@ defmodule OrbitalDynamics.Schema do
   @schema_migration_report "schema_migration_report.v1"
 
   @json_schema_draft "https://json-schema.org/draft/2020-12/schema"
-  @stable_id_pattern OrbitalDynamics.Schema.StableIdValidation.pattern()
+  @stable_id_pattern OrbitalDynamics.Artifact.StableIdValidation.pattern()
   @sha256_pattern "^[0-9a-f]{64}$"
   @field_type_hints OrbitalDynamics.Schema.FieldTypeHints.all()
 

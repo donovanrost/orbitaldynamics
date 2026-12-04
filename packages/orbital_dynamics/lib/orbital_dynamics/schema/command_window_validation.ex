@@ -4,9 +4,10 @@ defmodule OrbitalDynamics.Schema.CommandWindowValidation do
   alias OrbitalDynamics.Schema.{
     CommandWindowCapabilityContext,
     CommandWindowRegistryContracts,
-    CommandWindowReportContracts,
-    PrimitiveValidation
+    CommandWindowReportContracts
   }
+
+  alias OrbitalDynamics.Artifact.PrimitiveValidation
 
   @command_window_report "command_window_report.v1"
 

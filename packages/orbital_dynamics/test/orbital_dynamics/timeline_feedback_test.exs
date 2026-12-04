@@ -13,7 +13,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
   test "routes Timeline leaf Stable-ID validation through the supplied authority" do
     valid_id = "timeline:activity-1"
 
-    assert OrbitalDynamics.Schema.StableIdValidation.valid?(valid_id)
+    assert OrbitalDynamics.Artifact.StableIdValidation.valid?(valid_id)
 
     refute OrbitalDynamics.Timeline.StableIdentifierPolicy.valid?(
              valid_id,

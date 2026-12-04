@@ -2,7 +2,7 @@ defmodule OrbitalDynamics.Schema.JsonSchemaStableIdContractsTest do
   use ExUnit.Case, async: true
 
   alias OrbitalDynamics.Schema
-  alias OrbitalDynamics.Schema.StableIdValidation
+  alias OrbitalDynamics.Artifact.StableIdValidation
 
   test "exports stable-id hints for standalone artifact identity fields" do
     stable_id_pattern = Schema.identity_policy()["stable_id_pattern"]

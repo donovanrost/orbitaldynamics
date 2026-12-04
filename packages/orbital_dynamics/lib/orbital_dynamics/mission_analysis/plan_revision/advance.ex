@@ -208,7 +208,7 @@ defmodule OrbitalDynamics.MissionAnalysis.PlanRevision.Advance do
   end
 
   defp attempt!(attempt, u) do
-    attempt = OrbitalDynamics.Schema.JsonSafety.normalize_input!(attempt, "planning attempt")
+    attempt = OrbitalDynamics.Artifact.JsonSafety.normalize_input!(attempt, "planning attempt")
 
     if attempt == %{} do
       %{"attempt_id" => u["revision_id"], "scheduling" => %{}}

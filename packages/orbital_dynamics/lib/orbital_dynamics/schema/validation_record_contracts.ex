@@ -1,9 +1,9 @@
 defmodule OrbitalDynamics.Schema.ValidationRecordContracts do
   @moduledoc false
 
-  alias OrbitalDynamics.Schema.PrimitiveValidation
+  alias OrbitalDynamics.Artifact.PrimitiveValidation
   alias OrbitalDynamics.Schema.SchemaContractField
-  alias OrbitalDynamics.Schema.StableIdValidation
+  alias OrbitalDynamics.Artifact.StableIdValidation
   alias OrbitalDynamics.Schema.ValidationPolicyContracts
 
   def validate(issues, path, record) do

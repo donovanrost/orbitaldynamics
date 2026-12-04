@@ -2,7 +2,7 @@ defmodule OrbitalDynamics.EventSearch.Source do
   @moduledoc "Finite, explicitly framed state source for opt-in event searches."
   alias OrbitalDynamics.{Epoch, Frame, StateVector, Trajectory, Vector3}
   alias OrbitalDynamics.MissionAnalysis.Input
-  alias OrbitalDynamics.Schema.JsonSafety
+  alias OrbitalDynamics.Artifact.JsonSafety
   @enforce_keys [:sampler, :start, :stop, :frame, :provenance]
   defstruct @enforce_keys
 

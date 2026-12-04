@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.ResourceValidation do
   @moduledoc false
 
-  import OrbitalDynamics.Schema.PrimitiveValidation,
+  import OrbitalDynamics.Artifact.PrimitiveValidation,
     only: [error: 2, expect_optional_one_of: 5, require_fields: 4]
 
   def validate_artifact(issues, path, artifact, contract_name) do
@@ -211,7 +211,7 @@ defmodule OrbitalDynamics.Schema.ResourceValidation do
         &OrbitalDynamics.Schema.PolicyValidation.validate_approval_requirement/3,
       validate_policy_rule_match: &OrbitalDynamics.Schema.PolicyValidation.validate_rule_match/3,
       validate_nested_id_match:
-        &OrbitalDynamics.Schema.StableIdValidation.validate_nested_id_match/7
+        &OrbitalDynamics.Artifact.StableIdValidation.validate_nested_id_match/7
     ]
   end
 

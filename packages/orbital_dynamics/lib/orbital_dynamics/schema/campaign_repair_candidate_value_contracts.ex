@@ -10,7 +10,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairCandidateValueContracts do
 
   alias OrbitalDynamics.Timeline
 
-  import OrbitalDynamics.Schema.PrimitiveValidation, only: [error: 2]
+  import OrbitalDynamics.Artifact.PrimitiveValidation, only: [error: 2]
 
   @tolerance 1.0e-9
 

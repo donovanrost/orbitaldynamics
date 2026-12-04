@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.SchemaContractField do
   @moduledoc false
 
-  alias OrbitalDynamics.Schema.PrimitiveValidation
+  alias OrbitalDynamics.Artifact.PrimitiveValidation
 
   def validate_optional(issues, path, map, expected) when is_map(map) do
     if Map.has_key?(map, "schema_contract") do

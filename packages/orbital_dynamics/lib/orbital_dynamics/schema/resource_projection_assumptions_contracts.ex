@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.ResourceProjectionAssumptionsContracts do
   @moduledoc false
 
-  alias OrbitalDynamics.Schema.PrimitiveValidation
+  alias OrbitalDynamics.Artifact.PrimitiveValidation
 
   def validate_subsystem_model_assumptions(issues, path, %{"assumptions" => assumptions})
       when is_map(assumptions) do

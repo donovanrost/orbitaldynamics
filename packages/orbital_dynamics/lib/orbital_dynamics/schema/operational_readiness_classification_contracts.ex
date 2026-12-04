@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.OperationalReadinessClassificationContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Schema.PrimitiveValidation, only: [error: 2, expect_field_equals: 6]
+  import OrbitalDynamics.Artifact.PrimitiveValidation, only: [error: 2, expect_field_equals: 6]
 
   @required_assumptions [
     "classification_uses_declared_operator_review_and_cadence_import_manifest_evidence",

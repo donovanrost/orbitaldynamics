@@ -3,11 +3,12 @@ defmodule OrbitalDynamics.Schema.CapabilityCatalogValidation do
 
   alias OrbitalDynamics.Schema.{
     CapabilityCatalogContracts,
-    PrimitiveValidation,
     Registry,
     RegistryCatalog,
     ValidationPolicyRegistryContracts
   }
+
+  alias OrbitalDynamics.Artifact.PrimitiveValidation
 
   @capability_catalog "capability_catalog.v1"
 

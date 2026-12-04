@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.Schema.ValidationPolicyContracts do
 
   alias OrbitalDynamics.Validation.ImplementationKey
 
-  import OrbitalDynamics.Schema.PrimitiveValidation,
+  import OrbitalDynamics.Artifact.PrimitiveValidation,
     only: [
       error: 2,
       expect_equal: 5,

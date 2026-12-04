@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.Schema.ContactAllocationProviderReservationRequestSumm
 
   import OrbitalDynamics.Schema.CollectionValidation, only: [validate_rows: 4]
 
-  import OrbitalDynamics.Schema.PrimitiveValidation,
+  import OrbitalDynamics.Artifact.PrimitiveValidation,
     only: [
       expect_equal: 5,
       expect_field_equals: 6,
@@ -19,7 +19,7 @@ defmodule OrbitalDynamics.Schema.ContactAllocationProviderReservationRequestSumm
       validate_string_list_items: 4
     ]
 
-  import OrbitalDynamics.Schema.StableIdValidation,
+  import OrbitalDynamics.Artifact.StableIdValidation,
     only: [
       validate_nested_stable_id_array_map: 3,
       validate_stable_id_array_map: 3,

@@ -15,7 +15,7 @@ defmodule OrbitalDynamics.ResourceStateTrace do
 
   alias OrbitalDynamics.ResourceSummary
   alias OrbitalDynamics.Communications.DownlinkLinkBudget
-  alias OrbitalDynamics.Schema.JsonSafety
+  alias OrbitalDynamics.Artifact.JsonSafety
 
   @schema_contract "resource_state_trace.v1"
   @model "tier_1_declared_activity_resource_state_trace"

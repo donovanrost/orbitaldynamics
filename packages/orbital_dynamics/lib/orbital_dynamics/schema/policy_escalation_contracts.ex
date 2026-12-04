@@ -1,10 +1,10 @@
 defmodule OrbitalDynamics.Schema.PolicyEscalationContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Schema.PrimitiveValidation,
+  import OrbitalDynamics.Artifact.PrimitiveValidation,
     only: [expect_optional_number: 4, expect_optional_one_of: 5, expect_optional_type: 5]
 
-  import OrbitalDynamics.Schema.StableIdValidation, only: [validate_stable_ids: 4]
+  import OrbitalDynamics.Artifact.StableIdValidation, only: [validate_stable_ids: 4]
 
   def validate(issues, path, escalation) do
     issues

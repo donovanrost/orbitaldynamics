@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanSearchContracts do
 
   alias OrbitalDynamics.CampaignPlanner.LocalSearchSelection
   alias OrbitalDynamics.Optimizer.{HardFeasibility, SourceEvidenceRegistry}
-  alias OrbitalDynamics.Schema.{JsonSafety, PrimitiveValidation, StableIdValidation}
+  alias OrbitalDynamics.Artifact.{JsonSafety, PrimitiveValidation, StableIdValidation}
   alias OrbitalDynamics.Search.Local
   alias OrbitalDynamics.{CadenceImport, OperationalReadiness, OperatorReview, Optimizer}
 

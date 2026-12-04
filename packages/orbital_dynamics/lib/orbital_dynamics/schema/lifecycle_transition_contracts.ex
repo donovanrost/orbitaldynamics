@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.LifecycleTransitionContracts do
   @moduledoc false
 
-  alias OrbitalDynamics.Schema.PrimitiveValidation
+  alias OrbitalDynamics.Artifact.PrimitiveValidation
 
   @transition_types ["added", "removed", "changed"]
 

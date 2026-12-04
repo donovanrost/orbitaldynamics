@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.CadenceImport.ConsumerConformance do
 
   alias OrbitalDynamics.CadenceImport.{OuterAdmission, SourceIdentifierPolicy}
   alias OrbitalDynamics.Schema
-  alias OrbitalDynamics.Schema.JsonSafety
+  alias OrbitalDynamics.Artifact.JsonSafety
 
   @adapter_capabilities %{
     "contract" => "cadence_consumer_dry_run_adapter.v1",

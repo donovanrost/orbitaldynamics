@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.Schema.TimelineDependencyImpactSummaryContracts do
 
   import OrbitalDynamics.Schema.CollectionValidation, only: [validate_rows: 4]
 
-  import OrbitalDynamics.Schema.PrimitiveValidation,
+  import OrbitalDynamics.Artifact.PrimitiveValidation,
     only: [
       expect_equal: 5,
       expect_field_equals: 6,
@@ -16,7 +16,7 @@ defmodule OrbitalDynamics.Schema.TimelineDependencyImpactSummaryContracts do
       validate_string_list_items: 4
     ]
 
-  import OrbitalDynamics.Schema.StableIdValidation,
+  import OrbitalDynamics.Artifact.StableIdValidation,
     only: [validate_optional_stable_id_list: 4, validate_stable_ids: 4]
 
   def validate(issues, path, summary, timeline_report_model_limits)

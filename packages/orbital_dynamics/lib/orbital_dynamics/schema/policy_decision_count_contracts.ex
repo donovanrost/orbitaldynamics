@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.PolicyDecisionCountContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Schema.PrimitiveValidation, only: [error: 2, expect_field_equals: 6]
+  import OrbitalDynamics.Artifact.PrimitiveValidation, only: [error: 2, expect_field_equals: 6]
 
   def validate(issues, path, decision) do
     rule_matches = Map.get(decision, "rule_matches")

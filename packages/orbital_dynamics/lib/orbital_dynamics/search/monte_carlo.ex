@@ -6,7 +6,7 @@ defmodule OrbitalDynamics.Search.MonteCarlo do
   independent normal dispersions and preserves all other scenario assumptions.
   """
 
-  alias OrbitalDynamics.Schema.StableIdValidation
+  alias OrbitalDynamics.Artifact.StableIdValidation
   alias OrbitalDynamics.{Scenario, StateVector, Vector3}
 
   @doc """

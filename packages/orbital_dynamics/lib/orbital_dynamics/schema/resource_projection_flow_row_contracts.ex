@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.ResourceProjectionFlowRowContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Schema.PrimitiveValidation,
+  import OrbitalDynamics.Artifact.PrimitiveValidation,
     only: [
       error: 2,
       expect_optional_non_negative_number: 4,
@@ -12,7 +12,7 @@ defmodule OrbitalDynamics.Schema.ResourceProjectionFlowRowContracts do
       validate_string_list_items: 4
     ]
 
-  import OrbitalDynamics.Schema.StableIdValidation, only: [validate_stable_ids: 4]
+  import OrbitalDynamics.Artifact.StableIdValidation, only: [validate_stable_ids: 4]
 
   @stable_id_fields [
     "activity_id",

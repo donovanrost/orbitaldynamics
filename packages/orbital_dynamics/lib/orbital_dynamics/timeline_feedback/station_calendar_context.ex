@@ -7,7 +7,7 @@ defmodule OrbitalDynamics.TimelineFeedback.StationCalendarContext do
     RealizedIdentity
   }
 
-  @stable_id_validation OrbitalDynamics.Schema.StableIdValidation
+  @stable_id_validation OrbitalDynamics.Artifact.StableIdValidation
 
   @station_capacity_fraction_paths [
     ["capacity_pack_capacity_fraction"],

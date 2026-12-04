@@ -12,7 +12,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Scheduling do
     Commitments
   }
 
-  alias OrbitalDynamics.Schema.JsonSafety
+  alias OrbitalDynamics.Artifact.JsonSafety
 
   def run(
         opportunities,

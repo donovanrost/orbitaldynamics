@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.CampaignStrategyScoreTermContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Schema.PrimitiveValidation, only: [error: 2]
+  import OrbitalDynamics.Artifact.PrimitiveValidation, only: [error: 2]
 
   alias OrbitalDynamics.CampaignPlanner.StrategyReport
 

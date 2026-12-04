@@ -7,9 +7,10 @@ defmodule OrbitalDynamics.OptimizerLocalSearchOutputBudgetTest do
 
   alias OrbitalDynamics.Schema.{
     ArtifactValidationRouter,
-    JsonSafety,
     LocalSearchOptimizationCertificateContracts
   }
+
+  alias OrbitalDynamics.Artifact.JsonSafety
 
   alias OrbitalDynamics.Search.Local
 

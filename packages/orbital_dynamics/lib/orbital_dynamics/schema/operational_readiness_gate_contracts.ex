@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.OperationalReadinessGateContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Schema.PrimitiveValidation,
+  import OrbitalDynamics.Artifact.PrimitiveValidation,
     only: [
       expect_one_of: 5,
       expect_optional_one_of: 5,

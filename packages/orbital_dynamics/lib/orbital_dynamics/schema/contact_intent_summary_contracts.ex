@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.Schema.ContactIntentSummaryContracts do
 
   alias OrbitalDynamics.Schema.CandidateRefreshReportContracts
 
-  import OrbitalDynamics.Schema.PrimitiveValidation,
+  import OrbitalDynamics.Artifact.PrimitiveValidation,
     only: [
       error: 2,
       expect_equal: 5,
@@ -20,7 +20,7 @@ defmodule OrbitalDynamics.Schema.ContactIntentSummaryContracts do
       validate_string_list_items: 4
     ]
 
-  import OrbitalDynamics.Schema.StableIdValidation,
+  import OrbitalDynamics.Artifact.StableIdValidation,
     only: [
       validate_nested_stable_id_array_map: 3,
       validate_optional_stable_id_list: 4,

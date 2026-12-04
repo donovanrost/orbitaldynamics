@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.TimelineLifecycleStateSourceContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Schema.PrimitiveValidation,
+  import OrbitalDynamics.Artifact.PrimitiveValidation,
     only: [
       error: 2,
       expect_optional_non_negative_integer: 4,
@@ -9,7 +9,7 @@ defmodule OrbitalDynamics.Schema.TimelineLifecycleStateSourceContracts do
       expect_optional_type: 5
     ]
 
-  import OrbitalDynamics.Schema.StableIdValidation,
+  import OrbitalDynamics.Artifact.StableIdValidation,
     only: [validate_optional_stable_id_list: 4, validate_stable_ids: 4]
 
   alias OrbitalDynamics.Schema.{

@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.MonteCarloReproducibilityContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Schema.PrimitiveValidation,
+  import OrbitalDynamics.Artifact.PrimitiveValidation,
     only: [
       error: 2,
       expect_equal: 5,
@@ -14,7 +14,7 @@ defmodule OrbitalDynamics.Schema.MonteCarloReproducibilityContracts do
       validate_string_list_items: 4
     ]
 
-  import OrbitalDynamics.Schema.StableIdValidation,
+  import OrbitalDynamics.Artifact.StableIdValidation,
     only: [reject_duplicate_ids: 3, validate_stable_id_list: 3]
 
   def model_limits do

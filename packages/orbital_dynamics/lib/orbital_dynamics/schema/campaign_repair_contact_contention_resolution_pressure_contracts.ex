@@ -6,7 +6,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairContactContentionResolutionPressu
     ScalarValues
   }
 
-  import OrbitalDynamics.Schema.PrimitiveValidation, only: [error: 2]
+  import OrbitalDynamics.Artifact.PrimitiveValidation, only: [error: 2]
 
   @penalty_field "contact_contention_resolution_pressure_penalty"
   @group_ids_field "contact_contention_resolution_group_ids"

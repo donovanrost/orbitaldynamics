@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.SuppressedCandidateContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Schema.PrimitiveValidation,
+  import OrbitalDynamics.Artifact.PrimitiveValidation,
     only: [
       error: 2,
       expect_field_at_least: 5,
@@ -15,7 +15,7 @@ defmodule OrbitalDynamics.Schema.SuppressedCandidateContracts do
       validate_string_list_items: 4
     ]
 
-  import OrbitalDynamics.Schema.StableIdValidation, only: [validate_stable_ids: 4]
+  import OrbitalDynamics.Artifact.StableIdValidation, only: [validate_stable_ids: 4]
 
   @stable_id_fields [
     "id",

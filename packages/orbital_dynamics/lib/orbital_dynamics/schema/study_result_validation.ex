@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.StudyResultValidation do
   @moduledoc false
 
-  import OrbitalDynamics.Schema.PrimitiveValidation, only: [require_fields: 4]
+  import OrbitalDynamics.Artifact.PrimitiveValidation, only: [require_fields: 4]
 
   def validate(issues, path, artifact, contract_name) do
     issues

@@ -9,7 +9,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationEligibilityTest 
   alias OrbitalDynamics.CampaignPlanner.TestSupport, as: Support
   alias OrbitalDynamics.Optimizer.SourceEvidenceRegistry
   alias OrbitalDynamics.Schema
-  alias OrbitalDynamics.Schema.JsonSafety
+  alias OrbitalDynamics.Artifact.JsonSafety
 
   @legacy_digest "430fdc4f9045c83c32d7d5f153868b945f00b67ae66985d33ce290a8bfce326f"
 

@@ -241,7 +241,7 @@ defmodule OrbitalDynamics.Schema.DownlinkLinkBudgetJsonSchema do
   defp stable_id(opts) do
     pattern =
       Keyword.get_lazy(opts, :stable_id_pattern, fn ->
-        OrbitalDynamics.Schema.StableIdValidation.pattern()
+        OrbitalDynamics.Artifact.StableIdValidation.pattern()
       end)
 
     %{"type" => "string", "pattern" => pattern}

@@ -9,7 +9,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairCandidateDiffRankingContracts do
 
   alias OrbitalDynamics.Schema.CampaignRepairReplacementRankingVersion
 
-  import OrbitalDynamics.Schema.PrimitiveValidation, only: [error: 2]
+  import OrbitalDynamics.Artifact.PrimitiveValidation, only: [error: 2]
 
   def validate(issues, artifact) when is_map(artifact) do
     replacement_rows = replacement_rows(Map.get(artifact, "source_candidate_diff_report"))

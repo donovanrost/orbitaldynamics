@@ -15,7 +15,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairScoreContracts do
 
   import OrbitalDynamics.Schema.CollectionValidation, only: [validate_numeric_map: 3]
 
-  import OrbitalDynamics.Schema.PrimitiveValidation,
+  import OrbitalDynamics.Artifact.PrimitiveValidation,
     only: [error: 2, expect_number: 4, expect_type: 5]
 
   def validate(issues, artifact) when is_map(artifact) do

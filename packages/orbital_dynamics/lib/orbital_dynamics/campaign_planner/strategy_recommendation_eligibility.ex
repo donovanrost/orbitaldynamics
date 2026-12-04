@@ -2,7 +2,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationEligibility do
   @moduledoc false
 
   alias OrbitalDynamics.Optimizer.HardFeasibility
-  alias OrbitalDynamics.Schema.JsonSafety
+  alias OrbitalDynamics.Artifact.JsonSafety
 
   @schema_contract "strategy_recommendation_eligibility.v1"
   @ordering "eligible score descending then branch_id ascending"

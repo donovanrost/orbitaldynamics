@@ -2,9 +2,9 @@ defmodule OrbitalDynamics.Schema.RealizedStateSnapshotContracts do
   @moduledoc false
 
   import OrbitalDynamics.Schema.CollectionValidation, only: [validate_rows: 4]
-  import OrbitalDynamics.Schema.StableIdValidation, only: [validate_stable_ids: 4]
+  import OrbitalDynamics.Artifact.StableIdValidation, only: [validate_stable_ids: 4]
 
-  import OrbitalDynamics.Schema.PrimitiveValidation,
+  import OrbitalDynamics.Artifact.PrimitiveValidation,
     only: [
       error: 2,
       expect_equal: 5,

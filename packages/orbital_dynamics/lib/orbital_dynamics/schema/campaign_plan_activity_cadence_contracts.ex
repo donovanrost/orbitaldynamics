@@ -1,9 +1,9 @@
 defmodule OrbitalDynamics.Schema.CampaignPlanActivityCadenceContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Schema.PrimitiveValidation, only: [error: 2, require_fields: 4]
+  import OrbitalDynamics.Artifact.PrimitiveValidation, only: [error: 2, require_fields: 4]
 
-  alias OrbitalDynamics.Schema.StableIdValidation
+  alias OrbitalDynamics.Artifact.StableIdValidation
 
   @activity_type_mappings [
     {"observe", "observation"},

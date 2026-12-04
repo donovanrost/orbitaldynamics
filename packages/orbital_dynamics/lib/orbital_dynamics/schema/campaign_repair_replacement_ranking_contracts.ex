@@ -53,7 +53,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairReplacementRankingContracts do
     "replacement_timeline_id"
   ]
 
-  import OrbitalDynamics.Schema.PrimitiveValidation,
+  import OrbitalDynamics.Artifact.PrimitiveValidation,
     only: [
       error: 2,
       expect_equal: 5,
@@ -70,7 +70,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairReplacementRankingContracts do
       validate_string_list_items: 4
     ]
 
-  import OrbitalDynamics.Schema.StableIdValidation, only: [validate_stable_ids: 4]
+  import OrbitalDynamics.Artifact.StableIdValidation, only: [validate_stable_ids: 4]
 
   def validate_activities(issues, path, activities),
     do: validate_activities(issues, path, activities, [])

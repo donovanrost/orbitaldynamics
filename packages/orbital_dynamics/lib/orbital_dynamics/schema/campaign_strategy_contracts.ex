@@ -4,10 +4,10 @@ defmodule OrbitalDynamics.Schema.CampaignStrategyContracts do
   import OrbitalDynamics.Schema.CollectionValidation,
     only: [sanitize_list_field: 4, validate_rows: 4]
 
-  import OrbitalDynamics.Schema.PrimitiveValidation,
+  import OrbitalDynamics.Artifact.PrimitiveValidation,
     only: [expect_equal: 5, expect_type: 5, require_fields: 4, require_nested: 4]
 
-  import OrbitalDynamics.Schema.StableIdValidation, only: [validate_stable_ids: 4]
+  import OrbitalDynamics.Artifact.StableIdValidation, only: [validate_stable_ids: 4]
 
   def validate(
         issues,

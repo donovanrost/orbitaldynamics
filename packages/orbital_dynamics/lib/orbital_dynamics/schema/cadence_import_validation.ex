@@ -16,13 +16,13 @@ defmodule OrbitalDynamics.Schema.CadenceImportValidation do
     OperationalReadinessValidation,
     OperatorReviewValidation,
     PolicyValidation,
-    PrimitiveValidation,
     SourceEvidenceValidation,
-    StableIdValidation,
     TimelineContextValidation,
     TimelineSourceValidation,
     TimelineTransitionValidation
   }
+
+  alias OrbitalDynamics.Artifact.{PrimitiveValidation, StableIdValidation}
 
   @cadence_import_manifest "cadence_import_manifest.v1"
 

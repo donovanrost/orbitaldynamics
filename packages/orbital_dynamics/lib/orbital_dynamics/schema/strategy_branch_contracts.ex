@@ -4,7 +4,7 @@ defmodule OrbitalDynamics.Schema.StrategyBranchContracts do
   import OrbitalDynamics.Schema.CollectionValidation,
     only: [validate_numeric_map: 3, validate_rows: 4]
 
-  import OrbitalDynamics.Schema.PrimitiveValidation,
+  import OrbitalDynamics.Artifact.PrimitiveValidation,
     only: [
       error: 2,
       expect_field_equals: 6,
@@ -14,7 +14,7 @@ defmodule OrbitalDynamics.Schema.StrategyBranchContracts do
       require_fields: 4
     ]
 
-  import OrbitalDynamics.Schema.StableIdValidation, only: [validate_stable_ids: 4]
+  import OrbitalDynamics.Artifact.StableIdValidation, only: [validate_stable_ids: 4]
 
   @required_fields [
     "branch_id",

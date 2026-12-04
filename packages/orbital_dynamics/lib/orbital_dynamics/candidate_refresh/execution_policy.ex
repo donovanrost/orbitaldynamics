@@ -85,7 +85,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ExecutionPolicy do
     {"OrbitalDynamics.EventSearch.Function", OrbitalDynamics.EventSearch.Function},
     {"OrbitalDynamics.EventSearch.Context", OrbitalDynamics.EventSearch.Context},
     {"OrbitalDynamics.MissionAnalysis.Input", OrbitalDynamics.MissionAnalysis.Input},
-    {"OrbitalDynamics.Schema.JsonSafety", OrbitalDynamics.Schema.JsonSafety},
+    {"OrbitalDynamics.Artifact.JsonSafety", OrbitalDynamics.Artifact.JsonSafety},
     {"OrbitalDynamics.Environment", Environment},
     {"OrbitalDynamics.Environment.Provider", Provider},
     {"OrbitalDynamics.Environment.ExponentialAtmosphereProvider", ExponentialAtmosphereProvider},
@@ -1367,7 +1367,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ExecutionPolicy do
   defp has_alias?(map, aliases), do: optional_alias_value(map, aliases) != :missing
 
   defp stable_id(value, field) when is_binary(value) do
-    if OrbitalDynamics.Schema.StableIdValidation.valid?(value),
+    if OrbitalDynamics.Artifact.StableIdValidation.valid?(value),
       do: {:ok, value},
       else: {:error, {:invalid_stable_id, field}}
   end

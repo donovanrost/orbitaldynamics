@@ -9,7 +9,7 @@ defmodule OrbitalDynamics.Schema.OperationalImportEligibilitySummaryContracts do
 
   import OrbitalDynamics.Schema.CollectionValidation, only: [validate_rows: 4]
 
-  import OrbitalDynamics.Schema.PrimitiveValidation,
+  import OrbitalDynamics.Artifact.PrimitiveValidation,
     only: [
       expect_equal: 5,
       expect_field_equals: 6,
@@ -21,7 +21,7 @@ defmodule OrbitalDynamics.Schema.OperationalImportEligibilitySummaryContracts do
       validate_string_list_items: 4
     ]
 
-  import OrbitalDynamics.Schema.StableIdValidation, only: [validate_stable_ids: 4]
+  import OrbitalDynamics.Artifact.StableIdValidation, only: [validate_stable_ids: 4]
 
   def validate_summary(issues, path, summary, model_limits, gate_validator)
       when is_list(model_limits) and is_function(gate_validator, 3) do

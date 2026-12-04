@@ -1,10 +1,10 @@
 defmodule OrbitalDynamics.Schema.TimelineRevisionContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Schema.PrimitiveValidation,
+  import OrbitalDynamics.Artifact.PrimitiveValidation,
     only: [error: 2, expect_equal: 5, expect_type: 5]
 
-  import OrbitalDynamics.Schema.StableIdValidation, only: [validate_stable_ids: 4]
+  import OrbitalDynamics.Artifact.StableIdValidation, only: [validate_stable_ids: 4]
 
   @schema_contract "timeline_revision.v1"
   @identity_scheme "sha256_canonical_json"
@@ -71,7 +71,7 @@ defmodule OrbitalDynamics.Schema.TimelineRevisionContracts do
   end
 
   def json_schema do
-    stable_id_pattern = OrbitalDynamics.Schema.StableIdValidation.pattern()
+    stable_id_pattern = OrbitalDynamics.Artifact.StableIdValidation.pattern()
 
     %{
       "type" => "object",

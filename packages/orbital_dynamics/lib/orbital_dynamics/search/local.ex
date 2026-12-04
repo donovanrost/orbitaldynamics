@@ -11,7 +11,7 @@ defmodule OrbitalDynamics.Search.Local do
   @max_step_parameters 32
   @max_alternatives_limit 65
 
-  alias OrbitalDynamics.Schema.StableIdValidation
+  alias OrbitalDynamics.Artifact.StableIdValidation
 
   @doc """
   Declares the neighborhood model, deterministic ordering, and known limits.

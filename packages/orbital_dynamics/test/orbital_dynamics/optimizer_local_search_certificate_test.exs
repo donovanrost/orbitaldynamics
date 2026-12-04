@@ -6,9 +6,10 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
 
   alias OrbitalDynamics.Schema.{
     ArtifactValidationRouter,
-    JsonSafety,
     LocalSearchOptimizationCertificateContracts
   }
+
+  alias OrbitalDynamics.Artifact.JsonSafety
 
   @seed %{"x" => 1, "y" => 0}
   @opts [

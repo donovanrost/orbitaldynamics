@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.TimelineTransitionValidation do
   @moduledoc false
 
-  import OrbitalDynamics.Schema.PrimitiveValidation, only: [error: 2]
+  import OrbitalDynamics.Artifact.PrimitiveValidation, only: [error: 2]
 
   def validate_timeline_transition_application_report(issues, path, report),
     do:

@@ -43,7 +43,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Evaluation do
   to be eligible. Metrics and checks must be JSON-safe after normalization.
   """
 
-  alias OrbitalDynamics.Schema.JsonSafety
+  alias OrbitalDynamics.Artifact.JsonSafety
 
   @enforce_keys [:checks, :metrics]
   defstruct [:checks, :metrics]

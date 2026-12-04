@@ -6,7 +6,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Operations.Scenario do
   alias OrbitalDynamics.MissionAnalysis.Operations.Execution
 
   def validate!(script) do
-    script = OrbitalDynamics.Schema.JsonSafety.normalize_input!(script, "operations script")
+    script = OrbitalDynamics.Artifact.JsonSafety.normalize_input!(script, "operations script")
     S.fields!(script, ~w(scenario_id mission_manifest planning_study steps), "operations script")
     Input.id!(script["scenario_id"])
 

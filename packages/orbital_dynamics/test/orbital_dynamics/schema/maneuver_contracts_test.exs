@@ -244,7 +244,7 @@ defmodule OrbitalDynamics.Schema.ManeuverContractsTest do
     }
 
     maximum_collection_items =
-      OrbitalDynamics.Schema.JsonSafety.limits()["max_collection_items"]
+      OrbitalDynamics.Artifact.JsonSafety.limits()["max_collection_items"]
 
     oversized_report =
       Map.put(

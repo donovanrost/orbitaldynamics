@@ -4,7 +4,7 @@ defmodule OrbitalDynamics.Schema.ResourceProjectionReportContracts do
   import OrbitalDynamics.Schema.CollectionValidation,
     only: [validate_optional_rows: 4, validate_rows: 4]
 
-  import OrbitalDynamics.Schema.PrimitiveValidation,
+  import OrbitalDynamics.Artifact.PrimitiveValidation,
     only: [
       expect_equal: 5,
       expect_non_negative_integer: 4,
@@ -17,7 +17,7 @@ defmodule OrbitalDynamics.Schema.ResourceProjectionReportContracts do
       validate_string_list_items: 4
     ]
 
-  import OrbitalDynamics.Schema.StableIdValidation,
+  import OrbitalDynamics.Artifact.StableIdValidation,
     only: [validate_optional_stable_id_list: 4, validate_stable_id_array_map: 3]
 
   def validate(

@@ -1,8 +1,8 @@
 defmodule OrbitalDynamics.Schema.ValidationReferenceContracts do
   @moduledoc false
 
-  alias OrbitalDynamics.Schema.PrimitiveValidation
-  alias OrbitalDynamics.Schema.StableIdValidation
+  alias OrbitalDynamics.Artifact.PrimitiveValidation
+  alias OrbitalDynamics.Artifact.StableIdValidation
   alias OrbitalDynamics.Schema.ValidationPolicyContracts
 
   def validate_fixture_report(issues, path, artifact, contract) do

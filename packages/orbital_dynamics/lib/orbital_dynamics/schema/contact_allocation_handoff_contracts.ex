@@ -4,7 +4,7 @@ defmodule OrbitalDynamics.Schema.ContactAllocationHandoffContracts do
   alias OrbitalDynamics.Schema.ContactAllocationCapabilityContext
   alias OrbitalDynamics.Schema.PriorityOverrideContracts
 
-  import OrbitalDynamics.Schema.PrimitiveValidation,
+  import OrbitalDynamics.Artifact.PrimitiveValidation,
     only: [
       expect_field_at_least: 5,
       expect_optional_integer: 4,
@@ -16,7 +16,7 @@ defmodule OrbitalDynamics.Schema.ContactAllocationHandoffContracts do
       validate_non_negative_number_map: 3
     ]
 
-  import OrbitalDynamics.Schema.StableIdValidation,
+  import OrbitalDynamics.Artifact.StableIdValidation,
     only: [
       validate_nested_stable_id_array_map: 3,
       validate_optional_stable_id_list: 4,

@@ -8,7 +8,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Request do
   spacecraft aggregation and partial fulfillment are outside this first slice.
   """
   alias OrbitalDynamics.MissionAnalysis.Input
-  alias OrbitalDynamics.Schema.JsonSafety
+  alias OrbitalDynamics.Artifact.JsonSafety
 
   @enforce_keys [
     :id,

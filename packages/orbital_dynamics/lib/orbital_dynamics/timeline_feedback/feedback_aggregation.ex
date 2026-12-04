@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.TimelineFeedback.FeedbackAggregation do
 
   alias OrbitalDynamics.TimelineFeedback.{ArtifactValue, OutcomeValue, RealizedIdentity}
 
-  @stable_id_validation OrbitalDynamics.Schema.StableIdValidation
+  @stable_id_validation OrbitalDynamics.Artifact.StableIdValidation
   @identity_fields ~w(activity_id ground_station_id target_id spacecraft_id resource_id)
 
   def excluded?(%{"operational_feedback_excluded" => true}), do: true

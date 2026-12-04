@@ -695,7 +695,7 @@ defmodule OrbitalDynamics.CandidateRefresh.Runner do
   end
 
   defp validate_study_id(value) do
-    if OrbitalDynamics.Schema.StableIdValidation.valid?(value),
+    if OrbitalDynamics.Artifact.StableIdValidation.valid?(value),
       do: {:ok, value},
       else: {:error, {:invalid_input, :study_id}}
   end

@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.RealizedStateValidation do
   @moduledoc false
 
-  import OrbitalDynamics.Schema.PrimitiveValidation, only: [error: 2, require_fields: 4]
+  import OrbitalDynamics.Artifact.PrimitiveValidation, only: [error: 2, require_fields: 4]
 
   def validate_activity(issues, path, artifact),
     do: validate(issues, path, artifact, "realized_activity.v1")

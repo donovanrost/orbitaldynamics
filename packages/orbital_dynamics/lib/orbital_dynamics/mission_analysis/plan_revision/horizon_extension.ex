@@ -103,7 +103,7 @@ defmodule OrbitalDynamics.MissionAnalysis.PlanRevision.HorizonExtension do
           "ends_at_s" => m["epoch_s"] + m["duration_s"],
           "recipe_sha256" => Snapshot.digest(recipe(m, s)),
           "environment_identity" =>
-            OrbitalDynamics.Schema.JsonSafety.normalize_input!(
+            OrbitalDynamics.Artifact.JsonSafety.normalize_input!(
               Campaign.describe(dataset),
               "coverage environment identity"
             ),

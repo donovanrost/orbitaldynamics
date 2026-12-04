@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.TimelineHandoffContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Schema.PrimitiveValidation,
+  import OrbitalDynamics.Artifact.PrimitiveValidation,
     only: [expect_field_equals: 6, expect_optional_type: 5]
 
   @timeline_transition_application_source_field_pairs [

@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.OperationalReadinessValidation do
   @moduledoc false
 
-  import OrbitalDynamics.Schema.PrimitiveValidation, only: [error: 2, require_fields: 4]
+  import OrbitalDynamics.Artifact.PrimitiveValidation, only: [error: 2, require_fields: 4]
 
   def validate_artifact(issues, path, artifact, contract_name) do
     issues

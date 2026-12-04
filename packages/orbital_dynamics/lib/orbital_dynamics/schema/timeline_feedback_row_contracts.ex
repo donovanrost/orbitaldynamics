@@ -9,7 +9,7 @@ defmodule OrbitalDynamics.Schema.TimelineFeedbackRowContracts do
     ProtectionDecisionContracts
   }
 
-  import OrbitalDynamics.Schema.PrimitiveValidation,
+  import OrbitalDynamics.Artifact.PrimitiveValidation,
     only: [
       expect_field_at_least: 5,
       expect_one_of: 5,
@@ -23,7 +23,7 @@ defmodule OrbitalDynamics.Schema.TimelineFeedbackRowContracts do
       validate_string_list_items: 4
     ]
 
-  import OrbitalDynamics.Schema.StableIdValidation,
+  import OrbitalDynamics.Artifact.StableIdValidation,
     only: [validate_optional_stable_id_list: 4, validate_stable_ids: 4]
 
   def validate(issues, path, row) do

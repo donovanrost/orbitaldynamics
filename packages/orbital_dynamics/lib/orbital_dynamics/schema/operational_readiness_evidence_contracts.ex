@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.OperationalReadinessEvidenceContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Schema.PrimitiveValidation,
+  import OrbitalDynamics.Artifact.PrimitiveValidation,
     only: [
       expect_field_at_least: 5,
       expect_field_equals: 6,

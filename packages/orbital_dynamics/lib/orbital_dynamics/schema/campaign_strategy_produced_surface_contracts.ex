@@ -3,13 +3,10 @@ defmodule OrbitalDynamics.Schema.CampaignStrategyProducedSurfaceContracts do
 
   alias OrbitalDynamics.CampaignPlanner.BranchComparisonReport
 
-  alias OrbitalDynamics.Schema.{
-    CadenceImportValidation,
-    DecisionSupportValidation,
-    StableIdValidation
-  }
+  alias OrbitalDynamics.Schema.{CadenceImportValidation, DecisionSupportValidation}
+  alias OrbitalDynamics.Artifact.StableIdValidation
 
-  import OrbitalDynamics.Schema.PrimitiveValidation,
+  import OrbitalDynamics.Artifact.PrimitiveValidation,
     only: [
       error: 2,
       expect_equal: 5,

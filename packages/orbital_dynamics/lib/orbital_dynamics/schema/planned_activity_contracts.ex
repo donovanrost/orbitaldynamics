@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.PlannedActivityContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Schema.PrimitiveValidation,
+  import OrbitalDynamics.Artifact.PrimitiveValidation,
     only: [
       error: 2,
       expect_field_equals: 6,
@@ -15,7 +15,7 @@ defmodule OrbitalDynamics.Schema.PlannedActivityContracts do
       validate_string_list_items: 4
     ]
 
-  import OrbitalDynamics.Schema.StableIdValidation,
+  import OrbitalDynamics.Artifact.StableIdValidation,
     only: [validate_optional_stable_id_list: 4, validate_stable_ids: 4]
 
   def validate(issues, path, activity, contract) do

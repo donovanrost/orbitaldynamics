@@ -4,7 +4,7 @@ defmodule OrbitalDynamics.Schema.OperationalExecutionBoundarySummaryContracts do
   alias OrbitalDynamics.Schema.OperationalReadinessClassificationContracts,
     as: ReadinessClassification
 
-  import OrbitalDynamics.Schema.PrimitiveValidation,
+  import OrbitalDynamics.Artifact.PrimitiveValidation,
     only: [
       error: 2,
       expect_equal: 5,
@@ -18,7 +18,7 @@ defmodule OrbitalDynamics.Schema.OperationalExecutionBoundarySummaryContracts do
       validate_string_list_items: 4
     ]
 
-  import OrbitalDynamics.Schema.StableIdValidation,
+  import OrbitalDynamics.Artifact.StableIdValidation,
     only: [validate_stable_id_list: 3, validate_stable_ids: 4]
 
   def validate_summary(issues, path, summary, model_limits, gate_validator)

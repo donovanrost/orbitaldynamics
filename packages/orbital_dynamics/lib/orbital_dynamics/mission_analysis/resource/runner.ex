@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Resource.Runner do
   alias OrbitalDynamics.MissionAnalysis.{Input, Resource.Policy}
   alias OrbitalDynamics.MissionAnalysis.Attitude.{Horizon, Motion, Pointing, Profile}
   alias OrbitalDynamics.MissionAnalysis.Path.Result
-  alias OrbitalDynamics.Schema.JsonSafety
+  alias OrbitalDynamics.Artifact.JsonSafety
 
   def prepare(nil, _, _, _, _), do: nil
 

@@ -9,7 +9,7 @@ defmodule OrbitalDynamics.Schema.TimelineTransitionApplicationReportCountContrac
       sum_row_numbers: 2
     ]
 
-  import OrbitalDynamics.Schema.PrimitiveValidation,
+  import OrbitalDynamics.Artifact.PrimitiveValidation,
     only: [expect_field_equals: 6, validate_non_negative_integer_count_map: 3]
 
   def validate(issues, path, report) do

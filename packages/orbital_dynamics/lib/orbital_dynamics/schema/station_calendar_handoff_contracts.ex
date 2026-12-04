@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.StationCalendarHandoffContracts do
   @moduledoc false
 
-  alias OrbitalDynamics.Schema.PrimitiveValidation
+  alias OrbitalDynamics.Artifact.PrimitiveValidation
 
   @source_field_pairs [
     {"contact_id", "contact_id"},

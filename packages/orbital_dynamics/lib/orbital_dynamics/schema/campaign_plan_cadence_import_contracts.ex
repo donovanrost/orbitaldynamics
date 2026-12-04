@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.CampaignPlanCadenceImportContracts do
   @moduledoc false
 
-  alias OrbitalDynamics.Schema.PrimitiveValidation
+  alias OrbitalDynamics.Artifact.PrimitiveValidation
 
   def validate(issues, artifact) when is_map(artifact) do
     validate_manifest(issues, artifact, Map.get(artifact, "cadence_import_manifest"))

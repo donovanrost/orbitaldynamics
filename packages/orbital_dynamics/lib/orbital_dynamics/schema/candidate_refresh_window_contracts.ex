@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshWindowContracts do
 
   import OrbitalDynamics.Schema.CollectionValidation, only: [validate_rows: 4]
 
-  import OrbitalDynamics.Schema.PrimitiveValidation,
+  import OrbitalDynamics.Artifact.PrimitiveValidation,
     only: [
       error: 2,
       expect_equal: 5,
@@ -18,7 +18,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshWindowContracts do
       validate_interval: 3
     ]
 
-  import OrbitalDynamics.Schema.StableIdValidation, only: [validate_stable_ids: 4]
+  import OrbitalDynamics.Artifact.StableIdValidation, only: [validate_stable_ids: 4]
 
   def validate_refreshed_windows(issues, refreshed_windows) when is_map(refreshed_windows) do
     validate_refreshed_windows(issues, "$.refreshed_windows", refreshed_windows)

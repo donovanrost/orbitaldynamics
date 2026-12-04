@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.Schema.ValidationReportContracts do
 
   import OrbitalDynamics.Schema.CollectionValidation, only: [validate_rows: 4]
 
-  import OrbitalDynamics.Schema.PrimitiveValidation,
+  import OrbitalDynamics.Artifact.PrimitiveValidation,
     only: [
       error: 2,
       expect_equal: 5,

@@ -34,7 +34,7 @@ defmodule OrbitalDynamics.MissionAnalysis do
   alias OrbitalDynamics.MissionAnalysis.{Asset, Evaluation, Input, Request, WindowRefinement}
   alias OrbitalDynamics.MissionAnalysis.Attitude.Policy
   alias OrbitalDynamics.MissionAnalysis.{DiscoveryBatch, SampledScreen, Scheduling}
-  alias OrbitalDynamics.Schema.JsonSafety
+  alias OrbitalDynamics.Artifact.JsonSafety
 
   @limits [
     "sampled feasibility only; constraints may fail between samples",

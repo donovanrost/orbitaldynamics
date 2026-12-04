@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.CampaignPlanAssumptionContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Schema.PrimitiveValidation,
+  import OrbitalDynamics.Artifact.PrimitiveValidation,
     only: [expect_equal: 5, expect_type: 5, require_fields: 4]
 
   @fixed_fields [

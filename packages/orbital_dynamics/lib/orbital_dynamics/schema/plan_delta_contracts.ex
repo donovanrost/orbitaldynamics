@@ -1,9 +1,9 @@
 defmodule OrbitalDynamics.Schema.PlanDeltaContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Schema.StableIdValidation, only: [validate_stable_ids: 4]
+  import OrbitalDynamics.Artifact.StableIdValidation, only: [validate_stable_ids: 4]
 
-  import OrbitalDynamics.Schema.PrimitiveValidation,
+  import OrbitalDynamics.Artifact.PrimitiveValidation,
     only: [
       expect_field_equals: 6,
       expect_number: 4,

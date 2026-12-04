@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.HandoffFieldContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Schema.PrimitiveValidation,
+  import OrbitalDynamics.Artifact.PrimitiveValidation,
     only: [
       expect_field_at_least: 5,
       expect_optional_number: 4,
@@ -10,7 +10,7 @@ defmodule OrbitalDynamics.Schema.HandoffFieldContracts do
       expect_optional_type: 5
     ]
 
-  import OrbitalDynamics.Schema.StableIdValidation, only: [validate_stable_ids: 4]
+  import OrbitalDynamics.Artifact.StableIdValidation, only: [validate_stable_ids: 4]
 
   def validate_observation_quality_fraction_fields(issues, path, row) do
     [

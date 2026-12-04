@@ -315,7 +315,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanJsonSchema do
         "properties" => %{
           "external_id" => %{
             "type" => "string",
-            "pattern" => OrbitalDynamics.Schema.StableIdValidation.pattern()
+            "pattern" => OrbitalDynamics.Artifact.StableIdValidation.pattern()
           },
           "activity_type" => %{
             "type" => "string",

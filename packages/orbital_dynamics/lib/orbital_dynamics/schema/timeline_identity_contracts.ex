@@ -1,8 +1,8 @@
 defmodule OrbitalDynamics.Schema.TimelineIdentityContracts do
   @moduledoc false
 
-  alias OrbitalDynamics.Schema.PrimitiveValidation
-  alias OrbitalDynamics.Schema.StableIdValidation
+  alias OrbitalDynamics.Artifact.PrimitiveValidation
+  alias OrbitalDynamics.Artifact.StableIdValidation
 
   @identity_stable_id_fields [
     "timeline_id",

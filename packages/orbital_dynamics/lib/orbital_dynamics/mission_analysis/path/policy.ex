@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.MissionAnalysis.Path.Policy do
   @moduledoc "Declared per-asset rules and modes, tested at multiple bounded path cadences."
   alias OrbitalDynamics.MissionAnalysis.Input
-  alias OrbitalDynamics.Schema.JsonSafety
+  alias OrbitalDynamics.Artifact.JsonSafety
   @enforce_keys [:assets, :sample_steps_s, :max_evaluations, :max_samples_per_segment]
   defstruct @enforce_keys ++ [reuse_sun_checks: false]
 

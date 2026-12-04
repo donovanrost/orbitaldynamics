@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.CampaignRepairObjectiveTradeoffContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Schema.PrimitiveValidation, only: [error: 2]
+  import OrbitalDynamics.Artifact.PrimitiveValidation, only: [error: 2]
 
   def validate(issues, %{} = artifact) do
     case Map.get(artifact, "objective_tradeoff_report") do

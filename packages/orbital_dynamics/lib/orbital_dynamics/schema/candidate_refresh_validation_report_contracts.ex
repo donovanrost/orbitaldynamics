@@ -4,7 +4,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshValidationReportContracts do
   import OrbitalDynamics.Schema.CollectionValidation,
     only: [validate_string_list_map: 4]
 
-  import OrbitalDynamics.Schema.PrimitiveValidation,
+  import OrbitalDynamics.Artifact.PrimitiveValidation,
     only: [
       expect_optional_non_negative_integer: 4,
       expect_optional_type: 5,

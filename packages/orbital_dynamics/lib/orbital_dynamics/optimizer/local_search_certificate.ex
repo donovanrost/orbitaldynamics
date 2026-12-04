@@ -27,13 +27,13 @@ defmodule OrbitalDynamics.Optimizer.LocalSearchCertificate do
   """
 
   alias OrbitalDynamics.Schema
-  alias OrbitalDynamics.Schema.JsonSafety
+  alias OrbitalDynamics.Artifact.JsonSafety
   alias OrbitalDynamics.Search.Local
 
   defmodule JsonSafetyLimitClassifier do
     @moduledoc false
 
-    @limits OrbitalDynamics.Schema.JsonSafety.limits()
+    @limits OrbitalDynamics.Artifact.JsonSafety.limits()
     @max_depth @limits["max_depth"]
     @max_nodes @limits["max_nodes"]
     @max_collection_items @limits["max_collection_items"]

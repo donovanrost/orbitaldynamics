@@ -3,14 +3,14 @@ defmodule OrbitalDynamics.Schema.CandidateRejectionReportContracts do
 
   import OrbitalDynamics.Schema.CollectionValidation, only: [validate_rows: 4]
 
-  import OrbitalDynamics.Schema.StableIdValidation,
+  import OrbitalDynamics.Artifact.StableIdValidation,
     only: [
       validate_optional_stable_id_list: 4,
       validate_stable_id_list: 3,
       validate_stable_ids: 4
     ]
 
-  import OrbitalDynamics.Schema.PrimitiveValidation,
+  import OrbitalDynamics.Artifact.PrimitiveValidation,
     only: [
       error: 2,
       expect_equal: 5,

@@ -210,7 +210,7 @@ defmodule OrbitalDynamics.MissionAnalysis.NativeResultsTest do
   end
 
   defp normalized_calls(fun) do
-    alias OrbitalDynamics.Schema.JsonSafety
+    alias OrbitalDynamics.Artifact.JsonSafety
     Code.ensure_loaded!(JsonSafety)
     mfas = [{JsonSafety, :normalize_input!, 2}, {NativeData, :validate!, 2}]
     Enum.each(mfas, &:erlang.trace_pattern(&1, true, [:local]))

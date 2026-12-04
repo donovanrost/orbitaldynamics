@@ -9,7 +9,7 @@ defmodule OrbitalDynamics.MissionAnalysis.TradeStudy do
   """
   alias OrbitalDynamics.MissionAnalysis.Input
   alias OrbitalDynamics.MissionAnalysis.Models.SurfaceSupport
-  alias OrbitalDynamics.Schema.JsonSafety
+  alias OrbitalDynamics.Artifact.JsonSafety
 
   def run!(base, axes, evaluator, opts) when is_function(evaluator, 1) do
     unless Keyword.keyword?(opts) and Enum.sort(Keyword.keys(opts)) == [:max_cases, :study_id],

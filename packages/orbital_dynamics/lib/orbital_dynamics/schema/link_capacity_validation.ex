@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.LinkCapacityValidation do
   @moduledoc false
 
-  import OrbitalDynamics.Schema.PrimitiveValidation, only: [error: 2, require_fields: 4]
+  import OrbitalDynamics.Artifact.PrimitiveValidation, only: [error: 2, require_fields: 4]
 
   @report_contract "link_capacity_report.v1"
   @summary_contract "link_capacity_summary.v1"

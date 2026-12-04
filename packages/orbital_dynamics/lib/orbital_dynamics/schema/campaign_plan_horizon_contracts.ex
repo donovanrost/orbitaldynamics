@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.CampaignPlanHorizonContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Schema.PrimitiveValidation,
+  import OrbitalDynamics.Artifact.PrimitiveValidation,
     only: [error: 2, expect_optional_number: 4]
 
   @direct_schedule_fields [

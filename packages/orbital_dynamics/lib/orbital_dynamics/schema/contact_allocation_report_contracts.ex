@@ -18,7 +18,7 @@ defmodule OrbitalDynamics.Schema.ContactAllocationReportContracts do
   import OrbitalDynamics.Schema.CollectionValidation,
     only: [validate_optional_rows: 4, validate_rows: 4]
 
-  import OrbitalDynamics.Schema.PrimitiveValidation,
+  import OrbitalDynamics.Artifact.PrimitiveValidation,
     only: [
       expect_equal: 5,
       expect_field_at_least: 5,
@@ -45,7 +45,7 @@ defmodule OrbitalDynamics.Schema.ContactAllocationReportContracts do
       validate_string_list_items: 4
     ]
 
-  import OrbitalDynamics.Schema.StableIdValidation,
+  import OrbitalDynamics.Artifact.StableIdValidation,
     only: [
       validate_optional_stable_id_list: 4,
       validate_stable_id_array_map: 3,
@@ -1710,7 +1710,7 @@ defmodule OrbitalDynamics.Schema.ContactAllocationReportContracts do
 
       true ->
         [
-          OrbitalDynamics.Schema.PrimitiveValidation.error(
+          OrbitalDynamics.Artifact.PrimitiveValidation.error(
             path <> ".required_downlink_mb",
             "must be a non-negative number when downlink_link_budget is present"
           )
@@ -1726,7 +1726,7 @@ defmodule OrbitalDynamics.Schema.ContactAllocationReportContracts do
       fn field, acc ->
         if Map.has_key?(row, field) do
           [
-            OrbitalDynamics.Schema.PrimitiveValidation.error(
+            OrbitalDynamics.Artifact.PrimitiveValidation.error(
               path <> ".#{field}",
               "requires required_downlink_mb when downlink_link_budget is present"
             )
@@ -1744,7 +1744,7 @@ defmodule OrbitalDynamics.Schema.ContactAllocationReportContracts do
       issues
     else
       [
-        OrbitalDynamics.Schema.PrimitiveValidation.error(
+        OrbitalDynamics.Artifact.PrimitiveValidation.error(
           path <> ".#{field}",
           "must match embedded downlink_link_budget evidence"
         )

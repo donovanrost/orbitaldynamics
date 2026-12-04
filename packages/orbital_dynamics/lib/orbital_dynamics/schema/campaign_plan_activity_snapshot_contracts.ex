@@ -1,9 +1,9 @@
 defmodule OrbitalDynamics.Schema.CampaignPlanActivitySnapshotContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Schema.PrimitiveValidation, only: [error: 2]
+  import OrbitalDynamics.Artifact.PrimitiveValidation, only: [error: 2]
 
-  alias OrbitalDynamics.Schema.StableIdValidation
+  alias OrbitalDynamics.Artifact.StableIdValidation
 
   def validate(issues, artifact) when is_map(artifact) do
     candidate_rows = Map.get(artifact, "candidate_activities")

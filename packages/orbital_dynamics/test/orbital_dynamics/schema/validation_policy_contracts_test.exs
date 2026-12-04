@@ -2,7 +2,7 @@ defmodule OrbitalDynamics.Schema.ValidationPolicyContractsTest do
   use ExUnit.Case, async: true
 
   alias OrbitalDynamics.{Schema, Validation}
-  alias OrbitalDynamics.Schema.JsonSafety
+  alias OrbitalDynamics.Artifact.JsonSafety
   alias OrbitalDynamics.Validation.ImplementationKey
 
   test "exports and validates validation policy contracts" do

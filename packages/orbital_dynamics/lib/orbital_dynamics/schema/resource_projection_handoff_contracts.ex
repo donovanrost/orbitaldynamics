@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.ResourceProjectionHandoffContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Schema.PrimitiveValidation,
+  import OrbitalDynamics.Artifact.PrimitiveValidation,
     only: [expect_field_equals: 6, expect_optional_number: 4]
 
   @battery_handoff_number_fields [

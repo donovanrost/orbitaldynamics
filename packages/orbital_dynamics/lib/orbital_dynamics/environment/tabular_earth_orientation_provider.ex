@@ -10,7 +10,7 @@ defmodule OrbitalDynamics.Environment.TabularEarthOrientationProvider do
   @behaviour OrbitalDynamics.Environment.Provider
 
   alias OrbitalDynamics.InputIntegrity
-  alias OrbitalDynamics.Schema.StableIdValidation
+  alias OrbitalDynamics.Artifact.StableIdValidation
 
   @max_container_depth 12
   @max_container_entries 4_096

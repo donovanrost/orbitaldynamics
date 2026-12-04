@@ -12,7 +12,9 @@ defmodule OrbitalDynamics.MissionAnalysis.PlanRevision.ExecutionCheckpoint do
       "inputs" => inputs
     }
 
-    payload = OrbitalDynamics.Schema.JsonSafety.normalize_input!(payload, "execution checkpoint")
+    payload =
+      OrbitalDynamics.Artifact.JsonSafety.normalize_input!(payload, "execution checkpoint")
+
     hash = Snapshot.digest(payload)
 
     checkpoint = %{

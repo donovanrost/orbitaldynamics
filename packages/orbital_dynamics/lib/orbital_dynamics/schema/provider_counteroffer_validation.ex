@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.ProviderCounterofferValidation do
   @moduledoc false
 
-  import OrbitalDynamics.Schema.PrimitiveValidation, only: [error: 2, require_fields: 4]
+  import OrbitalDynamics.Artifact.PrimitiveValidation, only: [error: 2, require_fields: 4]
 
   def validate_optional_report(issues, _path, nil), do: issues
 

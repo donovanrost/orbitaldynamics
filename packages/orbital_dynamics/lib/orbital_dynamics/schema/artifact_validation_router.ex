@@ -33,9 +33,9 @@ defmodule OrbitalDynamics.Schema.ArtifactValidationRouter do
     ValidationPolicyValidation
   }
 
-  alias OrbitalDynamics.Schema.JsonSafety
+  alias OrbitalDynamics.Artifact.JsonSafety
 
-  import OrbitalDynamics.Schema.PrimitiveValidation, only: [error: 2, require_fields: 4]
+  import OrbitalDynamics.Artifact.PrimitiveValidation, only: [error: 2, require_fields: 4]
 
   @local_search_certificate "local_search_optimization_certificate.v1"
 

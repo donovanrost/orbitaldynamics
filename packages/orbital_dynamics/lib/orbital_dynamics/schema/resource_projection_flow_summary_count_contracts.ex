@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.ResourceProjectionFlowSummaryCountContracts do
   @moduledoc false
 
-  alias OrbitalDynamics.Schema.PrimitiveValidation
+  alias OrbitalDynamics.Artifact.PrimitiveValidation
   alias OrbitalDynamics.Schema.ResourceProjectionPressureContracts
 
   import OrbitalDynamics.Schema.CollectionAggregation,

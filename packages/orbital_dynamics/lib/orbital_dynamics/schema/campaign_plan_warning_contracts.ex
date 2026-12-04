@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.CampaignPlanWarningContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Schema.PrimitiveValidation, only: [error: 2]
+  import OrbitalDynamics.Artifact.PrimitiveValidation, only: [error: 2]
 
   def validate(issues, artifact) when is_map(artifact) do
     case Map.get(artifact, "warnings") do

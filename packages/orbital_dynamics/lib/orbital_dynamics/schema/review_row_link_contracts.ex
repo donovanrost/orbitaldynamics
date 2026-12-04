@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.ReviewRowLinkContracts do
   @moduledoc false
 
-  alias OrbitalDynamics.Schema.StableIdValidation
+  alias OrbitalDynamics.Artifact.StableIdValidation
 
   def validate(issues, path, row) do
     issues

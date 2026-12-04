@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.Schema.TimelineTransitionApplicationSummaryContracts d
 
   import OrbitalDynamics.Schema.CollectionValidation, only: [validate_rows: 4]
 
-  import OrbitalDynamics.Schema.PrimitiveValidation,
+  import OrbitalDynamics.Artifact.PrimitiveValidation,
     only: [
       expect_equal: 5,
       expect_field_equals: 6,
@@ -15,7 +15,7 @@ defmodule OrbitalDynamics.Schema.TimelineTransitionApplicationSummaryContracts d
       validate_string_list_items: 4
     ]
 
-  import OrbitalDynamics.Schema.StableIdValidation,
+  import OrbitalDynamics.Artifact.StableIdValidation,
     only: [validate_optional_stable_id_list: 4, validate_stable_id_array_map: 3]
 
   def validate(issues, path, summary, timeline_report_model_limits, row_validator)
@@ -58,7 +58,7 @@ defmodule OrbitalDynamics.Schema.TimelineTransitionApplicationSummaryContracts d
     |> expect_type(path, summary, "review_applications", :list)
     |> expect_type(path, summary, "assumptions", :map)
     |> expect_type(path, summary, "model_limits", :list)
-    |> OrbitalDynamics.Schema.PrimitiveValidation.expect_optional_type(
+    |> OrbitalDynamics.Artifact.PrimitiveValidation.expect_optional_type(
       path,
       summary,
       "timeline_revision",

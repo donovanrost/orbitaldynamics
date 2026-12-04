@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.CollectionValidation do
   @moduledoc false
 
-  alias OrbitalDynamics.Schema.PrimitiveValidation
+  alias OrbitalDynamics.Artifact.PrimitiveValidation
 
   def proper_list?([]), do: true
   def proper_list?([_head | tail]), do: proper_list?(tail)

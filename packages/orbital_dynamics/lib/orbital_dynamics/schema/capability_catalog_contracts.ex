@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.CapabilityCatalogContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Schema.PrimitiveValidation,
+  import OrbitalDynamics.Artifact.PrimitiveValidation,
     only: [
       error: 2,
       expect_equal: 5,

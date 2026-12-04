@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.DownlinkLinkBudgetContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Schema.PrimitiveValidation, only: [error: 2, require_fields: 4]
+  import OrbitalDynamics.Artifact.PrimitiveValidation, only: [error: 2, require_fields: 4]
 
   alias OrbitalDynamics.Communications.DownlinkLinkBudget
 

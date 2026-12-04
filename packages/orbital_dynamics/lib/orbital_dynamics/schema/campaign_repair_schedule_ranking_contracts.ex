@@ -9,7 +9,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairScheduleRankingContracts do
 
   alias OrbitalDynamics.Schema.CampaignRepairReplacementRankingVersion
 
-  import OrbitalDynamics.Schema.PrimitiveValidation, only: [error: 2]
+  import OrbitalDynamics.Artifact.PrimitiveValidation, only: [error: 2]
 
   @tolerance 1.0e-9
   def validate(issues, artifact) when is_map(artifact) do

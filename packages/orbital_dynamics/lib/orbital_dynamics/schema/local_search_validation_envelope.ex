@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.LocalSearchValidationEnvelope do
   @moduledoc false
 
-  alias OrbitalDynamics.Schema.{JsonSafety, PrimitiveValidation}
+  alias OrbitalDynamics.Artifact.{JsonSafety, PrimitiveValidation}
 
   @truncation_message "certificate validation envelope truncated to remain within JSON safety limits"
 

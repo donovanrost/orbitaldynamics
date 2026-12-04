@@ -2,7 +2,7 @@ defmodule OrbitalDynamics.CampaignPlanner.LocalSearchSelection do
   @moduledoc false
 
   alias OrbitalDynamics.CampaignPlanner.{BuildArtifact, BuildOrchestration}
-  alias OrbitalDynamics.Schema.JsonSafety
+  alias OrbitalDynamics.Artifact.JsonSafety
   alias OrbitalDynamics.Search.Local
   alias OrbitalDynamics.{Optimizer, ResultSet}
 

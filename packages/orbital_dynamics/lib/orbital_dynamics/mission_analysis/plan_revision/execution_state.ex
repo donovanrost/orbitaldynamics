@@ -169,7 +169,7 @@ defmodule OrbitalDynamics.MissionAnalysis.PlanRevision.ExecutionState do
   end
 
   def validate_update!(u, source, snapshot) do
-    u = OrbitalDynamics.Schema.JsonSafety.normalize_input!(u, "state update")
+    u = OrbitalDynamics.Artifact.JsonSafety.normalize_input!(u, "state update")
 
     S.fields!(
       u,

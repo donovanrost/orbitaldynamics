@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Attitude.Policy do
   alias OrbitalDynamics.{Epoch, Frame}
   alias OrbitalDynamics.MissionAnalysis.Input
   alias OrbitalDynamics.MissionAnalysis.Attitude.Quaternion
-  alias OrbitalDynamics.Schema.JsonSafety
+  alias OrbitalDynamics.Artifact.JsonSafety
 
   @enforce_keys [
     :assets,

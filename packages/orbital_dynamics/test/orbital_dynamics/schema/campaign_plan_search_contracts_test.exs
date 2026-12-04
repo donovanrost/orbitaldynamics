@@ -7,7 +7,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanSearchContractsTest do
   alias OrbitalDynamics.CampaignPlanner.BuildArtifact
   alias OrbitalDynamics.CampaignPlanner.LocalSearchSupport, as: Support
   alias OrbitalDynamics.Schema
-  alias OrbitalDynamics.Schema.JsonSafety
+  alias OrbitalDynamics.Artifact.JsonSafety
 
   test "exports the standalone trace and optional nested campaign-plan property" do
     assert {:ok, trace_schema} = Schema.json_schema("campaign_plan_search_trace.v1")

@@ -1,12 +1,8 @@
 defmodule OrbitalDynamics.Schema.ArtifactValidation do
   @moduledoc false
 
-  alias OrbitalDynamics.Schema.{
-    Inference,
-    JsonSafety,
-    LocalSearchValidationEnvelope,
-    PrimitiveValidation
-  }
+  alias OrbitalDynamics.Schema.{Inference, LocalSearchValidationEnvelope}
+  alias OrbitalDynamics.Artifact.{JsonSafety, PrimitiveValidation}
 
   @local_search_certificate "local_search_optimization_certificate.v1"
   @validation_options [:contract, :schema_contract, :validation_mode, :artifact_path]

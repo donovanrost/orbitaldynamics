@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.TimelineSourceValidation do
   @moduledoc false
 
-  import OrbitalDynamics.Schema.PrimitiveValidation, only: [error: 2]
+  import OrbitalDynamics.Artifact.PrimitiveValidation, only: [error: 2]
 
   def validate_optional_timeline_diff_summary_source(issues, path, summary),
     do:

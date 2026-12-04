@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.ExecutionMetricContracts do
   @moduledoc false
 
-  alias OrbitalDynamics.Schema.PrimitiveValidation
+  alias OrbitalDynamics.Artifact.PrimitiveValidation
 
   def validate_optional_actual_data_rate_throughput_derivation(issues, path, map, field)
       when is_map(map) do

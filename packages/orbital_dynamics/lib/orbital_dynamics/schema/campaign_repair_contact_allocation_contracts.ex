@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.CampaignRepairContactAllocationContracts do
   @moduledoc false
 
-  alias OrbitalDynamics.Schema.PrimitiveValidation
+  alias OrbitalDynamics.Artifact.PrimitiveValidation
 
   def validate(issues, artifact) when is_map(artifact) do
     issues

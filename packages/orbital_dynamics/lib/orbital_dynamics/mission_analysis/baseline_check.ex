@@ -36,7 +36,7 @@ defmodule OrbitalDynamics.MissionAnalysis.BaselineCheck do
 
       environment =
         p.context.environment_provider.describe(p.context.environment_config)
-        |> OrbitalDynamics.Schema.JsonSafety.normalize_input!("baseline environment")
+        |> OrbitalDynamics.Artifact.JsonSafety.normalize_input!("baseline environment")
         |> Map.update!("content_verification", &Map.delete(&1, "path"))
 
       unless inputs["environment"] == environment and

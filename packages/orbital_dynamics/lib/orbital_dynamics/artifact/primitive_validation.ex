@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.Schema.PrimitiveValidation do
+defmodule OrbitalDynamics.Artifact.PrimitiveValidation do
   @moduledoc false
 
   def expect_type(issues, path, map, field, type) do

@@ -6,7 +6,7 @@ defmodule OrbitalDynamics.EventSearch.Function do
   must describe this same function in these same axes. No derivative is inferred.
   """
   alias OrbitalDynamics.MissionAnalysis.Input
-  alias OrbitalDynamics.Schema.JsonSafety
+  alias OrbitalDynamics.Artifact.JsonSafety
   @enforce_keys [:id, :evaluate, :units, :value_tolerance]
   defstruct @enforce_keys ++
               [labels: %{}, condition: :none, direction: :any, root_filter: nil, assumptions: %{}]
