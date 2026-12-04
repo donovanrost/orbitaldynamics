@@ -15,9 +15,6 @@ defmodule OrbitalDynamics.CandidateRefresh.BuildWarnings do
 
   alias OrbitalDynamics.CandidateRefresh.OperationalFeedback.SourceReports
 
-  alias OrbitalDynamics.CandidateRefresh.ReplaySummary.ContactFilter,
-    as: ContactFilterReplaySummary
-
   alias OrbitalDynamics.CandidateRefresh.ResourceFiltering
   alias OrbitalDynamics.CandidateRefresh.SourceReportSummary
 
@@ -176,7 +173,7 @@ defmodule OrbitalDynamics.CandidateRefresh.BuildWarnings do
     source_report_warning_count(
       refresh,
       :source_contact_filter_reports,
-      &ContactFilterReplaySummary.SourceReportFields.Report.invalid_contact_input_count/1
+      &SourceReportSummary.ContactFilter.Report.invalid_contact_input_count/1
     )
   end
 

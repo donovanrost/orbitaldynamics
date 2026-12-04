@@ -1,30 +1,43 @@
 defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.ContactFilter.Summary do
   @moduledoc false
 
-  alias __MODULE__.FilterFields
-  alias __MODULE__.Pressure
+  @station_maps ~w(station_suppression_ground_station_counts station_suppression_availability_counts station_suppression_status_counts) ++
+                  for(
+                    ids <-
+                      ~w(contact_ids station_calendar_entry_ids station_calendar_provider_entry_ids station_reservation_ids),
+                    grouping <- ~w(ground_station availability status),
+                    do: "station_suppression_#{ids}_by_#{grouping}"
+                  )
+
+  @candidate_maps ~w(suppressed_reason_counts contact_ids_by_suppressed_reason direction_counts)
+  @direction_maps ~w(contact_ids_by_direction direction_routing)
 
   def summary(filter_summary, summary_source, replay_scope) do
-    suppressed_candidate_count =
-      summary_integer(filter_summary, "suppressed_candidate_count")
+    suppressed_candidate_count = summary_integer(filter_summary, "suppressed_candidate_count")
+    invalid_contact_input_count = summary_integer(filter_summary, "invalid_contact_input_count")
+    station_suppression_count = summary_integer(filter_summary, "station_suppression_count")
 
-    invalid_contact_input_count =
-      summary_integer(filter_summary, "invalid_contact_input_count")
-
-    station_suppression_count =
-      summary_integer(filter_summary, "station_suppression_count")
-
-    filter_fields = FilterFields.fields(filter_summary)
-
-    pressure_fields =
-      Pressure.fields(
-        filter_fields,
-        suppressed_candidate_count,
-        invalid_contact_input_count,
-        station_suppression_count
+    fields =
+      Map.new(
+        @candidate_maps ++ @direction_maps ++ @station_maps,
+        &{&1, Map.get(filter_summary, &1, %{})}
       )
+      |> Map.put(
+        "invalid_contact_input_ids",
+        Map.get(filter_summary, "invalid_contact_input_ids")
+      )
+      |> Map.put("directions", Map.get(filter_summary, "directions", []))
 
-    source_report_paths = Map.get(filter_summary, "paths") || []
+    present? = &(map_size(Map.fetch!(fields, &1)) > 0)
+
+    candidate_suppression =
+      suppressed_candidate_count > 0 or Enum.any?(@candidate_maps, present?) or
+        length(List.wrap(fields["directions"])) > 0 or Enum.any?(@direction_maps, present?)
+
+    invalid_contact_input =
+      invalid_contact_input_count > 0 or fields["invalid_contact_input_ids"] not in [nil, []]
+
+    station_suppression = station_suppression_count > 0 or Enum.any?(@station_maps, present?)
 
     %{
       "model" => "artifact_only_candidate_refresh_contact_filter_replay_summary",
@@ -32,20 +45,17 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.ContactFilter.Summary d
       "contract" => source_report_summary_contract(filter_summary, "contact_filter_report.v1"),
       "source_report_count" => summary_integer(filter_summary, "count"),
       "source_report_row_count" => summary_integer(filter_summary, "row_count"),
-      "source_report_paths" => source_report_paths,
+      "source_report_paths" => Map.get(filter_summary, "paths") || [],
       "suppressed_candidate_count" => suppressed_candidate_count,
       "invalid_contact_input_count" => invalid_contact_input_count,
       "station_suppression_count" => station_suppression_count,
       "trust_boundary_status" => Map.get(filter_summary, "trust_boundary_status"),
       "trust_boundaries" => Map.get(filter_summary, "trust_boundaries", []),
       "branch_local_contact_filter_pressure" =>
-        Map.get(pressure_fields, "branch_local_contact_filter_pressure"),
-      "branch_local_candidate_suppression_pressure" =>
-        Map.get(pressure_fields, "branch_local_candidate_suppression_pressure"),
-      "branch_local_invalid_contact_input_pressure" =>
-        Map.get(pressure_fields, "branch_local_invalid_contact_input_pressure"),
-      "branch_local_station_suppression_pressure" =>
-        Map.get(pressure_fields, "branch_local_station_suppression_pressure"),
+        candidate_suppression or invalid_contact_input or station_suppression,
+      "branch_local_candidate_suppression_pressure" => candidate_suppression,
+      "branch_local_invalid_contact_input_pressure" => invalid_contact_input,
+      "branch_local_station_suppression_pressure" => station_suppression,
       "assumptions" => %{
         "execution_boundary" => "artifact_only_no_refresh_replay_mutation",
         "replay_scope" => replay_scope,
@@ -57,7 +67,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.ContactFilter.Summary d
         "candidate_generation" => "not_performed_by_summary"
       }
     }
-    |> Map.merge(filter_fields)
+    |> Map.merge(fields)
     |> compact_map()
   end
 
