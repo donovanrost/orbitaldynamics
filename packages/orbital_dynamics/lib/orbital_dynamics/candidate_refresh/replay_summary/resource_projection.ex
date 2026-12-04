@@ -28,10 +28,6 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.ResourceProjection do
         }
       end
 
-    summary(projection_summary, summary_source, replay_scope)
-  end
-
-  def summary(projection_summary, summary_source, replay_scope) do
     Summary.summary(projection_summary, summary_source, replay_scope)
   end
 
