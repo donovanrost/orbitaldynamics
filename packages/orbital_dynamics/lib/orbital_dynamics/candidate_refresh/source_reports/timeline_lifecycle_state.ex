@@ -6,6 +6,8 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.TimelineLifecycleState 
 
   alias OrbitalDynamics.CandidateRefresh.SourceReports.Collection
 
+  import Collection, only: [field: 2]
+
   @summary_keys [
     "source_timeline_lifecycle_state_summary",
     "timeline_lifecycle_state_summary"
@@ -21,9 +23,9 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.TimelineLifecycleState 
   end
 
   defp summary?(%{} = summary) do
-    model = Map.get(summary, "model") || Map.get(summary, :model)
-    schema_contract = Map.get(summary, "schema_contract") || Map.get(summary, :schema_contract)
-    rows = Map.get(summary, "rows") || Map.get(summary, :rows)
+    model = field(summary, :model)
+    schema_contract = field(summary, :schema_contract)
+    rows = field(summary, :rows)
 
     is_list(rows) and
       (model == "artifact_only_timeline_lifecycle_state_summary" or

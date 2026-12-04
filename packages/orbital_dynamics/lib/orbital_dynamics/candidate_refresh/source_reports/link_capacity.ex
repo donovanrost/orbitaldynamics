@@ -7,6 +7,8 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.LinkCapacity do
 
   alias OrbitalDynamics.CandidateRefresh.SourceReports.Collection
 
+  import Collection, only: [field: 2]
+
   @link_capacity_summary {"artifact_only_link_capacity_summary", "link_capacity_summary.v1"}
   @relay_data_path_summary {"artifact_only_relay_data_path_summary", "relay_data_path_summary.v1"}
   @review {"link_capacity_review", "review_link_capacity", "source_link_capacity"}
@@ -58,12 +60,10 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.LinkCapacity do
   end
 
   defp report?(%{} = report) do
-    rows = Map.get(report, "rows") || Map.get(report, :rows)
-    schema_contract = Map.get(report, "schema_contract") || Map.get(report, :schema_contract)
+    rows = field(report, :rows)
+    schema_contract = field(report, :schema_contract)
 
-    source_summary_schema_contract =
-      Map.get(report, "source_summary_schema_contract") ||
-        Map.get(report, :source_summary_schema_contract)
+    source_summary_schema_contract = field(report, :source_summary_schema_contract)
 
     (is_list(rows) and schema_contract in [nil, "link_capacity_report.v1"]) or
       source_summary_schema_contract in ["link_capacity_summary.v1", "relay_data_path_summary.v1"]

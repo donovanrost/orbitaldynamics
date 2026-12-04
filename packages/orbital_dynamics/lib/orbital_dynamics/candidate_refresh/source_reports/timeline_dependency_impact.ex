@@ -6,6 +6,8 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.TimelineDependencyImpac
 
   alias OrbitalDynamics.CandidateRefresh.SourceReports.Collection
 
+  import Collection, only: [field: 2]
+
   @summary_keys [
     "source_timeline_dependency_impact_summary",
     "timeline_dependency_impact_summary"
@@ -39,11 +41,10 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.TimelineDependencyImpac
   end
 
   defp summary?(%{} = summary) do
-    model = Map.get(summary, "model") || Map.get(summary, :model)
-    schema_contract = Map.get(summary, "schema_contract") || Map.get(summary, :schema_contract)
+    model = field(summary, :model)
+    schema_contract = field(summary, :schema_contract)
 
-    rows =
-      Map.get(summary, "dependency_impact_rows") || Map.get(summary, :dependency_impact_rows)
+    rows = field(summary, :dependency_impact_rows)
 
     is_list(rows) and
       (model == "artifact_only_timeline_dependency_impact_summary" or

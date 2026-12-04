@@ -7,6 +7,8 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.Constraint do
   alias OrbitalDynamics.CandidateRefresh.SourceObjectives.Constraint, as: ConstraintObjectives
   alias OrbitalDynamics.CandidateRefresh.SourceReports.Collection
 
+  import Collection, only: [field: 2]
+
   @fields ["source_constraint_report", "constraint_report"]
   @review {"constraint_review", "review_constraint", "source_constraint_row"}
 
@@ -21,8 +23,8 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.Constraint do
   end
 
   defp report?(%{} = report) do
-    rows = Map.get(report, "rows") || Map.get(report, :rows)
-    schema_contract = Map.get(report, "schema_contract") || Map.get(report, :schema_contract)
+    rows = field(report, :rows)
+    schema_contract = field(report, :schema_contract)
 
     is_list(rows) and schema_contract in [nil, "constraint_report.v1"]
   end

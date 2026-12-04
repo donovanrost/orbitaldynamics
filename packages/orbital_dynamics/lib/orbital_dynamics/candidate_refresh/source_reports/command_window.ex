@@ -8,6 +8,8 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.CommandWindow do
   alias OrbitalDynamics.CandidateRefresh.OperationalFeedback
   alias OrbitalDynamics.CandidateRefresh.SourceReports.Collection
 
+  import Collection, only: [field: 2]
+
   @keys ["source_command_window_report", "command_window_report"]
   @review {"command_window_review", "review_command_window", "source_command_window"}
 
@@ -31,8 +33,8 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.CommandWindow do
   end
 
   defp report?(%{} = report) do
-    rows = Map.get(report, "rows") || Map.get(report, :rows)
-    schema_contract = Map.get(report, "schema_contract") || Map.get(report, :schema_contract)
+    rows = field(report, :rows)
+    schema_contract = field(report, :schema_contract)
 
     is_list(rows) and schema_contract in [nil, "command_window_report.v1"]
   end

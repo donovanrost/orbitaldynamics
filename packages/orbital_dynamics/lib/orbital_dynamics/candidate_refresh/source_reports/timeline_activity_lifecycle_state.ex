@@ -6,6 +6,8 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.TimelineActivityLifecyc
 
   alias OrbitalDynamics.CandidateRefresh.SourceReports.Collection
 
+  import Collection, only: [field: 2]
+
   @state_keys [
     "source_timeline_activity_lifecycle_state",
     "timeline_activity_lifecycle_state"
@@ -21,8 +23,8 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.TimelineActivityLifecyc
   end
 
   defp lifecycle_state_source?(%{} = state) do
-    schema_contract = Map.get(state, "schema_contract") || Map.get(state, :schema_contract)
-    model = Map.get(state, "model") || Map.get(state, :model)
+    schema_contract = field(state, :schema_contract)
+    model = field(state, :model)
 
     schema_contract == "timeline_activity_lifecycle_state.v1" or
       model == "artifact_only_timeline_activity_lifecycle_state"

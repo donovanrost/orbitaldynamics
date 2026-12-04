@@ -11,6 +11,8 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.TimelineActivityPrecond
 
   alias OrbitalDynamics.CandidateRefresh.SourceReports.Collection
 
+  import Collection, only: [field: 2]
+
   @summary_keys [
     "source_timeline_activity_precondition_summary",
     "timeline_activity_precondition_summary"
@@ -66,9 +68,9 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.TimelineActivityPrecond
   end
 
   defp summary?(%{} = summary) do
-    model = Map.get(summary, "model") || Map.get(summary, :model)
-    schema_contract = Map.get(summary, "schema_contract") || Map.get(summary, :schema_contract)
-    preconditions = Map.get(summary, "preconditions") || Map.get(summary, :preconditions)
+    model = field(summary, :model)
+    schema_contract = field(summary, :schema_contract)
+    preconditions = field(summary, :preconditions)
 
     is_list(preconditions) and
       (model == "artifact_only_timeline_activity_precondition_summary" or

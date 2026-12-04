@@ -9,6 +9,8 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.TimelineTransitionAppli
 
   alias OrbitalDynamics.CandidateRefresh.SourceReports.Collection
 
+  import Collection, only: [field: 2]
+
   @report_keys [
     "source_timeline_transition_application_report",
     "timeline_transition_application_report"
@@ -87,12 +89,10 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.TimelineTransitionAppli
   end
 
   defp report?(%{} = report) do
-    applications = Map.get(report, "applications") || Map.get(report, :applications)
-    schema_contract = Map.get(report, "schema_contract") || Map.get(report, :schema_contract)
+    applications = field(report, :applications)
+    schema_contract = field(report, :schema_contract)
 
-    source_summary_schema_contract =
-      Map.get(report, "source_summary_schema_contract") ||
-        Map.get(report, :source_summary_schema_contract)
+    source_summary_schema_contract = field(report, :source_summary_schema_contract)
 
     is_list(applications) and
       (schema_contract in [
@@ -105,11 +105,10 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.TimelineTransitionAppli
   defp report?(_report), do: false
 
   defp summary?(%{} = summary) do
-    review_applications =
-      Map.get(summary, "review_applications") || Map.get(summary, :review_applications)
+    review_applications = field(summary, :review_applications)
 
-    model = Map.get(summary, "model") || Map.get(summary, :model)
-    schema_contract = Map.get(summary, "schema_contract") || Map.get(summary, :schema_contract)
+    model = field(summary, :model)
+    schema_contract = field(summary, :schema_contract)
 
     is_list(review_applications) and
       (model == "artifact_only_timeline_transition_application_summary" or

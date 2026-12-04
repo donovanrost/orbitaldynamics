@@ -7,6 +7,8 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.ContactContention do
 
   alias OrbitalDynamics.CandidateRefresh.SourceReports.Collection
 
+  import Collection, only: [field: 2]
+
   @fields ["source_contact_contention_report", "contact_contention_report"]
   @review {"contact_contention_review", "review_contact_contention", "source_contact_contention"}
 
@@ -22,12 +24,11 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.ContactContention do
   end
 
   defp report?(%{} = report) do
-    conflict_groups = Map.get(report, "conflict_groups") || Map.get(report, :conflict_groups)
+    conflict_groups = field(report, :conflict_groups)
 
-    invalid_contact_inputs =
-      Map.get(report, "invalid_contact_inputs") || Map.get(report, :invalid_contact_inputs)
+    invalid_contact_inputs = field(report, :invalid_contact_inputs)
 
-    schema_contract = Map.get(report, "schema_contract") || Map.get(report, :schema_contract)
+    schema_contract = field(report, :schema_contract)
 
     (is_list(conflict_groups) or is_list(invalid_contact_inputs)) and
       schema_contract in [nil, "contact_contention_report.v1"]

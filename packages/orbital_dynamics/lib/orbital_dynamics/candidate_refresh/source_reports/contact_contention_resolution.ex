@@ -6,6 +6,8 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.ContactContentionResolu
   # rows of review packages and import manifests.
 
   alias OrbitalDynamics.CandidateRefresh.SourceReports.Collection
+
+  import Collection, only: [field: 2]
   alias OrbitalDynamics.CandidateRefresh.SourceReportSummary
 
   @fields [
@@ -46,12 +48,10 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.ContactContentionResolu
   end
 
   defp report?(%{} = report) do
-    recommendations = Map.get(report, "recommendations") || Map.get(report, :recommendations)
-    schema_contract = Map.get(report, "schema_contract") || Map.get(report, :schema_contract)
+    recommendations = field(report, :recommendations)
+    schema_contract = field(report, :schema_contract)
 
-    source_summary_schema_contract =
-      Map.get(report, "source_summary_schema_contract") ||
-        Map.get(report, :source_summary_schema_contract)
+    source_summary_schema_contract = field(report, :source_summary_schema_contract)
 
     (is_list(recommendations) and
        schema_contract in [nil, "contact_contention_resolution_report.v1"]) or
@@ -61,8 +61,8 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.ContactContentionResolu
   defp report?(_report), do: false
 
   defp summary?(summary) do
-    model = Map.get(summary, "model") || Map.get(summary, :model)
-    schema_contract = Map.get(summary, "schema_contract") || Map.get(summary, :schema_contract)
+    model = field(summary, :model)
+    schema_contract = field(summary, :schema_contract)
 
     model == "artifact_only_contact_contention_resolution_summary" or
       schema_contract == "contact_contention_resolution_summary.v1"

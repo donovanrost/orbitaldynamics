@@ -10,6 +10,8 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.OperationalTimeline do
   alias OrbitalDynamics.CandidateRefresh.OperationalFeedback
   alias OrbitalDynamics.CandidateRefresh.SourceReports.Collection
 
+  import Collection, only: [field: 2]
+
   @report_keys ["source_operational_timeline_report", "operational_timeline_report"]
 
   @review {"operational_timeline_review", "review_operational_timeline",
@@ -42,8 +44,8 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.OperationalTimeline do
   end
 
   defp report?(%{} = report) do
-    rows = Map.get(report, "rows") || Map.get(report, :rows)
-    schema_contract = Map.get(report, "schema_contract") || Map.get(report, :schema_contract)
+    rows = field(report, :rows)
+    schema_contract = field(report, :schema_contract)
 
     is_list(rows) and schema_contract in [nil, "operational_timeline_report.v1"]
   end

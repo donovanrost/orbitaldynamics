@@ -6,6 +6,8 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.ContactFilter do
 
   alias OrbitalDynamics.CandidateRefresh.SourceReports.Collection
 
+  import Collection, only: [field: 2]
+
   @fields ["source_contact_filter_report", "contact_filter_report"]
   @review {"contact_suppression", "review_contact_suppression", "source_contact_suppression"}
 
@@ -20,8 +22,8 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.ContactFilter do
   end
 
   defp report?(%{} = report) do
-    rows = Map.get(report, "suppressed_candidates") || Map.get(report, :suppressed_candidates)
-    schema_contract = Map.get(report, "schema_contract") || Map.get(report, :schema_contract)
+    rows = field(report, :suppressed_candidates)
+    schema_contract = field(report, :schema_contract)
 
     is_list(rows) and schema_contract in [nil, "contact_filter_report.v1"]
   end

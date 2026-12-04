@@ -6,6 +6,8 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.TimelinePublication do
 
   alias OrbitalDynamics.CandidateRefresh.SourceReports.Collection
 
+  import Collection, only: [field: 2]
+
   @summary_keys [
     "source_timeline_publication_summary",
     "timeline_publication_summary"
@@ -71,13 +73,12 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.TimelinePublication do
   end
 
   defp summary?(%{} = summary) do
-    model = Map.get(summary, "model") || Map.get(summary, :model)
-    schema_contract = Map.get(summary, "schema_contract") || Map.get(summary, :schema_contract)
+    model = field(summary, :model)
+    schema_contract = field(summary, :schema_contract)
 
-    publication_id = Map.get(summary, "publication_id") || Map.get(summary, :publication_id)
+    publication_id = field(summary, :publication_id)
 
-    source_artifact_id =
-      Map.get(summary, "source_artifact_id") || Map.get(summary, :source_artifact_id)
+    source_artifact_id = field(summary, :source_artifact_id)
 
     is_binary(publication_id) and is_binary(source_artifact_id) and
       (model == "artifact_only_timeline_publication_summary" or

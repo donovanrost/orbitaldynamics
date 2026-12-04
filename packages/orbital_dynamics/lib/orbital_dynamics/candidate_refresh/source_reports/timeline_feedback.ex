@@ -8,6 +8,8 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.TimelineFeedback do
 
   alias OrbitalDynamics.CandidateRefresh.SourceReports.Collection
 
+  import Collection, only: [field: 2]
+
   @report_keys ["source_timeline_feedback_report", "timeline_feedback_report"]
 
   def reports(refresh, source_result_artifacts_fun) do
@@ -32,6 +34,6 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.TimelineFeedback do
 
   defp inherit_trust_boundary(value, _artifact), do: value
 
-  defp report?(%{} = report), do: is_list(Map.get(report, "rows") || Map.get(report, :rows))
+  defp report?(%{} = report), do: is_list(field(report, :rows))
   defp report?(_report), do: false
 end

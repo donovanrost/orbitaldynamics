@@ -7,6 +7,8 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.TimelineActivityState d
 
   alias OrbitalDynamics.CandidateRefresh.SourceReports.Collection
 
+  import Collection, only: [field: 2]
+
   @state_keys [
     "source_timeline_activity_state",
     "timeline_activity_state",
@@ -38,8 +40,8 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.TimelineActivityState d
   end
 
   defp activity_state_source?(%{} = state) do
-    schema_contract = Map.get(state, "schema_contract") || Map.get(state, :schema_contract)
-    model = Map.get(state, "model") || Map.get(state, :model)
+    schema_contract = field(state, :schema_contract)
+    model = field(state, :model)
 
     schema_contract in @schema_contracts or model in @models
   end

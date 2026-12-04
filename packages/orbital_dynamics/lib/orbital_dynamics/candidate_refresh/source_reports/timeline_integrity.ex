@@ -7,6 +7,8 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.TimelineIntegrity do
 
   alias OrbitalDynamics.CandidateRefresh.SourceReports.Collection
 
+  import Collection, only: [field: 2]
+
   @report_keys ["source_timeline_integrity_report", "timeline_integrity_report"]
 
   def reports(refresh, source_result_artifacts_fun, inherit_fun) do
@@ -19,8 +21,8 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.TimelineIntegrity do
   end
 
   defp report?(%{} = report) do
-    rows = Map.get(report, "rows") || Map.get(report, :rows)
-    schema_contract = Map.get(report, "schema_contract") || Map.get(report, :schema_contract)
+    rows = field(report, :rows)
+    schema_contract = field(report, :schema_contract)
 
     is_list(rows) and schema_contract in [nil, "timeline_integrity_report.v1"]
   end

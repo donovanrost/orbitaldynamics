@@ -9,6 +9,8 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.StationReservation do
     only: [compact_map: 1]
 
   alias OrbitalDynamics.CandidateRefresh.SourceReports.Collection
+
+  import Collection, only: [field: 2]
   alias OrbitalDynamics.CandidateRefresh.SourceReports.StationReservation.HoldSummary
 
   @fields [
@@ -46,13 +48,11 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.StationReservation do
   end
 
   defp report?(%{} = report) do
-    rows = Map.get(report, "affected_contacts") || Map.get(report, :affected_contacts)
+    rows = field(report, :affected_contacts)
 
-    provider_groups =
-      Map.get(report, "provider_calendar_contention_groups") ||
-        Map.get(report, :provider_calendar_contention_groups)
+    provider_groups = field(report, :provider_calendar_contention_groups)
 
-    schema_contract = Map.get(report, "schema_contract") || Map.get(report, :schema_contract)
+    schema_contract = field(report, :schema_contract)
 
     (is_list(rows) or is_list(provider_groups)) and
       schema_contract in [nil, "station_reservation_report.v1"]

@@ -11,6 +11,8 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.TimelineDiff do
     only: [compact_map: 1]
 
   alias OrbitalDynamics.CandidateRefresh.SourceReports.Collection
+
+  import Collection, only: [field: 2]
   alias OrbitalDynamics.CandidateRefresh.SourceReports.TimelineTransitionApplication
 
   @direct_keys [
@@ -120,12 +122,10 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.TimelineDiff do
   end
 
   defp report?(%{} = report) do
-    rows = Map.get(report, "rows") || Map.get(report, :rows)
-    schema_contract = Map.get(report, "schema_contract") || Map.get(report, :schema_contract)
+    rows = field(report, :rows)
+    schema_contract = field(report, :schema_contract)
 
-    source_summary_schema_contract =
-      Map.get(report, "source_summary_schema_contract") ||
-        Map.get(report, :source_summary_schema_contract)
+    source_summary_schema_contract = field(report, :source_summary_schema_contract)
 
     is_list(rows) and
       (schema_contract in [nil, "timeline_diff_report.v1", "timeline_diff_summary.v1"] or
@@ -135,9 +135,9 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.TimelineDiff do
   defp report?(_report), do: false
 
   defp summary?(%{} = summary) do
-    review_rows = Map.get(summary, "review_rows") || Map.get(summary, :review_rows)
-    model = Map.get(summary, "model") || Map.get(summary, :model)
-    schema_contract = Map.get(summary, "schema_contract") || Map.get(summary, :schema_contract)
+    review_rows = field(summary, :review_rows)
+    model = field(summary, :model)
+    schema_contract = field(summary, :schema_contract)
 
     is_list(review_rows) and
       (model == "artifact_only_timeline_diff_summary" or

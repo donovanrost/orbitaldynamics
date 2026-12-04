@@ -11,6 +11,8 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.StationCalendar do
 
   alias OrbitalDynamics.CandidateRefresh.SourceReports.Collection
 
+  import Collection, only: [field: 2]
+
   @fields [
     "source_station_calendar_report",
     "station_calendar_report",
@@ -42,13 +44,11 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.StationCalendar do
   end
 
   defp report?(%{} = report) do
-    rows = Map.get(report, "affected_contacts") || Map.get(report, :affected_contacts)
+    rows = field(report, :affected_contacts)
 
-    provider_groups =
-      Map.get(report, "provider_calendar_contention_groups") ||
-        Map.get(report, :provider_calendar_contention_groups)
+    provider_groups = field(report, :provider_calendar_contention_groups)
 
-    schema_contract = Map.get(report, "schema_contract") || Map.get(report, :schema_contract)
+    schema_contract = field(report, :schema_contract)
     source_summary_schema_contract = Map.get(report, "source_summary_schema_contract")
 
     ((is_list(rows) or is_list(provider_groups)) and

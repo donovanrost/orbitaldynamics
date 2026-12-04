@@ -8,6 +8,8 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.ManeuverReview do
   alias OrbitalDynamics.CandidateRefresh.OperationalFeedback
   alias OrbitalDynamics.CandidateRefresh.SourceReports.Collection
 
+  import Collection, only: [field: 2]
+
   @keys ["source_maneuver_review_report", "maneuver_review_report"]
   @review {"maneuver_review", "review_maneuver", "source_maneuver_review"}
 
@@ -38,8 +40,8 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.ManeuverReview do
   end
 
   defp report?(%{} = report) do
-    rows = Map.get(report, "rows") || Map.get(report, :rows)
-    schema_contract = Map.get(report, "schema_contract") || Map.get(report, :schema_contract)
+    rows = field(report, :rows)
+    schema_contract = field(report, :schema_contract)
 
     is_list(rows) and schema_contract in [nil, "maneuver_review_report.v1"]
   end
