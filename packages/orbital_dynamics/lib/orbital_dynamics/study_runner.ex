@@ -1554,7 +1554,7 @@ defmodule OrbitalDynamics.StudyRunner do
   defp backend_policy_label(_backend, _supports_batching?), do: "custom_scalar_backend"
 
   defp backend_acceptance_evidence(propagator) do
-    case OrbitalDynamics.Validation.backend_acceptance_evidence(propagator) do
+    case OrbitalDynamics.Propagators.BackendAcceptancePolicy.evidence(propagator) do
       {:ok, evidence} ->
         evidence
 

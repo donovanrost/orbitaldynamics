@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Release.SafeOutputTest do
   use ExUnit.Case, async: false
 
-  alias OrbitalDynamics.Release.SafeOutput
+  alias OrbitalDynamics.Artifact.SafeOutput
 
   test "exposes only seam-free production write arities" do
     assert Code.ensure_loaded?(SafeOutput)

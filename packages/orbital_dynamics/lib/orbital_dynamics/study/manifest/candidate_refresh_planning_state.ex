@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Study.Manifest.CandidateRefreshPlanningState do
   @moduledoc false
 
-  alias OrbitalDynamics.{OrbitData, Schema}
+  alias OrbitalDynamics.OrbitData
 
   def resolve(refresh) do
     case Map.fetch(refresh, "accepted_planning_state") do
@@ -99,7 +99,9 @@ defmodule OrbitalDynamics.Study.Manifest.CandidateRefreshPlanningState do
     do: {:error, {:missing_field, "candidate_refresh.accepted_planning_state"}}
 
   defp validate(accepted_state) do
-    case Schema.validate_artifact(accepted_state,
+    case OrbitalDynamics.Artifact.Contract.validate(
+           accepted_state,
+           OrbitalDynamics.OrbitData.AcceptedStateContract,
            schema_contract: "accepted_planning_state.v1"
          ) do
       {:ok, _report} -> {:ok, accepted_state}

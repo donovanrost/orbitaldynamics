@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Propagators.TwoBodyNxCompiledTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.Benchmark.ScenarioFixture
+  alias OrbitalDynamics.Scenario.Fixture
   alias OrbitalDynamics.Propagators.{TwoBody, TwoBodyNxCompiled}
   alias OrbitalDynamics.Vector3
 
@@ -19,7 +19,7 @@ defmodule OrbitalDynamics.Propagators.TwoBodyNxCompiledTest do
 
   test "matches scalar two-body propagation for supported homogeneous batches" do
     scenarios =
-      ScenarioFixture.circular_leo(
+      Fixture.circular_leo(
         count: 4,
         duration_s: 600.0,
         output_step_s: 120.0
@@ -51,7 +51,7 @@ defmodule OrbitalDynamics.Propagators.TwoBodyNxCompiledTest do
 
   test "rejects batches that are not shape-stable for the compiled kernel" do
     [scenario] =
-      ScenarioFixture.circular_leo(
+      Fixture.circular_leo(
         count: 1,
         duration_s: 100.0,
         output_step_s: 30.0
@@ -61,7 +61,7 @@ defmodule OrbitalDynamics.Propagators.TwoBodyNxCompiledTest do
              TwoBodyNxCompiled.propagate_many([scenario], max_step_s: 10.0)
 
     [scenario] =
-      ScenarioFixture.circular_leo(
+      Fixture.circular_leo(
         count: 1,
         duration_s: 120.0,
         output_step_s: 30.0
@@ -72,7 +72,7 @@ defmodule OrbitalDynamics.Propagators.TwoBodyNxCompiledTest do
   end
 
   test "single-scenario propagate returns a normal trajectory" do
-    [scenario] = ScenarioFixture.circular_leo(count: 1, duration_s: 120.0, output_step_s: 60.0)
+    [scenario] = Fixture.circular_leo(count: 1, duration_s: 120.0, output_step_s: 60.0)
 
     assert {:ok, trajectory} = TwoBodyNxCompiled.propagate(scenario, max_step_s: 10.0)
     assert trajectory.scenario_id == scenario.id

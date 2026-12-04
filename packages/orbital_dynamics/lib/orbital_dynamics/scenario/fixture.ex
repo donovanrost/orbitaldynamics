@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.Benchmark.ScenarioFixture do
+defmodule OrbitalDynamics.Scenario.Fixture do
   @moduledoc """
   Deterministic scenario generation for benchmark studies.
 

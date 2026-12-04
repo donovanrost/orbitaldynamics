@@ -16,7 +16,7 @@ defmodule OrbitalDynamics.ResultSet.ArtifactTest do
     Study
   }
 
-  alias OrbitalDynamics.Benchmark.ScenarioFixture
+  alias OrbitalDynamics.Scenario.Fixture
   alias OrbitalDynamics.Search.MonteCarlo
 
   test "builds compact JSON-safe result set artifact" do
@@ -471,7 +471,7 @@ defmodule OrbitalDynamics.ResultSet.ArtifactTest do
 
   test "exports ground-track crossing rows with timing and coordinate assumptions" do
     [scenario] =
-      ScenarioFixture.circular_leo(
+      Fixture.circular_leo(
         count: 1,
         duration_s: 120.0,
         output_step_s: 60.0,
@@ -534,7 +534,7 @@ defmodule OrbitalDynamics.ResultSet.ArtifactTest do
     earth = CentralBody.earth()
 
     [scenario] =
-      ScenarioFixture.circular_leo(
+      Fixture.circular_leo(
         count: 1,
         duration_s: 120.0,
         output_step_s: 60.0,
@@ -564,7 +564,7 @@ defmodule OrbitalDynamics.ResultSet.ArtifactTest do
 
   test "exports provider-backed ground-track rotation assumptions" do
     [scenario] =
-      ScenarioFixture.circular_leo(
+      Fixture.circular_leo(
         count: 1,
         duration_s: 120.0,
         output_step_s: 60.0,
@@ -804,7 +804,7 @@ defmodule OrbitalDynamics.ResultSet.ArtifactTest do
     earth = CentralBody.earth()
 
     [scenario] =
-      ScenarioFixture.circular_leo(
+      Fixture.circular_leo(
         count: 1,
         duration_s: 120.0,
         output_step_s: 60.0,
@@ -832,7 +832,7 @@ defmodule OrbitalDynamics.ResultSet.ArtifactTest do
 
   defp monte_carlo_result_set do
     [base_scenario] =
-      ScenarioFixture.circular_leo(
+      Fixture.circular_leo(
         count: 1,
         duration_s: 120.0,
         output_step_s: 60.0,
@@ -898,7 +898,7 @@ defmodule OrbitalDynamics.ResultSet.ArtifactTest do
     earth = CentralBody.earth()
 
     [scenario] =
-      ScenarioFixture.circular_leo(
+      Fixture.circular_leo(
         count: 1,
         duration_s: 120.0,
         output_step_s: 60.0,

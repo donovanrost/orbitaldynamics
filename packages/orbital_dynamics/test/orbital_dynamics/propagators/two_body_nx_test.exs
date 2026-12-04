@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Propagators.TwoBodyNxTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.Benchmark.ScenarioFixture
+  alias OrbitalDynamics.Scenario.Fixture
   alias OrbitalDynamics.Maneuver.ImpulsiveBurn
   alias OrbitalDynamics.Propagators.{TwoBody, TwoBodyNx}
   alias OrbitalDynamics.{Epoch, Frame, Vector3}
@@ -20,7 +20,7 @@ defmodule OrbitalDynamics.Propagators.TwoBodyNxTest do
 
   test "matches scalar two-body propagation for homogeneous scenario batches" do
     scenarios =
-      ScenarioFixture.circular_leo(
+      Fixture.circular_leo(
         count: 4,
         duration_s: 600.0,
         output_step_s: 120.0
@@ -52,7 +52,7 @@ defmodule OrbitalDynamics.Propagators.TwoBodyNxTest do
 
   test "rejects unsupported heterogeneous batches" do
     [first, second] =
-      ScenarioFixture.circular_leo(count: 2, duration_s: 600.0, output_step_s: 60.0)
+      Fixture.circular_leo(count: 2, duration_s: 600.0, output_step_s: 60.0)
 
     second = %{second | duration_s: 300.0}
 
@@ -61,7 +61,7 @@ defmodule OrbitalDynamics.Propagators.TwoBodyNxTest do
   end
 
   test "single-scenario propagate returns a normal trajectory" do
-    [scenario] = ScenarioFixture.circular_leo(count: 1, duration_s: 120.0, output_step_s: 60.0)
+    [scenario] = Fixture.circular_leo(count: 1, duration_s: 120.0, output_step_s: 60.0)
 
     assert {:ok, trajectory} = TwoBodyNx.propagate(scenario, max_step_s: 10.0)
     assert trajectory.scenario_id == scenario.id
@@ -69,7 +69,7 @@ defmodule OrbitalDynamics.Propagators.TwoBodyNxTest do
   end
 
   test "rejects maneuver scenarios because this backend does not support maneuvers yet" do
-    [scenario] = ScenarioFixture.circular_leo(count: 1, duration_s: 120.0, output_step_s: 60.0)
+    [scenario] = Fixture.circular_leo(count: 1, duration_s: 120.0, output_step_s: 60.0)
     scenario = %{scenario | maneuvers: [maneuver()]}
 
     assert {:error, {:unsupported_scenario, :maneuvers}} =

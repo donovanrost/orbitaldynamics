@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.Release.SafeOutput do
+defmodule OrbitalDynamics.Artifact.SafeOutput do
   @moduledoc """
   Safe per-file publication for release and export artifacts.
 

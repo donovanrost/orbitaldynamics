@@ -5,7 +5,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Manifest.Schema.ExportTest do
 
   import ExUnit.CaptureIO
 
-  alias OrbitalDynamics.{Schema, Study.Manifest}
+  alias OrbitalDynamics.Schema
 
   test "exports the study manifest JSON Schema" do
     output_root =
@@ -29,7 +29,9 @@ defmodule Mix.Tasks.OrbitalDynamics.Manifest.Schema.ExportTest do
     assert output =~ "OrbitalDynamics manifest schema export"
     assert output =~ "wrote: #{output_path}"
 
-    assert File.read!(output_path) == json_bytes(Manifest.json_schema())
+    assert File.read!(output_path) ==
+             json_bytes(OrbitalDynamics.Schema.StudyManifest.json_schema())
+
     assert_no_temp_residue!(Path.dirname(output_path))
 
     schema = output_path |> File.read!() |> :json.decode()

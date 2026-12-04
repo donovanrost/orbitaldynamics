@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.Schema.ExportPolicy do
+defmodule OrbitalDynamics.Artifact.ExportPolicy do
   @moduledoc false
 
   def compatibility_policy do

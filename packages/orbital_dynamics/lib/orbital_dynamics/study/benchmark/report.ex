@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.Study.Benchmark.Report do
   Summary helpers for study benchmark artifacts.
   """
 
-  alias OrbitalDynamics.{OperationalScale, Validation}
+  alias OrbitalDynamics.OperationalScale
 
   @doc """
   Declares the study benchmark report model and known limits.
@@ -501,7 +501,7 @@ defmodule OrbitalDynamics.Study.Benchmark.Report do
   end
 
   defp attach_backend_acceptance(group) do
-    policy = Validation.backend_acceptance_policy()
+    policy = OrbitalDynamics.Propagators.BackendAcceptancePolicy.build()
     implementation = backend_implementation(group)
     tier = get_in(policy, ["implementation_tiers", implementation]) || "unknown"
     tier_policy = get_in(policy, ["acceptance_tiers", tier]) || %{}

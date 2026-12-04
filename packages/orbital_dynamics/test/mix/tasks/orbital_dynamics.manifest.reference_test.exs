@@ -6,7 +6,6 @@ defmodule Mix.Tasks.OrbitalDynamics.Manifest.ReferenceTest do
   import ExUnit.CaptureIO
 
   alias OrbitalDynamics.Schema
-  alias OrbitalDynamics.Study.Manifest
 
   test "prints a text manifest field reference" do
     on_exit(fn -> Mix.Task.reenable("orbital_dynamics.manifest.reference") end)
@@ -224,7 +223,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Manifest.ReferenceTest do
   end
 
   test "schema validation rejects inconsistent manifest reference row evidence" do
-    reference = Manifest.field_reference()
+    reference = OrbitalDynamics.Schema.StudyManifest.field_reference()
 
     mismatched_count = Map.put(reference, "field_count", reference["field_count"] + 1)
 
@@ -244,7 +243,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Manifest.ReferenceTest do
   end
 
   test "schema validation rejects broken manifest reference row links" do
-    reference = Manifest.field_reference()
+    reference = OrbitalDynamics.Schema.StudyManifest.field_reference()
 
     duplicate_path =
       update_in(reference, ["fields", Access.at(1), "path"], fn _path ->
@@ -273,7 +272,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Manifest.ReferenceTest do
   end
 
   test "schema validation rejects inconsistent manifest reference top-level routing" do
-    reference = Manifest.field_reference()
+    reference = OrbitalDynamics.Schema.StudyManifest.field_reference()
 
     schema_version_index =
       Enum.find_index(reference["fields"], &(&1["path"] == "$.schema_version"))
@@ -331,7 +330,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Manifest.ReferenceTest do
   end
 
   test "schema validation rejects supported vocabularies that drift from field enums" do
-    reference = Manifest.field_reference()
+    reference = OrbitalDynamics.Schema.StudyManifest.field_reference()
 
     invalid_supported_output =
       update_in(reference, ["supported", "outputs"], &["unknown_output" | &1])

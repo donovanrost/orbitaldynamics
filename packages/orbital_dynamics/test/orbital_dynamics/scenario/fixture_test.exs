@@ -1,11 +1,11 @@
-defmodule OrbitalDynamics.Benchmark.ScenarioFixtureTest do
+defmodule OrbitalDynamics.Scenario.FixtureTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.Benchmark.ScenarioFixture
+  alias OrbitalDynamics.Scenario.Fixture
 
   test "builds deterministic circular LEO scenarios" do
     scenarios =
-      ScenarioFixture.circular_leo(
+      Fixture.circular_leo(
         count: 4,
         duration_s: 600.0,
         output_step_s: 60.0,
@@ -44,17 +44,17 @@ defmodule OrbitalDynamics.Benchmark.ScenarioFixtureTest do
 
   test "rejects invalid fixture options" do
     assert_raise ArgumentError, "count must be a positive integer", fn ->
-      ScenarioFixture.circular_leo(count: 0)
+      Fixture.circular_leo(count: 0)
     end
 
     assert_raise ArgumentError, "id_prefix must be a non-empty string", fn ->
-      ScenarioFixture.circular_leo(id_prefix: "")
+      Fixture.circular_leo(id_prefix: "")
     end
   end
 
   test "preserves generated spacecraft ballistic properties" do
     assert [scenario] =
-             ScenarioFixture.circular_leo(
+             Fixture.circular_leo(
                count: 1,
                propellant_mass_kg: 20.0,
                area_m2: 4.0,
@@ -67,7 +67,7 @@ defmodule OrbitalDynamics.Benchmark.ScenarioFixtureTest do
     assert scenario.spacecraft.drag_coefficient == 2.2
 
     assert_raise ArgumentError, "area_m2 must be nil or non-negative", fn ->
-      ScenarioFixture.circular_leo(area_m2: -1.0)
+      Fixture.circular_leo(area_m2: -1.0)
     end
   end
 

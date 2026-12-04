@@ -170,12 +170,13 @@ defmodule OrbitalDynamics.Schema do
   contract compatibility is evaluated against required fields, their coarse
   exported types, and schema contract/version identifiers.
   """
-  def compatibility_policy, do: OrbitalDynamics.Schema.ExportPolicy.compatibility_policy()
+  def compatibility_policy, do: OrbitalDynamics.Artifact.ExportPolicy.compatibility_policy()
 
   @doc """
   Returns the stable identity policy for public artifact IDs.
   """
-  def identity_policy, do: OrbitalDynamics.Schema.ExportPolicy.identity_policy(@stable_id_pattern)
+  def identity_policy,
+    do: OrbitalDynamics.Artifact.ExportPolicy.identity_policy(@stable_id_pattern)
 
   @doc """
   Returns one known contract by name.

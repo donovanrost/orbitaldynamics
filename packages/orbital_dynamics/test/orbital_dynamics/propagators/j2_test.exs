@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Propagators.J2Test do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.Benchmark.ScenarioFixture
+  alias OrbitalDynamics.Scenario.Fixture
   alias OrbitalDynamics.Propagators.{J2, TwoBody}
   alias OrbitalDynamics.Vector3
 
@@ -31,7 +31,7 @@ defmodule OrbitalDynamics.Propagators.J2Test do
   end
 
   test "propagates deterministically and records J2 assumptions" do
-    [scenario] = ScenarioFixture.circular_leo(count: 1, duration_s: 600.0, output_step_s: 120.0)
+    [scenario] = Fixture.circular_leo(count: 1, duration_s: 600.0, output_step_s: 120.0)
 
     assert {:ok, trajectory} = J2.propagate(scenario, max_step_s: 10.0)
     assert J2.propagate(scenario, max_step_s: 10.0) == {:ok, trajectory}
@@ -41,7 +41,7 @@ defmodule OrbitalDynamics.Propagators.J2Test do
   end
 
   test "J2 and two-body produce distinct trajectories" do
-    [scenario] = ScenarioFixture.circular_leo(count: 1, duration_s: 3_600.0, output_step_s: 600.0)
+    [scenario] = Fixture.circular_leo(count: 1, duration_s: 3_600.0, output_step_s: 600.0)
 
     assert {:ok, j2_trajectory} = J2.propagate(scenario, max_step_s: 10.0)
     assert {:ok, two_body_trajectory} = TwoBody.propagate(scenario, max_step_s: 10.0)

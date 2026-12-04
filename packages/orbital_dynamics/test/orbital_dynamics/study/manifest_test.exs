@@ -8,7 +8,7 @@ defmodule OrbitalDynamics.Study.ManifestTest do
   alias OrbitalDynamics.Study.Manifest
 
   test "exports a structural JSON Schema for study manifests" do
-    schema = Manifest.json_schema()
+    schema = OrbitalDynamics.Schema.StudyManifest.json_schema()
 
     assert schema["$schema"] == "https://json-schema.org/draft/2020-12/schema"
     assert schema["$id"] =~ "study_manifest.v1.schema.json"
@@ -751,7 +751,7 @@ defmodule OrbitalDynamics.Study.ManifestTest do
 
     assert "schemas/study_manifest.v1.schema.json"
            |> File.read!()
-           |> :json.decode() == Manifest.json_schema()
+           |> :json.decode() == OrbitalDynamics.Schema.StudyManifest.json_schema()
   end
 
   test "builds JSON-serializable validation reports for manifest files" do

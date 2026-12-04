@@ -568,6 +568,6 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.LintTest do
   end
 
   defp manifest_field_reference do
-    OrbitalDynamics.Study.Manifest.field_reference()
+    OrbitalDynamics.Schema.StudyManifest.field_reference()
   end
 end

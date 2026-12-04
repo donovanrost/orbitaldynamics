@@ -53,6 +53,6 @@ defmodule OrbitalDynamics.Schema.JsonExport do
       |> :json.encode()
       |> IO.iodata_to_binary()
 
-    OrbitalDynamics.Release.SafeOutput.write!(path, json <> "\n")
+    OrbitalDynamics.Artifact.SafeOutput.write!(path, json <> "\n")
   end
 end

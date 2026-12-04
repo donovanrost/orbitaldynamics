@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.Study.Manifest.FieldReference do
+defmodule OrbitalDynamics.Schema.StudyManifest.FieldReference do
   @moduledoc false
 
   def build(schema, metadata) do

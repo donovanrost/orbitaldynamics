@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.Validation.ImplementationKey do
+defmodule OrbitalDynamics.Propagators.ImplementationKey do
   @moduledoc false
 
   alias OrbitalDynamics.Artifact.StableIdValidation

@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Propagators.TwoBodyExlaCpuTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.Benchmark.ScenarioFixture
+  alias OrbitalDynamics.Scenario.Fixture
   alias OrbitalDynamics.Maneuver.ImpulsiveBurn
   alias OrbitalDynamics.Propagators.{TwoBody, TwoBodyExlaCpu}
   alias OrbitalDynamics.{Epoch, Frame, Vector3}
@@ -20,7 +20,7 @@ defmodule OrbitalDynamics.Propagators.TwoBodyExlaCpuTest do
 
   test "matches scalar two-body propagation for supported homogeneous batches" do
     scenarios =
-      ScenarioFixture.circular_leo(
+      Fixture.circular_leo(
         count: 4,
         duration_s: 120.0,
         output_step_s: 60.0
@@ -51,7 +51,7 @@ defmodule OrbitalDynamics.Propagators.TwoBodyExlaCpuTest do
   end
 
   test "rejects maneuver scenarios because this backend does not support maneuvers yet" do
-    [scenario] = ScenarioFixture.circular_leo(count: 1, duration_s: 120.0, output_step_s: 60.0)
+    [scenario] = Fixture.circular_leo(count: 1, duration_s: 120.0, output_step_s: 60.0)
     scenario = %{scenario | maneuvers: [maneuver()]}
 
     assert {:error, {:unsupported_scenario, :maneuvers}} =

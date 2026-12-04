@@ -76,7 +76,7 @@ defmodule OrbitalDynamics.Validation do
   workload shape being claimed.
   """
   def backend_acceptance_policy do
-    OrbitalDynamics.Validation.BackendAcceptancePolicy.build()
+    OrbitalDynamics.Propagators.BackendAcceptancePolicy.build()
   end
 
   @doc """
@@ -85,41 +85,8 @@ defmodule OrbitalDynamics.Validation do
   The returned map explains the backend tier and the evidence gates required
   before callers make correctness or performance claims for that implementation.
   """
-  def backend_acceptance_evidence(implementation) do
-    policy = backend_acceptance_policy()
-
-    case OrbitalDynamics.Validation.ImplementationKey.normalize(implementation) do
-      {:ok, implementation_name} ->
-        backend_acceptance_evidence(policy, implementation_name)
-
-      :error ->
-        {:error, :invalid_backend_implementation}
-    end
-  end
-
-  defp backend_acceptance_evidence(policy, implementation_name) do
-    with {:ok, tier} <- Map.fetch(policy["implementation_tiers"], implementation_name),
-         {:ok, acceptance_tier} <- Map.fetch(policy["acceptance_tiers"], tier) do
-      {:ok,
-       %{
-         "backend_acceptance_policy" => "backend_acceptance_policy.v1",
-         "implementation" => implementation_name,
-         "tier" => tier,
-         "reference_backend" => tier == policy["reference_backend"]["tier"],
-         "requires_reference_match" =>
-           Map.get(acceptance_tier, "requires_reference_match", false),
-         "requires_benchmark_artifact" =>
-           Map.get(acceptance_tier, "requires_benchmark_artifact", false),
-         "requires_provider_policy" =>
-           Map.get(acceptance_tier, "requires_provider_policy", false),
-         "comparison_requirements" => policy["comparison_requirements"],
-         "acceptance_tier" => acceptance_tier,
-         "known_limits" => policy["known_limits"]
-       }}
-    else
-      :error -> {:error, {:unknown_backend_implementation, implementation_name}}
-    end
-  end
+  def backend_acceptance_evidence(implementation),
+    do: OrbitalDynamics.Propagators.BackendAcceptancePolicy.evidence(implementation)
 
   @doc """
   Returns the package/dependency policy for numerical backend modules.
@@ -143,7 +110,7 @@ defmodule OrbitalDynamics.Validation do
   def record(id_or_module), do: OrbitalDynamics.Validation.Registry.fetch(id_or_module)
 
   defp implementation_name(implementation) do
-    case OrbitalDynamics.Validation.ImplementationKey.normalize(implementation) do
+    case OrbitalDynamics.Propagators.ImplementationKey.normalize(implementation) do
       {:ok, name} -> name
       :error -> to_string(implementation)
     end

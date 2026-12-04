@@ -11,15 +11,13 @@ defmodule Mix.Tasks.OrbitalDynamics.Manifest.Reference do
 
   use Mix.Task
 
-  alias OrbitalDynamics.Study.Manifest
-
   @shortdoc "Prints the study manifest field reference"
 
   @impl Mix.Task
   def run(args) do
     opts = parse_args!(args)
     format = Keyword.fetch!(opts, :format)
-    reference = Manifest.field_reference()
+    reference = OrbitalDynamics.Schema.StudyManifest.field_reference()
 
     maybe_write_reference(reference, Keyword.get(opts, :output))
     print_reference(reference, format)

@@ -1,5 +1,11 @@
-defmodule OrbitalDynamics.Validation.BackendAcceptancePolicy do
-  @moduledoc false
+defmodule OrbitalDynamics.Propagators.BackendAcceptancePolicy do
+  @moduledoc """
+  Acceptance tiers for propagator backends.
+
+  Scalar Elixir propagators are the reference default. Accelerated
+  implementations are accepted only with reference-match and benchmark
+  evidence for the workload being claimed.
+  """
 
   def build do
     %{
@@ -72,5 +78,42 @@ defmodule OrbitalDynamics.Validation.BackendAcceptancePolicy do
         "policy does not certify flight dynamics fidelity"
       ]
     }
+  end
+
+  @doc "Returns acceptance evidence requirements for one propagator implementation."
+  def evidence(implementation) do
+    policy = build()
+
+    case OrbitalDynamics.Propagators.ImplementationKey.normalize(implementation) do
+      {:ok, implementation_name} ->
+        evidence(policy, implementation_name)
+
+      :error ->
+        {:error, :invalid_backend_implementation}
+    end
+  end
+
+  defp evidence(policy, implementation_name) do
+    with {:ok, tier} <- Map.fetch(policy["implementation_tiers"], implementation_name),
+         {:ok, acceptance_tier} <- Map.fetch(policy["acceptance_tiers"], tier) do
+      {:ok,
+       %{
+         "backend_acceptance_policy" => "backend_acceptance_policy.v1",
+         "implementation" => implementation_name,
+         "tier" => tier,
+         "reference_backend" => tier == policy["reference_backend"]["tier"],
+         "requires_reference_match" =>
+           Map.get(acceptance_tier, "requires_reference_match", false),
+         "requires_benchmark_artifact" =>
+           Map.get(acceptance_tier, "requires_benchmark_artifact", false),
+         "requires_provider_policy" =>
+           Map.get(acceptance_tier, "requires_provider_policy", false),
+         "comparison_requirements" => policy["comparison_requirements"],
+         "acceptance_tier" => acceptance_tier,
+         "known_limits" => policy["known_limits"]
+       }}
+    else
+      :error -> {:error, {:unknown_backend_implementation, implementation_name}}
+    end
   end
 end

@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.ValidationPolicyContracts do
   @moduledoc false
 
-  alias OrbitalDynamics.Validation.ImplementationKey
+  alias OrbitalDynamics.Propagators.ImplementationKey
 
   import OrbitalDynamics.Artifact.PrimitiveValidation,
     only: [

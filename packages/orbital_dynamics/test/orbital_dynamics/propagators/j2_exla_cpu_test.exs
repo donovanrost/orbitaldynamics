@@ -1,12 +1,12 @@
 defmodule OrbitalDynamics.Propagators.J2ExlaCpuTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.Benchmark.ScenarioFixture
+  alias OrbitalDynamics.Scenario.Fixture
   alias OrbitalDynamics.Propagators.{J2, J2ExlaCpu}
   alias OrbitalDynamics.Vector3
 
   test "matches scalar J2 propagation for supported homogeneous batches" do
-    scenarios = ScenarioFixture.circular_leo(count: 4, duration_s: 600.0, output_step_s: 120.0)
+    scenarios = Fixture.circular_leo(count: 4, duration_s: 600.0, output_step_s: 120.0)
 
     assert {:ok, exla_trajectories} = J2ExlaCpu.propagate_many(scenarios, max_step_s: 10.0)
 
@@ -29,7 +29,7 @@ defmodule OrbitalDynamics.Propagators.J2ExlaCpuTest do
   end
 
   test "rejects unsupported non-Earth central bodies" do
-    [scenario] = ScenarioFixture.circular_leo(count: 1)
+    [scenario] = Fixture.circular_leo(count: 1)
     central_body = %{scenario.central_body | name: :mars}
 
     assert {:error, {:unsupported_scenario, :central_body}} =

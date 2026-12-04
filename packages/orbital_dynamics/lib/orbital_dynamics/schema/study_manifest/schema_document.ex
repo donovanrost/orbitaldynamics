@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.Study.Manifest.SchemaDocument do
+defmodule OrbitalDynamics.Schema.StudyManifest.SchemaDocument do
   @moduledoc false
 
   import OrbitalDynamics.Study.Manifest.SchemaProperty

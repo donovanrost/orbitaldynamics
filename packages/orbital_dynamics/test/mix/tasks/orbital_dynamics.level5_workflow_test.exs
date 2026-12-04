@@ -378,7 +378,9 @@ defmodule Mix.Tasks.OrbitalDynamics.Level5WorkflowTest do
     assert File.regular?(manifest_output_path)
 
     exported_manifest_schema = manifest_output_path |> File.read!() |> :json.decode()
-    assert exported_manifest_schema == json_roundtrip(Manifest.json_schema())
+
+    assert exported_manifest_schema ==
+             json_roundtrip(OrbitalDynamics.Schema.StudyManifest.json_schema())
 
     assert get_in(exported_manifest_schema, ["x-orbital-dynamics", "schema_contract"]) ==
              manifest_schema["contract"]

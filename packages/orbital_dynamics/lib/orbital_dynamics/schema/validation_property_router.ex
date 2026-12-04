@@ -68,7 +68,7 @@ defmodule OrbitalDynamics.Schema.ValidationPropertyRouter do
     %{
       "type" => "object",
       "propertyNames" => %{
-        "pattern" => OrbitalDynamics.Validation.ImplementationKey.pattern()
+        "pattern" => OrbitalDynamics.Propagators.ImplementationKey.pattern()
       },
       "additionalProperties" => %{"type" => "string"}
     }
@@ -83,7 +83,7 @@ defmodule OrbitalDynamics.Schema.ValidationPropertyRouter do
           "type" => "array",
           "items" => %{
             "type" => "string",
-            "pattern" => OrbitalDynamics.Validation.ImplementationKey.pattern()
+            "pattern" => OrbitalDynamics.Propagators.ImplementationKey.pattern()
           }
         }
       }

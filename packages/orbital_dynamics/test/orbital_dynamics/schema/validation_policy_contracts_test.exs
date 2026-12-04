@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.Schema.ValidationPolicyContractsTest do
 
   alias OrbitalDynamics.{Schema, Validation}
   alias OrbitalDynamics.Artifact.JsonSafety
-  alias OrbitalDynamics.Validation.ImplementationKey
+  alias OrbitalDynamics.Propagators.ImplementationKey
 
   test "exports and validates validation policy contracts" do
     assert {:ok, %{"schema_contract" => "validation_tolerance_policy.v1"}} =

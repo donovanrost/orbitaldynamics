@@ -6,7 +6,8 @@ defmodule OrbitalDynamics.Benchmark do
   Nx/EXLA, native, or distributed backends must compare against.
   """
 
-  alias OrbitalDynamics.Benchmark.{Result, ScenarioFixture}
+  alias OrbitalDynamics.Benchmark.Result
+  alias OrbitalDynamics.Scenario.Fixture
 
   alias OrbitalDynamics.Propagators.{
     J2,
@@ -41,7 +42,7 @@ defmodule OrbitalDynamics.Benchmark do
 
     Enum.flat_map(counts, fn count ->
       scenarios =
-        ScenarioFixture.circular_leo(
+        Fixture.circular_leo(
           count: count,
           duration_s: duration_s,
           output_step_s: output_step_s,

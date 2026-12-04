@@ -11,7 +11,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Study.Demo do
 
   use Mix.Task
 
-  alias OrbitalDynamics.Benchmark.ScenarioFixture
+  alias OrbitalDynamics.Scenario.Fixture
   alias OrbitalDynamics.Propagators.J2
   alias OrbitalDynamics.ResultSet.Artifact
   alias OrbitalDynamics.{CentralBody, GroundStation, Study}
@@ -29,7 +29,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Study.Demo do
     earth = CentralBody.earth()
 
     scenarios =
-      ScenarioFixture.circular_leo(
+      Fixture.circular_leo(
         count: 2,
         duration_s: 3_600.0,
         output_step_s: 60.0,

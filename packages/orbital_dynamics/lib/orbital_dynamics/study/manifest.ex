@@ -7,7 +7,7 @@ defmodule OrbitalDynamics.Study.Manifest do
   `circular_leo` scenario generator used by benchmark/demo studies.
   """
 
-  alias OrbitalDynamics.Benchmark.ScenarioFixture
+  alias OrbitalDynamics.Scenario.Fixture
   alias OrbitalDynamics.Maneuver.ImpulsiveBurn
   alias OrbitalDynamics.MissionPlan
   alias OrbitalDynamics.ResultSet.Report
@@ -19,7 +19,6 @@ defmodule OrbitalDynamics.Study.Manifest do
     GroundStation,
     Scenario,
     ResourceSummary,
-    Schema,
     Spacecraft,
     StateVector,
     Study,
@@ -34,12 +33,10 @@ defmodule OrbitalDynamics.Study.Manifest do
     AtmosphereProviderInput,
     CandidateRefreshPlanningState,
     CandidateRefreshRunInputSources,
-    FieldReference,
     GroundNetworkInput,
     GroundStationCatalogInput,
     GroundTrackCrossingInput,
     InputField,
-    SchemaDocument,
     TargetCatalogInput,
     ValidationError
   }
@@ -272,15 +269,10 @@ defmodule OrbitalDynamics.Study.Manifest do
     end
   end
 
-  @doc """
-  Exports the accepted study manifest shape as a JSON Schema document.
-
-  This schema is intentionally structural. `from_map/1` and the manifest lint
-  task remain the executable semantic validators for scenario generation,
-  domain constraints, accepted planning state contracts, and artifact imports.
-  """
-  def json_schema do
-    SchemaDocument.build(%{
+  @doc false
+  # Inputs for OrbitalDynamics.Schema.StudyManifest, which exports the manifest JSON Schema.
+  def schema_parameters do
+    %{
       schema_version: @schema_version,
       propagators: Map.keys(@propagators),
       outputs: Map.keys(@outputs),
@@ -289,38 +281,11 @@ defmodule OrbitalDynamics.Study.Manifest do
       json_schema_contract: @json_schema_contract,
       semantic_validator: @semantic_validator,
       lint_error_codes: @lint_error_codes
-    })
+    }
   end
 
-  @doc """
-  Writes the exported study manifest JSON Schema document to disk.
-  """
-  def write_json_schema!(path) when is_binary(path) do
-    json =
-      json_schema()
-      |> :json.encode()
-      |> IO.iodata_to_binary()
-
-    OrbitalDynamics.Release.SafeOutput.write!(path, json <> "\n")
-  end
-
-  @doc """
-  Returns a compact JSON-serializable manifest field reference.
-
-  The reference is derived from the exported JSON Schema so CLI docs and
-  integration tooling do not need to maintain a separate field list.
-  """
-  def field_reference do
-    schema = json_schema()
-
-    FieldReference.build(schema, %{
-      schema_contract: @json_schema_contract,
-      schema_version: @schema_version,
-      compatibility_policy: Schema.compatibility_policy(),
-      identity_policy: Schema.identity_policy(),
-      supported: validation_report_base()["supported"]
-    })
-  end
+  @doc false
+  def supported_inputs, do: validation_report_base()["supported"]
 
   defp decode_json(json) do
     case :json.decode(json) do
@@ -445,7 +410,7 @@ defmodule OrbitalDynamics.Study.Manifest do
   defp scenario(%{"generator" => "circular_leo"} = spec, central_body) do
     with :ok <- reject_generated_maneuvers(spec),
          {:ok, opts} <- circular_leo_opts(spec, central_body) do
-      {:ok, ScenarioFixture.circular_leo(opts)}
+      {:ok, Fixture.circular_leo(opts)}
     end
   end
 
