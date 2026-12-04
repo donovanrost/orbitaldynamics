@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.TimelinePublicationSummaryJsonSchema do
   @moduledoc false
 
-  alias OrbitalDynamics.Schema.CommonJsonSchema
+  alias OrbitalDynamics.Contracts.CommonJsonSchema
   alias OrbitalDynamics.Schema.FocusedSourceJsonSchema
 
   @stable_id_fields [

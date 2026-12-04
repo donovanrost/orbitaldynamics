@@ -1,7 +1,8 @@
 defmodule OrbitalDynamics.Schema.TimelineCoreSchemaProviders do
   @moduledoc false
 
-  alias OrbitalDynamics.Schema.{CommonJsonSchema, TimelineContextJsonSchema}
+  alias OrbitalDynamics.Schema.TimelineContextJsonSchema
+  alias OrbitalDynamics.Contracts.CommonJsonSchema
 
   def build(stable_id_pattern) when is_binary(stable_id_pattern) do
     %{

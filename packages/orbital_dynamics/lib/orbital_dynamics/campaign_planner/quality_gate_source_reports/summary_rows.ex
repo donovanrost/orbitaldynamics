@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CampaignPlanner.QualityGateSourceReports.SummaryRows do
   @moduledoc false
 
-  alias OrbitalDynamics.Schema.OperationalQualityGateSummaryLineageValidation,
+  alias OrbitalDynamics.Contracts.OperationalQualityGateSummaryLineageValidation,
     as: SummaryLineage
 
   alias __MODULE__.{Context, OperationalSummaries, ReportRows}

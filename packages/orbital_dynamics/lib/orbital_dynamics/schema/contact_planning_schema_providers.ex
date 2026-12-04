@@ -29,7 +29,7 @@ defmodule OrbitalDynamics.Schema.ContactPlanningSchemaProviders do
   defp proposed_contact_row(stable_id_pattern, dependencies) do
     OrbitalDynamics.Schema.ProposedContactJsonSchema.row_from_context(
       stable_id_pattern: stable_id_pattern,
-      string_array_schema: &OrbitalDynamics.Schema.CommonJsonSchema.string_array/0,
+      string_array_schema: &OrbitalDynamics.Contracts.CommonJsonSchema.string_array/0,
       source_window_schema: Map.fetch!(dependencies, :source_window_schema),
       cadence_import_schema: fn ->
         dependencies

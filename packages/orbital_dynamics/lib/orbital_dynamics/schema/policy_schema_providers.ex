@@ -24,7 +24,7 @@ defmodule OrbitalDynamics.Schema.PolicySchemaProviders do
   def rule_match(stable_id_pattern) when is_binary(stable_id_pattern) do
     OrbitalDynamics.Schema.PolicyDecisionRuleMatchJsonSchema.rule_match_from_context(
       stable_id_pattern: stable_id_pattern,
-      policy_context_fields: OrbitalDynamics.Schema.PolicyFieldGroups.json_schema()
+      policy_context_fields: OrbitalDynamics.Contracts.PolicyFieldGroups.json_schema()
     )
   end
 
@@ -35,11 +35,11 @@ defmodule OrbitalDynamics.Schema.PolicySchemaProviders do
   end
 
   defp action_rule(stable_id_pattern) do
-    action_rule_fields = OrbitalDynamics.Schema.PolicyFieldGroups.action_rule()
+    action_rule_fields = OrbitalDynamics.Contracts.PolicyFieldGroups.action_rule()
 
     OrbitalDynamics.Schema.PolicyActionRuleJsonSchema.action_rule(
       stable_id_pattern: stable_id_pattern,
-      policy_context_fields: OrbitalDynamics.Schema.PolicyFieldGroups.json_schema(),
+      policy_context_fields: OrbitalDynamics.Contracts.PolicyFieldGroups.json_schema(),
       number_fields: Keyword.fetch!(action_rule_fields, :number_fields),
       integer_fields: Keyword.fetch!(action_rule_fields, :integer_fields)
     )

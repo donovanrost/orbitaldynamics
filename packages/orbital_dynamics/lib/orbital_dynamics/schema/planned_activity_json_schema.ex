@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.PlannedActivityJsonSchema do
   @moduledoc false
 
-  alias OrbitalDynamics.Schema.CommonJsonSchema
+  alias OrbitalDynamics.Contracts.CommonJsonSchema
 
   @stable_id_array_fields [
     "product_ids",

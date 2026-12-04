@@ -18,7 +18,7 @@ defmodule OrbitalDynamics.Schema.StrategyPlanningPropertyRouter do
            provider(context, :scoped_downlink_context_json_schema_properties, [])
          )
        end, fn -> provider(context, :approval_requirement_json_schema, []) end,
-       &OrbitalDynamics.Schema.CommonJsonSchema.numeric_map/0,
+       &OrbitalDynamics.Contracts.CommonJsonSchema.numeric_map/0,
        fn -> provider(context, :policy_decision_json_schema, []) end}
     )
   end
@@ -61,8 +61,8 @@ defmodule OrbitalDynamics.Schema.StrategyPlanningPropertyRouter do
       contract,
       fn arg1, arg2, arg3 -> fallback(arg1, arg2, arg3, context) end,
       {"monte_carlo_reproducibility_report.v1", context_value(context, :stable_id_pattern),
-       &OrbitalDynamics.Schema.MonteCarloReproducibilityContracts.model_limits/0,
-       &OrbitalDynamics.Schema.CommonJsonSchema.numeric_triplet/0}
+       &OrbitalDynamics.Contracts.MonteCarloReproducibilityContracts.model_limits/0,
+       &OrbitalDynamics.Contracts.CommonJsonSchema.numeric_triplet/0}
     )
   end
 
@@ -91,7 +91,7 @@ defmodule OrbitalDynamics.Schema.StrategyPlanningPropertyRouter do
         OrbitalDynamics.CampaignPlanner.objective_satisfaction_model_limits(),
       tradeoff_row_schema: provider(context, :objective_tradeoff_row_json_schema, []),
       tradeoff_models:
-        OrbitalDynamics.Schema.OptimizerObjectiveContracts.objective_tradeoff_report_models(),
+        OrbitalDynamics.Contracts.OptimizerObjectiveContracts.objective_tradeoff_report_models(),
       score_report_model_limits: OrbitalDynamics.CampaignPlanner.score_report_model_limits(),
       default_property: fn arg1, arg2, arg3 -> fallback(arg1, arg2, arg3, context) end
     )
@@ -125,7 +125,7 @@ defmodule OrbitalDynamics.Schema.StrategyPlanningPropertyRouter do
       contract_name,
       contract,
       fn arg1, arg2, arg3 -> fallback(arg1, arg2, arg3, context) end,
-      {OrbitalDynamics.Schema.OptimizerObjectiveContracts.score_term_report_models(),
+      {OrbitalDynamics.Contracts.OptimizerObjectiveContracts.score_term_report_models(),
        OrbitalDynamics.CampaignPlanner.score_report_model_limits(),
        provider(context, :score_term_row_json_schema, [])}
     )
@@ -150,8 +150,8 @@ defmodule OrbitalDynamics.Schema.StrategyPlanningPropertyRouter do
       contract_name,
       contract,
       fn arg1, arg2, arg3 -> fallback(arg1, arg2, arg3, context) end,
-      {OrbitalDynamics.Schema.ConstraintReportContracts.models(),
-       OrbitalDynamics.Schema.ConstraintReportContracts.model_limit_values(),
+      {OrbitalDynamics.Contracts.ConstraintReportContracts.models(),
+       OrbitalDynamics.Contracts.ConstraintReportContracts.model_limit_values(),
        provider(context, :constraint_row_json_schema, [])}
     )
   end
@@ -194,7 +194,7 @@ defmodule OrbitalDynamics.Schema.StrategyPlanningPropertyRouter do
       execution_uncertainty_schema: fn ->
         provider(context, :execution_uncertainty_json_schema, [])
       end,
-      number_or_string_schema: &OrbitalDynamics.Schema.CommonJsonSchema.number_or_string/0,
+      number_or_string_schema: &OrbitalDynamics.Contracts.CommonJsonSchema.number_or_string/0,
       default_property: fn field, contract ->
         fallback(field, "planned_activity.v1", contract, context)
       end
@@ -212,7 +212,7 @@ defmodule OrbitalDynamics.Schema.StrategyPlanningPropertyRouter do
       execution_uncertainty_schema: fn ->
         provider(context, :execution_uncertainty_json_schema, [])
       end,
-      number_or_string_schema: &OrbitalDynamics.Schema.CommonJsonSchema.number_or_string/0,
+      number_or_string_schema: &OrbitalDynamics.Contracts.CommonJsonSchema.number_or_string/0,
       default_property: fn field, contract ->
         fallback(field, "plan_delta.v1", contract, context)
       end

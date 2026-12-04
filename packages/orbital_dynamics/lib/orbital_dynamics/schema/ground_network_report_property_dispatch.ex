@@ -4,9 +4,10 @@ defmodule OrbitalDynamics.Schema.GroundNetworkReportPropertyDispatch do
   alias OrbitalDynamics.Schema.{
     CommandWindowReportJsonSchema,
     StationCalendarPrecedenceSummaryJsonSchema,
-    StationCalendarReportJsonSchema,
-    StationReservationReportJsonSchema
+    StationCalendarReportJsonSchema
   }
+
+  alias OrbitalDynamics.Contracts.StationReservationReportJsonSchema
 
   def command_window(
         field,

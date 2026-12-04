@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.CampaignRepairHandoffValidationTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.Schema.CampaignRepairHandoffValidation
+  alias OrbitalDynamics.Contracts.CampaignRepairHandoffValidation
 
   test "indexes matching map rows without losing source positions" do
     rows = [%{"kind" => "keep"}, "invalid", %{"kind" => "drop"}, %{"kind" => "keep"}]

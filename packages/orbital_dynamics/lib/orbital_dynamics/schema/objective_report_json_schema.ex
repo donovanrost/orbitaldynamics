@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.ObjectiveReportJsonSchema do
   @moduledoc false
 
-  alias OrbitalDynamics.Schema.CommonJsonSchema
+  alias OrbitalDynamics.Contracts.CommonJsonSchema
 
   @objective_satisfaction_report "objective_satisfaction_report.v1"
   @objective_tradeoff_report "objective_tradeoff_report.v1"

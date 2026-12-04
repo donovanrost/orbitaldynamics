@@ -21,7 +21,6 @@ defmodule OrbitalDynamics.CandidateRefresh.Runner do
     GroundStation,
     ResultSet,
     Scenario,
-    Schema,
     Spacecraft,
     StateVector
   }
@@ -90,7 +89,7 @@ defmodule OrbitalDynamics.CandidateRefresh.Runner do
            end),
          {:ok, _report} <-
            execution_stage(:validate_artifact, policy, fn ->
-             Schema.validate_artifact(artifact)
+             OrbitalDynamics.Contracts.validate(artifact)
            end) do
       {:ok, artifact}
     end
@@ -183,7 +182,9 @@ defmodule OrbitalDynamics.CandidateRefresh.Runner do
   end
 
   defp validate_accepted_state_contract(accepted_state) do
-    case Schema.validate_artifact(accepted_state,
+    case OrbitalDynamics.Artifact.Contract.validate(
+           accepted_state,
+           OrbitalDynamics.OrbitData.AcceptedStateContract,
            schema_contract: "accepted_planning_state.v1"
          ) do
       {:ok, _report} -> :ok

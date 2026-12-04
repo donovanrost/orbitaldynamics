@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.StationCalendarReportJsonSchema do
   @moduledoc false
 
-  alias OrbitalDynamics.Schema.CommonJsonSchema
+  alias OrbitalDynamics.Contracts.CommonJsonSchema
 
   @trust_boundary_count_fields [
     "calendar_entry_trust_boundary_status_counts",

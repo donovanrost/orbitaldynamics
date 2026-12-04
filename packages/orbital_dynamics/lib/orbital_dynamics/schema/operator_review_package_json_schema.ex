@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.OperatorReviewPackageJsonSchema do
   @moduledoc false
 
-  alias OrbitalDynamics.Schema.{CommonJsonSchema, ContactAllocationCapabilityContext}
+  alias OrbitalDynamics.Contracts.{CommonJsonSchema, ContactAllocationCapabilityContext}
 
   @enum_count_fields [
     "review_type_counts",

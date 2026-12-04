@@ -11,11 +11,11 @@ defmodule OrbitalDynamics.Schema.ContactIntentCapabilityContext do
   def contact_intent_summary_assumptions_json_schema do
     OrbitalDynamics.Schema.ContactIntentSummaryJsonSchema.assumptions(
       station_capacity_value_paths:
-        OrbitalDynamics.Schema.ContactIntentSummaryContracts.station_capacity_value_path_assumptions(),
+        OrbitalDynamics.Contracts.ContactIntentSummaryContracts.station_capacity_value_path_assumptions(),
       required_capacity_value_paths:
-        OrbitalDynamics.Schema.ContactIntentSummaryContracts.required_capacity_value_path_assumptions(),
+        OrbitalDynamics.Contracts.ContactIntentSummaryContracts.required_capacity_value_path_assumptions(),
       required_capacity_fraction_source_values:
-        OrbitalDynamics.Schema.ContactIntentSummaryContracts.required_capacity_fraction_source_values()
+        OrbitalDynamics.Contracts.ContactIntentSummaryContracts.required_capacity_fraction_source_values()
     )
   end
 end

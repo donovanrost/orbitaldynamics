@@ -42,7 +42,7 @@ defmodule OrbitalDynamics.Schema.StationCalendarSchemaProviders do
   end
 
   defp station_reservation_contact(stable_id_pattern, dependencies) do
-    OrbitalDynamics.Schema.StationReservationReportJsonSchema.contact(
+    OrbitalDynamics.Contracts.StationReservationReportJsonSchema.contact(
       stable_id_pattern: stable_id_pattern,
       approval_requirement_schema: call(dependencies, :approval_requirement_schema),
       policy_decision_rule_match_schema: call(dependencies, :policy_decision_rule_match_schema),
@@ -51,7 +51,7 @@ defmodule OrbitalDynamics.Schema.StationCalendarSchemaProviders do
   end
 
   defp station_reservation_provider_contention_group(stable_id_pattern, dependencies) do
-    OrbitalDynamics.Schema.StationReservationReportJsonSchema.provider_contention_group(
+    OrbitalDynamics.Contracts.StationReservationReportJsonSchema.provider_contention_group(
       calendar_group_schema:
         station_calendar_provider_contention_group(stable_id_pattern, dependencies)
     )

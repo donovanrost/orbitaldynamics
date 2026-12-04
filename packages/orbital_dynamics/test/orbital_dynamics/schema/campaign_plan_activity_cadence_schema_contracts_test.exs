@@ -2,7 +2,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanActivityCadenceSchemaContractsTest 
   use ExUnit.Case, async: true
 
   alias OrbitalDynamics.Schema
-  alias OrbitalDynamics.Schema.CampaignPlanActivityCadenceSchemaContracts
+  alias OrbitalDynamics.Contracts.CampaignPlanActivityCadenceSchemaContracts
 
   setup do
     artifact =

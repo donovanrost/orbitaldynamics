@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.OperationalTimelineReportJsonSchema do
   @moduledoc false
 
-  alias OrbitalDynamics.Schema.CommonJsonSchema
+  alias OrbitalDynamics.Contracts.CommonJsonSchema
 
   def row_from_context(
         capability,

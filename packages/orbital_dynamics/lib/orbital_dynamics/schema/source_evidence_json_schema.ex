@@ -2,8 +2,8 @@ defmodule OrbitalDynamics.Schema.SourceEvidenceJsonSchema do
   @moduledoc false
 
   alias OrbitalDynamics.OperationalReadiness
-  alias OrbitalDynamics.Schema.CommonJsonSchema
-  alias OrbitalDynamics.Schema.SourceEvidenceContracts
+  alias OrbitalDynamics.Contracts.CommonJsonSchema
+  alias OrbitalDynamics.Contracts.SourceEvidenceContracts
 
   def source_evidence(deps) do
     deps

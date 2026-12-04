@@ -1,7 +1,8 @@
 defmodule OrbitalDynamics.Schema.OperatorReviewSchemaProviders do
   @moduledoc false
 
-  alias OrbitalDynamics.Schema.{CommonJsonSchema, TimelineContextJsonSchema}
+  alias OrbitalDynamics.Schema.TimelineContextJsonSchema
+  alias OrbitalDynamics.Contracts.CommonJsonSchema
 
   def build(stable_id_pattern, opts) when is_binary(stable_id_pattern) and is_list(opts) do
     dependencies = Map.new(opts)

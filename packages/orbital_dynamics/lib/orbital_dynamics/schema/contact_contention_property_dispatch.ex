@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.ContactContentionPropertyDispatch do
   @moduledoc false
 
-  alias OrbitalDynamics.Schema.ContactContentionJsonSchema
+  alias OrbitalDynamics.Contracts.ContactContentionJsonSchema
 
   @report "contact_contention_report.v1"
   @resolution_report "contact_contention_resolution_report.v1"

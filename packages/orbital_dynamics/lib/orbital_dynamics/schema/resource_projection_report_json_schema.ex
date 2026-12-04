@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.ResourceProjectionReportJsonSchema do
   @moduledoc false
 
-  alias OrbitalDynamics.Schema.CommonJsonSchema
+  alias OrbitalDynamics.Contracts.CommonJsonSchema
 
   @stable_id_array_fields [
     "invalid_resource_summary_input_ids",
@@ -289,17 +289,17 @@ defmodule OrbitalDynamics.Schema.ResourceProjectionReportJsonSchema do
         "subsystem_model_capability_ids" => %{
           "type" => "array",
           "const" =>
-            OrbitalDynamics.Schema.ResourceProjectionAssumptionsContracts.subsystem_model_capability_ids(),
+            OrbitalDynamics.Contracts.ResourceProjectionAssumptionsContracts.subsystem_model_capability_ids(),
           "items" => %{
             "type" => "string",
             "enum" =>
-              OrbitalDynamics.Schema.ResourceProjectionAssumptionsContracts.subsystem_model_capability_ids()
+              OrbitalDynamics.Contracts.ResourceProjectionAssumptionsContracts.subsystem_model_capability_ids()
           }
         },
         "subsystem_model_capability_ids_by_resource" => %{
           "type" => "object",
           "const" =>
-            OrbitalDynamics.Schema.ResourceProjectionAssumptionsContracts.subsystem_model_capability_ids_by_resource(),
+            OrbitalDynamics.Contracts.ResourceProjectionAssumptionsContracts.subsystem_model_capability_ids_by_resource(),
           "additionalProperties" => %{"type" => "string"}
         }
       }

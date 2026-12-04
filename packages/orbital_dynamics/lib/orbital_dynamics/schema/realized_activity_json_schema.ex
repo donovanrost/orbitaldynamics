@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.RealizedActivityJsonSchema do
   @moduledoc false
 
-  alias OrbitalDynamics.Schema.CommonJsonSchema
+  alias OrbitalDynamics.Contracts.CommonJsonSchema
 
   @status_fields ["status", "realized_status"]
 

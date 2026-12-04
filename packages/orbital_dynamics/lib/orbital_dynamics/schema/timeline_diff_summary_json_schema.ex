@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.TimelineDiffSummaryJsonSchema do
   @moduledoc false
 
-  alias OrbitalDynamics.Schema.CommonJsonSchema
+  alias OrbitalDynamics.Contracts.CommonJsonSchema
   alias OrbitalDynamics.Schema.FocusedSourceJsonSchema
 
   @count_fields [

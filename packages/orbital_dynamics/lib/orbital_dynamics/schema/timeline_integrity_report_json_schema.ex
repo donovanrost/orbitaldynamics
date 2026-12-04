@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.TimelineIntegrityReportJsonSchema do
   @moduledoc false
 
-  alias OrbitalDynamics.Schema.CommonJsonSchema
+  alias OrbitalDynamics.Contracts.CommonJsonSchema
 
   @count_fields [
     "activity_count",

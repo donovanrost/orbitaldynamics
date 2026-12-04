@@ -113,7 +113,7 @@ defmodule OrbitalDynamics.Schema.ResourceStateTraceJsonSchema do
         "assumptions" => open_object(),
         "provenance" => open_object(),
         "downlink_link_budget" =>
-          OrbitalDynamics.Schema.DownlinkLinkBudgetJsonSchema.artifact_schema(opts)
+          OrbitalDynamics.Contracts.DownlinkLinkBudgetJsonSchema.artifact_schema(opts)
       },
       "allOf" => [
         %{

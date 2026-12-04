@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.StationReservationReviewSummaryJsonSchema do
   @moduledoc false
 
-  alias OrbitalDynamics.Schema.CommonJsonSchema
+  alias OrbitalDynamics.Contracts.CommonJsonSchema
 
   @count_fields [
     "reservation_count",

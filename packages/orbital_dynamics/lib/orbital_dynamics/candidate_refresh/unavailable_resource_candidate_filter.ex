@@ -15,7 +15,7 @@ defmodule OrbitalDynamics.CandidateRefresh.UnavailableResourceCandidateFilter do
   alias OrbitalDynamics.CandidateRefresh.ReplaySummary.ContactAllocation.SourceReportFields.Allocation.Report.Rows,
     as: ContactAllocationRows
 
-  alias OrbitalDynamics.{Schema, Timeline}
+  alias OrbitalDynamics.Timeline
 
   @quality_summary_contract "operational_quality_gate_unavailable_resource_summary.v1"
   @quality_summary_model "artifact_only_quality_gate_unavailable_resource_summary"
@@ -543,14 +543,14 @@ defmodule OrbitalDynamics.CandidateRefresh.UnavailableResourceCandidateFilter do
   defp valid_quality_gate_report?(report) do
     match?(
       {:ok, %{"schema_contract" => @quality_gate_contract, "status" => "pass"}},
-      Schema.validate_artifact(report)
+      OrbitalDynamics.Contracts.validate(report)
     )
   end
 
   defp valid_operational_readiness_report?(report) do
     match?(
       {:ok, %{"schema_contract" => @readiness_contract, "status" => "pass"}},
-      Schema.validate_artifact(report)
+      OrbitalDynamics.Contracts.validate(report)
     )
   end
 

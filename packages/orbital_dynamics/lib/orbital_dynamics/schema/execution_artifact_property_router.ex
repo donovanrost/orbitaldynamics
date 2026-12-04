@@ -22,7 +22,7 @@ defmodule OrbitalDynamics.Schema.ExecutionArtifactPropertyRouter do
       focused_property:
         OrbitalDynamics.Schema.RealizedActivityJsonSchema.property_fun_from_context(
           stable_id_pattern: context_value(context, :stable_id_pattern),
-          numeric_triplet_schema: &OrbitalDynamics.Schema.CommonJsonSchema.numeric_triplet/0,
+          numeric_triplet_schema: &OrbitalDynamics.Contracts.CommonJsonSchema.numeric_triplet/0,
           ground_station_schema: fn ->
             provider(context, :ground_station_identity_json_schema, [])
           end,
@@ -32,7 +32,7 @@ defmodule OrbitalDynamics.Schema.ExecutionArtifactPropertyRouter do
       execution_uncertainty_schema: fn ->
         provider(context, :execution_uncertainty_json_schema, [])
       end,
-      number_or_string_schema: &OrbitalDynamics.Schema.CommonJsonSchema.number_or_string/0,
+      number_or_string_schema: &OrbitalDynamics.Contracts.CommonJsonSchema.number_or_string/0,
       default_property: fn field, contract ->
         fallback(field, "realized_activity.v1", contract, context)
       end
@@ -46,7 +46,7 @@ defmodule OrbitalDynamics.Schema.ExecutionArtifactPropertyRouter do
       contract,
       fn arg1, arg2, arg3 -> fallback(arg1, arg2, arg3, context) end,
       {"maneuver_recommendation.v1", context_value(context, :stable_id_pattern),
-       &OrbitalDynamics.Schema.CommonJsonSchema.numeric_triplet/0,
+       &OrbitalDynamics.Contracts.CommonJsonSchema.numeric_triplet/0,
        fn -> provider(context, :maneuver_recommendation_model_limits, []) end}
     )
   end

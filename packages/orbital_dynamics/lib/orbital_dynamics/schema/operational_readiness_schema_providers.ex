@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.OperationalReadinessSchemaProviders do
   @moduledoc false
 
-  alias OrbitalDynamics.Schema.CommonJsonSchema
+  alias OrbitalDynamics.Contracts.CommonJsonSchema
 
   def build(stable_id_pattern, opts) when is_binary(stable_id_pattern) and is_list(opts) do
     dependencies = Map.new(opts)
@@ -60,7 +60,7 @@ defmodule OrbitalDynamics.Schema.OperationalReadinessSchemaProviders do
 
   defp resource_projection_battery_handoff_properties do
     OrbitalDynamics.Schema.ResourceProjectionHandoffJsonSchema.battery_properties(
-      OrbitalDynamics.Schema.ResourceProjectionHandoffContracts.battery_handoff_number_fields()
+      OrbitalDynamics.Contracts.ResourceProjectionHandoffContracts.battery_handoff_number_fields()
     )
   end
 

@@ -397,7 +397,7 @@ defmodule OrbitalDynamics.Schema.TimelineTransitionApplicationJsonSchema do
         "selected_exclusivity_violation_activity_ids" => stable_id_array_schema,
         "selected_exclusivity_violation_timeline_ids" => stable_id_array_schema,
         "selected_exclusivity_violation_group" => %{"type" => "string"},
-        "timeline_revision" => OrbitalDynamics.Schema.TimelineRevisionContracts.json_schema(),
+        "timeline_revision" => OrbitalDynamics.Contracts.TimelineRevisionContracts.json_schema(),
         "source_timeline_diff" => Keyword.fetch!(opts, :timeline_diff_row_schema)
       }
     }
@@ -557,7 +557,7 @@ defmodule OrbitalDynamics.Schema.TimelineTransitionApplicationJsonSchema do
 
   def property("timeline_revision", contract_name, _opts)
       when contract_name in [@report, @summary] do
-    OrbitalDynamics.Schema.TimelineRevisionContracts.json_schema()
+    OrbitalDynamics.Contracts.TimelineRevisionContracts.json_schema()
   end
 
   def property("review_applications", @summary, opts) do

@@ -2,7 +2,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanProposedContactContractsTest do
   use ExUnit.Case, async: true
 
   alias OrbitalDynamics.CampaignPlanner.DownlinkActivityNormalization
-  alias OrbitalDynamics.Schema.CampaignPlanProposedContactContracts
+  alias OrbitalDynamics.Contracts.CampaignPlanProposedContactContracts
   alias OrbitalDynamics.Schema
 
   setup do

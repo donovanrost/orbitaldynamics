@@ -1,7 +1,8 @@
 defmodule OrbitalDynamics.Schema.GroundNetworkSchemaProviders do
   @moduledoc false
 
-  alias OrbitalDynamics.Schema.{CommonJsonSchema, TimelineContextJsonSchema}
+  alias OrbitalDynamics.Schema.TimelineContextJsonSchema
+  alias OrbitalDynamics.Contracts.CommonJsonSchema
 
   def build(stable_id_pattern, opts) when is_binary(stable_id_pattern) and is_list(opts) do
     dependencies = Map.new(opts)
@@ -35,13 +36,13 @@ defmodule OrbitalDynamics.Schema.GroundNetworkSchemaProviders do
   end
 
   def contact_allocation_capacity_requirement_row(stable_id_pattern) do
-    OrbitalDynamics.Schema.ContactAllocationReportJsonSchema.capacity_requirement_row_from_deps(
+    OrbitalDynamics.Contracts.ContactAllocationReportJsonSchema.capacity_requirement_row_from_deps(
       stable_id_pattern: stable_id_pattern
     )
   end
 
   def contact_contention_deferred_priority(stable_id_pattern) do
-    OrbitalDynamics.Schema.ContactContentionJsonSchema.deferred_priority_from_context(
+    OrbitalDynamics.Contracts.ContactContentionJsonSchema.deferred_priority_from_context(
       stable_id_pattern: stable_id_pattern
     )
   end
@@ -85,7 +86,7 @@ defmodule OrbitalDynamics.Schema.GroundNetworkSchemaProviders do
   end
 
   defp contact_allocation_row(stable_id_pattern, dependencies) do
-    OrbitalDynamics.Schema.ContactAllocationReportJsonSchema.row_from_deps(
+    OrbitalDynamics.Contracts.ContactAllocationReportJsonSchema.row_from_deps(
       stable_id_pattern: stable_id_pattern,
       stable_id_array_schema: fn -> CommonJsonSchema.stable_id_array(stable_id_pattern) end,
       string_array_schema: &CommonJsonSchema.string_array/0,
@@ -110,7 +111,7 @@ defmodule OrbitalDynamics.Schema.GroundNetworkSchemaProviders do
   end
 
   defp contact_allocation_capacity_pack_group(stable_id_pattern, dependencies) do
-    OrbitalDynamics.Schema.ContactAllocationReportJsonSchema.capacity_pack_group_from_deps(
+    OrbitalDynamics.Contracts.ContactAllocationReportJsonSchema.capacity_pack_group_from_deps(
       stable_id_pattern: stable_id_pattern,
       stable_id_array_schema: fn -> CommonJsonSchema.stable_id_array(stable_id_pattern) end,
       capacity_requirement_row_schema: fn ->
@@ -123,7 +124,7 @@ defmodule OrbitalDynamics.Schema.GroundNetworkSchemaProviders do
   end
 
   defp contact_contention_group(stable_id_pattern, dependencies) do
-    OrbitalDynamics.Schema.ContactContentionJsonSchema.group_from_context(
+    OrbitalDynamics.Contracts.ContactContentionJsonSchema.group_from_context(
       stable_id_pattern: stable_id_pattern,
       stable_id_array_schema: fn -> CommonJsonSchema.stable_id_array(stable_id_pattern) end,
       string_array_schema: &CommonJsonSchema.string_array/0,
@@ -138,7 +139,7 @@ defmodule OrbitalDynamics.Schema.GroundNetworkSchemaProviders do
   end
 
   defp contact_contention_recommendation(stable_id_pattern, dependencies) do
-    OrbitalDynamics.Schema.ContactContentionJsonSchema.recommendation_from_context(
+    OrbitalDynamics.Contracts.ContactContentionJsonSchema.recommendation_from_context(
       stable_id_pattern: stable_id_pattern,
       stable_id_array_schema: fn -> CommonJsonSchema.stable_id_array(stable_id_pattern) end,
       string_array_schema: &CommonJsonSchema.string_array/0,
@@ -157,13 +158,13 @@ defmodule OrbitalDynamics.Schema.GroundNetworkSchemaProviders do
   end
 
   defp contact_contention_source_contact_candidate(stable_id_pattern) do
-    OrbitalDynamics.Schema.ContactContentionJsonSchema.source_contact_candidate_from_context(
+    OrbitalDynamics.Contracts.ContactContentionJsonSchema.source_contact_candidate_from_context(
       stable_id_pattern: stable_id_pattern
     )
   end
 
   defp contact_contention_resolution_policy(stable_id_pattern) do
-    OrbitalDynamics.Schema.ContactContentionJsonSchema.resolution_policy_from_context(
+    OrbitalDynamics.Contracts.ContactContentionJsonSchema.resolution_policy_from_context(
       stable_id_array_schema: fn -> CommonJsonSchema.stable_id_array(stable_id_pattern) end,
       string_array_schema: &CommonJsonSchema.string_array/0
     )

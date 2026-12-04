@@ -7,64 +7,15 @@ defmodule OrbitalDynamics.Validation do
   benchmark fixtures support.
   """
 
-  @model_acceptance_schema_contract "model_acceptance_report.v1"
-  @safety_case_schema_contract "validation_safety_case_summary.v1"
-  @schema_migration_schema_contract "schema_migration_report.v1"
-  @model_acceptance_intended_uses [
-    "demonstration",
-    "analysis",
-    "artifact_contract",
-    "operational_import"
-  ]
-  @model_acceptance_statuses ["accepted_for_use", "review_required", "blocked"]
-  @model_acceptance_row_statuses ["accepted", "review_required", "blocked"]
-  @safety_case_statuses ["accepted_for_use", "review_required", "blocked", "missing_evidence"]
-  @schema_migration_statuses ["current", "review_required"]
-  @schema_migration_row_statuses ["current", "deprecated", "future"]
-  @schema_migration_actions [
-    "continue_current_contract",
-    "plan_replacement",
-    "prepare_future_contract",
-    "review_deprecated_contract"
-  ]
-  @doc """
-  Returns the validation capability vocabulary exposed by this module.
-  """
-  def capabilities do
-    OrbitalDynamics.Validation.Capabilities.build(%{
-      schema_contracts: [
-        @model_acceptance_schema_contract,
-        @safety_case_schema_contract,
-        @schema_migration_schema_contract
-      ],
-      intended_uses: @model_acceptance_intended_uses,
-      acceptance_statuses: @model_acceptance_statuses,
-      row_statuses: @model_acceptance_row_statuses,
-      safety_case_statuses: @safety_case_statuses,
-      schema_migration_statuses: @schema_migration_statuses,
-      schema_migration_row_statuses: @schema_migration_row_statuses,
-      schema_migration_actions: @schema_migration_actions,
-      tolerance_policy: &tolerance_policy/0
-    })
-  end
+  alias OrbitalDynamics.ModelValidation
 
-  @doc """
-  Returns all registered validation records by stable ID.
-  """
-  def registry, do: OrbitalDynamics.Validation.Registry.all()
+  @vocabulary ModelValidation.vocabulary()
 
-  @doc """
-  Returns the project-wide validation tolerance policy.
-
-  The policy is intentionally conservative: numeric fixture tolerances are
-  absolute field-level bounds, sampled event detectors default to sample-cadence
-  timing bounds, opt-in access roots are bounded only on their interpolated
-  state path, and artifact fixtures are contract regressions rather than
-  physics reference truth.
-  """
-  def tolerance_policy do
-    OrbitalDynamics.Validation.TolerancePolicy.build()
-  end
+  defdelegate capabilities, to: ModelValidation
+  defdelegate registry, to: ModelValidation
+  defdelegate tolerance_policy, to: ModelValidation
+  defdelegate record(id_or_module), to: ModelValidation
+  defdelegate records_for_result_set(result_set), to: ModelValidation
 
   @doc """
   Returns backend acceptance tiers for propagator implementations.
@@ -104,11 +55,6 @@ defmodule OrbitalDynamics.Validation do
   """
   def reference_fixtures, do: OrbitalDynamics.Validation.ReferenceFixtures.all()
 
-  @doc """
-  Fetches one validation record by stable ID or implementation module.
-  """
-  def record(id_or_module), do: OrbitalDynamics.Validation.Registry.fetch(id_or_module)
-
   defp implementation_name(implementation) do
     case OrbitalDynamics.Propagators.ImplementationKey.normalize(implementation) do
       {:ok, name} -> name
@@ -126,8 +72,8 @@ defmodule OrbitalDynamics.Validation do
 
   def model_acceptance_report(models, opts) when is_list(models) do
     OrbitalDynamics.Validation.ModelAcceptanceReport.build(models, opts, %{
-      schema_contract: @model_acceptance_schema_contract,
-      intended_uses: @model_acceptance_intended_uses,
+      schema_contract: @vocabulary.model_acceptance_schema_contract,
+      intended_uses: @vocabulary.model_acceptance_intended_uses,
       known_limits: capabilities().known_limits,
       record: &record/1,
       implementation_name: &implementation_name/1,
@@ -147,7 +93,7 @@ defmodule OrbitalDynamics.Validation do
   """
   def safety_case_summary(evidence, opts \\ []) do
     OrbitalDynamics.Validation.SafetyCaseSummary.build(evidence, opts, %{
-      schema_contract: @safety_case_schema_contract,
+      schema_contract: @vocabulary.safety_case_schema_contract,
       known_limits: capabilities().known_limits
     })
   end
@@ -161,7 +107,7 @@ defmodule OrbitalDynamics.Validation do
   """
   def schema_migration_report(opts \\ []) do
     OrbitalDynamics.Validation.SchemaMigrationReport.build(opts, %{
-      schema_contract: @schema_migration_schema_contract,
+      schema_contract: @vocabulary.schema_migration_schema_contract,
       contracts: &OrbitalDynamics.Schema.contracts/0,
       compatibility_policy: &OrbitalDynamics.Schema.compatibility_policy/0
     })
@@ -205,18 +151,6 @@ defmodule OrbitalDynamics.Validation do
       observations_by_fixture,
       reference_fixtures(),
       &verify_reference_fixture/2
-    )
-  end
-
-  @doc """
-  Returns validation records relevant to a result set.
-  """
-  def records_for_result_set(%{assumptions: assumptions}) when is_map(assumptions) do
-    OrbitalDynamics.Validation.ResultSetRecords.build(
-      assumptions,
-      registry(),
-      OrbitalDynamics.Validation.Registry.propagator_ids(),
-      OrbitalDynamics.Validation.Registry.output_ids()
     )
   end
 end

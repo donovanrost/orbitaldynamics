@@ -42,14 +42,14 @@ defmodule OrbitalDynamics.Schema.StrategySchemaProviders do
     [
       stable_id_pattern: stable_id_pattern,
       stable_id_array_schema:
-        OrbitalDynamics.Schema.CommonJsonSchema.stable_id_array(stable_id_pattern),
-      numeric_map_schema: OrbitalDynamics.Schema.CommonJsonSchema.numeric_map(),
-      string_array_schema: OrbitalDynamics.Schema.CommonJsonSchema.string_array(),
+        OrbitalDynamics.Contracts.CommonJsonSchema.stable_id_array(stable_id_pattern),
+      numeric_map_schema: OrbitalDynamics.Contracts.CommonJsonSchema.numeric_map(),
+      string_array_schema: OrbitalDynamics.Contracts.CommonJsonSchema.string_array(),
       semantic_change_details_schema:
         OrbitalDynamics.Schema.CandidateDiffJsonSchema.semantic_change_details(),
-      string_list_map_schema: OrbitalDynamics.Schema.CommonJsonSchema.string_list_map(),
+      string_list_map_schema: OrbitalDynamics.Contracts.CommonJsonSchema.string_list_map(),
       non_negative_integer_count_map_schema:
-        OrbitalDynamics.Schema.CommonJsonSchema.non_negative_integer_count_map(),
+        OrbitalDynamics.Contracts.CommonJsonSchema.non_negative_integer_count_map(),
       provider_counteroffer_negotiation_states:
         call(dependencies, :provider_counteroffer_negotiation_states),
       scoped_downlink_context_properties: call(dependencies, :scoped_downlink_context_properties),

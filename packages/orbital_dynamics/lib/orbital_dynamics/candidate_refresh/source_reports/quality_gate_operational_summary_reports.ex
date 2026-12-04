@@ -8,8 +8,6 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.QualityGateOperationalS
 
   alias OrbitalDynamics.CandidateRefresh.SourceReports.QualityGateOperationalSummaryReportFields
 
-  alias OrbitalDynamics.Schema
-
   def unavailable_resource_summary?(%{} = summary) do
     schema_contract = Map.get(summary, "schema_contract") || Map.get(summary, :schema_contract)
     model = Map.get(summary, "model") || Map.get(summary, :model)
@@ -53,7 +51,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.QualityGateOperationalS
   defp maybe_put(map, key, value), do: Map.put(map, key, value)
 
   defp summary_validation_status(summary) do
-    case Schema.validate_artifact(summary) do
+    case OrbitalDynamics.Contracts.validate(summary) do
       {:ok, %{"status" => "pass"}} -> "pass"
       _validation -> "fail"
     end

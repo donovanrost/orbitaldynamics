@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.PolicyDecisionJsonSchema do
   @moduledoc false
 
-  alias OrbitalDynamics.Schema.CommonJsonSchema
+  alias OrbitalDynamics.Contracts.CommonJsonSchema
 
   @policy_classifications [
     "auto_approvable",

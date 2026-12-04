@@ -80,13 +80,13 @@ defmodule OrbitalDynamics.Schema.CadenceSourceReviewRowJsonSchema do
           "capacity_pack_risk_group_ids" => schema.(:stable_id_array_schema),
           "capacity_pack_risk_statuses" => schema.(:string_array_schema),
           "capacity_pack_risk_capacity_fraction_values" =>
-            OrbitalDynamics.Schema.CommonJsonSchema.probability_array(),
+            OrbitalDynamics.Contracts.CommonJsonSchema.probability_array(),
           "capacity_pack_risk_used_fraction_values" =>
-            OrbitalDynamics.Schema.CommonJsonSchema.probability_array(),
+            OrbitalDynamics.Contracts.CommonJsonSchema.probability_array(),
           "capacity_pack_risk_unused_fraction_values" =>
-            OrbitalDynamics.Schema.CommonJsonSchema.probability_array(),
+            OrbitalDynamics.Contracts.CommonJsonSchema.probability_array(),
           "capacity_pack_risk_required_capacity_fraction_values" =>
-            OrbitalDynamics.Schema.CommonJsonSchema.probability_array(),
+            OrbitalDynamics.Contracts.CommonJsonSchema.probability_array(),
           "capacity_pack_risk_required_capacity_fraction_sources" =>
             schema.(:string_array_schema),
           "capacity_pack_risk_derivation_reasons" => schema.(:string_array_schema),
@@ -573,7 +573,7 @@ defmodule OrbitalDynamics.Schema.CadenceSourceReviewRowJsonSchema do
           "station_calendar_pressure_start_values_s" => schema.(:number_array_schema),
           "station_calendar_pressure_end_values_s" => schema.(:number_array_schema),
           "station_calendar_pressure_capacity_fraction_values" =>
-            OrbitalDynamics.Schema.CommonJsonSchema.probability_array(),
+            OrbitalDynamics.Contracts.CommonJsonSchema.probability_array(),
           "station_calendar_pressure_station_reservation_expiration_statuses" =>
             schema.(:string_array_schema),
           "station_calendar_pressure_station_reservation_expires_at_values_s" =>
@@ -641,7 +641,7 @@ defmodule OrbitalDynamics.Schema.CadenceSourceReviewRowJsonSchema do
           "station_calendar_pressure_provider_calendar_contention_trust_boundary_statuses" =>
             schema.(:string_array_schema),
           "station_calendar_pressure_provider_calendar_contention_overlap_pairs" =>
-            OrbitalDynamics.Schema.CommonJsonSchema.provider_calendar_contention_overlap_pair_array(
+            OrbitalDynamics.Contracts.CommonJsonSchema.provider_calendar_contention_overlap_pair_array(
               stable_id_pattern
             ),
           "station_calendar_pressure_required_operator_actions" => schema.(:string_array_schema),

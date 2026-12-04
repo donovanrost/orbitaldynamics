@@ -42,7 +42,7 @@ defmodule OrbitalDynamics.Schema.PlanningAnalysisSchemaProviders do
     OrbitalDynamics.Schema.ObjectiveReportJsonSchema.satisfaction_row_from_context(
       stable_id_pattern: stable_id_pattern,
       stable_id_array_schema: fn ->
-        OrbitalDynamics.Schema.CommonJsonSchema.stable_id_array(stable_id_pattern)
+        OrbitalDynamics.Contracts.CommonJsonSchema.stable_id_array(stable_id_pattern)
       end
     )
   end
@@ -50,8 +50,8 @@ defmodule OrbitalDynamics.Schema.PlanningAnalysisSchemaProviders do
   defp objective_tradeoff_row(stable_id_pattern) do
     OrbitalDynamics.Schema.ObjectiveReportJsonSchema.tradeoff_row_from_context(
       stable_id_pattern: stable_id_pattern,
-      numeric_map_schema: &OrbitalDynamics.Schema.CommonJsonSchema.numeric_map/0,
-      string_array_schema: &OrbitalDynamics.Schema.CommonJsonSchema.string_array/0
+      numeric_map_schema: &OrbitalDynamics.Contracts.CommonJsonSchema.numeric_map/0,
+      string_array_schema: &OrbitalDynamics.Contracts.CommonJsonSchema.string_array/0
     )
   end
 
@@ -70,11 +70,11 @@ defmodule OrbitalDynamics.Schema.PlanningAnalysisSchemaProviders do
   defp pareto_frontier_row(stable_id_pattern) do
     OrbitalDynamics.Schema.OptimizerReportJsonSchema.pareto_frontier_row_from_context(
       stable_id_pattern: stable_id_pattern,
-      numeric_map_schema: &OrbitalDynamics.Schema.CommonJsonSchema.numeric_map/0,
+      numeric_map_schema: &OrbitalDynamics.Contracts.CommonJsonSchema.numeric_map/0,
       stable_id_array_schema: fn ->
-        OrbitalDynamics.Schema.CommonJsonSchema.stable_id_array(stable_id_pattern)
+        OrbitalDynamics.Contracts.CommonJsonSchema.stable_id_array(stable_id_pattern)
       end,
-      string_array_schema: &OrbitalDynamics.Schema.CommonJsonSchema.string_array/0
+      string_array_schema: &OrbitalDynamics.Contracts.CommonJsonSchema.string_array/0
     )
   end
 
@@ -88,15 +88,15 @@ defmodule OrbitalDynamics.Schema.PlanningAnalysisSchemaProviders do
     OrbitalDynamics.Schema.BranchComparisonRowJsonSchema.row_from_context(
       stable_id_pattern: stable_id_pattern,
       stable_id_array_schema: fn ->
-        OrbitalDynamics.Schema.CommonJsonSchema.stable_id_array(stable_id_pattern)
+        OrbitalDynamics.Contracts.CommonJsonSchema.stable_id_array(stable_id_pattern)
       end,
-      string_array_schema: &OrbitalDynamics.Schema.CommonJsonSchema.string_array/0,
-      numeric_map_schema: &OrbitalDynamics.Schema.CommonJsonSchema.numeric_map/0,
+      string_array_schema: &OrbitalDynamics.Contracts.CommonJsonSchema.string_array/0,
+      numeric_map_schema: &OrbitalDynamics.Contracts.CommonJsonSchema.numeric_map/0,
       branch_event_trust_boundary_status_counts_schema:
         &OrbitalDynamics.Schema.OperationalReadinessContextJsonSchema.trust_boundary_status_count_map/0,
       non_negative_integer_properties: fn ->
-        OrbitalDynamics.Schema.BranchComparisonReportContracts.row_count_fields()
-        |> OrbitalDynamics.Schema.CommonJsonSchema.non_negative_integer_properties()
+        OrbitalDynamics.Contracts.BranchComparisonReportContracts.row_count_fields()
+        |> OrbitalDynamics.Contracts.CommonJsonSchema.non_negative_integer_properties()
       end,
       branch_scoped_downlink_context_properties: fn ->
         branch_scoped_downlink_context_properties(stable_id_pattern)

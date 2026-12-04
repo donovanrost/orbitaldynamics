@@ -18,21 +18,21 @@ defmodule OrbitalDynamics.Schema.JsonSchemaPropertyRouter do
     only: [context_value: 2, fallback: 4, provider: 3]
 
   def property(field, "timeline_revision.v1", _contract, _context) do
-    OrbitalDynamics.Schema.TimelineRevisionContracts.json_schema()
+    OrbitalDynamics.Contracts.TimelineRevisionContracts.json_schema()
     |> Map.fetch!("properties")
     |> Map.fetch!(field)
   end
 
   def property(field, "authority_context.v1", _contract, _context) do
-    OrbitalDynamics.Schema.AuthorityContextContracts.property(field)
+    OrbitalDynamics.Contracts.AuthorityContextContracts.property(field)
   end
 
   def property("authority_context", _contract_name, _contract, _context) do
-    OrbitalDynamics.Schema.AuthorityContextContracts.json_schema()
+    OrbitalDynamics.Contracts.AuthorityContextContracts.json_schema()
   end
 
   def property("authority_context_evaluation", _contract_name, _contract, _context) do
-    OrbitalDynamics.Schema.AuthorityContextContracts.evaluation_json_schema()
+    OrbitalDynamics.Contracts.AuthorityContextContracts.evaluation_json_schema()
   end
 
   def property(field, "activity_template.v1" = contract_name, contract, context) do
@@ -185,7 +185,7 @@ defmodule OrbitalDynamics.Schema.JsonSchemaPropertyRouter do
   end
 
   def property(field, "downlink_link_budget.v1", _contract, context) do
-    OrbitalDynamics.Schema.DownlinkLinkBudgetJsonSchema.property(field,
+    OrbitalDynamics.Contracts.DownlinkLinkBudgetJsonSchema.property(field,
       stable_id_pattern: context_value(context, :stable_id_pattern)
     )
   end
@@ -574,7 +574,7 @@ defmodule OrbitalDynamics.Schema.JsonSchemaPropertyRouter do
   end
 
   def property("lighting_confidence", _name, _contract, _context) do
-    OrbitalDynamics.Schema.CommonJsonSchema.number_or_string()
+    OrbitalDynamics.Contracts.CommonJsonSchema.number_or_string()
   end
 
   def property(field, "proposed_contact.v1" = contract_name, contract, context) do

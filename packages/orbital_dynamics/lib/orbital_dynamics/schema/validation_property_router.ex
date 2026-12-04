@@ -126,7 +126,7 @@ defmodule OrbitalDynamics.Schema.ValidationPropertyRouter do
        fn -> provider(context, :schema_migration_statuses, []) end,
        fn -> provider(context, :schema_migration_row_statuses, []) end,
        &OrbitalDynamics.Schema.SchemaMigrationReportJsonSchema.row/0,
-       &OrbitalDynamics.Schema.SchemaMigrationContracts.model_limits/0}
+       &OrbitalDynamics.Contracts.SchemaMigrationContracts.model_limits/0}
     )
   end
 

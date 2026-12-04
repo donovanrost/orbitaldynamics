@@ -55,7 +55,7 @@ defmodule OrbitalDynamics.Schema.OperationalFeedbackJsonSchema do
   end
 
   def strategy_provenance do
-    string_array = OrbitalDynamics.Schema.CommonJsonSchema.string_array()
+    string_array = OrbitalDynamics.Contracts.CommonJsonSchema.string_array()
 
     %{
       "type" => "object",
@@ -77,8 +77,8 @@ defmodule OrbitalDynamics.Schema.OperationalFeedbackJsonSchema do
         },
         "merge_order" => string_array,
         "input_keys" => string_array,
-        "effective_sources" => OrbitalDynamics.Schema.CommonJsonSchema.string_value_map(),
-        "overridden_sources" => OrbitalDynamics.Schema.CommonJsonSchema.string_list_map(),
+        "effective_sources" => OrbitalDynamics.Contracts.CommonJsonSchema.string_value_map(),
+        "overridden_sources" => OrbitalDynamics.Contracts.CommonJsonSchema.string_list_map(),
         "source_count" => %{"type" => "integer", "minimum" => 0},
         "sources" => %{
           "type" => "array",

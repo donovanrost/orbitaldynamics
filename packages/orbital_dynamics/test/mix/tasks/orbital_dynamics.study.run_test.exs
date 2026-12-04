@@ -298,7 +298,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Study.RunTest do
     assert checkpoint_plan["ordering"] == "source_manifest_scenario_order"
 
     assert resumed_artifact["execution_report"]["model_limits"] ==
-             OrbitalDynamics.ResultSet.Artifact.checkpoint_execution_report_model_limits()
+             OrbitalDynamics.ResultSet.ExecutionReport.checkpoint_execution_report_model_limits()
 
     assert {:ok, %{"schema_contract" => "result_artifact.v1"}} =
              OrbitalDynamics.Schema.validate_artifact(resumed_artifact,
@@ -597,7 +597,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Study.RunTest do
     assert retry_artifact["execution_report"]["failed_scenario_count"] == 2
 
     assert retry_artifact["execution_report"]["model_limits"] ==
-             OrbitalDynamics.ResultSet.Artifact.retry_execution_report_model_limits()
+             OrbitalDynamics.ResultSet.ExecutionReport.retry_execution_report_model_limits()
 
     assert retry_artifact["execution_report"]["assumptions"]
            |> Map.take([

@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.CommandWindowReportJsonSchema do
   @moduledoc false
 
-  alias OrbitalDynamics.Schema.CommonJsonSchema
+  alias OrbitalDynamics.Contracts.CommonJsonSchema
 
   @scalar_count_fields [
     "window_count",

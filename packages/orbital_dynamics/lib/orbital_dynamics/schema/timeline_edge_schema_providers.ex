@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.TimelineEdgeSchemaProviders do
   @moduledoc false
 
-  alias OrbitalDynamics.Schema.CommonJsonSchema
+  alias OrbitalDynamics.Contracts.CommonJsonSchema
 
   def build(stable_id_pattern, opts) when is_binary(stable_id_pattern) and is_list(opts) do
     dependencies = Map.new(opts)
@@ -14,7 +14,7 @@ defmodule OrbitalDynamics.Schema.TimelineEdgeSchemaProviders do
         )
       end,
       {:candidate_rejection_row_json_schema, 0} => fn ->
-        OrbitalDynamics.Schema.CandidateRejectionReportJsonSchema.row_from_context(
+        OrbitalDynamics.Contracts.CandidateRejectionReportJsonSchema.row_from_context(
           stable_id_pattern: stable_id_pattern,
           timeline_capability: Map.fetch!(dependencies, :timeline_capability),
           string_array_schema: &CommonJsonSchema.string_array/0,

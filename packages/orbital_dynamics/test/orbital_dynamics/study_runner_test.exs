@@ -825,7 +825,7 @@ defmodule OrbitalDynamics.StudyRunnerTest do
     assert artifact.execution_report.execution_plan["resumability"] == "failed_scenario_retry"
 
     assert artifact.execution_report.model_limits ==
-             OrbitalDynamics.ResultSet.Artifact.retry_execution_report_model_limits()
+             OrbitalDynamics.ResultSet.ExecutionReport.retry_execution_report_model_limits()
 
     refute "not_resumable" in artifact.execution_report.model_limits
     refute "failed_scenarios_are_reported_not_retried" in artifact.execution_report.model_limits

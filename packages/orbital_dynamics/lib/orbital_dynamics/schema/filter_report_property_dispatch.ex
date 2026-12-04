@@ -2,7 +2,7 @@ defmodule OrbitalDynamics.Schema.FilterReportPropertyDispatch do
   @moduledoc false
 
   alias OrbitalDynamics.Schema.ContactFilterReportJsonSchema
-  alias OrbitalDynamics.Schema.ResourceFilterReportJsonSchema
+  alias OrbitalDynamics.Contracts.ResourceFilterReportJsonSchema
 
   def property(field, contract_name, contract, deps) do
     contracts = Keyword.fetch!(deps, :contracts)

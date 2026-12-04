@@ -83,13 +83,13 @@ defmodule OrbitalDynamics.Schema.TimelineReportPropertyRouter do
       {fn -> provider(context, :timeline_feedback_row_json_schema, []) end,
        fn -> provider(context, :timeline_feedback_capabilities, []) end,
        fn -> provider(context, :stable_id_array_schema, []) end,
-       &OrbitalDynamics.Schema.CommonJsonSchema.string_array/0,
+       &OrbitalDynamics.Contracts.CommonJsonSchema.string_array/0,
        fn -> provider(context, :timeline_identity_json_schema, []) end,
        fn -> provider(context, :activity_context_json_schema, []) end,
        &TimelineContextJsonSchema.lifecycle_transition/0,
        fn -> provider(context, :protection_decision_json_schema, []) end,
        fn ->
-         OrbitalDynamics.Schema.CommonJsonSchema.boolean_const_assumptions([
+         OrbitalDynamics.Contracts.CommonJsonSchema.boolean_const_assumptions([
            "artifact_only",
            "no_schedule_mutation",
            "no_command_execution"
@@ -113,7 +113,7 @@ defmodule OrbitalDynamics.Schema.TimelineReportPropertyRouter do
       context_value(context, :stable_id_pattern),
       {fn -> provider(context, :timeline_report_model_limits, []) end,
        fn -> provider(context, :timeline_activity_precondition_statuses, []) end,
-       &OrbitalDynamics.Schema.CommonJsonSchema.string_array/0,
+       &OrbitalDynamics.Contracts.CommonJsonSchema.string_array/0,
        fn -> provider(context, :timeline_precondition_json_schema, []) end,
        fn -> provider(context, :stable_id_array_schema, []) end,
        fn -> provider(context, :timeline_identity_json_schema, []) end}
@@ -126,7 +126,7 @@ defmodule OrbitalDynamics.Schema.TimelineReportPropertyRouter do
       contract_name,
       contract,
       fn arg1, arg2, arg3 -> fallback(arg1, arg2, arg3, context) end,
-      {&OrbitalDynamics.Schema.CandidateRejectionReportJsonSchema.model_limits/0,
+      {&OrbitalDynamics.Contracts.CandidateRejectionReportJsonSchema.model_limits/0,
        fn -> provider(context, :candidate_rejection_row_json_schema, []) end,
        fn -> provider(context, :timeline_candidate_rejection_reasons, []) end,
        fn -> provider(context, :timeline_candidate_rejection_actions, []) end,
@@ -174,7 +174,7 @@ defmodule OrbitalDynamics.Schema.TimelineReportPropertyRouter do
       context_value(context, :stable_id_pattern),
       {fn -> provider(context, :timeline_report_model_limits, []) end,
        fn -> provider(context, :timeline_transition_decisions, []) end,
-       &OrbitalDynamics.Schema.CommonJsonSchema.string_array/0,
+       &OrbitalDynamics.Contracts.CommonJsonSchema.string_array/0,
        &TimelineContextJsonSchema.lifecycle_transition/0,
        fn -> provider(context, :protection_decision_json_schema, []) end,
        fn -> provider(context, :activity_context_json_schema, []) end,
@@ -192,7 +192,7 @@ defmodule OrbitalDynamics.Schema.TimelineReportPropertyRouter do
       fn arg1, arg2, arg3 -> fallback(arg1, arg2, arg3, context) end,
       context_value(context, :stable_id_pattern),
       provider(context, :timeline_report_model_limits, []),
-      {&OrbitalDynamics.Schema.CommonJsonSchema.non_negative_integer_count_map/0,
+      {&OrbitalDynamics.Contracts.CommonJsonSchema.non_negative_integer_count_map/0,
        fn -> provider(context, :stable_id_array_schema, []) end,
        fn -> provider(context, :stable_id_array_map_schema, []) end,
        fn -> provider(context, :protection_decision_json_schema, []) end,
@@ -209,7 +209,7 @@ defmodule OrbitalDynamics.Schema.TimelineReportPropertyRouter do
       fn arg1, arg2, arg3 -> fallback(arg1, arg2, arg3, context) end,
       {fn -> provider(context, :timeline_lifecycle_state_row_json_schema, []) end,
        fn -> provider(context, :timeline_report_model_limits, []) end,
-       &OrbitalDynamics.Schema.CommonJsonSchema.non_negative_integer_count_map/0,
+       &OrbitalDynamics.Contracts.CommonJsonSchema.non_negative_integer_count_map/0,
        fn -> provider(context, :stable_id_array_schema, []) end}
     )
   end
@@ -228,7 +228,7 @@ defmodule OrbitalDynamics.Schema.TimelineReportPropertyRouter do
        fn -> provider(context, :timeline_transition_selected_activity_json_schema, []) end,
        fn -> provider(context, :timeline_report_model_limits, []) end,
        fn -> provider(context, :timeline_capabilities, []) end,
-       &OrbitalDynamics.Schema.CommonJsonSchema.enum_count_map/1,
+       &OrbitalDynamics.Contracts.CommonJsonSchema.enum_count_map/1,
        fn -> provider(context, :stable_id_array_schema, []) end,
        fn -> provider(context, :stable_id_array_map_schema, []) end}
     )

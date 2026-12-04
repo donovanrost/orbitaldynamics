@@ -73,7 +73,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshPropertyRouter do
        context_value(context, :stable_id_pattern),
        fn -> provider(context, :operational_feedback_json_schema, []) end,
        fn -> provider(context, :station_calendar_provider_counteroffer_actions, []) end,
-       &OrbitalDynamics.Schema.ValidationAcceptanceReportContracts.safety_case_count_fields/0,
+       &OrbitalDynamics.Contracts.ValidationAcceptanceReportContracts.safety_case_count_fields/0,
        embedded_fun}
     )
   end

@@ -2,7 +2,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairScoreContractsTest do
   use ExUnit.Case, async: true
 
   alias OrbitalDynamics.Schema
-  alias OrbitalDynamics.Schema.CampaignRepairScoreContracts
+  alias OrbitalDynamics.Contracts.CampaignRepairScoreContracts
 
   setup do
     %{artifact: read_json!("study_results/campaign_repair_readiness_source_handoff_v2.json")}

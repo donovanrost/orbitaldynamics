@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.OperationalPropertyRouter do
   @moduledoc false
 
-  alias OrbitalDynamics.Schema.OperationalReadinessValidation
+  alias OrbitalDynamics.Contracts.OperationalReadinessValidation
 
   import OrbitalDynamics.Schema.JsonSchemaPropertySupport,
     only: [context_value: 2, fallback: 4, provider: 3]
@@ -25,7 +25,7 @@ defmodule OrbitalDynamics.Schema.OperationalPropertyRouter do
       execution_boundary_model_limits:
         &OperationalReadinessValidation.operational_execution_boundary_summary_model_limits/0,
       stable_id_pattern: context_value(context, :stable_id_pattern),
-      string_array_schema: &OrbitalDynamics.Schema.CommonJsonSchema.string_array/0,
+      string_array_schema: &OrbitalDynamics.Contracts.CommonJsonSchema.string_array/0,
       default_property: fn arg1, arg2, arg3 -> fallback(arg1, arg2, arg3, context) end
     )
   end
@@ -93,7 +93,7 @@ defmodule OrbitalDynamics.Schema.OperationalPropertyRouter do
        provider(context, :operator_review_package_model_limits, []),
        provider(context, :operational_readiness_capabilities, []),
        provider(context, :operator_review_row_json_schema, []),
-       OrbitalDynamics.Schema.OperatorReviewPackageContracts.scalar_count_fields(),
+       OrbitalDynamics.Contracts.OperatorReviewPackageContracts.scalar_count_fields(),
        context_value(context, :stable_id_pattern)}
     )
   end

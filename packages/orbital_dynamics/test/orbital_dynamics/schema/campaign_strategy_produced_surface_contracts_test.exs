@@ -8,7 +8,7 @@ defmodule OrbitalDynamics.Schema.CampaignStrategyProducedSurfaceContractsTest do
   alias OrbitalDynamics.CampaignPlanner.BranchComparisonReport
   alias OrbitalDynamics.OperatorReview
   alias OrbitalDynamics.Schema
-  alias OrbitalDynamics.Schema.CampaignStrategyProducedSurfaceContracts
+  alias OrbitalDynamics.Contracts.CampaignStrategyProducedSurfaceContracts
 
   @produced_fields ~w(
     source_repair_id

@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.TimelineActivityStateJsonSchema do
   @moduledoc false
 
-  alias OrbitalDynamics.Schema.CommonJsonSchema
+  alias OrbitalDynamics.Contracts.CommonJsonSchema
 
   @enum_count_fields [
     "status_counts",

@@ -117,7 +117,7 @@ defmodule OrbitalDynamics.Schema.CampaignStrategyJsonSchema do
   end
 
   def property("recommendation_eligibility", opts) do
-    OrbitalDynamics.Schema.StrategyRecommendationEligibilityContracts.json_schema(
+    OrbitalDynamics.Contracts.StrategyRecommendationEligibilityContracts.json_schema(
       Keyword.fetch!(opts, :stable_id_pattern)
     )
   end

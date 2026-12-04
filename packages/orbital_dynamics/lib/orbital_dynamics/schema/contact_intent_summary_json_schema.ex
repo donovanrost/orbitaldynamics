@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.ContactIntentSummaryJsonSchema do
   @moduledoc false
 
-  alias OrbitalDynamics.Schema.CommonJsonSchema
+  alias OrbitalDynamics.Contracts.CommonJsonSchema
 
   @count_fields [
     "contact_intent_count",

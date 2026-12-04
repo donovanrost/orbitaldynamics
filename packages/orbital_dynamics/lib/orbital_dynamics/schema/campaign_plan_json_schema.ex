@@ -212,7 +212,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanJsonSchema do
       ],
       "properties" => %{
         "target_id" => %{"type" => "string", "pattern" => stable_id_pattern},
-        "priority" => OrbitalDynamics.Schema.CommonJsonSchema.number_or_string(),
+        "priority" => OrbitalDynamics.Contracts.CommonJsonSchema.number_or_string(),
         "candidate_activity_count" => %{"type" => "integer", "minimum" => 0},
         "candidate_duration_s" => %{"type" => "number", "minimum" => 0.0},
         "selected_activity_count" => %{"type" => "integer", "minimum" => 0},
@@ -353,7 +353,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanJsonSchema do
 
   defp cadence_activity_type_constraints do
     Enum.map(
-      OrbitalDynamics.Schema.CampaignPlanActivityCadenceContracts.activity_type_mappings(),
+      OrbitalDynamics.Contracts.CampaignPlanActivityCadenceContracts.activity_type_mappings(),
       fn {activity_type, cadence_type} ->
         %{
           "if" => %{
@@ -374,7 +374,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanJsonSchema do
 
   defp source_window_type_constraints do
     Enum.map(
-      OrbitalDynamics.Schema.CampaignPlanActivitySourceWindowTypeContracts.activity_type_mappings(),
+      OrbitalDynamics.Contracts.CampaignPlanActivitySourceWindowTypeContracts.activity_type_mappings(),
       fn {activity_type, source_window_type} ->
         %{
           "if" => %{
@@ -396,7 +396,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanJsonSchema do
 
   defp cadence_schema_contract_constraints do
     Enum.map(
-      OrbitalDynamics.Schema.CampaignPlanActivityCadenceSchemaContracts.activity_type_mappings(),
+      OrbitalDynamics.Contracts.CampaignPlanActivityCadenceSchemaContracts.activity_type_mappings(),
       fn {activity_type, schema_contract} ->
         %{
           "if" => %{

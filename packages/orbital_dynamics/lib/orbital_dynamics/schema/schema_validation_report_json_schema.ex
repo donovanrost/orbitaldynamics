@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.SchemaValidationReportJsonSchema do
   @moduledoc false
 
-  alias OrbitalDynamics.Schema.CommonJsonSchema
+  alias OrbitalDynamics.Contracts.CommonJsonSchema
   alias OrbitalDynamics.Schema.ValidationJsonSchema
 
   @report_count_fields [

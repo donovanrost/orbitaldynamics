@@ -24,9 +24,9 @@ defmodule OrbitalDynamics.Schema.ResourcePlanningSchemaProviders do
     OrbitalDynamics.Schema.ResourceProjectionReportJsonSchema.row_from_deps(
       stable_id_pattern: stable_id_pattern,
       stable_id_array_schema: fn ->
-        OrbitalDynamics.Schema.CommonJsonSchema.stable_id_array(stable_id_pattern)
+        OrbitalDynamics.Contracts.CommonJsonSchema.stable_id_array(stable_id_pattern)
       end,
-      string_array_schema: &OrbitalDynamics.Schema.CommonJsonSchema.string_array/0,
+      string_array_schema: &OrbitalDynamics.Contracts.CommonJsonSchema.string_array/0,
       resource_projection_flow_row_schema: fn ->
         resource_projection_flow_row(stable_id_pattern, dependencies)
       end,
@@ -41,7 +41,7 @@ defmodule OrbitalDynamics.Schema.ResourcePlanningSchemaProviders do
   defp resource_projection_flow_row(stable_id_pattern, dependencies) do
     OrbitalDynamics.Schema.ResourceProjectionFlowSummaryJsonSchema.row_from_deps(
       stable_id_pattern: stable_id_pattern,
-      string_array_schema: &OrbitalDynamics.Schema.CommonJsonSchema.string_array/0,
+      string_array_schema: &OrbitalDynamics.Contracts.CommonJsonSchema.string_array/0,
       source_window_schema: Map.fetch!(dependencies, :source_window_schema),
       resource_capability: &OrbitalDynamics.ResourceSummary.capabilities/0
     )
@@ -51,9 +51,9 @@ defmodule OrbitalDynamics.Schema.ResourcePlanningSchemaProviders do
     OrbitalDynamics.Schema.SuppressedCandidateJsonSchema.schema_from_context(
       stable_id_pattern: stable_id_pattern,
       stable_id_array_schema: fn ->
-        OrbitalDynamics.Schema.CommonJsonSchema.stable_id_array(stable_id_pattern)
+        OrbitalDynamics.Contracts.CommonJsonSchema.stable_id_array(stable_id_pattern)
       end,
-      string_array_schema: &OrbitalDynamics.Schema.CommonJsonSchema.string_array/0,
+      string_array_schema: &OrbitalDynamics.Contracts.CommonJsonSchema.string_array/0,
       suppression_reasons: fn -> suppression_reasons(dependencies) end,
       policy_decision_schema: Map.fetch!(dependencies, :policy_decision_schema)
     )
@@ -69,7 +69,7 @@ defmodule OrbitalDynamics.Schema.ResourcePlanningSchemaProviders do
   defp resource_summary_row(stable_id_pattern) do
     OrbitalDynamics.Schema.ResourceSummaryJsonSchema.row_from_context(
       stable_id_pattern: stable_id_pattern,
-      string_array_schema: &OrbitalDynamics.Schema.CommonJsonSchema.string_array/0
+      string_array_schema: &OrbitalDynamics.Contracts.CommonJsonSchema.string_array/0
     )
   end
 

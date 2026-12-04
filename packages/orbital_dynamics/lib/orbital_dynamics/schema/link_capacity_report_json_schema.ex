@@ -318,7 +318,7 @@ defmodule OrbitalDynamics.Schema.LinkCapacityReportJsonSchema do
   def property("downlink_link_budgets", opts) do
     %{
       "type" => "array",
-      "items" => OrbitalDynamics.Schema.DownlinkLinkBudgetJsonSchema.artifact_schema(opts)
+      "items" => OrbitalDynamics.Contracts.DownlinkLinkBudgetJsonSchema.artifact_schema(opts)
     }
   end
 
@@ -377,7 +377,7 @@ defmodule OrbitalDynamics.Schema.LinkCapacityReportJsonSchema do
       "required" => ["unit", "path"],
       "properties" => %{
         "unit" => %{"type" => "string", "enum" => ["fraction", "percent"]},
-        "path" => OrbitalDynamics.Schema.CommonJsonSchema.string_array()
+        "path" => OrbitalDynamics.Contracts.CommonJsonSchema.string_array()
       }
     }
   end

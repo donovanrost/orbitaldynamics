@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.ManeuverReviewReportJsonSchema do
   @moduledoc false
 
-  alias OrbitalDynamics.Schema.CommonJsonSchema
+  alias OrbitalDynamics.Contracts.CommonJsonSchema
 
   @count_fields [
     "maneuver_count",

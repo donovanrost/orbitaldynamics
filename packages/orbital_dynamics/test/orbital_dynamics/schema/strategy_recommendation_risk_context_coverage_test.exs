@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.StrategyRecommendationRiskContextCoverageTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.Schema.StrategyHandoffContracts
+  alias OrbitalDynamics.Contracts.StrategyHandoffContracts
 
   test "every declared recommendation risk context is registered or explicitly non-emitted" do
     coverage = StrategyHandoffContracts.strategy_recommendation_risk_context_coverage()

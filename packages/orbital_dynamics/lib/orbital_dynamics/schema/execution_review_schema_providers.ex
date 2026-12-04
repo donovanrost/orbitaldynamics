@@ -15,7 +15,7 @@ defmodule OrbitalDynamics.Schema.ExecutionReviewSchemaProviders do
       {:maneuver_review_row_json_schema, 0} => fn ->
         OrbitalDynamics.Schema.ManeuverReviewReportJsonSchema.row(
           stable_id_pattern: stable_id_pattern,
-          numeric_triplet_schema: OrbitalDynamics.Schema.CommonJsonSchema.numeric_triplet(),
+          numeric_triplet_schema: OrbitalDynamics.Contracts.CommonJsonSchema.numeric_triplet(),
           policy_decision_schema: call(dependencies, :policy_decision_schema)
         )
       end

@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.ResourceSummaryJsonSchema do
   @moduledoc false
 
-  alias OrbitalDynamics.Schema.CommonJsonSchema
+  alias OrbitalDynamics.Contracts.CommonJsonSchema
 
   @probability_fields [
     "fuel_margin",

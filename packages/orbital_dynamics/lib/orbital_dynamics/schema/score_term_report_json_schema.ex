@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.ScoreTermReportJsonSchema do
   @moduledoc false
 
-  alias OrbitalDynamics.Schema.CommonJsonSchema
+  alias OrbitalDynamics.Contracts.CommonJsonSchema
 
   @property_fields ["model", "source", "score_term_keys", "row_count", "model_limits", "rows"]
 

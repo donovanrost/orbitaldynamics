@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.ContactFilterReportJsonSchema do
   @moduledoc false
 
-  alias OrbitalDynamics.Schema.CommonJsonSchema
+  alias OrbitalDynamics.Contracts.CommonJsonSchema
 
   @count_fields [
     "input_candidate_count",

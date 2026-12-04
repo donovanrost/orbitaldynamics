@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.FilterResourcePropertyRouter do
   @moduledoc false
 
-  alias OrbitalDynamics.Schema.ResourceValidation
+  alias OrbitalDynamics.Contracts.ResourceValidation
 
   import OrbitalDynamics.Schema.JsonSchemaPropertySupport,
     only: [context_value: 2, fallback: 4, provider: 3]

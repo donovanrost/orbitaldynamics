@@ -32,14 +32,14 @@ defmodule OrbitalDynamics.Schema.ExecutionStateSchemaProviders do
   defp spacecraft_state_estimate(stable_id_pattern) do
     OrbitalDynamics.Schema.AcceptedStateJsonSchema.spacecraft_state_estimate_from_context(
       stable_id_pattern: stable_id_pattern,
-      numeric_triplet_schema: &OrbitalDynamics.Schema.CommonJsonSchema.numeric_triplet/0
+      numeric_triplet_schema: &OrbitalDynamics.Contracts.CommonJsonSchema.numeric_triplet/0
     )
   end
 
   defp maneuver_execution_delta(stable_id_pattern) do
     OrbitalDynamics.Schema.AcceptedStateJsonSchema.maneuver_execution_delta_from_context(
       stable_id_pattern: stable_id_pattern,
-      numeric_triplet_schema: &OrbitalDynamics.Schema.CommonJsonSchema.numeric_triplet/0
+      numeric_triplet_schema: &OrbitalDynamics.Contracts.CommonJsonSchema.numeric_triplet/0
     )
   end
 
@@ -57,7 +57,8 @@ defmodule OrbitalDynamics.Schema.ExecutionStateSchemaProviders do
         "degraded" => %{"type" => "boolean"},
         "payload_available" => %{"type" => "boolean"},
         "antenna_available" => %{"type" => "boolean"},
-        "incompatible_activity_types" => OrbitalDynamics.Schema.CommonJsonSchema.string_array(),
+        "incompatible_activity_types" =>
+          OrbitalDynamics.Contracts.CommonJsonSchema.string_array(),
         "source" => %{"type" => "object", "additionalProperties" => true},
         "metadata" => %{"type" => "object", "additionalProperties" => true}
       }

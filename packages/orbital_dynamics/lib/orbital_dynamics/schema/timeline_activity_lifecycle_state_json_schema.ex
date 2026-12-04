@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.TimelineActivityLifecycleStateJsonSchema do
   @moduledoc false
 
-  alias OrbitalDynamics.Schema.CommonJsonSchema
+  alias OrbitalDynamics.Contracts.CommonJsonSchema
 
   @status_state "timeline_activity_status_state.v1"
   @approval_state "timeline_activity_approval_state.v1"

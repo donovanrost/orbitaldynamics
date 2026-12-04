@@ -1,11 +1,8 @@
 defmodule OrbitalDynamics.Schema.CadenceImportManifestJsonSchema do
   @moduledoc false
 
-  alias OrbitalDynamics.Schema.{
-    CommonJsonSchema,
-    ContactAllocationCapabilityContext,
-    LazyProviderResolver
-  }
+  alias OrbitalDynamics.Schema.LazyProviderResolver
+  alias OrbitalDynamics.Contracts.{CommonJsonSchema, ContactAllocationCapabilityContext}
 
   def row(opts) do
     capability = Keyword.fetch!(opts, :capability)
@@ -742,7 +739,7 @@ defmodule OrbitalDynamics.Schema.CadenceImportManifestJsonSchema do
           "station_calendar_pressure_provider_calendar_contention_trust_boundary_statuses" =>
             schema.(:string_array_schema),
           "station_calendar_pressure_provider_calendar_contention_overlap_pairs" =>
-            OrbitalDynamics.Schema.CommonJsonSchema.provider_calendar_contention_overlap_pair_array(
+            OrbitalDynamics.Contracts.CommonJsonSchema.provider_calendar_contention_overlap_pair_array(
               stable_id_pattern
             ),
           "station_calendar_pressure_required_operator_actions" => schema.(:string_array_schema),

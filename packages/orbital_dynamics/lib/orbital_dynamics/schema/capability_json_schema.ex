@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.CapabilityJsonSchema do
   @moduledoc false
 
-  alias OrbitalDynamics.Schema.CommonJsonSchema
+  alias OrbitalDynamics.Contracts.CommonJsonSchema
 
   @environment_model_string_array_fields ["supported_bodies", "known_limits"]
   @environment_model_string_fields [

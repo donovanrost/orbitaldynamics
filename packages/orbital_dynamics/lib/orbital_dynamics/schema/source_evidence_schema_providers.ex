@@ -1,7 +1,8 @@
 defmodule OrbitalDynamics.Schema.SourceEvidenceSchemaProviders do
   @moduledoc false
 
-  alias OrbitalDynamics.Schema.{CommonJsonSchema, SourceEvidenceJsonSchema}
+  alias OrbitalDynamics.Schema.SourceEvidenceJsonSchema
+  alias OrbitalDynamics.Contracts.CommonJsonSchema
 
   def build(stable_id_pattern, opts) when is_binary(stable_id_pattern) and is_list(opts) do
     dependencies = Map.new(opts)
@@ -25,19 +26,19 @@ defmodule OrbitalDynamics.Schema.SourceEvidenceSchemaProviders do
       source_freshness_report_evidence: fn ->
         SourceEvidenceJsonSchema.freshness_report(
           source_dependencies(stable_id_pattern, dependencies),
-          OrbitalDynamics.Schema.SourceEvidenceValidation.freshness_statuses()
+          OrbitalDynamics.Contracts.SourceEvidenceValidation.freshness_statuses()
         )
       end,
       source_schema_validation_report_evidence: fn ->
         SourceEvidenceJsonSchema.schema_validation_report(
           source_dependencies(stable_id_pattern, dependencies),
-          OrbitalDynamics.Schema.SourceEvidenceValidation.schema_validation_statuses()
+          OrbitalDynamics.Contracts.SourceEvidenceValidation.schema_validation_statuses()
         )
       end,
       source_execution_report_evidence: fn ->
         SourceEvidenceJsonSchema.execution_report(
           source_dependencies(stable_id_pattern, dependencies),
-          OrbitalDynamics.Schema.ExecutionReportContracts.statuses()
+          OrbitalDynamics.Contracts.ExecutionReportContracts.statuses()
         )
       end
     }

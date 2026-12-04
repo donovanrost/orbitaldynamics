@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.OptimizerContractJsonSchema do
   @moduledoc false
 
-  alias OrbitalDynamics.Schema.CommonJsonSchema
+  alias OrbitalDynamics.Contracts.CommonJsonSchema
 
   @count_fields [
     "candidate_count",

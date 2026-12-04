@@ -45,7 +45,7 @@ defmodule OrbitalDynamics.Schema.ValidationJsonSchema do
   def validation_level do
     %{
       "type" => "string",
-      "enum" => OrbitalDynamics.Schema.ValidationPolicyContracts.level_names()
+      "enum" => OrbitalDynamics.Contracts.ValidationPolicyContracts.level_names()
     }
   end
 

@@ -1,7 +1,8 @@
 defmodule OrbitalDynamics.Schema.TimelineReportSchemaProviders do
   @moduledoc false
 
-  alias OrbitalDynamics.Schema.{CommonJsonSchema, TimelineCoreSchemaProviders}
+  alias OrbitalDynamics.Schema.TimelineCoreSchemaProviders
+  alias OrbitalDynamics.Contracts.CommonJsonSchema
 
   def build(stable_id_pattern, opts) when is_binary(stable_id_pattern) and is_list(opts) do
     dependencies = Map.new(opts)
@@ -80,7 +81,7 @@ defmodule OrbitalDynamics.Schema.TimelineReportSchemaProviders do
   end
 
   def candidate_rejection_source(stable_id_pattern, timeline_capability) do
-    OrbitalDynamics.Schema.CandidateRejectionReportJsonSchema.source_from_context(
+    OrbitalDynamics.Contracts.CandidateRejectionReportJsonSchema.source_from_context(
       stable_id_pattern: stable_id_pattern,
       timeline_capability: timeline_capability,
       string_array_schema: &CommonJsonSchema.string_array/0,

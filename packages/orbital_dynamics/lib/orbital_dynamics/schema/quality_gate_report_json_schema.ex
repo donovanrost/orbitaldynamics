@@ -2,7 +2,7 @@ defmodule OrbitalDynamics.Schema.QualityGateReportJsonSchema do
   @moduledoc false
 
   alias OrbitalDynamics.Schema.CandidateRefreshReportJsonSchema
-  alias OrbitalDynamics.Schema.CommonJsonSchema
+  alias OrbitalDynamics.Contracts.CommonJsonSchema
   alias OrbitalDynamics.Schema.OperationalReadinessContextJsonSchema
 
   @count_map_fields [

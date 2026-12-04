@@ -9,10 +9,10 @@ defmodule OrbitalDynamics.Schema do
 
   alias OrbitalDynamics.Schema.TimelineCoreSchemaProviders
 
-  import OrbitalDynamics.Schema.CommandWindowCapabilityContext,
+  import OrbitalDynamics.Contracts.CommandWindowCapabilityContext,
     only: [command_window_report_model_limits: 0]
 
-  import OrbitalDynamics.Schema.CadenceImportCapabilityContext,
+  import OrbitalDynamics.Contracts.CadenceImportCapabilityContext,
     only: [
       cadence_import_capability: 0,
       cadence_import_manifest_model_limits: 0,
@@ -32,7 +32,7 @@ defmodule OrbitalDynamics.Schema do
       contact_intent_summary_assumptions_json_schema: 0
     ]
 
-  import OrbitalDynamics.Schema.ContactAllocationCapabilityContext,
+  import OrbitalDynamics.Contracts.ContactAllocationCapabilityContext,
     only: [
       contact_allocation_capabilities: 0,
       contact_allocation_capacity_pack_summary_assumptions_json_schema: 0,
@@ -43,7 +43,7 @@ defmodule OrbitalDynamics.Schema do
       contact_allocation_summary_assumptions_json_schema: 0
     ]
 
-  import OrbitalDynamics.Schema.ContactContentionCapabilityContext,
+  import OrbitalDynamics.Contracts.ContactContentionCapabilityContext,
     only: [
       contact_contention_report_assumptions_json_schema: 0,
       contact_contention_report_model_limits: 0
@@ -52,32 +52,32 @@ defmodule OrbitalDynamics.Schema do
   import OrbitalDynamics.Schema.LinkCapacityCapabilityContext,
     only: [link_capacity_assumptions_json_schema: 1]
 
-  import OrbitalDynamics.Schema.ManeuverReviewCapabilityContext,
+  import OrbitalDynamics.Contracts.ManeuverReviewCapabilityContext,
     only: [
       maneuver_recommendation_model_limits: 0,
       maneuver_review_report_model_limits: 0
     ]
 
-  import OrbitalDynamics.Schema.OperatorReviewCapabilityContext,
+  import OrbitalDynamics.Contracts.OperatorReviewCapabilityContext,
     only: [
       operator_review_capabilities: 0,
       operator_review_package_model_limits: 0
     ]
 
-  import OrbitalDynamics.Schema.OperationalReadinessCapabilityContext,
+  import OrbitalDynamics.Contracts.OperationalReadinessCapabilityContext,
     only: [operational_readiness_capabilities: 0]
 
-  import OrbitalDynamics.Schema.PolicyCapabilityContext,
+  import OrbitalDynamics.Contracts.PolicyCapabilityContext,
     only: [policy_model_limits: 0]
 
-  import OrbitalDynamics.Schema.ResourceFilterCapabilityContext,
+  import OrbitalDynamics.Contracts.ResourceFilterCapabilityContext,
     only: [
       resource_filter_report_assumptions_json_schema: 0,
       resource_filter_report_model_limits: 0,
       resource_filter_suppression_reasons: 0
     ]
 
-  import OrbitalDynamics.Schema.StationCalendarCapabilityContext,
+  import OrbitalDynamics.Contracts.StationCalendarCapabilityContext,
     only: [
       station_calendar_capabilities: 0,
       station_calendar_provider_counteroffer_actions: 0,
@@ -86,7 +86,7 @@ defmodule OrbitalDynamics.Schema do
       station_calendar_report_model_limits: 0
     ]
 
-  import OrbitalDynamics.Schema.TimelineCapabilityContext,
+  import OrbitalDynamics.Contracts.TimelineCapabilityContext,
     only: [
       timeline_activity_precondition_statuses: 0,
       timeline_candidate_rejection_actions: 0,
@@ -100,7 +100,7 @@ defmodule OrbitalDynamics.Schema do
       timeline_transition_decisions: 0
     ]
 
-  import OrbitalDynamics.Schema.ValidationCapabilityContext,
+  import OrbitalDynamics.Contracts.ValidationCapabilityContext,
     only: [
       model_acceptance_report_model_limits: 0,
       schema_migration_row_statuses: 0,
@@ -138,19 +138,19 @@ defmodule OrbitalDynamics.Schema do
   @sha256_pattern "^[0-9a-f]{64}$"
   @field_type_hints OrbitalDynamics.Schema.FieldTypeHints.all()
 
-  @contracts OrbitalDynamics.Schema.RegistryCatalog.contracts()
+  @contracts OrbitalDynamics.Contracts.RegistryCatalog.contracts()
 
   @doc """
   Returns the known executable artifact contracts.
   """
-  def contracts, do: OrbitalDynamics.Schema.Registry.all(@contracts)
+  def contracts, do: OrbitalDynamics.Contracts.Registry.all(@contracts)
 
   @doc """
   Returns public capability metadata for the executable artifact registry.
   """
   def capabilities do
-    OrbitalDynamics.Schema.RegistryCapability.build(
-      OrbitalDynamics.Schema.Registry.all(@contracts),
+    OrbitalDynamics.Contracts.RegistryCapability.build(
+      OrbitalDynamics.Contracts.Registry.all(@contracts),
       json_schema_draft: @json_schema_draft,
       compatibility_policy: compatibility_policy(),
       identity_policy: identity_policy(),
@@ -182,7 +182,7 @@ defmodule OrbitalDynamics.Schema do
   Returns one known contract by name.
   """
   def contract(name) when is_binary(name),
-    do: OrbitalDynamics.Schema.Registry.fetch(@contracts, name)
+    do: OrbitalDynamics.Contracts.Registry.fetch(@contracts, name)
 
   @doc """
   Exports one executable contract as a machine-readable JSON Schema document.
@@ -213,7 +213,7 @@ defmodule OrbitalDynamics.Schema do
   """
   def json_schema_bundle do
     OrbitalDynamics.Schema.JsonExport.bundle(
-      OrbitalDynamics.Schema.Registry.all(@contracts),
+      OrbitalDynamics.Contracts.Registry.all(@contracts),
       [
         json_schema_draft: @json_schema_draft,
         compatibility_policy: compatibility_policy(),
@@ -242,7 +242,7 @@ defmodule OrbitalDynamics.Schema do
   """
   def write_json_schema_files!(directory) when is_binary(directory) do
     OrbitalDynamics.Schema.JsonExport.write_files!(
-      OrbitalDynamics.Schema.Registry.all(@contracts),
+      OrbitalDynamics.Contracts.Registry.all(@contracts),
       directory,
       &json_schema/1
     )
@@ -251,7 +251,8 @@ defmodule OrbitalDynamics.Schema do
   @doc """
   Declares the model limits for schema validation reports.
   """
-  def schema_validation_model_limits, do: OrbitalDynamics.Schema.RegistryCapability.model_limits()
+  def schema_validation_model_limits,
+    do: OrbitalDynamics.Contracts.RegistryCapability.model_limits()
 
   @doc """
   Validates an artifact map against the inferred or requested contract.
@@ -260,12 +261,7 @@ defmodule OrbitalDynamics.Schema do
   `{:error, report}` otherwise. Reports are JSON-serializable maps.
   """
   def validate_artifact(artifact, opts \\ []) do
-    OrbitalDynamics.Artifact.Contract.run(
-      artifact,
-      opts,
-      &OrbitalDynamics.Schema.RegistryCatalog.fetch/1,
-      &OrbitalDynamics.Schema.Inference.resolve(&1, &2, @contracts)
-    )
+    OrbitalDynamics.Contracts.validate(artifact, opts)
   end
 
   @doc """
@@ -316,7 +312,7 @@ defmodule OrbitalDynamics.Schema do
       end,
       stable_id_pattern: @stable_id_pattern,
       constraint_report_model_limits_by_model_fun:
-        &OrbitalDynamics.Schema.ConstraintReportContracts.model_limits_by_model/0,
+        &OrbitalDynamics.Contracts.ConstraintReportContracts.model_limits_by_model/0,
       validation_record_registry_conditions_fun: &validation_record_registry_conditions/0,
       accepted_planning_state: @accepted_planning_state,
       constraint_report: @constraint_report,
@@ -334,17 +330,17 @@ defmodule OrbitalDynamics.Schema do
     OrbitalDynamics.Schema.JsonDocument.build_from_attrs(name, contract, attrs)
   end
 
-  defp registry_contract!(name), do: OrbitalDynamics.Schema.Registry.fetch!(@contracts, name)
+  defp registry_contract!(name), do: OrbitalDynamics.Contracts.Registry.fetch!(@contracts, name)
 
   defp timeline_preservation_assumptions_json_schema(@timeline_preservation_report) do
-    OrbitalDynamics.Schema.CommonJsonSchema.string_const_assumptions(%{
+    OrbitalDynamics.Contracts.CommonJsonSchema.string_const_assumptions(%{
       "execution_boundary" => "artifact_only_no_schedule_mutation",
       "scope" => "lifecycle_lock_approval_and_executed_preservation_review"
     })
   end
 
   defp timeline_preservation_assumptions_json_schema(@timeline_preservation_status) do
-    OrbitalDynamics.Schema.CommonJsonSchema.string_const_assumptions(%{
+    OrbitalDynamics.Contracts.CommonJsonSchema.string_const_assumptions(%{
       "execution_boundary" => "artifact_only_no_schedule_mutation",
       "scope" => "single_activity_lifecycle_preservation_preflight"
     })

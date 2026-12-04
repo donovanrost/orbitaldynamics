@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.CampaignPlanIdentityContractsTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.Schema.CampaignPlanIdentityContracts
+  alias OrbitalDynamics.Contracts.CampaignPlanIdentityContracts
   alias OrbitalDynamics.{CampaignPlanner, ResultSet, Schema}
 
   setup do

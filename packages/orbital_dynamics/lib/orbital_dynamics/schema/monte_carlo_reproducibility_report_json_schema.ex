@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.MonteCarloReproducibilityReportJsonSchema do
   @moduledoc false
 
-  alias OrbitalDynamics.Schema.CommonJsonSchema
+  alias OrbitalDynamics.Contracts.CommonJsonSchema
 
   @count_fields ["requested_count", "generated_scenario_count"]
   @numeric_triplet_fields ["position_sigma_km", "velocity_sigma_km_s"]

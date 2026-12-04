@@ -2,7 +2,6 @@ defmodule OrbitalDynamics.CadenceImport.ConsumerConformance do
   @moduledoc false
 
   alias OrbitalDynamics.CadenceImport.{OuterAdmission, SourceIdentifierPolicy}
-  alias OrbitalDynamics.Schema
   alias OrbitalDynamics.Artifact.JsonSafety
 
   @adapter_capabilities %{
@@ -249,7 +248,7 @@ defmodule OrbitalDynamics.CadenceImport.ConsumerConformance do
   end
 
   defp validate_schema(artifact, contract) do
-    case Schema.validate_artifact(artifact, contract: contract) do
+    case OrbitalDynamics.Contracts.validate(artifact, contract: contract) do
       {:ok, report} ->
         {:ok, report}
 

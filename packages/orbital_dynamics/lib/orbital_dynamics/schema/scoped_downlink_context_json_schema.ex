@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.ScopedDownlinkContextJsonSchema do
   @moduledoc false
 
-  alias OrbitalDynamics.Schema.CommonJsonSchema
+  alias OrbitalDynamics.Contracts.CommonJsonSchema
 
   def scoped_from_context(opts) when is_list(opts) do
     opts

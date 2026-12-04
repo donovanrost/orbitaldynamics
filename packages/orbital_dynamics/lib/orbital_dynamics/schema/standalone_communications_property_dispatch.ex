@@ -1,11 +1,8 @@
 defmodule OrbitalDynamics.Schema.StandaloneCommunicationsPropertyDispatch do
   @moduledoc false
 
-  alias OrbitalDynamics.Schema.{
-    ContactAllocationReportJsonSchema,
-    RelayDataPathSummaryJsonSchema,
-    StationCalendarProviderJsonSchema
-  }
+  alias OrbitalDynamics.Schema.{RelayDataPathSummaryJsonSchema, StationCalendarProviderJsonSchema}
+  alias OrbitalDynamics.Contracts.ContactAllocationReportJsonSchema
 
   def station_calendar_provider(
         field,

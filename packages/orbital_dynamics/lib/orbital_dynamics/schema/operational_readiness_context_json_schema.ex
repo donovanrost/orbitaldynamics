@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.OperationalReadinessContextJsonSchema do
   @moduledoc false
 
-  alias OrbitalDynamics.Schema.CommonJsonSchema
+  alias OrbitalDynamics.Contracts.CommonJsonSchema
 
   def resource_context_properties(opts) do
     stable_id_pattern = Keyword.fetch!(opts, :stable_id_pattern)

@@ -1,10 +1,10 @@
 defmodule OrbitalDynamics.Schema.ContactAllocationSummaryPropertyDispatch do
   @moduledoc false
 
-  alias OrbitalDynamics.Schema.ContactAllocationCapacityPackSummaryJsonSchema
-  alias OrbitalDynamics.Schema.ContactAllocationProviderReservationRequestSummaryJsonSchema
-  alias OrbitalDynamics.Schema.ContactAllocationReservationConflictSummaryJsonSchema
-  alias OrbitalDynamics.Schema.ContactAllocationStationPressureSummaryJsonSchema
+  alias OrbitalDynamics.Contracts.ContactAllocationCapacityPackSummaryJsonSchema
+  alias OrbitalDynamics.Contracts.ContactAllocationProviderReservationRequestSummaryJsonSchema
+  alias OrbitalDynamics.Contracts.ContactAllocationReservationConflictSummaryJsonSchema
+  alias OrbitalDynamics.Contracts.ContactAllocationStationPressureSummaryJsonSchema
   alias OrbitalDynamics.Schema.ContactAllocationSummaryJsonSchema
 
   def property(field, contract_name, contract, deps) do

@@ -2,7 +2,7 @@ defmodule OrbitalDynamics.Schema.PolicyActionRuleJsonSchema do
   @moduledoc false
 
   alias OrbitalDynamics.Policy
-  alias OrbitalDynamics.Schema.CommonJsonSchema
+  alias OrbitalDynamics.Contracts.CommonJsonSchema
   alias OrbitalDynamics.Schema.PolicyContextJsonSchema
 
   @policy_classifications ["auto_approvable", "operator_review_required", "blocked_by_policy"]

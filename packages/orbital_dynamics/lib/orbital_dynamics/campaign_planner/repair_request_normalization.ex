@@ -19,7 +19,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairRequestNormalization do
     ValueEncoding
   }
 
-  alias OrbitalDynamics.{CandidateRefresh, Schema, StudyRunner}
+  alias OrbitalDynamics.{CandidateRefresh, StudyRunner}
 
   @candidate_refresh_execution_path "candidate_refresh_run_v1"
   @candidate_refresh_execution_path_key "execution_path"
@@ -321,7 +321,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairRequestNormalization do
 
     with "station_calendar_provider.v1" <- Map.get(provider, "schema_contract"),
          {:ok, _report} <-
-           Schema.validate_artifact(provider,
+           OrbitalDynamics.Contracts.validate(provider,
              schema_contract: "station_calendar_provider.v1"
            ) do
       provider

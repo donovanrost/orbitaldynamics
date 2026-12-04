@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.OperationalQualityGateImportReadinessSummaryJsonSchema do
   @moduledoc false
 
-  alias OrbitalDynamics.Schema.CommonJsonSchema
+  alias OrbitalDynamics.Contracts.CommonJsonSchema
 
   @stable_id_fields [
     "source_artifact_id",

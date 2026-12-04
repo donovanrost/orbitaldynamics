@@ -4,9 +4,10 @@ defmodule OrbitalDynamics.Schema.OperationalHandoffPropertyDispatch do
   alias OrbitalDynamics.Schema.{
     CadenceImportManifestJsonSchema,
     OperationalReadinessReportJsonSchema,
-    OperatorReviewPackageContracts,
     OperatorReviewPackageJsonSchema
   }
+
+  alias OrbitalDynamics.Contracts.OperatorReviewPackageContracts
 
   def readiness(
         field,

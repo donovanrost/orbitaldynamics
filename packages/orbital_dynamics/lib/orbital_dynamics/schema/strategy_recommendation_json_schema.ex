@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.StrategyRecommendationJsonSchema do
   @moduledoc false
 
-  alias OrbitalDynamics.Schema.CommonJsonSchema
+  alias OrbitalDynamics.Contracts.CommonJsonSchema
 
   @approval_status_values [
     "auto_approvable",
@@ -155,7 +155,7 @@ defmodule OrbitalDynamics.Schema.StrategyRecommendationJsonSchema do
   end
 
   def property("counterfactual", opts) do
-    OrbitalDynamics.Schema.StrategyRecommendationEligibilityContracts.counterfactual_json_schema(
+    OrbitalDynamics.Contracts.StrategyRecommendationEligibilityContracts.counterfactual_json_schema(
       Keyword.fetch!(opts, :stable_id_pattern)
     )
   end

@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.StrategyBranchJsonSchema do
   @moduledoc false
 
-  alias OrbitalDynamics.Schema.CommonJsonSchema
+  alias OrbitalDynamics.Contracts.CommonJsonSchema
 
   @object_fields [
     "candidate_plan",

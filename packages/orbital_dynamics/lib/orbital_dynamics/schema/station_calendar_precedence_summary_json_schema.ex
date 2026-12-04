@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.StationCalendarPrecedenceSummaryJsonSchema do
   @moduledoc false
 
-  alias OrbitalDynamics.Schema.CommonJsonSchema
+  alias OrbitalDynamics.Contracts.CommonJsonSchema
 
   @count_fields [
     "affected_contact_count",

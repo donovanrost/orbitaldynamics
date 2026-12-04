@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.OptimizerReportJsonSchema do
   @moduledoc false
 
-  alias OrbitalDynamics.Schema.CommonJsonSchema
+  alias OrbitalDynamics.Contracts.CommonJsonSchema
 
   @ranking_comparison_report "ranking_comparison_report.v1"
   @pareto_frontier_report "pareto_frontier_report.v1"

@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.CadenceImportOperationalReadinessJsonSchema do
   @moduledoc false
 
-  alias OrbitalDynamics.Schema.CommonJsonSchema
+  alias OrbitalDynamics.Contracts.CommonJsonSchema
 
   def context_properties do
     %{

@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.CandidateRefreshReportJsonSchema do
   @moduledoc false
 
-  alias OrbitalDynamics.Schema.CommonJsonSchema
+  alias OrbitalDynamics.Contracts.CommonJsonSchema
 
   @freshness_report "freshness_report.v1"
   @refresh_budget_report "refresh_budget_report.v1"
