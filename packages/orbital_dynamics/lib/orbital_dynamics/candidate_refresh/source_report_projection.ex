@@ -16,6 +16,12 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportProjection do
     * `:merge_count_maps` - integer counts added per key
     * `:merge_string_list_maps` - string lists concatenated per key, de-duplicated
     * `:merge_string_lists` - strings de-duplicated and sorted, `nil` when empty
+    * `:merge_nonblank_string_lists` - like `:merge_string_lists`, but also drops
+      values that stringify to `""` (such as `[]`)
+    * `:merge_numeric_maps` - numeric values added per key; non-numeric values skipped
+    * `:merge_nested_numeric_maps` / `:merge_nested_string_list_maps` - per outer
+      key, inner maps merged as `:merge_numeric_maps` / `:merge_string_list_maps`;
+      non-map inner values skipped
   """
 
   alias OrbitalDynamics.CandidateRefresh.ValueEncoding
@@ -30,6 +36,10 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportProjection do
           | :merge_count_maps
           | :merge_string_list_maps
           | :merge_string_lists
+          | :merge_nonblank_string_lists
+          | :merge_numeric_maps
+          | :merge_nested_numeric_maps
+          | :merge_nested_string_list_maps
 
   @type spec :: {suffix :: String.t(), operation(), source_field :: String.t()}
 
@@ -97,9 +107,52 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportProjection do
     |> non_empty_map()
   end
 
-  def value(:merge_string_list_maps, source_reports, family, field) do
+  def value(:merge_string_list_maps, source_reports, family, field),
+    do: source_reports |> field_values(family, field) |> merge_string_list_maps()
+
+  def value(:merge_numeric_maps, source_reports, family, field),
+    do: source_reports |> field_values(family, field) |> merge_numeric_maps()
+
+  def value(:merge_nested_numeric_maps, source_reports, family, field),
+    do: source_reports |> field_values(family, field) |> merge_nested(&merge_numeric_maps/1)
+
+  def value(:merge_nested_string_list_maps, source_reports, family, field) do
     source_reports
     |> field_values(family, field)
+    |> merge_nested(&merge_string_list_maps/1)
+  end
+
+  def value(:merge_nonblank_string_lists, source_reports, family, field) do
+    source_reports
+    |> field_values(family, field)
+    |> Enum.flat_map(&List.wrap/1)
+    |> Enum.reject(&is_nil/1)
+    |> Enum.map(&to_string/1)
+    |> Enum.reject(&(&1 == ""))
+    |> Enum.uniq()
+    |> Enum.sort()
+    |> case do
+      [] -> nil
+      values -> values
+    end
+  end
+
+  def value(:merge_string_lists, source_reports, family, field) do
+    source_reports
+    |> field_values(family, field)
+    |> Enum.flat_map(&List.wrap/1)
+    |> Enum.reject(&(&1 in [nil, ""]))
+    |> Enum.map(&to_string/1)
+    |> Enum.uniq()
+    |> Enum.sort()
+    |> case do
+      [] -> nil
+      values -> values
+    end
+  end
+
+  defp merge_string_list_maps(list_maps) do
+    list_maps
     |> Enum.reject(&(&1 in [nil, %{}]))
     |> Enum.reduce(%{}, fn list_map, acc ->
       Enum.reduce(list_map, acc, fn {key, values}, acc ->
@@ -115,18 +168,36 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportProjection do
     |> non_empty_map()
   end
 
-  def value(:merge_string_lists, source_reports, family, field) do
-    source_reports
-    |> field_values(family, field)
-    |> Enum.flat_map(&List.wrap/1)
-    |> Enum.reject(&(&1 in [nil, ""]))
-    |> Enum.map(&to_string/1)
-    |> Enum.uniq()
-    |> Enum.sort()
-    |> case do
-      [] -> nil
-      values -> values
-    end
+  defp merge_numeric_maps(numeric_maps) do
+    numeric_maps
+    |> Enum.reject(&(&1 in [nil, %{}]))
+    |> Enum.reduce(%{}, fn numeric_map, acc ->
+      Enum.reduce(numeric_map, acc, fn {key, value}, acc ->
+        case numeric_value(value) do
+          value when is_number(value) -> Map.update(acc, key, value, &(&1 + value))
+          _value -> acc
+        end
+      end)
+    end)
+    |> non_empty_map()
+  end
+
+  defp merge_nested(nested_maps, merge_inner) do
+    nested_maps
+    |> Enum.reject(&(&1 in [nil, %{}]))
+    |> Enum.reduce(%{}, fn nested_map, acc ->
+      Enum.reduce(nested_map, acc, fn
+        {outer_key, %{} = inner_map}, acc ->
+          case merge_inner.([Map.get(acc, to_string(outer_key), %{}), inner_map]) do
+            nil -> acc
+            merged_inner -> Map.put(acc, to_string(outer_key), merged_inner)
+          end
+
+        _entry, acc ->
+          acc
+      end)
+    end)
+    |> non_empty_map()
   end
 
   defp reports(source_reports, family), do: source_reports |> Map.take([family]) |> Map.values()

@@ -42,7 +42,11 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.TimelineActivityPrecond
                     {"status_counts", :merge_count_maps, "precondition_status_counts"}
                   ] ++
                     Enum.map(@count_fields, &{&1, :count, &1}) ++
-                    Enum.map(@count_map_fields, &{&1, :merge_count_maps, &1})
+                    Enum.map(@count_map_fields, &{&1, :merge_count_maps, &1}) ++
+                    [
+                      {"invalid_activity_input_reasons", :merge_nonblank_string_lists,
+                       "invalid_activity_input_reasons"}
+                    ]
 
   def source_report_fields(source_reports) do
     summary =
@@ -59,26 +63,5 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.TimelineActivityPrecond
     |> Map.merge(
       SourceReportProjection.project(source_reports, @family, @prefix, @summary_fields)
     )
-    |> Map.put(
-      @prefix <> "invalid_activity_input_reasons",
-      merge_string_lists(source_reports, "invalid_activity_input_reasons")
-    )
-  end
-
-  # Unlike the engine's `:merge_string_lists`, drops values that stringify to "".
-  defp merge_string_lists(source_reports, field) do
-    source_reports
-    |> Map.take([@family])
-    |> Map.values()
-    |> Enum.flat_map(&List.wrap(Map.get(&1, field)))
-    |> Enum.reject(&is_nil/1)
-    |> Enum.map(&to_string/1)
-    |> Enum.reject(&(&1 == ""))
-    |> Enum.uniq()
-    |> Enum.sort()
-    |> case do
-      [] -> nil
-      values -> values
-    end
   end
 end

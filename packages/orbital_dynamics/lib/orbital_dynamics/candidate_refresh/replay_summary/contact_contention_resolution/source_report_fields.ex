@@ -103,15 +103,6 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.ContactContentionResolu
     end)
   end
 
-  # SourceReportProjection has no numeric map merge.
-  defp value(:merge_numeric_maps, source_reports, field) do
-    source_reports
-    |> Map.take([@family])
-    |> Map.values()
-    |> Enum.map(&Map.get(&1, field))
-    |> Common.merge_numeric_maps()
-  end
-
   defp value(operation, source_reports, field),
     do: SourceReportProjection.value(operation, source_reports, @family, field)
 end
