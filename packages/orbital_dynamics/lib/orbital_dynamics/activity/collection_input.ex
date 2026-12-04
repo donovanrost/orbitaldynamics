@@ -1,7 +1,7 @@
-defmodule OrbitalDynamics.MissionPlan.Activity.CollectionInput do
+defmodule OrbitalDynamics.Activity.CollectionInput do
   @moduledoc false
 
-  alias OrbitalDynamics.MissionPlan.Activity.ExecutionUncertaintyInput
+  alias OrbitalDynamics.Activity.ExecutionUncertaintyInput
 
   def valid_scalar_list?(values) when is_list(values) do
     match?({:ok, _values}, scalar_list_values(values))

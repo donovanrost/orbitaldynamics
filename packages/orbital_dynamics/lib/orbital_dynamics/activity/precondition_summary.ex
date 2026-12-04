@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.MissionPlan.Activity.PreconditionSummary do
+defmodule OrbitalDynamics.Activity.PreconditionSummary do
   @moduledoc false
 
   alias OrbitalDynamics.Frame

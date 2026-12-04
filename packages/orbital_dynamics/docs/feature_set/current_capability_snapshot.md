@@ -19,7 +19,7 @@ Implemented or partially implemented modules and artifacts include:
   explainable local search, and a standalone executable certificate for exact
   enumeration of one declared finite local neighborhood. The certificate makes
   no global-optimality claim and is not a V1/V2/V3 default.
-- Mission planning: `MissionPlan`, `MissionPlan.Activity`, and
+- Mission planning: `MissionPlan`, `Activity`, and
   `Maneuver.ImpulsiveBurn`.
 - Artifacts and reports: `ResultSet`, `ResultSet.Artifact`,
   `ResultSet.Report`, benchmark artifacts, study benchmark artifacts, and Mix

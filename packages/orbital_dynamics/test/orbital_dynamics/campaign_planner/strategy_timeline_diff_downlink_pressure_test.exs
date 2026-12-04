@@ -6,7 +6,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffDownlinkPressureTe
   import OrbitalDynamics.CampaignPlanner.TestSupport
 
   alias OrbitalDynamics.{CadenceImport, OperatorReview, Schema, Timeline}
-  alias OrbitalDynamics.MissionPlan.Activity
+  alias OrbitalDynamics.Activity
 
   test "strategy derives timeline diff refresh from nested station and target objects" do
     prior_plan =

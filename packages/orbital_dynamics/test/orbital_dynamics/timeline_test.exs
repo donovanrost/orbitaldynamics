@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.TimelineTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.MissionPlan.Activity
+  alias OrbitalDynamics.Activity
   alias OrbitalDynamics.{CadenceImport, OperatorReview, Schema, Timeline, TimelineFeedback}
 
   test "declares operational timeline capabilities" do
@@ -5461,9 +5461,11 @@ defmodule OrbitalDynamics.TimelineTest do
     assert OrbitalDynamics.normalize_timeline_activity(activity) ==
              Timeline.normalize_activity(activity)
 
-    assert_raise ArgumentError, ~r/activity must be a map or MissionPlan.Activity/, fn ->
-      Timeline.normalize_activity(:not_an_activity)
-    end
+    assert_raise ArgumentError,
+                 ~r/activity must be a map or an OrbitalDynamics.Activity struct/,
+                 fn ->
+                   Timeline.normalize_activity(:not_an_activity)
+                 end
   end
 
   test "normalizes typed operational activity lists and preserves duplicate identity review" do

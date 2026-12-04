@@ -62,7 +62,7 @@ defmodule OrbitalDynamics.Timeline.LifecycleStateNormalizationPolicy do
   def normalize_lifecycle_value(value, encode_value), do: encode_value.(value)
 
   defp lifecycle_event_aliases do
-    OrbitalDynamics.MissionPlan.Activity.capabilities().lifecycle_event_aliases
+    OrbitalDynamics.Activity.capabilities().lifecycle_event_aliases
     |> Map.new(fn {alias_value, event} -> {alias_value, Atom.to_string(event)} end)
   end
 
@@ -72,7 +72,7 @@ defmodule OrbitalDynamics.Timeline.LifecycleStateNormalizationPolicy do
   end
 
   def activity_status_aliases do
-    OrbitalDynamics.MissionPlan.Activity.capabilities().activity_status_aliases
+    OrbitalDynamics.Activity.capabilities().activity_status_aliases
     |> Map.new(fn {alias_value, status} -> {alias_value, Atom.to_string(status)} end)
   end
 
@@ -82,7 +82,7 @@ defmodule OrbitalDynamics.Timeline.LifecycleStateNormalizationPolicy do
   end
 
   def approval_status_aliases do
-    OrbitalDynamics.MissionPlan.Activity.capabilities().approval_status_aliases
+    OrbitalDynamics.Activity.capabilities().approval_status_aliases
     |> Map.new(fn {alias_value, status} -> {alias_value, Atom.to_string(status)} end)
   end
 end

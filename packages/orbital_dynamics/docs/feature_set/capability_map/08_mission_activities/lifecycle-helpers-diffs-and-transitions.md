@@ -2,7 +2,7 @@
 
 ## Lifecycle helpers and facades
 
-`MissionPlan.Activity` exposes pure lifecycle helpers for the executing,
+`Activity` exposes pure lifecycle helpers for the executing,
 completed, partial, failed, missed, delayed, executed, canceled, approved,
 rejected, and locked artifact states.
 

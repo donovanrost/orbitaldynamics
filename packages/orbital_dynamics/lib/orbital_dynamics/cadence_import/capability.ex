@@ -12,10 +12,9 @@ defmodule OrbitalDynamics.CadenceImport.Capability do
     ready_for_import
     review_required_before_import
   )
-  @cadence_import_statuses ~w(invalid missing not_applicable present)
   def schema_contract, do: @schema_contract
   def schema_version, do: @schema_version
-  def accepted_statuses, do: @cadence_import_statuses
+  def accepted_statuses, do: OrbitalDynamics.Timeline.capabilities().cadence_import_statuses
 
   @doc """
   Declares the artifact-only import-manifest model and known limits.
@@ -151,7 +150,7 @@ defmodule OrbitalDynamics.CadenceImport.Capability do
       ],
       source_review_types: source_review_types(),
       import_statuses: @import_statuses,
-      cadence_import_statuses: @cadence_import_statuses,
+      cadence_import_statuses: accepted_statuses(),
       provider_result_map_value_keys: ProviderResultNormalization.map_value_keys(),
       handoff_row_semantics: [
         :schema_validation_import_rows,

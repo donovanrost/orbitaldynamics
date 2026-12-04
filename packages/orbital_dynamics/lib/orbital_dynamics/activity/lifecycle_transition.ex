@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.MissionPlan.Activity.LifecycleTransition do
+defmodule OrbitalDynamics.Activity.LifecycleTransition do
   @moduledoc false
 
   def status_review(status, status, _status_preserving),

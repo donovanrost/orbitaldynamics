@@ -1472,7 +1472,7 @@ defmodule OrbitalDynamics.Policy do
   end
 
   defp cadence_import_statuses do
-    OrbitalDynamics.CadenceImport.capability().cadence_import_statuses
+    OrbitalDynamics.Timeline.capabilities().cadence_import_statuses
   end
 
   defp model_limits do

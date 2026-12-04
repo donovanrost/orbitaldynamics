@@ -828,11 +828,10 @@ defmodule OrbitalDynamics.Timeline do
       status_transition_categories: @status_transition_categories,
       approval_transition_categories: @approval_transition_categories,
       activity_precondition_statuses:
-        OrbitalDynamics.MissionPlan.Activity.capabilities().precondition_statuses,
-      activity_precondition_types:
-        OrbitalDynamics.MissionPlan.Activity.capabilities().precondition_types,
+        OrbitalDynamics.Activity.capabilities().precondition_statuses,
+      activity_precondition_types: OrbitalDynamics.Activity.capabilities().precondition_types,
       activity_precondition_row_semantics:
-        OrbitalDynamics.MissionPlan.Activity.capabilities().precondition_row_semantics,
+        OrbitalDynamics.Activity.capabilities().precondition_row_semantics,
       diff_helpers: [
         :diff_report,
         :diff_summary
@@ -2244,7 +2243,7 @@ defmodule OrbitalDynamics.Timeline do
   end
 
   def normalize_activity(_activity, _opts),
-    do: raise(ArgumentError, "activity must be a map or MissionPlan.Activity")
+    do: raise(ArgumentError, "activity must be a map or an OrbitalDynamics.Activity struct")
 
   defp normalize_valid_activity(activity, opts) do
     sequence = Keyword.get(opts, :sequence, 1)
@@ -2690,7 +2689,7 @@ defmodule OrbitalDynamics.Timeline do
   end
 
   def transition_activity_status(_activity, _status, _opts),
-    do: raise(ArgumentError, "activity must be a map or MissionPlan.Activity")
+    do: raise(ArgumentError, "activity must be a map or an OrbitalDynamics.Activity struct")
 
   @doc """
   Returns a normalized timeline activity row with a safe lifecycle status transition.
@@ -3031,7 +3030,7 @@ defmodule OrbitalDynamics.Timeline do
   end
 
   def transition_activity_approval_status(_activity, _approval_status, _opts),
-    do: raise(ArgumentError, "activity must be a map or MissionPlan.Activity")
+    do: raise(ArgumentError, "activity must be a map or an OrbitalDynamics.Activity struct")
 
   @doc """
   Returns a normalized timeline activity row with a safe approval-status transition.
@@ -3051,7 +3050,7 @@ defmodule OrbitalDynamics.Timeline do
   @doc """
   Applies a normalized lifecycle event to one timeline activity row.
 
-  The helper is artifact state only: it uses `MissionPlan.Activity` lifecycle
+  The helper is artifact state only: it uses `OrbitalDynamics.Activity` lifecycle
   event aliases to derive the replacement state, validates the resulting status
   and approval transitions with timeline review semantics, and does not mutate
   schedules, grant operator authority, or execute commands.
@@ -3083,7 +3082,7 @@ defmodule OrbitalDynamics.Timeline do
   end
 
   def apply_lifecycle_event(_activity, _event, _opts),
-    do: raise(ArgumentError, "activity must be a map or MissionPlan.Activity")
+    do: raise(ArgumentError, "activity must be a map or an OrbitalDynamics.Activity struct")
 
   @doc """
   Applies a normalized lifecycle event to one timeline activity row.
@@ -4162,9 +4161,9 @@ defmodule OrbitalDynamics.Timeline do
     )
   end
 
-  defp activity_to_map(%OrbitalDynamics.MissionPlan.Activity{} = activity) do
+  defp activity_to_map(%OrbitalDynamics.Activity{} = activity) do
     activity
-    |> OrbitalDynamics.MissionPlan.Activity.to_map()
+    |> OrbitalDynamics.Activity.to_map()
     |> activity_to_map()
   end
 

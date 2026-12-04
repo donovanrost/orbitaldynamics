@@ -34,7 +34,7 @@ defmodule OrbitalDynamics.Timeline.ContactDirectionNormalizationPolicy do
   end
 
   def provider_direction_aliases do
-    OrbitalDynamics.MissionPlan.Activity.capabilities().contact_direction_aliases
+    OrbitalDynamics.Activity.capabilities().contact_direction_aliases
     |> Map.new(fn {alias_value, direction} -> {alias_value, Atom.to_string(direction)} end)
   end
 
@@ -48,7 +48,7 @@ defmodule OrbitalDynamics.Timeline.ContactDirectionNormalizationPolicy do
   end
 
   defp contact_direction_values do
-    OrbitalDynamics.MissionPlan.Activity.capabilities().contact_directions
+    OrbitalDynamics.Activity.capabilities().contact_directions
     |> Enum.map(&Atom.to_string/1)
   end
 end

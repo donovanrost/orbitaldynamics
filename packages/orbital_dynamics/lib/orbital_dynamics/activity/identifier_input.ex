@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.MissionPlan.Activity.IdentifierInput do
+defmodule OrbitalDynamics.Activity.IdentifierInput do
   @moduledoc false
 
   @stable_id_pattern ~r/^[A-Za-z0-9][A-Za-z0-9._:@-]*$/

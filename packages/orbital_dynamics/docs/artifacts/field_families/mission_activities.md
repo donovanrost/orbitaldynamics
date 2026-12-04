@@ -1,7 +1,7 @@
 # Mission Activities
 
 Typed mission-plan activities are the local operational activity ingress for
-planner APIs. `MissionPlan.Activity.from_map!/1` accepts atom-keyed structs/maps
+planner APIs. `Activity.from_map!/1` accepts atom-keyed structs/maps
 and JSON-style string-keyed maps, including top-level `activity_type` as an
 input alias for canonical `type`, plus `start_s`/`end_s` and
 `starts_at_s`/`ends_at_s` aliases, while `to_artifact_map/1` emits string-keyed
@@ -136,7 +136,7 @@ same canonical `station_capacity_reduced` reason.
 Typed activities preserve top-level `capacity_fraction`,
 `station_capacity_fraction`, and `capacity_pack_capacity_fraction` as bounded
 station-capacity evidence, so provider-authored reduced-capacity context can
-round trip through `MissionPlan.Activity` and operational timeline activity
+round trip through `Activity` and operational timeline activity
 contexts without becoming a station reservation or execution authority.
 Typed activities also preserve direct station-calendar identity/status context
 (`station_calendar_entry_id`, `station_calendar_provider_id`,
@@ -203,7 +203,7 @@ handoffs cannot publish stale maneuver execution assumptions. Resource margin fi
 bounded to `0.0..1.0` at typed activity construction, map ingress, executable
 schema validation, and exported JSON Schema boundaries. Typed activities also
 preserve non-negative `battery_energy_generated_wh` evidence through typed
-`MissionPlan.Activity` ingress/egress and study-manifest loading, accepting
+`Activity` ingress/egress and study-manifest loading, accepting
 declared generated-energy aliases such as `energy_generated_wh`,
 `estimated_energy_generated_wh`, `estimated_battery_energy_generated_wh`, and
 `planned_energy_generated_wh` before review/import handoff. Typed activities also preserve explicit
@@ -297,7 +297,7 @@ planner handoff.
 Programmatic `MissionPlan` compilation applies the same inherited scope to
 scenario metadata and rejects activities that declare a different scenario or
 spacecraft scope than the parent plan.
-`MissionPlan.Activity.capabilities/0` is also exposed under
+`Activity.capabilities/0` is also exposed under
 `OrbitalDynamics.capability_catalog().planning.mission_plan_activity` so adapters can
 discover supported activity types, status values, approval statuses, contact
 directions, lifecycle helper names, top-level facade names, unit-interval

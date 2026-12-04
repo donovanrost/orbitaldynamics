@@ -1,7 +1,7 @@
-defmodule OrbitalDynamics.MissionPlan.Activity.ScalarInput do
+defmodule OrbitalDynamics.Activity.ScalarInput do
   @moduledoc false
 
-  alias OrbitalDynamics.MissionPlan.Activity.ExecutionUncertaintyInput
+  alias OrbitalDynamics.Activity.ExecutionUncertaintyInput
 
   def optional_boolean!(nil), do: nil
   def optional_boolean!(value) when is_boolean(value), do: value

@@ -206,7 +206,7 @@ slew angles, pointing error/status/model/source/confidence, explicit attitude
 mode/target, roll/pitch/yaw, attitude error/status/model/source/confidence, and
 planned-versus-realized pointing target/mode/delta fields flow through
 timeline-feedback, operator-review, and Cadence-import rows without claiming an
-attitude propagator. `MissionPlan.Activity` and `study_manifest.v1` now accept
+attitude propagator. `Activity` and `study_manifest.v1` now accept
 declared product data-volume, required downlink, collection/delivery latency,
 planned/actual throughput, resource source/trust/provenance, margin, battery,
 availability/degraded mode, incompatible/suppressed activity type, pointing,

@@ -38,6 +38,7 @@ defmodule OrbitalDynamics do
   alias OrbitalDynamics.FrameTransform
   alias OrbitalDynamics.ForceModels.AtmosphericDrag
   alias OrbitalDynamics.ManeuverReview
+  alias OrbitalDynamics.Activity
   alias OrbitalDynamics.MissionPlan
   alias OrbitalDynamics.OperationalScale
   alias OrbitalDynamics.OperationalReadiness
@@ -174,7 +175,7 @@ defmodule OrbitalDynamics do
         orbit_data: OrbitData.capabilities()
       },
       planning: %{
-        mission_plan_activity: MissionPlan.Activity.capabilities(),
+        mission_plan_activity: Activity.capabilities(),
         activity_templates: ActivityTemplateCatalog.capabilities(),
         candidate_refresh: CandidateRefresh.capabilities(),
         optimizer: optimizer_capabilities(),
@@ -582,7 +583,7 @@ defmodule OrbitalDynamics do
   Builds a typed mission-plan activity from an atom-keyed or JSON/string-keyed map.
   """
   def mission_plan_activity_from_map!(activity) do
-    MissionPlan.Activity.from_map!(activity)
+    Activity.from_map!(activity)
   end
 
   @doc """
@@ -596,7 +597,7 @@ defmodule OrbitalDynamics do
   Returns a string-keyed mission-plan activity map for JSON-facing artifacts.
   """
   def mission_plan_activity_to_artifact_map(activity) do
-    MissionPlan.Activity.to_artifact_map(activity)
+    Activity.to_artifact_map(activity)
   end
 
   @doc """
@@ -604,8 +605,8 @@ defmodule OrbitalDynamics do
   """
   def mission_plan_activity_put_status!(activity, status) do
     activity
-    |> MissionPlan.Activity.from_map!()
-    |> MissionPlan.Activity.put_status!(status)
+    |> Activity.from_map!()
+    |> Activity.put_status!(status)
   end
 
   @doc """
@@ -620,8 +621,8 @@ defmodule OrbitalDynamics do
   """
   def mission_plan_activity_status_transition(activity, status) do
     activity
-    |> MissionPlan.Activity.from_map!()
-    |> MissionPlan.Activity.status_transition(status)
+    |> Activity.from_map!()
+    |> Activity.status_transition(status)
   end
 
   @doc """
@@ -629,8 +630,8 @@ defmodule OrbitalDynamics do
   """
   def mission_plan_activity_transition_status!(activity, status) do
     activity
-    |> MissionPlan.Activity.from_map!()
-    |> MissionPlan.Activity.transition_status!(status)
+    |> Activity.from_map!()
+    |> Activity.transition_status!(status)
   end
 
   @doc """
@@ -645,8 +646,8 @@ defmodule OrbitalDynamics do
   """
   def mission_plan_activity_precondition_summary(activity) do
     activity
-    |> MissionPlan.Activity.from_map!()
-    |> MissionPlan.Activity.precondition_summary()
+    |> Activity.from_map!()
+    |> Activity.precondition_summary()
   end
 
   @doc """
@@ -654,8 +655,8 @@ defmodule OrbitalDynamics do
   """
   def mission_plan_activity_put_approval_status!(activity, approval_status) do
     activity
-    |> MissionPlan.Activity.from_map!()
-    |> MissionPlan.Activity.put_approval_status!(approval_status)
+    |> Activity.from_map!()
+    |> Activity.put_approval_status!(approval_status)
   end
 
   @doc """
@@ -670,8 +671,8 @@ defmodule OrbitalDynamics do
   """
   def mission_plan_activity_approval_transition(activity, approval_status) do
     activity
-    |> MissionPlan.Activity.from_map!()
-    |> MissionPlan.Activity.approval_transition(approval_status)
+    |> Activity.from_map!()
+    |> Activity.approval_transition(approval_status)
   end
 
   @doc """
@@ -679,8 +680,8 @@ defmodule OrbitalDynamics do
   """
   def mission_plan_activity_transition_approval_status!(activity, approval_status) do
     activity
-    |> MissionPlan.Activity.from_map!()
-    |> MissionPlan.Activity.transition_approval_status!(approval_status)
+    |> Activity.from_map!()
+    |> Activity.transition_approval_status!(approval_status)
   end
 
   @doc """
@@ -695,8 +696,8 @@ defmodule OrbitalDynamics do
   """
   def mission_plan_activity_apply_lifecycle_event!(activity, event) do
     activity
-    |> MissionPlan.Activity.from_map!()
-    |> MissionPlan.Activity.apply_lifecycle_event!(event)
+    |> Activity.from_map!()
+    |> Activity.apply_lifecycle_event!(event)
   end
 
   @doc """
@@ -711,8 +712,8 @@ defmodule OrbitalDynamics do
   """
   def mission_plan_activity_approve!(activity) do
     activity
-    |> MissionPlan.Activity.from_map!()
-    |> MissionPlan.Activity.approve!()
+    |> Activity.from_map!()
+    |> Activity.approve!()
   end
 
   @doc """
@@ -727,8 +728,8 @@ defmodule OrbitalDynamics do
   """
   def mission_plan_activity_reject!(activity) do
     activity
-    |> MissionPlan.Activity.from_map!()
-    |> MissionPlan.Activity.reject!()
+    |> Activity.from_map!()
+    |> Activity.reject!()
   end
 
   @doc """
@@ -743,8 +744,8 @@ defmodule OrbitalDynamics do
   """
   def mission_plan_activity_lock!(activity) do
     activity
-    |> MissionPlan.Activity.from_map!()
-    |> MissionPlan.Activity.lock!()
+    |> Activity.from_map!()
+    |> Activity.lock!()
   end
 
   @doc """
@@ -759,8 +760,8 @@ defmodule OrbitalDynamics do
   """
   def mission_plan_activity_start_execution!(activity) do
     activity
-    |> MissionPlan.Activity.from_map!()
-    |> MissionPlan.Activity.start_execution!()
+    |> Activity.from_map!()
+    |> Activity.start_execution!()
   end
 
   @doc """
@@ -775,8 +776,8 @@ defmodule OrbitalDynamics do
   """
   def mission_plan_activity_record_execution!(activity) do
     activity
-    |> MissionPlan.Activity.from_map!()
-    |> MissionPlan.Activity.record_execution!()
+    |> Activity.from_map!()
+    |> Activity.record_execution!()
   end
 
   @doc """
@@ -791,8 +792,8 @@ defmodule OrbitalDynamics do
   """
   def mission_plan_activity_record_completion!(activity) do
     activity
-    |> MissionPlan.Activity.from_map!()
-    |> MissionPlan.Activity.record_completion!()
+    |> Activity.from_map!()
+    |> Activity.record_completion!()
   end
 
   @doc """
@@ -807,8 +808,8 @@ defmodule OrbitalDynamics do
   """
   def mission_plan_activity_record_partial!(activity) do
     activity
-    |> MissionPlan.Activity.from_map!()
-    |> MissionPlan.Activity.record_partial!()
+    |> Activity.from_map!()
+    |> Activity.record_partial!()
   end
 
   @doc """
@@ -823,8 +824,8 @@ defmodule OrbitalDynamics do
   """
   def mission_plan_activity_record_failure!(activity) do
     activity
-    |> MissionPlan.Activity.from_map!()
-    |> MissionPlan.Activity.record_failure!()
+    |> Activity.from_map!()
+    |> Activity.record_failure!()
   end
 
   @doc """
@@ -839,8 +840,8 @@ defmodule OrbitalDynamics do
   """
   def mission_plan_activity_record_miss!(activity) do
     activity
-    |> MissionPlan.Activity.from_map!()
-    |> MissionPlan.Activity.record_miss!()
+    |> Activity.from_map!()
+    |> Activity.record_miss!()
   end
 
   @doc """
@@ -855,8 +856,8 @@ defmodule OrbitalDynamics do
   """
   def mission_plan_activity_delay!(activity) do
     activity
-    |> MissionPlan.Activity.from_map!()
-    |> MissionPlan.Activity.delay!()
+    |> Activity.from_map!()
+    |> Activity.delay!()
   end
 
   @doc """
@@ -871,8 +872,8 @@ defmodule OrbitalDynamics do
   """
   def mission_plan_activity_cancel!(activity) do
     activity
-    |> MissionPlan.Activity.from_map!()
-    |> MissionPlan.Activity.cancel!()
+    |> Activity.from_map!()
+    |> Activity.cancel!()
   end
 
   @doc """

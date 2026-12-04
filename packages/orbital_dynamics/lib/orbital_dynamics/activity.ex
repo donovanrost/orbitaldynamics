@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.MissionPlan.Activity do
+defmodule OrbitalDynamics.Activity do
   @moduledoc """
   Typed mission timeline activities.
 
@@ -11,7 +11,7 @@ defmodule OrbitalDynamics.MissionPlan.Activity do
 
   alias OrbitalDynamics.{Frame, Vector3}
 
-  alias OrbitalDynamics.MissionPlan.Activity.{
+  alias OrbitalDynamics.Activity.{
     CollectionInput,
     ExecutionUncertaintyInput,
     IdentifierInput,

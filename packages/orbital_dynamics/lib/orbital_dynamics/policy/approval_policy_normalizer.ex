@@ -594,7 +594,7 @@ defmodule OrbitalDynamics.Policy.ApprovalPolicyNormalizer do
   end
 
   defp cadence_import_statuses do
-    OrbitalDynamics.CadenceImport.capability().cadence_import_statuses
+    OrbitalDynamics.Timeline.capabilities().cadence_import_statuses
   end
 
   defp stable_id?(value) when is_binary(value), do: Regex.match?(@stable_id_pattern, value)

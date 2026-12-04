@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.MissionPlan.Activity.ExecutionUncertaintyInput do
+defmodule OrbitalDynamics.Activity.ExecutionUncertaintyInput do
   @moduledoc false
 
   def optional!(nil), do: nil

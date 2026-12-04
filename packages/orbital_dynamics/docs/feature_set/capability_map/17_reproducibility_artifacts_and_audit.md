@@ -582,7 +582,7 @@ work, a **partial** executable-schema track, and **near-term** / **later** /
   delta-v 3-sigma vectors, and source labels used by timeline/review handoffs,
   with standalone executable validation for the same confidence bounds,
   type-alias boundary, and uncertainty-map shape.
-- `MissionPlan.Activity.from_map!/1` parses clean numeric-string timing,
+- `Activity.from_map!/1` parses clean numeric-string timing,
   impulsive-burn epoch/delta-v, known execution-uncertainty numeric fields, and
   trimmed case-insensitive JSON-style `locked` / `allow_overlap?` booleans at the
   typed activity artifact boundary while preserving malformed numeric strings or

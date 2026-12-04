@@ -549,9 +549,9 @@ defmodule OrbitalDynamics.TimelineFeedback do
   defp planned_activity_for_timeline_row(activity, _timeline_row),
     do: planned_activity_to_map(activity)
 
-  defp planned_activity_to_map(%OrbitalDynamics.MissionPlan.Activity{} = activity) do
+  defp planned_activity_to_map(%OrbitalDynamics.Activity{} = activity) do
     activity
-    |> OrbitalDynamics.MissionPlan.Activity.to_map()
+    |> OrbitalDynamics.Activity.to_map()
     |> stringify_keys()
   end
 

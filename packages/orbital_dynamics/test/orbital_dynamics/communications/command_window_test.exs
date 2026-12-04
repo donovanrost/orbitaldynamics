@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.Communications.CommandWindowTest do
 
   alias OrbitalDynamics.Communications.CommandWindow
   alias OrbitalDynamics.CadenceImport
-  alias OrbitalDynamics.MissionPlan.Activity
+  alias OrbitalDynamics.Activity
   alias OrbitalDynamics.OperatorReview
   alias OrbitalDynamics.Schema
 

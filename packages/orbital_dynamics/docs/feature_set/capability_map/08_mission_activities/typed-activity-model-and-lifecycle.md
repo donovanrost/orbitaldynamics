@@ -4,14 +4,14 @@ Status: **implemented**.
 
 ## Activity types
 
-`MissionPlan.Activity` supports `coast`, `impulsive_burn`, `observe`,
+`Activity` supports `coast`, `impulsive_burn`, `observe`,
 `downlink`, `slew`, `command`, `tracking`, `health_check`, and
 `planned_contact`. `MissionPlan` validates bounds and overlap. Non-dynamics
 activities survive as metadata.
 
 ## Capability catalog
 
-- `MissionPlan.Activity.capabilities/0` publishes the supported
+- `Activity.capabilities/0` publishes the supported
   activity/status/approval/direction values and boundary limits through the
   top-level capability catalog. This includes first-class attitude activities
   for declared pointing/hold operations.
@@ -232,7 +232,7 @@ Provider alias normalization:
   timeline report, so campaign-level review/import queues can route clear,
   blocked, or review-required activity preconditions without reopening the full
   timeline rows or granting execution authority.
-- `MissionPlan.Activity.capabilities/0` publishes the precondition status
+- `Activity.capabilities/0` publishes the precondition status
   vocabulary, row semantics, and emitted precondition types, so adapters do not
   infer them from helper output.
 - Operational timeline rows derive the same schema-visible precondition status,

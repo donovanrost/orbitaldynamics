@@ -8,7 +8,7 @@ defmodule OrbitalDynamics.MissionPlan do
   """
 
   alias OrbitalDynamics.Maneuver.ImpulsiveBurn
-  alias OrbitalDynamics.MissionPlan.Activity
+  alias OrbitalDynamics.Activity
   alias OrbitalDynamics.{CentralBody, Epoch, Scenario, Spacecraft, StateVector, Timeline}
 
   @enforce_keys [:id, :spacecraft, :initial_state, :horizon_s, :output_step_s, :central_body]

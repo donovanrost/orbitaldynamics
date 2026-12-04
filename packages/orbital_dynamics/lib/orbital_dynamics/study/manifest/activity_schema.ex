@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Study.Manifest.ActivitySchema do
   @moduledoc false
 
-  alias OrbitalDynamics.MissionPlan.Activity
+  alias OrbitalDynamics.Activity
 
   def json_schema do
     object_property(

@@ -161,7 +161,7 @@ planner and Cadence-import artifacts:
 
 ```elixir
 alias OrbitalDynamics.MissionPlan
-alias OrbitalDynamics.MissionPlan.Activity
+alias OrbitalDynamics.Activity
 
 plan =
   MissionPlan.new!(:ops_checkout, spacecraft, state,

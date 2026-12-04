@@ -1273,7 +1273,7 @@ defmodule OrbitalDynamics.Communications.CommandWindow do
     get_in(row, ["source_activity", field])
   end
 
-  defp normalize_source_activity(%OrbitalDynamics.MissionPlan.Activity{} = activity), do: activity
+  defp normalize_source_activity(%OrbitalDynamics.Activity{} = activity), do: activity
 
   defp normalize_source_activity(%{} = activity) do
     activity

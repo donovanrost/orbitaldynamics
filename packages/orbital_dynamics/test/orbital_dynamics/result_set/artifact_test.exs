@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.ResultSet.ArtifactTest do
 
   alias OrbitalDynamics.ResultSet.Artifact
   alias OrbitalDynamics.MissionPlan
-  alias OrbitalDynamics.MissionPlan.Activity
+  alias OrbitalDynamics.Activity
 
   alias OrbitalDynamics.{
     CentralBody,

@@ -1,8 +1,8 @@
-defmodule OrbitalDynamics.MissionPlan.ActivityTest do
+defmodule OrbitalDynamics.ActivityTest do
   use ExUnit.Case, async: true
 
   alias OrbitalDynamics.Frame
-  alias OrbitalDynamics.MissionPlan.Activity
+  alias OrbitalDynamics.Activity
 
   test "declares typed activity capabilities" do
     assert %{

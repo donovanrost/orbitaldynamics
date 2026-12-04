@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.TimelineFeedbackTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.MissionPlan.Activity
+  alias OrbitalDynamics.Activity
   alias OrbitalDynamics.{Schema, Timeline, TimelineFeedback}
 
   defmodule RejectingStableIdValidation do
