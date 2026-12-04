@@ -91,6 +91,8 @@ defmodule RefinedFleetPathProfile do
             ),
           reduce: %{} do
         acc ->
+          proofs = asset["terminal_path_evidence"]["beam_interval_proofs"] || []
+
           samples =
             for row <- level["samples"] || [],
                 t = row["epoch_s"],
@@ -98,9 +100,14 @@ defmodule RefinedFleetPathProfile do
                 rule <- row["rules"],
                 rule["rule_id"] == "reflected_beam" do
               reason =
-                if Map.has_key?(rule, "beam_interval_proof_index"),
-                  do: "certified_cone_misses_body",
-                  else: reasons(rule["checks"])
+                if Map.has_key?(rule, "beam_interval_proof_index") do
+                  case Enum.fetch!(proofs, rule["beam_interval_proof_index"])["method"] do
+                    "fixed_hold_reflected_cone_misses_body" -> "certified_cone_misses_body"
+                    "all_exclusion_regions_below_horizon" -> "certified_regions_below_horizon"
+                  end
+                else
+                  reasons(rule["checks"])
+                end
 
               {t, reason}
             end

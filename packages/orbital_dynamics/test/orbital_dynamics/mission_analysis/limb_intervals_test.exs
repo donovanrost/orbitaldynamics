@@ -4,10 +4,84 @@ defmodule OrbitalDynamics.MissionAnalysis.LimbIntervalsTest do
   alias OrbitalDynamics.MissionAnalysis.{ConstellationScaling, ReferenceMission}
   alias OrbitalDynamics.SphericalScene
   alias OrbitalDynamics.MissionAnalysis.Attitude.Reference
-  alias OrbitalDynamics.MissionAnalysis.Path.LimbIntervals
+  alias OrbitalDynamics.MissionAnalysis.Path.{BeamIntervals, LimbIntervals}
 
   test "an enclosure touching the body is uncertifiable" do
     assert LimbIntervals.clearance_range({1, 0, 0}, {6500, 0, 0}, 122, 6378) == nil
+  end
+
+  test "every cap edge must clear the widest horizon despite rotation and spacecraft motion" do
+    center = {7000, 0, 0}
+    radius = 6378
+    cap = 0.01
+    horizon = :math.acos(radius / 7000)
+    axis = fn angle -> {:math.cos(angle), :math.sin(angle), 0} end
+    grazing = {axis.(horizon + cap), cap}
+    near = {axis.(horizon + cap + 0.001), cap}
+    far = {axis.(:math.pi()), cap}
+
+    assert is_number(BeamIntervals.hidden_margin([far, near], center, 0, radius, 0))
+    assert BeamIntervals.hidden_margin([far, grazing], center, 0, radius, 0) == nil
+    assert BeamIntervals.hidden_margin([near], center, 0, radius, 0.002) == nil
+    assert BeamIntervals.hidden_margin([near], center, 10, radius, 0) == nil
+    assert BeamIntervals.hidden_margin([far], center, 622, radius, 0) == nil
+    assert BeamIntervals.hidden_margin([], center, 0, radius, 0) == nil
+  end
+
+  test "an additional visible cap keeps exact first beam violations" do
+    {mission, study} = ConstellationScaling.distinct_inputs!(6)
+    opts = [include_samples: false, refined_screen: true, limb_intervals: true]
+    key = ["attitude_planning", "horizon_coverage", "assets", "demo-4", "terminal_path_evidence"]
+
+    proofs = fn e ->
+      Enum.filter(
+        e["beam_interval_proofs"] || [],
+        &(&1["method"] == "all_exclusion_regions_below_horizon")
+      )
+    end
+
+    initial = Reference.run!(mission, study, Keyword.put(opts, :beam_intervals, true))
+    assert proofs.(get_in(initial, key)) != []
+
+    study =
+      update_in(study, ["path_constraints", "assets", "demo-4", "rules"], fn rules ->
+        Enum.map(rules, fn rule ->
+          if rule["model"] == "reflected_beam" do
+            update_in(
+              rule,
+              ["configuration", "exclusion_regions"],
+              &(&1 ++
+                  [
+                    %{
+                      "id" => "wide",
+                      "latitude_deg" => 0,
+                      "longitude_deg" => 0,
+                      "radius_km" => 20_000
+                    }
+                  ])
+            )
+          else
+            rule
+          end
+        end)
+      end)
+
+    exact = get_in(Reference.run!(mission, study, opts), key)
+
+    optimized =
+      get_in(Reference.run!(mission, study, Keyword.put(opts, :beam_intervals, true)), key)
+
+    assert proofs.(optimized) == []
+    assert exact["status"] == "violated"
+
+    for {level, original} <- Enum.zip(optimized["levels"], exact["levels"]) do
+      assert level["first_issue"] == original["first_issue"]
+
+      assert Enum.any?(
+               level["first_issue"]["rules"],
+               &(&1["rule_id"] == "reflected_beam" and &1["status"] == "violated")
+             )
+    end
   end
 
   test "unknown optics and blocked terminal modes retain exact reflected-beam evidence" do
@@ -149,12 +223,29 @@ defmodule OrbitalDynamics.MissionAnalysis.LimbIntervalsTest do
               i = row["beam_interval_proof_index"] ->
                 proof = Enum.fetch!(e["beam_interval_proofs"], i)
                 assert proof["rule_id"] == old["rule_id"] and old["status"] == "supported"
-                assert proof["min_axis_limb_clearance_deg"] > proof["cone_half_angle_deg"]
 
                 assert sample["epoch_s"] >= proof["starts_at_s"] and
                          sample["epoch_s"] <= proof["ends_at_s"]
 
-                assert old["metrics"]["cone_misses_body"] == true
+                case proof["method"] do
+                  "fixed_hold_reflected_cone_misses_body" ->
+                    assert proof["min_axis_limb_clearance_deg"] > proof["cone_half_angle_deg"]
+                    assert old["metrics"]["cone_misses_body"] == true
+
+                  "all_exclusion_regions_below_horizon" ->
+                    assert proof["min_region_horizon_clearance_deg"] > 0
+                    assert proof["region_count"] > 0
+
+                    assert Enum.all?(
+                             old["checks"],
+                             &(&1["reason"] in [
+                                 "region_not_visible",
+                                 "cone_misses_body",
+                                 "solar_disk_fully_occulted",
+                                 "non_reflecting_back_face_by_assumption"
+                               ])
+                           )
+                end
 
               true ->
                 assert row == old

@@ -236,3 +236,15 @@ Four local workers ran the 2,000-spacecraft memory-profiled benchmark twice per 
 | 2 | Enabled | 48.82 s | 97.60 s | 1.48 GB | 3.44 GB |
 
 All runs matched the analysis, decision, window and physics hashes, found 350 opportunities and scheduled five activities. Each used 655,589 path evaluations against the one-million limit, and 8,645 resource evaluations. These runs measure the existing 2,000-spacecraft fixture.
+
+## Certifying that all exclusion regions stay below the horizon
+
+With `--beam-intervals`, a fixed terminal hold can now use a second proof when the existing reflected-cone clearance bound is inconclusive. The proof uses the original evaluator's spherical horizon and exclusion-region radii. It requires known back-face behavior, a reflecting mode and one validated campaign interpolation bracket. At runtime the sampled state must still match the certified attitude, time interval and position enclosure.
+
+For a spacecraft position ball of reach `d` centered at distance `r` from the origin of a body of radius `R`, the radial direction can change by at most `asin(d/r)`. The widest visible surface cap has half-angle `acos(R/(r+d))`. For each region, start with the angular separation between the position-ball center and the region direction at hold start. Subtract the directional spread, the full hold's absolute change in unwrapped Earth rotation, the visible cap half-angle, the region's angular radius and an outward numerical allowance. Every region must strictly clear the rule guard. Otherwise ordinary evaluation handles the block. A first unsupported sample still records the complete exact checks.
+
+The existing beam-proof index can now reference method `all_exclusion_regions_below_horizon`. Its record gives the region count, minimum angular clearance over all region edges and maximum rotation allowance. To separate the two certificate types and count remaining callbacks, run the refined benchmark with `--beam-intervals --shared-sun --idle-battery-bounds --discovery-workers 4 --beam-outcomes`.
+
+At 100 spacecraft with cone proofs already enabled, 8,275 of 18,741 remaining exact final-horizon beam callbacks returned `region_not_visible`. Adding the new bound reduced exact beam callbacks to 11,791, saving 6,950 evaluations. Some newly certified epochs previously returned a cone miss first, and some below-horizon samples still required exact checks.
+
+At 2,000 spacecraft, exact final-horizon beam callbacks fell from 471,787 to 197,832. Total charged path evaluations fell from 655,589 to 381,634. Scheduling took 40.7 s before and 35.5 s after in these single profiled runs. The analyses, windows, activities and decisions matched. A separate per-asset comparison matched terminal motions, every cadence's coverage and first-issue record, and every tested sample's epoch, mode, scope, status and per-rule statuses. All 524 violated horizon outcomes remained visible. The complete physics report fingerprint changes because supported samples can now reference the new proof.
