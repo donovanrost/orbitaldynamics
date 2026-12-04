@@ -24,8 +24,8 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.StationReservation do
     "station_reservation_hold_import_readiness_summary"
   ]
 
-  def reports(refresh, source_result_artifacts_fun, inherit_fun) do
-    Collection.reports(refresh, source_result_artifacts_fun, inherit_fun,
+  def reports(refresh, inherit_fun) do
+    Collection.reports(refresh, inherit_fun,
       direct: Collection.direct_paths(@fields),
       result_artifact: [:artifact | @fields],
       entries: &entries/2,

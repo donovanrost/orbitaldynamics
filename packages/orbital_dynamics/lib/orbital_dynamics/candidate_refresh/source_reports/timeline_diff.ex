@@ -53,22 +53,20 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.TimelineDiff do
     "replacement_activity_context"
   ]
 
-  def reports(refresh, source_result_artifacts_fun, inherit_fun) do
+  def reports(refresh, inherit_fun) do
     refresh
     |> Collection.direct_entries(Collection.direct_paths(@direct_keys), &entries/2)
     |> Kernel.++(
       Collection.result_artifact_entries(
         refresh,
-        source_result_artifacts_fun,
         &inherit_top_level_trust_boundary/2,
         [:artifact_as_is | @nested_keys],
         &entries/2,
         :lists
       ) ++
-        transition_application_reports(refresh, source_result_artifacts_fun) ++
+        transition_application_reports(refresh) ++
         Collection.review_entries(
           refresh,
-          source_result_artifacts_fun,
           inherit_fun,
           &review_report/3,
           build_order: :direct_first
@@ -90,7 +88,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.TimelineDiff do
 
   # Direct transition application reports and those of result artifacts
   # (themselves and their field, not inheriting a trust boundary).
-  defp transition_application_reports(refresh, source_result_artifacts_fun) do
+  defp transition_application_reports(refresh) do
     Collection.direct_entries(
       refresh,
       Collection.direct_paths(@transition_application_keys),
@@ -98,7 +96,6 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.TimelineDiff do
     ) ++
       Collection.result_artifact_entries(
         refresh,
-        source_result_artifacts_fun,
         fn report, _artifact -> report end,
         [:artifact, "timeline_transition_application_report"],
         &transition_application_entries/2

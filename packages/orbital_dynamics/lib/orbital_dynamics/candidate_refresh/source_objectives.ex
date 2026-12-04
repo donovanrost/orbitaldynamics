@@ -30,9 +30,6 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceObjectives do
   alias OrbitalDynamics.CandidateRefresh.SourceReports.LinkCapacity,
     as: LinkCapacitySourceReports
 
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.Collection,
-    as: SourceReportCollection
-
   alias OrbitalDynamics.CandidateRefresh.SourceReports.Objective,
     as: ObjectiveSourceReports
 
@@ -66,24 +63,23 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceObjectives do
 
   defp source_report_objective_routes do
     [
-      {&TimelineDiffSourceReports.reports/3, &TimelineDiff.objectives/1},
-      {&ObjectiveSourceReports.objective_satisfaction_reports/3,
+      {&TimelineDiffSourceReports.reports/2, &TimelineDiff.objectives/1},
+      {&ObjectiveSourceReports.objective_satisfaction_reports/2,
        &ObjectiveSatisfaction.objectives/1},
-      {&ObjectiveSourceReports.objective_tradeoff_reports/3, &ObjectiveTradeoff.objectives/1},
-      {&ScoreTermSourceReports.reports/3, &ScoreTerm.objectives/1},
-      {&ConstraintSourceReports.reports/3, &Constraint.objectives/1},
-      {&ResourceSourceReports.resource_projection_reports/3, &ResourceProjection.objectives/1},
-      {&ContactContentionResolutionSourceReports.reports/3,
+      {&ObjectiveSourceReports.objective_tradeoff_reports/2, &ObjectiveTradeoff.objectives/1},
+      {&ScoreTermSourceReports.reports/2, &ScoreTerm.objectives/1},
+      {&ConstraintSourceReports.reports/2, &Constraint.objectives/1},
+      {&ResourceSourceReports.resource_projection_reports/2, &ResourceProjection.objectives/1},
+      {&ContactContentionResolutionSourceReports.reports/2,
        &ContactContentionResolution.objectives/1},
-      {&ContactAllocationSourceReports.reports/3, &ContactAllocation.objectives/1},
-      {&LinkCapacitySourceReports.reports/3, &LinkCapacity.objectives/1}
+      {&ContactAllocationSourceReports.reports/2, &ContactAllocation.objectives/1},
+      {&LinkCapacitySourceReports.reports/2, &LinkCapacity.objectives/1}
     ]
   end
 
   defp inherited_result_artifact_source_reports(refresh, source_reports_fun) do
     source_reports_fun.(
       refresh,
-      &SourceReportCollection.result_artifacts/1,
       &ResultArtifactTrustBoundary.inherit/2
     )
   end

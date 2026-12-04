@@ -29,8 +29,8 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.TimelineTransitionAppli
     "cadence_import_manifest" => "rows.source_review_row"
   }
 
-  def reports(refresh, source_result_artifacts_fun, inherit_fun) do
-    Collection.reports(refresh, source_result_artifacts_fun, inherit_fun,
+  def reports(refresh, inherit_fun) do
+    Collection.reports(refresh, inherit_fun,
       direct: Collection.direct_paths(@report_keys) ++ Collection.direct_paths(@summary_keys),
       result_artifact: [:artifact_as_is | @summary_keys ++ @report_keys],
       entries: &entries/2,

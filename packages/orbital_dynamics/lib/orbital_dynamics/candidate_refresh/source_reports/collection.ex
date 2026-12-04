@@ -53,7 +53,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.Collection do
       result artifacts, review artifacts and collected reports;
     * `:report?` - the final report predicate.
   """
-  def reports(refresh, result_artifacts_fun, inherit_fun, family) do
+  def reports(refresh, inherit_fun, family) do
     report? = Keyword.fetch!(family, :report?)
     keyword_lists = Keyword.get(family, :keyword_lists, :maps)
 
@@ -72,7 +72,6 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.Collection do
     |> Kernel.++(
       result_artifact_entries(
         refresh,
-        result_artifacts_fun,
         inherit_fun,
         Keyword.fetch!(family, :result_artifact),
         entries,
@@ -82,7 +81,6 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.Collection do
     |> Kernel.++(
       review_entries(
         refresh,
-        result_artifacts_fun,
         inherit_fun,
         Keyword.get(family, :review),
         build_order: Keyword.get(family, :review_build_order, :result_artifacts_first),
@@ -210,14 +208,13 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.Collection do
   """
   def result_artifact_entries(
         refresh,
-        result_artifacts_fun,
         inherit_fun,
         fields,
         entries,
         encoding \\ :maps
       ) do
     refresh
-    |> result_artifacts_fun.()
+    |> result_artifacts()
     |> Enum.flat_map(fn {path, artifact} ->
       artifact = encode(artifact, encoding)
 
@@ -250,11 +247,11 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.Collection do
   default, or `:direct_first`), which decides the error raised when both
   fail. `keyword_lists:` encodes the result artifacts (`:maps` by default).
   """
-  def review_entries(refresh, result_artifacts_fun, inherit_fun, review, opts \\ [])
+  def review_entries(refresh, inherit_fun, review, opts \\ [])
 
-  def review_entries(_refresh, _result_artifacts_fun, _inherit_fun, nil, _opts), do: []
+  def review_entries(_refresh, _inherit_fun, nil, _opts), do: []
 
-  def review_entries(refresh, result_artifacts_fun, inherit_fun, review, opts) do
+  def review_entries(refresh, inherit_fun, review, opts) do
     build_order = Keyword.get(opts, :build_order, :result_artifacts_first)
     encoding = Keyword.get(opts, :keyword_lists, :maps)
 
@@ -265,7 +262,6 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.Collection do
       artifacts = fn ->
         result_artifact_entries(
           refresh,
-          result_artifacts_fun,
           inherit_fun,
           [:artifact, kind],
           entries,

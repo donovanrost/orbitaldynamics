@@ -31,12 +31,10 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.ModelValidation do
 
   def model_acceptance_reports(
         refresh,
-        source_result_artifacts_fun,
         inherit_result_artifact_trust_boundary_fun
       ) do
     Collection.reports(
       refresh,
-      source_result_artifacts_fun,
       inherit_result_artifact_trust_boundary_fun,
       direct:
         Collection.direct_paths(["source_model_acceptance_report", "model_acceptance_report"]),
@@ -48,12 +46,10 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.ModelValidation do
 
   def validation_safety_case_summaries(
         refresh,
-        source_result_artifacts_fun,
         inherit_result_artifact_trust_boundary_fun
       ) do
     Collection.reports(
       refresh,
-      source_result_artifacts_fun,
       inherit_result_artifact_trust_boundary_fun,
       direct:
         Collection.direct_paths([

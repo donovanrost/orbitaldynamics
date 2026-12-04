@@ -12,8 +12,8 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.TimelineFeedback do
 
   @report_keys ["source_timeline_feedback_report", "timeline_feedback_report"]
 
-  def reports(refresh, source_result_artifacts_fun) do
-    Collection.reports(refresh, source_result_artifacts_fun, &inherit_trust_boundary/2,
+  def reports(refresh) do
+    Collection.reports(refresh, &inherit_trust_boundary/2,
       direct: Collection.direct_paths(@report_keys),
       mission_state_copies: :drop,
       result_artifact: [:artifact_as_is | @report_keys],

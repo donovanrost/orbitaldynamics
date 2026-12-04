@@ -11,8 +11,8 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.TimelineIntegrity do
 
   @report_keys ["source_timeline_integrity_report", "timeline_integrity_report"]
 
-  def reports(refresh, source_result_artifacts_fun, inherit_fun) do
-    Collection.reports(refresh, source_result_artifacts_fun, inherit_fun,
+  def reports(refresh, inherit_fun) do
+    Collection.reports(refresh, inherit_fun,
       direct: Collection.direct_paths(@report_keys),
       result_artifact: [:artifact | @report_keys],
       entries: :lists,

@@ -13,8 +13,8 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.LinkCapacity do
   @relay_data_path_summary {"artifact_only_relay_data_path_summary", "relay_data_path_summary.v1"}
   @review {"link_capacity_review", "review_link_capacity", "source_link_capacity"}
 
-  def reports(refresh, source_result_artifacts_fun, inherit_fun) do
-    Collection.reports(refresh, source_result_artifacts_fun, inherit_fun,
+  def reports(refresh, inherit_fun) do
+    Collection.reports(refresh, inherit_fun,
       direct:
         Collection.direct_paths([
           "source_link_capacity_report",

@@ -13,9 +13,6 @@ defmodule OrbitalDynamics.CandidateRefresh.BuildGroundNetwork do
   alias OrbitalDynamics.CandidateRefresh.SourceReports.StationCalendar,
     as: StationCalendarSourceReports
 
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.Collection,
-    as: SourceReportCollection
-
   alias OrbitalDynamics.CandidateRefresh.{
     ContactIntentStationFeedback,
     ContactReportStationFeedback,
@@ -105,35 +102,34 @@ defmodule OrbitalDynamics.CandidateRefresh.BuildGroundNetwork do
   defp source_reports(refresh, :source_station_calendar_reports) do
     inherited_result_artifact_source_reports(
       refresh,
-      &StationCalendarSourceReports.reports/3
+      &StationCalendarSourceReports.reports/2
     )
   end
 
   defp source_reports(refresh, :source_contact_intents) do
     inherited_result_artifact_source_reports(
       refresh,
-      &ContactIntentSourceReports.reports/3
+      &ContactIntentSourceReports.reports/2
     )
   end
 
   defp source_reports(refresh, :source_contact_filter_reports) do
     inherited_result_artifact_source_reports(
       refresh,
-      &ContactFilterSourceReports.reports/3
+      &ContactFilterSourceReports.reports/2
     )
   end
 
   defp source_reports(refresh, :source_contact_allocation_reports) do
     inherited_result_artifact_source_reports(
       refresh,
-      &ContactAllocationSourceReports.reports/3
+      &ContactAllocationSourceReports.reports/2
     )
   end
 
   defp inherited_result_artifact_source_reports(refresh, reports_fun) do
     reports_fun.(
       refresh,
-      &SourceReportCollection.result_artifacts/1,
       &ResultArtifactTrustBoundary.inherit/2
     )
   end

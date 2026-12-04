@@ -12,8 +12,8 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.ContactContention do
   @fields ["source_contact_contention_report", "contact_contention_report"]
   @review {"contact_contention_review", "review_contact_contention", "source_contact_contention"}
 
-  def reports(refresh, source_result_artifacts_fun, inherit_fun) do
-    Collection.reports(refresh, source_result_artifacts_fun, inherit_fun,
+  def reports(refresh, inherit_fun) do
+    Collection.reports(refresh, inherit_fun,
       direct: Collection.direct_paths(@fields),
       result_artifact:
         [:artifact | @fields] ++ [["contact_allocation_report", "contact_contention_report"]],

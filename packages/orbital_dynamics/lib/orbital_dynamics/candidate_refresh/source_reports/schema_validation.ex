@@ -47,8 +47,8 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.SchemaValidation do
 
   # Reports before batches below each direct scope, unlike `direct_paths/1`;
   # result artifacts contribute fields only, not the artifact itself.
-  def reports(refresh, source_result_artifacts_fun, inherit_fun) do
-    Collection.reports(refresh, source_result_artifacts_fun, inherit_fun,
+  def reports(refresh, inherit_fun) do
+    Collection.reports(refresh, inherit_fun,
       direct: @direct_paths,
       result_artifact: @artifact_fields,
       entries: &entries/2,

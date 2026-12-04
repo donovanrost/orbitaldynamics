@@ -30,8 +30,8 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.OperationalTimeline do
     "throughput_completion_fraction"
   ]
 
-  def reports(refresh, source_result_artifacts_fun, inherit_fun) do
-    Collection.reports(refresh, source_result_artifacts_fun, inherit_fun,
+  def reports(refresh, inherit_fun) do
+    Collection.reports(refresh, inherit_fun,
       direct: Collection.direct_paths(@report_keys),
       mission_state_copies: :drop,
       result_artifact: [:artifact_as_is | @report_keys],

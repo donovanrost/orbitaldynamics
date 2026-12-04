@@ -28,8 +28,8 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.ManeuverReview do
     "execution_uncertainty_source"
   ]
 
-  def reports(refresh, source_result_artifacts_fun, inherit_fun) do
-    Collection.reports(refresh, source_result_artifacts_fun, inherit_fun,
+  def reports(refresh, inherit_fun) do
+    Collection.reports(refresh, inherit_fun,
       direct: Collection.direct_paths(@keys),
       result_artifact: [:artifact | @keys],
       entries: :lists,

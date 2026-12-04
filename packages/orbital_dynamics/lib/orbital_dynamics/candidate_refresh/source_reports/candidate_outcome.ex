@@ -9,12 +9,10 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.CandidateOutcome do
 
   def candidate_diff_reports(
         refresh,
-        source_result_artifacts_fun,
         inherit_result_artifact_trust_boundary_fun
       ) do
     Collection.reports(
       refresh,
-      source_result_artifacts_fun,
       inherit_result_artifact_trust_boundary_fun,
       direct: Collection.direct_paths(["source_candidate_diff_report", "candidate_diff_report"]),
       result_artifact: [:artifact, "source_candidate_diff_report", "candidate_diff_report"],
@@ -25,12 +23,10 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.CandidateOutcome do
 
   def candidate_rejection_reports(
         refresh,
-        source_result_artifacts_fun,
         inherit_result_artifact_trust_boundary_fun
       ) do
     Collection.reports(
       refresh,
-      source_result_artifacts_fun,
       inherit_result_artifact_trust_boundary_fun,
       direct:
         Collection.direct_paths([

@@ -13,8 +13,8 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.TimelineLifecycleState 
     "timeline_lifecycle_state_summary"
   ]
 
-  def reports(refresh, source_result_artifacts_fun, inherit_fun) do
-    Collection.reports(refresh, source_result_artifacts_fun, inherit_fun,
+  def reports(refresh, inherit_fun) do
+    Collection.reports(refresh, inherit_fun,
       direct: Collection.direct_paths(@summary_keys),
       result_artifact: [:artifact_as_is | @summary_keys],
       entries: :lists,

@@ -16,12 +16,10 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.FreshnessBudget do
 
   def freshness_reports(
         refresh,
-        source_result_artifacts_fun,
         inherit_result_artifact_trust_boundary_fun
       ) do
     Collection.reports(
       refresh,
-      source_result_artifacts_fun,
       inherit_result_artifact_trust_boundary_fun,
       direct: Collection.direct_paths(["source_freshness_report", "freshness_report"]),
       result_artifact: [:artifact, "source_freshness_report", "freshness_report"],
@@ -32,12 +30,10 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.FreshnessBudget do
 
   def refresh_budget_reports(
         refresh,
-        source_result_artifacts_fun,
         inherit_result_artifact_trust_boundary_fun
       ) do
     Collection.reports(
       refresh,
-      source_result_artifacts_fun,
       inherit_result_artifact_trust_boundary_fun,
       direct: Collection.direct_paths(["source_refresh_budget_report", "refresh_budget_report"]),
       result_artifact: [:artifact, "source_refresh_budget_report", "refresh_budget_report"],

@@ -11,11 +11,11 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.InputProvenance.C
     as: ProviderCounterofferSourceReports
 
   def function_for(:source_provider_counteroffer_reports),
-    do: &ProviderCounterofferSourceReports.reports/3
+    do: &ProviderCounterofferSourceReports.reports/2
 
   def function_for(:source_station_calendar_reports),
-    do: &StationCalendarSourceReports.reports/3
+    do: &StationCalendarSourceReports.reports/2
 
   def function_for(:source_station_reservation_reports),
-    do: &StationReservationSourceReports.reports/3
+    do: &StationReservationSourceReports.reports/2
 end

@@ -63,12 +63,10 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.ReadinessQualityGate do
 
   def quality_gate_reports(
         refresh,
-        source_result_artifacts_fun,
         inherit_result_artifact_quality_gate_trust_boundary_fun
       ) do
     Collection.reports(
       refresh,
-      source_result_artifacts_fun,
       inherit_result_artifact_quality_gate_trust_boundary_fun,
       direct: Collection.direct_paths(@quality_gate_keys),
       result_artifact: [:artifact | @quality_gate_keys],
@@ -77,8 +75,8 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.ReadinessQualityGate do
     )
   end
 
-  def operational_readiness_reports(refresh, source_result_artifacts_fun, inherit_fun) do
-    Collection.reports(refresh, source_result_artifacts_fun, inherit_fun,
+  def operational_readiness_reports(refresh, inherit_fun) do
+    Collection.reports(refresh, inherit_fun,
       direct: Collection.direct_paths(@operational_readiness_keys),
       result_artifact: [:artifact | @operational_readiness_keys],
       entries: &operational_readiness_entries/2,

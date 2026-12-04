@@ -20,20 +20,20 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.InputProvenance.C
     as: LinkCapacitySourceReports
 
   def function_for(:source_contact_intents),
-    do: &ContactIntentSourceReports.reports/3
+    do: &ContactIntentSourceReports.reports/2
 
   def function_for(:source_contact_filter_reports),
-    do: &ContactFilterSourceReports.reports/3
+    do: &ContactFilterSourceReports.reports/2
 
   def function_for(:source_link_capacity_reports),
-    do: &LinkCapacitySourceReports.reports/3
+    do: &LinkCapacitySourceReports.reports/2
 
   def function_for(:source_contact_allocation_reports),
-    do: &ContactAllocationSourceReports.reports/3
+    do: &ContactAllocationSourceReports.reports/2
 
   def function_for(:source_contact_contention_reports),
-    do: &ContactContentionSourceReports.reports/3
+    do: &ContactContentionSourceReports.reports/2
 
   def function_for(:source_contact_contention_resolution_reports),
-    do: &ContactContentionResolutionSourceReports.reports/3
+    do: &ContactContentionResolutionSourceReports.reports/2
 end

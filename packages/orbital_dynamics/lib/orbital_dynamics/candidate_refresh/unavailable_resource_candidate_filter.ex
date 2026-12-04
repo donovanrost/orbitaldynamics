@@ -6,11 +6,7 @@ defmodule OrbitalDynamics.CandidateRefresh.UnavailableResourceCandidateFilter do
     ResultArtifactTrustBoundary
   }
 
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.{
-    Collection,
-    ContactAllocation,
-    ReadinessQualityGate
-  }
+  alias OrbitalDynamics.CandidateRefresh.SourceReports.{ContactAllocation, ReadinessQualityGate}
 
   alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.ContactAllocation.Report,
     as: ContactAllocationReport
@@ -148,7 +144,6 @@ defmodule OrbitalDynamics.CandidateRefresh.UnavailableResourceCandidateFilter do
     reports =
       ReadinessQualityGate.quality_gate_reports(
         refresh,
-        &Collection.result_artifacts/1,
         &ResultArtifactTrustBoundary.inherit_quality_gate/2
       )
 
@@ -210,7 +205,6 @@ defmodule OrbitalDynamics.CandidateRefresh.UnavailableResourceCandidateFilter do
     reports =
       ReadinessQualityGate.operational_readiness_reports(
         refresh,
-        &Collection.result_artifacts/1,
         &ResultArtifactTrustBoundary.inherit/2
       )
 
@@ -269,10 +263,7 @@ defmodule OrbitalDynamics.CandidateRefresh.UnavailableResourceCandidateFilter do
 
   defp contact_allocation_sources(refresh) do
     refresh
-    |> ContactAllocation.reports(
-      &Collection.result_artifacts/1,
-      &ResultArtifactTrustBoundary.inherit/2
-    )
+    |> ContactAllocation.reports(&ResultArtifactTrustBoundary.inherit/2)
     |> Enum.flat_map(fn {path, report} ->
       if report["schema_contract"] == "contact_allocation_report.v1" do
         report

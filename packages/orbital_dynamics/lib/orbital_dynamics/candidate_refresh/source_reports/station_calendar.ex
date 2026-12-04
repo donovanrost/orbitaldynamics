@@ -21,8 +21,8 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.StationCalendar do
   ]
   @review {"station_calendar_review", "review_station_calendar", "source_station_calendar_review"}
 
-  def reports(refresh, source_result_artifacts_fun, inherit_fun) do
-    Collection.reports(refresh, source_result_artifacts_fun, inherit_fun,
+  def reports(refresh, inherit_fun) do
+    Collection.reports(refresh, inherit_fun,
       direct: Collection.direct_paths(@fields),
       result_artifact: [:artifact | @fields],
       review: &review_report/3,

@@ -58,8 +58,8 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.Objective do
 
   @no_candidate_window_tokens ["no_candidate", "no_window", "no_viable_candidate"]
 
-  def objective_satisfaction_reports(refresh, source_result_artifacts_fun, inherit_fun) do
-    Collection.reports(refresh, source_result_artifacts_fun, inherit_fun,
+  def objective_satisfaction_reports(refresh, inherit_fun) do
+    Collection.reports(refresh, inherit_fun,
       direct: Collection.direct_paths(@satisfaction_keys),
       result_artifact: [:artifact | @satisfaction_keys],
       entries: :lists,
@@ -68,8 +68,8 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.Objective do
     )
   end
 
-  def objective_tradeoff_reports(refresh, source_result_artifacts_fun, inherit_fun) do
-    Collection.reports(refresh, source_result_artifacts_fun, inherit_fun,
+  def objective_tradeoff_reports(refresh, inherit_fun) do
+    Collection.reports(refresh, inherit_fun,
       direct: Collection.direct_paths(@tradeoff_keys),
       result_artifact: [:artifact | @tradeoff_keys],
       entries: :lists,

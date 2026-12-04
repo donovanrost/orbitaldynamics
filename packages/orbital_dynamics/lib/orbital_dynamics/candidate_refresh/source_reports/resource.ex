@@ -53,8 +53,8 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.Resource do
   @filter_review {"resource_suppression", "review_resource_suppression",
                   "source_resource_suppression"}
 
-  def resource_projection_reports(refresh, source_result_artifacts_fun, inherit_fun) do
-    Collection.reports(refresh, source_result_artifacts_fun, inherit_fun,
+  def resource_projection_reports(refresh, inherit_fun) do
+    Collection.reports(refresh, inherit_fun,
       direct: Collection.direct_paths(@projection_keys),
       result_artifact: [:artifact | @projection_keys],
       entries: &projection_entries/2,
@@ -64,8 +64,8 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.Resource do
     )
   end
 
-  def resource_filter_reports(refresh, source_result_artifacts_fun, inherit_fun) do
-    Collection.reports(refresh, source_result_artifacts_fun, inherit_fun,
+  def resource_filter_reports(refresh, inherit_fun) do
+    Collection.reports(refresh, inherit_fun,
       direct: Collection.direct_paths(@filter_keys),
       result_artifact: [:artifact | @filter_artifact_fields],
       entries: &filter_entries/2,

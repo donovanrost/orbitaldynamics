@@ -13,7 +13,6 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedback.RealizedActivityS
       ) do
     rows(
       refresh,
-      &SourceReportCollection.result_artifacts/1,
       inherit_result_artifact_trust_boundary_fun,
       result_artifact_trust_boundary_fun
     )
@@ -21,7 +20,6 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedback.RealizedActivityS
 
   def rows(
         refresh,
-        source_result_artifacts_fun,
         inherit_result_artifact_trust_boundary_fun,
         result_artifact_trust_boundary_fun
       ) do
@@ -30,14 +28,12 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedback.RealizedActivityS
     |> Kernel.++(
       result_artifact_rows(
         refresh,
-        source_result_artifacts_fun,
         result_artifact_trust_boundary_fun
       )
     )
     |> Kernel.++(
       operator_review_rows(
         refresh,
-        source_result_artifacts_fun,
         inherit_result_artifact_trust_boundary_fun,
         result_artifact_trust_boundary_fun
       )
@@ -45,7 +41,6 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedback.RealizedActivityS
     |> Kernel.++(
       cadence_import_rows(
         refresh,
-        source_result_artifacts_fun,
         inherit_result_artifact_trust_boundary_fun,
         result_artifact_trust_boundary_fun
       )
@@ -101,11 +96,10 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedback.RealizedActivityS
 
   defp result_artifact_rows(
          refresh,
-         source_result_artifacts_fun,
          result_artifact_trust_boundary_fun
        ) do
     refresh
-    |> source_result_artifacts_fun.()
+    |> SourceReportCollection.result_artifacts()
     |> Enum.flat_map(fn {path, artifact} ->
       artifact = RowValues.stringify_keys_with_keyword_maps(artifact)
 
@@ -130,7 +124,6 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedback.RealizedActivityS
 
   defp operator_review_rows(
          refresh,
-         source_result_artifacts_fun,
          inherit_result_artifact_trust_boundary_fun,
          result_artifact_trust_boundary_fun
        ) do
@@ -158,7 +151,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedback.RealizedActivityS
 
     embedded =
       refresh
-      |> source_result_artifacts_fun.()
+      |> SourceReportCollection.result_artifacts()
       |> Enum.flat_map(fn {path, artifact} ->
         artifact = RowValues.stringify_keys_with_keyword_maps(artifact)
 
@@ -218,7 +211,6 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedback.RealizedActivityS
 
   defp cadence_import_rows(
          refresh,
-         source_result_artifacts_fun,
          inherit_result_artifact_trust_boundary_fun,
          result_artifact_trust_boundary_fun
        ) do
@@ -246,7 +238,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedback.RealizedActivityS
 
     embedded =
       refresh
-      |> source_result_artifacts_fun.()
+      |> SourceReportCollection.result_artifacts()
       |> Enum.flat_map(fn {path, artifact} ->
         artifact = RowValues.stringify_keys_with_keyword_maps(artifact)
 

@@ -14,23 +14,23 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.InputProvenance.R
     as: SchemaValidationSourceReports
 
   def function_for(:source_freshness_reports),
-    do: &FreshnessBudgetSourceReports.freshness_reports/3
+    do: &FreshnessBudgetSourceReports.freshness_reports/2
 
   def function_for(:source_refresh_budget_reports),
-    do: &FreshnessBudgetSourceReports.refresh_budget_reports/3
+    do: &FreshnessBudgetSourceReports.refresh_budget_reports/2
 
   def function_for(:source_operational_readiness_reports),
-    do: &ReadinessQualityGateSourceReports.operational_readiness_reports/3
+    do: &ReadinessQualityGateSourceReports.operational_readiness_reports/2
 
   def function_for(:source_quality_gate_reports),
-    do: &ReadinessQualityGateSourceReports.quality_gate_reports/3
+    do: &ReadinessQualityGateSourceReports.quality_gate_reports/2
 
   def function_for(:source_model_acceptance_reports),
-    do: &ModelValidationSourceReports.model_acceptance_reports/3
+    do: &ModelValidationSourceReports.model_acceptance_reports/2
 
   def function_for(:source_validation_safety_case_summaries),
-    do: &ModelValidationSourceReports.validation_safety_case_summaries/3
+    do: &ModelValidationSourceReports.validation_safety_case_summaries/2
 
   def function_for(:source_schema_validation_reports),
-    do: &SchemaValidationSourceReports.reports/3
+    do: &SchemaValidationSourceReports.reports/2
 end

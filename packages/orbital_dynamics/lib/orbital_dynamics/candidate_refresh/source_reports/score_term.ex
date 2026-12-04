@@ -13,8 +13,8 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.ScoreTerm do
   @keys ["source_score_term_report", "score_term_report"]
   @review {"score_term_review", "review_score_term", "source_score_term"}
 
-  def reports(refresh, source_result_artifacts_fun, inherit_fun) do
-    Collection.reports(refresh, source_result_artifacts_fun, inherit_fun,
+  def reports(refresh, inherit_fun) do
+    Collection.reports(refresh, inherit_fun,
       direct: Collection.direct_paths(@keys),
       result_artifact: [:artifact | @keys],
       entries: :lists,

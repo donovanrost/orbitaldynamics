@@ -122,7 +122,6 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.TimelineActivitySingleS
   defp source_timeline_activity_states(refresh) do
     SourceReports.TimelineActivityState.reports(
       refresh,
-      &SourceReports.Collection.result_artifacts/1,
       &ResultArtifactTrustBoundary.inherit/2
     )
   end

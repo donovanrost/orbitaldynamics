@@ -21,8 +21,8 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.ContactIntent do
 
   @review_types {"contact_intent_review", "review_contact_intent"}
 
-  def reports(refresh, source_result_artifacts_fun, inherit_fun) do
-    Collection.reports(refresh, source_result_artifacts_fun, inherit_fun,
+  def reports(refresh, inherit_fun) do
+    Collection.reports(refresh, inherit_fun,
       direct: Collection.direct_paths(@fields),
       result_artifact: @fields,
       review: &review_intents/3,
