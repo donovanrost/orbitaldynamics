@@ -1,5 +1,9 @@
-defmodule OrbitalDynamics.Contracts.OperationalQualityGateSummaryLineageValidation do
+defmodule OrbitalDynamics.OperationalReadiness.SummaryLineage do
   @moduledoc false
+
+  # An operational quality gate summary names the quality gate and readiness
+  # reports it came from; both ids must be the ones SourceIdentity derives from
+  # its source artifact.
 
   alias OrbitalDynamics.OperationalReadiness.SourceIdentity
 

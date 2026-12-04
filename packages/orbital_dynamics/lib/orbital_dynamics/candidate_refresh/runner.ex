@@ -11,6 +11,8 @@ defmodule OrbitalDynamics.CandidateRefresh.Runner do
     SourceObjectives
   }
 
+  alias OrbitalDynamics.Artifact.ContractRegistry
+
   alias OrbitalDynamics.Environment.ExponentialAtmosphereProvider
   alias OrbitalDynamics.Propagators.J2Drag
 
@@ -89,7 +91,7 @@ defmodule OrbitalDynamics.CandidateRefresh.Runner do
            end),
          {:ok, _report} <-
            execution_stage(:validate_artifact, policy, fn ->
-             OrbitalDynamics.Contracts.validate(artifact)
+             ContractRegistry.validate(artifact)
            end) do
       {:ok, artifact}
     end

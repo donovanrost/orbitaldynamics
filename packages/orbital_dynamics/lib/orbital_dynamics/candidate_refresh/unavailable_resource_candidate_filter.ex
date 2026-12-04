@@ -6,6 +6,8 @@ defmodule OrbitalDynamics.CandidateRefresh.UnavailableResourceCandidateFilter do
     ResultArtifactTrustBoundary
   }
 
+  alias OrbitalDynamics.Artifact.ContractRegistry
+
   alias OrbitalDynamics.CandidateRefresh.SourceReports.{ContactAllocation, ReadinessQualityGate}
 
   alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.ContactAllocation.Report,
@@ -534,14 +536,14 @@ defmodule OrbitalDynamics.CandidateRefresh.UnavailableResourceCandidateFilter do
   defp valid_quality_gate_report?(report) do
     match?(
       {:ok, %{"schema_contract" => @quality_gate_contract, "status" => "pass"}},
-      OrbitalDynamics.Contracts.validate(report)
+      ContractRegistry.validate(report)
     )
   end
 
   defp valid_operational_readiness_report?(report) do
     match?(
       {:ok, %{"schema_contract" => @readiness_contract, "status" => "pass"}},
-      OrbitalDynamics.Contracts.validate(report)
+      ContractRegistry.validate(report)
     )
   end
 

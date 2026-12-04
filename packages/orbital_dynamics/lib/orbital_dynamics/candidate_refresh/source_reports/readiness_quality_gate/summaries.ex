@@ -7,6 +7,8 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.ReadinessQualityGate.Su
   # status fields come from the summary's quality gate row ids by status when it
   # has them, else from the summary's own fields.
 
+  alias OrbitalDynamics.Artifact.ContractRegistry
+
   import OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common,
     only: [compact_map: 1, merge_count_maps: 1, numeric_report_count: 2, sorted_string_values: 1]
 
@@ -376,7 +378,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.ReadinessQualityGate.Su
   end
 
   defp summary_validation_status(summary) do
-    case OrbitalDynamics.Contracts.validate(summary) do
+    case ContractRegistry.validate(summary) do
       {:ok, %{"status" => "pass"}} -> "pass"
       _validation -> "fail"
     end

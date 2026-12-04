@@ -3,8 +3,7 @@ defmodule OrbitalDynamics.Contracts.OperationalQualityGateImportReadinessSummary
 
   alias OrbitalDynamics.Artifact.CollectionAggregation
 
-  alias OrbitalDynamics.Contracts.OperationalQualityGateSummaryLineageValidation,
-    as: SummaryLineage
+  alias OrbitalDynamics.OperationalReadiness.SummaryLineage
 
   import OrbitalDynamics.Artifact.PrimitiveValidation,
     only: [

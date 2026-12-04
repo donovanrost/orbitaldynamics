@@ -104,7 +104,7 @@
        "orbital_dynamics/study_runner"
      ]
    ]},
-  # Campaign planning, candidate refresh, operator review, Cadence import and their artifact contracts.
+  # Campaign planning, candidate refresh, operator review and Cadence import.
   {:campaign,
    [
      paths: [
@@ -115,7 +115,6 @@
        "orbital_dynamics/collection_latency_objective_type",
        "orbital_dynamics/constraint",
        "orbital_dynamics/constraints",
-       "orbital_dynamics/contracts",
        "orbital_dynamics/operational_readiness",
        "orbital_dynamics/operator_review",
        "orbital_dynamics/recommendation_risk_context",
@@ -123,6 +122,10 @@
        "orbital_dynamics/timeline_feedback"
      ]
    ]},
+  # The artifact contract catalogue. Its contracts check campaign artifacts
+  # against their producers; campaign code validates through
+  # OrbitalDynamics.Artifact.ContractRegistry, which this layer implements.
+  {:contracts, [paths: ["orbital_dynamics/contracts"]]},
   # Catalog export and lint, validation evidence, benchmarks, the public facade and mix tasks.
   {:harness,
    [

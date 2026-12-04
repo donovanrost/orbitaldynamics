@@ -12,6 +12,8 @@ defmodule OrbitalDynamics.Contracts do
   `OrbitalDynamics.Artifact.Contract.validate/3` with that module directly.
   """
 
+  @behaviour OrbitalDynamics.Artifact.ContractRegistry
+
   alias OrbitalDynamics.Artifact.Contract
   alias OrbitalDynamics.Contracts.{Inference, RegistryCatalog}
 
@@ -28,6 +30,7 @@ defmodule OrbitalDynamics.Contracts do
   `{:ok, report}` when the artifact satisfies the contract and `{:error, report}`
   otherwise.
   """
+  @impl OrbitalDynamics.Artifact.ContractRegistry
   def validate(artifact, opts \\ []) do
     Contract.run(
       artifact,

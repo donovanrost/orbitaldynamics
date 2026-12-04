@@ -375,9 +375,12 @@ mix test
 
 The library is organized as layers, declared bottom to top in `layers.exs`:
 foundation, dynamics, analysis, mission analysis, ops planning, study pipeline,
-campaign, and harness. A module may depend only on its own layer or a lower one,
-and the five layers up to ops planning have no cycles between their top-level
-namespaces.
+campaign, contracts, and harness. A module may depend only on its own layer or a
+lower one, and the five layers up to ops planning have no cycles between their
+top-level namespaces. The contract catalogue (`OrbitalDynamics.Contracts`) sits
+above the campaign code whose artifacts it checks; campaign code that validates
+an artifact calls `OrbitalDynamics.Artifact.ContractRegistry`, which the
+catalogue implements.
 Check this with:
 
 ```bash
