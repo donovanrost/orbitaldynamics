@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.Communications.ContactAllocation.AllocationSummary do
   @moduledoc false
 
+  alias OrbitalDynamics.ContactDirection
+
   @summary_schema_contract "contact_allocation_summary.v1"
   @schema_contract "contact_allocation_report.v1"
   @station_pressure_summary_schema_contract "contact_allocation_station_pressure_summary.v1"
@@ -8,25 +10,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.AllocationSummary do
   @reservation_conflict_summary_schema_contract "contact_allocation_reservation_conflict_summary.v1"
   @provider_reservation_request_summary_schema_contract "contact_allocation_provider_reservation_request_summary.v1"
   @unavailable_aliases ["outage", "down", "offline"]
-  @provider_direction_aliases %{
-    "cmd" => "command",
-    "commanding" => "command",
-    "commands" => "command",
-    "sband_command" => "command",
-    "s_band_command" => "command",
-    "up" => "uplink",
-    "up_link" => "uplink",
-    "dl" => "downlink",
-    "down" => "downlink",
-    "downlinking" => "downlink",
-    "down_link" => "downlink",
-    "track" => "tracking",
-    "track_ing" => "tracking",
-    "tracking_pass" => "tracking",
-    "health" => "health_check",
-    "healthcheck" => "health_check",
-    "health_check_window" => "health_check"
-  }
+  @provider_direction_aliases ContactDirection.aliases()
 
   def build(report, opts, model_limits, capability_assumptions) do
     report = stringify_keys(report)

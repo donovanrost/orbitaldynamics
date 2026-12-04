@@ -1,33 +1,12 @@
 defmodule OrbitalDynamics.Communications.StationCalendar.StationMatching do
   @moduledoc false
 
+  alias OrbitalDynamics.ContactDirection
+
   alias OrbitalDynamics.Communications.StationCalendar.ProviderCounteroffer
 
   @command_contact_directions ~w(command uplink)
-  @provider_direction_aliases %{
-    "cmd" => "command",
-    "commanding" => "command",
-    "commands" => "command",
-    "sband_command" => "command",
-    "s_band_command" => "command",
-    "uplink" => "uplink",
-    "up" => "uplink",
-    "up_link" => "uplink",
-    "dl" => "downlink",
-    "down" => "downlink",
-    "downlinking" => "downlink",
-    "downlink" => "downlink",
-    "down_link" => "downlink",
-    "tracking" => "tracking",
-    "track" => "tracking",
-    "track_ing" => "tracking",
-    "tracking_pass" => "tracking",
-    "health" => "health_check",
-    "health_check" => "health_check",
-    "healthcheck" => "health_check",
-    "health_check_window" => "health_check",
-    "contact" => "contact"
-  }
+  @provider_direction_aliases ContactDirection.lookup_table()
 
   def command_contact_directions, do: @command_contact_directions
   def provider_direction_aliases, do: @provider_direction_aliases

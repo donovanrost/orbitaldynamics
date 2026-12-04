@@ -1,25 +1,9 @@
 defmodule OrbitalDynamics.Communications.ContactFilter.ContactNormalization do
   @moduledoc false
 
-  @provider_direction_aliases %{
-    "cmd" => "command",
-    "commanding" => "command",
-    "commands" => "command",
-    "sband_command" => "command",
-    "s_band_command" => "command",
-    "up" => "uplink",
-    "up_link" => "uplink",
-    "dl" => "downlink",
-    "down" => "downlink",
-    "downlinking" => "downlink",
-    "down_link" => "downlink",
-    "track" => "tracking",
-    "track_ing" => "tracking",
-    "tracking_pass" => "tracking",
-    "health" => "health_check",
-    "healthcheck" => "health_check",
-    "health_check_window" => "health_check"
-  }
+  alias OrbitalDynamics.ContactDirection
+
+  @provider_direction_aliases ContactDirection.aliases()
   @stable_id_pattern ~r/^[A-Za-z0-9][A-Za-z0-9._:@-]*$/
   @stable_identity_fields ~w(
     scenario_id

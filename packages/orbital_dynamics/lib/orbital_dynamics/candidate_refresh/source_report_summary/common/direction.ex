@@ -8,32 +8,11 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common.Direction 
   are kept as their normalized token.
   """
 
+  alias OrbitalDynamics.ContactDirection
+
   alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common.EncodedValue
 
-  @aliases %{
-    "cmd" => "command",
-    "commanding" => "command",
-    "commands" => "command",
-    "sband_command" => "command",
-    "s_band_command" => "command",
-    "uplink" => "uplink",
-    "up" => "uplink",
-    "up_link" => "uplink",
-    "dl" => "downlink",
-    "down" => "downlink",
-    "downlinking" => "downlink",
-    "downlink" => "downlink",
-    "down_link" => "downlink",
-    "tracking" => "tracking",
-    "track" => "tracking",
-    "track_ing" => "tracking",
-    "tracking_pass" => "tracking",
-    "health" => "health_check",
-    "health_check" => "health_check",
-    "healthcheck" => "health_check",
-    "health_check_window" => "health_check",
-    "contact" => "contact"
-  }
+  @aliases ContactDirection.lookup_table()
 
   @doc """
   Normalizes a direction: trimmed, downcased, whitespace and dashes as `_`, then

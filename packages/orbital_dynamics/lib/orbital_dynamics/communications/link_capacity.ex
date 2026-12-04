@@ -9,6 +9,8 @@ defmodule OrbitalDynamics.Communications.LinkCapacity do
   module does not reserve station time or mutate schedules.
   """
 
+  alias OrbitalDynamics.ContactDirection
+
   @schema_contract "link_capacity_report.v1"
   @summary_schema_contract "link_capacity_summary.v1"
   @required_downlink_policy_paths [
@@ -46,25 +48,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacity do
     ["throughput_model", "completion_fraction"],
     ["throughput_model", "contact_completion_fraction"]
   ]
-  @provider_direction_aliases %{
-    "cmd" => "command",
-    "commanding" => "command",
-    "commands" => "command",
-    "sband_command" => "command",
-    "s_band_command" => "command",
-    "up" => "uplink",
-    "up_link" => "uplink",
-    "dl" => "downlink",
-    "down" => "downlink",
-    "downlinking" => "downlink",
-    "down_link" => "downlink",
-    "track" => "tracking",
-    "track_ing" => "tracking",
-    "tracking_pass" => "tracking",
-    "health" => "health_check",
-    "healthcheck" => "health_check",
-    "health_check_window" => "health_check"
-  }
+  @provider_direction_aliases ContactDirection.aliases()
   @link_budget_replaced_model_limits [
     "no_link_budget_model",
     "no_modulation_or_coding_model"

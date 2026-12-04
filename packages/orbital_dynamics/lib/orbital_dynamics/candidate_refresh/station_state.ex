@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.CandidateRefresh.StationState do
   @moduledoc false
 
+  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common.Direction
+
   alias OrbitalDynamics.CandidateRefresh.{
     StationAvailability,
     StationCapacity,
@@ -263,12 +265,12 @@ defmodule OrbitalDynamics.CandidateRefresh.StationState do
   defp station_direction_matches?(station, direction) do
     case directions(station) do
       [] -> true
-      directions -> normalize_direction(direction) in directions
+      directions -> Direction.normalize(direction) in directions
     end
   end
 
   def directions(station) do
-    directions(station, &encode_value/1, &normalize_direction/1)
+    directions(station, &encode_value/1, &Direction.normalize/1)
   end
 
   def directions(station, encode_value_fun, normalize_direction_fun) do
@@ -450,38 +452,6 @@ defmodule OrbitalDynamics.CandidateRefresh.StationState do
 
   defp station_capacity_fraction(station) do
     StationCapacity.fraction(station, &numeric_or_nil/1)
-  end
-
-  defp normalize_direction(direction) when direction in [nil, ""], do: nil
-
-  defp normalize_direction(direction) do
-    direction
-    |> encode_value()
-    |> String.trim()
-    |> String.downcase()
-    |> String.replace(~r/[\s-]+/, "_")
-    |> case do
-      "cmd" -> "command"
-      "commanding" -> "command"
-      "commands" -> "command"
-      "sband_command" -> "command"
-      "s_band_command" -> "command"
-      "up" -> "uplink"
-      "up_link" -> "uplink"
-      "dl" -> "downlink"
-      "down" -> "downlink"
-      "downlinking" -> "downlink"
-      "down_link" -> "downlink"
-      "track" -> "tracking"
-      "track_ing" -> "tracking"
-      "tracking_pass" -> "tracking"
-      "health" -> "health_check"
-      "healthcheck" -> "health_check"
-      "health_check_window" -> "health_check"
-      "nil" -> nil
-      "" -> nil
-      value -> value
-    end
   end
 
   defp nested_station_id(station) do

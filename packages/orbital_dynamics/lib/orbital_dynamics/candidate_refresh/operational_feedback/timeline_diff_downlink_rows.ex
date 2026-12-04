@@ -1,32 +1,9 @@
 defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedback.TimelineDiffDownlinkRows do
   @moduledoc false
 
-  alias OrbitalDynamics.CandidateRefresh.OperationalFeedback.RowValues
+  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common.Direction
 
-  @provider_direction_aliases %{
-    "cmd" => "command",
-    "commanding" => "command",
-    "commands" => "command",
-    "sband_command" => "command",
-    "s_band_command" => "command",
-    "uplink" => "uplink",
-    "up" => "uplink",
-    "up_link" => "uplink",
-    "dl" => "downlink",
-    "down" => "downlink",
-    "downlinking" => "downlink",
-    "downlink" => "downlink",
-    "down_link" => "downlink",
-    "tracking" => "tracking",
-    "track" => "tracking",
-    "track_ing" => "tracking",
-    "tracking_pass" => "tracking",
-    "health" => "health_check",
-    "health_check" => "health_check",
-    "healthcheck" => "health_check",
-    "health_check_window" => "health_check",
-    "contact" => "contact"
-  }
+  alias OrbitalDynamics.CandidateRefresh.OperationalFeedback.RowValues
 
   def timeline_diff_removed_downlink_feedback_row?(%{} = row) do
     timeline_diff_status(row) == "removed" and
@@ -130,7 +107,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedback.TimelineDiffDownl
     activity_type = RowValues.normalized_token(activity_type)
 
     activity_type in ["downlink", "planned_contact", "contact"] or
-      normalize_direction(direction) == "downlink"
+      Direction.normalize(direction) == "downlink"
   end
 
   defp timeline_diff_removed_downlink_station_id(row) do
@@ -382,29 +359,6 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedback.TimelineDiffDownl
           _value -> nil
         end
     end)
-  end
-
-  defp normalize_direction(direction) when direction in [nil, ""], do: nil
-
-  defp normalize_direction(direction) do
-    direction
-    |> RowValues.encode_value()
-    |> String.trim()
-    |> String.downcase()
-    |> String.replace(~r/[\s-]+/, "_")
-    |> case do
-      token when is_map_key(@provider_direction_aliases, token) ->
-        Map.fetch!(@provider_direction_aliases, token)
-
-      "nil" ->
-        nil
-
-      "" ->
-        nil
-
-      value ->
-        value
-    end
   end
 
   defp positive_number_value?(value), do: is_number(value) and value > 0.0

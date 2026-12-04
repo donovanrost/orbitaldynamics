@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.CandidateRefresh.Capabilities do
   @moduledoc false
 
+  alias OrbitalDynamics.ContactDirection
+
   alias OrbitalDynamics.CandidateRefresh.CandidateActivityFields
   alias OrbitalDynamics.CandidateRefresh.CandidateDiffReport
   alias OrbitalDynamics.CandidateRefresh.ModelLimits
@@ -74,30 +76,7 @@ defmodule OrbitalDynamics.CandidateRefresh.Capabilities do
   @resource_power_margin_source_aliases ["battery_state_of_charge", "battery_soc"]
   @resource_availability_true_tokens ~w(true yes y available nominal operational enabled 1)
   @resource_availability_false_tokens ~w(false no n unavailable offline down outage maintenance disabled 0)
-  @provider_direction_aliases %{
-    "cmd" => "command",
-    "commanding" => "command",
-    "commands" => "command",
-    "sband_command" => "command",
-    "s_band_command" => "command",
-    "uplink" => "uplink",
-    "up" => "uplink",
-    "up_link" => "uplink",
-    "dl" => "downlink",
-    "down" => "downlink",
-    "downlinking" => "downlink",
-    "downlink" => "downlink",
-    "down_link" => "downlink",
-    "tracking" => "tracking",
-    "track" => "tracking",
-    "track_ing" => "tracking",
-    "tracking_pass" => "tracking",
-    "health" => "health_check",
-    "health_check" => "health_check",
-    "healthcheck" => "health_check",
-    "health_check_window" => "health_check",
-    "contact" => "contact"
-  }
+  @provider_direction_aliases ContactDirection.lookup_table()
   @operational_timeline_dependency_integrity_issue_fields ~w(
     missing_dependency_activity_ids
     missing_dependency_timeline_ids

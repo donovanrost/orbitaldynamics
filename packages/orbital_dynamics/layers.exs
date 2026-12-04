@@ -14,6 +14,7 @@
        "orbital_dynamics/arguments",
        "orbital_dynamics/artifact",
        "orbital_dynamics/central_body",
+       "orbital_dynamics/contact_direction",
        "orbital_dynamics/epoch",
        "orbital_dynamics/frame",
        "orbital_dynamics/ground_station",

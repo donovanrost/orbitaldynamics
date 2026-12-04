@@ -1,33 +1,10 @@
 defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedback.OperationalTimelineRows do
   @moduledoc false
 
+  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common.Direction
+
   alias OrbitalDynamics.CandidateRefresh.OperationalFeedback
   alias OrbitalDynamics.CandidateRefresh.OperationalFeedback.RowValues
-
-  @provider_direction_aliases %{
-    "cmd" => "command",
-    "commanding" => "command",
-    "commands" => "command",
-    "sband_command" => "command",
-    "s_band_command" => "command",
-    "uplink" => "uplink",
-    "up" => "uplink",
-    "up_link" => "uplink",
-    "dl" => "downlink",
-    "down" => "downlink",
-    "downlinking" => "downlink",
-    "downlink" => "downlink",
-    "down_link" => "downlink",
-    "tracking" => "tracking",
-    "track" => "tracking",
-    "track_ing" => "tracking",
-    "tracking_pass" => "tracking",
-    "health" => "health_check",
-    "health_check" => "health_check",
-    "healthcheck" => "health_check",
-    "health_check_window" => "health_check",
-    "contact" => "contact"
-  }
 
   def operational_timeline_report_feedback(%{} = report) do
     report
@@ -348,7 +325,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedback.OperationalTimeli
        get_in(row, ["activity_context", "direction"]) ||
        get_in(row, ["source_activity_context", "direction"]) ||
        get_in(row, ["import_activity_context", "direction"]))
-    |> normalize_direction()
+    |> Direction.normalize()
   end
 
   defp operational_timeline_kind_token(row) do
@@ -357,28 +334,5 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedback.OperationalTimeli
        get_in(row, ["source_activity_context", "operational_kind"]) ||
        get_in(row, ["import_activity_context", "operational_kind"]))
     |> RowValues.normalized_token()
-  end
-
-  defp normalize_direction(direction) when direction in [nil, ""], do: nil
-
-  defp normalize_direction(direction) do
-    direction
-    |> RowValues.encode_value()
-    |> String.trim()
-    |> String.downcase()
-    |> String.replace(~r/[\s-]+/, "_")
-    |> case do
-      token when is_map_key(@provider_direction_aliases, token) ->
-        Map.fetch!(@provider_direction_aliases, token)
-
-      "nil" ->
-        nil
-
-      "" ->
-        nil
-
-      value ->
-        value
-    end
   end
 end

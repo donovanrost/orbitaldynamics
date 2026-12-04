@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.ResourceFilter.CandidateInput do
   @moduledoc false
 
+  alias OrbitalDynamics.ContactDirection
+
   @stable_id_pattern ~r/^[A-Za-z0-9][A-Za-z0-9._:@-]*$/
   @candidate_stable_identity_fields ~w(
     scenario_id
@@ -16,25 +18,7 @@ defmodule OrbitalDynamics.ResourceFilter.CandidateInput do
     station_calendar_ambiguous_entry_ids
     station_calendar_reservation_ids
   )
-  @provider_direction_aliases %{
-    "cmd" => "command",
-    "commanding" => "command",
-    "commands" => "command",
-    "sband_command" => "command",
-    "s_band_command" => "command",
-    "up" => "uplink",
-    "up_link" => "uplink",
-    "dl" => "downlink",
-    "down" => "downlink",
-    "downlinking" => "downlink",
-    "down_link" => "downlink",
-    "track" => "tracking",
-    "track_ing" => "tracking",
-    "tracking_pass" => "tracking",
-    "health" => "health_check",
-    "healthcheck" => "health_check",
-    "health_check_window" => "health_check"
-  }
+  @provider_direction_aliases ContactDirection.aliases()
   @station_calendar_direction_aliases %{
     "cmd" => "command",
     "commanding" => "command",

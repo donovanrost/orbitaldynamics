@@ -9,6 +9,8 @@ defmodule OrbitalDynamics.Communications.ContactContention do
   schedules.
   """
 
+  alias OrbitalDynamics.ContactDirection
+
   @contention_contract "contact_contention_report.v1"
   @resolution_contract "contact_contention_resolution_report.v1"
   @resolution_summary_contract "contact_contention_resolution_summary.v1"
@@ -43,25 +45,7 @@ defmodule OrbitalDynamics.Communications.ContactContention do
     station_reservation_priority
     command_contact_priority
   )
-  @provider_direction_aliases %{
-    "cmd" => "command",
-    "commanding" => "command",
-    "commands" => "command",
-    "sband_command" => "command",
-    "s_band_command" => "command",
-    "up" => "uplink",
-    "up_link" => "uplink",
-    "dl" => "downlink",
-    "down" => "downlink",
-    "downlinking" => "downlink",
-    "down_link" => "downlink",
-    "track" => "tracking",
-    "track_ing" => "tracking",
-    "tracking_pass" => "tracking",
-    "health" => "health_check",
-    "healthcheck" => "health_check",
-    "health_check_window" => "health_check"
-  }
+  @provider_direction_aliases ContactDirection.aliases()
   @provider_result_map_value_keys ~w(result results outcome outcomes status state disposition provider_result provider_results provider_outcome provider_outcomes provider_status provider_state provider_code code reason reasons message messages error errors details metadata provider diagnostics)
   alias OrbitalDynamics.Communications.ContactContention.{
     ApprovalPolicy,

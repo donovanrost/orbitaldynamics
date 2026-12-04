@@ -8,6 +8,8 @@ defmodule OrbitalDynamics.ResourceProjection do
   resource state over time.
   """
 
+  alias OrbitalDynamics.ContactDirection
+
   @schema_contract "resource_projection_report.v1"
   @flow_summary_schema_contract "resource_projection_flow_summary.v1"
   @stable_id_pattern ~r/^[A-Za-z0-9][A-Za-z0-9._:@-]*$/
@@ -91,25 +93,7 @@ defmodule OrbitalDynamics.ResourceProjection do
   ]
   @resource_availability_true_tokens ~w(true yes y available nominal operational enabled 1)
   @resource_availability_false_tokens ~w(false no n unavailable offline down outage maintenance disabled 0)
-  @provider_direction_aliases %{
-    "cmd" => "command",
-    "commanding" => "command",
-    "commands" => "command",
-    "sband_command" => "command",
-    "s_band_command" => "command",
-    "up" => "uplink",
-    "up_link" => "uplink",
-    "dl" => "downlink",
-    "down" => "downlink",
-    "downlinking" => "downlink",
-    "down_link" => "downlink",
-    "track" => "tracking",
-    "track_ing" => "tracking",
-    "tracking_pass" => "tracking",
-    "health" => "health_check",
-    "healthcheck" => "health_check",
-    "health_check_window" => "health_check"
-  }
+  @provider_direction_aliases ContactDirection.aliases()
   @station_calendar_direction_aliases %{
     "cmd" => "command",
     "commanding" => "command",
