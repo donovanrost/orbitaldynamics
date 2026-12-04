@@ -1,21 +1,8 @@
 defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.ContactContention.CountFields.CountMaps.RequiredOperatorActions do
   @moduledoc false
 
-  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.ContactContention.CountFields.ConflictGroups
-
-  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.ContactContention.CountFields.InvalidInputs
-
-  import OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common,
-    only: [
-      merge_count_maps: 1
-    ]
-
-  def counts(reports) do
-    reports
-    |> Enum.map(&count_map/1)
-    |> merge_count_maps()
-  end
-
+  # Keeps the review actions whose counts fit within the conflict group and invalid
+  # contact input counts they review.
   def correlated_counts(conflict_group_count, invalid_contact_input_count, counts)
       when is_map(counts) do
     [
@@ -36,21 +23,6 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.ContactContention
   end
 
   def correlated_counts(_conflict_group_count, _invalid_contact_input_count, _counts), do: nil
-
-  defp count_map(report) do
-    counts =
-      [
-        ConflictGroups.required_operator_action_counts(report),
-        InvalidInputs.required_operator_action_counts(report)
-      ]
-      |> merge_count_maps()
-      |> empty_counts_if_nil()
-
-    correlated_counts(ConflictGroups.count(report), InvalidInputs.count(report), counts)
-  end
-
-  defp empty_counts_if_nil(nil), do: %{}
-  defp empty_counts_if_nil(counts), do: counts
 
   defp non_empty_counts(counts) when map_size(counts) == 0, do: nil
   defp non_empty_counts(counts), do: counts

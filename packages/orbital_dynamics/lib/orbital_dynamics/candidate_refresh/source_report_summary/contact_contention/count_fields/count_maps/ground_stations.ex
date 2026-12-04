@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.ContactContention.CountFields.CountMaps.GroundStations do
   @moduledoc false
 
-  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common.StableIds
+  alias OrbitalDynamics.CandidateRefresh.ValueEncoding
 
   def correlated_counts(resource_scope_counts, counts)
       when is_map(resource_scope_counts) and is_map(counts) do
@@ -9,7 +9,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.ContactContention
 
     correlated =
       Enum.reduce(counts, %{}, fn {ground_station_id, count}, acc ->
-        ground_station_id = StableIds.stable_id_or_nil(ground_station_id)
+        ground_station_id = ValueEncoding.stable_id_or_nil(ground_station_id)
 
         if ground_station_id && is_integer(count) && count > 0 do
           Map.update(acc, ground_station_id, count, &(&1 + count))
