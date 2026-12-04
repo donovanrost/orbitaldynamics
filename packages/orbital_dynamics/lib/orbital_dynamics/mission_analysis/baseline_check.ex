@@ -9,7 +9,7 @@ defmodule OrbitalDynamics.MissionAnalysis.BaselineCheck do
   alias OrbitalDynamics.{Vector3}
   alias OrbitalDynamics.MissionAnalysis.{ReferenceMission, SphericalScene}
 
-  @manifest_sha256 "368361be4a59c76c6341020c89c1034edc125d603a29f0dc1859e62aeb7e50e3"
+  @manifest_sha256 "4b21118fda8c540c9b7f3b155cefc928bf08c2dcd6d90582886ed905c5220da7"
   @files ~w(MissionBaseline.java generate.sh export_inputs.exs dependencies.lock case.properties environment.csv inputs.json reference-output.csv)
   @header "elapsed_s,x_m,y_m,z_m,vx_m_s,vy_m_s,vz_m_s,range_m,elevation_deg,target_sun_elevation_deg,off_nadir_deg,sunlit"
   @tolerances %{
