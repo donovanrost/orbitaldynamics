@@ -1,10 +1,10 @@
 defmodule OrbitalDynamics.Schema.StationReservationSummaryContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Schema.CollectionAggregation,
+  import OrbitalDynamics.Artifact.CollectionAggregation,
     only: [frequency_map: 2, id_array_count_map: 1]
 
-  import OrbitalDynamics.Schema.CollectionValidation, only: [validate_rows: 4]
+  import OrbitalDynamics.Artifact.CollectionValidation, only: [validate_rows: 4]
 
   import OrbitalDynamics.Artifact.PrimitiveValidation,
     only: [

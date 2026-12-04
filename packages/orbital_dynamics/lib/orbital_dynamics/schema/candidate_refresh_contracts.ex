@@ -21,7 +21,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshContracts do
   alias OrbitalDynamics.Schema.SuppressedCandidateContracts
   alias OrbitalDynamics.Schema.ValidationRecordContracts
 
-  import OrbitalDynamics.Schema.CollectionValidation, only: [validate_rows: 4]
+  import OrbitalDynamics.Artifact.CollectionValidation, only: [validate_rows: 4]
 
   import OrbitalDynamics.Artifact.PrimitiveValidation,
     only: [

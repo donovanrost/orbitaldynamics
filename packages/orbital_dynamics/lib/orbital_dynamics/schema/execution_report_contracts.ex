@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.ExecutionReportContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Schema.CollectionValidation, only: [validate_rows: 4]
+  import OrbitalDynamics.Artifact.CollectionValidation, only: [validate_rows: 4]
 
   import OrbitalDynamics.Artifact.PrimitiveValidation,
     only: [
@@ -19,7 +19,7 @@ defmodule OrbitalDynamics.Schema.ExecutionReportContracts do
 
   import OrbitalDynamics.Artifact.StableIdValidation, only: [validate_stable_ids: 4]
 
-  alias OrbitalDynamics.Schema.CollectionAggregation
+  alias OrbitalDynamics.Artifact.CollectionAggregation
 
   def statuses,
     do: ["completed", "completed_with_errors", "failed", "running", "created"]

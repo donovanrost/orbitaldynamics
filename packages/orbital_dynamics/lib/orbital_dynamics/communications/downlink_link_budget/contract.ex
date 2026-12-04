@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.Schema.DownlinkLinkBudgetRegistryContracts do
+defmodule OrbitalDynamics.Communications.DownlinkLinkBudget.Contract do
   @moduledoc false
 
   @behaviour OrbitalDynamics.Artifact.Contract
@@ -36,6 +36,6 @@ defmodule OrbitalDynamics.Schema.DownlinkLinkBudgetRegistryContracts do
 
   @impl true
   def validate_contract("downlink_link_budget.v1", _contract, artifact) do
-    OrbitalDynamics.Schema.DownlinkLinkBudgetContracts.validate([], "$", artifact)
+    OrbitalDynamics.Communications.DownlinkLinkBudget.ContractChecks.validate([], "$", artifact)
   end
 end

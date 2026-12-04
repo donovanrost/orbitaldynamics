@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.Schema.ContactAllocationReportContracts do
 
   @stable_id_regex ~r/^[A-Za-z0-9][A-Za-z0-9._:@-]*$/
 
-  import OrbitalDynamics.Schema.CollectionAggregation,
+  import OrbitalDynamics.Artifact.CollectionAggregation,
     only: [
       frequency_map: 2,
       id_array_count_map: 1,
@@ -15,7 +15,7 @@ defmodule OrbitalDynamics.Schema.ContactAllocationReportContracts do
       row_unique_values: 2
     ]
 
-  import OrbitalDynamics.Schema.CollectionValidation,
+  import OrbitalDynamics.Artifact.CollectionValidation,
     only: [validate_optional_rows: 4, validate_rows: 4]
 
   import OrbitalDynamics.Artifact.PrimitiveValidation,
@@ -1636,7 +1636,7 @@ defmodule OrbitalDynamics.Schema.ContactAllocationReportContracts do
         issues
 
       budget ->
-        OrbitalDynamics.Schema.DownlinkLinkBudgetContracts.validate(
+        OrbitalDynamics.Communications.DownlinkLinkBudget.ContractChecks.validate(
           issues,
           path <> ".downlink_link_budget",
           budget

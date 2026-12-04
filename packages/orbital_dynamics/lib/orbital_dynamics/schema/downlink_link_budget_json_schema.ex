@@ -50,7 +50,7 @@ defmodule OrbitalDynamics.Schema.DownlinkLinkBudgetJsonSchema do
 
   def artifact_schema(opts) do
     required =
-      OrbitalDynamics.Schema.DownlinkLinkBudgetRegistryContracts.contracts()
+      OrbitalDynamics.Communications.DownlinkLinkBudget.Contract.contracts()
       |> Map.fetch!(DownlinkLinkBudget.schema_contract())
       |> Map.fetch!("required_fields")
 

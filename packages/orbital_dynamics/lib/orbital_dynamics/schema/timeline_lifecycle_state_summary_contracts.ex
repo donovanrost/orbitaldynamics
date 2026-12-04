@@ -28,10 +28,11 @@ defmodule OrbitalDynamics.Schema.TimelineLifecycleStateSummaryContracts do
 
   alias OrbitalDynamics.Schema.{
     ActivityContextContracts,
-    CollectionValidation,
     LifecycleTransitionContracts,
     ProtectionDecisionContracts
   }
+
+  alias OrbitalDynamics.Artifact.CollectionValidation
 
   def validate(issues, path, summary, model_limits) when is_list(model_limits) do
     issues

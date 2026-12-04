@@ -19,7 +19,8 @@ defmodule OrbitalDynamics.Schema.ValidationAcceptanceReportContracts do
   import OrbitalDynamics.Artifact.StableIdValidation,
     only: [validate_stable_id_array_map: 3, validate_stable_ids: 4]
 
-  alias OrbitalDynamics.Schema.{CollectionValidation, ValidationRecordContracts}
+  alias OrbitalDynamics.Schema.ValidationRecordContracts
+  alias OrbitalDynamics.Artifact.CollectionValidation
 
   @safety_case_count_fields [
     "model_accepted_count",

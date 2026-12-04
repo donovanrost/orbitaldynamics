@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.Schema.ResourceStateTraceContracts do
+defmodule OrbitalDynamics.ResourceStateTrace.ContractChecks do
   @moduledoc false
 
   import OrbitalDynamics.Artifact.PrimitiveValidation,
@@ -96,7 +96,7 @@ defmodule OrbitalDynamics.Schema.ResourceStateTraceContracts do
 
   defp validate_json_safe(issues, path, trace) do
     required_fields =
-      OrbitalDynamics.Schema.ResourceStateTraceRegistryContracts.contracts()
+      OrbitalDynamics.ResourceStateTrace.Contract.contracts()
       |> Map.fetch!("resource_state_trace.v1")
       |> Map.fetch!("required_fields")
 
@@ -501,7 +501,7 @@ defmodule OrbitalDynamics.Schema.ResourceStateTraceContracts do
         issues
 
       %{} = budget ->
-        OrbitalDynamics.Schema.DownlinkLinkBudgetContracts.validate(
+        OrbitalDynamics.Communications.DownlinkLinkBudget.ContractChecks.validate(
           issues,
           path <> ".downlink_link_budget",
           budget

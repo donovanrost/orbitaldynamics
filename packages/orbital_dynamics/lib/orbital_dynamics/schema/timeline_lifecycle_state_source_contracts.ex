@@ -14,10 +14,11 @@ defmodule OrbitalDynamics.Schema.TimelineLifecycleStateSourceContracts do
 
   alias OrbitalDynamics.Schema.{
     ActivityContextContracts,
-    CollectionValidation,
     LifecycleTransitionContracts,
     ProtectionDecisionContracts
   }
+
+  alias OrbitalDynamics.Artifact.CollectionValidation
 
   def validate_optional(issues, _path, nil), do: issues
 

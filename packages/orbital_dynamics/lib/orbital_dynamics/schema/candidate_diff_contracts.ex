@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.CandidateDiffContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Schema.CollectionValidation,
+  import OrbitalDynamics.Artifact.CollectionValidation,
     only: [validate_optional_rows: 4, validate_rows: 4]
 
   import OrbitalDynamics.Artifact.StableIdValidation,
@@ -26,7 +26,8 @@ defmodule OrbitalDynamics.Schema.CandidateDiffContracts do
       validate_string_list_items: 4
     ]
 
-  alias OrbitalDynamics.Schema.{CandidateRefreshScopedContextContracts, CollectionAggregation}
+  alias OrbitalDynamics.Schema.CandidateRefreshScopedContextContracts
+  alias OrbitalDynamics.Artifact.CollectionAggregation
 
   def validate_optional_report(issues, _path, nil), do: issues
 

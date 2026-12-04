@@ -18,10 +18,11 @@ defmodule OrbitalDynamics.Schema.TimelineActivityLifecycleStateContracts do
 
   alias OrbitalDynamics.Schema.{
     ActivityContextContracts,
-    CollectionValidation,
     LifecycleTransitionContracts,
     ProtectionDecisionContracts
   }
+
+  alias OrbitalDynamics.Artifact.CollectionValidation
 
   def validate_status_state(issues, path, state, model_limits) when is_list(model_limits) do
     transition = Map.get(state, "status_transition")

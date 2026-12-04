@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.BranchComparisonReportContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Schema.CollectionValidation,
+  import OrbitalDynamics.Artifact.CollectionValidation,
     only: [expect_list_count_equals: 5, validate_numeric_map: 3, validate_rows: 4]
 
   import OrbitalDynamics.Artifact.PrimitiveValidation,
@@ -94,7 +94,7 @@ defmodule OrbitalDynamics.Schema.BranchComparisonReportContracts do
 
   def validate(issues, path, report) do
     {issues, report} =
-      OrbitalDynamics.Schema.CollectionValidation.sanitize_list_field(
+      OrbitalDynamics.Artifact.CollectionValidation.sanitize_list_field(
         issues,
         path,
         report,

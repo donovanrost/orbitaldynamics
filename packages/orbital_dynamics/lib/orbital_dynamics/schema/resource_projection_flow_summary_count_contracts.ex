@@ -4,7 +4,7 @@ defmodule OrbitalDynamics.Schema.ResourceProjectionFlowSummaryCountContracts do
   alias OrbitalDynamics.Artifact.PrimitiveValidation
   alias OrbitalDynamics.Schema.ResourceProjectionPressureContracts
 
-  import OrbitalDynamics.Schema.CollectionAggregation,
+  import OrbitalDynamics.Artifact.CollectionAggregation,
     only: [sorted_stable_values: 1, stable_values_by_key: 1]
 
   def validate(issues, path, summary) do
@@ -582,7 +582,7 @@ defmodule OrbitalDynamics.Schema.ResourceProjectionFlowSummaryCountContracts do
   end
 
   defp integer_or_zero(value),
-    do: OrbitalDynamics.Schema.CollectionAggregation.integer_or_zero(value)
+    do: OrbitalDynamics.Artifact.CollectionAggregation.integer_or_zero(value)
 
   defp list_or_empty(values) when is_list(values), do: values
   defp list_or_empty(_values), do: []

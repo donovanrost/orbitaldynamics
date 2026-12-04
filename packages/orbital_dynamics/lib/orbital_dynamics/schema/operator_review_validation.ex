@@ -2,7 +2,7 @@ defmodule OrbitalDynamics.Schema.OperatorReviewValidation do
   @moduledoc false
 
   import OrbitalDynamics.Artifact.PrimitiveValidation, only: [error: 2, require_fields: 4]
-  import OrbitalDynamics.Schema.CollectionValidation, only: [sanitize_list_field: 4]
+  import OrbitalDynamics.Artifact.CollectionValidation, only: [sanitize_list_field: 4]
 
   @operator_review_package "operator_review_package.v1"
 

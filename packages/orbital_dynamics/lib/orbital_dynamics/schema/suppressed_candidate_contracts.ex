@@ -114,6 +114,6 @@ defmodule OrbitalDynamics.Schema.SuppressedCandidateContracts do
     do: expect_field_equals(issues, path, candidate, field, expected, "must equal #{expected}")
 
   defp list_count(map, field) do
-    OrbitalDynamics.Schema.CollectionAggregation.list_count(map, field)
+    OrbitalDynamics.Artifact.CollectionAggregation.list_count(map, field)
   end
 end

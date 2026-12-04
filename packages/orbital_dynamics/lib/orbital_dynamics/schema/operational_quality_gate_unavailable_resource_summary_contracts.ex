@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.OperationalQualityGateUnavailableResourceSummaryContracts do
   @moduledoc false
 
-  alias OrbitalDynamics.Schema.CollectionAggregation
+  alias OrbitalDynamics.Artifact.CollectionAggregation
   alias OrbitalDynamics.Schema.OperationalReadinessContextContracts, as: ReadinessContext
 
   alias OrbitalDynamics.Schema.OperationalQualityGateSummaryLineageValidation,

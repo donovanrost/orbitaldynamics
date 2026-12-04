@@ -13,7 +13,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairScoreContracts do
 
   @churn_actions ["moved", "replaced", "canceled", "suppressed"]
 
-  import OrbitalDynamics.Schema.CollectionValidation, only: [validate_numeric_map: 3]
+  import OrbitalDynamics.Artifact.CollectionValidation, only: [validate_numeric_map: 3]
 
   import OrbitalDynamics.Artifact.PrimitiveValidation,
     only: [error: 2, expect_number: 4, expect_type: 5]

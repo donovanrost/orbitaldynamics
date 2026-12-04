@@ -23,11 +23,9 @@ defmodule OrbitalDynamics.Schema.CommandWindowReportContracts do
       validate_stable_ids: 4
     ]
 
-  alias OrbitalDynamics.Schema.{
-    ActivityContextContracts,
-    CollectionAggregation,
-    CollectionValidation
-  }
+  alias OrbitalDynamics.Schema.ActivityContextContracts
+  alias OrbitalDynamics.Artifact.CollectionAggregation
+  alias OrbitalDynamics.Artifact.CollectionValidation
 
   @scalar_count_fields [
     "window_count",

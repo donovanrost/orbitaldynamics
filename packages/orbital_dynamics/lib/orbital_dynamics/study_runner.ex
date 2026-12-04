@@ -11,7 +11,7 @@ defmodule OrbitalDynamics.StudyRunner do
   alias OrbitalDynamics.EventDetectors.GroundTrackCrossings
 
   alias OrbitalDynamics.Environment.CampaignEnvironmentProvider
-  alias OrbitalDynamics.Schema.CollectionValidation
+  alias OrbitalDynamics.Artifact.CollectionValidation
 
   alias OrbitalDynamics.{
     CentralBody,

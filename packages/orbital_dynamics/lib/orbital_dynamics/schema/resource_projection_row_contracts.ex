@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.Schema.ResourceProjectionRowContracts do
 
   alias OrbitalDynamics.Artifact.PrimitiveValidation
 
-  import OrbitalDynamics.Schema.CollectionValidation,
+  import OrbitalDynamics.Artifact.CollectionValidation,
     only: [validate_optional_rows: 4, validate_rows: 4]
 
   import OrbitalDynamics.Artifact.PrimitiveValidation,

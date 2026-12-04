@@ -26,7 +26,7 @@ defmodule OrbitalDynamics.Optimizer.LocalSearchCertificate do
   certificate before it becomes retained builder state.
   """
 
-  alias OrbitalDynamics.Schema
+  alias OrbitalDynamics.Artifact.Contract, as: ArtifactContract
   alias OrbitalDynamics.Artifact.JsonSafety
   alias OrbitalDynamics.Search.Local
 
@@ -249,7 +249,9 @@ defmodule OrbitalDynamics.Optimizer.LocalSearchCertificate do
     core = certificate_core(evaluations, search_space, source_registry, options)
     certificate = Map.put(core, "id", certificate_id(core))
 
-    case Schema.validate_artifact(certificate, schema_contract: @schema_contract) do
+    case ArtifactContract.validate(certificate, __MODULE__.Contract,
+           schema_contract: @schema_contract
+         ) do
       {:ok, _report} ->
         certificate
 
@@ -331,7 +333,9 @@ defmodule OrbitalDynamics.Optimizer.LocalSearchCertificate do
   is returned as `{:error, json_total_failure}`.
   """
   def verify(certificate, seed_parameters, source_evidence, evaluator_fun, opts) do
-    case Schema.validate_artifact(certificate, schema_contract: @schema_contract) do
+    case ArtifactContract.validate(certificate, __MODULE__.Contract,
+           schema_contract: @schema_contract
+         ) do
       {:ok, schema_report} ->
         if is_map(certificate) do
           verify_replay(

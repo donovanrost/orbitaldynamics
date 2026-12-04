@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.Schema.TimelineDiffSummaryContracts do
 
   alias OrbitalDynamics.Schema.TimelineDiffRowContracts
 
-  import OrbitalDynamics.Schema.CollectionValidation, only: [validate_rows: 4]
+  import OrbitalDynamics.Artifact.CollectionValidation, only: [validate_rows: 4]
 
   import OrbitalDynamics.Artifact.PrimitiveValidation,
     only: [

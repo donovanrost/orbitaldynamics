@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.TimelineTransitionApplicationReportCountContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Schema.CollectionAggregation,
+  import OrbitalDynamics.Artifact.CollectionAggregation,
     only: [
       frequency_map: 2,
       nested_frequency_map: 3,

@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.Validation.ArtifactObservations.LocalSearchOptimizatio
 
   alias OrbitalDynamics.Optimizer.LocalSearchCertificate
   alias OrbitalDynamics.Schema
-  alias OrbitalDynamics.Schema.LocalSearchValidationEnvelope
+  alias OrbitalDynamics.Optimizer.LocalSearchCertificate.ValidationEnvelope
   alias OrbitalDynamics.Artifact.{JsonSafety, PrimitiveValidation}
 
   @contract "local_search_optimization_certificate.v1"
@@ -70,7 +70,7 @@ defmodule OrbitalDynamics.Validation.ArtifactObservations.LocalSearchOptimizatio
 
   defp failure(errors) do
     {_errors, envelope} =
-      LocalSearchValidationEnvelope.fit_issues(errors, fn fitted_errors ->
+      ValidationEnvelope.fit_issues(errors, fn fitted_errors ->
         %{
           "contract" => @contract,
           "status" => "error",

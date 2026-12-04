@@ -57,44 +57,6 @@ defmodule OrbitalDynamics.Schema.OptimizationRegistryContracts do
         ],
         "nested_contracts" => []
       },
-      "local_search_optimization_certificate.v1" => %{
-        "schema_contract" => "local_search_optimization_certificate.v1",
-        "artifact_family" => "local_search_optimization_certificate",
-        "schema_version" => 1,
-        "additional_properties" => false,
-        "required_fields" => [
-          "schema_contract",
-          "id",
-          "model",
-          "objective",
-          "objective_direction",
-          "evaluator_execution_policy",
-          "claim",
-          "global_optimality_claimed",
-          "search_space",
-          "source_evidence_registry",
-          "evaluation_budget",
-          "budget_used",
-          "budget_remaining",
-          "budget_limited",
-          "search_space_exhausted",
-          "termination_reason",
-          "evaluated_count",
-          "eligible_count",
-          "rejected_count",
-          "unevaluated_count",
-          "selected_alternative_id",
-          "selected_score",
-          "eligible_ids_by_rank",
-          "evaluations",
-          "deterministic_ordering",
-          "incumbent_update_rule",
-          "model_limits",
-          "assumptions"
-        ],
-        "optional_fields" => [],
-        "nested_contracts" => []
-      },
       "constraint_report.v1" => %{
         "schema_contract" => "constraint_report.v1",
         "artifact_family" => "constraint_report",
@@ -132,10 +94,6 @@ defmodule OrbitalDynamics.Schema.OptimizationRegistryContracts do
   end
 
   @impl true
-  def validate_contract("local_search_optimization_certificate.v1", _contract, artifact) do
-    OrbitalDynamics.Schema.LocalSearchOptimizationCertificateContracts.validate([], "$", artifact)
-  end
-
   def validate_contract("branch_comparison_report.v1", _contract, artifact) do
     DecisionSupportValidation.validate_branch_comparison_report([], "$", artifact)
   end
@@ -151,19 +109,4 @@ defmodule OrbitalDynamics.Schema.OptimizationRegistryContracts do
   def validate_contract("score_term_report.v1", _contract, artifact) do
     DecisionSupportValidation.validate_score_term_report([], "$", artifact)
   end
-
-  @impl true
-  def fit_report("local_search_optimization_certificate.v1", report) do
-    {_errors, report} =
-      OrbitalDynamics.Schema.LocalSearchValidationEnvelope.fit_issues(
-        report["errors"],
-        fn errors ->
-          %{report | "errors" => errors, "status" => if(errors == [], do: "pass", else: "fail")}
-        end
-      )
-
-    report
-  end
-
-  def fit_report(_contract_name, report), do: report
 end

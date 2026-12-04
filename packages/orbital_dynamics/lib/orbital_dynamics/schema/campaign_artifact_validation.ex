@@ -191,7 +191,7 @@ defmodule OrbitalDynamics.Schema.CampaignArtifactValidation do
         &ResourceValidation.validate_optional_resource_filter_report/3,
       validate_optional_score_term_report:
         &DecisionSupportValidation.validate_optional_score_term_report/2,
-      validate_rows: &OrbitalDynamics.Schema.CollectionValidation.validate_rows/4,
+      validate_rows: &OrbitalDynamics.Artifact.CollectionValidation.validate_rows/4,
       validate_activity: &OrbitalDynamics.Schema.ActivityContracts.validate/3,
       validate_proposed_contact: &OrbitalDynamics.Schema.ProposedContactContracts.validate/3,
       validate_contact_intent: &OrbitalDynamics.Schema.ContactIntentContracts.validate/3,
@@ -224,9 +224,9 @@ defmodule OrbitalDynamics.Schema.CampaignArtifactValidation do
         &OrbitalDynamics.Schema.RealizedStateSnapshotContracts.validate/3,
       validate_optional_source_realized_state_snapshot:
         &RealizedStateValidation.validate_optional_snapshot/3,
-      validate_rows: &OrbitalDynamics.Schema.CollectionValidation.validate_rows/4,
+      validate_rows: &OrbitalDynamics.Artifact.CollectionValidation.validate_rows/4,
       validate_optional_rows:
-        &OrbitalDynamics.Schema.CollectionValidation.validate_optional_rows/4,
+        &OrbitalDynamics.Artifact.CollectionValidation.validate_optional_rows/4,
       validate_activity: &OrbitalDynamics.Schema.ActivityContracts.validate/3,
       validate_candidate_activity: &OrbitalDynamics.Schema.CandidateActivityContracts.validate/3,
       validate_policy_rule_match: &PolicyValidation.validate_rule_match/3,

@@ -3,8 +3,8 @@ defmodule OrbitalDynamics.Schema.ProviderCounterofferSummaryContracts do
 
   alias OrbitalDynamics.Schema.ProviderCounterofferReportContracts
 
-  import OrbitalDynamics.Schema.CollectionAggregation, only: [frequency_map: 2]
-  import OrbitalDynamics.Schema.CollectionValidation, only: [validate_rows: 4]
+  import OrbitalDynamics.Artifact.CollectionAggregation, only: [frequency_map: 2]
+  import OrbitalDynamics.Artifact.CollectionValidation, only: [validate_rows: 4]
 
   import OrbitalDynamics.Artifact.PrimitiveValidation,
     only: [

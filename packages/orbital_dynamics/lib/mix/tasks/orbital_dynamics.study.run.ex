@@ -17,7 +17,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Study.Run do
   use Mix.Task
 
   alias OrbitalDynamics.ResultSet.Artifact
-  alias OrbitalDynamics.Schema.CollectionValidation
+  alias OrbitalDynamics.Artifact.CollectionValidation
   alias OrbitalDynamics.Study.Manifest
   alias OrbitalDynamics.StudyRunner
 

@@ -1,9 +1,9 @@
 defmodule OrbitalDynamics.Schema.ResourceFilterSummaryContracts do
   @moduledoc false
 
-  alias OrbitalDynamics.Schema.CollectionAggregation
+  alias OrbitalDynamics.Artifact.CollectionAggregation
 
-  import OrbitalDynamics.Schema.CollectionValidation, only: [validate_rows: 4]
+  import OrbitalDynamics.Artifact.CollectionValidation, only: [validate_rows: 4]
 
   import OrbitalDynamics.Artifact.PrimitiveValidation,
     only: [

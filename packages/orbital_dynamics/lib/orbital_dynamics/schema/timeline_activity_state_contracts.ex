@@ -8,7 +8,7 @@ defmodule OrbitalDynamics.Schema.TimelineActivityStateContracts do
     TimelineFeedbackRowContracts
   }
 
-  import OrbitalDynamics.Schema.CollectionValidation, only: [validate_rows: 4]
+  import OrbitalDynamics.Artifact.CollectionValidation, only: [validate_rows: 4]
 
   import OrbitalDynamics.Artifact.PrimitiveValidation,
     only: [

@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.ContactContentionResolutionSummaryContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Schema.CollectionAggregation,
+  import OrbitalDynamics.Artifact.CollectionAggregation,
     only: [list_count: 2, sorted_unique_binary_values: 1]
 
   import OrbitalDynamics.Artifact.PrimitiveValidation,

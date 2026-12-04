@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.ConstraintReportContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Schema.CollectionValidation, only: [validate_rows: 4]
+  import OrbitalDynamics.Artifact.CollectionValidation, only: [validate_rows: 4]
 
   import OrbitalDynamics.Artifact.PrimitiveValidation,
     only: [
@@ -20,7 +20,7 @@ defmodule OrbitalDynamics.Schema.ConstraintReportContracts do
 
   import OrbitalDynamics.Artifact.StableIdValidation, only: [validate_stable_ids: 4]
 
-  alias OrbitalDynamics.Schema.CollectionAggregation
+  alias OrbitalDynamics.Artifact.CollectionAggregation
 
   def models do
     model_limits_by_model()

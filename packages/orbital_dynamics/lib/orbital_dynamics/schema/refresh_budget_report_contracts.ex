@@ -59,7 +59,7 @@ defmodule OrbitalDynamics.Schema.RefreshBudgetReportContracts do
       path,
       report,
       "input_candidate_count",
-      OrbitalDynamics.Schema.CollectionAggregation.row_count_sum(report, [
+      OrbitalDynamics.Artifact.CollectionAggregation.row_count_sum(report, [
         "kept_candidate_count",
         "dropped_candidate_count"
       ])

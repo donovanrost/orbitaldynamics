@@ -6,7 +6,7 @@ defmodule OrbitalDynamics.Schema.ContactIntentContracts do
   alias OrbitalDynamics.Schema.PolicyFieldGroups
   alias OrbitalDynamics.Schema.StationCalendarContactCountContracts
 
-  import OrbitalDynamics.Schema.CollectionValidation, only: [validate_rows: 4]
+  import OrbitalDynamics.Artifact.CollectionValidation, only: [validate_rows: 4]
 
   import OrbitalDynamics.Artifact.PrimitiveValidation,
     only: [

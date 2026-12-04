@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.StationCalendarPrecedenceSummaryContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Schema.CollectionAggregation,
+  import OrbitalDynamics.Artifact.CollectionAggregation,
     only: [id_array_count_map: 1, stable_id_array_map_value_count: 1]
 
   import OrbitalDynamics.Artifact.PrimitiveValidation,

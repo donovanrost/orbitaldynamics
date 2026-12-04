@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.Schema.DownlinkLinkBudgetContracts do
+defmodule OrbitalDynamics.Communications.DownlinkLinkBudget.ContractChecks do
   @moduledoc false
 
   import OrbitalDynamics.Artifact.PrimitiveValidation, only: [error: 2, require_fields: 4]
@@ -7,7 +7,7 @@ defmodule OrbitalDynamics.Schema.DownlinkLinkBudgetContracts do
 
   def validate(issues, path, artifact) when is_map(artifact) do
     required_fields =
-      OrbitalDynamics.Schema.DownlinkLinkBudgetRegistryContracts.contracts()
+      OrbitalDynamics.Communications.DownlinkLinkBudget.Contract.contracts()
       |> Map.fetch!(DownlinkLinkBudget.schema_contract())
       |> Map.fetch!("required_fields")
 

@@ -5,10 +5,8 @@ defmodule OrbitalDynamics.OptimizerLocalSearchOutputBudgetTest do
   alias OrbitalDynamics.Optimizer.LocalSearchCertificate
   alias OrbitalDynamics.Optimizer.LocalSearchCertificate.JsonSafetyLimitClassifier
 
-  alias OrbitalDynamics.Schema.{
-    OptimizationRegistryContracts,
-    LocalSearchOptimizationCertificateContracts
-  }
+  alias OrbitalDynamics.Optimizer.LocalSearchCertificate.Contract, as: CertificateContract
+  alias OrbitalDynamics.Optimizer.LocalSearchCertificate.ContractChecks
 
   alias OrbitalDynamics.Artifact.JsonSafety
 
@@ -448,9 +446,9 @@ defmodule OrbitalDynamics.OptimizerLocalSearchOutputBudgetTest do
   end
 
   defp assert_certificate_routes(certificate) do
-    assert LocalSearchOptimizationCertificateContracts.validate([], "$", certificate) == []
+    assert ContractChecks.validate([], "$", certificate) == []
     assert {:ok, contract} = Schema.contract(@contract)
-    assert OptimizationRegistryContracts.validate_contract(@contract, contract, certificate) == []
+    assert CertificateContract.validate_contract(@contract, contract, certificate) == []
     assert {:ok, %{"status" => "pass"}} = Schema.validate_artifact(certificate)
     assert {:ok, %{"status" => "pass"}} = OrbitalDynamics.validate_artifact(certificate)
     assert_json_total(certificate)

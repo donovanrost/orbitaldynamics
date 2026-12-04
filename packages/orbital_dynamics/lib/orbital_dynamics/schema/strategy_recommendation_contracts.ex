@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.Schema.StrategyRecommendationContracts do
 
   alias OrbitalDynamics.Schema.SchemaContractField
 
-  import OrbitalDynamics.Schema.CollectionValidation, only: [validate_optional_rows: 4]
+  import OrbitalDynamics.Artifact.CollectionValidation, only: [validate_optional_rows: 4]
 
   import OrbitalDynamics.Artifact.PrimitiveValidation,
     only: [

@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.RealizedStateSnapshotContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Schema.CollectionValidation, only: [validate_rows: 4]
+  import OrbitalDynamics.Artifact.CollectionValidation, only: [validate_rows: 4]
   import OrbitalDynamics.Artifact.StableIdValidation, only: [validate_stable_ids: 4]
 
   import OrbitalDynamics.Artifact.PrimitiveValidation,
@@ -16,7 +16,8 @@ defmodule OrbitalDynamics.Schema.RealizedStateSnapshotContracts do
       validate_string_list_items: 4
     ]
 
-  alias OrbitalDynamics.Schema.{CollectionAggregation, RealizedActivityContracts}
+  alias OrbitalDynamics.Schema.RealizedActivityContracts
+  alias OrbitalDynamics.Artifact.CollectionAggregation
 
   def validate(issues, path, snapshot) do
     issues

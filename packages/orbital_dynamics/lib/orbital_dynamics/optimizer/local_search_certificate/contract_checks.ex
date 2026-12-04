@@ -1,8 +1,8 @@
-defmodule OrbitalDynamics.Schema.LocalSearchOptimizationCertificateContracts do
+defmodule OrbitalDynamics.Optimizer.LocalSearchCertificate.ContractChecks do
   @moduledoc false
 
   alias OrbitalDynamics.Optimizer.LocalSearchCertificate
-  alias OrbitalDynamics.Schema.LocalSearchValidationEnvelope
+  alias OrbitalDynamics.Optimizer.LocalSearchCertificate.ValidationEnvelope
   alias OrbitalDynamics.Artifact.{JsonSafety, PrimitiveValidation}
   alias OrbitalDynamics.Search.Local
 
@@ -14,7 +14,7 @@ defmodule OrbitalDynamics.Schema.LocalSearchOptimizationCertificateContracts do
   @certificate_id ~r/\Alocal_search_optimization_certificate:[0-9a-f]{64}\z/
   @max_float 1.7976931348623157e308
 
-  @root_fields OrbitalDynamics.Schema.OptimizationRegistryContracts.contracts()
+  @root_fields OrbitalDynamics.Optimizer.LocalSearchCertificate.Contract.contracts()
                |> Map.fetch!(@contract)
                |> Map.fetch!("required_fields")
 
@@ -537,7 +537,7 @@ defmodule OrbitalDynamics.Schema.LocalSearchOptimizationCertificateContracts do
         |> Enum.sort_by(&{&1["path"], &1["message"], &1["severity"]})
       end
 
-    {issues, _envelope} = LocalSearchValidationEnvelope.fit_issues(bounded, & &1)
+    {issues, _envelope} = ValidationEnvelope.fit_issues(bounded, & &1)
     issues
   end
 

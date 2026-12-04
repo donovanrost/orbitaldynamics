@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.CandidateRefreshValidationReportContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Schema.CollectionValidation,
+  import OrbitalDynamics.Artifact.CollectionValidation,
     only: [validate_string_list_map: 4]
 
   import OrbitalDynamics.Artifact.PrimitiveValidation,

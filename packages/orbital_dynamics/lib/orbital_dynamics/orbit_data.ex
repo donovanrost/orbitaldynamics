@@ -8,8 +8,9 @@ defmodule OrbitalDynamics.OrbitData do
   executable `accepted_planning_state.v1` contract used by candidate refresh.
   """
 
+  alias OrbitalDynamics.Artifact.Contract, as: ArtifactContract
+  alias OrbitalDynamics.OrbitData.AcceptedStateContract
   alias OrbitalDynamics.InputIntegrity
-  alias OrbitalDynamics.Schema
   alias OrbitalDynamics.OrbitData.AcceptedPlanningState
   alias OrbitalDynamics.OrbitData.Covariance
   alias OrbitalDynamics.OrbitData.OmmMetadata
@@ -147,7 +148,9 @@ defmodule OrbitalDynamics.OrbitData do
   def accepted_planning_state(estimates, opts) when is_list(estimates) do
     with {:ok, artifact} <- build_accepted_planning_state(estimates, opts),
          {:ok, _report} <-
-           Schema.validate_artifact(artifact, schema_contract: "accepted_planning_state.v1") do
+           ArtifactContract.validate(artifact, AcceptedStateContract,
+             schema_contract: "accepted_planning_state.v1"
+           ) do
       {:ok, artifact}
     else
       {:error, %{"status" => "fail"} = report} ->
@@ -417,7 +420,9 @@ defmodule OrbitalDynamics.OrbitData do
   """
   def export_simple_json(artifact) when is_map(artifact) do
     with {:ok, _report} <-
-           Schema.validate_artifact(artifact, schema_contract: "accepted_planning_state.v1") do
+           ArtifactContract.validate(artifact, AcceptedStateContract,
+             schema_contract: "accepted_planning_state.v1"
+           ) do
       {:ok, artifact |> :json.encode() |> IO.iodata_to_binary()}
     else
       {:error, report} -> {:error, {:invalid_accepted_planning_state, report}}
@@ -550,7 +555,9 @@ defmodule OrbitalDynamics.OrbitData do
 
   def export_ccsds_opm(%{} = artifact, opts) do
     with {:ok, _report} <-
-           Schema.validate_artifact(artifact, schema_contract: "accepted_planning_state.v1"),
+           ArtifactContract.validate(artifact, AcceptedStateContract,
+             schema_contract: "accepted_planning_state.v1"
+           ),
          {:ok, state} <- single_spacecraft_state(artifact),
          {:ok, time_scale} <- export_time_scale_from_state(state),
          {:ok, epoch} <- opm_epoch_from_state(state),
@@ -580,7 +587,9 @@ defmodule OrbitalDynamics.OrbitData do
 
   def export_ccsds_oem(%{} = artifact, opts) do
     with {:ok, _report} <-
-           Schema.validate_artifact(artifact, schema_contract: "accepted_planning_state.v1"),
+           ArtifactContract.validate(artifact, AcceptedStateContract,
+             schema_contract: "accepted_planning_state.v1"
+           ),
          {:ok, state} <- single_spacecraft_state(artifact),
          {:ok, time_scale} <- export_time_scale_from_state(state),
          {:ok, epoch} <- opm_epoch_from_state(state),

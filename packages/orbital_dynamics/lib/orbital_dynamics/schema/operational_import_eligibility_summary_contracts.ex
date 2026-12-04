@@ -7,7 +7,7 @@ defmodule OrbitalDynamics.Schema.OperationalImportEligibilitySummaryContracts do
   alias OrbitalDynamics.Schema.OperationalReadinessReportContracts,
     as: ReadinessReport
 
-  import OrbitalDynamics.Schema.CollectionValidation, only: [validate_rows: 4]
+  import OrbitalDynamics.Artifact.CollectionValidation, only: [validate_rows: 4]
 
   import OrbitalDynamics.Artifact.PrimitiveValidation,
     only: [

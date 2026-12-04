@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.Schema.LinkCapacitySummaryContracts do
 
   alias OrbitalDynamics.Schema.LinkCapacityReportContracts
 
-  import OrbitalDynamics.Schema.CollectionValidation, only: [validate_numeric_map: 3]
+  import OrbitalDynamics.Artifact.CollectionValidation, only: [validate_numeric_map: 3]
 
   import OrbitalDynamics.Artifact.PrimitiveValidation,
     only: [

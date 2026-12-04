@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.CampaignPlanActivityContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Schema.CollectionValidation, only: [validate_numeric_map: 3]
+  import OrbitalDynamics.Artifact.CollectionValidation, only: [validate_numeric_map: 3]
   import OrbitalDynamics.Artifact.PrimitiveValidation, only: [error: 2, require_fields: 4]
 
   alias OrbitalDynamics.Schema.CampaignPlanActivityCadenceContracts

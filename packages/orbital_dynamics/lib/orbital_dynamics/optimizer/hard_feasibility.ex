@@ -1,9 +1,10 @@
 defmodule OrbitalDynamics.Optimizer.HardFeasibility do
   @moduledoc false
 
+  alias OrbitalDynamics.Artifact.Contract, as: ArtifactContract
+  alias OrbitalDynamics.ResourceStateTrace
   alias OrbitalDynamics.Communications.DownlinkLinkBudget
   alias OrbitalDynamics.Optimizer.SourceEvidenceRegistry
-  alias OrbitalDynamics.Schema
   alias OrbitalDynamics.Artifact.JsonSafety
 
   @stable_id ~r/^[A-Za-z0-9][A-Za-z0-9._:@-]*$/
@@ -187,7 +188,9 @@ defmodule OrbitalDynamics.Optimizer.HardFeasibility do
     expected_id = registry_entry["resource_state_trace_id"]
     binding = trace_binding(trace, expected_id)
 
-    case Schema.validate_artifact(trace, schema_contract: "resource_state_trace.v1") do
+    case ArtifactContract.validate(trace, ResourceStateTrace.Contract,
+           schema_contract: "resource_state_trace.v1"
+         ) do
       {:error, _report} ->
         {binding, [], [block("malformed_resource_state_trace")], nil}
 

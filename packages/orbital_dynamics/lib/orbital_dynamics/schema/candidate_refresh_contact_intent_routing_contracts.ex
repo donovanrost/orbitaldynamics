@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.CandidateRefreshContactIntentRoutingContracts do
   @moduledoc false
 
-  alias OrbitalDynamics.Schema.CollectionAggregation
+  alias OrbitalDynamics.Artifact.CollectionAggregation
 
   import OrbitalDynamics.Artifact.PrimitiveValidation,
     only: [

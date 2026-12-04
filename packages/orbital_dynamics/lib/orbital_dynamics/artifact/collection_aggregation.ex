@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.Schema.CollectionAggregation do
+defmodule OrbitalDynamics.Artifact.CollectionAggregation do
   @moduledoc false
 
   def stable_id_array_map_ids(values) when is_map(values) do

@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.ParetoFrontierContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Schema.CollectionValidation,
+  import OrbitalDynamics.Artifact.CollectionValidation,
     only: [validate_numeric_map: 3, validate_rows: 4]
 
   import OrbitalDynamics.Artifact.PrimitiveValidation,

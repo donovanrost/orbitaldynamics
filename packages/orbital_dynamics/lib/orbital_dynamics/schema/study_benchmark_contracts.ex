@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.StudyBenchmarkContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Schema.CollectionValidation, only: [validate_rows: 4]
+  import OrbitalDynamics.Artifact.CollectionValidation, only: [validate_rows: 4]
   import OrbitalDynamics.Schema.SchemaContractField, only: [validate_optional: 4]
 
   import OrbitalDynamics.Artifact.PrimitiveValidation,

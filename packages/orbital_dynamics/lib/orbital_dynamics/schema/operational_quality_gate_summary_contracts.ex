@@ -7,7 +7,7 @@ defmodule OrbitalDynamics.Schema.OperationalQualityGateSummaryContracts do
   alias OrbitalDynamics.Schema.OperationalQualityGateSummaryLineageValidation,
     as: SummaryLineage
 
-  import OrbitalDynamics.Schema.CollectionValidation, only: [validate_rows: 4]
+  import OrbitalDynamics.Artifact.CollectionValidation, only: [validate_rows: 4]
 
   import OrbitalDynamics.Artifact.PrimitiveValidation,
     only: [

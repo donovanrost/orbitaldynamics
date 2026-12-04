@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.Schema.ContactAllocationProviderReservationRequestSumm
 
   alias OrbitalDynamics.Schema.ContactAllocationReportContracts
 
-  import OrbitalDynamics.Schema.CollectionValidation, only: [validate_rows: 4]
+  import OrbitalDynamics.Artifact.CollectionValidation, only: [validate_rows: 4]
 
   import OrbitalDynamics.Artifact.PrimitiveValidation,
     only: [

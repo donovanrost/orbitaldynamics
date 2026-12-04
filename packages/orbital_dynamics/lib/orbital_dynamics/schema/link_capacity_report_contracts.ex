@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.Schema.LinkCapacityReportContracts do
 
   alias OrbitalDynamics.Schema.ExecutionMetricContracts
 
-  import OrbitalDynamics.Schema.CollectionValidation, only: [validate_rows: 4]
+  import OrbitalDynamics.Artifact.CollectionValidation, only: [validate_rows: 4]
 
   import OrbitalDynamics.Artifact.PrimitiveValidation,
     only: [
@@ -852,7 +852,7 @@ defmodule OrbitalDynamics.Schema.LinkCapacityReportContracts do
         budgets
         |> Enum.with_index()
         |> Enum.reduce(issues, fn {budget, index}, acc ->
-          OrbitalDynamics.Schema.DownlinkLinkBudgetContracts.validate(
+          OrbitalDynamics.Communications.DownlinkLinkBudget.ContractChecks.validate(
             acc,
             "#{path}.downlink_link_budgets[#{index}]",
             budget

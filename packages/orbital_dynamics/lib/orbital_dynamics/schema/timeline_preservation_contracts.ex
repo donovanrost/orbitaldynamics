@@ -24,7 +24,8 @@ defmodule OrbitalDynamics.Schema.TimelinePreservationContracts do
       validate_stable_ids: 4
     ]
 
-  alias OrbitalDynamics.Schema.{CollectionValidation, TimelineIdentityContracts}
+  alias OrbitalDynamics.Schema.TimelineIdentityContracts
+  alias OrbitalDynamics.Artifact.CollectionValidation
 
   def validate_report(issues, path, report, model_limits) when is_list(model_limits) do
     decision_counts = Map.get(report, "protection_decision_counts", %{})

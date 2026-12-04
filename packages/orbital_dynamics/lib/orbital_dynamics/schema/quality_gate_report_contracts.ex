@@ -7,7 +7,7 @@ defmodule OrbitalDynamics.Schema.QualityGateReportContracts do
   alias OrbitalDynamics.Schema.QualityGateRowContracts, as: QualityGateRow
   alias OrbitalDynamics.OperationalReadiness.SourceIdentity
 
-  import OrbitalDynamics.Schema.CollectionValidation, only: [validate_rows: 4]
+  import OrbitalDynamics.Artifact.CollectionValidation, only: [validate_rows: 4]
 
   import OrbitalDynamics.Artifact.PrimitiveValidation,
     only: [

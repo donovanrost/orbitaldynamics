@@ -28,7 +28,7 @@ defmodule OrbitalDynamics.Schema.CadenceImportValidation do
 
   def validate_manifest_artifact(issues, path, manifest) do
     {issues, manifest} =
-      OrbitalDynamics.Schema.CollectionValidation.sanitize_list_field(
+      OrbitalDynamics.Artifact.CollectionValidation.sanitize_list_field(
         issues,
         path,
         manifest,

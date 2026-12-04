@@ -6,10 +6,8 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
 
   alias OrbitalDynamics.Artifact.Contract
 
-  alias OrbitalDynamics.Schema.{
-    LocalSearchOptimizationCertificateContracts,
-    OptimizationRegistryContracts
-  }
+  alias OrbitalDynamics.Optimizer.LocalSearchCertificate.Contract, as: CertificateContract
+  alias OrbitalDynamics.Optimizer.LocalSearchCertificate.ContractChecks
 
   alias OrbitalDynamics.Artifact.JsonSafety
 
@@ -777,11 +775,9 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
 
     Enum.each(
       [
-        Contract.validate(certificate, OptimizationRegistryContracts, schema_contract: nil),
-        Contract.validate(certificate, OptimizationRegistryContracts,
-          schema_contract: "unknown.v1"
-        ),
-        Contract.validate(:artifact, OptimizationRegistryContracts,
+        Contract.validate(certificate, CertificateContract, schema_contract: nil),
+        Contract.validate(certificate, CertificateContract, schema_contract: "unknown.v1"),
+        Contract.validate(:artifact, CertificateContract,
           schema_contract: "local_search_optimization_certificate.v1"
         )
       ],
@@ -912,7 +908,7 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
     assert {:error, facade_report} = OrbitalDynamics.validate_artifact(corrupted)
 
     executable_issues =
-      LocalSearchOptimizationCertificateContracts.validate([], "$", corrupted)
+      ContractChecks.validate([], "$", corrupted)
 
     Enum.each([inferred_report, selected_report, facade_report], fn report ->
       assert_issue_paths(report["errors"], expected_paths)
@@ -964,7 +960,7 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
       )
 
     same_branch_issues =
-      LocalSearchOptimizationCertificateContracts.validate([], "$", same_branch_unsafe)
+      ContractChecks.validate([], "$", same_branch_unsafe)
 
     assert_issue_paths(same_branch_issues, [
       "$.source_evidence_registry.entries[0].content_identity.sha256",
@@ -984,7 +980,7 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
       |> put_in(["evaluations", Access.at(0), "score"], hostile)
 
     improper_and_hostile_issues =
-      LocalSearchOptimizationCertificateContracts.validate([], "$", improper_and_hostile)
+      ContractChecks.validate([], "$", improper_and_hostile)
 
     assert_issue_paths(improper_and_hostile_issues, [
       "$.eligible_ids_by_rank",
@@ -1074,7 +1070,7 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
       )
 
     direct_issues =
-      LocalSearchOptimizationCertificateContracts.validate([], "$", corrupted)
+      ContractChecks.validate([], "$", corrupted)
 
     assert length(direct_issues) == maximum
 
@@ -1095,7 +1091,7 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
              Enum.sort_by(direct_issues, &{&1["path"], &1["message"], &1["severity"]})
 
     assert direct_issues ==
-             LocalSearchOptimizationCertificateContracts.validate([], "$", corrupted)
+             ContractChecks.validate([], "$", corrupted)
 
     assert {:error, inferred_report} = Schema.validate_artifact(corrupted)
 
@@ -1131,7 +1127,7 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
       put_in(corrupted, ["evaluations", Access.at(0), "score"], hostile)
 
     unsafe_issues =
-      LocalSearchOptimizationCertificateContracts.validate([], "$", unsafe_corrupted)
+      ContractChecks.validate([], "$", unsafe_corrupted)
 
     assert length(unsafe_issues) == maximum
 
@@ -1147,7 +1143,7 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
              Enum.sort_by(unsafe_issues, &{&1["path"], &1["message"], &1["severity"]})
 
     assert unsafe_issues ==
-             LocalSearchOptimizationCertificateContracts.validate([], "$", unsafe_corrupted)
+             ContractChecks.validate([], "$", unsafe_corrupted)
 
     assert {:error, unsafe_report} = Schema.validate_artifact(unsafe_corrupted)
     assert unsafe_report["errors"] == unsafe_issues
@@ -1179,17 +1175,15 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
     Enum.each(boundary_artifacts, fn {key_size, artifact} ->
       assert JsonSafety.errors(artifact) == []
 
-      direct = LocalSearchOptimizationCertificateContracts.validate([], "$", artifact)
+      direct = ContractChecks.validate([], "$", artifact)
       assert length(direct) == expected_direct_counts[key_size]
       assert_bounded_issue_envelope(direct, maximum)
 
       assert direct ==
-               LocalSearchOptimizationCertificateContracts.validate([], "$", artifact)
+               ContractChecks.validate([], "$", artifact)
 
       assert {:error, %{"errors" => routed}} =
-               Contract.validate(artifact, OptimizationRegistryContracts,
-                 schema_contract: contract
-               )
+               Contract.validate(artifact, CertificateContract, schema_contract: contract)
 
       assert length(routed) <= length(direct)
       assert_bounded_issue_envelope(routed, maximum)

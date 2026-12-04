@@ -4,7 +4,7 @@ defmodule OrbitalDynamics.Schema.ResourceProjectionReportCountContracts do
   alias OrbitalDynamics.Artifact.PrimitiveValidation
   alias OrbitalDynamics.Schema.ResourceProjectionPressureContracts
 
-  import OrbitalDynamics.Schema.CollectionAggregation,
+  import OrbitalDynamics.Artifact.CollectionAggregation,
     only: [
       frequency_map: 2,
       integer_or_zero: 1,

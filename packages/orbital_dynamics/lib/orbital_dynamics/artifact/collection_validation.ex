@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.Schema.CollectionValidation do
+defmodule OrbitalDynamics.Artifact.CollectionValidation do
   @moduledoc false
 
   alias OrbitalDynamics.Artifact.PrimitiveValidation

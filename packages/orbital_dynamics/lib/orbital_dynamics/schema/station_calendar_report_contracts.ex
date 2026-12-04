@@ -1,10 +1,10 @@
 defmodule OrbitalDynamics.Schema.StationCalendarReportContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Schema.CollectionAggregation,
+  import OrbitalDynamics.Artifact.CollectionAggregation,
     only: [frequency_map: 2, list_count: 2, row_ids_by_field: 3]
 
-  import OrbitalDynamics.Schema.CollectionValidation,
+  import OrbitalDynamics.Artifact.CollectionValidation,
     only: [validate_optional_rows: 4, validate_rows: 4]
 
   import OrbitalDynamics.Artifact.PrimitiveValidation,

@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.OptimizerObjectiveContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Schema.CollectionValidation,
+  import OrbitalDynamics.Artifact.CollectionValidation,
     only: [validate_numeric_map: 3, validate_rows: 4]
 
   import OrbitalDynamics.Artifact.StableIdValidation,
@@ -29,7 +29,7 @@ defmodule OrbitalDynamics.Schema.OptimizerObjectiveContracts do
       validate_string_list_items: 4
     ]
 
-  alias OrbitalDynamics.Schema.CollectionAggregation
+  alias OrbitalDynamics.Artifact.CollectionAggregation
 
   @objective_tradeoff_report_models [
     "ranked_timeline_score_term_tradeoffs",

@@ -4,7 +4,7 @@ defmodule OrbitalDynamics.Schema.ContactContentionReportContracts do
   alias OrbitalDynamics.Schema.ExecutionMetricContracts
   alias OrbitalDynamics.Schema.PriorityOverrideContracts
 
-  import OrbitalDynamics.Schema.CollectionValidation,
+  import OrbitalDynamics.Artifact.CollectionValidation,
     only: [
       validate_ids_match_row_multiset: 6,
       validate_optional_rows: 4,

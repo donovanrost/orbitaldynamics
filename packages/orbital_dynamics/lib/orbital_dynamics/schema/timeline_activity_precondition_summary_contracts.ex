@@ -4,7 +4,7 @@ defmodule OrbitalDynamics.Schema.TimelineActivityPreconditionSummaryContracts do
   alias OrbitalDynamics.Schema.TimelineIdentityContracts
   alias OrbitalDynamics.Schema.TimelinePreconditionContracts
 
-  import OrbitalDynamics.Schema.CollectionValidation,
+  import OrbitalDynamics.Artifact.CollectionValidation,
     only: [validate_optional_string_list: 4]
 
   import OrbitalDynamics.Artifact.PrimitiveValidation,

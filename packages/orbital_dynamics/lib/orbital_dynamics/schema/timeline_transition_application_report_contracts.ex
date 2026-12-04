@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.TimelineTransitionApplicationReportContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Schema.CollectionValidation,
+  import OrbitalDynamics.Artifact.CollectionValidation,
     only: [validate_optional_rows: 4, validate_rows: 4]
 
   import OrbitalDynamics.Artifact.PrimitiveValidation,

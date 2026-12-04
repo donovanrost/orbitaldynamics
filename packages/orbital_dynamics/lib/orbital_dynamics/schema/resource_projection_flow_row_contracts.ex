@@ -142,7 +142,7 @@ defmodule OrbitalDynamics.Schema.ResourceProjectionFlowRowContracts do
         issues
 
       %{} = budget ->
-        OrbitalDynamics.Schema.DownlinkLinkBudgetContracts.validate(
+        OrbitalDynamics.Communications.DownlinkLinkBudget.ContractChecks.validate(
           issues,
           path <> ".downlink_link_budget",
           budget

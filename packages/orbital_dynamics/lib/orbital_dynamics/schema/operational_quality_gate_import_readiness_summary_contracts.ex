@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.OperationalQualityGateImportReadinessSummaryContracts do
   @moduledoc false
 
-  alias OrbitalDynamics.Schema.CollectionAggregation
+  alias OrbitalDynamics.Artifact.CollectionAggregation
 
   alias OrbitalDynamics.Schema.OperationalQualityGateSummaryLineageValidation,
     as: SummaryLineage

@@ -9,15 +9,6 @@ defmodule OrbitalDynamics.Schema.StateRefreshArtifactValidation do
     ContactAllocationValidation
   }
 
-  def validate(issues, path, artifact, "accepted_planning_state.v1" = name),
-    do:
-      OrbitalDynamics.Schema.AcceptedStateContracts.validate_planning_state(
-        issues,
-        path,
-        artifact,
-        required_fields(name)
-      )
-
   def validate(issues, _path, artifact, "candidate_refresh.v1" = name),
     do:
       OrbitalDynamics.Schema.CandidateRefreshContracts.validate(
@@ -33,22 +24,6 @@ defmodule OrbitalDynamics.Schema.StateRefreshArtifactValidation do
     |> require_fields(path, artifact, required_fields(contract_name))
     |> validate_artifact(path, artifact, contract_name)
   end
-
-  defp validate_artifact(issues, path, artifact, "spacecraft_state_estimate.v1"),
-    do:
-      OrbitalDynamics.Schema.AcceptedStateContracts.validate_spacecraft_state_estimate(
-        issues,
-        path,
-        artifact
-      )
-
-  defp validate_artifact(issues, path, artifact, "maneuver_execution_delta.v1"),
-    do:
-      OrbitalDynamics.Schema.AcceptedStateContracts.validate_maneuver_execution_delta(
-        issues,
-        path,
-        artifact
-      )
 
   defp validate_artifact(issues, path, artifact, "candidate_activity.v1"),
     do: OrbitalDynamics.Schema.CandidateActivityContracts.validate(issues, path, artifact)
@@ -101,11 +76,7 @@ defmodule OrbitalDynamics.Schema.StateRefreshArtifactValidation do
       )
 
   defp required_fields(contract_name) do
-    [
-      OrbitalDynamics.Schema.AcceptedStateRegistryContracts,
-      OrbitalDynamics.Schema.CandidateRefreshRegistryContracts
-    ]
-    |> Enum.reduce(%{}, &Map.merge(&2, &1.contracts()))
+    OrbitalDynamics.Schema.CandidateRefreshRegistryContracts.contracts()
     |> OrbitalDynamics.Schema.Registry.fetch!(contract_name)
     |> Map.fetch!("required_fields")
   end

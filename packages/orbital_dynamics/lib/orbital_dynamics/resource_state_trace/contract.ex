@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.Schema.ResourceStateTraceRegistryContracts do
+defmodule OrbitalDynamics.ResourceStateTrace.Contract do
   @moduledoc false
 
   @behaviour OrbitalDynamics.Artifact.Contract
@@ -40,6 +40,6 @@ defmodule OrbitalDynamics.Schema.ResourceStateTraceRegistryContracts do
 
   @impl true
   def validate_contract("resource_state_trace.v1", _contract, artifact) do
-    OrbitalDynamics.Schema.ResourceStateTraceContracts.validate([], "$", artifact)
+    OrbitalDynamics.ResourceStateTrace.ContractChecks.validate([], "$", artifact)
   end
 end

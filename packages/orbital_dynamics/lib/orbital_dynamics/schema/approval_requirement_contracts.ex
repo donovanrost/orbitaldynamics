@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.ApprovalRequirementContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Schema.CollectionValidation, only: [validate_optional_rows: 4]
+  import OrbitalDynamics.Artifact.CollectionValidation, only: [validate_optional_rows: 4]
   import OrbitalDynamics.Artifact.StableIdValidation, only: [validate_stable_ids: 4]
 
   import OrbitalDynamics.Artifact.PrimitiveValidation,

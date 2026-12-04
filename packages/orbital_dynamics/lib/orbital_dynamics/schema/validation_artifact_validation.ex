@@ -4,12 +4,13 @@ defmodule OrbitalDynamics.Schema.ValidationArtifactValidation do
   import OrbitalDynamics.Artifact.PrimitiveValidation, only: [error: 2, require_fields: 4]
 
   alias OrbitalDynamics.Schema.{
-    CollectionValidation,
     ValidationAcceptanceReportContracts,
     ValidationCapabilityContext,
     ValidationRecordContracts,
     ValidationReferenceContracts
   }
+
+  alias OrbitalDynamics.Artifact.CollectionValidation
 
   def validate_optional_model_acceptance_report(issues, _path, nil), do: issues
 

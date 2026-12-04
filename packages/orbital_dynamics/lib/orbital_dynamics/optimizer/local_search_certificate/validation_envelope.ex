@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.Schema.LocalSearchValidationEnvelope do
+defmodule OrbitalDynamics.Optimizer.LocalSearchCertificate.ValidationEnvelope do
   @moduledoc false
 
   alias OrbitalDynamics.Artifact.{JsonSafety, PrimitiveValidation}

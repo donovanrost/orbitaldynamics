@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.CampaignStrategyContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Schema.CollectionValidation,
+  import OrbitalDynamics.Artifact.CollectionValidation,
     only: [sanitize_list_field: 4, validate_rows: 4]
 
   import OrbitalDynamics.Artifact.PrimitiveValidation,

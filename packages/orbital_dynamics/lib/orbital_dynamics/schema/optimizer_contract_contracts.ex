@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.OptimizerContractContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Schema.CollectionValidation, only: [expect_list_count_equals: 5]
+  import OrbitalDynamics.Artifact.CollectionValidation, only: [expect_list_count_equals: 5]
 
   import OrbitalDynamics.Artifact.PrimitiveValidation,
     only: [

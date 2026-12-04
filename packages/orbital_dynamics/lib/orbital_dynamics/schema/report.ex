@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.Report do
   @moduledoc false
 
-  alias OrbitalDynamics.Schema.LocalSearchValidationEnvelope
+  alias OrbitalDynamics.Optimizer.LocalSearchCertificate.ValidationEnvelope
   alias OrbitalDynamics.Artifact.{JsonSafety, PrimitiveValidation}
 
   @local_search_certificate "local_search_optimization_certificate.v1"
@@ -43,7 +43,7 @@ defmodule OrbitalDynamics.Schema.Report do
     candidate =
       if Map.get(report, "schema_contract") == @local_search_certificate do
         {_errors, compact_report} =
-          LocalSearchValidationEnvelope.fit_issues(errors, fn fitted_errors ->
+          ValidationEnvelope.fit_issues(errors, fn fitted_errors ->
             build_validation_report(
               report,
               validation_mode,
@@ -58,7 +58,7 @@ defmodule OrbitalDynamics.Schema.Report do
         compact_report =
           if JsonSafety.errors(compact_report) != [] and not is_nil(artifact_path) do
             {_errors, without_artifact_path} =
-              LocalSearchValidationEnvelope.fit_issues(errors, fn fitted_errors ->
+              ValidationEnvelope.fit_issues(errors, fn fitted_errors ->
                 build_validation_report(
                   report,
                   validation_mode,
@@ -77,7 +77,7 @@ defmodule OrbitalDynamics.Schema.Report do
 
         fitted_errors = compact_report["errors"]
 
-        if LocalSearchValidationEnvelope.truncated?(fitted_errors) do
+        if ValidationEnvelope.truncated?(fitted_errors) do
           compact_report
         else
           remediation = validation_remediation(report, fitted_errors)
@@ -117,7 +117,7 @@ defmodule OrbitalDynamics.Schema.Report do
       candidate
     else
       {_errors, compact_report} =
-        LocalSearchValidationEnvelope.fit_issues(errors, fn fitted_errors ->
+        ValidationEnvelope.fit_issues(errors, fn fitted_errors ->
           build_validation_report(
             report,
             validation_mode,
@@ -177,7 +177,7 @@ defmodule OrbitalDynamics.Schema.Report do
     contract_name = Map.get(report, "schema_contract") || "artifact"
 
     errors
-    |> Enum.reject(&LocalSearchValidationEnvelope.truncation_issue?/1)
+    |> Enum.reject(&ValidationEnvelope.truncation_issue?/1)
     |> Enum.map(&remediation_for_issue(&1, contract_name))
     |> Enum.reject(&is_nil/1)
   end

@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.CandidateRejectionReportContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Schema.CollectionValidation, only: [validate_rows: 4]
+  import OrbitalDynamics.Artifact.CollectionValidation, only: [validate_rows: 4]
 
   import OrbitalDynamics.Artifact.StableIdValidation,
     only: [
@@ -29,7 +29,8 @@ defmodule OrbitalDynamics.Schema.CandidateRejectionReportContracts do
       validate_string_list_items: 4
     ]
 
-  alias OrbitalDynamics.Schema.{ActivityContextContracts, CollectionAggregation}
+  alias OrbitalDynamics.Schema.ActivityContextContracts
+  alias OrbitalDynamics.Artifact.CollectionAggregation
 
   def validate(issues, path, report, candidate_rejection_report_model_limits)
       when is_list(candidate_rejection_report_model_limits) do

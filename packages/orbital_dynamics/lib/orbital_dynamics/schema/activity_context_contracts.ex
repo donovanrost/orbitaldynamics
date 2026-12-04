@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.ActivityContextContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Schema.CollectionValidation, only: [validate_numeric_map: 3]
+  import OrbitalDynamics.Artifact.CollectionValidation, only: [validate_numeric_map: 3]
 
   import OrbitalDynamics.Artifact.StableIdValidation,
     only: [validate_optional_stable_id_list: 4, validate_stable_ids: 4]

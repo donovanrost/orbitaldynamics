@@ -1,9 +1,14 @@
-defmodule OrbitalDynamics.Schema.ActivityTemplateRegistryContracts do
-  @moduledoc false
+defmodule OrbitalDynamics.ActivityTemplateCatalog.Contract do
+  @moduledoc """
+  Executable contract for `activity_template.v1` artifacts.
+
+  Templates are checked against the activity vocabulary published by
+  `OrbitalDynamics.Timeline.capabilities/0`.
+  """
 
   @behaviour OrbitalDynamics.Artifact.Contract
 
-  alias OrbitalDynamics.Schema.ActivityArtifactValidation
+  alias OrbitalDynamics.ActivityTemplateCatalog.ContractChecks
 
   @impl true
   def contracts do
@@ -42,7 +47,7 @@ defmodule OrbitalDynamics.Schema.ActivityTemplateRegistryContracts do
   end
 
   @impl true
-  def validate_contract("activity_template.v1", _contract, artifact) do
-    ActivityArtifactValidation.validate_template([], "$", artifact)
+  def validate_contract("activity_template.v1", contract, artifact) do
+    ContractChecks.validate([], "$", artifact, contract, OrbitalDynamics.Timeline.capabilities())
   end
 end

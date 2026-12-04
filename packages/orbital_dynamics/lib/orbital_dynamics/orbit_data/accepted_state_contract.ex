@@ -1,9 +1,16 @@
-defmodule OrbitalDynamics.Schema.AcceptedStateRegistryContracts do
-  @moduledoc false
+defmodule OrbitalDynamics.OrbitData.AcceptedStateContract do
+  @moduledoc """
+  Executable contracts for accepted planning states and their row artifacts.
+
+  `OrbitalDynamics.OrbitData` produces `accepted_planning_state.v1` artifacts and
+  validates them against this module directly.
+  """
 
   @behaviour OrbitalDynamics.Artifact.Contract
 
-  alias OrbitalDynamics.Schema.StateRefreshArtifactValidation
+  import OrbitalDynamics.Artifact.PrimitiveValidation, only: [require_fields: 4]
+
+  alias OrbitalDynamics.OrbitData.AcceptedStateContractChecks
 
   @impl true
   def contracts do
@@ -66,15 +73,24 @@ defmodule OrbitalDynamics.Schema.AcceptedStateRegistryContracts do
   end
 
   @impl true
-  def validate_contract("accepted_planning_state.v1", _contract, artifact) do
-    StateRefreshArtifactValidation.validate([], "$", artifact, "accepted_planning_state.v1")
+  def validate_contract("accepted_planning_state.v1", contract, artifact) do
+    AcceptedStateContractChecks.validate_planning_state(
+      [],
+      "$",
+      artifact,
+      contract["required_fields"]
+    )
   end
 
-  def validate_contract("spacecraft_state_estimate.v1", _contract, artifact) do
-    StateRefreshArtifactValidation.validate([], "$", artifact, "spacecraft_state_estimate.v1")
+  def validate_contract("spacecraft_state_estimate.v1", contract, artifact) do
+    []
+    |> require_fields("$", artifact, contract["required_fields"])
+    |> AcceptedStateContractChecks.validate_spacecraft_state_estimate("$", artifact)
   end
 
-  def validate_contract("maneuver_execution_delta.v1", _contract, artifact) do
-    StateRefreshArtifactValidation.validate([], "$", artifact, "maneuver_execution_delta.v1")
+  def validate_contract("maneuver_execution_delta.v1", contract, artifact) do
+    []
+    |> require_fields("$", artifact, contract["required_fields"])
+    |> AcceptedStateContractChecks.validate_maneuver_execution_delta("$", artifact)
   end
 end
