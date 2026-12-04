@@ -31,24 +31,6 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.QualityGate do
 
     timeline_publication_context = TimelinePublicationContext.fields(quality_gate_summary, false)
 
-    summary(
-      quality_gate_summary,
-      summary_source,
-      replay_scope,
-      timeline_publication_context
-    )
-  end
-
-  def pressure_fields(quality_gate_summary) do
-    Summary.pressure_fields(quality_gate_summary)
-  end
-
-  def summary(
-        quality_gate_summary,
-        summary_source,
-        replay_scope,
-        timeline_publication_context
-      ) do
     Summary.summary(
       quality_gate_summary,
       summary_source,
