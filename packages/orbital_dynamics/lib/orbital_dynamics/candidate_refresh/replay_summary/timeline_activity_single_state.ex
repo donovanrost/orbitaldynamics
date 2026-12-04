@@ -28,72 +28,22 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.TimelineActivitySingleS
     replay(refresh_or_artifact, @approval)
   end
 
-  def replay(refresh_or_artifact, config) when is_map(config) do
-    replay(
-      refresh_or_artifact,
-      Map.fetch!(config, :family),
-      Map.fetch!(config, :contract),
-      Map.fetch!(config, :source_model),
-      Map.fetch!(config, :application_boundary),
-      Map.fetch!(config, :authority_boundary)
-    )
-  end
-
-  def replay(
-        refresh_or_artifact,
-        family,
-        contract,
-        source_model,
-        application_boundary,
-        authority_boundary
-      ) do
+  defp replay(refresh_or_artifact, config) do
     {state_summary, summary_source, replay_scope} =
       Selection.summary_for_replay(
         refresh_or_artifact,
-        family,
-        contract,
-        source_model
+        config.family,
+        config.contract,
+        config.source_model
       )
 
-    summary(
-      state_summary,
-      family,
-      summary_source,
-      replay_scope,
-      application_boundary,
-      authority_boundary
-    )
-  end
-
-  def selected_source_report_summary(
-        refresh_or_artifact,
-        source_reports,
-        contract,
-        source_model
-      ) do
-    Selection.selected_source_report_summary(
-      refresh_or_artifact,
-      source_reports,
-      contract,
-      source_model
-    )
-  end
-
-  def summary(
-        state_summary,
-        family,
-        summary_source,
-        replay_scope,
-        application_boundary,
-        authority_boundary
-      ) do
     Summary.summary(
       state_summary,
-      family,
+      config.family,
       summary_source,
       replay_scope,
-      application_boundary,
-      authority_boundary
+      config.application_boundary,
+      config.authority_boundary
     )
   end
 end
