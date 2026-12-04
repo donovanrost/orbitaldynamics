@@ -8,8 +8,8 @@ defmodule Mix.Tasks.OrbitalDynamics.Events.Demo do
       do: Mix.raise("required: --output-dir DIRECTORY")
 
     Mix.Task.run("app.start")
-    report = OrbitalDynamics.EventSearch.Reference.run!()
-    catalog = OrbitalDynamics.EventSearch.Catalog.describe()
+    report = OrbitalDynamics.Events.Reference.run!()
+    catalog = OrbitalDynamics.Events.Catalog.describe()
     directory = Path.expand(opts[:output_dir])
     File.mkdir_p!(directory)
     File.write!(Path.join(directory, "report.json"), [:json.encode(report), "\n"])

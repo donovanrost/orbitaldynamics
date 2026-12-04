@@ -496,7 +496,7 @@ defmodule OrbitalDynamics.CandidateRefresh.RunnerTest do
                OrbitalDynamics.EventDetectors.Eclipses
                OrbitalDynamics.EventTiming
                OrbitalDynamics.EventSearch
-               OrbitalDynamics.EventSearch.Products
+               OrbitalDynamics.Events.Products
                OrbitalDynamics.EventSearch.Source
                OrbitalDynamics.EventSearch.Function
                OrbitalDynamics.EventSearch.Context
@@ -576,7 +576,7 @@ defmodule OrbitalDynamics.CandidateRefresh.RunnerTest do
       end)
 
     on_exit(fn ->
-      :erlang.trace_pattern({OrbitalDynamics.EventSearch.Products, :access, 2}, false, [:local])
+      :erlang.trace_pattern({OrbitalDynamics.Events.Products, :access, 2}, false, [:local])
 
       if Process.alive?(runner_pid) do
         :erlang.trace(runner_pid, false, [:all])
@@ -585,7 +585,7 @@ defmodule OrbitalDynamics.CandidateRefresh.RunnerTest do
       end
     end)
 
-    assert :erlang.trace_pattern({OrbitalDynamics.EventSearch.Products, :access, 2}, true, [
+    assert :erlang.trace_pattern({OrbitalDynamics.Events.Products, :access, 2}, true, [
              :local
            ]) >= 1
 
@@ -593,7 +593,7 @@ defmodule OrbitalDynamics.CandidateRefresh.RunnerTest do
     send(runner_pid, :run)
 
     assert_receive {:trace, ^runner_pid, :call,
-                    {OrbitalDynamics.EventSearch.Products, :access, _arguments}},
+                    {OrbitalDynamics.Events.Products, :access, _arguments}},
                    5_000
 
     assert true = :erlang.suspend_process(runner_pid)

@@ -854,7 +854,7 @@ defmodule OrbitalDynamics.CandidateRefresh.Runner do
         minimum_elevation_deg: station_policy["minimum_elevation_deg"]
       )
 
-    OrbitalDynamics.EventSearch.Products.access(trajectory,
+    OrbitalDynamics.Events.Products.access(trajectory,
       ground_station: station,
       central_body: central_body(policy),
       root_tolerance_s: access_policy["root_tolerance_s"],
@@ -869,7 +869,7 @@ defmodule OrbitalDynamics.CandidateRefresh.Runner do
       |> get_in(["environment", "sun_direction", "vector_eci_j2000"])
       |> List.to_tuple()
 
-    OrbitalDynamics.EventSearch.Products.eclipse(trajectory,
+    OrbitalDynamics.Events.Products.eclipse(trajectory,
       central_body: central_body(policy),
       sun_direction: sun_direction
     )

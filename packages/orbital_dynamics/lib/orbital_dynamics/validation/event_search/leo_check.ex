@@ -11,7 +11,7 @@ defmodule OrbitalDynamics.Validation.EventSearch.LeoCheck do
     Trajectory
   }
 
-  alias OrbitalDynamics.EventSearch.Products
+  alias OrbitalDynamics.Events.Products
   alias OrbitalDynamics.Propagators.J2Drag
   alias OrbitalDynamics.Validation.EventSearch.{Comparison, ReferenceBundle}
   alias OrbitalDynamics.Validation.ExternalTruth.OrekitLeoCase

@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.EventSearch.Catalog do
+defmodule OrbitalDynamics.Events.Catalog do
   @moduledoc "Versioned, bounded event-family inventory; implementation is distinct from physical validation."
   alias OrbitalDynamics.EventDetectors.{
     Nodes,

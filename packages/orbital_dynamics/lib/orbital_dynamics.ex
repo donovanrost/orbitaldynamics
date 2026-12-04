@@ -164,12 +164,11 @@ defmodule OrbitalDynamics do
           two_body_exla_cpu: TwoBodyExlaCpu.capabilities(),
           j2_exla_cpu: J2ExlaCpu.capabilities()
         },
-        access_windows: OrbitalDynamics.EventSearch.Products.capabilities(:ground_station_access),
-        eclipses:
-          OrbitalDynamics.EventSearch.Products.capabilities(:cylindrical_central_body_shadow),
+        access_windows: OrbitalDynamics.Events.Products.capabilities(:ground_station_access),
+        eclipses: OrbitalDynamics.Events.Products.capabilities(:cylindrical_central_body_shadow),
         ground_track_crossings:
-          OrbitalDynamics.EventSearch.Products.capabilities(:ground_track_crossing),
-        target_visibility: OrbitalDynamics.EventSearch.Products.capabilities(:target_visibility),
+          OrbitalDynamics.Events.Products.capabilities(:ground_track_crossing),
+        target_visibility: OrbitalDynamics.Events.Products.capabilities(:target_visibility),
         frame_transform: FrameTransform.capabilities(),
         orbit_elements: OrbitElements.capabilities(),
         orbit_data: OrbitData.capabilities()
@@ -2404,7 +2403,7 @@ defmodule OrbitalDynamics do
   not establish propagation accuracy. At least two ordered anchors are required.
   """
   def access_windows(trajectory, ground_station, opts \\ []) do
-    OrbitalDynamics.EventSearch.Products.access(
+    OrbitalDynamics.Events.Products.access(
       trajectory,
       Keyword.put(opts, :ground_station, ground_station)
     )
@@ -2426,7 +2425,7 @@ defmodule OrbitalDynamics do
   Detects cylindrical central-body eclipse intervals for a trajectory.
   """
   def eclipse_intervals(trajectory, opts \\ []) do
-    OrbitalDynamics.EventSearch.Products.eclipse(trajectory, opts)
+    OrbitalDynamics.Events.Products.eclipse(trajectory, opts)
   end
 
   @doc """
@@ -2440,7 +2439,7 @@ defmodule OrbitalDynamics do
   Detects target visibility windows for a trajectory.
   """
   def target_visibility_windows(trajectory, target, opts \\ []) do
-    OrbitalDynamics.EventSearch.Products.visibility(
+    OrbitalDynamics.Events.Products.visibility(
       trajectory,
       Keyword.put(opts, :target, target)
     )
@@ -2464,7 +2463,7 @@ defmodule OrbitalDynamics do
   Finds geocentric latitude crossings with shared search on a Hermite state source.
   """
   def latitude_crossings(trajectory, latitude_deg, opts \\ []) do
-    OrbitalDynamics.EventSearch.Products.crossing(
+    OrbitalDynamics.Events.Products.crossing(
       trajectory,
       opts |> Keyword.put(:crossing, :latitude) |> Keyword.put(:latitude_deg, latitude_deg)
     )
@@ -2474,7 +2473,7 @@ defmodule OrbitalDynamics do
   Finds geocentric longitude crossings with shared search on a Hermite state source.
   """
   def longitude_crossings(trajectory, longitude_deg, opts \\ []) do
-    OrbitalDynamics.EventSearch.Products.crossing(
+    OrbitalDynamics.Events.Products.crossing(
       trajectory,
       opts |> Keyword.put(:crossing, :longitude) |> Keyword.put(:longitude_deg, longitude_deg)
     )

@@ -8,7 +8,7 @@ from a timetable. The search controls determine where the algorithm looks and
 how precisely it locates an observed target.
 
 The catalog is a defined implementation target, not a claim to cover every
-possible orbital/mission phenomenon. `EventSearch.Catalog.describe/0` exposes a
+possible orbital/mission phenomenon. `Events.Catalog.describe/0` exposes a
 machine-readable inventory of 22 available builders and their model limits.
 The grouping follows common event-finding capabilities in
 [Orekit](https://test.orekit.org/site-orekit-13.1.4/apidocs/org/orekit/propagation/events/package-summary.html)
@@ -112,7 +112,7 @@ The old detector namespaces expose the common engine too:
 
 All accept the same explicit source and numerical search controls. Geometry stays
 in small function builders. StudyRunner, the public trajectory facades and the
-executable candidate-refresh runner now use `EventSearch.Products`: one shared
+executable candidate-refresh runner now use `Events.Products`: one shared
 search algorithm with an explicit cubic-Hermite source. Campaign candidates and
 refreshed windows retain its root brackets, search controls, source provenance
 and analysis-only validation label through strict event admission. Execution

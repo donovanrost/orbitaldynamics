@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.EventSearch.ProductsTest do
+defmodule OrbitalDynamics.Events.ProductsTest do
   use ExUnit.Case, async: true
 
   alias OrbitalDynamics.{
@@ -11,7 +11,7 @@ defmodule OrbitalDynamics.EventSearch.ProductsTest do
     Trajectory
   }
 
-  alias OrbitalDynamics.EventSearch.Products
+  alias OrbitalDynamics.Events.Products
   alias OrbitalDynamics.AccessEventResultAdmission
 
   defp trajectory(frame \\ Frame.earth_inertial_j2000()) do

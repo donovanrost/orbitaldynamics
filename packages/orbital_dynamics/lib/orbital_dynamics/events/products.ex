@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.EventSearch.Products do
+defmodule OrbitalDynamics.Events.Products do
   @moduledoc """
   Study event products evaluated by the shared scalar search on an explicitly
   declared cubic-Hermite trajectory interpolant. Root bounds apply to that

@@ -2,7 +2,7 @@ defmodule OrbitalWorkbench.Events.Eclipse do
   @moduledoc "Earth-shadow intervals per spacecraft, from the library's eclipse search with the checked-in sun ephemeris."
   @behaviour OrbitalWorkbench.Events.Adapter
   alias OrbitalWorkbench.Events
-  alias OrbitalDynamics.EventSearch.Products
+  alias OrbitalDynamics.Events.Products
   alias OrbitalDynamics.Environment.CampaignEnvironmentProvider, as: Provider
 
   @impl true

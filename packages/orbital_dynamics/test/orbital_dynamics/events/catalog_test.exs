@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.EventSearch.CatalogTest do
+defmodule OrbitalDynamics.Events.CatalogTest do
   use ExUnit.Case, async: true
   alias OrbitalDynamics.{Epoch, Frame, StateVector, CentralBody, Target, EventSearch}
   alias OrbitalDynamics.EventSearch.{Source, Function}

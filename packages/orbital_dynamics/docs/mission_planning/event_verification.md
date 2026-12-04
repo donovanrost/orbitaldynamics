@@ -40,7 +40,7 @@ bounded 180-second test timeout; it is not part of the fast loop.
 The original sealed external-truth case remains unchanged. Its content and
 semantic loader supplies independent Orekit 13.1.7 J2/drag states and access /
 cylindrical-eclipse events over 0–21,600 seconds. The new checker calls the actual
-`EventSearch.Products.access/2` and `.eclipse/2` production adapters.
+`Events.Products.access/2` and `.eclipse/2` production adapters.
 
 First it searches a Hermite interpolant of the frozen Orekit states at two root
 tolerances. That removes project propagation as a source of disagreement, while

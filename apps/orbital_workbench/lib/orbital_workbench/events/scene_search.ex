@@ -5,7 +5,8 @@ defmodule OrbitalWorkbench.Events.SceneSearch do
   scene as mission analysis keeps these windows consistent with the planner's opportunities.
   """
   alias OrbitalDynamics.EventSearch
-  alias OrbitalDynamics.EventSearch.{Function, Products, Source}
+  alias OrbitalDynamics.EventSearch.{Function, Source}
+  alias OrbitalDynamics.Events.Products
   alias OrbitalDynamics.SphericalScene
 
   @limits ~w(spherical_earth campaign_environment interpolated_state_source no_refraction)

@@ -32,7 +32,7 @@ defmodule OrbitalDynamics.CapabilitiesTest do
     assert catalog.analysis.propagators.j2_exla_cpu == J2ExlaCpu.capabilities()
 
     assert catalog.analysis.access_windows ==
-             OrbitalDynamics.EventSearch.Products.capabilities(:ground_station_access)
+             OrbitalDynamics.Events.Products.capabilities(:ground_station_access)
 
     assert catalog.analysis.frame_transform == OrbitalDynamics.FrameTransform.capabilities()
     assert catalog.analysis.orbit_data == OrbitalDynamics.OrbitData.capabilities()

@@ -1089,7 +1089,7 @@ defmodule OrbitalDynamics.StudyRunner do
     trajectory_results
     |> Enum.flat_map(fn trajectory_result ->
       Enum.map(ground_stations, fn station ->
-        case OrbitalDynamics.EventSearch.Products.access(trajectory_result.trajectory,
+        case OrbitalDynamics.Events.Products.access(trajectory_result.trajectory,
                ground_station: station,
                central_body: central_body
              ) do
@@ -1118,7 +1118,7 @@ defmodule OrbitalDynamics.StudyRunner do
 
   defp eclipse_results(trajectory_results, central_body, sun_direction, campaign_environment) do
     Enum.map(trajectory_results, fn trajectory_result ->
-      case OrbitalDynamics.EventSearch.Products.eclipse(
+      case OrbitalDynamics.Events.Products.eclipse(
              trajectory_result.trajectory,
              eclipse_detector_opts(central_body, sun_direction, campaign_environment)
            ) do
@@ -1169,7 +1169,7 @@ defmodule OrbitalDynamics.StudyRunner do
     trajectory_results
     |> Enum.flat_map(fn trajectory_result ->
       Enum.map(targets, fn target ->
-        case OrbitalDynamics.EventSearch.Products.visibility(trajectory_result.trajectory,
+        case OrbitalDynamics.Events.Products.visibility(trajectory_result.trajectory,
                target: target,
                central_body: central_body
              ) do
@@ -1213,7 +1213,7 @@ defmodule OrbitalDynamics.StudyRunner do
     trajectory_results
     |> Enum.flat_map(fn trajectory_result ->
       Enum.map(ground_track_crossings, fn request ->
-        case OrbitalDynamics.EventSearch.Products.crossing(
+        case OrbitalDynamics.Events.Products.crossing(
                trajectory_result.trajectory,
                ground_track_detector_opts(request)
              ) do

@@ -67,8 +67,8 @@ defmodule OrbitalDynamics.CandidateRefresh.ExecutionPolicy do
                           source: "candidate_refresh_execution_policy"
                         )
   @propagator_capability J2Drag.capabilities()
-  @access_capability OrbitalDynamics.EventSearch.Products.capabilities(:ground_station_access)
-  @eclipse_capability OrbitalDynamics.EventSearch.Products.capabilities(
+  @access_capability OrbitalDynamics.Events.Products.capabilities(:ground_station_access)
+  @eclipse_capability OrbitalDynamics.Events.Products.capabilities(
                         :cylindrical_central_body_shadow
                       )
   @access_geometry AccessGeometry.assumptions()
@@ -79,7 +79,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ExecutionPolicy do
   @initial_altitude_envelope @propagator_capability.initial_altitude_envelope_km
 
   @executable_modules [
-    {"OrbitalDynamics.EventSearch.Products", OrbitalDynamics.EventSearch.Products},
+    {"OrbitalDynamics.Events.Products", OrbitalDynamics.Events.Products},
     {"OrbitalDynamics.EventSearch", OrbitalDynamics.EventSearch},
     {"OrbitalDynamics.EventSearch.Source", OrbitalDynamics.EventSearch.Source},
     {"OrbitalDynamics.EventSearch.Function", OrbitalDynamics.EventSearch.Function},
@@ -114,8 +114,8 @@ defmodule OrbitalDynamics.CandidateRefresh.ExecutionPolicy do
     {"atmosphere_provider", "OrbitalDynamics.Environment.ExponentialAtmosphereProvider"},
     {"earth_rotation_provider", "OrbitalDynamics.Environment.ConstantEarthRotationProvider"},
     {"sun_direction_provider", "OrbitalDynamics.Environment.FixedSunProvider"},
-    {"access_detector", "OrbitalDynamics.EventSearch.Products"},
-    {"eclipse_detector", "OrbitalDynamics.EventSearch.Products"}
+    {"access_detector", "OrbitalDynamics.Events.Products"},
+    {"eclipse_detector", "OrbitalDynamics.Events.Products"}
   ]
   @structured_provider_aliases ~w(atmosphere_provider earth_rotation_provider)
 
@@ -126,8 +126,8 @@ defmodule OrbitalDynamics.CandidateRefresh.ExecutionPolicy do
     {~w(environment atmosphere_provider evaluation_api), "fetch_captured/3"},
     {~w(environment earth_rotation_provider module),
      "OrbitalDynamics.Environment.ConstantEarthRotationProvider"},
-    {~w(access module), "OrbitalDynamics.EventSearch.Products"},
-    {~w(eclipse module), "OrbitalDynamics.EventSearch.Products"}
+    {~w(access module), "OrbitalDynamics.Events.Products"},
+    {~w(eclipse module), "OrbitalDynamics.Events.Products"}
   ]
 
   @model_limits [
@@ -724,7 +724,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ExecutionPolicy do
         }
       },
       "access" => %{
-        "module" => "OrbitalDynamics.EventSearch.Products",
+        "module" => "OrbitalDynamics.Events.Products",
         "evaluation_api" => "access/2",
         "source_revision" => @access_revision,
         "geometry" => @access_geometry,
@@ -735,7 +735,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ExecutionPolicy do
         "capability" => access_capability
       },
       "eclipse" => %{
-        "module" => "OrbitalDynamics.EventSearch.Products",
+        "module" => "OrbitalDynamics.Events.Products",
         "evaluation_api" => "eclipse/2",
         "source_revision" => @eclipse_revision,
         "shadow_model" => "cylindrical_central_body_shadow",

@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.EventSearch.Reference do
+defmodule OrbitalDynamics.Events.Reference do
   @moduledoc "Synthetic analytic orbit demonstration of the bounded event catalog; no command execution."
   alias OrbitalDynamics.{Epoch, Frame, StateVector, CentralBody, Target, EventSearch}
   alias OrbitalDynamics.EventSearch.Source
