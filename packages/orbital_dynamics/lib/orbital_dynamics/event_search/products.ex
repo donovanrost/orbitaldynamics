@@ -133,7 +133,7 @@ defmodule OrbitalDynamics.EventSearch.Products do
     kind = Keyword.fetch!(opts, :crossing)
     target = Keyword.fetch!(opts, if(kind == :latitude, do: :latitude_deg, else: :longitude_deg))
 
-    OrbitalDynamics.MissionAnalysis.Input.number!(
+    OrbitalDynamics.Arguments.number!(
       target,
       "ground angle",
       if(kind == :latitude, do: -90, else: -180),

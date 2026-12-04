@@ -1,8 +1,8 @@
 defmodule OrbitalDynamics.MissionAnalysis.Attitude.Policy do
   @moduledoc "Explicit per-asset angular motion assumptions and bounded search/sampling controls."
   alias OrbitalDynamics.{Epoch, Frame}
-  alias OrbitalDynamics.MissionAnalysis.Input
-  alias OrbitalDynamics.MissionAnalysis.Attitude.Quaternion
+  alias OrbitalDynamics.Arguments
+  alias OrbitalDynamics.Quaternion
   alias OrbitalDynamics.Artifact.JsonSafety
 
   @enforce_keys [
@@ -52,11 +52,11 @@ defmodule OrbitalDynamics.MissionAnalysis.Attitude.Policy do
     if resources != nil and Keyword.get(opts, :horizon) == nil,
       do: raise(ArgumentError, "dynamic resources require an explicit full planning horizon")
 
-    derivative = Input.positive!(opts[:derivative_step_s], "derivative_step_s")
+    derivative = Arguments.positive!(opts[:derivative_step_s], "derivative_step_s")
 
     assets =
       Map.new(assets, fn {id, a} ->
-        Input.id!(id)
+        Arguments.id!(id)
 
         unless Enum.sort(Map.keys(a) -- [:rigid_body, :continuation_request_id, :saved_motion]) ==
                  Enum.sort(
@@ -64,7 +64,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Attitude.Policy do
                  ),
                do: raise(ArgumentError, "invalid per-asset attitude options")
 
-        rate = Input.positive!(a.max_rate_deg_s, "max_rate_deg_s")
+        rate = Arguments.positive!(a.max_rate_deg_s, "max_rate_deg_s")
 
         if 2 * derivative * rate >= 180,
           do:
@@ -91,7 +91,12 @@ defmodule OrbitalDynamics.MissionAnalysis.Attitude.Policy do
               angular_velocity_deg_s: omega
             } = initial
             when map_size(initial) == 4 ->
-              Input.number!(epoch.seconds_since_j2000, "initial attitude epoch", -1.0e12, 1.0e12)
+              Arguments.number!(
+                epoch.seconds_since_j2000,
+                "initial attitude epoch",
+                -1.0e12,
+                1.0e12
+              )
 
               unless epoch.scale in [:utc, :tai, :tdb],
                 do: raise(ArgumentError, "explicit initial attitude time scale required")
@@ -100,7 +105,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Attitude.Policy do
                 epoch: epoch,
                 frame: frame,
                 quaternion: Quaternion.new!(q),
-                angular_velocity_deg_s: Input.vector!(omega, "initial angular velocity")
+                angular_velocity_deg_s: Arguments.vector!(omega, "initial angular velocity")
               }
 
             _ ->
@@ -109,8 +114,8 @@ defmodule OrbitalDynamics.MissionAnalysis.Attitude.Policy do
 
         normalized = %{
           max_rate_deg_s: rate,
-          max_accel_deg_s2: Input.positive!(a.max_accel_deg_s2, "max_accel_deg_s2"),
-          settling_s: Input.number!(a.settling_s, "settling_s", 0, 1.0e9),
+          max_accel_deg_s2: Arguments.positive!(a.max_accel_deg_s2, "max_accel_deg_s2"),
+          settling_s: Arguments.number!(a.settling_s, "settling_s", 0, 1.0e9),
           initial: initial,
           pointing_configurations: configs
         }
@@ -128,7 +133,11 @@ defmodule OrbitalDynamics.MissionAnalysis.Attitude.Policy do
         normalized =
           if a[:continuation_request_id],
             do:
-              Map.put(normalized, :continuation_request_id, Input.id!(a.continuation_request_id)),
+              Map.put(
+                normalized,
+                :continuation_request_id,
+                Arguments.id!(a.continuation_request_id)
+              ),
             else: normalized
 
         normalized =
@@ -149,9 +158,9 @@ defmodule OrbitalDynamics.MissionAnalysis.Attitude.Policy do
       path_constraints: path,
       resources: resources,
       horizon: OrbitalDynamics.MissionAnalysis.Attitude.Horizon.new!(Keyword.get(opts, :horizon)),
-      profile_step_s: Input.positive!(opts[:profile_step_s], "profile_step_s"),
+      profile_step_s: Arguments.positive!(opts[:profile_step_s], "profile_step_s"),
       derivative_step_s: derivative,
-      search_step_s: Input.positive!(opts[:search_step_s], "search_step_s"),
+      search_step_s: Arguments.positive!(opts[:search_step_s], "search_step_s"),
       max_candidate_starts: integer!(opts[:max_candidate_starts], "max_candidate_starts", 1024),
       max_evaluations: integer!(opts[:max_evaluations], "max_evaluations", 1_000_000)
     }

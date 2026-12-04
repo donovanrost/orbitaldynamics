@@ -2,9 +2,11 @@ defmodule OrbitalDynamics.MissionAnalysis.Models.FixedAttitude do
   @moduledoc "Declared fixed body attitude task, including explicitly mode-gated momentum unloading. No payload performance physics is inferred."
   @behaviour OrbitalDynamics.MissionAnalysis.Model
   alias OrbitalDynamics.MissionAnalysis.Path.CheckResult
-  alias OrbitalDynamics.MissionAnalysis.{Evaluation, Input}
+  alias OrbitalDynamics.MissionAnalysis.Evaluation
+  alias OrbitalDynamics.Arguments
   alias OrbitalDynamics.MissionAnalysis.Models.SurfaceSupport, as: S
-  alias OrbitalDynamics.MissionAnalysis.Attitude.{Quaternion, Pointing}
+  alias OrbitalDynamics.Quaternion
+  alias OrbitalDynamics.Pointing
   alias OrbitalDynamics.MissionAnalysis.Path.Result
   def capabilities, do: %{"id" => "fixed_attitude"}
 
@@ -15,7 +17,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Models.FixedAttitude do
     unless is_list(c["activity_types"]) and length(c["activity_types"]) in 1..16,
       do: raise(ArgumentError, "fixed attitude activity types required")
 
-    Enum.each(c["activity_types"], &Input.id!/1)
+    Enum.each(c["activity_types"], &Arguments.id!/1)
 
     {:ok,
      %{

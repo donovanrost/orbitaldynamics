@@ -2,7 +2,8 @@ defmodule OrbitalDynamics.MissionAnalysis.Resource.Thermal do
   @moduledoc "One isothermal node with declared heat input and linear effective rejection to a fixed sink. Analytic interval evolution; no radiation/view-factor solver."
   @behaviour OrbitalDynamics.MissionAnalysis.Resource.Model
   alias OrbitalDynamics.MissionAnalysis.Path.CheckResult
-  alias OrbitalDynamics.MissionAnalysis.{Input, Models.SurfaceSupport}
+  alias OrbitalDynamics.MissionAnalysis.Models.SurfaceSupport
+  alias OrbitalDynamics.Arguments
   alias OrbitalDynamics.MissionAnalysis.Path.Result
 
   @phases ~w(activity brake hold continuation slew_accelerate slew_cruise slew_decelerate settle ramp_to_tracking)
@@ -16,11 +17,11 @@ defmodule OrbitalDynamics.MissionAnalysis.Resource.Thermal do
 
     for key <-
           ~w(initial_temperature_k heat_capacity_j_k sink_temperature_k minimum_temperature_k maximum_temperature_k) do
-      unless c[key] == :null, do: Input.number!(c[key], key, 0.000001, 1.0e12)
+      unless c[key] == :null, do: Arguments.number!(c[key], key, 0.000001, 1.0e12)
     end
 
     unless c["conductance_w_k"] == :null,
-      do: Input.number!(c["conductance_w_k"], "thermal conductance", 0, 1.0e12)
+      do: Arguments.number!(c["conductance_w_k"], "thermal conductance", 0, 1.0e12)
 
     if is_number(c["minimum_temperature_k"]) and is_number(c["maximum_temperature_k"]) and
          c["minimum_temperature_k"] > c["maximum_temperature_k"],
@@ -29,7 +30,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Resource.Thermal do
     unless is_map(c["phase_heat_w"]) and Enum.all?(Map.keys(c["phase_heat_w"]), &(&1 in @phases)),
       do: raise(ArgumentError, "invalid thermal phase heat")
 
-    for {_, q} <- c["phase_heat_w"], q != :null, do: Input.number!(q, "phase heat", 0, 1.0e12)
+    for {_, q} <- c["phase_heat_w"], q != :null, do: Arguments.number!(q, "phase heat", 0, 1.0e12)
 
     {:ok, c,
      Map.merge(c, %{
@@ -68,12 +69,13 @@ defmodule OrbitalDynamics.MissionAnalysis.Resource.Thermal do
         unknown(state, "thermal_mode_or_phase_unknown")
 
       true ->
-        Input.number!(dt, "thermal interval", 0, 1.0e12)
+        Arguments.number!(dt, "thermal interval", 0, 1.0e12)
 
         q =
-          Input.number!(q, "mode heat", 0, 1.0e12) + Input.number!(phase, "phase heat", 0, 1.0e12)
+          Arguments.number!(q, "mode heat", 0, 1.0e12) +
+            Arguments.number!(phase, "phase heat", 0, 1.0e12)
 
-        k = c["conductance_w_k"] + Input.number!(extra, "mode rejection", 0, 1.0e12)
+        k = c["conductance_w_k"] + Arguments.number!(extra, "mode rejection", 0, 1.0e12)
         capacity = c["heat_capacity_j_k"]
         sink = c["sink_temperature_k"]
         x = k * dt / capacity

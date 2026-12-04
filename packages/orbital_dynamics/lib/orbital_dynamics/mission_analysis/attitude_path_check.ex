@@ -8,10 +8,13 @@ defmodule OrbitalDynamics.MissionAnalysis.AttitudePathCheck do
   never an exact non-overlap oracle or continuous path validation.
   """
   alias OrbitalDynamics.{CentralBody, Epoch, Frame, StateVector, Trajectory, Vector3}
-  alias OrbitalDynamics.MissionAnalysis.{Asset, Request, SphericalScene}
-  alias OrbitalDynamics.MissionAnalysis.Attitude.{Quaternion, Pointing, Motion, Profile, Policy}
+  alias OrbitalDynamics.MissionAnalysis.{Asset, Request}
+  alias OrbitalDynamics.SphericalScene
+  alias OrbitalDynamics.MissionAnalysis.Attitude.{Motion, Profile, Policy}
+  alias OrbitalDynamics.Quaternion
+  alias OrbitalDynamics.Pointing
   alias OrbitalDynamics.MissionAnalysis.Path.{Result, Checks.ReflectedBeam}
-  alias OrbitalDynamics.MissionAnalysis.Environments.Fixed
+  alias OrbitalDynamics.SphericalScene.FixedEnvironment
 
   @manifest_sha256 "afd86de6aa39af4fd885ae5a4148a16c5ea882497fffed8600d5136d53ba7584"
   @files ~w(AttitudePathReference.java dependencies.lock make_inputs.py export_phases.exs generate.sh orientation-input.csv motion-input.csv beam-input.csv profile-input.csv phase-input.csv orientation-reference.csv motion-reference.csv motion-samples.csv beam-reference.csv profile-reference.csv mission.json attitude-study.json path-study.json unknown-study.json scenarios.json)
@@ -445,7 +448,7 @@ defmodule OrbitalDynamics.MissionAnalysis.AttitudePathCheck do
     body = CentralBody.new!(:verification, 1, equatorial_radius_km: radius, j2: 0)
 
     env =
-      Fixed.new!(frame, Epoch.new!(0, :tai),
+      FixedEnvironment.new!(frame, Epoch.new!(0, :tai),
         sun_direction: sun,
         rotation_angle_rad: num(r, "rotation_rad"),
         rotation_rate_rad_s: 0,
@@ -453,7 +456,7 @@ defmodule OrbitalDynamics.MissionAnalysis.AttitudePathCheck do
         ends_at_s: 1
       )
 
-    scene = SphericalScene.new!(body, frame, :tai, {Fixed, env})
+    scene = SphericalScene.new!(body, frame, :tai, {FixedEnvironment, env})
     state = StateVector.new!(position, {0, 0, 0}, Epoch.new!(0, :tai), frame)
 
     asset =

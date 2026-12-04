@@ -1,6 +1,6 @@
 defmodule OrbitalWorkbench.ResultProjection do
   @moduledoc "Compact visualization data derived from actual library states and report samples."
-  alias OrbitalDynamics.MissionAnalysis.SphericalScene
+  alias OrbitalDynamics.SphericalScene
 
   def tracks(prepared) do
     Enum.map(prepared.assets, fn asset ->

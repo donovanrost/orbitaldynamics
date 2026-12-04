@@ -63,8 +63,10 @@ defmodule OrbitalDynamics.MissionAnalysis.Scheduling.CommandDeliveryTest do
     assert [%{"effective_allocation_status" => "allocated"}] =
              a.report["contact_allocation"]["rows"]
 
-    assert a.report["command_windows"]["schema_contract"] == "command_window_report.v1"
-    assert a.report["command_windows"]["invalid_activity_input_count"] == 0
+    windows = OrbitalDynamics.Communications.CommandWindow.report(a.contacts, source: "commands")
+    assert windows["schema_contract"] == "command_window_report.v1"
+    assert windows["invalid_activity_input_count"] == 0
+    refute Map.has_key?(a.report, "command_windows")
     {m, s} = inputs()
     root = Reference.create!(m, s)
     assert Enum.any?(root["payload"]["report"]["activities"], &(&1["request_id"] == "service"))

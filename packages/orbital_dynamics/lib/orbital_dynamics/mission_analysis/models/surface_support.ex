@@ -1,17 +1,13 @@
 defmodule OrbitalDynamics.MissionAnalysis.Models.SurfaceSupport do
   @moduledoc false
   alias OrbitalDynamics.{StateVector, Target}
-  alias OrbitalDynamics.MissionAnalysis.{Input, SphericalScene}
+  alias OrbitalDynamics.Arguments
+  alias OrbitalDynamics.SphericalScene
 
-  def fields!(map, fields, label) when is_map(map) do
-    unless Enum.sort(Map.keys(map)) == Enum.sort(fields),
-      do: raise(ArgumentError, "#{label} requires exactly #{inspect(fields)}")
+  defdelegate fields!(map, fields, label), to: Arguments
 
-    map
-  end
-
-  def number!(map, key, low, high), do: Input.number!(Map.fetch!(map, key), key, low, high)
-  def positive!(map, key), do: Input.positive!(Map.fetch!(map, key), key)
+  def number!(map, key, low, high), do: Arguments.number!(Map.fetch!(map, key), key, low, high)
+  def positive!(map, key), do: Arguments.positive!(Map.fetch!(map, key), key)
 
   def check(id, passed, actual, limit),
     do: %{"id" => id, "passed" => passed, "actual" => actual, "limit" => limit}

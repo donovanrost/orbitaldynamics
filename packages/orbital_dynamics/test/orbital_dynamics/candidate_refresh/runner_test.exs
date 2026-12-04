@@ -500,7 +500,7 @@ defmodule OrbitalDynamics.CandidateRefresh.RunnerTest do
                OrbitalDynamics.EventSearch.Source
                OrbitalDynamics.EventSearch.Function
                OrbitalDynamics.EventSearch.Context
-               OrbitalDynamics.MissionAnalysis.Input
+               OrbitalDynamics.Arguments
                OrbitalDynamics.Artifact.JsonSafety
                OrbitalDynamics.ForceModels.AtmosphericDrag
                OrbitalDynamics.Frame

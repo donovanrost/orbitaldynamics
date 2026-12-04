@@ -3,7 +3,9 @@ defmodule OrbitalDynamics.MissionAnalysis.Attitude.SchedulerTest do
   alias OrbitalDynamics.{Epoch, Frame, StateVector, Trajectory}
   alias OrbitalDynamics.MissionAnalysis
   alias OrbitalDynamics.MissionAnalysis.{Asset, Evaluation, Request, WindowRefinement}
-  alias OrbitalDynamics.MissionAnalysis.Attitude.{Pointing, Policy, Quaternion}
+  alias OrbitalDynamics.MissionAnalysis.Attitude.Policy
+  alias OrbitalDynamics.Pointing
+  alias OrbitalDynamics.Quaternion
 
   defmodule Model do
     @behaviour OrbitalDynamics.MissionAnalysis.Model

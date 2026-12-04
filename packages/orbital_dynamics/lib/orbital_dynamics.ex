@@ -42,7 +42,8 @@ defmodule OrbitalDynamics do
   alias OrbitalDynamics.OperationalScale
   alias OrbitalDynamics.OperationalReadiness
   alias OrbitalDynamics.OperatorReview
-  alias OrbitalDynamics.Optimizer
+  alias OrbitalDynamics.CampaignPlanner.{GreedyOptimizerContract, HardFeasibility}
+  alias OrbitalDynamics.Optimizer.{Comparison, LocalSearch, LocalSearchCertificate}
   alias OrbitalDynamics.OrbitData
   alias OrbitalDynamics.OrbitElements
   alias OrbitalDynamics.Policy
@@ -177,7 +178,7 @@ defmodule OrbitalDynamics do
         mission_plan_activity: MissionPlan.Activity.capabilities(),
         activity_templates: ActivityTemplateCatalog.capabilities(),
         candidate_refresh: CandidateRefresh.capabilities(),
-        optimizer: Optimizer.capabilities(),
+        optimizer: optimizer_capabilities(),
         subsystem_models: SubsystemModel.capabilities(),
         search: %{
           grid: Grid.capabilities(),
@@ -1357,28 +1358,28 @@ defmodule OrbitalDynamics do
   Compares two ranked scenario lists with deterministic rank and value deltas.
   """
   def compare_scenario_rankings(left_rows, right_rows, opts \\ []) do
-    Optimizer.compare_rankings(left_rows, right_rows, opts)
+    Comparison.compare_rankings(left_rows, right_rows, opts)
   end
 
   @doc """
   Builds a schema-versioned ranking comparison report for two ranked scenario lists.
   """
   def ranking_comparison_report(left_rows, right_rows, opts \\ []) do
-    Optimizer.ranking_comparison_report(left_rows, right_rows, opts)
+    Comparison.ranking_comparison_report(left_rows, right_rows, opts)
   end
 
   @doc """
   Builds a schema-versioned Pareto-frontier report for objective vectors.
   """
   def pareto_frontier_report(rows, opts \\ []) do
-    Optimizer.pareto_frontier_report(rows, opts)
+    Comparison.pareto_frontier_report(rows, opts)
   end
 
   @doc """
   Generates and evaluates one deterministic, bounded, explainable local neighborhood.
   """
   def explainable_local_search(seed_parameters, score_terms_fun, opts \\ []) do
-    Optimizer.explainable_local_search(seed_parameters, score_terms_fun, opts)
+    LocalSearch.explainable(seed_parameters, score_terms_fun, opts)
   end
 
   @doc """
@@ -1389,7 +1390,7 @@ defmodule OrbitalDynamics do
   space; the default heuristic and campaign-planner paths are unchanged.
   """
   def certified_local_search(seed_parameters, source_evidence, evaluator_fun, opts) do
-    Optimizer.certified_local_search(seed_parameters, source_evidence, evaluator_fun, opts)
+    LocalSearchCertificate.build(seed_parameters, source_evidence, evaluator_fun, opts)
   end
 
   @doc """
@@ -1402,7 +1403,7 @@ defmodule OrbitalDynamics do
         evaluator_fun,
         opts
       ) do
-    Optimizer.verify_local_search_certificate(
+    LocalSearchCertificate.verify(
       certificate,
       seed_parameters,
       source_evidence,
@@ -2306,614 +2307,9 @@ defmodule OrbitalDynamics do
   @doc """
   Builds an artifact-only operator review package from a repair or strategy artifact.
   """
-  def operator_review_package(
-        %{"schema_contract" => "timeline_transition_application_report.v1"} = artifact,
-        opts
-      )
-      when is_list(opts),
-      do: OperatorReview.from_timeline_transition_application_report(artifact, opts)
+  def operator_review_package(artifact), do: OperatorReview.from_artifact(artifact)
 
-  def operator_review_package(
-        %{schema_contract: "timeline_transition_application_report.v1"} = artifact,
-        opts
-      )
-      when is_list(opts),
-      do: OperatorReview.from_timeline_transition_application_report(artifact, opts)
-
-  def operator_review_package(%{"schema_contract" => "operator_review_package.v1"} = artifact),
-    do: artifact
-
-  def operator_review_package(%{"schema_contract" => "candidate_refresh.v1"} = artifact),
-    do: OperatorReview.from_candidate_refresh_artifact(artifact)
-
-  def operator_review_package(%{"schema_contract" => "result_artifact.v1"} = artifact),
-    do: OperatorReview.from_result_artifact(artifact)
-
-  def operator_review_package(
-        %{"schema_contract" => "operational_readiness_report.v1"} = artifact
-      ),
-      do: OperatorReview.from_operational_readiness_report(artifact)
-
-  def operator_review_package(%{"schema_contract" => "quality_gate_report.v1"} = artifact),
-    do: OperatorReview.from_quality_gate_report(artifact)
-
-  def operator_review_package(%{"schema_contract" => "model_acceptance_report.v1"} = artifact),
-    do: OperatorReview.from_model_acceptance_report(artifact)
-
-  def operator_review_package(
-        %{"schema_contract" => "validation_safety_case_summary.v1"} = artifact
-      ),
-      do: OperatorReview.from_validation_safety_case_summary(artifact)
-
-  def operator_review_package(
-        %{"schema_version" => 1, "run" => %{}, "execution_report" => %{}} = artifact
-      ),
-      do: OperatorReview.from_result_artifact(artifact)
-
-  def operator_review_package(
-        %{"schema_contract" => "resource_projection_flow_summary.v1"} = artifact
-      ),
-      do: OperatorReview.from_resource_projection_flow_summary(artifact)
-
-  def operator_review_package(%{"schema_version" => 1} = artifact),
-    do: OperatorReview.from_campaign_artifact(artifact)
-
-  def operator_review_package(%{"schema_version" => 2} = artifact),
-    do: OperatorReview.from_repair_artifact(artifact)
-
-  def operator_review_package(%{"schema_version" => 3} = artifact),
-    do: OperatorReview.from_strategy_artifact(artifact)
-
-  def operator_review_package(%{"schema_contract" => "timeline_feedback_report.v1"} = artifact),
-    do: OperatorReview.from_timeline_feedback_report(artifact)
-
-  def operator_review_package(%{"schema_contract" => "realized_activity.v1"} = artifact),
-    do: OperatorReview.from_realized_activity(artifact)
-
-  def operator_review_package(%{"schema_contract" => "realized_state_snapshot.v1"} = artifact),
-    do: OperatorReview.from_realized_state_snapshot(artifact)
-
-  def operator_review_package(%{"schema_contract" => "planned_activity.v1"} = artifact),
-    do: OperatorReview.from_planned_activity(artifact)
-
-  def operator_review_package(
-        %{"schema_contract" => "operational_timeline_report.v1"} = artifact
-      ),
-      do: OperatorReview.from_operational_timeline_report(artifact)
-
-  def operator_review_package(%{"schema_contract" => "timeline_diff_report.v1"} = artifact),
-    do: OperatorReview.from_timeline_diff_report(artifact)
-
-  def operator_review_package(%{"schema_contract" => "timeline_diff_summary.v1"} = artifact),
-    do: OperatorReview.from_timeline_diff_summary(artifact)
-
-  def operator_review_package(%{"model" => "artifact_only_timeline_diff_summary"} = artifact),
-    do: OperatorReview.from_timeline_diff_summary(artifact)
-
-  def operator_review_package(
-        %{"schema_contract" => "timeline_dependency_impact_summary.v1"} = artifact
-      ),
-      do: OperatorReview.from_timeline_dependency_impact_summary(artifact)
-
-  def operator_review_package(
-        %{"model" => "artifact_only_timeline_dependency_impact_summary"} = artifact
-      ),
-      do: OperatorReview.from_timeline_dependency_impact_summary(artifact)
-
-  def operator_review_package(
-        %{"schema_contract" => "timeline_publication_summary.v1"} = artifact
-      ),
-      do: OperatorReview.from_timeline_publication_summary(artifact)
-
-  def operator_review_package(
-        %{"model" => "artifact_only_timeline_publication_summary"} = artifact
-      ),
-      do: OperatorReview.from_timeline_publication_summary(artifact)
-
-  def operator_review_package(
-        %{"schema_contract" => "timeline_activity_precondition_summary.v1"} = artifact
-      ),
-      do: OperatorReview.from_timeline_activity_precondition_summary(artifact)
-
-  def operator_review_package(
-        %{"model" => "artifact_only_timeline_activity_precondition_summary"} = artifact
-      ),
-      do: OperatorReview.from_timeline_activity_precondition_summary(artifact)
-
-  def operator_review_package(
-        %{"schema_contract" => "timeline_lifecycle_state_summary.v1"} = artifact
-      ),
-      do: OperatorReview.from_timeline_lifecycle_state_summary(artifact)
-
-  def operator_review_package(
-        %{"model" => "artifact_only_timeline_lifecycle_state_summary"} = artifact
-      ),
-      do: OperatorReview.from_timeline_lifecycle_state_summary(artifact)
-
-  def operator_review_package(%{"schema_contract" => "timeline_activity_state.v1"} = artifact),
-    do: OperatorReview.from_timeline_activity_state(artifact)
-
-  def operator_review_package(%{"model" => "artifact_only_timeline_activity_state"} = artifact),
-    do: OperatorReview.from_timeline_activity_state(artifact)
-
-  def operator_review_package(
-        %{"schema_contract" => "timeline_activity_status_state.v1"} = artifact
-      ),
-      do: OperatorReview.from_timeline_activity_status_state(artifact)
-
-  def operator_review_package(
-        %{"model" => "artifact_only_timeline_activity_status_state"} = artifact
-      ),
-      do: OperatorReview.from_timeline_activity_status_state(artifact)
-
-  def operator_review_package(
-        %{"schema_contract" => "timeline_activity_approval_state.v1"} = artifact
-      ),
-      do: OperatorReview.from_timeline_activity_approval_state(artifact)
-
-  def operator_review_package(
-        %{"model" => "artifact_only_timeline_activity_approval_state"} = artifact
-      ),
-      do: OperatorReview.from_timeline_activity_approval_state(artifact)
-
-  def operator_review_package(
-        %{"schema_contract" => "timeline_activity_lifecycle_state.v1"} = artifact
-      ),
-      do: OperatorReview.from_timeline_activity_lifecycle_state(artifact)
-
-  def operator_review_package(
-        %{"model" => "artifact_only_timeline_activity_lifecycle_state"} = artifact
-      ),
-      do: OperatorReview.from_timeline_activity_lifecycle_state(artifact)
-
-  def operator_review_package(
-        %{"schema_contract" => "timeline_preservation_report.v1"} = artifact
-      ),
-      do: OperatorReview.from_timeline_preservation_report(artifact)
-
-  def operator_review_package(
-        %{"model" => "artifact_only_lifecycle_preservation_summary"} = artifact
-      ),
-      do: OperatorReview.from_timeline_preservation_report(artifact)
-
-  def operator_review_package(
-        %{"schema_contract" => "timeline_preservation_status.v1"} = artifact
-      ),
-      do: OperatorReview.from_timeline_preservation_status(artifact)
-
-  def operator_review_package(
-        %{"model" => "artifact_only_lifecycle_preservation_status"} = artifact
-      ),
-      do: OperatorReview.from_timeline_preservation_status(artifact)
-
-  def operator_review_package(%{"schema_contract" => "timeline_integrity_report.v1"} = artifact),
-    do: OperatorReview.from_timeline_integrity_report(artifact)
-
-  def operator_review_package(
-        %{"model" => "artifact_only_timeline_integrity_summary"} = artifact
-      ),
-      do: OperatorReview.from_timeline_integrity_report(artifact)
-
-  def operator_review_package(
-        %{"schema_contract" => "timeline_transition_application_summary.v1"} = artifact
-      ),
-      do: OperatorReview.from_timeline_transition_application_summary(artifact)
-
-  def operator_review_package(
-        %{"model" => "artifact_only_timeline_transition_application_summary"} = artifact
-      ),
-      do: OperatorReview.from_timeline_transition_application_summary(artifact)
-
-  def operator_review_package(
-        %{"schema_contract" => "timeline_transition_application_report.v1"} = artifact
-      ),
-      do: OperatorReview.from_timeline_transition_application_report(artifact)
-
-  def operator_review_package(%{"schema_contract" => "command_window_report.v1"} = artifact),
-    do: OperatorReview.from_command_window_report(artifact)
-
-  def operator_review_package(%{"schema_contract" => "maneuver_review_report.v1"} = artifact),
-    do: OperatorReview.from_maneuver_review_report(artifact)
-
-  def operator_review_package(%{"schema_contract" => "maneuver_recommendation.v1"} = artifact),
-    do: OperatorReview.from_maneuver_recommendation(artifact)
-
-  def operator_review_package(%{"schema_contract" => "maneuver_execution_delta.v1"} = artifact),
-    do: OperatorReview.from_maneuver_execution_delta(artifact)
-
-  def operator_review_package(%{"schema_contract" => "station_calendar_report.v1"} = artifact),
-    do: OperatorReview.from_station_calendar_report(artifact)
-
-  def operator_review_package(%{"schema_contract" => "station_reservation_report.v1"} = artifact),
-    do: OperatorReview.from_station_reservation_report(artifact)
-
-  def operator_review_package(
-        %{"schema_contract" => "provider_counteroffer_report.v1"} = artifact
-      ),
-      do: OperatorReview.from_provider_counteroffer_report(artifact)
-
-  def operator_review_package(%{"schema_contract" => "link_capacity_report.v1"} = artifact),
-    do: OperatorReview.from_link_capacity_report(artifact)
-
-  def operator_review_package(%{"schema_contract" => "contact_allocation_report.v1"} = artifact),
-    do: OperatorReview.from_contact_allocation_report(artifact)
-
-  def operator_review_package(
-        %{"schema_contract" => "contact_allocation_capacity_pack_summary.v1"} = artifact
-      ),
-      do: OperatorReview.from_contact_allocation_capacity_pack_summary(artifact)
-
-  def operator_review_package(
-        %{"schema_contract" => "contact_allocation_reservation_conflict_summary.v1"} = artifact
-      ),
-      do: OperatorReview.from_contact_allocation_reservation_conflict_summary(artifact)
-
-  def operator_review_package(%{"schema_contract" => "contact_intent.v1"} = artifact),
-    do: OperatorReview.from_contact_intent(artifact)
-
-  def operator_review_package(%{"schema_contract" => "contact_filter_report.v1"} = artifact),
-    do: OperatorReview.from_contact_filter_report(artifact)
-
-  def operator_review_package(%{"schema_contract" => "candidate_rejection_report.v1"} = artifact),
-    do: OperatorReview.from_candidate_rejection_report(artifact)
-
-  def operator_review_package(%{"schema_contract" => "candidate_diff_report.v1"} = artifact),
-    do: OperatorReview.from_candidate_diff_report(artifact)
-
-  def operator_review_package(%{"schema_contract" => "invalidated_candidate.v1"} = artifact),
-    do: OperatorReview.from_invalidated_candidate(artifact)
-
-  def operator_review_package(%{"schema_contract" => "resource_filter_report.v1"} = artifact),
-    do: OperatorReview.from_resource_filter_report(artifact)
-
-  def operator_review_package(%{"schema_contract" => "freshness_report.v1"} = artifact),
-    do: OperatorReview.from_freshness_report(artifact)
-
-  def operator_review_package(%{"schema_contract" => "refresh_budget_report.v1"} = artifact),
-    do: OperatorReview.from_refresh_budget_report(artifact)
-
-  def operator_review_package(%{"schema_contract" => "resource_projection_report.v1"} = artifact),
-    do: OperatorReview.from_resource_projection_report(artifact)
-
-  def operator_review_package(
-        %{"schema_contract" => "resource_projection_flow_summary.v1"} = artifact
-      ),
-      do: OperatorReview.from_resource_projection_flow_summary(artifact)
-
-  def operator_review_package(%{"schema_contract" => "constraint_report.v1"} = artifact),
-    do: OperatorReview.from_constraint_report(artifact)
-
-  def operator_review_package(
-        %{"schema_contract" => "objective_satisfaction_report.v1"} = artifact
-      ),
-      do: OperatorReview.from_objective_satisfaction_report(artifact)
-
-  def operator_review_package(%{"schema_contract" => "policy_decision.v1"} = artifact),
-    do: OperatorReview.from_policy_decision(artifact)
-
-  def operator_review_package(%{"schema_contract" => "approval_requirement.v1"} = artifact),
-    do: OperatorReview.from_approval_requirement(artifact)
-
-  def operator_review_package(%{"schema_contract" => "contact_contention_report.v1"} = artifact),
-    do: OperatorReview.from_contact_contention_report(artifact)
-
-  def operator_review_package(
-        %{"schema_contract" => "contact_contention_resolution_report.v1"} = artifact
-      ),
-      do: OperatorReview.from_contact_contention_resolution_report(artifact)
-
-  def operator_review_package(%{"schema_contract" => "branch_comparison_report.v1"} = artifact),
-    do: OperatorReview.from_branch_comparison_report(artifact)
-
-  def operator_review_package(%{"schema_contract" => "ranking_comparison_report.v1"} = artifact),
-    do: OperatorReview.from_ranking_comparison_report(artifact)
-
-  def operator_review_package(%{"schema_contract" => "score_term_report.v1"} = artifact),
-    do: OperatorReview.from_score_term_report(artifact)
-
-  def operator_review_package(%{"schema_contract" => "objective_tradeoff_report.v1"} = artifact),
-    do: OperatorReview.from_objective_tradeoff_report(artifact)
-
-  def operator_review_package(%{"schema_contract" => "pareto_frontier_report.v1"} = artifact),
-    do: OperatorReview.from_pareto_frontier_report(artifact)
-
-  def operator_review_package(%{"schema_contract" => "schema_validation_report.v1"} = artifact),
-    do: OperatorReview.from_schema_validation_report(artifact)
-
-  def operator_review_package(
-        %{"schema_contract" => "schema_validation_batch_report.v1"} = artifact
-      ),
-      do: OperatorReview.from_schema_validation_batch_report(artifact)
-
-  def operator_review_package(%{"schema_contract" => "execution_report.v1"} = artifact),
-    do: OperatorReview.from_execution_report(artifact)
-
-  def operator_review_package(%{schema_contract: "operator_review_package.v1"} = artifact),
-    do: stringify_operator_review_keys(artifact)
-
-  def operator_review_package(%{schema_contract: "timeline_feedback_report.v1"} = artifact),
-    do: OperatorReview.from_timeline_feedback_report(artifact)
-
-  def operator_review_package(%{schema_contract: "realized_activity.v1"} = artifact),
-    do: OperatorReview.from_realized_activity(artifact)
-
-  def operator_review_package(%{schema_contract: "realized_state_snapshot.v1"} = artifact),
-    do: OperatorReview.from_realized_state_snapshot(artifact)
-
-  def operator_review_package(%{schema_contract: "result_artifact.v1"} = artifact),
-    do: OperatorReview.from_result_artifact(artifact)
-
-  def operator_review_package(%{schema_version: 1, run: %{}, execution_report: %{}} = artifact),
-    do: OperatorReview.from_result_artifact(artifact)
-
-  def operator_review_package(%{schema_contract: "planned_activity.v1"} = artifact),
-    do: OperatorReview.from_planned_activity(artifact)
-
-  def operator_review_package(%{schema_contract: "candidate_refresh.v1"} = artifact),
-    do: OperatorReview.from_candidate_refresh_artifact(artifact)
-
-  def operator_review_package(%{schema_contract: "operational_timeline_report.v1"} = artifact),
-    do: OperatorReview.from_operational_timeline_report(artifact)
-
-  def operator_review_package(%{schema_contract: "timeline_diff_report.v1"} = artifact),
-    do: OperatorReview.from_timeline_diff_report(artifact)
-
-  def operator_review_package(%{schema_contract: "timeline_diff_summary.v1"} = artifact),
-    do: OperatorReview.from_timeline_diff_summary(artifact)
-
-  def operator_review_package(%{model: "artifact_only_timeline_diff_summary"} = artifact),
-    do: OperatorReview.from_timeline_diff_summary(artifact)
-
-  def operator_review_package(
-        %{schema_contract: "timeline_dependency_impact_summary.v1"} = artifact
-      ),
-      do: OperatorReview.from_timeline_dependency_impact_summary(artifact)
-
-  def operator_review_package(
-        %{model: "artifact_only_timeline_dependency_impact_summary"} = artifact
-      ),
-      do: OperatorReview.from_timeline_dependency_impact_summary(artifact)
-
-  def operator_review_package(%{schema_contract: "timeline_publication_summary.v1"} = artifact),
-    do: OperatorReview.from_timeline_publication_summary(artifact)
-
-  def operator_review_package(%{model: "artifact_only_timeline_publication_summary"} = artifact),
-    do: OperatorReview.from_timeline_publication_summary(artifact)
-
-  def operator_review_package(
-        %{schema_contract: "timeline_activity_precondition_summary.v1"} = artifact
-      ),
-      do: OperatorReview.from_timeline_activity_precondition_summary(artifact)
-
-  def operator_review_package(
-        %{model: "artifact_only_timeline_activity_precondition_summary"} = artifact
-      ),
-      do: OperatorReview.from_timeline_activity_precondition_summary(artifact)
-
-  def operator_review_package(
-        %{schema_contract: "timeline_lifecycle_state_summary.v1"} = artifact
-      ),
-      do: OperatorReview.from_timeline_lifecycle_state_summary(artifact)
-
-  def operator_review_package(
-        %{model: "artifact_only_timeline_lifecycle_state_summary"} = artifact
-      ),
-      do: OperatorReview.from_timeline_lifecycle_state_summary(artifact)
-
-  def operator_review_package(%{schema_contract: "timeline_activity_state.v1"} = artifact),
-    do: OperatorReview.from_timeline_activity_state(artifact)
-
-  def operator_review_package(%{model: "artifact_only_timeline_activity_state"} = artifact),
-    do: OperatorReview.from_timeline_activity_state(artifact)
-
-  def operator_review_package(%{schema_contract: "timeline_activity_status_state.v1"} = artifact),
-    do: OperatorReview.from_timeline_activity_status_state(artifact)
-
-  def operator_review_package(
-        %{model: "artifact_only_timeline_activity_status_state"} = artifact
-      ),
-      do: OperatorReview.from_timeline_activity_status_state(artifact)
-
-  def operator_review_package(
-        %{schema_contract: "timeline_activity_approval_state.v1"} = artifact
-      ),
-      do: OperatorReview.from_timeline_activity_approval_state(artifact)
-
-  def operator_review_package(
-        %{model: "artifact_only_timeline_activity_approval_state"} = artifact
-      ),
-      do: OperatorReview.from_timeline_activity_approval_state(artifact)
-
-  def operator_review_package(
-        %{schema_contract: "timeline_activity_lifecycle_state.v1"} = artifact
-      ),
-      do: OperatorReview.from_timeline_activity_lifecycle_state(artifact)
-
-  def operator_review_package(
-        %{model: "artifact_only_timeline_activity_lifecycle_state"} = artifact
-      ),
-      do: OperatorReview.from_timeline_activity_lifecycle_state(artifact)
-
-  def operator_review_package(%{schema_contract: "timeline_preservation_report.v1"} = artifact),
-    do: OperatorReview.from_timeline_preservation_report(artifact)
-
-  def operator_review_package(
-        %{model: "artifact_only_lifecycle_preservation_summary"} = artifact
-      ),
-      do: OperatorReview.from_timeline_preservation_report(artifact)
-
-  def operator_review_package(%{schema_contract: "timeline_preservation_status.v1"} = artifact),
-    do: OperatorReview.from_timeline_preservation_status(artifact)
-
-  def operator_review_package(%{model: "artifact_only_lifecycle_preservation_status"} = artifact),
-    do: OperatorReview.from_timeline_preservation_status(artifact)
-
-  def operator_review_package(%{schema_contract: "timeline_integrity_report.v1"} = artifact),
-    do: OperatorReview.from_timeline_integrity_report(artifact)
-
-  def operator_review_package(%{model: "artifact_only_timeline_integrity_summary"} = artifact),
-    do: OperatorReview.from_timeline_integrity_report(artifact)
-
-  def operator_review_package(
-        %{schema_contract: "timeline_transition_application_summary.v1"} = artifact
-      ),
-      do: OperatorReview.from_timeline_transition_application_summary(artifact)
-
-  def operator_review_package(
-        %{model: "artifact_only_timeline_transition_application_summary"} = artifact
-      ),
-      do: OperatorReview.from_timeline_transition_application_summary(artifact)
-
-  def operator_review_package(
-        %{schema_contract: "timeline_transition_application_report.v1"} = artifact
-      ),
-      do: OperatorReview.from_timeline_transition_application_report(artifact)
-
-  def operator_review_package(%{schema_contract: "command_window_report.v1"} = artifact),
-    do: OperatorReview.from_command_window_report(artifact)
-
-  def operator_review_package(%{schema_contract: "maneuver_review_report.v1"} = artifact),
-    do: OperatorReview.from_maneuver_review_report(artifact)
-
-  def operator_review_package(%{schema_contract: "maneuver_recommendation.v1"} = artifact),
-    do: OperatorReview.from_maneuver_recommendation(artifact)
-
-  def operator_review_package(%{schema_contract: "maneuver_execution_delta.v1"} = artifact),
-    do: OperatorReview.from_maneuver_execution_delta(artifact)
-
-  def operator_review_package(%{schema_contract: "station_calendar_report.v1"} = artifact),
-    do: OperatorReview.from_station_calendar_report(artifact)
-
-  def operator_review_package(%{schema_contract: "station_reservation_report.v1"} = artifact),
-    do: OperatorReview.from_station_reservation_report(artifact)
-
-  def operator_review_package(%{schema_contract: "provider_counteroffer_report.v1"} = artifact),
-    do: OperatorReview.from_provider_counteroffer_report(artifact)
-
-  def operator_review_package(%{schema_contract: "link_capacity_report.v1"} = artifact),
-    do: OperatorReview.from_link_capacity_report(artifact)
-
-  def operator_review_package(%{schema_contract: "contact_allocation_report.v1"} = artifact),
-    do: OperatorReview.from_contact_allocation_report(artifact)
-
-  def operator_review_package(
-        %{schema_contract: "contact_allocation_capacity_pack_summary.v1"} = artifact
-      ),
-      do: OperatorReview.from_contact_allocation_capacity_pack_summary(artifact)
-
-  def operator_review_package(
-        %{schema_contract: "contact_allocation_reservation_conflict_summary.v1"} = artifact
-      ),
-      do: OperatorReview.from_contact_allocation_reservation_conflict_summary(artifact)
-
-  def operator_review_package(%{schema_contract: "contact_intent.v1"} = artifact),
-    do: OperatorReview.from_contact_intent(artifact)
-
-  def operator_review_package(%{schema_contract: "contact_filter_report.v1"} = artifact),
-    do: OperatorReview.from_contact_filter_report(artifact)
-
-  def operator_review_package(%{schema_contract: "candidate_rejection_report.v1"} = artifact),
-    do: OperatorReview.from_candidate_rejection_report(artifact)
-
-  def operator_review_package(%{schema_contract: "candidate_diff_report.v1"} = artifact),
-    do: OperatorReview.from_candidate_diff_report(artifact)
-
-  def operator_review_package(%{schema_contract: "invalidated_candidate.v1"} = artifact),
-    do: OperatorReview.from_invalidated_candidate(artifact)
-
-  def operator_review_package(%{schema_contract: "resource_filter_report.v1"} = artifact),
-    do: OperatorReview.from_resource_filter_report(artifact)
-
-  def operator_review_package(%{schema_contract: "freshness_report.v1"} = artifact),
-    do: OperatorReview.from_freshness_report(artifact)
-
-  def operator_review_package(%{schema_contract: "refresh_budget_report.v1"} = artifact),
-    do: OperatorReview.from_refresh_budget_report(artifact)
-
-  def operator_review_package(%{schema_contract: "model_acceptance_report.v1"} = artifact),
-    do: OperatorReview.from_model_acceptance_report(artifact)
-
-  def operator_review_package(%{schema_contract: "validation_safety_case_summary.v1"} = artifact),
-    do: OperatorReview.from_validation_safety_case_summary(artifact)
-
-  def operator_review_package(%{schema_contract: "resource_projection_report.v1"} = artifact),
-    do: OperatorReview.from_resource_projection_report(artifact)
-
-  def operator_review_package(
-        %{schema_contract: "resource_projection_flow_summary.v1"} = artifact
-      ),
-      do: OperatorReview.from_resource_projection_flow_summary(artifact)
-
-  def operator_review_package(%{schema_contract: "constraint_report.v1"} = artifact),
-    do: OperatorReview.from_constraint_report(artifact)
-
-  def operator_review_package(%{schema_contract: "objective_satisfaction_report.v1"} = artifact),
-    do: OperatorReview.from_objective_satisfaction_report(artifact)
-
-  def operator_review_package(%{schema_contract: "policy_decision.v1"} = artifact),
-    do: OperatorReview.from_policy_decision(artifact)
-
-  def operator_review_package(%{schema_contract: "approval_requirement.v1"} = artifact),
-    do: OperatorReview.from_approval_requirement(artifact)
-
-  def operator_review_package(%{schema_contract: "contact_contention_report.v1"} = artifact),
-    do: OperatorReview.from_contact_contention_report(artifact)
-
-  def operator_review_package(
-        %{schema_contract: "contact_contention_resolution_report.v1"} = artifact
-      ),
-      do: OperatorReview.from_contact_contention_resolution_report(artifact)
-
-  def operator_review_package(%{schema_contract: "branch_comparison_report.v1"} = artifact),
-    do: OperatorReview.from_branch_comparison_report(artifact)
-
-  def operator_review_package(%{schema_contract: "ranking_comparison_report.v1"} = artifact),
-    do: OperatorReview.from_ranking_comparison_report(artifact)
-
-  def operator_review_package(%{schema_contract: "score_term_report.v1"} = artifact),
-    do: OperatorReview.from_score_term_report(artifact)
-
-  def operator_review_package(%{schema_contract: "objective_tradeoff_report.v1"} = artifact),
-    do: OperatorReview.from_objective_tradeoff_report(artifact)
-
-  def operator_review_package(%{schema_contract: "pareto_frontier_report.v1"} = artifact),
-    do: OperatorReview.from_pareto_frontier_report(artifact)
-
-  def operator_review_package(%{schema_contract: "schema_validation_report.v1"} = artifact),
-    do: OperatorReview.from_schema_validation_report(artifact)
-
-  def operator_review_package(%{schema_contract: "schema_validation_batch_report.v1"} = artifact),
-    do: OperatorReview.from_schema_validation_batch_report(artifact)
-
-  def operator_review_package(%{schema_contract: "execution_report.v1"} = artifact),
-    do: OperatorReview.from_execution_report(artifact)
-
-  def operator_review_package(%{schema_contract: "operational_readiness_report.v1"} = artifact),
-    do: OperatorReview.from_operational_readiness_report(artifact)
-
-  def operator_review_package(%{schema_contract: "quality_gate_report.v1"} = artifact),
-    do: OperatorReview.from_quality_gate_report(artifact)
-
-  def operator_review_package(%{schema_version: 1} = artifact),
-    do: OperatorReview.from_campaign_artifact(artifact)
-
-  def operator_review_package(%{schema_version: 2} = artifact),
-    do: OperatorReview.from_repair_artifact(artifact)
-
-  def operator_review_package(%{schema_version: 3} = artifact),
-    do: OperatorReview.from_strategy_artifact(artifact)
-
-  def operator_review_package(%{} = artifact) do
-    contract = unsupported_operator_review_contract(artifact)
-
-    raise ArgumentError,
-          "unsupported operator review artifact contract #{inspect(contract)}; " <>
-            "supported contracts: #{supported_operator_review_contracts()}"
-  end
-
-  def operator_review_package(_artifact) do
-    raise ArgumentError, "operator review artifact must be a map"
-  end
+  def operator_review_package(artifact, opts), do: OperatorReview.from_artifact(artifact, opts)
 
   @doc """
   Builds an artifact-only Cadence import manifest from a repair or review artifact.
@@ -3084,36 +2480,6 @@ defmodule OrbitalDynamics do
     )
   end
 
-  defp unsupported_operator_review_contract(%{} = artifact) do
-    case artifact |> stringify_operator_review_keys() |> Map.get("schema_contract") do
-      contract when is_binary(contract) and contract != "" -> contract
-      nil -> "unknown"
-      contract when is_atom(contract) -> Atom.to_string(contract)
-      contract -> inspect(contract)
-    end
-  end
-
-  defp supported_operator_review_contracts do
-    OperatorReview.capabilities()
-    |> Map.fetch!(:source_artifact_types)
-    |> Enum.join(", ")
-  end
-
-  defp stringify_operator_review_keys(%{} = map) do
-    Map.new(map, fn
-      {key, value} when is_atom(key) ->
-        {Atom.to_string(key), stringify_operator_review_keys(value)}
-
-      {key, value} ->
-        {key, stringify_operator_review_keys(value)}
-    end)
-  end
-
-  defp stringify_operator_review_keys(values) when is_list(values),
-    do: Enum.map(values, &stringify_operator_review_keys/1)
-
-  defp stringify_operator_review_keys(value), do: value
-
   defp json_safe_capability_value(%{} = map) do
     Map.new(map, fn {key, value} ->
       {json_safe_capability_key(key), json_safe_capability_value(value)}
@@ -3135,4 +2501,34 @@ defmodule OrbitalDynamics do
   defp json_safe_capability_key(key) when is_atom(key), do: Atom.to_string(key)
   defp json_safe_capability_key(key) when is_binary(key), do: key
   defp json_safe_capability_key(key), do: to_string(key)
+
+  defp optimizer_capabilities do
+    %{
+      artifact_contract: "optimizer_contract.v1",
+      models: [GreedyOptimizerContract.model()],
+      local_search_models: [LocalSearch.model()],
+      comparison_models: Comparison.models(),
+      validation_level: :artifact_contract,
+      local_search_validation_level: :input_validated,
+      local_search_generator: Local.capabilities().model,
+      local_search_deterministic_ordering: LocalSearch.deterministic_ordering(),
+      local_search_model_limits: LocalSearch.model_limits(),
+      local_search_hard_feasibility: HardFeasibility.capabilities(),
+      local_search_optimization_certificate: LocalSearchCertificate.capabilities(),
+      public_facades: [
+        :explainable_local_search,
+        :certified_local_search,
+        :verify_local_search_certificate
+      ],
+      deterministic_ordering: [
+        :score_descending,
+        :start_time_ascending,
+        :id_ascending,
+        :scenario_score_descending,
+        :scenario_id_ascending
+      ],
+      preserved_lineage_fields: GreedyOptimizerContract.preserved_lineage_fields(),
+      known_limits: GreedyOptimizerContract.known_limits()
+    }
+  end
 end

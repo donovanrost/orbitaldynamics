@@ -1,16 +1,17 @@
 defmodule OrbitalDynamics.MissionAnalysis.Attitude.Horizon do
   @moduledoc "Explicit finite planning horizon and fixed inertial terminal attitudes."
   alias OrbitalDynamics.{Epoch, Frame}
-  alias OrbitalDynamics.MissionAnalysis.Input
-  alias OrbitalDynamics.MissionAnalysis.Attitude.{Motion, Quaternion}
+  alias OrbitalDynamics.Arguments
+  alias OrbitalDynamics.MissionAnalysis.Attitude.Motion
+  alias OrbitalDynamics.Quaternion
   alias OrbitalDynamics.MissionAnalysis.Path.Runner
 
   def new!(nil), do: nil
 
   def new!(%{start: %Epoch{} = start, stop: %Epoch{} = stop, terminals: terminals} = h)
       when map_size(h) == 3 and is_map(terminals) do
-    Input.number!(start.seconds_since_j2000, "horizon start", -1.0e12, 1.0e12)
-    Input.number!(stop.seconds_since_j2000, "horizon stop", -1.0e12, 1.0e12)
+    Arguments.number!(start.seconds_since_j2000, "horizon start", -1.0e12, 1.0e12)
+    Arguments.number!(stop.seconds_since_j2000, "horizon stop", -1.0e12, 1.0e12)
 
     unless start.scale in [:utc, :tai, :tdb] and start.scale == stop.scale and
              stop.seconds_since_j2000 > start.seconds_since_j2000,
@@ -18,7 +19,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Attitude.Horizon do
 
     terminals =
       Map.new(terminals, fn {id, terminal} ->
-        Input.id!(id)
+        Arguments.id!(id)
 
         value =
           case terminal do
@@ -33,19 +34,19 @@ defmodule OrbitalDynamics.MissionAnalysis.Attitude.Horizon do
               boundary: true
             } = t
             when map_size(t) == 5 ->
-              Input.id!(mode)
+              Arguments.id!(mode)
 
               %{
                 t
                 | quaternion: Quaternion.new!(q),
-                  angular_velocity_deg_s: Input.vector!(w, "boundary angular velocity")
+                  angular_velocity_deg_s: Arguments.vector!(w, "boundary angular velocity")
               }
 
             %{frame: %Frame{}, quaternion: q, mode: mode} = t when map_size(t) == 3 ->
               unless mode == :unknown or is_binary(mode),
                 do: raise(ArgumentError, "terminal mode must be declared or :unknown")
 
-              if is_binary(mode), do: Input.id!(mode)
+              if is_binary(mode), do: Arguments.id!(mode)
               %{t | quaternion: Quaternion.new!(q)}
 
             _ ->

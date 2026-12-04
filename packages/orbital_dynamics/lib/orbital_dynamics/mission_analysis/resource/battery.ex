@@ -9,7 +9,8 @@ defmodule OrbitalDynamics.MissionAnalysis.Resource.Battery do
   """
   @behaviour OrbitalDynamics.MissionAnalysis.Resource.Model
   alias OrbitalDynamics.MissionAnalysis.Path.CheckResult
-  alias OrbitalDynamics.MissionAnalysis.{Input, Models.SurfaceSupport}
+  alias OrbitalDynamics.MissionAnalysis.Models.SurfaceSupport
+  alias OrbitalDynamics.Arguments
   alias OrbitalDynamics.MissionAnalysis.Path.Result
 
   @phases ~w(activity brake hold slew_accelerate slew_cruise slew_decelerate settle ramp_to_tracking)
@@ -50,16 +51,16 @@ defmodule OrbitalDynamics.MissionAnalysis.Resource.Battery do
     capacity =
       if c["capacity_wh"] == :null,
         do: 1.0e15,
-        else: Input.positive!(c["capacity_wh"], "battery capacity")
+        else: Arguments.positive!(c["capacity_wh"], "battery capacity")
 
     unless c["initial_wh"] == :null,
-      do: Input.number!(c["initial_wh"], "initial battery energy", 0, capacity)
+      do: Arguments.number!(c["initial_wh"], "initial battery energy", 0, capacity)
 
     unless c["reserve_wh"] == :null,
-      do: Input.number!(c["reserve_wh"], "battery reserve", 0, capacity)
+      do: Arguments.number!(c["reserve_wh"], "battery reserve", 0, capacity)
 
     for key <- ~w(charge_efficiency discharge_efficiency) do
-      unless c[key] == :null, do: Input.number!(c[key], key, 1.0e-12, 1)
+      unless c[key] == :null, do: Arguments.number!(c[key], key, 1.0e-12, 1)
     end
 
     unless is_map(c["phase_load_w"]) and Enum.all?(Map.keys(c["phase_load_w"]), &(&1 in @phases)),
@@ -165,7 +166,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Resource.Battery do
 
         case session.generation_module.evaluate(input, session.generation_session) do
           {:ok, generation, metrics} when is_map(metrics) ->
-            Input.number!(generation, "generation bus power", 0, 1.0e12)
+            Arguments.number!(generation, "generation bus power", 0, 1.0e12)
             balance(state, load, phase, generation, metrics, dt, c)
 
           {:unknown, reason} ->
@@ -256,5 +257,5 @@ defmodule OrbitalDynamics.MissionAnalysis.Resource.Battery do
   end
 
   defp power!(:null), do: :null
-  defp power!(w), do: Input.number!(w, "battery bus power", 0, 1.0e12)
+  defp power!(w), do: Arguments.number!(w, "battery bus power", 0, 1.0e12)
 end

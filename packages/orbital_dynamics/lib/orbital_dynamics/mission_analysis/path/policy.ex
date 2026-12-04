@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.MissionAnalysis.Path.Policy do
   @moduledoc "Declared per-asset rules and modes, tested at multiple bounded path cadences."
-  alias OrbitalDynamics.MissionAnalysis.Input
+  alias OrbitalDynamics.Arguments
   alias OrbitalDynamics.Artifact.JsonSafety
   @enforce_keys [:assets, :sample_steps_s, :max_evaluations, :max_samples_per_segment]
   defstruct @enforce_keys ++ [reuse_sun_checks: false]
@@ -19,14 +19,14 @@ defmodule OrbitalDynamics.MissionAnalysis.Path.Policy do
     unless is_list(steps) and length(steps) in 1..6,
       do: raise(ArgumentError, "1..6 path sample steps required")
 
-    steps = Enum.map(steps, &Input.number!(&1, "path sample step", 0.000001, 1.0e6))
+    steps = Enum.map(steps, &Arguments.number!(&1, "path sample step", 0.000001, 1.0e6))
 
     if length(Enum.uniq(steps)) != length(steps),
       do: raise(ArgumentError, "path sample steps must be distinct")
 
     assets =
       Map.new(assets, fn {id, a} ->
-        Input.id!(id)
+        Arguments.id!(id)
 
         unless Enum.sort(Map.keys(a)) ==
                  Enum.sort(~w(activity_modes transition_mode modes rules)a),
@@ -36,13 +36,13 @@ defmodule OrbitalDynamics.MissionAnalysis.Path.Policy do
                    "explicit activity modes, transition mode and rules required"
                  )
 
-        modes = Map.new(a.activity_modes, fn {r, m} -> {Input.id!(r), Input.id!(m)} end)
-        Input.id!(a.transition_mode)
+        modes = Map.new(a.activity_modes, fn {r, m} -> {Arguments.id!(r), Arguments.id!(m)} end)
+        Arguments.id!(a.transition_mode)
         unless is_map(a.modes), do: raise(ArgumentError, "explicit mode registry required")
 
         registry =
           Map.new(a.modes, fn {name, parameters} ->
-            Input.id!(name)
+            Arguments.id!(name)
             unless is_map(parameters), do: raise(ArgumentError, "mode parameters must be maps")
             {name, JsonSafety.normalize_input!(parameters, "mode parameters")}
           end)
@@ -55,7 +55,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Path.Policy do
             unless Enum.sort(Map.keys(r)) == Enum.sort(~w(id module configuration)a),
               do: raise(ArgumentError, "invalid path rule fields")
 
-            Input.id!(r.id)
+            Arguments.id!(r.id)
 
             unless is_atom(r.module) and Code.ensure_loaded?(r.module) and
                      function_exported?(r.module, :prepare, 3) and

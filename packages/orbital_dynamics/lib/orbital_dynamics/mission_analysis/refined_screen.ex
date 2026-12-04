@@ -1,9 +1,10 @@
 defmodule OrbitalDynamics.MissionAnalysis.RefinedScreen do
   @moduledoc false
   alias OrbitalDynamics.{CentralBody, Vector3}
-  alias OrbitalDynamics.MissionAnalysis.{J2Sampler, SphericalScene}
+  alias OrbitalDynamics.MissionAnalysis.J2Sampler
+  alias OrbitalDynamics.SphericalScene
   alias OrbitalDynamics.MissionAnalysis.Models.{Imaging, Illumination}
-  alias OrbitalDynamics.MissionAnalysis.Environments.Campaign
+  alias OrbitalDynamics.SphericalScene.CampaignEnvironment
 
   # Construct both callbacks from the same immutable anchors. Comparing the
   # actual sampler and scene also prevents reusing bounds after replacing either.
@@ -17,7 +18,12 @@ defmodule OrbitalDynamics.MissionAnalysis.RefinedScreen do
     {sampler, screen, limb_lookup}
   end
 
-  def projectable!(assets, step, %SphericalScene{environment_provider: Campaign} = scene, limb?) do
+  def projectable!(
+        assets,
+        step,
+        %SphericalScene{environment_provider: CampaignEnvironment} = scene,
+        limb?
+      ) do
     body = CentralBody.earth()
     unless scene.body === body, do: raise(ArgumentError, "refined reference bounds require Earth")
     {sampler, subset_sampler} = J2Sampler.projectable!(assets, body, step)

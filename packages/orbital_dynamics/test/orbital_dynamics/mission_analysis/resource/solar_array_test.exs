@@ -1,15 +1,17 @@
 defmodule OrbitalDynamics.MissionAnalysis.Resource.SolarArrayTest do
   use ExUnit.Case, async: true
   alias OrbitalDynamics.{CentralBody, Epoch, Frame, StateVector, Vector3}
-  alias OrbitalDynamics.MissionAnalysis.{SphericalScene, Environments.Fixed}
-  alias OrbitalDynamics.MissionAnalysis.Attitude.{Pointing, Quaternion}
+  alias OrbitalDynamics.SphericalScene
+  alias OrbitalDynamics.SphericalScene.FixedEnvironment
+  alias OrbitalDynamics.Pointing
+  alias OrbitalDynamics.Quaternion
   alias OrbitalDynamics.MissionAnalysis.Resource.{Battery, Generation.SolarArray}
 
   defp frame, do: Frame.new!(:toy, :toy, :inertial)
 
-  defp scene(provider \\ Fixed) do
+  defp scene(provider \\ FixedEnvironment) do
     environment =
-      Fixed.new!(frame(), Epoch.new!(0, :tai),
+      FixedEnvironment.new!(frame(), Epoch.new!(0, :tai),
         starts_at_s: 0,
         ends_at_s: 4000,
         sun_direction: {1, 0, 0},

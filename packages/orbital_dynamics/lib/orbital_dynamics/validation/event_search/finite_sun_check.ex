@@ -3,8 +3,9 @@ defmodule OrbitalDynamics.Validation.EventSearch.FiniteSunCheck do
   alias OrbitalDynamics.{CentralBody, Epoch, Frame, StateVector, EventSearch}
   alias OrbitalDynamics.EventSearch.Source
   alias OrbitalDynamics.EventDetectors.Occultations
-  alias OrbitalDynamics.MissionAnalysis.{SphericalScene, Environments.Fixed}
-  alias OrbitalDynamics.MissionAnalysis.Attitude.Pointing
+  alias OrbitalDynamics.SphericalScene
+  alias OrbitalDynamics.SphericalScene.FixedEnvironment
+  alias OrbitalDynamics.Pointing
   alias OrbitalDynamics.MissionAnalysis.Resource.Generation.SolarArray
   alias OrbitalDynamics.Validation.EventSearch.{Comparison, ReferenceBundle}
 
@@ -230,7 +231,7 @@ defmodule OrbitalDynamics.Validation.EventSearch.FiniteSunCheck do
 
   defp scene(p, frame) do
     env =
-      Fixed.new!(frame, Epoch.new!(0, :tai),
+      FixedEnvironment.new!(frame, Epoch.new!(0, :tai),
         starts_at_s: 0,
         ends_at_s: p["stop_s"],
         sun_direction: {1, 0, 0},
@@ -242,7 +243,7 @@ defmodule OrbitalDynamics.Validation.EventSearch.FiniteSunCheck do
       CentralBody.new!(:reference, 1, equatorial_radius_km: p["body_radius_km"]),
       frame,
       :tai,
-      {Fixed, env}
+      {FixedEnvironment, env}
     )
   end
 

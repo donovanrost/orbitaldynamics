@@ -1,11 +1,11 @@
 defmodule OrbitalDynamics.EventDetectors.Thresholds do
   @moduledoc "Reusable scalar, plane, reference-center distance and spherical-altitude event functions."
   alias OrbitalDynamics.Vector3, as: V
-  alias OrbitalDynamics.MissionAnalysis.Input
+  alias OrbitalDynamics.Arguments
   alias OrbitalDynamics.EventSearch.Function
 
   def scalar(id, quantity, threshold, opts) when is_function(quantity, 1) do
-    Input.number!(threshold, "event threshold", -1.0e30, 1.0e30)
+    Arguments.number!(threshold, "event threshold", -1.0e30, 1.0e30)
 
     callback = fn state ->
       case quantity.(state) do
@@ -21,8 +21,8 @@ defmodule OrbitalDynamics.EventDetectors.Thresholds do
   end
 
   def plane(id, normal, offset_km, opts) do
-    normal = Input.unit!(normal, "event plane normal")
-    Input.number!(offset_km, "plane offset", -1.0e15, 1.0e15)
+    normal = Arguments.unit!(normal, "event plane normal")
+    Arguments.number!(offset_km, "plane offset", -1.0e15, 1.0e15)
 
     Function.new!(
       id,
@@ -43,7 +43,7 @@ defmodule OrbitalDynamics.EventDetectors.Thresholds do
   end
 
   def radius(id, radius_km, opts) do
-    Input.positive!(radius_km, "distance threshold")
+    Arguments.positive!(radius_km, "distance threshold")
 
     Function.new!(
       id,
@@ -67,8 +67,8 @@ defmodule OrbitalDynamics.EventDetectors.Thresholds do
   end
 
   def altitude(id, body_radius_km, altitude_km, opts) do
-    Input.positive!(body_radius_km, "spherical body radius")
-    Input.number!(altitude_km, "altitude threshold", -body_radius_km, 1.0e15)
+    Arguments.positive!(body_radius_km, "spherical body radius")
+    Arguments.number!(altitude_km, "altitude threshold", -body_radius_km, 1.0e15)
     f = radius(id, body_radius_km + altitude_km, opts)
 
     %{
@@ -83,9 +83,9 @@ defmodule OrbitalDynamics.EventDetectors.Thresholds do
   end
 
   def true_anomaly(id, mu_km3_s2, eccentricity_tolerance, angle_deg, opts) do
-    Input.positive!(mu_km3_s2, "osculating-element gravitational parameter")
-    Input.number!(eccentricity_tolerance, "eccentricity tolerance", 1.0e-15, 0.1)
-    Input.number!(angle_deg, "true anomaly", -180, 360)
+    Arguments.positive!(mu_km3_s2, "osculating-element gravitational parameter")
+    Arguments.number!(eccentricity_tolerance, "eccentricity tolerance", 1.0e-15, 0.1)
+    Arguments.number!(angle_deg, "true anomaly", -180, 360)
     angle = angle_deg * :math.pi() / 180
 
     Function.new!(

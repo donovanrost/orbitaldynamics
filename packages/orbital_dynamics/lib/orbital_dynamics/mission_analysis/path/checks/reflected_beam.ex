@@ -3,9 +3,10 @@ defmodule OrbitalDynamics.MissionAnalysis.Path.Checks.ReflectedBeam do
   @behaviour OrbitalDynamics.MissionAnalysis.Path.Check
   alias OrbitalDynamics.MissionAnalysis.Path.CheckResult
   alias OrbitalDynamics.Vector3, as: V
-  alias OrbitalDynamics.MissionAnalysis.{Input, SphericalScene}
+  alias OrbitalDynamics.Arguments
+  alias OrbitalDynamics.SphericalScene
   alias OrbitalDynamics.MissionAnalysis.Models.SurfaceSupport, as: S
-  alias OrbitalDynamics.MissionAnalysis.Attitude.Quaternion, as: Q
+  alias OrbitalDynamics.Quaternion, as: Q
   alias OrbitalDynamics.MissionAnalysis.Path.Result
 
   @guard_deg 1.0e-8
@@ -20,7 +21,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Path.Checks.ReflectedBeam do
       "reflected-beam rule"
     )
 
-    normal = Input.unit!(config["mirror_normal_body"], "mirror normal")
+    normal = Arguments.unit!(config["mirror_normal_body"], "mirror normal")
 
     back = config["back_face_behavior"]
 
@@ -28,9 +29,14 @@ defmodule OrbitalDynamics.MissionAnalysis.Path.Checks.ReflectedBeam do
       do: raise(ArgumentError, "explicit back-face behavior required")
 
     solar =
-      Input.number!(config["solar_angular_radius_deg"], "solar_angular_radius_deg", 0.000001, 10)
+      Arguments.number!(
+        config["solar_angular_radius_deg"],
+        "solar_angular_radius_deg",
+        0.000001,
+        10
+      )
 
-    padding = Input.number!(config["beam_padding_deg"], "beam_padding_deg", 0, 10)
+    padding = Arguments.number!(config["beam_padding_deg"], "beam_padding_deg", 0, 10)
     regions = config["exclusion_regions"]
 
     # An empty list is an explicit statement that nothing on the ground is kept out.
@@ -44,10 +50,10 @@ defmodule OrbitalDynamics.MissionAnalysis.Path.Checks.ReflectedBeam do
         S.fields!(r, ~w(id latitude_deg longitude_deg radius_km), "exclusion region")
 
         %{
-          id: Input.id!(r["id"]),
-          lat: Input.number!(r["latitude_deg"], "latitude_deg", -90, 90),
-          lon: Input.number!(r["longitude_deg"], "longitude_deg", -180, 180),
-          radius: Input.number!(r["radius_km"], "radius_km", 0, :math.pi() * radius)
+          id: Arguments.id!(r["id"]),
+          lat: Arguments.number!(r["latitude_deg"], "latitude_deg", -90, 90),
+          lon: Arguments.number!(r["longitude_deg"], "longitude_deg", -180, 180),
+          radius: Arguments.number!(r["radius_km"], "radius_km", 0, :math.pi() * radius)
         }
       end)
 
@@ -120,7 +126,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Path.Checks.ReflectedBeam do
     with {:ok, e} <- SphericalScene.environment_at(s.scene, state) do
       r = state.position_km
       radius = s.scene.body.equatorial_radius_km
-      nadir = Input.unit!(V.scale(r, -1), "nadir")
+      nadir = Arguments.unit!(V.scale(r, -1), "nadir")
       limb = SphericalScene.degrees(:math.asin(radius / V.norm(r)))
       sun_earth = angle(e.sun_direction, nadir)
       normal = Q.rotate(pointing.quaternion, s.normal)
@@ -149,7 +155,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Path.Checks.ReflectedBeam do
 
         true ->
           beam =
-            Input.unit!(
+            Arguments.unit!(
               V.add(V.scale(e.sun_direction, -1), V.scale(normal, 2 * cosine)),
               "reflected ray"
             )
@@ -180,7 +186,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Path.Checks.ReflectedBeam do
                 :null
 
               p ->
-                u = Input.unit!(p, "ray hit")
+                u = Arguments.unit!(p, "ray hit")
                 {x, y, z} = u
 
                 %{
@@ -225,7 +231,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Path.Checks.ReflectedBeam do
     visible_cap = :math.acos(radius / V.norm(r))
 
     invisible =
-      angle(Input.unit!(r, "position"), center) >
+      angle(Arguments.unit!(r, "position"), center) >
         SphericalScene.degrees(visible_cap + cap) + @guard_deg
 
     to_center = V.subtract(V.scale(center, radius), r)
@@ -237,7 +243,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Path.Checks.ReflectedBeam do
         do: 180.0,
         else: SphericalScene.degrees(:math.asin(min(1.0, ball / distance)))
 
-    separation = angle(beam, Input.unit!(to_center, "exclusion line of sight"))
+    separation = angle(beam, Arguments.unit!(to_center, "exclusion line of sight"))
     margin = separation - cone - angular_bound - @guard_deg
     supported = misses or invisible or margin > 0
 

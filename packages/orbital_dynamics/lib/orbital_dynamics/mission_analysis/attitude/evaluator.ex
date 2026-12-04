@@ -32,7 +32,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Attitude.Evaluator do
 
           unless rigid &&
                    rigid.principal_moments_kg_m2 ==
-                     OrbitalDynamics.MissionAnalysis.Input.vector!(
+                     OrbitalDynamics.Arguments.vector!(
                        m.configuration["principal_moments_kg_m2"],
                        "wheel inertia"
                      ),

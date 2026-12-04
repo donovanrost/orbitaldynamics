@@ -304,7 +304,8 @@ defmodule OrbitalDynamics.OperationalReadiness do
 
   defp review_package_for(%{"schema_contract" => "cadence_import_manifest.v1"}), do: nil
 
-  defp review_package_for(%{} = artifact), do: OrbitalDynamics.operator_review_package(artifact)
+  defp review_package_for(%{} = artifact),
+    do: OrbitalDynamics.OperatorReview.from_artifact(artifact)
 
   defp import_manifest_for(
          %{"schema_contract" => "cadence_import_manifest.v1"} = manifest,

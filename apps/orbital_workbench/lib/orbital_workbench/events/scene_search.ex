@@ -6,7 +6,7 @@ defmodule OrbitalWorkbench.Events.SceneSearch do
   """
   alias OrbitalDynamics.EventSearch
   alias OrbitalDynamics.EventSearch.{Function, Products, Source}
-  alias OrbitalDynamics.MissionAnalysis.SphericalScene
+  alias OrbitalDynamics.SphericalScene
 
   @limits ~w(spherical_earth campaign_environment interpolated_state_source no_refraction)
 

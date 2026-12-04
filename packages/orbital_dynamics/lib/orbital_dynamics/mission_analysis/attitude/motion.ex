@@ -1,20 +1,20 @@
 defmodule OrbitalDynamics.MissionAnalysis.Attitude.Motion do
   @moduledoc "Constructive rate/acceleration-bounded SO(3) transitions with explicit endpoint angular velocities."
   alias OrbitalDynamics.Vector3, as: V
-  alias OrbitalDynamics.MissionAnalysis.Attitude.Quaternion, as: Q
+  alias OrbitalDynamics.Quaternion, as: Q
 
   def transition(source, destination, limits, hold_position \\ :before_slew) do
     q0 = Q.new!(source["quaternion_wxyz"])
     q1 = Q.new!(destination["quaternion_wxyz"])
 
     w0 =
-      OrbitalDynamics.MissionAnalysis.Input.vector!(
+      OrbitalDynamics.Arguments.vector!(
         source["angular_velocity_inertial_deg_s"],
         "source angular velocity"
       )
 
     w1 =
-      OrbitalDynamics.MissionAnalysis.Input.vector!(
+      OrbitalDynamics.Arguments.vector!(
         destination["angular_velocity_inertial_deg_s"],
         "target angular velocity"
       )

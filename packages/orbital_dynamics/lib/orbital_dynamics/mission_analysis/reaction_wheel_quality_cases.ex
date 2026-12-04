@@ -1,7 +1,8 @@
 defmodule OrbitalDynamics.MissionAnalysis.ReactionWheelQualityCases do
   @moduledoc "Declared three-wheel reference cases with scalar independently checkable expected momentum."
   alias OrbitalDynamics.MissionAnalysis.{ReferenceMission}
-  alias OrbitalDynamics.MissionAnalysis.Attitude.{Reference, Quaternion}
+  alias OrbitalDynamics.MissionAnalysis.Attitude.Reference
+  alias OrbitalDynamics.Quaternion
   alias OrbitalDynamics.MissionAnalysis.Resource.ReactionWheels
 
   def inputs(id) do

@@ -1,15 +1,13 @@
-defmodule OrbitalDynamics.MissionAnalysis.Attitude.Pointing do
+defmodule OrbitalDynamics.Pointing do
   @moduledoc "One required body-to-inertial orientation in an explicit frame."
-  alias OrbitalDynamics.Frame
-  alias OrbitalDynamics.MissionAnalysis.Attitude.Quaternion
-  alias OrbitalDynamics.MissionAnalysis.Models.SurfaceSupport
+  alias OrbitalDynamics.{Arguments, Frame, Quaternion}
   @enforce_keys [:frame, :quaternion]
   defstruct @enforce_keys
   @type t :: %__MODULE__{}
   def new!(%Frame{} = frame, q), do: %__MODULE__{frame: frame, quaternion: Quaternion.new!(q)}
 
   def from_direction(direction, frame, configuration) do
-    SurfaceSupport.fields!(
+    Arguments.fields!(
       configuration,
       ~w(body_to_payload_quaternion roll_reference_inertial),
       "pointing configuration"

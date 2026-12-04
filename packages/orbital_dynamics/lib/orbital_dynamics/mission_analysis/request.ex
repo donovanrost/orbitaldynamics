@@ -7,7 +7,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Request do
   Costs are declared totals for the requested duration, not rates. Multiple
   spacecraft aggregation and partial fulfillment are outside this first slice.
   """
-  alias OrbitalDynamics.MissionAnalysis.Input
+  alias OrbitalDynamics.Arguments
   alias OrbitalDynamics.Artifact.JsonSafety
 
   @enforce_keys [
@@ -35,9 +35,9 @@ defmodule OrbitalDynamics.MissionAnalysis.Request do
              length(Keyword.keys(opts)) == length(Enum.uniq(Keyword.keys(opts))),
            do: raise(ArgumentError, "request requires explicit, unique options: #{inspect(keys)}")
 
-    start = Input.number!(Keyword.fetch!(opts, :starts_at_s), "starts_at_s", -1.0e12, 1.0e12)
-    stop = Input.number!(Keyword.fetch!(opts, :ends_at_s), "ends_at_s", -1.0e12, 1.0e12)
-    duration = Input.positive!(Keyword.fetch!(opts, :duration_s), "duration_s")
+    start = Arguments.number!(Keyword.fetch!(opts, :starts_at_s), "starts_at_s", -1.0e12, 1.0e12)
+    stop = Arguments.number!(Keyword.fetch!(opts, :ends_at_s), "ends_at_s", -1.0e12, 1.0e12)
+    duration = Arguments.positive!(Keyword.fetch!(opts, :duration_s), "duration_s")
     scale = Keyword.fetch!(opts, :time_scale)
 
     if scale not in [:tdb, :tai, :utc],
@@ -50,17 +50,17 @@ defmodule OrbitalDynamics.MissionAnalysis.Request do
     unless is_map(parameters), do: raise(ArgumentError, "request parameters must be a map")
 
     request = %__MODULE__{
-      id: Input.id!(id),
+      id: Arguments.id!(id),
       model: model,
       subject: subject,
-      activity_type: Input.id!(Keyword.fetch!(opts, :activity_type)),
+      activity_type: Arguments.id!(Keyword.fetch!(opts, :activity_type)),
       starts_at_s: start,
       ends_at_s: stop,
       duration_s: duration,
       time_scale: scale,
-      value: Input.number!(Keyword.fetch!(opts, :value), "value", 0, 1.0e15),
+      value: Arguments.number!(Keyword.fetch!(opts, :value), "value", 0, 1.0e15),
       parameters: JsonSafety.normalize_input!(parameters, "request parameters"),
-      resource_costs: Input.budgets!(Keyword.fetch!(opts, :resource_costs))
+      resource_costs: Arguments.budgets!(Keyword.fetch!(opts, :resource_costs))
     }
 
     with_segment!(request, Keyword.get(opts, :segment))
@@ -96,7 +96,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Request do
                "activity segment must preserve the original request and exact activity bounds"
              )
 
-    Input.id!(asset_id)
+    Arguments.id!(asset_id)
 
     new!(
       original.id,

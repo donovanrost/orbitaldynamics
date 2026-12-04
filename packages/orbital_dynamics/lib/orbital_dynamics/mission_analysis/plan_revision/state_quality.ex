@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.MissionAnalysis.PlanRevision.StateQuality do
   @moduledoc "Declared observation/prediction provenance, freshness and error-bound policy for common-epoch state updates. No estimation or robust propagation."
-  alias OrbitalDynamics.MissionAnalysis.Input
+  alias OrbitalDynamics.Arguments
   alias OrbitalDynamics.MissionAnalysis.Models.SurfaceSupport, as: S
   @kinds ~w(observed synthetic_prediction synthetic_execution)
   @limits ~w(attitude_error_deg rate_error_deg_s battery_error_wh wheel_error_nms)
@@ -103,7 +103,7 @@ defmodule OrbitalDynamics.MissionAnalysis.PlanRevision.StateQuality do
         "state quality metadata"
       )
 
-      Input.id!(q["source_id"])
+      Arguments.id!(q["source_id"])
       shape!(q["bounds"], study, id)
       errors = []
 
@@ -209,7 +209,7 @@ defmodule OrbitalDynamics.MissionAnalysis.PlanRevision.StateQuality do
           do: nonnegative!(value, "battery error"),
           else:
             value
-            |> Input.vector!("wheel error")
+            |> Arguments.vector!("wheel error")
             |> Tuple.to_list()
             |> Enum.each(&nonnegative!(&1, "wheel error"))
       end)
@@ -223,9 +223,12 @@ defmodule OrbitalDynamics.MissionAnalysis.PlanRevision.StateQuality do
           Enum.any?(
             get_in(study, ["resources", "assets", id]) || [],
             &(&1["model"] == "thermal")
-          ), do: ["thermal_error_k"], else: [])
+          ),
+          do: ["thermal_error_k"],
+          else: []
+        )
 
-  defp nonnegative!(v, label), do: Input.number!(v, label, 0, 1.0e12)
+  defp nonnegative!(v, label), do: Arguments.number!(v, label, 0, 1.0e12)
   defp check(true, _, _, _), do: []
   defp check(false, code, id, message), do: [issue(code, id, message)]
   defp issue(code, id, message), do: %{"code" => code, "asset_id" => id, "message" => message}

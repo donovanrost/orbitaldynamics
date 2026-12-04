@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.MissionAnalysis.Path.CheckResult do
   @moduledoc "Native three-valued check. A nil margin is absent; :unknown is an explicitly unknown margin."
-  alias OrbitalDynamics.MissionAnalysis.Input
+  alias OrbitalDynamics.Arguments
   @enforce_keys [:id, :status]
   defstruct [:id, :status, :margin, :margin_unit, details: %{}]
   @type t :: %__MODULE__{}
@@ -64,7 +64,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Path.CheckResult do
         unless String.valid?(unit),
           do: raise(ArgumentError, "path margin units must be valid text")
 
-        unless value == :unknown, do: Input.number!(value, "path margin", -1.0e30, 1.0e30)
+        unless value == :unknown, do: Arguments.number!(value, "path margin", -1.0e30, 1.0e30)
 
       _ ->
         raise ArgumentError, "path margins require a value and units"

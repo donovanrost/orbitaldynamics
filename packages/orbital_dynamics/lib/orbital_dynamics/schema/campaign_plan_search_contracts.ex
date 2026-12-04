@@ -2,10 +2,12 @@ defmodule OrbitalDynamics.Schema.CampaignPlanSearchContracts do
   @moduledoc false
 
   alias OrbitalDynamics.CampaignPlanner.LocalSearchSelection
-  alias OrbitalDynamics.Optimizer.{HardFeasibility, SourceEvidenceRegistry}
+  alias OrbitalDynamics.CampaignPlanner.HardFeasibility
+  alias OrbitalDynamics.CampaignPlanner.SourceEvidenceRegistry
   alias OrbitalDynamics.Artifact.{JsonSafety, PrimitiveValidation, StableIdValidation}
   alias OrbitalDynamics.Search.Local
-  alias OrbitalDynamics.{CadenceImport, OperationalReadiness, OperatorReview, Optimizer}
+  alias OrbitalDynamics.{CadenceImport, OperationalReadiness, OperatorReview}
+  alias OrbitalDynamics.Optimizer.LocalSearch
 
   @trace_contract "campaign_plan_search_trace.v1"
   @selection_contract "v1_outer_local_search_inner_greedy"
@@ -229,7 +231,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanSearchContracts do
       )
       |> ensure(
         result["model_limits"] ==
-          HardFeasibility.search_model_limits(Optimizer.local_search_model_limits()),
+          HardFeasibility.model_limits(LocalSearch.model_limits()),
         "#{path}.search_result.model_limits",
         "must exactly retain current hard-feasibility local-search limits"
       )
@@ -805,7 +807,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanSearchContracts do
         "source evidence registry ID is stale"
       )
       |> ensure(
-        evaluation["model_limits"] == HardFeasibility.model_limits(),
+        evaluation["model_limits"] == HardFeasibility.evaluation_model_limits(),
         "#{path}.search_result.candidate_feasibility_evaluations",
         "hard-feasibility limits are stale"
       )
@@ -2035,10 +2037,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanSearchContracts do
   defp sorted_registry_entries(_registry), do: :invalid
 
   defp prepare_root_feasibility(hard_config, alternatives) do
-    case HardFeasibility.prepare([hard_feasibility: hard_config], alternatives) do
-      {:hard, configuration} -> {:ok, configuration}
-      _mode -> :error
-    end
+    {:ok, HardFeasibility.prepare(hard_config, alternatives)}
   rescue
     _error -> :error
   catch

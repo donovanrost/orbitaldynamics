@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.MissionAnalysis.SphericalScene do
+defmodule OrbitalDynamics.SphericalScene do
   @moduledoc """
   Shared spherical-body surface geometry for illumination and imaging models.
 
@@ -8,13 +8,13 @@ defmodule OrbitalDynamics.MissionAnalysis.SphericalScene do
   point-Sun approximation. No terrain, refraction, ellipsoid, or penumbra model.
   """
   alias OrbitalDynamics.{CentralBody, Frame, StateVector, Target, Vector3}
-  alias OrbitalDynamics.MissionAnalysis.Input
+  alias OrbitalDynamics.Arguments
 
   @enforce_keys [:body, :frame, :time_scale, :environment_provider, :environment_config]
   defstruct @enforce_keys
 
   def new!(%CentralBody{} = body, %Frame{} = frame, scale, {provider, config}) do
-    Input.positive!(body.equatorial_radius_km, "body radius")
+    Arguments.positive!(body.equatorial_radius_km, "body radius")
 
     unless frame.center == body.name and frame.orientation != :body_fixed and
              scale in [:tdb, :tai, :utc],
@@ -60,9 +60,10 @@ defmodule OrbitalDynamics.MissionAnalysis.SphericalScene do
           {:ok,
            %{
              environment
-             | sun_direction: Input.unit!(environment.sun_direction, "environment sun direction"),
+             | sun_direction:
+                 Arguments.unit!(environment.sun_direction, "environment sun direction"),
                rotation_angle_rad:
-                 Input.number!(
+                 Arguments.number!(
                    environment.rotation_angle_rad,
                    "environment rotation angle",
                    -1.0e15,
@@ -92,10 +93,10 @@ defmodule OrbitalDynamics.MissionAnalysis.SphericalScene do
                  do:
                    raise(ArgumentError, "environment frame/epoch does not match requested scene")
 
-          sun = Input.unit!(environment.sun_direction, "environment sun direction")
+          sun = Arguments.unit!(environment.sun_direction, "environment sun direction")
 
           rotation =
-            Input.number!(
+            Arguments.number!(
               environment.rotation_angle_rad,
               "environment rotation angle",
               -1.0e15,
@@ -115,7 +116,7 @@ defmodule OrbitalDynamics.MissionAnalysis.SphericalScene do
           if range <= 0, do: raise(ArgumentError, "zero target slant range")
           elevation = degrees(:math.asin(clamp(Vector3.dot(to_spacecraft, up) / range)))
           direction = Vector3.scale(to_spacecraft, -1.0 / range)
-          nadir = Input.unit!(Vector3.scale(state.position_km, -1), "nadir")
+          nadir = Arguments.unit!(Vector3.scale(state.position_km, -1), "nadir")
           axial = Vector3.dot(state.position_km, sun)
           perpendicular = Vector3.subtract(state.position_km, Vector3.scale(sun, axial))
 
@@ -140,7 +141,7 @@ defmodule OrbitalDynamics.MissionAnalysis.SphericalScene do
       minimum_elevation_deg: target.minimum_elevation_deg
     )
 
-    Input.number!(target.altitude_km, "target altitude", 0, 1.0e6)
+    Arguments.number!(target.altitude_km, "target altitude", 0, 1.0e6)
 
     %{
       "geometry_model" => "spherical_rotating_body_parallel_sun_cylindrical_shadow",

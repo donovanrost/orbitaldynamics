@@ -1,8 +1,10 @@
 defmodule OrbitalDynamics.MissionAnalysis.Path.LimbIntervals do
   @moduledoc false
   alias OrbitalDynamics.Vector3, as: V
-  alias OrbitalDynamics.MissionAnalysis.{RefinedScreen, SphericalScene}
-  alias OrbitalDynamics.MissionAnalysis.Attitude.{Motion, Quaternion}
+  alias OrbitalDynamics.MissionAnalysis.RefinedScreen
+  alias OrbitalDynamics.SphericalScene
+  alias OrbitalDynamics.MissionAnalysis.Attitude.Motion
+  alias OrbitalDynamics.Quaternion
   alias OrbitalDynamics.MissionAnalysis.Path.Checks.Angular
 
   def prepare(

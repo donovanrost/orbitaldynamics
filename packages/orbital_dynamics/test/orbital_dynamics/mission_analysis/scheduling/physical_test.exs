@@ -17,7 +17,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Scheduling.PhysicalTest do
       do: {:ok, Evaluation.new!([%{"id" => "available", "passed" => allowed}], %{})}
 
     def pointing(s, _, _),
-      do: {:ok, OrbitalDynamics.MissionAnalysis.Attitude.Pointing.new!(s.frame, {1, 0, 0, 0})}
+      do: {:ok, OrbitalDynamics.Pointing.new!(s.frame, {1, 0, 0, 0})}
 
     def activity_mode(_, _),
       do:

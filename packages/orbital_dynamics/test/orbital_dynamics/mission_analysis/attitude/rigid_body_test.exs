@@ -1,14 +1,9 @@
 defmodule OrbitalDynamics.MissionAnalysis.Attitude.RigidBodyTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.MissionAnalysis.Attitude.{
-    RigidBody,
-    Motion,
-    Quaternion,
-    Policy,
-    Profile,
-    Pointing
-  }
+  alias OrbitalDynamics.MissionAnalysis.Attitude.{RigidBody, Motion, Policy, Profile}
+  alias OrbitalDynamics.Quaternion
+  alias OrbitalDynamics.Pointing
 
   alias OrbitalDynamics.MissionAnalysis.{
     Asset,

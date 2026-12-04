@@ -1,9 +1,10 @@
 defmodule OrbitalDynamics.MissionAnalysis.Path.BeamIntervals do
   @moduledoc false
   alias OrbitalDynamics.{Epoch, Vector3}
-  alias OrbitalDynamics.MissionAnalysis.{RefinedScreen, SphericalScene}
-  alias OrbitalDynamics.MissionAnalysis.Attitude.Quaternion
-  alias OrbitalDynamics.MissionAnalysis.Environments.Campaign
+  alias OrbitalDynamics.MissionAnalysis.RefinedScreen
+  alias OrbitalDynamics.SphericalScene
+  alias OrbitalDynamics.Quaternion
+  alias OrbitalDynamics.SphericalScene.CampaignEnvironment
   alias OrbitalDynamics.MissionAnalysis.Path.{Checks.ReflectedBeam, LimbIntervals}
 
   def prepare(
@@ -55,7 +56,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Path.BeamIntervals do
   # Within one campaign interpolation bracket the solar position traces a line
   # segment. Its normalized direction stays on the minor arc between endpoints.
   # Specular reflection about a fixed unit normal preserves angular distances.
-  defp sun_arc(%{environment_provider: Campaign, environment_config: dataset}, a, b) do
+  defp sun_arc(%{environment_provider: CampaignEnvironment, environment_config: dataset}, a, b) do
     bracket =
       dataset.samples
       |> Enum.chunk_every(2, 1, :discard)
@@ -65,8 +66,8 @@ defmodule OrbitalDynamics.MissionAnalysis.Path.BeamIntervals do
 
     with [left, right] <- bracket,
          true <- Vector3.dot(left.sun_position_km, right.sun_position_km) > 0,
-         {:ok, first} <- Campaign.at(Epoch.new!(a, :utc), dataset),
-         {:ok, last} <- Campaign.at(Epoch.new!(b, :utc), dataset),
+         {:ok, first} <- CampaignEnvironment.at(Epoch.new!(a, :utc), dataset),
+         {:ok, last} <- CampaignEnvironment.at(Epoch.new!(b, :utc), dataset),
          x = List.to_tuple(first.sun_direction),
          y = List.to_tuple(last.sun_direction),
          dot = Vector3.dot(x, y),

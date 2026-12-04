@@ -7,7 +7,7 @@ defmodule OrbitalDynamics.MissionAnalysis.TradeStudy do
   An evaluator receives each complete configuration and returns a MissionAnalysis
   report or a tagged error. The sweep has no mission-specific parameter names.
   """
-  alias OrbitalDynamics.MissionAnalysis.Input
+  alias OrbitalDynamics.Arguments
   alias OrbitalDynamics.MissionAnalysis.Models.SurfaceSupport
   alias OrbitalDynamics.Artifact.JsonSafety
 
@@ -15,7 +15,7 @@ defmodule OrbitalDynamics.MissionAnalysis.TradeStudy do
     unless Keyword.keyword?(opts) and Enum.sort(Keyword.keys(opts)) == [:max_cases, :study_id],
       do: raise(ArgumentError, "required sweep options: study_id, max_cases")
 
-    id = Input.id!(Keyword.fetch!(opts, :study_id))
+    id = Arguments.id!(Keyword.fetch!(opts, :study_id))
     limit = Keyword.fetch!(opts, :max_cases)
 
     unless is_integer(limit) and limit in 1..256,
@@ -70,7 +70,7 @@ defmodule OrbitalDynamics.MissionAnalysis.TradeStudy do
     ids =
       Enum.map(axes, fn axis ->
         SurfaceSupport.fields!(axis, ~w(id cases), "axis")
-        Input.id!(axis["id"])
+        Arguments.id!(axis["id"])
       end)
 
     unique!(ids, "axis IDs")
@@ -87,7 +87,7 @@ defmodule OrbitalDynamics.MissionAnalysis.TradeStudy do
       case_ids =
         Enum.map(cases, fn c ->
           SurfaceSupport.fields!(c, ~w(id updates), "axis case")
-          Input.id!(c["id"])
+          Arguments.id!(c["id"])
         end)
 
       unique!(case_ids, "case IDs within an axis")

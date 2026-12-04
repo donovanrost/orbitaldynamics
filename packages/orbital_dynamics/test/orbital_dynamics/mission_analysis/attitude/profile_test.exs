@@ -2,7 +2,9 @@ defmodule OrbitalDynamics.MissionAnalysis.Attitude.ProfileTest do
   use ExUnit.Case, async: true
   alias OrbitalDynamics.{Epoch, Frame, StateVector, Trajectory}
   alias OrbitalDynamics.MissionAnalysis.{Asset, Request}
-  alias OrbitalDynamics.MissionAnalysis.Attitude.{Pointing, Policy, Profile, Quaternion}
+  alias OrbitalDynamics.MissionAnalysis.Attitude.{Policy, Profile}
+  alias OrbitalDynamics.Pointing
+  alias OrbitalDynamics.Quaternion
 
   defmodule Analytic do
     def pointing(state, p, _) do

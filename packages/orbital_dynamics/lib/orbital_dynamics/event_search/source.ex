@@ -1,15 +1,15 @@
 defmodule OrbitalDynamics.EventSearch.Source do
   @moduledoc "Finite, explicitly framed state source for opt-in event searches."
   alias OrbitalDynamics.{Epoch, Frame, StateVector, Trajectory, Vector3}
-  alias OrbitalDynamics.MissionAnalysis.Input
+  alias OrbitalDynamics.Arguments
   alias OrbitalDynamics.Artifact.JsonSafety
   @enforce_keys [:sampler, :start, :stop, :frame, :provenance]
   defstruct @enforce_keys
 
   def new!(sampler, %Epoch{} = start, %Epoch{} = stop, %Frame{} = frame, provenance)
       when is_function(sampler, 1) and is_map(provenance) do
-    Input.number!(start.seconds_since_j2000, "source start", -1.0e12, 1.0e12)
-    Input.number!(stop.seconds_since_j2000, "source end", -1.0e12, 1.0e12)
+    Arguments.number!(start.seconds_since_j2000, "source start", -1.0e12, 1.0e12)
+    Arguments.number!(stop.seconds_since_j2000, "source end", -1.0e12, 1.0e12)
 
     unless start.scale in [:utc, :tai, :tdb] and start.scale == stop.scale and
              stop.seconds_since_j2000 > start.seconds_since_j2000,
@@ -121,8 +121,8 @@ defmodule OrbitalDynamics.EventSearch.Source do
              state.epoch.seconds_since_j2000 == t,
            do: raise(ArgumentError, "state source returned incompatible frame, scale or epoch")
 
-    Input.vector!(state.position_km, "event state position")
-    Input.vector!(state.velocity_km_s, "event state velocity")
+    Arguments.vector!(state.position_km, "event state position")
+    Arguments.vector!(state.velocity_km_s, "event state velocity")
   end
 
   defp index(_states, _t, lo, hi) when hi - lo <= 1, do: lo

@@ -13,10 +13,10 @@ defmodule OrbitalDynamics.MissionAnalysis.ReferenceResolution do
   @doc "Builds sampled inputs and the matching refinement policy for optional planning extensions."
   def prepare(config, level, refinement_options, screen? \\ false, limb? \\ false) do
     try do
-      h = OrbitalDynamics.MissionAnalysis.Input.positive!(level["max_step_s"], "max_step_s")
+      h = OrbitalDynamics.Arguments.positive!(level["max_step_s"], "max_step_s")
 
       step =
-        OrbitalDynamics.MissionAnalysis.Input.positive!(level["sample_step_s"], "sample_step_s")
+        OrbitalDynamics.Arguments.positive!(level["sample_step_s"], "sample_step_s")
 
       anchor_config = %{config | "sample_step_s" => h, "max_step_s" => h}
 

@@ -4,7 +4,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Path.Check do
               {:ok, term(), map()} | {:error, term()}
   @callback evaluate(
               OrbitalDynamics.StateVector.t(),
-              OrbitalDynamics.MissionAnalysis.Attitude.Pointing.t(),
+              OrbitalDynamics.Pointing.t(),
               map(),
               term()
             ) ::

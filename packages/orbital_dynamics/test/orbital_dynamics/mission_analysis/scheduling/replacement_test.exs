@@ -17,7 +17,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Scheduling.ReplacementTest do
 
     def evaluate(state, pose, _, _) do
       {x, _, _} =
-        OrbitalDynamics.MissionAnalysis.Attitude.Quaternion.rotate(pose.quaternion, {1, 0, 0})
+        OrbitalDynamics.Quaternion.rotate(pose.quaternion, {1, 0, 0})
 
       t = state.epoch.seconds_since_j2000
       status = if t >= 39 and t <= 41 and x > 0.995, do: "violated", else: "supported"

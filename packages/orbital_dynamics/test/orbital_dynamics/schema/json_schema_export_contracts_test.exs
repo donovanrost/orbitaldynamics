@@ -1532,7 +1532,7 @@ defmodule OrbitalDynamics.Schema.JsonSchemaExportContractsTest do
            }
 
     assert get_in(schema, ["properties", "model_limits", "items", "enum"]) ==
-             OrbitalDynamics.Optimizer.ranking_comparison_model_limits()
+             OrbitalDynamics.Optimizer.Comparison.ranking_comparison_model_limits()
   end
 
   test "exports nested Pareto frontier report row schema" do
@@ -1574,7 +1574,7 @@ defmodule OrbitalDynamics.Schema.JsonSchemaExportContractsTest do
     assert get_in(schema, ["properties", "model", "const"]) == "objective_vector_pareto_frontier"
 
     assert get_in(schema, ["properties", "model_limits", "items", "enum"]) ==
-             OrbitalDynamics.Optimizer.pareto_frontier_model_limits()
+             OrbitalDynamics.Optimizer.Comparison.pareto_frontier_model_limits()
   end
 
   test "exports nested constraint report row schema" do

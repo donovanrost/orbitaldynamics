@@ -4,9 +4,8 @@ defmodule OrbitalDynamics.MissionAnalysis.Scheduling.CommandDelivery do
   spacecraft capacity, then holds each service until its command can be on board. Feasibility
   only; nothing is reserved or transmitted.
   """
-  alias OrbitalDynamics.MissionAnalysis.Input
+  alias OrbitalDynamics.Arguments
   alias OrbitalDynamics.MissionAnalysis.Models.SurfaceSupport, as: S
-  alias OrbitalDynamics.Communications.CommandWindow
 
   # Computed station contacts for a day-long, multi-spacecraft mission run to hundreds.
   @max_contacts 1000
@@ -38,7 +37,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Scheduling.CommandDelivery do
         unless is_list(ids) and length(ids) <= 1000 and length(Enum.uniq(ids)) == length(ids),
           do: raise(ArgumentError, "service blocking assets must be a list of unique IDs")
 
-        Enum.each(ids, &Input.id!/1)
+        Enum.each(ids, &Arguments.id!/1)
 
       :error ->
         :ok
@@ -47,7 +46,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Scheduling.CommandDelivery do
     unless c["time_scale"] in ~w(utc tai tdb),
       do: raise(ArgumentError, "command time scale required")
 
-    Input.id!(c["source_id"])
+    Arguments.id!(c["source_id"])
 
     for {key, max} <- [
           {"contacts", @max_contacts},
@@ -66,15 +65,15 @@ defmodule OrbitalDynamics.MissionAnalysis.Scheduling.CommandDelivery do
         "declared command contact"
       )
 
-      Enum.each(~w(id scenario_id ground_station_id source_window_id), &Input.id!(x[&1]))
+      Enum.each(~w(id scenario_id ground_station_id source_window_id), &Arguments.id!(x[&1]))
 
       unless x["type"] == "command",
         do: raise(ArgumentError, "command contacts must have command type")
 
-      a = Input.number!(x["starts_at_s"], "contact start", -1.0e12, 1.0e12)
-      b = Input.number!(x["ends_at_s"], "contact end", -1.0e12, 1.0e12)
+      a = Arguments.number!(x["starts_at_s"], "contact start", -1.0e12, 1.0e12)
+      b = Arguments.number!(x["ends_at_s"], "contact end", -1.0e12, 1.0e12)
       unless b > a, do: raise(ArgumentError, "contact duration must be positive")
-      Input.number!(x["score"], "contact priority", 0, 1.0e12)
+      Arguments.number!(x["score"], "contact priority", 0, 1.0e12)
     end)
 
     unique!(c["contacts"], "id")
@@ -86,13 +85,13 @@ defmodule OrbitalDynamics.MissionAnalysis.Scheduling.CommandDelivery do
         "declared station interval"
       )
 
-      Input.id!(x["ground_station_id"])
+      Arguments.id!(x["ground_station_id"])
 
       unless x["status"] in ~w(available unavailable maintenance),
         do: raise(ArgumentError, "unsupported station status")
 
-      a = Input.number!(x["starts_at_s"], "station start", -1.0e12, 1.0e12)
-      b = Input.number!(x["ends_at_s"], "station end", -1.0e12, 1.0e12)
+      a = Arguments.number!(x["starts_at_s"], "station start", -1.0e12, 1.0e12)
+      b = Arguments.number!(x["ends_at_s"], "station end", -1.0e12, 1.0e12)
       unless b > a, do: raise(ArgumentError, "station interval must be positive")
     end)
 
@@ -103,10 +102,10 @@ defmodule OrbitalDynamics.MissionAnalysis.Scheduling.CommandDelivery do
         "command prerequisite"
       )
 
-      Input.id!(x["request_id"])
-      Input.positive!(x["minimum_contact_duration_s"], "command duration")
-      Input.number!(x["lead_time_s"], "command lead time", 0, 1.0e9)
-      Input.number!(x["deadline_s"], "command deadline", -1.0e12, 1.0e12)
+      Arguments.id!(x["request_id"])
+      Arguments.positive!(x["minimum_contact_duration_s"], "command duration")
+      Arguments.number!(x["lead_time_s"], "command lead time", 0, 1.0e9)
+      Arguments.number!(x["deadline_s"], "command deadline", -1.0e12, 1.0e12)
 
       # An empty list is allowed: no declared contact can carry the command, so the request
       # cannot be served, and the evidence says so.
@@ -134,8 +133,8 @@ defmodule OrbitalDynamics.MissionAnalysis.Scheduling.CommandDelivery do
       "command receipt"
     )
 
-    Enum.each(~w(request_id asset_id contact_id source_id), &Input.id!(r[&1]))
-    Input.number!(r["delivered_at_s"], "command receipt time", -1.0e12, 1.0e12)
+    Enum.each(~w(request_id asset_id contact_id source_id), &Arguments.id!(r[&1]))
+    Arguments.number!(r["delivered_at_s"], "command receipt time", -1.0e12, 1.0e12)
 
     unless r["kind"] in ~w(observed synthetic_prediction synthetic_execution),
       do: raise(ArgumentError, "explicit command receipt role required")
@@ -179,8 +178,6 @@ defmodule OrbitalDynamics.MissionAnalysis.Scheduling.CommandDelivery do
          Enum.map(blocked, &row(&1, "blocked", "station_unavailable", :null)))
       |> Enum.sort_by(&{&1["starts_at_s"], &1["contact_id"]})
 
-    windows = CommandWindow.report(allocated, source: c["source_id"])
-
     %{
       contacts: allocated,
       report: %{
@@ -193,7 +190,6 @@ defmodule OrbitalDynamics.MissionAnalysis.Scheduling.CommandDelivery do
           "deferred_count" => length(deferred),
           "blocked_count" => length(blocked)
         },
-        "command_windows" => windows,
         "scope" => "declared_contact_feasibility_no_command_execution",
         "allocation_policy" => "allocate_declared_contacts_before_service_search"
       }

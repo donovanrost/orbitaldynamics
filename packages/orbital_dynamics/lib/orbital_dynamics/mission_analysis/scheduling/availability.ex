@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.MissionAnalysis.Scheduling.Availability do
   @moduledoc "Bounded interval exclusions for activity eligibility. Spacecraft state and idle resource evolution remain modeled."
-  alias OrbitalDynamics.MissionAnalysis.Input
+  alias OrbitalDynamics.Arguments
   alias OrbitalDynamics.MissionAnalysis.Models.SurfaceSupport, as: S
   def validate!(nil), do: nil
 
@@ -14,10 +14,10 @@ defmodule OrbitalDynamics.MissionAnalysis.Scheduling.Availability do
     outages =
       Enum.map(c["outages"], fn o ->
         S.fields!(o, ~w(id asset_id starts_at_s ends_at_s scope), "availability outage")
-        Input.id!(o["id"])
-        Input.id!(o["asset_id"])
-        a = Input.number!(o["starts_at_s"], "outage start", -1.0e12, 1.0e12)
-        b = Input.number!(o["ends_at_s"], "outage end", -1.0e12, 1.0e12)
+        Arguments.id!(o["id"])
+        Arguments.id!(o["asset_id"])
+        a = Arguments.number!(o["starts_at_s"], "outage start", -1.0e12, 1.0e12)
+        b = Arguments.number!(o["ends_at_s"], "outage end", -1.0e12, 1.0e12)
         unless b > a, do: raise(ArgumentError, "outage duration must be positive")
         scope = o["scope"]
         unless is_map(scope), do: raise(ArgumentError, "outage scope required")
@@ -33,7 +33,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Scheduling.Availability do
                      length(Enum.uniq(scope["ids"])) == length(scope["ids"]),
                    do: raise(ArgumentError, "outage scope IDs must be bounded and unique")
 
-            Enum.each(scope["ids"], &Input.id!/1)
+            Enum.each(scope["ids"], &Arguments.id!/1)
 
           _ ->
             raise ArgumentError, "unknown outage scope"

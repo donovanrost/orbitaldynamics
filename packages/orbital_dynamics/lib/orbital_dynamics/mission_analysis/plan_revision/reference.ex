@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.MissionAnalysis.PlanRevision.Reference do
   @moduledoc "Same-horizon reference-mission revision workflow with source-bound baseline snapshots."
-  alias OrbitalDynamics.MissionAnalysis.Input
+  alias OrbitalDynamics.Arguments
   alias OrbitalDynamics.MissionAnalysis.Attitude.Reference, as: Planner
   alias OrbitalDynamics.MissionAnalysis.Models.SurfaceSupport
   alias OrbitalDynamics.MissionAnalysis.Scheduling.Commitments
@@ -361,7 +361,7 @@ defmodule OrbitalDynamics.MissionAnalysis.PlanRevision.Reference do
       "revision change"
     )
 
-    Input.id!(c["revision_id"])
+    Arguments.id!(c["revision_id"])
 
     if Map.has_key?(c, "expected_baseline_id") and c["expected_baseline_id"] != baseline_id,
       do: raise(ArgumentError, "change expected a different baseline snapshot")
@@ -375,7 +375,7 @@ defmodule OrbitalDynamics.MissionAnalysis.PlanRevision.Reference do
                length(Enum.uniq(values)) == length(values),
              do: raise(ArgumentError, "#{key} must contain bounded unique IDs")
 
-      Enum.each(values, &Input.id!/1)
+      Enum.each(values, &Arguments.id!/1)
     end
 
     unless Enum.all?(c["unavailable_asset_ids"], &(&1 in ids)),
@@ -413,7 +413,7 @@ defmodule OrbitalDynamics.MissionAnalysis.PlanRevision.Reference do
           "added reference request"
         )
 
-        Input.id!(r["id"])
+        Arguments.id!(r["id"])
 
         unless is_map(addition["activity_modes"]) and
                  Enum.sort(Map.keys(addition["activity_modes"])) == Enum.sort(ids),

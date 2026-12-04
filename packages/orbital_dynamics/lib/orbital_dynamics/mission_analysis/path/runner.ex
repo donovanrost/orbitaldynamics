@@ -1,10 +1,12 @@
 defmodule OrbitalDynamics.MissionAnalysis.Path.Runner do
   @moduledoc false
   alias OrbitalDynamics.MissionAnalysis.Path.{Policy, Result}
-  alias OrbitalDynamics.MissionAnalysis.Attitude.{Pointing, Motion, Quaternion}
+  alias OrbitalDynamics.MissionAnalysis.Attitude.Motion
+  alias OrbitalDynamics.Pointing
+  alias OrbitalDynamics.Quaternion
   alias OrbitalDynamics.Artifact.JsonSafety
   alias OrbitalDynamics.{Frame, Vector3}
-  alias OrbitalDynamics.MissionAnalysis.Environments.Campaign
+  alias OrbitalDynamics.SphericalScene.CampaignEnvironment
   alias OrbitalDynamics.MissionAnalysis.Path.Checks.Angular
   @max_shared_sun_results 8192
 
@@ -499,7 +501,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Path.Runner do
              %{
                kind: "sun",
                scene:
-                 %{environment_provider: Campaign} =
+                 %{environment_provider: CampaignEnvironment} =
                    scene
              } = s
          },

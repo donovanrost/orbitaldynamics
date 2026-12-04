@@ -1,11 +1,11 @@
-defmodule OrbitalDynamics.MissionAnalysis.Environments.Campaign do
+defmodule OrbitalDynamics.SphericalScene.CampaignEnvironment do
   @moduledoc """
   Adapter for the existing source-bound JPL/IERS campaign environment dataset.
 
   This adapter is explicitly Earth/J2000/UTC and inherits the dataset's finite
   coverage and ERA-to-J2000 approximation. No UTC/TDB conversion is performed.
   """
-  @behaviour OrbitalDynamics.MissionAnalysis.Environment
+  @behaviour OrbitalDynamics.SphericalScene.Environment
   alias OrbitalDynamics.{Epoch, Frame}
   alias OrbitalDynamics.Environment.CampaignEnvironmentProvider, as: Provider
   alias OrbitalDynamics.Environment.CampaignEnvironmentProvider.Dataset

@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.MissionAnalysis.PlanRevision.Snapshot do
   @moduledoc "Versioned content-bound analysis inputs/report; content identity is not authentication or approval."
-  alias OrbitalDynamics.MissionAnalysis.Input
+  alias OrbitalDynamics.Arguments
   alias OrbitalDynamics.Artifact.JsonSafety
   @format "mission_analysis_plan_snapshot.v1"
   @canonicalization "sorted_json_keys.v1"
@@ -104,13 +104,13 @@ defmodule OrbitalDynamics.MissionAnalysis.PlanRevision.Snapshot do
              is_list(r["requests"]) and length(r["requests"]) <= 100,
            do: raise(ArgumentError, "invalid mission analysis report in snapshot/diff")
 
-    ids = Enum.map(r["requests"], &Input.id!(&1["request_id"]))
+    ids = Enum.map(r["requests"], &Arguments.id!(&1["request_id"]))
 
     unless length(Enum.uniq(ids)) == length(ids),
       do: raise(ArgumentError, "duplicate request identity")
 
     Enum.each(r["requests"], fn request ->
-      Input.number!(request["value"], "request value", 0, 1.0e15)
+      Arguments.number!(request["value"], "request value", 0, 1.0e15)
 
       unless request["status"] in ["scheduled", "unfulfilled"] and is_list(request["reasons"]) and
                Enum.all?(request["reasons"], &is_binary/1),
@@ -119,11 +119,11 @@ defmodule OrbitalDynamics.MissionAnalysis.PlanRevision.Snapshot do
 
     activity_ids =
       Enum.map(r["activities"], fn a ->
-        Input.id!(a["asset_id"])
-        Input.id!(a["request_id"])
-        start = Input.number!(a["starts_at_s"], "activity start", -1.0e12, 1.0e12)
-        stop = Input.number!(a["ends_at_s"], "activity end", -1.0e12, 1.0e12)
-        Input.number!(a["value"], "activity value", 0, 1.0e15)
+        Arguments.id!(a["asset_id"])
+        Arguments.id!(a["request_id"])
+        start = Arguments.number!(a["starts_at_s"], "activity start", -1.0e12, 1.0e12)
+        stop = Arguments.number!(a["ends_at_s"], "activity end", -1.0e12, 1.0e12)
+        Arguments.number!(a["value"], "activity value", 0, 1.0e15)
 
         unless stop > start and a["request_id"] in ids,
           do: raise(ArgumentError, "invalid activity identity or interval")

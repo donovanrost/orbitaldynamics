@@ -36,7 +36,7 @@ defmodule OrbitalDynamics.Schema.ParetoFrontierContracts do
     |> validate_optional_exact_model_limits(
       path,
       report,
-      OrbitalDynamics.Optimizer.pareto_frontier_model_limits(),
+      OrbitalDynamics.Optimizer.Comparison.pareto_frontier_model_limits(),
       "must match Pareto frontier model limits"
     )
     |> expect_type(path, report, "rows", :list)

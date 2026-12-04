@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.MissionAnalysis.Environments.Fixed do
+defmodule OrbitalDynamics.SphericalScene.FixedEnvironment do
   @moduledoc """
   Finite-coverage fixed solar direction and constant z-axis body rotation.
 
@@ -6,9 +6,9 @@ defmodule OrbitalDynamics.MissionAnalysis.Environments.Fixed do
   fixed in the supplied inertial frame, so this provider is useful for short
   reference studies and analytic tests, not seasonal coverage predictions.
   """
-  @behaviour OrbitalDynamics.MissionAnalysis.Environment
+  @behaviour OrbitalDynamics.SphericalScene.Environment
   alias OrbitalDynamics.{Epoch, Frame}
-  alias OrbitalDynamics.MissionAnalysis.Input
+  alias OrbitalDynamics.Arguments
 
   @enforce_keys [
     :frame,
@@ -23,9 +23,9 @@ defmodule OrbitalDynamics.MissionAnalysis.Environments.Fixed do
 
   def new!(%Frame{} = frame, %Epoch{} = epoch, opts) do
     start =
-      Input.number!(Keyword.fetch!(opts, :starts_at_s), "environment start", -1.0e12, 1.0e12)
+      Arguments.number!(Keyword.fetch!(opts, :starts_at_s), "environment start", -1.0e12, 1.0e12)
 
-    stop = Input.number!(Keyword.fetch!(opts, :ends_at_s), "environment end", -1.0e12, 1.0e12)
+    stop = Arguments.number!(Keyword.fetch!(opts, :ends_at_s), "environment end", -1.0e12, 1.0e12)
 
     unless start <= epoch.seconds_since_j2000 and epoch.seconds_since_j2000 <= stop and
              stop > start,
@@ -36,11 +36,16 @@ defmodule OrbitalDynamics.MissionAnalysis.Environments.Fixed do
       epoch: epoch,
       starts_at_s: start,
       ends_at_s: stop,
-      sun_direction: Input.unit!(Keyword.fetch!(opts, :sun_direction), "sun_direction"),
+      sun_direction: Arguments.unit!(Keyword.fetch!(opts, :sun_direction), "sun_direction"),
       rotation_rate_rad_s:
-        Input.number!(Keyword.fetch!(opts, :rotation_rate_rad_s), "rotation_rate_rad_s", -1, 1),
+        Arguments.number!(
+          Keyword.fetch!(opts, :rotation_rate_rad_s),
+          "rotation_rate_rad_s",
+          -1,
+          1
+        ),
       rotation_angle_rad:
-        Input.number!(
+        Arguments.number!(
           Keyword.fetch!(opts, :rotation_angle_rad),
           "rotation_angle_rad",
           -1.0e12,

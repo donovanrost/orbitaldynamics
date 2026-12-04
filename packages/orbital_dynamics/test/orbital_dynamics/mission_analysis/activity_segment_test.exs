@@ -3,7 +3,9 @@ defmodule OrbitalDynamics.MissionAnalysis.ActivitySegmentTest do
   alias OrbitalDynamics.{Epoch, Frame, StateVector, Trajectory}
   alias OrbitalDynamics.MissionAnalysis
   alias OrbitalDynamics.MissionAnalysis.{Asset, Request, Evaluation, WindowRefinement}
-  alias OrbitalDynamics.MissionAnalysis.Attitude.{Policy, Pointing, Quaternion, Motion}
+  alias OrbitalDynamics.MissionAnalysis.Attitude.{Policy, Motion}
+  alias OrbitalDynamics.Pointing
+  alias OrbitalDynamics.Quaternion
   alias OrbitalDynamics.MissionAnalysis.Scheduling
 
   defmodule ClockModel do

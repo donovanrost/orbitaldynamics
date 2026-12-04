@@ -13,7 +13,8 @@ defmodule OrbitalDynamics.MissionAnalysis.Models.Illumination do
   @behaviour OrbitalDynamics.MissionAnalysis.Model
   alias OrbitalDynamics.MissionAnalysis.Path.CheckResult
   alias OrbitalDynamics.Vector3
-  alias OrbitalDynamics.MissionAnalysis.{Evaluation, SphericalScene}
+  alias OrbitalDynamics.MissionAnalysis.Evaluation
+  alias OrbitalDynamics.SphericalScene
   alias OrbitalDynamics.MissionAnalysis.Models.SurfaceSupport, as: Support
 
   @payload_fields ~w(mirror_area_m2 mirror_max_dimension_m reflectivity atmospheric_transmission
@@ -275,7 +276,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Models.Illumination do
       if direction == nil,
         do: {:unknown, :pointing_direction_undefined},
         else:
-          OrbitalDynamics.MissionAnalysis.Attitude.Pointing.from_direction(
+          OrbitalDynamics.Pointing.from_direction(
             direction,
             state.frame,
             configuration

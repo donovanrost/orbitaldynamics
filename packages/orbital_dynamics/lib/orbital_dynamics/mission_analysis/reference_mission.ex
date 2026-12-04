@@ -9,8 +9,10 @@ defmodule OrbitalDynamics.MissionAnalysis.ReferenceMission do
   alias OrbitalDynamics.{CentralBody, Epoch, Frame, OrbitElements, Scenario, Spacecraft, Target}
   alias OrbitalDynamics.Environment.CampaignEnvironmentProvider, as: Provider
   alias OrbitalDynamics.MissionAnalysis
-  alias OrbitalDynamics.MissionAnalysis.{Asset, Input, OrbitDesign, Request, SphericalScene}
-  alias OrbitalDynamics.MissionAnalysis.Environments.Campaign
+  alias OrbitalDynamics.MissionAnalysis.{Asset, OrbitDesign, Request}
+  alias OrbitalDynamics.Arguments
+  alias OrbitalDynamics.SphericalScene
+  alias OrbitalDynamics.SphericalScene.CampaignEnvironment
   alias OrbitalDynamics.MissionAnalysis.Models.{Illumination, Imaging, SurfaceSupport}
   alias OrbitalDynamics.Propagators.J2
 
@@ -68,10 +70,10 @@ defmodule OrbitalDynamics.MissionAnalysis.ReferenceMission do
         Enum.filter(~w(scheduling), &Map.has_key?(config, &1))
     )
 
-    id = Input.id!(config["mission_id"])
-    duration = Input.number!(config["duration_s"], "duration_s", 1, 86_400)
-    step = Input.number!(config["sample_step_s"], "sample_step_s", 1, duration)
-    max_step = Input.number!(config["max_step_s"], "max_step_s", 0.1, step)
+    id = Arguments.id!(config["mission_id"])
+    duration = Arguments.number!(config["duration_s"], "duration_s", 1, 86_400)
+    step = Arguments.number!(config["sample_step_s"], "sample_step_s", 1, duration)
+    max_step = Arguments.number!(config["max_step_s"], "max_step_s", 0.1, step)
     if duration / step > 9999, do: raise(ArgumentError, "too many trajectory samples")
     bounded_list!(config["assets"], 6000, "assets")
     bounded_list!(config["requests"], 100, "requests", 0)
@@ -84,14 +86,14 @@ defmodule OrbitalDynamics.MissionAnalysis.ReferenceMission do
        do:
          raise(ArgumentError, "large fleet exceeds 3000000 trajectory sample/request evaluations")
 
-    epoch = Epoch.new!(Input.number!(config["epoch_s"], "epoch_s", -1.0e12, 1.0e12), :utc)
+    epoch = Epoch.new!(Arguments.number!(config["epoch_s"], "epoch_s", -1.0e12, 1.0e12), :utc)
     body = CentralBody.earth()
     frame = Frame.earth_inertial_j2000()
     {:ok, dataset} = Provider.load(Provider.checked_in_options())
-    {:ok, environment} = Campaign.at(epoch, dataset)
+    {:ok, environment} = CampaignEnvironment.at(epoch, dataset)
     # Check the full propagation interval, not just each eventual opportunity.
-    {:ok, _} = Campaign.at(Epoch.shift(epoch, duration), dataset)
-    scene = SphericalScene.new!(body, frame, :utc, {Campaign, dataset})
+    {:ok, _} = CampaignEnvironment.at(Epoch.shift(epoch, duration), dataset)
+    scene = SphericalScene.new!(body, frame, :utc, {CampaignEnvironment, dataset})
 
     pairs =
       Enum.map(config["assets"], fn spec ->
@@ -100,7 +102,7 @@ defmodule OrbitalDynamics.MissionAnalysis.ReferenceMission do
           ~w(id altitude_km local_time_ascending_node_h initial_argument_of_latitude_deg dry_mass_kg payloads resource_budgets)
         )
 
-        altitude = Input.number!(spec["altitude_km"], "altitude_km", 150, 2000)
+        altitude = Arguments.number!(spec["altitude_km"], "altitude_km", 150, 2000)
 
         inclination =
           OrbitDesign.sun_synchronous_inclination_deg!(body, altitude, config["solar_year_s"])
@@ -109,7 +111,7 @@ defmodule OrbitalDynamics.MissionAnalysis.ReferenceMission do
           OrbitDesign.raan_deg!(environment.sun_direction, spec["local_time_ascending_node_h"])
 
         phase =
-          Input.number!(
+          Arguments.number!(
             spec["initial_argument_of_latitude_deg"],
             "initial_argument_of_latitude_deg",
             0,
@@ -131,7 +133,7 @@ defmodule OrbitalDynamics.MissionAnalysis.ReferenceMission do
           )
 
         spacecraft =
-          Spacecraft.new!(spec["id"], Input.positive!(spec["dry_mass_kg"], "dry_mass_kg"))
+          Spacecraft.new!(spec["id"], Arguments.positive!(spec["dry_mass_kg"], "dry_mass_kg"))
 
         scenario =
           Scenario.new!(spec["id"], spacecraft, state,

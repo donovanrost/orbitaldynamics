@@ -3,8 +3,10 @@ defmodule OrbitalDynamics.MissionAnalysis.Resource.Generation.SolarArray do
   @behaviour OrbitalDynamics.MissionAnalysis.Resource.Generation
   alias OrbitalDynamics.Vector3, as: V
   alias OrbitalDynamics.Frame
-  alias OrbitalDynamics.MissionAnalysis.{Input, SphericalScene, Models.SurfaceSupport}
-  alias OrbitalDynamics.MissionAnalysis.Attitude.Quaternion, as: Q
+  alias OrbitalDynamics.MissionAnalysis.Models.SurfaceSupport
+  alias OrbitalDynamics.Arguments
+  alias OrbitalDynamics.SphericalScene
+  alias OrbitalDynamics.Quaternion, as: Q
 
   def prepare(asset, context, c) do
     SurfaceSupport.fields!(
@@ -22,8 +24,8 @@ defmodule OrbitalDynamics.MissionAnalysis.Resource.Generation.SolarArray do
            do: raise(ArgumentError, "explicit solar_array and supported shadow model required")
 
     if c["shadow_model"] == "finite_sun" do
-      Input.positive!(c["solar_radius_km"], "solar radius")
-      Input.positive!(c["solar_distance_km"], "solar distance")
+      Arguments.positive!(c["solar_radius_km"], "solar radius")
+      Arguments.positive!(c["solar_distance_km"], "solar distance")
 
       unless c["solar_distance_km"] > c["solar_radius_km"],
         do: raise(ArgumentError, "Sun distance must exceed radius")
@@ -34,8 +36,8 @@ defmodule OrbitalDynamics.MissionAnalysis.Resource.Generation.SolarArray do
         "solar contact search"
       )
 
-      Input.positive!(c["event_search"]["max_check_step_s"], "solar search step")
-      Input.positive!(c["event_search"]["time_tolerance_s"], "solar search tolerance")
+      Arguments.positive!(c["event_search"]["max_check_step_s"], "solar search step")
+      Arguments.positive!(c["event_search"]["time_tolerance_s"], "solar search tolerance")
       integer!(c["event_search"]["max_iterations"], "solar search iterations", 1, 128)
       integer!(c["event_search"]["max_evaluations"], "solar search evaluations", 1, 100_000)
 
@@ -52,14 +54,14 @@ defmodule OrbitalDynamics.MissionAnalysis.Resource.Generation.SolarArray do
     panels =
       Enum.map(c["panels"], fn p ->
         SurfaceSupport.fields!(p, ~w(id area_m2 efficiency normal_body), "solar panel")
-        Input.id!(p["id"])
+        Arguments.id!(p["id"])
         nullable!(p["area_m2"], "panel area", 0, 1.0e8)
         nullable!(p["efficiency"], "panel efficiency", 0, 1)
 
         normal =
           if p["normal_body"] == :null,
             do: :unknown,
-            else: Input.unit!(p["normal_body"], "panel body normal")
+            else: Arguments.unit!(p["normal_body"], "panel body normal")
 
         %{id: p["id"], area: p["area_m2"], efficiency: p["efficiency"], normal: normal}
       end)
@@ -83,8 +85,8 @@ defmodule OrbitalDynamics.MissionAnalysis.Resource.Generation.SolarArray do
       case environment do
         %{"coverage" => %{"starts_at_s" => a, "ends_at_s" => b}}
         when is_number(a) and is_number(b) ->
-          Input.number!(a, "solar environment start", -1.0e12, 1.0e12)
-          Input.number!(b, "solar environment end", -1.0e12, 1.0e12)
+          Arguments.number!(a, "solar environment start", -1.0e12, 1.0e12)
+          Arguments.number!(b, "solar environment end", -1.0e12, 1.0e12)
           unless b > a, do: raise(ArgumentError, "invalid solar environment coverage")
           {a, b}
 
@@ -229,7 +231,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Resource.Generation.SolarArray do
       end)
 
     watts = Enum.sum(Enum.map(panels, & &1["generation_w"]))
-    Input.number!(watts, "solar bus generation", 0, 1.0e12)
+    Arguments.number!(watts, "solar bus generation", 0, 1.0e12)
 
     {:ok, watts,
      %{
@@ -339,5 +341,5 @@ defmodule OrbitalDynamics.MissionAnalysis.Resource.Generation.SolarArray do
   end
 
   defp nullable!(:null, _, _, _), do: :null
-  defp nullable!(v, label, low, high), do: Input.number!(v, label, low, high)
+  defp nullable!(v, label, low, high), do: Arguments.number!(v, label, low, high)
 end

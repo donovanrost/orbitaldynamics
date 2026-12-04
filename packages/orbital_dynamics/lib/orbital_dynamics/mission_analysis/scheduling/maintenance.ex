@@ -1,6 +1,7 @@
 defmodule OrbitalDynamics.MissionAnalysis.Scheduling.Maintenance do
   @moduledoc "Bounded joint service/maintenance trials over declared zero-value requests. No subsystem-specific synthesis."
-  alias OrbitalDynamics.MissionAnalysis.{Input, Scheduling}
+  alias OrbitalDynamics.MissionAnalysis.Scheduling
+  alias OrbitalDynamics.Arguments
   alias Scheduling.Commitments
 
   def validate!(nil), do: nil
@@ -16,8 +17,8 @@ defmodule OrbitalDynamics.MissionAnalysis.Scheduling.Maintenance do
     unless is_list(ids) and length(ids) in 1..32 and length(Enum.uniq(ids)) == length(ids),
       do: raise(ArgumentError, "maintenance requires 1..32 unique request IDs")
 
-    Enum.each(ids, &Input.id!/1)
-    Input.number!(c["candidate_step_s"], "maintenance candidate step", 0.001, 86_400)
+    Enum.each(ids, &Arguments.id!/1)
+    Arguments.number!(c["candidate_step_s"], "maintenance candidate step", 0.001, 86_400)
 
     for {key, range} <- [
           {"max_candidates", 1..64},

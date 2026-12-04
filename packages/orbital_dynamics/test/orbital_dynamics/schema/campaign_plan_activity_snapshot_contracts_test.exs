@@ -285,7 +285,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanActivitySnapshotContractsTest do
   end
 
   defp optimizer_contract(artifact, candidates) do
-    OrbitalDynamics.Optimizer.greedy_timeline_contract(
+    OrbitalDynamics.CampaignPlanner.GreedyOptimizerContract.build(
       candidates,
       artifact["ranked_timelines"],
       plan_id: artifact["plan_id"],

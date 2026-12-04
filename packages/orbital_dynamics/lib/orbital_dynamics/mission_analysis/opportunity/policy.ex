@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.MissionAnalysis.Opportunity.Policy do
   @moduledoc "Explicit per-pair event-search controls and mission timing margins for schedulable windows."
-  alias OrbitalDynamics.MissionAnalysis.Input
+  alias OrbitalDynamics.Arguments
 
   @enforce_keys [
     :max_check_step_s,
@@ -16,10 +16,10 @@ defmodule OrbitalDynamics.MissionAnalysis.Opportunity.Policy do
     unless Keyword.keyword?(opts) and Enum.sort(Keyword.keys(opts)) == Enum.sort(@enforce_keys),
       do: raise(ArgumentError, "explicit opportunity search controls and timing margins required")
 
-    step = Input.positive!(opts[:max_check_step_s], "opportunity search step")
+    step = Arguments.positive!(opts[:max_check_step_s], "opportunity search step")
 
     tolerance =
-      Input.number!(opts[:time_tolerance_s], "opportunity time tolerance", 0.000001, 1.0e6)
+      Arguments.number!(opts[:time_tolerance_s], "opportunity time tolerance", 0.000001, 1.0e6)
 
     unless tolerance < step,
       do: raise(ArgumentError, "opportunity tolerance must be below scan step")
@@ -34,8 +34,8 @@ defmodule OrbitalDynamics.MissionAnalysis.Opportunity.Policy do
       time_tolerance_s: tolerance,
       max_iterations: opts[:max_iterations],
       max_evaluations: opts[:max_evaluations],
-      entry_margin_s: Input.number!(opts[:entry_margin_s], "entry mission margin", 0, 1.0e6),
-      exit_margin_s: Input.number!(opts[:exit_margin_s], "exit mission margin", 0, 1.0e6)
+      entry_margin_s: Arguments.number!(opts[:entry_margin_s], "entry mission margin", 0, 1.0e6),
+      exit_margin_s: Arguments.number!(opts[:exit_margin_s], "exit mission margin", 0, 1.0e6)
     }
   end
 

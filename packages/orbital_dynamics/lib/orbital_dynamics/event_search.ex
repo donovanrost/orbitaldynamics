@@ -6,7 +6,7 @@ defmodule OrbitalDynamics.EventSearch do
   the absence of unresolved oscillations or multiple unobserved extrema.
   """
   alias OrbitalDynamics.{Epoch, EventSearch.Source, EventSearch.Function}
-  alias OrbitalDynamics.MissionAnalysis.Input
+  alias OrbitalDynamics.Arguments
 
   def run(%Source{} = source, functions, opts) do
     previous_context = OrbitalDynamics.EventSearch.Context.current()
@@ -151,8 +151,8 @@ defmodule OrbitalDynamics.EventSearch do
     unless match?(%Epoch{}, a) and match?(%Epoch{}, b),
       do: raise(ArgumentError, "explicit Epoch search bounds required")
 
-    start = Input.number!(a.seconds_since_j2000, "event search start", -1.0e12, 1.0e12)
-    stop = Input.number!(b.seconds_since_j2000, "event search end", -1.0e12, 1.0e12)
+    start = Arguments.number!(a.seconds_since_j2000, "event search start", -1.0e12, 1.0e12)
+    stop = Arguments.number!(b.seconds_since_j2000, "event search end", -1.0e12, 1.0e12)
 
     unless a.scale == source.start.scale and b.scale == a.scale and stop > start,
       do:
@@ -161,8 +161,8 @@ defmodule OrbitalDynamics.EventSearch do
           "event window must be ordered and match the explicit source time scale"
         )
 
-    step = Input.positive!(opts[:max_check_step_s], "event maximum check step")
-    tolerance = Input.positive!(opts[:time_tolerance_s], "event time tolerance")
+    step = Arguments.positive!(opts[:max_check_step_s], "event maximum check step")
+    tolerance = Arguments.positive!(opts[:time_tolerance_s], "event time tolerance")
 
     unless tolerance < step,
       do: raise(ArgumentError, "event time tolerance must be smaller than scan cadence")

@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Operations.MotionCheckpointTest do
   alias OrbitalDynamics.MissionAnalysis.ReferenceMission, as: M
   alias OrbitalDynamics.MissionAnalysis.PlanRevision.{Reference, Prediction, Advance}
   alias OrbitalDynamics.MissionAnalysis.Operations.Execution
-  alias OrbitalDynamics.MissionAnalysis.Attitude.Quaternion, as: Q
+  alias OrbitalDynamics.Quaternion, as: Q
   @epoch 820_497_600
 
   defp step(t),

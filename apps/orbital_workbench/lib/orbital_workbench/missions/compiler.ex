@@ -11,9 +11,9 @@ defmodule OrbitalWorkbench.Missions.Compiler do
   """
   alias OrbitalDynamics.Epoch
   alias OrbitalDynamics.Environment.CampaignEnvironmentProvider, as: Provider
-  alias OrbitalDynamics.MissionAnalysis.Environments.Campaign
+  alias OrbitalDynamics.SphericalScene.CampaignEnvironment
 
-  alias OrbitalDynamics.MissionAnalysis.Attitude.Quaternion, as: Q
+  alias OrbitalDynamics.Quaternion, as: Q
 
   @deg :math.pi() / 180
   @roll_reference [0, 0, 1]
@@ -271,7 +271,7 @@ defmodule OrbitalWorkbench.Missions.Compiler do
   # most 90 degrees away. The sun moves about a degree a day, so one direction covers the horizon.
   defp sun_direction(epoch_s) do
     {:ok, dataset} = Provider.load(Provider.checked_in_options())
-    {:ok, env} = Campaign.at(Epoch.new!(epoch_s, :utc), dataset)
+    {:ok, env} = CampaignEnvironment.at(Epoch.new!(epoch_s, :utc), dataset)
     unit(env.sun_direction)
   end
 

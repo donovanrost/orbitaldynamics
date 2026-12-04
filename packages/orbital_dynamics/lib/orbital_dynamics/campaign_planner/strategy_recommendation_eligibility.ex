@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationEligibility do
   @moduledoc false
 
-  alias OrbitalDynamics.Optimizer.HardFeasibility
+  alias OrbitalDynamics.CampaignPlanner.HardFeasibility
   alias OrbitalDynamics.Artifact.JsonSafety
 
   @schema_contract "strategy_recommendation_eligibility.v1"
@@ -38,13 +38,13 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationEligibility do
     end
   end
 
-  def model_limits, do: HardFeasibility.model_limits() ++ @model_limits
+  def model_limits, do: HardFeasibility.evaluation_model_limits() ++ @model_limits
 
   def evaluate(branches, :legacy) when is_list(branches), do: :legacy
 
   def evaluate(branches, %{} = setting) when is_list(branches) do
     alternatives = Enum.map(branches, &alternative/1)
-    {:hard, configuration} = HardFeasibility.prepare([hard_feasibility: setting], alternatives)
+    configuration = HardFeasibility.prepare(setting, alternatives)
 
     evaluations =
       branches

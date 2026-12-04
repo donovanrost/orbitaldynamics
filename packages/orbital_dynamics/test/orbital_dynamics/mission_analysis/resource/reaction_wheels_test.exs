@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.MissionAnalysis.Resource.ReactionWheelsTest do
   use ExUnit.Case, async: true
   alias OrbitalDynamics.MissionAnalysis.Resource.ReactionWheels, as: Wheels
-  alias OrbitalDynamics.MissionAnalysis.Attitude.Quaternion, as: Q
+  alias OrbitalDynamics.Quaternion, as: Q
   alias OrbitalDynamics.Vector3, as: V
 
   defp config,

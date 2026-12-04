@@ -19,7 +19,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Model do
   @callback capabilities() :: map()
   @callback prepare(Request.t(), map(), term()) :: {:ok, term(), map()} | {:error, term()}
   @callback pointing(StateVector.t(), term(), map()) ::
-              {:ok, OrbitalDynamics.MissionAnalysis.Attitude.Pointing.t()}
+              {:ok, OrbitalDynamics.Pointing.t()}
               | {:unknown, term()}
               | {:error, term()}
   @callback activity_mode(map(), term()) ::
@@ -70,7 +70,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Evaluation do
 
         unless check["margin"] == :null,
           do:
-            OrbitalDynamics.MissionAnalysis.Input.number!(
+            OrbitalDynamics.Arguments.number!(
               check["margin"],
               "constraint margin",
               -1.0e30,

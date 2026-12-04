@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.ResultSet.Report do
   Summary and comparison helpers for persisted study result artifacts.
   """
 
-  alias OrbitalDynamics.Optimizer
+  alias OrbitalDynamics.Optimizer.Comparison
 
   @doc """
   Declares the reporting model, supported metrics, and known limits.
@@ -481,7 +481,7 @@ defmodule OrbitalDynamics.ResultSet.Report do
     right_direction = Map.get(right_ranking, "objective_direction")
 
     if comparable_rankings?(left_objective, right_objective, left_direction, right_direction) do
-      Optimizer.ranking_comparison_report(left_rows, right_rows,
+      Comparison.ranking_comparison_report(left_rows, right_rows,
         source: "result_set.compare.scenario_rankings",
         objective: left_objective,
         objective_direction: left_direction,

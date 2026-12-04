@@ -5,14 +5,14 @@ defmodule OrbitalDynamics.EventSearch.Function do
   unknown/error. Optional derivatives enable stationary-contact searches; they
   must describe this same function in these same axes. No derivative is inferred.
   """
-  alias OrbitalDynamics.MissionAnalysis.Input
+  alias OrbitalDynamics.Arguments
   alias OrbitalDynamics.Artifact.JsonSafety
   @enforce_keys [:id, :evaluate, :units, :value_tolerance]
   defstruct @enforce_keys ++
               [labels: %{}, condition: :none, direction: :any, root_filter: nil, assumptions: %{}]
 
   def new!(id, evaluate, opts) when is_function(evaluate, 1) do
-    Input.id!(id)
+    Arguments.id!(id)
 
     unless Keyword.keyword?(opts) and
              Enum.sort(
@@ -51,7 +51,7 @@ defmodule OrbitalDynamics.EventSearch.Function do
              ),
            do: raise(ArgumentError, "invalid event labels")
 
-    Enum.each(labels, fn {_, label} -> Input.id!(label) end)
+    Enum.each(labels, fn {_, label} -> Arguments.id!(label) end)
     assumptions = Keyword.get(opts, :assumptions, %{})
     unless is_map(assumptions), do: raise(ArgumentError, "event assumptions must be a map")
 
@@ -59,7 +59,8 @@ defmodule OrbitalDynamics.EventSearch.Function do
       id: id,
       evaluate: evaluate,
       units: units,
-      value_tolerance: Input.number!(opts[:value_tolerance], "event value tolerance", 0, 1.0e15),
+      value_tolerance:
+        Arguments.number!(opts[:value_tolerance], "event value tolerance", 0, 1.0e15),
       labels: labels,
       direction: direction,
       condition: condition,
@@ -73,8 +74,8 @@ defmodule OrbitalDynamics.EventSearch.Function do
     OrbitalDynamics.EventSearch.Context.function(f, state, fn ->
       case f.evaluate.(state) do
         {:ok, value, rate, metadata} when is_map(metadata) ->
-          Input.number!(value, "event function value", -1.0e30, 1.0e30)
-          if rate != nil, do: Input.number!(rate, "event function rate", -1.0e30, 1.0e30)
+          Arguments.number!(value, "event function value", -1.0e30, 1.0e30)
+          if rate != nil, do: Arguments.number!(rate, "event function rate", -1.0e30, 1.0e30)
           {:ok, value, rate, JsonSafety.normalize_input!(metadata, "event metadata")}
 
         {:unknown, _} = unknown ->
@@ -100,7 +101,7 @@ defmodule OrbitalDynamics.EventSearch.Function do
         unless f.condition in [:nonnegative, :nonpositive],
           do: raise(ArgumentError, "composed children require an explicit signed condition")
 
-        Input.positive!(scale, "condition normalization scale")
+        Arguments.positive!(scale, "condition normalization scale")
 
       _ ->
         raise ArgumentError, "event children require function/scale pairs"

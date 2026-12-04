@@ -3,9 +3,10 @@ defmodule OrbitalDynamics.MissionAnalysis.Path.Checks.Angular do
   @behaviour OrbitalDynamics.MissionAnalysis.Path.Check
   alias OrbitalDynamics.MissionAnalysis.Path.CheckResult
   alias OrbitalDynamics.Vector3, as: V
-  alias OrbitalDynamics.MissionAnalysis.{Input, SphericalScene}
+  alias OrbitalDynamics.Arguments
+  alias OrbitalDynamics.SphericalScene
   alias OrbitalDynamics.MissionAnalysis.Models.SurfaceSupport, as: S
-  alias OrbitalDynamics.MissionAnalysis.Attitude.Quaternion, as: Q
+  alias OrbitalDynamics.Quaternion, as: Q
   alias OrbitalDynamics.MissionAnalysis.Path.Result
 
   def prepare(asset, context, config) do
@@ -15,7 +16,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Path.Checks.Angular do
       "angular path rule"
     )
 
-    axis = Input.unit!(config["body_axis"], "body axis")
+    axis = Arguments.unit!(config["body_axis"], "body axis")
     reference = config["reference"]
     kind = reference["kind"]
 
@@ -23,7 +24,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Path.Checks.Angular do
       case kind do
         "inertial" ->
           S.fields!(reference, ~w(kind direction), "inertial reference")
-          Input.unit!(reference["direction"], "inertial direction")
+          Arguments.unit!(reference["direction"], "inertial direction")
 
         k when k in ["sun", "body_limb"] ->
           S.fields!(reference, ~w(kind), "environment reference")
@@ -41,8 +42,8 @@ defmodule OrbitalDynamics.MissionAnalysis.Path.Checks.Angular do
           raise ArgumentError, "unknown angular reference"
       end
 
-    low = Input.number!(config["minimum_angle_deg"], "minimum_angle_deg", -180, 180)
-    high = Input.number!(config["maximum_angle_deg"], "maximum_angle_deg", -180, 180)
+    low = Arguments.number!(config["minimum_angle_deg"], "minimum_angle_deg", -180, 180)
+    high = Arguments.number!(config["maximum_angle_deg"], "maximum_angle_deg", -180, 180)
     if low > high, do: raise(ArgumentError, "angular envelope minimum exceeds maximum")
     first = hd(asset.trajectory.states)
 
@@ -105,7 +106,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Path.Checks.Angular do
       if s.kind == "sun",
         do: {:ok, e.sun_direction, 0.0},
         else:
-          {:ok, Input.unit!(V.scale(state.position_km, -1), "nadir"),
+          {:ok, Arguments.unit!(V.scale(state.position_km, -1), "nadir"),
            SphericalScene.degrees(
              :math.asin(s.scene.body.equatorial_radius_km / V.norm(state.position_km))
            )}

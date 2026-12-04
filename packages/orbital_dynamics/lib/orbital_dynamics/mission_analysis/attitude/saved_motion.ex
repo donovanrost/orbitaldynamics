@@ -1,7 +1,8 @@
 defmodule OrbitalDynamics.MissionAnalysis.Attitude.SavedMotion do
   @moduledoc "Finite saved-motion intervals with original phase clocks and explicit endpoint joins."
-  alias OrbitalDynamics.MissionAnalysis.Attitude.{Motion, Quaternion, RigidBody}
-  alias OrbitalDynamics.MissionAnalysis.Input
+  alias OrbitalDynamics.MissionAnalysis.Attitude.{Motion, RigidBody}
+  alias OrbitalDynamics.Quaternion
+  alias OrbitalDynamics.Arguments
   alias OrbitalDynamics.Vector3, as: V
 
   def validate!(nil), do: nil
@@ -16,7 +17,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Attitude.SavedMotion do
     for {id, r} <- c["acquisitions"],
         do:
           (
-            Input.id!(id)
+            Arguments.id!(id)
             record!(r)
           )
 
@@ -29,15 +30,15 @@ defmodule OrbitalDynamics.MissionAnalysis.Attitude.SavedMotion do
              Enum.sort(Map.keys(r)) == ~w(ends_at_s mode source_plan starts_at_s strict),
            do: raise(ArgumentError, "invalid saved motion interval")
 
-    Input.id!(r["mode"])
+    Arguments.id!(r["mode"])
     p = r["source_plan"]
 
     unless is_map(p) and is_list(p["phases"]) and length(p["phases"]) in 1..1024 and
              is_boolean(r["strict"]),
            do: raise(ArgumentError, "bounded saved phases and explicit strictness required")
 
-    a = Input.number!(r["starts_at_s"], "saved motion start", -1.0e12, 1.0e12)
-    b = Input.number!(r["ends_at_s"], "saved motion end", a, 1.0e12)
+    a = Arguments.number!(r["starts_at_s"], "saved motion start", -1.0e12, 1.0e12)
+    b = Arguments.number!(r["ends_at_s"], "saved motion end", a, 1.0e12)
 
     unless is_number(p["source_epoch_s"]) and is_number(p["destination_epoch_s"]) and
              a >= p["source_epoch_s"] and b <= p["destination_epoch_s"] and b > a,

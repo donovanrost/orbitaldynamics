@@ -468,7 +468,7 @@ defmodule OrbitalDynamics.Schema.OptimizerObjectiveContracts do
     do: OrbitalDynamics.CampaignPlanner.objective_satisfaction_model_limits()
 
   defp ranking_comparison_model_limits,
-    do: OrbitalDynamics.Optimizer.ranking_comparison_model_limits()
+    do: OrbitalDynamics.Optimizer.Comparison.ranking_comparison_model_limits()
 
   defp numeric_delta(left, right), do: CollectionAggregation.numeric_delta(left, right)
 

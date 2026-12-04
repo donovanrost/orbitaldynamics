@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.Optimizer.SourceEvidenceRegistry do
+defmodule OrbitalDynamics.CampaignPlanner.SourceEvidenceRegistry do
   @moduledoc false
 
   alias OrbitalDynamics.Artifact.JsonSafety

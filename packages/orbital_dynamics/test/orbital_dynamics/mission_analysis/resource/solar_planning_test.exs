@@ -3,15 +3,12 @@ defmodule OrbitalDynamics.MissionAnalysis.Resource.SolarPlanningTest do
   alias OrbitalDynamics.{CentralBody, Epoch, Frame, StateVector, Trajectory}
   alias OrbitalDynamics.MissionAnalysis
 
-  alias OrbitalDynamics.MissionAnalysis.{
-    Asset,
-    Request,
-    WindowRefinement,
-    SphericalScene,
-    Environments.Fixed
-  }
+  alias OrbitalDynamics.MissionAnalysis.{Asset, Request, WindowRefinement}
+  alias OrbitalDynamics.SphericalScene
+  alias OrbitalDynamics.SphericalScene.FixedEnvironment
 
-  alias OrbitalDynamics.MissionAnalysis.Attitude.{Pointing, Quaternion}
+  alias OrbitalDynamics.Pointing
+  alias OrbitalDynamics.Quaternion
   alias OrbitalDynamics.MissionAnalysis.Resource.{Battery, SolarDiagnostics}
 
   defmodule Model do
@@ -67,7 +64,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Resource.SolarPlanningTest do
 
   defp scene(stop) do
     env =
-      Fixed.new!(frame(), Epoch.new!(0, :tai),
+      FixedEnvironment.new!(frame(), Epoch.new!(0, :tai),
         starts_at_s: 0,
         ends_at_s: stop,
         sun_direction: {1, 0, 0},
@@ -79,7 +76,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Resource.SolarPlanningTest do
       CentralBody.new!(:toy, :math.pi() * :math.pi() / 450, equatorial_radius_km: 1),
       frame(),
       :tai,
-      {Fixed, env}
+      {FixedEnvironment, env}
     )
   end
 

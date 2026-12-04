@@ -4,7 +4,9 @@ defmodule OrbitalDynamics.CampaignPlanner.LocalSearchSelection do
   alias OrbitalDynamics.CampaignPlanner.{BuildArtifact, BuildOrchestration}
   alias OrbitalDynamics.Artifact.JsonSafety
   alias OrbitalDynamics.Search.Local
-  alias OrbitalDynamics.{Optimizer, ResultSet}
+  alias OrbitalDynamics.ResultSet
+  alias OrbitalDynamics.CampaignPlanner.HardFeasibility
+  alias OrbitalDynamics.Optimizer.LocalSearch
 
   @selection_contract "v1_outer_local_search_inner_greedy"
   @objective "maximize first ranked timeline aggregate score"
@@ -80,7 +82,7 @@ defmodule OrbitalDynamics.CampaignPlanner.LocalSearchSelection do
       end)
 
     search_result =
-      Optimizer.explainable_local_search(
+      LocalSearch.explainable(
         seed_parameters,
         fn parameters ->
           %{@score_term => Map.fetch!(plan_scores_by_parameters, parameters)}
@@ -220,7 +222,7 @@ defmodule OrbitalDynamics.CampaignPlanner.LocalSearchSelection do
       bounds: bounds,
       id_prefix: id_prefix,
       max_alternatives: max_alternatives,
-      hard_feasibility: search["hard_feasibility"]
+      feasibility: {HardFeasibility, search["hard_feasibility"]}
     ]
   end
 

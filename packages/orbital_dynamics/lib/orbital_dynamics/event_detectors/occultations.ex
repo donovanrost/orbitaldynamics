@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.EventDetectors.Occultations do
   alias OrbitalDynamics.Vector3, as: V
   alias OrbitalDynamics.EventSearch.{Function, Source}
   alias OrbitalDynamics.EventDetectors.Geometry
-  alias OrbitalDynamics.MissionAnalysis.Input
+  alias OrbitalDynamics.Arguments
 
   def functions(
         id,
@@ -13,9 +13,9 @@ defmodule OrbitalDynamics.EventDetectors.Occultations do
         occulter_radius_km,
         opts
       ) do
-    Input.id!(id)
-    Input.positive!(luminary_radius_km, "luminary radius")
-    Input.positive!(occulter_radius_km, "occulter radius")
+    Arguments.id!(id)
+    Arguments.positive!(luminary_radius_km, "luminary radius")
+    Arguments.positive!(occulter_radius_km, "occulter radius")
 
     assumptions = %{
       "model" => "spherical_finite_source_occultation",
@@ -63,8 +63,8 @@ defmodule OrbitalDynamics.EventDetectors.Occultations do
   end
 
   def geometry(observer, luminary, luminary_radius_km, occulter, occulter_radius_km) do
-    Input.positive!(luminary_radius_km, "luminary radius")
-    Input.positive!(occulter_radius_km, "occulter radius")
+    Arguments.positive!(luminary_radius_km, "luminary radius")
+    Arguments.positive!(occulter_radius_km, "occulter radius")
 
     with {:ok, s} <- Geometry.secondary(luminary, observer),
          {:ok, b} <- Geometry.secondary(occulter, observer) do
@@ -74,8 +74,8 @@ defmodule OrbitalDynamics.EventDetectors.Occultations do
 
   @doc "The same finite-source geometry for three simultaneous states in one explicit frame."
   def geometry_states(observer, s, luminary_radius_km, b, occulter_radius_km) do
-    Input.positive!(luminary_radius_km, "luminary radius")
-    Input.positive!(occulter_radius_km, "occulter radius")
+    Arguments.positive!(luminary_radius_km, "luminary radius")
+    Arguments.positive!(occulter_radius_km, "occulter radius")
 
     unless Enum.all?(
              [s, b],
@@ -188,9 +188,9 @@ defmodule OrbitalDynamics.EventDetectors.Occultations do
 
   @doc "Uniform apparent angular-circle overlap, including annular containment; not a radiance integral."
   def visible_fraction(a, b, d) do
-    Input.positive!(a, "apparent source radius")
-    Input.positive!(b, "apparent occulting radius")
-    Input.number!(d, "apparent separation", 0, :math.pi())
+    Arguments.positive!(a, "apparent source radius")
+    Arguments.positive!(b, "apparent occulting radius")
+    Arguments.number!(d, "apparent separation", 0, :math.pi())
 
     cond do
       d >= a + b ->

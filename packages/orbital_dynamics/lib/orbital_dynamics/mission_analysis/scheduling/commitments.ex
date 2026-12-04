@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.MissionAnalysis.Scheduling.Commitments do
   @moduledoc "Exact request/asset/time reservations, revalidated against current opportunities and constraints."
-  alias OrbitalDynamics.MissionAnalysis.Input
+  alias OrbitalDynamics.Arguments
   @fields ~w(request_id asset_id starts_at_s ends_at_s)
 
   def normalize!(values) do
@@ -12,14 +12,14 @@ defmodule OrbitalDynamics.MissionAnalysis.Scheduling.Commitments do
         unless is_map(v) and Enum.sort(Map.keys(v)) == Enum.sort(@fields),
           do: raise(ArgumentError, "protected activities require exactly #{inspect(@fields)}")
 
-        start = Input.number!(v["starts_at_s"], "protected start", -1.0e12, 1.0e12)
-        stop = Input.number!(v["ends_at_s"], "protected end", -1.0e12, 1.0e12)
+        start = Arguments.number!(v["starts_at_s"], "protected start", -1.0e12, 1.0e12)
+        stop = Arguments.number!(v["ends_at_s"], "protected end", -1.0e12, 1.0e12)
         if stop <= start, do: raise(ArgumentError, "protected activity interval must be positive")
 
         %{
           v
-          | "request_id" => Input.id!(v["request_id"]),
-            "asset_id" => Input.id!(v["asset_id"]),
+          | "request_id" => Arguments.id!(v["request_id"]),
+            "asset_id" => Arguments.id!(v["asset_id"]),
             "starts_at_s" => start,
             "ends_at_s" => stop
         }

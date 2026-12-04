@@ -2,12 +2,8 @@ defmodule OrbitalDynamics.MissionAnalysis.RefinedScreenTest do
   use ExUnit.Case, async: true
   alias OrbitalDynamics.Vector3
 
-  alias OrbitalDynamics.MissionAnalysis.{
-    ReferenceMission,
-    RefinedScreen,
-    SphericalScene,
-    ConstellationScaling
-  }
+  alias OrbitalDynamics.MissionAnalysis.{ReferenceMission, RefinedScreen, ConstellationScaling}
+  alias OrbitalDynamics.SphericalScene
 
   alias OrbitalDynamics.MissionAnalysis.Attitude.Reference
 

@@ -1,5 +1,12 @@
-defmodule OrbitalDynamics.MissionAnalysis.Input do
-  @moduledoc false
+defmodule OrbitalDynamics.Arguments do
+  @moduledoc """
+  Guards for caller-supplied numeric, identifier, vector and map arguments.
+
+  Each guard returns the normalized value or raises `ArgumentError` naming the
+  offending argument.
+  """
+
+  alias OrbitalDynamics.Artifact.StableIdValidation
 
   def number!(value, label, lower, upper) do
     unless is_number(value) and value >= lower and value <= upper do
@@ -16,8 +23,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Input do
   end
 
   def id!(value) do
-    unless is_binary(value) and byte_size(value) <= 256 and
-             Regex.match?(~r/\A[A-Za-z0-9][A-Za-z0-9._:@-]*\z/, value) do
+    unless is_binary(value) and byte_size(value) <= 256 and StableIdValidation.valid?(value) do
       raise ArgumentError, "mission identifiers must be stable ID strings"
     end
 
@@ -47,4 +53,12 @@ defmodule OrbitalDynamics.MissionAnalysis.Input do
   end
 
   def budgets!(_budgets), do: raise(ArgumentError, "resource budgets/costs must be maps")
+
+  @doc "Requires `map` to have exactly `fields` as keys."
+  def fields!(map, fields, label) when is_map(map) do
+    unless Enum.sort(Map.keys(map)) == Enum.sort(fields),
+      do: raise(ArgumentError, "#{label} requires exactly #{inspect(fields)}")
+
+    map
+  end
 end

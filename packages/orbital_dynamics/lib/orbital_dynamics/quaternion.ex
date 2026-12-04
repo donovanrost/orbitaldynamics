@@ -1,12 +1,14 @@
-defmodule OrbitalDynamics.MissionAnalysis.Attitude.Quaternion do
+defmodule OrbitalDynamics.Quaternion do
   @moduledoc "Hamilton unit quaternions [w,x,y,z], active body-to-inertial rotations. Angles use degrees."
   alias OrbitalDynamics.{Vector3}
-  alias OrbitalDynamics.MissionAnalysis.Input
+  alias OrbitalDynamics.Arguments
 
   def new!([w, x, y, z]), do: new!({w, x, y, z})
 
   def new!({w, x, y, z}) do
-    values = Enum.map([w, x, y, z], &Input.number!(&1, "quaternion component", -1.0e15, 1.0e15))
+    values =
+      Enum.map([w, x, y, z], &Arguments.number!(&1, "quaternion component", -1.0e15, 1.0e15))
+
     norm = :math.sqrt(Enum.sum(Enum.map(values, &(&1 * &1))))
     if norm < 1.0e-12, do: raise(ArgumentError, "nonzero quaternion required")
     [w, x, y, z] = Enum.map(values, &(&1 / norm))
@@ -74,14 +76,14 @@ defmodule OrbitalDynamics.MissionAnalysis.Attitude.Quaternion do
 
   @doc "Orientation with +Z along direction and +X along the projected inertial roll reference."
   def from_direction(direction, reference) do
-    z = Input.unit!(direction, "pointing direction")
-    reference = Input.unit!(reference, "roll reference")
+    z = Arguments.unit!(direction, "pointing direction")
+    reference = Arguments.unit!(reference, "roll reference")
     projection = Vector3.subtract(reference, Vector3.scale(z, Vector3.dot(reference, z)))
 
     if Vector3.norm(projection) < 1.0e-8 do
       {:unknown, :roll_reference_singular}
     else
-      x = Input.unit!(projection, "roll projection")
+      x = Arguments.unit!(projection, "roll projection")
       y = Vector3.cross(z, x)
       {:ok, from_axes(x, y, z)}
     end

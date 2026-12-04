@@ -7,7 +7,8 @@ defmodule OrbitalDynamics.MissionAnalysis.BaselineCheck do
   not change any propagator's validation level or validate illumination service.
   """
   alias OrbitalDynamics.{Vector3}
-  alias OrbitalDynamics.MissionAnalysis.{ReferenceMission, SphericalScene}
+  alias OrbitalDynamics.MissionAnalysis.ReferenceMission
+  alias OrbitalDynamics.SphericalScene
 
   @manifest_sha256 "4b21118fda8c540c9b7f3b155cefc928bf08c2dcd6d90582886ed905c5220da7"
   @files ~w(MissionBaseline.java generate.sh export_inputs.exs dependencies.lock case.properties environment.csv inputs.json reference-output.csv)

@@ -17,7 +17,7 @@ defmodule OrbitalDynamics.MissionAnalysis.J2Sampler do
 
   @doc false
   def projectable!(assets, body, anchor_step_s) do
-    OrbitalDynamics.MissionAnalysis.Input.positive!(anchor_step_s, "anchor_step_s")
+    OrbitalDynamics.Arguments.positive!(anchor_step_s, "anchor_step_s")
 
     tables =
       Map.new(assets, fn asset ->

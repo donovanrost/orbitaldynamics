@@ -31,7 +31,8 @@ defmodule OrbitalDynamics.MissionAnalysis do
   """
 
   alias OrbitalDynamics.{Frame, StateVector}
-  alias OrbitalDynamics.MissionAnalysis.{Asset, Evaluation, Input, Request, WindowRefinement}
+  alias OrbitalDynamics.MissionAnalysis.{Asset, Evaluation, Request, WindowRefinement}
+  alias OrbitalDynamics.Arguments
   alias OrbitalDynamics.MissionAnalysis.Attitude.Policy
   alias OrbitalDynamics.MissionAnalysis.{DiscoveryBatch, SampledScreen, Scheduling}
   alias OrbitalDynamics.Artifact.JsonSafety
@@ -144,7 +145,7 @@ defmodule OrbitalDynamics.MissionAnalysis do
            opportunities = Enum.flat_map(reports, & &1["opportunities"]),
            {scheduling_us, {:ok, activities, decisions, balances, attitude_report, search_report}} <-
              :timer.tc(fn ->
-               OrbitalDynamics.MissionAnalysis.Environments.Campaign.with_epoch_cache(
+               OrbitalDynamics.SphericalScene.CampaignEnvironment.with_epoch_cache(
                  context,
                  fn ->
                    schedule_selected(
@@ -507,10 +508,15 @@ defmodule OrbitalDynamics.MissionAnalysis do
       raise ArgumentError, "invalid mission analysis options"
     end
 
-    gap = Input.positive!(Keyword.fetch!(opts, :max_sample_gap_s), "max_sample_gap_s")
+    gap = Arguments.positive!(Keyword.fetch!(opts, :max_sample_gap_s), "max_sample_gap_s")
 
     separation =
-      Input.number!(Keyword.fetch!(opts, :asset_separation_s), "asset_separation_s", 0, 1.0e12)
+      Arguments.number!(
+        Keyword.fetch!(opts, :asset_separation_s),
+        "asset_separation_s",
+        0,
+        1.0e12
+      )
 
     include = Keyword.get(opts, :include_samples, true)
     unless is_boolean(include), do: raise(ArgumentError, "include_samples must be boolean")
@@ -641,9 +647,9 @@ defmodule OrbitalDynamics.MissionAnalysis do
       first = hd(states)
 
       Enum.reduce(states, nil, fn %StateVector{} = state, previous ->
-        Input.vector!(state.position_km, "position_km")
-        Input.vector!(state.velocity_km_s, "velocity_km_s")
-        t = Input.number!(state.epoch.seconds_since_j2000, "sample epoch", -1.0e12, 1.0e12)
+        Arguments.vector!(state.position_km, "position_km")
+        Arguments.vector!(state.velocity_km_s, "velocity_km_s")
+        t = Arguments.number!(state.epoch.seconds_since_j2000, "sample epoch", -1.0e12, 1.0e12)
 
         unless state.epoch.scale ==
                  if(requests == [],
@@ -666,7 +672,7 @@ defmodule OrbitalDynamics.MissionAnalysis do
   end
 
   defp unique_ids!(values) do
-    ids = Enum.map(values, &Input.id!(&1.id))
+    ids = Enum.map(values, &Arguments.id!(&1.id))
     if length(ids) != length(Enum.uniq(ids)), do: raise(ArgumentError, "duplicate mission IDs")
   end
 
@@ -705,7 +711,7 @@ defmodule OrbitalDynamics.MissionAnalysis do
       run = fn -> analyze_assets(chunk, requests, sources, for_asset, policy != nil) end
 
       if policy do
-        OrbitalDynamics.MissionAnalysis.Environments.Campaign.with_epoch_cache(context, run)
+        OrbitalDynamics.SphericalScene.CampaignEnvironment.with_epoch_cache(context, run)
       else
         run.()
       end
@@ -776,8 +782,8 @@ defmodule OrbitalDynamics.MissionAnalysis do
   # their original evaluation order and invocation semantics.
   defp shared_search_sources(
          requests,
-         %OrbitalDynamics.MissionAnalysis.SphericalScene{
-           environment_provider: OrbitalDynamics.MissionAnalysis.Environments.Campaign
+         %OrbitalDynamics.SphericalScene{
+           environment_provider: OrbitalDynamics.SphericalScene.CampaignEnvironment
          },
          nil
        ) do
@@ -1201,8 +1207,8 @@ defmodule OrbitalDynamics.MissionAnalysis do
 
     case refinement.state_at.(asset, t) do
       {:ok, %StateVector{} = state} ->
-        Input.vector!(state.position_km, "sampled position")
-        Input.vector!(state.velocity_km_s, "sampled velocity")
+        Arguments.vector!(state.position_km, "sampled position")
+        Arguments.vector!(state.velocity_km_s, "sampled velocity")
 
         unless state.epoch.seconds_since_j2000 == t and state.epoch.scale == first.epoch.scale and
                  Frame.compatible?(state.frame, first.frame),

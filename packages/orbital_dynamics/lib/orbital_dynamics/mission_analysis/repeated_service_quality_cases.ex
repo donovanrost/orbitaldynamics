@@ -9,7 +9,8 @@ defmodule OrbitalDynamics.MissionAnalysis.RepeatedServiceQualityCases do
   alias OrbitalDynamics.MissionAnalysis.Path.CheckResult
   alias OrbitalDynamics.{Epoch, Frame, StateVector, Trajectory, MissionAnalysis}
   alias OrbitalDynamics.MissionAnalysis.{Asset, Evaluation, Request, WindowRefinement}
-  alias OrbitalDynamics.MissionAnalysis.Attitude.{Pointing, Quaternion}
+  alias OrbitalDynamics.Pointing
+  alias OrbitalDynamics.Quaternion
   alias OrbitalDynamics.MissionAnalysis.Path.Result
 
   defmodule Model do

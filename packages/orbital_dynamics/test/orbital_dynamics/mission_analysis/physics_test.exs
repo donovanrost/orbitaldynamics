@@ -1,8 +1,10 @@
 defmodule OrbitalDynamics.MissionAnalysis.PhysicsTest do
   use ExUnit.Case, async: true
   alias OrbitalDynamics.{CentralBody, Epoch, Frame, StateVector, Target, Vector3}
-  alias OrbitalDynamics.MissionAnalysis.{Evaluation, OrbitDesign, Request, SphericalScene}
-  alias OrbitalDynamics.MissionAnalysis.Environments.{Campaign, Fixed}
+  alias OrbitalDynamics.MissionAnalysis.{Evaluation, OrbitDesign, Request}
+  alias OrbitalDynamics.SphericalScene
+  alias OrbitalDynamics.SphericalScene.CampaignEnvironment
+  alias OrbitalDynamics.SphericalScene.FixedEnvironment
   alias OrbitalDynamics.MissionAnalysis.Models.{Illumination, Imaging}
   alias OrbitalDynamics.Environment.CampaignEnvironmentProvider, as: Provider
 
@@ -11,7 +13,7 @@ defmodule OrbitalDynamics.MissionAnalysis.PhysicsTest do
     epoch = Epoch.new!(0, :tai)
 
     env =
-      Fixed.new!(frame, epoch,
+      FixedEnvironment.new!(frame, epoch,
         sun_direction: sun,
         rotation_rate_rad_s: 0,
         rotation_angle_rad: 0,
@@ -19,7 +21,7 @@ defmodule OrbitalDynamics.MissionAnalysis.PhysicsTest do
         ends_at_s: 100
       )
 
-    SphericalScene.new!(body, frame, :tai, {Fixed, env})
+    SphericalScene.new!(body, frame, :tai, {FixedEnvironment, env})
   end
 
   defp state(scene, altitude \\ 600, time \\ 0),
@@ -250,15 +252,15 @@ defmodule OrbitalDynamics.MissionAnalysis.PhysicsTest do
     {:ok, direct} =
       Provider.fetch(:sun_direction, dataset: dataset, seconds_since_j2000: 820_497_600)
 
-    {:ok, env} = Campaign.at(epoch, dataset)
+    {:ok, env} = CampaignEnvironment.at(epoch, dataset)
     assert env.sun_direction == direct["sun_direction"]
-    assert {:error, _} = Campaign.at(%{epoch | scale: :tdb}, dataset)
-    assert {:error, _} = Campaign.at(Epoch.shift(epoch, -1), dataset)
+    assert {:error, _} = CampaignEnvironment.at(%{epoch | scale: :tdb}, dataset)
+    assert {:error, _} = CampaignEnvironment.at(Epoch.shift(epoch, -1), dataset)
   end
 
   test "scheduling reuses only exact campaign epochs from the captured dataset" do
     {:ok, dataset} = Provider.load(Provider.checked_in_options())
-    context = %{environment_provider: Campaign, environment_config: dataset}
+    context = %{environment_provider: CampaignEnvironment, environment_config: dataset}
     first = Epoch.new!(820_497_600, :utc)
 
     epochs = [
@@ -269,22 +271,22 @@ defmodule OrbitalDynamics.MissionAnalysis.PhysicsTest do
       %{first | scale: :tdb}
     ]
 
-    expected = Enum.map(epochs, &Campaign.at(&1, dataset))
+    expected = Enum.map(epochs, &CampaignEnvironment.at(&1, dataset))
     altered = %{dataset | dataset_revision: "changed"}
-    assert {:error, _} = invalid = Campaign.at(first, altered)
+    assert {:error, _} = invalid = CampaignEnvironment.at(first, altered)
 
     assert_raise RuntimeError, "interrupted", fn ->
-      Campaign.with_epoch_cache(context, fn ->
+      CampaignEnvironment.with_epoch_cache(context, fn ->
         for _ <- 1..2 do
-          assert Enum.map(epochs, &Campaign.at(&1, dataset)) === expected
-          assert Campaign.at(first, altered) === invalid
+          assert Enum.map(epochs, &CampaignEnvironment.at(&1, dataset)) === expected
+          assert CampaignEnvironment.at(first, altered) === invalid
         end
 
         raise "interrupted"
       end)
     end
 
-    refute {Campaign, :epochs} in Process.get_keys()
+    refute {CampaignEnvironment, :epochs} in Process.get_keys()
   end
 
   test "circular SSO estimate has expected retrograde inclination and nodal rate" do

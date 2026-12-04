@@ -1,9 +1,12 @@
 defmodule OrbitalDynamics.MissionAnalysis.Path.GeometryTest do
   use ExUnit.Case, async: true
   alias OrbitalDynamics.{CentralBody, Epoch, Frame, StateVector, Trajectory, Vector3}
-  alias OrbitalDynamics.MissionAnalysis.{Asset, SphericalScene, Input}
-  alias OrbitalDynamics.MissionAnalysis.Environments.Fixed
-  alias OrbitalDynamics.MissionAnalysis.Attitude.{Pointing, Quaternion}
+  alias OrbitalDynamics.MissionAnalysis.Asset
+  alias OrbitalDynamics.SphericalScene
+  alias OrbitalDynamics.Arguments
+  alias OrbitalDynamics.SphericalScene.FixedEnvironment
+  alias OrbitalDynamics.Pointing
+  alias OrbitalDynamics.Quaternion
   alias OrbitalDynamics.MissionAnalysis.Path.{Result, Checks.Angular, Checks.ReflectedBeam}
   alias OrbitalDynamics.MissionAnalysis.Models.{Illumination, Imaging}
 
@@ -12,7 +15,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Path.GeometryTest do
     frame = Frame.new!(:toy, :toy, :inertial)
 
     env =
-      Fixed.new!(frame, Epoch.new!(0, :tai),
+      FixedEnvironment.new!(frame, Epoch.new!(0, :tai),
         sun_direction: sun,
         rotation_angle_rad: 0,
         rotation_rate_rad_s: 0,
@@ -20,7 +23,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Path.GeometryTest do
         ends_at_s: 10
       )
 
-    SphericalScene.new!(body, frame, :tai, {Fixed, env})
+    SphericalScene.new!(body, frame, :tai, {FixedEnvironment, env})
   end
 
   defp state(s), do: StateVector.new!({1100, 0, 0}, {0, 0, 0}, Epoch.new!(0, :tai), s.frame)
@@ -67,7 +70,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Path.GeometryTest do
 
   test "central ray reflection and near intersection locate a forbidden ground cap on an arbitrary body" do
     s = scene()
-    normal = Input.unit!({-1, 1, 0}, "normal")
+    normal = Arguments.unit!({-1, 1, 0}, "normal")
     r = evaluate(s, normal)
     assert Result.status(r) == "violated"
     assert_in_delta r.metrics["central_ray_hit"]["latitude_deg"], 0, 1.0e-10
@@ -88,7 +91,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Path.GeometryTest do
     beam =
       {-:math.cos(limb + 0.1 * :math.pi() / 180), :math.sin(limb + 0.1 * :math.pi() / 180), 0}
 
-    normal = Input.unit!(Vector3.add({0, 1, 0}, beam), "bisector")
+    normal = Arguments.unit!(Vector3.add({0, 1, 0}, beam), "bisector")
     tangent_lon = :math.acos(1000 / 1100) * 180 / :math.pi()
 
     region = [
@@ -104,7 +107,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Path.GeometryTest do
   test "finite solar visibility retains partial-umbra exposure and treats complete occultation separately" do
     limb = :math.asin(1000 / 1100)
     sun = {-:math.cos(limb - 0.1 * :math.pi() / 180), :math.sin(limb - 0.1 * :math.pi() / 180), 0}
-    normal = Input.unit!(Vector3.add(sun, {-1, 0, 0}), "normal")
+    normal = Arguments.unit!(Vector3.add(sun, {-1, 0, 0}), "normal")
     r = evaluate(scene(sun), normal)
     refute r.metrics["solar_disk_fully_visible"]
     assert Result.status(r) == "violated"
@@ -124,7 +127,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Path.GeometryTest do
 
   test "off is not a blocked mirror, and a blocked mirror cannot fulfill illumination service" do
     s = scene()
-    n = Input.unit!({-1, 1, 0}, "normal")
+    n = Arguments.unit!({-1, 1, 0}, "normal")
 
     assert Result.status(evaluate(s, n, config(), %{"name" => "off", "parameters" => %{}})) ==
              "unknown"
@@ -150,7 +153,10 @@ defmodule OrbitalDynamics.MissionAnalysis.Path.GeometryTest do
     assert Result.status(r) == "violated"
     sun = common |> Map.put("reference", %{"kind" => "sun"}) |> Map.put("minimum_angle_deg", 50)
     {:ok, sun, _} = Angular.prepare(asset(s), s, sun)
-    {:ok, r} = Angular.evaluate(state(s), pose(s, Input.unit!({-1, 1, 0}, "normal")), mode(), sun)
+
+    {:ok, r} =
+      Angular.evaluate(state(s), pose(s, Arguments.unit!({-1, 1, 0}, "normal")), mode(), sun)
+
     assert Result.status(r) == "violated"
 
     fixed =

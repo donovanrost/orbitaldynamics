@@ -1,6 +1,7 @@
 defmodule OrbitalDynamics.MissionAnalysis.PlanRevision.Continuation do
   @moduledoc "Original-request identity and exact slices of already started activities. No abort or restart policy is inferred."
-  alias OrbitalDynamics.MissionAnalysis.{Input, Request, ReferenceMission}
+  alias OrbitalDynamics.MissionAnalysis.{Request, ReferenceMission}
+  alias OrbitalDynamics.Arguments
   alias OrbitalDynamics.MissionAnalysis.Models.SurfaceSupport, as: S
   alias OrbitalDynamics.MissionAnalysis.Scheduling.Commitments
   @placement ~w(request_id asset_id starts_at_s ends_at_s)
@@ -16,7 +17,7 @@ defmodule OrbitalDynamics.MissionAnalysis.PlanRevision.Continuation do
 
     parsed =
       Map.new(records, fn {id, row} ->
-        Input.id!(id)
+        Arguments.id!(id)
 
         unless MapSet.member?(ids, id),
           do: raise(ArgumentError, "continuation references unknown current request")

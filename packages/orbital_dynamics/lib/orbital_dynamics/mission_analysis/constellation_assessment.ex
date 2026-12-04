@@ -6,11 +6,11 @@ defmodule OrbitalDynamics.MissionAnalysis.ConstellationAssessment do
   alias OrbitalDynamics.MissionAnalysis.PlanValidation.Report, as: ValidationReport
   alias OrbitalDynamics.MissionAnalysis.PlanRevision.Files
   alias OrbitalDynamics.MissionAnalysis.Models.SurfaceSupport, as: S
-  alias OrbitalDynamics.MissionAnalysis.Input
+  alias OrbitalDynamics.Arguments
 
   def run!(config, path, directory) do
     S.fields!(config, ~w(assessment_id cases), "constellation assessment")
-    Input.id!(config["assessment_id"])
+    Arguments.id!(config["assessment_id"])
 
     unless is_list(config["cases"]) and length(config["cases"]) in 1..8 and
              length(Enum.uniq_by(config["cases"], & &1["id"])) == length(config["cases"]),
@@ -19,7 +19,7 @@ defmodule OrbitalDynamics.MissionAnalysis.ConstellationAssessment do
     specs =
       Enum.map(config["cases"], fn c ->
         S.fields!(c, ~w(id scenario expected_independent_status), "assessment case")
-        Input.id!(c["id"])
+        Arguments.id!(c["id"])
 
         unless c["expected_independent_status"] in ~w(passed partial) and is_binary(c["scenario"]),
           do: raise(ArgumentError, "explicit independent scope expectation and scenario required")

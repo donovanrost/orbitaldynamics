@@ -107,9 +107,13 @@ defmodule OrbitalDynamics.Schema.StrategyPlanningPropertyRouter do
       ranking_winner_schema: fn ->
         provider(context, :ranking_comparison_winner_json_schema, [])
       end,
-      ranking_model_limits: fn -> OrbitalDynamics.Optimizer.ranking_comparison_model_limits() end,
+      ranking_model_limits: fn ->
+        OrbitalDynamics.Optimizer.Comparison.ranking_comparison_model_limits()
+      end,
       pareto_row_schema: fn -> provider(context, :pareto_frontier_row_json_schema, []) end,
-      pareto_model_limits: fn -> OrbitalDynamics.Optimizer.pareto_frontier_model_limits() end,
+      pareto_model_limits: fn ->
+        OrbitalDynamics.Optimizer.Comparison.pareto_frontier_model_limits()
+      end,
       stable_id_pattern: context_value(context, :stable_id_pattern),
       default_property: fn arg1, arg2, arg3 -> fallback(arg1, arg2, arg3, context) end
     )

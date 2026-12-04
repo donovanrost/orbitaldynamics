@@ -1,6 +1,7 @@
 defmodule OrbitalDynamics.MissionAnalysis.Operations.Scenario do
   @moduledoc "Bounded deterministic scenario driver over the reference revision and execution replay APIs."
-  alias OrbitalDynamics.MissionAnalysis.{Input, Scheduling}
+  alias OrbitalDynamics.MissionAnalysis.Scheduling
+  alias OrbitalDynamics.Arguments
   alias OrbitalDynamics.MissionAnalysis.Models.SurfaceSupport, as: S
   alias OrbitalDynamics.MissionAnalysis.PlanRevision.{Reference, Advance}
   alias OrbitalDynamics.MissionAnalysis.Operations.Execution
@@ -8,7 +9,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Operations.Scenario do
   def validate!(script) do
     script = OrbitalDynamics.Artifact.JsonSafety.normalize_input!(script, "operations script")
     S.fields!(script, ~w(scenario_id mission_manifest planning_study steps), "operations script")
-    Input.id!(script["scenario_id"])
+    Arguments.id!(script["scenario_id"])
 
     unless is_binary(script["mission_manifest"]) and is_binary(script["planning_study"]) and
              is_list(script["steps"]) and length(script["steps"]) in 1..16,
@@ -37,7 +38,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Operations.Scenario do
           "scenario step"
         )
 
-        Input.id!(step["id"])
+        Arguments.id!(step["id"])
 
         unless step["expected_status"] in ~w(ready_for_review commitment_conflict unsupported_revision planning_failed invalid_step state_quality_rejected horizon_extension_rejected in_progress_motion_unconfirmed),
           do: raise(ArgumentError, "unknown expected scenario status")
@@ -59,10 +60,10 @@ defmodule OrbitalDynamics.MissionAnalysis.Operations.Scenario do
                      length(Enum.uniq(values)) == length(values),
                    do: raise(ArgumentError, "scenario request IDs must be bounded and unique")
 
-            Enum.each(values, &Input.id!/1)
+            Enum.each(values, &Arguments.id!/1)
           end
 
-          Input.number!(step["as_of_s"], "scenario epoch", -1.0e12, 1.0e12)
+          Arguments.number!(step["as_of_s"], "scenario epoch", -1.0e12, 1.0e12)
 
           unless is_map(step["energy_losses_wh"]),
             do: raise(ArgumentError, "energy losses require a map")

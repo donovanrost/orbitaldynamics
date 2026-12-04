@@ -2,10 +2,10 @@ defmodule OrbitalDynamics.EventDetectors.Extrema do
   @moduledoc "Quantity extrema from explicit fixed-step central differences on a declared state source."
   alias OrbitalDynamics.EventSearch.{Source, Function}
   alias OrbitalDynamics.EventDetectors.Geometry
-  alias OrbitalDynamics.MissionAnalysis.Input
+  alias OrbitalDynamics.Arguments
 
   def function(id, %Source{} = source, %Function{} = quantity, derivative_step_s, opts) do
-    h = Input.positive!(derivative_step_s, "extremum derivative step")
+    h = Arguments.positive!(derivative_step_s, "extremum derivative step")
 
     Function.new!(
       id,

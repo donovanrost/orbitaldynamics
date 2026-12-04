@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.OptimizerLocalSearchOutputBudgetTest do
   use ExUnit.Case, async: false
 
-  alias OrbitalDynamics.{Optimizer, Schema}
+  alias OrbitalDynamics.Schema
   alias OrbitalDynamics.Optimizer.LocalSearchCertificate
   alias OrbitalDynamics.Optimizer.LocalSearchCertificate.JsonSafetyLimitClassifier
 
@@ -29,7 +29,7 @@ defmodule OrbitalDynamics.OptimizerLocalSearchOutputBudgetTest do
 
   @facades [
     {"direct builder", LocalSearchCertificate, :build},
-    {"optimizer router", Optimizer, :certified_local_search},
+    {"certificate builder", LocalSearchCertificate, :build},
     {"public facade", OrbitalDynamics, :certified_local_search}
   ]
 

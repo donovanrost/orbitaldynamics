@@ -2,7 +2,8 @@ defmodule OrbitalDynamics.Schema.StrategyRecommendationEligibilityContracts do
   @moduledoc false
 
   alias OrbitalDynamics.CampaignPlanner.StrategyRecommendationEligibility
-  alias OrbitalDynamics.Optimizer.{HardFeasibility, SourceEvidenceRegistry}
+  alias OrbitalDynamics.CampaignPlanner.HardFeasibility
+  alias OrbitalDynamics.CampaignPlanner.SourceEvidenceRegistry
   alias OrbitalDynamics.Artifact.{JsonSafety, StableIdValidation}
 
   import OrbitalDynamics.Artifact.PrimitiveValidation,
@@ -371,7 +372,7 @@ defmodule OrbitalDynamics.Schema.StrategyRecommendationEligibilityContracts do
       "must match the declared source evidence registry"
     )
     |> ensure(
-      hard["model_limits"] == HardFeasibility.model_limits(),
+      hard["model_limits"] == HardFeasibility.evaluation_model_limits(),
       path <> ".hard_feasibility.model_limits",
       "must retain typed hard-feasibility limits"
     )
@@ -1215,7 +1216,7 @@ defmodule OrbitalDynamics.Schema.StrategyRecommendationEligibilityContracts do
         "blockers" => %{"type" => "array", "items" => blocker_json_schema()},
         "model_limits" => %{
           "type" => "array",
-          "items" => %{"type" => "string", "enum" => HardFeasibility.model_limits()}
+          "items" => %{"type" => "string", "enum" => HardFeasibility.evaluation_model_limits()}
         }
       }
     }

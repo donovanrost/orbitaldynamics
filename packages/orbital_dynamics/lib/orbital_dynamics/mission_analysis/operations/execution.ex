@@ -8,14 +8,14 @@ defmodule OrbitalDynamics.MissionAnalysis.Operations.Execution do
   }
 
   alias OrbitalDynamics.MissionAnalysis.Attitude.Reference, as: Planner
-  alias OrbitalDynamics.MissionAnalysis.Input
+  alias OrbitalDynamics.Arguments
 
   def run!(parent, step) do
     Snapshot.verify!(parent)
     source = Reference.source!(parent)
     t = step["as_of_s"]
     h = source["study"]["horizon"]
-    Input.number!(t, "execution boundary", h["starts_at_s"], h["ends_at_s"])
+    Arguments.number!(t, "execution boundary", h["starts_at_s"], h["ends_at_s"])
 
     unless t > h["starts_at_s"] and t < h["ends_at_s"],
       do: raise(ArgumentError, "execution boundary must strictly advance within the horizon")
@@ -245,7 +245,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Operations.Execution do
         unless Map.has_key?(energies, model),
           do: raise(ArgumentError, "energy loss names an unknown battery")
 
-        loss = Input.number!(loss, "declared energy loss", 0, energies[model])
+        loss = Arguments.number!(loss, "declared energy loss", 0, energies[model])
         put_in(acc, [id, "battery_energy_wh", model], energies[model] - loss)
       end)
     end)

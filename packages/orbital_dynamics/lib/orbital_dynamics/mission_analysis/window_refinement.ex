@@ -7,7 +7,7 @@ defmodule OrbitalDynamics.MissionAnalysis.WindowRefinement do
   use the eligible side. This narrows observed transition brackets; it does not
   certify continuity, discover every crossing, or bound spacecraft/model error.
   """
-  alias OrbitalDynamics.MissionAnalysis.Input
+  alias OrbitalDynamics.Arguments
   @enforce_keys [:state_at, :tracking_lookback_s, :time_tolerance_s, :max_extra_evaluations]
   defstruct @enforce_keys ++
               [
@@ -36,9 +36,9 @@ defmodule OrbitalDynamics.MissionAnalysis.WindowRefinement do
 
     %__MODULE__{
       state_at: state_at,
-      tracking_lookback_s: Input.positive!(opts[:tracking_lookback_s], "tracking_lookback_s"),
+      tracking_lookback_s: Arguments.positive!(opts[:tracking_lookback_s], "tracking_lookback_s"),
       time_tolerance_s:
-        Input.number!(opts[:time_tolerance_s], "time_tolerance_s", 0.000001, 1.0e6),
+        Arguments.number!(opts[:time_tolerance_s], "time_tolerance_s", 0.000001, 1.0e6),
       max_extra_evaluations: budget
     }
   end

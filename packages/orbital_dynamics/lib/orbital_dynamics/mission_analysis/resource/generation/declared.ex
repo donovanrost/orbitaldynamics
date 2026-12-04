@@ -1,7 +1,8 @@
 defmodule OrbitalDynamics.MissionAnalysis.Resource.Generation.Declared do
   @moduledoc "Explicit constant or piecewise-constant bus generation; no inferred solar exposure."
   @behaviour OrbitalDynamics.MissionAnalysis.Resource.Generation
-  alias OrbitalDynamics.MissionAnalysis.{Input, Models.SurfaceSupport}
+  alias OrbitalDynamics.MissionAnalysis.Models.SurfaceSupport
+  alias OrbitalDynamics.Arguments
 
   def prepare(_, _, c) do
     validate!(c)
@@ -47,8 +48,8 @@ defmodule OrbitalDynamics.MissionAnalysis.Resource.Generation.Declared do
 
     Enum.reduce(intervals, nil, fn i, previous ->
       SurfaceSupport.fields!(i, ~w(starts_at_s ends_at_s power_w), "charging interval")
-      a = Input.number!(i["starts_at_s"], "charging start", -1.0e12, 1.0e12)
-      b = Input.number!(i["ends_at_s"], "charging end", -1.0e12, 1.0e12)
+      a = Arguments.number!(i["starts_at_s"], "charging start", -1.0e12, 1.0e12)
+      b = Arguments.number!(i["ends_at_s"], "charging end", -1.0e12, 1.0e12)
 
       unless b > a and (previous == nil or a >= previous),
         do: raise(ArgumentError, "charging intervals must be ordered and nonoverlapping")
@@ -60,5 +61,5 @@ defmodule OrbitalDynamics.MissionAnalysis.Resource.Generation.Declared do
 
   defp validate!(_), do: raise(ArgumentError, "invalid declared charging configuration")
   defp power!(:null), do: :null
-  defp power!(w), do: Input.number!(w, "battery bus power", 0, 1.0e12)
+  defp power!(w), do: Arguments.number!(w, "battery bus power", 0, 1.0e12)
 end

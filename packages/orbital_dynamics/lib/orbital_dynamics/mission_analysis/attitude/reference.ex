@@ -2,7 +2,8 @@ defmodule OrbitalDynamics.MissionAnalysis.Attitude.Reference do
   @moduledoc "Earth/J2000/UTC convenience adapter for configurable attitude planning examples."
   alias OrbitalDynamics.{Epoch, Frame}
   alias OrbitalDynamics.MissionAnalysis
-  alias OrbitalDynamics.MissionAnalysis.{ReferenceResolution, Input}
+  alias OrbitalDynamics.MissionAnalysis.ReferenceResolution
+  alias OrbitalDynamics.Arguments
   alias OrbitalDynamics.MissionAnalysis.Attitude.Policy
   alias OrbitalDynamics.MissionAnalysis.Models.{SurfaceSupport, Illumination, Imaging}
 
@@ -78,7 +79,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Attitude.Reference do
       "attitude study"
     )
 
-    Input.id!(study["study_id"])
+    Arguments.id!(study["study_id"])
 
     OrbitalDynamics.MissionAnalysis.PlanRevision.StateQuality.validate_policy!(
       study["state_quality_policy"],

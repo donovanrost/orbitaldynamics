@@ -12,8 +12,9 @@ defmodule OrbitalDynamics.EventSearch.Reference do
     Extrema
   }
 
-  alias OrbitalDynamics.MissionAnalysis.{SphericalScene, Environments.Fixed}
-  alias OrbitalDynamics.MissionAnalysis.Attitude.Pointing
+  alias OrbitalDynamics.SphericalScene
+  alias OrbitalDynamics.SphericalScene.FixedEnvironment
+  alias OrbitalDynamics.Pointing
 
   def run! do
     frame = Frame.new!(:toy, :toy, :inertial)
@@ -47,7 +48,7 @@ defmodule OrbitalDynamics.EventSearch.Reference do
     body = fixed.({0, 0, 0})
 
     env =
-      Fixed.new!(frame, epoch.(0),
+      FixedEnvironment.new!(frame, epoch.(0),
         starts_at_s: -1,
         ends_at_s: 21,
         sun_direction: {100, 0, 10},
@@ -60,7 +61,7 @@ defmodule OrbitalDynamics.EventSearch.Reference do
         CentralBody.new!(:toy, 1, equatorial_radius_km: 1),
         frame,
         :tai,
-        {Fixed, env}
+        {FixedEnvironment, env}
       )
 
     target = Target.new!("station", 0, 0, minimum_elevation_deg: 0)

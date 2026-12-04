@@ -7,7 +7,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationEligibilityTest 
   alias OrbitalDynamics.CampaignPlanner
   alias OrbitalDynamics.CampaignPlanner.LocalSearchSupport, as: HardSupport
   alias OrbitalDynamics.CampaignPlanner.TestSupport, as: Support
-  alias OrbitalDynamics.Optimizer.SourceEvidenceRegistry
+  alias OrbitalDynamics.CampaignPlanner.SourceEvidenceRegistry
   alias OrbitalDynamics.Schema
   alias OrbitalDynamics.Artifact.JsonSafety
 

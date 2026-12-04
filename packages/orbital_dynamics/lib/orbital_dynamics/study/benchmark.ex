@@ -155,7 +155,7 @@ defmodule OrbitalDynamics.Study.Benchmark do
     telemetry_nodes = telemetry_nodes(run_opts)
     telemetry_before = RuntimeTelemetry.snapshot(telemetry_nodes)
 
-    case OrbitalDynamics.run_study(manifest.study, run_opts) do
+    case OrbitalDynamics.StudyRunner.run(manifest.study, run_opts) do
       {:ok, result_set} ->
         telemetry_after = RuntimeTelemetry.snapshot(telemetry_nodes)
         runtime_telemetry = RuntimeTelemetry.diff(telemetry_before, telemetry_after)

@@ -3,8 +3,9 @@ defmodule OrbitalDynamics.EventSearch.CatalogTest do
   alias OrbitalDynamics.{Epoch, Frame, StateVector, CentralBody, Target, EventSearch}
   alias OrbitalDynamics.EventSearch.{Source, Function}
   alias OrbitalDynamics.EventDetectors.{Geometry, Occultations, Extrema, Thresholds}
-  alias OrbitalDynamics.MissionAnalysis.{SphericalScene, Environments.Fixed}
-  alias OrbitalDynamics.MissionAnalysis.Attitude.Pointing
+  alias OrbitalDynamics.SphericalScene
+  alias OrbitalDynamics.SphericalScene.FixedEnvironment
+  alias OrbitalDynamics.Pointing
   defp frame, do: Frame.new!(:toy, :toy, :inertial)
   defp state(t, p, v \\ {0, 0, 0}), do: StateVector.new!(p, v, Epoch.new!(t, :tai), frame())
 
@@ -38,7 +39,7 @@ defmodule OrbitalDynamics.EventSearch.CatalogTest do
 
   defp scene do
     env =
-      Fixed.new!(frame(), Epoch.new!(0, :tai),
+      FixedEnvironment.new!(frame(), Epoch.new!(0, :tai),
         starts_at_s: -1,
         ends_at_s: 11,
         sun_direction: {1, 0, 0},
@@ -50,7 +51,7 @@ defmodule OrbitalDynamics.EventSearch.CatalogTest do
       CentralBody.new!(:toy, 1, equatorial_radius_km: 1),
       frame(),
       :tai,
-      {Fixed, env}
+      {FixedEnvironment, env}
     )
   end
 
@@ -463,9 +464,7 @@ defmodule OrbitalDynamics.EventSearch.CatalogTest do
       {:ok,
        Pointing.new!(
          frame(),
-         OrbitalDynamics.MissionAnalysis.Attitude.Quaternion.increment(
-           {0, 0, (epoch.seconds_since_j2000 - 5) * 10}
-         )
+         OrbitalDynamics.Quaternion.increment({0, 0, (epoch.seconds_since_j2000 - 5) * 10})
        )}
     end
 

@@ -219,7 +219,7 @@ defmodule OrbitalDynamics.MissionAnalysis.PlanRevision.Advance do
         "planning attempt"
       )
 
-      OrbitalDynamics.MissionAnalysis.Input.id!(attempt["attempt_id"])
+      OrbitalDynamics.Arguments.id!(attempt["attempt_id"])
       c = attempt["scheduling"]
 
       unless is_map(c) and Map.has_key?(c, "strategy") and Map.has_key?(c, "max_trials") and

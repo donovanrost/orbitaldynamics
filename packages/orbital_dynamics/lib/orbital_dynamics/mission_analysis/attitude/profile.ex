@@ -2,7 +2,8 @@ defmodule OrbitalDynamics.MissionAnalysis.Attitude.Profile do
   @moduledoc false
   alias OrbitalDynamics.{Frame, Vector3}
   alias OrbitalDynamics.MissionAnalysis.Evaluation
-  alias OrbitalDynamics.MissionAnalysis.Attitude.{Pointing, Quaternion}
+  alias OrbitalDynamics.Pointing
+  alias OrbitalDynamics.Quaternion
 
   def sample(asset, request, session, t, configuration, policy, state_at, cache) do
     h = policy.derivative_step_s

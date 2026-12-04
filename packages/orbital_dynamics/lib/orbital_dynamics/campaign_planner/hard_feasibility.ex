@@ -1,10 +1,19 @@
-defmodule OrbitalDynamics.Optimizer.HardFeasibility do
-  @moduledoc false
+defmodule OrbitalDynamics.CampaignPlanner.HardFeasibility do
+  @moduledoc """
+  Hard feasibility for campaign local search, from resource and downlink evidence.
+
+  Each alternative must be routed by a trusted source-evidence registry to one
+  `resource_state_trace.v1` and one `downlink_link_budget.v1`, and both must
+  meet their declared thresholds. Implements
+  `OrbitalDynamics.Optimizer.LocalSearch.Feasibility`.
+  """
+
+  @behaviour OrbitalDynamics.Optimizer.LocalSearch.Feasibility
 
   alias OrbitalDynamics.Artifact.Contract, as: ArtifactContract
   alias OrbitalDynamics.ResourceStateTrace
   alias OrbitalDynamics.Communications.DownlinkLinkBudget
-  alias OrbitalDynamics.Optimizer.SourceEvidenceRegistry
+  alias OrbitalDynamics.CampaignPlanner.SourceEvidenceRegistry
   alias OrbitalDynamics.Artifact.JsonSafety
 
   @stable_id ~r/^[A-Za-z0-9][A-Za-z0-9._:@-]*$/
@@ -40,7 +49,7 @@ defmodule OrbitalDynamics.Optimizer.HardFeasibility do
   def capabilities do
     %{
       mode: :hard,
-      option: :hard_feasibility,
+      option: :feasibility,
       evaluation_contract: "candidate_feasibility.v1",
       outcome_contract: "local_search_recommendation_outcome.v1",
       evidence_registry_contract: SourceEvidenceRegistry.schema_contract(),
@@ -52,67 +61,83 @@ defmodule OrbitalDynamics.Optimizer.HardFeasibility do
     }
   end
 
-  def model_limits, do: @model_limits
+  @doc "Model limits of one candidate feasibility evaluation."
+  def evaluation_model_limits, do: @model_limits
 
   def registry_summary(config),
     do: Map.take(config.registry, ["schema_contract", "id", "trust_boundary"])
 
-  def search_model_limits(legacy_limits) do
-    legacy_limits
+  @impl true
+  def mode, do: "hard"
+
+  @impl true
+  def model_limits(search_limits) do
+    search_limits
     |> Enum.reject(&(&1 == "no_constraint_or_feasibility_evaluation_beyond_bounds"))
     |> Kernel.++(@model_limits)
     |> Enum.uniq()
   end
 
+  @impl true
+  def result_fields(config, selected, eligible_count, infeasible_count) do
+    %{
+      "source_evidence_registry" => registry_summary(config),
+      "recommendation_outcome" => outcome(selected, eligible_count, infeasible_count)
+    }
+  end
+
+  @impl true
+  def assumptions(_config) do
+    %{
+      "hard_feasibility" =>
+        "caller_supplied_trusted_composition_registry_and_typed_candidate_evidence",
+      "registry_authentication" => "not_provided"
+    }
+  end
+
   def parameter_content_identity(parameters),
     do: SourceEvidenceRegistry.parameter_content_identity(parameters)
 
-  def prepare(opts, alternatives) do
-    if Keyword.has_key?(opts, :hard_feasibility) do
-      config =
-        opts
-        |> Keyword.fetch!(:hard_feasibility)
-        |> JsonSafety.normalize_input!("hard_feasibility")
+  @impl true
+  def prepare(config, alternatives) do
+    config = JsonSafety.normalize_input!(config, "hard_feasibility")
 
-      unless is_map(config), do: raise(ArgumentError, "hard_feasibility must be a map")
-      reject_unknown!(config, @config_fields, "hard_feasibility")
+    unless is_map(config), do: raise(ArgumentError, "hard_feasibility must be a map")
+    reject_unknown!(config, @config_fields, "hard_feasibility")
 
-      unless config["mode"] == "hard",
-        do: raise(ArgumentError, "hard_feasibility.mode must be :hard or \"hard\"")
+    unless config["mode"] == "hard",
+      do: raise(ArgumentError, "hard_feasibility.mode must be :hard or \"hard\"")
 
-      registry = SourceEvidenceRegistry.normalize!(config["evidence_registry"])
-      rows = Map.get(config, "candidates", [])
+    registry = SourceEvidenceRegistry.normalize!(config["evidence_registry"])
+    rows = Map.get(config, "candidates", [])
 
-      unless is_list(rows) and Enum.all?(rows, &is_map/1),
-        do: raise(ArgumentError, "hard_feasibility candidates must be a list of maps")
+    unless is_list(rows) and Enum.all?(rows, &is_map/1),
+      do: raise(ArgumentError, "hard_feasibility candidates must be a list of maps")
 
-      ids = Enum.map(rows, &candidate_id!/1)
-      alternative_ids = MapSet.new(alternatives, & &1["id"])
+    ids = Enum.map(rows, &candidate_id!/1)
+    alternative_ids = MapSet.new(alternatives, & &1["id"])
 
-      if duplicate?(ids),
-        do: raise(ArgumentError, "hard_feasibility contains duplicate candidate evidence")
+    if duplicate?(ids),
+      do: raise(ArgumentError, "hard_feasibility contains duplicate candidate evidence")
 
-      case Enum.find(ids, &(not MapSet.member?(alternative_ids, &1))) do
-        nil -> :ok
-        id -> raise ArgumentError, "hard_feasibility identifies unknown alternative #{id}"
-      end
-
-      case Enum.find(Map.keys(registry["entries"]), &(not MapSet.member?(alternative_ids, &1))) do
-        nil -> :ok
-        id -> raise ArgumentError, "source evidence registry identifies unknown alternative #{id}"
-      end
-
-      {:hard,
-       %{
-         registry: registry,
-         registry_id: registry["id"],
-         candidates: Map.new(rows, &{&1["alternative_id"], &1})
-       }}
-    else
-      :legacy
+    case Enum.find(ids, &(not MapSet.member?(alternative_ids, &1))) do
+      nil -> :ok
+      id -> raise ArgumentError, "hard_feasibility identifies unknown alternative #{id}"
     end
+
+    case Enum.find(Map.keys(registry["entries"]), &(not MapSet.member?(alternative_ids, &1))) do
+      nil -> :ok
+      id -> raise ArgumentError, "source evidence registry identifies unknown alternative #{id}"
+    end
+
+    %{
+      registry: registry,
+      registry_id: registry["id"],
+      candidates: Map.new(rows, &{&1["alternative_id"], &1})
+    }
   end
 
+  @impl true
   def evaluate(alternative, config) do
     registry_entry = config.registry["entries"][alternative["id"]]
     candidate = config.candidates[alternative["id"]]

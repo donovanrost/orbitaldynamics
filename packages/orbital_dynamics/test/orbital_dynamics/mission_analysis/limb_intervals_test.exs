@@ -1,7 +1,8 @@
 defmodule OrbitalDynamics.MissionAnalysis.LimbIntervalsTest do
   use ExUnit.Case, async: true
   alias OrbitalDynamics.Vector3, as: V
-  alias OrbitalDynamics.MissionAnalysis.{ConstellationScaling, ReferenceMission, SphericalScene}
+  alias OrbitalDynamics.MissionAnalysis.{ConstellationScaling, ReferenceMission}
+  alias OrbitalDynamics.SphericalScene
   alias OrbitalDynamics.MissionAnalysis.Attitude.Reference
   alias OrbitalDynamics.MissionAnalysis.Path.LimbIntervals
 

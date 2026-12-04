@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.MissionAnalysis.Environment do
+defmodule OrbitalDynamics.SphericalScene.Environment do
   @moduledoc """
   A replaceable, explicitly framed environment for spherical surface analysis.
 

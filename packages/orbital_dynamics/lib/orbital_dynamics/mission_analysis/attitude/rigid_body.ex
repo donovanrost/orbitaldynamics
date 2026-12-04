@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.MissionAnalysis.Attitude.RigidBody do
   @moduledoc "Ideal rigid-body torque demand in declared body principal axes; no wheel allocation, stored wheel momentum or external disturbances."
-  alias OrbitalDynamics.MissionAnalysis.Input
-  alias OrbitalDynamics.MissionAnalysis.Attitude.Quaternion, as: Q
+  alias OrbitalDynamics.Arguments
+  alias OrbitalDynamics.Quaternion, as: Q
   alias OrbitalDynamics.Vector3, as: V
   @rad :math.pi() / 180
 
@@ -14,8 +14,8 @@ defmodule OrbitalDynamics.MissionAnalysis.Attitude.RigidBody do
                "rigid_body requires frame: :body_principal_axes, principal_moments_kg_m2 and max_body_torque_nm"
              )
 
-    moments = Input.vector!(c.principal_moments_kg_m2, "principal inertia kg m^2")
-    capacity = Input.vector!(c.max_body_torque_nm, "body torque capacity Nm")
+    moments = Arguments.vector!(c.principal_moments_kg_m2, "principal inertia kg m^2")
+    capacity = Arguments.vector!(c.max_body_torque_nm, "body torque capacity Nm")
 
     unless Enum.all?(Tuple.to_list(moments), &(&1 > 0)) and
              Enum.all?(Tuple.to_list(capacity), &(&1 > 0)),
@@ -55,13 +55,13 @@ defmodule OrbitalDynamics.MissionAnalysis.Attitude.RigidBody do
 
     w =
       pose["angular_velocity_inertial_deg_s"]
-      |> Input.vector!("angular velocity")
+      |> Arguments.vector!("angular velocity")
       |> V.scale(@rad)
       |> then(&Q.rotate(Q.inverse(q), &1))
 
     a =
       pose["angular_acceleration_inertial_deg_s2"]
-      |> Input.vector!("angular acceleration")
+      |> Arguments.vector!("angular acceleration")
       |> V.scale(@rad)
       |> then(&Q.rotate(Q.inverse(q), &1))
 

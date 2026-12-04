@@ -28,9 +28,9 @@ defmodule OrbitalDynamics.MissionAnalysis.Resource.RunnerTest do
     def pointing(state, c, _),
       do:
         {:ok,
-         OrbitalDynamics.MissionAnalysis.Attitude.Pointing.new!(
+         OrbitalDynamics.Pointing.new!(
            state.frame,
-           OrbitalDynamics.MissionAnalysis.Attitude.Quaternion.increment({0, 0, c["angle"]})
+           OrbitalDynamics.Quaternion.increment({0, 0, c["angle"]})
          )}
   end
 

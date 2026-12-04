@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.CampaignPlanner.LocalSearchSupport do
   alias OrbitalDynamics.{Epoch, ResultSet}
-  alias OrbitalDynamics.Optimizer.SourceEvidenceRegistry
+  alias OrbitalDynamics.CampaignPlanner.SourceEvidenceRegistry
   alias OrbitalDynamics.Search.Local
 
   def campaign do

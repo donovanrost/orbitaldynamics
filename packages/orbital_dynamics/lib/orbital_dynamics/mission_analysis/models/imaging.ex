@@ -8,7 +8,8 @@ defmodule OrbitalDynamics.MissionAnalysis.Models.Imaging do
   """
   @behaviour OrbitalDynamics.MissionAnalysis.Model
   alias OrbitalDynamics.MissionAnalysis.Path.CheckResult
-  alias OrbitalDynamics.MissionAnalysis.{Evaluation, SphericalScene}
+  alias OrbitalDynamics.MissionAnalysis.Evaluation
+  alias OrbitalDynamics.SphericalScene
   alias OrbitalDynamics.MissionAnalysis.Models.SurfaceSupport, as: Support
 
   @impl true
@@ -198,7 +199,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Models.Imaging do
       if direction == nil,
         do: {:unknown, :pointing_direction_undefined},
         else:
-          OrbitalDynamics.MissionAnalysis.Attitude.Pointing.from_direction(
+          OrbitalDynamics.Pointing.from_direction(
             direction,
             state.frame,
             configuration

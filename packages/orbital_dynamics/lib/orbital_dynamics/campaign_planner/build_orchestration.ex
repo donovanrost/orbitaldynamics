@@ -27,7 +27,8 @@ defmodule OrbitalDynamics.CampaignPlanner.BuildOrchestration do
     ValueEncoding
   }
 
-  alias OrbitalDynamics.{Optimizer, ResourceFilter, ResourceProjection, ResultSet, Timeline}
+  alias OrbitalDynamics.{ResourceFilter, ResourceProjection, ResultSet, Timeline}
+  alias OrbitalDynamics.CampaignPlanner.GreedyOptimizerContract
 
   def build(%ResultSet{} = result_set, campaign, generated_at) do
     policy = Map.get(campaign, "scoring_policy", %{})
@@ -113,7 +114,7 @@ defmodule OrbitalDynamics.CampaignPlanner.BuildOrchestration do
       )
 
     optimizer_contract =
-      Optimizer.greedy_timeline_contract(candidates, timelines,
+      GreedyOptimizerContract.build(candidates, timelines,
         plan_id: plan_id,
         constraints: constraints,
         scoring_policy: policy

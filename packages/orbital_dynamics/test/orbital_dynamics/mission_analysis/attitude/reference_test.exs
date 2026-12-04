@@ -1,9 +1,11 @@
 defmodule OrbitalDynamics.MissionAnalysis.Attitude.ReferenceTest do
   use ExUnit.Case, async: true
   alias OrbitalDynamics.{Vector3}
-  alias OrbitalDynamics.MissionAnalysis.{ReferenceMission, SphericalScene}
+  alias OrbitalDynamics.MissionAnalysis.ReferenceMission
+  alias OrbitalDynamics.SphericalScene
   alias OrbitalDynamics.MissionAnalysis.Models.{Imaging, Illumination}
-  alias OrbitalDynamics.MissionAnalysis.Attitude.{Reference, Quaternion}
+  alias OrbitalDynamics.MissionAnalysis.Attitude.Reference
+  alias OrbitalDynamics.Quaternion
 
   defp inputs do
     mission =

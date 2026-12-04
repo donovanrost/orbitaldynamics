@@ -108,7 +108,7 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
     assert {:ok, _report} = Schema.validate_artifact(round_tripped)
 
     assert {:ok, verification} =
-             Optimizer.verify_local_search_certificate(
+             Optimizer.LocalSearchCertificate.verify(
                round_tripped,
                @seed,
                source_evidence(@candidate_ids),
@@ -144,7 +144,12 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
       |> Enum.reverse()
       |> source_evidence()
 
-    assert Optimizer.certified_local_search(@seed, reversed_input_order, &evaluator/2, @opts) ==
+    assert Optimizer.LocalSearchCertificate.build(
+             @seed,
+             reversed_input_order,
+             &evaluator/2,
+             @opts
+           ) ==
              certificate
   end
 
@@ -152,7 +157,7 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
     opts = Keyword.put(@opts, :evaluation_budget, 2)
 
     certificate =
-      Optimizer.certified_local_search(
+      Optimizer.LocalSearchCertificate.build(
         @seed,
         source_evidence(@candidate_ids),
         &evaluator/2,
@@ -182,7 +187,7 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
     assert {:ok, _report} = Schema.validate_artifact(certificate)
 
     assert {:ok, %{"status" => "verified"}} =
-             Optimizer.verify_local_search_certificate(
+             Optimizer.LocalSearchCertificate.verify(
                certificate,
                @seed,
                source_evidence(@candidate_ids),
@@ -201,7 +206,7 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
     end
 
     certificate =
-      Optimizer.certified_local_search(
+      Optimizer.LocalSearchCertificate.build(
         @seed,
         source_evidence(@candidate_ids),
         reject_all,
@@ -229,7 +234,7 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
     tampered_certificate = put_in(certificate, ["evaluations", Access.at(0), "score"], 999)
 
     assert {:error, certificate_failure} =
-             Optimizer.verify_local_search_certificate(
+             Optimizer.LocalSearchCertificate.verify(
                tampered_certificate,
                @seed,
                source_evidence(@candidate_ids),
@@ -250,7 +255,7 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
       |> put_in(["certificate:seed", "payload", "quality"], "tampered")
 
     assert {:error, source_failure} =
-             Optimizer.verify_local_search_certificate(
+             Optimizer.LocalSearchCertificate.verify(
                certificate,
                @seed,
                tampered_evidence,
@@ -264,7 +269,7 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
 
   test "empty or incomplete finite-space evidence is rejected before evaluation" do
     assert_builder_error(
-      Optimizer.certified_local_search(
+      Optimizer.LocalSearchCertificate.build(
         @seed,
         %{},
         &evaluator/2,
@@ -274,7 +279,7 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
     )
 
     assert_builder_error(
-      Optimizer.certified_local_search(@seed, %{}, &evaluator/2, @opts),
+      Optimizer.LocalSearchCertificate.build(@seed, %{}, &evaluator/2, @opts),
       "$.source_evidence"
     )
   end
@@ -343,7 +348,7 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
     assert get_in(rejected_move_schema, ["properties", "move", "additionalProperties"]) == false
 
     heuristic =
-      Optimizer.explainable_local_search(
+      Optimizer.LocalSearch.explainable(
         %{"x" => 1},
         fn parameters ->
           %{"value" => parameters["x"]}
@@ -355,7 +360,7 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
     refute Map.has_key?(heuristic, "schema_contract")
     refute Map.has_key?(heuristic, "claim")
 
-    capabilities = Optimizer.capabilities()
+    capabilities = OrbitalDynamics.capability_catalog().planning.optimizer
     assert capabilities.local_search_models == ["deterministic_bounded_axis_step_local_search"]
 
     assert capabilities.local_search_optimization_certificate.artifact_contract ==
@@ -483,7 +488,7 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
     assert is_binary(string_certificate["id"])
 
     atom_seed_result =
-      Optimizer.certified_local_search(
+      Optimizer.LocalSearchCertificate.build(
         %{x: 1, y: 0},
         source_evidence(@candidate_ids),
         &evaluator/2,
@@ -491,7 +496,7 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
       )
 
     atom_steps_result =
-      Optimizer.certified_local_search(
+      Optimizer.LocalSearchCertificate.build(
         @seed,
         source_evidence(@candidate_ids),
         &evaluator/2,
@@ -499,7 +504,7 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
       )
 
     mixed_seed_result =
-      Optimizer.certified_local_search(
+      Optimizer.LocalSearchCertificate.build(
         %{"x" => 1, "y" => 0, x: 1},
         source_evidence(@candidate_ids),
         &evaluator/2,
@@ -541,13 +546,13 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
         LocalSearchCertificate.build(:not_a_map, %{}, &evaluator/2, @opts)
       end,
       fn ->
-        Optimizer.certified_local_search(@seed, :not_a_map, &evaluator/2, @opts)
+        Optimizer.LocalSearchCertificate.build(@seed, :not_a_map, &evaluator/2, @opts)
       end,
       fn ->
         OrbitalDynamics.certified_local_search(@seed, %{}, :not_an_evaluator, @opts)
       end,
       fn ->
-        Optimizer.certified_local_search(@seed, %{}, &evaluator/2, :not_options)
+        Optimizer.LocalSearchCertificate.build(@seed, %{}, &evaluator/2, :not_options)
       end
     ]
 
@@ -580,14 +585,14 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
 
     Enum.each(invalid_options, fn opts ->
       assert {:error, failure} =
-               Optimizer.certified_local_search(@seed, valid_evidence, &evaluator/2, opts)
+               Optimizer.LocalSearchCertificate.build(@seed, valid_evidence, &evaluator/2, opts)
 
       assert failure["reason"] == "builder_input_invalid"
       assert_json_total(failure)
     end)
 
     assert_builder_error(
-      Optimizer.certified_local_search(
+      Optimizer.LocalSearchCertificate.build(
         %{"x" => @max_float},
         %{},
         &evaluator/2,
@@ -623,7 +628,7 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
         |> put_in(["certificate:seed", "payload", "unsafe"], unsafe_value)
 
       assert_builder_error(
-        Optimizer.certified_local_search(@seed, evidence, &evaluator/2, @opts),
+        Optimizer.LocalSearchCertificate.build(@seed, evidence, &evaluator/2, @opts),
         "$.source_evidence"
       )
     end)
@@ -644,7 +649,7 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
         |> Map.put("certificate:seed", malformed_entry)
 
       assert {:error, failure} =
-               Optimizer.certified_local_search(@seed, evidence, &evaluator/2, @opts)
+               Optimizer.LocalSearchCertificate.build(@seed, evidence, &evaluator/2, @opts)
 
       assert failure["reason"] == "builder_input_invalid"
       assert_json_total(failure)
@@ -694,7 +699,7 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
       evaluator = fn _parameters, _evidence -> invalid_result end
 
       assert {:error, failure} =
-               Optimizer.certified_local_search(
+               Optimizer.LocalSearchCertificate.build(
                  @seed,
                  source_evidence(@candidate_ids),
                  evaluator,
@@ -709,7 +714,7 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
 
   test "schema and router boundaries reject every term and selector shape without raising" do
     certificate = build_certificate()
-    {:ok, contract} = Schema.contract("local_search_optimization_certificate.v1")
+    assert {:ok, _contract} = Schema.contract("local_search_optimization_certificate.v1")
     port = Port.open({:spawn_executable, System.find_executable("cat")}, [])
     on_exit(fn -> if Port.info(port), do: Port.close(port) end)
 
@@ -1381,7 +1386,7 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
 
     facades = [
       &LocalSearchCertificate.verify/5,
-      &Optimizer.verify_local_search_certificate/5,
+      &Optimizer.LocalSearchCertificate.verify/5,
       &OrbitalDynamics.verify_local_search_certificate/5
     ]
 
@@ -1502,7 +1507,7 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
 
     Enum.each([fn -> :id end, self(), make_ref(), :certificate_id, <<255>>], fn unsafe_id ->
       assert {:error, report} =
-               Optimizer.verify_local_search_certificate(
+               Optimizer.LocalSearchCertificate.verify(
                  Map.put(certificate, "id", unsafe_id),
                  @seed,
                  source_evidence(@candidate_ids),
@@ -1523,7 +1528,7 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
       |> put_in(["certificate:seed", "id"], "source:certificate:seed\n")
 
     assert_builder_error(
-      Optimizer.certified_local_search(@seed, evidence, &evaluator/2, @opts),
+      Optimizer.LocalSearchCertificate.build(@seed, evidence, &evaluator/2, @opts),
       "$.source_evidence.certificate:seed.id"
     )
 
@@ -1547,7 +1552,7 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
       |> put_in(["certificate:seed", "revision"], "revision:1\n")
 
     assert_builder_error(
-      Optimizer.certified_local_search(@seed, evidence, &evaluator/2, @opts),
+      Optimizer.LocalSearchCertificate.build(@seed, evidence, &evaluator/2, @opts),
       "$.source_evidence.certificate:seed.revision"
     )
 
@@ -1566,7 +1571,7 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
 
   test "newline-terminated stable IDs and local parameter names are rejected" do
     assert_builder_error(
-      Optimizer.certified_local_search(
+      Optimizer.LocalSearchCertificate.build(
         @seed,
         source_evidence(@candidate_ids),
         &evaluator/2,
@@ -1576,7 +1581,7 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
     )
 
     assert_builder_error(
-      Optimizer.certified_local_search(
+      Optimizer.LocalSearchCertificate.build(
         @seed,
         source_evidence(@candidate_ids),
         &evaluator/2,
@@ -1592,7 +1597,7 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
     end
 
     assert {:error, failure} =
-             Optimizer.certified_local_search(
+             Optimizer.LocalSearchCertificate.build(
                @seed,
                source_evidence(@candidate_ids),
                bad_evaluator,
@@ -1747,7 +1752,7 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
       end
 
       assert {:error, failure} =
-               Optimizer.certified_local_search(
+               Optimizer.LocalSearchCertificate.build(
                  @seed,
                  source_evidence(@candidate_ids),
                  evaluator,
@@ -1780,7 +1785,7 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
 
     Enum.each(evaluators, fn {evaluator, expected_kind} ->
       assert {:error, failure} =
-               Optimizer.certified_local_search(
+               Optimizer.LocalSearchCertificate.build(
                  @seed,
                  source_evidence(@candidate_ids),
                  evaluator,
@@ -1839,7 +1844,7 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
           wait_forever()
         end
 
-        Optimizer.certified_local_search(
+        Optimizer.LocalSearchCertificate.build(
           @seed,
           source_evidence(@candidate_ids),
           evaluator,
@@ -1862,7 +1867,7 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
       |> put_in(["certificate:seed", "payload", "nullable"], nil)
 
     assert %{} =
-             Optimizer.certified_local_search(@seed, nil_evidence, &evaluator/2, @opts)
+             Optimizer.LocalSearchCertificate.build(@seed, nil_evidence, &evaluator/2, @opts)
 
     unsafe_values = [
       :atom_value,
@@ -1883,7 +1888,7 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
         |> put_in(["certificate:seed", "payload", "unsafe"], unsafe_value)
 
       assert_builder_error(
-        Optimizer.certified_local_search(@seed, evidence, &evaluator/2, @opts),
+        Optimizer.LocalSearchCertificate.build(@seed, evidence, &evaluator/2, @opts),
         "$.source_evidence"
       )
     end)
@@ -1902,7 +1907,7 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
         |> put_in(["certificate:seed", "payload", "unsafe_map"], unsafe_map)
 
       assert_builder_error(
-        Optimizer.certified_local_search(@seed, evidence, &evaluator/2, @opts),
+        Optimizer.LocalSearchCertificate.build(@seed, evidence, &evaluator/2, @opts),
         "$.source_evidence"
       )
     end)
@@ -1935,7 +1940,7 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
     end
 
     assert {:error, failure} =
-             Optimizer.certified_local_search(
+             Optimizer.LocalSearchCertificate.build(
                @seed,
                source_evidence(@candidate_ids),
                evaluator,
@@ -1949,7 +1954,7 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
   end
 
   defp build_certificate(opts \\ @opts) do
-    Optimizer.certified_local_search(
+    Optimizer.LocalSearchCertificate.build(
       @seed,
       source_evidence(@candidate_ids),
       &evaluator/2,
@@ -1958,11 +1963,11 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
   end
 
   defp build_with_evidence(evidence) do
-    Optimizer.certified_local_search(@seed, evidence, &evaluator/2, @opts)
+    Optimizer.LocalSearchCertificate.build(@seed, evidence, &evaluator/2, @opts)
   end
 
   defp verify(certificate, evaluator_fun, opts) do
-    Optimizer.verify_local_search_certificate(
+    Optimizer.LocalSearchCertificate.verify(
       certificate,
       @seed,
       source_evidence(@candidate_ids),
@@ -2048,7 +2053,7 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
     certificate = build_certificate()
 
     assert {:error, report} =
-             Optimizer.verify_local_search_certificate(
+             Optimizer.LocalSearchCertificate.verify(
                certificate,
                @seed,
                source_evidence(@candidate_ids),

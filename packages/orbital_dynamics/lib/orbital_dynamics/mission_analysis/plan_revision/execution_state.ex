@@ -1,8 +1,8 @@
 defmodule OrbitalDynamics.MissionAnalysis.PlanRevision.ExecutionState do
   @moduledoc "Validated common-epoch declared state and a bounded closed-request ledger."
-  alias OrbitalDynamics.MissionAnalysis.Input
+  alias OrbitalDynamics.Arguments
   alias OrbitalDynamics.MissionAnalysis.Models.SurfaceSupport, as: S
-  alias OrbitalDynamics.MissionAnalysis.Attitude.Quaternion
+  alias OrbitalDynamics.Quaternion
   alias OrbitalDynamics.MissionAnalysis.Scheduling.{Commitments, Reference}
   alias OrbitalDynamics.MissionAnalysis.PlanRevision.Snapshot
   @placement ~w(request_id asset_id starts_at_s ends_at_s)
@@ -42,7 +42,7 @@ defmodule OrbitalDynamics.MissionAnalysis.PlanRevision.ExecutionState do
                Regex.match?(~r/\A[0-9a-f]{64}\z/, e["state_update_sha256"]),
              do: raise(ArgumentError, "execution ledger does not match the planning boundary")
 
-      Input.id!(e["source_id"])
+      Arguments.id!(e["source_id"])
 
       unless is_map(e["last_update"]) and
                Snapshot.digest(e["last_update"]) == e["state_update_sha256"] and
@@ -118,15 +118,15 @@ defmodule OrbitalDynamics.MissionAnalysis.PlanRevision.ExecutionState do
             "archived request"
           )
 
-          Input.id!(r["id"])
-          Input.number!(row["reported_at_s"], "closed request time", -1.0e12, e["as_of_s"])
+          Arguments.id!(r["id"])
+          Arguments.number!(row["reported_at_s"], "closed request time", -1.0e12, e["as_of_s"])
 
           unless row["status"] in ~w(completed expired),
             do: raise(ArgumentError, "invalid closed request status")
 
-          duration = Input.positive!(r["duration_s"], "archived request duration")
-          start = Input.number!(r["starts_at_s"], "archived request start", -1.0e12, 1.0e12)
-          stop = Input.number!(r["ends_at_s"], "archived request end", start, 1.0e12)
+          duration = Arguments.positive!(r["duration_s"], "archived request duration")
+          start = Arguments.number!(r["starts_at_s"], "archived request start", -1.0e12, 1.0e12)
+          stop = Arguments.number!(r["ends_at_s"], "archived request end", start, 1.0e12)
 
           if row["status"] == "expired" and
                stop - duration >=
@@ -181,8 +181,8 @@ defmodule OrbitalDynamics.MissionAnalysis.PlanRevision.ExecutionState do
       "state update"
     )
 
-    Input.id!(u["revision_id"])
-    Input.id!(u["source_id"])
+    Arguments.id!(u["revision_id"])
+    Arguments.id!(u["source_id"])
 
     unless u["expected_baseline_id"] == snapshot["snapshot_id"],
       do: raise(ArgumentError, "state update expected a different baseline")
@@ -192,7 +192,7 @@ defmodule OrbitalDynamics.MissionAnalysis.PlanRevision.ExecutionState do
        do: raise(ArgumentError, "motion confirmation expected a different parent snapshot")
 
     h = source["study"]["horizon"]
-    t = Input.number!(u["as_of_s"], "state update epoch", h["starts_at_s"], h["ends_at_s"])
+    t = Arguments.number!(u["as_of_s"], "state update epoch", h["starts_at_s"], h["ends_at_s"])
 
     unless t > h["starts_at_s"] and t < h["ends_at_s"] and u["time_scale"] == "utc" and
              u["frame"] == "eci_j2000",
@@ -294,8 +294,8 @@ defmodule OrbitalDynamics.MissionAnalysis.PlanRevision.ExecutionState do
       unless abs(norm_squared - 1) <= 1.0e-6,
         do: raise(ArgumentError, "state quaternion must be unit length")
 
-      Input.vector!(a["angular_velocity_inertial_deg_s"], "state angular velocity")
-      budgets = Input.budgets!(a["resource_budgets"])
+      Arguments.vector!(a["angular_velocity_inertial_deg_s"], "state angular velocity")
+      budgets = Arguments.budgets!(a["resource_budgets"])
 
       unless Enum.sort(Map.keys(budgets)) == Enum.sort(Map.keys(asset["resource_budgets"])) and
                Enum.all?(budgets, fn {key, value} ->
@@ -340,7 +340,7 @@ defmodule OrbitalDynamics.MissionAnalysis.PlanRevision.ExecutionState do
                do: raise(ArgumentError, "state requires every thermal node")
 
         Enum.each(values, fn {_, t} ->
-          Input.number!(t, "reported temperature", 0.000001, 1.0e12)
+          Arguments.number!(t, "reported temperature", 0.000001, 1.0e12)
         end)
       end
 
@@ -351,12 +351,12 @@ defmodule OrbitalDynamics.MissionAnalysis.PlanRevision.ExecutionState do
                do: raise(ArgumentError, "state requires every configured wheel array")
 
         Enum.each(wheels, fn model ->
-          Input.vector!(a["wheel_momentum_nms"][model["id"]], "reported wheel momentum")
+          Arguments.vector!(a["wheel_momentum_nms"][model["id"]], "reported wheel momentum")
         end)
       end
 
       Enum.each(batteries, fn model ->
-        Input.number!(
+        Arguments.number!(
           a["battery_energy_wh"][model["id"]],
           "reported battery energy",
           0,
@@ -627,6 +627,6 @@ defmodule OrbitalDynamics.MissionAnalysis.PlanRevision.ExecutionState do
     unless is_list(ids) and length(ids) <= 100 and length(Enum.uniq(ids)) == length(ids),
       do: raise(ArgumentError, "state request IDs must be bounded and unique")
 
-    Enum.each(ids, &Input.id!/1)
+    Enum.each(ids, &Arguments.id!/1)
   end
 end

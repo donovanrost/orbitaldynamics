@@ -24,7 +24,7 @@ defmodule OrbitalDynamics.OptimizerTest do
              deterministic_ordering: deterministic_ordering,
              preserved_lineage_fields: preserved_lineage_fields,
              known_limits: known_limits
-           } = Optimizer.capabilities()
+           } = OrbitalDynamics.capability_catalog().planning.optimizer
 
     assert "scenario_ranking_pairwise_delta" in comparison_models
     assert "objective_vector_pareto_frontier" in comparison_models
@@ -82,7 +82,7 @@ defmodule OrbitalDynamics.OptimizerTest do
     end
 
     result =
-      Optimizer.explainable_local_search(
+      Optimizer.LocalSearch.explainable(
         %{burn_epoch_s: 60.0, tangential_delta_v_km_s: 0.01},
         score_terms_fun,
         steps: %{burn_epoch_s: 5.0, tangential_delta_v_km_s: 0.002},
@@ -143,7 +143,7 @@ defmodule OrbitalDynamics.OptimizerTest do
              }
            ]
 
-    assert result["model_limits"] == Optimizer.local_search_model_limits()
+    assert result["model_limits"] == Optimizer.LocalSearch.model_limits()
     assert "score_is_sum_of_caller_supplied_terms" in result["model_limits"]
 
     assert "caller_must_supply_a_pure_deterministic_score_terms_function" in result[
@@ -156,7 +156,7 @@ defmodule OrbitalDynamics.OptimizerTest do
 
   test "resolves local-search score ties by generation order then alternative id" do
     result =
-      Optimizer.explainable_local_search(%{x: 10.0}, fn _parameters -> %{flat: 1.0} end,
+      Optimizer.LocalSearch.explainable(%{x: 10.0}, fn _parameters -> %{flat: 1.0} end,
         steps: %{x: 2.0},
         id_prefix: "tie"
       )
@@ -174,7 +174,7 @@ defmodule OrbitalDynamics.OptimizerTest do
 
   test "rejects invalid local-search scoring and direction inputs" do
     assert_raise ArgumentError, ~r/objective_direction must be/, fn ->
-      Optimizer.explainable_local_search(%{x: 1.0}, fn _ -> %{score: 1.0} end,
+      Optimizer.LocalSearch.explainable(%{x: 1.0}, fn _ -> %{score: 1.0} end,
         steps: %{x: 0.5},
         objective_direction: :sideways
       )
@@ -183,15 +183,13 @@ defmodule OrbitalDynamics.OptimizerTest do
     assert_raise ArgumentError,
                  "score_terms_fun must return a non-empty numeric map for local:seed",
                  fn ->
-                   Optimizer.explainable_local_search(%{x: 1.0}, fn _ -> 1.0 end,
-                     steps: %{x: 0.5}
-                   )
+                   Optimizer.LocalSearch.explainable(%{x: 1.0}, fn _ -> 1.0 end, steps: %{x: 0.5})
                  end
 
     assert_raise ArgumentError,
                  "score_terms_fun must return named numeric contributions for local:seed",
                  fn ->
-                   Optimizer.explainable_local_search(%{x: 1.0}, fn _ -> %{score: "opaque"} end,
+                   Optimizer.LocalSearch.explainable(%{x: 1.0}, fn _ -> %{score: "opaque"} end,
                      steps: %{x: 0.5}
                    )
                  end
@@ -234,7 +232,7 @@ defmodule OrbitalDynamics.OptimizerTest do
     ]
 
     contract =
-      Optimizer.greedy_timeline_contract(candidates, timelines,
+      OrbitalDynamics.CampaignPlanner.GreedyOptimizerContract.build(candidates, timelines,
         plan_id: "campaign_plan:leo",
         constraints: %{"max_timeline_activities" => 2},
         scoring_policy: %{"target_value_weight" => 1.0}
@@ -265,7 +263,7 @@ defmodule OrbitalDynamics.OptimizerTest do
     ]
 
     comparison =
-      Optimizer.compare_rankings(left, right,
+      Optimizer.Comparison.compare_rankings(left, right,
         left_label: "grid",
         right_label: "monte_carlo",
         objective_direction: "maximize"
@@ -316,7 +314,7 @@ defmodule OrbitalDynamics.OptimizerTest do
     ]
 
     report =
-      Optimizer.ranking_comparison_report(left, right,
+      Optimizer.Comparison.ranking_comparison_report(left, right,
         objective_direction: "maximize",
         source: "operator.supplied_rankings"
       )
@@ -341,7 +339,7 @@ defmodule OrbitalDynamics.OptimizerTest do
 
   test "builds schema-versioned ranking comparison reports" do
     report =
-      Optimizer.ranking_comparison_report(
+      Optimizer.Comparison.ranking_comparison_report(
         [%{scenario_id: "burn_a", objective: "final_radius_km", value: 7010.0}],
         [%{scenario_id: "burn_b", objective: "final_radius_km", value: 7020.0}],
         source: "study_benchmark.rankings",
@@ -352,7 +350,7 @@ defmodule OrbitalDynamics.OptimizerTest do
     assert report["source"] == "study_benchmark.rankings"
     assert report["row_count"] == 2
     assert report["winner"]["changed"] == true
-    assert report["model_limits"] == Optimizer.ranking_comparison_model_limits()
+    assert report["model_limits"] == Optimizer.Comparison.ranking_comparison_model_limits()
 
     assert {:ok, %{"schema_contract" => "ranking_comparison_report.v1"}} =
              Schema.validate_artifact(report)
@@ -387,7 +385,7 @@ defmodule OrbitalDynamics.OptimizerTest do
     ]
 
     report =
-      Optimizer.pareto_frontier_report(rows,
+      Optimizer.Comparison.pareto_frontier_report(rows,
         source: "strategy.branch_objectives",
         objective_directions: %{coverage: "maximize", risk: "minimize"}
       )
@@ -399,7 +397,7 @@ defmodule OrbitalDynamics.OptimizerTest do
     assert report["objective_count"] == 2
     assert report["frontier_ids"] == ["balanced", "coverage_leader", "ignored_no_numeric"]
     assert report["dominated_ids"] == ["dominated"]
-    assert report["model_limits"] == Optimizer.pareto_frontier_model_limits()
+    assert report["model_limits"] == Optimizer.Comparison.pareto_frontier_model_limits()
 
     assert report["objective_directions"] == %{
              "coverage" => "maximize",
@@ -436,7 +434,7 @@ defmodule OrbitalDynamics.OptimizerTest do
     ]
 
     report =
-      Optimizer.pareto_frontier_report(rows,
+      Optimizer.Comparison.pareto_frontier_report(rows,
         objective_directions: %{coverage: "maximize", risk: "minimize"}
       )
 

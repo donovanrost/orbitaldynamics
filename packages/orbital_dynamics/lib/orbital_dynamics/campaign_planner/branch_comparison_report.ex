@@ -9,7 +9,7 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchComparisonReport do
     StrategyRecommendation
   }
 
-  alias OrbitalDynamics.Optimizer
+  alias OrbitalDynamics.Optimizer.Comparison
 
   def report(branches, %StrategyRecommendation{} = recommendation, model_limits) do
     recommended_score =
@@ -149,7 +149,7 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchComparisonReport do
   defp maybe_put(map, key, value), do: Map.put(map, key, value)
 
   def ranking_report(input_order_branches, score_ranked_branches) do
-    Optimizer.ranking_comparison_report(
+    Comparison.ranking_comparison_report(
       Enum.map(input_order_branches, &branch_ranking_row/1),
       Enum.map(score_ranked_branches, &branch_ranking_row/1),
       source: "campaign_strategy.branch_comparison_report",
@@ -163,7 +163,7 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchComparisonReport do
   def pareto_frontier_report(%{"rows" => rows}) do
     rows
     |> Enum.map(&branch_pareto_objective_row/1)
-    |> Optimizer.pareto_frontier_report(
+    |> Comparison.pareto_frontier_report(
       source: "campaign_strategy.branch_comparison_report",
       objective_directions: branch_pareto_objective_directions()
     )

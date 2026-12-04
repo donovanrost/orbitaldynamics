@@ -6,7 +6,8 @@ defmodule OrbitalDynamics.MissionAnalysis.ResolutionStudy do
   against the declared finest tested level within caller-specified tolerances.
   It is neither a proof of convergence nor a physical uncertainty bound.
   """
-  alias OrbitalDynamics.MissionAnalysis.{Input, TradeStudy}
+  alias OrbitalDynamics.MissionAnalysis.TradeStudy
+  alias OrbitalDynamics.Arguments
   alias OrbitalDynamics.MissionAnalysis.Models.SurfaceSupport
 
   def run!(levels, evaluator, opts) when is_function(evaluator, 1) do
@@ -16,14 +17,14 @@ defmodule OrbitalDynamics.MissionAnalysis.ResolutionStudy do
     unless Keyword.keyword?(opts) and Enum.sort(Keyword.keys(opts)) == Enum.sort(keys),
       do: raise(ArgumentError, "explicit resolution options required")
 
-    id = Input.id!(opts[:study_id])
-    reference_id = Input.id!(opts[:reference_level_id])
+    id = Arguments.id!(opts[:study_id])
+    reference_id = Arguments.id!(opts[:reference_level_id])
 
     window_tolerance =
-      Input.number!(opts[:window_time_tolerance_s], "window_time_tolerance_s", 0, 1.0e6)
+      Arguments.number!(opts[:window_time_tolerance_s], "window_time_tolerance_s", 0, 1.0e6)
 
     schedule_tolerance =
-      Input.number!(opts[:schedule_time_tolerance_s], "schedule_time_tolerance_s", 0, 1.0e6)
+      Arguments.number!(opts[:schedule_time_tolerance_s], "schedule_time_tolerance_s", 0, 1.0e6)
 
     thresholds = thresholds!(opts[:margin_thresholds])
     validate_levels!(levels, reference_id)
@@ -137,7 +138,7 @@ defmodule OrbitalDynamics.MissionAnalysis.ResolutionStudy do
 
   defp thresholds!(thresholds) when is_map(thresholds) do
     Map.new(thresholds, fn {id, threshold} ->
-      Input.id!(id)
+      Arguments.id!(id)
       SurfaceSupport.fields!(threshold, ~w(unit minimum_headroom), "margin threshold")
 
       unless is_binary(threshold["unit"]) and byte_size(threshold["unit"]) in 1..64,
@@ -147,7 +148,7 @@ defmodule OrbitalDynamics.MissionAnalysis.ResolutionStudy do
        %{
          "unit" => threshold["unit"],
          "minimum_headroom" =>
-           Input.number!(threshold["minimum_headroom"], "minimum_headroom", 0, 1.0e15)
+           Arguments.number!(threshold["minimum_headroom"], "minimum_headroom", 0, 1.0e15)
        }}
     end)
   end
@@ -158,13 +159,13 @@ defmodule OrbitalDynamics.MissionAnalysis.ResolutionStudy do
 
     Enum.each(levels, fn l ->
       SurfaceSupport.fields!(l, ~w(id dimension sample_step_s max_step_s), "resolution level")
-      Input.id!(l["id"])
+      Arguments.id!(l["id"])
 
       unless l["dimension"] in ~w(reference sampling integration),
         do: raise(ArgumentError, "invalid resolution dimension")
 
-      Input.positive!(l["sample_step_s"], "sample_step_s")
-      Input.positive!(l["max_step_s"], "max_step_s")
+      Arguments.positive!(l["sample_step_s"], "sample_step_s")
+      Arguments.positive!(l["max_step_s"], "max_step_s")
     end)
 
     unless length(Enum.uniq_by(levels, & &1["id"])) == length(levels),

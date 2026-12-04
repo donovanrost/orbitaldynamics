@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.MissionAnalysis.Resource.Policy do
   @moduledoc "Explicit dynamic resource models and bounded independent integration cadences."
-  alias OrbitalDynamics.MissionAnalysis.Input
+  alias OrbitalDynamics.Arguments
   alias OrbitalDynamics.Artifact.JsonSafety
   @enforce_keys [:assets, :sample_steps_s, :max_intervals_per_asset, :max_evaluations]
   defstruct @enforce_keys
@@ -16,14 +16,14 @@ defmodule OrbitalDynamics.MissionAnalysis.Resource.Policy do
     unless is_list(steps) and length(steps) in 1..6,
       do: raise(ArgumentError, "1..6 resource cadences required")
 
-    steps = Enum.map(steps, &Input.number!(&1, "resource cadence", 0.000001, 1.0e6))
+    steps = Enum.map(steps, &Arguments.number!(&1, "resource cadence", 0.000001, 1.0e6))
 
     if length(Enum.uniq(steps)) != length(steps),
       do: raise(ArgumentError, "duplicate resource cadences")
 
     assets =
       Map.new(assets, fn {id, models} ->
-        Input.id!(id)
+        Arguments.id!(id)
 
         unless is_list(models) and length(models) in 1..16,
           do: raise(ArgumentError, "1..16 resource models required per configured asset")
@@ -35,7 +35,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Resource.Policy do
                        Enum.sort(~w(id module configuration exclusive_cost_keys)a),
                    do: raise(ArgumentError, "invalid resource model declaration")
 
-            Input.id!(m.id)
+            Arguments.id!(m.id)
 
             unless is_atom(m.module) and Code.ensure_loaded?(m.module) and
                      Enum.all?([prepare: 3, initial: 1, boundaries: 1, step: 4], fn {f, a} ->
@@ -49,7 +49,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Resource.Policy do
             unless is_list(m.exclusive_cost_keys),
               do: raise(ArgumentError, "exclusive_cost_keys must be explicit")
 
-            Enum.each(m.exclusive_cost_keys, &Input.id!/1)
+            Enum.each(m.exclusive_cost_keys, &Arguments.id!/1)
 
             %{
               m

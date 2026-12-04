@@ -374,7 +374,8 @@ defmodule OrbitalDynamics.MissionAnalysis.Opportunity.RunnerTest do
 
   test "the same runner composes imaging constraints on an explicit non-Earth scene" do
     alias OrbitalDynamics.{CentralBody, Target}
-    alias OrbitalDynamics.MissionAnalysis.{SphericalScene, Environments.Fixed}
+    alias OrbitalDynamics.SphericalScene
+    alias OrbitalDynamics.SphericalScene.FixedEnvironment
     alias OrbitalDynamics.MissionAnalysis.Models.Imaging
     frame = Frame.new!(:toy, :toy, :inertial)
 
@@ -420,7 +421,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Opportunity.RunnerTest do
       )
 
     environment =
-      Fixed.new!(frame, Epoch.new!(0, :tai),
+      FixedEnvironment.new!(frame, Epoch.new!(0, :tai),
         sun_direction: {1, 0, 0},
         rotation_rate_rad_s: 0,
         rotation_angle_rad: 0,
@@ -433,7 +434,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Opportunity.RunnerTest do
         CentralBody.new!(:toy, 1, equatorial_radius_km: 1),
         frame,
         :tai,
-        {Fixed, environment}
+        {FixedEnvironment, environment}
       )
 
     refinement =

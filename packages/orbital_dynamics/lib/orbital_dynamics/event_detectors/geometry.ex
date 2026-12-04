@@ -3,11 +3,13 @@ defmodule OrbitalDynamics.EventDetectors.Geometry do
   alias OrbitalDynamics.Vector3, as: V
   alias OrbitalDynamics.{Frame, Target}
   alias OrbitalDynamics.EventSearch.{Function, Source}
-  alias OrbitalDynamics.MissionAnalysis.{Input, SphericalScene}
-  alias OrbitalDynamics.MissionAnalysis.Attitude.{Pointing, Quaternion}
+  alias OrbitalDynamics.Arguments
+  alias OrbitalDynamics.SphericalScene
+  alias OrbitalDynamics.Pointing
+  alias OrbitalDynamics.Quaternion
 
   def access(id, %SphericalScene{} = scene, %Target{} = target, min_elevation_deg, opts) do
-    Input.number!(min_elevation_deg, "minimum elevation", -90, 90)
+    Arguments.number!(min_elevation_deg, "minimum elevation", -90, 90)
 
     Function.new!(
       id,
@@ -27,7 +29,7 @@ defmodule OrbitalDynamics.EventDetectors.Geometry do
   end
 
   def ground_night(id, %SphericalScene{} = scene, %Target{} = target, max_sun_elevation_deg, opts) do
-    Input.number!(max_sun_elevation_deg, "ground lighting threshold", -90, 90)
+    Arguments.number!(max_sun_elevation_deg, "ground lighting threshold", -90, 90)
 
     Function.new!(
       id,
@@ -47,7 +49,7 @@ defmodule OrbitalDynamics.EventDetectors.Geometry do
   end
 
   def latitude(id, %SphericalScene{} = scene, latitude_deg, opts) do
-    Input.number!(latitude_deg, "latitude", -90, 90)
+    Arguments.number!(latitude_deg, "latitude", -90, 90)
     sine = :math.sin(latitude_deg * :math.pi() / 180)
 
     Function.new!(
@@ -70,7 +72,7 @@ defmodule OrbitalDynamics.EventDetectors.Geometry do
   end
 
   def longitude(id, %SphericalScene{} = scene, longitude_deg, opts) do
-    Input.number!(longitude_deg, "longitude", -180, 180)
+    Arguments.number!(longitude_deg, "longitude", -180, 180)
     angle = longitude_deg * :math.pi() / 180
 
     Function.new!(
@@ -98,9 +100,9 @@ defmodule OrbitalDynamics.EventDetectors.Geometry do
   end
 
   def region(id, %SphericalScene{} = scene, latitude_deg, longitude_deg, angular_radius_deg, opts) do
-    Input.number!(latitude_deg, "region latitude", -90, 90)
-    Input.number!(longitude_deg, "region longitude", -180, 180)
-    Input.number!(angular_radius_deg, "region angular radius", 0.000001, 180)
+    Arguments.number!(latitude_deg, "region latitude", -90, 90)
+    Arguments.number!(longitude_deg, "region longitude", -180, 180)
+    Arguments.number!(angular_radius_deg, "region angular radius", 0.000001, 180)
     lat = latitude_deg * :math.pi() / 180
     lon = longitude_deg * :math.pi() / 180
     center = {:math.cos(lat) * :math.cos(lon), :math.cos(lat) * :math.sin(lon), :math.sin(lat)}
@@ -133,7 +135,7 @@ defmodule OrbitalDynamics.EventDetectors.Geometry do
   end
 
   def relative_distance(id, %Source{} = other, threshold_km, opts) do
-    Input.number!(threshold_km, "relative distance", 0, 1.0e15)
+    Arguments.number!(threshold_km, "relative distance", 0, 1.0e15)
 
     Function.new!(
       id,
@@ -183,7 +185,7 @@ defmodule OrbitalDynamics.EventDetectors.Geometry do
   end
 
   def intersatellite_visibility(id, %Source{} = other, body_radius_km, opts) do
-    Input.positive!(body_radius_km, "occulting radius")
+    Arguments.positive!(body_radius_km, "occulting radius")
 
     Function.new!(
       id,
@@ -220,8 +222,8 @@ defmodule OrbitalDynamics.EventDetectors.Geometry do
 
   def field_of_view(id, %Source{} = target, pose_at, boresight_body, half_angle_deg, opts)
       when is_function(pose_at, 1) do
-    axis = Input.unit!(boresight_body, "FOV body boresight")
-    Input.number!(half_angle_deg, "FOV half angle", 0.000001, 180)
+    axis = Arguments.unit!(boresight_body, "FOV body boresight")
+    Arguments.number!(half_angle_deg, "FOV half angle", 0.000001, 180)
     limit = :math.cos(half_angle_deg * :math.pi() / 180)
 
     Function.new!(
@@ -256,7 +258,7 @@ defmodule OrbitalDynamics.EventDetectors.Geometry do
   end
 
   def angular_separation(id, %Source{} = a, %Source{} = b, threshold_deg, opts) do
-    Input.number!(threshold_deg, "angular separation", 0, 180)
+    Arguments.number!(threshold_deg, "angular separation", 0, 180)
 
     Function.new!(
       id,
@@ -309,8 +311,8 @@ defmodule OrbitalDynamics.EventDetectors.Geometry do
   end
 
   def limb_clearance(id, pose_at, axis_body, body_radius_km, opts) when is_function(pose_at, 1) do
-    axis = Input.unit!(axis_body, "limb body axis")
-    Input.positive!(body_radius_km, "body limb radius")
+    axis = Arguments.unit!(axis_body, "limb body axis")
+    Arguments.positive!(body_radius_km, "body limb radius")
 
     Function.new!(
       id,
@@ -350,7 +352,7 @@ defmodule OrbitalDynamics.EventDetectors.Geometry do
   end
 
   def beta_angle(id, %Source{} = sun, threshold_deg, opts) do
-    Input.number!(threshold_deg, "beta angle threshold", -90, 90)
+    Arguments.number!(threshold_deg, "beta angle threshold", -90, 90)
 
     Function.new!(
       id,

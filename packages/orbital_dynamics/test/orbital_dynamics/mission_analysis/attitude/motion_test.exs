@@ -1,7 +1,9 @@
 defmodule OrbitalDynamics.MissionAnalysis.Attitude.MotionTest do
   use ExUnit.Case, async: true
   alias OrbitalDynamics.Vector3, as: V
-  alias OrbitalDynamics.MissionAnalysis.Attitude.{Motion, Quaternion, Pointing}
+  alias OrbitalDynamics.MissionAnalysis.Attitude.Motion
+  alias OrbitalDynamics.Quaternion
+  alias OrbitalDynamics.Pointing
   alias OrbitalDynamics.Frame
   defp limits, do: %{max_rate_deg_s: 10, max_accel_deg_s2: 5, settling_s: 0}
 

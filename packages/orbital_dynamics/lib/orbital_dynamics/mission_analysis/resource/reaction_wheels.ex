@@ -2,8 +2,9 @@ defmodule OrbitalDynamics.MissionAnalysis.Resource.ReactionWheels do
   @moduledoc "Three orthogonal ideal wheels with signed rotor momentum, motor torque and declared external unloading torque. Prescribed attitude and sampled capacity checks, not closed-loop control."
   @behaviour OrbitalDynamics.MissionAnalysis.Resource.Model
   alias OrbitalDynamics.MissionAnalysis.Path.CheckResult
-  alias OrbitalDynamics.MissionAnalysis.{Input, Models.SurfaceSupport}
-  alias OrbitalDynamics.MissionAnalysis.Attitude.Quaternion, as: Q
+  alias OrbitalDynamics.MissionAnalysis.Models.SurfaceSupport
+  alias OrbitalDynamics.Arguments
+  alias OrbitalDynamics.Quaternion, as: Q
   alias OrbitalDynamics.MissionAnalysis.Path.Result
   alias OrbitalDynamics.Vector3, as: V
   @rad :math.pi() / 180
@@ -22,7 +23,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Resource.ReactionWheels do
     unless is_list(c["wheel_axes_body"]) and length(c["wheel_axes_body"]) == 3,
       do: raise(ArgumentError, "exactly three wheel axes required")
 
-    axes = Enum.map(c["wheel_axes_body"], &Input.vector!(&1, "wheel axis"))
+    axes = Enum.map(c["wheel_axes_body"], &Arguments.vector!(&1, "wheel axis"))
 
     unless Enum.all?(axes, &(abs(V.norm(&1) - 1) <= 1.0e-10)) and
              Enum.all?([{0, 1}, {0, 2}, {1, 2}], fn {a, b} ->
@@ -45,11 +46,11 @@ defmodule OrbitalDynamics.MissionAnalysis.Resource.ReactionWheels do
 
     capacity = positive(c["momentum_capacity_nms"], "wheel momentum capacity")
     motor = positive(c["max_motor_torque_nm"], "wheel motor torque")
-    initial = Input.vector!(c["initial_momentum_nms"], "initial wheel momentum")
-    disturbance = Input.vector!(c["disturbance_torque_body_nm"], "disturbance torque")
+    initial = Arguments.vector!(c["initial_momentum_nms"], "initial wheel momentum")
+    disturbance = Arguments.vector!(c["disturbance_torque_body_nm"], "disturbance torque")
 
     unload_cap =
-      Input.vector!(c["max_unload_torque_body_nm"], "external unloading torque capacity")
+      Arguments.vector!(c["max_unload_torque_body_nm"], "external unloading torque capacity")
 
     unless Enum.all?(Tuple.to_list(unload_cap), &(&1 >= 0)) and is_map(c["unload_modes"]) and
              map_size(c["unload_modes"]) <= 16,
@@ -61,9 +62,9 @@ defmodule OrbitalDynamics.MissionAnalysis.Resource.ReactionWheels do
 
     modes =
       Map.new(c["unload_modes"], fn {name, mode} ->
-        Input.id!(name)
+        Arguments.id!(name)
         SurfaceSupport.fields!(mode, ~w(external_torque_body_nm), "unload mode")
-        torque = Input.vector!(mode["external_torque_body_nm"], "external unload torque")
+        torque = Arguments.vector!(mode["external_torque_body_nm"], "external unload torque")
 
         unless Enum.zip(Tuple.to_list(torque), Tuple.to_list(unload_cap))
                |> Enum.all?(fn {v, cap} -> abs(v) <= cap end),
@@ -107,7 +108,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Resource.ReactionWheels do
   defp state(v), do: Map.new(Enum.zip(@keys, Tuple.to_list(v)))
 
   def step(current, input, dt, s) do
-    Input.number!(dt, "wheel interval duration", 0, 1.0e12)
+    Arguments.number!(dt, "wheel interval duration", 0, 1.0e12)
 
     if Enum.all?(
          [:kinematics_start, :kinematics_mid, :kinematics_end],
@@ -148,9 +149,10 @@ defmodule OrbitalDynamics.MissionAnalysis.Resource.ReactionWheels do
     stationary =
       Enum.all?(
         [start, mid, stop],
-        &(V.norm(Input.vector!(&1["angular_velocity_inertial_deg_s"], "unload rate")) <= 1.0e-8 and
+        &(V.norm(Arguments.vector!(&1["angular_velocity_inertial_deg_s"], "unload rate")) <=
+            1.0e-8 and
             V.norm(
-              Input.vector!(&1["angular_acceleration_inertial_deg_s2"], "unload acceleration")
+              Arguments.vector!(&1["angular_acceleration_inertial_deg_s2"], "unload acceleration")
             ) <= 1.0e-8)
       )
 
@@ -246,14 +248,14 @@ defmodule OrbitalDynamics.MissionAnalysis.Resource.ReactionWheels do
   defp body_rate(p),
     do:
       p["angular_velocity_inertial_deg_s"]
-      |> Input.vector!("wheel body rate")
+      |> Arguments.vector!("wheel body rate")
       |> V.scale(@rad)
       |> then(&Q.rotate(Q.inverse(Q.new!(p["quaternion_wxyz"])), &1))
 
   defp body_accel(p),
     do:
       p["angular_acceleration_inertial_deg_s2"]
-      |> Input.vector!("wheel body acceleration")
+      |> Arguments.vector!("wheel body acceleration")
       |> V.scale(@rad)
       |> then(&Q.rotate(Q.inverse(Q.new!(p["quaternion_wxyz"])), &1))
 
@@ -267,7 +269,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Resource.ReactionWheels do
   defp diagonal({x, y, z}, {a, b, c}), do: {x * a, y * b, z * c}
 
   defp positive(v, label) do
-    v = Input.vector!(v, label)
+    v = Arguments.vector!(v, label)
 
     unless Enum.all?(Tuple.to_list(v), &(&1 > 0)),
       do: raise(ArgumentError, "#{label} must be positive")

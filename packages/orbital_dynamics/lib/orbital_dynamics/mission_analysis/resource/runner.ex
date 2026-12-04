@@ -1,7 +1,9 @@
 defmodule OrbitalDynamics.MissionAnalysis.Resource.Runner do
   @moduledoc false
-  alias OrbitalDynamics.MissionAnalysis.{Input, Resource.Policy}
-  alias OrbitalDynamics.MissionAnalysis.Attitude.{Horizon, Motion, Pointing, Profile}
+  alias OrbitalDynamics.MissionAnalysis.Resource.Policy
+  alias OrbitalDynamics.Arguments
+  alias OrbitalDynamics.MissionAnalysis.Attitude.{Horizon, Motion, Profile}
+  alias OrbitalDynamics.Pointing
   alias OrbitalDynamics.MissionAnalysis.Path.Result
   alias OrbitalDynamics.Artifact.JsonSafety
 
@@ -33,7 +35,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Resource.Runner do
 
                 Enum.each(
                   boundaries,
-                  &Input.number!(&1, "resource boundary epoch", -1.0e12, 1.0e12)
+                  &Arguments.number!(&1, "resource boundary epoch", -1.0e12, 1.0e12)
                 )
 
                 %{
@@ -421,7 +423,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Resource.Runner do
 
           Enum.each(
             boundaries,
-            &Input.number!(
+            &Arguments.number!(
               &1,
               "resource contact",
               source.start.seconds_since_j2000,

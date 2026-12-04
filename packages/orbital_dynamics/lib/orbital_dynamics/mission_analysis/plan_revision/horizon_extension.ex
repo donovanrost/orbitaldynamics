@@ -1,9 +1,10 @@
 defmodule OrbitalDynamics.MissionAnalysis.PlanRevision.HorizonExtension do
   @moduledoc "Explicit finite Earth/J2 coverage extension; saved checkpoints check overlap, not continuous accuracy."
-  alias OrbitalDynamics.MissionAnalysis.{Input, ReferenceResolution}
+  alias OrbitalDynamics.MissionAnalysis.ReferenceResolution
+  alias OrbitalDynamics.Arguments
   alias OrbitalDynamics.MissionAnalysis.Models.SurfaceSupport, as: S
   alias OrbitalDynamics.MissionAnalysis.PlanRevision.{Snapshot, Reference}
-  alias OrbitalDynamics.MissionAnalysis.Environments.Campaign
+  alias OrbitalDynamics.SphericalScene.CampaignEnvironment
   alias OrbitalDynamics.Environment.CampaignEnvironmentProvider, as: Provider
   alias OrbitalDynamics.Epoch
 
@@ -34,7 +35,7 @@ defmodule OrbitalDynamics.MissionAnalysis.PlanRevision.HorizonExtension do
         unless policy["provider"] == "reference_j2",
           do: raise(ArgumentError, "unsupported trajectory extension provider")
 
-        step = Input.positive!(policy["sample_step_s"], "coverage sample step")
+        step = Arguments.positive!(policy["sample_step_s"], "coverage sample step")
         limit = policy["max_samples_per_asset"]
 
         unless is_integer(limit) and limit in 2..512,
@@ -66,7 +67,7 @@ defmodule OrbitalDynamics.MissionAnalysis.PlanRevision.HorizonExtension do
 
         environment =
           Enum.map(times, fn t ->
-            {:ok, e} = Campaign.at(Epoch.new!(t, :utc), dataset)
+            {:ok, e} = CampaignEnvironment.at(Epoch.new!(t, :utc), dataset)
 
             %{
               "epoch_s" => t,
@@ -104,7 +105,7 @@ defmodule OrbitalDynamics.MissionAnalysis.PlanRevision.HorizonExtension do
           "recipe_sha256" => Snapshot.digest(recipe(m, s)),
           "environment_identity" =>
             OrbitalDynamics.Artifact.JsonSafety.normalize_input!(
-              Campaign.describe(dataset),
+              CampaignEnvironment.describe(dataset),
               "coverage environment identity"
             ),
           "environment_samples" => environment,
@@ -132,7 +133,7 @@ defmodule OrbitalDynamics.MissionAnalysis.PlanRevision.HorizonExtension do
         do: raise(ArgumentError, "extension requires the saved explicit provider policy")
 
       stop =
-        Input.number!(
+        Arguments.number!(
           extension["ends_at_s"],
           "extended horizon end",
           old["study"]["horizon"]["ends_at_s"],
@@ -140,7 +141,7 @@ defmodule OrbitalDynamics.MissionAnalysis.PlanRevision.HorizonExtension do
         )
 
       coverage =
-        Input.number!(
+        Arguments.number!(
           extension["coverage_ends_at_s"],
           "extended trajectory end",
           old["mission"]["epoch_s"] + old["mission"]["duration_s"],

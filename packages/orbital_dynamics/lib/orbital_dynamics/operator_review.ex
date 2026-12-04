@@ -502,4 +502,560 @@ defmodule OrbitalDynamics.OperatorReview do
   def from_strategy_artifact(%{} = artifact) do
     CompositeArtifact.strategy_package(artifact)
   end
+
+  @doc """
+  Builds an operator review package from any supported source artifact.
+
+  The artifact's `schema_contract` (or, for campaign plans, its
+  `schema_version`) selects the matching `from_*` builder. An existing
+  `operator_review_package.v1` is returned unchanged.
+  """
+  def from_artifact(
+        %{"schema_contract" => "timeline_transition_application_report.v1"} = artifact,
+        opts
+      )
+      when is_list(opts),
+      do: from_timeline_transition_application_report(artifact, opts)
+
+  def from_artifact(
+        %{schema_contract: "timeline_transition_application_report.v1"} = artifact,
+        opts
+      )
+      when is_list(opts),
+      do: from_timeline_transition_application_report(artifact, opts)
+
+  def from_artifact(%{"schema_contract" => "operator_review_package.v1"} = artifact),
+    do: artifact
+
+  def from_artifact(%{"schema_contract" => "candidate_refresh.v1"} = artifact),
+    do: from_candidate_refresh_artifact(artifact)
+
+  def from_artifact(%{"schema_contract" => "result_artifact.v1"} = artifact),
+    do: from_result_artifact(artifact)
+
+  def from_artifact(%{"schema_contract" => "operational_readiness_report.v1"} = artifact),
+    do: from_operational_readiness_report(artifact)
+
+  def from_artifact(%{"schema_contract" => "quality_gate_report.v1"} = artifact),
+    do: from_quality_gate_report(artifact)
+
+  def from_artifact(%{"schema_contract" => "model_acceptance_report.v1"} = artifact),
+    do: from_model_acceptance_report(artifact)
+
+  def from_artifact(%{"schema_contract" => "validation_safety_case_summary.v1"} = artifact),
+    do: from_validation_safety_case_summary(artifact)
+
+  def from_artifact(%{"schema_version" => 1, "run" => %{}, "execution_report" => %{}} = artifact),
+    do: from_result_artifact(artifact)
+
+  def from_artifact(%{"schema_contract" => "resource_projection_flow_summary.v1"} = artifact),
+    do: from_resource_projection_flow_summary(artifact)
+
+  def from_artifact(%{"schema_version" => 1} = artifact),
+    do: from_campaign_artifact(artifact)
+
+  def from_artifact(%{"schema_version" => 2} = artifact),
+    do: from_repair_artifact(artifact)
+
+  def from_artifact(%{"schema_version" => 3} = artifact),
+    do: from_strategy_artifact(artifact)
+
+  def from_artifact(%{"schema_contract" => "timeline_feedback_report.v1"} = artifact),
+    do: from_timeline_feedback_report(artifact)
+
+  def from_artifact(%{"schema_contract" => "realized_activity.v1"} = artifact),
+    do: from_realized_activity(artifact)
+
+  def from_artifact(%{"schema_contract" => "realized_state_snapshot.v1"} = artifact),
+    do: from_realized_state_snapshot(artifact)
+
+  def from_artifact(%{"schema_contract" => "planned_activity.v1"} = artifact),
+    do: from_planned_activity(artifact)
+
+  def from_artifact(%{"schema_contract" => "operational_timeline_report.v1"} = artifact),
+    do: from_operational_timeline_report(artifact)
+
+  def from_artifact(%{"schema_contract" => "timeline_diff_report.v1"} = artifact),
+    do: from_timeline_diff_report(artifact)
+
+  def from_artifact(%{"schema_contract" => "timeline_diff_summary.v1"} = artifact),
+    do: from_timeline_diff_summary(artifact)
+
+  def from_artifact(%{"model" => "artifact_only_timeline_diff_summary"} = artifact),
+    do: from_timeline_diff_summary(artifact)
+
+  def from_artifact(%{"schema_contract" => "timeline_dependency_impact_summary.v1"} = artifact),
+    do: from_timeline_dependency_impact_summary(artifact)
+
+  def from_artifact(%{"model" => "artifact_only_timeline_dependency_impact_summary"} = artifact),
+    do: from_timeline_dependency_impact_summary(artifact)
+
+  def from_artifact(%{"schema_contract" => "timeline_publication_summary.v1"} = artifact),
+    do: from_timeline_publication_summary(artifact)
+
+  def from_artifact(%{"model" => "artifact_only_timeline_publication_summary"} = artifact),
+    do: from_timeline_publication_summary(artifact)
+
+  def from_artifact(
+        %{"schema_contract" => "timeline_activity_precondition_summary.v1"} = artifact
+      ),
+      do: from_timeline_activity_precondition_summary(artifact)
+
+  def from_artifact(
+        %{"model" => "artifact_only_timeline_activity_precondition_summary"} = artifact
+      ),
+      do: from_timeline_activity_precondition_summary(artifact)
+
+  def from_artifact(%{"schema_contract" => "timeline_lifecycle_state_summary.v1"} = artifact),
+    do: from_timeline_lifecycle_state_summary(artifact)
+
+  def from_artifact(%{"model" => "artifact_only_timeline_lifecycle_state_summary"} = artifact),
+    do: from_timeline_lifecycle_state_summary(artifact)
+
+  def from_artifact(%{"schema_contract" => "timeline_activity_state.v1"} = artifact),
+    do: from_timeline_activity_state(artifact)
+
+  def from_artifact(%{"model" => "artifact_only_timeline_activity_state"} = artifact),
+    do: from_timeline_activity_state(artifact)
+
+  def from_artifact(%{"schema_contract" => "timeline_activity_status_state.v1"} = artifact),
+    do: from_timeline_activity_status_state(artifact)
+
+  def from_artifact(%{"model" => "artifact_only_timeline_activity_status_state"} = artifact),
+    do: from_timeline_activity_status_state(artifact)
+
+  def from_artifact(%{"schema_contract" => "timeline_activity_approval_state.v1"} = artifact),
+    do: from_timeline_activity_approval_state(artifact)
+
+  def from_artifact(%{"model" => "artifact_only_timeline_activity_approval_state"} = artifact),
+    do: from_timeline_activity_approval_state(artifact)
+
+  def from_artifact(%{"schema_contract" => "timeline_activity_lifecycle_state.v1"} = artifact),
+    do: from_timeline_activity_lifecycle_state(artifact)
+
+  def from_artifact(%{"model" => "artifact_only_timeline_activity_lifecycle_state"} = artifact),
+    do: from_timeline_activity_lifecycle_state(artifact)
+
+  def from_artifact(%{"schema_contract" => "timeline_preservation_report.v1"} = artifact),
+    do: from_timeline_preservation_report(artifact)
+
+  def from_artifact(%{"model" => "artifact_only_lifecycle_preservation_summary"} = artifact),
+    do: from_timeline_preservation_report(artifact)
+
+  def from_artifact(%{"schema_contract" => "timeline_preservation_status.v1"} = artifact),
+    do: from_timeline_preservation_status(artifact)
+
+  def from_artifact(%{"model" => "artifact_only_lifecycle_preservation_status"} = artifact),
+    do: from_timeline_preservation_status(artifact)
+
+  def from_artifact(%{"schema_contract" => "timeline_integrity_report.v1"} = artifact),
+    do: from_timeline_integrity_report(artifact)
+
+  def from_artifact(%{"model" => "artifact_only_timeline_integrity_summary"} = artifact),
+    do: from_timeline_integrity_report(artifact)
+
+  def from_artifact(
+        %{"schema_contract" => "timeline_transition_application_summary.v1"} = artifact
+      ),
+      do: from_timeline_transition_application_summary(artifact)
+
+  def from_artifact(
+        %{"model" => "artifact_only_timeline_transition_application_summary"} = artifact
+      ),
+      do: from_timeline_transition_application_summary(artifact)
+
+  def from_artifact(
+        %{"schema_contract" => "timeline_transition_application_report.v1"} = artifact
+      ),
+      do: from_timeline_transition_application_report(artifact)
+
+  def from_artifact(%{"schema_contract" => "command_window_report.v1"} = artifact),
+    do: from_command_window_report(artifact)
+
+  def from_artifact(%{"schema_contract" => "maneuver_review_report.v1"} = artifact),
+    do: from_maneuver_review_report(artifact)
+
+  def from_artifact(%{"schema_contract" => "maneuver_recommendation.v1"} = artifact),
+    do: from_maneuver_recommendation(artifact)
+
+  def from_artifact(%{"schema_contract" => "maneuver_execution_delta.v1"} = artifact),
+    do: from_maneuver_execution_delta(artifact)
+
+  def from_artifact(%{"schema_contract" => "station_calendar_report.v1"} = artifact),
+    do: from_station_calendar_report(artifact)
+
+  def from_artifact(%{"schema_contract" => "station_reservation_report.v1"} = artifact),
+    do: from_station_reservation_report(artifact)
+
+  def from_artifact(%{"schema_contract" => "provider_counteroffer_report.v1"} = artifact),
+    do: from_provider_counteroffer_report(artifact)
+
+  def from_artifact(%{"schema_contract" => "link_capacity_report.v1"} = artifact),
+    do: from_link_capacity_report(artifact)
+
+  def from_artifact(%{"schema_contract" => "contact_allocation_report.v1"} = artifact),
+    do: from_contact_allocation_report(artifact)
+
+  def from_artifact(
+        %{"schema_contract" => "contact_allocation_capacity_pack_summary.v1"} = artifact
+      ),
+      do: from_contact_allocation_capacity_pack_summary(artifact)
+
+  def from_artifact(
+        %{"schema_contract" => "contact_allocation_reservation_conflict_summary.v1"} = artifact
+      ),
+      do: from_contact_allocation_reservation_conflict_summary(artifact)
+
+  def from_artifact(%{"schema_contract" => "contact_intent.v1"} = artifact),
+    do: from_contact_intent(artifact)
+
+  def from_artifact(%{"schema_contract" => "contact_filter_report.v1"} = artifact),
+    do: from_contact_filter_report(artifact)
+
+  def from_artifact(%{"schema_contract" => "candidate_rejection_report.v1"} = artifact),
+    do: from_candidate_rejection_report(artifact)
+
+  def from_artifact(%{"schema_contract" => "candidate_diff_report.v1"} = artifact),
+    do: from_candidate_diff_report(artifact)
+
+  def from_artifact(%{"schema_contract" => "invalidated_candidate.v1"} = artifact),
+    do: from_invalidated_candidate(artifact)
+
+  def from_artifact(%{"schema_contract" => "resource_filter_report.v1"} = artifact),
+    do: from_resource_filter_report(artifact)
+
+  def from_artifact(%{"schema_contract" => "freshness_report.v1"} = artifact),
+    do: from_freshness_report(artifact)
+
+  def from_artifact(%{"schema_contract" => "refresh_budget_report.v1"} = artifact),
+    do: from_refresh_budget_report(artifact)
+
+  def from_artifact(%{"schema_contract" => "resource_projection_report.v1"} = artifact),
+    do: from_resource_projection_report(artifact)
+
+  def from_artifact(%{"schema_contract" => "resource_projection_flow_summary.v1"} = artifact),
+    do: from_resource_projection_flow_summary(artifact)
+
+  def from_artifact(%{"schema_contract" => "constraint_report.v1"} = artifact),
+    do: from_constraint_report(artifact)
+
+  def from_artifact(%{"schema_contract" => "objective_satisfaction_report.v1"} = artifact),
+    do: from_objective_satisfaction_report(artifact)
+
+  def from_artifact(%{"schema_contract" => "policy_decision.v1"} = artifact),
+    do: from_policy_decision(artifact)
+
+  def from_artifact(%{"schema_contract" => "approval_requirement.v1"} = artifact),
+    do: from_approval_requirement(artifact)
+
+  def from_artifact(%{"schema_contract" => "contact_contention_report.v1"} = artifact),
+    do: from_contact_contention_report(artifact)
+
+  def from_artifact(%{"schema_contract" => "contact_contention_resolution_report.v1"} = artifact),
+    do: from_contact_contention_resolution_report(artifact)
+
+  def from_artifact(%{"schema_contract" => "branch_comparison_report.v1"} = artifact),
+    do: from_branch_comparison_report(artifact)
+
+  def from_artifact(%{"schema_contract" => "ranking_comparison_report.v1"} = artifact),
+    do: from_ranking_comparison_report(artifact)
+
+  def from_artifact(%{"schema_contract" => "score_term_report.v1"} = artifact),
+    do: from_score_term_report(artifact)
+
+  def from_artifact(%{"schema_contract" => "objective_tradeoff_report.v1"} = artifact),
+    do: from_objective_tradeoff_report(artifact)
+
+  def from_artifact(%{"schema_contract" => "pareto_frontier_report.v1"} = artifact),
+    do: from_pareto_frontier_report(artifact)
+
+  def from_artifact(%{"schema_contract" => "schema_validation_report.v1"} = artifact),
+    do: from_schema_validation_report(artifact)
+
+  def from_artifact(%{"schema_contract" => "schema_validation_batch_report.v1"} = artifact),
+    do: from_schema_validation_batch_report(artifact)
+
+  def from_artifact(%{"schema_contract" => "execution_report.v1"} = artifact),
+    do: from_execution_report(artifact)
+
+  def from_artifact(%{schema_contract: "operator_review_package.v1"} = artifact),
+    do: stringify_operator_review_keys(artifact)
+
+  def from_artifact(%{schema_contract: "timeline_feedback_report.v1"} = artifact),
+    do: from_timeline_feedback_report(artifact)
+
+  def from_artifact(%{schema_contract: "realized_activity.v1"} = artifact),
+    do: from_realized_activity(artifact)
+
+  def from_artifact(%{schema_contract: "realized_state_snapshot.v1"} = artifact),
+    do: from_realized_state_snapshot(artifact)
+
+  def from_artifact(%{schema_contract: "result_artifact.v1"} = artifact),
+    do: from_result_artifact(artifact)
+
+  def from_artifact(%{schema_version: 1, run: %{}, execution_report: %{}} = artifact),
+    do: from_result_artifact(artifact)
+
+  def from_artifact(%{schema_contract: "planned_activity.v1"} = artifact),
+    do: from_planned_activity(artifact)
+
+  def from_artifact(%{schema_contract: "candidate_refresh.v1"} = artifact),
+    do: from_candidate_refresh_artifact(artifact)
+
+  def from_artifact(%{schema_contract: "operational_timeline_report.v1"} = artifact),
+    do: from_operational_timeline_report(artifact)
+
+  def from_artifact(%{schema_contract: "timeline_diff_report.v1"} = artifact),
+    do: from_timeline_diff_report(artifact)
+
+  def from_artifact(%{schema_contract: "timeline_diff_summary.v1"} = artifact),
+    do: from_timeline_diff_summary(artifact)
+
+  def from_artifact(%{model: "artifact_only_timeline_diff_summary"} = artifact),
+    do: from_timeline_diff_summary(artifact)
+
+  def from_artifact(%{schema_contract: "timeline_dependency_impact_summary.v1"} = artifact),
+    do: from_timeline_dependency_impact_summary(artifact)
+
+  def from_artifact(%{model: "artifact_only_timeline_dependency_impact_summary"} = artifact),
+    do: from_timeline_dependency_impact_summary(artifact)
+
+  def from_artifact(%{schema_contract: "timeline_publication_summary.v1"} = artifact),
+    do: from_timeline_publication_summary(artifact)
+
+  def from_artifact(%{model: "artifact_only_timeline_publication_summary"} = artifact),
+    do: from_timeline_publication_summary(artifact)
+
+  def from_artifact(%{schema_contract: "timeline_activity_precondition_summary.v1"} = artifact),
+    do: from_timeline_activity_precondition_summary(artifact)
+
+  def from_artifact(%{model: "artifact_only_timeline_activity_precondition_summary"} = artifact),
+    do: from_timeline_activity_precondition_summary(artifact)
+
+  def from_artifact(%{schema_contract: "timeline_lifecycle_state_summary.v1"} = artifact),
+    do: from_timeline_lifecycle_state_summary(artifact)
+
+  def from_artifact(%{model: "artifact_only_timeline_lifecycle_state_summary"} = artifact),
+    do: from_timeline_lifecycle_state_summary(artifact)
+
+  def from_artifact(%{schema_contract: "timeline_activity_state.v1"} = artifact),
+    do: from_timeline_activity_state(artifact)
+
+  def from_artifact(%{model: "artifact_only_timeline_activity_state"} = artifact),
+    do: from_timeline_activity_state(artifact)
+
+  def from_artifact(%{schema_contract: "timeline_activity_status_state.v1"} = artifact),
+    do: from_timeline_activity_status_state(artifact)
+
+  def from_artifact(%{model: "artifact_only_timeline_activity_status_state"} = artifact),
+    do: from_timeline_activity_status_state(artifact)
+
+  def from_artifact(%{schema_contract: "timeline_activity_approval_state.v1"} = artifact),
+    do: from_timeline_activity_approval_state(artifact)
+
+  def from_artifact(%{model: "artifact_only_timeline_activity_approval_state"} = artifact),
+    do: from_timeline_activity_approval_state(artifact)
+
+  def from_artifact(%{schema_contract: "timeline_activity_lifecycle_state.v1"} = artifact),
+    do: from_timeline_activity_lifecycle_state(artifact)
+
+  def from_artifact(%{model: "artifact_only_timeline_activity_lifecycle_state"} = artifact),
+    do: from_timeline_activity_lifecycle_state(artifact)
+
+  def from_artifact(%{schema_contract: "timeline_preservation_report.v1"} = artifact),
+    do: from_timeline_preservation_report(artifact)
+
+  def from_artifact(%{model: "artifact_only_lifecycle_preservation_summary"} = artifact),
+    do: from_timeline_preservation_report(artifact)
+
+  def from_artifact(%{schema_contract: "timeline_preservation_status.v1"} = artifact),
+    do: from_timeline_preservation_status(artifact)
+
+  def from_artifact(%{model: "artifact_only_lifecycle_preservation_status"} = artifact),
+    do: from_timeline_preservation_status(artifact)
+
+  def from_artifact(%{schema_contract: "timeline_integrity_report.v1"} = artifact),
+    do: from_timeline_integrity_report(artifact)
+
+  def from_artifact(%{model: "artifact_only_timeline_integrity_summary"} = artifact),
+    do: from_timeline_integrity_report(artifact)
+
+  def from_artifact(%{schema_contract: "timeline_transition_application_summary.v1"} = artifact),
+    do: from_timeline_transition_application_summary(artifact)
+
+  def from_artifact(%{model: "artifact_only_timeline_transition_application_summary"} = artifact),
+    do: from_timeline_transition_application_summary(artifact)
+
+  def from_artifact(%{schema_contract: "timeline_transition_application_report.v1"} = artifact),
+    do: from_timeline_transition_application_report(artifact)
+
+  def from_artifact(%{schema_contract: "command_window_report.v1"} = artifact),
+    do: from_command_window_report(artifact)
+
+  def from_artifact(%{schema_contract: "maneuver_review_report.v1"} = artifact),
+    do: from_maneuver_review_report(artifact)
+
+  def from_artifact(%{schema_contract: "maneuver_recommendation.v1"} = artifact),
+    do: from_maneuver_recommendation(artifact)
+
+  def from_artifact(%{schema_contract: "maneuver_execution_delta.v1"} = artifact),
+    do: from_maneuver_execution_delta(artifact)
+
+  def from_artifact(%{schema_contract: "station_calendar_report.v1"} = artifact),
+    do: from_station_calendar_report(artifact)
+
+  def from_artifact(%{schema_contract: "station_reservation_report.v1"} = artifact),
+    do: from_station_reservation_report(artifact)
+
+  def from_artifact(%{schema_contract: "provider_counteroffer_report.v1"} = artifact),
+    do: from_provider_counteroffer_report(artifact)
+
+  def from_artifact(%{schema_contract: "link_capacity_report.v1"} = artifact),
+    do: from_link_capacity_report(artifact)
+
+  def from_artifact(%{schema_contract: "contact_allocation_report.v1"} = artifact),
+    do: from_contact_allocation_report(artifact)
+
+  def from_artifact(%{schema_contract: "contact_allocation_capacity_pack_summary.v1"} = artifact),
+    do: from_contact_allocation_capacity_pack_summary(artifact)
+
+  def from_artifact(
+        %{schema_contract: "contact_allocation_reservation_conflict_summary.v1"} = artifact
+      ),
+      do: from_contact_allocation_reservation_conflict_summary(artifact)
+
+  def from_artifact(%{schema_contract: "contact_intent.v1"} = artifact),
+    do: from_contact_intent(artifact)
+
+  def from_artifact(%{schema_contract: "contact_filter_report.v1"} = artifact),
+    do: from_contact_filter_report(artifact)
+
+  def from_artifact(%{schema_contract: "candidate_rejection_report.v1"} = artifact),
+    do: from_candidate_rejection_report(artifact)
+
+  def from_artifact(%{schema_contract: "candidate_diff_report.v1"} = artifact),
+    do: from_candidate_diff_report(artifact)
+
+  def from_artifact(%{schema_contract: "invalidated_candidate.v1"} = artifact),
+    do: from_invalidated_candidate(artifact)
+
+  def from_artifact(%{schema_contract: "resource_filter_report.v1"} = artifact),
+    do: from_resource_filter_report(artifact)
+
+  def from_artifact(%{schema_contract: "freshness_report.v1"} = artifact),
+    do: from_freshness_report(artifact)
+
+  def from_artifact(%{schema_contract: "refresh_budget_report.v1"} = artifact),
+    do: from_refresh_budget_report(artifact)
+
+  def from_artifact(%{schema_contract: "model_acceptance_report.v1"} = artifact),
+    do: from_model_acceptance_report(artifact)
+
+  def from_artifact(%{schema_contract: "validation_safety_case_summary.v1"} = artifact),
+    do: from_validation_safety_case_summary(artifact)
+
+  def from_artifact(%{schema_contract: "resource_projection_report.v1"} = artifact),
+    do: from_resource_projection_report(artifact)
+
+  def from_artifact(%{schema_contract: "resource_projection_flow_summary.v1"} = artifact),
+    do: from_resource_projection_flow_summary(artifact)
+
+  def from_artifact(%{schema_contract: "constraint_report.v1"} = artifact),
+    do: from_constraint_report(artifact)
+
+  def from_artifact(%{schema_contract: "objective_satisfaction_report.v1"} = artifact),
+    do: from_objective_satisfaction_report(artifact)
+
+  def from_artifact(%{schema_contract: "policy_decision.v1"} = artifact),
+    do: from_policy_decision(artifact)
+
+  def from_artifact(%{schema_contract: "approval_requirement.v1"} = artifact),
+    do: from_approval_requirement(artifact)
+
+  def from_artifact(%{schema_contract: "contact_contention_report.v1"} = artifact),
+    do: from_contact_contention_report(artifact)
+
+  def from_artifact(%{schema_contract: "contact_contention_resolution_report.v1"} = artifact),
+    do: from_contact_contention_resolution_report(artifact)
+
+  def from_artifact(%{schema_contract: "branch_comparison_report.v1"} = artifact),
+    do: from_branch_comparison_report(artifact)
+
+  def from_artifact(%{schema_contract: "ranking_comparison_report.v1"} = artifact),
+    do: from_ranking_comparison_report(artifact)
+
+  def from_artifact(%{schema_contract: "score_term_report.v1"} = artifact),
+    do: from_score_term_report(artifact)
+
+  def from_artifact(%{schema_contract: "objective_tradeoff_report.v1"} = artifact),
+    do: from_objective_tradeoff_report(artifact)
+
+  def from_artifact(%{schema_contract: "pareto_frontier_report.v1"} = artifact),
+    do: from_pareto_frontier_report(artifact)
+
+  def from_artifact(%{schema_contract: "schema_validation_report.v1"} = artifact),
+    do: from_schema_validation_report(artifact)
+
+  def from_artifact(%{schema_contract: "schema_validation_batch_report.v1"} = artifact),
+    do: from_schema_validation_batch_report(artifact)
+
+  def from_artifact(%{schema_contract: "execution_report.v1"} = artifact),
+    do: from_execution_report(artifact)
+
+  def from_artifact(%{schema_contract: "operational_readiness_report.v1"} = artifact),
+    do: from_operational_readiness_report(artifact)
+
+  def from_artifact(%{schema_contract: "quality_gate_report.v1"} = artifact),
+    do: from_quality_gate_report(artifact)
+
+  def from_artifact(%{schema_version: 1} = artifact),
+    do: from_campaign_artifact(artifact)
+
+  def from_artifact(%{schema_version: 2} = artifact),
+    do: from_repair_artifact(artifact)
+
+  def from_artifact(%{schema_version: 3} = artifact),
+    do: from_strategy_artifact(artifact)
+
+  def from_artifact(%{} = artifact) do
+    contract = unsupported_operator_review_contract(artifact)
+
+    raise ArgumentError,
+          "unsupported operator review artifact contract #{inspect(contract)}; " <>
+            "supported contracts: #{supported_operator_review_contracts()}"
+  end
+
+  def from_artifact(_artifact) do
+    raise ArgumentError, "operator review artifact must be a map"
+  end
+
+  defp unsupported_operator_review_contract(%{} = artifact) do
+    case artifact |> stringify_operator_review_keys() |> Map.get("schema_contract") do
+      contract when is_binary(contract) and contract != "" -> contract
+      nil -> "unknown"
+      contract when is_atom(contract) -> Atom.to_string(contract)
+      contract -> inspect(contract)
+    end
+  end
+
+  defp supported_operator_review_contracts do
+    capabilities()
+    |> Map.fetch!(:source_artifact_types)
+    |> Enum.join(", ")
+  end
+
+  defp stringify_operator_review_keys(%{} = map) do
+    Map.new(map, fn
+      {key, value} when is_atom(key) ->
+        {Atom.to_string(key), stringify_operator_review_keys(value)}
+
+      {key, value} ->
+        {key, stringify_operator_review_keys(value)}
+    end)
+  end
+
+  defp stringify_operator_review_keys(values) when is_list(values),
+    do: Enum.map(values, &stringify_operator_review_keys/1)
+
+  defp stringify_operator_review_keys(value), do: value
 end

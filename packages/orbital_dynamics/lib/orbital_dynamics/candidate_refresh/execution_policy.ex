@@ -84,7 +84,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ExecutionPolicy do
     {"OrbitalDynamics.EventSearch.Source", OrbitalDynamics.EventSearch.Source},
     {"OrbitalDynamics.EventSearch.Function", OrbitalDynamics.EventSearch.Function},
     {"OrbitalDynamics.EventSearch.Context", OrbitalDynamics.EventSearch.Context},
-    {"OrbitalDynamics.MissionAnalysis.Input", OrbitalDynamics.MissionAnalysis.Input},
+    {"OrbitalDynamics.Arguments", OrbitalDynamics.Arguments},
     {"OrbitalDynamics.Artifact.JsonSafety", OrbitalDynamics.Artifact.JsonSafety},
     {"OrbitalDynamics.Environment", Environment},
     {"OrbitalDynamics.Environment.Provider", Provider},

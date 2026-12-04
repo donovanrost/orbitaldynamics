@@ -6,7 +6,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Asset do
   configurations interpreted by that model. Resource names carry their units
   (for example `energy_wh`); budgets are non-replenishing planning assumptions.
   """
-  alias OrbitalDynamics.MissionAnalysis.Input
+  alias OrbitalDynamics.Arguments
   alias OrbitalDynamics.Trajectory
 
   @enforce_keys [:id, :trajectory, :capabilities, :resource_budgets]
@@ -25,10 +25,10 @@ defmodule OrbitalDynamics.MissionAnalysis.Asset do
       do: raise(ArgumentError, "capabilities must map model modules to configurations")
 
     %__MODULE__{
-      id: Input.id!(id),
+      id: Arguments.id!(id),
       trajectory: trajectory,
       capabilities: capabilities,
-      resource_budgets: Input.budgets!(resource_budgets)
+      resource_budgets: Arguments.budgets!(resource_budgets)
     }
   end
 end
