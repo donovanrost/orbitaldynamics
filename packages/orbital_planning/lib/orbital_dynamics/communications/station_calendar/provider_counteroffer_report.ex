@@ -2,15 +2,15 @@ defmodule OrbitalDynamics.Communications.StationCalendar.ProviderCounterofferRep
   @moduledoc false
 
   @schema_contract "provider_counteroffer_report.v1"
-  @stable_id_pattern ~r/^[A-Za-z0-9][A-Za-z0-9._:@-]*$/
 
+  alias OrbitalDynamics.Artifact.Encoding
   alias OrbitalDynamics.Communications.StationCalendar.ProviderCounteroffer
 
   def build(rows, source, source_artifact_id, source_artifact_type) do
     counteroffer_rows =
       rows
       |> List.wrap()
-      |> Enum.map(&stringify_keys/1)
+      |> Enum.map(&Encoding.stringify_keys/1)
       |> Enum.filter(&ProviderCounteroffer.entry?/1)
       |> Enum.with_index(1)
       |> Enum.map(&report_row/1)
@@ -51,14 +51,14 @@ defmodule OrbitalDynamics.Communications.StationCalendar.ProviderCounterofferRep
         "execution_boundary" => "artifact_only_no_provider_writes"
       }
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   def rows(report) do
     report
     |> Map.get("rows", [])
     |> List.wrap()
-    |> Enum.map(&stringify_keys/1)
+    |> Enum.map(&Encoding.stringify_keys/1)
     |> Enum.filter(&is_map/1)
     |> Enum.filter(&ProviderCounteroffer.entry?/1)
     |> Enum.with_index(1)
@@ -89,8 +89,8 @@ defmodule OrbitalDynamics.Communications.StationCalendar.ProviderCounterofferRep
       "reviewable" => reviewable,
       "required_operator_action" => action,
       "ground_station_id" => row["ground_station_id"],
-      "starts_at_s" => numeric_or_nil(row["starts_at_s"]),
-      "ends_at_s" => numeric_or_nil(row["ends_at_s"]),
+      "starts_at_s" => Encoding.numeric_or_nil(row["starts_at_s"]),
+      "ends_at_s" => Encoding.numeric_or_nil(row["ends_at_s"]),
       "station_calendar_entry_id" => row["station_calendar_entry_id"] || row["id"],
       "station_calendar_provider_id" => row["station_calendar_provider_id"] || row["provider_id"],
       "station_calendar_provider_entry_id" =>
@@ -98,7 +98,7 @@ defmodule OrbitalDynamics.Communications.StationCalendar.ProviderCounterofferRep
       "station_availability" => row["station_availability"] || row["availability"],
       "source_station_calendar_entry" => source_entry(row)
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp report_id(row, sequence) do
@@ -108,13 +108,13 @@ defmodule OrbitalDynamics.Communications.StationCalendar.ProviderCounterofferRep
       value_present?(existing) ->
         existing
 
-      stable_id?(row["station_calendar_provider_entry_id"]) ->
+      Encoding.stable_id_string?(row["station_calendar_provider_entry_id"]) ->
         "provider_counteroffer:#{row["station_calendar_provider_entry_id"]}"
 
-      stable_id?(row["provider_entry_id"]) ->
+      Encoding.stable_id_string?(row["provider_entry_id"]) ->
         "provider_counteroffer:#{row["provider_entry_id"]}"
 
-      stable_id?(row["id"]) ->
+      Encoding.stable_id_string?(row["id"]) ->
         "provider_counteroffer:#{row["id"]}"
 
       true ->
@@ -134,8 +134,8 @@ defmodule OrbitalDynamics.Communications.StationCalendar.ProviderCounterofferRep
   end
 
   defp duration_delta(row) do
-    with start when is_number(start) <- numeric_or_nil(row["starts_at_s"]),
-         finish when is_number(finish) <- numeric_or_nil(row["ends_at_s"]),
+    with start when is_number(start) <- Encoding.numeric_or_nil(row["starts_at_s"]),
+         finish when is_number(finish) <- Encoding.numeric_or_nil(row["ends_at_s"]),
          counter_start when is_number(counter_start) <- ProviderCounteroffer.starts_at_s(row),
          counter_finish when is_number(counter_finish) <- ProviderCounteroffer.ends_at_s(row) do
       counter_finish - counter_start - (finish - start)
@@ -145,8 +145,8 @@ defmodule OrbitalDynamics.Communications.StationCalendar.ProviderCounterofferRep
   end
 
   defp numeric_delta(left, right) do
-    with left when is_number(left) <- numeric_or_nil(left),
-         right when is_number(right) <- numeric_or_nil(right) do
+    with left when is_number(left) <- Encoding.numeric_or_nil(left),
+         right when is_number(right) <- Encoding.numeric_or_nil(right) do
       left - right
     else
       _value -> nil
@@ -161,7 +161,7 @@ defmodule OrbitalDynamics.Communications.StationCalendar.ProviderCounterofferRep
 
   defp numeric_values(rows, field) do
     rows
-    |> Enum.map(&numeric_or_nil(&1[field]))
+    |> Enum.map(&Encoding.numeric_or_nil(&1[field]))
     |> Enum.filter(&is_number/1)
   end
 
@@ -178,40 +178,5 @@ defmodule OrbitalDynamics.Communications.StationCalendar.ProviderCounterofferRep
     |> Enum.find(fn value -> value not in [nil, ""] end)
   end
 
-  defp stable_id?("nil"), do: false
-  defp stable_id?(value) when is_binary(value), do: Regex.match?(@stable_id_pattern, value)
-
   defp value_present?(value), do: value not in [nil, ""]
-
-  defp numeric_or_nil(value) when is_integer(value) or is_float(value), do: value * 1.0
-
-  defp numeric_or_nil(value) when is_binary(value) do
-    value = String.trim(value)
-
-    case Float.parse(value) do
-      {number, ""} -> number
-      _result -> nil
-    end
-  end
-
-  defp numeric_or_nil(_value), do: nil
-
-  defp stringify_keys(%{} = map) do
-    Map.new(map, fn {key, value} -> {encode_key(key), stringify_keys(value)} end)
-  end
-
-  defp stringify_keys(values) when is_list(values), do: Enum.map(values, &stringify_keys/1)
-  defp stringify_keys(value) when is_boolean(value), do: value
-  defp stringify_keys(nil), do: nil
-  defp stringify_keys(value) when is_atom(value), do: Atom.to_string(value)
-  defp stringify_keys(value), do: value
-
-  defp compact_map(map) do
-    map
-    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
-    |> Map.new()
-  end
-
-  defp encode_key(key) when is_atom(key), do: Atom.to_string(key)
-  defp encode_key(key), do: key
 end

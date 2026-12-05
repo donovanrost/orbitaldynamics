@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.Timeline.LifecycleStateSummaryRowPolicy do
   @moduledoc false
 
+  alias OrbitalDynamics.Artifact.Encoding
+
   def build(
         timeline_id,
         rank,
@@ -61,7 +63,7 @@ defmodule OrbitalDynamics.Timeline.LifecycleStateSummaryRowPolicy do
         "no_command_execution" => true
       }
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp invalid_row(timeline_id, rank, planned_matches, realized_matches, sorted_uniq) do
@@ -96,7 +98,7 @@ defmodule OrbitalDynamics.Timeline.LifecycleStateSummaryRowPolicy do
         "no_command_execution" => true
       }
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp activity_ids(matches, sorted_uniq) do
@@ -104,9 +106,5 @@ defmodule OrbitalDynamics.Timeline.LifecycleStateSummaryRowPolicy do
       matches,
       sorted_uniq
     )
-  end
-
-  defp compact_map(map) do
-    OrbitalDynamics.Timeline.ArtifactValueEncodingPolicy.compact(map)
   end
 end

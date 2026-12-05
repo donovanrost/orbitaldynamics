@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.Timeline.ActivityProductDeliveryContext do
   @moduledoc false
 
+  alias OrbitalDynamics.Artifact.Encoding
+
   def build(activity, stable_id_validation) do
     collection_ends_at_s = collection_ends_at_s(activity)
     planned_delivery_at_s = planned_delivery_at_s(activity)
@@ -64,7 +66,7 @@ defmodule OrbitalDynamics.Timeline.ActivityProductDeliveryContext do
           "observation_objective_type"
         ])
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp collection_ends_at_s(activity) do
@@ -143,7 +145,7 @@ defmodule OrbitalDynamics.Timeline.ActivityProductDeliveryContext do
     OrbitalDynamics.Timeline.ActivityFieldValuePolicy.first_number(
       activity,
       keys,
-      &OrbitalDynamics.Timeline.ActivityNumericValuePolicy.numeric_value/1
+      &Encoding.numeric_value/1
     )
   end
 
@@ -165,9 +167,5 @@ defmodule OrbitalDynamics.Timeline.ActivityProductDeliveryContext do
 
   defp completion_fraction(actual, planned) do
     OrbitalDynamics.Timeline.ActivityMetricCalculationPolicy.completion_fraction(actual, planned)
-  end
-
-  defp compact_map(map) do
-    OrbitalDynamics.Timeline.ArtifactValueEncodingPolicy.compact(map)
   end
 end

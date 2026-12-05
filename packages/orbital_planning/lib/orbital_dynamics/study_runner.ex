@@ -8,6 +8,7 @@ defmodule OrbitalDynamics.StudyRunner do
   straightforward.
   """
 
+  alias OrbitalDynamics.Artifact.Encoding
   alias OrbitalDynamics.EventDetectors.GroundTrackCrossings
 
   alias OrbitalDynamics.Environment.CampaignEnvironmentProvider
@@ -1390,7 +1391,7 @@ defmodule OrbitalDynamics.StudyRunner do
       batch_propagation: Keyword.fetch!(run_data, :batch_propagation?),
       task_supervisor: Keyword.fetch!(run_data, :task_supervisor)
     ]
-    |> maybe_put(:task_supervisors, Keyword.fetch!(run_data, :task_supervisors))
+    |> Encoding.maybe_put(:task_supervisors, Keyword.fetch!(run_data, :task_supervisors))
   end
 
   defp run_metadata(study, opts, run_data) do
@@ -1608,8 +1609,7 @@ defmodule OrbitalDynamics.StudyRunner do
   defp module_implementation_sha256(module) do
     case :code.get_object_code(module) do
       {^module, object_code, _path} ->
-        :crypto.hash(:sha256, object_code)
-        |> Base.encode16(case: :lower)
+        Encoding.sha256_hex(object_code)
 
       :error ->
         nil
@@ -1707,9 +1707,6 @@ defmodule OrbitalDynamics.StudyRunner do
       OrbitalDynamics.ScenarioSupervisor
     end
   end
-
-  defp maybe_put(keyword, _key, nil), do: keyword
-  defp maybe_put(keyword, key, value), do: Keyword.put(keyword, key, value)
 
   defp maybe_put_map(map, _key, nil), do: map
   defp maybe_put_map(map, key, value), do: Map.put(map, key, value)

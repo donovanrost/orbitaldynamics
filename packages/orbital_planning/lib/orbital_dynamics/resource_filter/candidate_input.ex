@@ -1,9 +1,9 @@
 defmodule OrbitalDynamics.ResourceFilter.CandidateInput do
   @moduledoc false
 
+  alias OrbitalDynamics.Artifact.Encoding
   alias OrbitalDynamics.ContactDirection
 
-  @stable_id_pattern ~r/^[A-Za-z0-9][A-Za-z0-9._:@-]*$/
   @candidate_stable_identity_fields ~w(
     scenario_id
     spacecraft_id
@@ -52,7 +52,7 @@ defmodule OrbitalDynamics.ResourceFilter.CandidateInput do
 
   def normalize(%{} = candidate, index) do
     candidate
-    |> stringify_keys()
+    |> Encoding.stringify_keys()
     |> put_ground_station_alias()
     |> put_time_alias("starts_at_s", "start_s")
     |> put_time_alias("ends_at_s", "end_s")
@@ -76,11 +76,11 @@ defmodule OrbitalDynamics.ResourceFilter.CandidateInput do
   end
 
   def station_calendar_entry_id(candidate) do
-    stable_id_or_nil(candidate["station_calendar_entry_id"]) ||
-      stable_id_or_nil(
+    Encoding.stable_id_or_nil(candidate["station_calendar_entry_id"]) ||
+      Encoding.stable_id_or_nil(
         get_in(candidate, ["source_station_calendar_entry", "station_calendar_entry_id"])
       ) ||
-      stable_id_or_nil(get_in(candidate, ["source_station_calendar_entry", "id"]))
+      Encoding.stable_id_or_nil(get_in(candidate, ["source_station_calendar_entry", "id"]))
   end
 
   def normalize_station_calendar_id_lists(context) do
@@ -91,29 +91,6 @@ defmodule OrbitalDynamics.ResourceFilter.CandidateInput do
       end
     end)
   end
-
-  def stable_id?(value) when is_atom(value) and not is_nil(value) do
-    value
-    |> Atom.to_string()
-    |> stable_id?()
-  end
-
-  def stable_id?("nil"), do: false
-  def stable_id?(value) when is_binary(value), do: Regex.match?(@stable_id_pattern, value)
-  def stable_id?(value) when is_integer(value), do: value |> Integer.to_string() |> stable_id?()
-  def stable_id?(_value), do: false
-
-  def stable_id_or_nil(nil), do: nil
-  def stable_id_or_nil("nil"), do: nil
-  def stable_id_or_nil(value) when is_binary(value), do: if(stable_id?(value), do: value)
-
-  def stable_id_or_nil(value) when is_atom(value),
-    do: value |> Atom.to_string() |> stable_id_or_nil()
-
-  def stable_id_or_nil(value) when is_integer(value),
-    do: value |> Integer.to_string() |> stable_id_or_nil()
-
-  def stable_id_or_nil(_value), do: nil
 
   defp maybe_invalid_candidate_input(candidate, index) do
     cond do
@@ -141,7 +118,7 @@ defmodule OrbitalDynamics.ResourceFilter.CandidateInput do
           nil
 
         value ->
-          case numeric_or_nil(value) do
+          case Encoding.numeric_or_nil(value) do
             number when is_number(number) ->
               if number >= 0.0 and number <= 1.0, do: nil, else: "invalid_#{field}"
 
@@ -156,7 +133,7 @@ defmodule OrbitalDynamics.ResourceFilter.CandidateInput do
     candidate_id =
       case candidate["id"] do
         value when is_binary(value) and value != "" ->
-          stable_id_or_nil(value) || "#{reason}:#{index}"
+          Encoding.stable_id_or_nil(value) || "#{reason}:#{index}"
 
         _value ->
           "#{reason}:#{index}"
@@ -166,12 +143,12 @@ defmodule OrbitalDynamics.ResourceFilter.CandidateInput do
       "id" => candidate_id,
       "type" => candidate_type_or_invalid(candidate),
       "scenario_id" =>
-        stable_id_or_nil(Map.get(candidate, "scenario_id")) ||
+        Encoding.stable_id_or_nil(Map.get(candidate, "scenario_id")) ||
           "missing_scenario_id:#{candidate_id}",
-      "spacecraft_id" => stable_id_or_nil(candidate["spacecraft_id"]),
-      "source_window_id" => stable_id_or_nil(candidate["source_window_id"]),
-      "ground_station_id" => stable_id_or_nil(candidate["ground_station_id"]),
-      "target_id" => stable_id_or_nil(candidate["target_id"]),
+      "spacecraft_id" => Encoding.stable_id_or_nil(candidate["spacecraft_id"]),
+      "source_window_id" => Encoding.stable_id_or_nil(candidate["source_window_id"]),
+      "ground_station_id" => Encoding.stable_id_or_nil(candidate["ground_station_id"]),
+      "target_id" => Encoding.stable_id_or_nil(candidate["target_id"]),
       "station_calendar_entry_id" => station_calendar_entry_id(candidate),
       "station_calendar_directions" => candidate["station_calendar_directions"],
       "station_calendar_overlap_entry_ids" => candidate["station_calendar_overlap_entry_ids"],
@@ -179,7 +156,7 @@ defmodule OrbitalDynamics.ResourceFilter.CandidateInput do
       "station_calendar_reservation_ids" => candidate["station_calendar_reservation_ids"],
       "source_station_calendar_entry" => candidate["source_station_calendar_entry"],
       "source_station_calendar_overlaps" => candidate["source_station_calendar_overlaps"],
-      "station_reservation_id" => stable_id_or_nil(candidate["station_reservation_id"]),
+      "station_reservation_id" => Encoding.stable_id_or_nil(candidate["station_reservation_id"]),
       "starts_at_s" => candidate["starts_at_s"],
       "ends_at_s" => candidate["ends_at_s"],
       "invalid_candidate_input" => true,
@@ -187,11 +164,13 @@ defmodule OrbitalDynamics.ResourceFilter.CandidateInput do
       "source_candidate" => candidate
     }
     |> normalize_station_calendar_id_lists()
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp candidate_id_issue(id) when id in [nil, ""], do: "missing_candidate_id"
-  defp candidate_id_issue(id), do: if(stable_id?(id), do: nil, else: "invalid_candidate_id")
+
+  defp candidate_id_issue(id),
+    do: if(Encoding.stable_id?(id), do: nil, else: "invalid_candidate_id")
 
   defp candidate_identity_issue(candidate) do
     Enum.find_value(@candidate_stable_identity_fields, fn field ->
@@ -199,7 +178,7 @@ defmodule OrbitalDynamics.ResourceFilter.CandidateInput do
 
       cond do
         value in [nil, ""] -> nil
-        stable_id?(value) -> nil
+        Encoding.stable_id?(value) -> nil
         true -> "invalid_#{field}"
       end
     end)
@@ -243,7 +222,7 @@ defmodule OrbitalDynamics.ResourceFilter.CandidateInput do
   defp stable_id_value("nil"), do: []
 
   defp stable_id_value(value) when is_binary(value),
-    do: if(stable_id?(value), do: [value], else: [])
+    do: if(Encoding.stable_id?(value), do: [value], else: [])
 
   defp stable_id_value(value) when is_integer(value),
     do: value |> Integer.to_string() |> stable_id_value()
@@ -293,8 +272,8 @@ defmodule OrbitalDynamics.ResourceFilter.CandidateInput do
   end
 
   defp put_time_alias(candidate, canonical_key, alternate_key) do
-    case numeric_or_nil(Map.get(candidate, canonical_key)) ||
-           numeric_or_nil(Map.get(candidate, alternate_key)) do
+    case Encoding.numeric_or_nil(Map.get(candidate, canonical_key)) ||
+           Encoding.numeric_or_nil(Map.get(candidate, alternate_key)) do
       value when is_number(value) -> Map.put(candidate, canonical_key, value)
       _value -> candidate
     end
@@ -424,38 +403,4 @@ defmodule OrbitalDynamics.ResourceFilter.CandidateInput do
       token -> token
     end
   end
-
-  defp numeric_or_nil(value) when is_integer(value) or is_float(value), do: value * 1.0
-
-  defp numeric_or_nil(value) when is_binary(value) do
-    value = String.trim(value)
-
-    case Float.parse(value) do
-      {number, ""} -> number
-      _result -> nil
-    end
-  end
-
-  defp numeric_or_nil(_value), do: nil
-
-  defp stringify_keys(%_struct{} = struct), do: struct |> Map.from_struct() |> stringify_keys()
-
-  defp stringify_keys(%{} = map) do
-    Map.new(map, fn {key, value} -> {encode_key(key), stringify_keys(value)} end)
-  end
-
-  defp stringify_keys(values) when is_list(values), do: Enum.map(values, &stringify_keys/1)
-  defp stringify_keys(value) when is_boolean(value), do: value
-  defp stringify_keys(nil), do: nil
-  defp stringify_keys(value) when is_atom(value), do: Atom.to_string(value)
-  defp stringify_keys(value), do: value
-
-  defp compact_map(map) do
-    map
-    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
-    |> Map.new()
-  end
-
-  defp encode_key(key) when is_atom(key), do: Atom.to_string(key)
-  defp encode_key(key), do: key
 end

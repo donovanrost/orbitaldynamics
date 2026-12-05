@@ -7,6 +7,7 @@ defmodule OrbitalDynamics.Communications.CommandWindow do
   reserve providers, mutate plans, or execute commands.
   """
 
+  alias OrbitalDynamics.Artifact.Encoding
   alias OrbitalDynamics.ContactDirection
 
   alias OrbitalDynamics.Communications.StationCalendar
@@ -195,7 +196,7 @@ defmodule OrbitalDynamics.Communications.CommandWindow do
   end
 
   def report(%{schema_contract: @schema_contract} = report) do
-    stringify_keys(report)
+    Encoding.stringify_keys(report)
   end
 
   def report(activities) when is_list(activities) do
@@ -269,7 +270,7 @@ defmodule OrbitalDynamics.Communications.CommandWindow do
           )
       }
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   def report(_activities, _opts),
@@ -409,7 +410,7 @@ defmodule OrbitalDynamics.Communications.CommandWindow do
       "activity_context" =>
         command_window_activity_context(row, command_window_id, command_window_type)
     }
-    |> compact_map()
+    |> Encoding.compact_map()
     |> maybe_apply_approval_policy(approval_policy)
   end
 
@@ -856,7 +857,7 @@ defmodule OrbitalDynamics.Communications.CommandWindow do
   defp station_reservation_expires_at_s(row) do
     row
     |> station_reservation_expires_at_candidates()
-    |> Enum.find_value(&numeric_value/1)
+    |> Enum.find_value(&Encoding.numeric_value/1)
   end
 
   defp station_reservation_expires_at_candidates(row) do
@@ -944,7 +945,7 @@ defmodule OrbitalDynamics.Communications.CommandWindow do
     values =
       values
       |> List.flatten()
-      |> Enum.map(&numeric_value/1)
+      |> Enum.map(&Encoding.numeric_value/1)
       |> Enum.reject(&is_nil/1)
       |> Enum.uniq()
       |> Enum.sort()
@@ -983,7 +984,7 @@ defmodule OrbitalDynamics.Communications.CommandWindow do
       source_station_capacity_fraction(context_value(row, "source_station_calendar_entry")),
       source_station_capacity_fraction(context_value(row, "source_station_calendar_overlaps"))
     ]
-    |> Enum.find_value(&numeric_value/1)
+    |> Enum.find_value(&Encoding.numeric_value/1)
   end
 
   defp source_station_capacity_fraction(sources) when is_list(sources),
@@ -1006,7 +1007,7 @@ defmodule OrbitalDynamics.Communications.CommandWindow do
       get_in(source, ["activity_context", "capacity_fraction"]),
       capacity_percent_fraction(source["activity_context"])
     ]
-    |> Enum.find_value(&numeric_value/1)
+    |> Enum.find_value(&Encoding.numeric_value/1)
   end
 
   defp source_station_capacity_fraction(_source), do: nil
@@ -1017,7 +1018,7 @@ defmodule OrbitalDynamics.Communications.CommandWindow do
       source["capacity_percent"]
     ]
     |> Enum.find_value(fn value ->
-      case numeric_value(value) do
+      case Encoding.numeric_value(value) do
         value when is_number(value) and value >= 0.0 and value <= 100.0 -> value / 100.0
         _value -> nil
       end
@@ -1072,7 +1073,7 @@ defmodule OrbitalDynamics.Communications.CommandWindow do
       "station_reservation_status" => row["station_reservation_status"],
       "station_reservation_match_status" => row["station_reservation_match_status"]
     })
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp maybe_apply_approval_policy(row, nil), do: row
@@ -1185,9 +1186,9 @@ defmodule OrbitalDynamics.Communications.CommandWindow do
           "has_cadence_import" => row["has_cadence_import"],
           "timeline_identity" => row["timeline_identity"]
         })
-        |> compact_map()
+        |> Encoding.compact_map()
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp command_window_requirement_type(%{"window_type" => "health_check_window"}),
@@ -1261,7 +1262,7 @@ defmodule OrbitalDynamics.Communications.CommandWindow do
 
   defp normalize_source_activity(%{} = activity) do
     activity
-    |> stringify_keys()
+    |> Encoding.stringify_keys()
     |> normalize_activity_time("starts_at_s", "start_s")
     |> normalize_activity_time("ends_at_s", "end_s")
     |> normalize_station_calendar_status_fields()
@@ -1299,8 +1300,8 @@ defmodule OrbitalDynamics.Communications.CommandWindow do
   end
 
   defp normalize_activity_time(activity, canonical_key, alternate_key) do
-    canonical_value = numeric_value(Map.get(activity, canonical_key))
-    alternate_value = numeric_value(Map.get(activity, alternate_key))
+    canonical_value = Encoding.numeric_value(Map.get(activity, canonical_key))
+    alternate_value = Encoding.numeric_value(Map.get(activity, alternate_key))
 
     cond do
       is_number(canonical_value) -> Map.put(activity, canonical_key, canonical_value)
@@ -1310,7 +1311,7 @@ defmodule OrbitalDynamics.Communications.CommandWindow do
   end
 
   defp normalize_number_field(activity, field) do
-    case numeric_value(Map.get(activity, field)) do
+    case Encoding.numeric_value(Map.get(activity, field)) do
       nil -> activity
       number -> Map.put(activity, field, number)
     end
@@ -1469,17 +1470,6 @@ defmodule OrbitalDynamics.Communications.CommandWindow do
     end
   end
 
-  defp numeric_value(value) when is_integer(value) or is_float(value), do: value
-
-  defp numeric_value(value) when is_binary(value) do
-    case Float.parse(String.trim(value)) do
-      {number, ""} -> number
-      _other -> nil
-    end
-  end
-
-  defp numeric_value(_value), do: nil
-
   defp no_review_actions do
     ["monitor_activity", "none_locked_activity", "none_terminal_activity"]
   end
@@ -1596,23 +1586,4 @@ defmodule OrbitalDynamics.Communications.CommandWindow do
   end
 
   defp provider_result_artifact_value(_result), do: nil
-
-  defp compact_map(map) do
-    map
-    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
-    |> Map.new()
-  end
-
-  defp stringify_keys(%{} = map) do
-    Map.new(map, fn {key, value} -> {encode_key(key), stringify_keys(value)} end)
-  end
-
-  defp stringify_keys(values) when is_list(values), do: Enum.map(values, &stringify_keys/1)
-  defp stringify_keys(value) when is_boolean(value), do: value
-  defp stringify_keys(nil), do: nil
-  defp stringify_keys(value) when is_atom(value), do: Atom.to_string(value)
-  defp stringify_keys(value), do: value
-
-  defp encode_key(key) when is_atom(key), do: Atom.to_string(key)
-  defp encode_key(key), do: key
 end

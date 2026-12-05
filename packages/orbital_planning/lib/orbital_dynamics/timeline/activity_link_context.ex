@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.Timeline.ActivityLinkContext do
   @moduledoc false
 
+  alias OrbitalDynamics.Artifact.Encoding
+
   def build(activity) do
     %{
       "link_protocol" => first_scalar_string(activity, ["link_protocol"]),
@@ -33,7 +35,7 @@ defmodule OrbitalDynamics.Timeline.ActivityLinkContext do
       "symbol_lock" => first_boolean(activity, ["symbol_lock", "symbol_locked"]),
       "link_quality_status" => first_scalar_string(activity, ["link_quality_status", "rf_status"])
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp first_scalar_string(activity, keys) do
@@ -44,15 +46,11 @@ defmodule OrbitalDynamics.Timeline.ActivityLinkContext do
     OrbitalDynamics.Timeline.ActivityFieldValuePolicy.first_number(
       activity,
       keys,
-      &OrbitalDynamics.Timeline.ActivityNumericValuePolicy.numeric_value/1
+      &Encoding.numeric_value/1
     )
   end
 
   defp first_boolean(activity, keys) do
     OrbitalDynamics.Timeline.ActivityBooleanPolicy.first_boolean(activity, keys)
-  end
-
-  defp compact_map(map) do
-    OrbitalDynamics.Timeline.ArtifactValueEncodingPolicy.compact(map)
   end
 end

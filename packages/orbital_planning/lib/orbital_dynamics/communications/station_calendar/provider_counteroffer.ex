@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.Communications.StationCalendar.ProviderCounteroffer do
   @moduledoc false
 
+  alias OrbitalDynamics.Artifact.Encoding
+
   @negotiation_states ~w(proposed pending accepted rejected expired canceled unknown)
   @stable_id_pattern ~r/^[A-Za-z0-9][A-Za-z0-9._:@-]*$/
 
@@ -71,7 +73,7 @@ defmodule OrbitalDynamics.Communications.StationCalendar.ProviderCounteroffer do
       "cost_delta",
       "price_delta"
     ])
-    |> numeric_or_nil()
+    |> Encoding.numeric_or_nil()
   end
 
   def lock_deadline_s(entry) do
@@ -82,7 +84,7 @@ defmodule OrbitalDynamics.Communications.StationCalendar.ProviderCounteroffer do
       "schedule_lock_deadline_s",
       "lock_deadline_s"
     ])
-    |> numeric_or_nil()
+    |> Encoding.numeric_or_nil()
   end
 
   def starts_at_s(entry) do
@@ -94,7 +96,7 @@ defmodule OrbitalDynamics.Communications.StationCalendar.ProviderCounteroffer do
       "offered_starts_at_s",
       "offered_start_s"
     ])
-    |> numeric_or_nil()
+    |> Encoding.numeric_or_nil()
   end
 
   def ends_at_s(entry) do
@@ -106,7 +108,7 @@ defmodule OrbitalDynamics.Communications.StationCalendar.ProviderCounteroffer do
       "offered_ends_at_s",
       "offered_end_s"
     ])
-    |> numeric_or_nil()
+    |> Encoding.numeric_or_nil()
   end
 
   defp normalize_negotiation_state(nil), do: "unknown"
@@ -164,29 +166,11 @@ defmodule OrbitalDynamics.Communications.StationCalendar.ProviderCounteroffer do
 
   defp normalize_status_value(value) do
     value
-    |> encode_value()
+    |> Encoding.identity_text()
     |> String.trim()
     |> String.downcase()
     |> String.replace(~r/[\s-]+/, "_")
   end
 
-  defp numeric_or_nil(value) when is_integer(value) or is_float(value), do: value * 1.0
-
-  defp numeric_or_nil(value) when is_binary(value) do
-    value = String.trim(value)
-
-    case Float.parse(value) do
-      {number, ""} -> number
-      _result -> nil
-    end
-  end
-
-  defp numeric_or_nil(_value), do: nil
-
   defp value_present?(value), do: value not in [nil, ""]
-
-  defp encode_value(value) when is_float(value),
-    do: :erlang.float_to_binary(value, decimals: 6)
-
-  defp encode_value(value), do: to_string(value)
 end

@@ -1,9 +1,11 @@
 defmodule OrbitalDynamics.Communications.LinkCapacity.ContactNormalization do
   @moduledoc false
 
+  alias OrbitalDynamics.Artifact.Encoding
+
   def normalize(%{} = contact, unavailable_aliases, provider_direction_aliases) do
     contact
-    |> stringify_keys()
+    |> Encoding.stringify_keys()
     |> normalize_station_id()
     |> normalize_contact_time("starts_at_s", "start_s")
     |> normalize_contact_time("ends_at_s", "end_s")
@@ -19,37 +21,6 @@ defmodule OrbitalDynamics.Communications.LinkCapacity.ContactNormalization do
       "invalid_contact_shape" => true,
       "raw_input" => inspect(contact)
     }
-  end
-
-  def numeric_value(value) when is_integer(value) or is_float(value), do: value * 1.0
-
-  def numeric_value(value) when is_binary(value) do
-    value = String.trim(value)
-
-    case Float.parse(value) do
-      {number, ""} -> number
-      _result -> nil
-    end
-  end
-
-  def numeric_value(_value), do: nil
-
-  def stringify_keys(%_struct{} = struct), do: struct |> Map.from_struct() |> stringify_keys()
-
-  def stringify_keys(%{} = map) do
-    Map.new(map, fn {key, value} -> {encode_key(key), stringify_keys(value)} end)
-  end
-
-  def stringify_keys(values) when is_list(values), do: Enum.map(values, &stringify_keys/1)
-  def stringify_keys(value) when is_boolean(value), do: value
-  def stringify_keys(nil), do: nil
-  def stringify_keys(value) when is_atom(value), do: Atom.to_string(value)
-  def stringify_keys(value), do: value
-
-  def compact_map(map) do
-    map
-    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
-    |> Map.new()
   end
 
   defp normalize_station_id(%{"ground_station_id" => station_id} = contact)
@@ -279,8 +250,8 @@ defmodule OrbitalDynamics.Communications.LinkCapacity.ContactNormalization do
   end
 
   defp normalize_contact_time(contact, canonical_key, alternate_key) do
-    case numeric_value(Map.get(contact, canonical_key)) ||
-           numeric_value(Map.get(contact, alternate_key)) do
+    case Encoding.numeric_or_nil(Map.get(contact, canonical_key)) ||
+           Encoding.numeric_or_nil(Map.get(contact, alternate_key)) do
       value when is_number(value) -> Map.put(contact, canonical_key, value)
       _value -> contact
     end
@@ -297,11 +268,8 @@ defmodule OrbitalDynamics.Communications.LinkCapacity.ContactNormalization do
 
   defp normalize_throughput_model(contact) do
     case Map.get(contact, "throughput_model") do
-      %{} = model -> Map.put(contact, "throughput_model", stringify_keys(model))
+      %{} = model -> Map.put(contact, "throughput_model", Encoding.stringify_keys(model))
       _model -> contact
     end
   end
-
-  defp encode_key(key) when is_atom(key), do: Atom.to_string(key)
-  defp encode_key(key), do: key
 end

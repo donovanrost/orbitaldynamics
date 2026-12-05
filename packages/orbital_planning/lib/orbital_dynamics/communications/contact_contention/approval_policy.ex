@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.Communications.ContactContention.ApprovalPolicy do
   @moduledoc false
 
+  alias OrbitalDynamics.Artifact.Encoding
+
   alias OrbitalDynamics.Communications.ContactContention.{
     FeedbackContext,
     StationCalendarContext
@@ -102,9 +104,9 @@ defmodule OrbitalDynamics.Communications.ContactContention.ApprovalPolicy do
         }
         |> Map.merge(Map.take(group, FeedbackContext.fields()))
         |> Map.merge(Map.take(group, StationCalendarContext.fields()))
-        |> compact_map()
+        |> Encoding.compact_map()
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp invalid_input_requirement(row) do
@@ -131,9 +133,9 @@ defmodule OrbitalDynamics.Communications.ContactContention.ApprovalPolicy do
           "invalid_contact_input" => row["invalid_contact_input"],
           "invalid_contact_input_reason" => row["invalid_contact_input_reason"]
         }
-        |> compact_map()
+        |> Encoding.compact_map()
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp recommendation_requirement(recommendation) do
@@ -186,9 +188,9 @@ defmodule OrbitalDynamics.Communications.ContactContention.ApprovalPolicy do
         }
         |> Map.merge(Map.take(recommendation, FeedbackContext.fields()))
         |> Map.merge(Map.take(recommendation, StationCalendarContext.fields()))
-        |> compact_map()
+        |> Encoding.compact_map()
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp requirement_type(row) do
@@ -246,11 +248,5 @@ defmodule OrbitalDynamics.Communications.ContactContention.ApprovalPolicy do
       |> Map.get("directions", [])
       |> List.wrap()
       |> Enum.any?(&(&1 in @health_check_contact_directions))
-  end
-
-  defp compact_map(map) do
-    map
-    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
-    |> Map.new()
   end
 end

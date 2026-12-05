@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Communications.ContactFilter.ProviderCounterofferContext do
   @moduledoc false
 
-  alias OrbitalDynamics.Communications.ContactFilter.ContactNormalization
+  alias OrbitalDynamics.Artifact.Encoding
 
   @fields ~w(
     provider_counteroffer_id
@@ -23,17 +23,17 @@ defmodule OrbitalDynamics.Communications.ContactFilter.ProviderCounterofferConte
     if context_present?(candidate) or context_present?(station_state) do
       @fields
       |> Enum.reduce(row, fn field, row ->
-        maybe_put(row, field, value(field, candidate, station_state))
+        Encoding.maybe_put(row, field, value(field, candidate, station_state))
       end)
-      |> maybe_put(
+      |> Encoding.maybe_put(
         "provider_counteroffer_start_delta_s",
         start_delta(candidate, station_state)
       )
-      |> maybe_put(
+      |> Encoding.maybe_put(
         "provider_counteroffer_end_delta_s",
         end_delta(candidate, station_state)
       )
-      |> maybe_put(
+      |> Encoding.maybe_put(
         "provider_counteroffer_duration_delta_s",
         duration_delta(candidate, station_state)
       )
@@ -54,7 +54,7 @@ defmodule OrbitalDynamics.Communications.ContactFilter.ProviderCounterofferConte
   defp context_present?(_source), do: false
 
   defp context_value_present?("provider_counteroffer_negotiation_state", value) do
-    present?(value) and ContactNormalization.stringify_keys(value) != "unknown"
+    present?(value) and Encoding.stringify_keys(value) != "unknown"
   end
 
   defp context_value_present?(_field, value), do: present?(value)
@@ -115,15 +115,15 @@ defmodule OrbitalDynamics.Communications.ContactFilter.ProviderCounterofferConte
 
   defp derived_duration_delta(candidate, station_state) do
     with start when is_number(start) <-
-           ContactNormalization.numeric_or_nil(candidate["starts_at_s"]),
+           Encoding.numeric_or_nil(candidate["starts_at_s"]),
          finish when is_number(finish) <-
-           ContactNormalization.numeric_or_nil(candidate["ends_at_s"]),
+           Encoding.numeric_or_nil(candidate["ends_at_s"]),
          counter_start when is_number(counter_start) <-
-           ContactNormalization.numeric_or_nil(
+           Encoding.numeric_or_nil(
              value("provider_counteroffer_starts_at_s", candidate, station_state)
            ),
          counter_finish when is_number(counter_finish) <-
-           ContactNormalization.numeric_or_nil(
+           Encoding.numeric_or_nil(
              value("provider_counteroffer_ends_at_s", candidate, station_state)
            ) do
       counter_finish - counter_start - (finish - start)
@@ -133,9 +133,9 @@ defmodule OrbitalDynamics.Communications.ContactFilter.ProviderCounterofferConte
   end
 
   defp numeric_delta(value, base_value) do
-    with value when is_number(value) <- ContactNormalization.numeric_or_nil(value),
+    with value when is_number(value) <- Encoding.numeric_or_nil(value),
          base_value when is_number(base_value) <-
-           ContactNormalization.numeric_or_nil(base_value) do
+           Encoding.numeric_or_nil(base_value) do
       value - base_value
     else
       _value -> nil
@@ -143,7 +143,4 @@ defmodule OrbitalDynamics.Communications.ContactFilter.ProviderCounterofferConte
   end
 
   defp present?(value), do: value not in [nil, "", [], %{}]
-
-  defp maybe_put(map, _key, nil), do: map
-  defp maybe_put(map, key, value), do: Map.put(map, key, value)
 end

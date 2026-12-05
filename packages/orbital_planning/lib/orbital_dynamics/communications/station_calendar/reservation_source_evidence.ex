@@ -1,6 +1,7 @@
 defmodule OrbitalDynamics.Communications.StationCalendar.ReservationSourceEvidence do
   @moduledoc false
 
+  alias OrbitalDynamics.Artifact.Encoding
   alias OrbitalDynamics.Communications.StationCalendar.Availability
 
   def affected_contact?(row) do
@@ -15,7 +16,7 @@ defmodule OrbitalDynamics.Communications.StationCalendar.ReservationSourceEviden
   end
 
   def normalize_affected_contact(row) do
-    row = stringify_keys(row)
+    row = Encoding.stringify_keys(row)
 
     if affected_contact?(row) do
       row
@@ -36,19 +37,19 @@ defmodule OrbitalDynamics.Communications.StationCalendar.ReservationSourceEviden
     first_reserved_source = List.first(reserved_sources)
 
     row
-    |> maybe_put(
+    |> Encoding.maybe_put_present(
       "station_calendar_entry_id",
       row["station_calendar_entry_id"] ||
         source_station_calendar_id(source_entry) ||
         source_station_calendar_id(first_reserved_source)
     )
-    |> maybe_put(
+    |> Encoding.maybe_put_present(
       "station_calendar_provider_id",
       row["station_calendar_provider_id"] ||
         source_station_calendar_provider_id(source_entry) ||
         source_station_calendar_provider_id(first_reserved_source)
     )
-    |> maybe_put(
+    |> Encoding.maybe_put_present(
       "station_calendar_provider_entry_id",
       row["station_calendar_provider_entry_id"] ||
         source_station_calendar_provider_entry_id(source_entry) ||
@@ -71,8 +72,8 @@ defmodule OrbitalDynamics.Communications.StationCalendar.ReservationSourceEviden
       source_reservation_match_status(reserved_sources)
     )
     |> Map.put_new("station_reservation_id", List.first(reservation_ids))
-    |> maybe_put("station_reserved_by", List.first(reserved_by))
-    |> maybe_put("station_reservation_status", List.first(reservation_statuses))
+    |> Encoding.maybe_put_present("station_reserved_by", List.first(reserved_by))
+    |> Encoding.maybe_put_present("station_reservation_status", List.first(reservation_statuses))
     |> Map.put_new("station_calendar_reservation_overlap_count", length(reservation_ids))
     |> Map.put_new("station_calendar_reservation_ids", reservation_ids)
     |> maybe_put_list("station_calendar_reserved_by", reserved_by)
@@ -93,12 +94,12 @@ defmodule OrbitalDynamics.Communications.StationCalendar.ReservationSourceEviden
   end
 
   defp normalize_reservation_source_entry(source) do
-    source = stringify_keys(source)
+    source = Encoding.stringify_keys(source)
     availability = station_availability(source)
 
     source
     |> Map.put("availability", availability)
-    |> maybe_put("reservation_status", source_reservation_status(source))
+    |> Encoding.maybe_put_present("reservation_status", source_reservation_status(source))
   end
 
   defp source_reservation_entry?(source) do
@@ -168,7 +169,7 @@ defmodule OrbitalDynamics.Communications.StationCalendar.ReservationSourceEviden
       "hold_expires_at_s",
       "expires_at_s"
     ])
-    |> numeric_or_nil()
+    |> Encoding.numeric_or_nil()
   end
 
   defp non_empty_list?(value), do: is_list(value) and value != []
@@ -195,21 +196,6 @@ defmodule OrbitalDynamics.Communications.StationCalendar.ReservationSourceEviden
     |> Enum.find(fn value -> value not in [nil, ""] end)
   end
 
-  defp numeric_or_nil(value), do: Availability.numeric_or_nil(value)
-
-  defp stringify_keys(%{} = map) do
-    Map.new(map, fn {key, value} -> {encode_key(key), stringify_keys(value)} end)
-  end
-
-  defp stringify_keys(values) when is_list(values), do: Enum.map(values, &stringify_keys/1)
-  defp stringify_keys(value) when is_boolean(value), do: value
-  defp stringify_keys(nil), do: nil
-  defp stringify_keys(value) when is_atom(value), do: Atom.to_string(value)
-  defp stringify_keys(value), do: value
-  defp maybe_put(map, _key, nil), do: map
-  defp maybe_put(map, _key, ""), do: map
-  defp maybe_put(map, key, value), do: Map.put(map, key, value)
-
   defp maybe_put_list(map, key, values) do
     values =
       values
@@ -221,7 +207,4 @@ defmodule OrbitalDynamics.Communications.StationCalendar.ReservationSourceEviden
       values -> Map.put(map, key, values)
     end
   end
-
-  defp encode_key(key) when is_atom(key), do: Atom.to_string(key)
-  defp encode_key(key), do: key
 end

@@ -9,6 +9,7 @@ defmodule OrbitalDynamics.Activity do
   planners can reason about operator boundaries without owning execution.
   """
 
+  alias OrbitalDynamics.Artifact.Encoding
   alias OrbitalDynamics.ContactDirection
 
   alias OrbitalDynamics.{Frame, Vector3}
@@ -4036,7 +4037,7 @@ defmodule OrbitalDynamics.Activity do
   defp required_number!(value, _field) when is_integer(value) or is_float(value), do: value
 
   defp required_number!(value, field) when is_binary(value) do
-    case numeric_or_nil(value) do
+    case Encoding.numeric_or_nil(value) do
       nil -> required_number!(:invalid_number, field)
       number -> number
     end
@@ -4218,8 +4219,6 @@ defmodule OrbitalDynamics.Activity do
 
   defp optional_execution_uncertainty!(value), do: ExecutionUncertaintyInput.optional!(value)
   defp delta_v!(value), do: ExecutionUncertaintyInput.delta_v!(value)
-  defp numeric_or_nil(value), do: ExecutionUncertaintyInput.numeric_or_nil(value)
-
   defp frame_from_input!(nil), do: nil
   defp frame_from_input!(%Frame{} = frame), do: frame
   defp frame_from_input!(:eci_j2000), do: Frame.earth_inertial_j2000()

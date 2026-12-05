@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Communications.StationCalendar.ProviderCounterofferHandoffSummary do
   @moduledoc false
 
-  alias OrbitalDynamics.Communications.StationCalendar.Availability
+  alias OrbitalDynamics.Artifact.Encoding
   alias OrbitalDynamics.Communications.StationCalendar.ProviderCounteroffer
   alias OrbitalDynamics.Communications.StationCalendar.ProviderCounterofferReport
   alias OrbitalDynamics.Communications.StationCalendar.ProviderCounterofferReviewSummary
@@ -11,8 +11,8 @@ defmodule OrbitalDynamics.Communications.StationCalendar.ProviderCounterofferHan
   @counteroffer_plan_impact_summary_schema_contract "provider_counteroffer_plan_impact_summary.v1"
 
   def import_readiness_summary(report, opts) do
-    report = stringify_keys(report)
-    now_s = opts |> Keyword.get(:now_s) |> numeric_or_nil()
+    report = Encoding.stringify_keys(report)
+    now_s = opts |> Keyword.get(:now_s) |> Encoding.numeric_or_nil()
 
     rows =
       report
@@ -65,14 +65,14 @@ defmodule OrbitalDynamics.Communications.StationCalendar.ProviderCounterofferHan
           "deadline_evaluation" =>
             if(is_number(now_s), do: "relative_to_now_s", else: "not_evaluated")
         }
-        |> maybe_put("now_s", now_s)
+        |> Encoding.maybe_put_present("now_s", now_s)
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   def plan_impact_summary(report, opts) do
-    report = stringify_keys(report)
-    now_s = opts |> Keyword.get(:now_s) |> numeric_or_nil()
+    report = Encoding.stringify_keys(report)
+    now_s = opts |> Keyword.get(:now_s) |> Encoding.numeric_or_nil()
 
     rows =
       report
@@ -84,7 +84,10 @@ defmodule OrbitalDynamics.Communications.StationCalendar.ProviderCounterofferHan
     shifted_rows = Enum.filter(rows, &provider_counteroffer_timing_shift?/1)
 
     cost_delta_rows =
-      Enum.filter(rows, &is_number(numeric_or_nil(&1["provider_counteroffer_cost_delta"])))
+      Enum.filter(
+        rows,
+        &is_number(Encoding.numeric_or_nil(&1["provider_counteroffer_cost_delta"]))
+      )
 
     %{
       "schema_contract" => @counteroffer_plan_impact_summary_schema_contract,
@@ -122,9 +125,9 @@ defmodule OrbitalDynamics.Communications.StationCalendar.ProviderCounterofferHan
           "deadline_evaluation" =>
             if(is_number(now_s), do: "relative_to_now_s", else: "not_evaluated")
         }
-        |> maybe_put("now_s", now_s)
+        |> Encoding.maybe_put_present("now_s", now_s)
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp provider_counteroffer_plan_impact_row(row) do
@@ -141,7 +144,7 @@ defmodule OrbitalDynamics.Communications.StationCalendar.ProviderCounterofferHan
       "provider_counteroffer_duration_delta_s",
       duration_delta(row)
     )
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp put_provider_counteroffer_import_status(%{"reviewable" => true} = row),
@@ -162,8 +165,8 @@ defmodule OrbitalDynamics.Communications.StationCalendar.ProviderCounterofferHan
   end
 
   def duration_delta(row) do
-    with start when is_number(start) <- numeric_or_nil(row["starts_at_s"]),
-         finish when is_number(finish) <- numeric_or_nil(row["ends_at_s"]),
+    with start when is_number(start) <- Encoding.numeric_or_nil(row["starts_at_s"]),
+         finish when is_number(finish) <- Encoding.numeric_or_nil(row["ends_at_s"]),
          counter_start when is_number(counter_start) <-
            provider_counteroffer_starts_at_s(row),
          counter_finish when is_number(counter_finish) <-
@@ -175,8 +178,8 @@ defmodule OrbitalDynamics.Communications.StationCalendar.ProviderCounterofferHan
   end
 
   def numeric_delta(left, right) do
-    with left when is_number(left) <- numeric_or_nil(left),
-         right when is_number(right) <- numeric_or_nil(right) do
+    with left when is_number(left) <- Encoding.numeric_or_nil(left),
+         right when is_number(right) <- Encoding.numeric_or_nil(right) do
       left - right
     else
       _value -> nil
@@ -237,29 +240,4 @@ defmodule OrbitalDynamics.Communications.StationCalendar.ProviderCounterofferHan
     |> Enum.uniq()
     |> Enum.sort()
   end
-
-  defp numeric_or_nil(value), do: Availability.numeric_or_nil(value)
-
-  defp stringify_keys(%{} = map) do
-    Map.new(map, fn {key, value} -> {encode_key(key), stringify_keys(value)} end)
-  end
-
-  defp stringify_keys(values) when is_list(values), do: Enum.map(values, &stringify_keys/1)
-  defp stringify_keys(value) when is_boolean(value), do: value
-  defp stringify_keys(nil), do: nil
-  defp stringify_keys(value) when is_atom(value), do: Atom.to_string(value)
-  defp stringify_keys(value), do: value
-
-  defp compact_map(map) do
-    map
-    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
-    |> Map.new()
-  end
-
-  defp maybe_put(map, _key, nil), do: map
-  defp maybe_put(map, _key, ""), do: map
-  defp maybe_put(map, key, value), do: Map.put(map, key, value)
-
-  defp encode_key(key) when is_atom(key), do: Atom.to_string(key)
-  defp encode_key(key), do: key
 end

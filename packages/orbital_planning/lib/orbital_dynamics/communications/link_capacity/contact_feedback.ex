@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.Communications.LinkCapacity.ContactFeedback do
   @moduledoc false
 
+  alias OrbitalDynamics.Artifact.Encoding
+
   @provider_result_map_value_keys ~w(result results outcome outcomes status state disposition provider_result provider_results provider_outcome provider_outcomes provider_status provider_state provider_code code reason reasons message messages error errors details metadata provider diagnostics)
 
   def provider_result_map_value_keys, do: @provider_result_map_value_keys
@@ -26,7 +28,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacity.ContactFeedback do
           "command_success_factor_source"
         )
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   def value(contact, key) do
@@ -52,14 +54,14 @@ defmodule OrbitalDynamics.Communications.LinkCapacity.ContactFeedback do
 
   defp aggregate_factor(contacts, key) do
     contacts
-    |> Enum.map(&numeric_value(value(&1, key)))
+    |> Enum.map(&Encoding.numeric_or_nil(value(&1, key)))
     |> Enum.reject(&is_nil/1)
     |> Enum.min(fn -> nil end)
   end
 
   defp aggregate_factor_source(contacts, factor_key, source_key) do
     contacts
-    |> Enum.filter(&is_number(numeric_value(value(&1, factor_key))))
+    |> Enum.filter(&is_number(Encoding.numeric_or_nil(value(&1, factor_key))))
     |> Enum.map(&value(&1, source_key))
     |> Enum.reject(&is_nil/1)
     |> Enum.uniq()
@@ -144,23 +146,4 @@ defmodule OrbitalDynamics.Communications.LinkCapacity.ContactFeedback do
   end
 
   defp boolean_value(_value), do: nil
-
-  defp numeric_value(value) when is_integer(value) or is_float(value), do: value * 1.0
-
-  defp numeric_value(value) when is_binary(value) do
-    value = String.trim(value)
-
-    case Float.parse(value) do
-      {number, ""} -> number
-      _result -> nil
-    end
-  end
-
-  defp numeric_value(_value), do: nil
-
-  defp compact_map(map) do
-    map
-    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
-    |> Map.new()
-  end
 end

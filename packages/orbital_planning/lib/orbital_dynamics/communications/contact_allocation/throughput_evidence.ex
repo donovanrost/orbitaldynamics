@@ -1,6 +1,7 @@
 defmodule OrbitalDynamics.Communications.ContactAllocation.ThroughputEvidence do
   @moduledoc false
 
+  alias OrbitalDynamics.Artifact.Encoding
   alias OrbitalDynamics.Communications.DownlinkLinkBudget
 
   def actual_throughput(contact) do
@@ -9,7 +10,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.ThroughputEvidence do
 
   def estimated_throughput(contact) do
     DownlinkLinkBudget.supported_volume_mb(contact) ||
-      first_number([
+      Encoding.first_number([
         contact["estimated_throughput_mb"],
         contact["estimated_downlink_mb"],
         contact["planned_throughput_mb"],
@@ -58,7 +59,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.ThroughputEvidence do
 
   def downlink_completion_context(contact) do
     required_downlink_mb =
-      first_number([
+      Encoding.first_number([
         contact["required_downlink_mb"],
         get_in(contact, ["throughput_model", "required_downlink_mb"]),
         get_in(contact, ["activity_context", "required_downlink_mb"])
@@ -68,19 +69,19 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.ThroughputEvidence do
 
     caller_context = %{
       "candidate_downlink_mb" =>
-        first_number([
+        Encoding.first_number([
           contact["candidate_downlink_mb"],
           get_in(contact, ["throughput_model", "candidate_downlink_mb"]),
           get_in(contact, ["activity_context", "candidate_downlink_mb"])
         ]),
       "downlink_completion_ratio" =>
-        first_number([
+        Encoding.first_number([
           contact["downlink_completion_ratio"],
           get_in(contact, ["throughput_model", "downlink_completion_ratio"]),
           get_in(contact, ["activity_context", "downlink_completion_ratio"])
         ]),
       "selected_downlink_shortfall_mb" =>
-        first_number([
+        Encoding.first_number([
           contact["selected_downlink_shortfall_mb"],
           get_in(contact, ["throughput_model", "selected_downlink_shortfall_mb"]),
           get_in(contact, ["activity_context", "selected_downlink_shortfall_mb"])
@@ -151,7 +152,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.ThroughputEvidence do
     do: raise(ArgumentError, "required_downlink_mb must be a non-negative number")
 
   defp explicit_actual_throughput(contact) do
-    first_number([
+    Encoding.first_number([
       contact["actual_throughput_mb"],
       contact["actual_downlink_mb"],
       contact["actual_data_volume_mb"],
@@ -176,7 +177,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.ThroughputEvidence do
   end
 
   defp actual_data_rate_mb_s(contact) do
-    first_number([
+    Encoding.first_number([
       contact["actual_data_rate_mb_s"],
       contact["actual_downlink_rate_mb_s"],
       contact["delivered_rate_mb_s"],
@@ -189,7 +190,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.ThroughputEvidence do
   end
 
   defp actual_data_rate_mbps(contact) do
-    first_number([
+    Encoding.first_number([
       contact["actual_data_rate_mbps"],
       contact["actual_downlink_rate_mbps"],
       contact["delivered_rate_mbps"],
@@ -202,7 +203,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.ThroughputEvidence do
   end
 
   defp actual_duration_s(contact) do
-    first_number([
+    Encoding.first_number([
       contact["actual_duration_s"],
       contact["actual_contact_duration_s"],
       get_in(contact, ["throughput_model", "actual_duration_s"]),
@@ -211,7 +212,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.ThroughputEvidence do
   end
 
   defp contact_duration_s(contact) do
-    first_number([
+    Encoding.first_number([
       contact["duration_s"],
       contact["contact_duration_s"],
       contact["scheduled_duration_s"],
@@ -222,28 +223,13 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.ThroughputEvidence do
   end
 
   defp interval_duration_s(contact) do
-    starts_at_s = numeric_or_nil(contact["starts_at_s"])
-    ends_at_s = numeric_or_nil(contact["ends_at_s"])
+    starts_at_s = Encoding.numeric_or_nil(contact["starts_at_s"])
+    ends_at_s = Encoding.numeric_or_nil(contact["ends_at_s"])
 
     if is_number(starts_at_s) and is_number(ends_at_s) do
       ends_at_s - starts_at_s
     end
   end
-
-  defp first_number(values), do: Enum.find_value(values, &numeric_or_nil/1)
-
-  defp numeric_or_nil(value) when is_integer(value) or is_float(value), do: value * 1.0
-
-  defp numeric_or_nil(value) when is_binary(value) do
-    value = String.trim(value)
-
-    case Float.parse(value) do
-      {number, ""} -> number
-      _result -> nil
-    end
-  end
-
-  defp numeric_or_nil(_value), do: nil
 
   defp first_string(values), do: Enum.find(values, &(is_binary(&1) and &1 != ""))
 

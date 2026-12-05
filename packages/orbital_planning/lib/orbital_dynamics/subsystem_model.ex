@@ -7,6 +7,8 @@ defmodule OrbitalDynamics.SubsystemModel do
   propagators.
   """
 
+  alias OrbitalDynamics.Artifact.Encoding
+
   @battery_energy_storage_id "subsystem.power.battery.energy_storage.planning_grade"
   @data_storage_buffer_id "subsystem.data_recorder.storage_buffer.planning_grade"
   @validation_levels ~w(analysis artifact_contract assumption_declared educational validated)
@@ -134,7 +136,7 @@ defmodule OrbitalDynamics.SubsystemModel do
       record["schema_contract"] != "subsystem_model_capability.v1" ->
         {:error, {:invalid_field, "schema_contract"}}
 
-      not stable_id?(record["id"]) ->
+      not Encoding.stable_id_string?(record["id"]) ->
         {:error, {:invalid_field, "id"}}
 
       not is_binary(record["subsystem"]) ->
@@ -211,12 +213,6 @@ defmodule OrbitalDynamics.SubsystemModel do
   end
 
   defp known_limits_drift?(_record), do: false
-
-  defp stable_id?(value) when is_binary(value) do
-    Regex.match?(~r/^[A-Za-z0-9][A-Za-z0-9._:@-]*$/, value)
-  end
-
-  defp stable_id?(_value), do: false
 
   defp string_list?(values), do: Enum.all?(values, &is_binary/1)
 end

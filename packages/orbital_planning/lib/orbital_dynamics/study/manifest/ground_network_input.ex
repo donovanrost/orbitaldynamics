@@ -1,6 +1,7 @@
 defmodule OrbitalDynamics.Study.Manifest.GroundNetworkInput do
   @moduledoc false
 
+  alias OrbitalDynamics.Artifact.Encoding
   alias OrbitalDynamics.Study.Manifest.InputField
 
   def campaign(campaign) do
@@ -56,28 +57,31 @@ defmodule OrbitalDynamics.Study.Manifest.GroundNetworkInput do
       {:ok,
        %{}
        |> Map.put("ground_station_id", ground_station_id)
-       |> maybe_put("id", id)
+       |> Encoding.maybe_put("id", id)
        |> Map.put("status", status)
-       |> maybe_put("availability", availability)
-       |> maybe_put("starts_at_s", starts_at_s)
-       |> maybe_put("ends_at_s", ends_at_s)
-       |> maybe_put("capacity_fraction", capacity_fraction)
-       |> maybe_put("available", available?)
-       |> maybe_put("station_calendar_entry_id", station_calendar_entry_id)
-       |> maybe_put("station_calendar_provider_id", station_calendar_provider_id)
-       |> maybe_put("station_calendar_provider_entry_id", station_calendar_provider_entry_id)
+       |> Encoding.maybe_put("availability", availability)
+       |> Encoding.maybe_put("starts_at_s", starts_at_s)
+       |> Encoding.maybe_put("ends_at_s", ends_at_s)
+       |> Encoding.maybe_put("capacity_fraction", capacity_fraction)
+       |> Encoding.maybe_put("available", available?)
+       |> Encoding.maybe_put("station_calendar_entry_id", station_calendar_entry_id)
+       |> Encoding.maybe_put("station_calendar_provider_id", station_calendar_provider_id)
+       |> Encoding.maybe_put(
+         "station_calendar_provider_entry_id",
+         station_calendar_provider_entry_id
+       )
        |> maybe_put_non_empty("station_calendar_directions", station_calendar_directions)
-       |> maybe_put("station_calendar_status", station_calendar_status)
-       |> maybe_put(
+       |> Encoding.maybe_put("station_calendar_status", station_calendar_status)
+       |> Encoding.maybe_put(
          "station_calendar_trust_boundary_status",
          station_calendar_trust_boundary_status
        )
-       |> maybe_put("station_contention_status", station_contention_status)
-       |> maybe_put("reservation_id", reservation_id)
-       |> maybe_put("reserved_by", reserved_by)
-       |> maybe_put("reservation_status", reservation_status)
-       |> maybe_put("station_reservation_match_status", station_reservation_match_status)
-       |> maybe_put("provenance", provenance)}
+       |> Encoding.maybe_put("station_contention_status", station_contention_status)
+       |> Encoding.maybe_put("reservation_id", reservation_id)
+       |> Encoding.maybe_put("reserved_by", reserved_by)
+       |> Encoding.maybe_put("reservation_status", reservation_status)
+       |> Encoding.maybe_put("station_reservation_match_status", station_reservation_match_status)
+       |> Encoding.maybe_put("provenance", provenance)}
     end
   end
 
@@ -109,9 +113,6 @@ defmodule OrbitalDynamics.Study.Manifest.GroundNetworkInput do
     end
   end
 
-  defp maybe_put(map, _key, nil), do: map
-  defp maybe_put(map, key, value), do: Map.put(map, key, value)
-
   defp maybe_put_non_empty(map, _key, []), do: map
-  defp maybe_put_non_empty(map, key, value), do: maybe_put(map, key, value)
+  defp maybe_put_non_empty(map, key, value), do: Encoding.maybe_put(map, key, value)
 end

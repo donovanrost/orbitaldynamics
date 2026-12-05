@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.Activity.ExecutionUncertaintyInput do
   @moduledoc false
 
+  alias OrbitalDynamics.Artifact.Encoding
+
   def optional!(nil), do: nil
 
   def optional!(%{} = uncertainty) do
@@ -21,19 +23,8 @@ defmodule OrbitalDynamics.Activity.ExecutionUncertaintyInput do
   def delta_v!(_value),
     do: raise(ArgumentError, "delta_v_km_s must be a numeric {x, y, z} tuple")
 
-  def numeric_or_nil(value) when is_integer(value) or is_float(value), do: value * 1.0
-
-  def numeric_or_nil(value) when is_binary(value) do
-    case Float.parse(String.trim(value)) do
-      {number, ""} -> number
-      _other -> nil
-    end
-  end
-
-  def numeric_or_nil(_value), do: nil
-
   defp numeric_triplet!(values) do
-    triplet = Enum.map(values, &numeric_or_nil/1)
+    triplet = Enum.map(values, &Encoding.numeric_or_nil/1)
 
     if Enum.all?(triplet, &is_number/1) do
       List.to_tuple(triplet)
@@ -56,7 +47,7 @@ defmodule OrbitalDynamics.Activity.ExecutionUncertaintyInput do
   end
 
   defp numeric_triplet_or_nil(values) when is_list(values) and length(values) == 3 do
-    triplet = Enum.map(values, &numeric_or_nil/1)
+    triplet = Enum.map(values, &Encoding.numeric_or_nil/1)
 
     if Enum.all?(triplet, &is_number/1), do: triplet
   end
@@ -66,7 +57,7 @@ defmodule OrbitalDynamics.Activity.ExecutionUncertaintyInput do
   defp normalize_number_field(%{} = map, key) do
     case Map.fetch(map, key) do
       {:ok, value} ->
-        case numeric_or_nil(value) do
+        case Encoding.numeric_or_nil(value) do
           nil -> map
           number -> Map.put(map, key, number)
         end

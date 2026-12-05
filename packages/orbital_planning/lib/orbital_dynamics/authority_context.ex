@@ -8,6 +8,8 @@ defmodule OrbitalDynamics.AuthorityContext do
   `effective_from` is inclusive and `valid_until` is exclusive.
   """
 
+  alias OrbitalDynamics.Artifact.Encoding
+
   @schema_contract "authority_context.v1"
   @identity_prefix "authority_context:"
   @builder_fields [
@@ -177,8 +179,7 @@ defmodule OrbitalDynamics.AuthorityContext do
       }
 
     digest =
-      :crypto.hash(:sha256, :erlang.term_to_binary(stable_input, [:deterministic]))
-      |> Base.encode16(case: :lower)
+      Encoding.term_digest(stable_input)
 
     @identity_prefix <> digest
   end
@@ -544,7 +545,7 @@ defmodule OrbitalDynamics.AuthorityContext do
         context: context
       }
 
-      {:ok, maybe_put(input, :invalid_options, invalid_options)}
+      {:ok, Encoding.maybe_put(input, :invalid_options, invalid_options)}
     end
   end
 
@@ -975,9 +976,6 @@ defmodule OrbitalDynamics.AuthorityContext do
 
   defp error(path, reason, evidence \\ nil) do
     %{"path" => path, "reason" => reason}
-    |> maybe_put("evidence", evidence)
+    |> Encoding.maybe_put("evidence", evidence)
   end
-
-  defp maybe_put(map, _key, nil), do: map
-  defp maybe_put(map, key, value), do: Map.put(map, key, value)
 end

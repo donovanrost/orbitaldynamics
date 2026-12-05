@@ -1,6 +1,7 @@
 defmodule OrbitalDynamics.Communications.StationCalendar.ApprovalPolicy do
   @moduledoc false
 
+  alias OrbitalDynamics.Artifact.Encoding
   alias OrbitalDynamics.Policy
 
   alias OrbitalDynamics.Communications.StationCalendar.{
@@ -79,9 +80,9 @@ defmodule OrbitalDynamics.Communications.StationCalendar.ApprovalPolicy do
           "overlap_duration_s" => group["overlap_duration_s"],
           "overlap_contact_pair_count" => length(Map.get(group, "overlap_pairs", []))
         }
-        |> compact_map()
+        |> Encoding.compact_map()
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp station_provider_contention_requirement_reason(%{
@@ -171,9 +172,9 @@ defmodule OrbitalDynamics.Communications.StationCalendar.ApprovalPolicy do
           "trust_boundary" => row["trust_boundary"],
           "provenance" => row["provenance"]
         }
-        |> compact_map()
+        |> Encoding.compact_map()
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp station_calendar_requirement_type(row) do
@@ -203,11 +204,5 @@ defmodule OrbitalDynamics.Communications.StationCalendar.ApprovalPolicy do
 
   defp command_contact_row?(row) do
     row["direction"] in @command_contact_directions or row["contact_type"] == "command"
-  end
-
-  defp compact_map(map) do
-    map
-    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
-    |> Map.new()
   end
 end

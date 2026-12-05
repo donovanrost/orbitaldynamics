@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.Communications.LinkCapacity.StationCapacity do
   @moduledoc false
 
+  alias OrbitalDynamics.Artifact.Encoding
+
   @fraction_paths [
     ["availability"],
     ["capacity_pack_capacity_fraction"],
@@ -95,10 +97,10 @@ defmodule OrbitalDynamics.Communications.LinkCapacity.StationCapacity do
   defp capacity_fraction_from_paths(value) do
     Enum.find_value(@value_paths, fn
       {:fraction, path} ->
-        value |> path_value(path) |> numeric_value()
+        value |> path_value(path) |> Encoding.numeric_or_nil()
 
       {:percent, path} ->
-        case numeric_value(path_value(value, path)) do
+        case Encoding.numeric_or_nil(path_value(value, path)) do
           value when is_number(value) -> value / 100.0
           _value -> nil
         end
@@ -107,15 +109,4 @@ defmodule OrbitalDynamics.Communications.LinkCapacity.StationCapacity do
 
   defp path_value(value, [field]), do: Map.get(value, field)
   defp path_value(value, path), do: get_in(value, path)
-
-  defp numeric_value(value) when is_integer(value) or is_float(value), do: value * 1.0
-
-  defp numeric_value(value) when is_binary(value) do
-    case Float.parse(String.trim(value)) do
-      {number, ""} -> number
-      _parse_error -> nil
-    end
-  end
-
-  defp numeric_value(_value), do: nil
 end

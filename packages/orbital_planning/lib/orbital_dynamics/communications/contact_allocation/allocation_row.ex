@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.Communications.ContactAllocation.AllocationRow do
   @moduledoc false
 
+  alias OrbitalDynamics.Artifact.Encoding
+
   alias OrbitalDynamics.Communications.ContactAllocation.{
     ContactIdentity,
     ContactValidation,
@@ -40,7 +42,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.AllocationRow do
           "review_status" => "operator_review_required",
           "source_contention_recommendation" => recommendation
         })
-        |> compact_map()
+        |> Encoding.compact_map()
 
       recommendation = Map.get(selected_by_contact_id, contact_id) ->
         contact
@@ -67,7 +69,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.AllocationRow do
           "review_status" => "operator_review_required",
           "source_contention_recommendation" => recommendation
         })
-        |> compact_map()
+        |> Encoding.compact_map()
 
       true ->
         contact
@@ -78,7 +80,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.AllocationRow do
           "selected" => true,
           "review_status" => "accepted_for_planning"
         })
-        |> compact_map()
+        |> Encoding.compact_map()
     end
   end
 
@@ -91,15 +93,15 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.AllocationRow do
       "id" => "contact_allocation:#{id}",
       "contact_id" => id,
       "type" => contact["type"] || contact_type_from_direction(contact, config),
-      "scenario_id" => ContactIdentity.stable_id_or_nil(contact["scenario_id"]),
+      "scenario_id" => Encoding.stable_id_or_nil(contact["scenario_id"]),
       "spacecraft_id" => ContactIdentity.contact_spacecraft_id(contact),
-      "ground_station_id" => ContactIdentity.stable_id_or_nil(contact["ground_station_id"]),
+      "ground_station_id" => Encoding.stable_id_or_nil(contact["ground_station_id"]),
       "direction" => contact_direction(contact),
       "contact_status" => ContactValidation.contact_status(contact),
       "source_approval_status" => ContactValidation.contact_approval_status(contact),
       "starts_at_s" => contact["starts_at_s"],
       "ends_at_s" => contact["ends_at_s"],
-      "source_window_id" => ContactIdentity.stable_id_or_nil(contact["source_window_id"]),
+      "source_window_id" => Encoding.stable_id_or_nil(contact["source_window_id"]),
       "source_window_revision" =>
         downlink_link_budget &&
           get_in(downlink_link_budget, ["contact_binding", "source_window_revision"]),
@@ -173,16 +175,16 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.AllocationRow do
       "capacity_fraction" =>
         StationCapacityEvidence.station_capacity_fraction(contact, station_capacity_policy),
       "station_reservation_id" =>
-        ContactIdentity.stable_id_or_nil(contact["station_reservation_id"]) ||
-          ContactIdentity.stable_id_or_nil(contact["reservation_id"]),
+        Encoding.stable_id_or_nil(contact["station_reservation_id"]) ||
+          Encoding.stable_id_or_nil(contact["reservation_id"]),
       "station_reserved_by" => contact["station_reserved_by"] || contact["reserved_by"],
       "station_reservation_status" =>
         contact["station_reservation_status"] || contact["reservation_status"],
       "station_reservation_expires_at_s" =>
-        StationCapacityEvidence.numeric_or_nil(contact["station_reservation_expires_at_s"]) ||
+        Encoding.numeric_or_nil(contact["station_reservation_expires_at_s"]) ||
           ContactIdentity.reservation_expires_at_s(
             contact,
-            &StationCapacityEvidence.numeric_or_nil/1
+            &Encoding.numeric_or_nil/1
           ),
       "station_reservation_match_status" =>
         contact["station_reservation_match_status"] || contact["reservation_match_status"]
@@ -191,11 +193,9 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.AllocationRow do
     |> Map.merge(ThroughputEvidence.downlink_completion_context(contact))
     |> Map.merge(resource_suppression_context(contact))
     |> ContactIdentity.normalize_station_calendar_id_lists()
-    |> ContactIdentity.normalize_station_calendar_number_lists(
-      &StationCapacityEvidence.numeric_or_nil/1
-    )
+    |> ContactIdentity.normalize_station_calendar_number_lists(&Encoding.numeric_or_nil/1)
     |> ContactIdentity.derive_station_calendar_counts()
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   def resource_suppression_context(row) do
@@ -312,11 +312,5 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.AllocationRow do
       [] -> nil
       values -> Enum.join(values, ",")
     end
-  end
-
-  defp compact_map(map) do
-    map
-    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
-    |> Map.new()
   end
 end

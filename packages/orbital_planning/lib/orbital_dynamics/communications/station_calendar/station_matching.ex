@@ -1,6 +1,7 @@
 defmodule OrbitalDynamics.Communications.StationCalendar.StationMatching do
   @moduledoc false
 
+  alias OrbitalDynamics.Artifact.Encoding
   alias OrbitalDynamics.ContactDirection
 
   alias OrbitalDynamics.Communications.StationCalendar.ProviderCounteroffer
@@ -13,7 +14,7 @@ defmodule OrbitalDynamics.Communications.StationCalendar.StationMatching do
 
   def normalize_contact(contact) do
     contact
-    |> stringify_keys()
+    |> Encoding.stringify_keys()
     |> normalize_contact_station_id()
   end
 
@@ -81,13 +82,13 @@ defmodule OrbitalDynamics.Communications.StationCalendar.StationMatching do
       "station_calendar_ambiguous_entry_count" => length(entries),
       "station_calendar_ambiguous_entry_ids" => entry_ids
     }
-    |> maybe_put("directions", unambiguous_directions(entries))
-    |> maybe_put("capacity_fraction", unambiguous_capacity_fraction(entries))
+    |> Encoding.maybe_put_present("directions", unambiguous_directions(entries))
+    |> Encoding.maybe_put_present("capacity_fraction", unambiguous_capacity_fraction(entries))
   end
 
   defp ambiguous_station_calendar_entry_id(entry_ids) do
     entry_ids
-    |> Enum.map(&encode_value/1)
+    |> Enum.map(&Encoding.identity_text/1)
     |> then(&["ambiguous_station_calendar" | &1])
     |> Enum.join(":")
   end
@@ -182,7 +183,7 @@ defmodule OrbitalDynamics.Communications.StationCalendar.StationMatching do
 
   def normalize_direction(direction) do
     direction
-    |> encode_value()
+    |> Encoding.identity_text()
     |> String.trim()
     |> String.downcase()
     |> String.replace(~r/[\s-]+/, "_")
@@ -191,26 +192,4 @@ defmodule OrbitalDynamics.Communications.StationCalendar.StationMatching do
       value -> Map.get(@provider_direction_aliases, value, value)
     end)
   end
-
-  defp stringify_keys(%{} = map) do
-    Map.new(map, fn {key, value} -> {encode_key(key), stringify_keys(value)} end)
-  end
-
-  defp stringify_keys(values) when is_list(values), do: Enum.map(values, &stringify_keys/1)
-  defp stringify_keys(value) when is_boolean(value), do: value
-  defp stringify_keys(nil), do: nil
-  defp stringify_keys(value) when is_atom(value), do: Atom.to_string(value)
-  defp stringify_keys(value), do: value
-
-  defp maybe_put(map, _key, nil), do: map
-  defp maybe_put(map, _key, ""), do: map
-  defp maybe_put(map, key, value), do: Map.put(map, key, value)
-
-  defp encode_key(key) when is_atom(key), do: Atom.to_string(key)
-  defp encode_key(key), do: key
-
-  defp encode_value(value) when is_float(value),
-    do: :erlang.float_to_binary(value, decimals: 6)
-
-  defp encode_value(value), do: to_string(value)
 end

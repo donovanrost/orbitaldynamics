@@ -1,6 +1,7 @@
 defmodule OrbitalDynamics.Communications.ContactAllocation.ApprovalPolicy do
   @moduledoc false
 
+  alias OrbitalDynamics.Artifact.Encoding
   alias OrbitalDynamics.Policy
   alias OrbitalDynamics.Communications.ContactAllocation.ProviderCounteroffer
 
@@ -209,12 +210,6 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.ApprovalPolicy do
       "source_resource_summary"
     ])
     |> Map.merge(ProviderCounteroffer.context(row))
-    |> compact_map()
-  end
-
-  defp compact_map(map) do
-    map
-    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
-    |> Map.new()
+    |> Encoding.compact_map()
   end
 end

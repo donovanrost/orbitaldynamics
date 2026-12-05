@@ -1,17 +1,14 @@
 defmodule OrbitalDynamics.Communications.ContactContention.ResolutionSummary do
   @moduledoc false
 
-  alias OrbitalDynamics.Communications.ContactContention.{
-    CapacityDemand,
-    ContactNormalization,
-    ResolutionSummaryValues
-  }
+  alias OrbitalDynamics.Artifact.Encoding
+  alias OrbitalDynamics.Communications.ContactContention.{CapacityDemand, ResolutionSummaryValues}
 
   @resolution_contract "contact_contention_resolution_report.v1"
   @resolution_summary_contract "contact_contention_resolution_summary.v1"
 
   def build(report, model_limits) do
-    report = ContactNormalization.stringify_keys(report)
+    report = Encoding.stringify_keys(report)
     recommendations = report |> Map.get("recommendations", []) |> Enum.filter(&is_map/1)
 
     review_recommendations =
@@ -121,6 +118,6 @@ defmodule OrbitalDynamics.Communications.ContactContention.ResolutionSummary do
         "source" => "contact_contention_resolution_report.v1"
       }
     }
-    |> ContactNormalization.compact_map()
+    |> Encoding.compact_map()
   end
 end

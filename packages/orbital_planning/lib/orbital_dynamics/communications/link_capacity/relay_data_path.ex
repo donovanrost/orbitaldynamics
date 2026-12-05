@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Communications.LinkCapacity.RelayDataPath do
   @moduledoc false
 
-  alias OrbitalDynamics.Communications.LinkCapacity.ContactIdentity
+  alias OrbitalDynamics.Artifact.Encoding
 
   @schema_contract "relay_data_path_summary.v1"
   @model_limits [
@@ -41,17 +41,17 @@ defmodule OrbitalDynamics.Communications.LinkCapacity.RelayDataPath do
         opts
       ) do
     summary
-    |> stringify_keys()
+    |> Encoding.stringify_keys()
     |> summary(opts)
   end
 
   def summary(routes, opts) when is_list(routes) and is_list(opts) do
     source = opts |> Keyword.get(:source, "relay_data_path_inputs") |> to_string()
-    default_latency_limit_s = opts |> Keyword.get(:latency_limit_s) |> numeric_value()
+    default_latency_limit_s = opts |> Keyword.get(:latency_limit_s) |> Encoding.numeric_or_nil()
 
     rows =
       routes
-      |> Enum.map(&stringify_keys/1)
+      |> Enum.map(&Encoding.stringify_keys/1)
       |> Enum.map(fn route -> relay_data_path_row(route, default_latency_limit_s) end)
       |> Enum.sort_by(& &1["route_id"])
 
@@ -89,7 +89,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacity.RelayDataPath do
       },
       "rows" => rows
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   def summary(_routes, _opts),
@@ -136,7 +136,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacity.RelayDataPath do
       "product_ids" => product_ids,
       "collection_ids" => collection_ids
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp relay_route_id(
@@ -155,7 +155,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacity.RelayDataPath do
       route["id"],
       route["data_path_id"]
     ]
-    |> Enum.map(&stable_id_or_nil/1)
+    |> Enum.map(&Encoding.stable_id_or_nil/1)
     |> Enum.reject(&is_nil/1)
     |> List.first()
     |> case do
@@ -177,8 +177,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacity.RelayDataPath do
             collection_ids
           ]
           |> :erlang.term_to_binary()
-          |> then(&:crypto.hash(:sha256, &1))
-          |> Base.encode16(case: :lower)
+          |> Encoding.sha256_hex()
           |> binary_part(0, 12)
 
         ["relay_data_path", readable, fingerprint]
@@ -232,7 +231,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacity.RelayDataPath do
         relay_first_stable_id(relay, [["spacecraft_id"], ["satellite_id"], ["id"]])
 
       value ->
-        stable_id_or_nil(value)
+        Encoding.stable_id_or_nil(value)
     end)
     |> Enum.reject(&is_nil/1)
   end
@@ -358,7 +357,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacity.RelayDataPath do
   defp relay_first_stable_id(route, paths) do
     paths
     |> Enum.map(&get_in(route, &1))
-    |> Enum.map(&stable_id_or_nil/1)
+    |> Enum.map(&Encoding.stable_id_or_nil/1)
     |> Enum.reject(&is_nil/1)
     |> List.first()
   end
@@ -366,7 +365,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacity.RelayDataPath do
   defp relay_first_number(route, paths) do
     paths
     |> Enum.map(&get_in(route, &1))
-    |> Enum.map(&numeric_value/1)
+    |> Enum.map(&Encoding.numeric_or_nil/1)
     |> Enum.reject(&is_nil/1)
     |> List.first()
   end
@@ -405,7 +404,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacity.RelayDataPath do
     rows
     |> Enum.group_by(&Map.get(&1, field), & &1["route_id"])
     |> Enum.reject(fn {value, route_ids} ->
-      is_nil(value) or Enum.all?(route_ids, &is_nil(stable_id_or_nil(&1)))
+      is_nil(value) or Enum.all?(route_ids, &is_nil(Encoding.stable_id_or_nil(&1)))
     end)
     |> Map.new(fn {value, route_ids} -> {value, sorted_stable_ids(route_ids)} end)
   end
@@ -427,7 +426,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacity.RelayDataPath do
   defp row_list_values(rows, field, :stable_id) do
     rows
     |> Enum.flat_map(&List.wrap(Map.get(&1, field)))
-    |> Enum.map(&stable_id_or_nil/1)
+    |> Enum.map(&Encoding.stable_id_or_nil/1)
     |> Enum.reject(&is_nil/1)
     |> Enum.uniq()
     |> Enum.sort()
@@ -457,50 +456,14 @@ defmodule OrbitalDynamics.Communications.LinkCapacity.RelayDataPath do
   defp string_value(value) when is_integer(value), do: Integer.to_string(value)
   defp string_value(value), do: value |> to_string() |> string_value()
 
-  defp numeric_value(value) when is_integer(value) or is_float(value), do: value * 1.0
-
-  defp numeric_value(value) when is_binary(value) do
-    value = String.trim(value)
-
-    case Float.parse(value) do
-      {number, ""} -> number
-      _parse_error -> nil
-    end
-  end
-
-  defp numeric_value(_value), do: nil
-
   defp sorted_stable_ids(values) do
     values
-    |> Enum.map(&stable_id_or_nil/1)
+    |> Enum.map(&Encoding.stable_id_or_nil/1)
     |> Enum.reject(&is_nil/1)
     |> Enum.uniq()
     |> Enum.sort()
   end
 
-  defp stable_id_or_nil(value), do: ContactIdentity.stable_id_or_nil(value)
-
   defp empty_list_to_nil([]), do: nil
   defp empty_list_to_nil(values), do: values
-
-  defp stringify_keys(%_struct{} = struct), do: struct |> Map.from_struct() |> stringify_keys()
-
-  defp stringify_keys(%{} = map) do
-    Map.new(map, fn {key, value} -> {encode_key(key), stringify_keys(value)} end)
-  end
-
-  defp stringify_keys(values) when is_list(values), do: Enum.map(values, &stringify_keys/1)
-  defp stringify_keys(value) when is_boolean(value), do: value
-  defp stringify_keys(nil), do: nil
-  defp stringify_keys(value) when is_atom(value), do: Atom.to_string(value)
-  defp stringify_keys(value), do: value
-
-  defp compact_map(map) do
-    map
-    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
-    |> Map.new()
-  end
-
-  defp encode_key(key) when is_atom(key), do: Atom.to_string(key)
-  defp encode_key(key), do: key
 end

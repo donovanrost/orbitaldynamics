@@ -1,6 +1,7 @@
 defmodule OrbitalDynamics.ResourceProjection.ApprovalPolicy do
   @moduledoc false
 
+  alias OrbitalDynamics.Artifact.Encoding
   alias OrbitalDynamics.Policy
   alias OrbitalDynamics.ResourceProjection.PressureRisks
 
@@ -100,9 +101,9 @@ defmodule OrbitalDynamics.ResourceProjection.ApprovalPolicy do
           "invalid_activity_input_reason" => row["invalid_activity_input_reason"],
           "source_activity" => row["source_activity"]
         }
-        |> compact_map()
+        |> Encoding.compact_map()
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp invalid_summary_requirement(row) do
@@ -122,9 +123,9 @@ defmodule OrbitalDynamics.ResourceProjection.ApprovalPolicy do
           "invalid_resource_summary_input_reason" => row["invalid_resource_summary_input_reason"],
           "source_resource_summary" => row["source_resource_summary"]
         }
-        |> compact_map()
+        |> Encoding.compact_map()
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp approval_requirements(row, risks) do
@@ -205,16 +206,10 @@ defmodule OrbitalDynamics.ResourceProjection.ApprovalPolicy do
               row["first_resource_pressure_source_window"],
             "source_window" => row["first_resource_pressure_source_window"]
           }
-          |> compact_map()
+          |> Encoding.compact_map()
       }
-      |> compact_map()
+      |> Encoding.compact_map()
     end)
     |> Enum.sort_by(&{&1["activity_id"], &1["id"]})
-  end
-
-  defp compact_map(map) do
-    map
-    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
-    |> Map.new()
   end
 end

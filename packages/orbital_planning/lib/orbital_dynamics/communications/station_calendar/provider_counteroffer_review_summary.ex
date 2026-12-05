@@ -4,11 +4,12 @@ defmodule OrbitalDynamics.Communications.StationCalendar.ProviderCounterofferRev
   @counteroffer_schema_contract "provider_counteroffer_report.v1"
   @schema_contract "provider_counteroffer_review_summary.v1"
 
+  alias OrbitalDynamics.Artifact.Encoding
   alias OrbitalDynamics.Communications.StationCalendar.ProviderCounterofferReport
 
   def build(report, opts) do
-    report = stringify_keys(report)
-    now_s = opts |> Keyword.get(:now_s) |> numeric_or_nil()
+    report = Encoding.stringify_keys(report)
+    now_s = opts |> Keyword.get(:now_s) |> Encoding.numeric_or_nil()
 
     rows =
       report
@@ -55,13 +56,13 @@ defmodule OrbitalDynamics.Communications.StationCalendar.ProviderCounterofferRev
           "deadline_evaluation" =>
             if(is_number(now_s), do: "relative_to_now_s", else: "not_evaluated")
         }
-        |> maybe_put("now_s", now_s)
+        |> Encoding.maybe_put_present("now_s", now_s)
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   def put_deadline_status(row, now_s) do
-    deadline_s = numeric_or_nil(row["provider_counteroffer_lock_deadline_s"])
+    deadline_s = Encoding.numeric_or_nil(row["provider_counteroffer_lock_deadline_s"])
 
     status =
       cond do
@@ -118,40 +119,4 @@ defmodule OrbitalDynamics.Communications.StationCalendar.ProviderCounterofferRev
     |> Enum.uniq()
     |> Enum.sort()
   end
-
-  defp numeric_or_nil(value) when is_integer(value) or is_float(value), do: value * 1.0
-
-  defp numeric_or_nil(value) when is_binary(value) do
-    value = String.trim(value)
-
-    case Float.parse(value) do
-      {number, ""} -> number
-      _result -> nil
-    end
-  end
-
-  defp numeric_or_nil(_value), do: nil
-
-  defp stringify_keys(%{} = map) do
-    Map.new(map, fn {key, value} -> {encode_key(key), stringify_keys(value)} end)
-  end
-
-  defp stringify_keys(values) when is_list(values), do: Enum.map(values, &stringify_keys/1)
-  defp stringify_keys(value) when is_boolean(value), do: value
-  defp stringify_keys(nil), do: nil
-  defp stringify_keys(value) when is_atom(value), do: Atom.to_string(value)
-  defp stringify_keys(value), do: value
-
-  defp compact_map(map) do
-    map
-    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
-    |> Map.new()
-  end
-
-  defp maybe_put(map, _key, nil), do: map
-  defp maybe_put(map, _key, ""), do: map
-  defp maybe_put(map, key, value), do: Map.put(map, key, value)
-
-  defp encode_key(key) when is_atom(key), do: Atom.to_string(key)
-  defp encode_key(key), do: key
 end

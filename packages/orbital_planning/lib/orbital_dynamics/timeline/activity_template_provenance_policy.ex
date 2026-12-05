@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.Timeline.ActivityTemplateProvenancePolicy do
   @moduledoc false
 
+  alias OrbitalDynamics.Artifact.Encoding
+
   def activity_template_context(activity) do
     case activity_template_provenance(activity) do
       nil -> %{}
@@ -9,7 +11,7 @@ defmodule OrbitalDynamics.Timeline.ActivityTemplateProvenancePolicy do
   end
 
   def activity_template_provenance(%{"activity_template" => %{} = template}) do
-    template = stringify_keys(template)
+    template = Encoding.stringify_keys(template)
 
     if template["schema_contract"] == "activity_template.v1" and
          is_binary(template["id"]) and
@@ -27,7 +29,7 @@ defmodule OrbitalDynamics.Timeline.ActivityTemplateProvenancePolicy do
         "assumptions"
       ])
       |> normalize_activity_template_provenance()
-      |> compact_map()
+      |> Encoding.compact_map()
     end
   end
 
@@ -46,7 +48,7 @@ defmodule OrbitalDynamics.Timeline.ActivityTemplateProvenancePolicy do
   defp normalize_activity_template_provenance(template), do: template
 
   defp normalize_activity_template_operational_hints(%{} = hints) do
-    hints = stringify_keys(hints)
+    hints = Encoding.stringify_keys(hints)
 
     hints
     |> Map.drop([
@@ -68,13 +70,13 @@ defmodule OrbitalDynamics.Timeline.ActivityTemplateProvenancePolicy do
       "telemetry_confirmation_status",
       Map.get(hints, "telemetry_confirmation_status")
     )
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp normalize_activity_template_operational_hints(_hints), do: nil
 
   defp maybe_put_operational_hint_number(hints, key, value) do
-    case numeric_value(value) do
+    case Encoding.numeric_value(value) do
       number when is_number(number) and number >= 0.0 -> Map.put(hints, key, number)
       _value -> hints
     end
@@ -99,18 +101,6 @@ defmodule OrbitalDynamics.Timeline.ActivityTemplateProvenancePolicy do
        do: Map.put(hints, key, Atom.to_string(value))
 
   defp maybe_put_operational_hint_string(hints, _key, _value), do: hints
-
-  defp stringify_keys(value) do
-    OrbitalDynamics.Timeline.ArtifactValueEncodingPolicy.stringify_keys(value)
-  end
-
-  defp compact_map(map) do
-    OrbitalDynamics.Timeline.ArtifactValueEncodingPolicy.compact(map)
-  end
-
-  defp numeric_value(value) do
-    OrbitalDynamics.Timeline.ActivityNumericValuePolicy.numeric_value(value)
-  end
 
   defp boolean_value(value) do
     OrbitalDynamics.Timeline.ActivityBooleanPolicy.boolean_value(value)

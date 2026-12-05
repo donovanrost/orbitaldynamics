@@ -35,6 +35,7 @@ defmodule OrbitalDynamics.Communications.ContactFilter do
     {:percent, ["station_capacity_percent"]}
   ]
   @provider_result_map_value_keys ~w(result results outcome outcomes status state disposition provider_result provider_results provider_outcome provider_outcomes provider_status provider_state provider_code code reason reasons message messages error errors details metadata provider diagnostics)
+  alias OrbitalDynamics.Artifact.Encoding
   alias OrbitalDynamics.Policy
   alias OrbitalDynamics.Communications.ContactFilter.ContactNormalization
   alias OrbitalDynamics.Communications.ContactFilter.ProviderCounterofferContext
@@ -223,7 +224,7 @@ defmodule OrbitalDynamics.Communications.ContactFilter do
           duplicate_suppressed_candidate_row_count(duplicate_suppressed_candidate_id_groups),
         "suppressed_candidates" => suppressed
       }
-      |> compact_map()
+      |> Encoding.compact_map()
       |> maybe_put_policy(Keyword.get(opts, :policy))
 
     {kept, report}
@@ -233,7 +234,7 @@ defmodule OrbitalDynamics.Communications.ContactFilter do
     do: raise(ArgumentError, "candidates and ground network must be lists")
 
   defp normalize_ground_network_entry_or_provider(%{} = entry) do
-    entry = stringify_keys(entry)
+    entry = Encoding.stringify_keys(entry)
 
     if station_calendar_provider_artifact?(entry) do
       StationCalendar.to_ground_network(entry)
@@ -261,7 +262,7 @@ defmodule OrbitalDynamics.Communications.ContactFilter do
   end
 
   def report(%{schema_contract: @schema_contract} = report) do
-    stringify_keys(report)
+    Encoding.stringify_keys(report)
   end
 
   def report(_contact_filter_report),
@@ -354,7 +355,7 @@ defmodule OrbitalDynamics.Communications.ContactFilter do
           nil
 
         value ->
-          case numeric_or_nil(value) do
+          case Encoding.numeric_or_nil(value) do
             number when is_number(number) ->
               if number >= 0.0 and number <= 1.0, do: nil, else: "invalid_#{field}"
 
@@ -369,7 +370,9 @@ defmodule OrbitalDynamics.Communications.ContactFilter do
     Enum.map(invalid_candidate_inputs, fn {candidate, index} ->
       reason = invalid_contact_input_reason(candidate)
       candidate_id = candidate_id(candidate) || invalid_contact_row_id(reason, index)
-      scenario_id = stable_id_or_nil(candidate["scenario_id"]) || "missing_scenario_id:#{index}"
+
+      scenario_id =
+        Encoding.stable_id_or_nil(candidate["scenario_id"]) || "missing_scenario_id:#{index}"
 
       %{
         "id" => candidate_id,
@@ -377,10 +380,10 @@ defmodule OrbitalDynamics.Communications.ContactFilter do
           candidate["type"] || contact_type_from_direction(candidate) || "invalid_contact_input",
         "scenario_id" => scenario_id,
         "spacecraft_id" => contact_spacecraft_id(candidate),
-        "ground_station_id" => stable_id_or_nil(candidate["ground_station_id"]),
+        "ground_station_id" => Encoding.stable_id_or_nil(candidate["ground_station_id"]),
         "starts_at_s" => candidate["starts_at_s"],
         "ends_at_s" => candidate["ends_at_s"],
-        "source_window_id" => stable_id_or_nil(candidate["source_window_id"]),
+        "source_window_id" => Encoding.stable_id_or_nil(candidate["source_window_id"]),
         "direction" => candidate["direction"] || contact_direction(candidate),
         "station_calendar_entry_id" => contact_station_calendar_entry_id(candidate, %{}),
         "source_station_calendar_entry" => candidate["source_station_calendar_entry"],
@@ -393,7 +396,7 @@ defmodule OrbitalDynamics.Communications.ContactFilter do
         "review_status" => "operator_review_required",
         "source_contact_candidate" => candidate
       }
-      |> compact_map()
+      |> Encoding.compact_map()
     end)
   end
 
@@ -603,9 +606,6 @@ defmodule OrbitalDynamics.Communications.ContactFilter do
   defp contact_identity_issue(candidate),
     do: ContactNormalization.contact_identity_issue(candidate)
 
-  defp stable_id?(value), do: ContactNormalization.stable_id?(value)
-  defp stable_id_or_nil(value), do: ContactNormalization.stable_id_or_nil(value)
-
   defp station_state(ground_network, ground_station_id, starts_at_s, ends_at_s, direction),
     do: StationState.resolve(ground_network, ground_station_id, starts_at_s, ends_at_s, direction)
 
@@ -621,7 +621,7 @@ defmodule OrbitalDynamics.Communications.ContactFilter do
   defp contact_capacity_fraction(candidate) do
     case capacity_value(candidate) do
       value when is_number(value) -> clamp_unit_interval(value)
-      value when is_binary(value) -> value |> numeric_or_nil() |> clamp_unit_interval()
+      value when is_binary(value) -> value |> Encoding.numeric_or_nil() |> clamp_unit_interval()
       _value -> nil
     end
   end
@@ -635,13 +635,13 @@ defmodule OrbitalDynamics.Communications.ContactFilter do
     %{
       "id" => candidate_id(candidate),
       "type" => candidate["type"] || contact_type_from_direction(candidate),
-      "scenario_id" => stable_id_or_nil(candidate["scenario_id"]),
+      "scenario_id" => Encoding.stable_id_or_nil(candidate["scenario_id"]),
       "spacecraft_id" => contact_spacecraft_id(candidate),
       "starts_at_s" => candidate["starts_at_s"],
       "ends_at_s" => candidate["ends_at_s"],
       "suppressed_reason" => reason,
-      "source_window_id" => stable_id_or_nil(candidate["source_window_id"]),
-      "ground_station_id" => stable_id_or_nil(candidate["ground_station_id"]),
+      "source_window_id" => Encoding.stable_id_or_nil(candidate["source_window_id"]),
+      "ground_station_id" => Encoding.stable_id_or_nil(candidate["ground_station_id"]),
       "station_calendar_entry_id" => contact_station_calendar_entry_id(candidate, station_state),
       "station_calendar_provider_id" =>
         candidate["station_calendar_provider_id"] ||
@@ -750,8 +750,8 @@ defmodule OrbitalDynamics.Communications.ContactFilter do
         candidate["station_reservation_match_status"] ||
           station_reservation_match_status(candidate, station_state),
       "station_reservation_id" =>
-        stable_id_or_nil(candidate["station_reservation_id"]) ||
-          stable_id_or_nil(Map.get(station_state, "reservation_id")),
+        Encoding.stable_id_or_nil(candidate["station_reservation_id"]) ||
+          Encoding.stable_id_or_nil(Map.get(station_state, "reservation_id")),
       "station_reserved_by" =>
         candidate["station_reserved_by"] || Map.get(station_state, "reserved_by"),
       "station_reservation_status" =>
@@ -769,7 +769,7 @@ defmodule OrbitalDynamics.Communications.ContactFilter do
     |> put_provider_contention_context()
     |> normalize_station_calendar_id_lists()
     |> normalize_station_calendar_number_lists()
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp suppression_required_operator_action("provider_counteroffer_review"),
@@ -864,7 +864,7 @@ defmodule OrbitalDynamics.Communications.ContactFilter do
   defp normalize_number_list(values) when is_list(values) do
     values
     |> List.flatten()
-    |> Enum.map(&numeric_or_nil/1)
+    |> Enum.map(&Encoding.numeric_or_nil/1)
     |> Enum.reject(&is_nil/1)
     |> Enum.uniq()
     |> Enum.sort()
@@ -987,7 +987,7 @@ defmodule OrbitalDynamics.Communications.ContactFilter do
   defp stable_id_value("nil"), do: []
 
   defp stable_id_value(value) when is_binary(value),
-    do: if(stable_id?(value), do: [value], else: [])
+    do: if(Encoding.stable_id?(value), do: [value], else: [])
 
   defp stable_id_value(value) when is_integer(value),
     do: value |> Integer.to_string() |> stable_id_value()
@@ -995,24 +995,26 @@ defmodule OrbitalDynamics.Communications.ContactFilter do
   defp stable_id_value(_value), do: []
 
   defp contact_station_calendar_entry_id(candidate, station_state) do
-    stable_id_or_nil(candidate["station_calendar_entry_id"]) ||
+    Encoding.stable_id_or_nil(candidate["station_calendar_entry_id"]) ||
       source_station_calendar_entry_id(candidate) ||
-      stable_id_or_nil(station_state["station_calendar_entry_id"]) ||
-      stable_id_or_nil(station_state["id"]) ||
+      Encoding.stable_id_or_nil(station_state["station_calendar_entry_id"]) ||
+      Encoding.stable_id_or_nil(station_state["id"]) ||
       source_station_calendar_entry_id(station_state)
   end
 
   defp source_station_calendar_entry_id(row) do
-    stable_id_or_nil(get_in(row, ["source_station_calendar_entry", "station_calendar_entry_id"])) ||
-      stable_id_or_nil(get_in(row, ["source_station_calendar_entry", "id"])) ||
-      stable_id_or_nil(
+    Encoding.stable_id_or_nil(
+      get_in(row, ["source_station_calendar_entry", "station_calendar_entry_id"])
+    ) ||
+      Encoding.stable_id_or_nil(get_in(row, ["source_station_calendar_entry", "id"])) ||
+      Encoding.stable_id_or_nil(
         get_in(row, [
           "source_station_calendar_entry",
           "source_station_calendar_entry",
           "station_calendar_entry_id"
         ])
       ) ||
-      stable_id_or_nil(
+      Encoding.stable_id_or_nil(
         get_in(row, ["source_station_calendar_entry", "source_station_calendar_entry", "id"])
       )
   end
@@ -1112,7 +1114,7 @@ defmodule OrbitalDynamics.Communications.ContactFilter do
   defp maybe_put_policy(report, nil), do: report
 
   defp maybe_put_policy(report, policy) do
-    Map.put(report, "policy", stringify_keys(policy))
+    Map.put(report, "policy", Encoding.stringify_keys(policy))
   end
 
   defp maybe_apply_approval_policy(row, nil), do: row
@@ -1198,9 +1200,9 @@ defmodule OrbitalDynamics.Communications.ContactFilter do
           "starts_at_s" => row["starts_at_s"],
           "ends_at_s" => row["ends_at_s"]
         }
-        |> compact_map()
+        |> Encoding.compact_map()
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp contact_suppression_requirement_type(row) do
@@ -1208,8 +1210,6 @@ defmodule OrbitalDynamics.Communications.ContactFilter do
       do: "health_check_review",
       else: "contact_schedule_change"
   end
-
-  defp stringify_keys(value), do: ContactNormalization.stringify_keys(value)
 
   defp provider_result_values(result) when is_binary(result) do
     result
@@ -1284,14 +1284,8 @@ defmodule OrbitalDynamics.Communications.ContactFilter do
 
   defp provider_result_artifact_value(_result), do: nil
 
-  defp compact_map(map) do
-    map
-    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
-    |> Map.new()
-  end
-
   defp unit_interval_factor(row, field) do
-    case numeric_or_nil(candidate_value(row, field)) do
+    case Encoding.numeric_or_nil(candidate_value(row, field)) do
       value when is_number(value) and value >= 0.0 and value <= 1.0 -> value
       _value -> nil
     end
@@ -1333,8 +1327,6 @@ defmodule OrbitalDynamics.Communications.ContactFilter do
     end
   end
 
-  defp numeric_or_nil(value), do: ContactNormalization.numeric_or_nil(value)
-
   defp capacity_value(row) do
     @capacity_value_paths
     |> Enum.find_value(fn
@@ -1349,7 +1341,7 @@ defmodule OrbitalDynamics.Communications.ContactFilter do
   defp path_value(value, [field]), do: Map.get(value, field)
 
   defp capacity_percent_fraction(value) do
-    case numeric_or_nil(value) do
+    case Encoding.numeric_or_nil(value) do
       value when is_number(value) and value >= 0.0 and value <= 100.0 -> value / 100.0
       _value -> nil
     end
