@@ -1,12 +1,14 @@
 defmodule OrbitalDynamics.CampaignPlanner.ContactContentionPressureBranches do
   @moduledoc false
 
+  alias OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.Branches,
+    as: ContactAllocationBranches
+
   @contention_report_contract "contact_contention_report.v1"
   @resolution_report_contract "contact_contention_resolution_report.v1"
 
   alias OrbitalDynamics.CampaignPlanner.{
     ActivityTiming,
-    ContactAllocationPressureBranches,
     DownlinkActivityNormalization,
     ScalarValues,
     ValueEncoding
@@ -608,7 +610,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ContactContentionPressureBranches do
       activity_raw_start: &ActivityTiming.activity_raw_start/1,
       branch_id_fragment: &ValueEncoding.branch_id_fragment/1,
       compact_map: &ValueEncoding.compact_map/1,
-      contact_identity: &ContactAllocationPressureBranches.contact_identity/1,
+      contact_identity: &ContactAllocationBranches.contact_identity/1,
       downlink_activity?: &DownlinkActivityNormalization.downlink?/1,
       encode_value: &ValueEncoding.encode_value/1,
       nested_ground_station_id: &DownlinkActivityNormalization.nested_ground_station_id/1,

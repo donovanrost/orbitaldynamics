@@ -1,8 +1,7 @@
 defmodule OrbitalDynamics.CandidateRefresh.BuildGroundNetwork do
   @moduledoc false
 
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.ContactAllocation,
-    as: ContactAllocationSourceReports
+  alias OrbitalDynamics.CampaignEvidence.Families.Collect
 
   alias OrbitalDynamics.CandidateRefresh.SourceReports.ContactFilter,
     as: ContactFilterSourceReports
@@ -123,7 +122,7 @@ defmodule OrbitalDynamics.CandidateRefresh.BuildGroundNetwork do
   defp source_reports(refresh, :source_contact_allocation_reports) do
     inherited_result_artifact_source_reports(
       refresh,
-      &ContactAllocationSourceReports.reports/2
+      Collect.reports_fun(:contact_allocation)
     )
   end
 

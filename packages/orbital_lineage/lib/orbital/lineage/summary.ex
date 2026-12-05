@@ -1,0 +1,155 @@
+defmodule Orbital.Lineage.Summary do
+  @moduledoc """
+  The summary stage: one summary of all the reports a family collected.
+
+  `build/2` takes the collected sources (`[{path, report}]`) and a declaration:
+
+      %{
+        prepare: fn report -> report end,            # optional per-report normalisation
+        header: %{
+          contract: {:constant, "x_report.v1"} | {:derived, "x_report.v1"},
+          trust: %{row: [path], report: [path | {:list, path}]},
+          source_contracts: [{field, contract}]      # optional
+        },
+        steps: [step]
+      }
+
+  The summary starts with the header (see `header/3`), then every step is applied in order to
+  the accumulated map of fields:
+
+    * `{:fields, [{field, kind, reader}]}` - merged across reports by `kind`
+      (`Orbital.Lineage.Aggregate`), the non-`nil` results added;
+    * `{:put, field, fun}` - `field => fun.(reports)`;
+    * `{:merge, fun}` - merges `fun.(fields)` into the fields;
+    * `{:acc, fun}` - replaces the fields with `fun.(fields)`.
+
+  The result drops `nil` fields. `[]` sources give `nil`.
+
+  Header fields: `"paths"`, `"contract"`, `"count"`, `"source_summary_model_counts"`,
+  `"source_summary_schema_contract_counts"`, `"source_artifact_type_counts"`,
+  `"trust_boundary_status"` (`"declared"` or `"missing"`), `"trust_boundaries"`, and one field
+  per `:source_contracts` entry holding the contract when all the reports that name one agree
+  on it.
+  """
+
+  alias Orbital.Artifact.Encoding
+  alias Orbital.Lineage.Aggregate
+
+  @type declaration :: map()
+
+  @doc "The summary of `sources` (`[{path, report}]`), or `nil` without sources."
+  @spec build([{String.t(), map()}], declaration()) :: map() | nil
+  def build([], _declaration), do: nil
+
+  def build(sources, declaration) do
+    prepare = Map.get(declaration, :prepare, & &1)
+    reports = Enum.map(sources, fn {_path, report} -> prepare.(report) end)
+
+    declaration.steps
+    |> Enum.reduce(header(sources, reports, declaration.header), &step(&1, &2, reports))
+    |> Encoding.compact_map()
+  end
+
+  defp step({:fields, specs}, fields, reports),
+    do: Map.merge(fields, Aggregate.fields(reports, specs))
+
+  defp step({:put, field, fun}, fields, reports), do: Map.put(fields, field, fun.(reports))
+  defp step({:merge, fun}, fields, _reports), do: Map.merge(fields, fun.(fields))
+  defp step({:acc, fun}, fields, _reports), do: fun.(fields)
+
+  @doc "The header fields of a summary (see the module documentation)."
+  @spec header([{String.t(), map()}], [map()], map()) :: map()
+  def header(sources, reports, header) do
+    trust_boundaries = trust_boundaries(reports, header.trust)
+
+    %{
+      "paths" => Enum.map(sources, fn {path, _report} -> path end),
+      "contract" => contract(reports, header.contract),
+      "count" => length(sources),
+      "source_summary_model_counts" => token_counts(reports, "source_summary_model"),
+      "source_summary_schema_contract_counts" =>
+        token_counts(reports, "source_summary_schema_contract"),
+      "source_artifact_type_counts" => token_counts(reports, "source_artifact_type"),
+      "trust_boundary_status" => if(trust_boundaries == [], do: "missing", else: "declared"),
+      "trust_boundaries" => trust_boundaries
+    }
+    |> Map.merge(
+      Map.new(Map.get(header, :source_contracts, []), fn {field, contract} ->
+        {field, agreed_contract(reports, contract)}
+      end)
+    )
+  end
+
+  defp token_counts(reports, field),
+    do: reports |> Enum.map(&Map.get(&1, field)) |> Aggregate.token_frequencies()
+
+  defp contract(_reports, {:constant, contract}), do: contract
+
+  # The contract the reports name (their `source_summary_schema_contract`, else their
+  # `schema_contract`): the one, `nil` for none, the default for several.
+  defp contract(reports, {:derived, default}) do
+    reports
+    |> Enum.map(
+      &(Map.get(&1, "source_summary_schema_contract") || Map.get(&1, "schema_contract"))
+    )
+    |> Enum.filter(&(is_binary(&1) and &1 != ""))
+    |> Enum.uniq()
+    |> case do
+      [contract] -> contract
+      [] -> nil
+      _contracts -> default
+    end
+  end
+
+  defp agreed_contract(reports, expected) do
+    reports
+    |> Enum.map(&Map.get(&1, "source_summary_schema_contract"))
+    |> Enum.filter(&(&1 == expected))
+    |> Enum.uniq()
+    |> case do
+      [contract] -> contract
+      _contracts -> nil
+    end
+  end
+
+  @doc """
+  The sorted, de-duplicated trust boundaries of the reports. `trust.row` paths are read from
+  every row of a report that has rows (else from the report itself); `trust.report` paths from
+  the report. A `{:list, path}` entry contributes every element of a list.
+  """
+  @spec trust_boundaries([map()], %{row: [term()], report: [term()]}) :: [term()]
+  def trust_boundaries(reports, %{row: row_paths, report: report_paths}) do
+    reports
+    |> Enum.flat_map(fn report ->
+      rows = if is_list(report["rows"]), do: report["rows"], else: [report]
+
+      Enum.map(rows, &row_boundary(Encoding.encode_value(&1), row_paths)) ++
+        report_boundaries(report, report_paths)
+    end)
+    |> normalize()
+  end
+
+  defp row_boundary(row, paths) do
+    Enum.find_value(paths, fn
+      key when is_binary(key) -> Map.get(row, key)
+      path when is_list(path) -> get_in(row, path)
+    end)
+  end
+
+  defp report_boundaries(report, paths) do
+    Enum.flat_map(paths, fn
+      {:list, path} -> List.wrap(get_in(report, path))
+      path -> [get_in(report, path)]
+    end)
+  end
+
+  @doc "Trust boundary values encoded, blanks dropped, de-duplicated and sorted."
+  @spec normalize([term()]) :: [term()]
+  def normalize(values) do
+    values
+    |> Enum.map(&Encoding.encode_value/1)
+    |> Enum.reject(&(&1 in [nil, ""]))
+    |> Enum.uniq()
+    |> Enum.sort()
+  end
+end

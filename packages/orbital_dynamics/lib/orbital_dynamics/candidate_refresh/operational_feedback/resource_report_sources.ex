@@ -1,6 +1,7 @@
 defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedback.ResourceReportSources do
   @moduledoc false
 
+  alias OrbitalDynamics.CampaignEvidence.Families
   alias OrbitalDynamics.CandidateRefresh.OperationalFeedback
   alias OrbitalDynamics.CandidateRefresh.OperationalFeedback.RowValues
   alias OrbitalDynamics.CandidateRefresh.SourceReportSummary
@@ -81,7 +82,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedback.ResourceReportSou
     end)
     |> put_single_trust_boundary(
       reports,
-      &SourceReportSummary.LinkCapacity.source_link_capacity_report_trust_boundaries/1
+      &Families.LinkCapacity.Summary.source_link_capacity_report_trust_boundaries/1
     )
     |> OperationalFeedback.compact()
   end

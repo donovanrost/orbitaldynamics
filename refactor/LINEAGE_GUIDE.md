@@ -1,0 +1,230 @@
+# Lineage guide: migrating report families onto `orbital_lineage`
+
+For the agents of D2a-D2f and D3a. Read [AGENT_GUIDE.md](AGENT_GUIDE.md) first. The pilot families
+`link_capacity` and `contact_allocation` are fully migrated; copy their shape.
+
+## Design
+
+### What a family is, and the stages
+
+A *family* is one kind of upstream report (link capacity, contact allocation, station calendar, ...).
+Every family passes through the same stages. Each stage has one generic engine in `orbital_lineage`
+(`packages/orbital_lineage`, namespace `Orbital.Lineage`, depends on `orbital_artifact` only, names no
+family and no campaign term) and one declaration per family.
+
+| stage | old code | engine | declaration module (campaign layer) |
+|---|---|---|---|
+| `collect` | CR `source_reports/`, CP `*_source_reports` | `Orbital.Lineage.Collect` | `Families.<Family>.Collect` |
+| `summary` | CR `source_report_summary/` | `Orbital.Lineage.Summary`, `Aggregate` | `Families.<Family>.Summary` |
+| `provenance` | CR `replay_summary/` | `Orbital.Lineage.Provenance`, `Project`, `Flags` | `Families.<Family>.Provenance` |
+| `risk` | CP `*_replay_risk` | `Orbital.Lineage.Risk` | `Families.<Family>.Risk` |
+| `branches` | CP `*_pressure_branches` | `Orbital.Lineage.Branch` (+ `Rows` for events) | `Families.<Family>.Branches` |
+| `risk_context` | RecommendationRiskContext | `Orbital.Lineage.Context` | `Families.<Family>.RiskContext` |
+| `review_rows` | OperatorReview rows | `Orbital.Lineage.Rows` | `Families.<Family>.ReviewRows` |
+| `handoff_rows` | CadenceImport manifest rows | `Orbital.Lineage.Rows` | `Families.<Family>.HandoffRows` |
+
+`Families` is `OrbitalDynamics.CampaignEvidence.Families` (directory
+`packages/orbital_dynamics/lib/orbital_dynamics/campaign_evidence/families/`; it becomes
+`Orbital.CampaignEvidence.Families` in `orbital_campaign_evidence`). Layout rule (DEC-D1-1):
+
+- `Families.<Stage>` (`families/<stage>.ex`) is the **stage registry**: `@families %{family_atom => declaration_module}`
+  (sorted, one per line) and the stage's public API (`Families.Collect.refresh_reports/2`,
+  `Families.Provenance.replay/2`, `Families.Risk.rows/3`, ...). Registries exist for collect, summary,
+  provenance, risk, risk_context and handoff_rows.
+- `Families.<Family>.<Stage>` (`families/<family>/<stage>.ex`) is the **declaration module**: `declaration/0`
+  (or `spec/0`) returning plain data, plus the hook functions that data names.
+
+A stage migration edits its registry and the `families/*/<stage>.ex` files, and the call sites that used the
+old modules. It never edits another stage's files. Families are never mentioned by the engine.
+
+### Conventions of the engine
+
+- Entries are `{path, report}` everywhere (one tuple order). `path` is dotted (`mission_state.link_capacity_report[1]`).
+- Everything is encoded with `Orbital.Artifact.Encoding.encode_value/1` (string keys, atoms by `Identifier.name`,
+  keyword lists to maps, tuples to lists). There is no `:maps` / `:lists` / `:string_keys` choice any more.
+- `Orbital.Lineage.Profile` carries the application vocabulary: scopes searched before the container itself
+  (`accepted_planning_state`, `mission_state`), wrapping artifact keys (`source_result_artifact`, `result_artifact`) and
+  contract (`result_artifact.v1`), review container kinds with their row matchers (`operator_review_package`,
+  `cadence_import_manifest`), and the trust-boundary policy. The campaign profile is `Families.Collect.profile/0`.
+- A report found inside a wrapping artifact inherits the artifact's trust boundary as `provenance.trust_boundary` through
+  `profile.inherit` (`ResultArtifactTrustBoundary.inherit/2`). The planner no longer puts it at the report's top level.
+- Hooks are plain functions named by the declaration (`&Reader.fun/1`, `{:fun, f}`, `{:acc, f}`). Never thread them
+  through a `callbacks:` keyword list. Declarations are built in functions, not module attributes, when they hold
+  anonymous functions (attributes cannot hold them; remote captures `&Mod.f/1` and `{:mfa, m, f, args}` can).
+- No `String.to_atom`, no private copies of `Encoding` helpers: call `Orbital.Artifact.Encoding`.
+
+### Stage 1: collect (`Orbital.Lineage.Collect`)
+
+`Collect.reports(profile, container, declaration)` finds a family's reports in a candidate refresh request, in this
+order: direct keys (in each profile scope, then the root), wrapping artifacts, review containers whose rows are rebuilt
+into a report. `Collect.planner_entries(profile, container, prefix, opts)` finds them in a mission state / prior plan.
+
+```elixir
+# families/link_capacity/collect.ex
+def declaration do
+  %{
+    refresh: %{
+      direct: ~w(source_link_capacity_report link_capacity_report ...),    # keys per scope; {:paths, [...]} for explicit paths
+      artifact_fields: [:artifact, "source_link_capacity_summary", ...],   # :artifact | :artifact_as_is | key | [key path]
+      rules: [                                                              # tried in order on each encoded map value
+        {:summary, %{count: "station_count", model: "artifact_only_link_capacity_summary", contract: "link_capacity_summary.v1"}},
+        {:report, [{:rows, [nil, "link_capacity_report.v1"]}, {:field_in, "source_summary_schema_contract", [...]}]}
+        # {:fun, &Hook.report_from_summary/1} for values that need code
+      ],
+      review: %{type: "link_capacity_review", action: "review_link_capacity", rows_key: "source_link_capacity",
+                embedded: ["source_link_capacity"],
+                defaults: [{"ground_station_id", ["ground_station_id", "subject_id"]}, ...],
+                report: %{fields: %{"schema_contract" => ..., "model" => ...}, counts: [{"x_counts", "x"}]}}
+      # optional: build_order: :direct_first, scope_copies: {:drop, ["mission_state"]}, entries: fn path, value -> [entry] end
+    },
+    planner: %{keys: [...], order: :artifact_major | :key_major, report_keys: [...], summary_keys: [...], summary_embedded: %{}}
+  }
+end
+```
+
+The last matching `:report` rule is also the final filter. API of the registry: `Families.Collect.refresh_reports/2`,
+`mission_state_reports/2,3`, `prior_plan_reports/2`, `summaries/3`, `mission_state_summaries/2`, `prior_plan_summaries/2`,
+`candidate_refresh_source_inputs/1` (iterates every declared family; it is itself one of the planner source-input modules),
+and `reports_fun/1`, a temporary `(refresh, inherit_fun)` adapter for call sites of families still on old code (delete it
+when D2a is done).
+
+### Stage 2: summary (`Orbital.Lineage.Summary`, `Aggregate`)
+
+```elixir
+%{prepare: &Report.normalize/1,                       # optional per-report normalisation
+  header: %{contract: {:derived, "x_report.v1"} | {:constant, "x_report.v1"},
+            trust: %{row: ["trust_boundary", ["provenance", "trust_boundary"], ...], report: [["trust_boundary"], {:list, ["trust_boundaries"]}]},
+            source_contracts: [{"field", "x_summary.v1"}]},        # optional
+  steps: [{:fields, [{"field", merge_kind, &Reader.fun/1}]},       # readers are domain code, merges are the engine
+          {:put, "field", fn reports -> value end}, {:merge, fn fields -> map end}, {:acc, fn fields -> fields end}]}
+```
+
+Merge kinds (`Aggregate`): `:sum_count :sum_count_or_nil :sum_number :min_number :count_maps :numeric_maps
+:nested_numeric_maps :strings :string_lists :nested_string_lists :numeric_lists :numbers`. The header adds `paths`,
+`contract`, `count`, the three `*_counts`, `trust_boundary_status`, `trust_boundaries`. API: `Families.Summary.report_input_summary/2`.
+
+### Stage 3: provenance (`Provenance`, `Project`, `Flags`)
+
+Two views of one summary. Replay summary (`Families.Provenance.replay/2`, `summary/4`):
+
+```elixir
+replay: %{model: "...", contract: "x_report.v1",
+          steps: [{:copy, [{"field", :integer | :count | :fraction | :number | :map | :list | :value}]},
+                  {:fun, fn summary, fields -> map end}, {:merge, fn summary -> map end}],
+          flags: [{"branch_local_x_pressure", [{:positive, "n"}, {:nonempty_map, "m"}, {:flag, :helper}]}, ...]}
+```
+Flag conditions: `:positive :positive_sum :nonempty_list :nonempty_map :any_nonempty_map :present :true :flag :fun`;
+`{name, conditions, :true_or_nil}` flags are `true` or `nil`; atom-named flags are helpers and not emitted. The
+header (model, source, contract, counts, paths, trust boundaries, assumptions) is built by the engine; the common
+assumptions template is the private `assumptions/1` of `Families.Provenance`.
+
+Projection (`Families.Provenance.source_report_fields/1,2`): either `fields: [{suffix, op}] | [{suffix, op, source_field}]`
+with the 13 projection ops (`:field :count :identity_count :identity_field :numeric_sum :numeric_min :merge_count_maps
+:merge_string_list_maps :merge_string_lists :merge_nonblank_string_lists :merge_numeric_maps :merge_nested_numeric_maps
+:merge_nested_string_list_maps`) plus `:merge_string_key_count_maps`, `:merge_numeric_lists`,
+`:merge_string_list_map_fields`, `:merge_nested_string_list_map_fields`, `{:fun, f}` and `{:mfa, m, f, args}`; or
+`groups: [%{steps: [{:project, specs}, {:acc, correlate_fun}, {:fun, fn family_summary, fields -> map end}], select: [keys]}]`
+when fields must be correlated before they are prefixed. `flags:` lists the replay flags copied under the prefix.
+
+### Stage 4: risk (`Orbital.Lineage.Risk`)
+
+```elixir
+%{gate: [[{:true, "branch_local_x_pressure"}], [{:true, "a"}, {:true, "b"}]],     # every group must hold (any-of inside)
+  rows: [%{name: :x, fields: %{"type" => {:const, "..."}, "ids" => {:keys, "counts"}, "n" => {:copy, "n"}}},
+         %{name: :y, expand: "ids_by_status", bind: %{expiry: {:found_in, "ids_by_expiry"}},
+           skip_unless: {:expiry, ["expired"]},
+           fields: %{"id" => :item, "status" => :group, "reason" => {:text, ["... ", :item]}}}]}
+```
+API: `Families.Risk.rows(family, replay_summary, names \\ :all)`.
+
+### Stage 5: branches (`Orbital.Lineage.Branch`, `Rows`)
+
+The branch shape and the disambiguation are data (`id`, `label`, `metadata`, `disambiguation` with
+`{:first_stable, fields, stable?}` or `{:join, fields}` identities); the event is a `Rows` spec. What counts as
+pressure and how contacts / windows / sources are found stays as plain functions of the family module (the genuine
+threshold and branch logic that D3a keeps). Pilot: `Families.LinkCapacity.Branches`, `Families.ContactAllocation.Branches`.
+
+### Stage 6: risk context (`Orbital.Lineage.Context`)
+
+```elixir
+%{prefix: "x_pressure_", match: %{"feedback_scope" => "x", ["type", "risk_type"] => "downlink_completion_gap"},
+  fields: [{"ground_station_ids", "ground_station_id"}, {"source_window_ids", ["source_window_id", "source_window_ids"]}]}
+```
+API: `Families.RiskContext.context/2`, `context_keys/1`.
+
+### Stages 7 and 8: rows (`Orbital.Lineage.Rows`)
+
+```elixir
+%{computed: [{"id", {:text, ["cadence_import:x:", {:first, ["id", {:env, :rank}]}]}},
+             {"status", {:call, :adapter_import_status, [{:default, "cadence_import_status", "present"}, "approval_status"]}},
+             {"source_review_row", :row}, {"source_review_row_id", "id"}] ++ PolicyFields.computed(),
+  passthrough: ["a", "b", ...] ++ PolicyFields.passthrough()}
+```
+Expressions: `"key" {:key,k} {:first,[e]} {:default,k,v} {:path,[k]} {:const,v} {:env,n} :row {:call,name,[e]} {:fun,f}
+{:env_fun,f} {:text,[parts]} {:bound,n} {:from,n,k} {:from_path,n,p} {:map,f,e} {:first_where,f,[e]} {:non_empty,e}`.
+`env.bound` holds per-row values the caller computed once (the matched approval policy of a review row). The shared
+approval-policy block of review rows is `Families.PolicyFields`. Handoff rows: `Families.HandoffRows.build/3`. Review
+rows: `Rows.build(spec, row, %{source:, index:, bound:})` inside the family's `ReviewRows` module.
+
+## Recipe per stage
+
+For every stage, for **every** family in your stage's old directory:
+
+1. Read the old module(s). Separate the *variation* (names, key lists, status tokens, thresholds, templates: data) from the
+   *genuine logic* (readers of one report, correlation, thresholds that need code: hooks).
+2. If the engine lacks an operation your families need, add it to `orbital_lineage` with a unit test in
+   `packages/orbital_lineage/test/orbital/lineage/` (and document it in the engine moduledoc). Keep the engine free of
+   family and campaign words; vocabulary goes into the profile or the declaration.
+3. Write `families/<family>/<stage>.ex` (declaration plus hooks), add the family to the stage registry
+   (`@families`, sorted), and point every call site of the old module at the registry API.
+4. Delete the old per-family modules (`git rm`); `git mv` hook-only modules into the family directory and rename them with a
+   script under `refactor/scripts/<NODE>/` (see `refactor/scripts/D1/move_*.py`). Fix `alias ... as:` forms: after a move the
+   last segment changes.
+5. `mix format`, `mix compile --warnings-as-errors`, targeted tests, `tools/oracle check`.
+
+Stage specifics:
+
+- **D2a collect**: translate `Collection.reports(refresh, inherit_fun, ...)` options 1:1 (`direct`, `result_artifact` ->
+  `artifact_fields`, `entries`/`report?` -> `rules`, `review`, `review_build_order` -> `build_order`,
+  `mission_state_copies: :drop` -> `scope_copies`). Families with custom entry code use `{:fun, f}` rules or `entries:`.
+  `keyword_lists:` / `:string_keys` encodings are gone (DEC-D1-2); if a family really needs one, declare it in
+  BUGS.md rather than re-adding it. Fill in the planner part from `CampaignPlanner.*SourceReports`. Then delete both
+  `Collection` modules and `Families.Collect.reports_fun/1`. Callers of the two engines that destructured `{report, path}`
+  must switch to `{path, report}`.
+- **D2b summary**: field lists of `{field, kind, reader}` are already the declaration; move the readers (`git mv`) into
+  `families/<family>/summary/`. `Common.merge_*` become `Orbital.Lineage.Aggregate`; delete `Common.AggregateMaps` & co.
+  Correlation modules stay hooks (`{:acc, &Corr.fields/1}`) unless several families share one: then generalise it into the
+  engine. `report_from_summary` (summary artifact -> report) is a `{:fun, ...}` collect rule.
+- **D2c provenance**: rename the concept to *provenance projection* in code and docs; artifact field names do not change.
+  The `SourceReportFields` modules become `projection:` declarations, the `Summary` modules `replay:` declarations (flags
+  are data). Fix the `timeline_preservation/replay_input.ex` back-edge: read review packages as data.
+- **D2d risk**: `*_replay_risk` -> `Risk` declarations; `strategy_pressure_risk` becomes a lookup table;
+  RecommendationRiskContext -> `RiskContext` declarations (copy `Families.LinkCapacity.RiskContext`).
+- **D2e feedback**: not an engine stage; one normalization shared by CP and CR (see DAG).
+- **D2f review / handoff rows**: the main row builders are `Rows` specs over `PolicyFields`; the synthetic issue rows (unmatched,
+  invalid input, resolution) and the summary-derived rows are the next candidates for specs. The `review_rows/5` rebuilders
+  in collect are already `review:` declarations.
+- **D3a branches**: keep thresholds and relay/contact rules as functions, move field shuffling into `Rows` event specs
+  and the branch shape into `Branch` declarations. Remove the remaining callback threading in the fanout/suppression modules.
+
+## Pitfalls
+
+- `Enum |> Aggregate.merge(kind)` is wrong: the signature is `merge(kind, values)`. Use `Aggregate.fields/2`.
+- Attributes cannot hold anonymous functions (`cannot escape #Function`): build declarations in a function.
+- A hook that returns `nil` is dropped by `compact_map`; a hook that must keep `nil` (the old "nil values are kept" projection
+  groups) must be declared in a `groups` step, not through `Provenance.summary/4`.
+- Correlations take and return maps with intermediate keys; select the output keys with `select:` after correlating.
+- Do not weaken a test. Test failures after the move are usually a changed alias (`as:`), a tuple order (`{path, report}`),
+  or a missing atom/string key distinction (reports are string-keyed after encoding).
+- The planner flags may be `nil` where the old code put `true`/`false`; compare the oracle, not your intuition.
+- Merge-order and `Map.merge` ties in correlation hooks are part of the behaviour: keep the order of the `steps`.
+
+## Verifying
+
+- `tools/gate orbital_artifact orbital_lineage` (compiles with `--warnings-as-errors`, format, test compile, layers, packages).
+- Unit tests of the engine: `cd packages/orbital_lineage && mix test` (add one per new operation).
+- Targeted tests: from `packages/orbital_dynamics`, every test that mentions your families:
+  `rg -l -i "<family>" test | rg "campaign_planner|candidate_refresh|operator_review|cadence_import|recommendation|operational_readiness"`
+  then `mix test <files>` (about 1.7K tests for the two pilot families, 8 minutes).
+- `tools/oracle check`: the diff against the integration corpus must be empty or declared in `refactor/oracle_expected.md`.
+- Count lines: `git diff --stat decomp/integration -- <your old paths>`; report deleted vs added.

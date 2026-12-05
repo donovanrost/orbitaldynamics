@@ -45,3 +45,6 @@ Every intentional change to artifact/report content, by node. tools/oracle diff 
 ## R1: mix task names in artifact metadata
 - Artifacts affected: oracle corpus `schemas/study_manifest.schema.json` (`$.x-orbital-dynamics.lint_task`) and `study_results/manifest_field_reference.json` (`$.lint_command`); the checked-in copies (`schemas/study_manifest.v1.schema.json`, `study_results/{manifest_field_reference,study_manifest_lint_v1,validation_reference_fixtures}.json`) were edited the same way.
 - Change: `lint_command` / `lint_task` now `"mix orbital.study.lint --manifest PATH"` instead of `"mix orbital_dynamics.manifest.lint --manifest PATH"` (task renamed, DEC-R1-1). Hashes derived from these files (if any) follow. Nothing else changes.
+
+## D1: none expected
+- D1 moves the link_capacity and contact_allocation lineage stages onto `orbital_lineage` without changing artifact content; `tools/oracle check` is expected to show no diff against the integration corpus beyond git_revision / path noise. (See refactor/nodes/D1.md for the run.)

@@ -1,6 +1,10 @@
 defmodule OrbitalDynamics.CampaignPlanner.DerivedBranchOrchestration do
   @moduledoc false
 
+  alias OrbitalDynamics.CampaignEvidence.Families.LinkCapacity.Branches, as: LinkCapacityBranches
+
+  alias OrbitalDynamics.CampaignEvidence.Families.Collect
+
   alias OrbitalDynamics.CampaignPlanner.{
     BranchCollection,
     CadenceImportPressureBranches,
@@ -18,8 +22,6 @@ defmodule OrbitalDynamics.CampaignPlanner.DerivedBranchOrchestration do
     DerivedTimelinePressureBranches,
     DownlinkConstrainedBranches,
     FuelPreservationBranches,
-    LinkCapacityPressureBranches,
-    LinkCapacitySourceReports,
     OperationalFeedbackBranches,
     TargetObjectiveBranches
   }
@@ -80,15 +82,15 @@ defmodule OrbitalDynamics.CampaignPlanner.DerivedBranchOrchestration do
 
   defp prior_link_capacity(prior_plan) do
     prior_plan
-    |> LinkCapacitySourceReports.prior_plan_reports()
-    |> LinkCapacityPressureBranches.from_reports()
-    |> LinkCapacityPressureBranches.disambiguate()
+    |> then(&Collect.prior_plan_reports(:link_capacity, &1))
+    |> LinkCapacityBranches.from_reports()
+    |> LinkCapacityBranches.disambiguate()
   end
 
   defp mission_link_capacity(mission_state) do
     mission_state
-    |> LinkCapacitySourceReports.reports()
-    |> LinkCapacityPressureBranches.from_reports()
-    |> LinkCapacityPressureBranches.disambiguate()
+    |> then(&Collect.mission_state_reports(:link_capacity, &1))
+    |> LinkCapacityBranches.from_reports()
+    |> LinkCapacityBranches.disambiguate()
   end
 end

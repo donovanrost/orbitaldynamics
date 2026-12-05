@@ -276,3 +276,20 @@ Append entries in the format given in AGENT_GUIDE.md.
 
 ## DEC-R1-4: layers.exs rewritten from file moves
 - The tool does not rename layer path prefixes. `refactor/scripts/R1/rewrite_layers.py` assigns each old file its layer and writes the highest new directories whose whole subtree belongs to that layer; the bare `"orbital"` catch-all entries (placeholder root modules) are dropped. `orbital.layers` namespace detection now also understands `lib/orbital/<pkg>/<namespace>`; a layer may set `namespace_cycles: false` (BUG-R1-1).
+
+## DEC-D1-1: layout of the lineage engine and the family declarations
+- Context: PLAN asks for "one declaration table per stage" so stage migrations are file-disjoint.
+- Choice: the engine is `orbital_lineage` (`Orbital.Lineage.{Collect, Summary, Aggregate, Project, Flags, Provenance, Risk, Context, Rows, Branch, Profile}`) and names no family or campaign term. The campaign layer (orbital_dynamics, later `orbital_campaign_evidence`) holds, per stage, one registry module `OrbitalDynamics.CampaignEvidence.Families.<Stage>` (family atom -> declaration module, the stage's public API) and, per family and stage, one declaration module `Families.<Family>.<Stage>` (`declaration/0` or `spec/0` plus the hook functions that declaration names). A stage migration therefore touches its registry plus `families/<family>/<stage>.ex` files only.
+- Consequence: D2 agents add a registry line and one file per family; they never edit another stage's files. Registries exist for collect, summary, provenance, risk, risk_context and handoff_rows; review_rows and branches have no registry yet (their callers use the family module directly; D2f / D3a add a registry when they declare more families).
+
+## DEC-D1-2: one tuple order, one encoding, one trust-boundary placement
+- Entries are `{path, report}` everywhere (the candidate-refresh order); the planner collection (`{report, path}` before) was switched and its consumers for the two pilot families updated.
+- Reports are encoded with `Orbital.Artifact.Encoding.encode_value/1` only. The old `:maps` / `:lists` / `:string_keys` encodings differed only for keyword lists, tuples and `Date` structs inside reports, none of which occur in collected reports.
+- A report found inside a wrapping artifact inherits the artifact's trust boundary as `provenance.trust_boundary` (the candidate-refresh policy, `ResultArtifactTrustBoundary.inherit/2`, kept as the profile's policy). The planner side used to put it at the top level of the report; every planner reader of these two families reads `trust_boundary || provenance.trust_boundary`, so the placement change is not visible in the oracle corpus.
+
+## DEC-D1-3: hooks stay as code, declared by reference
+- Where a family's logic is genuinely irregular (the readers of one report's values, correlation of counts and ids, pressure thresholds, relay data path rules) the declaration names a function (`{field, kind, &Reader.fun/1}`, `{:fun, fun}`, `{:acc, fun}`, `{:merge, fun}`). The hook is a plain function of the family module, called directly, never threaded through a callbacks keyword list.
+- Pilot hooks that were moved, not shrunk: `Families.ContactAllocation.Summary.*` (readers and correlations, 3.3K lines), `Families.LinkCapacity.Summary.Report`, the review-row builders of `Families.*.ReviewRows`, `Families.ContactAllocation.SummaryReviewRows`. Their further decomposition belongs to D2b (readers) and D2f (review rows).
+
+## DEC-D1-4: unification of flag evaluation
+- The replay-summary pressure checks were chains of `or` over fields. They are `Orbital.Lineage.Flags` rules now (`Enum.any?` over conditions). For well-formed summaries the result is identical; a malformed value used to raise at the first check reached and now yields a flag value without raising. No test relies on the raise.

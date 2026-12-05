@@ -14,13 +14,16 @@ defmodule OrbitalDynamics.OperatorReview do
   alias OrbitalDynamics.OperatorReview.Capabilities
   alias OrbitalDynamics.OperatorReview.CommandWindow
   alias OrbitalDynamics.OperatorReview.CompositeArtifact
-  alias OrbitalDynamics.OperatorReview.ContactAllocation
+
+  alias OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.ReviewRows,
+    as: ContactAllocation
+
   alias OrbitalDynamics.OperatorReview.ContactContention
   alias OrbitalDynamics.OperatorReview.ContactIntent
   alias OrbitalDynamics.OperatorReview.ConstraintObjective
   alias OrbitalDynamics.OperatorReview.ExecutionReport
   alias OrbitalDynamics.OperatorReview.FilterReview
-  alias OrbitalDynamics.OperatorReview.LinkCapacity
+  alias OrbitalDynamics.CampaignEvidence.Families.LinkCapacity.ReviewRows, as: LinkCapacity
   alias OrbitalDynamics.OperatorReview.ManeuverExecutionDelta
   alias OrbitalDynamics.OperatorReview.ManeuverReview
   alias OrbitalDynamics.OperatorReview.ModelAcceptance

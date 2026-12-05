@@ -1,9 +1,11 @@
 defmodule OrbitalDynamics.CampaignPlanner.DerivedBranchCollection do
   @moduledoc false
 
+  alias OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.Branches,
+    as: ContactAllocationBranches
+
   alias OrbitalDynamics.CampaignPlanner.{
     BranchCollection,
-    ContactAllocationPressureBranches,
     ContactContentionPressureBranches,
     ContactFilterPressureBranches,
     DerivedCombinedBranches,
@@ -33,7 +35,7 @@ defmodule OrbitalDynamics.CampaignPlanner.DerivedBranchCollection do
       |> ResourceFilterPressureBranches.disambiguate()
       |> ContactFilterPressureBranches.disambiguate()
       |> ContactContentionPressureBranches.disambiguate()
-      |> ContactAllocationPressureBranches.disambiguate()
+      |> ContactAllocationBranches.disambiguate()
       |> ObjectivePressureBranchIds.disambiguate_score_term_pressure_branch_ids()
       |> ObjectivePressureBranchIds.disambiguate_objective_satisfaction_pressure_branch_ids()
       |> ObjectivePressureBranchIds.disambiguate_objective_tradeoff_pressure_branch_ids()

@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.CampaignPlanner.CadenceImportDirectPressureBranches do
   @moduledoc false
 
+  alias OrbitalDynamics.CampaignEvidence.Families.LinkCapacity.Branches, as: LinkCapacityBranches
+
   alias OrbitalDynamics.CampaignPlanner.{
     CadenceImportSourceReports,
     CandidateDiffPressureEvents,
@@ -13,7 +15,6 @@ defmodule OrbitalDynamics.CampaignPlanner.CadenceImportDirectPressureBranches do
     ContactFilterPressureBranches,
     ContactIntentPressureBranches,
     ContactIntentReviewRows,
-    LinkCapacityPressureBranches,
     LinkCapacityReviewRows,
     ManeuverReviewOperationalFeedback,
     ObjectiveReviewRows,
@@ -308,7 +309,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CadenceImportDirectPressureBranches do
         |> Map.put_new("approval_status", row["approval_status"])
         |> Map.put_new("source_report", "cadence_import_manifest")
         |> CadenceImportSourceReports.Rows.put_source_report_trust_boundary(row)
-        |> LinkCapacityPressureBranches.build("#{source_prefix}.source_link_capacity")
+        |> LinkCapacityBranches.build("#{source_prefix}.source_link_capacity")
 
       LinkCapacityReviewRows.review_row?(row) ->
         row
@@ -316,7 +317,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CadenceImportDirectPressureBranches do
         |> Map.put_new("approval_status", row["approval_status"])
         |> Map.put_new("source_report", "cadence_import_manifest")
         |> CadenceImportSourceReports.Rows.put_source_report_trust_boundary(row)
-        |> LinkCapacityPressureBranches.build("#{source_prefix}.link_capacity_review")
+        |> LinkCapacityBranches.build("#{source_prefix}.link_capacity_review")
 
       is_map(row["source_contact_allocation"]) ->
         row["source_contact_allocation"]

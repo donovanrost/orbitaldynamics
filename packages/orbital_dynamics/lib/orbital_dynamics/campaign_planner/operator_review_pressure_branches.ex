@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.CampaignPlanner.OperatorReviewPressureBranches do
   @moduledoc false
 
+  alias OrbitalDynamics.CampaignEvidence.Families.LinkCapacity.Branches, as: LinkCapacityBranches
+
   alias OrbitalDynamics.CampaignPlanner.{
     CadenceImportDirectPressureBranches,
     CandidateDiffPressureEvents,
@@ -10,7 +12,6 @@ defmodule OrbitalDynamics.CampaignPlanner.OperatorReviewPressureBranches do
     ContactContentionPressureBranches,
     ContactFilterPressureBranches,
     ContactIntentPressureBranches,
-    LinkCapacityPressureBranches,
     ManeuverReviewOperationalFeedback,
     ObjectiveSatisfactionPressureBranches,
     ObjectiveTradeoffPressureBranches,
@@ -259,7 +260,7 @@ defmodule OrbitalDynamics.CampaignPlanner.OperatorReviewPressureBranches do
     |> Map.put_new("approval_status", row["approval_status"])
     |> Map.put_new("source_report", "operator_review_package")
     |> OperatorReviewSourceReports.Rows.put_source_report_trust_boundary(row)
-    |> LinkCapacityPressureBranches.build("#{source_prefix}.#{source_suffix}")
+    |> LinkCapacityBranches.build("#{source_prefix}.#{source_suffix}")
   end
 
   def from_row(

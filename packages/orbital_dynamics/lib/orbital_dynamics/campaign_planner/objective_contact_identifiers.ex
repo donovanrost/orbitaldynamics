@@ -1,7 +1,9 @@
 defmodule OrbitalDynamics.CampaignPlanner.ObjectiveContactIdentifiers do
   @moduledoc false
 
-  alias OrbitalDynamics.CampaignPlanner.ContactAllocationPressureBranches
+  alias OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.Branches,
+    as: ContactAllocationBranches
+
   alias OrbitalDynamics.CampaignPlanner.ScalarValues
   alias OrbitalDynamics.CampaignPlanner.ValueEncoding
 
@@ -94,7 +96,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ObjectiveContactIdentifiers do
   defp callbacks do
     [
       stringify_keys: &ValueEncoding.stringify_keys/1,
-      contact_identity: &ContactAllocationPressureBranches.contact_identity/1,
+      contact_identity: &ContactAllocationBranches.contact_identity/1,
       stable_id_string?: &ScalarValues.stable_id_string?/1,
       encode_value: &ValueEncoding.encode_value/1
     ]
