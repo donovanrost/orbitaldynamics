@@ -61,7 +61,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ResourceFilter.Branches do
     }
   end
 
-  @doc "The branches of the collected reports (`[{report, path}]`)."
+  @doc "The branches of the collected reports (`[{path, report}]`)."
   def from_reports(entries) do
     BranchRows.suppressed_candidates(entries, &build/2, fn report ->
       %{"_source_report_policy" => Map.get(report, "policy") || %{}}

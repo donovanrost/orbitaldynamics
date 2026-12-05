@@ -89,7 +89,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ContactContention.Branches d
 
   ## From reports
 
-  @doc "The conflict branches of the contention reports (`[{report, path}]`)."
+  @doc "The conflict branches of the contention reports (`[{path, report}]`)."
   def conflicts_from_reports(entries),
     do:
       from_reports(
@@ -99,12 +99,12 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ContactContention.Branches d
         &conflict(&1, &2 <> ".conflict_groups")
       )
 
-  @doc "The deferral branches of the contention resolution reports (`[{report, path}]`)."
+  @doc "The deferral branches of the contention resolution reports (`[{path, report}]`)."
   def resolutions_from_reports(entries),
     do: from_reports(entries, @resolution_contract, "recommendations", &resolution/2)
 
   defp from_reports(entries, contract, key, build) do
-    Enum.flat_map(entries, fn {report, source_path} ->
+    Enum.flat_map(entries, fn {source_path, report} ->
       if report["schema_contract"] == contract do
         mark = %{"_source_report_trust_boundary" => BranchRows.report_trust_boundary(report)}
 

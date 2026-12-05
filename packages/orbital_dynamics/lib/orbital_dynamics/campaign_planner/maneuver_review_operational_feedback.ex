@@ -36,7 +36,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ManeuverReviewOperationalFeedback do
 
   def mission_state_source_rows(reports_with_sources) do
     reports_with_sources
-    |> Enum.flat_map(fn {report, _source_path} -> Map.get(report, "rows", []) end)
+    |> Enum.flat_map(fn {_source_path, report} -> Map.get(report, "rows", []) end)
     |> source_rows()
   end
 

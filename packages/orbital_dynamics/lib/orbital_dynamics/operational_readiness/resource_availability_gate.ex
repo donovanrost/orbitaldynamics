@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.OperationalReadiness.ResourceAvailabilityGate do
   @moduledoc false
 
-  alias OrbitalDynamics.OperationalReadiness.AvailabilityReasons
+  alias OrbitalDynamics.CampaignEvidence.AvailabilityReasons
 
   @unavailable_resource_reasons AvailabilityReasons.unavailable_resource()
 

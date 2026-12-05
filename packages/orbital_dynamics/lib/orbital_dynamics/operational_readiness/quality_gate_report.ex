@@ -4,7 +4,7 @@ defmodule OrbitalDynamics.OperationalReadiness.QualityGateReport do
   alias OrbitalDynamics.OperationalReadiness.ExecutionBoundarySummary
   alias OrbitalDynamics.OperationalReadiness.GateSummary
   alias OrbitalDynamics.OperationalReadiness.QualityGateRow
-  alias OrbitalDynamics.OperationalReadiness.SourceIdentity
+  alias OrbitalDynamics.CampaignEvidence.SourceIdentity
 
   @schema_contract "quality_gate_report.v1"
   @schema_version 1

@@ -4,7 +4,7 @@ defmodule OrbitalDynamics.Contracts.OperationalQualityGateUnavailableResourceSum
   alias Orbital.Artifact.CollectionAggregation
   alias OrbitalDynamics.Contracts.OperationalReadinessContextContracts, as: ReadinessContext
 
-  alias OrbitalDynamics.OperationalReadiness.SummaryLineage
+  alias OrbitalDynamics.CampaignEvidence.SummaryLineage
 
   import Orbital.Artifact.PrimitiveValidation,
     only: [

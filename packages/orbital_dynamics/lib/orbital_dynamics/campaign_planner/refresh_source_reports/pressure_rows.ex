@@ -4,7 +4,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RefreshSourceReports.PressureRows do
   def pressure_rows(reports) do
     reports
     |> Enum.with_index(1)
-    |> Enum.map(fn {{report, source_path}, index} ->
+    |> Enum.map(fn {{source_path, report}, index} ->
       trust_boundary =
         Map.get(report, "trust_boundary") || get_in(report, ["provenance", "trust_boundary"])
 

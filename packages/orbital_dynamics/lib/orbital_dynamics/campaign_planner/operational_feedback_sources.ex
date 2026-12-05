@@ -31,7 +31,7 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalFeedbackSources do
   def prior_plan_timeline_feedback_operational_feedback(prior_plan) do
     prior_plan
     |> ReviewSourceReports.prior_plan_timeline_feedback_reports()
-    |> Enum.reduce(Normalization.normalize(%{}), fn {report, _source_path}, feedback ->
+    |> Enum.reduce(Normalization.normalize(%{}), fn {_source_path, report}, feedback ->
       report
       |> Map.get("operational_feedback", %{})
       |> Normalization.merge(feedback)
@@ -41,7 +41,7 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalFeedbackSources do
   def mission_state_timeline_feedback_operational_feedback(mission_state) do
     mission_state
     |> ReviewSourceReports.timeline_feedback_reports()
-    |> Enum.reduce(Normalization.normalize(%{}), fn {report, _source_path}, feedback ->
+    |> Enum.reduce(Normalization.normalize(%{}), fn {_source_path, report}, feedback ->
       report
       |> Map.get("operational_feedback", %{})
       |> Normalization.merge(feedback)
@@ -189,7 +189,7 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalFeedbackSources do
     mission_state
     |> ReviewSourceReports.timeline_feedback_reports()
     |> case do
-      [{report, _source_path}] ->
+      [{_source_path, report}] ->
         report
 
       reports when is_list(reports) and reports != [] ->
@@ -380,7 +380,7 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalFeedbackSources do
   defp prior_plan_maneuver_review_report_rows(prior_plan) do
     prior_plan
     |> ReviewSourceReports.prior_plan_maneuver_review_direct_reports()
-    |> Enum.flat_map(fn {report, _source_path} -> Map.get(report, "rows", []) end)
+    |> Enum.flat_map(fn {_source_path, report} -> Map.get(report, "rows", []) end)
   end
 
   defp prior_plan_maneuver_review_source_rows(prior_plan) do
@@ -399,13 +399,13 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalFeedbackSources do
   defp prior_plan_result_artifacts(prior_plan) do
     prior_plan
     |> SourceEntries.result_artifacts("prior_plan")
-    |> Enum.map(fn {artifact, _source_path} -> artifact end)
+    |> Enum.map(fn {_source_path, artifact} -> artifact end)
   end
 
   defp prior_plan_result_artifact_maneuver_review_rows(prior_plan) do
     prior_plan
     |> SourceEntries.result_artifacts("prior_plan")
-    |> Enum.flat_map(fn {artifact, source_path} ->
+    |> Enum.flat_map(fn {source_path, artifact} ->
       ManeuverReviewResultArtifactRows.rows(artifact, source_path)
     end)
   end

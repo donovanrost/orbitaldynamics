@@ -265,7 +265,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairScoreTerms do
 
     contact_intents
     |> Enum.filter(&is_map/1)
-    |> Enum.map(&{&1, "campaign_repair.source_contact_intents"})
+    |> Enum.map(&{"campaign_repair.source_contact_intents", &1})
     |> ContactIntentPressureBranches.identity_set()
     |> Enum.map(&elem(&1, 1))
     |> MapSet.new()

@@ -52,7 +52,7 @@ defmodule OrbitalDynamics.CampaignPlanner.PriorActivityContext do
   defp result_artifact_activity_rows(prior_plan) do
     prior_plan
     |> result_artifacts_with_source()
-    |> Enum.flat_map(fn {artifact, _source_path} ->
+    |> Enum.flat_map(fn {_source_path, artifact} ->
       artifact
       |> Map.get("activities")
       |> activity_rows()
@@ -64,7 +64,7 @@ defmodule OrbitalDynamics.CampaignPlanner.PriorActivityContext do
   defp result_artifact_proposed_contact_rows(prior_plan) do
     prior_plan
     |> result_artifacts_with_source()
-    |> Enum.flat_map(fn {artifact, _source_path} ->
+    |> Enum.flat_map(fn {_source_path, artifact} ->
       artifact
       |> Map.get("proposed_contacts")
       |> proposed_contact_rows()

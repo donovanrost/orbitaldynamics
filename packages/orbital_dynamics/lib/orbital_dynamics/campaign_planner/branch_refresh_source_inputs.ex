@@ -23,7 +23,7 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchRefreshSourceInputs do
 
   @doc "The first report with every report's rows and their summed row count."
   def merge_reports(reports_with_sources) do
-    reports = Enum.map(reports_with_sources, fn {report, _source_path} -> report end)
+    reports = Enum.map(reports_with_sources, fn {_source_path, report} -> report end)
 
     reports
     |> List.first(%{})
@@ -67,7 +67,7 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchRefreshSourceInputs do
     mission_state
     |> SourceEntries.direct("mission_state", [key])
     |> case do
-      [{report, _source_path}] -> report
+      [{_source_path, report}] -> report
       [_ | _] = reports -> merge_reports(reports)
       [] -> %{}
     end

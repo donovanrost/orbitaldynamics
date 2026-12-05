@@ -22,8 +22,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StationReservationPressureReports do
 
     (SourceEntries.direct(mission_state, "mission_state", keys) ++
        Enum.flat_map(keys, &SourceEntries.embedded(mission_state, "mission_state", [&1])))
-    |> Enum.map(fn {summary, source_path} ->
-      {review_summary(summary), source_path}
+    |> Enum.map(fn {source_path, summary} ->
+      {source_path, review_summary(summary)}
     end)
   end
 
@@ -38,8 +38,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StationReservationPressureReports do
         "station_reservation_hold_summary"
       )
     )
-    |> Enum.map(fn {summary, source_path} ->
-      {hold_summary(summary), source_path}
+    |> Enum.map(fn {source_path, summary} ->
+      {source_path, hold_summary(summary)}
     end)
     |> Kernel.++(
       StationSourceReports.station_reservation_summaries(
@@ -52,8 +52,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StationReservationPressureReports do
           "station_reservation_hold_import_readiness_summary"
         )
       )
-      |> Enum.map(fn {summary, source_path} ->
-        {hold_import_readiness_summary(summary), source_path}
+      |> Enum.map(fn {source_path, summary} ->
+        {source_path, hold_import_readiness_summary(summary)}
       end)
     )
   end

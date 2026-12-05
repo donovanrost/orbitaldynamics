@@ -7,7 +7,7 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalTimelineSourceRows do
 
   def rows_with_source(reports_with_sources) do
     reports_with_sources
-    |> Enum.flat_map(fn {report, source_path} ->
+    |> Enum.flat_map(fn {source_path, report} ->
       trust_boundary =
         Map.get(report, "trust_boundary") || get_in(report, ["provenance", "trust_boundary"])
 

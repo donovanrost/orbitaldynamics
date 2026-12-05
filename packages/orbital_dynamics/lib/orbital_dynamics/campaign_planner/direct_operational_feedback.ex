@@ -26,16 +26,16 @@ defmodule OrbitalDynamics.CampaignPlanner.DirectOperationalFeedback do
 
     direct_sources =
       case Map.fetch(prior_plan, "operational_feedback") do
-        {:ok, feedback} -> [{feedback, "prior_plan.operational_feedback"}]
+        {:ok, feedback} -> [{"prior_plan.operational_feedback", feedback}]
         :error -> []
       end
 
     result_artifact_sources =
       prior_plan
       |> prior_plan_result_artifacts_with_source()
-      |> Enum.flat_map(fn {artifact, source_path} ->
+      |> Enum.flat_map(fn {source_path, artifact} ->
         case Map.fetch(artifact, "operational_feedback") do
-          {:ok, feedback} -> [{feedback, "#{source_path}.operational_feedback"}]
+          {:ok, feedback} -> [{"#{source_path}.operational_feedback", feedback}]
           :error -> []
         end
       end)
@@ -61,10 +61,10 @@ defmodule OrbitalDynamics.CampaignPlanner.DirectOperationalFeedback do
     direct_sources =
       case Map.fetch(mission_state, "operational_feedback") do
         {:ok, feedback} when is_map(feedback) and map_size(feedback) > 0 ->
-          [{feedback, "mission_state.operational_feedback"}]
+          [{"mission_state.operational_feedback", feedback}]
 
         {:ok, feedback} when not is_map(feedback) ->
-          [{feedback, "mission_state.operational_feedback"}]
+          [{"mission_state.operational_feedback", feedback}]
 
         {:ok, _feedback} ->
           []
@@ -76,9 +76,9 @@ defmodule OrbitalDynamics.CampaignPlanner.DirectOperationalFeedback do
     result_artifact_sources =
       mission_state
       |> mission_state_result_artifacts_with_source()
-      |> Enum.flat_map(fn {artifact, source_path} ->
+      |> Enum.flat_map(fn {source_path, artifact} ->
         case Map.fetch(artifact, "operational_feedback") do
-          {:ok, feedback} -> [{feedback, "#{source_path}.operational_feedback"}]
+          {:ok, feedback} -> [{"#{source_path}.operational_feedback", feedback}]
           :error -> []
         end
       end)
@@ -88,12 +88,12 @@ defmodule OrbitalDynamics.CampaignPlanner.DirectOperationalFeedback do
 
   defp feedback_from_sources(sources) do
     sources
-    |> Enum.filter(fn {feedback, _source_path} -> is_map(feedback) end)
-    |> Enum.map(fn {feedback, _source_path} -> feedback end)
+    |> Enum.filter(fn {_source_path, feedback} -> is_map(feedback) end)
+    |> Enum.map(fn {_source_path, feedback} -> feedback end)
     |> case do
       [] ->
         sources
-        |> Enum.map(fn {feedback, _source_path} -> feedback end)
+        |> Enum.map(fn {_source_path, feedback} -> feedback end)
         |> Enum.find(%{}, &(not is_nil(&1)))
 
       feedback_maps ->
@@ -106,12 +106,12 @@ defmodule OrbitalDynamics.CampaignPlanner.DirectOperationalFeedback do
   defp metadata_from_sources(sources) do
     source_paths =
       sources
-      |> Enum.map(fn {_feedback, source_path} -> source_path end)
+      |> Enum.map(fn {source_path, _feedback} -> source_path end)
       |> Enum.uniq()
 
     feedback_maps =
       sources
-      |> Enum.map(fn {feedback, _source_path} -> feedback end)
+      |> Enum.map(fn {_source_path, feedback} -> feedback end)
       |> Enum.filter(&is_map/1)
 
     trust_boundaries =

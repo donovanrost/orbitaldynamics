@@ -130,7 +130,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairExecution do
     candidate_refresh
     |> RepairCandidateInputs.contact_intents()
     |> Enum.filter(&is_map/1)
-    |> Enum.map(&{&1, "campaign_repair.source_contact_intents"})
+    |> Enum.map(&{"campaign_repair.source_contact_intents", &1})
     |> ContactIntentPressureBranches.pressure_statuses_by_contact_id()
   end
 

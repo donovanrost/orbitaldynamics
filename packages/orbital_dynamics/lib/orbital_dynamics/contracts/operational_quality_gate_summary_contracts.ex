@@ -4,7 +4,7 @@ defmodule OrbitalDynamics.Contracts.OperationalQualityGateSummaryContracts do
   alias OrbitalDynamics.Contracts.OperationalReadinessClassificationContracts,
     as: ReadinessClassification
 
-  alias OrbitalDynamics.OperationalReadiness.SummaryLineage
+  alias OrbitalDynamics.CampaignEvidence.SummaryLineage
 
   import Orbital.Artifact.CollectionValidation, only: [validate_rows: 4]
 

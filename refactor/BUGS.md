@@ -174,7 +174,7 @@ Append entries in the format given in AGENT_GUIDE.md. Fixed in batches after mil
 - Symptom: `mix orbital.layers` reports a namespace cycle in layer `campaign` once `campaign_evidence` exists (cadence_import <-> campaign_evidence <-> campaign_planner <-> candidate_refresh <-> operational_readiness <-> operator_review <-> recommendation_risk_context <-> timeline_feedback_report).
 - Suspected cause: the stage registries and family declarations call the old stage code (collect adapters, `SourceReportSummary.build`, `ScalarValues`, review-row helpers) and that code calls the registries. Inherent while only two families are migrated; the old campaign namespaces were already acyclic only because the new one did not exist.
 - Files: packages/orbital_dynamics/layers.exs (campaign layer carries `namespace_cycles: false`)
-- Status: open (remove the option in D4 when the campaign back-edges are gone)
+- Status: open after D4. D4 removed `recommendation_risk_context` from the cycle; the rest (cadence_import, campaign_evidence, campaign_planner, candidate_refresh, operational_readiness, operator_review, timeline_feedback_report) needs the G2/G3 split. 612 upward edges are listed in `refactor/analysis/campaign_back_edges.txt`; remove the option when G2/G3 land.
 
 ## BUG-C5d-1: orbital_planning ops_planning layer has a namespace cycle after the resource validator move
 - Node: C5d | Tags: orbital_planning, [layering]

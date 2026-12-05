@@ -36,7 +36,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ContactFilter.Branches do
     }
   end
 
-  @doc "The branches of the collected reports (`[{report, path}]`)."
+  @doc "The branches of the collected reports (`[{path, report}]`)."
   def from_reports(entries), do: BranchRows.suppressed_candidates(entries, &build/2)
 
   @doc "The branches (none or one) of a suppressed candidate row found at `source_path`."
