@@ -34,14 +34,10 @@ defmodule OrbitalDynamics.CampaignPlanner.ObjectiveSatisfactionReports do
   end
 
   def report(campaign, candidates, selected_activities, model_limits) do
-    report(campaign, candidates, selected_activities, model_limits, callbacks())
-  end
-
-  def report(campaign, candidates, selected_activities, model_limits, callbacks) do
     rows =
       [
         coverage_objective_row(campaign, candidates, selected_activities),
-        downlink_completion_objective_row(campaign, candidates, selected_activities, callbacks)
+        downlink_completion_objective_row(campaign, candidates, selected_activities)
       ] ++ target_commitment_objective_rows(campaign, candidates, selected_activities)
 
     %{
@@ -109,20 +105,18 @@ defmodule OrbitalDynamics.CampaignPlanner.ObjectiveSatisfactionReports do
     }
   end
 
-  defp downlink_completion_objective_row(campaign, candidates, selected_activities, callbacks) do
-    downlink_completion_objectives = Keyword.fetch!(callbacks, :downlink_completion_objectives)
-    objectives = downlink_completion_objectives.(campaign)
+  defp downlink_completion_objective_row(campaign, candidates, selected_activities) do
+    objectives = DownlinkObjectiveRequirements.objectives(campaign)
 
     objective_rows =
       campaign_downlink_objective_summaries(
         objectives,
         candidates,
-        selected_activities,
-        callbacks
+        selected_activities
       )
 
-    required_count = downlink_required_contact_count(campaign, callbacks)
-    required_downlink_mb = campaign_required_downlink_mb(campaign, callbacks)
+    required_count = downlink_required_contact_count(campaign)
+    required_downlink_mb = campaign_required_downlink_mb(campaign)
     candidate_count = sum_number_field(objective_rows, "candidate_count")
     selected_count = sum_number_field(objective_rows, "selected_count")
     satisfied_count = sum_number_field(objective_rows, "satisfied_count")
@@ -149,7 +143,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ObjectiveSatisfactionReports do
       "selected_downlink_mb" => selected_downlink_mb,
       "satisfied_downlink_mb" => satisfied_downlink_mb,
       "selected_contact_ids" =>
-        campaign_downlink_selected_contact_ids(objectives, selected_activities, callbacks)
+        campaign_downlink_selected_contact_ids(objectives, selected_activities)
     }
     |> ValueEncoding.compact_map()
   end
@@ -181,11 +175,9 @@ defmodule OrbitalDynamics.CampaignPlanner.ObjectiveSatisfactionReports do
     |> Enum.sort()
   end
 
-  defp downlink_required_contact_count(campaign, callbacks) do
-    downlink_completion_objectives = Keyword.fetch!(callbacks, :downlink_completion_objectives)
-
+  defp downlink_required_contact_count(campaign) do
     campaign
-    |> downlink_completion_objectives.()
+    |> DownlinkObjectiveRequirements.objectives()
     |> Enum.map(&Map.get(&1, "required_contacts"))
     |> Enum.filter(&is_number/1)
     |> case do
@@ -194,13 +186,10 @@ defmodule OrbitalDynamics.CampaignPlanner.ObjectiveSatisfactionReports do
     end
   end
 
-  defp campaign_required_downlink_mb(campaign, callbacks) do
-    downlink_completion_objectives = Keyword.fetch!(callbacks, :downlink_completion_objectives)
-    objective_required_downlink_mb = Keyword.fetch!(callbacks, :objective_required_downlink_mb)
-
+  defp campaign_required_downlink_mb(campaign) do
     campaign
-    |> downlink_completion_objectives.()
-    |> Enum.map(objective_required_downlink_mb)
+    |> DownlinkObjectiveRequirements.objectives()
+    |> Enum.map(&DownlinkObjectiveRequirements.required_mb/1)
     |> Enum.filter(&is_number/1)
     |> case do
       [] -> nil
@@ -208,15 +197,14 @@ defmodule OrbitalDynamics.CampaignPlanner.ObjectiveSatisfactionReports do
     end
   end
 
-  defp campaign_downlink_objective_summaries([], candidates, selected_activities, callbacks) do
+  defp campaign_downlink_objective_summaries([], candidates, selected_activities) do
     [
       campaign_downlink_objective_summary(
         %{},
         candidates,
         selected_activities,
         nil,
-        nil,
-        callbacks
+        nil
       )
     ]
   end
@@ -224,44 +212,33 @@ defmodule OrbitalDynamics.CampaignPlanner.ObjectiveSatisfactionReports do
   defp campaign_downlink_objective_summaries(
          objectives,
          candidates,
-         selected_activities,
-         callbacks
+         selected_activities
        ) do
-    objective_required_downlink_mb = Keyword.fetch!(callbacks, :objective_required_downlink_mb)
-
     Enum.map(objectives, fn objective ->
       campaign_downlink_objective_summary(
         objective,
         candidates,
         selected_activities,
         Map.get(objective, "required_contacts"),
-        objective_required_downlink_mb.(objective),
-        callbacks
+        DownlinkObjectiveRequirements.required_mb(objective)
       )
     end)
   end
 
-  defp campaign_downlink_selected_contact_ids([], selected_activities, callbacks) do
-    downlink_activity? = Keyword.fetch!(callbacks, :downlink_activity?)
-
+  defp campaign_downlink_selected_contact_ids([], selected_activities) do
     selected_activities
-    |> Enum.filter(downlink_activity?)
+    |> Enum.filter(&DownlinkActivityNormalization.downlink?/1)
     |> Enum.map(& &1["id"])
     |> Enum.reject(&(&1 in [nil, ""]))
     |> Enum.uniq()
     |> Enum.sort()
   end
 
-  defp campaign_downlink_selected_contact_ids(objectives, selected_activities, callbacks) do
-    downlink_activity? = Keyword.fetch!(callbacks, :downlink_activity?)
-
-    downlink_completion_event_match? =
-      Keyword.fetch!(callbacks, :downlink_completion_event_match?)
-
+  defp campaign_downlink_selected_contact_ids(objectives, selected_activities) do
     selected_activities
     |> Enum.filter(fn activity ->
-      downlink_activity?.(activity) and
-        Enum.any?(objectives, &downlink_completion_event_match?.(activity, &1))
+      DownlinkActivityNormalization.downlink?(activity) and
+        Enum.any?(objectives, &DownlinkCompletionCandidates.event_match?(activity, &1))
     end)
     |> Enum.map(& &1["id"])
     |> Enum.reject(&(&1 in [nil, ""]))
@@ -274,30 +251,24 @@ defmodule OrbitalDynamics.CampaignPlanner.ObjectiveSatisfactionReports do
          candidates,
          selected_activities,
          required_count,
-         required_downlink_mb,
-         callbacks
+         required_downlink_mb
        ) do
-    downlink_activity? = Keyword.fetch!(callbacks, :downlink_activity?)
-
-    downlink_completion_event_match? =
-      Keyword.fetch!(callbacks, :downlink_completion_event_match?)
-
-    planned_downlink_mb = Keyword.fetch!(callbacks, :planned_downlink_mb)
-
     candidate_downlinks =
       Enum.filter(
         candidates,
-        &(downlink_activity?.(&1) and downlink_completion_event_match?.(&1, objective))
+        &(DownlinkActivityNormalization.downlink?(&1) and
+            DownlinkCompletionCandidates.event_match?(&1, objective))
       )
 
     selected_downlinks =
       Enum.filter(
         selected_activities,
-        &(downlink_activity?.(&1) and downlink_completion_event_match?.(&1, objective))
+        &(DownlinkActivityNormalization.downlink?(&1) and
+            DownlinkCompletionCandidates.event_match?(&1, objective))
       )
 
     selected_count = length(selected_downlinks)
-    selected_downlink_mb = planned_downlink_mb.(selected_downlinks, objective)
+    selected_downlink_mb = DownlinkObjectiveRequirements.planned_mb(selected_downlinks, objective)
 
     %{
       "required_count" => required_count,
@@ -305,7 +276,8 @@ defmodule OrbitalDynamics.CampaignPlanner.ObjectiveSatisfactionReports do
       "candidate_count" => length(candidate_downlinks),
       "selected_count" => selected_count,
       "satisfied_count" => min(selected_count, required_count || selected_count),
-      "candidate_downlink_mb" => planned_downlink_mb.(candidate_downlinks, objective),
+      "candidate_downlink_mb" =>
+        DownlinkObjectiveRequirements.planned_mb(candidate_downlinks, objective),
       "selected_downlink_mb" => selected_downlink_mb,
       "satisfied_downlink_mb" =>
         if(is_number(required_downlink_mb),
@@ -372,15 +344,5 @@ defmodule OrbitalDynamics.CampaignPlanner.ObjectiveSatisfactionReports do
       [] -> nil
       values -> Enum.sum(values)
     end
-  end
-
-  defp callbacks do
-    [
-      downlink_completion_objectives: &DownlinkObjectiveRequirements.objectives/1,
-      objective_required_downlink_mb: &DownlinkObjectiveRequirements.required_mb/1,
-      downlink_activity?: &DownlinkActivityNormalization.downlink?/1,
-      downlink_completion_event_match?: &DownlinkCompletionCandidates.event_match?/2,
-      planned_downlink_mb: &DownlinkObjectiveRequirements.planned_mb/2
-    ]
   end
 end

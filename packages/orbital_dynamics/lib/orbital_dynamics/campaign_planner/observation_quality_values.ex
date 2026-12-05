@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CampaignPlanner.ObservationQualityValues do
   @moduledoc false
 
-  alias OrbitalDynamics.CampaignPlanner.{FeedbackNumericValues, ScalarValues, ValueEncoding}
+  alias OrbitalDynamics.CampaignPlanner.{FeedbackNumericValues, ValueEncoding}
 
   def image_quality_score(activity), do: image_quality_score(activity, callbacks())
 
@@ -85,21 +85,10 @@ defmodule OrbitalDynamics.CampaignPlanner.ObservationQualityValues do
 
   defp callbacks do
     [
-      unit_interval_number_or_nil:
-        &FeedbackNumericValues.unit_interval_number_or_nil(&1, feedback_numeric_callbacks()),
+      unit_interval_number_or_nil: &FeedbackNumericValues.unit_interval_number_or_nil(&1),
       encode_value: &ValueEncoding.encode_value/1
     ]
   end
-
-  defp feedback_numeric_callbacks,
-    do: [
-      numeric_or_nil: &ScalarValues.numeric_or_nil/1,
-      feedback_value_missing?: &feedback_value_missing?/1
-    ]
-
-  defp feedback_value_missing?(nil), do: true
-  defp feedback_value_missing?(""), do: true
-  defp feedback_value_missing?(_value), do: false
 
   defp first_unit_interval_activity_value(activity, callbacks, keys) do
     unit_interval_number_or_nil = Keyword.fetch!(callbacks, :unit_interval_number_or_nil)

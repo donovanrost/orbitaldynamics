@@ -1,11 +1,13 @@
 defmodule OrbitalDynamics.CampaignPlanner.ObjectivePressureRows do
   @moduledoc false
 
+  alias OrbitalDynamics.CampaignPlanner.ScalarValues
+
   def gap_status?(status),
     do: status in ["partial", "unmet", "candidate_available", "no_candidate_window"]
 
-  def normalize_satisfaction_status(row, callbacks) do
-    case row_status_value(row, callbacks) do
+  def normalize_satisfaction_status(row) do
+    case row_status_value(row) do
       status when status in [nil, ""] ->
         row
 
@@ -48,7 +50,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ObjectivePressureRows do
     end
   end
 
-  defp row_status_value(row, callbacks) do
+  defp row_status_value(row) do
     [
       row["status"],
       row["objective_status"],
@@ -71,14 +73,12 @@ defmodule OrbitalDynamics.CampaignPlanner.ObjectivePressureRows do
     ]
     |> Enum.find(fn value -> value not in [nil, ""] end)
     |> case do
-      nil -> boolean_status(row, callbacks)
+      nil -> boolean_status(row)
       status -> status
     end
   end
 
-  defp boolean_status(row, callbacks) do
-    json_boolean_value = Keyword.fetch!(callbacks, :json_boolean_value)
-
+  defp boolean_status(row) do
     [
       row["satisfied"],
       row["satisfied?"],
@@ -106,7 +106,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ObjectivePressureRows do
       row["objective_met?"]
     ]
     |> Enum.find_value(fn value ->
-      case json_boolean_value.(value) do
+      case ScalarValues.json_boolean_value(value) do
         true -> "met"
         false -> "unmet"
         nil -> nil

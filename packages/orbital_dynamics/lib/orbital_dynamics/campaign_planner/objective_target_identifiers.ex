@@ -1,36 +1,29 @@
 defmodule OrbitalDynamics.CampaignPlanner.ObjectiveTargetIdentifiers do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias OrbitalDynamics.CampaignPlanner.ObjectivePressureContexts
   alias OrbitalDynamics.CampaignPlanner.ScalarValues
-  alias OrbitalDynamics.CampaignPlanner.ValueEncoding
 
-  def target_id_values(row, fields), do: target_id_values(row, fields, callbacks())
-
-  def target_id_values(row, fields, callbacks) do
-    stable_id_string? = Keyword.fetch!(callbacks, :stable_id_string?)
-
+  def target_id_values(row, fields) do
     fields
-    |> Enum.flat_map(fn field -> target_ids(Map.get(row, field), callbacks) end)
-    |> Enum.filter(&stable_id_string?.(&1))
+    |> Enum.flat_map(fn field -> target_ids(Map.get(row, field)) end)
+    |> Enum.filter(&ScalarValues.stable_id_string?(&1))
     |> Enum.uniq()
   end
 
-  def target_ids(values), do: target_ids(values, callbacks())
-
-  def target_ids(values, callbacks) when is_list(values) do
-    Enum.flat_map(values, &target_ids(&1, callbacks))
+  def target_ids(values) when is_list(values) do
+    Enum.flat_map(values, &target_ids(&1))
   end
 
-  def target_ids(%{} = target, callbacks) do
-    stringify_keys = Keyword.fetch!(callbacks, :stringify_keys)
-    target = stringify_keys.(target)
+  def target_ids(%{} = target) do
+    target = Encoding.stringify_keys(target)
     [Map.get(target, "target_id") || Map.get(target, "id")]
   end
 
-  def target_ids(value, callbacks) do
-    encode_value = Keyword.fetch!(callbacks, :encode_value)
-    [encode_value.(value)]
+  def target_ids(value) do
+    [Encoding.encode_value(value)]
   end
 
   def target_count_or_nil(target_ids) do
@@ -42,50 +35,30 @@ defmodule OrbitalDynamics.CampaignPlanner.ObjectiveTargetIdentifiers do
     end
   end
 
-  def target_spec(row, target_id), do: target_spec(row, target_id, callbacks())
-
-  def target_spec(row, target_id, callbacks) do
-    target_spec(row, target_id, default_target_spec_fields(row), callbacks)
+  def target_spec(row, target_id) do
+    target_spec(row, target_id, default_target_spec_fields(row))
   end
 
   def target_spec_from_fields(row, target_id, fields) do
-    target_spec(row, target_id, fields, callbacks())
+    target_spec(row, target_id, fields)
   end
 
-  def target_spec(row, target_id, fields, callbacks) do
-    gap_context_target_spec = Keyword.fetch!(callbacks, :gap_context_target_spec)
-
+  def target_spec(row, target_id, fields) do
     fields
-    |> target_specs(callbacks)
+    |> target_specs()
     |> Enum.find(fn target ->
       (Map.get(target, "target_id") || Map.get(target, "id")) == target_id
     end)
     |> case do
       %{} = target -> target
-      _target -> gap_context_target_spec.(row, target_id) || %{}
+      _target -> gap_context_target_spec(row, target_id) || %{}
     end
-  end
-
-  defp callbacks do
-    [
-      stringify_keys: &ValueEncoding.stringify_keys/1,
-      stable_id_string?: &ScalarValues.stable_id_string?/1,
-      encode_value: &ValueEncoding.encode_value/1,
-      gap_context_target_spec: &gap_context_target_spec/2
-    ]
-  end
-
-  defp objective_pressure_context_callbacks do
-    [
-      stringify_keys: &ValueEncoding.stringify_keys/1
-    ]
   end
 
   defp gap_context_target_spec(row, target_id) do
     ObjectivePressureContexts.gap_context_target_spec(
       row,
-      target_id,
-      objective_pressure_context_callbacks()
+      target_id
     )
   end
 
@@ -130,13 +103,11 @@ defmodule OrbitalDynamics.CampaignPlanner.ObjectiveTargetIdentifiers do
     ]
   end
 
-  defp target_specs(values, callbacks) do
-    stringify_keys = Keyword.fetch!(callbacks, :stringify_keys)
-
+  defp target_specs(values) do
     values
     |> List.flatten()
     |> Enum.map(fn
-      %{} = target -> stringify_keys.(target)
+      %{} = target -> Encoding.stringify_keys(target)
       _target -> nil
     end)
     |> Enum.reject(&is_nil/1)

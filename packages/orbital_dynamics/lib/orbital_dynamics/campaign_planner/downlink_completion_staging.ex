@@ -242,7 +242,7 @@ defmodule OrbitalDynamics.CampaignPlanner.DownlinkCompletionStaging do
 
   defp split_activity_ids(%{} = value, candidate_callbacks) do
     value
-    |> ScoreTermIdentifiers.activity_id_values(score_term_identifier_callbacks())
+    |> ScoreTermIdentifiers.activity_id_values()
     |> Enum.flat_map(&split_activity_ids(&1, candidate_callbacks))
   end
 
@@ -343,12 +343,6 @@ defmodule OrbitalDynamics.CampaignPlanner.DownlinkCompletionStaging do
 
   defp provider_result_failure_value?(result),
     do: ProviderResultValues.success_value(result) == :failure
-
-  defp score_term_identifier_callbacks,
-    do: [
-      stringify_keys: &stringify_keys/1,
-      encode_value: &encode_value/1
-    ]
 
   defp downlink_activity_mb(activity) do
     activity_capacity = numeric_or_nil(Map.get(activity, "capacity_adjusted_throughput_mb"))

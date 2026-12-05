@@ -1,6 +1,10 @@
 defmodule OrbitalDynamics.CampaignPlanner.ScoreTermPressureBranches do
   @moduledoc false
 
+  alias Orbital.Lineage.Branch
+
+  alias Orbital.Artifact.Encoding
+
   alias OrbitalDynamics.CampaignPlanner.ObjectivePressureContexts
   alias OrbitalDynamics.CampaignPlanner.ObjectivePressureRows
   alias OrbitalDynamics.CampaignPlanner.ObjectiveTargetIdentifiers
@@ -8,7 +12,6 @@ defmodule OrbitalDynamics.CampaignPlanner.ScoreTermPressureBranches do
   alias OrbitalDynamics.CampaignPlanner.ScoreTermIdentifiers
   alias OrbitalDynamics.CampaignPlanner.ScoreTermPressureMetrics
   alias OrbitalDynamics.CampaignPlanner.ScoreTermValues
-  alias OrbitalDynamics.CampaignPlanner.ValueEncoding
 
   @target_id_fields [
     "target_id",
@@ -64,11 +67,9 @@ defmodule OrbitalDynamics.CampaignPlanner.ScoreTermPressureBranches do
     "target_gap_ids"
   ]
 
-  def branch(row, source_path, index), do: branch(row, source_path, index, callbacks())
-
-  def branch(row, source_path, index, callbacks) do
+  def branch(row, source_path, index) do
     row = normalize_row(row)
-    events = pressure_events(row, source_path, callbacks)
+    events = pressure_events(row, source_path)
 
     case events do
       [] ->
@@ -81,29 +82,29 @@ defmodule OrbitalDynamics.CampaignPlanner.ScoreTermPressureBranches do
 
         [
           %{
-            "id" => "derived_score_term_pressure_#{branch_id_fragment(identity, callbacks)}",
+            "id" => "derived_score_term_pressure_#{Branch.fragment(identity)}",
             "label" => "Derived score-term pressure #{identity}",
             "events" => events,
             "metadata" =>
               %{
                 "derived_source" => source_path,
                 "score_term_key" => row["term_key"],
-                "score_term_value" => score_term_value(row, callbacks),
+                "score_term_value" => ScoreTermValues.value(row),
                 "score_term_selected" => row["selected"]
               }
-              |> compact_map(callbacks)
+              |> Encoding.compact_map()
           }
         ]
     end
   end
 
-  def pressure_events(row, source_path, callbacks) do
+  def pressure_events(row, source_path) do
     row = normalize_row(row)
 
     []
-    |> Kernel.++(collection_latency_gap_events(row, source_path, callbacks))
-    |> Kernel.++(downlink_gap_events(row, source_path, callbacks))
-    |> Kernel.++(target_gap_events(row, source_path, callbacks))
+    |> Kernel.++(collection_latency_gap_events(row, source_path))
+    |> Kernel.++(downlink_gap_events(row, source_path))
+    |> Kernel.++(target_gap_events(row, source_path))
   end
 
   def normalize_row(row) do
@@ -125,20 +126,20 @@ defmodule OrbitalDynamics.CampaignPlanner.ScoreTermPressureBranches do
     end)
   end
 
-  defp collection_latency_gap_events(row, source_path, callbacks) do
-    max_latency_s = max_latency_s(row, callbacks)
-    planned_latency_s = planned_latency_s(row, callbacks)
-    latency_gap = latency_gap(row, callbacks)
+  defp collection_latency_gap_events(row, source_path) do
+    max_latency_s = ScoreTermPressureMetrics.max_latency_s(row)
+    planned_latency_s = ScoreTermPressureMetrics.planned_latency_s(row)
+    latency_gap = ScoreTermPressureMetrics.latency_gap(row)
 
     latency_gap? =
-      collection_latency_objective?(row, callbacks) and
-        (positive_number?(latency_gap, callbacks) or
+      ScoreTermPressureMetrics.collection_latency_objective?(row) and
+        (ScalarValues.positive_number?(latency_gap) or
            (is_number(max_latency_s) and
               (is_nil(planned_latency_s) or planned_latency_s > max_latency_s)))
 
-    if latency_gap? and collection_latency_routed?(row, callbacks) do
-      planned_downlink_mb = planned_downlink_mb(row, callbacks)
-      downlink_gap = downlink_gap(row, callbacks)
+    if latency_gap? and collection_latency_routed?(row) do
+      planned_downlink_mb = ScoreTermPressureMetrics.planned_downlink_mb(row)
+      downlink_gap = ScoreTermPressureMetrics.downlink_gap(row)
 
       [
         %{
@@ -146,109 +147,117 @@ defmodule OrbitalDynamics.CampaignPlanner.ScoreTermPressureBranches do
           "objective_id" => row["objective_id"] || row["id"],
           "objective_type" => row["objective"] || row["objective_type"] || "collection_latency",
           "latency_objective" => true,
-          "target_id" => primary_target_id(row, callbacks),
-          "scenario_id" => scenario_id(row, callbacks),
+          "target_id" => primary_target_id(row),
+          "scenario_id" => scenario_id(row),
           "branch_id" => row["branch_id"],
-          "ground_station_id" => station_id(row, callbacks),
-          "collection_id" => collection_id(row, callbacks),
-          "collection_ids" => collection_ids(row, callbacks),
-          "product_id" => product_id(row, callbacks),
-          "product_ids" => product_ids(row, callbacks),
-          "payload_id" => payload_id(row, callbacks),
-          "payload_ids" => payload_ids(row, callbacks),
-          "instrument_id" => instrument_id(row, callbacks),
-          "instrument_ids" => instrument_ids(row, callbacks),
-          "starts_at_s" => latency_window_start_s(row, callbacks),
-          "ends_at_s" => latency_window_end_s(row, callbacks),
-          "required_contacts" => required_contacts(row, contact_gap(row, callbacks), callbacks),
-          "planned_contacts" => planned_contacts(row, callbacks),
-          "required_downlink_mb" => required_downlink_mb(row, downlink_gap, callbacks),
+          "ground_station_id" => ScoreTermIdentifiers.station_id(row),
+          "collection_id" => ScoreTermIdentifiers.collection_id(row),
+          "collection_ids" => ScoreTermIdentifiers.collection_ids(row),
+          "product_id" => ScoreTermIdentifiers.product_id(row),
+          "product_ids" => ScoreTermIdentifiers.product_ids(row),
+          "payload_id" => ScoreTermIdentifiers.payload_id(row),
+          "payload_ids" => ScoreTermIdentifiers.payload_ids(row),
+          "instrument_id" => ScoreTermIdentifiers.instrument_id(row),
+          "instrument_ids" => ScoreTermIdentifiers.instrument_ids(row),
+          "starts_at_s" => ScoreTermPressureMetrics.latency_window_start_s(row),
+          "ends_at_s" => ScoreTermPressureMetrics.latency_window_end_s(row),
+          "required_contacts" =>
+            ScoreTermPressureMetrics.required_contacts(
+              row,
+              ScoreTermPressureMetrics.contact_gap(row)
+            ),
+          "planned_contacts" => ScoreTermPressureMetrics.planned_contacts(row),
+          "required_downlink_mb" =>
+            ScoreTermPressureMetrics.required_downlink_mb(row, downlink_gap),
           "planned_downlink_mb" => planned_downlink_mb,
           "max_latency_s" => max_latency_s,
           "planned_latency_s" => planned_latency_s,
-          "source_activity_id" => source_activity_id(row, callbacks),
-          "source_activity_ids" => source_activity_ids(row, callbacks),
+          "source_activity_id" => ScoreTermIdentifiers.source_activity_id(row),
+          "source_activity_ids" => ScoreTermIdentifiers.source_activity_ids(row),
           "score_term_key" => row["term_key"],
-          "score_term_value" => score_term_value(row, callbacks),
-          "timeline_score" => numeric_or_nil(row["timeline_score"], callbacks),
+          "score_term_value" => ScoreTermValues.value(row),
+          "timeline_score" => ScalarValues.numeric_or_nil(row["timeline_score"]),
           "score_terms" => row["score_terms"],
-          "downlink_demand_sources" => [downlink_source(row, callbacks)],
-          "downlink_completion_sources" => [downlink_source(row, callbacks)],
-          "derivation_reasons" => latency_reasons(row, latency_gap, callbacks),
+          "downlink_demand_sources" => [ScoreTermPressureMetrics.downlink_source(row)],
+          "downlink_completion_sources" => [ScoreTermPressureMetrics.downlink_source(row)],
+          "derivation_reasons" => ScoreTermPressureMetrics.latency_reasons(row, latency_gap),
           "feedback_source" => source_path,
           "feedback_scope" => "score_term",
-          "trust_boundary" => trust_boundary(row, callbacks)
+          "trust_boundary" => ScoreTermPressureMetrics.trust_boundary(row)
         }
-        |> compact_map(callbacks)
+        |> Encoding.compact_map()
       ]
     else
       []
     end
   end
 
-  defp downlink_gap_events(row, source_path, callbacks) do
-    station_id = station_id(row, callbacks)
-    downlink_gap = downlink_gap(row, callbacks)
-    contact_gap = contact_gap(row, callbacks)
+  defp downlink_gap_events(row, source_path) do
+    station_id = ScoreTermIdentifiers.station_id(row)
+    downlink_gap = ScoreTermPressureMetrics.downlink_gap(row)
+    contact_gap = ScoreTermPressureMetrics.contact_gap(row)
 
     cond do
-      not stable_id_string?(station_id, callbacks) ->
+      not ScalarValues.stable_id_string?(station_id) ->
         []
 
-      not (positive_number?(downlink_gap, callbacks) or positive_number?(contact_gap, callbacks)) ->
+      not (ScalarValues.positive_number?(downlink_gap) or
+               ScalarValues.positive_number?(contact_gap)) ->
         []
 
       true ->
-        planned_downlink_mb = planned_downlink_mb(row, callbacks)
-        planned_contacts = planned_contacts(row, callbacks)
+        planned_downlink_mb = ScoreTermPressureMetrics.planned_downlink_mb(row)
+        planned_contacts = ScoreTermPressureMetrics.planned_contacts(row)
 
         [
           %{
             "type" => "downlink_completion_gap",
             "objective_id" => row["objective_id"] || row["id"],
             "objective_type" => row["objective"] || row["objective_type"] || "score_term_gap",
-            "scenario_id" => scenario_id(row, callbacks),
+            "scenario_id" => scenario_id(row),
             "branch_id" => row["branch_id"],
             "ground_station_id" => station_id,
-            "collection_id" => collection_id(row, callbacks),
-            "collection_ids" => collection_ids(row, callbacks),
-            "product_id" => product_id(row, callbacks),
-            "product_ids" => product_ids(row, callbacks),
-            "payload_id" => payload_id(row, callbacks),
-            "payload_ids" => payload_ids(row, callbacks),
-            "instrument_id" => instrument_id(row, callbacks),
-            "instrument_ids" => instrument_ids(row, callbacks),
-            "starts_at_s" => window_start_s(row, callbacks),
-            "ends_at_s" => window_end_s(row, callbacks),
-            "required_contacts" => required_contacts(row, contact_gap, callbacks),
+            "collection_id" => ScoreTermIdentifiers.collection_id(row),
+            "collection_ids" => ScoreTermIdentifiers.collection_ids(row),
+            "product_id" => ScoreTermIdentifiers.product_id(row),
+            "product_ids" => ScoreTermIdentifiers.product_ids(row),
+            "payload_id" => ScoreTermIdentifiers.payload_id(row),
+            "payload_ids" => ScoreTermIdentifiers.payload_ids(row),
+            "instrument_id" => ScoreTermIdentifiers.instrument_id(row),
+            "instrument_ids" => ScoreTermIdentifiers.instrument_ids(row),
+            "starts_at_s" => ScoreTermPressureMetrics.window_start_s(row),
+            "ends_at_s" => ScoreTermPressureMetrics.window_end_s(row),
+            "required_contacts" => ScoreTermPressureMetrics.required_contacts(row, contact_gap),
             "planned_contacts" => planned_contacts,
-            "required_downlink_mb" => required_downlink_mb(row, downlink_gap, callbacks),
+            "required_downlink_mb" =>
+              ScoreTermPressureMetrics.required_downlink_mb(row, downlink_gap),
             "planned_downlink_mb" => planned_downlink_mb,
-            "source_activity_ids" => source_activity_ids(row, callbacks),
+            "source_activity_ids" => ScoreTermIdentifiers.source_activity_ids(row),
             "score_term_key" => row["term_key"],
-            "score_term_value" => score_term_value(row, callbacks),
-            "timeline_score" => numeric_or_nil(row["timeline_score"], callbacks),
+            "score_term_value" => ScoreTermValues.value(row),
+            "timeline_score" => ScalarValues.numeric_or_nil(row["timeline_score"]),
             "score_terms" => row["score_terms"],
-            "downlink_demand_sources" => [downlink_source(row, callbacks)],
-            "downlink_completion_sources" => [downlink_source(row, callbacks)],
-            "derivation_reasons" => downlink_reasons(row, contact_gap, downlink_gap, callbacks),
+            "downlink_demand_sources" => [ScoreTermPressureMetrics.downlink_source(row)],
+            "downlink_completion_sources" => [ScoreTermPressureMetrics.downlink_source(row)],
+            "derivation_reasons" =>
+              ScoreTermPressureMetrics.downlink_reasons(row, contact_gap, downlink_gap),
             "feedback_source" => source_path,
             "feedback_scope" => "score_term",
-            "trust_boundary" => trust_boundary(row, callbacks)
+            "trust_boundary" => ScoreTermPressureMetrics.trust_boundary(row)
           }
-          |> compact_map(callbacks)
+          |> Encoding.compact_map()
         ]
     end
   end
 
-  defp target_gap_events(row, source_path, callbacks) do
-    target_gap = target_gap(row, callbacks)
+  defp target_gap_events(row, source_path) do
+    target_gap = ScoreTermPressureMetrics.target_gap(row)
 
-    if positive_number?(target_gap, callbacks) do
+    if ScalarValues.positive_number?(target_gap) do
       row
-      |> gap_target_ids(callbacks)
+      |> gap_target_ids()
       |> Enum.map(fn target_id ->
-        target_spec = target_spec(row, target_id, callbacks)
+        target_spec = target_spec(row, target_id)
 
         %{
           "type" => "urgent_target",
@@ -256,93 +265,46 @@ defmodule OrbitalDynamics.CampaignPlanner.ScoreTermPressureBranches do
           "objective_type" =>
             row["objective"] || row["objective_type"] || "score_term_target_gap",
           "target_id" => target_id,
-          "scenario_id" => scenario_id(row, callbacks),
+          "scenario_id" => scenario_id(row),
           "branch_id" => row["branch_id"],
-          "starts_at_s" => window_start_s(row, callbacks),
-          "ends_at_s" => window_end_s(row, callbacks),
-          "priority" => target_priority(row, target_spec, callbacks),
-          "latitude_deg" => target_number(row, target_spec, "latitude_deg", callbacks),
-          "longitude_deg" => target_number(row, target_spec, "longitude_deg", callbacks),
+          "starts_at_s" => ScoreTermPressureMetrics.window_start_s(row),
+          "ends_at_s" => ScoreTermPressureMetrics.window_end_s(row),
+          "priority" => ScoreTermPressureMetrics.target_priority(row, target_spec),
+          "latitude_deg" =>
+            ScoreTermPressureMetrics.target_number(row, target_spec, "latitude_deg"),
+          "longitude_deg" =>
+            ScoreTermPressureMetrics.target_number(row, target_spec, "longitude_deg"),
           "minimum_elevation_deg" =>
-            target_number(row, target_spec, "minimum_elevation_deg", callbacks),
-          "required_observations" => required_observations(row, target_gap, callbacks),
-          "planned_observations" => planned_observations(row, callbacks),
-          "source_activity_ids" => source_activity_ids(row, callbacks),
+            ScoreTermPressureMetrics.target_number(row, target_spec, "minimum_elevation_deg"),
+          "required_observations" =>
+            ScoreTermPressureMetrics.required_observations(row, target_gap),
+          "planned_observations" => ScoreTermPressureMetrics.planned_observations(row),
+          "source_activity_ids" => ScoreTermIdentifiers.source_activity_ids(row),
           "score_term_key" => row["term_key"],
-          "score_term_value" => score_term_value(row, callbacks),
-          "timeline_score" => numeric_or_nil(row["timeline_score"], callbacks),
+          "score_term_value" => ScoreTermValues.value(row),
+          "timeline_score" => ScalarValues.numeric_or_nil(row["timeline_score"]),
           "score_terms" => row["score_terms"],
           "derivation_reason" => "score_term_target_gap",
-          "derivation_reasons" => target_reasons(row, callbacks),
+          "derivation_reasons" => ScoreTermPressureMetrics.target_reasons(row),
           "feedback_source" => source_path,
           "feedback_scope" => "score_term",
-          "trust_boundary" => trust_boundary(row, callbacks)
+          "trust_boundary" => ScoreTermPressureMetrics.trust_boundary(row)
         }
-        |> compact_map(callbacks)
+        |> Encoding.compact_map()
       end)
     else
       []
     end
   end
 
-  defp collection_latency_routed?(row, callbacks) do
-    stable_id_string?(source_activity_id(row, callbacks), callbacks) or
-      stable_id_string?(station_id(row, callbacks), callbacks) or
-      stable_id_string?(primary_target_id(row, callbacks), callbacks) or
-      stable_id_string?(collection_id(row, callbacks), callbacks) or
-      stable_id_string?(product_id(row, callbacks), callbacks) or
-      stable_id_string?(payload_id(row, callbacks), callbacks) or
-      stable_id_string?(instrument_id(row, callbacks), callbacks)
-  end
-
-  defp callbacks do
-    [
-      compact_map: &ValueEncoding.compact_map/1,
-      branch_id_fragment: &ValueEncoding.branch_id_fragment/1,
-      positive_number?: &ScalarValues.positive_number?/1,
-      stable_id_string?: &ScalarValues.stable_id_string?/1,
-      numeric_or_nil: &ScalarValues.numeric_or_nil/1,
-      scenario_id: &scenario_id/1,
-      score_term_value: &ScoreTermValues.value/1,
-      downlink_gap: &ScoreTermPressureMetrics.downlink_gap/1,
-      contact_gap: &ScoreTermPressureMetrics.contact_gap/1,
-      target_gap: &ScoreTermPressureMetrics.target_gap/1,
-      latency_gap: &ScoreTermPressureMetrics.latency_gap/1,
-      collection_latency_objective?: &ScoreTermPressureMetrics.collection_latency_objective?/1,
-      planned_downlink_mb: &ScoreTermPressureMetrics.planned_downlink_mb/1,
-      required_downlink_mb: &ScoreTermPressureMetrics.required_downlink_mb/2,
-      planned_contacts: &ScoreTermPressureMetrics.planned_contacts/1,
-      required_contacts: &ScoreTermPressureMetrics.required_contacts/2,
-      planned_observations: &ScoreTermPressureMetrics.planned_observations/1,
-      required_observations: &ScoreTermPressureMetrics.required_observations/2,
-      max_latency_s: &ScoreTermPressureMetrics.max_latency_s/1,
-      planned_latency_s: &ScoreTermPressureMetrics.planned_latency_s/1,
-      window_start_s: &ScoreTermPressureMetrics.window_start_s/1,
-      window_end_s: &ScoreTermPressureMetrics.window_end_s/1,
-      latency_window_start_s: &ScoreTermPressureMetrics.latency_window_start_s/1,
-      latency_window_end_s: &ScoreTermPressureMetrics.latency_window_end_s/1,
-      primary_target_id: &primary_target_id/1,
-      gap_target_ids: &gap_target_ids/1,
-      target_spec: &target_spec/2,
-      target_priority: &ScoreTermPressureMetrics.target_priority/2,
-      target_number: &ScoreTermPressureMetrics.target_number/3,
-      station_id: &ScoreTermIdentifiers.station_id/1,
-      collection_id: &ScoreTermIdentifiers.collection_id/1,
-      collection_ids: &ScoreTermIdentifiers.collection_ids/1,
-      product_id: &ScoreTermIdentifiers.product_id/1,
-      product_ids: &ScoreTermIdentifiers.product_ids/1,
-      payload_id: &ScoreTermIdentifiers.payload_id/1,
-      payload_ids: &ScoreTermIdentifiers.payload_ids/1,
-      instrument_id: &ScoreTermIdentifiers.instrument_id/1,
-      instrument_ids: &ScoreTermIdentifiers.instrument_ids/1,
-      source_activity_id: &ScoreTermIdentifiers.source_activity_id/1,
-      source_activity_ids: &ScoreTermIdentifiers.source_activity_ids/1,
-      downlink_source: &ScoreTermPressureMetrics.downlink_source/1,
-      downlink_reasons: &ScoreTermPressureMetrics.downlink_reasons/3,
-      target_reasons: &ScoreTermPressureMetrics.target_reasons/1,
-      latency_reasons: &ScoreTermPressureMetrics.latency_reasons/2,
-      trust_boundary: &ScoreTermPressureMetrics.trust_boundary/1
-    ]
+  defp collection_latency_routed?(row) do
+    ScalarValues.stable_id_string?(ScoreTermIdentifiers.source_activity_id(row)) or
+      ScalarValues.stable_id_string?(ScoreTermIdentifiers.station_id(row)) or
+      ScalarValues.stable_id_string?(primary_target_id(row)) or
+      ScalarValues.stable_id_string?(ScoreTermIdentifiers.collection_id(row)) or
+      ScalarValues.stable_id_string?(ScoreTermIdentifiers.product_id(row)) or
+      ScalarValues.stable_id_string?(ScoreTermIdentifiers.payload_id(row)) or
+      ScalarValues.stable_id_string?(ScoreTermIdentifiers.instrument_id(row))
   end
 
   def primary_target_id(row) do
@@ -416,84 +378,4 @@ defmodule OrbitalDynamics.CampaignPlanner.ScoreTermPressureBranches do
       row["target_gap_targets"]
     ]
   end
-
-  defp callback(callbacks, name, args) do
-    callbacks
-    |> Keyword.fetch!(name)
-    |> then(&apply(&1, args))
-  end
-
-  defp compact_map(map, callbacks), do: callback(callbacks, :compact_map, [map])
-  defp branch_id_fragment(value, callbacks), do: callback(callbacks, :branch_id_fragment, [value])
-  defp positive_number?(value, callbacks), do: callback(callbacks, :positive_number?, [value])
-  defp stable_id_string?(value, callbacks), do: callback(callbacks, :stable_id_string?, [value])
-  defp numeric_or_nil(value, callbacks), do: callback(callbacks, :numeric_or_nil, [value])
-  defp scenario_id(row, callbacks), do: callback(callbacks, :scenario_id, [row])
-  defp score_term_value(row, callbacks), do: callback(callbacks, :score_term_value, [row])
-  defp downlink_gap(row, callbacks), do: callback(callbacks, :downlink_gap, [row])
-  defp contact_gap(row, callbacks), do: callback(callbacks, :contact_gap, [row])
-  defp target_gap(row, callbacks), do: callback(callbacks, :target_gap, [row])
-  defp latency_gap(row, callbacks), do: callback(callbacks, :latency_gap, [row])
-
-  defp collection_latency_objective?(row, callbacks),
-    do: callback(callbacks, :collection_latency_objective?, [row])
-
-  defp planned_downlink_mb(row, callbacks), do: callback(callbacks, :planned_downlink_mb, [row])
-
-  defp required_downlink_mb(row, downlink_gap, callbacks),
-    do: callback(callbacks, :required_downlink_mb, [row, downlink_gap])
-
-  defp planned_contacts(row, callbacks), do: callback(callbacks, :planned_contacts, [row])
-
-  defp required_contacts(row, contact_gap, callbacks),
-    do: callback(callbacks, :required_contacts, [row, contact_gap])
-
-  defp planned_observations(row, callbacks), do: callback(callbacks, :planned_observations, [row])
-
-  defp required_observations(row, target_gap, callbacks),
-    do: callback(callbacks, :required_observations, [row, target_gap])
-
-  defp max_latency_s(row, callbacks), do: callback(callbacks, :max_latency_s, [row])
-  defp planned_latency_s(row, callbacks), do: callback(callbacks, :planned_latency_s, [row])
-  defp window_start_s(row, callbacks), do: callback(callbacks, :window_start_s, [row])
-  defp window_end_s(row, callbacks), do: callback(callbacks, :window_end_s, [row])
-
-  defp latency_window_start_s(row, callbacks),
-    do: callback(callbacks, :latency_window_start_s, [row])
-
-  defp latency_window_end_s(row, callbacks), do: callback(callbacks, :latency_window_end_s, [row])
-  defp primary_target_id(row, callbacks), do: callback(callbacks, :primary_target_id, [row])
-  defp gap_target_ids(row, callbacks), do: callback(callbacks, :gap_target_ids, [row])
-
-  defp target_spec(row, target_id, callbacks),
-    do: callback(callbacks, :target_spec, [row, target_id])
-
-  defp target_priority(row, target_spec, callbacks),
-    do: callback(callbacks, :target_priority, [row, target_spec])
-
-  defp target_number(row, target_spec, field, callbacks),
-    do: callback(callbacks, :target_number, [row, target_spec, field])
-
-  defp station_id(row, callbacks), do: callback(callbacks, :station_id, [row])
-  defp collection_id(row, callbacks), do: callback(callbacks, :collection_id, [row])
-  defp collection_ids(row, callbacks), do: callback(callbacks, :collection_ids, [row])
-  defp product_id(row, callbacks), do: callback(callbacks, :product_id, [row])
-  defp product_ids(row, callbacks), do: callback(callbacks, :product_ids, [row])
-  defp payload_id(row, callbacks), do: callback(callbacks, :payload_id, [row])
-  defp payload_ids(row, callbacks), do: callback(callbacks, :payload_ids, [row])
-  defp instrument_id(row, callbacks), do: callback(callbacks, :instrument_id, [row])
-  defp instrument_ids(row, callbacks), do: callback(callbacks, :instrument_ids, [row])
-  defp source_activity_id(row, callbacks), do: callback(callbacks, :source_activity_id, [row])
-  defp source_activity_ids(row, callbacks), do: callback(callbacks, :source_activity_ids, [row])
-  defp downlink_source(row, callbacks), do: callback(callbacks, :downlink_source, [row])
-
-  defp downlink_reasons(row, contact_gap, downlink_gap, callbacks),
-    do: callback(callbacks, :downlink_reasons, [row, contact_gap, downlink_gap])
-
-  defp target_reasons(row, callbacks), do: callback(callbacks, :target_reasons, [row])
-
-  defp latency_reasons(row, latency_gap, callbacks),
-    do: callback(callbacks, :latency_reasons, [row, latency_gap])
-
-  defp trust_boundary(row, callbacks), do: callback(callbacks, :trust_boundary, [row])
 end

@@ -38,18 +38,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RealizedActivitySuccessValues do
   defp completed_fraction_success_value(activity, default) do
     FeedbackNumericValues.completed_fraction_success_value(
       activity,
-      default,
-      feedback_numeric_callbacks()
+      default
     )
   end
-
-  defp feedback_numeric_callbacks,
-    do: [
-      numeric_or_nil: &ScalarValues.numeric_or_nil/1,
-      feedback_value_missing?: &feedback_value_missing?/1
-    ]
-
-  defp feedback_value_missing?(nil), do: true
-  defp feedback_value_missing?(""), do: true
-  defp feedback_value_missing?(_value), do: false
 end

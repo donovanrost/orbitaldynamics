@@ -124,25 +124,12 @@ defmodule OrbitalDynamics.CampaignPlanner.RealizedFeedbackRows do
   defp activity_id(row, callbacks),
     do: Keyword.fetch!(callbacks, :realized_feedback_activity_id).(row)
 
-  defp unit_interval(callbacks, value),
-    do:
-      FeedbackNumericValues.unit_interval_number_or_nil(
-        value,
-        feedback_numeric_callbacks(callbacks)
-      )
+  defp unit_interval(_callbacks, value),
+    do: FeedbackNumericValues.unit_interval_number_or_nil(value)
 
-  defp station_throughput_value(activity, callbacks) do
-    ContactThroughputFields.station_throughput_value(
-      activity,
-      feedback_numeric_callbacks(callbacks)
-    )
+  defp station_throughput_value(activity, _callbacks) do
+    ContactThroughputFields.station_throughput_value(activity)
   end
-
-  defp feedback_numeric_callbacks(callbacks),
-    do: [
-      numeric_or_nil: Keyword.fetch!(callbacks, :numeric_or_nil),
-      feedback_value_missing?: Keyword.fetch!(callbacks, :feedback_value_missing?)
-    ]
 
   defp value(callbacks, key, row),
     do: Keyword.fetch!(callbacks, key).(row)

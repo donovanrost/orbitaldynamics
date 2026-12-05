@@ -1,15 +1,14 @@
 defmodule OrbitalDynamics.CampaignPlanner.ObjectiveContactIdentifiers do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.Branches,
     as: ContactAllocationBranches
 
   alias OrbitalDynamics.CampaignPlanner.ScalarValues
-  alias OrbitalDynamics.CampaignPlanner.ValueEncoding
 
-  def source_contact_ids(row), do: source_contact_ids(row, callbacks())
-
-  def source_contact_ids(row, callbacks) do
+  def source_contact_ids(row) do
     [
       row["contact_ids"],
       row["contact_id"],
@@ -54,17 +53,15 @@ defmodule OrbitalDynamics.CampaignPlanner.ObjectiveContactIdentifiers do
       row["downlink_activities"],
       row["downlink_activity"]
     ]
-    |> contact_ids(callbacks)
+    |> contact_ids()
     |> case do
       [] -> nil
       ids -> ids
     end
   end
 
-  def contact_count(row, fields), do: contact_count(row, fields, callbacks())
-
-  def contact_count(row, fields, callbacks) do
-    case contact_ids(contact_values(row, fields), callbacks) do
+  def contact_count(row, fields) do
+    case contact_ids(contact_values(row, fields)) do
       [] -> nil
       ids -> length(ids)
     end
@@ -76,39 +73,21 @@ defmodule OrbitalDynamics.CampaignPlanner.ObjectiveContactIdentifiers do
     |> Enum.reject(&is_nil/1)
   end
 
-  def contact_id(contact), do: contact_id(contact, callbacks())
-
-  def contact_id(%{} = contact, callbacks) do
-    stringify_keys = Keyword.fetch!(callbacks, :stringify_keys)
-    contact_identity = Keyword.fetch!(callbacks, :contact_identity)
-
+  def contact_id(%{} = contact) do
     contact
-    |> stringify_keys.()
-    |> contact_identity.()
+    |> Encoding.stringify_keys()
+    |> ContactAllocationBranches.contact_identity()
   end
 
-  def contact_id(value, callbacks) do
-    callbacks
-    |> Keyword.fetch!(:encode_value)
-    |> then(& &1.(value))
+  def contact_id(value) do
+    Encoding.encode_value(value)
   end
 
-  defp callbacks do
-    [
-      stringify_keys: &ValueEncoding.stringify_keys/1,
-      contact_identity: &ContactAllocationBranches.contact_identity/1,
-      stable_id_string?: &ScalarValues.stable_id_string?/1,
-      encode_value: &ValueEncoding.encode_value/1
-    ]
-  end
-
-  defp contact_ids(values, callbacks) do
-    stable_id_string? = Keyword.fetch!(callbacks, :stable_id_string?)
-
+  defp contact_ids(values) do
     values
     |> List.flatten()
-    |> Enum.map(&contact_id(&1, callbacks))
-    |> Enum.filter(&stable_id_string?.(&1))
+    |> Enum.map(&contact_id(&1))
+    |> Enum.filter(&ScalarValues.stable_id_string?(&1))
     |> Enum.uniq()
     |> Enum.sort()
   end
