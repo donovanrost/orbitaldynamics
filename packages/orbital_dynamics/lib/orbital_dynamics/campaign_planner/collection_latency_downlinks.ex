@@ -53,59 +53,13 @@ defmodule OrbitalDynamics.CampaignPlanner.CollectionLatencyDownlinks do
   def event_match?(downlink, event) do
     DownlinkCompletionCandidates.event_match?(
       downlink,
-      event,
-      downlink_completion_candidate_callbacks()
+      event
     )
   end
 
-  defp downlink_completion_candidate_callbacks,
-    do: [
-      event_ground_station_id: &event_ground_station_id/1,
-      activity_ground_station_id: &ActivityIdentity.ground_station_id/1,
-      activity_start: &activity_start/1,
-      activity_end: &activity_end/1
-    ]
-
-  defp event_ground_station_id(event) do
-    case encode_value(
-           Map.get(event, "ground_station_id") || Map.get(event, "station_id") ||
-             ActivityIdentity.ground_station_id(event)
-         ) do
-      value when is_binary(value) and value != "" -> value
-      _value -> nil
-    end
-  end
-
   defp activity_start(activity),
-    do: ActivityTiming.activity_start(activity, activity_timing_callbacks())
+    do: ActivityTiming.activity_start(activity)
 
   defp activity_end(activity),
-    do: ActivityTiming.activity_end(activity, activity_timing_callbacks())
-
-  defp activity_timing_callbacks, do: [numeric_or_nil: &numeric_or_nil/1]
-
-  defp numeric_or_nil(nil), do: nil
-  defp numeric_or_nil(value) when is_integer(value) or is_float(value), do: value
-
-  defp numeric_or_nil(value) when is_binary(value) do
-    case Float.parse(value) do
-      {number, ""} -> number
-      _error -> nil
-    end
-  end
-
-  defp numeric_or_nil(_value), do: nil
-
-  defp encode_value(%_struct{} = struct), do: struct |> Map.from_struct() |> encode_value()
-
-  defp encode_value(%{} = map) do
-    Map.new(map, fn {key, value} -> {encode_value(key), encode_value(value)} end)
-  end
-
-  defp encode_value(values) when is_list(values), do: Enum.map(values, &encode_value/1)
-  defp encode_value(value) when is_tuple(value), do: value |> Tuple.to_list() |> encode_value()
-  defp encode_value(nil), do: nil
-  defp encode_value(value) when is_boolean(value), do: value
-  defp encode_value(value) when is_atom(value), do: Atom.to_string(value)
-  defp encode_value(value), do: value
+    do: ActivityTiming.activity_end(activity)
 end

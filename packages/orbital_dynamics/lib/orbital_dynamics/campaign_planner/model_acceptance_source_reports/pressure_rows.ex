@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CampaignPlanner.ModelAcceptanceSourceReports.PressureRows do
   @moduledoc false
 
-  alias OrbitalDynamics.CampaignPlanner.ValueEncoding
+  alias Orbital.Artifact.Encoding
 
   def pressure_rows(reports) do
     reports
@@ -28,12 +28,12 @@ defmodule OrbitalDynamics.CampaignPlanner.ModelAcceptanceSourceReports.PressureR
   end
 
   defp report_pressure_rows(report) do
-    report = ValueEncoding.stringify_keys(report || %{})
+    report = Encoding.stringify_keys(report || %{})
 
     report
     |> Map.get("rows", [])
     |> List.wrap()
-    |> Enum.map(&ValueEncoding.stringify_keys/1)
+    |> Enum.map(&Encoding.stringify_keys/1)
     |> Enum.map(fn row ->
       %{
         "source" => "model_acceptance_report.rows",
@@ -57,13 +57,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ModelAcceptanceSourceReports.PressureR
         "source_model_acceptance_row" => row,
         "source_model_acceptance_report" => report
       }
-      |> compact_map()
+      |> Encoding.compact_map()
     end)
-  end
-
-  defp compact_map(map) do
-    map
-    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
-    |> Map.new()
   end
 end

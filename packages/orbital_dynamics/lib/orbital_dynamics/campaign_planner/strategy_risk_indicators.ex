@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.CampaignPlanner.StrategyRiskIndicators do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias OrbitalDynamics.CampaignEvidence.Families.Risk
   alias OrbitalDynamics.CandidateRefresh.AcceptedStateEvidenceAuthority
 
@@ -8,7 +10,6 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRiskIndicators do
     DownlinkActivityNormalization,
     EventRiskIndicator,
     PriorityCommitmentSatisfaction,
-    ValueEncoding,
     ResourceProjectionRisk
   }
 
@@ -21,30 +22,6 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRiskIndicators do
         resource_projection_report,
         feedback_adjustments,
         candidate_source
-      ) do
-    build(
-      branch,
-      repair_result,
-      candidate_plan,
-      request,
-      resource_impacts,
-      resource_projection_report,
-      feedback_adjustments,
-      candidate_source,
-      default_callbacks()
-    )
-  end
-
-  def build(
-        branch,
-        repair_result,
-        candidate_plan,
-        request,
-        resource_impacts,
-        resource_projection_report,
-        feedback_adjustments,
-        candidate_source,
-        callbacks
       ) do
     event_risks =
       branch["events"]
@@ -61,7 +38,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRiskIndicators do
         %{"type" => "repair_warning", "severity" => "medium", "reason" => warning}
       end)
 
-    objective_risks = objective_risks(candidate_plan, request, callbacks)
+    objective_risks = objective_risks(candidate_plan, request)
     resource_risks = Map.get(resource_impacts, "risk_indicators", [])
     resource_projection_risks = ResourceProjectionRisk.risk_indicators(resource_projection_report)
     feedback_risks = Map.get(feedback_adjustments, "risk_indicators", [])
@@ -69,7 +46,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRiskIndicators do
     candidate_source_risks =
       candidate_source_risk_indicators(candidate_source, branch, event_risks)
 
-    feasibility_risks = feasibility_risks(candidate_plan, callbacks)
+    feasibility_risks = feasibility_risks(candidate_plan)
 
     (event_risks ++
        warning_risks ++
@@ -83,21 +60,20 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRiskIndicators do
     |> Enum.sort_by(&{&1["severity"], &1["type"], &1["reason"]})
   end
 
-  defp objective_risks(candidate_plan, request, callbacks) do
+  defp objective_risks(candidate_plan, request) do
     []
-    |> maybe_add_no_downlink_risk(candidate_plan, request, callbacks)
-    |> maybe_add_unmet_priority_commitment_risk(candidate_plan, request, callbacks)
+    |> maybe_add_no_downlink_risk(candidate_plan, request)
+    |> maybe_add_unmet_priority_commitment_risk(candidate_plan, request)
   end
 
-  defp maybe_add_no_downlink_risk(risks, candidate_plan, request, callbacks) do
-    downlink_activity? = Keyword.fetch!(callbacks, :downlink_activity?)
-
+  defp maybe_add_no_downlink_risk(risks, candidate_plan, request) do
     requires_downlink? =
       request.mission_state
       |> Map.get("objectives", [])
       |> Enum.any?(&(Map.get(&1, "type") == "downlink_completion"))
 
-    has_downlink? = Enum.any?(candidate_plan["activities"], downlink_activity?)
+    has_downlink? =
+      Enum.any?(candidate_plan["activities"], &DownlinkActivityNormalization.downlink?/1)
 
     if requires_downlink? and not has_downlink? do
       [
@@ -113,14 +89,9 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRiskIndicators do
     end
   end
 
-  defp maybe_add_unmet_priority_commitment_risk(risks, candidate_plan, request, callbacks) do
-    priority_commitment_satisfaction_rows =
-      Keyword.fetch!(callbacks, :priority_commitment_satisfaction_rows)
-
-    compact_map = Keyword.fetch!(callbacks, :compact_map)
-
+  defp maybe_add_unmet_priority_commitment_risk(risks, candidate_plan, request) do
     request.mission_state
-    |> priority_commitment_satisfaction_rows.(Map.get(candidate_plan, "activities", []))
+    |> priority_commitment_satisfaction_rows(Map.get(candidate_plan, "activities", []))
     |> Enum.reject(&(&1["status"] == "satisfied"))
     |> Enum.reduce(risks, fn row, acc ->
       [
@@ -135,15 +106,13 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRiskIndicators do
           "planned_observations" => row["planned_observations"],
           "missing_observations" => row["missing_observations"]
         }
-        |> compact_map.()
+        |> Encoding.compact_map()
         | acc
       ]
     end)
   end
 
-  defp feasibility_risks(candidate_plan, callbacks) do
-    compact_map = Keyword.fetch!(callbacks, :compact_map)
-
+  defp feasibility_risks(candidate_plan) do
     candidate_plan
     |> Map.get("strategic_additions", [])
     |> Enum.filter(&(get_in(&1, ["feasibility", "status"]) == "unvalidated_placeholder"))
@@ -154,7 +123,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRiskIndicators do
         "reason" => "urgent target #{activity["target_id"]} has no validated candidate window",
         "target_id" => activity["target_id"]
       }
-      |> compact_map.()
+      |> Encoding.compact_map()
     end)
   end
 
@@ -170,13 +139,6 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRiskIndicators do
     do: Risk.indicators(candidate_source, event_risks)
 
   defp event_risk_indicators(event), do: EventRiskIndicator.indicators(event)
-
-  defp default_callbacks,
-    do: [
-      downlink_activity?: &DownlinkActivityNormalization.downlink?/1,
-      priority_commitment_satisfaction_rows: &priority_commitment_satisfaction_rows/2,
-      compact_map: &ValueEncoding.compact_map/1
-    ]
 
   defp priority_commitment_satisfaction_rows(mission_state, activities) do
     mission_state

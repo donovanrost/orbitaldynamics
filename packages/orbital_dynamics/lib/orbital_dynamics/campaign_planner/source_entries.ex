@@ -56,9 +56,9 @@ defmodule OrbitalDynamics.CampaignPlanner.SourceEntries do
   end
 
   @doc "The entries `entries_fun.(artifact, path)` finds in each `{artifact, path}`, each inheriting the artifact's trust boundary."
-  def inherited_entries(artifacts, stringify_keys, entries_fun) do
+  def inherited_entries(artifacts, entries_fun) do
     Enum.flat_map(artifacts, fn {artifact, path} ->
-      artifact = stringify_keys.(artifact || %{})
+      artifact = Orbital.Artifact.Encoding.stringify_keys(artifact || %{})
 
       artifact
       |> entries_fun.(path)

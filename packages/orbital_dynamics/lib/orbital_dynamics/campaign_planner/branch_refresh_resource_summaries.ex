@@ -1,31 +1,23 @@
 defmodule OrbitalDynamics.CampaignPlanner.BranchRefreshResourceSummaries do
   @moduledoc false
 
-  def build(branch, base_summaries, opts) do
-    callbacks = callbacks!(opts)
+  alias Orbital.Artifact.Encoding
 
+  alias OrbitalDynamics.CampaignPlanner.{BranchEventApplication, BranchOperationalFeedback}
+
+  def build(branch, base_summaries) do
     branch
     |> Map.get("events", [])
-    |> Enum.map(&stringify_keys/1)
-    |> Enum.reduce(base_summaries, &apply_resource_event_summary(&1, &2, callbacks))
+    |> Enum.map(&Encoding.stringify_keys/1)
+    |> Enum.reduce(base_summaries, &apply_resource_event_summary(&1, &2))
     |> Enum.sort_by(& &1["spacecraft_id"])
-  end
-
-  defp callbacks!(opts) do
-    %{
-      branch_event_spacecraft_id: Keyword.fetch!(opts, :branch_event_spacecraft_id),
-      degraded_event_mode: Keyword.fetch!(opts, :degraded_event_mode),
-      normalize_incompatible_activity_types:
-        Keyword.fetch!(opts, :normalize_incompatible_activity_types)
-    }
   end
 
   defp apply_resource_event_summary(
          %{"type" => "degraded_spacecraft"} = event,
-         summaries,
-         callbacks
+         summaries
        ) do
-    spacecraft_id = callbacks.branch_event_spacecraft_id.(event)
+    spacecraft_id = BranchEventApplication.spacecraft_id(event)
 
     if spacecraft_id in [nil, ""] do
       summaries
@@ -33,7 +25,7 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchRefreshResourceSummaries do
       incompatible_types =
         (Map.get(event, "incompatible_activity_types") ||
            Map.get(event, "suppressed_activity_types") || ["observe"])
-        |> callbacks.normalize_incompatible_activity_types.()
+        |> BranchOperationalFeedback.normalize_incompatible_activity_types()
 
       spacecraft_unavailable? =
         event["spacecraft_available"] == false or
@@ -49,7 +41,7 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchRefreshResourceSummaries do
       overlay =
         %{
           "spacecraft_id" => spacecraft_id,
-          "mode" => callbacks.degraded_event_mode.(event),
+          "mode" => BranchEventApplication.degraded_mode(event),
           "degraded" => true,
           "spacecraft_available" => if(spacecraft_unavailable?, do: false),
           "payload_available" => not Enum.member?(incompatible_types, "observe"),
@@ -62,14 +54,14 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchRefreshResourceSummaries do
               "derivation_reasons" => Map.get(event, "derivation_reasons", []),
               "feedback_source" => Map.get(event, "feedback_source")
             }
-            |> compact_map(),
+            |> Encoding.compact_map(),
           "provenance" =>
             %{
               "source" => "strategy_branch_event",
               "event_type" => "degraded_spacecraft",
               "trust_boundary" => resource_event_trust_boundary(event)
             }
-            |> compact_map()
+            |> Encoding.compact_map()
         }
 
       upsert_resource_summary(summaries, overlay)
@@ -78,10 +70,9 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchRefreshResourceSummaries do
 
   defp apply_resource_event_summary(
          %{"type" => "resource_margin_pressure"} = event,
-         summaries,
-         callbacks
+         summaries
        ) do
-    spacecraft_id = callbacks.branch_event_spacecraft_id.(event)
+    spacecraft_id = BranchEventApplication.spacecraft_id(event)
     field = event["resource_field"]
     value = field && Map.get(event, field)
 
@@ -110,14 +101,14 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchRefreshResourceSummaries do
               "realized_resource_id" => event["realized_resource_id"],
               "resource_match_status" => event["resource_match_status"]
             }
-            |> compact_map(),
+            |> Encoding.compact_map(),
           "provenance" =>
             %{
               "source" => "strategy_branch_event",
               "event_type" => "resource_margin_pressure",
               "trust_boundary" => resource_event_trust_boundary(event)
             }
-            |> compact_map()
+            |> Encoding.compact_map()
         }
 
       upsert_resource_summary(summaries, overlay)
@@ -126,10 +117,9 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchRefreshResourceSummaries do
 
   defp apply_resource_event_summary(
          %{"type" => "resource_availability_constraint"} = event,
-         summaries,
-         callbacks
+         summaries
        ) do
-    spacecraft_id = callbacks.branch_event_spacecraft_id.(event)
+    spacecraft_id = BranchEventApplication.spacecraft_id(event)
     field = event["resource_field"]
 
     if spacecraft_id in [nil, ""] or
@@ -151,21 +141,21 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchRefreshResourceSummaries do
               "realized_resource_id" => event["realized_resource_id"],
               "resource_match_status" => event["resource_match_status"]
             }
-            |> compact_map(),
+            |> Encoding.compact_map(),
           "provenance" =>
             %{
               "source" => "strategy_branch_event",
               "event_type" => "resource_availability_constraint",
               "trust_boundary" => resource_event_trust_boundary(event)
             }
-            |> compact_map()
+            |> Encoding.compact_map()
         }
 
       upsert_resource_summary(summaries, overlay)
     end
   end
 
-  defp apply_resource_event_summary(_event, summaries, _callbacks), do: summaries
+  defp apply_resource_event_summary(_event, summaries), do: summaries
 
   defp resource_event_trust_boundary(%{"trust_boundary" => trust_boundary})
        when is_binary(trust_boundary) and trust_boundary != "",
@@ -210,41 +200,6 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchRefreshResourceSummaries do
       end
 
     Map.merge(base, overlay)
-    |> compact_map()
+    |> Encoding.compact_map()
   end
-
-  defp compact_map(map) do
-    map
-    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
-    |> Map.new()
-  end
-
-  defp stringify_keys(%_struct{} = struct), do: struct |> Map.from_struct() |> stringify_keys()
-
-  defp stringify_keys(%{} = map) do
-    Map.new(map, fn {key, value} -> {encode_value(key), stringify_keys(value)} end)
-  end
-
-  defp stringify_keys(values) when is_list(values), do: Enum.map(values, &stringify_keys/1)
-  defp stringify_keys(value), do: encode_value(value)
-
-  defp encode_value(%_{} = struct), do: struct |> Map.from_struct() |> encode_value()
-
-  defp encode_value(%{} = map) do
-    Map.new(map, fn {key, value} -> {encode_value(key), encode_value(value)} end)
-  end
-
-  defp encode_value(values) when is_list(values) do
-    if Keyword.keyword?(values) do
-      Map.new(values, fn {key, value} -> {encode_value(key), encode_value(value)} end)
-    else
-      Enum.map(values, &encode_value/1)
-    end
-  end
-
-  defp encode_value(value) when is_tuple(value), do: value |> Tuple.to_list() |> encode_value()
-  defp encode_value(nil), do: nil
-  defp encode_value(value) when is_boolean(value), do: value
-  defp encode_value(value) when is_atom(value), do: Atom.to_string(value)
-  defp encode_value(value), do: value
 end

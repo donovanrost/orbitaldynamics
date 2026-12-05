@@ -1,29 +1,16 @@
 defmodule OrbitalDynamics.CampaignPlanner.StationFeedbackEvents do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias OrbitalDynamics.CampaignEvidence.Feedback.TrustBoundaries
-
-  alias OrbitalDynamics.CampaignPlanner.{ValueEncoding}
-
-  def station_throughput(factors, station_ids, threshold, horizon_end_s, trust_boundary)
-      when is_map(factors) do
-    station_throughput(
-      factors,
-      station_ids,
-      threshold,
-      horizon_end_s,
-      trust_boundary,
-      callbacks()
-    )
-  end
 
   def station_throughput(
         factors,
         station_ids,
         threshold,
         horizon_end_s,
-        trust_boundary,
-        callbacks
+        trust_boundary
       )
       when is_map(factors) do
     factors
@@ -32,25 +19,12 @@ defmodule OrbitalDynamics.CampaignPlanner.StationFeedbackEvents do
       threshold,
       horizon_end_s,
       trust_boundary,
-      callbacks,
-      &station_throughput_event/6
+      &station_throughput_event/5
     )
     |> Enum.sort_by(&{Map.get(&1, "ground_station_id", ""), &1["station_throughput_factor"]})
   end
 
   def contact_success(factors, station_ids, threshold, horizon_end_s, trust_boundary)
-      when is_map(factors) do
-    contact_success(
-      factors,
-      station_ids,
-      threshold,
-      horizon_end_s,
-      trust_boundary,
-      callbacks()
-    )
-  end
-
-  def contact_success(factors, station_ids, threshold, horizon_end_s, trust_boundary, callbacks)
       when is_map(factors) do
     factors
     |> low_station_events(
@@ -58,8 +32,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StationFeedbackEvents do
       threshold,
       horizon_end_s,
       trust_boundary,
-      callbacks,
-      &contact_success_event/6
+      &contact_success_event/5
     )
     |> Enum.sort_by(&{Map.get(&1, "ground_station_id", ""), &1["contact_success_factor"]})
   end
@@ -70,20 +43,19 @@ defmodule OrbitalDynamics.CampaignPlanner.StationFeedbackEvents do
          threshold,
          horizon_end_s,
          trust_boundary,
-         callbacks,
          event_fun
        ) do
     Enum.flat_map(factors, fn
       {"default", factor} ->
         if low_feedback_factor?(factor, threshold) do
-          [event_fun.(nil, factor, "default", horizon_end_s, trust_boundary, callbacks)]
+          [event_fun.(nil, factor, "default", horizon_end_s, trust_boundary)]
         else
           []
         end
 
       {station_id, factor} ->
         if station_id in station_ids and low_feedback_factor?(factor, threshold) do
-          [event_fun.(station_id, factor, "station", horizon_end_s, trust_boundary, callbacks)]
+          [event_fun.(station_id, factor, "station", horizon_end_s, trust_boundary)]
         else
           []
         end
@@ -100,8 +72,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StationFeedbackEvents do
          factor,
          source_scope,
          horizon_end_s,
-         trust_boundary,
-         callbacks
+         trust_boundary
        ) do
     %{
       "type" => "station_throughput_feedback",
@@ -115,11 +86,10 @@ defmodule OrbitalDynamics.CampaignPlanner.StationFeedbackEvents do
         feedback_event_trust_boundary(
           trust_boundary,
           "station_throughput_factor",
-          station_id || "default",
-          callbacks
+          station_id || "default"
         )
     }
-    |> compact_map(callbacks)
+    |> Encoding.compact_map()
   end
 
   defp contact_success_event(
@@ -127,8 +97,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StationFeedbackEvents do
          factor,
          source_scope,
          horizon_end_s,
-         trust_boundary,
-         callbacks
+         trust_boundary
        ) do
     %{
       "type" => "contact_success_feedback",
@@ -142,33 +111,13 @@ defmodule OrbitalDynamics.CampaignPlanner.StationFeedbackEvents do
         feedback_event_trust_boundary(
           trust_boundary,
           "contact_success_rate",
-          station_id || "default",
-          callbacks
+          station_id || "default"
         )
     }
-    |> compact_map(callbacks)
-  end
-
-  defp compact_map(map, callbacks) do
-    callbacks
-    |> Keyword.fetch!(:compact_map)
-    |> then(& &1.(map))
-  end
-
-  defp feedback_event_trust_boundary(trust_boundary, field, key, callbacks) do
-    callbacks
-    |> Keyword.fetch!(:feedback_event_trust_boundary)
-    |> then(& &1.(trust_boundary, field, key))
+    |> Encoding.compact_map()
   end
 
   defp feedback_event_trust_boundary(trust_boundary, field, key) do
     TrustBoundaries.event_boundary(trust_boundary, field, key)
-  end
-
-  defp callbacks do
-    [
-      compact_map: &ValueEncoding.compact_map/1,
-      feedback_event_trust_boundary: &feedback_event_trust_boundary/3
-    ]
   end
 end

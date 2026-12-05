@@ -1,26 +1,13 @@
 defmodule OrbitalDynamics.CampaignPlanner.ActivitySuccessFeedbackEvents do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias OrbitalDynamics.CampaignEvidence.Feedback.TrustBoundaries
 
-  alias OrbitalDynamics.CampaignPlanner.{
-    OperationalFeedbackPlanningContext,
-    ValueEncoding
-  }
+  alias OrbitalDynamics.CampaignPlanner.OperationalFeedbackPlanningContext
 
   def maneuver(factors, maneuver_activities, threshold, horizon_end_s, trust_boundary)
-      when is_map(factors) do
-    maneuver(
-      factors,
-      maneuver_activities,
-      threshold,
-      horizon_end_s,
-      trust_boundary,
-      callbacks()
-    )
-  end
-
-  def maneuver(factors, maneuver_activities, threshold, horizon_end_s, trust_boundary, callbacks)
       when is_map(factors) do
     factors
     |> Enum.flat_map(fn
@@ -33,8 +20,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ActivitySuccessFeedbackEvents do
               "default",
               "default",
               horizon_end_s,
-              trust_boundary,
-              callbacks
+              trust_boundary
             )
           end)
         else
@@ -44,16 +30,15 @@ defmodule OrbitalDynamics.CampaignPlanner.ActivitySuccessFeedbackEvents do
       {feedback_key, factor} ->
         if low_feedback_factor?(factor, threshold) do
           maneuver_activities
-          |> Enum.filter(&(feedback_key in maneuver_feedback_keys(&1, callbacks)))
+          |> Enum.filter(&(feedback_key in maneuver_feedback_keys(&1)))
           |> Enum.map(fn activity ->
             maneuver_success_event(
               activity,
               factor,
-              maneuver_feedback_scope(activity, feedback_key, callbacks),
+              maneuver_feedback_scope(activity, feedback_key),
               feedback_key,
               horizon_end_s,
-              trust_boundary,
-              callbacks
+              trust_boundary
             )
           end)
         else
@@ -64,18 +49,6 @@ defmodule OrbitalDynamics.CampaignPlanner.ActivitySuccessFeedbackEvents do
   end
 
   def command(factors, command_activities, threshold, horizon_end_s, trust_boundary)
-      when is_map(factors) do
-    command(
-      factors,
-      command_activities,
-      threshold,
-      horizon_end_s,
-      trust_boundary,
-      callbacks()
-    )
-  end
-
-  def command(factors, command_activities, threshold, horizon_end_s, trust_boundary, callbacks)
       when is_map(factors) do
     factors
     |> Enum.flat_map(fn
@@ -88,8 +61,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ActivitySuccessFeedbackEvents do
               "default",
               "default",
               horizon_end_s,
-              trust_boundary,
-              callbacks
+              trust_boundary
             )
           end)
         else
@@ -99,16 +71,15 @@ defmodule OrbitalDynamics.CampaignPlanner.ActivitySuccessFeedbackEvents do
       {feedback_key, factor} ->
         if low_feedback_factor?(factor, threshold) do
           command_activities
-          |> Enum.filter(&(feedback_key in command_feedback_keys(&1, callbacks)))
+          |> Enum.filter(&(feedback_key in command_feedback_keys(&1)))
           |> Enum.map(fn activity ->
             command_success_event(
               activity,
               factor,
-              command_feedback_scope(activity, feedback_key, callbacks),
+              command_feedback_scope(activity, feedback_key),
               feedback_key,
               horizon_end_s,
-              trust_boundary,
-              callbacks
+              trust_boundary
             )
           end)
         else
@@ -129,8 +100,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ActivitySuccessFeedbackEvents do
          source_scope,
          feedback_key,
          horizon_end_s,
-         trust_boundary,
-         callbacks
+         trust_boundary
        ) do
     %{
       "type" => "command_success_feedback",
@@ -146,11 +116,10 @@ defmodule OrbitalDynamics.CampaignPlanner.ActivitySuccessFeedbackEvents do
         feedback_event_trust_boundary(
           trust_boundary,
           "command_success_rate",
-          feedback_key || "default",
-          callbacks
+          feedback_key || "default"
         )
     }
-    |> compact_map(callbacks)
+    |> Encoding.compact_map()
   end
 
   defp maneuver_success_event(
@@ -159,8 +128,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ActivitySuccessFeedbackEvents do
          source_scope,
          feedback_key,
          horizon_end_s,
-         trust_boundary,
-         callbacks
+         trust_boundary
        ) do
     %{
       "type" => "maneuver_success_feedback",
@@ -176,61 +144,29 @@ defmodule OrbitalDynamics.CampaignPlanner.ActivitySuccessFeedbackEvents do
         feedback_event_trust_boundary(
           trust_boundary,
           "maneuver_success_rate",
-          feedback_key || "default",
-          callbacks
+          feedback_key || "default"
         )
     }
-    |> compact_map(callbacks)
+    |> Encoding.compact_map()
   end
 
-  defp command_feedback_keys(activity, callbacks) do
-    callbacks
-    |> Keyword.fetch!(:command_feedback_keys)
-    |> then(& &1.(activity))
+  defp command_feedback_keys(activity) do
+    OperationalFeedbackPlanningContext.command_feedback_keys(activity)
   end
 
-  defp command_feedback_scope(activity, feedback_key, callbacks) do
-    callbacks
-    |> Keyword.fetch!(:command_feedback_scope)
-    |> then(& &1.(activity, feedback_key))
+  defp command_feedback_scope(activity, feedback_key) do
+    OperationalFeedbackPlanningContext.command_feedback_scope(activity, feedback_key)
   end
 
-  defp maneuver_feedback_keys(activity, callbacks) do
-    callbacks
-    |> Keyword.fetch!(:maneuver_feedback_keys)
-    |> then(& &1.(activity))
+  defp maneuver_feedback_keys(activity) do
+    OperationalFeedbackPlanningContext.maneuver_feedback_keys(activity)
   end
 
-  defp maneuver_feedback_scope(activity, feedback_key, callbacks) do
-    callbacks
-    |> Keyword.fetch!(:maneuver_feedback_scope)
-    |> then(& &1.(activity, feedback_key))
-  end
-
-  defp compact_map(map, callbacks) do
-    callbacks
-    |> Keyword.fetch!(:compact_map)
-    |> then(& &1.(map))
-  end
-
-  defp feedback_event_trust_boundary(trust_boundary, field, key, callbacks) do
-    callbacks
-    |> Keyword.fetch!(:feedback_event_trust_boundary)
-    |> then(& &1.(trust_boundary, field, key))
+  defp maneuver_feedback_scope(activity, feedback_key) do
+    OperationalFeedbackPlanningContext.maneuver_feedback_scope(activity, feedback_key)
   end
 
   defp feedback_event_trust_boundary(trust_boundary, field, key) do
     TrustBoundaries.event_boundary(trust_boundary, field, key)
-  end
-
-  defp callbacks do
-    [
-      command_feedback_keys: &OperationalFeedbackPlanningContext.command_feedback_keys/1,
-      command_feedback_scope: &OperationalFeedbackPlanningContext.command_feedback_scope/2,
-      compact_map: &ValueEncoding.compact_map/1,
-      feedback_event_trust_boundary: &feedback_event_trust_boundary/3,
-      maneuver_feedback_keys: &OperationalFeedbackPlanningContext.maneuver_feedback_keys/1,
-      maneuver_feedback_scope: &OperationalFeedbackPlanningContext.maneuver_feedback_scope/2
-    ]
   end
 end

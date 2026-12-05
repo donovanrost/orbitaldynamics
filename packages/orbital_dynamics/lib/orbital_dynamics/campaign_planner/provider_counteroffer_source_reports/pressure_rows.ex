@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CampaignPlanner.ProviderCounterofferSourceReports.PressureRows do
   @moduledoc false
 
-  alias OrbitalDynamics.CampaignPlanner.ValueEncoding
+  alias Orbital.Artifact.Encoding
 
   @report_contract "provider_counteroffer_report.v1"
   @import_readiness_summary_contract "provider_counteroffer_import_readiness_summary.v1"
@@ -17,7 +17,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ProviderCounterofferSourceReports.Pres
 
       rows
       |> List.wrap()
-      |> Enum.map(&ValueEncoding.stringify_keys/1)
+      |> Enum.map(&Encoding.stringify_keys/1)
       |> Enum.with_index(1)
       |> Enum.map(fn {row, index} ->
         {Map.put(row, "_source_report_trust_boundary", trust_boundary), row_source_path, index}
@@ -50,7 +50,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ProviderCounterofferSourceReports.Pres
   defp pressure_row_collection(_report, source_path), do: {[], source_path}
 
   defp import_readiness_pressure_row(row, report) do
-    row = ValueEncoding.stringify_keys(row)
+    row = Encoding.stringify_keys(row)
 
     row
     |> put_new_present(

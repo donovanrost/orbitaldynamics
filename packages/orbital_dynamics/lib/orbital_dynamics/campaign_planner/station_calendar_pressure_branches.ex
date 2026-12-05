@@ -9,8 +9,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StationCalendarPressureBranches do
     ActivityTiming,
     DownlinkActivityNormalization,
     MissionStateNormalization,
-    ScalarValues,
-    ValueEncoding
+    ScalarValues
   }
 
   @unavailable_station_tokens ~w(unavailable maintenance outage offline down)
@@ -443,7 +442,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StationCalendarPressureBranches do
   end
 
   defp event_ground_station_id(event) do
-    case ValueEncoding.encode_value(
+    case Encoding.encode_value(
            Map.get(event, "ground_station_id") || Map.get(event, "station_id") ||
              DownlinkActivityNormalization.nested_ground_station_id(event)
          ) do

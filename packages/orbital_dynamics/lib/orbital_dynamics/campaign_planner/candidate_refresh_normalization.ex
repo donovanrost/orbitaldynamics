@@ -1,7 +1,8 @@
 defmodule OrbitalDynamics.CampaignPlanner.CandidateRefreshNormalization do
   @moduledoc false
 
-  alias OrbitalDynamics.CampaignPlanner.ValueEncoding
+  alias Orbital.Artifact.Encoding
+
   alias OrbitalDynamics.CandidateRefresh
 
   alias OrbitalDynamics.ContractRegistry
@@ -9,7 +10,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CandidateRefreshNormalization do
   def artifact(nil), do: nil
 
   def artifact(candidate_refresh) do
-    candidate_refresh = ValueEncoding.stringify_keys(candidate_refresh || %{})
+    candidate_refresh = Encoding.stringify_keys(candidate_refresh || %{})
 
     candidate_refresh =
       case candidate_refresh do
@@ -31,7 +32,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CandidateRefreshNormalization do
 
   def request(nil), do: nil
 
-  def request(%{} = request), do: ValueEncoding.stringify_keys(request)
+  def request(%{} = request), do: Encoding.stringify_keys(request)
 
   def request(_request) do
     raise ArgumentError, "candidate_refresh_request must be an object"
@@ -44,7 +45,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CandidateRefreshNormalization do
   defp normalize_freshness_report(refresh), do: refresh
 
   defp freshness_report(report) do
-    report = ValueEncoding.stringify_keys(report)
+    report = Encoding.stringify_keys(report)
     state_quality_status = freshness_state_quality_status(report)
     stale_reasons = freshness_stale_reasons(report, state_quality_status)
     unknown_reasons = freshness_unknown_reasons(report, state_quality_status)

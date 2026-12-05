@@ -1,14 +1,14 @@
 defmodule OrbitalDynamics.CampaignPlanner.QualityGateSourceReports.SummaryRows.OperationalSummaries.SchemaValidation do
   @moduledoc false
 
-  alias OrbitalDynamics.CampaignPlanner.ValueEncoding
+  alias Orbital.Artifact.Encoding
 
   alias OrbitalDynamics.CampaignPlanner.QualityGateSourceReports.SummaryRows.OperationalSummaries.Common
 
   def pressure_rows_for_report(
         %{"schema_contract" => "operational_quality_gate_schema_validation_summary.v1"} = summary
       ) do
-    summary = ValueEncoding.stringify_keys(summary)
+    summary = Encoding.stringify_keys(summary)
 
     case schema_validation_summary_gate_status(summary) do
       nil ->

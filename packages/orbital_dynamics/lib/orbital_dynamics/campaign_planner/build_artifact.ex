@@ -1,8 +1,9 @@
 defmodule OrbitalDynamics.CampaignPlanner.BuildArtifact do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias OrbitalDynamics.Communications.CommandWindow
-  alias OrbitalDynamics.CampaignPlanner.ValueEncoding
   alias OrbitalDynamics.CadenceImport
   alias OrbitalDynamics.OperatorReview
   alias OrbitalDynamics.OperationalReadiness
@@ -19,7 +20,7 @@ defmodule OrbitalDynamics.CampaignPlanner.BuildArtifact do
       "generated_at" => attrs |> Map.fetch!(:generated_at) |> DateTime.to_iso8601(),
       "planner" => "campaign_planner.v1",
       "plan_id" => Map.fetch!(attrs, :plan_id),
-      "study_id" => ValueEncoding.encode_value(result_set.study_id),
+      "study_id" => Encoding.encode_value(result_set.study_id),
       "planning_horizon" => Map.get(campaign, "planning_horizon", %{}),
       "activities" => activities,
       "proposed_contacts" => Map.fetch!(attrs, :proposed_contacts),

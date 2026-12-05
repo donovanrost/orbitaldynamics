@@ -1,56 +1,39 @@
 defmodule OrbitalDynamics.CampaignPlanner.BranchOperationalFeedback do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias OrbitalDynamics.CampaignEvidence.Feedback.Normalization
 
-  def derive(branch, operational_feedback, opts) when is_list(opts) do
+  alias OrbitalDynamics.CampaignPlanner.{
+    BranchEventApplication,
+    BranchEventNormalizer
+  }
+
+  def derive(branch, operational_feedback) do
     events =
       branch
       |> Map.get("events", [])
-      |> Enum.map(&stringify_keys/1)
+      |> Enum.map(&Encoding.stringify_keys/1)
 
     base_feedback =
       operational_feedback
       |> Kernel.||(%{})
       |> Normalization.normalize()
-      |> prune_branch_downlink_gap_source_feedback(events, opts)
+      |> prune_branch_downlink_gap_source_feedback(events)
 
     events
     |> Enum.reduce(base_feedback, fn event, feedback ->
-      apply_branch_feedback_event(event, feedback, opts)
+      apply_branch_feedback_event(event, feedback)
     end)
     |> put_branch_event_feedback_trust_boundary(events)
   end
 
-  defp normalize_resource_margin_aliases(entry, opts) do
-    opts
-    |> Keyword.fetch!(:normalize_resource_margin_aliases)
-    |> then(& &1.(entry))
-  end
-
-  defp normalize_resource_availability_aliases(entry, opts) do
-    opts
-    |> Keyword.fetch!(:normalize_resource_availability_aliases)
-    |> then(& &1.(entry))
-  end
-
-  defp branch_event_spacecraft_id(event, opts) do
-    opts
-    |> Keyword.fetch!(:branch_event_spacecraft_id)
-    |> then(& &1.(event))
-  end
-
-  defp event_ground_station_id(event, opts) do
-    opts
-    |> Keyword.fetch!(:event_ground_station_id)
-    |> then(& &1.(event))
-  end
-
-  defp prune_branch_downlink_gap_source_feedback(feedback, events, opts) do
+  defp prune_branch_downlink_gap_source_feedback(feedback, events) do
     events
     |> Enum.reduce(feedback, fn event, feedback ->
       if event["type"] == "downlink_completion_gap" and event["feedback_source"] not in [nil, ""] do
-        key = station_feedback_key(event, opts)
+        key = station_feedback_key(event)
 
         if get_in(feedback, ["downlink_demand_context", key, "feedback_source"]) ==
              event["feedback_source"] do
@@ -85,34 +68,31 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchOperationalFeedback do
 
   defp apply_branch_feedback_event(
          %{"type" => "station_throughput_feedback"} = event,
-         feedback,
-         opts
+         feedback
        ) do
     put_branch_feedback_factor(
       feedback,
       "station_throughput_factor",
-      station_feedback_key(event, opts),
+      station_feedback_key(event),
       branch_event_weighted_unit_feedback_value(event, "station_throughput_factor")
     )
   end
 
   defp apply_branch_feedback_event(
          %{"type" => "contact_success_feedback"} = event,
-         feedback,
-         opts
+         feedback
        ) do
     put_branch_feedback_factor(
       feedback,
       "contact_success_rate",
-      station_feedback_key(event, opts),
+      station_feedback_key(event),
       branch_event_weighted_unit_feedback_value(event, "contact_success_factor")
     )
   end
 
   defp apply_branch_feedback_event(
          %{"type" => "observation_success_feedback"} = event,
-         feedback,
-         _opts
+         feedback
        ) do
     feedback
     |> put_branch_feedback_factor(
@@ -149,8 +129,7 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchOperationalFeedback do
 
   defp apply_branch_feedback_event(
          %{"type" => "target_priority_feedback"} = event,
-         feedback,
-         _opts
+         feedback
        ) do
     put_branch_feedback_factor(
       feedback,
@@ -162,8 +141,7 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchOperationalFeedback do
 
   defp apply_branch_feedback_event(
          %{"type" => "maneuver_success_feedback"} = event,
-         feedback,
-         _opts
+         feedback
        ) do
     feedback
     |> put_branch_feedback_factor(
@@ -180,8 +158,7 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchOperationalFeedback do
 
   defp apply_branch_feedback_event(
          %{"type" => "maneuver_execution_uncertainty_feedback"} = event,
-         feedback,
-         _opts
+         feedback
        ) do
     feedback
     |> put_branch_feedback_entry(
@@ -198,8 +175,7 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchOperationalFeedback do
 
   defp apply_branch_feedback_event(
          %{"type" => "command_success_feedback"} = event,
-         feedback,
-         _opts
+         feedback
        ) do
     feedback
     |> put_branch_feedback_factor(
@@ -216,35 +192,33 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchOperationalFeedback do
 
   defp apply_branch_feedback_event(
          %{"type" => "downlink_demand_feedback"} = event,
-         feedback,
-         opts
+         feedback
        ) do
     feedback
     |> put_branch_feedback_override(
       "downlink_demand_mb",
-      station_feedback_key(event, opts),
+      station_feedback_key(event),
       branch_event_weighted_nonnegative_feedback_value(event, "required_downlink_mb")
     )
-    |> put_branch_feedback_downlink_sources(event, opts)
+    |> put_branch_feedback_downlink_sources(event)
   end
 
-  defp apply_branch_feedback_event(%{"type" => "downlink_completion_gap"} = event, feedback, opts) do
+  defp apply_branch_feedback_event(%{"type" => "downlink_completion_gap"} = event, feedback) do
     feedback
     |> put_branch_feedback_factor(
       "downlink_demand_mb",
-      station_feedback_key(event, opts),
+      station_feedback_key(event),
       branch_event_weighted_nonnegative_feedback_value(event, "required_downlink_mb")
     )
-    |> put_branch_feedback_downlink_sources(event, opts)
-    |> put_branch_feedback_downlink_context(event, opts)
+    |> put_branch_feedback_downlink_sources(event)
+    |> put_branch_feedback_downlink_context(event)
   end
 
   defp apply_branch_feedback_event(
          %{"type" => "resource_margin_pressure"} = event,
-         feedback,
-         opts
+         feedback
        ) do
-    spacecraft_id = branch_event_spacecraft_id(event, opts)
+    spacecraft_id = BranchEventApplication.spacecraft_id(event)
     field = event["resource_field"]
 
     if spacecraft_id in [nil, ""] or
@@ -262,8 +236,8 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchOperationalFeedback do
         event
         |> Map.take(resource_margin_feedback_fields())
         |> Map.put(field, Map.get(event, field))
-        |> normalize_resource_margin_aliases(opts)
-        |> compact_map()
+        |> Normalization.normalize_resource_margin_aliases()
+        |> Encoding.compact_map()
 
       merge_branch_feedback_entry(feedback, "resource_margin_overrides", spacecraft_id, entry)
     end
@@ -271,10 +245,9 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchOperationalFeedback do
 
   defp apply_branch_feedback_event(
          %{"type" => "resource_availability_constraint"} = event,
-         feedback,
-         opts
+         feedback
        ) do
-    spacecraft_id = branch_event_spacecraft_id(event, opts)
+    spacecraft_id = BranchEventApplication.spacecraft_id(event)
     field = event["resource_field"]
 
     if spacecraft_id in [nil, ""] or
@@ -286,8 +259,8 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchOperationalFeedback do
         event
         |> Map.take(resource_availability_feedback_fields())
         |> Map.put(field, false)
-        |> normalize_resource_availability_aliases(opts)
-        |> compact_map()
+        |> Normalization.normalize_resource_availability_aliases()
+        |> Encoding.compact_map()
 
       merge_branch_feedback_entry(
         feedback,
@@ -298,8 +271,8 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchOperationalFeedback do
     end
   end
 
-  defp apply_branch_feedback_event(%{"type" => "degraded_spacecraft"} = event, feedback, opts) do
-    spacecraft_id = branch_event_spacecraft_id(event, opts)
+  defp apply_branch_feedback_event(%{"type" => "degraded_spacecraft"} = event, feedback) do
+    spacecraft_id = BranchEventApplication.spacecraft_id(event)
 
     if spacecraft_id in [nil, ""] do
       feedback
@@ -307,7 +280,7 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchOperationalFeedback do
       entry =
         event
         |> degraded_spacecraft_feedback_entry()
-        |> compact_map()
+        |> Encoding.compact_map()
 
       merge_branch_feedback_entry(
         feedback,
@@ -318,7 +291,7 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchOperationalFeedback do
     end
   end
 
-  defp apply_branch_feedback_event(_event, feedback, _opts), do: feedback
+  defp apply_branch_feedback_event(_event, feedback), do: feedback
 
   defp branch_event_weighted_unit_feedback_value(event, field) do
     value = Map.get(event, field)
@@ -406,14 +379,14 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchOperationalFeedback do
 
   def normalize_incompatible_activity_types(values) when is_list(values) do
     values
-    |> Enum.map(&encode_value/1)
+    |> Enum.map(&Encoding.encode_value/1)
     |> Enum.reject(&(&1 in [nil, ""]))
     |> Enum.uniq()
     |> Enum.sort()
   end
 
   def normalize_incompatible_activity_types(value) when is_binary(value) or is_atom(value) do
-    case encode_value(value) do
+    case Encoding.encode_value(value) do
       value when value in [nil, ""] -> ["observe"]
       value -> [value]
     end
@@ -421,10 +394,11 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchOperationalFeedback do
 
   def normalize_incompatible_activity_types(_values), do: ["observe"]
 
-  defp degraded_event_mode(%{"mode" => mode}) when mode not in [nil, ""], do: encode_value(mode)
+  defp degraded_event_mode(%{"mode" => mode}) when mode not in [nil, ""],
+    do: Encoding.encode_value(mode)
 
   defp degraded_event_mode(%{"degraded_mode" => mode}) when mode not in [nil, ""],
-    do: encode_value(mode)
+    do: Encoding.encode_value(mode)
 
   defp degraded_event_mode(_event), do: "degraded"
 
@@ -441,14 +415,14 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchOperationalFeedback do
     Map.put(
       feedback,
       field,
-      put_branch_feedback_value(factors, field, encode_value(key), value)
+      put_branch_feedback_value(factors, field, Encoding.encode_value(key), value)
     )
   end
 
   defp put_branch_feedback_factor(feedback, _field, _key, _value), do: feedback
 
-  defp put_branch_feedback_downlink_sources(feedback, event, opts) do
-    key = station_feedback_key(event, opts)
+  defp put_branch_feedback_downlink_sources(feedback, event) do
+    key = station_feedback_key(event)
     sources = branch_feedback_downlink_sources(event)
 
     if key in [nil, ""] or sources == [] do
@@ -465,7 +439,7 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchOperationalFeedback do
           existing
           |> List.wrap()
           |> Kernel.++(sources)
-          |> Enum.map(&encode_value/1)
+          |> Enum.map(&Encoding.encode_value/1)
           |> Enum.reject(&(&1 in [nil, ""]))
           |> Enum.uniq()
           |> Enum.sort()
@@ -475,8 +449,8 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchOperationalFeedback do
     end
   end
 
-  defp put_branch_feedback_downlink_context(feedback, event, opts) do
-    key = station_feedback_key(event, opts)
+  defp put_branch_feedback_downlink_context(feedback, event) do
+    key = station_feedback_key(event)
 
     context =
       event
@@ -500,7 +474,7 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchOperationalFeedback do
         "feedback_scope",
         "trust_boundary"
       ])
-      |> compact_map()
+      |> Encoding.compact_map()
 
     if key in [nil, ""] or context == %{} do
       feedback
@@ -508,7 +482,7 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchOperationalFeedback do
       context_map =
         feedback
         |> Map.get("downlink_demand_context", %{})
-        |> stringify_keys()
+        |> Encoding.stringify_keys()
         |> Map.put(key, context)
 
       Map.put(feedback, "downlink_demand_context", context_map)
@@ -523,7 +497,7 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchOperationalFeedback do
       event["downlink_completion_sources"]
     ]
     |> List.flatten()
-    |> Enum.map(&encode_value/1)
+    |> Enum.map(&Encoding.encode_value/1)
     |> Enum.reject(&(&1 in [nil, ""]))
     |> Enum.uniq()
     |> Enum.sort()
@@ -539,7 +513,7 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchOperationalFeedback do
         _other -> %{}
       end
 
-    Map.put(feedback, field, Map.put(entries, encode_value(key), entry))
+    Map.put(feedback, field, Map.put(entries, Encoding.encode_value(key), entry))
   end
 
   defp put_branch_feedback_entry(feedback, _field, _key, _entry), do: feedback
@@ -548,7 +522,7 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchOperationalFeedback do
     do: feedback
 
   defp put_branch_feedback_string(feedback, field, key, value) do
-    case encode_value(value) do
+    case Encoding.encode_value(value) do
       value when is_binary(value) and value != "" ->
         entries =
           case Map.get(feedback, field) do
@@ -556,7 +530,7 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchOperationalFeedback do
             _other -> %{}
           end
 
-        Map.put(feedback, field, Map.put(entries, encode_value(key), value))
+        Map.put(feedback, field, Map.put(entries, Encoding.encode_value(key), value))
 
       _value ->
         feedback
@@ -576,7 +550,7 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchOperationalFeedback do
     Map.put(
       feedback,
       field,
-      Map.update(entries, encode_value(key), entry, fn
+      Map.update(entries, Encoding.encode_value(key), entry, fn
         %{} = existing -> Map.merge(existing, entry)
         _existing -> entry
       end)
@@ -594,7 +568,7 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchOperationalFeedback do
       "delta_v_3sigma_magnitude_km_s" => event["delta_v_3sigma_magnitude_km_s"],
       "execution_uncertainty_source" => event["execution_uncertainty_source"]
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp put_branch_feedback_override(feedback, _field, key, _value) when key in [nil, ""],
@@ -610,7 +584,7 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchOperationalFeedback do
     Map.put(
       feedback,
       field,
-      Map.put(factors, encode_value(key), branch_feedback_value(field, value))
+      Map.put(factors, Encoding.encode_value(key), branch_feedback_value(field, value))
     )
   end
 
@@ -647,10 +621,10 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchOperationalFeedback do
 
   defp branch_feedback_value(_field, value), do: max(value, 0.0)
 
-  defp station_feedback_key(%{"feedback_scope" => "default"}, _opts), do: "default"
+  defp station_feedback_key(%{"feedback_scope" => "default"}), do: "default"
 
-  defp station_feedback_key(event, opts) do
-    event_ground_station_id(event, opts) || "default"
+  defp station_feedback_key(event) do
+    BranchEventNormalizer.ground_station_id(event) || "default"
   end
 
   defp command_feedback_event_key(%{"feedback_scope" => "default"}), do: "default"
@@ -666,39 +640,4 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchOperationalFeedback do
   end
 
   defp clamp_unit_interval(value), do: value |> max(0.0) |> min(1.0)
-
-  defp compact_map(map) do
-    map
-    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
-    |> Map.new()
-  end
-
-  defp stringify_keys(%_struct{} = struct), do: struct |> Map.from_struct() |> stringify_keys()
-
-  defp stringify_keys(%{} = map) do
-    Map.new(map, fn {key, value} -> {encode_value(key), stringify_keys(value)} end)
-  end
-
-  defp stringify_keys(values) when is_list(values), do: Enum.map(values, &stringify_keys/1)
-  defp stringify_keys(value), do: encode_value(value)
-
-  defp encode_value(%_{} = struct), do: struct |> Map.from_struct() |> encode_value()
-
-  defp encode_value(%{} = map) do
-    Map.new(map, fn {key, value} -> {encode_value(key), encode_value(value)} end)
-  end
-
-  defp encode_value(values) when is_list(values) do
-    if Keyword.keyword?(values) do
-      Map.new(values, fn {key, value} -> {encode_value(key), encode_value(value)} end)
-    else
-      Enum.map(values, &encode_value/1)
-    end
-  end
-
-  defp encode_value(value) when is_tuple(value), do: value |> Tuple.to_list() |> encode_value()
-  defp encode_value(nil), do: nil
-  defp encode_value(value) when is_boolean(value), do: value
-  defp encode_value(value) when is_atom(value), do: Atom.to_string(value)
-  defp encode_value(value), do: value
 end

@@ -1,22 +1,24 @@
 defmodule OrbitalDynamics.CampaignPlanner.ActivitySourceMetadata do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias OrbitalDynamics.CampaignEvidence.Feedback.TrustBoundaries
 
   alias OrbitalDynamics.CampaignPlanner.{
     OperationalTimelineFeedbackTrustBoundaries,
-    RealizedFeedbackTrustBoundaries,
     RealizedFeedbackWeights
   }
 
-  def metadata(rows_with_sources, source_report_contract, opts \\ default_callbacks()) do
-    callbacks = callbacks!(opts)
+  def metadata(rows_with_sources, source_report_contract) do
     {rows, source_paths} = rows_and_source_paths(rows_with_sources)
 
-    weighted_feedback_row_count = callbacks.weighted_feedback_row_count.(rows)
-    feedback_weight_sources = callbacks.feedback_weight_sources.(rows)
+    weighted_feedback_row_count = RealizedFeedbackWeights.weighted_row_count(rows)
+    feedback_weight_sources = RealizedFeedbackWeights.sources(rows)
     trust_boundaries = trust_boundaries(rows)
-    feedback_trust_boundaries = callbacks.feedback_trust_boundaries.(rows)
+
+    feedback_trust_boundaries =
+      OperationalTimelineFeedbackTrustBoundaries.feedback_boundaries(rows)
 
     %{
       "source_report_contract" => source_report_contract,
@@ -37,16 +39,15 @@ defmodule OrbitalDynamics.CampaignPlanner.ActivitySourceMetadata do
       "trust_boundaries" => trust_boundaries,
       "feedback_trust_boundaries" => feedback_trust_boundaries
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
-  def realized_metadata(rows_with_sources, opts \\ realized_default_callbacks()) do
-    callbacks = realized_callbacks!(opts)
+  def realized_metadata(rows_with_sources) do
     {rows, source_paths} = rows_and_source_paths(rows_with_sources)
 
-    weighted_feedback_row_count = callbacks.weighted_feedback_row_count.(rows)
-    feedback_weight_sources = callbacks.feedback_weight_sources.(rows)
-    trust_boundaries = callbacks.trust_boundaries.(rows)
+    weighted_feedback_row_count = RealizedFeedbackWeights.weighted_row_count(rows)
+    feedback_weight_sources = RealizedFeedbackWeights.sources(rows)
+    trust_boundaries = realized_activity_source_trust_boundaries(rows)
 
     %{
       "source_report_contract" => "realized_activity.v1",
@@ -65,9 +66,10 @@ defmodule OrbitalDynamics.CampaignPlanner.ActivitySourceMetadata do
         if(feedback_weight_sources == [], do: nil, else: feedback_weight_sources),
       "trust_boundary_status" => if(trust_boundaries == [], do: nil, else: "declared"),
       "trust_boundaries" => if(trust_boundaries == [], do: nil, else: trust_boundaries),
-      "feedback_trust_boundaries" => callbacks.feedback_trust_boundaries.(rows)
+      "feedback_trust_boundaries" =>
+        OperationalTimelineFeedbackTrustBoundaries.feedback_boundaries(rows)
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp rows_and_source_paths(rows_with_sources) do
@@ -79,40 +81,6 @@ defmodule OrbitalDynamics.CampaignPlanner.ActivitySourceMetadata do
       |> Enum.uniq()
 
     {rows, source_paths}
-  end
-
-  defp callbacks!(opts) do
-    %{
-      weighted_feedback_row_count: Keyword.fetch!(opts, :weighted_feedback_row_count),
-      feedback_weight_sources: Keyword.fetch!(opts, :feedback_weight_sources),
-      feedback_trust_boundaries: Keyword.fetch!(opts, :feedback_trust_boundaries)
-    }
-  end
-
-  defp realized_callbacks!(opts) do
-    %{
-      weighted_feedback_row_count: Keyword.fetch!(opts, :weighted_feedback_row_count),
-      feedback_weight_sources: Keyword.fetch!(opts, :feedback_weight_sources),
-      trust_boundaries: Keyword.fetch!(opts, :trust_boundaries),
-      feedback_trust_boundaries: Keyword.fetch!(opts, :feedback_trust_boundaries)
-    }
-  end
-
-  defp realized_default_callbacks do
-    [
-      weighted_feedback_row_count: &RealizedFeedbackWeights.weighted_row_count/1,
-      feedback_weight_sources: &RealizedFeedbackWeights.sources/1,
-      trust_boundaries: &realized_activity_source_trust_boundaries/1,
-      feedback_trust_boundaries: &RealizedFeedbackTrustBoundaries.feedback_boundaries/1
-    ]
-  end
-
-  defp default_callbacks do
-    [
-      weighted_feedback_row_count: &RealizedFeedbackWeights.weighted_row_count/1,
-      feedback_weight_sources: &RealizedFeedbackWeights.sources/1,
-      feedback_trust_boundaries: &OperationalTimelineFeedbackTrustBoundaries.feedback_boundaries/1
-    ]
   end
 
   defp realized_activity_source_trust_boundaries(rows) do
@@ -165,9 +133,5 @@ defmodule OrbitalDynamics.CampaignPlanner.ActivitySourceMetadata do
       [] -> nil
       boundaries -> boundaries
     end
-  end
-
-  defp compact_map(map) do
-    Map.reject(map, fn {_key, value} -> is_nil(value) end)
   end
 end

@@ -1,6 +1,9 @@
 defmodule OrbitalDynamics.CampaignPlanner.BuildOrchestration do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+  alias OrbitalDynamics.CampaignPlanner.RowFields
+
   alias OrbitalDynamics.Communications.{
     ContactAllocation,
     ContactContention,
@@ -23,8 +26,7 @@ defmodule OrbitalDynamics.CampaignPlanner.BuildOrchestration do
     PlanMetadata,
     ScalarValues,
     ScoreReports,
-    TimelineRanking,
-    ValueEncoding
+    TimelineRanking
   }
 
   alias OrbitalDynamics.ResourceFilter
@@ -181,7 +183,7 @@ defmodule OrbitalDynamics.CampaignPlanner.BuildOrchestration do
   end
 
   defp apply_station_calendar(candidates, campaign) do
-    station_calendar = ValueEncoding.get_key(campaign, "ground_network") || []
+    station_calendar = RowFields.get_key(campaign, "ground_network") || []
     approval_policy = Map.get(campaign, "approval_policy") || Map.get(campaign, :approval_policy)
 
     StationCalendar.overlay_contacts(candidates, station_calendar,
@@ -195,7 +197,7 @@ defmodule OrbitalDynamics.CampaignPlanner.BuildOrchestration do
       campaign
       |> Map.get("resource_summaries", [])
       |> List.wrap()
-      |> Enum.map(&ValueEncoding.stringify_keys/1)
+      |> Enum.map(&Encoding.stringify_keys/1)
 
     if summaries == [] do
       {candidates, nil}
@@ -226,7 +228,7 @@ defmodule OrbitalDynamics.CampaignPlanner.BuildOrchestration do
   end
 
   defp link_capacity_policy(campaign, policy) do
-    policy = ValueEncoding.stringify_keys(policy || %{})
+    policy = Encoding.stringify_keys(policy || %{})
 
     case required_downlink_mb(campaign) do
       value when is_number(value) -> Map.put_new(policy, "required_downlink_mb", value)
@@ -300,6 +302,6 @@ defmodule OrbitalDynamics.CampaignPlanner.BuildOrchestration do
 
   defp plan_id(study_id, generated_at) do
     "campaign_plan:" <>
-      ValueEncoding.encode_value(study_id) <> ":" <> DateTime.to_iso8601(generated_at)
+      Encoding.encode_value(study_id) <> ":" <> DateTime.to_iso8601(generated_at)
   end
 end

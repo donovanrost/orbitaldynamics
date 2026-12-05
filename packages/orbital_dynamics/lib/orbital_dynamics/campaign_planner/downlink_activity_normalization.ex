@@ -1,44 +1,45 @@
 defmodule OrbitalDynamics.CampaignPlanner.DownlinkActivityNormalization do
   @moduledoc false
 
-  alias OrbitalDynamics.CampaignPlanner.{ActivityTiming, CollectionLatencyIdentity, ScalarValues}
+  alias Orbital.Artifact.Encoding
 
-  def proposed_contacts(candidates), do: proposed_contacts(candidates, callbacks())
+  alias OrbitalDynamics.CampaignPlanner.{
+    ActivityIdentity,
+    ActivityTiming,
+    CollectionLatencyIdentity,
+    ScalarValues
+  }
 
-  def proposed_contacts(candidates, callbacks) do
+  def proposed_contacts(candidates) do
     candidates
-    |> Enum.map(&normalize(&1, callbacks))
-    |> Enum.filter(&downlink?(&1, callbacks))
+    |> Enum.map(&normalize(&1))
+    |> Enum.filter(&downlink?(&1))
     |> Enum.filter(&valid_proposed_contact?/1)
     |> Enum.map(&proposed_contact_row/1)
   end
 
-  def normalize(activity), do: normalize(activity, callbacks())
-
-  def normalize(%{} = activity, callbacks) do
+  def normalize(%{} = activity) do
     activity
     |> normalize_activity_type_alias()
-    |> normalize_activity_station_id(callbacks)
+    |> normalize_activity_station_id()
     |> normalize_activity_data_identity()
-    |> normalize_activity_time("starts_at_s", "start_s", callbacks)
-    |> normalize_activity_time("ends_at_s", "end_s", callbacks)
-    |> normalize_activity_number("estimated_throughput_mb", callbacks)
-    |> normalize_activity_number("planned_throughput_mb", callbacks)
-    |> normalize_activity_number("capacity_adjusted_throughput_mb", callbacks)
-    |> normalize_activity_number("station_capacity_fraction", callbacks)
-    |> normalize_activity_number("score", callbacks)
-    |> normalize_activity_throughput_model(callbacks)
-    |> normalize_inferred_provider_downlink(callbacks)
+    |> normalize_activity_time("starts_at_s", "start_s")
+    |> normalize_activity_time("ends_at_s", "end_s")
+    |> normalize_activity_number("estimated_throughput_mb")
+    |> normalize_activity_number("planned_throughput_mb")
+    |> normalize_activity_number("capacity_adjusted_throughput_mb")
+    |> normalize_activity_number("station_capacity_fraction")
+    |> normalize_activity_number("score")
+    |> normalize_activity_throughput_model()
+    |> normalize_inferred_provider_downlink()
   end
 
-  def normalize(activity, _callbacks), do: activity
+  def normalize(activity), do: activity
 
-  def downlink?(activity), do: downlink?(activity, callbacks())
-
-  def downlink?(%{"type" => "downlink"}, _callbacks), do: true
-  def downlink?(%{"type" => "planned_contact", "direction" => "downlink"}, _callbacks), do: true
-  def downlink?(%{"type" => "contact", "direction" => "downlink"}, _callbacks), do: true
-  def downlink?(activity, callbacks), do: provider_downlink_activity?(activity, callbacks)
+  def downlink?(%{"type" => "downlink"}), do: true
+  def downlink?(%{"type" => "planned_contact", "direction" => "downlink"}), do: true
+  def downlink?(%{"type" => "contact", "direction" => "downlink"}), do: true
+  def downlink?(activity), do: provider_downlink_activity?(activity)
 
   def command_feedback?(activity) do
     Map.has_key?(activity, "command_success") or Map.has_key?(activity, "command_result")
@@ -61,15 +62,15 @@ defmodule OrbitalDynamics.CampaignPlanner.DownlinkActivityNormalization do
       is_map(Map.get(activity, "cadence_import"))
   end
 
-  defp normalize_activity_station_id(%{"ground_station_id" => station_id} = activity, _callbacks)
+  defp normalize_activity_station_id(%{"ground_station_id" => station_id} = activity)
        when not is_nil(station_id),
        do: activity
 
-  defp normalize_activity_station_id(%{"station_id" => station_id} = activity, _callbacks)
+  defp normalize_activity_station_id(%{"station_id" => station_id} = activity)
        when not is_nil(station_id),
        do: Map.put(activity, "ground_station_id", station_id)
 
-  defp normalize_activity_station_id(activity, _callbacks) do
+  defp normalize_activity_station_id(activity) do
     case nested_ground_station_id(activity) do
       nil -> activity
       station_id -> Map.put(activity, "ground_station_id", station_id)
@@ -132,45 +133,40 @@ defmodule OrbitalDynamics.CampaignPlanner.DownlinkActivityNormalization do
     end)
   end
 
-  defp normalize_activity_time(activity, canonical_key, alternate_key, callbacks) do
-    numeric_or_nil = Keyword.fetch!(callbacks, :numeric_or_nil)
-
-    case {numeric_or_nil.(Map.get(activity, canonical_key)),
-          numeric_or_nil.(Map.get(activity, alternate_key))} do
+  defp normalize_activity_time(activity, canonical_key, alternate_key) do
+    case {ScalarValues.numeric_or_nil(Map.get(activity, canonical_key)),
+          ScalarValues.numeric_or_nil(Map.get(activity, alternate_key))} do
       {value, _alternate} when is_number(value) -> Map.put(activity, canonical_key, value)
       {nil, value} when is_number(value) -> Map.put(activity, canonical_key, value)
       _values -> activity
     end
   end
 
-  defp normalize_activity_number(activity, key, callbacks) do
-    numeric_or_nil = Keyword.fetch!(callbacks, :numeric_or_nil)
-
-    case numeric_or_nil.(Map.get(activity, key)) do
+  defp normalize_activity_number(activity, key) do
+    case ScalarValues.numeric_or_nil(Map.get(activity, key)) do
       value when is_number(value) -> Map.put(activity, key, value)
       _value -> activity
     end
   end
 
   defp normalize_activity_throughput_model(
-         %{"throughput_model" => %{} = throughput_model} = activity,
-         callbacks
+         %{"throughput_model" => %{} = throughput_model} = activity
        ) do
     throughput_model =
       throughput_model
-      |> normalize_activity_number("estimated_throughput_mb", callbacks)
-      |> normalize_activity_number("planned_throughput_mb", callbacks)
-      |> normalize_activity_number("capacity_adjusted_throughput_mb", callbacks)
-      |> normalize_activity_number("station_capacity_fraction", callbacks)
-      |> normalize_activity_number("required_downlink_mb", callbacks)
+      |> normalize_activity_number("estimated_throughput_mb")
+      |> normalize_activity_number("planned_throughput_mb")
+      |> normalize_activity_number("capacity_adjusted_throughput_mb")
+      |> normalize_activity_number("station_capacity_fraction")
+      |> normalize_activity_number("required_downlink_mb")
 
     Map.put(activity, "throughput_model", throughput_model)
   end
 
-  defp normalize_activity_throughput_model(activity, _callbacks), do: activity
+  defp normalize_activity_throughput_model(activity), do: activity
 
-  defp normalize_inferred_provider_downlink(activity, callbacks) do
-    if provider_downlink_activity?(activity, callbacks) do
+  defp normalize_inferred_provider_downlink(activity) do
+    if provider_downlink_activity?(activity) do
       activity
       |> Map.put_new("type", "downlink")
       |> Map.put_new("direction", "downlink")
@@ -188,19 +184,16 @@ defmodule OrbitalDynamics.CampaignPlanner.DownlinkActivityNormalization do
 
   defp normalize_activity_type_alias(activity), do: activity
 
-  defp provider_downlink_activity?(activity, callbacks) do
-    activity_ground_station_id = Keyword.fetch!(callbacks, :activity_ground_station_id)
-    activity_raw_start = Keyword.fetch!(callbacks, :activity_raw_start)
-    activity_raw_end = Keyword.fetch!(callbacks, :activity_raw_end)
+  defp provider_downlink_activity?(activity) do
     type = Map.get(activity, "type") || Map.get(activity, "activity_type")
     direction = activity_direction(activity)
 
     type in [nil, "contact", "planned_contact"] and
       direction in [nil, "downlink"] and
       not command_feedback?(activity) and
-      not is_nil(activity_ground_station_id.(activity)) and
-      is_number(activity_raw_start.(activity)) and
-      is_number(activity_raw_end.(activity))
+      not is_nil(ActivityIdentity.ground_station_id(activity)) and
+      is_number(ActivityTiming.activity_raw_start(activity)) and
+      is_number(ActivityTiming.activity_raw_end(activity))
   end
 
   defp activity_direction(activity), do: normalized_status_token(Map.get(activity, "direction"))
@@ -222,16 +215,44 @@ defmodule OrbitalDynamics.CampaignPlanner.DownlinkActivityNormalization do
 
   defp normalized_status_token(status), do: status
 
-  defp callbacks,
-    do: [
-      numeric_or_nil: &ScalarValues.numeric_or_nil/1,
-      activity_ground_station_id: &activity_ground_station_id/1,
-      activity_raw_start: &ActivityTiming.activity_raw_start/1,
-      activity_raw_end: &ActivityTiming.activity_raw_end/1
-    ]
+  def event_ground_station_id(event) do
+    case Encoding.encode_value(
+           Map.get(event, "ground_station_id") || Map.get(event, "station_id") ||
+             nested_ground_station_id(event)
+         ) do
+      value when is_binary(value) and value != "" -> value
+      _value -> nil
+    end
+  end
 
-  defp activity_ground_station_id(activity) do
-    Map.get(activity, "ground_station_id") || Map.get(activity, "station_id") ||
-      nested_ground_station_id(activity)
+  def activity_mb(activity) do
+    activity_capacity =
+      ScalarValues.numeric_or_nil(Map.get(activity, "capacity_adjusted_throughput_mb"))
+
+    model_capacity =
+      ScalarValues.numeric_or_nil(
+        get_in(activity, ["throughput_model", "capacity_adjusted_throughput_mb"])
+      )
+
+    cond do
+      is_number(activity_capacity) ->
+        activity_capacity * 1.0
+
+      is_number(model_capacity) ->
+        model_capacity * 1.0
+
+      true ->
+        throughput_mb =
+          ScalarValues.numeric_or_nil(Map.get(activity, "estimated_throughput_mb")) ||
+            ScalarValues.numeric_or_nil(Map.get(activity, "planned_throughput_mb")) || 0.0
+
+        station_capacity_fraction =
+          ScalarValues.numeric_or_nil(
+            get_in(activity, ["throughput_model", "station_capacity_fraction"])
+          ) ||
+            ScalarValues.numeric_or_nil(Map.get(activity, "station_capacity_fraction")) || 1.0
+
+        throughput_mb * station_capacity_fraction
+    end
   end
 end

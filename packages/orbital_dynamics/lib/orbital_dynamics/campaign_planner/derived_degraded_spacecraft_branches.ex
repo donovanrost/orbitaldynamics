@@ -9,8 +9,7 @@ defmodule OrbitalDynamics.CampaignPlanner.DerivedDegradedSpacecraftBranches do
     BranchOperationalFeedback,
     MissionStateResourceSources,
     RepairRealizedState,
-    ScalarValues,
-    ValueEncoding
+    ScalarValues
   }
 
   alias OrbitalDynamics.CampaignEvidence.Feedback.Normalization
@@ -44,7 +43,7 @@ defmodule OrbitalDynamics.CampaignPlanner.DerivedDegradedSpacecraftBranches do
     spacecraft_states =
       mission_state
       |> Map.get("spacecraft_states", [])
-      |> Enum.map(&ValueEncoding.stringify_keys/1)
+      |> Enum.map(&Encoding.stringify_keys/1)
       |> Enum.map(&normalize_degraded_spacecraft_state/1)
       |> Enum.filter(fn state ->
         Map.get(state, "mode") in ["degraded", "degraded_mode", "safe"] or
@@ -55,7 +54,7 @@ defmodule OrbitalDynamics.CampaignPlanner.DerivedDegradedSpacecraftBranches do
     degradation_states =
       mission_state
       |> Map.get("degradations", [])
-      |> Enum.map(&ValueEncoding.stringify_keys/1)
+      |> Enum.map(&Encoding.stringify_keys/1)
       |> Enum.map(fn degradation ->
         %{
           "scenario_id" => degraded_state_identity(degradation),
@@ -203,7 +202,7 @@ defmodule OrbitalDynamics.CampaignPlanner.DerivedDegradedSpacecraftBranches do
   defp normalize_degraded_spacecraft_state_identity(state) do
     ["scenario_id", "spacecraft_id", "id"]
     |> Enum.reduce(state, fn field, acc ->
-      case ValueEncoding.encode_value(Map.get(acc, field)) do
+      case Encoding.encode_value(Map.get(acc, field)) do
         value when value in [nil, ""] -> acc
         value -> Map.put(acc, field, value)
       end
@@ -229,7 +228,7 @@ defmodule OrbitalDynamics.CampaignPlanner.DerivedDegradedSpacecraftBranches do
   end
 
   defp degraded_state_identity(state) do
-    case ValueEncoding.encode_value(
+    case Encoding.encode_value(
            Map.get(state, "scenario_id") || Map.get(state, "spacecraft_id") ||
              Map.get(state, "id")
          ) do
@@ -239,7 +238,7 @@ defmodule OrbitalDynamics.CampaignPlanner.DerivedDegradedSpacecraftBranches do
   end
 
   defp degraded_state_mode(state, default) do
-    case ValueEncoding.encode_value(Map.get(state, "mode", default)) do
+    case Encoding.encode_value(Map.get(state, "mode", default)) do
       value when value in [nil, ""] -> default
       value -> value
     end
@@ -248,7 +247,7 @@ defmodule OrbitalDynamics.CampaignPlanner.DerivedDegradedSpacecraftBranches do
   defp resource_summary_degradation_states(mission_state) do
     mission_state
     |> MissionStateResourceSources.summary_inputs()
-    |> Enum.map(&ValueEncoding.stringify_keys/1)
+    |> Enum.map(&Encoding.stringify_keys/1)
     |> Enum.map(&Normalization.normalize_resource_availability_aliases/1)
     |> Enum.map(&RepairRealizedState.spacecraft_state_booleans/1)
     |> Enum.filter(fn summary ->

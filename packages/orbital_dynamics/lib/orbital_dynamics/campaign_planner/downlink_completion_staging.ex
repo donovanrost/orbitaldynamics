@@ -1,6 +1,10 @@
 defmodule OrbitalDynamics.CampaignPlanner.DownlinkCompletionStaging do
   @moduledoc false
 
+  alias OrbitalDynamics.CampaignPlanner.ScalarValues
+
+  alias Orbital.Artifact.Encoding
+
   alias OrbitalDynamics.CampaignPlanner.{
     ActivityIdentity,
     ActivityTiming,
@@ -8,7 +12,6 @@ defmodule OrbitalDynamics.CampaignPlanner.DownlinkCompletionStaging do
     DownlinkCompletionAddition,
     DownlinkCompletionCandidates,
     DownlinkObjectiveRequirements,
-    PriorActivityContext,
     ProviderResultValues,
     RepairCandidateDiff,
     ScoreTermIdentifiers
@@ -22,46 +25,26 @@ defmodule OrbitalDynamics.CampaignPlanner.DownlinkCompletionStaging do
         source_candidate_activities,
         candidate_diff_by_replacement_id
       ) do
-    stage(
-      candidate_plan,
-      warnings,
-      event,
-      request,
-      source_candidate_activities,
-      candidate_diff_by_replacement_id,
-      callbacks()
-    )
-  end
-
-  def stage(
-        candidate_plan,
-        warnings,
-        event,
-        request,
-        source_candidate_activities,
-        candidate_diff_by_replacement_id,
-        candidate_callbacks
-      ) do
     required_downlink_mb = required_downlink_mb(event, request)
 
     current_downlink_mb =
       case Map.get(event, "planned_downlink_mb") do
         value when is_number(value) -> value
-        _value -> planned_downlink_mb(candidate_plan["activities"], event, candidate_callbacks)
+        _value -> planned_downlink_mb(candidate_plan["activities"], event)
       end
 
     required_contacts =
       event
       |> Map.get(
         "required_contacts",
-        required_downlink_contacts(request, candidate_callbacks)
+        required_downlink_contacts(request)
       )
       |> ceil_count()
 
     current_contacts =
       case Map.get(event, "planned_contacts") do
         value when is_number(value) -> ceil_count(value)
-        _value -> current_contacts(candidate_plan["activities"], event, candidate_callbacks)
+        _value -> current_contacts(candidate_plan["activities"], event)
       end
 
     needed_contacts = max(required_contacts - current_contacts, 0)
@@ -81,8 +64,7 @@ defmodule OrbitalDynamics.CampaignPlanner.DownlinkCompletionStaging do
         request,
         candidate_plan,
         needed_contacts,
-        needed_downlink_mb,
-        candidate_callbacks
+        needed_downlink_mb
       )
       |> apply_selection(
         candidate_plan,
@@ -92,42 +74,19 @@ defmodule OrbitalDynamics.CampaignPlanner.DownlinkCompletionStaging do
         %{
           "required_downlink_mb" => required_downlink_mb,
           "planned_downlink_mb" => current_downlink_mb
-        },
-        candidate_callbacks
+        }
       )
     end
   end
 
-  defp current_contacts(activities, event, candidate_callbacks) do
+  defp current_contacts(activities, event) do
     activities
-    |> Enum.map(&stringify_keys/1)
+    |> Enum.map(&Encoding.stringify_keys/1)
     |> Enum.count(
-      &(downlink_activity?(&1, candidate_callbacks) and
-          downlink_completion_event_match?(&1, event, candidate_callbacks))
+      &(downlink_activity?(&1) and
+          downlink_completion_event_match?(&1, event))
     )
   end
-
-  defp stringify_keys(%_struct{} = struct), do: struct |> Map.from_struct() |> stringify_keys()
-
-  defp stringify_keys(%{} = map) do
-    Map.new(map, fn {key, value} -> {encode_value(key), stringify_keys(value)} end)
-  end
-
-  defp stringify_keys(values) when is_list(values), do: Enum.map(values, &stringify_keys/1)
-  defp stringify_keys(value), do: encode_value(value)
-
-  defp encode_value(%_struct{} = struct), do: struct |> Map.from_struct() |> encode_value()
-
-  defp encode_value(%{} = map) do
-    Map.new(map, fn {key, value} -> {encode_value(key), encode_value(value)} end)
-  end
-
-  defp encode_value(values) when is_list(values), do: Enum.map(values, &encode_value/1)
-  defp encode_value(value) when is_tuple(value), do: value |> Tuple.to_list() |> encode_value()
-  defp encode_value(nil), do: nil
-  defp encode_value(value) when is_boolean(value), do: value
-  defp encode_value(value) when is_atom(value), do: Atom.to_string(value)
-  defp encode_value(value), do: value
 
   defp ceil_count(value) when is_integer(value), do: max(value, 0)
   defp ceil_count(value) when is_float(value), do: value |> Float.ceil() |> trunc() |> max(0)
@@ -139,20 +98,17 @@ defmodule OrbitalDynamics.CampaignPlanner.DownlinkCompletionStaging do
          request,
          candidate_plan,
          needed_contacts,
-         needed_downlink_mb,
-         candidate_callbacks
+         needed_downlink_mb
        ) do
     source_candidate_activities
     |> DownlinkCompletionCandidates.candidates(
       event,
-      request,
-      candidate_callbacks
+      request
     )
     |> select_candidates(
-      occupied_activities(candidate_plan["activities"], event, candidate_callbacks),
+      occupied_activities(candidate_plan["activities"], event),
       needed_contacts,
-      needed_downlink_mb,
-      candidate_callbacks
+      needed_downlink_mb
     )
   end
 
@@ -162,8 +118,7 @@ defmodule OrbitalDynamics.CampaignPlanner.DownlinkCompletionStaging do
          warnings,
          _event,
          _candidate_diffs,
-         _context,
-         _callbacks
+         _context
        ) do
     {candidate_plan,
      ["downlink completion gap not staged: no_validated_candidate_window" | warnings]}
@@ -175,10 +130,9 @@ defmodule OrbitalDynamics.CampaignPlanner.DownlinkCompletionStaging do
          warnings,
          event,
          candidate_diff_by_replacement_id,
-         throughput_context,
-         candidate_callbacks
+         throughput_context
        ) do
-    staged_downlink_mb = planned_downlink_mb(downlinks, event, candidate_callbacks)
+    staged_downlink_mb = planned_downlink_mb(downlinks, event)
     throughput_context = Map.put(throughput_context, "staged_downlink_mb", staged_downlink_mb)
 
     additions =
@@ -195,8 +149,8 @@ defmodule OrbitalDynamics.CampaignPlanner.DownlinkCompletionStaging do
     {candidate_plan, warnings}
   end
 
-  defp occupied_activities(activities, event, candidate_callbacks) do
-    ignored_ids = provider_failed_downlink_activity_ids(event, candidate_callbacks)
+  defp occupied_activities(activities, event) do
+    ignored_ids = provider_failed_downlink_activity_ids(event)
 
     if MapSet.size(ignored_ids) == 0 do
       activities
@@ -205,10 +159,7 @@ defmodule OrbitalDynamics.CampaignPlanner.DownlinkCompletionStaging do
     end
   end
 
-  defp provider_failed_downlink_activity_ids(
-         %{"contact_result" => result} = event,
-         candidate_callbacks
-       ) do
+  defp provider_failed_downlink_activity_ids(%{"contact_result" => result} = event) do
     if provider_result_failure_value?(result) do
       [
         event["missed_downlink_activity_id"],
@@ -220,35 +171,35 @@ defmodule OrbitalDynamics.CampaignPlanner.DownlinkCompletionStaging do
         event["source_contact"],
         event["source_contacts"]
       ]
-      |> Enum.flat_map(&split_activity_ids(&1, candidate_callbacks))
+      |> Enum.flat_map(&split_activity_ids(&1))
       |> MapSet.new()
     else
       MapSet.new()
     end
   end
 
-  defp provider_failed_downlink_activity_ids(_event, _callbacks), do: MapSet.new()
+  defp provider_failed_downlink_activity_ids(_event), do: MapSet.new()
 
-  defp split_activity_ids(value, _callbacks) when is_binary(value) do
+  defp split_activity_ids(value) when is_binary(value) do
     value
     |> String.split(",", trim: true)
     |> Enum.map(&String.trim/1)
     |> Enum.reject(&(&1 == ""))
   end
 
-  defp split_activity_ids(values, candidate_callbacks) when is_list(values) do
-    Enum.flat_map(values, &split_activity_ids(&1, candidate_callbacks))
+  defp split_activity_ids(values) when is_list(values) do
+    Enum.flat_map(values, &split_activity_ids(&1))
   end
 
-  defp split_activity_ids(%{} = value, candidate_callbacks) do
+  defp split_activity_ids(%{} = value) do
     value
     |> ScoreTermIdentifiers.activity_id_values()
-    |> Enum.flat_map(&split_activity_ids(&1, candidate_callbacks))
+    |> Enum.flat_map(&split_activity_ids(&1))
   end
 
-  defp split_activity_ids(_value, _callbacks), do: []
+  defp split_activity_ids(_value), do: []
 
-  defp select_candidates(candidates, occupied_activities, needed_count, needed_mb, _callbacks) do
+  defp select_candidates(candidates, occupied_activities, needed_count, needed_mb) do
     candidates
     |> Enum.reduce_while({[], occupied_activities, 0.0}, fn candidate, {selected, occupied, mb} ->
       cond do
@@ -302,53 +253,20 @@ defmodule OrbitalDynamics.CampaignPlanner.DownlinkCompletionStaging do
     RepairCandidateDiff.match(rows, scope)
   end
 
-  defp callbacks do
-    [
-      normalize_downlink_activity: &DownlinkActivityNormalization.normalize/1,
-      downlink_activity?: &DownlinkActivityNormalization.downlink?/1,
-      within_remaining_horizon?: &ActivityTiming.within_remaining_horizon?/2,
-      default_strategy_horizon: &default_strategy_horizon/1,
-      candidate_score: &candidate_score/1,
-      activity_start: &ActivityTiming.activity_start/1,
-      activity_end: &ActivityTiming.activity_end/1,
-      activity_id: &ActivityIdentity.activity_id/1,
-      event_ground_station_id: &event_ground_station_id/1,
-      activity_ground_station_id: &ActivityIdentity.ground_station_id/1
-    ]
-  end
-
-  defp default_strategy_horizon(request) do
-    ActivityTiming.remaining_horizon(
-      request.prior_plan,
-      request.remaining_horizon,
-      request.current_epoch_s
-    )
-  end
-
-  defp candidate_score(candidate),
-    do: numeric_or_nil(Map.get(candidate, "score")) || 0.0
-
-  defp event_ground_station_id(event) do
-    case encode_value(
-           Map.get(event, "ground_station_id") || Map.get(event, "station_id") ||
-             DownlinkActivityNormalization.nested_ground_station_id(event)
-         ) do
-      value when is_binary(value) and value != "" -> value
-      _value -> nil
-    end
-  end
-
   defp activity_id(activity),
-    do: ActivityIdentity.activity_id(activity, encode_value: &encode_value/1)
+    do: ActivityIdentity.activity_id(activity)
 
   defp provider_result_failure_value?(result),
     do: ProviderResultValues.success_value(result) == :failure
 
   defp downlink_activity_mb(activity) do
-    activity_capacity = numeric_or_nil(Map.get(activity, "capacity_adjusted_throughput_mb"))
+    activity_capacity =
+      ScalarValues.numeric_or_nil(Map.get(activity, "capacity_adjusted_throughput_mb"))
 
     model_capacity =
-      numeric_or_nil(get_in(activity, ["throughput_model", "capacity_adjusted_throughput_mb"]))
+      ScalarValues.numeric_or_nil(
+        get_in(activity, ["throughput_model", "capacity_adjusted_throughput_mb"])
+      )
 
     cond do
       is_number(activity_capacity) ->
@@ -359,48 +277,32 @@ defmodule OrbitalDynamics.CampaignPlanner.DownlinkCompletionStaging do
 
       true ->
         throughput_mb =
-          numeric_or_nil(Map.get(activity, "estimated_throughput_mb")) ||
-            numeric_or_nil(Map.get(activity, "planned_throughput_mb")) || 0.0
+          ScalarValues.numeric_or_nil(Map.get(activity, "estimated_throughput_mb")) ||
+            ScalarValues.numeric_or_nil(Map.get(activity, "planned_throughput_mb")) || 0.0
 
         station_capacity_fraction =
-          numeric_or_nil(get_in(activity, ["throughput_model", "station_capacity_fraction"])) ||
-            numeric_or_nil(Map.get(activity, "station_capacity_fraction")) || 1.0
+          ScalarValues.numeric_or_nil(
+            get_in(activity, ["throughput_model", "station_capacity_fraction"])
+          ) ||
+            ScalarValues.numeric_or_nil(Map.get(activity, "station_capacity_fraction")) || 1.0
 
         throughput_mb * station_capacity_fraction
     end
   end
 
-  defp numeric_or_nil(nil), do: nil
-  defp numeric_or_nil(value) when is_integer(value) or is_float(value), do: value
+  defp downlink_activity?(activity), do: DownlinkActivityNormalization.downlink?(activity)
 
-  defp numeric_or_nil(value) when is_binary(value) do
-    case Float.parse(value) do
-      {number, ""} -> number
-      _error -> nil
-    end
-  end
-
-  defp numeric_or_nil(_value), do: nil
-
-  defp downlink_activity?(activity, candidate_callbacks) do
-    downlink_activity? = Keyword.fetch!(candidate_callbacks, :downlink_activity?)
-
-    downlink_activity?.(activity)
-  end
-
-  defp downlink_completion_event_match?(candidate, event, candidate_callbacks) do
+  defp downlink_completion_event_match?(candidate, event) do
     DownlinkCompletionCandidates.event_match?(
       candidate,
-      event,
-      candidate_callbacks
+      event
     )
   end
 
-  defp required_downlink_contacts(request, candidate_callbacks) do
+  defp required_downlink_contacts(request) do
     DownlinkObjectiveRequirements.required_contacts(
       request.mission_state,
-      request.prior_plan,
-      downlink_objective_requirement_callbacks(candidate_callbacks)
+      request.prior_plan
     )
   end
 
@@ -409,10 +311,7 @@ defmodule OrbitalDynamics.CampaignPlanner.DownlinkCompletionStaging do
   end
 
   defp objective_required_downlink_mb(%{} = objective) do
-    DownlinkObjectiveRequirements.required_mb(
-      objective,
-      downlink_objective_requirement_callbacks()
-    )
+    DownlinkObjectiveRequirements.required_mb(objective)
   end
 
   defp objective_required_downlink_mb(_objective), do: nil
@@ -429,46 +328,13 @@ defmodule OrbitalDynamics.CampaignPlanner.DownlinkCompletionStaging do
   end
 
   defp downlink_completion_objectives(mission_state) do
-    DownlinkObjectiveRequirements.objectives(
-      mission_state,
-      downlink_objective_requirement_callbacks()
-    )
+    DownlinkObjectiveRequirements.objectives(mission_state)
   end
 
-  defp objective_number_from_fields(objective, fields) do
-    Enum.find_value(fields, fn field ->
-      case numeric_or_nil(Map.get(objective, field)) do
-        value when is_number(value) -> value
-        _value -> nil
-      end
-    end)
-  end
-
-  defp planned_downlink_mb(activities, objective, candidate_callbacks) do
+  defp planned_downlink_mb(activities, objective) do
     DownlinkObjectiveRequirements.planned_mb(
       activities,
-      objective,
-      downlink_objective_requirement_callbacks(candidate_callbacks)
+      objective
     )
   end
-
-  defp downlink_objective_requirement_callbacks(candidate_callbacks) do
-    downlink_objective_requirement_callbacks() ++
-      [
-        prior_plan_activities: &prior_plan_activities/1,
-        downlink_activity?: &downlink_activity?(&1, candidate_callbacks),
-        downlink_completion_event_match?:
-          &downlink_completion_event_match?(&1, &2, candidate_callbacks),
-        downlink_activity_mb: &downlink_activity_mb/1
-      ]
-  end
-
-  defp downlink_objective_requirement_callbacks,
-    do: [
-      stringify_keys: &stringify_keys/1,
-      encode_value: &encode_value/1,
-      objective_number_from_fields: &objective_number_from_fields/2
-    ]
-
-  defp prior_plan_activities(prior_plan), do: PriorActivityContext.activities(prior_plan)
 end

@@ -1,8 +1,12 @@
 defmodule OrbitalDynamics.CampaignPlanner.BranchGenerationPolicy do
   @moduledoc false
 
+  alias OrbitalDynamics.CampaignPlanner.ScalarValues
+
+  alias Orbital.Artifact.Encoding
+
   def build(request) do
-    policy = stringify_keys(get_key(request, :branch_generation_policy) || %{})
+    policy = Encoding.stringify_keys(get_key(request, :branch_generation_policy) || %{})
     urgent_priority_threshold = numeric_policy_value(policy, "urgent_priority_threshold", 8.0)
 
     derive? =
@@ -57,7 +61,7 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchGenerationPolicy do
   end
 
   defp numeric_policy_value(policy, key, default) do
-    case numeric_or_nil(Map.get(policy, key)) do
+    case ScalarValues.numeric_or_nil(Map.get(policy, key)) do
       value when is_number(value) -> value
       _value -> default
     end
@@ -94,18 +98,6 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchGenerationPolicy do
 
   defp json_boolean_value(_value), do: nil
 
-  defp numeric_or_nil(nil), do: nil
-  defp numeric_or_nil(value) when is_integer(value) or is_float(value), do: value
-
-  defp numeric_or_nil(value) when is_binary(value) do
-    case Float.parse(value) do
-      {number, ""} -> number
-      _error -> nil
-    end
-  end
-
-  defp numeric_or_nil(_value), do: nil
-
   defp get_key(nil, _key), do: nil
 
   defp get_key(%{} = map, key) when is_atom(key),
@@ -118,33 +110,4 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchGenerationPolicy do
       :error -> Map.get(map, alias_key)
     end
   end
-
-  defp stringify_keys(%_struct{} = struct), do: struct |> Map.from_struct() |> stringify_keys()
-
-  defp stringify_keys(%{} = map) do
-    Map.new(map, fn {key, value} -> {encode_value(key), stringify_keys(value)} end)
-  end
-
-  defp stringify_keys(values) when is_list(values), do: Enum.map(values, &stringify_keys/1)
-  defp stringify_keys(value), do: encode_value(value)
-
-  defp encode_value(%_{} = struct), do: struct |> Map.from_struct() |> encode_value()
-
-  defp encode_value(%{} = map) do
-    Map.new(map, fn {key, value} -> {encode_value(key), encode_value(value)} end)
-  end
-
-  defp encode_value(values) when is_list(values) do
-    if Keyword.keyword?(values) do
-      Map.new(values, fn {key, value} -> {encode_value(key), encode_value(value)} end)
-    else
-      Enum.map(values, &encode_value/1)
-    end
-  end
-
-  defp encode_value(value) when is_tuple(value), do: value |> Tuple.to_list() |> encode_value()
-  defp encode_value(nil), do: nil
-  defp encode_value(value) when is_boolean(value), do: value
-  defp encode_value(value) when is_atom(value), do: Atom.to_string(value)
-  defp encode_value(value), do: value
 end

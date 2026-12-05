@@ -1,7 +1,9 @@
 defmodule OrbitalDynamics.CampaignPlanner.ScoreReports do
   @moduledoc false
 
-  alias OrbitalDynamics.CampaignPlanner.{ScalarValues, ValueEncoding}
+  alias Orbital.Artifact.Encoding
+
+  alias OrbitalDynamics.CampaignPlanner.ScalarValues
 
   def objective_tradeoff_report(timelines, policy, model_limits) do
     best_score =
@@ -151,7 +153,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ScoreReports do
 
   defp score_term_row_id(scenario_id, rank, term_key) do
     ["score_term", scenario_id, rank, term_key]
-    |> Enum.map(&ValueEncoding.encode_value/1)
+    |> Enum.map(&Encoding.encode_value/1)
     |> Enum.join(":")
   end
 end

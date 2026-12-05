@@ -3,13 +3,11 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffPressureEvents do
   Derives pressure events and branches from timeline-diff review rows.
   """
 
+  alias Orbital.Lineage.Branch
+
   alias Orbital.Artifact.Encoding
 
-  alias OrbitalDynamics.CampaignPlanner.{
-    ScalarValues,
-    TimelineDiffFields,
-    ValueEncoding
-  }
+  alias OrbitalDynamics.CampaignPlanner.{ScalarValues, TimelineDiffFields}
 
   alias OrbitalDynamics.CampaignPlanner.TimelineDiffCollectionLatency, as: Latency
   alias OrbitalDynamics.CampaignPlanner.TimelineDiffCommandFeedbackEvents, as: Command
@@ -35,8 +33,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffPressureEvents do
           index
 
       %{
-        "id" =>
-          "derived_timeline_diff_#{ValueEncoding.branch_id_fragment(status)}_#{ValueEncoding.branch_id_fragment(identity)}",
+        "id" => "derived_timeline_diff_#{Branch.fragment(status)}_#{Branch.fragment(identity)}",
         "label" => "Derived timeline diff #{status} #{identity}",
         "events" => [event],
         "metadata" =>

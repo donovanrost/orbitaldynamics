@@ -1,16 +1,11 @@
 defmodule OrbitalDynamics.CampaignPlanner.TargetPriorityFeedbackEvents do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias OrbitalDynamics.CampaignEvidence.Feedback.TrustBoundaries
 
-  alias OrbitalDynamics.CampaignPlanner.{ValueEncoding}
-
   def events(priorities, target_ids, threshold, horizon_end_s, trust_boundary)
-      when is_map(priorities) do
-    events(priorities, target_ids, threshold, horizon_end_s, trust_boundary, callbacks())
-  end
-
-  def events(priorities, target_ids, threshold, horizon_end_s, trust_boundary, callbacks)
       when is_map(priorities) do
     priorities
     |> Enum.flat_map(fn
@@ -18,7 +13,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TargetPriorityFeedbackEvents do
         if high_priority?(priority, threshold) do
           Enum.map(
             target_ids,
-            &event(&1, priority, "default", horizon_end_s, trust_boundary, callbacks)
+            &event(&1, priority, "default", horizon_end_s, trust_boundary)
           )
         else
           []
@@ -26,7 +21,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TargetPriorityFeedbackEvents do
 
       {target_id, priority} ->
         if target_id in target_ids and high_priority?(priority, threshold) do
-          [event(target_id, priority, "target", horizon_end_s, trust_boundary, callbacks)]
+          [event(target_id, priority, "target", horizon_end_s, trust_boundary)]
         else
           []
         end
@@ -40,7 +35,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TargetPriorityFeedbackEvents do
 
   def high_priority?(_priority, _threshold), do: false
 
-  defp event(target_id, priority, source_scope, horizon_end_s, trust_boundary, callbacks) do
+  defp event(target_id, priority, source_scope, horizon_end_s, trust_boundary) do
     %{
       "type" => "target_priority_feedback",
       "target_id" => target_id,
@@ -55,33 +50,13 @@ defmodule OrbitalDynamics.CampaignPlanner.TargetPriorityFeedbackEvents do
         feedback_event_trust_boundary(
           trust_boundary,
           "target_priority_overrides",
-          target_id || "default",
-          callbacks
+          target_id || "default"
         )
     }
-    |> compact_map(callbacks)
-  end
-
-  defp compact_map(map, callbacks) do
-    callbacks
-    |> Keyword.fetch!(:compact_map)
-    |> then(& &1.(map))
-  end
-
-  defp feedback_event_trust_boundary(trust_boundary, field, key, callbacks) do
-    callbacks
-    |> Keyword.fetch!(:feedback_event_trust_boundary)
-    |> then(& &1.(trust_boundary, field, key))
+    |> Encoding.compact_map()
   end
 
   defp feedback_event_trust_boundary(trust_boundary, field, key) do
     TrustBoundaries.event_boundary(trust_boundary, field, key)
-  end
-
-  defp callbacks do
-    [
-      compact_map: &ValueEncoding.compact_map/1,
-      feedback_event_trust_boundary: &feedback_event_trust_boundary/3
-    ]
   end
 end

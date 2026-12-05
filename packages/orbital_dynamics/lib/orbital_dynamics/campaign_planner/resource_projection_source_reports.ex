@@ -1,10 +1,12 @@
 defmodule OrbitalDynamics.CampaignPlanner.ResourceProjectionSourceReports do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   # Resource projection reports, flow summaries and the result artifact
   # wrappers that carry candidate refresh source reports.
 
-  alias OrbitalDynamics.CampaignPlanner.{StrategyCandidateSource, ValueEncoding}
+  alias OrbitalDynamics.CampaignPlanner.StrategyCandidateSource
   alias OrbitalDynamics.CampaignPlanner.SourceEntries
 
   @artifact_keys ["source_result_artifact", "result_artifact"]
@@ -22,16 +24,16 @@ defmodule OrbitalDynamics.CampaignPlanner.ResourceProjectionSourceReports do
   def flow_summary_result_artifacts(mission_state, artifact_key)
       when artifact_key in @artifact_keys do
     (mission_state || %{})
-    |> ValueEncoding.stringify_keys()
+    |> Encoding.stringify_keys()
     |> Map.get(artifact_key)
     |> List.wrap()
     |> Enum.filter(&is_map/1)
     |> Enum.flat_map(fn artifact ->
       artifact =
         artifact
-        |> ValueEncoding.stringify_keys()
+        |> Encoding.stringify_keys()
         |> Map.take(wrapper_payload_keys())
-        |> ValueEncoding.compact_map()
+        |> Encoding.compact_map()
 
       if Enum.any?(source_report_payload_keys(), &Map.has_key?(artifact, &1)) do
         [

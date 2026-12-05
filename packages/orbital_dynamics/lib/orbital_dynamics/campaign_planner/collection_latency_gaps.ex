@@ -10,20 +10,13 @@ defmodule OrbitalDynamics.CampaignPlanner.CollectionLatencyGaps do
   alias OrbitalDynamics.CampaignPlanner.DownlinkActivityNormalization
   alias OrbitalDynamics.CampaignPlanner.DownlinkActivityThroughput
   alias OrbitalDynamics.CampaignPlanner.DownlinkObjectiveRequirements
-  alias OrbitalDynamics.CampaignPlanner.FeedbackNumericValues
   alias OrbitalDynamics.CampaignPlanner.ProviderResultValues
   alias OrbitalDynamics.CampaignPlanner.PriorActivityContext
   alias OrbitalDynamics.CampaignPlanner.RealizedActivitySuccessValues
   alias OrbitalDynamics.CampaignPlanner.RealizedDownlinkEvents
   alias OrbitalDynamics.CampaignPlanner.RealizedDownlinkDemandFeedback
-  alias OrbitalDynamics.CampaignPlanner.RepairRealizedState
   alias OrbitalDynamics.CampaignPlanner.TargetObjectiveRealizedObservations
   alias OrbitalDynamics.CollectionLatencyObjectiveType
-
-  @realized_completion_statuses ~w(completed executed)
-  @realized_failure_statuses ~w(missed failed canceled cancelled rejected)
-  @realized_feedback_match_statuses ~w(matched)
-  @realized_statuses @realized_completion_statuses ++ @realized_failure_statuses ++ ~w(delayed)
 
   def gaps(objective, activities, mission_state, prior_plan) do
     max_latency_s = CollectionLatencyObjectives.limit_s(objective)
@@ -208,176 +201,45 @@ defmodule OrbitalDynamics.CampaignPlanner.CollectionLatencyGaps do
   end
 
   defp objective_required_downlink_mb(%{} = objective) do
-    DownlinkObjectiveRequirements.required_mb(
-      objective,
-      downlink_objective_requirement_callbacks()
-    )
+    DownlinkObjectiveRequirements.required_mb(objective)
   end
 
   defp objective_required_downlink_mb(_objective), do: nil
 
   defp activity_start(activity),
-    do: ActivityTiming.activity_start(activity, activity_timing_callbacks())
+    do: ActivityTiming.activity_start(activity)
 
   defp activity_end(activity),
-    do: ActivityTiming.activity_end(activity, activity_timing_callbacks())
-
-  defp activity_raw_start(activity),
-    do: ActivityTiming.activity_raw_start(activity, activity_timing_callbacks())
-
-  defp activity_raw_end(activity),
-    do: ActivityTiming.activity_raw_end(activity, activity_timing_callbacks())
-
-  defp activity_timing_callbacks, do: [numeric_or_nil: &numeric_or_nil/1]
+    do: ActivityTiming.activity_end(activity)
 
   defp ground_station_id(activity), do: ActivityIdentity.ground_station_id(activity)
 
   defp downlink_activity?(activity) do
-    DownlinkActivityNormalization.downlink?(
-      activity,
-      downlink_activity_normalization_callbacks()
-    )
+    DownlinkActivityNormalization.downlink?(activity)
   end
-
-  defp downlink_activity_normalization_callbacks,
-    do: [
-      activity_ground_station_id: &ground_station_id/1,
-      activity_raw_start: &activity_raw_start/1,
-      activity_raw_end: &activity_raw_end/1
-    ]
 
   defp observation_downlink_demand_mb(activity) do
-    RealizedDownlinkDemandFeedback.observation_mb(
-      activity,
-      observation_downlink_demand_callbacks()
-    )
+    RealizedDownlinkDemandFeedback.observation_mb(activity)
   end
-
-  defp observation_downlink_demand_callbacks,
-    do: [
-      feedback_value_missing?: &feedback_value_missing?/1,
-      numeric_or_nil: &numeric_or_nil/1
-    ]
-
-  defp feedback_value_missing?(nil), do: true
-  defp feedback_value_missing?(""), do: true
-  defp feedback_value_missing?(_value), do: false
 
   defp observation_success_value(activity) do
-    RealizedActivitySuccessValues.observation(
-      activity,
-      realized_activity_success_value_callbacks()
-    )
+    RealizedActivitySuccessValues.observation(activity)
   end
-
-  defp realized_activity_success_value_callbacks,
-    do: [
-      json_boolean_value: &json_boolean_value/1,
-      provider_result_success_value: &ProviderResultValues.success_value/1,
-      completed_fraction_success_value: &completed_fraction_success_value/2,
-      failure_statuses: @realized_failure_statuses,
-      completion_statuses: @realized_completion_statuses
-    ]
-
-  defp completed_fraction_success_value(activity, default) do
-    FeedbackNumericValues.completed_fraction_success_value(
-      activity,
-      default
-    )
-  end
-
-  defp json_boolean_value(value) when is_boolean(value), do: value
-
-  defp json_boolean_value(value) when is_number(value) do
-    cond do
-      value == 1 -> true
-      value == 0 -> false
-      true -> nil
-    end
-  end
-
-  defp json_boolean_value(value) when is_binary(value) do
-    case String.downcase(String.trim(value)) do
-      "true" -> true
-      "1" -> true
-      "false" -> false
-      "0" -> false
-      _value -> nil
-    end
-  end
-
-  defp json_boolean_value(_value), do: nil
 
   defp realized_observation_events(mission_state, prior_plan) do
     TargetObjectiveRealizedObservations.events(
       mission_state,
-      prior_plan,
-      target_objective_realized_observation_callbacks()
+      prior_plan
     )
   end
-
-  defp target_objective_realized_observation_callbacks,
-    do: [
-      failure_statuses: @realized_failure_statuses,
-      numeric_or_nil: &numeric_or_nil/1
-    ]
 
   defp realized_downlink_events(mission_state, prior_plan) do
     RealizedDownlinkEvents.events(
       mission_state,
-      prior_plan,
-      realized_downlink_event_callbacks()
+      prior_plan
     )
   end
-
-  defp realized_downlink_event_callbacks,
-    do: [
-      downlink_activity?: &downlink_activity?/1,
-      normalize_realized_status_value: &RepairRealizedState.normalize_status_value/1,
-      normalize_realized_activity_status: &normalize_realized_activity_status/2,
-      provider_result_success_value: &ProviderResultValues.success_value/1,
-      realized_failure_statuses: @realized_failure_statuses,
-      realized_completion_statuses: @realized_completion_statuses
-    ]
-
-  defp normalize_realized_activity_status(status, realized_status) do
-    RepairRealizedState.activity_status(
-      status,
-      realized_status,
-      realized_activity_status_callbacks()
-    )
-  end
-
-  defp realized_activity_status_callbacks,
-    do: [
-      realized_statuses: @realized_statuses,
-      feedback_match_statuses: @realized_feedback_match_statuses
-    ]
-
-  defp downlink_objective_requirement_callbacks,
-    do: [objective_number_from_fields: &objective_number_from_fields/2]
 
   defp join_or_nil([]), do: nil
   defp join_or_nil(values), do: Enum.join(values, ",")
-
-  defp objective_number_from_fields(objective, fields) do
-    Enum.find_value(fields, fn field ->
-      case numeric_or_nil(Map.get(objective, field)) do
-        value when is_number(value) -> value
-        _value -> nil
-      end
-    end)
-  end
-
-  defp numeric_or_nil(nil), do: nil
-  defp numeric_or_nil(value) when is_integer(value) or is_float(value), do: value
-
-  defp numeric_or_nil(value) when is_binary(value) do
-    case Float.parse(value) do
-      {number, ""} -> number
-      _error -> nil
-    end
-  end
-
-  defp numeric_or_nil(_value), do: nil
 end

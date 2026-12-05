@@ -1,6 +1,9 @@
 defmodule OrbitalDynamics.CampaignPlanner.RepairRequestNormalization do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+  alias OrbitalDynamics.CampaignPlanner.RowFields
+
   alias OrbitalDynamics.Communications.StationCalendar
   alias Orbital.Studies.Manifest
 
@@ -17,8 +20,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairRequestNormalization do
     RepairRealizedState,
     ReplanRequest,
     ScalarValues,
-    StrategyPolicyNormalization,
-    ValueEncoding
+    StrategyPolicyNormalization
   }
 
   alias OrbitalDynamics.CandidateRefresh
@@ -30,33 +32,33 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairRequestNormalization do
   def from_map(request) do
     %ReplanRequest{
       prior_plan:
-        ValueEncoding.get_key(request, :prior_plan) ||
-          ValueEncoding.get_key(request, :campaign_plan) ||
-          ValueEncoding.get_key(request, :source_plan),
-      mission_state: ValueEncoding.get_key(request, :mission_state),
-      realized_state: ValueEncoding.get_key(request, :realized_state) || %{},
-      current_epoch_s: ValueEncoding.get_key(request, :current_epoch_s),
-      remaining_horizon: ValueEncoding.get_key(request, :remaining_horizon),
-      constraints: ValueEncoding.get_key(request, :constraints),
-      scoring_policy: ValueEncoding.get_key(request, :scoring_policy),
-      repair_policy: ValueEncoding.get_key(request, :repair_policy),
-      approval_policy: ValueEncoding.get_key(request, :approval_policy),
+        RowFields.get_key(request, :prior_plan) ||
+          RowFields.get_key(request, :campaign_plan) ||
+          RowFields.get_key(request, :source_plan),
+      mission_state: RowFields.get_key(request, :mission_state),
+      realized_state: RowFields.get_key(request, :realized_state) || %{},
+      current_epoch_s: RowFields.get_key(request, :current_epoch_s),
+      remaining_horizon: RowFields.get_key(request, :remaining_horizon),
+      constraints: RowFields.get_key(request, :constraints),
+      scoring_policy: RowFields.get_key(request, :scoring_policy),
+      repair_policy: RowFields.get_key(request, :repair_policy),
+      approval_policy: RowFields.get_key(request, :approval_policy),
       candidate_refresh:
-        ValueEncoding.get_key(request, :candidate_refresh) ||
-          ValueEncoding.get_key(request, :refreshed_candidates),
+        RowFields.get_key(request, :candidate_refresh) ||
+          RowFields.get_key(request, :refreshed_candidates),
       candidate_refresh_request:
-        ValueEncoding.get_key(request, :candidate_refresh_request) ||
-          ValueEncoding.get_key(request, :refresh_request),
+        RowFields.get_key(request, :candidate_refresh_request) ||
+          RowFields.get_key(request, :refresh_request),
       ground_network:
-        ValueEncoding.get_key(request, :ground_network) ||
-          ValueEncoding.get_key(request, :station_calendar),
-      generated_at: ValueEncoding.get_key(request, :generated_at),
-      metadata: ValueEncoding.get_key(request, :metadata) || %{}
+        RowFields.get_key(request, :ground_network) ||
+          RowFields.get_key(request, :station_calendar),
+      generated_at: RowFields.get_key(request, :generated_at),
+      metadata: RowFields.get_key(request, :metadata) || %{}
     }
   end
 
   def normalize(%ReplanRequest{} = request) do
-    prior_plan = ValueEncoding.stringify_keys(request.prior_plan || %{})
+    prior_plan = Encoding.stringify_keys(request.prior_plan || %{})
     mission_state = normalize_mission_state(request.mission_state)
     realized_state = RepairRealizedState.normalize(request.realized_state || %{})
     current_epoch_s = ScalarValues.numeric!(request.current_epoch_s, "current_epoch_s")
@@ -82,12 +84,12 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairRequestNormalization do
 
     scoring_policy =
       prior_plan
-      |> ValueEncoding.get_key("ranking_explanation")
+      |> RowFields.get_key("ranking_explanation")
       |> case do
-        %{} = explanation -> ValueEncoding.get_key(explanation, "policy") || %{}
+        %{} = explanation -> RowFields.get_key(explanation, "policy") || %{}
         _explanation -> %{}
       end
-      |> Map.merge(ValueEncoding.stringify_keys(request.scoring_policy || %{}))
+      |> Map.merge(Encoding.stringify_keys(request.scoring_policy || %{}))
 
     repair_policy = RepairPolicySemantics.normalize(request.repair_policy || %{})
     approval_policy = StrategyPolicyNormalization.approval(request.approval_policy || %{})
@@ -105,10 +107,10 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairRequestNormalization do
       remaining_horizon: remaining_horizon,
       constraints:
         Map.merge(
-          ValueEncoding.stringify_keys(ValueEncoding.get_key(prior_plan, "assumptions") || %{})
-          |> ValueEncoding.get_key("constraints") ||
+          Encoding.stringify_keys(RowFields.get_key(prior_plan, "assumptions") || %{})
+          |> RowFields.get_key("constraints") ||
             %{},
-          ValueEncoding.stringify_keys(request.constraints || %{})
+          Encoding.stringify_keys(request.constraints || %{})
         ),
       scoring_policy:
         scoring_policy
@@ -127,7 +129,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairRequestNormalization do
       source_station_calendar_provider: source_station_calendar_provider,
       ground_network: ground_network,
       generated_at: generated_at,
-      metadata: ValueEncoding.stringify_keys(request.metadata || %{})
+      metadata: Encoding.stringify_keys(request.metadata || %{})
     }
   end
 
@@ -310,7 +312,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairRequestNormalization do
   defp normalize_ground_network(nil), do: nil
 
   defp normalize_ground_network(ground_network) when is_list(ground_network),
-    do: Enum.map(ground_network, &ValueEncoding.stringify_keys/1)
+    do: Enum.map(ground_network, &Encoding.stringify_keys/1)
 
   defp normalize_ground_network(%{} = station_calendar_provider),
     do: StationCalendar.to_ground_network(station_calendar_provider)
@@ -320,7 +322,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairRequestNormalization do
   end
 
   defp source_station_calendar_provider(%{} = provider) do
-    provider = ValueEncoding.stringify_keys(provider)
+    provider = Encoding.stringify_keys(provider)
 
     with "station_calendar_provider.v1" <- Map.get(provider, "schema_contract"),
          {:ok, _report} <-

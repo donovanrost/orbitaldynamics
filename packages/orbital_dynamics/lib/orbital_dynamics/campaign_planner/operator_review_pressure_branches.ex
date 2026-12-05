@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.CampaignPlanner.OperatorReviewPressureBranches do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias OrbitalDynamics.CampaignEvidence.Families.LinkCapacity.Branches, as: LinkCapacityBranches
 
   alias OrbitalDynamics.CampaignPlanner.{
@@ -21,8 +23,7 @@ defmodule OrbitalDynamics.CampaignPlanner.OperatorReviewPressureBranches do
     ScoreTermPressureBranches,
     StationCalendarReviewRows,
     TimelineDiffPressureEvents,
-    TimelineDiffReviewRows,
-    ValueEncoding
+    TimelineDiffReviewRows
   }
 
   alias OrbitalDynamics.CampaignEvidence.Families.ContactFilter.Branches,
@@ -49,7 +50,7 @@ defmodule OrbitalDynamics.CampaignPlanner.OperatorReviewPressureBranches do
     {source, source_suffix} = ReviewRowSources.objective_satisfaction(row)
 
     source
-    |> ValueEncoding.stringify_keys()
+    |> Encoding.stringify_keys()
     |> Map.put_new("approval_status", row["approval_status"])
     |> OperatorReviewSourceReports.Rows.put_source_report_trust_boundary(row)
     |> ObjectiveSatisfactionPressureBranches.branch(
@@ -67,7 +68,7 @@ defmodule OrbitalDynamics.CampaignPlanner.OperatorReviewPressureBranches do
     {source, source_suffix} = ReviewRowSources.objective_tradeoff(row)
 
     source
-    |> ValueEncoding.stringify_keys()
+    |> Encoding.stringify_keys()
     |> Map.put_new("approval_status", row["approval_status"])
     |> OperatorReviewSourceReports.Rows.put_source_report_trust_boundary(row)
     |> ObjectiveTradeoffPressureBranches.branch(
@@ -85,7 +86,7 @@ defmodule OrbitalDynamics.CampaignPlanner.OperatorReviewPressureBranches do
     {source, source_suffix} = ReviewRowSources.constraint(row)
 
     source
-    |> ValueEncoding.stringify_keys()
+    |> Encoding.stringify_keys()
     |> Map.put_new("approval_status", row["approval_status"])
     |> OperatorReviewSourceReports.Rows.put_source_report_trust_boundary(row)
     |> ConstraintPressureBranches.branch("#{source_prefix}.#{source_suffix}", index)
@@ -247,7 +248,7 @@ defmodule OrbitalDynamics.CampaignPlanner.OperatorReviewPressureBranches do
     {source, source_suffix} = ReviewRowSources.resource_projection(row)
 
     source
-    |> ValueEncoding.stringify_keys()
+    |> Encoding.stringify_keys()
     |> Map.put_new("approval_status", row["approval_status"])
     |> OperatorReviewSourceReports.Rows.put_source_report_trust_boundary(row)
     |> ResourceProjectionBranches.build(
@@ -265,7 +266,7 @@ defmodule OrbitalDynamics.CampaignPlanner.OperatorReviewPressureBranches do
     {source, source_suffix} = ReviewRowSources.link_capacity(row)
 
     source
-    |> ValueEncoding.stringify_keys()
+    |> Encoding.stringify_keys()
     |> Map.put_new("approval_status", row["approval_status"])
     |> Map.put_new("source_report", "operator_review_package")
     |> OperatorReviewSourceReports.Rows.put_source_report_trust_boundary(row)
@@ -281,7 +282,7 @@ defmodule OrbitalDynamics.CampaignPlanner.OperatorReviewPressureBranches do
     {source, source_suffix} = ReviewRowSources.contact_allocation(row)
 
     source
-    |> ValueEncoding.stringify_keys()
+    |> Encoding.stringify_keys()
     |> Map.put_new("approval_status", row["approval_status"])
     |> OperatorReviewSourceReports.Rows.put_source_report_trust_boundary(row)
     |> contact_allocation_pressure_branch("#{source_prefix}.#{source_suffix}")
@@ -296,7 +297,7 @@ defmodule OrbitalDynamics.CampaignPlanner.OperatorReviewPressureBranches do
     {source, source_suffix} = ReviewRowSources.contact_allocation_capacity_pack(row)
 
     source
-    |> ValueEncoding.stringify_keys()
+    |> Encoding.stringify_keys()
     |> Map.put_new("approval_status", row["approval_status"])
     |> OperatorReviewSourceReports.Rows.put_source_report_trust_boundary(row)
     |> CadenceImportDirectPressureBranches.capacity_pack_branches(
@@ -313,7 +314,7 @@ defmodule OrbitalDynamics.CampaignPlanner.OperatorReviewPressureBranches do
     {source, source_suffix} = ReviewRowSources.contact_intent(row)
 
     source
-    |> ValueEncoding.stringify_keys()
+    |> Encoding.stringify_keys()
     |> Map.put_new("approval_status", row["approval_status"])
     |> OperatorReviewSourceReports.Rows.put_source_report_trust_boundary(row)
     |> ContactIntentPressureBranches.build("#{source_prefix}.#{source_suffix}")
@@ -341,7 +342,7 @@ defmodule OrbitalDynamics.CampaignPlanner.OperatorReviewPressureBranches do
     {source, source_suffix} = contact_contention_recommendation_source(row)
 
     source
-    |> ValueEncoding.stringify_keys()
+    |> Encoding.stringify_keys()
     |> Map.put_new("approval_status", row["approval_status"])
     |> Map.put_new("review_status", row["approval_status"])
     |> OperatorReviewSourceReports.Rows.put_source_report_trust_boundary(row)
@@ -357,7 +358,7 @@ defmodule OrbitalDynamics.CampaignPlanner.OperatorReviewPressureBranches do
     {source, source_suffix} = ReviewRowSources.contact_suppression(row)
 
     source
-    |> ValueEncoding.stringify_keys()
+    |> Encoding.stringify_keys()
     |> Map.put_new("approval_status", row["approval_status"])
     |> OperatorReviewSourceReports.Rows.put_source_report_trust_boundary(row)
     |> ContactFilterBranches.build("#{source_prefix}.#{source_suffix}")
@@ -372,7 +373,7 @@ defmodule OrbitalDynamics.CampaignPlanner.OperatorReviewPressureBranches do
     {source, source_suffix} = ReviewRowSources.resource_suppression(row)
 
     source
-    |> ValueEncoding.stringify_keys()
+    |> Encoding.stringify_keys()
     |> Map.put_new("approval_status", row["approval_status"])
     |> OperatorReviewSourceReports.Rows.put_source_report_trust_boundary(row)
     |> ResourceFilterBranches.build("#{source_prefix}.#{source_suffix}")
@@ -387,7 +388,7 @@ defmodule OrbitalDynamics.CampaignPlanner.OperatorReviewPressureBranches do
     {source, source_suffix} = ReviewRowSources.score_term(row)
 
     source
-    |> ValueEncoding.stringify_keys()
+    |> Encoding.stringify_keys()
     |> Map.put_new("approval_status", row["approval_status"])
     |> OperatorReviewSourceReports.Rows.put_source_report_trust_boundary(row)
     |> ScoreTermPressureBranches.branch("#{source_prefix}.#{source_suffix}", index)

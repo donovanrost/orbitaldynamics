@@ -1,6 +1,10 @@
 defmodule OrbitalDynamics.CampaignPlanner.RealizedFeedbackContext do
   @moduledoc false
 
+  alias OrbitalDynamics.CampaignPlanner.ScalarValues
+
+  alias Orbital.Artifact.Encoding
+
   def enrich(realized_activities, prior_activity_rows) do
     planned_by_feedback_key =
       prior_activity_rows
@@ -63,7 +67,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RealizedFeedbackContext do
 
   def identity_keys(values) do
     values
-    |> Enum.map(&encode_value/1)
+    |> Enum.map(&Encoding.encode_value/1)
     |> Enum.reject(&(&1 in [nil, ""]))
     |> Enum.uniq()
   end
@@ -106,34 +110,6 @@ defmodule OrbitalDynamics.CampaignPlanner.RealizedFeedbackContext do
       Map.get(activity, "target_priority"),
       get_in(activity, ["metadata", "target_priority"])
     ]
-    |> Enum.find_value(&numeric_or_nil/1)
+    |> Enum.find_value(&ScalarValues.numeric_or_nil/1)
   end
-
-  defp numeric_or_nil(nil), do: nil
-  defp numeric_or_nil(value) when is_integer(value) or is_float(value), do: value
-
-  defp numeric_or_nil(value) when is_binary(value) do
-    case Float.parse(value) do
-      {number, ""} -> number
-      _error -> nil
-    end
-  end
-
-  defp numeric_or_nil(_value), do: nil
-
-  defp encode_value(%_{} = struct), do: struct |> Map.from_struct() |> encode_value()
-
-  defp encode_value(%{} = map) do
-    Map.new(map, fn {key, value} -> {encode_value(key), encode_value(value)} end)
-  end
-
-  defp encode_value(values) when is_list(values) do
-    Enum.map(values, &encode_value/1)
-  end
-
-  defp encode_value(value) when is_tuple(value), do: value |> Tuple.to_list() |> encode_value()
-  defp encode_value(nil), do: nil
-  defp encode_value(value) when is_boolean(value), do: value
-  defp encode_value(value) when is_atom(value), do: Atom.to_string(value)
-  defp encode_value(value), do: value
 end

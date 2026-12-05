@@ -35,10 +35,7 @@ defmodule OrbitalDynamics.CampaignPlanner.PriorActivityContext do
   def activities(_prior_plan), do: []
 
   def candidate_activities(prior_plan) do
-    StrategyPriorPlanCandidates.candidate_activities(
-      prior_plan,
-      strategy_prior_plan_candidate_callbacks()
-    )
+    StrategyPriorPlanCandidates.candidate_activities(prior_plan)
   end
 
   def proposed_contacts(%{} = prior_plan) do
@@ -51,12 +48,6 @@ defmodule OrbitalDynamics.CampaignPlanner.PriorActivityContext do
   end
 
   def proposed_contacts(_prior_plan), do: []
-
-  defp strategy_prior_plan_candidate_callbacks,
-    do: [
-      result_artifacts_with_source: &result_artifacts_with_source/1,
-      put_inherited_trust_boundary: &SourceEntries.inherit/2
-    ]
 
   defp result_artifact_activity_rows(prior_plan) do
     prior_plan

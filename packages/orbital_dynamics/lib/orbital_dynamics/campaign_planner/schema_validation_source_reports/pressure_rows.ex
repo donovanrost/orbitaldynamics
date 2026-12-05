@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CampaignPlanner.SchemaValidationSourceReports.PressureRows do
   @moduledoc false
 
-  alias OrbitalDynamics.CampaignPlanner.ValueEncoding
+  alias Orbital.Artifact.Encoding
 
   def pressure_rows(reports) do
     reports
@@ -28,13 +28,13 @@ defmodule OrbitalDynamics.CampaignPlanner.SchemaValidationSourceReports.Pressure
   end
 
   defp report_pressure_rows(report) do
-    report = ValueEncoding.stringify_keys(report || %{})
+    report = Encoding.stringify_keys(report || %{})
 
     remediation_by_path =
       report
       |> Map.get("remediation", [])
       |> List.wrap()
-      |> Enum.map(&ValueEncoding.stringify_keys/1)
+      |> Enum.map(&Encoding.stringify_keys/1)
       |> Map.new(&{&1["path"], &1})
 
     [
@@ -45,7 +45,7 @@ defmodule OrbitalDynamics.CampaignPlanner.SchemaValidationSourceReports.Pressure
       report
       |> Map.get(field, [])
       |> List.wrap()
-      |> Enum.map(&ValueEncoding.stringify_keys/1)
+      |> Enum.map(&Encoding.stringify_keys/1)
       |> Enum.map(fn issue ->
         remediation = Map.get(remediation_by_path, issue["path"])
 
@@ -69,14 +69,8 @@ defmodule OrbitalDynamics.CampaignPlanner.SchemaValidationSourceReports.Pressure
           "source_validation_remediation" => remediation,
           "source_schema_validation_report" => report
         }
-        |> compact_map()
+        |> Encoding.compact_map()
       end)
     end)
-  end
-
-  defp compact_map(map) do
-    map
-    |> Enum.reject(fn {_key, value} -> value in [nil, [], %{}] end)
-    |> Map.new()
   end
 end

@@ -1,8 +1,10 @@
 defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffReviewRows do
   @moduledoc false
 
+  alias OrbitalDynamics.CampaignPlanner.RowFields
+
   alias Orbital.Artifact.Encoding
-  alias OrbitalDynamics.CampaignPlanner.{TimelineSourceReports, ValueEncoding}
+  alias OrbitalDynamics.CampaignPlanner.TimelineSourceReports
 
   def source(%{} = row) do
     case application_source(row) do
@@ -62,9 +64,9 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffReviewRows do
       "provenance"
     ]
     |> Enum.reduce(Encoding.stringify_keys(source), fn field, acc ->
-      ValueEncoding.put_default_if_present(acc, field, row[field])
+      RowFields.put_default_if_present(acc, field, row[field])
     end)
-    |> ValueEncoding.put_default_if_present(
+    |> RowFields.put_default_if_present(
       "source_policy_decision",
       row["policy_decision"]
     )

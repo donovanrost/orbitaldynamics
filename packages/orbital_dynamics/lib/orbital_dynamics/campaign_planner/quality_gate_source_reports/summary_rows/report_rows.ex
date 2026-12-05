@@ -1,18 +1,18 @@
 defmodule OrbitalDynamics.CampaignPlanner.QualityGateSourceReports.SummaryRows.ReportRows do
   @moduledoc false
 
-  alias OrbitalDynamics.CampaignPlanner.ValueEncoding
+  alias Orbital.Artifact.Encoding
 
   alias OrbitalDynamics.CampaignPlanner.OperationalReadinessSourceReports
   alias OrbitalDynamics.CampaignPlanner.QualityGateSourceReports.SummaryRows.Context
 
   def operational_quality_gate_summary(summary) do
-    summary = ValueEncoding.stringify_keys(summary)
+    summary = Encoding.stringify_keys(summary)
 
     rows =
       (Map.get(summary, "non_passed_rows") || Map.get(summary, "rows", []))
       |> List.wrap()
-      |> Enum.map(&ValueEncoding.stringify_keys/1)
+      |> Enum.map(&Encoding.stringify_keys/1)
 
     rows
     |> Enum.map(fn row ->
@@ -42,18 +42,18 @@ defmodule OrbitalDynamics.CampaignPlanner.QualityGateSourceReports.SummaryRows.R
       }
       |> Map.merge(OperationalReadinessSourceReports.operator_training_context(row))
       |> Map.merge(Context.resource_context(row))
-      |> compact_map()
+      |> Encoding.compact_map()
     end)
   end
 
   def quality_gate_report(report) do
-    report = ValueEncoding.stringify_keys(report || %{})
+    report = Encoding.stringify_keys(report || %{})
 
     rows =
       report
       |> Map.get("rows", [])
       |> List.wrap()
-      |> Enum.map(&ValueEncoding.stringify_keys/1)
+      |> Enum.map(&Encoding.stringify_keys/1)
 
     summary = quality_gate_report_row_summary(report, rows)
 
@@ -84,7 +84,7 @@ defmodule OrbitalDynamics.CampaignPlanner.QualityGateSourceReports.SummaryRows.R
       }
       |> Map.merge(OperationalReadinessSourceReports.operator_training_context(row))
       |> Map.merge(Context.resource_context(row))
-      |> compact_map()
+      |> Encoding.compact_map()
     end)
   end
 
@@ -138,10 +138,4 @@ defmodule OrbitalDynamics.CampaignPlanner.QualityGateSourceReports.SummaryRows.R
   defp quality_gate_report_status("analysis_only", _report), do: "analysis_only"
   defp quality_gate_report_status("blocked", _report), do: "blocked"
   defp quality_gate_report_status(_classification, report), do: report["status"]
-
-  defp compact_map(map) do
-    map
-    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
-    |> Map.new()
-  end
 end

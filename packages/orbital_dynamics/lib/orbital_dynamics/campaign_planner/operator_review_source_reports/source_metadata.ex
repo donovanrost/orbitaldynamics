@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CampaignPlanner.OperatorReviewSourceReports.SourceMetadata do
   @moduledoc false
 
-  alias OrbitalDynamics.CampaignPlanner.ValueEncoding
+  alias Orbital.Artifact.Encoding
 
   alias OrbitalDynamics.CampaignPlanner.{
     OperationalFeedbackInputValidation,
@@ -16,25 +16,6 @@ defmodule OrbitalDynamics.CampaignPlanner.OperatorReviewSourceReports.SourceMeta
     source_operational_feedback_metadata_from_rows(rows, fn ->
       package_source_report_count(rows, packages_with_sources)
     end)
-  end
-
-  def source_operational_feedback_metadata(rows_or_packages, packages_or_opts)
-      when is_list(packages_or_opts) do
-    if row_source_opts?(packages_or_opts) do
-      packages_with_sources = rows_or_packages
-      rows = Rows.all_operational_feedback_rows(packages_with_sources, packages_or_opts)
-
-      source_operational_feedback_metadata_from_rows(rows, fn ->
-        package_source_report_count(rows, packages_with_sources)
-      end)
-    else
-      rows = rows_or_packages
-      packages_with_sources = packages_or_opts
-
-      source_operational_feedback_metadata_from_rows(rows, fn ->
-        package_source_report_count(rows, packages_with_sources)
-      end)
-    end
   end
 
   def source_operational_feedback_metadata(rows, fallback_count_fun)
@@ -57,7 +38,7 @@ defmodule OrbitalDynamics.CampaignPlanner.OperatorReviewSourceReports.SourceMeta
       "trust_boundary_status" => trust_boundary_status(rows),
       "trust_boundaries" => trust_boundaries(rows)
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   def package_source_report_count([], _packages_with_sources), do: 0
@@ -66,12 +47,16 @@ defmodule OrbitalDynamics.CampaignPlanner.OperatorReviewSourceReports.SourceMeta
       when is_list(packages_with_sources),
       do: length(packages_with_sources)
 
-  def source_metadata(rows, source_report_contract, opts) do
-    callbacks = metadata_callbacks!(opts)
-    feedback_weight_rows = Enum.map(rows, callbacks.feedback_weight_evidence)
-    weighted_feedback_row_count = callbacks.weighted_feedback_row_count.(feedback_weight_rows)
-    feedback_weight_sources = callbacks.feedback_weight_sources.(feedback_weight_rows)
-    invalid_sections = callbacks.invalid_unit_interval_feedback_sections.(rows)
+  def source_metadata(rows, source_report_contract) do
+    feedback_weight_rows =
+      Enum.map(rows, &OperationalFeedbackInputValidation.feedback_weight_evidence/1)
+
+    weighted_feedback_row_count = RealizedFeedbackWeights.weighted_row_count(feedback_weight_rows)
+    feedback_weight_sources = RealizedFeedbackWeights.sources(feedback_weight_rows)
+
+    invalid_sections =
+      OperationalFeedbackInputValidation.operator_review_invalid_unit_interval_sections(rows)
+
     source_report_paths = source_paths(rows)
 
     %{
@@ -93,56 +78,13 @@ defmodule OrbitalDynamics.CampaignPlanner.OperatorReviewSourceReports.SourceMeta
       "trust_boundary_status" => review_trust_boundary_status(rows),
       "trust_boundaries" => review_trust_boundaries(rows)
     }
-    |> compact_map()
-  end
-
-  def source_metadata_from_packages(packages_with_sources, source_report_contract, row_opts, opts)
-      when is_list(row_opts) and is_list(opts) do
-    packages_with_sources
-    |> Rows.rows(row_opts)
-    |> source_metadata(source_report_contract, opts)
+    |> Encoding.compact_map()
   end
 
   def source_metadata_from_packages(packages_with_sources, source_report_contract) do
     packages_with_sources
     |> Rows.rows()
-    |> source_metadata(source_report_contract, default_metadata_callbacks())
-  end
-
-  def source_metadata_from_packages(packages_with_sources, source_report_contract, row_opts)
-      when is_list(row_opts) do
-    source_metadata_from_packages(
-      packages_with_sources,
-      source_report_contract,
-      row_opts,
-      default_metadata_callbacks()
-    )
-  end
-
-  defp row_source_opts?(opts) do
-    Keyword.keyword?(opts) and
-      Keyword.has_key?(opts, :stringify_keys) and
-      Keyword.has_key?(opts, :put_if_absent)
-  end
-
-  defp metadata_callbacks!(opts) do
-    %{
-      feedback_weight_evidence: Keyword.fetch!(opts, :feedback_weight_evidence),
-      weighted_feedback_row_count: Keyword.fetch!(opts, :weighted_feedback_row_count),
-      feedback_weight_sources: Keyword.fetch!(opts, :feedback_weight_sources),
-      invalid_unit_interval_feedback_sections:
-        Keyword.fetch!(opts, :invalid_unit_interval_feedback_sections)
-    }
-  end
-
-  defp default_metadata_callbacks do
-    [
-      feedback_weight_evidence: &OperationalFeedbackInputValidation.feedback_weight_evidence/1,
-      weighted_feedback_row_count: &RealizedFeedbackWeights.weighted_row_count/1,
-      feedback_weight_sources: &RealizedFeedbackWeights.sources/1,
-      invalid_unit_interval_feedback_sections:
-        &OperationalFeedbackInputValidation.operator_review_invalid_unit_interval_sections/1
-    ]
+    |> source_metadata(source_report_contract)
   end
 
   defp source_report_count([], _source_report_paths), do: 0
@@ -248,7 +190,7 @@ defmodule OrbitalDynamics.CampaignPlanner.OperatorReviewSourceReports.SourceMeta
   end
 
   defp operational_feedback_provenance_trust_boundaries(%{} = provenance) do
-    provenance = ValueEncoding.stringify_keys(provenance)
+    provenance = Encoding.stringify_keys(provenance)
 
     direct_boundaries = [
       Map.get(provenance, "trust_boundary"),
@@ -261,7 +203,7 @@ defmodule OrbitalDynamics.CampaignPlanner.OperatorReviewSourceReports.SourceMeta
       |> List.wrap()
       |> Enum.flat_map(fn
         %{} = source ->
-          source = ValueEncoding.stringify_keys(source)
+          source = Encoding.stringify_keys(source)
 
           [
             source["trust_boundary"],
@@ -281,10 +223,4 @@ defmodule OrbitalDynamics.CampaignPlanner.OperatorReviewSourceReports.SourceMeta
   end
 
   defp operational_feedback_provenance_trust_boundaries(_provenance), do: []
-
-  defp compact_map(map) do
-    map
-    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
-    |> Map.new()
-  end
 end

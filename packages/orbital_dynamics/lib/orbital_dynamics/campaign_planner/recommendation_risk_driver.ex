@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.CampaignPlanner.RecommendationRiskDriver do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias OrbitalDynamics.CampaignPlanner.PlanBranch
 
   def rows(%PlanBranch{risk_indicators: risk_indicators}, context_fun)
@@ -9,7 +11,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RecommendationRiskDriver do
       risk
       |> base_row()
       |> Map.merge(context_fun.(risk))
-      |> compact_map()
+      |> Encoding.compact_map()
     end)
   end
 
@@ -134,11 +136,5 @@ defmodule OrbitalDynamics.CampaignPlanner.RecommendationRiskDriver do
       "resource_pressure_status" => risk["resource_pressure_status"],
       "resource_pressure_types" => risk["resource_pressure_types"]
     }
-  end
-
-  defp compact_map(map) do
-    map
-    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
-    |> Map.new()
   end
 end

@@ -1,18 +1,22 @@
 defmodule OrbitalDynamics.CampaignPlanner.BranchRefreshTargets do
   @moduledoc false
 
+  alias OrbitalDynamics.CampaignPlanner.ScalarValues
+
+  alias Orbital.Artifact.Encoding
+
   def build(branch, mission_state, operational_feedback) do
     catalog_targets =
       mission_state
       |> Map.get("targets", [])
-      |> Enum.map(&stringify_keys/1)
+      |> Enum.map(&Encoding.stringify_keys/1)
       |> Enum.map(&normalize_target_spec/1)
       |> unique_items_by_id()
 
     objective_targets =
       mission_state
       |> Map.get("objectives", [])
-      |> Enum.map(&stringify_keys/1)
+      |> Enum.map(&Encoding.stringify_keys/1)
       |> Enum.map(fn objective ->
         objective
         |> Map.take([
@@ -32,7 +36,7 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchRefreshTargets do
     event_targets =
       branch
       |> Map.get("events", [])
-      |> Enum.map(&stringify_keys/1)
+      |> Enum.map(&Encoding.stringify_keys/1)
       |> Enum.map(fn event ->
         event
         |> Map.take([
@@ -80,7 +84,7 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchRefreshTargets do
   end
 
   defp normalize_target_spec_number(target, field) do
-    case numeric_or_nil(Map.get(target, field)) do
+    case ScalarValues.numeric_or_nil(Map.get(target, field)) do
       value when is_number(value) -> Map.put(target, field, value)
       _value -> Map.delete(target, field)
     end
@@ -90,7 +94,7 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchRefreshTargets do
        when is_map(priorities) do
     Enum.map(targets, fn target ->
       target_id = Map.get(target, "id")
-      priority = numeric_or_nil(Map.get(priorities, target_id))
+      priority = ScalarValues.numeric_or_nil(Map.get(priorities, target_id))
 
       if is_number(priority) do
         target
@@ -114,7 +118,7 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchRefreshTargets do
         priority =
           target
           |> Map.get("priority", 1.0)
-          |> numeric_or_nil()
+          |> ScalarValues.numeric_or_nil()
           |> Kernel.||(1.0)
           |> Kernel.*(factor)
           |> max(0.0)
@@ -179,7 +183,7 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchRefreshTargets do
     case Map.get(feedback, field) do
       %{} = values ->
         Enum.find_value([target_id, "default"], fn key ->
-          case encode_value(Map.get(values, key)) do
+          case Encoding.encode_value(Map.get(values, key)) do
             value when is_binary(value) and value != "" -> value
             _value -> nil
           end
@@ -212,45 +216,4 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchRefreshTargets do
     end)
     |> Enum.sort_by(& &1["id"])
   end
-
-  defp numeric_or_nil(nil), do: nil
-  defp numeric_or_nil(value) when is_integer(value) or is_float(value), do: value
-
-  defp numeric_or_nil(value) when is_binary(value) do
-    case Float.parse(value) do
-      {number, ""} -> number
-      _error -> nil
-    end
-  end
-
-  defp numeric_or_nil(_value), do: nil
-
-  defp stringify_keys(%_struct{} = struct), do: struct |> Map.from_struct() |> stringify_keys()
-
-  defp stringify_keys(%{} = map) do
-    Map.new(map, fn {key, value} -> {encode_value(key), stringify_keys(value)} end)
-  end
-
-  defp stringify_keys(values) when is_list(values), do: Enum.map(values, &stringify_keys/1)
-  defp stringify_keys(value), do: encode_value(value)
-
-  defp encode_value(%_{} = struct), do: struct |> Map.from_struct() |> encode_value()
-
-  defp encode_value(%{} = map) do
-    Map.new(map, fn {key, value} -> {encode_value(key), encode_value(value)} end)
-  end
-
-  defp encode_value(values) when is_list(values) do
-    if Keyword.keyword?(values) do
-      Map.new(values, fn {key, value} -> {encode_value(key), encode_value(value)} end)
-    else
-      Enum.map(values, &encode_value/1)
-    end
-  end
-
-  defp encode_value(value) when is_tuple(value), do: value |> Tuple.to_list() |> encode_value()
-  defp encode_value(nil), do: nil
-  defp encode_value(value) when is_boolean(value), do: value
-  defp encode_value(value) when is_atom(value), do: Atom.to_string(value)
-  defp encode_value(value), do: value
 end

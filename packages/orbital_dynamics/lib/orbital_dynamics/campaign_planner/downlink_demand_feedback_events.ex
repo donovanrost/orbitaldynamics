@@ -1,11 +1,9 @@
 defmodule OrbitalDynamics.CampaignPlanner.DownlinkDemandFeedbackEvents do
   @moduledoc false
 
-  alias OrbitalDynamics.CampaignEvidence.Feedback.TrustBoundaries
+  alias Orbital.Artifact.Encoding
 
-  alias OrbitalDynamics.CampaignPlanner.{
-    ValueEncoding
-  }
+  alias OrbitalDynamics.CampaignEvidence.Feedback.TrustBoundaries
 
   def events(
         demands,
@@ -14,27 +12,6 @@ defmodule OrbitalDynamics.CampaignPlanner.DownlinkDemandFeedbackEvents do
         threshold_mb,
         horizon_end_s,
         trust_boundary
-      )
-      when is_map(demands) do
-    events(
-      demands,
-      demand_sources,
-      station_ids,
-      threshold_mb,
-      horizon_end_s,
-      trust_boundary,
-      callbacks()
-    )
-  end
-
-  def events(
-        demands,
-        demand_sources,
-        station_ids,
-        threshold_mb,
-        horizon_end_s,
-        trust_boundary,
-        callbacks
       )
       when is_map(demands) do
     demands
@@ -46,10 +23,9 @@ defmodule OrbitalDynamics.CampaignPlanner.DownlinkDemandFeedbackEvents do
               nil,
               required_downlink_mb,
               "default",
-              demand_sources_for(demand_sources, "default", callbacks),
+              demand_sources_for(demand_sources, "default"),
               horizon_end_s,
-              trust_boundary,
-              callbacks
+              trust_boundary
             )
           ]
         else
@@ -64,10 +40,9 @@ defmodule OrbitalDynamics.CampaignPlanner.DownlinkDemandFeedbackEvents do
               station_id,
               required_downlink_mb,
               "station",
-              demand_sources_for(demand_sources, station_id, callbacks),
+              demand_sources_for(demand_sources, station_id),
               horizon_end_s,
-              trust_boundary,
-              callbacks
+              trust_boundary
             )
           ]
         else
@@ -77,18 +52,18 @@ defmodule OrbitalDynamics.CampaignPlanner.DownlinkDemandFeedbackEvents do
     |> Enum.sort_by(&{Map.get(&1, "ground_station_id", ""), &1["required_downlink_mb"]})
   end
 
-  defp demand_sources_for(%{} = demand_sources, key, callbacks) do
-    encoded_key = encode_value(key, callbacks)
+  defp demand_sources_for(%{} = demand_sources, key) do
+    encoded_key = Encoding.encode_value(key)
 
     Map.get(demand_sources, encoded_key, Map.get(demand_sources, key, []))
   end
 
-  defp demand_sources_for(_demand_sources, _key, _callbacks), do: []
+  defp demand_sources_for(_demand_sources, _key), do: []
 
-  defp source_list(sources, callbacks) do
+  defp source_list(sources) do
     sources
     |> List.wrap()
-    |> Enum.map(&encode_value(&1, callbacks))
+    |> Enum.map(&Encoding.encode_value(&1))
     |> Enum.reject(&(&1 in [nil, ""]))
     |> Enum.uniq()
     |> Enum.sort()
@@ -114,15 +89,14 @@ defmodule OrbitalDynamics.CampaignPlanner.DownlinkDemandFeedbackEvents do
          source_scope,
          demand_sources,
          horizon_end_s,
-         trust_boundary,
-         callbacks
+         trust_boundary
        ) do
     %{
       "type" => "downlink_demand_feedback",
       "required_downlink_mb" => required_downlink_mb |> max(0.0),
       "feedback_source" => "operational_feedback.downlink_demand_mb",
       "feedback_scope" => source_scope,
-      "downlink_demand_sources" => source_list(demand_sources, callbacks),
+      "downlink_demand_sources" => source_list(demand_sources),
       "starts_at_s" => 0.0,
       "ends_at_s" => horizon_end_s,
       "ground_station_id" => station_id,
@@ -130,40 +104,13 @@ defmodule OrbitalDynamics.CampaignPlanner.DownlinkDemandFeedbackEvents do
         feedback_event_trust_boundary(
           trust_boundary,
           "downlink_demand_mb",
-          station_id || "default",
-          callbacks
+          station_id || "default"
         )
     }
-    |> compact_map(callbacks)
-  end
-
-  defp encode_value(value, callbacks) do
-    callbacks
-    |> Keyword.fetch!(:encode_value)
-    |> then(& &1.(value))
-  end
-
-  defp compact_map(map, callbacks) do
-    callbacks
-    |> Keyword.fetch!(:compact_map)
-    |> then(& &1.(map))
-  end
-
-  defp feedback_event_trust_boundary(trust_boundary, field, key, callbacks) do
-    callbacks
-    |> Keyword.fetch!(:feedback_event_trust_boundary)
-    |> then(& &1.(trust_boundary, field, key))
+    |> Encoding.compact_map()
   end
 
   defp feedback_event_trust_boundary(trust_boundary, field, key) do
     TrustBoundaries.event_boundary(trust_boundary, field, key)
-  end
-
-  defp callbacks do
-    [
-      compact_map: &ValueEncoding.compact_map/1,
-      encode_value: &ValueEncoding.encode_value/1,
-      feedback_event_trust_boundary: &feedback_event_trust_boundary/3
-    ]
   end
 end

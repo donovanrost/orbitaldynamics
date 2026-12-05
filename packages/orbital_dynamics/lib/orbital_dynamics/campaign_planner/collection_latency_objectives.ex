@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.CampaignPlanner.CollectionLatencyObjectives do
   @moduledoc false
 
+  alias OrbitalDynamics.CampaignPlanner.ScalarValues
+
   alias OrbitalDynamics.CollectionLatencyObjectiveType
 
   @latency_limit_fields [
@@ -21,22 +23,10 @@ defmodule OrbitalDynamics.CampaignPlanner.CollectionLatencyObjectives do
 
   def limit_s(objective) do
     Enum.find_value(@latency_limit_fields, fn field ->
-      case numeric_or_nil(Map.get(objective, field)) do
+      case ScalarValues.numeric_or_nil(Map.get(objective, field)) do
         value when is_number(value) -> value
         _value -> nil
       end
     end)
   end
-
-  defp numeric_or_nil(nil), do: nil
-  defp numeric_or_nil(value) when is_integer(value) or is_float(value), do: value
-
-  defp numeric_or_nil(value) when is_binary(value) do
-    case Float.parse(value) do
-      {number, ""} -> number
-      _error -> nil
-    end
-  end
-
-  defp numeric_or_nil(_value), do: nil
 end

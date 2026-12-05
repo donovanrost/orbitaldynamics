@@ -1,18 +1,18 @@
 defmodule OrbitalDynamics.CampaignPlanner.FuelPreservationBranches do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias OrbitalDynamics.CampaignPlanner.{
     MissionStateResourceSources,
     ResourceMarginPressureEvents
   }
 
-  alias OrbitalDynamics.CampaignEvidence.Feedback.Normalization
-
   def build(mission_state, policy) do
     resources =
       mission_state
       |> Map.get("resources", %{})
-      |> stringify_keys()
+      |> Encoding.stringify_keys()
 
     fuel_sources = mission_state_resource_margin_sources(mission_state, "fuel_margin")
     fuel_source = List.first(fuel_sources)
@@ -53,36 +53,12 @@ defmodule OrbitalDynamics.CampaignPlanner.FuelPreservationBranches do
   defp mission_state_resource_margin_sources(mission_state, field) do
     MissionStateResourceSources.margin_sources(
       mission_state,
-      field,
-      mission_state_resource_source_callbacks()
+      field
     )
   end
 
   defp mission_state_resource_source_path(mission_state, field) do
     MissionStateResourceSources.source_path(mission_state, field)
-  end
-
-  defp mission_state_resource_spacecraft_id(mission_state) do
-    MissionStateResourceSources.spacecraft_id(
-      mission_state,
-      mission_state_resource_source_callbacks()
-    )
-  end
-
-  defp mission_state_resource_source_callbacks,
-    do: [
-      stringify_keys: &stringify_keys/1,
-      normalize_resource_margin_aliases: &normalize_resource_margin_aliases/1,
-      normalize_resource_availability_aliases: &normalize_resource_availability_aliases/1,
-      numeric_or_nil: &numeric_or_nil/1
-    ]
-
-  defp normalize_resource_margin_aliases(value) do
-    Normalization.normalize_resource_margin_aliases(value)
-  end
-
-  defp normalize_resource_availability_aliases(value) do
-    Normalization.normalize_resource_availability_aliases(value)
   end
 
   defp resource_margin_pressure_events(
@@ -99,16 +75,9 @@ defmodule OrbitalDynamics.CampaignPlanner.FuelPreservationBranches do
       policy,
       field,
       threshold_key,
-      reason,
-      resource_margin_pressure_event_callbacks()
+      reason
     )
   end
-
-  defp resource_margin_pressure_event_callbacks,
-    do: [
-      resource_spacecraft_id: &mission_state_resource_spacecraft_id/1,
-      compact_map: &compact_map/1
-    ]
 
   defp truthy?(value), do: json_boolean_value(value) == true
 
@@ -133,44 +102,4 @@ defmodule OrbitalDynamics.CampaignPlanner.FuelPreservationBranches do
   end
 
   defp json_boolean_value(_value), do: nil
-
-  defp numeric_or_nil(nil), do: nil
-  defp numeric_or_nil(value) when is_integer(value) or is_float(value), do: value
-
-  defp numeric_or_nil(value) when is_binary(value) do
-    case Float.parse(value) do
-      {number, ""} -> number
-      _error -> nil
-    end
-  end
-
-  defp numeric_or_nil(_value), do: nil
-
-  defp compact_map(map) do
-    map
-    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
-    |> Map.new()
-  end
-
-  defp stringify_keys(%_struct{} = struct), do: struct |> Map.from_struct() |> stringify_keys()
-
-  defp stringify_keys(%{} = map) do
-    Map.new(map, fn {key, value} -> {encode_value(key), stringify_keys(value)} end)
-  end
-
-  defp stringify_keys(values) when is_list(values), do: Enum.map(values, &stringify_keys/1)
-  defp stringify_keys(value), do: encode_value(value)
-
-  defp encode_value(%_struct{} = struct), do: struct |> Map.from_struct() |> encode_value()
-
-  defp encode_value(%{} = map) do
-    Map.new(map, fn {key, value} -> {encode_value(key), encode_value(value)} end)
-  end
-
-  defp encode_value(values) when is_list(values), do: Enum.map(values, &encode_value/1)
-  defp encode_value(value) when is_tuple(value), do: value |> Tuple.to_list() |> encode_value()
-  defp encode_value(nil), do: nil
-  defp encode_value(value) when is_boolean(value), do: value
-  defp encode_value(value) when is_atom(value), do: Atom.to_string(value)
-  defp encode_value(value), do: value
 end

@@ -1,8 +1,10 @@
 defmodule OrbitalDynamics.CampaignPlanner.TimelinePressureBranches.LifecycleState do
   @moduledoc false
 
+  alias OrbitalDynamics.CampaignPlanner.RowFields
+
   alias Orbital.Lineage.Branch
-  alias OrbitalDynamics.CampaignPlanner.{ScalarValues, TimelinePressureBranches, ValueEncoding}
+  alias OrbitalDynamics.CampaignPlanner.{ScalarValues, TimelinePressureBranches}
 
   alias Orbital.Artifact.Encoding
 
@@ -262,7 +264,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelinePressureBranches.LifecycleStat
       "review_timeline_ids_by_approval_transition_category" =>
         summary["review_timeline_ids_by_approval_transition_category"]
     }
-    |> ValueEncoding.reject_empty_values()
+    |> RowFields.reject_empty_values()
   end
 
   defp positive_count?(value) do

@@ -1,19 +1,16 @@
 defmodule OrbitalDynamics.CampaignPlanner.StrategyPolicyNormalization do
   @moduledoc false
 
-  alias OrbitalDynamics.CampaignPlanner.{
-    ApprovalPolicy,
-    ScalarValues,
-    StrategicScoringPolicy,
-    ValueEncoding
-  }
+  alias Orbital.Artifact.Encoding
+
+  alias OrbitalDynamics.CampaignPlanner.{ApprovalPolicy, ScalarValues, StrategicScoringPolicy}
 
   alias OrbitalDynamics.Policy
 
   def strategy(%StrategicScoringPolicy{} = policy), do: policy
 
   def strategy(policy) do
-    policy = ValueEncoding.stringify_keys(policy || %{})
+    policy = Encoding.stringify_keys(policy || %{})
 
     %StrategicScoringPolicy{
       mission_value_weight: strategy_policy_number!(policy, "mission_value_weight", 1.0),
@@ -37,7 +34,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyPolicyNormalization do
   def approval(%ApprovalPolicy{} = policy), do: policy
 
   def approval(policy) do
-    raw_policy = ValueEncoding.stringify_keys(policy || %{})
+    raw_policy = Encoding.stringify_keys(policy || %{})
     policy = Policy.normalize_approval_policy(policy)
     default_policy = %ApprovalPolicy{}
 

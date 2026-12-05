@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.CampaignPlanner.StrategicAdditionActivityContext do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   def build(activity) do
     %{
       "target_id" => activity["target_id"],
@@ -79,12 +81,6 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategicAdditionActivityContext do
       "derivation_reasons" => get_in(activity, ["feasibility", "derivation_reasons"]),
       "repair_reason" => get_in(activity, ["repair", "reason"])
     }
-    |> compact_map()
-  end
-
-  defp compact_map(map) do
-    map
-    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
-    |> Map.new()
+    |> Encoding.compact_map()
   end
 end

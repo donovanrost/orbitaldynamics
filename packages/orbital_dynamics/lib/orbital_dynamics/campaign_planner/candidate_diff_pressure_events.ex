@@ -1,95 +1,84 @@
 defmodule OrbitalDynamics.CampaignPlanner.CandidateDiffPressureEvents do
   @moduledoc false
 
+  alias Orbital.Lineage.Branch
+
+  alias Orbital.Artifact.Encoding
+
   alias OrbitalDynamics.CampaignPlanner.{
     ActivityTiming,
     CandidateDiffMetadata,
-    ScalarValues,
-    ValueEncoding
+    ScalarValues
   }
 
-  def source(row), do: source(row, row_callbacks())
-
-  def source(%{"source_candidate_diff" => %{} = source} = row, opts)
-      when map_size(source) > 0 and is_list(opts) do
-    {review_row(source, row, opts), "source_candidate_diff"}
+  def source(%{"source_candidate_diff" => %{} = source} = row)
+      when map_size(source) > 0 do
+    {review_row(source, row), "source_candidate_diff"}
   end
 
-  def source(row, opts) when is_list(opts),
-    do: {review_row(row, row, opts), "candidate_diff_review"}
+  def source(row),
+    do: {review_row(row, row), "candidate_diff_review"}
 
-  def review_row(source, row), do: review_row(source, row, row_callbacks())
-
-  def review_row(source, row, opts) when is_list(opts) do
-    stringify_keys = Keyword.fetch!(opts, :stringify_keys)
-    put_if_present = Keyword.fetch!(opts, :put_if_present)
-
+  def review_row(source, row) do
     candidate_diff =
       source
-      |> stringify_keys.()
-      |> put_row_fallback(row, "id", "activity_id", opts)
-      |> put_row_fallback(row, "activity_id", opts)
-      |> put_row_fallback(row, "activity_type", opts)
-      |> put_row_fallback(row, "scenario_id", opts)
-      |> put_row_fallback(row, "target_id", opts)
-      |> put_row_fallback(row, "source_target_id", opts)
-      |> put_row_fallback(row, "source_target", opts)
-      |> put_row_fallback(row, "target_latitude_deg", opts)
-      |> put_row_fallback(row, "target_longitude_deg", opts)
-      |> put_row_fallback(row, "target_minimum_elevation_deg", opts)
-      |> put_row_fallback(row, "target_priority", opts)
-      |> put_row_fallback(row, "target_priority_source", opts)
-      |> put_row_fallback(row, "target_priority_objective_ids", opts)
-      |> put_row_fallback(row, "target_priority_objective_type", opts)
-      |> put_row_fallback(row, "ground_station_id", opts)
-      |> put_row_fallback(row, "direction", opts)
-      |> put_row_fallback(row, "source_window_id", opts)
-      |> put_row_fallback(row, "source_window_type", opts)
-      |> put_row_fallback(row, "replacement_source_window_id", opts)
-      |> put_row_fallback(row, "starts_at_s", opts)
-      |> put_row_fallback(row, "ends_at_s", opts)
-      |> put_row_fallback(row, "invalidated_candidate_id", opts)
-      |> put_row_fallback(row, "replacement_candidate_id", opts)
-      |> put_row_fallback(row, "invalidated_reason", opts)
-      |> put_row_fallback(row, "semantic_change_reasons", opts)
-      |> put_row_fallback(row, "semantic_change_details", opts)
-      |> put_row_fallback(row, "changed_fields", opts)
-      |> put_row_fallback(row, "candidate_diff_changed_fields", opts)
-      |> put_row_fallback(row, "candidate_diff_changed_field_count", opts)
-      |> put_row_fallback(row, "candidate_diff_match_status", opts)
-      |> put_row_fallback(row, "candidate_budget_match_status", opts)
-      |> put_row_fallback(row, "budget_dropped_candidate_ids", opts)
-      |> put_row_fallback(row, "required_operator_action", opts)
+      |> Encoding.stringify_keys()
+      |> put_row_fallback(row, "id", "activity_id")
+      |> put_row_fallback(row, "activity_id")
+      |> put_row_fallback(row, "activity_type")
+      |> put_row_fallback(row, "scenario_id")
+      |> put_row_fallback(row, "target_id")
+      |> put_row_fallback(row, "source_target_id")
+      |> put_row_fallback(row, "source_target")
+      |> put_row_fallback(row, "target_latitude_deg")
+      |> put_row_fallback(row, "target_longitude_deg")
+      |> put_row_fallback(row, "target_minimum_elevation_deg")
+      |> put_row_fallback(row, "target_priority")
+      |> put_row_fallback(row, "target_priority_source")
+      |> put_row_fallback(row, "target_priority_objective_ids")
+      |> put_row_fallback(row, "target_priority_objective_type")
+      |> put_row_fallback(row, "ground_station_id")
+      |> put_row_fallback(row, "direction")
+      |> put_row_fallback(row, "source_window_id")
+      |> put_row_fallback(row, "source_window_type")
+      |> put_row_fallback(row, "replacement_source_window_id")
+      |> put_row_fallback(row, "starts_at_s")
+      |> put_row_fallback(row, "ends_at_s")
+      |> put_row_fallback(row, "invalidated_candidate_id")
+      |> put_row_fallback(row, "replacement_candidate_id")
+      |> put_row_fallback(row, "invalidated_reason")
+      |> put_row_fallback(row, "semantic_change_reasons")
+      |> put_row_fallback(row, "semantic_change_details")
+      |> put_row_fallback(row, "changed_fields")
+      |> put_row_fallback(row, "candidate_diff_changed_fields")
+      |> put_row_fallback(row, "candidate_diff_changed_field_count")
+      |> put_row_fallback(row, "candidate_diff_match_status")
+      |> put_row_fallback(row, "candidate_budget_match_status")
+      |> put_row_fallback(row, "budget_dropped_candidate_ids")
+      |> put_row_fallback(row, "required_operator_action")
       |> put_changed_fields()
 
     candidate_diff
-    |> put_if_present.(
+    |> put_if_present(
       "source_candidate_diff",
-      enriched_source_candidate_diff(row["source_candidate_diff"], candidate_diff, opts)
+      enriched_source_candidate_diff(row["source_candidate_diff"], candidate_diff)
     )
   end
 
-  def review_row?(row), do: review_row?(row, pressure_callbacks())
-
-  def review_row?(row, opts) when is_list(opts) do
-    stable_id_string? = Keyword.fetch!(opts, :stable_id_string?)
-
+  def review_row?(row) do
     (row["source_review_type"] == "candidate_diff_review" or
        row["review_type"] == "candidate_diff_review" or
        row["import_action"] == "review_candidate_diff") and
-      stable_id_string?.(replacement_candidate_id(row))
+      ScalarValues.stable_id_string?(replacement_candidate_id(row))
   end
 
-  def pressure_branch(row, source_path, index),
-    do: pressure_branch(row, source_path, index, pressure_callbacks())
-
-  def pressure_branch(row, source_path, index, opts) when is_list(opts) do
-    case pressure_event(row, source_path, opts) do
+  def pressure_branch(row, source_path, index) do
+    case pressure_event(row, source_path) do
       nil ->
         []
 
       event ->
-        identity = pressure_identity(row, index, opts)
+        identity = pressure_identity(row, index)
 
         [
           %{
@@ -102,18 +91,10 @@ defmodule OrbitalDynamics.CampaignPlanner.CandidateDiffPressureEvents do
     end
   end
 
-  def pressure_event(row, source_path), do: pressure_event(row, source_path, pressure_callbacks())
-
-  def pressure_event(row, source_path, opts) when is_list(opts) do
-    stable_id_string? = Keyword.fetch!(opts, :stable_id_string?)
+  def pressure_event(row, source_path) do
     replacement_id = replacement_candidate_id(row)
 
-    if stable_id_string?.(replacement_id) do
-      activity_raw_start = Keyword.fetch!(opts, :activity_raw_start)
-      activity_raw_end = Keyword.fetch!(opts, :activity_raw_end)
-      compact_map = Keyword.fetch!(opts, :compact_map)
-      operator_review_trust_boundary = Keyword.fetch!(opts, :operator_review_trust_boundary)
-
+    if ScalarValues.stable_id_string?(replacement_id) do
       %{
         "type" => "candidate_diff_replacement",
         "replacement_candidate_id" => replacement_id,
@@ -133,8 +114,8 @@ defmodule OrbitalDynamics.CampaignPlanner.CandidateDiffPressureEvents do
         "target_priority_objective_type" => row["target_priority_objective_type"],
         "ground_station_id" => row["ground_station_id"],
         "direction" => row["direction"],
-        "starts_at_s" => activity_raw_start.(row),
-        "ends_at_s" => activity_raw_end.(row),
+        "starts_at_s" => ActivityTiming.activity_raw_start(row),
+        "ends_at_s" => ActivityTiming.activity_raw_end(row),
         "source_window_id" => row["source_window_id"],
         "source_window_type" => row["source_window_type"],
         "replacement_source_window_id" => row["replacement_source_window_id"],
@@ -152,11 +133,11 @@ defmodule OrbitalDynamics.CampaignPlanner.CandidateDiffPressureEvents do
         "feedback_source" => source_path,
         "feedback_scope" => "candidate_diff",
         "feedback_key" => replacement_id,
-        "trust_boundary" => operator_review_trust_boundary.(row),
+        "trust_boundary" => operator_review_trust_boundary(row),
         "source_candidate_diff" => Map.get(row, "source_candidate_diff", row)
       }
       |> Map.merge(CandidateDiffMetadata.scoped_context(row))
-      |> compact_map.()
+      |> Encoding.compact_map()
     end
   end
 
@@ -166,35 +147,12 @@ defmodule OrbitalDynamics.CampaignPlanner.CandidateDiffPressureEvents do
       get_in(row, ["candidate_diff", "replacement_candidate_id"])
   end
 
-  defp put_row_fallback(source, row, field, opts) do
-    Keyword.fetch!(opts, :put_operator_review_row_fallback).(source, row, field, nil)
+  defp put_row_fallback(source, row, field) do
+    put_operator_review_row_fallback(source, row, field, nil)
   end
 
-  defp put_row_fallback(source, row, field, row_field, opts) do
-    Keyword.fetch!(opts, :put_operator_review_row_fallback).(source, row, field, row_field)
-  end
-
-  defp row_callbacks do
-    [
-      compact_map: &ValueEncoding.compact_map/1,
-      put_if_present: &put_if_present/3,
-      put_operator_review_row_fallback: &put_operator_review_row_fallback/4,
-      stringify_keys: &ValueEncoding.stringify_keys/1
-    ]
-  end
-
-  defp pressure_callbacks do
-    [
-      stringify_keys: &ValueEncoding.stringify_keys/1,
-      put_operator_review_row_fallback: &put_operator_review_row_fallback/4,
-      put_if_present: &put_if_present/3,
-      stable_id_string?: &ScalarValues.stable_id_string?/1,
-      activity_raw_start: &ActivityTiming.activity_raw_start/1,
-      activity_raw_end: &ActivityTiming.activity_raw_end/1,
-      operator_review_trust_boundary: &operator_review_trust_boundary/1,
-      compact_map: &ValueEncoding.compact_map/1,
-      branch_id_fragment: &ValueEncoding.branch_id_fragment/1
-    ]
+  defp put_row_fallback(source, row, field, row_field) do
+    put_operator_review_row_fallback(source, row, field, row_field)
   end
 
   defp operator_review_trust_boundary(row) do
@@ -215,17 +173,14 @@ defmodule OrbitalDynamics.CampaignPlanner.CandidateDiffPressureEvents do
   defp put_if_present(map, _key, value) when value in [nil, ""], do: map
   defp put_if_present(map, key, value), do: Map.put(map, key, value)
 
-  defp enriched_source_candidate_diff(%{} = source_candidate_diff, candidate_diff, opts) do
-    stringify_keys = Keyword.fetch!(opts, :stringify_keys)
-    compact_map = Keyword.fetch!(opts, :compact_map)
-
+  defp enriched_source_candidate_diff(%{} = source_candidate_diff, candidate_diff) do
     source_candidate_diff
-    |> stringify_keys.()
+    |> Encoding.stringify_keys()
     |> Map.merge(Map.take(candidate_diff, evidence_fields()))
-    |> compact_map.()
+    |> Encoding.compact_map()
   end
 
-  defp enriched_source_candidate_diff(_source_candidate_diff, _candidate_diff, _opts), do: nil
+  defp enriched_source_candidate_diff(_source_candidate_diff, _candidate_diff), do: nil
 
   defp put_changed_fields(row) do
     case changed_fields(row) do
@@ -296,9 +251,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CandidateDiffPressureEvents do
     ]
   end
 
-  defp pressure_identity(row, index, opts) do
-    branch_id_fragment = Keyword.fetch!(opts, :branch_id_fragment)
-
+  defp pressure_identity(row, index) do
     [
       replacement_candidate_id(row),
       row["invalidated_candidate_id"],
@@ -307,6 +260,6 @@ defmodule OrbitalDynamics.CampaignPlanner.CandidateDiffPressureEvents do
       index
     ]
     |> Enum.find(&(&1 not in [nil, ""]))
-    |> branch_id_fragment.()
+    |> Branch.fragment()
   end
 end

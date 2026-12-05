@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.CampaignPlanner.BranchEventApplication do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias OrbitalDynamics.CampaignPlanner.{
     ActivityIdentity,
     ActivityTiming,
@@ -12,8 +14,7 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchEventApplication do
     PriorActivityContext,
     RepairActivityIdentity,
     RepairRealizedState,
-    ScalarValues,
-    ValueEncoding
+    ScalarValues
   }
 
   def apply_plan(prior_plan, branch) do
@@ -46,7 +47,7 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchEventApplication do
             add_realized_activity(
               acc,
               %{
-                "id" => ActivityIdentity.activity_id(ValueEncoding.stringify_keys(activity)),
+                "id" => ActivityIdentity.activity_id(Encoding.stringify_keys(activity)),
                 "status" => "missed",
                 "reason" => branch_ground_station_event_reason(type)
               }
@@ -111,7 +112,7 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchEventApplication do
       "trust_boundary" => event["trust_boundary"],
       "provenance" => event["provenance"]
     }
-    |> ValueEncoding.compact_map()
+    |> Encoding.compact_map()
   end
 
   defp branch_ground_station_event_availability("ground_station_reserved"), do: "reserved"
@@ -120,13 +121,13 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchEventApplication do
   defp update_candidate_activities(plan, fun) do
     Map.update(plan, "candidate_activities", [], fn activities ->
       activities
-      |> Enum.map(&ValueEncoding.stringify_keys/1)
+      |> Enum.map(&Encoding.stringify_keys/1)
       |> fun.()
     end)
   end
 
   defp apply_downlink_capacity(activity, event) do
-    activity = ValueEncoding.stringify_keys(activity)
+    activity = Encoding.stringify_keys(activity)
 
     if DownlinkActivityNormalization.downlink?(activity) and
          branch_event_activity_match?(activity, event) and event_overlap?(activity, event) do
@@ -160,7 +161,7 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchEventApplication do
   end
 
   defp ground_station_event_match?(activity, event) do
-    activity = ValueEncoding.stringify_keys(activity)
+    activity = Encoding.stringify_keys(activity)
 
     station_event_suppressed_activity?(activity) and branch_event_activity_match?(activity, event) and
       event_overlap?(activity, event)
@@ -247,16 +248,14 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchEventApplication do
   end
 
   def degraded_mode(event) do
-    case ValueEncoding.encode_value(Map.get(event, "mode", "degraded")) do
+    case Encoding.encode_value(Map.get(event, "mode", "degraded")) do
       value when value in [nil, ""] -> "degraded"
       value -> value
     end
   end
 
   def spacecraft_id(event) do
-    case ValueEncoding.encode_value(
-           Map.get(event, "spacecraft_id") || Map.get(event, "scenario_id")
-         ) do
+    case Encoding.encode_value(Map.get(event, "spacecraft_id") || Map.get(event, "scenario_id")) do
       value when value in [nil, ""] -> nil
       value -> value
     end
@@ -264,7 +263,7 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchEventApplication do
 
   defp merge_by_id(left, right) do
     (left ++ right)
-    |> Enum.map(&ValueEncoding.stringify_keys/1)
+    |> Enum.map(&Encoding.stringify_keys/1)
     |> Enum.sort_by(&{&1["id"], &1["status"] || "", &1["reason"] || ""})
   end
 
@@ -286,7 +285,7 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchEventApplication do
   end
 
   defp add_spacecraft_state(realized_state, spacecraft_state) do
-    spacecraft_state = ValueEncoding.stringify_keys(spacecraft_state)
+    spacecraft_state = Encoding.stringify_keys(spacecraft_state)
 
     Map.update!(realized_state, "spacecraft_states", fn states ->
       merge_spacecraft_states(states, [spacecraft_state])

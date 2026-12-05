@@ -1,17 +1,18 @@
 defmodule OrbitalDynamics.CampaignPlanner.ObjectiveSatisfactionReports do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias OrbitalDynamics.CampaignPlanner.{
     DownlinkActivityNormalization,
     DownlinkCompletionCandidates,
-    DownlinkObjectiveRequirements,
-    ValueEncoding
+    DownlinkObjectiveRequirements
   }
 
   def target_commitments(campaign, candidates, selected_activities) do
     campaign
     |> campaign_targets()
-    |> Enum.map(&ValueEncoding.encode_value/1)
+    |> Enum.map(&Encoding.encode_value/1)
     |> Enum.sort_by(&(Map.get(&1, "id") || ""))
     |> Enum.map(fn target ->
       target_id = Map.get(target, "id")
@@ -60,7 +61,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ObjectiveSatisfactionReports do
 
   defp target_activity_rows(activities, target_id) do
     activities
-    |> Enum.map(&ValueEncoding.encode_value/1)
+    |> Enum.map(&Encoding.encode_value/1)
     |> Enum.filter(&(&1["type"] == "observe" and &1["target_id"] == target_id))
   end
 
@@ -82,7 +83,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ObjectiveSatisfactionReports do
       campaign
       |> campaign_targets()
       |> Enum.map(&(Map.get(&1, "id") || Map.get(&1, :id)))
-      |> Enum.map(&ValueEncoding.encode_value/1)
+      |> Enum.map(&Encoding.encode_value/1)
       |> Enum.reject(&is_nil/1)
       |> Enum.uniq()
       |> Enum.sort()
@@ -145,7 +146,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ObjectiveSatisfactionReports do
       "selected_contact_ids" =>
         campaign_downlink_selected_contact_ids(objectives, selected_activities)
     }
-    |> ValueEncoding.compact_map()
+    |> Encoding.compact_map()
   end
 
   defp target_commitment_objective_rows(campaign, candidates, selected_activities) do
@@ -285,7 +286,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ObjectiveSatisfactionReports do
           else: selected_downlink_mb
         )
     }
-    |> ValueEncoding.compact_map()
+    |> Encoding.compact_map()
   end
 
   defp coverage_status(0, _selected_count), do: "no_requirement"

@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchEvaluation do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias OrbitalDynamics.CampaignPlanner.{
     ActivityIdentity,
     BranchApprovalRequirements,
@@ -20,8 +22,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchEvaluation do
     StrategyMetrics,
     StrategyPolicyNormalization,
     StrategyResourceImpacts,
-    StrategyRiskIndicators,
-    ValueEncoding
+    StrategyRiskIndicators
   }
 
   alias OrbitalDynamics.{Policy, ResourceProjection}
@@ -228,7 +229,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchEvaluation do
         branch_id = Map.get(branch, "id")
         event_type = Map.get(event, "type", "branch_event")
 
-        "branch #{branch_id} #{event_type} ignored invalid #{field} #{ValueEncoding.encode_value(value)}"
+        "branch #{branch_id} #{event_type} ignored invalid #{field} #{Encoding.encode_value(value)}"
       end)
     end)
   end
@@ -271,7 +272,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchEvaluation do
     activities =
       (Map.get(candidate_plan, "activities", []) ++
          Map.get(candidate_plan, "strategic_additions", []))
-      |> Enum.map(&ValueEncoding.stringify_keys/1)
+      |> Enum.map(&Encoding.stringify_keys/1)
       |> Map.new(&{ActivityIdentity.activity_id(&1), &1})
       |> Map.values()
 

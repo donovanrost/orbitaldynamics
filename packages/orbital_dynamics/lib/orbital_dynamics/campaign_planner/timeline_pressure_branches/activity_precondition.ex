@@ -1,8 +1,10 @@
 defmodule OrbitalDynamics.CampaignPlanner.TimelinePressureBranches.ActivityPrecondition do
   @moduledoc false
 
+  alias OrbitalDynamics.CampaignPlanner.RowFields
+
   alias Orbital.Lineage.Branch
-  alias OrbitalDynamics.CampaignPlanner.{ScalarValues, TimelinePressureBranches, ValueEncoding}
+  alias OrbitalDynamics.CampaignPlanner.{ScalarValues, TimelinePressureBranches}
 
   alias Orbital.Artifact.Encoding
 
@@ -236,7 +238,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelinePressureBranches.ActivityPreco
       "allow_overlap" => summary["allow_overlap"],
       "source_activity" => summary["source_activity"]
     }
-    |> ValueEncoding.reject_empty_values()
+    |> RowFields.reject_empty_values()
   end
 
   defp positive_count?(value) do

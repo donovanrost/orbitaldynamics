@@ -28,6 +28,15 @@ defmodule OrbitalDynamics.CampaignPlanner.ScalarValues do
 
   def numeric_or_nil(_value), do: nil
 
+  def objective_number_from_fields(objective, fields) do
+    Enum.find_value(fields, fn field ->
+      case numeric_or_nil(Map.get(objective, field)) do
+        value when is_number(value) -> value
+        _value -> nil
+      end
+    end)
+  end
+
   def numeric_or_zero(value) when is_integer(value) or is_float(value), do: value * 1.0
   def numeric_or_zero(_value), do: 0.0
 

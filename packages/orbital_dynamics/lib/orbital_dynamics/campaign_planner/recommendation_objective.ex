@@ -1,10 +1,12 @@
 defmodule OrbitalDynamics.CampaignPlanner.RecommendationObjective do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias OrbitalDynamics.CampaignPlanner.PlanBranch
 
   def rows(%PlanBranch{id: branch_id, objective_satisfaction: objective_satisfaction}) do
-    objective_satisfaction = stringify_keys(objective_satisfaction || %{})
+    objective_satisfaction = Encoding.stringify_keys(objective_satisfaction || %{})
 
     priority_rows =
       objective_satisfaction
@@ -19,7 +21,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RecommendationObjective do
             "missed_target_ids" => Map.get(commitments, "missed_target_ids", [])
           }
           |> Map.merge(priority_commitment_fields(objective_satisfaction))
-          |> compact_map()
+          |> Encoding.compact_map()
         ]
       end)
 
@@ -33,7 +35,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RecommendationObjective do
               "recommended_branch_id" => branch_id
             }
             |> Map.merge(downlink_completion_fields(objective_satisfaction))
-            |> compact_map()
+            |> Encoding.compact_map()
           ]
 
         _other ->
@@ -50,7 +52,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RecommendationObjective do
               "recommended_branch_id" => branch_id
             }
             |> Map.merge(coverage_fields(objective_satisfaction))
-            |> compact_map()
+            |> Encoding.compact_map()
           ]
 
         _other ->
@@ -67,7 +69,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RecommendationObjective do
               "recommended_branch_id" => branch_id
             }
             |> Map.merge(revisit_fields(objective_satisfaction))
-            |> compact_map()
+            |> Encoding.compact_map()
           ]
 
         _other ->
@@ -90,7 +92,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RecommendationObjective do
                 Map.get(collection_latency, "unsatisfied_observation_count")
             }
             |> Map.merge(collection_latency_fields(objective_satisfaction))
-            |> compact_map()
+            |> Encoding.compact_map()
           ]
 
         _other ->
@@ -109,7 +111,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RecommendationObjective do
   def comparison_fields(nil), do: %{}
 
   def comparison_fields(objective_satisfaction) do
-    objective_satisfaction = stringify_keys(objective_satisfaction || %{})
+    objective_satisfaction = Encoding.stringify_keys(objective_satisfaction || %{})
 
     %{}
     |> Map.merge(priority_commitment_fields(objective_satisfaction))
@@ -141,7 +143,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RecommendationObjective do
             Map.get(priority_commitments, "missing_observation_count"),
           "priority_commitment_ratio" => Map.get(priority_commitments, "ratio")
         }
-        |> compact_map()
+        |> Encoding.compact_map()
 
       _other ->
         %{}
@@ -162,7 +164,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RecommendationObjective do
             Map.get(downlink_completion, "planned_downlink_mb"),
           "downlink_completion_ratio" => Map.get(downlink_completion, "ratio")
         }
-        |> compact_map()
+        |> Encoding.compact_map()
 
       _other ->
         %{}
@@ -175,7 +177,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RecommendationObjective do
         %{
           "coverage_observed_target_count" => Map.get(coverage, "observed_target_count")
         }
-        |> compact_map()
+        |> Encoding.compact_map()
 
       _other ->
         %{}
@@ -186,7 +188,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RecommendationObjective do
     case Map.get(objective_satisfaction, "revisit") do
       %{} = revisit ->
         %{"revisit_count" => Map.get(revisit, "revisit_count")}
-        |> compact_map()
+        |> Encoding.compact_map()
 
       _other ->
         %{}
@@ -206,22 +208,10 @@ defmodule OrbitalDynamics.CampaignPlanner.RecommendationObjective do
           "collection_latency_unsatisfied_observation_count" =>
             Map.get(collection_latency, "unsatisfied_observation_count")
         }
-        |> compact_map()
+        |> Encoding.compact_map()
 
       _other ->
         %{}
     end
-  end
-
-  defp stringify_keys(%{} = map) do
-    Map.new(map, fn {key, value} -> {to_string(key), value} end)
-  end
-
-  defp stringify_keys(value), do: value
-
-  defp compact_map(map) do
-    map
-    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
-    |> Map.new()
   end
 end

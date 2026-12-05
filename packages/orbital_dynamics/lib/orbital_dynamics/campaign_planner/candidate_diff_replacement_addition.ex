@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.CampaignPlanner.CandidateDiffReplacementAddition do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias OrbitalDynamics.CampaignPlanner.CandidateDiffMetadata
   alias OrbitalDynamics.CampaignPlanner.EventFeasibilityContext
 
@@ -46,17 +48,11 @@ defmodule OrbitalDynamics.CampaignPlanner.CandidateDiffReplacementAddition do
         "source_candidate_diff" => candidate_diff
       }
       |> Map.merge(EventFeasibilityContext.build(event))
-      |> compact_map()
+      |> Encoding.compact_map()
     )
   end
 
   defp put_repair_metadata(activity, metadata) do
     Map.update(activity, "repair", metadata, &Map.merge(&1, metadata))
-  end
-
-  defp compact_map(map) do
-    map
-    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
-    |> Map.new()
   end
 end

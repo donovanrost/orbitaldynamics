@@ -1,12 +1,9 @@
 defmodule OrbitalDynamics.CampaignPlanner.RepairActivityStateTransitions do
   @moduledoc false
 
-  alias OrbitalDynamics.CampaignPlanner.{
-    ActivityIdentity,
-    RepairAccumulator,
-    RepairRealizedState,
-    ValueEncoding
-  }
+  alias Orbital.Artifact.Encoding
+
+  alias OrbitalDynamics.CampaignPlanner.{ActivityIdentity, RepairAccumulator, RepairRealizedState}
 
   def review_ambiguous(activity, realized_rows, acc) do
     reason = "ambiguous_realized_activity_feedback"
@@ -54,7 +51,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairActivityStateTransitions do
           "actual_ends_at_s" => Map.get(realized || %{}, "actual_ends_at_s"),
           "requires_approval" => false
         }
-        |> ValueEncoding.compact_map()
+        |> Encoding.compact_map()
       )
 
     acc

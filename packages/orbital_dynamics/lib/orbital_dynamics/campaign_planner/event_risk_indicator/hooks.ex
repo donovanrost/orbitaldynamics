@@ -5,7 +5,8 @@ defmodule OrbitalDynamics.CampaignPlanner.EventRiskIndicator.Hooks do
   Everything they copy or build with constants is declared as `Orbital.Lineage.Risk` rows.
   """
 
-  alias OrbitalDynamics.CampaignPlanner.ValueEncoding
+  alias Orbital.Artifact.Encoding
+
   alias Orbital.Lineage.Risk
 
   @margin_copied ~w(
@@ -197,15 +198,13 @@ defmodule OrbitalDynamics.CampaignPlanner.EventRiskIndicator.Hooks do
     do: String.replace(field, "_available", "_unavailable")
 
   defp margin_context(field, value, threshold) when is_binary(field) and is_number(value),
-    do: ValueEncoding.compact_map(%{"field" => field, "value" => value, "threshold" => threshold})
+    do: Encoding.compact_map(%{"field" => field, "value" => value, "threshold" => threshold})
 
   defp margin_context(_field, _value, _threshold), do: nil
 
   # The spacecraft (or scenario) the event is about, as an encoded, non-blank id.
   defp spacecraft_id(event) do
-    case ValueEncoding.encode_value(
-           Map.get(event, "spacecraft_id") || Map.get(event, "scenario_id")
-         ) do
+    case Encoding.encode_value(Map.get(event, "spacecraft_id") || Map.get(event, "scenario_id")) do
       value when value in [nil, ""] -> nil
       value -> value
     end

@@ -1,7 +1,8 @@
 defmodule OrbitalDynamics.CampaignPlanner.PlanMetadata do
   @moduledoc false
 
-  alias OrbitalDynamics.CampaignPlanner.ValueEncoding
+  alias Orbital.Artifact.Encoding
+
   alias Orbital.Studies.ResultSet
 
   def warnings(
@@ -32,25 +33,6 @@ defmodule OrbitalDynamics.CampaignPlanner.PlanMetadata do
     |> Enum.reverse()
   end
 
-  def warnings(
-        campaign,
-        candidates,
-        timelines,
-        result_set,
-        resource_filter_report,
-        contact_filter_report,
-        _callbacks
-      ) do
-    warnings(
-      campaign,
-      candidates,
-      timelines,
-      result_set,
-      resource_filter_report,
-      contact_filter_report
-    )
-  end
-
   def assumptions(campaign) do
     %{
       "activity_builder" => "windows_to_observe_and_downlink_candidates",
@@ -68,22 +50,20 @@ defmodule OrbitalDynamics.CampaignPlanner.PlanMetadata do
     run_metadata = Map.get(run, "metadata") || Map.get(run, :metadata) || %{}
 
     %{
-      "run_id" => ValueEncoding.encode_value(Map.get(run, "id") || Map.get(run, :id)),
+      "run_id" => Encoding.encode_value(Map.get(run, "id") || Map.get(run, :id)),
       "manifest" =>
-        ValueEncoding.encode_value(
+        Encoding.encode_value(
           Map.get(run_metadata, "manifest") || Map.get(run_metadata, :manifest)
         ),
       "git_revision" =>
-        ValueEncoding.encode_value(
+        Encoding.encode_value(
           Map.get(run_metadata, "git_revision") || Map.get(run_metadata, :git_revision)
         ),
-      "propagator" => ValueEncoding.encode_value(get_in(result_set.assumptions, [:propagator])),
+      "propagator" => Encoding.encode_value(get_in(result_set.assumptions, [:propagator])),
       "propagator_opts" =>
-        ValueEncoding.encode_value(get_in(result_set.assumptions, [:propagator_opts]))
+        Encoding.encode_value(get_in(result_set.assumptions, [:propagator_opts]))
     }
   end
-
-  def provenance(%ResultSet{} = result_set, _callbacks), do: provenance(result_set)
 
   def ranking_explanation(policy) do
     %{

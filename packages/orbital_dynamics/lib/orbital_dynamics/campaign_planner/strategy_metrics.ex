@@ -1,13 +1,14 @@
 defmodule OrbitalDynamics.CampaignPlanner.StrategyMetrics do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias OrbitalDynamics.CampaignPlanner.{
     ActivityTiming,
     DownlinkActivityNormalization,
     DownlinkObjectiveRequirements,
     PriorityCommitmentSatisfaction,
-    ScalarValues,
-    ValueEncoding
+    ScalarValues
   }
 
   def target_count(activities) do
@@ -29,43 +30,27 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyMetrics do
     |> Enum.sum()
   end
 
-  def collection_latency_s(activities), do: collection_latency_s(activities, default_callbacks())
-
-  def collection_latency_s(activities, callbacks) do
-    downlink_activity? = Keyword.fetch!(callbacks, :downlink_activity?)
-    activity_start = Keyword.fetch!(callbacks, :activity_start)
-    activity_end = Keyword.fetch!(callbacks, :activity_end)
-
+  def collection_latency_s(activities) do
     observations = Enum.filter(activities, &(&1["type"] == "observe"))
-    downlinks = Enum.filter(activities, downlink_activity?)
+    downlinks = Enum.filter(activities, &DownlinkActivityNormalization.downlink?/1)
 
     observations
     |> Enum.map(fn observation ->
       downlinks
       |> Enum.filter(fn downlink ->
         downlink["scenario_id"] == observation["scenario_id"] and
-          activity_start.(downlink) >= activity_end.(observation)
+          ActivityTiming.activity_start(downlink) >= ActivityTiming.activity_end(observation)
       end)
-      |> Enum.map(&(activity_start.(&1) - activity_end.(observation)))
+      |> Enum.map(&(ActivityTiming.activity_start(&1) - ActivityTiming.activity_end(observation)))
       |> Enum.min(fn -> 0.0 end)
     end)
     |> Enum.sum()
   end
 
-  def downlink_completion_ratio(activities, request),
-    do: downlink_completion_ratio(activities, request, default_callbacks())
-
-  def downlink_completion_ratio(activities, request, callbacks) do
-    downlink_completion_satisfaction =
-      Keyword.fetch!(callbacks, :downlink_completion_satisfaction)
-
+  def downlink_completion_ratio(activities, request) do
     activities
-    |> downlink_completion_satisfaction.(request)
+    |> downlink_completion_satisfaction(request)
     |> Map.get("ratio", 0.0)
-  end
-
-  def downlink_completion_satisfaction(activities, request) do
-    downlink_completion_satisfaction(activities, request, default_callbacks())
   end
 
   def schedule_stability_penalty(repair_score_terms) do
@@ -90,14 +75,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyMetrics do
     end
   end
 
-  def priority_commitment_score(activities, request),
-    do: priority_commitment_score(activities, request, default_callbacks())
-
-  def priority_commitment_score(activities, request, callbacks) do
-    priority_commitment_satisfaction =
-      Keyword.fetch!(callbacks, :priority_commitment_satisfaction)
-
-    satisfaction = priority_commitment_satisfaction.(request.mission_state, activities)
+  def priority_commitment_score(activities, request) do
+    satisfaction = priority_commitment_satisfaction(request.mission_state, activities)
 
     if satisfaction["required_target_ids"] == [] do
       0.0
@@ -107,20 +86,10 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyMetrics do
   end
 
   def priority_commitment_satisfaction(mission_state, activities) do
-    PriorityCommitmentSatisfaction.summary(mission_state, activities, [])
+    PriorityCommitmentSatisfaction.summary(mission_state, activities)
   end
 
-  defp default_callbacks do
-    [
-      downlink_activity?: &DownlinkActivityNormalization.downlink?/1,
-      activity_start: &ActivityTiming.activity_start/1,
-      activity_end: &ActivityTiming.activity_end/1,
-      downlink_completion_satisfaction: &downlink_completion_satisfaction/2,
-      priority_commitment_satisfaction: &priority_commitment_satisfaction/2
-    ]
-  end
-
-  defp downlink_completion_satisfaction(activities, request, _callbacks) do
+  def downlink_completion_satisfaction(activities, request) do
     objectives =
       case DownlinkObjectiveRequirements.objectives(request.mission_state) do
         [] -> [nil]
@@ -160,7 +129,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyMetrics do
       "planned_downlink_mb" => planned_downlink_mb,
       "ratio" => ratio
     }
-    |> ValueEncoding.compact_map()
+    |> Encoding.compact_map()
   end
 
   defp objective_required_downlink_mb(%{} = objective) do
@@ -186,7 +155,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyMetrics do
         |> Enum.map(&Map.get(&1, "ratio", 0.0))
         |> average_ratio()
     }
-    |> ValueEncoding.compact_map()
+    |> Encoding.compact_map()
   end
 
   defp sum_number_field(rows, field) do

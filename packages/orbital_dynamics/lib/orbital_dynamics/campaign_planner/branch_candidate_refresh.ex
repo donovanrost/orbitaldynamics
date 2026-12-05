@@ -1,8 +1,9 @@
 defmodule OrbitalDynamics.CampaignPlanner.BranchCandidateRefresh do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias OrbitalDynamics.CampaignPlanner.{
-    BranchEventApplication,
     BranchOperationalFeedback,
     BranchRefreshAcceptedState,
     BranchRefreshGroundNetwork,
@@ -16,11 +17,8 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchCandidateRefresh do
     MissionStateCandidateRefreshSourceReports,
     MissionStateResourceSources,
     PriorActivityContext,
-    RepairRealizedState,
-    ValueEncoding
+    RepairRealizedState
   }
-
-  alias OrbitalDynamics.CampaignEvidence.Feedback.Normalization
 
   alias Orbital.Studies.Manifest
 
@@ -146,14 +144,7 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchCandidateRefresh do
   end
 
   def operational_feedback(branch, feedback) do
-    BranchOperationalFeedback.derive(branch, feedback,
-      normalize_resource_margin_aliases: &Normalization.normalize_resource_margin_aliases/1,
-      normalize_resource_availability_aliases:
-        &Normalization.normalize_resource_availability_aliases/1,
-      event_ground_station_id:
-        &OrbitalDynamics.CampaignPlanner.BranchEventNormalizer.ground_station_id/1,
-      branch_event_spacecraft_id: &BranchEventApplication.spacecraft_id/1
-    )
+    BranchOperationalFeedback.derive(branch, feedback)
   end
 
   defp resource_summaries(branch, mission_state) do
@@ -165,16 +156,11 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchCandidateRefresh do
         _other ->
           MissionStateResourceSources.summaries(mission_state)
       end
-      |> Enum.map(&ValueEncoding.stringify_keys/1)
+      |> Enum.map(&Encoding.stringify_keys/1)
       |> Enum.map(&RepairRealizedState.spacecraft_state_booleans/1)
 
     branch
-    |> BranchRefreshResourceSummaries.build(base_summaries,
-      branch_event_spacecraft_id: &BranchEventApplication.spacecraft_id/1,
-      degraded_event_mode: &BranchEventApplication.degraded_mode/1,
-      normalize_incompatible_activity_types:
-        &BranchOperationalFeedback.normalize_incompatible_activity_types/1
-    )
+    |> BranchRefreshResourceSummaries.build(base_summaries)
   end
 
   defp metadata(branch, source_plan_id) do

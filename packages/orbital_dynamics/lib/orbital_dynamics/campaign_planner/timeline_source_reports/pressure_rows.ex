@@ -1,7 +1,8 @@
 defmodule OrbitalDynamics.CampaignPlanner.TimelineSourceReports.PressureRows do
   @moduledoc false
 
-  alias OrbitalDynamics.CampaignPlanner.ValueEncoding
+  alias Orbital.Artifact.Encoding
+  alias OrbitalDynamics.CampaignPlanner.RowFields
 
   def pressure_entries(entries) do
     entries
@@ -12,7 +13,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineSourceReports.PressureRows do
   def timeline_preservation_report_pressure_rows(reports) do
     reports
     |> Enum.flat_map(fn {report, source_path} ->
-      report = ValueEncoding.stringify_keys(report)
+      report = Encoding.stringify_keys(report)
 
       trust_boundary =
         Map.get(report, "trust_boundary") || get_in(report, ["provenance", "trust_boundary"])
@@ -22,7 +23,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineSourceReports.PressureRows do
       report
       |> Map.get("rows", [])
       |> List.wrap()
-      |> Enum.map(&ValueEncoding.stringify_keys/1)
+      |> Enum.map(&Encoding.stringify_keys/1)
       |> Enum.with_index(1)
       |> Enum.map(fn {row, index} ->
         row =
@@ -39,16 +40,16 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineSourceReports.PressureRows do
     statuses
     |> Enum.with_index(1)
     |> Enum.map(fn {{status, source_path}, index} ->
-      {ValueEncoding.stringify_keys(status), source_path, index}
+      {Encoding.stringify_keys(status), source_path, index}
     end)
   end
 
   def timeline_transition_application_pressure_row(row) do
-    row = ValueEncoding.stringify_keys(row)
+    row = Encoding.stringify_keys(row)
 
     row
     |> Map.get("source_timeline_diff", %{})
-    |> ValueEncoding.stringify_keys()
+    |> Encoding.stringify_keys()
     |> Map.merge(Map.drop(row, ["source_timeline_diff"]))
     |> Map.put("source_timeline_application", row)
   end
@@ -73,7 +74,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineSourceReports.PressureRows do
 
       report
       |> Map.get("rows", [])
-      |> Enum.map(&ValueEncoding.stringify_keys/1)
+      |> Enum.map(&Encoding.stringify_keys/1)
       |> Enum.with_index(1)
       |> Enum.map(fn {row, index} ->
         {
@@ -93,7 +94,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineSourceReports.PressureRows do
 
       summary
       |> Map.get("dependency_impact_rows", [])
-      |> Enum.map(&ValueEncoding.stringify_keys/1)
+      |> Enum.map(&Encoding.stringify_keys/1)
       |> Enum.with_index(1)
       |> Enum.map(fn {row, index} ->
         {
@@ -114,7 +115,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineSourceReports.PressureRows do
       report
       |> Map.get(row_key, [])
       |> Enum.map(&transform.(&1))
-      |> Enum.map(&ValueEncoding.stringify_keys/1)
+      |> Enum.map(&Encoding.stringify_keys/1)
       |> Enum.with_index(1)
       |> Enum.map(fn {row, index} ->
         {Map.put(row, "_source_report_trust_boundary", trust_boundary), source_path, index}
@@ -152,6 +153,6 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineSourceReports.PressureRows do
       "assumptions" => report["assumptions"],
       "source" => report["source"]
     }
-    |> ValueEncoding.reject_empty_values()
+    |> RowFields.reject_empty_values()
   end
 end

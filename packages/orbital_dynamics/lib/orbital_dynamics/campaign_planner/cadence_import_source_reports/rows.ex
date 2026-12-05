@@ -1,18 +1,10 @@
 defmodule OrbitalDynamics.CampaignPlanner.CadenceImportSourceReports.Rows do
   @moduledoc false
 
-  alias OrbitalDynamics.CampaignPlanner.{
-    SourceRowTuples,
-    ValueEncoding
-  }
+  alias Orbital.Artifact.Encoding
+  alias OrbitalDynamics.CampaignPlanner.SourceRowTuples
 
-  def rows_with_source(manifests_with_sources),
-    do: rows_with_source(manifests_with_sources, default_row_source_callbacks())
-
-  def rows_with_source(manifests_with_sources, opts) when is_list(opts) do
-    stringify_keys = Keyword.fetch!(opts, :stringify_keys)
-    cadence_import_trust_boundary = Keyword.fetch!(opts, :cadence_import_trust_boundary)
-
+  def rows_with_source(manifests_with_sources) do
     manifests_with_sources
     |> Enum.flat_map(fn {manifest, source_path} ->
       manifest_trust_boundary =
@@ -20,13 +12,13 @@ defmodule OrbitalDynamics.CampaignPlanner.CadenceImportSourceReports.Rows do
 
       manifest
       |> Map.get("rows", [])
-      |> Enum.map(stringify_keys)
+      |> Enum.map(&Encoding.stringify_keys/1)
       |> Enum.map(fn row ->
         row =
           row
           |> Map.put(
             "_source_report_trust_boundary",
-            cadence_import_trust_boundary.(row, manifest_trust_boundary)
+            trust_boundary(row, manifest_trust_boundary)
           )
           |> Map.put("_source_path", "#{source_path}.rows")
 
@@ -35,32 +27,19 @@ defmodule OrbitalDynamics.CampaignPlanner.CadenceImportSourceReports.Rows do
     end)
   end
 
-  def rows(manifests_with_sources),
-    do: rows(manifests_with_sources, default_row_source_callbacks())
-
-  def rows(manifests_with_sources, opts) when is_list(opts) do
+  def rows(manifests_with_sources) do
     manifests_with_sources
-    |> rows_with_source(opts)
+    |> rows_with_source()
     |> SourceRowTuples.rows()
   end
 
-  def pressure_rows_with_source(manifests_with_sources),
-    do: pressure_rows_with_source(manifests_with_sources, default_row_source_callbacks())
-
-  def pressure_rows_with_source(manifests_with_sources, opts) when is_list(opts) do
+  def pressure_rows_with_source(manifests_with_sources) do
     manifests_with_sources
-    |> rows_with_source(opts)
+    |> rows_with_source()
     |> Enum.with_index(1)
     |> Enum.map(fn {{row, source_path}, index} ->
       {row, "#{source_path}.rows", index}
     end)
-  end
-
-  defp default_row_source_callbacks do
-    [
-      stringify_keys: &ValueEncoding.stringify_keys/1,
-      cadence_import_trust_boundary: &trust_boundary/2
-    ]
   end
 
   def trust_boundary(row, fallback \\ nil) do

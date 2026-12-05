@@ -7,15 +7,11 @@ defmodule OrbitalDynamics.CampaignPlanner.SuppressionReviewRows do
 
   def contact_source(row), do: {row, "contact_suppression"}
 
-  def contact_review_row?(row), do: contact_review_row?(row, callbacks())
-
-  def contact_review_row?(row, callbacks) do
-    contact_id = Keyword.fetch!(callbacks, :contact_id)
-
+  def contact_review_row?(row) do
     (row["source_review_type"] == "contact_suppression" or
        row["review_type"] == "contact_suppression" or
        row["import_action"] == "review_contact_suppression") and
-      contact_id.(row) not in [nil, ""] and
+      contact_id(row) not in [nil, ""] and
       row["suppressed_reason"] not in [nil, ""]
   end
 
@@ -25,23 +21,12 @@ defmodule OrbitalDynamics.CampaignPlanner.SuppressionReviewRows do
 
   def resource_source(row), do: {row, "resource_suppression"}
 
-  def resource_review_row?(row), do: resource_review_row?(row, callbacks())
-
-  def resource_review_row?(row, callbacks) do
-    candidate_id = Keyword.fetch!(callbacks, :candidate_id)
-
+  def resource_review_row?(row) do
     (row["source_review_type"] == "resource_suppression" or
        row["review_type"] == "resource_suppression" or
        row["import_action"] == "review_resource_suppression") and
-      candidate_id.(row) not in [nil, ""] and
+      candidate_id(row) not in [nil, ""] and
       row["suppressed_reason"] not in [nil, ""]
-  end
-
-  defp callbacks do
-    [
-      contact_id: &contact_id/1,
-      candidate_id: &candidate_id/1
-    ]
   end
 
   defp contact_id(row), do: row["contact_id"] || row["id"] || row["activity_id"]

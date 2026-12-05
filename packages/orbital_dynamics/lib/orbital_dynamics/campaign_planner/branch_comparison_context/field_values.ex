@@ -1,6 +1,10 @@
 defmodule OrbitalDynamics.CampaignPlanner.BranchComparisonContext.FieldValues do
   @moduledoc false
 
+  alias OrbitalDynamics.CampaignPlanner.ScalarValues
+
+  alias Orbital.Artifact.Encoding
+
   def branch_event_trust_boundary_status_counts([]), do: %{}
 
   def branch_event_trust_boundary_status_counts(events) do
@@ -31,8 +35,8 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchComparisonContext.FieldValues do
       source_window_ids =
         branch_event_unique_values([event], ["source_window_id", "source_window_ids"])
 
-      earliest_starts_at_s = numeric_or_nil(Map.get(event, "starts_at_s"))
-      latest_ends_at_s = numeric_or_nil(Map.get(event, "ends_at_s"))
+      earliest_starts_at_s = ScalarValues.numeric_or_nil(Map.get(event, "starts_at_s"))
+      latest_ends_at_s = ScalarValues.numeric_or_nil(Map.get(event, "ends_at_s"))
 
       if source_window_ids == [] or
            (is_nil(earliest_starts_at_s) and is_nil(latest_ends_at_s)) do
@@ -76,7 +80,7 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchComparisonContext.FieldValues do
     |> Enum.filter(&is_map/1)
     |> Enum.reduce(%{}, fn map, acc ->
       map
-      |> stringify_keys()
+      |> Encoding.stringify_keys()
       |> Enum.reduce(acc, fn {key, value}, inner ->
         values =
           value
@@ -100,9 +104,9 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchComparisonContext.FieldValues do
     |> Enum.filter(&is_map/1)
     |> Enum.reduce(%{}, fn map, acc ->
       map
-      |> stringify_keys()
+      |> Encoding.stringify_keys()
       |> Enum.reduce(acc, fn {key, value}, inner ->
-        case numeric_or_nil(value) do
+        case ScalarValues.numeric_or_nil(value) do
           nil -> inner
           number -> Map.update(inner, key, number, &(&1 + number))
         end
@@ -196,7 +200,7 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchComparisonContext.FieldValues do
   def minimum_present(rows, field) do
     rows
     |> Enum.map(&Map.get(&1, field))
-    |> Enum.map(&numeric_or_nil/1)
+    |> Enum.map(&ScalarValues.numeric_or_nil/1)
     |> Enum.filter(&is_number/1)
     |> case do
       [] -> nil
@@ -207,7 +211,7 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchComparisonContext.FieldValues do
   def maximum_present(rows, field) do
     rows
     |> Enum.map(&Map.get(&1, field))
-    |> Enum.map(&numeric_or_nil/1)
+    |> Enum.map(&ScalarValues.numeric_or_nil/1)
     |> Enum.filter(&is_number/1)
     |> case do
       [] -> nil
@@ -218,7 +222,7 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchComparisonContext.FieldValues do
   def sum_present(rows, field) do
     rows
     |> Enum.map(&Map.get(&1, field))
-    |> Enum.map(&numeric_or_nil/1)
+    |> Enum.map(&ScalarValues.numeric_or_nil/1)
     |> Enum.filter(&is_number/1)
     |> case do
       [] -> nil
@@ -347,25 +351,4 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchComparisonContext.FieldValues do
   defp put_maximum(bound, field, value) do
     Map.update(bound, field, value, &max(&1, value))
   end
-
-  defp numeric_or_nil(nil), do: nil
-  defp numeric_or_nil(value) when is_integer(value) or is_float(value), do: value
-
-  defp numeric_or_nil(value) when is_binary(value) do
-    case Float.parse(value) do
-      {number, ""} -> number
-      _error -> nil
-    end
-  end
-
-  defp numeric_or_nil(_value), do: nil
-
-  defp stringify_keys(%_struct{} = struct), do: struct |> Map.from_struct() |> stringify_keys()
-
-  defp stringify_keys(%{} = map) do
-    Map.new(map, fn {key, value} -> {encode_value(key), stringify_keys(value)} end)
-  end
-
-  defp stringify_keys(values) when is_list(values), do: Enum.map(values, &stringify_keys/1)
-  defp stringify_keys(value), do: encode_value(value)
 end

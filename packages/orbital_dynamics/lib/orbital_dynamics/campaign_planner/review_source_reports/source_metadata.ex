@@ -1,10 +1,18 @@
 defmodule OrbitalDynamics.CampaignPlanner.ReviewSourceReports.SourceMetadata do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias __MODULE__.TimelineFeedback
 
-  def command_window_source_metadata(reports_with_sources, feedback_rows, opts) do
-    callbacks = command_window_metadata_callbacks!(opts)
+  alias OrbitalDynamics.CampaignPlanner.{
+    CommandWindowOperationalFeedback,
+    ManeuverReviewExecutionUncertainty,
+    OperationalTimelineFeedbackTrustBoundaries,
+    RealizedFeedbackWeights
+  }
+
+  def command_window_source_metadata(reports_with_sources, feedback_rows) do
     {reports, source_paths} = reports_and_source_paths(reports_with_sources)
 
     feedback_source_metadata(
@@ -13,7 +21,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ReviewSourceReports.SourceMetadata do
       source_paths,
       report_row_count(reports),
       feedback_rows,
-      callbacks
+      CommandWindowOperationalFeedback.feedback_trust_boundaries(feedback_rows)
     )
   end
 
@@ -21,18 +29,16 @@ defmodule OrbitalDynamics.CampaignPlanner.ReviewSourceReports.SourceMetadata do
         reports_with_sources,
         feedback_rows,
         source_rows,
-        extra_metadata,
-        opts
+        extra_metadata
       ) do
-    callbacks = maneuver_review_metadata_callbacks!(opts)
     {reports, source_paths} = reports_and_source_paths(reports_with_sources)
 
     extra_metadata =
       %{
         "source_execution_uncertainty_declared_count" =>
-          callbacks.execution_uncertainty_status_count.(source_rows, "declared"),
+          ManeuverReviewExecutionUncertainty.status_count(source_rows, "declared"),
         "source_execution_uncertainty_missing_count" =>
-          callbacks.execution_uncertainty_status_count.(source_rows, "missing")
+          ManeuverReviewExecutionUncertainty.status_count(source_rows, "missing")
       }
       |> Map.merge(extra_metadata || %{})
 
@@ -42,14 +48,13 @@ defmodule OrbitalDynamics.CampaignPlanner.ReviewSourceReports.SourceMetadata do
       source_paths,
       report_row_count(reports),
       feedback_rows,
-      callbacks,
+      :omit,
       include_trust_boundaries?: false,
       extra_metadata: extra_metadata
     )
   end
 
-  def operational_timeline_source_metadata(reports_with_sources, feedback_rows, opts) do
-    callbacks = operational_timeline_metadata_callbacks!(opts)
+  def operational_timeline_source_metadata(reports_with_sources, feedback_rows) do
     {reports, source_paths} = reports_and_source_paths(reports_with_sources)
 
     feedback_source_metadata(
@@ -58,12 +63,12 @@ defmodule OrbitalDynamics.CampaignPlanner.ReviewSourceReports.SourceMetadata do
       source_paths,
       length(feedback_rows),
       feedback_rows,
-      callbacks
+      OperationalTimelineFeedbackTrustBoundaries.feedback_boundaries(feedback_rows)
     )
   end
 
-  def timeline_feedback_source_metadata(reports_with_sources, opts) do
-    TimelineFeedback.source_metadata(reports_with_sources, opts)
+  def timeline_feedback_source_metadata(reports_with_sources) do
+    TimelineFeedback.source_metadata(reports_with_sources)
   end
 
   def timeline_feedback_report_row_count(report) do
@@ -76,11 +81,11 @@ defmodule OrbitalDynamics.CampaignPlanner.ReviewSourceReports.SourceMetadata do
          source_paths,
          source_report_row_count,
          feedback_rows,
-         callbacks,
+         feedback_trust_boundaries,
          opts \\ []
        ) do
-    weighted_feedback_row_count = callbacks.weighted_feedback_row_count.(feedback_rows)
-    feedback_weight_sources = callbacks.feedback_weight_sources.(feedback_rows)
+    weighted_feedback_row_count = RealizedFeedbackWeights.weighted_row_count(feedback_rows)
+    feedback_weight_sources = RealizedFeedbackWeights.sources(feedback_rows)
 
     %{
       "source_report_contract" => contract,
@@ -96,38 +101,9 @@ defmodule OrbitalDynamics.CampaignPlanner.ReviewSourceReports.SourceMetadata do
       reports,
       Keyword.get(opts, :include_trust_boundaries?, true)
     )
-    |> maybe_put_feedback_trust_boundaries(
-      feedback_rows,
-      callbacks,
-      Keyword.get(opts, :include_trust_boundaries?, true)
-    )
+    |> maybe_put_feedback_trust_boundaries(feedback_trust_boundaries)
     |> Map.merge(Keyword.get(opts, :extra_metadata, %{}))
-    |> compact_map()
-  end
-
-  defp command_window_metadata_callbacks!(opts) do
-    %{
-      weighted_feedback_row_count: Keyword.fetch!(opts, :weighted_feedback_row_count),
-      feedback_weight_sources: Keyword.fetch!(opts, :feedback_weight_sources),
-      feedback_trust_boundaries: Keyword.fetch!(opts, :feedback_trust_boundaries)
-    }
-  end
-
-  defp maneuver_review_metadata_callbacks!(opts) do
-    %{
-      weighted_feedback_row_count: Keyword.fetch!(opts, :weighted_feedback_row_count),
-      feedback_weight_sources: Keyword.fetch!(opts, :feedback_weight_sources),
-      execution_uncertainty_status_count:
-        Keyword.fetch!(opts, :execution_uncertainty_status_count)
-    }
-  end
-
-  defp operational_timeline_metadata_callbacks!(opts) do
-    %{
-      weighted_feedback_row_count: Keyword.fetch!(opts, :weighted_feedback_row_count),
-      feedback_weight_sources: Keyword.fetch!(opts, :feedback_weight_sources),
-      feedback_trust_boundaries: Keyword.fetch!(opts, :feedback_trust_boundaries)
-    }
+    |> Encoding.compact_map()
   end
 
   defp reports_and_source_paths(reports_with_sources) do
@@ -150,16 +126,10 @@ defmodule OrbitalDynamics.CampaignPlanner.ReviewSourceReports.SourceMetadata do
     |> Map.put("trust_boundaries", trust_boundaries)
   end
 
-  defp maybe_put_feedback_trust_boundaries(metadata, _feedback_rows, _callbacks, false),
-    do: metadata
+  defp maybe_put_feedback_trust_boundaries(metadata, :omit), do: metadata
 
-  defp maybe_put_feedback_trust_boundaries(metadata, feedback_rows, callbacks, _include?) do
-    Map.put(
-      metadata,
-      "feedback_trust_boundaries",
-      callbacks.feedback_trust_boundaries.(feedback_rows)
-    )
-  end
+  defp maybe_put_feedback_trust_boundaries(metadata, boundaries),
+    do: Map.put(metadata, "feedback_trust_boundaries", boundaries)
 
   defp report_trust_boundaries(reports) do
     reports
@@ -182,9 +152,5 @@ defmodule OrbitalDynamics.CampaignPlanner.ReviewSourceReports.SourceMetadata do
     reports
     |> Enum.flat_map(&(Map.get(&1, "rows", []) || []))
     |> length()
-  end
-
-  defp compact_map(map) do
-    Map.reject(map, fn {_key, value} -> is_nil(value) end)
   end
 end

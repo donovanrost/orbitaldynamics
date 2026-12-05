@@ -1,26 +1,15 @@
 defmodule OrbitalDynamics.CampaignPlanner.ObservationFeedbackEvents do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias OrbitalDynamics.CampaignEvidence.Feedback.TrustBoundaries
 
   alias OrbitalDynamics.CampaignPlanner.{
     FeedbackNumericValues,
     OperationalFeedbackSourceMetadata,
-    ScalarValues,
-    ValueEncoding
+    ScalarValues
   }
-
-  def success(factors, target_ids, target_priorities, threshold, horizon_end_s, trust_boundary) do
-    success(
-      factors,
-      target_ids,
-      target_priorities,
-      threshold,
-      horizon_end_s,
-      trust_boundary,
-      callbacks()
-    )
-  end
 
   def success(
         factors,
@@ -28,8 +17,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ObservationFeedbackEvents do
         target_priorities,
         threshold,
         horizon_end_s,
-        trust_boundary,
-        callbacks
+        trust_boundary
       )
       when is_map(factors) do
     factors
@@ -44,8 +32,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ObservationFeedbackEvents do
               "default",
               horizon_end_s,
               Map.get(target_priorities, &1),
-              trust_boundary,
-              callbacks
+              trust_boundary
             )
           )
         else
@@ -61,8 +48,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ObservationFeedbackEvents do
               "target",
               horizon_end_s,
               Map.get(target_priorities, target_id),
-              trust_boundary,
-              callbacks
+              trust_boundary
             )
           ]
         else
@@ -83,34 +69,6 @@ defmodule OrbitalDynamics.CampaignPlanner.ObservationFeedbackEvents do
         threshold,
         horizon_end_s,
         trust_boundary
-      ) do
-    quality(
-      scores,
-      statuses,
-      sources,
-      cloud_cover_fractions,
-      blur_scores,
-      target_ids,
-      target_priorities,
-      threshold,
-      horizon_end_s,
-      trust_boundary,
-      callbacks()
-    )
-  end
-
-  def quality(
-        scores,
-        statuses,
-        sources,
-        cloud_cover_fractions,
-        blur_scores,
-        target_ids,
-        target_priorities,
-        threshold,
-        horizon_end_s,
-        trust_boundary,
-        callbacks
       )
       when is_map(scores) do
     statuses = if is_map(statuses), do: statuses, else: %{}
@@ -119,7 +77,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ObservationFeedbackEvents do
     blur_scores = if is_map(blur_scores), do: blur_scores, else: %{}
 
     [scores, statuses, cloud_cover_fractions, blur_scores]
-    |> feedback_event_keys(callbacks)
+    |> feedback_event_keys()
     |> Enum.flat_map(fn
       "default" ->
         target_ids
@@ -134,8 +92,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ObservationFeedbackEvents do
             statuses,
             sources,
             cloud_cover_fractions,
-            blur_scores,
-            callbacks
+            blur_scores
           )
         end)
         |> Enum.filter(&low_feedback_factor?(&1["observation_success_factor"], threshold))
@@ -153,8 +110,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ObservationFeedbackEvents do
               statuses,
               sources,
               cloud_cover_fractions,
-              blur_scores,
-              callbacks
+              blur_scores
             )
           ]
           |> Enum.filter(&low_feedback_factor?(&1["observation_success_factor"], threshold))
@@ -166,32 +122,26 @@ defmodule OrbitalDynamics.CampaignPlanner.ObservationFeedbackEvents do
   end
 
   def quality_factor(score, status, cloud_cover_fraction, blur_score) do
-    quality_factor(score, status, cloud_cover_fraction, blur_score, callbacks())
-  end
-
-  def quality_factor(score, status, cloud_cover_fraction, blur_score, callbacks) do
     [
       {"operational_feedback.image_quality_score", score},
-      {"operational_feedback.image_quality_status",
-       image_quality_status_feedback_factor(status, callbacks)},
-      {"operational_feedback.cloud_cover_fraction",
-       inverse_quality_factor(cloud_cover_fraction, callbacks)},
-      {"operational_feedback.blur_score", inverse_quality_factor(blur_score, callbacks)}
+      {"operational_feedback.image_quality_status", image_quality_status_feedback_factor(status)},
+      {"operational_feedback.cloud_cover_fraction", inverse_quality_factor(cloud_cover_fraction)},
+      {"operational_feedback.blur_score", inverse_quality_factor(blur_score)}
     ]
     |> Enum.filter(fn {_source, value} -> is_number(value) end)
     |> Enum.min_by(fn {_source, value} -> value end, fn ->
       {"operational_feedback.image_quality_score", 1.0}
     end)
-    |> then(fn {source, factor} -> {clamp_unit_interval(factor, callbacks), source} end)
+    |> then(fn {source, factor} -> {clamp_unit_interval(factor), source} end)
   end
 
-  defp feedback_event_keys(feedback_maps, callbacks) do
+  defp feedback_event_keys(feedback_maps) do
     feedback_maps
     |> Enum.flat_map(fn
       %{} = feedback_map -> Map.keys(feedback_map)
       _feedback_map -> []
     end)
-    |> Enum.map(&encode_value(&1, callbacks))
+    |> Enum.map(&Encoding.encode_value(&1))
     |> Enum.reject(&(&1 in [nil, ""]))
     |> Enum.uniq()
     |> Enum.sort()
@@ -203,8 +153,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ObservationFeedbackEvents do
          source_scope,
          horizon_end_s,
          priority,
-         trust_boundary,
-         callbacks
+         trust_boundary
        ) do
     %{
       "type" => "observation_success_feedback",
@@ -221,11 +170,10 @@ defmodule OrbitalDynamics.CampaignPlanner.ObservationFeedbackEvents do
         feedback_event_trust_boundary(
           trust_boundary,
           "observation_success_rate",
-          target_id || "default",
-          callbacks
+          target_id || "default"
         )
     }
-    |> compact_map(callbacks)
+    |> Encoding.compact_map()
   end
 
   defp quality_event(
@@ -238,23 +186,21 @@ defmodule OrbitalDynamics.CampaignPlanner.ObservationFeedbackEvents do
          statuses,
          sources,
          cloud_cover_fractions,
-         blur_scores,
-         callbacks
+         blur_scores
        ) do
     score = feedback_event_number_value(scores, target_id)
-    status = feedback_event_string_value(statuses, target_id, callbacks)
+    status = feedback_event_string_value(statuses, target_id)
     cloud_cover_fraction = feedback_event_number_value(cloud_cover_fractions, target_id)
     blur_score = feedback_event_number_value(blur_scores, target_id)
 
     {factor, feedback_source} =
-      quality_factor(score, status, cloud_cover_fraction, blur_score, callbacks)
+      quality_factor(score, status, cloud_cover_fraction, blur_score)
 
     trust_boundary =
       feedback_event_trust_boundary(
         trust_boundary,
-        operational_feedback_field_from_source(feedback_source, callbacks),
-        target_id || "default",
-        callbacks
+        operational_feedback_field_from_source(feedback_source),
+        target_id || "default"
       )
 
     target_id
@@ -263,22 +209,21 @@ defmodule OrbitalDynamics.CampaignPlanner.ObservationFeedbackEvents do
       source_scope,
       horizon_end_s,
       priority,
-      trust_boundary,
-      callbacks
+      trust_boundary
     )
     |> Map.put("feedback_source", feedback_source)
     |> put_optional_number("image_quality_score", score)
     |> put_optional_string("image_quality_status", status)
     |> put_optional_string(
       "image_quality_source",
-      feedback_event_string_value(sources, target_id, callbacks)
+      feedback_event_string_value(sources, target_id)
     )
     |> put_optional_number("cloud_cover_fraction", cloud_cover_fraction)
     |> put_optional_number("blur_score", blur_score)
   end
 
-  defp image_quality_status_feedback_factor(status, callbacks) when is_binary(status) do
-    case normalized_status_token(status, callbacks) do
+  defp image_quality_status_feedback_factor(status) when is_binary(status) do
+    case normalized_status_token(status) do
       status
       when status in [
              "failed",
@@ -301,12 +246,12 @@ defmodule OrbitalDynamics.CampaignPlanner.ObservationFeedbackEvents do
     end
   end
 
-  defp image_quality_status_feedback_factor(_status, _callbacks), do: nil
+  defp image_quality_status_feedback_factor(_status), do: nil
 
-  defp inverse_quality_factor(value, callbacks) when is_number(value),
-    do: 1.0 - clamp_unit_interval(value, callbacks)
+  defp inverse_quality_factor(value) when is_number(value),
+    do: 1.0 - clamp_unit_interval(value)
 
-  defp inverse_quality_factor(_value, _callbacks), do: nil
+  defp inverse_quality_factor(_value), do: nil
 
   defp feedback_event_number_value(values, target_id) do
     Enum.find_value([target_id, "default"], fn key ->
@@ -317,9 +262,9 @@ defmodule OrbitalDynamics.CampaignPlanner.ObservationFeedbackEvents do
     end)
   end
 
-  defp feedback_event_string_value(values, target_id, callbacks) do
+  defp feedback_event_string_value(values, target_id) do
     Enum.find_value([target_id, "default"], fn key ->
-      case encode_value(Map.get(values, key), callbacks) do
+      case Encoding.encode_value(Map.get(values, key)) do
         value when is_binary(value) and value != "" -> value
         _value -> nil
       end
@@ -332,52 +277,16 @@ defmodule OrbitalDynamics.CampaignPlanner.ObservationFeedbackEvents do
 
   defp low_feedback_factor?(_factor, _threshold), do: false
 
-  defp encode_value(value, callbacks) do
-    callbacks
-    |> Keyword.fetch!(:encode_value)
-    |> then(& &1.(value))
+  defp normalized_status_token(status) do
+    ScalarValues.normalized_status_token(status)
   end
 
-  defp compact_map(map, callbacks) do
-    callbacks
-    |> Keyword.fetch!(:compact_map)
-    |> then(& &1.(map))
+  defp operational_feedback_field_from_source(source) do
+    OperationalFeedbackSourceMetadata.field_from_source(source)
   end
 
-  defp feedback_event_trust_boundary(trust_boundary, field, key, callbacks) do
-    callbacks
-    |> Keyword.fetch!(:feedback_event_trust_boundary)
-    |> then(& &1.(trust_boundary, field, key))
-  end
-
-  defp normalized_status_token(status, callbacks) do
-    callbacks
-    |> Keyword.fetch!(:normalized_status_token)
-    |> then(& &1.(status))
-  end
-
-  defp operational_feedback_field_from_source(source, callbacks) do
-    callbacks
-    |> Keyword.fetch!(:operational_feedback_field_from_source)
-    |> then(& &1.(source))
-  end
-
-  defp clamp_unit_interval(value, callbacks) do
-    callbacks
-    |> Keyword.fetch!(:clamp_unit_interval)
-    |> then(& &1.(value))
-  end
-
-  defp callbacks do
-    [
-      clamp_unit_interval: &FeedbackNumericValues.clamp_unit_interval/1,
-      compact_map: &ValueEncoding.compact_map/1,
-      encode_value: &ValueEncoding.encode_value/1,
-      feedback_event_trust_boundary: &feedback_event_trust_boundary/3,
-      normalized_status_token: &ScalarValues.normalized_status_token/1,
-      operational_feedback_field_from_source:
-        &OperationalFeedbackSourceMetadata.field_from_source/1
-    ]
+  defp clamp_unit_interval(value) do
+    FeedbackNumericValues.clamp_unit_interval(value)
   end
 
   defp feedback_event_trust_boundary(trust_boundary, field, key) do

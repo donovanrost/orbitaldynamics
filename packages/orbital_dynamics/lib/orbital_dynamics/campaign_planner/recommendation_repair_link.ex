@@ -1,13 +1,15 @@
 defmodule OrbitalDynamics.CampaignPlanner.RecommendationRepairLink do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias OrbitalDynamics.CampaignPlanner.PlanBranch
 
   def rows(%PlanBranch{} = recommended) do
     link_capacity_report =
       recommended.repair_result
       |> Map.get("link_capacity_report", %{})
-      |> stringify_keys()
+      |> Encoding.stringify_keys()
 
     shortfall = Map.get(link_capacity_report, "selected_downlink_shortfall_mb")
 
@@ -29,7 +31,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RecommendationRepairLink do
           "reason" =>
             "selected repaired downlink capacity #{selected} MB below required #{required} MB by #{shortfall} MB"
         }
-        |> compact_map()
+        |> Encoding.compact_map()
       ]
     else
       []
@@ -39,16 +41,4 @@ defmodule OrbitalDynamics.CampaignPlanner.RecommendationRepairLink do
   def rows(_branch), do: []
 
   defp positive_number?(value), do: is_number(value) and value > 0.0
-
-  defp stringify_keys(%{} = map) do
-    Map.new(map, fn {key, value} -> {to_string(key), value} end)
-  end
-
-  defp stringify_keys(value), do: value
-
-  defp compact_map(map) do
-    map
-    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
-    |> Map.new()
-  end
 end

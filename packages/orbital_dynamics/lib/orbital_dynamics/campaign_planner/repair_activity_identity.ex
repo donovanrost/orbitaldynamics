@@ -1,11 +1,9 @@
 defmodule OrbitalDynamics.CampaignPlanner.RepairActivityIdentity do
   @moduledoc false
 
-  alias OrbitalDynamics.CampaignPlanner.{
-    ActivityTiming,
-    DownlinkActivityNormalization,
-    ValueEncoding
-  }
+  alias Orbital.Artifact.Encoding
+
+  alias OrbitalDynamics.CampaignPlanner.{ActivityTiming, DownlinkActivityNormalization}
 
   alias OrbitalDynamics.Timeline
 
@@ -42,7 +40,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairActivityIdentity do
       source_window_id(activity) || ActivityTiming.activity_start(activity)
     ]
     |> Enum.reject(&is_nil/1)
-    |> Enum.map(&ValueEncoding.encode_value/1)
+    |> Enum.map(&Encoding.encode_value/1)
     |> Enum.join(":")
   end
 

@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CampaignPlanner.QualityGateSourceReports.SummaryRows.OperationalSummaries.Common do
   @moduledoc false
 
-  alias OrbitalDynamics.CampaignPlanner.ValueEncoding
+  alias Orbital.Artifact.Encoding
 
   def quality_gate_status_classification("blocked"), do: "blocked"
   def quality_gate_status_classification("analysis_only"), do: "analysis_only"
@@ -23,7 +23,7 @@ defmodule OrbitalDynamics.CampaignPlanner.QualityGateSourceReports.SummaryRows.O
 
   def sorted_count_map_keys(counts) when is_map(counts) do
     counts
-    |> ValueEncoding.stringify_keys()
+    |> Encoding.stringify_keys()
     |> Enum.filter(fn {_key, value} ->
       case numeric_or_nil(value) do
         number when is_number(number) -> number > 0

@@ -1,40 +1,36 @@
 defmodule OrbitalDynamics.CampaignPlanner.DerivedGroundNetworkBranches do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+  alias Orbital.Lineage.Branch
+
   alias OrbitalDynamics.CampaignPlanner.{
     BranchRefreshGroundNetwork,
     MissionStateNormalization,
-    ScalarValues,
-    ValueEncoding
+    ScalarValues
   }
 
   @unavailable_station_tokens ~w(unavailable maintenance outage offline down)
 
-  def build(mission_state, prior_plan, callbacks \\ default_callbacks()) do
-    unavailable_station_tokens = Keyword.fetch!(callbacks, :unavailable_station_tokens)
-    stringify_keys = Keyword.fetch!(callbacks, :stringify_keys)
-    station_id = Keyword.fetch!(callbacks, :station_id)
-    normalize_availability_token = Keyword.fetch!(callbacks, :normalize_availability_token)
-    capacity_fraction = Keyword.fetch!(callbacks, :capacity_fraction)
-    time = Keyword.fetch!(callbacks, :time)
-    compact_map = Keyword.fetch!(callbacks, :compact_map)
-    encode_value = Keyword.fetch!(callbacks, :encode_value)
-
+  def build(mission_state, prior_plan) do
     horizon = Map.get(prior_plan, "planning_horizon", %{})
-    ends_at_s = time.(horizon, "duration_s", 0.0)
+    ends_at_s = ground_network_time(horizon, "duration_s", 0.0)
 
     mission_state
     |> Map.get("ground_network", [])
-    |> Enum.map(fn station -> stringify_keys.(station) end)
+    |> Enum.map(fn station -> Encoding.stringify_keys(station) end)
     |> Enum.flat_map(fn station ->
-      station_id = station_id.(station)
-      availability = normalize_availability_token.(Map.get(station, "availability"))
+      station_id = BranchRefreshGroundNetwork.ground_network_station_id(station)
+
+      availability =
+        MissionStateNormalization.availability_token(Map.get(station, "availability"))
 
       status =
-        normalize_availability_token.(Map.get(station, "status") || availability) ||
+        MissionStateNormalization.availability_token(Map.get(station, "status") || availability) ||
           "available"
 
-      capacity_fraction = capacity_fraction.(station, nil)
+      capacity_fraction =
+        BranchRefreshGroundNetwork.ground_network_capacity_fraction(station, nil)
 
       cond do
         station_id in [nil, ""] ->
@@ -50,24 +46,20 @@ defmodule OrbitalDynamics.CampaignPlanner.DerivedGroundNetworkBranches do
                 |> Map.merge(%{
                   "type" => "ground_station_reserved",
                   "ground_station_id" => station_id,
-                  "starts_at_s" => time.(station, "starts_at_s", 0.0),
-                  "ends_at_s" => time.(station, "ends_at_s", ends_at_s),
+                  "starts_at_s" => ground_network_time(station, "starts_at_s", 0.0),
+                  "ends_at_s" => ground_network_time(station, "ends_at_s", ends_at_s),
                   "reservation_id" =>
                     Map.get(station, "reservation_id") || Map.get(station, "id"),
                   "reserved_by" => Map.get(station, "reserved_by"),
                   "reservation_status" => Map.get(station, "reservation_status", "reserved")
                 })
-                |> ground_network_branch_event(
-                  compact_map,
-                  encode_value,
-                  normalize_availability_token
-                )
+                |> ground_network_branch_event()
               ],
               "metadata" => %{"derived_source" => ground_network_derived_source(station)}
             }
           ]
 
-        status in unavailable_station_tokens ->
+        status in @unavailable_station_tokens ->
           [
             %{
               "id" => "derived_station_outage_#{station_id}",
@@ -77,14 +69,10 @@ defmodule OrbitalDynamics.CampaignPlanner.DerivedGroundNetworkBranches do
                 |> Map.merge(%{
                   "type" => "ground_station_outage",
                   "ground_station_id" => station_id,
-                  "starts_at_s" => time.(station, "starts_at_s", 0.0),
-                  "ends_at_s" => time.(station, "ends_at_s", ends_at_s)
+                  "starts_at_s" => ground_network_time(station, "starts_at_s", 0.0),
+                  "ends_at_s" => ground_network_time(station, "ends_at_s", ends_at_s)
                 })
-                |> ground_network_branch_event(
-                  compact_map,
-                  encode_value,
-                  normalize_availability_token
-                )
+                |> ground_network_branch_event()
               ],
               "metadata" => %{"derived_source" => ground_network_derived_source(station)}
             }
@@ -101,14 +89,10 @@ defmodule OrbitalDynamics.CampaignPlanner.DerivedGroundNetworkBranches do
                   "type" => "reduced_downlink_capacity",
                   "ground_station_id" => station_id,
                   "capacity_fraction" => capacity_fraction,
-                  "starts_at_s" => time.(station, "starts_at_s", 0.0),
-                  "ends_at_s" => time.(station, "ends_at_s", ends_at_s)
+                  "starts_at_s" => ground_network_time(station, "starts_at_s", 0.0),
+                  "ends_at_s" => ground_network_time(station, "ends_at_s", ends_at_s)
                 })
-                |> ground_network_branch_event(
-                  compact_map,
-                  encode_value,
-                  normalize_availability_token
-                )
+                |> ground_network_branch_event()
               ],
               "metadata" => %{"derived_source" => ground_network_derived_source(station)}
             }
@@ -120,9 +104,7 @@ defmodule OrbitalDynamics.CampaignPlanner.DerivedGroundNetworkBranches do
     end)
   end
 
-  def disambiguate(branches, callbacks \\ default_callbacks()) do
-    branch_id_fragment = Keyword.fetch!(callbacks, :branch_id_fragment)
-    encode_value = Keyword.fetch!(callbacks, :encode_value)
+  def disambiguate(branches) do
     id_counts = Enum.frequencies_by(branches, & &1["id"])
 
     branches
@@ -133,8 +115,8 @@ defmodule OrbitalDynamics.CampaignPlanner.DerivedGroundNetworkBranches do
       if ground_network_branch_id?(branch_id) and Map.get(id_counts, branch_id, 0) > 1 do
         suffix =
           branch
-          |> ground_network_branch_identity(index, encode_value)
-          |> branch_id_fragment.()
+          |> ground_network_branch_identity(index)
+          |> Branch.fragment()
 
         branch
         |> Map.put("id", "#{branch_id}_#{suffix}")
@@ -184,7 +166,7 @@ defmodule OrbitalDynamics.CampaignPlanner.DerivedGroundNetworkBranches do
     end)
   end
 
-  defp ground_network_branch_identity(branch, index, encode_value) do
+  defp ground_network_branch_identity(branch, index) do
     metadata = Map.get(branch, "metadata", %{})
 
     branch
@@ -206,7 +188,7 @@ defmodule OrbitalDynamics.CampaignPlanner.DerivedGroundNetworkBranches do
       ]
     end)
     |> List.flatten()
-    |> Enum.map(fn value -> encode_value.(value) end)
+    |> Enum.map(&Encoding.encode_value/1)
     |> Enum.reject(&(&1 in [nil, ""]))
     |> Enum.uniq()
     |> case do
@@ -225,12 +207,7 @@ defmodule OrbitalDynamics.CampaignPlanner.DerivedGroundNetworkBranches do
     end
   end
 
-  defp ground_network_branch_event(
-         station,
-         compact_map,
-         encode_value,
-         normalize_availability_token
-       ) do
+  defp ground_network_branch_event(station) do
     station_calendar_entry_id =
       Map.get(station, "station_calendar_entry_id") || Map.get(station, "id")
 
@@ -259,13 +236,12 @@ defmodule OrbitalDynamics.CampaignPlanner.DerivedGroundNetworkBranches do
     |> put_if_present(
       "station_calendar_directions",
       normalized_station_calendar_directions(
-        Map.get(station, "station_calendar_directions") || Map.get(station, "directions"),
-        encode_value
+        Map.get(station, "station_calendar_directions") || Map.get(station, "directions")
       )
     )
     |> put_if_present(
       "station_calendar_status",
-      normalize_availability_token.(
+      MissionStateNormalization.availability_token(
         Map.get(station, "station_calendar_status") || Map.get(station, "status") ||
           Map.get(station, "availability")
       )
@@ -279,7 +255,7 @@ defmodule OrbitalDynamics.CampaignPlanner.DerivedGroundNetworkBranches do
       Map.get(station, "station_reservation_match_status")
     )
     |> maybe_put_ground_network_event_trust_boundary(station)
-    |> compact_map.()
+    |> Encoding.compact_map()
   end
 
   defp maybe_put_ground_network_event_trust_boundary(event, station) do
@@ -293,12 +269,12 @@ defmodule OrbitalDynamics.CampaignPlanner.DerivedGroundNetworkBranches do
     |> put_if_present("provenance", provenance)
   end
 
-  defp normalized_station_calendar_directions(nil, _encode_value), do: []
+  defp normalized_station_calendar_directions(nil), do: []
 
-  defp normalized_station_calendar_directions(directions, encode_value) do
+  defp normalized_station_calendar_directions(directions) do
     directions
     |> List.wrap()
-    |> Enum.map(fn direction -> encode_value.(direction) end)
+    |> Enum.map(&Encoding.encode_value/1)
     |> Enum.reject(&(&1 in [nil, ""]))
     |> Enum.uniq()
     |> Enum.sort()
@@ -306,20 +282,6 @@ defmodule OrbitalDynamics.CampaignPlanner.DerivedGroundNetworkBranches do
 
   defp put_if_present(map, _key, value) when value in [nil, "", [], %{}], do: map
   defp put_if_present(map, key, value), do: Map.put(map, key, value)
-
-  defp default_callbacks do
-    [
-      unavailable_station_tokens: @unavailable_station_tokens,
-      stringify_keys: &ValueEncoding.stringify_keys/1,
-      station_id: &BranchRefreshGroundNetwork.ground_network_station_id/1,
-      normalize_availability_token: &MissionStateNormalization.availability_token/1,
-      capacity_fraction: &BranchRefreshGroundNetwork.ground_network_capacity_fraction/2,
-      time: &ground_network_time/3,
-      compact_map: &ValueEncoding.compact_map/1,
-      encode_value: &ValueEncoding.encode_value/1,
-      branch_id_fragment: &ValueEncoding.branch_id_fragment/1
-    ]
-  end
 
   defp ground_network_time(entry, field, default) do
     alias_field =

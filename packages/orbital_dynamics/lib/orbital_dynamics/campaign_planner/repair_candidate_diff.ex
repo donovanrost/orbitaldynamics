@@ -1,13 +1,15 @@
 defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateDiff do
   @moduledoc false
 
-  alias OrbitalDynamics.CampaignPlanner.{CandidateReviewSourceReports, ValueEncoding}
+  alias Orbital.Artifact.Encoding
+
+  alias OrbitalDynamics.CampaignPlanner.CandidateReviewSourceReports
 
   def report(nil), do: nil
 
   def report(%{} = candidate_refresh) do
     case Map.get(candidate_refresh, "candidate_diff_report") do
-      %{} = report -> ValueEncoding.stringify_keys(report)
+      %{} = report -> Encoding.stringify_keys(report)
       _report -> nil
     end
   end
@@ -97,7 +99,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateDiff do
         |> Enum.uniq()
         |> Enum.sort()
     }
-    |> ValueEncoding.compact_map()
+    |> Encoding.compact_map()
   end
 
   defp group_replacement_rows(rows, key_fun) do

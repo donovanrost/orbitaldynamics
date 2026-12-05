@@ -101,7 +101,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ScoreTermPressureMetrics do
         ]
       )
     ]
-    |> Enum.map(&numeric_or_nil(&1))
+    |> Enum.map(&ScalarValues.numeric_or_nil(&1))
     |> Enum.find(&is_number/1)
     |> case do
       value when is_number(value) -> value
@@ -134,7 +134,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ScoreTermPressureMetrics do
           ]
         )
       ]
-      |> Enum.map(&numeric_or_nil(&1))
+      |> Enum.map(&ScalarValues.numeric_or_nil(&1))
       |> Enum.find(&is_number/1)
 
     cond do
@@ -155,7 +155,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ScoreTermPressureMetrics do
       row["selected_contact_count"],
       row["planned_contact_count"]
     ]
-    |> Enum.map(&numeric_or_nil(&1))
+    |> Enum.map(&ScalarValues.numeric_or_nil(&1))
     |> Enum.find(&is_number/1)
     |> case do
       value when is_number(value) -> value
@@ -170,7 +170,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ScoreTermPressureMetrics do
         row["required_contact_count"],
         row["expected_contact_count"]
       ]
-      |> Enum.map(&numeric_or_nil(&1))
+      |> Enum.map(&ScalarValues.numeric_or_nil(&1))
       |> Enum.find(&is_number/1)
 
     cond do
@@ -198,7 +198,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ScoreTermPressureMetrics do
       row["satisfied_coverage_count"],
       row["target_planned_coverage_count"]
     ]
-    |> Enum.map(&numeric_or_nil(&1))
+    |> Enum.map(&ScalarValues.numeric_or_nil(&1))
     |> Enum.find(&is_number/1)
     |> case do
       value when is_number(value) -> value
@@ -218,7 +218,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ScoreTermPressureMetrics do
         row["required_coverage_count"],
         row["target_required_coverage_count"]
       ]
-      |> Enum.map(&numeric_or_nil(&1))
+      |> Enum.map(&ScalarValues.numeric_or_nil(&1))
       |> Enum.find(&is_number/1)
 
     cond do
@@ -234,7 +234,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ScoreTermPressureMetrics do
   end
 
   def window_start_s(row) do
-    numeric_or_nil(
+    ScalarValues.numeric_or_nil(
       row["starts_at_s"] || row["start_s"] || row["window_starts_at_s"] ||
         observation_context_number(
           row,
@@ -244,14 +244,14 @@ defmodule OrbitalDynamics.CampaignPlanner.ScoreTermPressureMetrics do
   end
 
   def window_end_s(row) do
-    numeric_or_nil(
+    ScalarValues.numeric_or_nil(
       row["ends_at_s"] || row["end_s"] || row["window_ends_at_s"] ||
         observation_context_number(row, ["ends_at_s", "end_s", "window_ends_at_s"])
     )
   end
 
   def max_latency_s(row) do
-    numeric_or_nil(
+    ScalarValues.numeric_or_nil(
       row["max_latency_s"] || row["required_latency_s"] || row["target_latency_s"] ||
         row["latency_limit_s"] || row["max_delivery_latency_s"] ||
         row["required_delivery_latency_s"] ||
@@ -270,7 +270,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ScoreTermPressureMetrics do
   end
 
   def planned_latency_s(row) do
-    numeric_or_nil(
+    ScalarValues.numeric_or_nil(
       row["planned_latency_s"] || row["actual_latency_s"] || row["delivery_latency_s"] ||
         row["planned_delivery_latency_s"] || row["actual_delivery_latency_s"] ||
         observation_context_number(
@@ -287,7 +287,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ScoreTermPressureMetrics do
   end
 
   def latency_window_start_s(row) do
-    numeric_or_nil(
+    ScalarValues.numeric_or_nil(
       row["starts_at_s"] || row["window_starts_at_s"] || row["source_activity_ends_at_s"] ||
         row["observation_ends_at_s"] || row["collection_ends_at_s"] ||
         row["collection_end_s"] || row["start_s"] ||
@@ -307,7 +307,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ScoreTermPressureMetrics do
 
   def latency_window_end_s(row) do
     explicit_end =
-      numeric_or_nil(
+      ScalarValues.numeric_or_nil(
         row["ends_at_s"] || row["window_ends_at_s"] || row["deadline_s"] ||
           row["delivery_deadline_s"] || row["latency_deadline_s"] || row["end_s"] ||
           observation_context_number(
@@ -335,12 +335,12 @@ defmodule OrbitalDynamics.CampaignPlanner.ScoreTermPressureMetrics do
       number(row, ["target_value"]),
       row["timeline_score"]
     ]
-    |> Enum.map(&numeric_or_nil(&1))
+    |> Enum.map(&ScalarValues.numeric_or_nil(&1))
     |> Enum.find(&is_number/1)
   end
 
   def target_number(row, target_spec, field) do
-    numeric_or_nil(Map.get(target_spec, field) || Map.get(row, field))
+    ScalarValues.numeric_or_nil(Map.get(target_spec, field) || Map.get(row, field))
   end
 
   def downlink_source(row) do
@@ -412,10 +412,6 @@ defmodule OrbitalDynamics.CampaignPlanner.ScoreTermPressureMetrics do
 
   defp number(row, keys) do
     ScoreTermValues.number(row, keys)
-  end
-
-  defp numeric_or_nil(value) do
-    ScalarValues.numeric_or_nil(value)
   end
 
   defp positive_number?(value) do

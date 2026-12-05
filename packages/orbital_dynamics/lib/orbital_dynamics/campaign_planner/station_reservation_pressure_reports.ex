@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.CampaignPlanner.StationReservationPressureReports do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias OrbitalDynamics.CampaignPlanner.SourceEntries
 
   @review_summary_contract "station_reservation_review_summary.v1"
@@ -12,8 +14,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StationReservationPressureReports do
 
   alias OrbitalDynamics.CampaignPlanner.{
     ScalarValues,
-    StationSourceReports,
-    ValueEncoding
+    StationSourceReports
   }
 
   def review_summary_reports(mission_state) do
@@ -57,13 +58,9 @@ defmodule OrbitalDynamics.CampaignPlanner.StationReservationPressureReports do
     )
   end
 
-  def hold_summary(%{} = summary), do: hold_summary(summary, callbacks())
-
-  def hold_summary(%{} = summary, callbacks) do
-    compact_map = Keyword.fetch!(callbacks, :compact_map)
-    stringify_keys = Keyword.fetch!(callbacks, :stringify_keys)
-    summary = stringify_keys.(summary)
-    {affected_rows, provider_rows} = station_reservation_summary_pressure_rows(summary, callbacks)
+  def hold_summary(%{} = summary) do
+    summary = Encoding.stringify_keys(summary)
+    {affected_rows, provider_rows} = station_reservation_summary_pressure_rows(summary)
 
     %{
       "schema_contract" => "station_reservation_report.v1",
@@ -77,25 +74,20 @@ defmodule OrbitalDynamics.CampaignPlanner.StationReservationPressureReports do
       "affected_contacts" =>
         Enum.map(
           affected_rows,
-          &station_reservation_hold_summary_affected_pressure_row(&1, summary, callbacks)
+          &station_reservation_hold_summary_affected_pressure_row(&1, summary)
         ),
       "provider_calendar_contention_groups" =>
         Enum.map(
           provider_rows,
-          &station_reservation_hold_summary_provider_pressure_group(&1, summary, callbacks)
+          &station_reservation_hold_summary_provider_pressure_group(&1, summary)
         )
     }
-    |> compact_map.()
+    |> Encoding.compact_map()
   end
 
-  def hold_import_readiness_summary(%{} = summary),
-    do: hold_import_readiness_summary(summary, callbacks())
-
-  def hold_import_readiness_summary(%{} = summary, callbacks) do
-    compact_map = Keyword.fetch!(callbacks, :compact_map)
-    stringify_keys = Keyword.fetch!(callbacks, :stringify_keys)
-    summary = stringify_keys.(summary)
-    {affected_rows, provider_rows} = station_reservation_summary_pressure_rows(summary, callbacks)
+  def hold_import_readiness_summary(%{} = summary) do
+    summary = Encoding.stringify_keys(summary)
+    {affected_rows, provider_rows} = station_reservation_summary_pressure_rows(summary)
 
     %{
       "schema_contract" => "station_reservation_report.v1",
@@ -111,8 +103,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StationReservationPressureReports do
           affected_rows,
           &station_reservation_hold_import_readiness_affected_pressure_row(
             &1,
-            summary,
-            callbacks
+            summary
           )
         ),
       "provider_calendar_contention_groups" =>
@@ -120,22 +111,17 @@ defmodule OrbitalDynamics.CampaignPlanner.StationReservationPressureReports do
           provider_rows,
           &station_reservation_hold_import_readiness_provider_pressure_group(
             &1,
-            summary,
-            callbacks
+            summary
           )
         )
     }
-    |> compact_map.()
+    |> Encoding.compact_map()
   end
 
-  def review_summary(%{} = summary), do: review_summary(summary, callbacks())
+  def review_summary(%{} = summary) do
+    summary = Encoding.stringify_keys(summary)
 
-  def review_summary(%{} = summary, callbacks) do
-    compact_map = Keyword.fetch!(callbacks, :compact_map)
-    stringify_keys = Keyword.fetch!(callbacks, :stringify_keys)
-    summary = stringify_keys.(summary)
-
-    {affected_rows, provider_rows} = station_reservation_summary_pressure_rows(summary, callbacks)
+    {affected_rows, provider_rows} = station_reservation_summary_pressure_rows(summary)
 
     %{
       "schema_contract" => "station_reservation_report.v1",
@@ -148,25 +134,23 @@ defmodule OrbitalDynamics.CampaignPlanner.StationReservationPressureReports do
       "affected_contacts" =>
         Enum.map(
           affected_rows,
-          &station_reservation_review_summary_affected_pressure_row(&1, summary, callbacks)
+          &station_reservation_review_summary_affected_pressure_row(&1, summary)
         ),
       "provider_calendar_contention_groups" =>
         Enum.map(
           provider_rows,
-          &station_reservation_review_summary_provider_pressure_group(&1, summary, callbacks)
+          &station_reservation_review_summary_provider_pressure_group(&1, summary)
         )
     }
-    |> compact_map.()
+    |> Encoding.compact_map()
   end
 
-  defp station_reservation_summary_pressure_rows(summary, callbacks) do
-    stringify_keys = Keyword.fetch!(callbacks, :stringify_keys)
-
+  defp station_reservation_summary_pressure_rows(summary) do
     summary
     |> canonical_pressure_rows()
     |> List.wrap()
     |> Enum.filter(&is_map/1)
-    |> Enum.map(fn row -> stringify_keys.(row) end)
+    |> Enum.map(fn row -> Encoding.stringify_keys(row) end)
     |> Enum.filter(fn row ->
       row["reservation_review_row_type"] in [
         @affected_contact_row_type,
@@ -191,7 +175,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StationReservationPressureReports do
 
   defp canonical_pressure_rows(_summary), do: []
 
-  defp station_reservation_review_summary_affected_pressure_row(row, summary, callbacks) do
+  defp station_reservation_review_summary_affected_pressure_row(row, summary) do
     reservation_id = first_string([row["station_reservation_id"], row["reservation_ids"]])
     reserved_by = first_string([row["station_reserved_by"], row["reserved_by"]])
 
@@ -209,10 +193,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StationReservationPressureReports do
     |> put_if_absent("station_reservation_match_status", row["station_reservation_match_status"])
     |> put_if_absent(
       "station_reservation_expires_at_s",
-      first_numeric(
-        [row["station_reservation_expires_at_s"], row["reservation_expires_at_s"]],
-        callbacks
-      )
+      first_numeric([row["station_reservation_expires_at_s"], row["reservation_expires_at_s"]])
     )
     |> put_if_absent(
       "station_reservation_expiration_status",
@@ -225,8 +206,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StationReservationPressureReports do
     )
   end
 
-  defp station_reservation_review_summary_provider_pressure_group(row, summary, callbacks) do
-    compact_map = Keyword.fetch!(callbacks, :compact_map)
+  defp station_reservation_review_summary_provider_pressure_group(row, summary) do
     reservation_id = first_string([row["station_reservation_id"], row["reservation_ids"]])
     reserved_by = first_string([row["station_reserved_by"], row["reserved_by"]])
 
@@ -250,7 +230,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StationReservationPressureReports do
         "trust_boundary" =>
           Map.get(row, "trust_boundary") || get_in(summary, ["provenance", "trust_boundary"])
       }
-      |> compact_map.()
+      |> Encoding.compact_map()
 
     %{
       "id" => group_id,
@@ -266,12 +246,12 @@ defmodule OrbitalDynamics.CampaignPlanner.StationReservationPressureReports do
       "source_station_calendar_entries" => [source_entry],
       "source_station_reservation_review" => row
     }
-    |> compact_map.()
+    |> Encoding.compact_map()
   end
 
-  defp station_reservation_hold_summary_affected_pressure_row(row, summary, callbacks) do
+  defp station_reservation_hold_summary_affected_pressure_row(row, summary) do
     row
-    |> station_reservation_hold_common_pressure_row(summary, callbacks)
+    |> station_reservation_hold_common_pressure_row(summary)
     |> put_if_absent(
       "required_operator_action",
       station_reservation_hold_required_operator_action(row, summary)
@@ -287,22 +267,21 @@ defmodule OrbitalDynamics.CampaignPlanner.StationReservationPressureReports do
       station_reservation_hold_pressure_row_review_status(row, summary)
     )
     |> put_if_absent("source_station_reservation_hold_summary", row)
-    |> Map.merge(station_reservation_hold_summary_context(row, summary, callbacks))
+    |> Map.merge(station_reservation_hold_summary_context(row, summary))
   end
 
-  defp station_reservation_hold_summary_provider_pressure_group(row, summary, callbacks) do
+  defp station_reservation_hold_summary_provider_pressure_group(row, summary) do
     row
-    |> station_reservation_hold_summary_affected_pressure_row(summary, callbacks)
-    |> station_reservation_hold_provider_pressure_group(row, summary, callbacks)
+    |> station_reservation_hold_summary_affected_pressure_row(summary)
+    |> station_reservation_hold_provider_pressure_group(row, summary)
   end
 
   defp station_reservation_hold_import_readiness_affected_pressure_row(
          row,
-         summary,
-         callbacks
+         summary
        ) do
     row
-    |> station_reservation_hold_common_pressure_row(summary, callbacks)
+    |> station_reservation_hold_common_pressure_row(summary)
     |> put_if_absent("required_operator_action", row["required_operator_action"])
     |> put_if_absent(
       "station_reservation_hold_import_status",
@@ -326,20 +305,19 @@ defmodule OrbitalDynamics.CampaignPlanner.StationReservationPressureReports do
       summary["import_classification"]
     )
     |> put_if_absent("source_station_reservation_hold_import_readiness_summary", row)
-    |> Map.merge(station_reservation_hold_import_readiness_context(summary, callbacks))
+    |> Map.merge(station_reservation_hold_import_readiness_context(summary))
   end
 
   defp station_reservation_hold_import_readiness_provider_pressure_group(
          row,
-         summary,
-         callbacks
+         summary
        ) do
     row
-    |> station_reservation_hold_import_readiness_affected_pressure_row(summary, callbacks)
-    |> station_reservation_hold_provider_pressure_group(row, summary, callbacks)
+    |> station_reservation_hold_import_readiness_affected_pressure_row(summary)
+    |> station_reservation_hold_provider_pressure_group(row, summary)
   end
 
-  defp station_reservation_hold_common_pressure_row(row, summary, callbacks) do
+  defp station_reservation_hold_common_pressure_row(row, summary) do
     reservation_id = first_string([row["station_reservation_id"], row["reservation_ids"]])
     reserved_by = first_string([row["station_reserved_by"], row["reserved_by"]])
 
@@ -360,10 +338,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StationReservationPressureReports do
     )
     |> put_if_absent(
       "station_reservation_expires_at_s",
-      first_numeric(
-        [row["station_reservation_expires_at_s"], row["reservation_expires_at_s"]],
-        callbacks
-      )
+      first_numeric([row["station_reservation_expires_at_s"], row["reservation_expires_at_s"]])
     )
     |> put_if_absent(
       "station_reservation_expiration_status",
@@ -375,8 +350,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StationReservationPressureReports do
     )
   end
 
-  defp station_reservation_hold_provider_pressure_group(row, source_row, summary, callbacks) do
-    compact_map = Keyword.fetch!(callbacks, :compact_map)
+  defp station_reservation_hold_provider_pressure_group(row, source_row, summary) do
     reservation_id = first_string([row["station_reservation_id"], row["reservation_ids"]])
     reserved_by = first_string([row["station_reserved_by"], row["reserved_by"]])
 
@@ -400,7 +374,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StationReservationPressureReports do
         "trust_boundary" =>
           Map.get(row, "trust_boundary") || get_in(summary, ["provenance", "trust_boundary"])
       }
-      |> compact_map.()
+      |> Encoding.compact_map()
 
     row
     |> Map.merge(%{
@@ -417,7 +391,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StationReservationPressureReports do
       "source_station_calendar_entries" => [source_entry],
       "source_station_reservation_hold" => source_row
     })
-    |> compact_map.()
+    |> Encoding.compact_map()
   end
 
   defp station_reservation_hold_required_operator_action(row, summary) do
@@ -436,8 +410,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StationReservationPressureReports do
       )
   end
 
-  defp station_reservation_hold_summary_context(row, summary, callbacks) do
-    compact_map = Keyword.fetch!(callbacks, :compact_map)
+  defp station_reservation_hold_summary_context(row, summary) do
     reservation_ids = station_reservation_hold_pressure_row_reservation_ids(row)
     directions = station_reservation_hold_pressure_row_strings(row, ["direction", "directions"])
 
@@ -464,7 +437,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StationReservationPressureReports do
       "station_reservation_hold_reservation_acceptance" =>
         get_in(summary, ["assumptions", "reservation_acceptance"])
     }
-    |> compact_map.()
+    |> Encoding.compact_map()
   end
 
   defp station_reservation_hold_pressure_row_reservation_ids(row) do
@@ -489,9 +462,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StationReservationPressureReports do
     Map.new(keys, &{&1, values})
   end
 
-  defp station_reservation_hold_import_readiness_context(summary, callbacks) do
-    compact_map = Keyword.fetch!(callbacks, :compact_map)
-
+  defp station_reservation_hold_import_readiness_context(summary) do
     %{
       "station_reservation_hold_count" => summary["reservation_hold_count"],
       "station_reservation_hold_ids" => summary["reservation_hold_ids"],
@@ -523,7 +494,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StationReservationPressureReports do
       "station_reservation_hold_reservation_acceptance" =>
         get_in(summary, ["assumptions", "reservation_acceptance"])
     }
-    |> compact_map.()
+    |> Encoding.compact_map()
   end
 
   defp first_string(values) do
@@ -533,13 +504,11 @@ defmodule OrbitalDynamics.CampaignPlanner.StationReservationPressureReports do
     |> Enum.find(&(is_binary(&1) and &1 != ""))
   end
 
-  defp first_numeric(values, callbacks) do
-    numeric_or_nil = Keyword.fetch!(callbacks, :numeric_or_nil)
-
+  defp first_numeric(values) do
     values
     |> List.wrap()
     |> List.flatten()
-    |> Enum.map(fn value -> numeric_or_nil.(value) end)
+    |> Enum.map(fn value -> ScalarValues.numeric_or_nil(value) end)
     |> Enum.find(&is_number/1)
   end
 
@@ -550,13 +519,5 @@ defmodule OrbitalDynamics.CampaignPlanner.StationReservationPressureReports do
       existing when existing in [nil, "", [], %{}] -> Map.put(map, key, value)
       _existing -> map
     end
-  end
-
-  defp callbacks do
-    [
-      compact_map: &ValueEncoding.compact_map/1,
-      numeric_or_nil: &ScalarValues.numeric_or_nil/1,
-      stringify_keys: &ValueEncoding.stringify_keys/1
-    ]
   end
 end

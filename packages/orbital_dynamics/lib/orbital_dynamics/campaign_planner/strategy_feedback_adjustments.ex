@@ -1,13 +1,14 @@
 defmodule OrbitalDynamics.CampaignPlanner.StrategyFeedbackAdjustments do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias OrbitalDynamics.CampaignPlanner.{
     ActivityIdentity,
     BranchOperationalFeedback,
     CommandActivityClassification,
     DownlinkActivityNormalization,
-    RealizedFeedbackContext,
-    ValueEncoding
+    RealizedFeedbackContext
   }
 
   def build(candidate_plan, repair_result, branch, feedback) do
@@ -206,7 +207,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyFeedbackAdjustments do
           event["sample_weight_source"],
           event["confidence_weight_source"]
         ]
-        |> Enum.map(&ValueEncoding.encode_value/1)
+        |> Enum.map(&Encoding.encode_value/1)
         |> Enum.filter(&(is_binary(&1) and &1 != ""))
 
       _weight ->
@@ -300,7 +301,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyFeedbackAdjustments do
         true -> Map.get(values, "default")
       end
 
-    case ValueEncoding.encode_value(value) do
+    case Encoding.encode_value(value) do
       value when is_binary(value) and value != "" -> value
       _value -> nil
     end

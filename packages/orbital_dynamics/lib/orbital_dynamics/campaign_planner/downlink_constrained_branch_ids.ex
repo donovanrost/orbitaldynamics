@@ -1,6 +1,10 @@
 defmodule OrbitalDynamics.CampaignPlanner.DownlinkConstrainedBranchIds do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
+  alias OrbitalDynamics.CampaignPlanner.ActivityIdentity
+
   def objective_entries(objectives) when is_list(objectives) do
     multiple_objectives? = length(objectives) > 1
 
@@ -12,24 +16,22 @@ defmodule OrbitalDynamics.CampaignPlanner.DownlinkConstrainedBranchIds do
     end)
   end
 
-  def branch_id(_objective, false, _index, _callbacks),
+  def branch_id(_objective, false, _index),
     do: "derived_downlink_constrained"
 
-  def branch_id(%{"id" => objective_id}, true, _index, _callbacks)
+  def branch_id(%{"id" => objective_id}, true, _index)
       when is_binary(objective_id) and objective_id != "" do
     "derived_downlink_constrained_#{objective_id}"
   end
 
-  def branch_id(%{} = objective, true, index, callbacks) do
-    objective_ground_station_id = Keyword.fetch!(callbacks, :objective_ground_station_id)
-
+  def branch_id(%{} = objective, true, index) do
     [
       Map.get(objective, "scenario_id"),
-      objective_ground_station_id.(objective),
+      ActivityIdentity.ground_station_id(objective),
       index
     ]
     |> Enum.reject(&(&1 in [nil, ""]))
-    |> Enum.map(&encode_value/1)
+    |> Enum.map(&Encoding.encode_value/1)
     |> Enum.join("_")
     |> case do
       "" -> "derived_downlink_constrained_#{index}"
@@ -37,7 +39,7 @@ defmodule OrbitalDynamics.CampaignPlanner.DownlinkConstrainedBranchIds do
     end
   end
 
-  def branch_id(_objective, true, index, _callbacks),
+  def branch_id(_objective, true, index),
     do: "derived_downlink_constrained_#{index}"
 
   def branch_label(_objective, false, _index),
@@ -51,7 +53,7 @@ defmodule OrbitalDynamics.CampaignPlanner.DownlinkConstrainedBranchIds do
   def branch_label(_objective, true, index),
     do: "Derived downlink constrained #{index}"
 
-  def disambiguate(branches, _callbacks) do
+  def disambiguate(branches) do
     id_counts = Enum.frequencies_by(branches, & &1["id"])
 
     branches
@@ -135,7 +137,7 @@ defmodule OrbitalDynamics.CampaignPlanner.DownlinkConstrainedBranchIds do
       index
     ]
     |> List.flatten()
-    |> Enum.map(&encode_value/1)
+    |> Enum.map(&Encoding.encode_value/1)
     |> Enum.reject(&(&1 in [nil, ""]))
     |> Enum.uniq()
     |> case do
@@ -146,7 +148,7 @@ defmodule OrbitalDynamics.CampaignPlanner.DownlinkConstrainedBranchIds do
 
   defp branch_id_fragment(value) do
     value
-    |> encode_value()
+    |> Encoding.encode_value()
     |> to_string()
     |> String.replace(~r/[^A-Za-z0-9._:@-]+/, "_")
     |> String.trim("_")
@@ -155,22 +157,4 @@ defmodule OrbitalDynamics.CampaignPlanner.DownlinkConstrainedBranchIds do
       fragment -> fragment
     end
   end
-
-  defp encode_value(%_{} = struct), do: struct |> Map.from_struct() |> encode_value()
-
-  defp encode_value(%{} = map) do
-    map
-    |> Enum.map(fn {key, value} -> {to_string(key), encode_value(value)} end)
-    |> Map.new()
-  end
-
-  defp encode_value(values) when is_list(values) do
-    Enum.map(values, &encode_value/1)
-  end
-
-  defp encode_value(value) when is_tuple(value), do: value |> Tuple.to_list() |> encode_value()
-  defp encode_value(nil), do: nil
-  defp encode_value(value) when is_boolean(value), do: value
-  defp encode_value(value) when is_atom(value), do: Atom.to_string(value)
-  defp encode_value(value), do: value
 end
