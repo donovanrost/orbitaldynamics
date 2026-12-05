@@ -1,7 +1,6 @@
 defmodule OrbitalDynamics.OptimizerHardFeasibilityTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.Optimizer
   alias OrbitalDynamics.CampaignPlanner.HardFeasibility
   alias OrbitalDynamics.CampaignPlanner.SourceEvidenceRegistry
   alias Orbital.Optimization.Search.Local

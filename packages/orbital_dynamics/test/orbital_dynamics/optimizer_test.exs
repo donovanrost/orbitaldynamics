@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.OptimizerTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{Optimizer, Schema}
+  alias OrbitalDynamics.Schema
   alias OrbitalDynamics.CampaignPlanner.LocalSearchSelection
 
   test "declares optimizer contract capabilities" do
