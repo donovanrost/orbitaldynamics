@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Communications.ContactAllocation.CapacityPacking do
   @moduledoc false
 
-  alias OrbitalDynamics.Artifact.Encoding
+  alias Orbital.Artifact.Encoding
 
   def default_required_fraction(opts) do
     value =

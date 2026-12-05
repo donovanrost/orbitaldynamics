@@ -94,7 +94,7 @@ Only the selected proposal retains complete physical traces, as before.
 ## Use
 
 ```elixir
-alias OrbitalDynamics.MissionAnalysis.Scheduling.{Policy, Replacement}
+alias Orbital.MissionAnalysis.Scheduling.{Policy, Replacement}
 search = Policy.new!(Replacement,
   max_trials: 4,
   protected_activities: [
@@ -119,14 +119,14 @@ protection/retention controls:
 Run the original constellation benchmark under replacement with:
 
 ```sh
-MIX_ENV=test mix orbital_dynamics.mission.benchmark --sizes 6 \
+MIX_ENV=test mix orbital.mission.benchmark --sizes 6 \
   --strategy bounded_replacement --max-trials 4 --output-dir tmp/replacement_constellation
 ```
 
 The repeated-service comparison now includes greedy, reassignment and replacement:
 
 ```sh
-MIX_ENV=test mix orbital_dynamics.mission.workload --output-dir tmp/replacement_workload
+MIX_ENV=test mix orbital.mission.workload --output-dir tmp/replacement_workload
 ```
 
 Its custom `--study PATH` preserves the study's protected declarations for all

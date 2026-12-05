@@ -1,8 +1,10 @@
 defmodule OrbitalDynamics.InputIntegrityTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.Environment.TabularEarthOrientationProvider
-  alias OrbitalDynamics.{InputIntegrity, OrbitData, Schema}
+  alias Orbital.Astro.Environment.TabularEarthOrientationProvider
+  alias Orbital.Astro.InputIntegrity
+  alias Orbital.OrbitData
+  alias OrbitalDynamics.Schema
 
   test "verified orbit-data file bytes are imported with deterministic provenance" do
     bytes = orbit_json()

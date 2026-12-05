@@ -7,8 +7,8 @@ defmodule OrbitalDynamics.Communications.CommandWindow do
   reserve providers, mutate plans, or execute commands.
   """
 
-  alias OrbitalDynamics.Artifact.Encoding
-  alias OrbitalDynamics.ContactDirection
+  alias Orbital.Artifact.Encoding
+  alias Orbital.Foundation.ContactDirection
 
   alias OrbitalDynamics.Communications.StationCalendar
   alias OrbitalDynamics.Policy

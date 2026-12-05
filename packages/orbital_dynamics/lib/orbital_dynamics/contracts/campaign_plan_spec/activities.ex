@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Contracts.CampaignPlanSpec.Activities do
   @moduledoc false
 
-  use OrbitalDynamics.Artifact.Spec,
+  use Orbital.Artifact.Spec,
     fragment: true,
     schema_keywords: [
       {"allOf",

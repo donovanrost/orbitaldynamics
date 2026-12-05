@@ -3,7 +3,7 @@ defmodule OrbitalWorkbench.Workbench do
   import Ecto.Query
   alias OrbitalWorkbench.Repo
   alias OrbitalWorkbench.Workbench.{Spacecraft, Study, Run, Configuration}
-  alias OrbitalDynamics.MissionAnalysis.ReferenceMission
+  alias Orbital.MissionReference.ReferenceMission
 
   @run_summary_fields [
     :id,

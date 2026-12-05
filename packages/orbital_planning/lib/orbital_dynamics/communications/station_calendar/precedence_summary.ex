@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Communications.StationCalendar.PrecedenceSummary do
   @moduledoc false
 
-  alias OrbitalDynamics.Artifact.Encoding
+  alias Orbital.Artifact.Encoding
 
   def build(report, opts) do
     report = Encoding.stringify_keys(report)

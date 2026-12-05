@@ -4,7 +4,7 @@ defmodule OrbitalDynamics.Benchmark.Study.Report do
   """
 
   alias OrbitalDynamics.OperationalScale
-  alias OrbitalDynamics.Propagators.Registry, as: PropagatorRegistry
+  alias Orbital.Astro.Propagators.Registry, as: PropagatorRegistry
 
   @doc """
   Declares the study benchmark report model and known limits.
@@ -502,7 +502,7 @@ defmodule OrbitalDynamics.Benchmark.Study.Report do
   end
 
   defp attach_backend_acceptance(group) do
-    policy = OrbitalDynamics.Propagators.BackendAcceptancePolicy.build()
+    policy = Orbital.Astro.Propagators.BackendAcceptancePolicy.build()
     implementation = backend_implementation(group)
     tier = get_in(policy, ["implementation_tiers", implementation]) || "unknown"
     tier_policy = get_in(policy, ["acceptance_tiers", tier]) || %{}
@@ -531,7 +531,7 @@ defmodule OrbitalDynamics.Benchmark.Study.Report do
            PropagatorRegistry.selectable(),
            &(&1.name == propagator and &1.acceptance_tier)
          ) do
-      %{module: module} -> OrbitalDynamics.Artifact.Identifier.of(module)
+      %{module: module} -> Orbital.Artifact.Identifier.of(module)
       nil -> propagator
     end
   end

@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Activity.CollectionInput do
   @moduledoc false
 
-  alias OrbitalDynamics.Artifact.Encoding
+  alias Orbital.Artifact.Encoding
 
   def valid_scalar_list?(values) when is_list(values) do
     match?({:ok, _values}, scalar_list_values(values))

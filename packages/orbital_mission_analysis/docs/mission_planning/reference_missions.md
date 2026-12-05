@@ -10,8 +10,8 @@ not predictions of either company's capabilities or validated operations plans.
 From the repository root:
 
 ```sh
-mix orbital_dynamics.mission.run --manifest priv/studies/reference_illumination.json --output tmp/illumination.json
-mix orbital_dynamics.mission.run --manifest priv/studies/reference_imaging.json --output tmp/imaging.json
+mix orbital.mission.run --manifest priv/studies/reference_illumination.json --output tmp/illumination.json
+mix orbital.mission.run --manifest priv/studies/reference_imaging.json --output tmp/imaging.json
 mix test test/orbital_dynamics/mission_analysis
 ```
 

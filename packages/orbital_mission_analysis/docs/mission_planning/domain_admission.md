@@ -67,7 +67,7 @@ physical validation.
 ```sh
 # Baseline is the immediately preceding native-result implementation.
 MIX_ENV=test mix run dev/verify_native_results.exs tmp/domain_admission_baseline tmp/domain_admission_verify
-MIX_ENV=test mix orbital_dynamics.mission.scaling --sizes 100 --requests 25 --output-dir tmp/domain_admission_scale
+MIX_ENV=test mix orbital.mission.scaling --sizes 100 --requests 25 --output-dir tmp/domain_admission_scale
 ```
 
 The baseline source snapshot includes earlier uncommitted slices. Durable source

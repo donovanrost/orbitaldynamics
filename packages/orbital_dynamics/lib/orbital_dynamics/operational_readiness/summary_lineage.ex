@@ -7,7 +7,7 @@ defmodule OrbitalDynamics.OperationalReadiness.SummaryLineage do
 
   alias OrbitalDynamics.OperationalReadiness.SourceIdentity
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation, only: [expect_field_equals: 6]
+  import Orbital.Artifact.PrimitiveValidation, only: [expect_field_equals: 6]
 
   def valid?(summary) when is_map(summary) do
     case {summary["source_artifact_type"], summary["source_artifact_id"]} do

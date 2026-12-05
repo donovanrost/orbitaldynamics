@@ -25,7 +25,7 @@ bounds are:
   height 50--70 km.
 
 The offline Elixir verifier evaluates every source case through production
-`OrbitalDynamics.Propagators.J2Drag` and compares every state at maximum
+`Orbital.Astro.Propagators.J2Drag` and compares every state at maximum
 component tolerances of 0.01 m position and 0.00001 m/s velocity. The corpus
 does not promote unsampled continuous combinations, the broader public
 arithmetic-safety bounds, other providers, adaptive or accelerated backends,

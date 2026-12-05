@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Contracts.CandidateRefreshObjectiveGapContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation,
+  import Orbital.Artifact.PrimitiveValidation,
     only: [
       expect_optional_non_negative_integer: 4,
       validate_non_negative_integer_count_map: 3

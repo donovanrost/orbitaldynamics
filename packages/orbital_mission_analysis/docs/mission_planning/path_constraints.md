@@ -10,7 +10,7 @@ or a continuous safety certificate.
 ## Run
 
 ```sh
-mix orbital_dynamics.mission.attitude --study priv/studies/illumination_path.json --output-dir tmp/illumination_path
+mix orbital.mission.attitude --study priv/studies/illumination_path.json --output-dir tmp/illumination_path
 mix test test/orbital_dynamics/mission_analysis/path
 ```
 

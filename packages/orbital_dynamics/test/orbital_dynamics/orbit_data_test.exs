@@ -1,7 +1,8 @@
 defmodule OrbitalDynamics.OrbitDataTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{OrbitData, Schema}
+  alias Orbital.OrbitData
+  alias OrbitalDynamics.Schema
 
   test "declares orbit-data adapter capabilities" do
     assert %{

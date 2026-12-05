@@ -3,7 +3,10 @@ defmodule OrbitalDynamics.CampaignPlanner.BuildArtifact do
 
   alias OrbitalDynamics.Communications.CommandWindow
   alias OrbitalDynamics.CampaignPlanner.ValueEncoding
-  alias OrbitalDynamics.{CadenceImport, OperatorReview, OperationalReadiness, ResultSet}
+  alias OrbitalDynamics.CadenceImport
+  alias OrbitalDynamics.OperatorReview
+  alias OrbitalDynamics.OperationalReadiness
+  alias Orbital.Studies.ResultSet
 
   @schema_version 1
 

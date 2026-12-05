@@ -9,7 +9,7 @@ not achieved attitude, actuator simulation, or validation for Reflect Orbital.
 ## Run
 
 ```sh
-mix orbital_dynamics.mission.attitude --study priv/studies/illumination_attitude.json --output-dir tmp/illumination_attitude
+mix orbital.mission.attitude --study priv/studies/illumination_attitude.json --output-dir tmp/illumination_attitude
 mix test test/orbital_dynamics/mission_analysis/attitude
 ```
 

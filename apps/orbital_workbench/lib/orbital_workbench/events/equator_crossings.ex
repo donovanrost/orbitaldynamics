@@ -5,7 +5,7 @@ defmodule OrbitalWorkbench.Events.EquatorCrossings do
   """
   @behaviour OrbitalWorkbench.Events.Adapter
   alias OrbitalWorkbench.Events
-  alias OrbitalDynamics.Events.Products
+  alias Orbital.Events.Events.Products
 
   @impl true
   def type do

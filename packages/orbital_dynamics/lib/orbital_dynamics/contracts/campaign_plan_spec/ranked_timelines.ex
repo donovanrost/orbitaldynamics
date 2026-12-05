@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Contracts.CampaignPlanSpec.RankedTimelines do
   @moduledoc false
 
-  use OrbitalDynamics.Artifact.Spec, fragment: true
+  use Orbital.Artifact.Spec, fragment: true
 
   field :scenario_id, :stable_id, required: true
   field :score, :number, required: true

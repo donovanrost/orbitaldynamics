@@ -138,7 +138,7 @@ EME2000 X Sun direction.
 The raw result contains all 2,161 Cartesian states on the inclusive 10 s grid
 from 0 through 21,600 seconds, two complete access intervals, and four complete
 eclipse intervals. The executable verifier compares every state row, runs
-`OrbitalDynamics.Propagators.J2Drag` plus bracketed-bisection access and
+`Orbital.Astro.Propagators.J2Drag` plus bracketed-bisection access and
 linear-shadow-margin eclipse detection, verifies exact source/config/tool/data
 identity and full horizon count/order/exact-epoch coverage, then applies these
 tolerances:

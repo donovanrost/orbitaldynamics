@@ -80,13 +80,13 @@ torque evidence. Other physical checks remain in force.
 ## Run the examples
 
 ```sh
-MIX_ENV=test mix orbital_dynamics.mission.revision baseline \
+MIX_ENV=test mix orbital.mission.revision baseline \
   --study priv/studies/rigid_body_planning.json --output-dir tmp/rigid_body_reference
 
-MIX_ENV=test mix orbital_dynamics.mission.revision baseline \
+MIX_ENV=test mix orbital.mission.revision baseline \
   --study priv/studies/rigid_body_limited_planning.json --output-dir tmp/rigid_body_limited
 
-MIX_ENV=test mix orbital_dynamics.mission.explain \
+MIX_ENV=test mix orbital.mission.explain \
   --snapshot tmp/rigid_body_limited/baseline_snapshot.json \
   --request early-3 --output-dir tmp/rigid_body_explanation
 ```

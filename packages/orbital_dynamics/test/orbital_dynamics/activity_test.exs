@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.ActivityTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.Frame
+  alias Orbital.Foundation.Frame
   alias OrbitalDynamics.Activity
 
   test "declares typed activity capabilities" do

@@ -5,7 +5,7 @@
   {:plan_validation,
    [
      paths: [
-       "orbital_dynamics/mission_analysis/plan_validation"
+       "orbital/mission_verification"
      ]
    ]},
   # The validate mix task.

@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Communications.ContactAllocation.StationCapacityEvidence do
   @moduledoc false
 
-  alias OrbitalDynamics.Artifact.Encoding
+  alias Orbital.Artifact.Encoding
 
   def invalid_station_capacity_declared?(contact, policy) do
     invalid_unit_interval_declared?(station_capacity_fraction_candidates(contact, policy)) or

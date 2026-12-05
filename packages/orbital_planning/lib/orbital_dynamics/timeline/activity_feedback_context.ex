@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Timeline.ActivityFeedbackContext do
   @moduledoc false
 
-  alias OrbitalDynamics.Artifact.Encoding
+  alias Orbital.Artifact.Encoding
 
   def build(activity, provider_result_map_value_keys) do
     %{

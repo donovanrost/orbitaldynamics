@@ -35,7 +35,7 @@ defmodule OrbitalDynamics.Communications.ContactFilter do
     {:percent, ["station_capacity_percent"]}
   ]
   @provider_result_map_value_keys ~w(result results outcome outcomes status state disposition provider_result provider_results provider_outcome provider_outcomes provider_status provider_state provider_code code reason reasons message messages error errors details metadata provider diagnostics)
-  alias OrbitalDynamics.Artifact.Encoding
+  alias Orbital.Artifact.Encoding
   alias OrbitalDynamics.Policy
   alias OrbitalDynamics.Communications.ContactFilter.ContactNormalization
   alias OrbitalDynamics.Communications.ContactFilter.ProviderCounterofferContext

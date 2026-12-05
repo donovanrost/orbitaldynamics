@@ -1,18 +1,18 @@
-defmodule OrbitalDynamics.MissionAnalysis.ReportData.Pending do
+defmodule Orbital.MissionAnalysis.ReportData.Pending do
   @moduledoc false
   @enforce_keys [:value, :label]
   defstruct [:value, :label]
 end
 
-defmodule OrbitalDynamics.MissionAnalysis.ReportData.Completed do
+defmodule Orbital.MissionAnalysis.ReportData.Completed do
   @moduledoc false
   @enforce_keys [:value]
   defstruct [:value]
 end
 
-defmodule OrbitalDynamics.MissionAnalysis.ReportData do
+defmodule Orbital.MissionAnalysis.ReportData do
   @moduledoc "Explicit native-data to JSON-value projection for completed reports. Unchanged branches retain sharing."
-  alias OrbitalDynamics.MissionAnalysis.Path.CheckResult
+  alias Orbital.MissionAnalysis.Path.CheckResult
 
   @doc "Project a closed evidence partition once. Computational callbacks cannot return this internal wrapper."
   def complete(value), do: %__MODULE__.Completed{value: encode(value)}
@@ -21,11 +21,11 @@ defmodule OrbitalDynamics.MissionAnalysis.ReportData do
   def pending(value, label), do: %__MODULE__.Pending{value: value, label: label}
 
   def encode(%__MODULE__.Pending{value: value, label: label}) do
-    OrbitalDynamics.MissionAnalysis.NativeData.validate!(value, label)
+    Orbital.MissionAnalysis.NativeData.validate!(value, label)
     encode(value)
   end
 
-  def encode(%OrbitalDynamics.MissionAnalysis.Path.Result{} = result),
+  def encode(%Orbital.MissionAnalysis.Path.Result{} = result),
     do:
       encode(%{"checks" => result.checks, "metrics" => pending(result.metrics, "result metrics")})
 

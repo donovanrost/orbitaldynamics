@@ -74,7 +74,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ValueEncoding do
   def encode_value(value) when is_boolean(value), do: value
 
   def encode_value(value) when is_atom(value),
-    do: OrbitalDynamics.Artifact.Identifier.encode(value)
+    do: Orbital.Artifact.Identifier.encode(value)
 
   def encode_value(value), do: value
 

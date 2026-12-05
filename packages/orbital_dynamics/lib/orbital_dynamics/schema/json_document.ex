@@ -46,7 +46,7 @@ defmodule OrbitalDynamics.Schema.JsonDocument do
   end
 
   def build(_name, %{"spec_module" => module}, opts) do
-    OrbitalDynamics.Artifact.Spec.JsonSchema.document(module.__spec__(), spec_options(opts))
+    Orbital.Artifact.Spec.JsonSchema.document(module.__spec__(), spec_options(opts))
   end
 
   def build(name, contract, opts) do
@@ -224,7 +224,7 @@ defmodule OrbitalDynamics.Schema.JsonDocument do
     if name == contract_name(opts, :environment_model_capability) do
       conditions =
         for %{"id" => id, "known_limits" => limits} <-
-              OrbitalDynamics.Environment.model_capabilities() do
+              Orbital.Astro.Environment.model_capabilities() do
           %{
             "if" => %{"properties" => %{"id" => stable_id_const_json_schema(id, opts)}},
             "then" => %{"properties" => %{"known_limits" => %{"const" => limits}}}
@@ -241,7 +241,7 @@ defmodule OrbitalDynamics.Schema.JsonDocument do
     if name == contract_name(opts, :environment_provider_capability) do
       conditions =
         for %{"id" => id, "known_limits" => limits} <-
-              OrbitalDynamics.Environment.provider_capabilities() do
+              Orbital.Astro.Environment.provider_capabilities() do
           %{
             "if" => %{"properties" => %{"id" => stable_id_const_json_schema(id, opts)}},
             "then" => %{"properties" => %{"known_limits" => %{"const" => limits}}}
@@ -293,7 +293,7 @@ defmodule OrbitalDynamics.Schema.JsonDocument do
         {:ok, %{"spec_module" => module}} ->
           [
             {name,
-             OrbitalDynamics.Artifact.Spec.JsonSchema.definition(
+             Orbital.Artifact.Spec.JsonSchema.definition(
                module.__spec__(),
                spec_options(opts)
              )}

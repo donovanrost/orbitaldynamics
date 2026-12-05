@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Communications.ContactAllocation.ThroughputEvidence do
   @moduledoc false
 
-  alias OrbitalDynamics.Artifact.Encoding
+  alias Orbital.Artifact.Encoding
   alias OrbitalDynamics.Communications.DownlinkLinkBudget
 
   def actual_throughput(contact) do

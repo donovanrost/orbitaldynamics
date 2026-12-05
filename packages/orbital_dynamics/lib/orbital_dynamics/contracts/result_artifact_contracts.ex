@@ -1,9 +1,9 @@
 defmodule OrbitalDynamics.Contracts.ResultArtifactContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Artifact.CollectionValidation, only: [validate_rows: 4]
+  import Orbital.Artifact.CollectionValidation, only: [validate_rows: 4]
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation,
+  import Orbital.Artifact.PrimitiveValidation,
     only: [
       expect_equal: 5,
       expect_field_equals: 6,
@@ -15,7 +15,7 @@ defmodule OrbitalDynamics.Contracts.ResultArtifactContracts do
       require_fields: 4
     ]
 
-  import OrbitalDynamics.Artifact.StableIdValidation, only: [validate_stable_ids: 4]
+  import Orbital.Artifact.StableIdValidation, only: [validate_stable_ids: 4]
 
   @optional_numeric_trajectory_fields [
     {"final_radius_km", :final_radius_km},

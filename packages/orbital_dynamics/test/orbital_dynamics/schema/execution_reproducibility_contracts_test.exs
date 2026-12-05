@@ -14,7 +14,7 @@ defmodule OrbitalDynamics.Schema.ExecutionReproducibilityContractsTest do
       "completed_scenario_count" => 1999,
       "failed_scenario_count" => 1,
       "event_result_count" => 5997,
-      "model_limits" => OrbitalDynamics.ResultSet.ExecutionReport.execution_report_model_limits(),
+      "model_limits" => Orbital.Studies.ResultSet.ExecutionReport.execution_report_model_limits(),
       "backend" => "two_body",
       "batch_propagation" => false,
       "task_chunk_size" => 50,
@@ -118,7 +118,7 @@ defmodule OrbitalDynamics.Schema.ExecutionReproducibilityContractsTest do
       "failed_scenario_count" => 0,
       "event_result_count" => 0,
       "model_limits" =>
-        OrbitalDynamics.ResultSet.ExecutionReport.retry_execution_report_model_limits(),
+        Orbital.Studies.ResultSet.ExecutionReport.retry_execution_report_model_limits(),
       "execution_plan" => %{
         "scenario_count" => 2,
         "resumability" => "failed_scenario_retry",
@@ -146,7 +146,7 @@ defmodule OrbitalDynamics.Schema.ExecutionReproducibilityContractsTest do
       Map.put(
         report,
         "model_limits",
-        OrbitalDynamics.ResultSet.ExecutionReport.execution_report_model_limits()
+        Orbital.Studies.ResultSet.ExecutionReport.execution_report_model_limits()
       )
 
     assert {:error, limits_report} = Schema.validate_artifact(invalid_limits)
@@ -201,7 +201,7 @@ defmodule OrbitalDynamics.Schema.ExecutionReproducibilityContractsTest do
       "failed_scenario_count" => 0,
       "event_result_count" => 0,
       "model_limits" =>
-        OrbitalDynamics.ResultSet.ExecutionReport.checkpoint_execution_report_model_limits(),
+        Orbital.Studies.ResultSet.ExecutionReport.checkpoint_execution_report_model_limits(),
       "execution_plan" => %{
         "scenario_count" => 4,
         "resumability" => "local_checkpoint_resume",
@@ -284,15 +284,15 @@ defmodule OrbitalDynamics.Schema.ExecutionReproducibilityContractsTest do
            ]
 
     assert get_in(schema, ["properties", "model_limits", "items", "enum"]) ==
-             OrbitalDynamics.ResultSet.ExecutionReport.execution_report_model_limit_values()
+             Orbital.Studies.ResultSet.ExecutionReport.execution_report_model_limit_values()
 
     assert Enum.all?(
-             OrbitalDynamics.ResultSet.ExecutionReport.retry_execution_report_model_limits(),
+             Orbital.Studies.ResultSet.ExecutionReport.retry_execution_report_model_limits(),
              &(&1 in get_in(schema, ["properties", "model_limits", "items", "enum"]))
            )
 
     assert Enum.all?(
-             OrbitalDynamics.ResultSet.ExecutionReport.checkpoint_execution_report_model_limits(),
+             Orbital.Studies.ResultSet.ExecutionReport.checkpoint_execution_report_model_limits(),
              &(&1 in get_in(schema, ["properties", "model_limits", "items", "enum"]))
            )
 
@@ -322,11 +322,11 @@ defmodule OrbitalDynamics.Schema.ExecutionReproducibilityContractsTest do
         "covariance_model" => "none"
       },
       "known_limits" =>
-        OrbitalDynamics.Search.MonteCarlo.capabilities()
+        Orbital.Optimization.Search.MonteCarlo.capabilities()
         |> Map.fetch!(:known_limits)
         |> Enum.map(&Atom.to_string/1),
       "model_limits" =>
-        OrbitalDynamics.Search.MonteCarlo.capabilities()
+        Orbital.Optimization.Search.MonteCarlo.capabilities()
         |> Map.fetch!(:known_limits)
         |> Enum.map(&Atom.to_string/1)
     }
@@ -382,7 +382,7 @@ defmodule OrbitalDynamics.Schema.ExecutionReproducibilityContractsTest do
              Schema.identity_policy()["stable_id_pattern"]
 
     expected_limits =
-      OrbitalDynamics.Search.MonteCarlo.capabilities()
+      Orbital.Optimization.Search.MonteCarlo.capabilities()
       |> Map.fetch!(:known_limits)
       |> Enum.map(&Atom.to_string/1)
 

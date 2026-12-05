@@ -1,14 +1,12 @@
 defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedbackValidationBuildTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{
-    CadenceImport,
-    CandidateRefresh,
-    Epoch,
-    OperatorReview,
-    ResultSet,
-    Schema
-  }
+  alias OrbitalDynamics.CadenceImport
+  alias OrbitalDynamics.CandidateRefresh
+  alias Orbital.Foundation.Epoch
+  alias OrbitalDynamics.OperatorReview
+  alias Orbital.Studies.ResultSet
+  alias OrbitalDynamics.Schema
 
   test "malformed and out-of-range scalar operational feedback entries are review gated instead of emitted" do
     artifact =
@@ -290,7 +288,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedbackValidationBuildTes
         }
       ],
       errors: [],
-      assumptions: %{propagator: OrbitalDynamics.Propagators.TwoBody, outputs: [:access_windows]},
+      assumptions: %{propagator: Orbital.Astro.Propagators.TwoBody, outputs: [:access_windows]},
       metadata: %{}
     })
   end

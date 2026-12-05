@@ -1,7 +1,10 @@
 defmodule OrbitalDynamics.CandidateRefresh.FreshnessBuildTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{CandidateRefresh, Epoch, ResultSet, Schema}
+  alias OrbitalDynamics.CandidateRefresh
+  alias Orbital.Foundation.Epoch
+  alias Orbital.Studies.ResultSet
+  alias OrbitalDynamics.Schema
 
   test "warns when freshness policy marks the accepted state or horizon stale" do
     refresh =
@@ -195,7 +198,7 @@ defmodule OrbitalDynamics.CandidateRefresh.FreshnessBuildTest do
         }
       ],
       errors: [],
-      assumptions: %{propagator: OrbitalDynamics.Propagators.TwoBody, outputs: [:access_windows]},
+      assumptions: %{propagator: Orbital.Astro.Propagators.TwoBody, outputs: [:access_windows]},
       metadata: %{}
     })
   end

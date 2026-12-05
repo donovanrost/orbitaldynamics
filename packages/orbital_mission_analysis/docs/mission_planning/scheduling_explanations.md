@@ -9,7 +9,7 @@ completed search trial, including rejected trials. The existing full
 ## Explain a saved request without replanning
 
 ```sh
-MIX_ENV=test mix orbital_dynamics.mission.explain \
+MIX_ENV=test mix orbital.mission.explain \
   --snapshot tmp/plan_revision_urgent_explained/revised_snapshot.json \
   --request urgent-illumination --output-dir tmp/urgent_explanation
 ```

@@ -9,8 +9,8 @@ defmodule OrbitalDynamics.Communications.ContactContention do
   schedules.
   """
 
-  alias OrbitalDynamics.Artifact.Encoding
-  alias OrbitalDynamics.ContactDirection
+  alias Orbital.Artifact.Encoding
+  alias Orbital.Foundation.ContactDirection
 
   @contention_contract "contact_contention_report.v1"
   @resolution_contract "contact_contention_resolution_report.v1"

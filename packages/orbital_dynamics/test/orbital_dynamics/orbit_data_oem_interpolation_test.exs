@@ -2,7 +2,9 @@ defmodule OrbitalDynamics.OrbitDataOemInterpolationTest do
   use ExUnit.Case, async: true
 
   alias OrbitalDynamics.CandidateRefresh.FreshnessReport
-  alias OrbitalDynamics.{Epoch, OrbitData, Schema}
+  alias Orbital.Foundation.Epoch
+  alias Orbital.OrbitData
+  alias OrbitalDynamics.Schema
 
   @revision "linear-oem-fixture.v1"
 

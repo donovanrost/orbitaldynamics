@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.ResourceStateTrace.ContractChecks do
   @moduledoc false
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation,
+  import Orbital.Artifact.PrimitiveValidation,
     only: [
       error: 2,
       expect_equal: 5,
@@ -12,7 +12,7 @@ defmodule OrbitalDynamics.ResourceStateTrace.ContractChecks do
       validate_string_list_items: 4
     ]
 
-  import OrbitalDynamics.Artifact.StableIdValidation,
+  import Orbital.Artifact.StableIdValidation,
     only: [
       reject_duplicate_ids: 3,
       validate_stable_id_array_map: 3,
@@ -21,7 +21,7 @@ defmodule OrbitalDynamics.ResourceStateTrace.ContractChecks do
     ]
 
   alias OrbitalDynamics.ResourceStateTrace
-  alias OrbitalDynamics.Artifact.JsonSafety
+  alias Orbital.Artifact.JsonSafety
 
   @state_fields ~w(
     battery_capacity_wh

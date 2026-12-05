@@ -1,8 +1,8 @@
 defmodule OrbitalDynamics.Contracts.StationCalendarContactCountContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Artifact.CollectionAggregation, only: [list_count: 2]
-  import OrbitalDynamics.Artifact.PrimitiveValidation, only: [expect_field_equals: 6]
+  import Orbital.Artifact.CollectionAggregation, only: [list_count: 2]
+  import Orbital.Artifact.PrimitiveValidation, only: [expect_field_equals: 6]
 
   @count_list_pairs [
     {"station_calendar_overlap_count", "station_calendar_overlap_entry_ids"},

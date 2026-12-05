@@ -7,7 +7,7 @@ Status: **implemented** (with **partial**, **near-term**, **later**, and **out o
 ### Manifest decoding, validation, and linting
 
 - Study manifests are decoded from JSON, and constructors perform basic domain validation.
-- `mix orbital_dynamics.manifest.lint` validates manifests without running propagation.
+- `mix orbital.study.lint` validates manifests without running propagation.
 - `mix orbital_dynamics.manifest.schema.export` writes the `study_manifest.v1` JSON Schema for external tooling, including nested candidate-refresh input fields.
 - Manifest lint can emit a JSON validation report with stable error codes, paths, messages, executable-validator metadata, export-command metadata, and supported value lists.
 

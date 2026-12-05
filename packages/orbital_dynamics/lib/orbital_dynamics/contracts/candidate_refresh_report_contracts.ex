@@ -20,7 +20,7 @@ defmodule OrbitalDynamics.Contracts.CandidateRefreshReportContracts do
   alias OrbitalDynamics.Contracts.OperationalReadinessContextContracts
   alias OrbitalDynamics.Contracts.ValidationAcceptanceReportContracts
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation,
+  import Orbital.Artifact.PrimitiveValidation,
     only: [
       error: 2,
       expect_optional_non_negative_integer: 4,

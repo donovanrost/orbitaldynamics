@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Contracts.QualityGateHandoffContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation,
+  import Orbital.Artifact.PrimitiveValidation,
     only: [
       expect_optional_non_negative_integer: 4,
       expect_optional_one_of: 5,
@@ -9,14 +9,14 @@ defmodule OrbitalDynamics.Contracts.QualityGateHandoffContracts do
       validate_non_negative_integer_count_map: 3
     ]
 
-  import OrbitalDynamics.Artifact.StableIdValidation,
+  import Orbital.Artifact.StableIdValidation,
     only: [
       validate_optional_stable_id_list: 4,
       validate_optional_stable_ids: 4,
       validate_stable_id_array_map: 3
     ]
 
-  alias OrbitalDynamics.Artifact.PrimitiveValidation
+  alias Orbital.Artifact.PrimitiveValidation
 
   @source_report_identity_field_pairs [
     {"quality_gate_report_id", "report_id"},

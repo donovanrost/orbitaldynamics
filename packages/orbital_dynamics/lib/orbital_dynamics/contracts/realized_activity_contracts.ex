@@ -4,10 +4,10 @@ defmodule OrbitalDynamics.Contracts.RealizedActivityContracts do
   import OrbitalDynamics.Contracts.ExecutionMetricContracts,
     only: [validate_optional_execution_uncertainty: 4]
 
-  import OrbitalDynamics.Artifact.StableIdValidation,
+  import Orbital.Artifact.StableIdValidation,
     only: [validate_optional_stable_id_list: 4, validate_stable_ids: 4]
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation,
+  import Orbital.Artifact.PrimitiveValidation,
     only: [
       error: 2,
       expect_equal: 5,

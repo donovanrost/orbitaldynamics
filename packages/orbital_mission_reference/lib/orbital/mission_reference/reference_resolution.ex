@@ -1,0 +1,113 @@
+defmodule Orbital.MissionReference.ReferenceResolution do
+  @moduledoc "Earth/J2 reference adapter for independent sampling and integration resolution studies."
+  alias Orbital.Foundation.{Epoch, CentralBody}
+  alias Orbital.MissionAnalysis
+
+  alias Orbital.{
+    MissionReference.J2Sampler,
+    MissionReference.ReferenceMission,
+    MissionAnalysis.WindowRefinement
+  }
+
+  def evaluate(config, level, refinement_options) do
+    with {:ok, p} <- prepare(config, level, refinement_options) do
+      MissionAnalysis.run(p.assets, p.requests, p.context, p.options)
+    end
+  end
+
+  @doc "Builds sampled inputs and the matching refinement policy for optional planning extensions."
+  def prepare(config, level, refinement_options, screen? \\ false, limb? \\ false) do
+    try do
+      h = Orbital.Foundation.Arguments.positive!(level["max_step_s"], "max_step_s")
+
+      step =
+        Orbital.Foundation.Arguments.positive!(level["sample_step_s"], "sample_step_s")
+
+      anchor_config = %{config | "sample_step_s" => h, "max_step_s" => h}
+
+      p =
+        if screen?,
+          do: ReferenceMission.prepare_anchors!(anchor_config),
+          else: ReferenceMission.prepare!(anchor_config)
+
+      if screen? and length(p.assets) * (ceil(config["duration_s"] / step) + 1) > 3_000_000,
+        do: raise(ArgumentError, "refined fleet exceeds 3000000 output states")
+
+      {state_at, screen, limb_lookup, subset} =
+        if screen? do
+          Orbital.MissionReference.RefinedScreen.projectable!(
+            p.assets,
+            h,
+            p.context,
+            limb?
+          )
+        else
+          {sampler, slice} = J2Sampler.projectable!(p.assets, CentralBody.earth(), h)
+
+          {sampler, nil, nil,
+           fn ids ->
+             local = slice.(ids)
+             fn -> {local, nil} end
+           end}
+        end
+
+      assets =
+        Enum.map(p.assets, fn asset ->
+          first = hd(asset.trajectory.states)
+          start = first.epoch.seconds_since_j2000 * 1.0
+          stop = List.last(asset.trajectory.states).epoch.seconds_since_j2000 * 1.0
+          count = trunc(:math.floor((stop - start) / step))
+          if count > 9998, do: raise(ArgumentError, "too many resolution samples")
+
+          times =
+            (Enum.map(0..count, &(start + &1 * step)) ++ [stop]) |> Enum.uniq() |> Enum.sort()
+
+          states =
+            Enum.map(times, fn t ->
+              {:ok, state} = state_at.(asset, t)
+              %{state | epoch: Epoch.new!(t, first.epoch.scale)}
+            end)
+
+          assumptions =
+            Map.merge(asset.trajectory.assumptions, %{
+              "state_sampling_model" => "local_RK4_from_fixed_J2_anchors",
+              "integration_anchor_step_s" => h,
+              "requested_sample_step_s" => step
+            })
+
+          %{asset | trajectory: %{asset.trajectory | states: states, assumptions: assumptions}}
+        end)
+
+      policy = WindowRefinement.new!(Keyword.put(refinement_options, :state_at, state_at))
+
+      scene = p.context
+
+      # Projection runs on the coordinator. Workers receive only their original
+      # integration anchors, which can differ from the output sampling mesh.
+      shard = fn
+        ^state_at, ^screen, ^scene, ids -> subset.(ids)
+        _, _, _, _ -> raise ArgumentError, "reference discovery sampler or scene changed"
+      end
+
+      {:ok,
+       %{
+         assets: assets,
+         requests: p.requests,
+         context: p.context,
+         options: [
+           max_sample_gap_s: step,
+           asset_separation_s: config["asset_separation_s"],
+           window_refinement: %{
+             policy
+             | screening: Orbital.MissionReference.RefinedScreen,
+               reference_screen: screen,
+               limb_lookup: limb_lookup,
+               discovery_shard: shard
+           }
+         ]
+       }}
+    rescue
+      e in [ArgumentError, KeyError, MatchError] -> {:error, Exception.message(e)}
+    end
+  end
+end

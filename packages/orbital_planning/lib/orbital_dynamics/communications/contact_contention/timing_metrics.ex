@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Communications.ContactContention.TimingMetrics do
   @moduledoc false
 
-  alias OrbitalDynamics.Artifact.Encoding
+  alias Orbital.Artifact.Encoding
 
   def build(contacts) do
     intervals =

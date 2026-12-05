@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Contracts.OperationalTimelineValidation do
   @moduledoc false
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation, only: [error: 2, require_fields: 4]
+  import Orbital.Artifact.PrimitiveValidation, only: [error: 2, require_fields: 4]
 
   @operational_timeline_report "operational_timeline_report.v1"
 

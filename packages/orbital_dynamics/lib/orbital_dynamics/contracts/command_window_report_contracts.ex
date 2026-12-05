@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Contracts.CommandWindowReportContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation,
+  import Orbital.Artifact.PrimitiveValidation,
     only: [
       error: 2,
       expect_equal: 5,
@@ -16,7 +16,7 @@ defmodule OrbitalDynamics.Contracts.CommandWindowReportContracts do
       validate_string_list_items: 4
     ]
 
-  import OrbitalDynamics.Artifact.StableIdValidation,
+  import Orbital.Artifact.StableIdValidation,
     only: [
       validate_optional_stable_id_list: 4,
       validate_stable_id_array_map: 3,
@@ -24,8 +24,8 @@ defmodule OrbitalDynamics.Contracts.CommandWindowReportContracts do
     ]
 
   alias OrbitalDynamics.Contracts.ActivityContextContracts
-  alias OrbitalDynamics.Artifact.CollectionAggregation
-  alias OrbitalDynamics.Artifact.CollectionValidation
+  alias Orbital.Artifact.CollectionAggregation
+  alias Orbital.Artifact.CollectionValidation
 
   @scalar_count_fields [
     "window_count",

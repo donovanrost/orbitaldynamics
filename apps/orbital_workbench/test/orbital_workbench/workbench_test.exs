@@ -203,7 +203,7 @@ defmodule OrbitalWorkbench.WorkbenchTest do
     for name <-
           ~w(reference_illumination reflect_like_assessment_reference reflect_like_assessment_planning reflect_like_assessment_operations) do
       assert Workbench.template(name) ==
-               OrbitalDynamics.MissionAnalysis.ReferenceMission.load!(
+               Orbital.MissionReference.ReferenceMission.load!(
                  Path.join([packages, "orbital_mission_reference/priv/studies", "#{name}.json"])
                )
     end

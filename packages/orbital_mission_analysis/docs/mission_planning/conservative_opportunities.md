@@ -13,7 +13,7 @@ bound physical trajectory, timing, atmosphere or spacecraft uncertainty.
 ## Run the Reflect-like example
 
 ```sh
-MIX_ENV=test mix orbital_dynamics.mission.attitude \
+MIX_ENV=test mix orbital.mission.attitude \
   --study priv/studies/illumination_opportunities.json \
   --output-dir tmp/illumination_opportunities
 ```
@@ -101,7 +101,7 @@ prerequisites do not become zero cost, zero power or assumed eligibility.
 Pass an `Opportunity.Policy` through `MissionAnalysis.run/4`:
 
 ```elixir
-policy = OrbitalDynamics.MissionAnalysis.Opportunity.Policy.new!(
+policy = Orbital.MissionAnalysis.Opportunity.Policy.new!(
   max_check_step_s: 2,
   time_tolerance_s: 0.01,
   max_iterations: 64,
@@ -139,7 +139,7 @@ def opportunity_functions(session, source, lookback_s) do
   ]
 
   {:ok,
-   OrbitalDynamics.MissionAnalysis.Opportunity.Functions.from_evaluation(
+   Orbital.MissionAnalysis.Opportunity.Functions.from_evaluation(
      __MODULE__, session, source, lookback_s, specs
    )}
 end

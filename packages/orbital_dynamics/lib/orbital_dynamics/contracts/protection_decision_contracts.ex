@@ -1,8 +1,8 @@
 defmodule OrbitalDynamics.Contracts.ProtectionDecisionContracts do
   @moduledoc false
 
-  alias OrbitalDynamics.Artifact.PrimitiveValidation
-  alias OrbitalDynamics.Artifact.StableIdValidation
+  alias Orbital.Artifact.PrimitiveValidation
+  alias Orbital.Artifact.StableIdValidation
 
   def validate_optional(issues, path, map, field) when is_map(map) do
     case Map.get(map, field) do

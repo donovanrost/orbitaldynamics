@@ -1,9 +1,9 @@
 defmodule OrbitalDynamics.Contracts.ValidationReportContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Artifact.CollectionValidation, only: [validate_rows: 4]
+  import Orbital.Artifact.CollectionValidation, only: [validate_rows: 4]
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation,
+  import Orbital.Artifact.PrimitiveValidation,
     only: [
       error: 2,
       expect_equal: 5,
@@ -18,7 +18,8 @@ defmodule OrbitalDynamics.Contracts.ValidationReportContracts do
       validate_non_negative_integer_count_map: 3
     ]
 
-  alias OrbitalDynamics.Contracts.{RegistryCapability, ValidationDiagnosticContracts}
+  alias Orbital.Artifact.ContractRegistryCapability, as: RegistryCapability
+  alias OrbitalDynamics.Contracts.ValidationDiagnosticContracts
 
   def validate_report(issues, path, report) do
     issues

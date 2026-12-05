@@ -11,7 +11,7 @@ The ten-slice queue ends with a reproducible portfolio of synthetic operations
 cases. Run it with:
 
 ```sh
-MIX_ENV=test mix orbital_dynamics.mission.assessment \
+MIX_ENV=test mix orbital.mission.assessment \
   --assessment priv/studies/constellation_assessment.json \
   --output-dir tmp/constellation_assessment
 ```

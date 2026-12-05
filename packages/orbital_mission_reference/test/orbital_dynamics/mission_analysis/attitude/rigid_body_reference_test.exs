@@ -1,9 +1,9 @@
-defmodule OrbitalDynamics.MissionAnalysis.Motion.RigidBodyReferenceTest do
+defmodule Orbital.MissionAnalysis.Motion.RigidBodyReferenceTest do
   use ExUnit.Case, async: true
-  alias OrbitalDynamics.MissionAnalysis.ReferenceMission
-  alias OrbitalDynamics.MissionAnalysis.Attitude.Reference, as: Planner
-  alias OrbitalDynamics.MissionAnalysis.PlanRevision.{Reference, Snapshot}
-  alias OrbitalDynamics.MissionAnalysis.Scheduling.Explanation
+  alias Orbital.MissionReference.ReferenceMission
+  alias Orbital.MissionReference.Attitude.Reference, as: Planner
+  alias Orbital.MissionReference.PlanRevision.{Reference, Snapshot}
+  alias Orbital.MissionAnalysis.Scheduling.Explanation
 
   setup_all do
     mission = ReferenceMission.load!("priv/studies/rolling_state_reference.json")

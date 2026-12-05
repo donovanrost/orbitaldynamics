@@ -1,8 +1,8 @@
 defmodule OrbitalDynamics.EventDetectors.EclipsesTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.EventDetectors.Eclipses
-  alias OrbitalDynamics.{CentralBody, Epoch, Frame, StateVector, Trajectory}
+  alias Orbital.Events.EventDetectors.Eclipses
+  alias Orbital.Foundation.{CentralBody, Epoch, Frame, StateVector, Trajectory}
 
   @safe_number_bound 1_000_000_000_000_000
 
@@ -16,14 +16,14 @@ defmodule OrbitalDynamics.EventDetectors.EclipsesTest do
   end
 
   defmodule RaisingSunFetchProvider do
-    alias OrbitalDynamics.Environment.FixedSunProvider
+    alias Orbital.Astro.Environment.FixedSunProvider
 
     def capabilities, do: FixedSunProvider.capabilities()
     def fetch(_kind, _opts), do: raise("sun fetch failure")
   end
 
   defmodule CollidingSunProductProvider do
-    alias OrbitalDynamics.Environment.FixedSunProvider
+    alias Orbital.Astro.Environment.FixedSunProvider
 
     def capabilities, do: FixedSunProvider.capabilities()
 
@@ -35,7 +35,7 @@ defmodule OrbitalDynamics.EventDetectors.EclipsesTest do
   end
 
   defmodule BadSunProductProvider do
-    alias OrbitalDynamics.Environment.FixedSunProvider
+    alias Orbital.Astro.Environment.FixedSunProvider
 
     def capabilities, do: FixedSunProvider.capabilities()
 

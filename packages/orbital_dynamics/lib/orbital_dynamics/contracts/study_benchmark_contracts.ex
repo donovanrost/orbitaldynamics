@@ -1,10 +1,10 @@
 defmodule OrbitalDynamics.Contracts.StudyBenchmarkContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Artifact.CollectionValidation, only: [validate_rows: 4]
+  import Orbital.Artifact.CollectionValidation, only: [validate_rows: 4]
   import OrbitalDynamics.Contracts.SchemaContractField, only: [validate_optional: 4]
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation,
+  import Orbital.Artifact.PrimitiveValidation,
     only: [
       expect_equal: 5,
       expect_field_equals: 6,

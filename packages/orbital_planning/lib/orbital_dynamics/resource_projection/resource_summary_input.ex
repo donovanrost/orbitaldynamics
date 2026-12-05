@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.ResourceProjection.ResourceSummaryInput do
   @moduledoc false
 
-  alias OrbitalDynamics.Artifact.Encoding
+  alias Orbital.Artifact.Encoding
 
   @resource_availability_value_aliases %{
     "payload_available" => ["payload_available?"],

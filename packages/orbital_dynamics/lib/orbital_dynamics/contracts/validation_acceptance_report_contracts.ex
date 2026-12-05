@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Contracts.ValidationAcceptanceReportContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation,
+  import Orbital.Artifact.PrimitiveValidation,
     only: [
       error: 2,
       expect_equal: 5,
@@ -16,11 +16,11 @@ defmodule OrbitalDynamics.Contracts.ValidationAcceptanceReportContracts do
       validate_string_list_items: 4
     ]
 
-  import OrbitalDynamics.Artifact.StableIdValidation,
+  import Orbital.Artifact.StableIdValidation,
     only: [validate_stable_id_array_map: 3, validate_stable_ids: 4]
 
   alias OrbitalDynamics.Contracts.ValidationRecordContracts
-  alias OrbitalDynamics.Artifact.CollectionValidation
+  alias Orbital.Artifact.CollectionValidation
 
   @safety_case_count_fields [
     "model_accepted_count",
@@ -43,7 +43,7 @@ defmodule OrbitalDynamics.Contracts.ValidationAcceptanceReportContracts do
   def safety_case_count_fields, do: @safety_case_count_fields
 
   def validate_model_acceptance_report(issues, path, report, model_limits) do
-    capability = OrbitalDynamics.ModelValidation.capabilities()
+    capability = Orbital.Assurance.ModelValidation.capabilities()
     rows = Map.get(report, "rows", [])
 
     issues
@@ -169,7 +169,7 @@ defmodule OrbitalDynamics.Contracts.ValidationAcceptanceReportContracts do
   end
 
   def validate_validation_safety_case_summary(issues, path, report, model_limits) do
-    capability = OrbitalDynamics.ModelValidation.capabilities()
+    capability = Orbital.Assurance.ModelValidation.capabilities()
     rows = Map.get(report, "evidence", [])
 
     issues
@@ -354,7 +354,7 @@ defmodule OrbitalDynamics.Contracts.ValidationAcceptanceReportContracts do
   defp model_acceptance_report_status(_rows), do: nil
 
   defp validate_model_acceptance_row(issues, path, row) do
-    capability = OrbitalDynamics.ModelValidation.capabilities()
+    capability = Orbital.Assurance.ModelValidation.capabilities()
 
     issues
     |> require_fields(path, row, [
@@ -431,7 +431,7 @@ defmodule OrbitalDynamics.Contracts.ValidationAcceptanceReportContracts do
   defp model_acceptance_model_ids_by_intended_use(_rows, _intended_use), do: nil
 
   defp validate_safety_case_evidence_row(issues, path, row) do
-    capability = OrbitalDynamics.ModelValidation.capabilities()
+    capability = Orbital.Assurance.ModelValidation.capabilities()
 
     issues
     |> require_fields(path, row, ["schema_contract", "status", "rank", "evidence_ref"])

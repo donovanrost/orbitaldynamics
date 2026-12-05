@@ -7,7 +7,7 @@ execution replay evidence. Scripts are deterministic, bounded to 16 steps, and
 use the existing configurable reference adapter.
 
 ```sh
-MIX_ENV=test mix orbital_dynamics.mission.operations \
+MIX_ENV=test mix orbital.mission.operations \
   --scenario priv/studies/operations_loop_scenario.json \
   --output-dir tmp/operations_loop
 ```
@@ -135,7 +135,7 @@ Focused development check:
 
 ```sh
 mix test.fast test/orbital_dynamics/mission_analysis/operations \
-  test/mix/tasks/orbital_dynamics.mission.operations_test.exs
+  test/mix/tasks/orbital.mission.operations_test.exs
 ```
 
 Use the [independent artifact checker](independent_plan_validation.md) to audit the

@@ -9,7 +9,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ObservationCandidate do
   alias OrbitalDynamics.CandidateRefresh.TargetLookup
   alias OrbitalDynamics.CandidateRefresh.TargetPriority
   alias OrbitalDynamics.AccessEventResultAdmission
-  alias OrbitalDynamics.EventDetectors.Eclipses
+  alias Orbital.Events.EventDetectors.Eclipses
 
   @max_eclipse_intervals 10_000
   @safe_number_limit 1.0e15

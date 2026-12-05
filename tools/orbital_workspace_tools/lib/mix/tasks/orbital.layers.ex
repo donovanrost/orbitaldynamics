@@ -154,6 +154,7 @@ defmodule Mix.Tasks.Orbital.Layers do
   defp namespace(path) do
     path
     |> String.replace_prefix("lib/orbital_dynamics/", "")
+    |> String.replace(~r{^lib/orbital/[^/]+/}, "")
     |> String.split("/")
     |> hd()
     |> String.replace_suffix(".ex", "")

@@ -1,10 +1,10 @@
 defmodule OrbitalDynamics.Contracts.CampaignPlanScoreContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Artifact.CollectionValidation,
+  import Orbital.Artifact.CollectionValidation,
     only: [validate_numeric_map: 3, validate_rows: 4]
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation,
+  import Orbital.Artifact.PrimitiveValidation,
     only: [
       error: 2,
       expect_non_negative_integer: 4,
@@ -15,7 +15,7 @@ defmodule OrbitalDynamics.Contracts.CampaignPlanScoreContracts do
 
   alias OrbitalDynamics.CampaignPlanner.DownlinkActivityNormalization
   alias OrbitalDynamics.Contracts.ActivityContracts
-  alias OrbitalDynamics.Artifact.StableIdValidation
+  alias Orbital.Artifact.StableIdValidation
 
   @required_aggregate_terms ~w(activity_score activity_count_penalty)
   @required_count_terms ~w(selected_observation_count selected_contact_count)

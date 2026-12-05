@@ -4,7 +4,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacity.Summary do
   @schema_contract "link_capacity_report.v1"
   @summary_schema_contract "link_capacity_summary.v1"
 
-  alias OrbitalDynamics.Artifact.Encoding
+  alias Orbital.Artifact.Encoding
   alias OrbitalDynamics.Communications.LinkCapacity.ContactNormalization
   alias OrbitalDynamics.Communications.LinkCapacity.StationAvailability
   alias OrbitalDynamics.Communications.LinkCapacity.StationReservationEvidence

@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Contracts.DecisionSupportValidation do
   @moduledoc false
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation,
+  import Orbital.Artifact.PrimitiveValidation,
     only: [
       error: 2,
       expect_optional_non_negative_integer: 4,
@@ -357,7 +357,7 @@ defmodule OrbitalDynamics.Contracts.DecisionSupportValidation do
   defp require_registered_fields(issues, path, artifact, registry_module, contract_name) do
     required_fields =
       registry_module.contracts()
-      |> OrbitalDynamics.Contracts.Registry.fetch!(contract_name)
+      |> Orbital.Artifact.ContractRegistry.fetch!(contract_name)
       |> Map.fetch!("required_fields")
 
     require_fields(issues, path, artifact, required_fields)

@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Timeline.LifecycleStateSummaryRowPolicy do
   @moduledoc false
 
-  alias OrbitalDynamics.Artifact.Encoding
+  alias Orbital.Artifact.Encoding
 
   def build(
         timeline_id,

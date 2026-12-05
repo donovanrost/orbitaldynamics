@@ -102,7 +102,7 @@ defmodule OrbitalDynamics.Communications.StationCalendar do
   @provider_counteroffer_import_readiness_statuses ~w(clear review_required)
   @provider_counteroffer_import_classifications ~w(not_applicable review_only)
   @provider_counteroffer_plan_impact_statuses ~w(clear review_required)
-  alias OrbitalDynamics.Artifact.Encoding
+  alias Orbital.Artifact.Encoding
   alias OrbitalDynamics.Communications.StationCalendar.ApprovalPolicy
   alias OrbitalDynamics.Communications.StationCalendar.AffectedContact
   alias OrbitalDynamics.Communications.StationCalendar.Availability

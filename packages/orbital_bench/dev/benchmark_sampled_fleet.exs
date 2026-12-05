@@ -1,5 +1,5 @@
 # MIX_ENV=test mix run dev/benchmark_sampled_fleet.exs [spacecraft] [requests] [workers] [--distinct-sites] [--screen-pairs]
-alias OrbitalDynamics.MissionAnalysis.ReferenceMission
+alias Orbital.MissionReference.ReferenceMission
 
 {opts, args} =
   OptionParser.parse!(System.argv(), strict: [distinct_sites: :boolean, screen_pairs: :boolean])

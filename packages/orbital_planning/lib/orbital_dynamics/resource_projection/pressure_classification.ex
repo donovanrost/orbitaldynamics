@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.ResourceProjection.PressureClassification do
   @moduledoc false
 
-  alias OrbitalDynamics.Artifact.Encoding
+  alias Orbital.Artifact.Encoding
 
   @activity_availability_risk_types ~w(
     payload_unavailable

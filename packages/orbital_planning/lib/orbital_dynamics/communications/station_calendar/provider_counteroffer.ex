@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Communications.StationCalendar.ProviderCounteroffer do
   @moduledoc false
 
-  alias OrbitalDynamics.Artifact.Encoding
+  alias Orbital.Artifact.Encoding
 
   @negotiation_states ~w(proposed pending accepted rejected expired canceled unknown)
   @stable_id_pattern ~r/^[A-Za-z0-9][A-Za-z0-9._:@-]*$/

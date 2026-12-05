@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Timeline.DuplicateTimelineIdentityAnnotation do
   @moduledoc false
 
-  alias OrbitalDynamics.Artifact.Encoding
+  alias Orbital.Artifact.Encoding
 
   def annotate(rows) do
     duplicate_by_timeline =

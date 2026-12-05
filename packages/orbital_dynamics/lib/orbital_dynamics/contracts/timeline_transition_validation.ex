@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Contracts.TimelineTransitionValidation do
   @moduledoc false
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation, only: [error: 2]
+  import Orbital.Artifact.PrimitiveValidation, only: [error: 2]
 
   def validate_timeline_transition_application_report(issues, path, report),
     do:

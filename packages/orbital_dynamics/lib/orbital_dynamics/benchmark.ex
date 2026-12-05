@@ -7,12 +7,12 @@ defmodule OrbitalDynamics.Benchmark do
   """
 
   alias OrbitalDynamics.Benchmark.Result
-  alias OrbitalDynamics.Scenario.Fixture
+  alias Orbital.Astro.Scenario.Fixture
 
-  alias OrbitalDynamics.Propagators.{J2, TwoBody}
-  alias OrbitalDynamics.Propagators.Registry, as: PropagatorRegistry
+  alias Orbital.Astro.Propagators.{J2, TwoBody}
+  alias Orbital.Astro.Propagators.Registry, as: PropagatorRegistry
 
-  alias OrbitalDynamics.ScenarioRunner
+  alias Orbital.Astro.ScenarioRunner
 
   @default_counts [1, 10, 100]
 

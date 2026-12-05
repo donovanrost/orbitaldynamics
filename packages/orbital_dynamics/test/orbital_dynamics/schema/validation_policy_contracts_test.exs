@@ -2,8 +2,8 @@ defmodule OrbitalDynamics.Schema.ValidationPolicyContractsTest do
   use ExUnit.Case, async: true
 
   alias OrbitalDynamics.{Schema, Validation}
-  alias OrbitalDynamics.Artifact.JsonSafety
-  alias OrbitalDynamics.Propagators.ImplementationKey
+  alias Orbital.Artifact.JsonSafety
+  alias Orbital.Astro.Propagators.ImplementationKey
 
   test "exports and validates validation policy contracts" do
     assert {:ok, %{"schema_contract" => "validation_tolerance_policy.v1"}} =

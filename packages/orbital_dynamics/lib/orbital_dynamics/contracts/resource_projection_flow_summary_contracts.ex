@@ -1,10 +1,10 @@
 defmodule OrbitalDynamics.Contracts.ResourceProjectionFlowSummaryContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Artifact.CollectionValidation,
+  import Orbital.Artifact.CollectionValidation,
     only: [validate_rows: 4, validate_string_list_map: 4]
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation,
+  import Orbital.Artifact.PrimitiveValidation,
     only: [
       expect_equal: 5,
       expect_non_negative_integer: 4,
@@ -22,7 +22,7 @@ defmodule OrbitalDynamics.Contracts.ResourceProjectionFlowSummaryContracts do
       validate_string_list_items: 4
     ]
 
-  import OrbitalDynamics.Artifact.StableIdValidation,
+  import Orbital.Artifact.StableIdValidation,
     only: [validate_optional_stable_id_list: 4, validate_stable_id_array_map: 3]
 
   def validate(

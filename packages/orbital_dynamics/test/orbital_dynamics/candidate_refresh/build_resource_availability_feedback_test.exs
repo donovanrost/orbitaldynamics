@@ -1,14 +1,12 @@
 defmodule OrbitalDynamics.CandidateRefresh.BuildResourceAvailabilityFeedbackTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{
-    CadenceImport,
-    CandidateRefresh,
-    Epoch,
-    OperatorReview,
-    ResultSet,
-    Schema
-  }
+  alias OrbitalDynamics.CadenceImport
+  alias OrbitalDynamics.CandidateRefresh
+  alias Orbital.Foundation.Epoch
+  alias OrbitalDynamics.OperatorReview
+  alias Orbital.Studies.ResultSet
+  alias OrbitalDynamics.Schema
 
   test "applies resource availability feedback to refreshed resource summaries" do
     refresh =
@@ -622,7 +620,7 @@ defmodule OrbitalDynamics.CandidateRefresh.BuildResourceAvailabilityFeedbackTest
         }
       ],
       errors: [],
-      assumptions: %{propagator: OrbitalDynamics.Propagators.TwoBody, outputs: [:access_windows]},
+      assumptions: %{propagator: Orbital.Astro.Propagators.TwoBody, outputs: [:access_windows]},
       metadata: %{}
     })
   end

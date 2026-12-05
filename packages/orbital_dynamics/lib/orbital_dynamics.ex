@@ -10,15 +10,15 @@ defmodule OrbitalDynamics do
   * a concurrent scenario runner built on BEAM tasks
   """
 
-  alias OrbitalDynamics.Propagators.{
-    J2,
-    J2Drag,
-    J2ExlaCpu,
-    TwoBody,
-    TwoBodyDrag,
-    TwoBodyExlaCpu,
-    TwoBodyNx,
-    TwoBodyNxCompiled
+  alias Orbital.{
+    Astro.Propagators.J2,
+    Astro.Propagators.J2Drag,
+    PropagatorsNx.J2ExlaCpu,
+    Astro.Propagators.TwoBody,
+    Astro.Propagators.TwoBodyDrag,
+    PropagatorsNx.TwoBodyExlaCpu,
+    PropagatorsNx.TwoBodyNx,
+    PropagatorsNx.TwoBodyNxCompiled
   }
 
   alias OrbitalDynamics.ActivityTemplateCatalog
@@ -34,40 +34,40 @@ defmodule OrbitalDynamics do
   alias OrbitalDynamics.Communications.LinkCapacity
   alias OrbitalDynamics.Communications.StationCalendar
   alias OrbitalDynamics.Constraints.{ArtifactMetric, CampaignLocal}
-  alias OrbitalDynamics.Environment
-  alias OrbitalDynamics.FrameTransform
-  alias OrbitalDynamics.ForceModels.AtmosphericDrag
+  alias Orbital.Astro.Environment
+  alias Orbital.Astro.FrameTransform
+  alias Orbital.Astro.ForceModels.AtmosphericDrag
   alias OrbitalDynamics.ManeuverReview
   alias OrbitalDynamics.Activity
-  alias OrbitalDynamics.MissionPlan
+  alias Orbital.Studies.MissionPlan
   alias OrbitalDynamics.OperationalScale
   alias OrbitalDynamics.OperationalReadiness
   alias OrbitalDynamics.OperatorReview
   alias OrbitalDynamics.CampaignPlanner.{GreedyOptimizerContract, HardFeasibility}
-  alias OrbitalDynamics.Optimizer.{Comparison, LocalSearch, LocalSearchCertificate}
-  alias OrbitalDynamics.OrbitData
-  alias OrbitalDynamics.OrbitElements
+  alias Orbital.Optimization.{Comparison, LocalSearch, LocalSearchCertificate}
+  alias Orbital.OrbitData
+  alias Orbital.Foundation.OrbitElements
   alias OrbitalDynamics.Policy
   alias OrbitalDynamics.ResourceFilter
   alias OrbitalDynamics.ResourceProjection
   alias OrbitalDynamics.ResourceStateTrace
   alias OrbitalDynamics.ResourceSummary
-  alias OrbitalDynamics.ResultSet.Report, as: ResultSetReport
+  alias Orbital.Studies.ResultSet.Report, as: ResultSetReport
   alias OrbitalDynamics.Schema
-  alias OrbitalDynamics.ScenarioRunner
-  alias OrbitalDynamics.Search.Grid
-  alias OrbitalDynamics.Search.Local
-  alias OrbitalDynamics.Search.MonteCarlo
-  alias OrbitalDynamics.Study
+  alias Orbital.Astro.ScenarioRunner
+  alias Orbital.Optimization.Search.Grid
+  alias Orbital.Optimization.Search.Local
+  alias Orbital.Optimization.Search.MonteCarlo
+  alias Orbital.Studies.Study
   alias OrbitalDynamics.Benchmark.Study.Report, as: StudyBenchmarkReport
-  alias OrbitalDynamics.StudyRunner
+  alias Orbital.Studies.Runner, as: StudyRunner
   alias OrbitalDynamics.SubsystemModel
   alias OrbitalDynamics.Timeline
   alias OrbitalDynamics.{TimelineFeedback, TimelineFeedbackReport}
-  alias OrbitalDynamics.Units
+  alias Orbital.Foundation.Units
   alias OrbitalDynamics.Validation
 
-  alias OrbitalDynamics.EventDetectors.{
+  alias Orbital.Events.EventDetectors.{
     AccessWindows,
     Eclipses,
     GroundTrackCrossings,
@@ -85,7 +85,7 @@ defmodule OrbitalDynamics do
   Propagates one scenario through the opt-in scalar J2-plus-drag path.
 
   This facade does not change `propagate/2`, study manifests, or planner
-  defaults. See `OrbitalDynamics.Propagators.J2Drag.propagate/2` for the
+  defaults. See `Orbital.Astro.Propagators.J2Drag.propagate/2` for the
   supported LEO envelope and provider policy.
   """
   def propagate_j2_drag(scenario, opts \\ []) do
@@ -165,11 +165,11 @@ defmodule OrbitalDynamics do
           two_body_exla_cpu: TwoBodyExlaCpu.capabilities(),
           j2_exla_cpu: J2ExlaCpu.capabilities()
         },
-        access_windows: OrbitalDynamics.Events.Products.capabilities(:ground_station_access),
-        eclipses: OrbitalDynamics.Events.Products.capabilities(:cylindrical_central_body_shadow),
+        access_windows: Orbital.Events.Events.Products.capabilities(:ground_station_access),
+        eclipses: Orbital.Events.Events.Products.capabilities(:cylindrical_central_body_shadow),
         ground_track_crossings:
-          OrbitalDynamics.Events.Products.capabilities(:ground_track_crossing),
-        target_visibility: OrbitalDynamics.Events.Products.capabilities(:target_visibility),
+          Orbital.Events.Events.Products.capabilities(:ground_track_crossing),
+        target_visibility: Orbital.Events.Events.Products.capabilities(:target_visibility),
         frame_transform: FrameTransform.capabilities(),
         orbit_elements: OrbitElements.capabilities(),
         orbit_data: OrbitData.capabilities()
@@ -1242,7 +1242,7 @@ defmodule OrbitalDynamics do
   Imports a single-object CCSDS OEM KVN message into `accepted_planning_state.v1`.
 
   Bounded strategy-epoch interpolation is available only through the explicit
-  options documented by `OrbitalDynamics.OrbitData.import_ccsds_oem/2`.
+  options documented by `Orbital.OrbitData.import_ccsds_oem/2`.
   """
   def import_ccsds_oem(kvn, opts \\ []) do
     OrbitData.import_ccsds_oem(kvn, opts)
@@ -1318,7 +1318,7 @@ defmodule OrbitalDynamics do
   Evaluates provider-backed atmospheric-drag acceleration at one orbital state.
 
   This standalone evaluator does not propagate the state. See
-  `OrbitalDynamics.ForceModels.AtmosphericDrag.evaluate/4` for provider options
+  `Orbital.Astro.ForceModels.AtmosphericDrag.evaluate/4` for provider options
   and fidelity limits.
   """
   def atmospheric_drag_acceleration(state, spacecraft, central_body, opts \\ []) do
@@ -2404,7 +2404,7 @@ defmodule OrbitalDynamics do
   not establish propagation accuracy. At least two ordered anchors are required.
   """
   def access_windows(trajectory, ground_station, opts \\ []) do
-    OrbitalDynamics.Events.Products.access(
+    Orbital.Events.Events.Products.access(
       trajectory,
       Keyword.put(opts, :ground_station, ground_station)
     )
@@ -2426,7 +2426,7 @@ defmodule OrbitalDynamics do
   Detects cylindrical central-body eclipse intervals for a trajectory.
   """
   def eclipse_intervals(trajectory, opts \\ []) do
-    OrbitalDynamics.Events.Products.eclipse(trajectory, opts)
+    Orbital.Events.Events.Products.eclipse(trajectory, opts)
   end
 
   @doc """
@@ -2440,7 +2440,7 @@ defmodule OrbitalDynamics do
   Detects target visibility windows for a trajectory.
   """
   def target_visibility_windows(trajectory, target, opts \\ []) do
-    OrbitalDynamics.Events.Products.visibility(
+    Orbital.Events.Events.Products.visibility(
       trajectory,
       Keyword.put(opts, :target, target)
     )
@@ -2464,7 +2464,7 @@ defmodule OrbitalDynamics do
   Finds geocentric latitude crossings with shared search on a Hermite state source.
   """
   def latitude_crossings(trajectory, latitude_deg, opts \\ []) do
-    OrbitalDynamics.Events.Products.crossing(
+    Orbital.Events.Events.Products.crossing(
       trajectory,
       opts |> Keyword.put(:crossing, :latitude) |> Keyword.put(:latitude_deg, latitude_deg)
     )
@@ -2474,7 +2474,7 @@ defmodule OrbitalDynamics do
   Finds geocentric longitude crossings with shared search on a Hermite state source.
   """
   def longitude_crossings(trajectory, longitude_deg, opts \\ []) do
-    OrbitalDynamics.Events.Products.crossing(
+    Orbital.Events.Events.Products.crossing(
       trajectory,
       opts |> Keyword.put(:crossing, :longitude) |> Keyword.put(:longitude_deg, longitude_deg)
     )

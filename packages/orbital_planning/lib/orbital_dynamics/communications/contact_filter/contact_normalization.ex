@@ -1,8 +1,8 @@
 defmodule OrbitalDynamics.Communications.ContactFilter.ContactNormalization do
   @moduledoc false
 
-  alias OrbitalDynamics.Artifact.Encoding
-  alias OrbitalDynamics.ContactDirection
+  alias Orbital.Artifact.Encoding
+  alias Orbital.Foundation.ContactDirection
 
   @provider_direction_aliases ContactDirection.aliases()
   @stable_identity_fields ~w(

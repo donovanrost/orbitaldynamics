@@ -1,9 +1,9 @@
 defmodule OrbitalDynamics.Contracts.CandidateRefreshContactIntentRoutingContracts do
   @moduledoc false
 
-  alias OrbitalDynamics.Artifact.CollectionAggregation
+  alias Orbital.Artifact.CollectionAggregation
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation,
+  import Orbital.Artifact.PrimitiveValidation,
     only: [
       error: 2,
       expect_optional_field_equals: 6,
@@ -12,7 +12,7 @@ defmodule OrbitalDynamics.Contracts.CandidateRefreshContactIntentRoutingContract
       validate_non_negative_number_map: 3
     ]
 
-  import OrbitalDynamics.Artifact.StableIdValidation,
+  import Orbital.Artifact.StableIdValidation,
     only: [validate_stable_id_array_map: 3, validate_stable_id_list: 3]
 
   def validate(issues, _path, value, _summary) when value in [nil, :null], do: issues

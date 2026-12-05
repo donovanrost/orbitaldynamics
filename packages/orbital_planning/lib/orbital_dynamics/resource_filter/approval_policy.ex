@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.ResourceFilter.ApprovalPolicy do
   @moduledoc false
 
-  alias OrbitalDynamics.Artifact.Encoding
+  alias Orbital.Artifact.Encoding
   alias OrbitalDynamics.Policy
 
   def apply_suppressed_candidate(row, nil), do: row

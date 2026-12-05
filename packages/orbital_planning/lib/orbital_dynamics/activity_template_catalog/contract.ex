@@ -6,7 +6,7 @@ defmodule OrbitalDynamics.ActivityTemplateCatalog.Contract do
   `OrbitalDynamics.Timeline.capabilities/0`.
   """
 
-  @behaviour OrbitalDynamics.Artifact.Contract
+  @behaviour Orbital.Artifact.Contract
 
   alias OrbitalDynamics.ActivityTemplateCatalog.ContractChecks
 

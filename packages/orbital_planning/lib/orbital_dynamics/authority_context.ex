@@ -8,7 +8,7 @@ defmodule OrbitalDynamics.AuthorityContext do
   `effective_from` is inclusive and `valid_until` is exclusive.
   """
 
-  alias OrbitalDynamics.Artifact.Encoding
+  alias Orbital.Artifact.Encoding
 
   @schema_contract "authority_context.v1"
   @identity_prefix "authority_context:"

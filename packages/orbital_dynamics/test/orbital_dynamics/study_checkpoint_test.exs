@@ -1,19 +1,17 @@
 defmodule OrbitalDynamics.StudyCheckpointTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{
-    CentralBody,
-    Epoch,
-    Frame,
-    Scenario,
-    ScenarioRunner,
-    Spacecraft,
-    StateVector,
-    Study,
-    StudyCheckpoint
-  }
+  alias Orbital.Foundation.CentralBody
+  alias Orbital.Foundation.Epoch
+  alias Orbital.Foundation.Frame
+  alias Orbital.Astro.Scenario
+  alias Orbital.Astro.ScenarioRunner
+  alias Orbital.Foundation.Spacecraft
+  alias Orbital.Foundation.StateVector
+  alias Orbital.Studies.Study
+  alias Orbital.Studies.Checkpoint, as: StudyCheckpoint
 
-  alias OrbitalDynamics.Propagators.TwoBodyNxCompiled
+  alias Orbital.PropagatorsNx.TwoBodyNxCompiled
 
   test "rejects checkpoint corruption and duplicate, missing, or mismatched rows" do
     unique = System.unique_integer([:positive])
@@ -42,7 +40,7 @@ defmodule OrbitalDynamics.StudyCheckpointTest do
     opts = run_opts(unique)
 
     assert {:ok, _result_set} =
-             OrbitalDynamics.StudyRunner.run(
+             Orbital.Studies.Runner.run(
                study,
                Keyword.put(opts, :checkpoint, %{path: source_path, mode: :create})
              )
@@ -173,7 +171,7 @@ defmodule OrbitalDynamics.StudyCheckpointTest do
 
     start_creator = fn label, run_id ->
       Task.async(fn ->
-        OrbitalDynamics.StudyRunner.run(
+        Orbital.Studies.Runner.run(
           study,
           base_opts
           |> Keyword.put(:run_id, run_id)
@@ -239,17 +237,17 @@ defmodule OrbitalDynamics.StudyCheckpointTest do
     opts = run_opts(unique)
 
     assert {:ok, created_result_set} =
-             OrbitalDynamics.StudyRunner.run(
+             Orbital.Studies.Runner.run(
                study,
                Keyword.put(opts, :checkpoint, %{path: checkpoint_path, mode: :create})
              )
 
-    created_artifact = OrbitalDynamics.StudyResultArtifact.build(created_result_set)
+    created_artifact = Orbital.Studies.ResultArtifact.build(created_result_set)
     assert created_artifact.execution_report.assumptions.checkpoint_resume == false
     assert created_artifact.execution_report.assumptions.checkpoint_results_reused == false
 
     assert {:ok, resumed_result_set} = resume(study, opts, checkpoint_path)
-    resumed_artifact = OrbitalDynamics.StudyResultArtifact.build(resumed_result_set)
+    resumed_artifact = Orbital.Studies.ResultArtifact.build(resumed_result_set)
     checkpoint_plan = resumed_artifact.execution_report.execution_plan["checkpoint"]
 
     assert checkpoint_plan["reused_scenario_count"] == 3
@@ -284,7 +282,7 @@ defmodule OrbitalDynamics.StudyCheckpointTest do
              resume(study, stale_options, checkpoint_path)
 
     assert {:error, {:checkpoint_already_exists, ^checkpoint_path}} =
-             OrbitalDynamics.StudyRunner.run(
+             Orbital.Studies.Runner.run(
                study,
                Keyword.put(opts, :checkpoint, %{path: checkpoint_path, mode: :create})
              )
@@ -409,22 +407,22 @@ defmodule OrbitalDynamics.StudyCheckpointTest do
     checkpoint = %{path: checkpoint_path, mode: :create}
 
     assert {:error, {:unsupported_checkpoint_mode, :task_supervisors}} =
-             OrbitalDynamics.StudyRunner.run(
+             Orbital.Studies.Runner.run(
                study,
                opts ++
                  [
                    checkpoint: checkpoint,
-                   task_supervisors: [OrbitalDynamics.ScenarioSupervisor]
+                   task_supervisors: [Orbital.Astro.ScenarioSupervisor]
                  ]
              )
 
     assert {:error, {:unsupported_checkpoint_mode, :distributed_task_supervisor}} =
-             OrbitalDynamics.StudyRunner.run(
+             Orbital.Studies.Runner.run(
                study,
                opts ++
                  [
                    checkpoint: checkpoint,
-                   task_supervisor: {OrbitalDynamics.ScenarioSupervisor, node()}
+                   task_supervisor: {Orbital.Astro.ScenarioSupervisor, node()}
                  ]
              )
 
@@ -435,29 +433,29 @@ defmodule OrbitalDynamics.StudyCheckpointTest do
     }
 
     assert {:error, {:unsupported_checkpoint_mode, :batch_propagation}} =
-             OrbitalDynamics.StudyRunner.run(
+             Orbital.Studies.Runner.run(
                batch_study,
                Keyword.put(opts, :checkpoint, checkpoint)
              )
 
     assert {:error, {:unsupported_checkpoint_mode, :failed_scenario_retry}} =
-             OrbitalDynamics.StudyRunner.run(
+             Orbital.Studies.Runner.run(
                study,
                opts ++ [checkpoint: checkpoint, scenario_indexes: [0, 1, 2]]
              )
 
     assert {:error, {:unsupported_checkpoint_mode, :failed_scenario_retry}} =
-             OrbitalDynamics.StudyRunner.run(
+             Orbital.Studies.Runner.run(
                study,
                opts ++ [checkpoint: checkpoint, retry_plan: %{mode: "failed_scenario_retry"}]
              )
 
     assert {:error, {:checkpoint_identity_required, :manifest}} =
-             OrbitalDynamics.StudyRunner.run(study, checkpoint: checkpoint)
+             Orbital.Studies.Runner.run(study, checkpoint: checkpoint)
   end
 
   defp resume(study, opts, path) do
-    OrbitalDynamics.StudyRunner.run(
+    Orbital.Studies.Runner.run(
       study,
       Keyword.put(opts, :checkpoint, %{path: path, mode: :resume})
     )

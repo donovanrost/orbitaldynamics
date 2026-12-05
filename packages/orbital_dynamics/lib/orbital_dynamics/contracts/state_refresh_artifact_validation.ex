@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Contracts.StateRefreshArtifactValidation do
   @moduledoc false
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation,
+  import Orbital.Artifact.PrimitiveValidation,
     only: [expect_equal: 5, require_fields: 4]
 
   alias OrbitalDynamics.Contracts.{CandidateRejectionValidation, ContactAllocationValidation}
@@ -75,7 +75,7 @@ defmodule OrbitalDynamics.Contracts.StateRefreshArtifactValidation do
 
   defp required_fields(contract_name) do
     OrbitalDynamics.Contracts.CandidateRefreshRegistryContracts.contracts()
-    |> OrbitalDynamics.Contracts.Registry.fetch!(contract_name)
+    |> Orbital.Artifact.ContractRegistry.fetch!(contract_name)
     |> Map.fetch!("required_fields")
   end
 end

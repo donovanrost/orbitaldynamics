@@ -4688,7 +4688,7 @@
   },
   "source_sha256": {
     "lib/orbital_dynamics/mission_analysis/constellation_scaling.ex": "17b8ba7919e612d79e14b25e284112fa55501d3cc03942f1818bfaf6af313266",
-    "lib/mix/tasks/orbital_dynamics.mission.scaling.ex": "5226ea0cab16da859fd9366ad98c5400fc0bc0a51199e10a1e5f90be2e09ddaf",
+    "lib/mix/tasks/orbital.mission.scaling.ex": "5226ea0cab16da859fd9366ad98c5400fc0bc0a51199e10a1e5f90be2e09ddaf",
     "lib/orbital_dynamics/mission_analysis/reference_mission.ex": "5edde37b8aa16cd64d539ed7c691aba2fb454c5115ef1cce5ba585e62ed0315c",
     "lib/orbital_dynamics/mission_analysis.ex": "4428b9b2d9fe3e91042df1b9cea00bb4015a0509694c5d67f9d042a16b560ccb",
     "studies/small_constellation.json": "5d06340738d77cf20f3419a672c7fb53bacca0c6857941e682634a2940c63d5c",

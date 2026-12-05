@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Timeline.ActivityTemplateProvenancePolicy do
   @moduledoc false
 
-  alias OrbitalDynamics.Artifact.Encoding
+  alias Orbital.Artifact.Encoding
 
   def activity_template_context(activity) do
     case activity_template_provenance(activity) do

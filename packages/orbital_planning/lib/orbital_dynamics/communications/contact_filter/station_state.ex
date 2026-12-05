@@ -17,7 +17,7 @@ defmodule OrbitalDynamics.Communications.ContactFilter.StationState do
     {:percent, ["station_capacity_percent"]}
   ]
 
-  alias OrbitalDynamics.Artifact.Encoding
+  alias Orbital.Artifact.Encoding
   alias OrbitalDynamics.Communications.ContactFilter.ContactNormalization
   alias OrbitalDynamics.Communications.ContactFilter.ProviderCounterofferContext
 

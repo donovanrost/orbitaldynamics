@@ -1,11 +1,9 @@
 defmodule OrbitalDynamics.Contracts.ActivityArtifactValidation do
   @moduledoc false
 
-  alias OrbitalDynamics.Contracts.{
-    PlannedActivityContracts,
-    PlannedActivityRegistryContracts,
-    Registry
-  }
+  alias OrbitalDynamics.Contracts.PlannedActivityContracts
+  alias OrbitalDynamics.Contracts.PlannedActivityRegistryContracts
+  alias Orbital.Artifact.ContractRegistry, as: Registry
 
   @planned_activity "planned_activity.v1"
 

@@ -1,18 +1,18 @@
 defmodule OrbitalDynamics.Validation.EventSearch.LeoCheck do
   @moduledoc false
-  alias OrbitalDynamics.{
-    CentralBody,
-    Epoch,
-    Frame,
-    SurfaceSite,
-    Scenario,
-    Spacecraft,
-    StateVector,
-    Trajectory
+  alias Orbital.{
+    Foundation.CentralBody,
+    Foundation.Epoch,
+    Foundation.Frame,
+    Foundation.SurfaceSite,
+    Astro.Scenario,
+    Foundation.Spacecraft,
+    Foundation.StateVector,
+    Foundation.Trajectory
   }
 
-  alias OrbitalDynamics.Events.Products
-  alias OrbitalDynamics.Propagators.J2Drag
+  alias Orbital.Events.Events.Products
+  alias Orbital.Astro.Propagators.J2Drag
   alias OrbitalDynamics.Validation.EventSearch.{Comparison, ReferenceBundle}
   alias OrbitalDynamics.Validation.ExternalTruth.OrekitLeoCase
 

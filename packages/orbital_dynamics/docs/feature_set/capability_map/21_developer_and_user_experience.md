@@ -33,14 +33,14 @@
 
 ### Manifest lint and reference tasks
 
-- **`Study.Manifest.validation_report/1`** and **`mix orbital_dynamics.manifest.lint --format json`** — provide machine-readable manifest lint status, including:
+- **`Study.Manifest.validation_report/1`** and **`mix orbital.study.lint --format json`** — provide machine-readable manifest lint status, including:
   - executable `error_count` / `warning_count` summaries,
   - error codes,
   - lint-task and schema export command metadata,
   - executable validator metadata,
   - supported output/propagator/objective lists,
   - and a first-class `study_manifest_lint.v1` report contract that preserves `manifest_schema_contract: study_manifest.v1` for the manifest being checked.
-- **`mix orbital_dynamics.manifest.lint --output`** — writes the same report for preflight automation.
+- **`mix orbital.study.lint --output`** — writes the same report for preflight automation.
 - **`mix orbital_dynamics.manifest.reference --format json`** — provides a compact manifest field reference derived from the exported JSON Schema.
 - **`mix orbital_dynamics.manifest.reference --output`** — writes that reference for docs and import-gate automation.
 - The generated reference is now lintable as `manifest_field_reference.v1` while preserving `schema_contract: study_manifest.v1` as the schema being described.

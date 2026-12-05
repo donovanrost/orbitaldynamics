@@ -1,5 +1,5 @@
 [
-  {"OrbitalDynamics.Optimizer.ArtifactCatalog", "Orbital.Optimization.Optimizer.ArtifactCatalog"},
+  {"OrbitalDynamics.Optimizer.ArtifactCatalog", "Orbital.Optimization.ArtifactCatalog"},
   {"OrbitalDynamics.Optimizer.Comparison", "Orbital.Optimization.Comparison"},
   {"OrbitalDynamics.Optimizer.LocalSearch", "Orbital.Optimization.LocalSearch"},
   {"OrbitalDynamics.Optimizer.LocalSearch.Feasibility", "Orbital.Optimization.LocalSearch.Feasibility"},

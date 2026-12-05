@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Contracts.TimelineTransitionSelectedActivityContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation,
+  import Orbital.Artifact.PrimitiveValidation,
     only: [
       expect_one_of: 5,
       expect_optional_non_negative_integer: 4,
@@ -14,7 +14,7 @@ defmodule OrbitalDynamics.Contracts.TimelineTransitionSelectedActivityContracts 
       validate_string_list_allowed: 5
     ]
 
-  import OrbitalDynamics.Artifact.StableIdValidation, only: [validate_stable_ids: 4]
+  import Orbital.Artifact.StableIdValidation, only: [validate_stable_ids: 4]
 
   def validate(
         issues,

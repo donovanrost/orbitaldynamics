@@ -1,7 +1,10 @@
 defmodule OrbitalDynamics.CandidateRefresh.EclipseConstraintBuildTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{CandidateRefresh, Epoch, ResultSet, Schema}
+  alias OrbitalDynamics.CandidateRefresh
+  alias Orbital.Foundation.Epoch
+  alias Orbital.Studies.ResultSet
+  alias OrbitalDynamics.Schema
 
   test "tags observation lighting from same-scenario eclipse overlap" do
     refresh = put_in(refresh_request(), ["constraints", "avoid_eclipse"], false)
@@ -82,7 +85,7 @@ defmodule OrbitalDynamics.CandidateRefresh.EclipseConstraintBuildTest do
         }
       ],
       errors: [],
-      assumptions: %{propagator: OrbitalDynamics.Propagators.TwoBody, outputs: [:eclipses]},
+      assumptions: %{propagator: Orbital.Astro.Propagators.TwoBody, outputs: [:eclipses]},
       metadata: %{}
     })
   end

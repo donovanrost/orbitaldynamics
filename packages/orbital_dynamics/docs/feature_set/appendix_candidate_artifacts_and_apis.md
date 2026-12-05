@@ -82,14 +82,14 @@
 - `OrbitalDynamics.task_chunking_recommendation/2` and
   `OrbitalDynamics.resolve_task_chunk_size/2` for deterministic chunk-size
   guidance shared by direct scenario runs and study execution reports.
-- `OrbitalDynamics.Environment` for current environment-model capability records
+- `Orbital.Astro.Environment` for current environment-model capability records
   and future ephemeris, solar, atmosphere, and model provider contracts, with
   top-level environment-model construction, validation, and provider-capability
   facades plus request-fit checks and provider selection for time span, body,
   and output.
-- `OrbitalDynamics.OrbitElements` for bidirectional two-body osculating
+- `Orbital.Foundation.OrbitElements` for bidirectional two-body osculating
   classical element conversion and reporting.
-- `OrbitalDynamics.OrbitData` for accepted planning-state inputs, simple
+- `Orbital.OrbitData` for accepted planning-state inputs, simple
   JSON/map Cartesian state-estimate import/export, narrow CCSDS OPM KVN
   import/export with metadata-only maneuver/covariance preservation, narrow
   CCSDS OEM KVN import/export with metadata-only covariance preservation, top-level

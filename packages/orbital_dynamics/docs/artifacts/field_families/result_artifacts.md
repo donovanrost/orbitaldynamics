@@ -10,7 +10,7 @@ propagation outputs plus run metadata:
   `--resume` to reuse a checked result only when it validates as
   `result_artifact.v1`, matches the manifest SHA, and matches the requested
   run ID when one is supplied; the same reusable preflight is exposed as
-  `OrbitalDynamics.StudyResultArtifact.resume_check/2`
+  `Orbital.Studies.ResultArtifact.resume_check/2`
 - opt-in interrupted local execution through `--checkpoint PATH` followed by
   `--resume-checkpoint PATH`. The separate `study_checkpoint.v1` stores the full
   ordered manifest index/ID identity and completed per-scenario propagation
@@ -130,7 +130,7 @@ Monte Carlo run that completed with one isolated propagation timeout and carries
 top-level `model_limits` for the non-resumable artifact-summary boundary plus
 the same backend-selection and backend-acceptance evidence exposed by generated
 study-run result artifacts. Executable validation checks those limits against
-`OrbitalDynamics.StudyResultArtifact.execution_report_model_limits/0`. Its assumptions schema also types the checked-in
+`Orbital.Studies.ResultArtifact.execution_report_model_limits/0`. Its assumptions schema also types the checked-in
 failure-isolation purpose, source, resumability label, and acceptance-tier
 description so run-review tooling can consume them without parsing opaque
 assumption maps. Failed-scenario rows from an execution report can
@@ -153,7 +153,7 @@ position/velocity sigma vectors for seeded dispersion review. The standalone
 surface lintable outside the larger Monte Carlo result artifact. Executable
 validation treats the seed plus requested/generated scenario counts as integers
 and checks both `known_limits` and `model_limits` against
-`OrbitalDynamics.Search.MonteCarlo.capabilities/0`; the exported JSON Schema now
+`Orbital.Optimization.Search.MonteCarlo.capabilities/0`; the exported JSON Schema now
 exposes the same typed reproducibility-report shape when embedded in a full
 `result_artifact.v1`, including generated-scenario IDs, sigma triplets, and
 capability-exact `model_limits`, and matches the string-valued source

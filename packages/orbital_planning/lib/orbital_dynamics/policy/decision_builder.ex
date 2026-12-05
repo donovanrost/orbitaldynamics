@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Policy.DecisionBuilder do
   @moduledoc false
 
-  alias OrbitalDynamics.Artifact.Encoding
+  alias Orbital.Artifact.Encoding
   alias OrbitalDynamics.Policy.BlockedRiskMatcher
 
   def build(

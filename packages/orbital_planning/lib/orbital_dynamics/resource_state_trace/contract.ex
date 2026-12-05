@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.ResourceStateTrace.Contract do
   @moduledoc false
 
-  @behaviour OrbitalDynamics.Artifact.Contract
+  @behaviour Orbital.Artifact.Contract
 
   @impl true
   def contracts do

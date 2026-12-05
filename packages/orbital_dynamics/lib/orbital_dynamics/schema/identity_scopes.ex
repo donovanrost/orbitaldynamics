@@ -8,7 +8,7 @@ defmodule OrbitalDynamics.Schema.IdentityScopes do
   listed here until their contracts declare them.
   """
 
-  alias OrbitalDynamics.OrbitData.AcceptedStateContract
+  alias Orbital.OrbitData.AcceptedStateContract
 
   @doc "All generated-identifier scopes, in published order."
   @spec all() :: [map()]

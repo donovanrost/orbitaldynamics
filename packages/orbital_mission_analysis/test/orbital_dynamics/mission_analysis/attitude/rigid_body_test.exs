@@ -1,20 +1,15 @@
-defmodule OrbitalDynamics.MissionAnalysis.Motion.RigidBodyTest do
+defmodule Orbital.MissionAnalysis.Motion.RigidBodyTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.MissionAnalysis.Attitude.{Policy, Profile}
-  alias OrbitalDynamics.MissionAnalysis.Motion
-  alias OrbitalDynamics.MissionAnalysis.Motion.RigidBody
-  alias OrbitalDynamics.Quaternion
-  alias OrbitalDynamics.Pointing
+  alias Orbital.MissionAnalysis.Attitude.{Policy, Profile}
+  alias Orbital.MissionAnalysis.Motion
+  alias Orbital.MissionAnalysis.Motion.RigidBody
+  alias Orbital.Foundation.Quaternion
+  alias Orbital.Foundation.Pointing
 
-  alias OrbitalDynamics.MissionAnalysis.{
-    Asset,
-    Request,
-    Evaluation,
-    WindowRefinement
-  }
+  alias Orbital.MissionAnalysis.{Asset, Request, Evaluation, WindowRefinement}
 
-  alias OrbitalDynamics.{Epoch, Frame, StateVector, Trajectory}
+  alias Orbital.Foundation.{Epoch, Frame, StateVector, Trajectory}
   @deg 180 / :math.pi()
   defp body(moments \\ [2, 3, 4], capacities \\ [10, 10, 10]),
     do:
@@ -51,7 +46,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Motion.RigidBodyTest do
   end
 
   test "Euler demand agrees with an independent finite difference of inertial angular momentum" do
-    alias OrbitalDynamics.Vector3, as: V
+    alias Orbital.Foundation.Vector3, as: V
     q = Quaternion.increment({20, 30, 40})
     w = {1, 2, 3}
     a = {0.1, 0.2, -0.3}

@@ -3,8 +3,8 @@ defmodule OrbitalWorkbench.StudyRunner do
   alias OrbitalWorkbench.{Workbench, ResultProjection}
   alias OrbitalWorkbench.Missions.Commanding
   alias OrbitalWorkbench.Events.StationContacts
-  alias OrbitalDynamics.MissionAnalysis.{ReferenceMission, Attitude, Scheduling}
-  alias OrbitalDynamics.MissionAnalysis.Operations.Scenario
+  alias Orbital.{MissionReference.ReferenceMission, MissionAnalysis.Attitude, MissionAnalysis.Scheduling}
+  alias Orbital.MissionReference.Operations.Scenario
 
   def execute(run) do
     started = System.monotonic_time(:millisecond)
@@ -111,12 +111,12 @@ defmodule OrbitalWorkbench.StudyRunner do
           Keyword.put(
             prepared.options,
             :scheduling,
-            Scheduling.Reference.policy!(Commanding.scheduling(delivery))
+            Orbital.MissionReference.Scheduling.Reference.policy!(Commanding.scheduling(delivery))
           ),
         else: prepared.options
 
     {:ok, report} =
-      OrbitalDynamics.MissionAnalysis.run(
+      Orbital.MissionAnalysis.run(
         prepared.assets,
         prepared.requests,
         prepared.context,
@@ -172,7 +172,7 @@ defmodule OrbitalWorkbench.StudyRunner do
   # The planner re-checks the whole horizon for each candidate start, so budgets run out on
   # long, busy missions; say what to change rather than surfacing the library's reason code.
   defp plan!(mission, planning) do
-    Attitude.Reference.run!(mission, planning)
+    Orbital.MissionReference.Attitude.Reference.run!(mission, planning)
   rescue
     e in ArgumentError ->
       if Exception.message(e) =~ "budget_exhausted",

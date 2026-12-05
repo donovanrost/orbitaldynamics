@@ -8,8 +8,8 @@ defmodule OrbitalDynamics.Communications.ContactAllocation do
   approve contacts.
   """
 
-  alias OrbitalDynamics.Artifact.Encoding
-  alias OrbitalDynamics.ContactDirection
+  alias Orbital.Artifact.Encoding
+  alias Orbital.Foundation.ContactDirection
 
   alias OrbitalDynamics.ResourceFilter
 

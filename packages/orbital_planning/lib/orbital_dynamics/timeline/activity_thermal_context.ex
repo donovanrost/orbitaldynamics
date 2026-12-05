@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Timeline.ActivityThermalContext do
   @moduledoc false
 
-  alias OrbitalDynamics.Artifact.Encoding
+  alias Orbital.Artifact.Encoding
 
   def build(activity, stable_id_validation) do
     planned_temperature_c = planned_temperature_c(activity)

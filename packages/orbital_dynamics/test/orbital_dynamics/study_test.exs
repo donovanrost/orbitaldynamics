@@ -1,9 +1,18 @@
 defmodule OrbitalDynamics.StudyTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.Propagators.TwoBody
-  alias OrbitalDynamics.Maneuver.ImpulsiveBurn
-  alias OrbitalDynamics.{CentralBody, Epoch, Frame, Scenario, Spacecraft, StateVector, Study}
+  alias Orbital.Astro.Propagators.TwoBody
+  alias Orbital.Foundation.Maneuver.ImpulsiveBurn
+
+  alias Orbital.{
+    Foundation.CentralBody,
+    Foundation.Epoch,
+    Foundation.Frame,
+    Astro.Scenario,
+    Foundation.Spacecraft,
+    Foundation.StateVector,
+    Studies.Study
+  }
 
   test "creates a reproducible study manifest" do
     scenarios = [scenario(:a), scenario(:b)]

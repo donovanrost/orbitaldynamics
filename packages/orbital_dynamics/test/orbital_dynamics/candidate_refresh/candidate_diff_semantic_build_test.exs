@@ -1,7 +1,10 @@
 defmodule OrbitalDynamics.CandidateRefresh.CandidateDiffSemanticBuildTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{CandidateRefresh, Epoch, ResultSet, Schema}
+  alias OrbitalDynamics.CandidateRefresh
+  alias Orbital.Foundation.Epoch
+  alias Orbital.Studies.ResultSet
+  alias OrbitalDynamics.Schema
 
   test "records semantic changes for retained candidate ids" do
     refresh =
@@ -371,7 +374,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateDiffSemanticBuildTest do
         }
       ],
       errors: [],
-      assumptions: %{propagator: OrbitalDynamics.Propagators.TwoBody, outputs: [:access_windows]},
+      assumptions: %{propagator: Orbital.Astro.Propagators.TwoBody, outputs: [:access_windows]},
       metadata: %{}
     })
   end
@@ -414,7 +417,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateDiffSemanticBuildTest do
         }
       ],
       errors: [],
-      assumptions: %{propagator: OrbitalDynamics.Propagators.TwoBody, outputs: [:visibility]},
+      assumptions: %{propagator: Orbital.Astro.Propagators.TwoBody, outputs: [:visibility]},
       metadata: %{}
     })
   end

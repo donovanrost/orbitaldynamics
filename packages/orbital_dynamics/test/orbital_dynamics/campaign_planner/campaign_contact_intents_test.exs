@@ -1,7 +1,10 @@
 defmodule OrbitalDynamics.CampaignPlanner.CampaignContactIntentsTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{CampaignPlanner, Epoch, ResultSet, Schema}
+  alias OrbitalDynamics.CampaignPlanner
+  alias Orbital.Foundation.Epoch
+  alias Orbital.Studies.ResultSet
+  alias OrbitalDynamics.Schema
 
   test "campaign contact intents preserve approval policy evidence" do
     result_set =

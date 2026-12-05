@@ -2,8 +2,8 @@
 # Usage: MIX_ENV=test mix run dev/profile_planning_memory.exs DIR ASSETS REQUESTS natural|natural_gc|retained
 
 defmodule PlanningMemoryProbe do
-  alias OrbitalDynamics.MissionAnalysis.{ConstellationScaling, ConstellationBenchmark}
-  alias OrbitalDynamics.MissionAnalysis.PlanRevision.Snapshot
+  alias Orbital.MissionReference.{ConstellationScaling, ConstellationBenchmark}
+  alias Orbital.MissionReference.PlanRevision.Snapshot
   @key {__MODULE__, :configuration}
 
   def checkpoint(stage, terms) do

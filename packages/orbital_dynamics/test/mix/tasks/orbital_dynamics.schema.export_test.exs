@@ -5134,7 +5134,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "type"
            ]) == "string"
 
-    Enum.each(OrbitalDynamics.Environment.provider_capabilities(), fn provider ->
+    Enum.each(Orbital.Astro.Environment.provider_capabilities(), fn provider ->
       assert Enum.any?(
                schemas["environment_provider_capability.v1"]["allOf"],
                &(get_in(&1, ["if", "properties", "id", "const"]) == provider["id"] and

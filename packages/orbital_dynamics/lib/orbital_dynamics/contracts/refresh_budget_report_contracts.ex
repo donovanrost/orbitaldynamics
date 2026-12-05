@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Contracts.RefreshBudgetReportContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation,
+  import Orbital.Artifact.PrimitiveValidation,
     only: [
       error: 2,
       expect_equal: 5,
@@ -13,7 +13,7 @@ defmodule OrbitalDynamics.Contracts.RefreshBudgetReportContracts do
       validate_string_list_items: 4
     ]
 
-  import OrbitalDynamics.Artifact.StableIdValidation, only: [validate_stable_id_list: 4]
+  import Orbital.Artifact.StableIdValidation, only: [validate_stable_id_list: 4]
 
   def validate_optional(issues, _path, nil), do: issues
 
@@ -59,7 +59,7 @@ defmodule OrbitalDynamics.Contracts.RefreshBudgetReportContracts do
       path,
       report,
       "input_candidate_count",
-      OrbitalDynamics.Artifact.CollectionAggregation.row_count_sum(report, [
+      Orbital.Artifact.CollectionAggregation.row_count_sum(report, [
         "kept_candidate_count",
         "dropped_candidate_count"
       ])

@@ -46,7 +46,7 @@ git show a8380c7c:lib/orbital_dynamics/mission_analysis/path/runner.ex > tmp/pat
 git show a8380c7c:lib/orbital_dynamics/mission_analysis/attitude/horizon.ex > tmp/path_cache_baseline/horizon.ex
 git show a8380c7c:lib/orbital_dynamics/mission_analysis/attitude/evaluator.ex > tmp/path_cache_baseline/evaluator.ex
 MIX_ENV=test mix run dev/verify_path_cache_lifetime.exs tmp/path_cache_baseline tmp/path_cache_parity
-MIX_ENV=test mix orbital_dynamics.mission.scaling --sizes 100 --requests 25 --output-dir tmp/path_cache_scaling
+MIX_ENV=test mix orbital.mission.scaling --sizes 100 --requests 25 --output-dir tmp/path_cache_scaling
 MIX_ENV=test mix run dev/profile_planning_memory.exs tmp/path_cache_retained 6 9 retained
 ```
 

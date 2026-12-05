@@ -1,7 +1,9 @@
 defmodule OrbitalDynamics.Schema.CampaignPlanWarningContractsTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{CampaignPlanner, ResultSet, Schema}
+  alias OrbitalDynamics.CampaignPlanner
+  alias Orbital.Studies.ResultSet
+  alias OrbitalDynamics.Schema
 
   setup do
     artifact =

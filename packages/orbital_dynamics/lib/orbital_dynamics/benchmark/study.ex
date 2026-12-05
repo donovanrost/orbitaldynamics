@@ -6,10 +6,10 @@ defmodule OrbitalDynamics.Benchmark.Study do
   compares mission-planning artifacts rather than raw propagation kernels.
   """
 
-  alias OrbitalDynamics.RuntimeTelemetry
-  alias OrbitalDynamics.StudyResultArtifact
+  alias Orbital.Foundation.RuntimeTelemetry
+  alias Orbital.Studies.ResultArtifact, as: StudyResultArtifact
   alias OrbitalDynamics.Benchmark.Study.Report
-  alias OrbitalDynamics.Study.Manifest
+  alias Orbital.Studies.Manifest
 
   @schema_version 1
   @modes ["local", "remote", "distributed"]
@@ -155,7 +155,7 @@ defmodule OrbitalDynamics.Benchmark.Study do
     telemetry_nodes = telemetry_nodes(run_opts)
     telemetry_before = RuntimeTelemetry.snapshot(telemetry_nodes)
 
-    case OrbitalDynamics.StudyRunner.run(manifest.study, run_opts) do
+    case Orbital.Studies.Runner.run(manifest.study, run_opts) do
       {:ok, result_set} ->
         telemetry_after = RuntimeTelemetry.snapshot(telemetry_nodes)
         runtime_telemetry = RuntimeTelemetry.diff(telemetry_before, telemetry_after)
@@ -244,7 +244,7 @@ defmodule OrbitalDynamics.Benchmark.Study do
     |> maybe_put_run_option(:max_concurrency, max_concurrency)
     |> Keyword.put(
       :task_supervisor,
-      {OrbitalDynamics.ScenarioSupervisor, String.to_atom(node_name)}
+      {Orbital.Astro.ScenarioSupervisor, String.to_atom(node_name)}
     )
   end
 
@@ -256,8 +256,8 @@ defmodule OrbitalDynamics.Benchmark.Study do
     |> maybe_put_run_option(:task_chunk_size, task_chunk_size)
     |> maybe_put_run_option(:max_concurrency, max_concurrency)
     |> Keyword.put(:task_supervisors, [
-      OrbitalDynamics.ScenarioSupervisor,
-      {OrbitalDynamics.ScenarioSupervisor, String.to_atom(node_name)}
+      Orbital.Astro.ScenarioSupervisor,
+      {Orbital.Astro.ScenarioSupervisor, String.to_atom(node_name)}
     ])
   end
 
@@ -624,7 +624,7 @@ defmodule OrbitalDynamics.Benchmark.Study do
   defp encode_value(value) when is_boolean(value), do: value
 
   defp encode_value(value) when is_atom(value),
-    do: OrbitalDynamics.Artifact.Identifier.encode(value)
+    do: Orbital.Artifact.Identifier.encode(value)
 
   defp encode_value(value) when is_tuple(value), do: value |> Tuple.to_list() |> encode_value()
   defp encode_value(value), do: value

@@ -1,5 +1,7 @@
 defmodule OrbitalDynamics.Validation.CandidateRefreshContactReplayFixtures do
-  alias OrbitalDynamics.{CandidateRefresh, ResultSet, Validation}
+  alias OrbitalDynamics.CandidateRefresh
+  alias Orbital.Studies.ResultSet
+  alias OrbitalDynamics.Validation
 
   import OrbitalDynamics.Validation.ContactContentionFixtures,
     only: [contact_contention_cross_station_fixture: 0]

@@ -1,8 +1,8 @@
 # Compare only the path runner, horizon and evaluator from a supplied baseline
 # source directory with current source. Recompilation is confined to this VM.
 defmodule PathCacheLifetimeVerification do
-  alias OrbitalDynamics.MissionAnalysis.{ConstellationScaling, ConstellationBenchmark}
-  alias OrbitalDynamics.MissionAnalysis.PlanRevision.Snapshot
+  alias Orbital.MissionReference.{ConstellationScaling, ConstellationBenchmark}
+  alias Orbital.MissionReference.PlanRevision.Snapshot
 
   def run(baseline_dir, output_dir) do
     if File.exists?(output_dir), do: raise("fresh output directory required")

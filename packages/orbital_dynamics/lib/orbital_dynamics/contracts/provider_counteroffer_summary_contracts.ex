@@ -3,10 +3,10 @@ defmodule OrbitalDynamics.Contracts.ProviderCounterofferSummaryContracts do
 
   alias OrbitalDynamics.Contracts.ProviderCounterofferReportContracts
 
-  import OrbitalDynamics.Artifact.CollectionAggregation, only: [frequency_map: 2]
-  import OrbitalDynamics.Artifact.CollectionValidation, only: [validate_rows: 4]
+  import Orbital.Artifact.CollectionAggregation, only: [frequency_map: 2]
+  import Orbital.Artifact.CollectionValidation, only: [validate_rows: 4]
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation,
+  import Orbital.Artifact.PrimitiveValidation,
     only: [
       expect_equal: 5,
       expect_field_equals: 6,
@@ -20,7 +20,7 @@ defmodule OrbitalDynamics.Contracts.ProviderCounterofferSummaryContracts do
       validate_non_negative_integer_count_map: 3
     ]
 
-  import OrbitalDynamics.Artifact.StableIdValidation,
+  import Orbital.Artifact.StableIdValidation,
     only: [
       validate_stable_id_array_map: 3,
       validate_stable_id_list: 3,

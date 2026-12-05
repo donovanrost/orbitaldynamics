@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.ResourceProjection.ActivityInputValidation do
   @moduledoc false
 
-  alias OrbitalDynamics.Artifact.Encoding
+  alias Orbital.Artifact.Encoding
 
   @actual_data_volume_paths [
     ["actual_data_volume_mb"],

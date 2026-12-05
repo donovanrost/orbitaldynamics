@@ -24,7 +24,7 @@ defmodule OrbitalWorkbench.Missions.Commanding do
   (`assembly.bus.serve_during_uplink`, default true). Designs that can't have every allocated
   pass block their service, which is conservative: passes that carry nothing block too.
   """
-  alias OrbitalDynamics.MissionAnalysis.Scheduling.CommandDelivery
+  alias Orbital.MissionAnalysis.Scheduling.CommandDelivery
 
   @routings ~w(direct)
 

@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Contracts.ResourceProjectionFlowSummaryIgnoredContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Artifact.CollectionAggregation,
+  import Orbital.Artifact.CollectionAggregation,
     only: [sorted_stable_values: 1, stable_values_by_key: 1]
 
   def rows(flow_rows) do

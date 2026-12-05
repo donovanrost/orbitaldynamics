@@ -2,7 +2,7 @@ defmodule OrbitalDynamics.Benchmark.ResultTest do
   use ExUnit.Case, async: true
 
   alias OrbitalDynamics.Benchmark.Result
-  alias OrbitalDynamics.Propagators.TwoBody
+  alias Orbital.Astro.Propagators.TwoBody
 
   test "derives throughput metadata" do
     assert %Result{

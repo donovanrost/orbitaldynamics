@@ -8,8 +8,8 @@ defmodule OrbitalDynamics.ResourceProjection do
   resource state over time.
   """
 
-  alias OrbitalDynamics.Artifact.Encoding
-  alias OrbitalDynamics.ContactDirection
+  alias Orbital.Artifact.Encoding
+  alias Orbital.Foundation.ContactDirection
 
   @schema_contract "resource_projection_report.v1"
   @flow_summary_schema_contract "resource_projection_flow_summary.v1"

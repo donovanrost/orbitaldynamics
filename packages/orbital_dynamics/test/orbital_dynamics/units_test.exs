@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.UnitsTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.Units
+  alias Orbital.Foundation.Units
 
   test "documents canonical units and no implicit conversion policy" do
     policy = Units.policy()

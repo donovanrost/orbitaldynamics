@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Communications.StationCalendar.Availability do
   @moduledoc false
 
-  alias OrbitalDynamics.Artifact.Encoding
+  alias Orbital.Artifact.Encoding
 
   @values ["available", "unavailable", "reduced_capacity", "maintenance", "reserved"]
   @unavailable_aliases ["outage", "down", "offline"]

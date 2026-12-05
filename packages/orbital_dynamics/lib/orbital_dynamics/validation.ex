@@ -7,7 +7,7 @@ defmodule OrbitalDynamics.Validation do
   benchmark fixtures support.
   """
 
-  alias OrbitalDynamics.ModelValidation
+  alias Orbital.Assurance.ModelValidation
 
   @vocabulary ModelValidation.vocabulary()
 
@@ -27,7 +27,7 @@ defmodule OrbitalDynamics.Validation do
   workload shape being claimed.
   """
   def backend_acceptance_policy do
-    OrbitalDynamics.Propagators.BackendAcceptancePolicy.build()
+    Orbital.Astro.Propagators.BackendAcceptancePolicy.build()
   end
 
   @doc """
@@ -37,7 +37,7 @@ defmodule OrbitalDynamics.Validation do
   before callers make correctness or performance claims for that implementation.
   """
   def backend_acceptance_evidence(implementation),
-    do: OrbitalDynamics.Propagators.BackendAcceptancePolicy.evidence(implementation)
+    do: Orbital.Astro.Propagators.BackendAcceptancePolicy.evidence(implementation)
 
   @doc """
   Returns the package/dependency policy for numerical backend modules.
@@ -47,9 +47,9 @@ defmodule OrbitalDynamics.Validation do
   surfaces and not the reference planning backend.
   """
   def dependency_policy do
-    registry = OrbitalDynamics.Propagators.Registry
+    registry = Orbital.Astro.Propagators.Registry
 
-    OrbitalDynamics.Validation.DependencyPolicy.build(%{
+    Orbital.Assurance.Validation.DependencyPolicy.build(%{
       "nx" => registry.implementations_for_package("nx"),
       "exla" => registry.implementations_for_package("exla")
     })
@@ -61,7 +61,7 @@ defmodule OrbitalDynamics.Validation do
   def reference_fixtures, do: OrbitalDynamics.Validation.ReferenceFixtures.all()
 
   defp implementation_name(implementation) do
-    case OrbitalDynamics.Propagators.ImplementationKey.normalize(implementation) do
+    case Orbital.Astro.Propagators.ImplementationKey.normalize(implementation) do
       {:ok, name} -> name
       :error -> to_string(implementation)
     end
@@ -76,7 +76,7 @@ defmodule OrbitalDynamics.Validation do
   def model_acceptance_report(models, opts \\ [])
 
   def model_acceptance_report(models, opts) when is_list(models) do
-    OrbitalDynamics.Validation.ModelAcceptanceReport.build(models, opts, %{
+    Orbital.Assurance.Validation.ModelAcceptanceReport.build(models, opts, %{
       schema_contract: @vocabulary.model_acceptance_schema_contract,
       intended_uses: @vocabulary.model_acceptance_intended_uses,
       known_limits: capabilities().known_limits,
@@ -97,7 +97,7 @@ defmodule OrbitalDynamics.Validation do
   authority.
   """
   def safety_case_summary(evidence, opts \\ []) do
-    OrbitalDynamics.Validation.SafetyCaseSummary.build(evidence, opts, %{
+    Orbital.Assurance.Validation.SafetyCaseSummary.build(evidence, opts, %{
       schema_contract: @vocabulary.safety_case_schema_contract,
       known_limits: capabilities().known_limits
     })
@@ -114,7 +114,7 @@ defmodule OrbitalDynamics.Validation do
     OrbitalDynamics.Validation.SchemaMigrationReport.build(opts, %{
       schema_contract: @vocabulary.schema_migration_schema_contract,
       contracts: &OrbitalDynamics.Contracts.contracts/0,
-      compatibility_policy: &OrbitalDynamics.Artifact.ExportPolicy.compatibility_policy/0
+      compatibility_policy: &Orbital.Artifact.ExportPolicy.compatibility_policy/0
     })
   end
 

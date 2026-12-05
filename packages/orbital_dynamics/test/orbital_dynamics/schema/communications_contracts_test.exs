@@ -1,15 +1,13 @@
 defmodule OrbitalDynamics.Schema.CommunicationsContractsTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{
-    CampaignPlanner,
-    Communications.ContactContention,
-    Communications.LinkCapacity,
-    Epoch,
-    ResultSet,
-    Schema,
-    Validation
-  }
+  alias OrbitalDynamics.CampaignPlanner
+  alias OrbitalDynamics.Communications.ContactContention
+  alias OrbitalDynamics.Communications.LinkCapacity
+  alias Orbital.Foundation.Epoch
+  alias Orbital.Studies.ResultSet
+  alias OrbitalDynamics.Schema
+  alias OrbitalDynamics.Validation
 
   test "validates generated V1 campaign artifacts and proposed contact contracts" do
     artifact = campaign_artifact()

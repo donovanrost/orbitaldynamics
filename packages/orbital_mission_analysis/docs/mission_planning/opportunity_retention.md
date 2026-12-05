@@ -44,9 +44,9 @@ operational-acceptance claim.
 Run each benchmark separately, without concurrent tests, in a fresh directory:
 
 ```sh
-MIX_ENV=test mix orbital_dynamics.mission.scaling --sizes 6,100 --output-dir tmp/retention_compact
-MIX_ENV=test mix orbital_dynamics.mission.scaling --sizes 100 --full-diagnostics --output-dir tmp/retention_full
-MIX_ENV=test mix orbital_dynamics.mission.scaling --sizes 100 --requests 25 --memory-mb 6000 --output-dir tmp/retention_demand
+MIX_ENV=test mix orbital.mission.scaling --sizes 6,100 --output-dir tmp/retention_compact
+MIX_ENV=test mix orbital.mission.scaling --sizes 100 --full-diagnostics --output-dir tmp/retention_full
+MIX_ENV=test mix orbital.mission.scaling --sizes 100 --requests 25 --memory-mb 6000 --output-dir tmp/retention_demand
 MIX_ENV=test mix run dev/verify_opportunity_retention.exs tmp/retention_parity
 ```
 

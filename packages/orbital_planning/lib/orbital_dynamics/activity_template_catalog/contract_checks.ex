@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.ActivityTemplateCatalog.ContractChecks do
   @moduledoc false
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation,
+  import Orbital.Artifact.PrimitiveValidation,
     only: [
       error: 2,
       expect_equal: 5,
@@ -12,9 +12,9 @@ defmodule OrbitalDynamics.ActivityTemplateCatalog.ContractChecks do
       validate_string_list_items: 4
     ]
 
-  import OrbitalDynamics.Artifact.StableIdValidation, only: [validate_stable_id: 3]
+  import Orbital.Artifact.StableIdValidation, only: [validate_stable_id: 3]
 
-  alias OrbitalDynamics.Artifact.CollectionAggregation
+  alias Orbital.Artifact.CollectionAggregation
 
   def validate(issues, path, template, contract, capabilities) when is_map(capabilities) do
     issues

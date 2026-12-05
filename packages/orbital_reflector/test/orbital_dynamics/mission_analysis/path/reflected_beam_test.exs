@@ -1,6 +1,6 @@
-defmodule OrbitalDynamics.MissionAnalysis.Path.Checks.ReflectedBeamTest do
+defmodule Orbital.MissionAnalysis.Path.Checks.ReflectedBeamTest do
   use ExUnit.Case, async: true
-  alias OrbitalDynamics.MissionAnalysis.Path.{Check, Checks.ReflectedBeam}
+  alias Orbital.{MissionAnalysis.Path.Check, Reflector.Path.Checks.ReflectedBeam}
 
   test "contributes an empty beam-proof table when there is no refinement" do
     assert Check.interval_proofs(ReflectedBeam, %{}, %{id: "a"}, %{}, %{}) ==

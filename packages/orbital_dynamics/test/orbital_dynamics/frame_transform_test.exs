@@ -1,15 +1,15 @@
 defmodule OrbitalDynamics.FrameTransformTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.Environment.{
+  alias Orbital.Astro.Environment.{
     ConstantEarthRotationProvider,
     FixedSunProvider,
     TabularEarthOrientationProvider
   }
 
-  alias OrbitalDynamics.FrameTransform
-  alias OrbitalDynamics.FrameTransform.ProviderPolicy
-  alias OrbitalDynamics.{CentralBody, Epoch, Frame, StateVector}
+  alias Orbital.Astro.FrameTransform
+  alias Orbital.Astro.FrameTransform.ProviderPolicy
+  alias Orbital.Foundation.{CentralBody, Epoch, Frame, StateVector}
 
   @maximum_position_component_km 1.0e9
   @maximum_velocity_component_km_s 2.0e4
@@ -22,7 +22,7 @@ defmodule OrbitalDynamics.FrameTransformTest do
   @round_trip_relative_scale_factor 1.0e-12
 
   defmodule NetworkEarthRotationProvider do
-    @behaviour OrbitalDynamics.Environment.Provider
+    @behaviour Orbital.Astro.Environment.Provider
     @impl true
     def id, do: "test.frame_transform.1"
 
@@ -54,7 +54,7 @@ defmodule OrbitalDynamics.FrameTransformTest do
   end
 
   defmodule BoundedEarthRotationProvider do
-    @behaviour OrbitalDynamics.Environment.Provider
+    @behaviour Orbital.Astro.Environment.Provider
     @impl true
     def id, do: "test.frame_transform.2"
 

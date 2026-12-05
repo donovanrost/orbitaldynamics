@@ -1,13 +1,11 @@
 defmodule OrbitalDynamics.CandidateRefresh.ObservationObjectiveBuildTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{
-    CandidateRefresh,
-    Epoch,
-    ResultSet,
-    Schema,
-    TargetObservationObjectiveType
-  }
+  alias OrbitalDynamics.CandidateRefresh
+  alias Orbital.Foundation.Epoch
+  alias Orbital.Studies.ResultSet
+  alias OrbitalDynamics.Schema
+  alias OrbitalDynamics.TargetObservationObjectiveType
 
   test "applies target observation objectives to refreshed observation candidates" do
     artifact =
@@ -458,7 +456,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ObservationObjectiveBuildTest do
         }
       ],
       errors: [],
-      assumptions: %{propagator: OrbitalDynamics.Propagators.TwoBody, outputs: [:access_windows]},
+      assumptions: %{propagator: Orbital.Astro.Propagators.TwoBody, outputs: [:access_windows]},
       metadata: %{}
     })
   end

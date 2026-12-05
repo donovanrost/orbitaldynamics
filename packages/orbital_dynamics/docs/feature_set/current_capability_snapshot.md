@@ -41,7 +41,7 @@ Implemented or partially implemented modules and artifacts include:
   scalar `J2Drag` record includes a 24-hour 10 s versus 5 s internal
   step-convergence fixture; it is educational convergence evidence rather than
   external acceptance.
-- Environment registry: `OrbitalDynamics.Environment` records simplified fixed
+- Environment registry: `Orbital.Astro.Environment` records simplified fixed
   Sun and constant Earth-rotation capability records in result artifacts and
   exposes provider capability boundaries for fixed Sun, constant Earth rotation,
   and a reference exponential atmosphere-density interface.

@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Communications.ContactAllocation.ApprovalPolicy do
   @moduledoc false
 
-  alias OrbitalDynamics.Artifact.Encoding
+  alias Orbital.Artifact.Encoding
   alias OrbitalDynamics.Policy
   alias OrbitalDynamics.Communications.ContactAllocation.ProviderCounteroffer
 

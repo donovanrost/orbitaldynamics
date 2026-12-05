@@ -3,12 +3,12 @@ defmodule OrbitalDynamics.Contracts.TimelineDiffReportContracts do
 
   alias OrbitalDynamics.Contracts.TimelineDiffRowContracts
 
-  import OrbitalDynamics.Artifact.CollectionAggregation,
+  import Orbital.Artifact.CollectionAggregation,
     only: [changed_field_frequency_map: 1, frequency_map: 2, nested_frequency_map: 3]
 
-  import OrbitalDynamics.Artifact.CollectionValidation, only: [validate_rows: 4]
+  import Orbital.Artifact.CollectionValidation, only: [validate_rows: 4]
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation,
+  import Orbital.Artifact.PrimitiveValidation,
     only: [
       expect_equal: 5,
       expect_field_equals: 6,

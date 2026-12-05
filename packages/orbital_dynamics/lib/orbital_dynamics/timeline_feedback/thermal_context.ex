@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.TimelineFeedback.ThermalContext do
 
   alias OrbitalDynamics.TimelineFeedback.{ArtifactValue, RealizedIdentity, Throughput}
 
-  @stable_id_validation OrbitalDynamics.Artifact.StableIdValidation
+  @stable_id_validation Orbital.Artifact.StableIdValidation
 
   def build(activity) do
     planned_temperature_c = planned_temperature_c(activity)

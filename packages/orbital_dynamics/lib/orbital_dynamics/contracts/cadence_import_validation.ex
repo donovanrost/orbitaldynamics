@@ -22,13 +22,13 @@ defmodule OrbitalDynamics.Contracts.CadenceImportValidation do
     TimelineTransitionValidation
   }
 
-  alias OrbitalDynamics.Artifact.{PrimitiveValidation, StableIdValidation}
+  alias Orbital.Artifact.{PrimitiveValidation, StableIdValidation}
 
   @cadence_import_manifest "cadence_import_manifest.v1"
 
   def validate_manifest_artifact(issues, path, manifest) do
     {issues, manifest} =
-      OrbitalDynamics.Artifact.CollectionValidation.sanitize_list_field(
+      Orbital.Artifact.CollectionValidation.sanitize_list_field(
         issues,
         path,
         manifest,

@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Timeline.ActivityObservationEvidenceContext do
   @moduledoc false
 
-  alias OrbitalDynamics.Artifact.Encoding
+  alias Orbital.Artifact.Encoding
 
   def quality(activity) do
     %{

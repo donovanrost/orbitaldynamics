@@ -4,10 +4,10 @@ defmodule OrbitalDynamics.Contracts.TimelineActivityPreconditionSummaryContracts
   alias OrbitalDynamics.Contracts.TimelineIdentityContracts
   alias OrbitalDynamics.Contracts.TimelinePreconditionContracts
 
-  import OrbitalDynamics.Artifact.CollectionValidation,
+  import Orbital.Artifact.CollectionValidation,
     only: [validate_optional_string_list: 4]
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation,
+  import Orbital.Artifact.PrimitiveValidation,
     only: [
       expect_equal: 5,
       expect_field_equals: 6,
@@ -19,7 +19,7 @@ defmodule OrbitalDynamics.Contracts.TimelineActivityPreconditionSummaryContracts
       validate_string_list_items: 4
     ]
 
-  import OrbitalDynamics.Artifact.StableIdValidation,
+  import Orbital.Artifact.StableIdValidation,
     only: [validate_optional_stable_id_list: 4, validate_stable_ids: 4]
 
   def validate(issues, path, summary, timeline_report_model_limits)

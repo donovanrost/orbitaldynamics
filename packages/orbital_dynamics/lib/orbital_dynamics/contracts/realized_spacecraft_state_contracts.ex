@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Contracts.RealizedSpacecraftStateContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation,
+  import Orbital.Artifact.PrimitiveValidation,
     only: [
       error: 2,
       expect_optional_list: 4,
@@ -10,7 +10,7 @@ defmodule OrbitalDynamics.Contracts.RealizedSpacecraftStateContracts do
       validate_string_list_items: 4
     ]
 
-  import OrbitalDynamics.Artifact.StableIdValidation, only: [validate_stable_ids: 4]
+  import Orbital.Artifact.StableIdValidation, only: [validate_stable_ids: 4]
 
   def validate(issues, path, state) do
     issues

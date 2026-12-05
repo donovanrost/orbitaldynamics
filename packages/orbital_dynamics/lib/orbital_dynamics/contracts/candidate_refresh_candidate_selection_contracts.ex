@@ -1,14 +1,14 @@
 defmodule OrbitalDynamics.Contracts.CandidateRefreshCandidateSelectionContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation,
+  import Orbital.Artifact.PrimitiveValidation,
     only: [
       expect_optional_non_negative_integer: 4,
       validate_non_negative_integer_count_map: 3,
       validate_string_list_items: 4
     ]
 
-  import OrbitalDynamics.Artifact.StableIdValidation,
+  import Orbital.Artifact.StableIdValidation,
     only: [validate_stable_id_list: 3]
 
   def validate_freshness(issues, path, summary) do

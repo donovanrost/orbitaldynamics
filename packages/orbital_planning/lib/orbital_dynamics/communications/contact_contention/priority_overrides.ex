@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Communications.ContactContention.PriorityOverrides do
   @moduledoc false
 
-  alias OrbitalDynamics.Artifact.Encoding
+  alias Orbital.Artifact.Encoding
 
   @aliases ~w(
     priority_overrides

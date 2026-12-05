@@ -14,7 +14,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common.EncodedVal
   def value(value) when is_tuple(value), do: value |> Tuple.to_list() |> value()
   def value(nil), do: nil
   def value(value) when is_boolean(value), do: value
-  def value(value) when is_atom(value), do: OrbitalDynamics.Artifact.Identifier.name(value)
+  def value(value) when is_atom(value), do: Orbital.Artifact.Identifier.name(value)
   def value(value), do: value
 
   def value_with_keyword_maps(value), do: KeywordMaps.value(value)

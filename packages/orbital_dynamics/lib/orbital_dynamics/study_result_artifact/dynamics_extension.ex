@@ -8,10 +8,10 @@ defmodule OrbitalDynamics.StudyResultArtifact.DynamicsExtension do
   the `:study_result_artifact_extensions` application environment key.
   """
 
-  @behaviour OrbitalDynamics.StudyResultArtifact.Extension
+  @behaviour Orbital.Studies.ResultArtifact.Extension
 
   alias OrbitalDynamics.{CampaignPlanner, CandidateRefresh, Schema}
-  alias OrbitalDynamics.StudyResultArtifact
+  alias Orbital.Studies.ResultArtifact, as: StudyResultArtifact
   alias OrbitalDynamics.Constraints.ArtifactMetric
 
   @impl true

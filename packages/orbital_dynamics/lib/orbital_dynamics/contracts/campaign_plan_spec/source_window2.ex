@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Contracts.CampaignPlanSpec.SourceWindow2 do
   @moduledoc false
 
-  use OrbitalDynamics.Artifact.Spec, fragment: true
+  use Orbital.Artifact.Spec, fragment: true
 
   field :confidence, :string
   field :duration_s, :number

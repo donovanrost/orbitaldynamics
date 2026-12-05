@@ -8,9 +8,9 @@ defmodule OrbitalDynamics.ManeuverReview do
   """
 
   @schema_contract "maneuver_review_report.v1"
-  alias OrbitalDynamics.Artifact.Encoding
+  alias Orbital.Artifact.Encoding
   alias OrbitalDynamics.Policy
-  alias OrbitalDynamics.Artifact.{JsonSafety, StableIdValidation}
+  alias Orbital.Artifact.{JsonSafety, StableIdValidation}
 
   @doc """
   Declares the maneuver-review report model and known limits.

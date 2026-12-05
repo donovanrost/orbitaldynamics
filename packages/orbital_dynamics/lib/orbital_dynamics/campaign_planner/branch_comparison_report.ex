@@ -9,7 +9,7 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchComparisonReport do
     StrategyRecommendation
   }
 
-  alias OrbitalDynamics.Optimizer.Comparison
+  alias Orbital.Optimization.Comparison
 
   def report(branches, %StrategyRecommendation{} = recommendation, model_limits) do
     recommended_score =

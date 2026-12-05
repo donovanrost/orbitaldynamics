@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Timeline.ActivityCommandAuthorityContext do
   @moduledoc false
 
-  alias OrbitalDynamics.Artifact.Encoding
+  alias Orbital.Artifact.Encoding
 
   def build(activity) do
     %{

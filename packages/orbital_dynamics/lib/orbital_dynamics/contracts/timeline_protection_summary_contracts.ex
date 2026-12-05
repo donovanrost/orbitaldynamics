@@ -1,8 +1,8 @@
 defmodule OrbitalDynamics.Contracts.TimelineProtectionSummaryContracts do
   @moduledoc false
 
-  alias OrbitalDynamics.Artifact.PrimitiveValidation
-  alias OrbitalDynamics.Artifact.StableIdValidation
+  alias Orbital.Artifact.PrimitiveValidation
+  alias Orbital.Artifact.StableIdValidation
 
   @count_fields [
     "preserved_locked_or_approved_count",

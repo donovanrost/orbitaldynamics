@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Activity.ScalarInput do
   @moduledoc false
 
-  alias OrbitalDynamics.Artifact.Encoding
+  alias Orbital.Artifact.Encoding
 
   def optional_boolean!(nil), do: nil
   def optional_boolean!(value) when is_boolean(value), do: value

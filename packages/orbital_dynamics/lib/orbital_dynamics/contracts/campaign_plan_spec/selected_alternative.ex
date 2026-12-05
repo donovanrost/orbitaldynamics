@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Contracts.CampaignPlanSpec.SelectedAlternative do
   @moduledoc false
 
-  use OrbitalDynamics.Artifact.Spec, fragment: true
+  use Orbital.Artifact.Spec, fragment: true
 
   field :id, :stable_id, required: true
   field :generation_index, :integer, required: true, min: 0

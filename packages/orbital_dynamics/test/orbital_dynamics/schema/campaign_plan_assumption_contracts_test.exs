@@ -1,7 +1,9 @@
 defmodule OrbitalDynamics.Schema.CampaignPlanAssumptionContractsTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{CampaignPlanner, ResultSet, Schema}
+  alias OrbitalDynamics.CampaignPlanner
+  alias Orbital.Studies.ResultSet
+  alias OrbitalDynamics.Schema
 
   @fixed_fields %{
     "activity_builder" => "windows_to_observe_and_downlink_candidates",

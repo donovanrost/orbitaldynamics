@@ -9,8 +9,8 @@ use the same sweep API with their own configuration evaluator.
 ## Run
 
 ```sh
-mix orbital_dynamics.mission.check_baseline --output tmp/baseline_check.json
-mix orbital_dynamics.mission.sweep --study priv/studies/illumination_trade.json --output-dir tmp/illumination_trade
+mix orbital.mission.check_baseline --output tmp/baseline_check.json
+mix orbital.mission.sweep --study priv/studies/illumination_trade.json --output-dir tmp/illumination_trade
 mix test test/orbital_dynamics/mission_analysis
 ```
 

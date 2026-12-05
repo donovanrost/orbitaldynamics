@@ -21,8 +21,8 @@ defmodule OrbitalOrbitData.MixProject do
     [
       extra_applications: [:logger],
       env: [
-        model_validation_providers: [OrbitalDynamics.OrbitData.ValidationRecords],
-        artifact_catalogs: [OrbitalDynamics.OrbitData.ArtifactCatalog]
+        model_validation_providers: [Orbital.OrbitData.ValidationRecords],
+        artifact_catalogs: [Orbital.OrbitData.ArtifactCatalog]
       ]
     ]
   end

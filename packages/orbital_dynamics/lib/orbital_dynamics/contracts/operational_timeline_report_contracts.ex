@@ -1,12 +1,12 @@
 defmodule OrbitalDynamics.Contracts.OperationalTimelineReportContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Artifact.CollectionAggregation,
+  import Orbital.Artifact.CollectionAggregation,
     only: [frequency_map: 2, sum_row_numbers: 2]
 
-  import OrbitalDynamics.Artifact.CollectionValidation, only: [validate_rows: 4]
+  import Orbital.Artifact.CollectionValidation, only: [validate_rows: 4]
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation,
+  import Orbital.Artifact.PrimitiveValidation,
     only: [
       expect_equal: 5,
       expect_field_equals: 6,
@@ -18,7 +18,7 @@ defmodule OrbitalDynamics.Contracts.OperationalTimelineReportContracts do
       validate_string_list_items: 4
     ]
 
-  import OrbitalDynamics.Artifact.StableIdValidation, only: [validate_optional_stable_id_list: 4]
+  import Orbital.Artifact.StableIdValidation, only: [validate_optional_stable_id_list: 4]
 
   def validate(issues, path, report, timeline_report_model_limits, row_validator)
       when is_list(timeline_report_model_limits) and is_function(row_validator, 3) do

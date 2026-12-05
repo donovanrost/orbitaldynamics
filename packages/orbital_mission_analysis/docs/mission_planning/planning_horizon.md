@@ -8,7 +8,7 @@ scope. The frozen numerical baseline remains unchanged.
 Run the reference example:
 
 ```sh
-MIX_ENV=test mix orbital_dynamics.mission.attitude \
+MIX_ENV=test mix orbital.mission.attitude \
   --study priv/studies/illumination_horizon.json --output-dir tmp/horizon
 ```
 

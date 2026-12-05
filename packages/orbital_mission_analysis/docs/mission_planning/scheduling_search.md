@@ -99,7 +99,7 @@ traces are not retained. The selected proposal's full evidence is retained.
 Trusted Elixir callers can configure a strategy through the generic mission API:
 
 ```elixir
-alias OrbitalDynamics.MissionAnalysis.Scheduling.{Policy, Reassignment}
+alias Orbital.MissionAnalysis.Scheduling.{Policy, Reassignment}
 search = Policy.new!(Reassignment, max_trials: 4)
 # MissionAnalysis.run(assets, requests, context, existing_options ++ [scheduling: search])
 ```
@@ -117,8 +117,8 @@ Run the existing constellation case under both strategies with separate output
 directories:
 
 ```sh
-MIX_ENV=test mix orbital_dynamics.mission.benchmark --output-dir tmp/scheduling_greedy
-MIX_ENV=test mix orbital_dynamics.mission.benchmark --output-dir tmp/scheduling_reassignment \
+MIX_ENV=test mix orbital.mission.benchmark --output-dir tmp/scheduling_greedy
+MIX_ENV=test mix orbital.mission.benchmark --output-dir tmp/scheduling_reassignment \
   --strategy bounded_reassignment --max-trials 4
 ```
 

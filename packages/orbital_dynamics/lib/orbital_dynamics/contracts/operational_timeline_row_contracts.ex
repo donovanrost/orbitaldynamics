@@ -1,9 +1,9 @@
 defmodule OrbitalDynamics.Contracts.OperationalTimelineRowContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Artifact.CollectionValidation, only: [validate_optional_string_list: 4]
+  import Orbital.Artifact.CollectionValidation, only: [validate_optional_string_list: 4]
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation,
+  import Orbital.Artifact.PrimitiveValidation,
     only: [
       expect_field_at_least: 5,
       expect_one_of: 5,
@@ -21,7 +21,7 @@ defmodule OrbitalDynamics.Contracts.OperationalTimelineRowContracts do
       validate_string_list_items: 4
     ]
 
-  import OrbitalDynamics.Artifact.StableIdValidation,
+  import Orbital.Artifact.StableIdValidation,
     only: [validate_optional_stable_id_list: 4, validate_stable_ids: 4]
 
   def validate(

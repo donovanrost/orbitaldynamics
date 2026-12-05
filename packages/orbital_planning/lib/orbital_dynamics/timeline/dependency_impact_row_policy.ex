@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Timeline.DependencyImpactRowPolicy do
   @moduledoc false
 
-  alias OrbitalDynamics.Artifact.Encoding
+  alias Orbital.Artifact.Encoding
 
   def build(scope, rows, impacted, sorted_uniq) do
     rows

@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.OperatorReview.OptimizationReview do
 
   alias OrbitalDynamics.OperatorReview.Capabilities
   alias OrbitalDynamics.OperatorReview.PackageBuilder
-  alias OrbitalDynamics.Artifact.JsonSafety
+  alias Orbital.Artifact.JsonSafety
 
   @schema_contract "operator_review_package.v1"
 

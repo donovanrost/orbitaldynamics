@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Communications.ContactAllocation.ContactIdentity do
   @moduledoc false
 
-  alias OrbitalDynamics.Artifact.Encoding
+  alias Orbital.Artifact.Encoding
 
   def contact_id(contact) do
     case contact_id_or_nil(contact) do

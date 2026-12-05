@@ -2,7 +2,7 @@
   "format": "operations_loop_observation.v1",
   "recorded_date": "2026-11-03",
   "scope": "deterministic reference-adapter orchestration regression; shared physical models, no telemetry or flight validation",
-  "command": "MIX_ENV=test mix orbital_dynamics.mission.operations --scenario studies/operations_loop_scenario.json --output-dir tmp/operations_loop_recorded",
+  "command": "MIX_ENV=test mix orbital.mission.operations --scenario studies/operations_loop_scenario.json --output-dir tmp/operations_loop_recorded",
   "baseline_inputs": {
     "mission": {
       "asset_separation_s": 0,

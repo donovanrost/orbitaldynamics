@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Contracts.ValidationDiagnosticContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation,
+  import Orbital.Artifact.PrimitiveValidation,
     only: [expect_one_of: 5, expect_optional_type: 5, expect_type: 5, require_fields: 4]
 
   def validate_issue(issues, path, issue) do

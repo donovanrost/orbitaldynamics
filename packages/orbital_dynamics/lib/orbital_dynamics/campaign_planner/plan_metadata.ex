@@ -2,7 +2,7 @@ defmodule OrbitalDynamics.CampaignPlanner.PlanMetadata do
   @moduledoc false
 
   alias OrbitalDynamics.CampaignPlanner.ValueEncoding
-  alias OrbitalDynamics.ResultSet
+  alias Orbital.Studies.ResultSet
 
   def warnings(
         campaign,

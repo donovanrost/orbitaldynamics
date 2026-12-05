@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.Benchmark.ArtifactTest do
 
   alias OrbitalDynamics.Benchmark.Artifact
   alias OrbitalDynamics.Benchmark.Result
-  alias OrbitalDynamics.Propagators.TwoBody
+  alias Orbital.Astro.Propagators.TwoBody
 
   test "builds a JSON-serializable benchmark artifact" do
     result = result()

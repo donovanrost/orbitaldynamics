@@ -21,12 +21,10 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchCandidateRefresh do
     ValueEncoding
   }
 
-  alias OrbitalDynamics.Study.Manifest
+  alias Orbital.Studies.Manifest
 
-  alias OrbitalDynamics.{
-    CandidateRefresh,
-    StudyRunner
-  }
+  alias OrbitalDynamics.CandidateRefresh
+  alias Orbital.Studies.Runner, as: StudyRunner
 
   def request(branch, request, derive_request_fun) do
     cond do

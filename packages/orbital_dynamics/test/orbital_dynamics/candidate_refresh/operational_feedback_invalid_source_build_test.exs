@@ -1,14 +1,12 @@
 defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedbackInvalidSourceBuildTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{
-    CadenceImport,
-    CandidateRefresh,
-    Epoch,
-    OperatorReview,
-    ResultSet,
-    Schema
-  }
+  alias OrbitalDynamics.CadenceImport
+  alias OrbitalDynamics.CandidateRefresh
+  alias Orbital.Foundation.Epoch
+  alias OrbitalDynamics.OperatorReview
+  alias Orbital.Studies.ResultSet
+  alias OrbitalDynamics.Schema
 
   test "invalid operational feedback shape is review gated instead of raising" do
     artifact =
@@ -249,7 +247,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedbackInvalidSourceBuild
         }
       ],
       errors: [],
-      assumptions: %{propagator: OrbitalDynamics.Propagators.TwoBody, outputs: [:access_windows]},
+      assumptions: %{propagator: Orbital.Astro.Propagators.TwoBody, outputs: [:access_windows]},
       metadata: %{}
     })
   end

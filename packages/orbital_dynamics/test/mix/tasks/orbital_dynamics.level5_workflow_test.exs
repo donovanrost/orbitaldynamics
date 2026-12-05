@@ -481,7 +481,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Level5WorkflowTest do
           assert %{
                    "status" => "pass",
                    "manifest_schema_contract" => input_contract
-                 } = OrbitalDynamics.StudyRunner.ManifestLint.report(path)
+                 } = Orbital.Studies.Runner.ManifestLint.report(path)
 
           assert input_contract == input["validation_contract"]
 

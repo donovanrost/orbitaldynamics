@@ -10,10 +10,10 @@ assumptions; this is analysis support, not spacecraft validation.
 ## Runnable studies
 
 ```sh
-MIX_ENV=test mix orbital_dynamics.mission.attitude \
+MIX_ENV=test mix orbital.mission.attitude \
   --study priv/studies/illumination_solar.json --output-dir tmp/solar
 
-MIX_ENV=test mix orbital_dynamics.mission.attitude \
+MIX_ENV=test mix orbital.mission.attitude \
   --study priv/studies/solar_eclipse.json --output-dir tmp/solar_eclipse
 ```
 

@@ -6,8 +6,8 @@ defmodule OrbitalDynamics.Communications.ContactIntent do
   reserve provider assets, or execute commands.
   """
 
-  alias OrbitalDynamics.Artifact.Encoding
-  alias OrbitalDynamics.ContactDirection
+  alias Orbital.Artifact.Encoding
+  alias Orbital.Foundation.ContactDirection
 
   alias OrbitalDynamics.{Policy, Timeline}
   alias OrbitalDynamics.Communications.ContactIntent.CapacityEvidence

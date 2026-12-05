@@ -160,7 +160,7 @@ defmodule OrbitalOracle.Jobs do
         end
 
       {"mission_#{task}_#{study}", :mission_reference,
-       {:task, "orbital_dynamics.mission.#{task}",
+       {:task, "orbital.mission.#{task}",
         ["--#{option}", "priv/studies/#{study}.json"] ++ out ++ extra}}
     end
   end

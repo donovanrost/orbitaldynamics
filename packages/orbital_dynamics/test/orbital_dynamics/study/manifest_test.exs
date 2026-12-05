@@ -1,11 +1,17 @@
 defmodule OrbitalDynamics.Study.ManifestTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.Environment.ExponentialAtmosphereProvider
-  alias OrbitalDynamics.Propagators.{J2, TwoBodyDrag, TwoBodyNxCompiled}
-  alias OrbitalDynamics.StudyResultArtifact
+  alias Orbital.Astro.Environment.ExponentialAtmosphereProvider
+
+  alias Orbital.{
+    Astro.Propagators.J2,
+    Astro.Propagators.TwoBodyDrag,
+    PropagatorsNx.TwoBodyNxCompiled
+  }
+
+  alias Orbital.Studies.ResultArtifact, as: StudyResultArtifact
   alias OrbitalDynamics.Schema
-  alias OrbitalDynamics.Study.Manifest
+  alias Orbital.Studies.Manifest
 
   test "exports a structural JSON Schema for study manifests" do
     schema = OrbitalDynamics.Schema.StudyManifest.json_schema()
@@ -774,7 +780,7 @@ defmodule OrbitalDynamics.Study.ManifestTest do
              "manifest_schema_id" =>
                "https://orbital-dynamics.local/schemas/study_manifest.v1.schema.json",
              "semantic_validator" => "study_manifest.from_map + study_runner.validate_run_inputs",
-             "lint_task" => "mix orbital_dynamics.manifest.lint --manifest PATH",
+             "lint_task" => "mix orbital.study.lint --manifest PATH",
              "supported" => %{
                "lint_error_codes" => lint_error_codes,
                "outputs" => supported_outputs,
@@ -787,7 +793,7 @@ defmodule OrbitalDynamics.Study.ManifestTest do
              "error_count" => 0,
              "warning_count" => 0,
              "errors" => []
-           } = OrbitalDynamics.StudyRunner.ManifestLint.report(manifest_path)
+           } = Orbital.Studies.Runner.ManifestLint.report(manifest_path)
 
     assert "ground_track_crossings" in supported_outputs
     assert "two_body_nx_compiled" in supported_propagators
@@ -807,7 +813,7 @@ defmodule OrbitalDynamics.Study.ManifestTest do
                  "message" => "required field is missing: scenarios"
                }
              ]
-           } = OrbitalDynamics.StudyRunner.ManifestLint.report(invalid_path)
+           } = Orbital.Studies.Runner.ManifestLint.report(invalid_path)
   end
 
   test "manifest lint preflights configured Earth-rotation provider fit" do
@@ -854,7 +860,7 @@ defmodule OrbitalDynamics.Study.ManifestTest do
                  }
                }
              ]
-           } = OrbitalDynamics.StudyRunner.ManifestLint.report(manifest_path)
+           } = Orbital.Studies.Runner.ManifestLint.report(manifest_path)
 
     assert "invalid_run_option" in lint_error_codes
   end
@@ -879,7 +885,7 @@ defmodule OrbitalDynamics.Study.ManifestTest do
     assert Keyword.fetch!(manifest.run_opts, :max_concurrency) == 2
 
     assert Keyword.fetch!(manifest.run_opts, :task_supervisor) ==
-             {OrbitalDynamics.ScenarioSupervisor, :"worker@127.0.0.1"}
+             {Orbital.Astro.ScenarioSupervisor, :"worker@127.0.0.1"}
   end
 
   test "builds ground-track crossing study outputs from manifest config" do
@@ -937,7 +943,7 @@ defmodule OrbitalDynamics.Study.ManifestTest do
              longitude_deg: tabular_longitude_deg,
              frame: :body_fixed,
              earth_rotation_provider:
-               {OrbitalDynamics.Environment.TabularEarthOrientationProvider, provider_opts}
+               {Orbital.Astro.Environment.TabularEarthOrientationProvider, provider_opts}
            } = tabular_request
 
     assert tabular_longitude_deg == 0.0
@@ -2684,7 +2690,7 @@ defmodule OrbitalDynamics.Study.ManifestTest do
              "scenario_count" => 1,
              "outputs" => ["trajectories"],
              "error_count" => 0
-           } = OrbitalDynamics.StudyRunner.ManifestLint.report("studies/two_body_drag_demo.json")
+           } = Orbital.Studies.Runner.ManifestLint.report("studies/two_body_drag_demo.json")
   end
 
   test "keeps external atmosphere providers programmatic-only in manifests" do
@@ -2780,8 +2786,8 @@ defmodule OrbitalDynamics.Study.ManifestTest do
     assert {:ok, manifest} = Manifest.from_map(source)
 
     assert Keyword.fetch!(manifest.run_opts, :task_supervisors) == [
-             OrbitalDynamics.ScenarioSupervisor,
-             {OrbitalDynamics.ScenarioSupervisor, :"worker@127.0.0.1"}
+             Orbital.Astro.ScenarioSupervisor,
+             {Orbital.Astro.ScenarioSupervisor, :"worker@127.0.0.1"}
            ]
 
     assert Keyword.fetch!(manifest.run_opts, :task_chunk_size) == 100

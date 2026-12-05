@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Contracts.CampaignRepairOperationalReadinessHandoffContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation, only: [error: 2]
+  import Orbital.Artifact.PrimitiveValidation, only: [error: 2]
 
   @repair_readiness_source "campaign_repair.source_operational_readiness_report"
   @repair_readiness_gate_source "#{@repair_readiness_source}.gates"

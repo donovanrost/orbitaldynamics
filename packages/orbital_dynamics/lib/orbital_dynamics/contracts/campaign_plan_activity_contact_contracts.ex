@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Contracts.CampaignPlanActivityContactContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation, only: [error: 2, require_fields: 4]
+  import Orbital.Artifact.PrimitiveValidation, only: [error: 2, require_fields: 4]
 
   @contact_activity_types ["downlink", "command", "tracking", "health_check"]
   @contact_directions ["downlink", "uplink", "command", "tracking", "health_check"]

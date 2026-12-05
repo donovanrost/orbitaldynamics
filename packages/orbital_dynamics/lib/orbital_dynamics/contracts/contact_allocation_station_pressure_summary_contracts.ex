@@ -3,9 +3,9 @@ defmodule OrbitalDynamics.Contracts.ContactAllocationStationPressureSummaryContr
 
   alias OrbitalDynamics.Contracts.ContactAllocationReportContracts
 
-  import OrbitalDynamics.Artifact.CollectionValidation, only: [validate_rows: 4]
+  import Orbital.Artifact.CollectionValidation, only: [validate_rows: 4]
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation,
+  import Orbital.Artifact.PrimitiveValidation,
     only: [
       expect_equal: 5,
       expect_field_equals: 6,
@@ -19,7 +19,7 @@ defmodule OrbitalDynamics.Contracts.ContactAllocationStationPressureSummaryContr
       validate_string_list_items: 4
     ]
 
-  import OrbitalDynamics.Artifact.StableIdValidation,
+  import Orbital.Artifact.StableIdValidation,
     only: [
       validate_nested_stable_id_array_map: 3,
       validate_stable_id_array_map: 3,

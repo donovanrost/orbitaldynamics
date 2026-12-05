@@ -5,9 +5,7 @@
   {:studies,
    [
      paths: [
-       "orbital_dynamics/mission_analysis/constellation_assessment",
-       "orbital_dynamics/mission_analysis/maintenance_work_benchmark",
-       "orbital_dynamics/mission_analysis/service_workload"
+       "orbital/bench"
      ]
    ]},
   # Benchmark mix tasks.

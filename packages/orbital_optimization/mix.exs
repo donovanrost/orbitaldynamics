@@ -20,7 +20,7 @@ defmodule OrbitalOptimization.MixProject do
   def application do
     [
       extra_applications: [:logger],
-      env: [artifact_catalogs: [OrbitalDynamics.Optimizer.ArtifactCatalog]]
+      env: [artifact_catalogs: [Orbital.Optimization.ArtifactCatalog]]
     ]
   end
 

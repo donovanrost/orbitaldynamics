@@ -9,7 +9,7 @@ to execute a plan.
 ## Run the baseline
 
 ```sh
-mix orbital_dynamics.mission.verify --output-dir tmp/verification_baseline
+mix orbital.mission.verify --output-dir tmp/verification_baseline
 ```
 
 Open `tmp/verification_baseline/README.md` for the summary and `report.json` for
@@ -109,7 +109,7 @@ Focused checks:
 
 ```sh
 mix test test/orbital_dynamics/mission_analysis/attitude_path_check_test.exs
-mix test test/mix/tasks/orbital_dynamics.mission.verify_test.exs
+mix test test/mix/tasks/orbital.mission.verify_test.exs
 ```
 
 The second command exercises the complete baseline and is tagged integration.

@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Communications.ContactContention.ApprovalPolicy do
   @moduledoc false
 
-  alias OrbitalDynamics.Artifact.Encoding
+  alias Orbital.Artifact.Encoding
 
   alias OrbitalDynamics.Communications.ContactContention.{
     FeedbackContext,

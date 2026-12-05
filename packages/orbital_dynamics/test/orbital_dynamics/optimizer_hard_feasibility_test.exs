@@ -4,7 +4,7 @@ defmodule OrbitalDynamics.OptimizerHardFeasibilityTest do
   alias OrbitalDynamics.Optimizer
   alias OrbitalDynamics.CampaignPlanner.HardFeasibility
   alias OrbitalDynamics.CampaignPlanner.SourceEvidenceRegistry
-  alias OrbitalDynamics.Search.Local
+  alias Orbital.Optimization.Search.Local
 
   test "an infeasible higher score cannot outrank a lower-score feasible candidate" do
     config =
@@ -549,7 +549,7 @@ defmodule OrbitalDynamics.OptimizerHardFeasibilityTest do
 
   test "absence of hard mode preserves the legacy result contract and limits" do
     result =
-      Optimizer.LocalSearch.explainable(%{x: 0.0}, &%{objective: &1["x"]},
+      Orbital.Optimization.LocalSearch.explainable(%{x: 0.0}, &%{objective: &1["x"]},
         steps: %{x: 1.0},
         id_prefix: "hard"
       )
@@ -557,7 +557,7 @@ defmodule OrbitalDynamics.OptimizerHardFeasibilityTest do
     assert result["selected_id"] == "hard:x:increase"
     assert result["selected_score"] == 1.0
     assert result["evaluated_count"] == 3
-    assert result["model_limits"] == Optimizer.LocalSearch.model_limits()
+    assert result["model_limits"] == Orbital.Optimization.LocalSearch.model_limits()
     assert "no_constraint_or_feasibility_evaluation_beyond_bounds" in result["model_limits"]
 
     assert result
@@ -572,7 +572,7 @@ defmodule OrbitalDynamics.OptimizerHardFeasibilityTest do
   end
 
   defp run_search(config) do
-    Optimizer.LocalSearch.explainable(%{x: 0.0}, &%{objective: &1["x"]},
+    Orbital.Optimization.LocalSearch.explainable(%{x: 0.0}, &%{objective: &1["x"]},
       steps: %{x: 1.0},
       id_prefix: "hard",
       feasibility: {OrbitalDynamics.CampaignPlanner.HardFeasibility, config}

@@ -2,7 +2,7 @@ defmodule OrbitalDynamics.Contracts.ValidationCapabilityContext do
   @moduledoc false
 
   def validation_capabilities do
-    OrbitalDynamics.ModelValidation.capabilities()
+    Orbital.Assurance.ModelValidation.capabilities()
   end
 
   def model_acceptance_report_model_limits do

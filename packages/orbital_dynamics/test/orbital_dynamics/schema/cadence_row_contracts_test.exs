@@ -1,7 +1,10 @@
 defmodule OrbitalDynamics.Schema.CadenceRowContractsTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{CampaignPlanner, Epoch, ResultSet, Schema}
+  alias OrbitalDynamics.CampaignPlanner
+  alias Orbital.Foundation.Epoch
+  alias Orbital.Studies.ResultSet
+  alias OrbitalDynamics.Schema
 
   test "validates standalone Cadence-facing row contracts" do
     artifact = campaign_artifact()

@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Contracts.TimelineTransitionApplicationReportCountContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Artifact.CollectionAggregation,
+  import Orbital.Artifact.CollectionAggregation,
     only: [
       frequency_map: 2,
       nested_frequency_map: 3,
@@ -9,7 +9,7 @@ defmodule OrbitalDynamics.Contracts.TimelineTransitionApplicationReportCountCont
       sum_row_numbers: 2
     ]
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation,
+  import Orbital.Artifact.PrimitiveValidation,
     only: [expect_field_equals: 6, validate_non_negative_integer_count_map: 3]
 
   def validate(issues, path, report) do

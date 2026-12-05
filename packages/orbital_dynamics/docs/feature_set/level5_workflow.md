@@ -193,7 +193,7 @@ The fenced block is the source of truth consumed by the focused workflow test.
       },
       "failure": {
         "diagnostic": "invalid study manifest",
-        "remediation": "Restore studies/leo_access_demo.json and run mix orbital_dynamics.manifest.lint --manifest studies/leo_access_demo.json before retrying."
+        "remediation": "Restore studies/leo_access_demo.json and run mix orbital.study.lint --manifest studies/leo_access_demo.json before retrying."
       }
     },
     {

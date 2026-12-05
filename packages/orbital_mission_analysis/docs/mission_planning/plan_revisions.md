@@ -7,18 +7,18 @@ workflow for analysis; it does not approve work or produce executable commands.
 ## Run the reference examples
 
 ```sh
-MIX_ENV=test mix orbital_dynamics.mission.revision baseline \
+MIX_ENV=test mix orbital.mission.revision baseline \
   --study priv/studies/repeated_service_planning.json --output-dir tmp/revision_baseline
 
-MIX_ENV=test mix orbital_dynamics.mission.revision revise \
+MIX_ENV=test mix orbital.mission.revision revise \
   --baseline tmp/revision_baseline/baseline_snapshot.json \
   --changes priv/studies/revision_urgent.json --output-dir tmp/revision_urgent
 
-MIX_ENV=test mix orbital_dynamics.mission.revision revise \
+MIX_ENV=test mix orbital.mission.revision revise \
   --baseline tmp/revision_baseline/baseline_snapshot.json \
   --changes priv/studies/revision_outage.json --output-dir tmp/revision_outage
 
-MIX_ENV=test mix orbital_dynamics.mission.revision revise \
+MIX_ENV=test mix orbital.mission.revision revise \
   --baseline tmp/revision_baseline/baseline_snapshot.json \
   --changes priv/studies/revision_commitment_conflict.json --output-dir tmp/revision_conflict
 ```

@@ -4,9 +4,9 @@ defmodule OrbitalDynamics.Contracts.CampaignStrategyProducedSurfaceContracts do
   alias OrbitalDynamics.CampaignPlanner.BranchComparisonReport
 
   alias OrbitalDynamics.Contracts.{CadenceImportValidation, DecisionSupportValidation}
-  alias OrbitalDynamics.Artifact.StableIdValidation
+  alias Orbital.Artifact.StableIdValidation
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation,
+  import Orbital.Artifact.PrimitiveValidation,
     only: [
       error: 2,
       expect_equal: 5,

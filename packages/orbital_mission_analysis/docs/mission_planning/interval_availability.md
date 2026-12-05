@@ -51,9 +51,9 @@ and overlap checks and rejects coherent rehashed activity-calendar conflicts.
 Run the example with fresh directories:
 
 ```sh
-MIX_ENV=test mix orbital_dynamics.mission.operations \
+MIX_ENV=test mix orbital.mission.operations \
   --scenario priv/studies/availability_operations.json --output-dir tmp/availability
-MIX_ENV=test mix orbital_dynamics.mission.validate \
+MIX_ENV=test mix orbital.mission.validate \
   --operations-dir tmp/availability --output-dir tmp/availability_check
 ```
 

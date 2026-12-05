@@ -1,7 +1,11 @@
 defmodule OrbitalDynamics.CandidateRefresh.ContactFilterReplayImportBuildTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{CadenceImport, CandidateRefresh, Epoch, ResultSet, Schema}
+  alias OrbitalDynamics.CadenceImport
+  alias OrbitalDynamics.CandidateRefresh
+  alias Orbital.Foundation.Epoch
+  alias Orbital.Studies.ResultSet
+  alias OrbitalDynamics.Schema
   alias OrbitalDynamics.Communications.ContactFilter
 
   test "replays contact filter reserved station suppressions from Cadence import manifests" do
@@ -236,7 +240,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactFilterReplayImportBuildTest do
         }
       ],
       errors: [],
-      assumptions: %{propagator: OrbitalDynamics.Propagators.TwoBody, outputs: [:access_windows]},
+      assumptions: %{propagator: Orbital.Astro.Propagators.TwoBody, outputs: [:access_windows]},
       metadata: %{}
     })
   end

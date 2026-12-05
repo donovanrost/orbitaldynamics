@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Contracts.ContactAllocationReportSpec.Provenance do
   @moduledoc false
 
-  use OrbitalDynamics.Artifact.Spec, fragment: true
+  use Orbital.Artifact.Spec, fragment: true
 
   field :input_source, :string, required: true, const: "caller_supplied"
   field :validation, :string, required: true, const: "deterministic_no_wall_clock"

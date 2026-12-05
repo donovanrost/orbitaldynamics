@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Contracts.CampaignPlanProvenanceContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation,
+  import Orbital.Artifact.PrimitiveValidation,
     only: [error: 2, expect_optional_type: 5, require_fields: 4]
 
   @required_fields ["run_id", "manifest", "git_revision", "propagator", "propagator_opts"]

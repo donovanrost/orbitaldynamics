@@ -31,7 +31,7 @@ defmodule OrbitalWorkbench.Missions do
   alias OrbitalWorkbench.{Repo, Workbench, Catalog}
   alias OrbitalWorkbench.Workbench.{Study, Spacecraft}
   alias OrbitalWorkbench.Missions.{Compiler, Commanding}
-  alias OrbitalDynamics.MissionAnalysis.ReferenceMission
+  alias Orbital.MissionReference.ReferenceMission
 
   @format "workbench_mission.v1"
   @fidelities ~w(geometric detailed)

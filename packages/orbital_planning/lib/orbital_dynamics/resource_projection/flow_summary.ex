@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.ResourceProjection.FlowSummary do
   @moduledoc false
 
-  alias OrbitalDynamics.Artifact.Encoding
+  alias Orbital.Artifact.Encoding
   alias OrbitalDynamics.ResourceProjection.PressureClassification
 
   @flow_summary_schema_contract "resource_projection_flow_summary.v1"

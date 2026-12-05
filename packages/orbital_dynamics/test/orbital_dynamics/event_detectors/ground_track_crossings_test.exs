@@ -1,8 +1,8 @@
 defmodule OrbitalDynamics.EventDetectors.GroundTrackCrossingsTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.EventDetectors.GroundTrackCrossings
-  alias OrbitalDynamics.{Epoch, Frame, StateVector, Trajectory}
+  alias Orbital.Events.EventDetectors.GroundTrackCrossings
+  alias Orbital.Foundation.{Epoch, Frame, StateVector, Trajectory}
 
   @safe_number_bound 1_000_000_000_000_000
 
@@ -11,14 +11,14 @@ defmodule OrbitalDynamics.EventDetectors.GroundTrackCrossingsTest do
   end
 
   defmodule CounterfeitCampaignCapabilityProvider do
-    alias OrbitalDynamics.Environment.SourceBoundProvider
+    alias Orbital.Astro.Environment.SourceBoundProvider
 
     def capabilities, do: SourceBoundProvider.capabilities()
     def fetch(_kind, _opts), do: raise("counterfeit provider must be rejected before fetch")
   end
 
   defmodule CounterfeitCampaignProductProvider do
-    alias OrbitalDynamics.Environment.ConstantEarthRotationProvider
+    alias Orbital.Astro.Environment.ConstantEarthRotationProvider
 
     def capabilities, do: ConstantEarthRotationProvider.capabilities()
 
@@ -127,14 +127,14 @@ defmodule OrbitalDynamics.EventDetectors.GroundTrackCrossingsTest do
   end
 
   defmodule RaisingRotationFetchProvider do
-    alias OrbitalDynamics.Environment.ConstantEarthRotationProvider
+    alias Orbital.Astro.Environment.ConstantEarthRotationProvider
 
     def capabilities, do: ConstantEarthRotationProvider.capabilities()
     def fetch(_kind, _opts), do: raise("rotation fetch failure")
   end
 
   defmodule CollidingRotationProductProvider do
-    alias OrbitalDynamics.Environment.ConstantEarthRotationProvider
+    alias Orbital.Astro.Environment.ConstantEarthRotationProvider
 
     def capabilities, do: ConstantEarthRotationProvider.capabilities()
 
@@ -146,7 +146,7 @@ defmodule OrbitalDynamics.EventDetectors.GroundTrackCrossingsTest do
   end
 
   defmodule UnsafeRotationProductProvider do
-    alias OrbitalDynamics.Environment.ConstantEarthRotationProvider
+    alias Orbital.Astro.Environment.ConstantEarthRotationProvider
 
     def capabilities, do: ConstantEarthRotationProvider.capabilities()
 
@@ -305,7 +305,7 @@ defmodule OrbitalDynamics.EventDetectors.GroundTrackCrossingsTest do
                crossing: :longitude,
                longitude_deg: -5.0,
                frame: :body_fixed,
-               earth_rotation_provider: OrbitalDynamics.Environment.ConstantEarthRotationProvider
+               earth_rotation_provider: Orbital.Astro.Environment.ConstantEarthRotationProvider
              )
 
     assert_in_delta event.starts_at.seconds_since_j2000, ten_degrees_s / 2.0, 1.0e-9
@@ -314,7 +314,7 @@ defmodule OrbitalDynamics.EventDetectors.GroundTrackCrossingsTest do
              :geocentric_spherical_body_fixed_provider_rotation
 
     assert event.metadata.earth_rotation_provider ==
-             OrbitalDynamics.Environment.ConstantEarthRotationProvider
+             Orbital.Astro.Environment.ConstantEarthRotationProvider
 
     assert event.metadata.earth_rotation_provider_id ==
              "environment.provider.earth_rotation.constant_rate"
@@ -346,7 +346,7 @@ defmodule OrbitalDynamics.EventDetectors.GroundTrackCrossingsTest do
                longitude_deg: -5.0,
                frame: :body_fixed,
                earth_rotation_provider:
-                 {OrbitalDynamics.Environment.TabularEarthOrientationProvider,
+                 {Orbital.Astro.Environment.TabularEarthOrientationProvider,
                   samples: rotation_samples}
              )
 
@@ -356,7 +356,7 @@ defmodule OrbitalDynamics.EventDetectors.GroundTrackCrossingsTest do
              :geocentric_spherical_body_fixed_provider_rotation
 
     assert event.metadata.earth_rotation_provider ==
-             OrbitalDynamics.Environment.TabularEarthOrientationProvider
+             Orbital.Astro.Environment.TabularEarthOrientationProvider
 
     assert event.metadata.earth_rotation_provider_id ==
              "environment.provider.earth_orientation.tabular_rotation"
@@ -407,7 +407,7 @@ defmodule OrbitalDynamics.EventDetectors.GroundTrackCrossingsTest do
                crossing: :longitude,
                longitude_deg: 0.0,
                frame: :body_fixed,
-               earth_rotation_provider: OrbitalDynamics.Environment.ConstantEarthRotationProvider,
+               earth_rotation_provider: Orbital.Astro.Environment.ConstantEarthRotationProvider,
                campaign_environment: %{
                  "provider_id" => "environment.provider.campaign.jpl_de441_iers_finals2000a"
                }
@@ -596,32 +596,32 @@ defmodule OrbitalDynamics.EventDetectors.GroundTrackCrossingsTest do
 
     assert {:error, {:atom_string_alias_collision, "starts_at_s"}} =
              GroundTrackCrossings.validate_earth_rotation_provider(
-               OrbitalDynamics.Environment.ConstantEarthRotationProvider,
+               Orbital.Astro.Environment.ConstantEarthRotationProvider,
                Map.put(request, "starts_at_s", 0.0)
              )
 
     assert {:error, {:invalid_field, "starts_at_s"}} =
              GroundTrackCrossings.validate_earth_rotation_provider(
-               OrbitalDynamics.Environment.ConstantEarthRotationProvider,
+               Orbital.Astro.Environment.ConstantEarthRotationProvider,
                %{request | starts_at_s: 1.0e16}
              )
 
     assert {:error, {:invalid_field, "starts_at_s"}} =
              GroundTrackCrossings.validate_earth_rotation_provider(
-               OrbitalDynamics.Environment.ConstantEarthRotationProvider,
+               Orbital.Astro.Environment.ConstantEarthRotationProvider,
                %{request | starts_at_s: @safe_number_bound + 1}
              )
 
     assert {:error, {:invalid_field, "starts_at_s"}} =
              GroundTrackCrossings.validate_earth_rotation_provider(
-               OrbitalDynamics.Environment.ConstantEarthRotationProvider,
+               Orbital.Astro.Environment.ConstantEarthRotationProvider,
                %{request | starts_at_s: huge_integer()}
              )
 
     for {label, nonfinite} <- nonfinite_float_values() do
       assert {:error, {:invalid_field, "starts_at_s"}} =
                GroundTrackCrossings.validate_earth_rotation_provider(
-                 OrbitalDynamics.Environment.ConstantEarthRotationProvider,
+                 Orbital.Astro.Environment.ConstantEarthRotationProvider,
                  %{request | starts_at_s: nonfinite}
                ),
              "#{label} provider request start was admitted"
@@ -629,7 +629,7 @@ defmodule OrbitalDynamics.EventDetectors.GroundTrackCrossingsTest do
 
     assert {:error, {:invalid_field, "ends_at_s"}} =
              GroundTrackCrossings.validate_earth_rotation_provider(
-               OrbitalDynamics.Environment.ConstantEarthRotationProvider,
+               Orbital.Astro.Environment.ConstantEarthRotationProvider,
                %{request | starts_at_s: 10.0, ends_at_s: 0.0}
              )
 
@@ -650,19 +650,19 @@ defmodule OrbitalDynamics.EventDetectors.GroundTrackCrossingsTest do
 
     assert {:error, {:invalid_container, :provider_request}} =
              GroundTrackCrossings.validate_earth_rotation_provider(
-               OrbitalDynamics.Environment.ConstantEarthRotationProvider,
+               Orbital.Astro.Environment.ConstantEarthRotationProvider,
                Map.put(request, :outputs, ["earth_rotation" | :tail])
              )
 
     assert {:error, {:unsupported_key, :provider_request}} =
              GroundTrackCrossings.validate_earth_rotation_provider(
-               OrbitalDynamics.Environment.ConstantEarthRotationProvider,
+               Orbital.Astro.Environment.ConstantEarthRotationProvider,
                Map.put(request, :ignored, "safe")
              )
 
     assert {:error, {:invalid_container, :provider_request}} =
              GroundTrackCrossings.validate_earth_rotation_provider(
-               OrbitalDynamics.Environment.ConstantEarthRotationProvider,
+               Orbital.Astro.Environment.ConstantEarthRotationProvider,
                Map.put(request, :ignored, huge_integer())
              )
 
@@ -672,7 +672,7 @@ defmodule OrbitalDynamics.EventDetectors.GroundTrackCrossingsTest do
 
       assert {:error, {:environment_provider_request_mismatch, mismatch_request}} =
                GroundTrackCrossings.validate_earth_rotation_provider(
-                 OrbitalDynamics.Environment.ConstantEarthRotationProvider,
+                 Orbital.Astro.Environment.ConstantEarthRotationProvider,
                  wrong_type_request
                ),
              "#{key} safe wrong-type value #{safe_wrong_type} did not use provider mismatch"
@@ -683,14 +683,14 @@ defmodule OrbitalDynamics.EventDetectors.GroundTrackCrossingsTest do
     for {key, field_name} <- provider_request_non_time_keys() do
       assert {:error, {:invalid_field, ^field_name}} =
                GroundTrackCrossings.validate_earth_rotation_provider(
-                 OrbitalDynamics.Environment.ConstantEarthRotationProvider,
+                 Orbital.Astro.Environment.ConstantEarthRotationProvider,
                  Map.put(request, key, @safe_number_bound + 1)
                ),
              "#{key} bound+1 numeric was admitted"
 
       assert {:error, {:invalid_field, ^field_name}} =
                GroundTrackCrossings.validate_earth_rotation_provider(
-                 OrbitalDynamics.Environment.ConstantEarthRotationProvider,
+                 Orbital.Astro.Environment.ConstantEarthRotationProvider,
                  Map.put(request, key, huge_integer())
                ),
              "#{key} huge integer was admitted"
@@ -698,7 +698,7 @@ defmodule OrbitalDynamics.EventDetectors.GroundTrackCrossingsTest do
       for {label, nonfinite} <- nonfinite_float_values() do
         assert {:error, {:invalid_field, ^field_name}} =
                  GroundTrackCrossings.validate_earth_rotation_provider(
-                   OrbitalDynamics.Environment.ConstantEarthRotationProvider,
+                   Orbital.Astro.Environment.ConstantEarthRotationProvider,
                    Map.put(request, key, nonfinite)
                  ),
                "#{label} #{inspect(key)} value was admitted"
@@ -710,14 +710,14 @@ defmodule OrbitalDynamics.EventDetectors.GroundTrackCrossingsTest do
     for {label, bad_value} <- hostile_option_values(callback_probe) do
       assert {:error, {:invalid_container, :provider_request}} =
                GroundTrackCrossings.validate_earth_rotation_provider(
-                 OrbitalDynamics.Environment.ConstantEarthRotationProvider,
+                 Orbital.Astro.Environment.ConstantEarthRotationProvider,
                  Map.put(request, :ignored, bad_value)
                ),
              "#{label} ignored provider request value was admitted"
 
       assert {:error, {:invalid_container, :provider_request}} =
                GroundTrackCrossings.validate_earth_rotation_provider(
-                 OrbitalDynamics.Environment.ConstantEarthRotationProvider,
+                 Orbital.Astro.Environment.ConstantEarthRotationProvider,
                  Map.put(request, :output, bad_value)
                ),
              "#{label} provider request output value was admitted"
@@ -879,7 +879,7 @@ defmodule OrbitalDynamics.EventDetectors.GroundTrackCrossingsTest do
                  longitude_deg: 0.0,
                  frame: :body_fixed,
                  earth_rotation_provider:
-                   {OrbitalDynamics.Environment.ConstantEarthRotationProvider, ignored: bad_value}
+                   {Orbital.Astro.Environment.ConstantEarthRotationProvider, ignored: bad_value}
                ),
              "#{label} nested rotation provider option was admitted"
 
@@ -889,7 +889,7 @@ defmodule OrbitalDynamics.EventDetectors.GroundTrackCrossingsTest do
                  longitude_deg: 0.0,
                  frame: :body_fixed,
                  earth_rotation_provider:
-                   {OrbitalDynamics.Environment.ConstantEarthRotationProvider, body: bad_value}
+                   {Orbital.Astro.Environment.ConstantEarthRotationProvider, body: bad_value}
                ),
              "#{label} nested rotation provider body option was admitted"
 

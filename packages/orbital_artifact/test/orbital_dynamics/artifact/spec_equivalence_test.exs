@@ -1,10 +1,10 @@
-defmodule OrbitalDynamics.Artifact.Spec.EquivalenceTest do
+defmodule Orbital.Artifact.Spec.EquivalenceTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.Artifact.Spec.Equivalence
+  alias Orbital.Artifact.Spec.Equivalence
 
   defmodule Child do
-    use OrbitalDynamics.Artifact.Spec, contract: "toy_child.v1", family: "toy_child", version: 1
+    use Orbital.Artifact.Spec, contract: "toy_child.v1", family: "toy_child", version: 1
 
     schema_contract_field required: :standalone
     field :id, :stable_id, required: true
@@ -17,7 +17,7 @@ defmodule OrbitalDynamics.Artifact.Spec.EquivalenceTest do
   end
 
   defmodule Parent do
-    use OrbitalDynamics.Artifact.Spec,
+    use Orbital.Artifact.Spec,
       contract: "toy_parent.v1",
       family: "toy_parent",
       version: 1,

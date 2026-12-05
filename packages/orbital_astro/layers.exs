@@ -5,28 +5,37 @@
   {:foundation,
    [
      paths: [
-       "orbital",
-       "orbital_dynamics/input_integrity",
-       "orbital_dynamics/scenario_supervisor"
+       "orbital/astro/input_integrity",
+       "orbital/astro/scenario_supervisor"
      ]
    ]},
   # Environment models, propagation and scenarios.
   {:dynamics,
    [
      paths: [
-       "orbital_dynamics/access_geometry",
-       "orbital_dynamics/batch_propagator",
-       "orbital_dynamics/environment",
-       "orbital_dynamics/force_models",
-       "orbital_dynamics/frame_transform",
-       "orbital_dynamics/propagator",
-       "orbital_dynamics/propagators",
-       "orbital_dynamics/scenario",
-       "orbital_dynamics/scenario_runner"
+       "orbital/astro/access_geometry",
+       "orbital/astro/batch_propagator",
+       "orbital/astro/environment",
+       "orbital/astro/force_models",
+       "orbital/astro/frame_transform",
+       "orbital/astro/propagator",
+       "orbital/astro/propagators",
+       "orbital/astro/scenario",
+       "orbital/astro/scenario_runner"
      ]
    ]},
   # Spherical scene geometry.
-  {:analysis, [paths: ["orbital_dynamics/spherical_scene"]]},
+  {:analysis,
+   [
+     paths: [
+       "orbital/astro/spherical_scene"
+     ]
+   ]},
   # The application (scenario task supervisor).
-  {:tasks, [paths: ["orbital_dynamics/application"]]}
+  {:tasks,
+   [
+     paths: [
+       "orbital/astro/application"
+     ]
+   ]}
 ]

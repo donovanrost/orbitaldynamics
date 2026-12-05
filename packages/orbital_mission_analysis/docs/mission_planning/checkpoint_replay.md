@@ -97,10 +97,10 @@ constant-power envelope; supported stationary cases continue to pass.
 ## Reproduce
 
 ```sh
-MIX_ENV=test mix orbital_dynamics.mission.operations \
+MIX_ENV=test mix orbital.mission.operations \
   --scenario priv/studies/motion_checkpoint_operations.json \
   --output-dir tmp/motion_checkpoints
-MIX_ENV=test mix orbital_dynamics.mission.validate \
+MIX_ENV=test mix orbital.mission.validate \
   --operations-dir tmp/motion_checkpoints --output-dir tmp/motion_checkpoints_check
 mix test.fast test/orbital_dynamics/mission_analysis/operations/motion_checkpoint_test.exs
 ```

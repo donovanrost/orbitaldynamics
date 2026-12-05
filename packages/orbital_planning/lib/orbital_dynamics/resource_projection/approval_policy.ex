@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.ResourceProjection.ApprovalPolicy do
   @moduledoc false
 
-  alias OrbitalDynamics.Artifact.Encoding
+  alias Orbital.Artifact.Encoding
   alias OrbitalDynamics.Policy
   alias OrbitalDynamics.ResourceProjection.PressureRisks
 

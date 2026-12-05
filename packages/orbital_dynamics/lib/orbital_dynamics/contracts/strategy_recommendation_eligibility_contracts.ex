@@ -4,9 +4,9 @@ defmodule OrbitalDynamics.Contracts.StrategyRecommendationEligibilityContracts d
   alias OrbitalDynamics.CampaignPlanner.StrategyRecommendationEligibility
   alias OrbitalDynamics.CampaignPlanner.HardFeasibility
   alias OrbitalDynamics.CampaignPlanner.SourceEvidenceRegistry
-  alias OrbitalDynamics.Artifact.{JsonSafety, StableIdValidation}
+  alias Orbital.Artifact.{JsonSafety, StableIdValidation}
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation,
+  import Orbital.Artifact.PrimitiveValidation,
     only: [
       error: 2,
       expect_equal: 5,

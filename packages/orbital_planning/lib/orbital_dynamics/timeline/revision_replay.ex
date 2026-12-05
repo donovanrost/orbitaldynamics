@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Timeline.RevisionReplay do
   @moduledoc false
 
-  alias OrbitalDynamics.Artifact.Encoding
+  alias Orbital.Artifact.Encoding
 
   @schema_contract "timeline_revision.v1"
   @identity_scheme "sha256_canonical_json"

@@ -26,14 +26,14 @@ defmodule OrbitalDynamics.Timeline.ActivityLifecycleContext do
   defp activity_status(activity) do
     OrbitalDynamics.Timeline.LifecycleStateNormalizationPolicy.activity_status(
       activity,
-      &OrbitalDynamics.Artifact.Encoding.encode_scalar/1
+      &Orbital.Artifact.Encoding.encode_scalar/1
     )
   end
 
   defp activity_approval_status(activity) do
     OrbitalDynamics.Timeline.LifecycleStateNormalizationPolicy.activity_approval_status(
       activity,
-      &OrbitalDynamics.Artifact.Encoding.encode_scalar/1
+      &Orbital.Artifact.Encoding.encode_scalar/1
     )
   end
 end

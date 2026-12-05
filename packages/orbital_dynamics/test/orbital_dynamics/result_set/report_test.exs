@@ -1,7 +1,8 @@
 defmodule OrbitalDynamics.ResultSet.ReportTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{ResultSet.Report, Schema}
+  alias Orbital.Studies.ResultSet.Report
+  alias OrbitalDynamics.Schema
 
   test "declares report capabilities" do
     assert %{

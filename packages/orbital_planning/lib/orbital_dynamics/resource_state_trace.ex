@@ -13,10 +13,10 @@ defmodule OrbitalDynamics.ResourceStateTrace do
   fidelity.
   """
 
-  alias OrbitalDynamics.Artifact.Encoding
+  alias Orbital.Artifact.Encoding
   alias OrbitalDynamics.ResourceSummary
   alias OrbitalDynamics.Communications.DownlinkLinkBudget
-  alias OrbitalDynamics.Artifact.JsonSafety
+  alias Orbital.Artifact.JsonSafety
 
   @schema_contract "resource_state_trace.v1"
   @model "tier_1_declared_activity_resource_state_trace"

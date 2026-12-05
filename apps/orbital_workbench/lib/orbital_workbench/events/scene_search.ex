@@ -4,10 +4,10 @@ defmodule OrbitalWorkbench.Events.SceneSearch do
   found with the library's shared event search over a spacecraft trajectory. Using the same
   scene as mission analysis keeps these windows consistent with the planner's opportunities.
   """
-  alias OrbitalDynamics.EventSearch
-  alias OrbitalDynamics.EventSearch.{Function, Source}
-  alias OrbitalDynamics.Events.Products
-  alias OrbitalDynamics.SphericalScene
+  alias Orbital.Events.EventSearch
+  alias Orbital.Events.EventSearch.{Function, Source}
+  alias Orbital.Events.Events.Products
+  alias Orbital.Astro.SphericalScene
 
   @limits ~w(spherical_earth campaign_environment interpolated_state_source no_refraction)
 
@@ -16,7 +16,7 @@ defmodule OrbitalWorkbench.Events.SceneSearch do
   @doc "Targets of a prepared mission's requests, each with the requests that use it."
   def targets(prepared) do
     prepared.requests
-    |> Enum.filter(&match?(%OrbitalDynamics.SurfaceSite{}, &1.subject))
+    |> Enum.filter(&match?(%Orbital.Foundation.SurfaceSite{}, &1.subject))
     |> Enum.group_by(& &1.subject.id)
     |> Enum.map(fn {_, [r | _] = requests} -> {r.subject, requests} end)
   end

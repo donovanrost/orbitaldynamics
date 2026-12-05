@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Communications.ContactAllocation.ProviderCounteroffer do
   @moduledoc false
 
-  alias OrbitalDynamics.Artifact.Encoding
+  alias Orbital.Artifact.Encoding
 
   @fields ~w(
     provider_counteroffer_id

@@ -1,11 +1,11 @@
-defmodule OrbitalDynamics.ModelValidation.RegistryTest do
+defmodule Orbital.Assurance.ModelValidation.RegistryTest do
   use ExUnit.Case, async: false
 
-  alias OrbitalDynamics.ModelValidation
-  alias OrbitalDynamics.ModelValidation.Registry
+  alias Orbital.Assurance.ModelValidation
+  alias Orbital.Assurance.ModelValidation.Registry
 
   defmodule FakeProvider do
-    @behaviour OrbitalDynamics.ModelValidation.Provider
+    @behaviour Orbital.Assurance.ModelValidation.Provider
 
     @impl true
     def records, do: [%{"id" => "fake.model"}]

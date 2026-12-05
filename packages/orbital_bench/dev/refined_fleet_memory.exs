@@ -1,8 +1,8 @@
 defmodule RefinedFleetMemory do
   @moduledoc false
   use GenServer
-  alias OrbitalDynamics.MissionAnalysis
-  alias MissionAnalysis.{Attitude.Horizon, ConstellationBenchmark, Resource.Runner}
+  alias Orbital.MissionAnalysis
+  alias Orbital.{MissionAnalysis.Attitude.Horizon, MissionReference.ConstellationBenchmark, MissionAnalysis.Resource.Runner}
 
   @phases %{
     {MissionAnalysis, :analyze_pairs, 10} => "discovery",

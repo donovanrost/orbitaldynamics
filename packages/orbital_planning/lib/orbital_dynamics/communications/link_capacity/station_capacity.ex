@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Communications.LinkCapacity.StationCapacity do
   @moduledoc false
 
-  alias OrbitalDynamics.Artifact.Encoding
+  alias Orbital.Artifact.Encoding
 
   @fraction_paths [
     ["availability"],

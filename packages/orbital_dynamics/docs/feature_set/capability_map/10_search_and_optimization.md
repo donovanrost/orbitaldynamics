@@ -31,7 +31,7 @@ Monte Carlo result artifacts emit `monte_carlo_reproducibility_report.v1` record
 - deterministic RNG assumptions, and
 - known limits.
 
-Executable validation checks these against `OrbitalDynamics.Search.MonteCarlo.capabilities/0`.
+Executable validation checks these against `Orbital.Optimization.Search.MonteCarlo.capabilities/0`.
 
 ### V3 strategy artifacts: `branch_comparison_report.v1`
 

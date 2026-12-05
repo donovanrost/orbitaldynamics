@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Activity.PreconditionSummary do
   @moduledoc false
 
-  alias OrbitalDynamics.Frame
+  alias Orbital.Foundation.Frame
 
   def build(activity, unit_interval_fields) do
     preconditions =

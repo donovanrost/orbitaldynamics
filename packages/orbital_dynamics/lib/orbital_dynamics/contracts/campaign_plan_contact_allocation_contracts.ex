@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Contracts.CampaignPlanContactAllocationContracts do
   @moduledoc false
 
-  alias OrbitalDynamics.Artifact.PrimitiveValidation
+  alias Orbital.Artifact.PrimitiveValidation
 
   def validate(issues, artifact) when is_map(artifact) do
     validate_report(issues, Map.get(artifact, "contact_allocation_report"))

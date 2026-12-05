@@ -9,11 +9,11 @@ It validates consistency with declared inputs, not the truth of those inputs.
 ## Run
 
 ```sh
-MIX_ENV=test mix orbital_dynamics.mission.validate \
+MIX_ENV=test mix orbital.mission.validate \
   --snapshot tmp/operations_loop/baseline_snapshot.json \
   --output-dir tmp/independent_snapshot_check
 
-MIX_ENV=test mix orbital_dynamics.mission.validate \
+MIX_ENV=test mix orbital.mission.validate \
   --operations-dir tmp/operations_loop \
   --output-dir tmp/independent_operations_check
 ```
@@ -114,5 +114,5 @@ Focused development check:
 
 ```sh
 mix test.fast test/orbital_dynamics/mission_analysis/plan_validation \
-  test/mix/tasks/orbital_dynamics.mission.validate_test.exs
+  test/mix/tasks/orbital.mission.validate_test.exs
 ```

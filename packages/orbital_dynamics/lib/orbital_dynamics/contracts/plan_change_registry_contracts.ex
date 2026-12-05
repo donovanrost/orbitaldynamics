@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Contracts.PlanChangeRegistryContracts do
   @moduledoc false
 
-  @behaviour OrbitalDynamics.Artifact.Contract
+  @behaviour Orbital.Artifact.Contract
 
   alias OrbitalDynamics.Contracts.CampaignArtifactValidation
   alias OrbitalDynamics.Contracts.CandidateRejectionValidation

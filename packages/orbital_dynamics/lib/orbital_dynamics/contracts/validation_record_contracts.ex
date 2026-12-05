@@ -1,9 +1,9 @@
 defmodule OrbitalDynamics.Contracts.ValidationRecordContracts do
   @moduledoc false
 
-  alias OrbitalDynamics.Artifact.PrimitiveValidation
+  alias Orbital.Artifact.PrimitiveValidation
   alias OrbitalDynamics.Contracts.SchemaContractField
-  alias OrbitalDynamics.Artifact.StableIdValidation
+  alias Orbital.Artifact.StableIdValidation
   alias OrbitalDynamics.Contracts.ValidationPolicyContracts
 
   def validate(issues, path, record) do
@@ -41,7 +41,7 @@ defmodule OrbitalDynamics.Contracts.ValidationRecordContracts do
   end
 
   defp validate_registered_fields(issues, path, record) do
-    case OrbitalDynamics.ModelValidation.record(Map.get(record, "id")) do
+    case Orbital.Assurance.ModelValidation.record(Map.get(record, "id")) do
       {:ok, expected} ->
         issues
         |> PrimitiveValidation.expect_field_equals(

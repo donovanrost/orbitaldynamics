@@ -1,16 +1,12 @@
 defmodule OrbitalDynamics.Schema.StudyManifest.SchemaDocument do
   @moduledoc false
 
-  import OrbitalDynamics.Study.Manifest.SchemaProperty
-  import OrbitalDynamics.Study.Manifest.ValueSchema
+  import Orbital.Studies.Manifest.SchemaProperty
+  import Orbital.Studies.Manifest.ValueSchema
 
   alias OrbitalDynamics.Schema
 
-  alias OrbitalDynamics.Study.Manifest.{
-    ActivityInput,
-    ActivitySchema,
-    RealizedActivitySchema
-  }
+  alias Orbital.Studies.Manifest.{ActivityInput, ActivitySchema, RealizedActivitySchema}
 
   def build(config) when is_map(config) do
     %{
@@ -45,7 +41,7 @@ defmodule OrbitalDynamics.Schema.StudyManifest.SchemaDocument do
         "identity_policy" => Schema.identity_policy(),
         "executable_validator" => config.semantic_validator,
         "lint_error_codes" => config.lint_error_codes,
-        "lint_task" => "mix orbital_dynamics.manifest.lint --manifest PATH",
+        "lint_task" => "mix orbital.study.lint --manifest PATH",
         "schema_export_task" =>
           "mix orbital_dynamics.manifest.schema.export --output schemas/study_manifest.v1.schema.json",
         "nested_contracts" => [

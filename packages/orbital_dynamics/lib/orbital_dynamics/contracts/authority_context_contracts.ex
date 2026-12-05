@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Contracts.AuthorityContextContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation, only: [error: 2]
+  import Orbital.Artifact.PrimitiveValidation, only: [error: 2]
 
   @identity_pattern "^authority_context:[0-9a-f]{64}$"
   @utc_datetime_pattern "Z$"

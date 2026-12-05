@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Contracts.CampaignRepairApprovalDecisionContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation, only: [error: 2]
+  import Orbital.Artifact.PrimitiveValidation, only: [error: 2]
 
   @fallback_policy_fields [
     "auto_approvable_approval_count_limit",

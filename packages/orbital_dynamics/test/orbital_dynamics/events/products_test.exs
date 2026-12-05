@@ -1,9 +1,9 @@
 defmodule OrbitalDynamics.Events.ProductsTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{CentralBody, Epoch, Frame, SurfaceSite, StateVector, Trajectory}
+  alias Orbital.Foundation.{CentralBody, Epoch, Frame, SurfaceSite, StateVector, Trajectory}
 
-  alias OrbitalDynamics.Events.Products
+  alias Orbital.Events.Events.Products
   alias OrbitalDynamics.AccessEventResultAdmission
 
   defp trajectory(frame \\ Frame.earth_inertial_j2000()) do

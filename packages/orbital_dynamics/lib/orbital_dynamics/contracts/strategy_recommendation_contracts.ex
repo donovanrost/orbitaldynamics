@@ -3,9 +3,9 @@ defmodule OrbitalDynamics.Contracts.StrategyRecommendationContracts do
 
   alias OrbitalDynamics.Contracts.SchemaContractField
 
-  import OrbitalDynamics.Artifact.CollectionValidation, only: [validate_optional_rows: 4]
+  import Orbital.Artifact.CollectionValidation, only: [validate_optional_rows: 4]
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation,
+  import Orbital.Artifact.PrimitiveValidation,
     only: [
       error: 2,
       expect_number: 4,
@@ -14,7 +14,7 @@ defmodule OrbitalDynamics.Contracts.StrategyRecommendationContracts do
       require_fields: 4
     ]
 
-  import OrbitalDynamics.Artifact.StableIdValidation,
+  import Orbital.Artifact.StableIdValidation,
     only: [validate_optional_stable_ids: 4, validate_stable_id_list: 3]
 
   def validate(

@@ -4,7 +4,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ManifestSection.Catalogs do
   # its mission state when the manifest does not list them itself.
 
   alias OrbitalDynamics.CandidateRefresh.ManifestSection.RunInputSources
-  alias OrbitalDynamics.Study.Manifest.{GroundStationCatalogInput, InputField, TargetCatalogInput}
+  alias Orbital.Studies.Manifest.{GroundStationCatalogInput, InputField, TargetCatalogInput}
 
   def ground_stations(%{"ground_stations" => [], "candidate_refresh" => %{} = refresh}) do
     case mission_state(refresh) do

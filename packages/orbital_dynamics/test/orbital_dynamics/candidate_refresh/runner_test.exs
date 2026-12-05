@@ -2,14 +2,13 @@ defmodule OrbitalDynamics.CandidateRefresh.RunnerTest do
   use ExUnit.Case, async: false
 
   @policy_module_names %{
-    OrbitalDynamics.EventDetectors.AccessWindows => "access_windows",
-    OrbitalDynamics.AccessGeometry => "access_geometry",
-    OrbitalDynamics.EventDetectors.Eclipses => "eclipses",
-    OrbitalDynamics.Environment.ExponentialAtmosphereProvider =>
-      "exponential_atmosphere_provider",
-    OrbitalDynamics.Propagators.J2Drag => "j2_drag",
-    OrbitalDynamics.Propagators.J2 => "j2",
-    OrbitalDynamics.ForceModels.AtmosphericDrag => "atmospheric_drag"
+    Orbital.Events.EventDetectors.AccessWindows => "access_windows",
+    Orbital.Astro.AccessGeometry => "access_geometry",
+    Orbital.Events.EventDetectors.Eclipses => "eclipses",
+    Orbital.Astro.Environment.ExponentialAtmosphereProvider => "exponential_atmosphere_provider",
+    Orbital.Astro.Propagators.J2Drag => "j2_drag",
+    Orbital.Astro.Propagators.J2 => "j2",
+    Orbital.Astro.ForceModels.AtmosphericDrag => "atmospheric_drag"
   }
 
   alias OrbitalDynamics.CandidateRefresh
@@ -22,13 +21,15 @@ defmodule OrbitalDynamics.CandidateRefresh.RunnerTest do
     SourceObjectives
   }
 
-  alias OrbitalDynamics.Environment.ExponentialAtmosphereProvider
+  alias Orbital.Astro.Environment.ExponentialAtmosphereProvider
 
-  alias OrbitalDynamics.EventDetectors.{AccessWindows, Eclipses}
-  alias OrbitalDynamics.ForceModels.AtmosphericDrag
-  alias OrbitalDynamics.Propagators.J2
-  alias OrbitalDynamics.Propagators.J2Drag
-  alias OrbitalDynamics.{AccessGeometry, ResultSet, Schema}
+  alias Orbital.Events.EventDetectors.{AccessWindows, Eclipses}
+  alias Orbital.Astro.ForceModels.AtmosphericDrag
+  alias Orbital.Astro.Propagators.J2
+  alias Orbital.Astro.Propagators.J2Drag
+  alias Orbital.Astro.AccessGeometry
+  alias Orbital.Studies.ResultSet
+  alias OrbitalDynamics.Schema
 
   @generated_at ~U[2026-05-14 00:00:00Z]
 
@@ -588,7 +589,7 @@ defmodule OrbitalDynamics.CandidateRefresh.RunnerTest do
       end)
 
     on_exit(fn ->
-      :erlang.trace_pattern({OrbitalDynamics.Events.Products, :access, 2}, false, [:local])
+      :erlang.trace_pattern({Orbital.Events.Events.Products, :access, 2}, false, [:local])
 
       if Process.alive?(runner_pid) do
         :erlang.trace(runner_pid, false, [:all])
@@ -597,7 +598,7 @@ defmodule OrbitalDynamics.CandidateRefresh.RunnerTest do
       end
     end)
 
-    assert :erlang.trace_pattern({OrbitalDynamics.Events.Products, :access, 2}, true, [
+    assert :erlang.trace_pattern({Orbital.Events.Events.Products, :access, 2}, true, [
              :local
            ]) >= 1
 
@@ -605,7 +606,7 @@ defmodule OrbitalDynamics.CandidateRefresh.RunnerTest do
     send(runner_pid, :run)
 
     assert_receive {:trace, ^runner_pid, :call,
-                    {OrbitalDynamics.Events.Products, :access, _arguments}},
+                    {Orbital.Events.Events.Products, :access, _arguments}},
                    5_000
 
     assert true = :erlang.suspend_process(runner_pid)

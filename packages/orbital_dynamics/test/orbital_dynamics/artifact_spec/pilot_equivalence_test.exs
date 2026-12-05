@@ -13,10 +13,10 @@ defmodule OrbitalDynamics.ArtifactSpec.PilotEquivalenceTest do
 
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.Artifact.Spec.Equivalence
+  alias Orbital.Artifact.Spec.Equivalence
   alias OrbitalDynamics.Contracts.{CampaignPlanSpec, ContactAllocationReportSpec}
 
-  import OrbitalDynamics.Artifact.TestHelpers
+  import Orbital.Artifact.TestHelpers
 
   @fixtures Path.expand("../../fixtures/equivalence", __DIR__)
   @study_results Path.expand("../../../study_results", __DIR__)

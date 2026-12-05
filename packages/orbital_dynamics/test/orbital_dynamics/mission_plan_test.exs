@@ -1,9 +1,16 @@
 defmodule OrbitalDynamics.MissionPlanTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.MissionPlan
+  alias Orbital.Studies.MissionPlan
   alias OrbitalDynamics.Activity
-  alias OrbitalDynamics.{Epoch, Frame, Scenario, Spacecraft, StateVector}
+
+  alias Orbital.{
+    Foundation.Epoch,
+    Foundation.Frame,
+    Astro.Scenario,
+    Foundation.Spacecraft,
+    Foundation.StateVector
+  }
 
   test "declares typed activity precondition semantics for public facades" do
     assert %{

@@ -1,10 +1,10 @@
 defmodule OrbitalDynamics.Contracts.RealizedStateSnapshotContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Artifact.CollectionValidation, only: [validate_rows: 4]
-  import OrbitalDynamics.Artifact.StableIdValidation, only: [validate_stable_ids: 4]
+  import Orbital.Artifact.CollectionValidation, only: [validate_rows: 4]
+  import Orbital.Artifact.StableIdValidation, only: [validate_stable_ids: 4]
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation,
+  import Orbital.Artifact.PrimitiveValidation,
     only: [
       error: 2,
       expect_equal: 5,
@@ -17,7 +17,7 @@ defmodule OrbitalDynamics.Contracts.RealizedStateSnapshotContracts do
     ]
 
   alias OrbitalDynamics.Contracts.RealizedActivityContracts
-  alias OrbitalDynamics.Artifact.CollectionAggregation
+  alias Orbital.Artifact.CollectionAggregation
 
   def validate(issues, path, snapshot) do
     issues

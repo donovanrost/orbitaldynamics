@@ -2,7 +2,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairRequestNormalization do
   @moduledoc false
 
   alias OrbitalDynamics.Communications.StationCalendar
-  alias OrbitalDynamics.Study.Manifest
+  alias Orbital.Studies.Manifest
 
   alias OrbitalDynamics.ContractRegistry
 
@@ -21,7 +21,8 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairRequestNormalization do
     ValueEncoding
   }
 
-  alias OrbitalDynamics.{CandidateRefresh, StudyRunner}
+  alias OrbitalDynamics.CandidateRefresh
+  alias Orbital.Studies.Runner, as: StudyRunner
 
   @candidate_refresh_execution_path "candidate_refresh_run_v1"
   @candidate_refresh_execution_path_key "execution_path"

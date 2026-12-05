@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Communications.StationCalendar.ReservationSummaryValues do
   @moduledoc false
 
-  alias OrbitalDynamics.Artifact.Encoding
+  alias Orbital.Artifact.Encoding
   alias OrbitalDynamics.Communications.StationCalendar.Availability
 
   def status_counts(affected_reservations, provider_contention_groups) do

@@ -1,14 +1,14 @@
 defmodule OrbitalDynamics.Contracts.CampaignPlanActivityContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Artifact.CollectionValidation, only: [validate_numeric_map: 3]
-  import OrbitalDynamics.Artifact.PrimitiveValidation, only: [error: 2, require_fields: 4]
+  import Orbital.Artifact.CollectionValidation, only: [validate_numeric_map: 3]
+  import Orbital.Artifact.PrimitiveValidation, only: [error: 2, require_fields: 4]
 
   alias OrbitalDynamics.Contracts.CampaignPlanActivityCadenceContracts
   alias OrbitalDynamics.Contracts.CampaignPlanActivityCadenceSchemaContracts
   alias OrbitalDynamics.Contracts.CampaignPlanActivityContactContracts
   alias OrbitalDynamics.Contracts.CampaignPlanActivitySourceWindowTypeContracts
-  alias OrbitalDynamics.Artifact.StableIdValidation
+  alias Orbital.Artifact.StableIdValidation
 
   @activity_fields ["activities", "candidate_activities"]
   @tolerance 1.0e-9

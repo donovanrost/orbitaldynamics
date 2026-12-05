@@ -92,7 +92,7 @@ checks software equivalence, not independent physical accuracy.
 ```sh
 # Preserve the pre-migration lib/ tree before applying this slice.
 MIX_ENV=test mix run dev/verify_native_results.exs tmp/native_results_baseline tmp/native_results_verify
-MIX_ENV=test mix orbital_dynamics.mission.scaling --sizes 100 --requests 25 --output-dir tmp/native_results_scale
+MIX_ENV=test mix orbital.mission.scaling --sizes 100 --requests 25 --output-dir tmp/native_results_scale
 ```
 
 The baseline is the preceding path-cache-lifetime implementation, including the

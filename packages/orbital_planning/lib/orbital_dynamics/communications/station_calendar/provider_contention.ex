@@ -1,8 +1,8 @@
 defmodule OrbitalDynamics.Communications.StationCalendar.ProviderContention do
   @moduledoc false
 
-  alias OrbitalDynamics.Artifact.Encoding
-  alias OrbitalDynamics.ContactDirection
+  alias Orbital.Artifact.Encoding
+  alias Orbital.Foundation.ContactDirection
 
   @command_contact_directions ~w(command uplink)
   @provider_direction_aliases ContactDirection.lookup_table()

@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Communications.ContactContention.ContactNormalization do
   @moduledoc false
 
-  alias OrbitalDynamics.Artifact.Encoding
+  alias Orbital.Artifact.Encoding
 
   def normalize(
         %{} = contact,

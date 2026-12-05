@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Contracts.ManifestFieldReferenceContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation,
+  import Orbital.Artifact.PrimitiveValidation,
     only: [
       error: 2,
       expect_equal: 5,

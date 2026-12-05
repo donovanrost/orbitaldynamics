@@ -2,8 +2,8 @@ defmodule OrbitalWorkbench.CatalogTest do
   use OrbitalWorkbench.DataCase
   alias OrbitalWorkbench.{Catalog, Workbench}
   alias OrbitalWorkbench.Catalog.Assembly
-  alias OrbitalDynamics.MissionAnalysis.ReferenceMission
-  alias OrbitalDynamics.MissionAnalysis.Resource.{Battery, ReactionWheels, Thermal}
+  alias Orbital.MissionReference.ReferenceMission
+  alias Orbital.MissionAnalysis.Resource.{Battery, ReactionWheels, Thermal}
 
   setup do
     Workbench.ensure_examples!()

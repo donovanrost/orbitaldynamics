@@ -7,7 +7,7 @@ defmodule OrbitalDynamics.Policy do
   operators can see which rule or fallback boundary was applied.
   """
 
-  alias OrbitalDynamics.Artifact.Encoding
+  alias Orbital.Artifact.Encoding
 
   alias OrbitalDynamics.Policy.{
     ApprovalPolicyNormalizer,

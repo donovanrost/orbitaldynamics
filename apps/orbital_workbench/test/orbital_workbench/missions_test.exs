@@ -2,7 +2,7 @@ defmodule OrbitalWorkbench.MissionsTest do
   use OrbitalWorkbench.DataCase
   alias OrbitalWorkbench.{Catalog, Missions, Workbench, StudyRunner}
   alias OrbitalWorkbench.Catalog.Assembly
-  alias OrbitalDynamics.MissionAnalysis.ReferenceMission
+  alias Orbital.MissionReference.ReferenceMission
 
   setup do
     Workbench.ensure_examples!()

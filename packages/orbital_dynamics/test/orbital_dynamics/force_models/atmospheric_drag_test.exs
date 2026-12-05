@@ -2,7 +2,7 @@ defmodule OrbitalDynamics.ForceModels.AtmosphericDragTest do
   use ExUnit.Case, async: true
 
   defmodule MismatchedDensityProvider do
-    @behaviour OrbitalDynamics.Environment.Provider
+    @behaviour Orbital.Astro.Environment.Provider
     @impl true
     def id, do: "test.atmospheric_drag.1"
 
@@ -40,9 +40,9 @@ defmodule OrbitalDynamics.ForceModels.AtmosphericDragTest do
     end
   end
 
-  alias OrbitalDynamics.Environment.{ExponentialAtmosphereProvider, FixedSunProvider}
-  alias OrbitalDynamics.ForceModels.AtmosphericDrag
-  alias OrbitalDynamics.{CentralBody, Epoch, Frame, Spacecraft, StateVector, Vector3}
+  alias Orbital.Astro.Environment.{ExponentialAtmosphereProvider, FixedSunProvider}
+  alias Orbital.Astro.ForceModels.AtmosphericDrag
+  alias Orbital.Foundation.{CentralBody, Epoch, Frame, Spacecraft, StateVector, Vector3}
 
   test "public facade evaluates provider-backed co-rotating atmospheric drag" do
     earth = CentralBody.earth()

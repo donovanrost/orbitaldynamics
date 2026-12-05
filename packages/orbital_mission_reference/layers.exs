@@ -5,39 +5,37 @@
   {:reference_adapters,
    [
      paths: [
-       "orbital_dynamics/mission_analysis/j2_sampler",
-       "orbital_dynamics/mission_analysis/models/imaging",
-       "orbital_dynamics/mission_analysis/orbit_design",
-       "orbital_dynamics/mission_analysis/path/limb_intervals",
-       "orbital_dynamics/mission_analysis/path/reference",
-       "orbital_dynamics/mission_analysis/reference_mission",
-       "orbital_dynamics/mission_analysis/reference_resolution",
-       "orbital_dynamics/mission_analysis/refined_screen",
-       "orbital_dynamics/mission_analysis/resource/idle_battery",
-       "orbital_dynamics/mission_analysis/resource/reference",
-       "orbital_dynamics/mission_analysis/scheduling/reference"
+       "orbital/mission_reference/j2_sampler",
+       "orbital/mission_reference/models",
+       "orbital/mission_reference/orbit_design",
+       "orbital/mission_reference/path",
+       "orbital/mission_reference/reference_mission",
+       "orbital/mission_reference/reference_resolution",
+       "orbital/mission_reference/refined_screen",
+       "orbital/mission_reference/resource",
+       "orbital/mission_reference/scheduling"
      ]
    ]},
   # Plan revision, operations and the attitude reference runner.
   {:revision,
    [
      paths: [
-       "orbital_dynamics/mission_analysis/attitude/reference",
-       "orbital_dynamics/mission_analysis/operations",
-       "orbital_dynamics/mission_analysis/plan_revision"
+       "orbital/mission_reference/attitude",
+       "orbital/mission_reference/operations",
+       "orbital/mission_reference/plan_revision"
      ]
    ]},
   # Scaling study, wheel quality cases and the Orekit verification baselines.
   {:studies,
    [
      paths: [
-       "orbital_dynamics/mission_analysis/attitude_path_check",
-       "orbital_dynamics/mission_analysis/baseline_check",
-       "orbital_dynamics/mission_analysis/constellation_benchmark",
-       "orbital_dynamics/mission_analysis/constellation_scaling",
-       "orbital_dynamics/mission_analysis/reaction_wheel_quality_cases",
-       "orbital_dynamics/mission_analysis/verification_baseline",
-       "orbital_dynamics/mission_analysis/wheel_check"
+       "orbital/mission_reference/attitude_path_check",
+       "orbital/mission_reference/baseline_check",
+       "orbital/mission_reference/constellation_benchmark",
+       "orbital/mission_reference/constellation_scaling",
+       "orbital/mission_reference/reaction_wheel_quality_cases",
+       "orbital/mission_reference/verification_baseline",
+       "orbital/mission_reference/wheel_check"
      ]
    ]},
   # The reference app's mission mix tasks.

@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Contracts.OperationalReadinessHandoffContracts do
   @moduledoc false
 
-  alias OrbitalDynamics.Artifact.PrimitiveValidation
+  alias Orbital.Artifact.PrimitiveValidation
 
   @source_report_identity_field_pairs [
     {"source_artifact_type", "source_artifact_type"},

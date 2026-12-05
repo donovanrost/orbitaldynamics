@@ -1,11 +1,7 @@
 # Run a single size per VM under /usr/bin/time -l to capture peak process RSS.
-alias OrbitalDynamics.MissionAnalysis.{
-  ConstellationScaling,
-  ConstellationBenchmark,
-  ReferenceMission
-}
+alias Orbital.MissionReference.{ConstellationScaling, ConstellationBenchmark, ReferenceMission}
 
-alias OrbitalDynamics.MissionAnalysis.Resource.Runner
+alias Orbital.MissionAnalysis.Resource.Runner
 [size_arg | flags] = System.argv()
 size = String.to_integer(size_arg)
 
@@ -56,8 +52,8 @@ controls = Keyword.put(controls, :discovery_workers, workers)
 # nested traced callees separately from their caller.
 probes = [
   {ReferenceMission, :propagate_reference!, 2},
-  {OrbitalDynamics.MissionAnalysis, :analyze_pairs, 10},
-  {OrbitalDynamics.MissionAnalysis, :schedule_selected, 9},
+  {Orbital.MissionAnalysis, :analyze_pairs, 10},
+  {Orbital.MissionAnalysis, :schedule_selected, 9},
   {Runner, :finish, 5}
 ]
 
@@ -69,8 +65,8 @@ end
 # Only trace the fixed fixture's actual callbacks. Arity-only messages keep
 # states, sessions and the growing planner cache out of the tracer mailbox.
 defmodule RefinedFleetPathProfile do
-  alias OrbitalDynamics.MissionAnalysis.{Models.Illumination, Path}
-  alias Path.Checks.{Angular, ReflectedBeam}
+  alias Orbital.{Reflector.Models.Illumination, MissionAnalysis.Path}
+  alias Orbital.{MissionAnalysis.Path.Checks.Angular, Reflector.Path.Checks.ReflectedBeam}
 
   # Persistence is measured on one time-ordered cadence per terminal hold.
   # Callback counts also include cache misses on other cadences and in slews.
@@ -80,7 +76,7 @@ defmodule RefinedFleetPathProfile do
           plan = asset["terminal_motion"],
           is_map(plan),
           {a, b, _} <-
-            List.wrap(OrbitalDynamics.MissionAnalysis.Path.LimbIntervals.terminal_hold(plan)),
+            List.wrap(Orbital.MissionReference.Path.LimbIntervals.terminal_hold(plan)),
           level <-
             List.wrap(
               Enum.min_by(

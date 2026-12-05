@@ -9,31 +9,31 @@ defmodule OrbitalDynamics.CandidateRefresh.ExecutionPolicy do
   modules directly.
   """
 
-  alias OrbitalDynamics.Environment
+  alias Orbital.Astro.Environment
 
-  alias OrbitalDynamics.Environment.{
+  alias Orbital.Astro.Environment.{
     ConstantEarthRotationProvider,
     ExponentialAtmosphereProvider,
     FixedSunProvider,
     Provider
   }
 
-  alias OrbitalDynamics.EventDetectors.{AccessWindows, Eclipses}
-  alias OrbitalDynamics.ForceModels.AtmosphericDrag
-  alias OrbitalDynamics.Propagators.{J2, J2Drag}
+  alias Orbital.Events.EventDetectors.{AccessWindows, Eclipses}
+  alias Orbital.Astro.ForceModels.AtmosphericDrag
+  alias Orbital.Astro.Propagators.{J2, J2Drag}
   alias OrbitalDynamics.CandidateRefresh.CandidateActivityFields
 
-  alias OrbitalDynamics.{
-    AccessGeometry,
-    CentralBody,
-    Epoch,
-    EventTiming,
-    Frame,
-    SurfaceSite,
-    Scenario,
-    Spacecraft,
-    StateVector,
-    Vector3
+  alias Orbital.{
+    Astro.AccessGeometry,
+    Foundation.CentralBody,
+    Foundation.Epoch,
+    Events.EventTiming,
+    Foundation.Frame,
+    Foundation.SurfaceSite,
+    Astro.Scenario,
+    Foundation.Spacecraft,
+    Foundation.StateVector,
+    Foundation.Vector3
   }
 
   @bundle_id "candidate_refresh.earth_j2_drag_access_eclipse.v1"
@@ -67,8 +67,8 @@ defmodule OrbitalDynamics.CandidateRefresh.ExecutionPolicy do
                           source: "candidate_refresh_execution_policy"
                         )
   @propagator_capability J2Drag.capabilities()
-  @access_capability OrbitalDynamics.Events.Products.capabilities(:ground_station_access)
-  @eclipse_capability OrbitalDynamics.Events.Products.capabilities(
+  @access_capability Orbital.Events.Events.Products.capabilities(:ground_station_access)
+  @eclipse_capability Orbital.Events.Events.Products.capabilities(
                         :cylindrical_central_body_shadow
                       )
   @access_geometry AccessGeometry.assumptions()
@@ -87,13 +87,13 @@ defmodule OrbitalDynamics.CandidateRefresh.ExecutionPolicy do
   # Allowlisted executable modules by declared identifier. Behaviour implementations use their own
   # `id/0`; other modules declare the identifier here. Identifiers, not module names, are hashed.
   @executable_modules [
-    {"events.products", OrbitalDynamics.Events.Products},
-    {"event_search", OrbitalDynamics.EventSearch},
-    {"event_search.source", OrbitalDynamics.EventSearch.Source},
-    {"event_search.function", OrbitalDynamics.EventSearch.Function},
-    {"event_search.context", OrbitalDynamics.EventSearch.Context},
-    {"arguments", OrbitalDynamics.Arguments},
-    {"artifact.json_safety", OrbitalDynamics.Artifact.JsonSafety},
+    {"events.products", Orbital.Events.Events.Products},
+    {"event_search", Orbital.Events.EventSearch},
+    {"event_search.source", Orbital.Events.EventSearch.Source},
+    {"event_search.function", Orbital.Events.EventSearch.Function},
+    {"event_search.context", Orbital.Events.EventSearch.Context},
+    {"arguments", Orbital.Foundation.Arguments},
+    {"artifact.json_safety", Orbital.Artifact.JsonSafety},
     {"environment", Environment},
     {"environment.provider", Provider},
     {ExponentialAtmosphereProvider.id(), ExponentialAtmosphereProvider},
@@ -1371,7 +1371,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ExecutionPolicy do
   defp has_alias?(map, aliases), do: optional_alias_value(map, aliases) != :missing
 
   defp stable_id(value, field) when is_binary(value) do
-    if OrbitalDynamics.Artifact.StableIdValidation.valid?(value),
+    if Orbital.Artifact.StableIdValidation.valid?(value),
       do: {:ok, value},
       else: {:error, {:invalid_stable_id, field}}
   end

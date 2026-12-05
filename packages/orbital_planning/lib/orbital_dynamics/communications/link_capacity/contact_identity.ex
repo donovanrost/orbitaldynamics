@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Communications.LinkCapacity.ContactIdentity do
   @moduledoc false
 
-  alias OrbitalDynamics.Artifact.Encoding
+  alias Orbital.Artifact.Encoding
 
   @stable_fields ~w(scenario_id spacecraft_id satellite_id ground_station_id)
 

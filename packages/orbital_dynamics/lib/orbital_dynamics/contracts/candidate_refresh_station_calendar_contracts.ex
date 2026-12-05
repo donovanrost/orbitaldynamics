@@ -1,9 +1,9 @@
 defmodule OrbitalDynamics.Contracts.CandidateRefreshStationCalendarContracts do
   @moduledoc false
 
-  alias OrbitalDynamics.Artifact.CollectionAggregation
+  alias Orbital.Artifact.CollectionAggregation
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation,
+  import Orbital.Artifact.PrimitiveValidation,
     only: [
       error: 2,
       expect_optional_non_negative_integer: 4,
@@ -14,7 +14,7 @@ defmodule OrbitalDynamics.Contracts.CandidateRefreshStationCalendarContracts do
       validate_number_array_map: 3
     ]
 
-  import OrbitalDynamics.Artifact.StableIdValidation,
+  import Orbital.Artifact.StableIdValidation,
     only: [validate_stable_id_array_map: 3, validate_stable_id_list: 3]
 
   def validate(issues, path, summary) do

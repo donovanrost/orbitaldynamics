@@ -7,7 +7,7 @@ defmodule OrbitalDynamics.Timeline do
   without mutating schedules or executing operational work.
   """
 
-  alias OrbitalDynamics.Artifact.Encoding
+  alias Orbital.Artifact.Encoding
   alias OrbitalDynamics.Timeline.RevisionReplay
 
   @schema_contract "operational_timeline_report.v1"
@@ -256,7 +256,7 @@ defmodule OrbitalDynamics.Timeline do
   @command_health_activity_types ~w(command health_check)
   @command_contact_directions OrbitalDynamics.Timeline.OperationalRowClassificationPolicy.command_contact_directions()
   @operational_kinds ~w(activity attitude coast command contact health_check maneuver observation)
-  @stable_id_validation OrbitalDynamics.Artifact.StableIdValidation
+  @stable_id_validation Orbital.Artifact.StableIdValidation
   @provider_result_map_value_keys ~w(result results outcome outcomes status state disposition provider_result provider_results provider_outcome provider_outcomes provider_status provider_state provider_code code reason reasons message messages error errors details metadata provider diagnostics)
   @activity_lighting_field_aliases [
     {"lighting_condition", ["lighting_condition", "lighting_status"]},

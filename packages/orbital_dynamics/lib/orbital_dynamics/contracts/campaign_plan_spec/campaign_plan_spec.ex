@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Contracts.CampaignPlanSpec do
   @moduledoc false
 
-  use OrbitalDynamics.Artifact.Spec,
+  use Orbital.Artifact.Spec,
     contract: "campaign_plan.v1",
     family: "campaign_plan",
     version: 1,

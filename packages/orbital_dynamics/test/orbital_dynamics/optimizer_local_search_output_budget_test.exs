@@ -2,15 +2,15 @@ defmodule OrbitalDynamics.OptimizerLocalSearchOutputBudgetTest do
   use ExUnit.Case, async: false
 
   alias OrbitalDynamics.Schema
-  alias OrbitalDynamics.Optimizer.LocalSearchCertificate
-  alias OrbitalDynamics.Optimizer.LocalSearchCertificate.JsonSafetyLimitClassifier
+  alias Orbital.Optimization.LocalSearchCertificate
+  alias Orbital.Optimization.LocalSearchCertificate.JsonSafetyLimitClassifier
 
-  alias OrbitalDynamics.Optimizer.LocalSearchCertificate.Contract, as: CertificateContract
-  alias OrbitalDynamics.Optimizer.LocalSearchCertificate.ContractChecks
+  alias Orbital.Optimization.LocalSearchCertificate.Contract, as: CertificateContract
+  alias Orbital.Optimization.LocalSearchCertificate.ContractChecks
 
-  alias OrbitalDynamics.Artifact.JsonSafety
+  alias Orbital.Artifact.JsonSafety
 
-  alias OrbitalDynamics.Search.Local
+  alias Orbital.Optimization.Search.Local
 
   @contract "local_search_optimization_certificate.v1"
   @seed %{"x" => 1, "y" => 0}

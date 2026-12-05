@@ -90,7 +90,7 @@ defmodule OrbitalDynamics.Validation.ReferenceFixtures.ManifestArtifacts do
         "supported_lint_error_code_count" => 15,
         "supported_search_objective_count" => 15,
         "manifest_path" => "studies/leo_constellation_campaign.json",
-        "lint_task" => "mix orbital_dynamics.manifest.lint --manifest PATH",
+        "lint_task" => "mix orbital.study.lint --manifest PATH",
         "semantic_validator" => "study_manifest.from_map + study_runner.validate_run_inputs"
       },
       "tolerances" => %{

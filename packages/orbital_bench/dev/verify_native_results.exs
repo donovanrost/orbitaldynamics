@@ -1,6 +1,6 @@
 defmodule NativeResultsVerification do
-  alias OrbitalDynamics.MissionAnalysis.{ConstellationScaling, ConstellationBenchmark}
-  alias OrbitalDynamics.MissionAnalysis.PlanRevision.Snapshot
+  alias Orbital.MissionReference.{ConstellationScaling, ConstellationBenchmark}
+  alias Orbital.MissionReference.PlanRevision.Snapshot
 
   def run(baseline_dir, dir) do
     if File.exists?(dir), do: raise("fresh output directory required")

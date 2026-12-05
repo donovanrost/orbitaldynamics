@@ -1,13 +1,11 @@
 defmodule OrbitalDynamics.CandidateRefresh.DownlinkCollectionLatencyObjectiveBuildTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{
-    CandidateRefresh,
-    CollectionLatencyObjectiveType,
-    Epoch,
-    ResultSet,
-    Schema
-  }
+  alias OrbitalDynamics.CandidateRefresh
+  alias OrbitalDynamics.CollectionLatencyObjectiveType
+  alias Orbital.Foundation.Epoch
+  alias Orbital.Studies.ResultSet
+  alias OrbitalDynamics.Schema
 
   test "applies collection latency objectives to refreshed downlink demand" do
     artifact =
@@ -353,7 +351,7 @@ defmodule OrbitalDynamics.CandidateRefresh.DownlinkCollectionLatencyObjectiveBui
         }
       ],
       errors: [],
-      assumptions: %{propagator: OrbitalDynamics.Propagators.TwoBody, outputs: [:access_windows]},
+      assumptions: %{propagator: Orbital.Astro.Propagators.TwoBody, outputs: [:access_windows]},
       metadata: %{}
     })
   end

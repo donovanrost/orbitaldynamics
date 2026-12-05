@@ -1,10 +1,10 @@
 defmodule OrbitalDynamics.Contracts.OptimizerObjectiveContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Artifact.CollectionValidation,
+  import Orbital.Artifact.CollectionValidation,
     only: [validate_numeric_map: 3, validate_rows: 4]
 
-  import OrbitalDynamics.Artifact.StableIdValidation,
+  import Orbital.Artifact.StableIdValidation,
     only: [
       validate_optional_stable_id_list: 4,
       validate_optional_stable_ids: 4,
@@ -12,7 +12,7 @@ defmodule OrbitalDynamics.Contracts.OptimizerObjectiveContracts do
       validate_stable_ids: 4
     ]
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation,
+  import Orbital.Artifact.PrimitiveValidation,
     only: [
       expect_equal: 5,
       expect_field_equals: 6,
@@ -29,7 +29,7 @@ defmodule OrbitalDynamics.Contracts.OptimizerObjectiveContracts do
       validate_string_list_items: 4
     ]
 
-  alias OrbitalDynamics.Artifact.CollectionAggregation
+  alias Orbital.Artifact.CollectionAggregation
 
   @objective_tradeoff_report_models [
     "ranked_timeline_score_term_tradeoffs",
@@ -468,7 +468,7 @@ defmodule OrbitalDynamics.Contracts.OptimizerObjectiveContracts do
     do: OrbitalDynamics.CampaignPlanner.objective_satisfaction_model_limits()
 
   defp ranking_comparison_model_limits,
-    do: OrbitalDynamics.Optimizer.Comparison.ranking_comparison_model_limits()
+    do: Orbital.Optimization.Comparison.ranking_comparison_model_limits()
 
   defp numeric_delta(left, right), do: CollectionAggregation.numeric_delta(left, right)
 

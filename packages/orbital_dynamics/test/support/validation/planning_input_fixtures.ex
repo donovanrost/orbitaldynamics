@@ -1,5 +1,6 @@
 defmodule OrbitalDynamics.Validation.PlanningInputFixtures do
-  alias OrbitalDynamics.{Environment, Validation}
+  alias Orbital.Astro.Environment
+  alias OrbitalDynamics.Validation
 
   def campaign_request_lint_fixture_observations do
     "campaign_request_lint.v1"

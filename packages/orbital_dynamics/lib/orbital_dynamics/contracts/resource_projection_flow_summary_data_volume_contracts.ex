@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Contracts.ResourceProjectionFlowSummaryDataVolumeContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Artifact.CollectionAggregation, only: [sorted_stable_values: 1]
+  import Orbital.Artifact.CollectionAggregation, only: [sorted_stable_values: 1]
 
   def evidence_count(flow_rows) do
     Enum.count(flow_rows, &is_number(Map.get(&1, "actual_data_volume_mb")))

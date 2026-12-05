@@ -4,7 +4,7 @@ defmodule OrbitalDynamics.Communications.StationCalendar.ReservationHoldImportRe
   @reservation_schema_contract "station_reservation_report.v1"
   @schema_contract "station_reservation_hold_import_readiness_summary.v1"
 
-  alias OrbitalDynamics.Artifact.Encoding
+  alias Orbital.Artifact.Encoding
   alias OrbitalDynamics.Communications.StationCalendar.ReservationSummaryValues
   alias OrbitalDynamics.Communications.StationCalendar.StationMatching
 

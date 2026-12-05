@@ -9,11 +9,11 @@ defmodule OrbitalWorkbench.Missions.Compiler do
 
   Orbits are circular sun-synchronous, which is what both the manifest and the planner accept.
   """
-  alias OrbitalDynamics.Epoch
-  alias OrbitalDynamics.Environment.SourceBoundProvider, as: Provider
-  alias OrbitalDynamics.Environment.CachedEnvironment
+  alias Orbital.Foundation.Epoch
+  alias Orbital.Astro.Environment.SourceBoundProvider, as: Provider
+  alias Orbital.Astro.Environment.CachedEnvironment
 
-  alias OrbitalDynamics.Quaternion, as: Q
+  alias Orbital.Foundation.Quaternion, as: Q
 
   @deg :math.pi() / 180
   @roll_reference [0, 0, 1]

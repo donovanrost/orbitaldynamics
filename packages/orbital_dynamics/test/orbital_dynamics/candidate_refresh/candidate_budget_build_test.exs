@@ -1,7 +1,10 @@
 defmodule OrbitalDynamics.CandidateRefresh.CandidateBudgetBuildTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{CandidateRefresh, Epoch, ResultSet, Schema}
+  alias OrbitalDynamics.CandidateRefresh
+  alias Orbital.Foundation.Epoch
+  alias Orbital.Studies.ResultSet
+  alias OrbitalDynamics.Schema
 
   test "does not score observations from duplicate target ids in refresh request" do
     artifact =
@@ -396,7 +399,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateBudgetBuildTest do
         }
       ],
       errors: [],
-      assumptions: %{propagator: OrbitalDynamics.Propagators.TwoBody, outputs: [:access_windows]},
+      assumptions: %{propagator: Orbital.Astro.Propagators.TwoBody, outputs: [:access_windows]},
       metadata: %{}
     })
   end
@@ -427,7 +430,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateBudgetBuildTest do
       trajectory_results: [],
       event_results: [duplicate_observation_result, duplicate_observation_result],
       errors: [],
-      assumptions: %{propagator: OrbitalDynamics.Propagators.TwoBody, outputs: [:visibility]},
+      assumptions: %{propagator: Orbital.Astro.Propagators.TwoBody, outputs: [:visibility]},
       metadata: %{}
     })
   end

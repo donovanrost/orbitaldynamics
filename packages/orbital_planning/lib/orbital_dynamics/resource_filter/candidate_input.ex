@@ -1,8 +1,8 @@
 defmodule OrbitalDynamics.ResourceFilter.CandidateInput do
   @moduledoc false
 
-  alias OrbitalDynamics.Artifact.Encoding
-  alias OrbitalDynamics.ContactDirection
+  alias Orbital.Artifact.Encoding
+  alias Orbital.Foundation.ContactDirection
 
   @candidate_stable_identity_fields ~w(
     scenario_id
