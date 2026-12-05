@@ -185,3 +185,14 @@ Append entries in the format given in AGENT_GUIDE.md.
 ## DEC-E3-4: The campaign environment table stays under `data/` (not priv) and is still addressed by `__DIR__`-relative path
 - Context: AGENT_GUIDE prefers app_dir/priv for runtime reads. The path is compile-time (`Path.expand(..., __DIR__)`), pre-existing; moving to priv would change the recorded artifact path semantics further.
 - Choice: moved `data/environment/` to orbital_astro as is; a follow-up can convert to priv + app_dir.
+
+## DEC-E4b-1: ValidationEnvelope moved to the artifact kernel
+- Context: C1 left `Schema.Report` in the top package because it needs `Optimizer.LocalSearchCertificate.ValidationEnvelope`. The module only fits issue lists under `JsonSafety` limits and depends only on `JsonSafety` and `PrimitiveValidation`.
+- Choice: moved to `packages/orbital_artifact/lib/orbital_dynamics/artifact/validation_envelope.ex` as `OrbitalDynamics.Artifact.ValidationEnvelope` (rename map: `Orbital.Artifact.ValidationEnvelope`). Callers in optimization, `Schema.Report` and `ArtifactObservations.LocalSearchOptimizationCertificate` repointed.
+- Consequence: `Schema.Report` no longer depends on the optimizer namespace for this; it can move to the kernel in a later node.
+
+## DEC-E4b-2: orbital_optimization deps are artifact, astro, foundation
+- Context: brief said `--deps orbital_astro`; moved code uses `Artifact.*` and `Arguments`/`Maneuver.ImpulsiveBurn` (foundation). Declared directly in mix.exs and packages.exs. Residual orbital_core does not depend on optimization; planning and dynamics do.
+
+## DEC-E4b-3: no optimizer/search tests moved from the top package
+- All four optimizer test files and the certificate fixture test in orbital_dynamics use `OrbitalDynamics.Schema`, `Validation`, `CampaignPlanner` or other top-package modules, so they stay. The three search tests (already in residual core) moved.

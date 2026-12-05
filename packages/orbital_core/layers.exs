@@ -15,13 +15,5 @@
        "orbital_dynamics/model_validation",
        "orbital_dynamics/orbit_data"
      ]
-   ]},
-  # Search and optimization.
-  {:analysis,
-   [
-     paths: [
-       "orbital_dynamics/optimizer",
-       "orbital_dynamics/search"
-     ]
    ]}
 ]

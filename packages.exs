@@ -37,11 +37,18 @@
   {:orbital_mission_analysis, deps: [:orbital_artifact, :orbital_events]},
   {:orbital_mission_reference, deps: [:orbital_mission_analysis, :orbital_reflector]},
   {:orbital_mission_verification, deps: [:orbital_foundation]},
-  {:orbital_optimization, deps: [:orbital_astro]},
+  {:orbital_optimization, deps: [:orbital_artifact, :orbital_astro, :orbital_foundation]},
   {:orbital_orbit_data, deps: [:orbital_astro]},
   {:orbital_planning,
    legacy: true,
-   deps: [:orbital_artifact, :orbital_astro, :orbital_core, :orbital_events, :orbital_foundation],
+   deps: [
+     :orbital_artifact,
+     :orbital_astro,
+     :orbital_core,
+     :orbital_events,
+     :orbital_foundation,
+     :orbital_optimization
+   ],
    transitional: [
      {:orbital_mission_reference, "removed by F-nodes (command_delivery_test moves)"},
      {:orbital_mission_verification, "removed by F-nodes (command_delivery_test moves)"}

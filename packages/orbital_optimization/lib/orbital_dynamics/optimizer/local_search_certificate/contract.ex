@@ -8,7 +8,8 @@ defmodule OrbitalDynamics.Optimizer.LocalSearchCertificate.Contract do
 
   @behaviour OrbitalDynamics.Artifact.Contract
 
-  alias OrbitalDynamics.Optimizer.LocalSearchCertificate.{ContractChecks, ValidationEnvelope}
+  alias OrbitalDynamics.Artifact.ValidationEnvelope
+  alias OrbitalDynamics.Optimizer.LocalSearchCertificate.ContractChecks
 
   @impl true
   def contracts do
