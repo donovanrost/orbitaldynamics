@@ -6,6 +6,7 @@ root="$(cd "$(dirname "$0")/../../.." && pwd)"
 n="$1"; mod="$2"; out="$3"
 tmp="$(mktemp -d)"
 cd "$root/packages/orbital_dynamics"
+mix compile >/dev/null 2>&1
 mix run ../../refactor/scripts/C2/dump_contract.exs "$n" > "$tmp/c.json"
 python3 -I ../../refactor/scripts/C2/schema_to_spec.py --contract "$tmp/c.json" \
   --schema "schemas/$n.schema.json" --module "$mod" --out "$out" > /dev/null

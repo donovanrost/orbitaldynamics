@@ -4,7 +4,6 @@ defmodule OrbitalDynamics.Schema.JsonSchemaPropertyRouter do
     CampaignArtifactPropertyRouter,
     CandidateRefreshReportJsonSchema,
     CandidateRefreshPropertyRouter,
-    ContactPlanningPropertyRouter,
     ExecutionArtifactPropertyRouter,
     FilterResourcePropertyRouter,
     ReferencePolicyPropertyRouter,
@@ -188,14 +187,6 @@ defmodule OrbitalDynamics.Schema.JsonSchemaPropertyRouter do
     OrbitalDynamics.Contracts.DownlinkLinkBudgetJsonSchema.property(field,
       stable_id_pattern: context_value(context, :stable_id_pattern)
     )
-  end
-
-  def property(field, "contact_intent.v1" = contract_name, contract, context) do
-    ContactPlanningPropertyRouter.property(field, contract_name, contract, context)
-  end
-
-  def property(field, "contact_intent_summary.v1" = contract_name, contract, context) do
-    ContactPlanningPropertyRouter.property(field, contract_name, contract, context)
   end
 
   def property(field, "approval_requirement.v1" = contract_name, contract, context) do
