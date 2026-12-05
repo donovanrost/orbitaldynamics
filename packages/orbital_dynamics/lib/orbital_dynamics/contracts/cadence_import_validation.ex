@@ -4,7 +4,6 @@ defmodule OrbitalDynamics.Contracts.CadenceImportValidation do
   alias OrbitalDynamics.Contracts.{
     CadenceImportCapabilityContext,
     CadenceImportManifestContracts,
-    CadenceImportRegistryContracts,
     CadenceImportRowCallbacks,
     CadenceImportRowContracts,
     CadenceImportRowHandoffCallbacks,
@@ -37,6 +36,15 @@ defmodule OrbitalDynamics.Contracts.CadenceImportValidation do
 
     issues
     |> PrimitiveValidation.require_fields(path, manifest, manifest_required_fields())
+    |> validate_manifest_semantics(path, manifest)
+  end
+
+  @doc """
+  The checks of `cadence_import_manifest.v1` that `CadenceImport.ManifestSpec` does not derive
+  (required fields and the field types are declared by the spec).
+  """
+  def validate_manifest_semantics(issues, path, manifest) do
+    issues
     |> OrbitalDynamics.Contracts.AuthorityContextContracts.validate_cadence_import_manifest_boundary(
       path,
       manifest
@@ -221,7 +229,7 @@ defmodule OrbitalDynamics.Contracts.CadenceImportValidation do
   end
 
   defp manifest_required_fields do
-    CadenceImportRegistryContracts.contracts()
+    OrbitalDynamics.CadenceImport.ManifestSpec.contracts()
     |> Map.fetch!(@cadence_import_manifest)
     |> Map.fetch!("required_fields")
   end

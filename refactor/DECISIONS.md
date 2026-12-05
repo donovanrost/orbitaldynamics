@@ -405,3 +405,19 @@ The generator reads the exported schema, which was typed by the global `FieldTyp
 
 ## DEC-D2a-4: moved hooks
 - `Families.QualityGate.Summaries`, `Families.ProviderCounteroffer.Summaries`, `Families.StationReservation.HoldSummary` (1.1K lines) are summary-to-report conversions moved from `candidate_refresh/source_reports/`; they are hooks named by `{:fun, ...}` rules and belong with the summary readers D2b handles.
+
+## DEC-C5g-1: C5g schema fixes found by the equivalence harness
+- `operational_readiness_report.v1.assumptions` is an array of strings (the exported schema said `object`, a FieldTypeHints default; real artifacts and the validator hold a list). Parents that embed it (`$defs` of campaign_plan, campaign_repair, quality_gate_report, validation_safety_case_summary, ...) follow.
+- `timeline_feedback_report.v1` `operational_feedback_provenance.sources[].feedback_trust_boundaries` is `{metric => {key => [source]}}` (schema said `{metric => [source]}`).
+- `execution_report.v1.status` is exported as an enum of the validator's statuses (old schema `string`; the validator already enforced them).
+- All 13 generated schemas gain the `schema_contract` description (DEC-C5b-2).
+
+## DEC-C5g-2: embedded evidence is carried as schema data, not derived checks
+- Product code embeds copies of source rows in review artifacts (a feedback row's `planned_activity` / `realized_activity` keep malformed provider inputs "for review"; package and manifest rows embed `source_*` rows, approval requirements, hold id maps, ...). The exported schemas advertise detailed shapes for them that the hand-written validators never enforced, and ~100 product-built artifacts in the existing tests violate them (missing `scenario_id`, non-string results, maps typed as lists, ...). Deriving those checks would reject them.
+- So `operator_review_package.v1` and `cadence_import_manifest.v1` declare `rows` as `:list` with the old `rows` schema as exported data (`rows.schema.json`, same precedent as C5e `source_reports.schema.json`), and `timeline_feedback_report.v1` declares a row's `planned_activity` / `realized_activity` as `:map` with their old schema (`*.schema.json`). The exported schema files are unchanged by this; the row validators (reached through the bridge) remain the enforcement. Splitting the row validators and turning this data back into declarations is C6 work (it needs the products fixed first or the schema weakened deliberately).
+
+## DEC-C5g-3: bridges, and entry points that skip derived checks
+- Specs for the 14 artifacts live in `contracts/<name>_spec/` (contracts layer, upward bridges like C5e), registered in `CentralCatalog`; the one fragment shared by two specs is `OrbitalDynamics.Contracts.OperationalFragments.NonPassedGates`.
+- The remaining checks are reached through new "semantics" entry points that skip the `require_fields` step the spec derives (`CadenceImportValidation.validate_manifest_semantics`, `OperatorReviewValidation.validate_package_semantics`, `TimelineFeedbackReportValidation.validate_semantics`); the full entry points are unchanged because unconverted campaign validators embed them (C5e precedent). `execution_report.v1` is not bridged: its validator was reduced to `ExecutionReportContracts.validate_semantics/3` (model limits, resumability/checkpoint plan, count identities).
+- `timeline_feedback_report.operator_review_package` is a `contract("operator_review_package.v1")` field; the bridge no longer calls `OperatorReviewValidation`. The full `TimelineFeedbackReportValidation.validate/3` (used by campaign validators) still does.
+- The model-limit functions of `OperationalReadinessValidation` moved to `OperationalReadinessCapabilityContext` (they are the spec's limit sources).

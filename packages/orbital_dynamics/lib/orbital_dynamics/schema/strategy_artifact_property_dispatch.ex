@@ -4,8 +4,7 @@ defmodule OrbitalDynamics.Schema.StrategyArtifactPropertyDispatch do
   alias OrbitalDynamics.Schema.{
     BranchComparisonReportJsonSchema,
     CampaignStrategyJsonSchema,
-    StrategyBranchJsonSchema,
-    StrategyRecommendationJsonSchema
+    StrategyBranchJsonSchema
   }
 
   def branch(
@@ -34,37 +33,6 @@ defmodule OrbitalDynamics.Schema.StrategyArtifactPropertyDispatch do
         approval_requirement_schema: approval_requirement_schema,
         numeric_map_schema: numeric_map_schema,
         policy_decision_schema: policy_decision_schema
-      ),
-      default_property
-    )
-  end
-
-  def recommendation(
-        field,
-        contract_name,
-        contract,
-        default_property,
-        {
-          schema_contract,
-          stable_id_pattern,
-          tradeoff_schema,
-          explanation_schema,
-          risk_schema,
-          approval_requirement_schema
-        }
-      ) do
-    dispatch(
-      field,
-      contract_name,
-      contract,
-      &StrategyRecommendationJsonSchema.property_field?/1,
-      StrategyRecommendationJsonSchema.property_fun_from_context(
-        schema_contract: schema_contract,
-        stable_id_pattern: stable_id_pattern,
-        tradeoff_schema: tradeoff_schema,
-        explanation_schema: explanation_schema,
-        risk_schema: risk_schema,
-        approval_requirement_schema: approval_requirement_schema
       ),
       default_property
     )

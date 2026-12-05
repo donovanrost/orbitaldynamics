@@ -868,7 +868,7 @@ defmodule OrbitalDynamics.Schema.OperatorReviewContractsTest do
 
     assert Enum.any?(
              invalid_provider_request_status_report["errors"],
-             &(&1["path"] == "$.provider_reservation_request_status_counts")
+             &String.starts_with?(&1["path"], "$.provider_reservation_request_status_counts")
            )
 
     invalid_resource_blocked_ids =

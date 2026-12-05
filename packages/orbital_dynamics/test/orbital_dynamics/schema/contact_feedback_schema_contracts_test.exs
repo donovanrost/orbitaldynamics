@@ -563,6 +563,7 @@ defmodule OrbitalDynamics.Schema.ContactFeedbackSchemaContractsTest do
              "properties",
              "feedback_trust_boundaries",
              "additionalProperties",
+             "additionalProperties",
              "items",
              "type"
            ]) == "string"

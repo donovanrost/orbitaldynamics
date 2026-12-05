@@ -7,7 +7,6 @@ defmodule OrbitalDynamics.Schema.JsonSchemaPropertyRouter do
     ExecutionArtifactPropertyRouter,
     FilterResourcePropertyRouter,
     ReferencePolicyPropertyRouter,
-    ResultArtifactPropertyRouter,
     StrategyPlanningPropertyRouter,
     TimelineReportPropertyRouter,
     ValidationPropertyRouter
@@ -78,10 +77,6 @@ defmodule OrbitalDynamics.Schema.JsonSchemaPropertyRouter do
     )
   end
 
-  def property(field, "timeline_feedback_report.v1" = contract_name, contract, context) do
-    TimelineReportPropertyRouter.property(field, contract_name, contract, context)
-  end
-
   def property(field, "timeline_integrity_report.v1" = contract_name, contract, context) do
     TimelineReportPropertyRouter.property(field, contract_name, contract, context)
   end
@@ -112,16 +107,6 @@ defmodule OrbitalDynamics.Schema.JsonSchemaPropertyRouter do
     TimelineReportPropertyRouter.property(field, contract_name, contract, context)
   end
 
-  def property(field, "execution_report.v1" = contract_name, contract, context) do
-    ResultArtifactPropertyRouter.property(
-      field,
-      contract_name,
-      contract,
-      context,
-      fn embedded_contract_name -> embedded(embedded_contract_name, context) end
-    )
-  end
-
   def property(field, "downlink_link_budget.v1", _contract, context) do
     OrbitalDynamics.Contracts.DownlinkLinkBudgetJsonSchema.property(field,
       stable_id_pattern: context_value(context, :stable_id_pattern)
@@ -150,10 +135,6 @@ defmodule OrbitalDynamics.Schema.JsonSchemaPropertyRouter do
   end
 
   def property(field, "optimizer_contract.v1" = contract_name, contract, context) do
-    StrategyPlanningPropertyRouter.property(field, contract_name, contract, context)
-  end
-
-  def property(field, "strategy_recommendation.v1" = contract_name, contract, context) do
     StrategyPlanningPropertyRouter.property(field, contract_name, contract, context)
   end
 
@@ -342,63 +323,7 @@ defmodule OrbitalDynamics.Schema.JsonSchemaPropertyRouter do
   end
 
   def property(field, contract_name, contract, context)
-      when contract_name in [
-             "operational_import_eligibility_summary.v1",
-             "operational_readiness_gate_summary.v1",
-             "operational_execution_boundary_summary.v1"
-           ] do
-    OrbitalDynamics.Schema.OperationalPropertyRouter.property(
-      field,
-      contract_name,
-      contract,
-      context
-    )
-  end
-
-  def property(field, contract_name, contract, context)
-      when contract_name in ["operational_quality_gate_summary.v1", "quality_gate_report.v1"] do
-    OrbitalDynamics.Schema.OperationalPropertyRouter.property(
-      field,
-      contract_name,
-      contract,
-      context
-    )
-  end
-
-  def property(field, contract_name, contract, context)
-      when contract_name in [
-             "operational_quality_gate_unavailable_resource_summary.v1",
-             "operational_quality_gate_operator_training_summary.v1",
-             "operational_quality_gate_schema_validation_summary.v1",
-             "operational_quality_gate_import_readiness_summary.v1"
-           ] do
-    OrbitalDynamics.Schema.OperationalPropertyRouter.property(
-      field,
-      contract_name,
-      contract,
-      context
-    )
-  end
-
-  def property(field, "operational_readiness_report.v1" = contract_name, contract, context) do
-    OrbitalDynamics.Schema.OperationalPropertyRouter.property(
-      field,
-      contract_name,
-      contract,
-      context
-    )
-  end
-
-  def property(field, "operator_review_package.v1" = contract_name, contract, context) do
-    OrbitalDynamics.Schema.OperationalPropertyRouter.property(
-      field,
-      contract_name,
-      contract,
-      context
-    )
-  end
-
-  def property(field, "cadence_import_manifest.v1" = contract_name, contract, context) do
+      when contract_name in ["quality_gate_report.v1"] do
     OrbitalDynamics.Schema.OperationalPropertyRouter.property(
       field,
       contract_name,

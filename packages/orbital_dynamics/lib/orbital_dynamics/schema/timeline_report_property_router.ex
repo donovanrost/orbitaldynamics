@@ -6,22 +6,6 @@ defmodule OrbitalDynamics.Schema.TimelineReportPropertyRouter do
   import OrbitalDynamics.Schema.JsonSchemaPropertySupport,
     only: [context_value: 2, fallback: 4, provider: 3]
 
-  def property(field, "timeline_feedback_report.v1" = contract_name, contract, context) do
-    OrbitalDynamics.Schema.TimelineReportPropertyDispatch.feedback(
-      field,
-      contract_name,
-      contract,
-      fn arg1, arg2, arg3 -> fallback(arg1, arg2, arg3, context) end,
-      {fn -> provider(context, :timeline_feedback_row_json_schema, []) end,
-       fn -> provider(context, :timeline_feedback_report_model_limits, []) end,
-       fn -> provider(context, :timeline_feedback_capabilities, []) end,
-       fn -> provider(context, :operational_feedback_json_schema, []) end,
-       fn ->
-         provider(context, :timeline_feedback_operational_feedback_provenance_json_schema, [])
-       end}
-    )
-  end
-
   def property(field, "timeline_integrity_report.v1" = contract_name, contract, context) do
     OrbitalDynamics.Schema.TimelineReportPropertyDispatch.integrity(
       field,
