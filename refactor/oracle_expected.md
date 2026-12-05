@@ -107,3 +107,10 @@ Every intentional change to artifact/report content, by node. tools/oracle diff 
 ## C7: candidate-refresh policy fingerprint and refresh id
 - Artifacts affected: `study_results/validation_reference_fixtures.json` (fixture `candidate_refresh_execution.v1`: `policy_fingerprint`, `refresh_id`), plus any study result that embeds the candidate-refresh execution policy fingerprint.
 - Change: the executable-module hash of `Orbital.Events.EventTiming` changed because its Orekit access contract moved to `Orbital.Evidence.AccessTimingContract`. Values updated in the fixture and the checked-in report; all other 211-fixture report content is byte-identical.
+
+## C5g (retroactive, found at M2): error paths of the embedded execution report
+- Artifacts affected: `validation/generated/ground_track_crossings.json` (`errors[].path`, `remediation[].path`).
+- Change: the failing paths read `$.execution_report.node_distribution` and `$.execution_report.scenario_count` instead of `$.node_distribution` / `$.scenario_count`. Same two errors, same messages (BUG-M2-3).
+
+## M2: nothing new
+- M2 changes no artifact. See refactor/milestones/M2.md for the reconciliation.
