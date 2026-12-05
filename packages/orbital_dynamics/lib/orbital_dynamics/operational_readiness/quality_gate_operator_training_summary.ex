@@ -1,6 +1,7 @@
 defmodule OrbitalDynamics.OperationalReadiness.QualityGateOperatorTrainingSummary do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
   @schema_contract "operational_quality_gate_operator_training_summary.v1"
 
   def build(%{} = quality_gate_report) do
@@ -67,7 +68,7 @@ defmodule OrbitalDynamics.OperationalReadiness.QualityGateOperatorTrainingSummar
         "quality_gate_operator_training_summary_does_not_approve_or_import"
       ]
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp operator_training_rows(rows) do
@@ -146,11 +147,5 @@ defmodule OrbitalDynamics.OperationalReadiness.QualityGateOperatorTrainingSummar
     |> Enum.reject(&is_nil/1)
     |> Enum.uniq()
     |> Enum.sort()
-  end
-
-  defp compact_map(map) do
-    map
-    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
-    |> Map.new()
   end
 end

@@ -1,6 +1,7 @@
 defmodule OrbitalDynamics.OperationalReadiness.QualityGateRow do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
   alias OrbitalDynamics.OperationalReadiness.AvailabilityReasons
 
   alias OrbitalDynamics.OperationalReadiness.AdapterBoundaryGate
@@ -32,7 +33,7 @@ defmodule OrbitalDynamics.OperationalReadiness.QualityGateRow do
       "source_operational_readiness_gate" => gate
     }
     |> Map.merge(context(gate))
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp context(%{"id" => "resource_availability"} = gate) do
@@ -106,11 +107,5 @@ defmodule OrbitalDynamics.OperationalReadiness.QualityGateRow do
     |> Enum.reject(&is_nil/1)
     |> Enum.uniq()
     |> Enum.sort()
-  end
-
-  defp compact_map(map) do
-    map
-    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
-    |> Map.new()
   end
 end

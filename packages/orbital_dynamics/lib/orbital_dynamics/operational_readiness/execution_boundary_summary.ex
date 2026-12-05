@@ -1,6 +1,7 @@
 defmodule OrbitalDynamics.OperationalReadiness.ExecutionBoundarySummary do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
   alias OrbitalDynamics.OperationalReadiness.GateSummary
 
   def build(report, schema_contract) do
@@ -47,17 +48,11 @@ defmodule OrbitalDynamics.OperationalReadiness.ExecutionBoundarySummary do
         "operational_execution_boundary_summary_does_not_execute_or_import"
       ]
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   def boundary("importable"), do: "adapter_handoff_only"
   def boundary("review_only"), do: "operator_review_required_before_import"
   def boundary("analysis_only"), do: "analysis_only_not_for_execution"
   def boundary("blocked"), do: "blocked_not_for_import_or_execution"
-
-  defp compact_map(map) do
-    map
-    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
-    |> Map.new()
-  end
 end

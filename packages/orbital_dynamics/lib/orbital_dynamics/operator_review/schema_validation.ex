@@ -1,8 +1,16 @@
 defmodule OrbitalDynamics.OperatorReview.SchemaValidation do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   import OrbitalDynamics.OperatorReview.RowSupport,
-    only: [build_package: 4, compact_map: 1, encode_value: 1, review_id: 1, stringify_keys: 1]
+    only: [
+      stable_id_fragment: 1,
+      build_package: 4,
+      compact_map: 1,
+      review_id: 1,
+      stringify_keys: 1
+    ]
 
   def report_package(report) do
     {rows, source_artifact_id, provenance} = report_package_input(report)
@@ -337,7 +345,7 @@ defmodule OrbitalDynamics.OperatorReview.SchemaValidation do
 
     report
     |> Map.put("source", "preserved_schema_validation_review_rows")
-    |> maybe_put("provenance", Map.get(artifact, "provenance"))
+    |> Encoding.maybe_put("provenance", Map.get(artifact, "provenance"))
     |> compact_map()
   end
 
@@ -468,28 +476,4 @@ defmodule OrbitalDynamics.OperatorReview.SchemaValidation do
 
     "#{contract} #{severity} at #{path}: #{message}"
   end
-
-  defp stable_id_fragment(nil), do: nil
-
-  defp stable_id_fragment(value) when is_binary(value) do
-    value
-    |> String.replace(~r/[^A-Za-z0-9._:@-]/, "_")
-    |> String.trim("_")
-    |> case do
-      "" ->
-        "root"
-
-      fragment ->
-        if Regex.match?(~r/^[A-Za-z0-9]/, fragment) do
-          fragment
-        else
-          "path:#{fragment}"
-        end
-    end
-  end
-
-  defp stable_id_fragment(value), do: encode_value(value)
-
-  defp maybe_put(map, _key, nil), do: map
-  defp maybe_put(map, key, value), do: Map.put(map, key, value)
 end

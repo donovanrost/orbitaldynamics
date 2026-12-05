@@ -4,7 +4,7 @@ defmodule OrbitalDynamics.OperatorReview.RealizedStateSnapshot do
   import OrbitalDynamics.OperatorReview.RowSupport, only: [build_package: 4]
 
   alias OrbitalDynamics.OperatorReview.TimelineFeedback
-  alias OrbitalDynamics.OperatorReview.ValueEncoding
+  alias Orbital.Artifact.Encoding
 
   def package(snapshot) do
     {rows, source_artifact_id, provenance} = package_input(snapshot)
@@ -13,7 +13,7 @@ defmodule OrbitalDynamics.OperatorReview.RealizedStateSnapshot do
   end
 
   def package_input(snapshot) do
-    snapshot = ValueEncoding.stringify_keys(snapshot || %{})
+    snapshot = Encoding.stringify_keys(snapshot || %{})
 
     {
       review_rows(snapshot, "realized_state_snapshot.activities"),
@@ -33,7 +33,7 @@ defmodule OrbitalDynamics.OperatorReview.RealizedStateSnapshot do
   end
 
   def source_rows(%{} = snapshot, source) do
-    snapshot = ValueEncoding.stringify_keys(snapshot)
+    snapshot = Encoding.stringify_keys(snapshot)
 
     snapshot
     |> review_rows("#{source}.activities")

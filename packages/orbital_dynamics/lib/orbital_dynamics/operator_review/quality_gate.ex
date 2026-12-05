@@ -1,6 +1,7 @@
 defmodule OrbitalDynamics.OperatorReview.QualityGate do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
   alias OrbitalDynamics.OperatorReview.CandidateRefreshWalk
 
   import OrbitalDynamics.OperatorReview.RowSupport,
@@ -202,7 +203,7 @@ defmodule OrbitalDynamics.OperatorReview.QualityGate do
       "assumptions" => summary["assumptions"],
       "rows" => quality_gate_summary_rows(summary)
     }
-    |> maybe_put("provenance", summary["provenance"])
+    |> Encoding.maybe_put("provenance", summary["provenance"])
     |> compact_map()
   end
 
@@ -833,11 +834,18 @@ defmodule OrbitalDynamics.OperatorReview.QualityGate do
 
   defp quality_gate_summary_values(%{} = values_by_key, key) do
     values_by_key
-    |> Map.get(key, Map.get(values_by_key, String.to_atom(key), []))
+    |> Map.get_lazy(key, fn -> atom_keyed_value(values_by_key, key) end)
     |> quality_gate_import_readiness_values()
   end
 
   defp quality_gate_summary_values(_values_by_key, _key), do: []
+
+  defp atom_keyed_value(values_by_key, key) do
+    Enum.find_value(values_by_key, [], fn
+      {atom, value} when is_atom(atom) -> if Atom.to_string(atom) == key, do: value
+      _entry -> nil
+    end)
+  end
 
   defp quality_gate_import_readiness_values(values) when is_list(values), do: values
   defp quality_gate_import_readiness_values(_values), do: []
@@ -1104,9 +1112,6 @@ defmodule OrbitalDynamics.OperatorReview.QualityGate do
   end
 
   def source_report_rows(_report, _source), do: []
-
-  defp maybe_put(map, _key, nil), do: map
-  defp maybe_put(map, key, value), do: Map.put(map, key, value)
 
   defp numeric_or_nil(value) when is_integer(value) or is_float(value), do: value * 1.0
 

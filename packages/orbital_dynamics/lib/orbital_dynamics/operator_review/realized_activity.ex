@@ -4,7 +4,7 @@ defmodule OrbitalDynamics.OperatorReview.RealizedActivity do
   import OrbitalDynamics.OperatorReview.RowSupport, only: [build_package: 4]
 
   alias OrbitalDynamics.OperatorReview.TimelineFeedback
-  alias OrbitalDynamics.OperatorReview.ValueEncoding
+  alias Orbital.Artifact.Encoding
 
   def package(activity) do
     {rows, source_artifact_id, provenance} = package_input(activity)
@@ -13,7 +13,7 @@ defmodule OrbitalDynamics.OperatorReview.RealizedActivity do
   end
 
   def package_input(activity) do
-    activity = ValueEncoding.stringify_keys(activity || %{})
+    activity = Encoding.stringify_keys(activity || %{})
 
     report =
       OrbitalDynamics.TimelineFeedback.reconciliation([], [activity])

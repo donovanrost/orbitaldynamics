@@ -1,6 +1,7 @@
 defmodule OrbitalDynamics.OperatorReview.StationCalendar do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
   alias OrbitalDynamics.OperatorReview.CandidateRefreshWalk
 
   alias OrbitalDynamics.CampaignEvidence.Families.StationCalendar.ProviderContentionReviewRows,
@@ -11,9 +12,9 @@ defmodule OrbitalDynamics.OperatorReview.StationCalendar do
 
   import OrbitalDynamics.OperatorReview.RowSupport,
     only: [
+      stable_id_fragment: 1,
       build_package: 4,
       compact_map: 1,
-      encode_value: 1,
       matched_policy_escalation: 1,
       review_id: 1,
       stringify_keys: 1
@@ -333,34 +334,13 @@ defmodule OrbitalDynamics.OperatorReview.StationCalendar do
 
   def source_report_rows(_report, _source), do: []
 
-  defp stable_id_fragment(nil), do: nil
-
-  defp stable_id_fragment(value) when is_binary(value) do
-    value
-    |> String.replace(~r/[^A-Za-z0-9._:@-]/, "_")
-    |> String.trim("_")
-    |> case do
-      "" ->
-        "root"
-
-      fragment ->
-        if Regex.match?(~r/^[A-Za-z0-9]/, fragment) do
-          fragment
-        else
-          "path:#{fragment}"
-        end
-    end
-  end
-
-  defp stable_id_fragment(value), do: encode_value(value)
-
   def provider_counteroffer_duration_delta(row) do
-    with start when is_number(start) <- numeric_or_nil(row["starts_at_s"]),
-         finish when is_number(finish) <- numeric_or_nil(row["ends_at_s"]),
+    with start when is_number(start) <- Encoding.numeric_or_nil(row["starts_at_s"]),
+         finish when is_number(finish) <- Encoding.numeric_or_nil(row["ends_at_s"]),
          counter_start when is_number(counter_start) <-
-           numeric_or_nil(row["provider_counteroffer_starts_at_s"]),
+           Encoding.numeric_or_nil(row["provider_counteroffer_starts_at_s"]),
          counter_finish when is_number(counter_finish) <-
-           numeric_or_nil(row["provider_counteroffer_ends_at_s"]) do
+           Encoding.numeric_or_nil(row["provider_counteroffer_ends_at_s"]) do
       counter_finish - counter_start - (finish - start)
     else
       _value -> nil
@@ -368,27 +348,16 @@ defmodule OrbitalDynamics.OperatorReview.StationCalendar do
   end
 
   def numeric_delta(left, right) do
-    with left when is_number(left) <- numeric_or_nil(left),
-         right when is_number(right) <- numeric_or_nil(right) do
+    with left when is_number(left) <- Encoding.numeric_or_nil(left),
+         right when is_number(right) <- Encoding.numeric_or_nil(right) do
       left - right
     else
       _value -> nil
     end
   end
 
-  defp numeric_or_nil(value) when is_integer(value) or is_float(value), do: value * 1.0
-
-  defp numeric_or_nil(value) when is_binary(value) do
-    case Float.parse(String.trim(value)) do
-      {number, ""} -> number
-      _other -> nil
-    end
-  end
-
-  defp numeric_or_nil(_value), do: nil
-
   defp positive_report_count?(summary, field) do
-    case numeric_or_nil(summary[field]) do
+    case Encoding.numeric_or_nil(summary[field]) do
       nil -> false
       value -> value > 0
     end

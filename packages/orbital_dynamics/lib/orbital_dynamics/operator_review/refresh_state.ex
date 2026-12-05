@@ -2,7 +2,13 @@ defmodule OrbitalDynamics.OperatorReview.RefreshState do
   @moduledoc false
 
   import OrbitalDynamics.OperatorReview.RowSupport,
-    only: [build_package: 4, compact_map: 1, encode_value: 1, review_id: 1, stringify_keys: 1]
+    only: [
+      stable_id_fragment: 1,
+      build_package: 4,
+      compact_map: 1,
+      review_id: 1,
+      stringify_keys: 1
+    ]
 
   def freshness_package(report) do
     {rows, source_artifact_id, provenance} = freshness_package_input(report)
@@ -293,25 +299,4 @@ defmodule OrbitalDynamics.OperatorReview.RefreshState do
 
   defp refresh_budget_review_reason(_report, _dropped_count, _invalid_policy?),
     do: "candidate refresh budget requires review"
-
-  defp stable_id_fragment(nil), do: nil
-
-  defp stable_id_fragment(value) when is_binary(value) do
-    value
-    |> String.replace(~r/[^A-Za-z0-9._:@-]/, "_")
-    |> String.trim("_")
-    |> case do
-      "" ->
-        "root"
-
-      fragment ->
-        if Regex.match?(~r/^[A-Za-z0-9]/, fragment) do
-          fragment
-        else
-          "path:#{fragment}"
-        end
-    end
-  end
-
-  defp stable_id_fragment(value), do: encode_value(value)
 end

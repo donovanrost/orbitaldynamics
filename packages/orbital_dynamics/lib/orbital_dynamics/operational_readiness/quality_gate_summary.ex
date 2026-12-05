@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.OperationalReadiness.QualityGateSummary do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias OrbitalDynamics.OperationalReadiness.{ExecutionBoundarySummary, GateSummary}
 
   @schema_contract "operational_quality_gate_summary.v1"
@@ -8,7 +10,7 @@ defmodule OrbitalDynamics.OperationalReadiness.QualityGateSummary do
   def schema_contract, do: @schema_contract
 
   def build(%{} = quality_gate_report) do
-    report = stringify_keys(quality_gate_report)
+    report = Encoding.stringify_keys(quality_gate_report)
     rows = rows(report)
     non_passed_rows = Enum.reject(rows, &(&1["status"] == "passed"))
     import_classification = import_classification(rows)
@@ -116,17 +118,4 @@ defmodule OrbitalDynamics.OperationalReadiness.QualityGateSummary do
     |> Enum.uniq()
     |> Enum.sort()
   end
-
-  defp stringify_keys(%{} = map) do
-    Map.new(map, fn {key, value} -> {encode_value(key), stringify_keys(value)} end)
-  end
-
-  defp stringify_keys(values) when is_list(values), do: Enum.map(values, &stringify_keys/1)
-  defp stringify_keys(value), do: encode_value(value)
-
-  defp encode_value(nil), do: nil
-  defp encode_value(value) when is_boolean(value), do: value
-  defp encode_value(:null), do: nil
-  defp encode_value(value) when is_atom(value), do: Atom.to_string(value)
-  defp encode_value(value), do: value
 end

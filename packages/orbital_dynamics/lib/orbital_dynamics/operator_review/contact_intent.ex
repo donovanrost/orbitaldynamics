@@ -6,6 +6,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactIntent do
 
   import OrbitalDynamics.OperatorReview.RowSupport,
     only: [
+      stable_id_fragment: 1,
       build_package: 4,
       compact_map: 1,
       encode_value: 1,
@@ -473,27 +474,6 @@ defmodule OrbitalDynamics.OperatorReview.ContactIntent do
        do: [encode_value(result)]
 
   defp provider_result_values(_result), do: []
-
-  defp stable_id_fragment(nil), do: nil
-
-  defp stable_id_fragment(value) when is_binary(value) do
-    value
-    |> String.replace(~r/[^A-Za-z0-9._:@-]/, "_")
-    |> String.trim("_")
-    |> case do
-      "" ->
-        "root"
-
-      fragment ->
-        if Regex.match?(~r/^[A-Za-z0-9]/, fragment) do
-          fragment
-        else
-          "path:#{fragment}"
-        end
-    end
-  end
-
-  defp stable_id_fragment(value), do: encode_value(value)
 
   def provider_result_artifact_value(nil), do: nil
 

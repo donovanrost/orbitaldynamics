@@ -1,6 +1,7 @@
 defmodule OrbitalDynamics.OperationalReadiness.QualityGateSchemaValidationSummary do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
   alias OrbitalDynamics.OperationalReadiness.EvidenceNormalization
 
   @schema_contract "operational_quality_gate_schema_validation_summary.v1"
@@ -64,7 +65,7 @@ defmodule OrbitalDynamics.OperationalReadiness.QualityGateSchemaValidationSummar
         "quality_gate_schema_validation_summary_does_not_approve_or_import"
       ]
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp schema_validation_rows(rows) do
@@ -162,10 +163,4 @@ defmodule OrbitalDynamics.OperationalReadiness.QualityGateSchemaValidationSummar
 
   defp map_value_count(counts), do: EvidenceNormalization.map_value_count(counts)
   defp integer_value(value), do: EvidenceNormalization.integer_value(value)
-
-  defp compact_map(map) do
-    map
-    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
-    |> Map.new()
-  end
 end

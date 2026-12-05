@@ -1,6 +1,7 @@
 defmodule OrbitalDynamics.OperatorReview.ContactContention do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
   alias OrbitalDynamics.OperatorReview.CandidateRefreshWalk
 
   import OrbitalDynamics.OperatorReview.RowSupport,
@@ -577,7 +578,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactContention do
   end
 
   defp resolution_summary_group_number(summary, _group_id, field) do
-    numeric_or_nil(summary[field])
+    Encoding.numeric_or_nil(summary[field])
   end
 
   defp resolution_summary_single_map_key(summary, field) do
@@ -774,17 +775,6 @@ defmodule OrbitalDynamics.OperatorReview.ContactContention do
       "station_reservation_match_statuses"
     ]
   end
-
-  defp numeric_or_nil(value) when is_integer(value) or is_float(value), do: value * 1.0
-
-  defp numeric_or_nil(value) when is_binary(value) do
-    case Float.parse(String.trim(value)) do
-      {number, ""} -> number
-      _other -> nil
-    end
-  end
-
-  defp numeric_or_nil(_value), do: nil
 
   defp provider_result_artifact_value(nil), do: nil
 
