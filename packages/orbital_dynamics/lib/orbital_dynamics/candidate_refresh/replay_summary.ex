@@ -4,12 +4,11 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary do
   alias __MODULE__.Candidate
   alias __MODULE__.CommandWindow
   alias __MODULE__.Constraint
-  alias __MODULE__.ContactAllocation
   alias __MODULE__.ContactContention
   alias __MODULE__.ContactContentionResolution
   alias __MODULE__.ContactFilter
   alias __MODULE__.ContactIntent
-  alias __MODULE__.LinkCapacity
+  alias OrbitalDynamics.CampaignEvidence.Families.Provenance
   alias __MODULE__.ManeuverReview
   alias __MODULE__.ModelAcceptance
   alias __MODULE__.ObjectiveGap
@@ -58,11 +57,11 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary do
   end
 
   def contact_allocation(refresh_or_artifact) do
-    ContactAllocation.replay(refresh_or_artifact)
+    Provenance.replay(:contact_allocation, refresh_or_artifact)
   end
 
   def link_capacity(refresh_or_artifact) do
-    LinkCapacity.replay(refresh_or_artifact)
+    Provenance.replay(:link_capacity, refresh_or_artifact)
   end
 
   def contact_filter(refresh_or_artifact) do

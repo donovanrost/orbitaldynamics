@@ -1,15 +1,15 @@
 defmodule OrbitalDynamics.CampaignPlanner.MissionStateCandidateRefreshSourceReports do
   @moduledoc false
 
+  alias OrbitalDynamics.CampaignEvidence.Families.Collect
+
   alias OrbitalDynamics.CampaignPlanner.{
     BranchRefreshSourceInputs,
     CadenceImportSourceReports,
     CandidateReviewSourceReports,
-    ContactAllocationSourceReports,
     ContactContentionSourceReports,
     ContactFilterSourceReports,
     ContactIntentSourceReports,
-    LinkCapacitySourceReports,
     ModelAcceptanceSourceReports,
     ObjectiveConstraintSourceReports,
     OperationalReadinessSourceReports,
@@ -58,9 +58,8 @@ defmodule OrbitalDynamics.CampaignPlanner.MissionStateCandidateRefreshSourceRepo
   defp candidate_refresh_source_input_modules do
     [
       ResourceProjectionSourceReports,
-      ContactAllocationSourceReports,
+      Collect,
       ContactContentionSourceReports,
-      LinkCapacitySourceReports,
       TimelineSourceReports,
       OperatorReviewSourceReports,
       CadenceImportSourceReports,

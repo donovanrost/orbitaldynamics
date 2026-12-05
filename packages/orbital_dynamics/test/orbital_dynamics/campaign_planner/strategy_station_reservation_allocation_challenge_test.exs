@@ -5,10 +5,10 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationReservationAllocationCh
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
 
+  alias OrbitalDynamics.CampaignEvidence.Families.Risk
   alias OrbitalDynamics.CandidateRefresh
 
   alias OrbitalDynamics.CampaignPlanner.{
-    CandidateSourceContactAllocationReplayRisk,
     StrategyPressureRisk
   }
 
@@ -35,7 +35,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationReservationAllocationCh
       "station_reservation_expiration_status_counts" => %{"missing" => 99}
     }
 
-    risks = CandidateSourceContactAllocationReplayRisk.provider_reservation(replay_summary)
+    risks = Risk.rows(:contact_allocation, replay_summary, [:provider_review, :provider_request])
 
     assert Enum.find(risks, &(&1["contact_id"] == "active_review"))[
              "station_reservation_expiration_status"

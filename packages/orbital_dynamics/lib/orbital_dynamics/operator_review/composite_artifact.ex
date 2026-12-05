@@ -7,12 +7,17 @@ defmodule OrbitalDynamics.OperatorReview.CompositeArtifact do
   alias OrbitalDynamics.OperatorReview.Capabilities
   alias OrbitalDynamics.OperatorReview.CommandWindow
   alias OrbitalDynamics.OperatorReview.ConstraintObjective
-  alias OrbitalDynamics.OperatorReview.ContactAllocation
-  alias OrbitalDynamics.OperatorReview.ContactAllocationSummary
+
+  alias OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.ReviewRows,
+    as: ContactAllocation
+
+  alias OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.SummaryReviewRows,
+    as: ContactAllocationSummary
+
   alias OrbitalDynamics.OperatorReview.ContactContention
   alias OrbitalDynamics.OperatorReview.ContactIntent
   alias OrbitalDynamics.OperatorReview.FilterReview
-  alias OrbitalDynamics.OperatorReview.LinkCapacity
+  alias OrbitalDynamics.CampaignEvidence.Families.LinkCapacity.ReviewRows, as: LinkCapacity
   alias OrbitalDynamics.OperatorReview.ManeuverReview
   alias OrbitalDynamics.OperatorReview.ModelAcceptance
   alias OrbitalDynamics.OperatorReview.OperationalReadiness

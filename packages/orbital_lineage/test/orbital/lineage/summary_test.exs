@@ -1,0 +1,67 @@
+defmodule Orbital.Lineage.SummaryTest do
+  use ExUnit.Case, async: true
+
+  alias Orbital.Lineage.Summary
+
+  defp declaration do
+    %{
+      prepare: &Map.put(&1, "prepared", true),
+      header: %{
+        contract: {:derived, "default.v1"},
+        trust: %{
+          row: ["trust_boundary", ["provenance", "trust_boundary"]],
+          report: [["trust_boundary"], {:list, ["trust_boundaries"]}]
+        },
+        source_contracts: [{"x_contract", "x.v1"}]
+      },
+      steps: [
+        {:fields, [{"n", :sum_count, & &1["n"]}, {"ids", :strings, & &1["ids"]}]},
+        {:put, "report_count", &length/1},
+        {:merge, &%{"double" => &1["n"] * 2}},
+        {:acc, &Map.put(&1, "acc", true)}
+      ]
+    }
+  end
+
+  test "builds the header and runs the steps" do
+    sources = [
+      {"a",
+       %{
+         "n" => 1,
+         "ids" => ["b"],
+         "schema_contract" => "x.v1",
+         "rows" => [%{"trust_boundary" => "t1"}]
+       }},
+      {"b",
+       %{
+         "n" => 2,
+         "ids" => ["a"],
+         "source_summary_schema_contract" => "x.v1",
+         "trust_boundaries" => ["t0"]
+       }}
+    ]
+
+    summary = Summary.build(sources, declaration())
+
+    assert summary["paths"] == ["a", "b"]
+    assert summary["count"] == 2
+    assert summary["n"] == 3
+    assert summary["ids"] == ["a", "b"]
+    assert summary["double"] == 6
+    assert summary["report_count"] == 2
+    assert summary["acc"]
+    assert summary["trust_boundaries"] == ["t0", "t1"]
+    assert summary["trust_boundary_status"] == "declared"
+    assert summary["contract"] == "x.v1"
+    assert summary["x_contract"] == "x.v1"
+    refute Map.has_key?(summary, "source_summary_model_counts")
+  end
+
+  test "no sources, no summary; no declared boundary is missing" do
+    assert Summary.build([], declaration()) == nil
+
+    summary = Summary.build([{"a", %{"n" => 0}}], declaration())
+    assert summary["trust_boundary_status"] == "missing"
+    refute Map.has_key?(summary, "contract")
+  end
+end

@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CampaignPlanner.LinkCapacityReviewRows do
   @moduledoc false
 
-  alias OrbitalDynamics.CampaignPlanner.LinkCapacityPressureBranches
+  alias OrbitalDynamics.CampaignEvidence.Families.LinkCapacity.Branches, as: LinkCapacityBranches
 
   def source(%{"source_link_capacity" => %{} = source}) when map_size(source) > 0,
     do: {source, "source_link_capacity"}
@@ -19,5 +19,5 @@ defmodule OrbitalDynamics.CampaignPlanner.LinkCapacityReviewRows do
       pressure_row?.(row)
   end
 
-  defp callbacks, do: [pressure_row?: &LinkCapacityPressureBranches.pressure_row?/1]
+  defp callbacks, do: [pressure_row?: &LinkCapacityBranches.pressure_row?/1]
 end

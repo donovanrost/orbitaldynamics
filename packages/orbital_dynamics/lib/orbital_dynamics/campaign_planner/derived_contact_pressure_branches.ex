@@ -1,10 +1,12 @@
 defmodule OrbitalDynamics.CampaignPlanner.DerivedContactPressureBranches do
   @moduledoc false
 
+  alias OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.Branches,
+    as: ContactAllocationBranches
+
+  alias OrbitalDynamics.CampaignEvidence.Families.Collect
+
   alias OrbitalDynamics.CampaignPlanner.{
-    ContactAllocationReportPressureBranches,
-    ContactAllocationSourceReports,
-    ContactAllocationSummaryPressureBranches,
     ContactContentionPressureBranches,
     ContactContentionSourceReports,
     ContactFilterPressureBranches,
@@ -56,25 +58,25 @@ defmodule OrbitalDynamics.CampaignPlanner.DerivedContactPressureBranches do
 
   defp prior_contact_allocation(prior_plan) do
     prior_plan
-    |> ContactAllocationSourceReports.prior_plan_reports()
-    |> ContactAllocationReportPressureBranches.build()
+    |> then(&Collect.prior_plan_reports(:contact_allocation, &1))
+    |> ContactAllocationBranches.from_reports()
   end
 
   defp prior_contact_allocation_summary(prior_plan) do
     prior_plan
-    |> ContactAllocationSourceReports.prior_plan_pressure_summaries()
-    |> ContactAllocationSummaryPressureBranches.build()
+    |> then(&Collect.prior_plan_summaries(:contact_allocation, &1))
+    |> ContactAllocationBranches.from_summaries()
   end
 
   defp mission_contact_allocation(mission_state) do
     mission_state
-    |> ContactAllocationSourceReports.reports()
-    |> ContactAllocationReportPressureBranches.build()
+    |> then(&Collect.mission_state_reports(:contact_allocation, &1))
+    |> ContactAllocationBranches.from_reports()
   end
 
   defp mission_contact_allocation_summary(mission_state) do
     mission_state
-    |> ContactAllocationSourceReports.pressure_summaries()
-    |> ContactAllocationSummaryPressureBranches.build()
+    |> then(&Collect.mission_state_summaries(:contact_allocation, &1))
+    |> ContactAllocationBranches.from_summaries()
   end
 end

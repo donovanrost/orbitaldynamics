@@ -1,8 +1,7 @@
 defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.InputProvenance.ContactNetworkReports.ReportSources.CollectionFunctions.ContactFunctions do
   @moduledoc false
 
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.ContactAllocation,
-    as: ContactAllocationSourceReports
+  alias OrbitalDynamics.CampaignEvidence.Families.Collect
 
   alias OrbitalDynamics.CandidateRefresh.SourceReports.ContactFilter,
     as: ContactFilterSourceReports
@@ -16,9 +15,6 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.InputProvenance.C
   alias OrbitalDynamics.CandidateRefresh.SourceReports.ContactIntent,
     as: ContactIntentSourceReports
 
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.LinkCapacity,
-    as: LinkCapacitySourceReports
-
   def function_for(:source_contact_intents),
     do: &ContactIntentSourceReports.reports/2
 
@@ -26,10 +22,10 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.InputProvenance.C
     do: &ContactFilterSourceReports.reports/2
 
   def function_for(:source_link_capacity_reports),
-    do: &LinkCapacitySourceReports.reports/2
+    do: Collect.reports_fun(:link_capacity)
 
   def function_for(:source_contact_allocation_reports),
-    do: &ContactAllocationSourceReports.reports/2
+    do: Collect.reports_fun(:contact_allocation)
 
   def function_for(:source_contact_contention_reports),
     do: &ContactContentionSourceReports.reports/2

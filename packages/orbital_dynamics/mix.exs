@@ -53,6 +53,7 @@ defmodule OrbitalDynamics.MixProject do
       {:orbital_assurance, path: "../orbital_assurance"},
       {:orbital_events, path: "../orbital_events"},
       {:orbital_foundation, path: "../orbital_foundation"},
+      {:orbital_lineage, path: "../orbital_lineage"},
       {:orbital_mission_analysis, path: "../orbital_mission_analysis"},
       {:orbital_mission_reference, path: "../orbital_mission_reference", only: :test},
       {:orbital_optimization, path: "../orbital_optimization"},

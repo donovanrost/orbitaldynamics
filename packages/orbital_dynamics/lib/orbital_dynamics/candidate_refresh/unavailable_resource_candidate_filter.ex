@@ -8,9 +8,10 @@ defmodule OrbitalDynamics.CandidateRefresh.UnavailableResourceCandidateFilter do
 
   alias OrbitalDynamics.ContractRegistry
 
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.{ContactAllocation, ReadinessQualityGate}
+  alias OrbitalDynamics.CampaignEvidence.Families.Collect
+  alias OrbitalDynamics.CandidateRefresh.SourceReports.ReadinessQualityGate
 
-  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.ContactAllocation.Report,
+  alias OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.Summary.Report,
     as: ContactAllocationReport
 
   alias OrbitalDynamics.Timeline
@@ -265,7 +266,7 @@ defmodule OrbitalDynamics.CandidateRefresh.UnavailableResourceCandidateFilter do
 
   defp contact_allocation_sources(refresh) do
     refresh
-    |> ContactAllocation.reports(&ResultArtifactTrustBoundary.inherit/2)
+    |> then(&Collect.refresh_reports(:contact_allocation, &1))
     |> Enum.flat_map(fn {path, report} ->
       if report["schema_contract"] == "contact_allocation_report.v1" do
         report

@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.CadenceImport.ReviewRowBuilder do
   @moduledoc false
 
+  alias OrbitalDynamics.CampaignEvidence.Families.HandoffRows
+
   alias OrbitalDynamics.CadenceImport.{
     ApprovalContextPolicy,
     BranchEvidenceFields,
@@ -83,16 +85,8 @@ defmodule OrbitalDynamics.CadenceImport.ReviewRowBuilder do
     )
   end
 
-  defp contact_allocation_manifest_row(row, rank) do
-    OrbitalDynamics.CadenceImport.ContactAllocationManifestRow.build(
-      row,
-      rank,
-      source_review_action: &source_review_action/1,
-      adapter_import_status: &adapter_import_status/2,
-      provider_result_artifact_value: &provider_result_artifact_value/1,
-      compact_map: &compact_map/1
-    )
-  end
+  defp contact_allocation_manifest_row(row, rank),
+    do: HandoffRows.build(:contact_allocation, row, rank)
 
   defp contact_intent_manifest_row(row, rank) do
     OrbitalDynamics.CadenceImport.ContactIntentManifestRow.build(
@@ -459,16 +453,7 @@ defmodule OrbitalDynamics.CadenceImport.ReviewRowBuilder do
     )
   end
 
-  defp link_capacity_manifest_row(row, rank) do
-    OrbitalDynamics.CadenceImport.LinkCapacityManifestRow.build(
-      row,
-      rank,
-      source_review_action: &source_review_action/1,
-      adapter_import_status: &adapter_import_status/2,
-      provider_result_artifact_value: &provider_result_artifact_value/1,
-      compact_map: &compact_map/1
-    )
-  end
+  defp link_capacity_manifest_row(row, rank), do: HandoffRows.build(:link_capacity, row, rank)
 
   defp operational_timeline_manifest_row(row, rank) do
     OrbitalDynamics.CadenceImport.OperationalTimelineManifestRow.build(
