@@ -41,4 +41,40 @@ defmodule Orbital.Lineage.FlagsTest do
     assert Project.with_flags(%{"n" => 1}, [{:h, [{:positive, "n"}]}, {"out", [{:flag, :h}]}]) ==
              %{"n" => 1, "out" => true}
   end
+
+  test "any_present and any_nonempty_list look across fields" do
+    fields = %{
+      "m" => %{},
+      "l" => [],
+      "n" => nil,
+      "v" => 0,
+      "ids" => ["a"],
+      "one" => "x",
+      "counts" => %{"x" => "2"}
+    }
+
+    flags =
+      Flags.evaluate(fields, [
+        {"none", [{:any_present, ["m", "l", "n"]}]},
+        {"some", [{:any_present, ["m", "v"]}]},
+        {"lists", [{:any_nonempty_list, ["l", "n"]}]},
+        {"lists_hit", [{:any_nonempty_list, ["l", "ids", "one"]}]},
+        {"at", [{:positive_at, "counts", "x"}]},
+        {"member", [{:member, "ids", "a"}]},
+        {"not_member", [{:member, "ids", "b"}, {:member, "one", "y"}]},
+        {"not_at", [{:positive_at, "counts", "y"}, {:positive_at, "v", "x"}]}
+      ])
+
+    assert flags ==
+             %{
+               "none" => false,
+               "some" => true,
+               "lists" => false,
+               "lists_hit" => true,
+               "at" => true,
+               "member" => true,
+               "not_member" => false,
+               "not_at" => false
+             }
+  end
 end

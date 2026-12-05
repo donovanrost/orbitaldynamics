@@ -40,11 +40,11 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary do
   }
 
   def candidate_diff(refresh_or_artifact) do
-    Candidate.diff(refresh_or_artifact)
+    Provenance.replay(:candidate_diff, refresh_or_artifact)
   end
 
   def candidate_rejection(refresh_or_artifact) do
-    Candidate.rejection(refresh_or_artifact)
+    Provenance.replay(:candidate_rejection, refresh_or_artifact)
   end
 
   def provider_counteroffer(refresh_or_artifact) do
@@ -68,15 +68,15 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary do
   end
 
   def contact_filter(refresh_or_artifact) do
-    ContactFilter.replay(refresh_or_artifact)
+    Provenance.replay(:contact_filter, refresh_or_artifact)
   end
 
   def resource_filter(refresh_or_artifact) do
-    ResourceFilter.replay(refresh_or_artifact)
+    Provenance.replay(:resource_filter, refresh_or_artifact)
   end
 
   def resource_projection(refresh_or_artifact) do
-    ResourceProjection.replay(refresh_or_artifact)
+    Provenance.replay(:resource_projection, refresh_or_artifact)
   end
 
   def storage_downlink_pressure(refresh_or_artifact) do
@@ -92,11 +92,11 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary do
   end
 
   def command_window(refresh_or_artifact) do
-    CommandWindow.replay(refresh_or_artifact)
+    Provenance.replay(:command_window, refresh_or_artifact)
   end
 
   def maneuver_review(refresh_or_artifact) do
-    ManeuverReview.replay(refresh_or_artifact)
+    Provenance.replay(:maneuver_review, refresh_or_artifact)
   end
 
   def contact_intent(refresh_or_artifact) do
@@ -128,7 +128,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary do
   end
 
   def timeline_diff(refresh_or_artifact) do
-    TimelineDiff.replay(refresh_or_artifact)
+    Provenance.replay(:timeline_diff, refresh_or_artifact)
   end
 
   def timeline_integrity(refresh_or_artifact) do
@@ -156,7 +156,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary do
   end
 
   def constraint(refresh_or_artifact) do
-    Constraint.replay(refresh_or_artifact)
+    Provenance.replay(:constraint, refresh_or_artifact)
   end
 
   def timeline_feedback(refresh_or_artifact) do
@@ -164,7 +164,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary do
   end
 
   def operational_timeline(refresh_or_artifact) do
-    OperationalTimeline.replay(refresh_or_artifact)
+    Provenance.replay(:operational_timeline, refresh_or_artifact)
   end
 
   def operational_readiness(refresh_or_artifact) do

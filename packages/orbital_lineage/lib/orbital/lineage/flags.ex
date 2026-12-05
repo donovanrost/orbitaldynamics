@@ -15,6 +15,11 @@ defmodule Orbital.Lineage.Flags do
     * `{:nonempty_map, field}` - the value is a map with entries
     * `{:any_nonempty_map, fields}` - any of the values is a map with entries
     * `{:present, field}` - the value is not `nil`
+    * `{:positive_at, field, key}` - the integer under `key` in the map value (see `Project.integer/2`) is
+      greater than zero
+    * `{:member, field, value}` - `value` is an element of the value wrapped in a list
+    * `{:any_present, fields}` - any value is a non-empty map or list, or another non-`nil` value
+    * `{:any_nonempty_list, fields}` - any value wrapped in a list is not empty
     * `{:true, field}` - the value is exactly `true`
     * `{:flag, name}` - an earlier flag is `true`
     * `{:fun, fun}` - `fun.(fields)` is truthy
@@ -27,6 +32,10 @@ defmodule Orbital.Lineage.Flags do
           | {:nonempty_map, String.t()}
           | {:any_nonempty_map, [String.t()]}
           | {:present, String.t()}
+          | {:positive_at, String.t(), String.t()}
+          | {:member, String.t(), term()}
+          | {:any_present, [String.t()]}
+          | {:any_nonempty_list, [String.t()]}
           | {true, String.t()}
           | {:flag, String.t() | atom()}
           | {:fun, (map() -> as_boolean(term()))}
@@ -72,12 +81,29 @@ defmodule Orbital.Lineage.Flags do
     do: Enum.any?(names, &nonempty_map?(fields[&1]))
 
   defp condition?({:present, field}, fields, _flags), do: not is_nil(fields[field])
+
+  defp condition?({:positive_at, field, key}, fields, _flags),
+    do: Orbital.Lineage.Project.integer(fields[field], key) > 0
+
+  defp condition?({:member, field, value}, fields, _flags),
+    do: value in List.wrap(fields[field])
+
+  defp condition?({:any_present, names}, fields, _flags),
+    do: Enum.any?(names, &present?(fields[&1]))
+
+  defp condition?({:any_nonempty_list, names}, fields, _flags),
+    do: Enum.any?(names, &(List.wrap(fields[&1]) != []))
+
   defp condition?({:flag, name}, _fields, flags), do: Map.get(flags, name) == true
   defp condition?({:fun, fun}, fields, _flags), do: fun.(fields) && true
 
   defp number(nil), do: 0
   defp number(value) when is_number(value), do: value
   defp number(_value), do: 0
+
+  defp present?(%{} = map), do: map_size(map) > 0
+  defp present?(list) when is_list(list), do: list != []
+  defp present?(value), do: not is_nil(value)
 
   defp nonempty_map?(%{} = map), do: map_size(map) > 0
   defp nonempty_map?(_value), do: false

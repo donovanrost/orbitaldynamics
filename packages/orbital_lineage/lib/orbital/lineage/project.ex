@@ -172,10 +172,12 @@ defmodule Orbital.Lineage.Project do
   end
 
   @doc """
-  Copies fields out of one `summary`, each declared as `{field, how}`:
+  Copies fields out of one `summary`, each declared as `{field, how}` (or `{output, how, field}`
+  when the output name differs from the summary field):
 
     * `:value` - as-is
     * `:map` / `:list` - as-is, `%{}` / `[]` when missing
+    * `:nonempty_map` - the map, `nil` when missing or empty
     * `:number` - a float, `nil` when not numeric
     * `:fraction` - a float, `0.0` when not numeric
     * `:integer` - the summary integer (see `integer/2`), `0` when not numeric
@@ -183,11 +185,23 @@ defmodule Orbital.Lineage.Project do
   """
   @spec copy(map(), [{String.t(), atom()}]) :: map()
   def copy(summary, specs),
-    do: Map.new(specs, fn {field, how} -> {field, copy_value(how, summary, field)} end)
+    do:
+      Map.new(specs, fn
+        {field, how} -> {field, copy_value(how, summary, field)}
+        {output, how, field} -> {output, copy_value(how, summary, field)}
+      end)
 
   defp copy_value(:value, summary, field), do: Map.get(summary, field)
   defp copy_value(:map, summary, field), do: Map.get(summary, field, %{})
   defp copy_value(:list, summary, field), do: Map.get(summary, field, [])
+
+  defp copy_value(:nonempty_map, summary, field) do
+    case Map.get(summary, field) do
+      %{} = map when map_size(map) > 0 -> map
+      _value -> nil
+    end
+  end
+
   defp copy_value(:number, summary, field), do: Encoding.numeric_or_nil(Map.get(summary, field))
   defp copy_value(:fraction, summary, field), do: copy_value(:number, summary, field) || 0.0
   defp copy_value(:integer, summary, field), do: integer(summary, field)

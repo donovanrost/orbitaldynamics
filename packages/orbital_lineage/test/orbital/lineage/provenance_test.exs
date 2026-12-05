@@ -76,4 +76,35 @@ defmodule Orbital.Lineage.ProvenanceTest do
            ) ==
              %{"p_extra" => 1, "p_seen" => 2}
   end
+
+  test "contract_mode :any keeps any non-nil contract" do
+    declaration = %{replay() | contract: "x.v1"} |> Map.put(:contract_mode, :any)
+
+    assert Provenance.summary(declaration, %{"contract" => 5}, "s", "c")["contract"] == 5
+
+    assert Provenance.summary(declaration, %{"contract" => nil, "n" => 1}, "s", "c")["contract"] ==
+             "x.v1"
+
+    assert Provenance.summary(replay(), %{"contract" => 5}, "s", "c")["contract"] == nil
+  end
+
+  test "identity projections and renamed flags" do
+    summaries = %{
+      "fam" => %{"contract" => "c.v1", "count" => 1, "row_count" => 2, "paths" => ["p"]}
+    }
+
+    assert Provenance.projection(
+             %{prefix: "p_", identity: true, flags: [{"flag", "replay_flag"}], fields: []},
+             summaries,
+             "fam",
+             %{"replay_flag" => false}
+           ) ==
+             %{
+               "p_flag" => false,
+               "p_contract" => "c.v1",
+               "p_count" => 1,
+               "p_row_count" => 2,
+               "p_paths" => ["p"]
+             }
+  end
 end
