@@ -18,7 +18,10 @@ defmodule OrbitalAstro.MixProject do
   end
 
   def application do
-    [extra_applications: [:logger]]
+    [
+      mod: {OrbitalDynamics.Application, []},
+      extra_applications: [:logger]
+    ]
   end
 
   def cli do
