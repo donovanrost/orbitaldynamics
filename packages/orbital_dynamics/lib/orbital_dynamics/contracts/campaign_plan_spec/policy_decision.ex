@@ -53,7 +53,8 @@ defmodule OrbitalDynamics.Contracts.CampaignPlanSpec.PolicyDecision do
             "malformed_authority_context",
             "authority_context_not_yet_effective",
             "stale_authority_context"
-          ]), required: true
+          ]),
+          required: true
 
     field :reason, :string, required: true, min: 1
 
