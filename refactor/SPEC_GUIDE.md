@@ -14,8 +14,7 @@ replay invariants stay hand-written, as a plain function.
 defmodule Orbital.Foo.Report do                       # beside its producer
   use OrbitalDynamics.Artifact.Spec,
     contract: "foo_report.v1", family: "foo_report", version: 1,
-    nested_contracts: ["bar_report.v1"],              # optional, see Options
-    catalog: OrbitalDynamics.Contracts.RegistryCatalog # resolves contract/1 fields
+    nested_contracts: ["bar_report.v1"]               # optional, see Options
 
   alias Orbital.Foo.Producer
 
@@ -55,7 +54,7 @@ end
 | `vector(n)` | list of `n` numbers | number array, `minItems = maxItems = n` |
 | `one_of([t])` | any alternative | `oneOf` |
 | `nested(Mod)` | object per another spec/fragment (incl. its semantic checks) | the spec's inline schema |
-| `contract("x.v1")` | object validated by that registered contract via `catalog:` | `{"type":"object"}` |
+| `contract("x.v1")` | object validated by that contract, resolved through `Artifact.Catalog` at validation time | `{"type":"object"}` |
 | `:object` + `do` block | inline object | object with `properties`/`required` |
 
 Scalar constraints: `integer(min: 0)` or `field :n, :integer, min: 0`. Same for `max:`,
@@ -79,10 +78,30 @@ schema (`format`, `exclusiveMinimum`, `dependentRequired`, ...; exported, not en
 `artifact_family`, `schema_version`). `fragment: true` = nested object, not a contract (no
 registry entry, no `validate/2`). `nested_contracts:` = the names exported under `nested_contracts`
 and `$defs`; defaults to `contract/1` and `nested/1` references, set it explicitly to keep a
-legacy list. `catalog:` = module with `fetch(name) -> {:ok, module, contract} | :error`.
+legacy list. (`catalog:` = test-only override of the resolver; production specs never set it.)
 `closed: true` = reject undeclared keys (`additionalProperties: false`).
 `schema_keywords:` = keywords merged into the object schema (`allOf`, `anyOf` conditions
 that cannot be derived).
+
+### Catalogues: where a spec is registered (C3)
+
+Each package that owns artifacts has one catalogue module implementing
+`OrbitalDynamics.Artifact.Catalog` (`contract_modules/0` lists the package's contract modules:
+specs, `Spec.Group`s, legacy contract modules) and registers it in its `mix.exs`:
+
+    def application do
+      [extra_applications: [:logger],
+       env: [artifact_catalogs: [OrbitalDynamics.OrbitData.ArtifactCatalog]]]
+    end
+
+Same pattern as `:propagator_backends` / `:model_validation_providers`. `Artifact.Catalog`
+(orbital_artifact) is the runtime aggregate over every loaded application: `fetch/1`,
+`contracts/0`, `validate/2`, `infer/2`. `contract("x.v1")` fields resolve through it when an artifact
+is validated, so a spec never names a catalogue and never depends on a higher package. A name
+declared twice raises. Catalogues today: `OrbitData.ArtifactCatalog`, `Optimizer.ArtifactCatalog`,
+`Planning.ArtifactCatalog`, and `Contracts.CentralCatalog` (orbital_dynamics: everything not yet moved
+beside its producer; C5 empties it). `Contracts.RegistryCatalog` is the aggregate facade used by schema
+export, lint and capabilities.
 
 ### Vocabularies, model limits, assumptions: referenced, never copied
 
@@ -176,8 +195,7 @@ every `base:` (a real artifact) must stay accepted.
        cd packages/orbital_dynamics
        mix run ../../refactor/scripts/C2/dump_contract.exs X.v1 > /tmp/X.contract.json
        python3 -I ../../refactor/scripts/C2/schema_to_spec.py --contract /tmp/X.contract.json \
-         --schema schemas/X.schema.json --module Orbital.Foo.XSpec --out lib/.../x_spec \
-         --catalog OrbitalDynamics.Contracts.RegistryCatalog
+         --schema schemas/X.schema.json --module Orbital.Foo.XSpec --out lib/.../x_spec
        mix format
 
    The script reads the *current exported schema* (types, enums, bounds, nested shapes) and the
@@ -198,7 +216,9 @@ every `base:` (a real artifact) must stay accepted.
    code validated by calling another validator become `contract("name.v1")` fields (and the call
    disappears). If the validator is too entangled to split in this node, use the bridge (below)
    and say so in the report.
-5. **Register.** Put the spec module in the registry list (`RegistryCatalog.@modules`) in place
+5. **Register.** Put the spec module in its package's catalogue (`<Pkg>.ArtifactCatalog.contract_modules/0`;
+   create the catalogue and the `artifact_catalogs` env entry in `mix.exs` if the package has none; until the spec
+   leaves orbital_dynamics, `Contracts.CentralCatalog`) in place
    of the old contract module (or `use Spec.Group` when several contracts shared one module); keep
    any `generated_id_scopes/0`-style functions on a small wrapper module. Remove the old registry
    entry so `contracts/0` has no duplicate.
@@ -216,7 +236,10 @@ every `base:` (a real artifact) must stay accepted.
    and providers); delete when none, otherwise keep and note "shared with Y" in the report. Remove
    dead router clauses and provider map entries; the compiler (`--warnings-as-errors`, unused
    attributes) finds the rest.
-9. **Move tests** that exercised the old contract to the spec module's package, keep assertions on
+9. **Move tests** to the producer package and validate with `import OrbitalDynamics.Artifact.TestHelpers`
+   (`assert_valid_artifact/2`, `valid_artifact?/2`, `validate_artifact/2`; in orbital_artifact's lib, so every package can use it;
+   fixtures come from `test/fixtures` of that package, see `orbital_orbit_data/test/.../accepted_state_contract_test.exs`).
+   Moving the **old** tests that exercised the old contract to the spec module's package, keep assertions on
    issue paths and messages (adjust to the table in "Error format" only where the old message
    was inconsistent, and log it). Add the equivalence test and fixture snapshot.
 10. Gate: `tools/gate <package>...`; targeted tests for every file touched; oracle if shapes moved.

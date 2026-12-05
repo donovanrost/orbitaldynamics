@@ -20,7 +20,10 @@ defmodule OrbitalOrbitData.MixProject do
   def application do
     [
       extra_applications: [:logger],
-      env: [model_validation_providers: [OrbitalDynamics.OrbitData.ValidationRecords]]
+      env: [
+        model_validation_providers: [OrbitalDynamics.OrbitData.ValidationRecords],
+        artifact_catalogs: [OrbitalDynamics.OrbitData.ArtifactCatalog]
+      ]
     ]
   end
 

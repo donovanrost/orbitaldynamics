@@ -124,8 +124,8 @@ defmodule OrbitalDynamics.Artifact.Spec.JsonSchema do
   end
 
   defp definition(spec, name, opts) do
-    with catalog when not is_nil(catalog) <- spec.catalog,
-         {:ok, _module, %{"spec_module" => module}} <- catalog.fetch(name) do
+    with {:ok, _module, %{"spec_module" => module}} <-
+           (spec.catalog || OrbitalDynamics.Artifact.Catalog).fetch(name) do
       {:ok, definition(module.__spec__(), opts)}
     else
       _ ->

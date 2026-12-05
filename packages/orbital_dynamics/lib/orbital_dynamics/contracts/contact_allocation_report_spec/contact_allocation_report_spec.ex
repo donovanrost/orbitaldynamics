@@ -12,8 +12,7 @@ defmodule OrbitalDynamics.Contracts.ContactAllocationReportSpec do
       "contact_filter_report.v1",
       "contact_contention_report.v1",
       "contact_contention_resolution_report.v1"
-    ],
-    catalog: OrbitalDynamics.Contracts.RegistryCatalog
+    ]
 
   alias OrbitalDynamics.Communications.ContactAllocation
 
