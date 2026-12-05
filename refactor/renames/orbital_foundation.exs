@@ -1,18 +1,23 @@
 [
   {"OrbitalDynamics.Arguments", "Orbital.Foundation.Arguments"},
   {"OrbitalDynamics.CentralBody", "Orbital.Foundation.CentralBody"},
+  {"OrbitalDynamics.CentralBodyTest", "Orbital.Foundation.CentralBodyTest"},
   {"OrbitalDynamics.ContactDirection", "Orbital.Foundation.ContactDirection"},
   {"OrbitalDynamics.Epoch", "Orbital.Foundation.Epoch"},
   {"OrbitalDynamics.Frame", "Orbital.Foundation.Frame"},
+  {"OrbitalDynamics.FrameTest", "Orbital.Foundation.FrameTest"},
   {"OrbitalDynamics.Maneuver.ImpulsiveBurn", "Orbital.Foundation.Maneuver.ImpulsiveBurn"},
+  {"OrbitalDynamics.Maneuver.ImpulsiveBurnTest", "Orbital.Foundation.Maneuver.ImpulsiveBurnTest"},
   {"OrbitalDynamics.OrbitElements", "Orbital.Foundation.OrbitElements"},
   {"OrbitalDynamics.Pointing", "Orbital.Foundation.Pointing"},
   {"OrbitalDynamics.Quaternion", "Orbital.Foundation.Quaternion"},
+  {"OrbitalDynamics.RuntimeTelemetry", "Orbital.Foundation.RuntimeTelemetry"},
+  {"OrbitalDynamics.RuntimeTelemetryTest", "Orbital.Foundation.RuntimeTelemetryTest"},
   {"OrbitalDynamics.Spacecraft", "Orbital.Foundation.Spacecraft"},
   {"OrbitalDynamics.StateVector", "Orbital.Foundation.StateVector"},
   {"OrbitalDynamics.SurfaceSite", "Orbital.Foundation.SurfaceSite"},
+  {"OrbitalDynamics.SurfaceSiteTest", "Orbital.Foundation.SurfaceSiteTest"},
   {"OrbitalDynamics.Trajectory", "Orbital.Foundation.Trajectory"},
   {"OrbitalDynamics.Units", "Orbital.Foundation.Units"},
-  {"OrbitalDynamics.Vector3", "Orbital.Foundation.Vector3"},
-  {"OrbitalDynamics.RuntimeTelemetry", "Orbital.Foundation.RuntimeTelemetry"}
+  {"OrbitalDynamics.Vector3", "Orbital.Foundation.Vector3"}
 ]
