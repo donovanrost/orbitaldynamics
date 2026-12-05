@@ -45,8 +45,30 @@ defmodule OrbitalDynamics.Schema.JsonDocument do
     })
   end
 
+  def build(_name, %{"spec_module" => module}, opts) do
+    OrbitalDynamics.Artifact.Spec.JsonSchema.document(module.__spec__(), spec_options(opts))
+  end
+
   def build(name, contract, opts) do
     build(name, contract, opts, true)
+  end
+
+  # Options for spec-derived documents. Nested contracts that are not spec-backed yet are
+  # still built by the legacy path (`def_fun`).
+  defp spec_options(opts) do
+    [
+      json_schema_draft: Keyword.fetch!(opts, :json_schema_draft),
+      id_base: "https://orbital-dynamics.local/schemas/",
+      title_prefix: "OrbitalDynamics ",
+      compatibility_policy: Keyword.fetch!(opts, :compatibility_policy),
+      identity_policy: Keyword.fetch!(opts, :identity_policy),
+      def_fun: fn name ->
+        case nested_schema_definitions([name], opts) do
+          %{^name => definition} -> {:ok, definition}
+          _missing -> :error
+        end
+      end
+    ]
   end
 
   defp build(name, contract, opts, include_definitions?) do
@@ -87,7 +109,6 @@ defmodule OrbitalDynamics.Schema.JsonDocument do
     }
     |> maybe_put_non_empty("$defs", nested_defs)
     |> maybe_add_trust_boundary_requirement(name, opts)
-    |> maybe_add_accepted_planning_state_import_requirement(name, opts)
     |> maybe_add_realized_activity_provider_requirement(name, opts)
     |> maybe_add_planned_activity_type_requirement(name, opts)
     |> maybe_add_constraint_report_model_limit_conditions(name, opts)
@@ -123,9 +144,7 @@ defmodule OrbitalDynamics.Schema.JsonDocument do
 
   defp maybe_add_trust_boundary_requirement(schema, name, opts) do
     if name in [
-         contract_name(opts, :station_calendar_provider),
-         contract_name(opts, :spacecraft_state_estimate),
-         contract_name(opts, :maneuver_execution_delta)
+         contract_name(opts, :station_calendar_provider)
        ] do
       Map.put(schema, "anyOf", [
         %{"required" => ["trust_boundary"]},
@@ -137,41 +156,6 @@ defmodule OrbitalDynamics.Schema.JsonDocument do
               "required" => ["trust_boundary"],
               "properties" => %{"trust_boundary" => %{"type" => "string"}},
               "additionalProperties" => true
-            }
-          }
-        }
-      ])
-    else
-      schema
-    end
-  end
-
-  defp maybe_add_accepted_planning_state_import_requirement(schema, name, opts) do
-    if name == contract_name(opts, :accepted_planning_state) do
-      Map.put(schema, "allOf", [
-        %{
-          "if" => %{
-            "properties" => %{
-              "provenance" => %{
-                "type" => "object",
-                "anyOf" => [
-                  %{"required" => ["input_format"]},
-                  %{"required" => ["import_adapter"]},
-                  %{"required" => ["provider"]},
-                  %{"required" => ["adapter"]},
-                  %{"required" => ["adapter_version"]}
-                ]
-              }
-            }
-          },
-          "then" => %{
-            "properties" => %{
-              "provenance" => %{
-                "type" => "object",
-                "required" => ["trust_boundary"],
-                "properties" => %{"trust_boundary" => %{"type" => "string"}},
-                "additionalProperties" => true
-              }
             }
           }
         }
@@ -306,6 +290,15 @@ defmodule OrbitalDynamics.Schema.JsonDocument do
     |> Enum.sort()
     |> Enum.flat_map(fn name ->
       case contract(name, opts) do
+        {:ok, %{"spec_module" => module}} ->
+          [
+            {name,
+             OrbitalDynamics.Artifact.Spec.JsonSchema.definition(
+               module.__spec__(),
+               spec_options(opts)
+             )}
+          ]
+
         {:ok, contract} ->
           [
             {name,
@@ -350,14 +343,11 @@ defmodule OrbitalDynamics.Schema.JsonDocument do
 
   defp contract_names(attrs) do
     %{
-      accepted_planning_state: Keyword.fetch!(attrs, :accepted_planning_state),
       constraint_report: Keyword.fetch!(attrs, :constraint_report),
       environment_model_capability: Keyword.fetch!(attrs, :environment_model_capability),
       environment_provider_capability: Keyword.fetch!(attrs, :environment_provider_capability),
-      maneuver_execution_delta: Keyword.fetch!(attrs, :maneuver_execution_delta),
       planned_activity: Keyword.fetch!(attrs, :planned_activity),
       realized_activity: Keyword.fetch!(attrs, :realized_activity),
-      spacecraft_state_estimate: Keyword.fetch!(attrs, :spacecraft_state_estimate),
       station_calendar_provider: Keyword.fetch!(attrs, :station_calendar_provider),
       subsystem_model_capability: Keyword.fetch!(attrs, :subsystem_model_capability),
       validation_record: Keyword.fetch!(attrs, :validation_record)

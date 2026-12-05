@@ -55,7 +55,7 @@ defmodule OrbitalDynamics.Contracts.CampaignArtifactValidation do
       CampaignPlanContracts.validate(
         issues,
         artifact,
-        required_fields(@campaign_plan),
+        required_fields(OrbitalDynamics.Contracts.CampaignPlanSpec, @campaign_plan),
         plan_callbacks()
       )
 

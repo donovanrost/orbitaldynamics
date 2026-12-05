@@ -107,10 +107,7 @@ defmodule OrbitalDynamics.Schema do
       schema_migration_statuses: 0
     ]
 
-  @accepted_planning_state "accepted_planning_state.v1"
   @candidate_activity "candidate_activity.v1"
-  @spacecraft_state_estimate "spacecraft_state_estimate.v1"
-  @maneuver_execution_delta "maneuver_execution_delta.v1"
   @validation_record "validation_record.v1"
   @planned_activity "planned_activity.v1"
   @station_calendar_provider "station_calendar_provider.v1"
@@ -322,14 +319,11 @@ defmodule OrbitalDynamics.Schema do
       constraint_report_model_limits_by_model_fun:
         &OrbitalDynamics.Contracts.ConstraintReportContracts.model_limits_by_model/0,
       validation_record_registry_conditions_fun: &validation_record_registry_conditions/0,
-      accepted_planning_state: @accepted_planning_state,
       constraint_report: @constraint_report,
       environment_model_capability: @environment_model_capability,
       environment_provider_capability: @environment_provider_capability,
-      maneuver_execution_delta: @maneuver_execution_delta,
       planned_activity: @planned_activity,
       realized_activity: @realized_activity,
-      spacecraft_state_estimate: @spacecraft_state_estimate,
       station_calendar_provider: @station_calendar_provider,
       subsystem_model_capability: @subsystem_model_capability,
       validation_record: @validation_record

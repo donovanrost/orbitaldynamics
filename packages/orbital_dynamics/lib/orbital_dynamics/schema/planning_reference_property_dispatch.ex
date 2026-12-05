@@ -2,7 +2,6 @@ defmodule OrbitalDynamics.Schema.PlanningReferencePropertyDispatch do
   @moduledoc false
 
   alias OrbitalDynamics.Schema.{
-    AcceptedStateJsonSchema,
     ActivityTemplateJsonSchema,
     CapabilityCatalogJsonSchema,
     ManifestFieldReferenceJsonSchema
@@ -35,26 +34,6 @@ defmodule OrbitalDynamics.Schema.PlanningReferencePropertyDispatch do
       contract,
       &CapabilityCatalogJsonSchema.property_field?/1,
       &CapabilityCatalogJsonSchema.property/1,
-      default_property
-    )
-  end
-
-  def accepted_state(
-        field,
-        contract_name,
-        contract,
-        default_property,
-        {spacecraft_state_estimate_schema, maneuver_execution_delta_schema}
-      ) do
-    dispatch(
-      field,
-      contract_name,
-      contract,
-      &AcceptedStateJsonSchema.property_field?/1,
-      AcceptedStateJsonSchema.property_fun_from_context(
-        spacecraft_state_estimate_schema: spacecraft_state_estimate_schema,
-        maneuver_execution_delta_schema: maneuver_execution_delta_schema
-      ),
       default_property
     )
   end

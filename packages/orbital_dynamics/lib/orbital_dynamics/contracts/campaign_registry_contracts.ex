@@ -8,81 +8,6 @@ defmodule OrbitalDynamics.Contracts.CampaignRegistryContracts do
   @impl true
   def contracts do
     %{
-      "campaign_plan.v1" => %{
-        "schema_contract" => "campaign_plan.v1",
-        "artifact_family" => "campaign_plan",
-        "schema_version" => 1,
-        "required_fields" => [
-          "schema_version",
-          "generated_at",
-          "planner",
-          "plan_id",
-          "study_id",
-          "planning_horizon",
-          "activities",
-          "proposed_contacts",
-          "contact_intents",
-          "candidate_activities",
-          "ranked_timelines",
-          "warnings",
-          "assumptions",
-          "provenance",
-          "ranking_explanation"
-        ],
-        "optional_fields" => [
-          "optimizer_contract",
-          "score_term_report",
-          "objective_tradeoff_report",
-          "constraint_report",
-          "contact_allocation_report",
-          "cadence_import_manifest",
-          "command_window_report",
-          "link_capacity_report",
-          "contact_filter_report",
-          "station_calendar_report",
-          "target_commitments",
-          "contact_contention_report",
-          "contact_contention_resolution_report",
-          "resource_filter_report",
-          "resource_projection_report",
-          "resource_projection_flow_summary",
-          "timeline_activity_precondition_summaries",
-          "timeline_integrity_report",
-          "objective_satisfaction_report",
-          "operational_timeline_report",
-          "operator_review_package",
-          "optimizer_search_trace",
-          "operational_readiness_report",
-          "quality_gate_report"
-        ],
-        "nested_contracts" => [
-          "planned_activity.v1",
-          "proposed_contact.v1",
-          "optimizer_contract.v1",
-          "score_term_report.v1",
-          "objective_tradeoff_report.v1",
-          "constraint_report.v1",
-          "contact_allocation_report.v1",
-          "cadence_import_manifest.v1",
-          "command_window_report.v1",
-          "link_capacity_report.v1",
-          "contact_filter_report.v1",
-          "station_calendar_report.v1",
-          "contact_contention_report.v1",
-          "contact_contention_resolution_report.v1",
-          "resource_filter_report.v1",
-          "resource_projection_report.v1",
-          "resource_projection_flow_summary.v1",
-          "timeline_activity_precondition_summary.v1",
-          "timeline_integrity_report.v1",
-          "objective_satisfaction_report.v1",
-          "operational_timeline_report.v1",
-          "operator_review_package.v1",
-          "campaign_plan_search_trace.v1",
-          "operational_readiness_report.v1",
-          "quality_gate_report.v1"
-        ]
-      },
       "campaign_plan_search_trace.v1" => %{
         "schema_contract" => "campaign_plan_search_trace.v1",
         "artifact_family" => "campaign_plan_search_trace",
@@ -407,10 +332,6 @@ defmodule OrbitalDynamics.Contracts.CampaignRegistryContracts do
   @impl true
   def validate_contract("strategy_branch.v1", _contract, artifact) do
     CampaignArtifactValidation.validate_branch_artifact([], "$", artifact)
-  end
-
-  def validate_contract("campaign_plan.v1", _contract, artifact) do
-    CampaignArtifactValidation.validate_plan([], artifact)
   end
 
   def validate_contract("campaign_plan_search_trace.v1", contract, artifact) do
