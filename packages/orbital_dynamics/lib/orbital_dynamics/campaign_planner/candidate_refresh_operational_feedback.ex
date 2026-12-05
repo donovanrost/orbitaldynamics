@@ -1,26 +1,17 @@
 defmodule OrbitalDynamics.CampaignPlanner.CandidateRefreshOperationalFeedback do
   @moduledoc false
 
-  alias OrbitalDynamics.CampaignPlanner.{
-    OperationalFeedbackNormalization,
-    ScalarValues,
-    ValueEncoding
-  }
-
-  @resource_availability_true_tokens ~w(true 1 yes y available nominal operational enabled)
-  @resource_availability_false_tokens ~w(false 0 no n unavailable offline down outage maintenance disabled)
+  alias OrbitalDynamics.CampaignPlanner.ValueEncoding
+  alias OrbitalDynamics.CampaignEvidence.Feedback.Normalization
 
   def feedback(%{} = candidate_refresh) do
     candidate_refresh
     |> Map.get("operational_feedback", %{})
-    |> OperationalFeedbackNormalization.normalize(operational_feedback_normalization_callbacks())
+    |> Normalization.normalize()
   end
 
   def feedback(_candidate_refresh) do
-    OperationalFeedbackNormalization.normalize(
-      %{},
-      operational_feedback_normalization_callbacks()
-    )
+    Normalization.normalize(%{})
   end
 
   def metadata(%{} = candidate_refresh) do
@@ -39,14 +30,4 @@ defmodule OrbitalDynamics.CampaignPlanner.CandidateRefreshOperationalFeedback do
   end
 
   def metadata(_candidate_refresh), do: %{}
-
-  defp operational_feedback_normalization_callbacks,
-    do: [
-      stringify_keys: &ValueEncoding.stringify_keys/1,
-      compact_map: &ValueEncoding.compact_map/1,
-      numeric_or_nil: &ScalarValues.numeric_or_nil/1,
-      stable_id_string?: &ScalarValues.stable_id_string?/1,
-      resource_availability_true_tokens: @resource_availability_true_tokens,
-      resource_availability_false_tokens: @resource_availability_false_tokens
-    ]
 end

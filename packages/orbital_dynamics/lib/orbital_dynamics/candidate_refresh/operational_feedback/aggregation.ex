@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedback.Aggregation do
   @moduledoc false
 
-  alias OrbitalDynamics.CandidateRefresh.OperationalFeedback.Normalization
+  alias OrbitalDynamics.CampaignEvidence.Feedback.Normalization
   alias OrbitalDynamics.CandidateRefresh.OperationalFeedback.SourceTrustBoundaries
 
   def data_keys(feedback) when is_map(feedback) do

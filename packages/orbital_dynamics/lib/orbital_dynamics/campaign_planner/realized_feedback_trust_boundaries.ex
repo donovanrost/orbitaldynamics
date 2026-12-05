@@ -5,12 +5,13 @@ defmodule OrbitalDynamics.CampaignPlanner.RealizedFeedbackTrustBoundaries do
     ContactThroughputFields,
     DownlinkActivityNormalization,
     ObservationQualityValues,
-    OperationalFeedbackNormalization,
     RealizedActivitySuccessValues,
     RealizedDownlinkDemandFeedback,
     RealizedFeedbackContext,
     RealizedResourceFeedback
   }
+
+  alias OrbitalDynamics.CampaignEvidence.Feedback.Normalization
 
   def activity_boundaries(%{} = activity) do
     [
@@ -74,9 +75,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RealizedFeedbackTrustBoundaries do
 
   def inferred_boundaries(feedback), do: inferred_boundaries(feedback, callbacks())
 
-  def inferred_boundaries(%{} = feedback, callbacks) do
-    normalize_operational_feedback = Keyword.fetch!(callbacks, :normalize_operational_feedback)
-
+  def inferred_boundaries(%{} = feedback, _callbacks) do
     feedback = stringify_keys(feedback)
 
     trust_boundary =
@@ -84,7 +83,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RealizedFeedbackTrustBoundaries do
 
     if is_binary(trust_boundary) and trust_boundary != "" do
       feedback
-      |> normalize_operational_feedback.()
+      |> Normalization.normalize()
       |> Enum.reduce(%{}, fn {field, values}, boundaries ->
         if is_map(values) and map_size(values) > 0 do
           field_boundaries =
@@ -534,7 +533,6 @@ defmodule OrbitalDynamics.CampaignPlanner.RealizedFeedbackTrustBoundaries do
 
   defp callbacks do
     [
-      normalize_operational_feedback: &OperationalFeedbackNormalization.normalize/1,
       contact_success_value: &RealizedActivitySuccessValues.contact/1,
       station_throughput_value: &ContactThroughputFields.station_throughput_value/1,
       downlink_activity?: &DownlinkActivityNormalization.downlink?/1,

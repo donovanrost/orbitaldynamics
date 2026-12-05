@@ -6,7 +6,6 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffPressureEventCallbacks do
     FeedbackNumericValues,
     ManeuverReviewExecutionUncertainty,
     ObservationFeedbackEvents,
-    OperationalFeedbackNormalization,
     ProviderResultValues,
     RealizedActivitySuccessValues,
     RepairRealizedState,
@@ -29,6 +28,8 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffPressureEventCallbacks do
     TimelineDiffStatusTransitionFields,
     ValueEncoding
   }
+
+  alias OrbitalDynamics.CampaignEvidence.Feedback.Normalization
 
   def callbacks do
     [
@@ -139,10 +140,9 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffPressureEventCallbacks do
         &ContactThroughputFields.actual_data_rate_contact_throughput_mb/1,
       expected_contact_throughput_mb: &ContactThroughputFields.expected_contact_throughput_mb/1,
       stringify_keys: &ValueEncoding.stringify_keys/1,
-      normalize_resource_margin_aliases:
-        &OperationalFeedbackNormalization.normalize_resource_margin_aliases/1,
+      normalize_resource_margin_aliases: &Normalization.normalize_resource_margin_aliases/1,
       normalize_resource_availability_aliases:
-        &OperationalFeedbackNormalization.normalize_resource_availability_aliases/1,
+        &Normalization.normalize_resource_availability_aliases/1,
       put_default_if_present: &ValueEncoding.put_default_if_present/3,
       timeline_diff_trust_boundary: &TimelineDiffActivityFields.trust_boundary/1,
       compact_map: &ValueEncoding.compact_map/1,

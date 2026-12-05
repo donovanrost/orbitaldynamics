@@ -2,7 +2,6 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineFeedbackSourceMetadata do
   @moduledoc false
 
   alias OrbitalDynamics.CampaignPlanner.{
-    OperationalFeedbackNormalization,
     OperationalFeedbackSourceMetadata,
     RealizedFeedbackTrustBoundaries,
     ReviewSourceReports,
@@ -34,7 +33,6 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineFeedbackSourceMetadata do
       numeric_or_nil: &ScalarValues.numeric_or_nil/1,
       merge_feedback_trust_boundary_maps:
         &OperationalFeedbackSourceMetadata.merge_feedback_trust_boundary_maps/1,
-      normalize_operational_feedback: &OperationalFeedbackNormalization.normalize/1,
       operational_feedback_value_present: &OperationalFeedbackSourceMetadata.value_present?/1,
       put_feedback_trust_boundary:
         &OperationalFeedbackSourceMetadata.put_feedback_trust_boundary/4

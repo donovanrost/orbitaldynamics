@@ -6,11 +6,12 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceImpacts do
     DownlinkActivityNormalization,
     DownlinkObjectiveRequirements,
     MissionStateResourceSources,
-    OperationalFeedbackNormalization,
     ScalarValues,
     StrategyMetrics,
     ValueEncoding
   }
+
+  alias OrbitalDynamics.CampaignEvidence.Feedback.Normalization
 
   def build(candidate_plan, branch, request) do
     resources =
@@ -287,12 +288,12 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceImpacts do
       source_inputs =
         mission_state
         |> MissionStateResourceSources.summary_inputs()
-        |> Enum.map(&OperationalFeedbackNormalization.normalize_resource_availability_aliases/1)
+        |> Enum.map(&Normalization.normalize_resource_availability_aliases/1)
 
       summaries =
         mission_state
         |> MissionStateResourceSources.metric_sources()
-        |> Enum.map(&OperationalFeedbackNormalization.normalize_resource_availability_aliases/1)
+        |> Enum.map(&Normalization.normalize_resource_availability_aliases/1)
         |> Enum.zip(source_inputs)
         |> Enum.filter(fn {_summary, source_input} ->
           resource_spacecraft_availability_summary?(source_input)
@@ -326,7 +327,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceImpacts do
       values =
         mission_state
         |> MissionStateResourceSources.metric_sources()
-        |> Enum.map(&OperationalFeedbackNormalization.normalize_resource_availability_aliases/1)
+        |> Enum.map(&Normalization.normalize_resource_availability_aliases/1)
         |> Enum.map(&Map.get(&1, field))
         |> Enum.filter(&is_boolean/1)
 
@@ -348,7 +349,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceImpacts do
 
   defp resource_source_has_field?(resources, field) when is_map(resources) do
     normalized_resources =
-      OperationalFeedbackNormalization.normalize_resource_availability_aliases(resources)
+      Normalization.normalize_resource_availability_aliases(resources)
 
     Map.has_key?(normalized_resources, field) or
       resources
@@ -356,7 +357,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceImpacts do
       |> Enum.any?(fn
         %{} = source ->
           source
-          |> OperationalFeedbackNormalization.normalize_resource_availability_aliases()
+          |> Normalization.normalize_resource_availability_aliases()
           |> Map.has_key?(field)
 
         _source ->
@@ -417,8 +418,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceImpacts do
           state =
             state
             |> ValueEncoding.stringify_keys()
-            |> OperationalFeedbackNormalization.normalize_resource_availability_aliases()
-            |> OperationalFeedbackNormalization.copy_resource_availability_status_alias(
+            |> Normalization.normalize_resource_availability_aliases()
+            |> Normalization.copy_resource_availability_status_alias(
               "spacecraft_available",
               "status"
             )
@@ -443,7 +444,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceImpacts do
           state =
             state
             |> ValueEncoding.stringify_keys()
-            |> OperationalFeedbackNormalization.normalize_resource_availability_aliases()
+            |> Normalization.normalize_resource_availability_aliases()
 
           Map.get(state, "payload_available", true) != false and
             not ScalarValues.truthy?(Map.get(state, "payload_degraded"))
@@ -464,7 +465,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceImpacts do
           state =
             state
             |> ValueEncoding.stringify_keys()
-            |> OperationalFeedbackNormalization.normalize_resource_availability_aliases()
+            |> Normalization.normalize_resource_availability_aliases()
 
           Map.get(state, "antenna_available", true) != false and
             not ScalarValues.truthy?(Map.get(state, "antenna_degraded"))

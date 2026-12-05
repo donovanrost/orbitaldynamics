@@ -3,12 +3,13 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalFeedbackSourceMetadata do
 
   alias OrbitalDynamics.CampaignPlanner.{
     FeedbackNumericValues,
-    OperationalFeedbackNormalization,
     OperationalFeedbackInputValidation,
     RealizedFeedbackTrustBoundaries,
     ScalarValues,
     ValueEncoding
   }
+
+  alias OrbitalDynamics.CampaignEvidence.Feedback.{Normalization, Validation}
 
   def source(source, feedback), do: source(source, feedback, %{})
 
@@ -39,7 +40,7 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalFeedbackSourceMetadata do
     compact_map = Keyword.fetch!(callbacks, :compact_map)
 
     feedback = stringify_keys.(feedback)
-    input_keys = data_keys(feedback, callbacks)
+    input_keys = data_keys(feedback)
 
     invalid_feedback_sections =
       (invalid_sections(feedback, callbacks) ++
@@ -151,15 +152,15 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalFeedbackSourceMetadata do
   def override?(feedback, _callbacks) when not is_map(feedback), do: true
 
   def override?(feedback, callbacks) do
-    data_keys(feedback, callbacks) != [] or invalid_sections(feedback, callbacks) != []
+    data_keys(feedback) != [] or invalid_sections(feedback, callbacks) != []
   end
 
   def put_invalid_sections(source, invalid_sections) do
     OperationalFeedbackInputValidation.put_sections(source, invalid_sections)
   end
 
-  def invalid_sections(feedback, callbacks) when is_map(feedback) do
-    OperationalFeedbackInputValidation.sections(feedback, callbacks)
+  def invalid_sections(feedback, _callbacks) when is_map(feedback) do
+    Validation.feedback_sections(feedback, :planner)
   end
 
   def invalid_sections(_feedback, _callbacks), do: []
@@ -178,17 +179,13 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalFeedbackSourceMetadata do
     )
   end
 
-  def data_keys(feedback, callbacks) do
-    normalize_operational_feedback = Keyword.fetch!(callbacks, :normalize_operational_feedback)
-
+  def data_keys(feedback) do
     feedback
-    |> normalize_operational_feedback.()
+    |> Normalization.normalize()
     |> Enum.filter(fn {_key, value} -> value_present?(value) end)
     |> Enum.map(fn {key, _value} -> key end)
     |> Enum.sort()
   end
-
-  def data_keys(feedback), do: data_keys(feedback, default_callbacks())
 
   def value_present?(%{} = value), do: map_size(value) > 0
   def value_present?(_value), do: false
@@ -229,9 +226,7 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalFeedbackSourceMetadata do
     [
       stringify_keys: &ValueEncoding.stringify_keys/1,
       compact_map: &ValueEncoding.compact_map/1,
-      normalize_operational_feedback: &OperationalFeedbackNormalization.normalize/1,
       numeric_or_nil: &ScalarValues.numeric_or_nil/1,
-      operational_feedback_key?: &OperationalFeedbackNormalization.operational_feedback_key?/1,
       unit_interval_number_status: &FeedbackNumericValues.unit_interval_number_status/1,
       feedback_value_missing?: &feedback_value_missing?/1
     ]

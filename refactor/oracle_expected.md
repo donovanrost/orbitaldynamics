@@ -55,3 +55,5 @@ Every intentional change to artifact/report content, by node. tools/oracle diff 
 ## C5d: schemas of the resource family
 - Artifacts affected: schemas/resource_filter_report.v1, resource_filter_summary.v1, resource_projection_report.v1, resource_projection_flow_summary.v1 (+ parents' `$defs`: campaign_plan.v1, campaign_repair.v2, candidate_refresh.v1, schema bundle and any study-manifest/field-reference copies).
 - Change: see DEC-C5d-1 (`invalid_resource_summary_inputs` / `invalid_activity_inputs` are arrays of objects; redundant `additionalProperties: true` dropped on list items). No runtime artifact content changes.
+## D2e: none
+- D2e unifies operational-feedback normalization; `tools/oracle check` is identical to the integration corpus (395 files; `study_mission_plan_checkout` errors as before). See refactor/nodes/D2e.md.
