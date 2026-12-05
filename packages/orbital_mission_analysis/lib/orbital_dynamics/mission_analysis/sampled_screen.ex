@@ -1,6 +1,7 @@
 defmodule OrbitalDynamics.MissionAnalysis.SampledScreen do
   @moduledoc """
-  The `PairScreen` for built-in surface visibility models (imaging, illumination).
+  The `PairScreen` for surface visibility models: any model whose `pair_screen/0` names this module
+  (the reference imaging and illumination models do).
 
   Rejects a pair when the spacecraft is never above the target's horizon for as long
   as the request lasts at the sampled cadence.
@@ -8,7 +9,7 @@ defmodule OrbitalDynamics.MissionAnalysis.SampledScreen do
   @behaviour OrbitalDynamics.MissionAnalysis.PairScreen
   alias OrbitalDynamics.Environment.Provider
   alias OrbitalDynamics.SphericalScene
-  alias OrbitalDynamics.MissionAnalysis.Models.{Imaging, Illumination}
+  alias OrbitalDynamics.MissionAnalysis.PairScreen
   alias OrbitalDynamics.Vector3
 
   # Validate the same environment and state domain used by the full evaluator.
@@ -43,14 +44,15 @@ defmodule OrbitalDynamics.MissionAnalysis.SampledScreen do
   end
 
   @impl true
-  def reject({radius, rows}, %{model: model, segment: nil, subject: target} = request, gap)
-      when model in [Imaging, Illumination] and target.altitude_km == 0 do
-    phi = SphericalScene.radians(target.latitude_deg)
+  def reject({radius, rows}, %{segment: nil, subject: target} = request, gap) do
+    if PairScreen.module_for(request) == __MODULE__ and target.altitude_km == 0 do
+      phi = SphericalScene.radians(target.latitude_deg)
 
-    projection =
-      {:math.cos(phi), :math.sin(phi), SphericalScene.radians(target.longitude_deg), radius}
+      projection =
+        {:math.cos(phi), :math.sin(phi), SphericalScene.radians(target.longitude_deg), radius}
 
-    scan(rows, request, gap, projection, nil, nil, 0)
+      scan(rows, request, gap, projection, nil, nil, 0)
+    end
   end
 
   def reject(_, _, _), do: nil

@@ -122,3 +122,30 @@ Append entries in the format given in AGENT_GUIDE.md.
 ## DEC-B3a-3: Transitional edges and the stub module
 - packages.exs: `orbital_mission_analysis` gets `transitional: [{:orbital_core, "removed by E3"}]`; `orbital_planning` gets `transitional: [{:orbital_mission_analysis, "removed by B3b"}]` because its remaining `command_delivery_test` (needs `Communications` and MA) and the test fixture now come from MA (`only: :test` dep, elixirc_paths of its test env). orbital_dynamics (runtime) and the workbench depend on MA directly.
 - `mix orbital.new_package` generated a stub `Orbital.MissionAnalysis` module; deleted because it would collide with the R1 rename of `OrbitalDynamics.MissionAnalysis` to `Orbital.MissionAnalysis`.
+
+## DEC-B3b-1: Where each mission-analysis module landed
+- Engine (`orbital_mission_analysis`) keeps: runner, asset/request/model/behaviours, opportunity, attitude (policy/profile/horizon/evaluator), path (check, runner, policy, angular check, `IntervalIndex`, new `Clearance`), resource models and runner, scheduling, `Screening`, `PairScreen`, `SampledScreen`, `FixedAttitude`, `resolution_study`, `trade_study` (both mission-independent: no edge into any other family module), and the two scheduler quality-case fixtures `AssignmentQualityCases` / `RepeatedServiceQualityCases` (engine-only deps, and the engine's scheduler tests use them; PLAN listed them with bench).
+- `orbital_reflector`: `Models.Illumination`, `Path.Checks.ReflectedBeam`, `Path.BeamIntervals`.
+- `orbital_mission_reference`: ReferenceMission, ReferenceResolution, RefinedScreen, J2Sampler, OrbitDesign, `Models.Imaging`, `Path.{LimbIntervals,Reference}`, `Resource.{IdleBattery,Reference}`, `Scheduling.Reference`, `Attitude.Reference`, PlanRevision, Operations, the mission mix tasks (all but `validate` and the four benchmark tasks), plus, deviating from PLAN: `ConstellationScaling`, `ConstellationBenchmark` and `ReactionWheelQualityCases` (reference tests use them as input generators and `ConstellationScaling` calls `ConstellationBenchmark`, so putting them in the dev-only bench package would make a cycle) and `AttitudePathCheck`, `BaselineCheck`, `WheelCheck`, `VerificationBaseline`.
+- Those four checks run the engine and the reference mission against frozen Orekit data, so they cannot live in a package that may not depend on the engine. They stay with their data (`priv/validation/*` moved to the reference package too).
+- `orbital_mission_verification`: `PlanValidation.*` and the `validate` task only (PLAN also listed the four checks above).
+- `orbital_bench`: ConstellationAssessment, MaintenanceWorkBenchmark, ServiceWorkload, their mix tasks, all `dev/` scripts, and the cross-check tests (see DEC-B3b-5).
+
+## DEC-B3b-2: Beam proofs and the surface models are reached through behaviours, not names
+- `Path.Check` gained optional `interval_proofs/4` (returns `{table, index_field, rows}` triples). `RefinedScreen.interval_proofs/4` asks every check module of the asset's path sessions (sorted) for proofs; `ReflectedBeam` implements it by delegating to `BeamIntervals`. The reference app therefore names no reflector internals for beam proofs. The module-identity trust check on the limb lookup moved from `BeamIntervals` into `RefinedScreen`.
+- `SampledScreen` and `RefinedScreen.exclusion/5` no longer match `model in [Imaging, Illumination]`; they use `PairScreen.module_for(request) == SampledScreen` (the model's declared `pair_screen/0`). `SampledScreen` stays in the engine.
+- `LimbIntervals.terminal_hold/1` and `clearance_range/4` became engine `Path.Clearance` because both the limb proofs (reference) and the beam proofs (reflector) need them and the reflector may not depend on the reference app.
+- Models resolve by name only inside the reference app's manifest decoders (`ReferenceMission`), which may depend on the reflector. The engine and reflector contain no reference-app names.
+
+## DEC-B3b-3: Verification owns its own command limits and output guard
+- `PlanValidation.CommandLimits` is an independent copy of the engine's `CommandLimits` (three constants); `PlanValidation.OutputDirectory` is a copy of the reference `PlanRevision.Files` guard for the validate task. A parity test in `orbital_bench` fails if the limits drift. Independence of the N-version checker is the point, so the duplication is intentional.
+
+## DEC-B3b-4: All studies stay in `orbital_mission_reference/priv/studies`
+- PLAN/DAG sent illumination and reflect_like studies to the reflector. Study manifests name their siblings by relative file name (`illumination_*` -> `reference_*`; operations and constellation-assessment studies -> `reflect_like_*`), so splitting them breaks resolution across packages. The reflector is a plugin with no study of its own, so its priv is empty and the studies belong to the app that decodes them.
+
+## DEC-B3b-5: Cross-check tests live in orbital_bench; verification tests are unit tests
+- Tests that use `PlanValidation` also need the engine (via `IndependentPlanFixture` or `ReferenceMission` plans), and reference may not depend on verification. They moved to `orbital_bench`, the one package allowed to depend on everything (plan_validation checker/wheels/moving tests, validate task test, revision/operations/availability tests that cross-check with the checker). `IndependentPlanFixture` stays in the reference app's `test/support` and bench/planning compile it via `elixirc_paths`.
+- orbital_planning's `command_delivery_test` stays (needs `Communications`); its transitional edge to the engine became test-only edges to `orbital_mission_reference` and `orbital_mission_verification`.
+
+## DEC-B3b-6: Docs stay put
+- `docs/mission_planning/` (cross-linked by relative paths, with historic `studies/...` strings in observation JSON) stays in `orbital_mission_analysis`; the READMEs were redistributed.

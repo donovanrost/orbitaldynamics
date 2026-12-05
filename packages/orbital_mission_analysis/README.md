@@ -1,102 +1,24 @@
 # orbital_mission_analysis
 
-The `OrbitalDynamics.MissionAnalysis` engine and its reference adapters, studies and
-mix tasks: opportunities, attitude, paths, resources, scheduling, plan revision,
-independent plan validation and the verification baselines. Moved out of `orbital_core`
-by node B3a as one unit; B3b splits it further. Modules keep the `OrbitalDynamics.*`
-namespace until the rename barrier (`refactor/renames/orbital_mission_analysis.exs`).
+The generic `OrbitalDynamics.MissionAnalysis` engine: runner, assets, requests, the model and
+path-check behaviours, opportunity search, attitude, path and resource checks, scheduling and the
+screening behaviours (`Screening`, `PairScreen`) that reference adapters implement. It names no
+payload model, reference mission, study or validator. Moved out of `orbital_core` by node B3a and
+split by B3b; modules keep the `OrbitalDynamics.*` namespace until the rename barrier
+(`refactor/renames/orbital_mission_analysis.exs`).
 
-Depends on: orbital_core (transitional, removed by E3). Study manifests live in
-`priv/studies/`; library code reads them with `Application.app_dir/2`, and the commands
-below run from `packages/orbital_mission_analysis`.
+Depends on: orbital_core (transitional, removed by E3).
+
+Other packages built on it:
+
+- `orbital_reflector`: the specular-reflection payload plugin (illumination model, reflected-beam check).
+- `orbital_mission_reference`: the reference application (manifests, studies, mix tasks, plan revision, operations).
+- `orbital_mission_verification`: the independent plan checker; depends on no engine module.
+- `orbital_bench` (dev/test only): benchmarks, assessments and cross-check tests.
+
+The `docs/mission_planning/` notes describe the whole family and stay here for now.
 
 ```sh
 tools/gate orbital_mission_analysis
 cd packages/orbital_mission_analysis && mix test.fast
-```
-
-## Configurable reference missions
-
-The opt-in [100-spacecraft scaling study](docs/mission_planning/constellation_scaling.md) records current planning time, memory limits and CPU hotspots, with a reproducible bounded benchmark. [Compact opportunity retention](docs/mission_planning/opportunity_retention.md) releases dense diagnostics after audits while preserving planning outcomes. [Memory attribution](docs/mission_planning/planning_memory_attribution.md) identifies the remaining path-cache and report costs. [Path-cache lifetime](docs/mission_planning/path_cache_lifetime.md) describes releasing entries after final asset checks. [Native results](docs/mission_planning/native_results.md) separates path/resource computation from report projection. [Domain admission](docs/mission_planning/domain_admission.md) keeps diagnostic validation at output boundaries.
-
-An opt-in, mission-independent analysis runner now supports flat-mirror
-illumination and optical imaging reference cases with explicit payload assumptions.
-Run either case and inspect its sampled checks, opportunities, and schedule:
-
-```sh
-mix orbital_dynamics.mission.run --manifest priv/studies/reference_illumination.json --output tmp/illumination.json
-mix orbital_dynamics.mission.run --manifest priv/studies/reference_imaging.json --output tmp/imaging.json
-mix test test/orbital_dynamics/mission_analysis
-```
-
-These are unvalidated analytic estimates and analysis-only schedules. See
-[reference missions](docs/mission_planning/reference_missions.md) for assumptions,
-extension interfaces, units, and operational limits.
-
-A [trade-study runner](docs/mission_planning/trade_studies.md) compares a configurable
-parameter grid and includes a pinned, offline Orekit baseline check:
-
-```sh
-mix orbital_dynamics.mission.check_baseline --output tmp/baseline_check.json
-mix orbital_dynamics.mission.sweep --study priv/studies/illumination_trade.json --output-dir tmp/illumination_trade
-```
-
-Sampling and integration can also be compared independently with
-[refined service-window evidence](docs/mission_planning/resolution_studies.md):
-
-```sh
-mix orbital_dynamics.mission.resolution --study priv/studies/illumination_resolution.json --output-dir tmp/illumination_resolution
-```
-
-An opt-in [attitude-planning example](docs/mission_planning/attitude_planning.md)
-adds declared initial orientation, full pointing profiles, and acquisition/slew
-checks to scheduling:
-
-```sh
-mix orbital_dynamics.mission.attitude --study priv/studies/illumination_attitude.json --output-dir tmp/illumination_attitude
-```
-
-Optional [path checks](docs/mission_planning/path_constraints.md) add declared
-Sun/limb/pointing constraints, reflected-beam exclusions and explicit payload modes:
-
-```sh
-mix orbital_dynamics.mission.attitude --study priv/studies/illumination_path.json --output-dir tmp/illumination_path
-```
-
-An optional [full planning horizon](docs/mission_planning/planning_horizon.md)
-reserves terminal braking/acquisition time and checks terminal holds and idle
-assets, with explicit terminal attitudes, payload modes and coverage status.
-
-Optional [dynamic resource checks](docs/mission_planning/resource_feasibility.md)
-replay each full candidate timeline, including successors and terminal holds.
-The first model tracks ideal battery energy with declared charging, mode/phase
-loads, efficiencies, capacity and reserve.
-
-Optional [solar generation](docs/mission_planning/solar_generation.md) uses full
-panel pointing and sampled shadow geometry, with explicit hardware assumptions,
-observed eclipse brackets and energy comparisons across integration cadences.
-
-[Conservative opportunities](docs/mission_planning/conservative_opportunities.md)
-connect mission constraint windows to the attitude/battery scheduler, with
-explicit numerical bounds, timing margins and limiting-constraint evidence.
-Run `MIX_ENV=test mix orbital_dynamics.mission.attitude --study priv/studies/illumination_opportunities.json --output-dir tmp/illumination_opportunities`.
-
-A [shared orbital-event search](docs/mission_planning/orbital_events.md) provides
-a bounded standard catalog with explicit state sources, root brackets, finite-Sun
-occultations, geometry windows and discovery limits. Run the synthetic catalog
-with `MIX_ENV=test mix orbital_dynamics.events.demo --output-dir tmp/events`.
-
-[Independent event checks](docs/mission_planning/event_verification.md) compare
-production access/eclipse searches and finite-Sun solar power against frozen
-Orekit references. They are part of the validation evidence in
-`orbital_dynamics`: from `packages/orbital_dynamics`, run
-`MIX_ENV=test mix orbital_dynamics.events.verify --output-dir tmp/event_verification`,
-or add `--group finite-sun` for the fast geometry/power comparison.
-
-A [frozen numerical baseline](docs/mission_planning/verification_baseline.md)
-compares orbit, attitude and beam calculations against independent library
-results and keeps end-to-end regression evidence separate:
-
-```sh
-mix orbital_dynamics.mission.verify --output-dir tmp/verification_baseline
 ```
