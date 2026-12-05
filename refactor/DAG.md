@@ -784,6 +784,13 @@ Same procedure as M1. Report in `refactor/milestones/M3.md`.
 # Phase 4: campaign and top
 
 ## G1: Campaign split design ◆ · M · deps: R2
+
+> Orchestrator note after D4: the D4 split check (`refactor/analysis/campaign_back_edges.txt`) found 612
+> upward edges under the planned order campaign ← campaign_evidence ← replanning ← review ← cadence.
+> 382 of them run campaign → evidence: the V1 builders call the evidence family registries, and the
+> family code depends only on lineage and artifact data. G1 must evaluate **inverting the order** so that
+> `orbital_campaign_evidence` sits *below* `orbital_campaign`, depending only on lineage, timeline and
+> contacts. Update PLAN.md and packages.exs accordingly if that holds.
 1. Assign every module in `top/` to a target package: campaign, campaign_evidence, replanning,
    review, cadence or dynamics. Seed: `refactor/analysis/campaign_file_classification.txt`.
    This covers co-located specs too.
