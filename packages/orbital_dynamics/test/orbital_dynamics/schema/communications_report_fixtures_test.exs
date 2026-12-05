@@ -622,7 +622,7 @@ defmodule OrbitalDynamics.Schema.CommunicationsReportFixturesTest do
 
     assert Enum.any?(
              resource_projection_source_report["errors"],
-             &(&1["path"] == "$.source" and &1["message"] =~ "must be a binary")
+             &(&1["path"] == "$.source" and &1["message"] =~ "must be a string")
            )
 
     assert {:ok, %{"schema_contract" => "resource_filter_report.v1"}} =

@@ -114,7 +114,6 @@ defmodule OrbitalDynamics.Schema.JsonDocument do
     |> maybe_add_constraint_report_model_limit_conditions(name, opts)
     |> maybe_add_environment_model_capability_known_limit_conditions(name, opts)
     |> maybe_add_environment_provider_capability_known_limit_conditions(name, opts)
-    |> maybe_add_subsystem_model_capability_known_limit_conditions(name, opts)
     |> maybe_add_validation_record_registry_conditions(name, opts)
   end
 
@@ -254,23 +253,6 @@ defmodule OrbitalDynamics.Schema.JsonDocument do
     end
   end
 
-  defp maybe_add_subsystem_model_capability_known_limit_conditions(schema, name, opts) do
-    if name == contract_name(opts, :subsystem_model_capability) do
-      conditions =
-        for %{"id" => id, "known_limits" => limits} <-
-              OrbitalDynamics.SubsystemModel.capabilities() do
-          %{
-            "if" => %{"properties" => %{"id" => stable_id_const_json_schema(id, opts)}},
-            "then" => %{"properties" => %{"known_limits" => %{"const" => limits}}}
-          }
-        end
-
-      Map.update(schema, "allOf", conditions, &(List.wrap(&1) ++ conditions))
-    else
-      schema
-    end
-  end
-
   defp maybe_add_validation_record_registry_conditions(schema, name, opts) do
     if name == contract_name(opts, :validation_record) do
       conditions =
@@ -349,7 +331,6 @@ defmodule OrbitalDynamics.Schema.JsonDocument do
       planned_activity: Keyword.fetch!(attrs, :planned_activity),
       realized_activity: Keyword.fetch!(attrs, :realized_activity),
       station_calendar_provider: Keyword.fetch!(attrs, :station_calendar_provider),
-      subsystem_model_capability: Keyword.fetch!(attrs, :subsystem_model_capability),
       validation_record: Keyword.fetch!(attrs, :validation_record)
     }
   end

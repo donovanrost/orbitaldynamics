@@ -1,13 +1,11 @@
 defmodule OrbitalDynamics.Schema.FilterResourcePropertyRouter do
   @moduledoc false
 
-  alias OrbitalDynamics.Contracts.ResourceValidation
-
   import OrbitalDynamics.Schema.JsonSchemaPropertySupport,
     only: [context_value: 2, fallback: 4, provider: 3]
 
   def property(field, contract_name, contract, context)
-      when contract_name in ["contact_filter_report.v1", "resource_filter_report.v1"] do
+      when contract_name == "contact_filter_report.v1" do
     OrbitalDynamics.Schema.FilterReportPropertyDispatch.property(
       field,
       contract_name,
@@ -27,30 +25,6 @@ defmodule OrbitalDynamics.Schema.FilterResourcePropertyRouter do
       suppressed_candidate_schema: fn ->
         provider(context, :suppressed_candidate_json_schema, [])
       end,
-      default_property: fn arg1, arg2, arg3 -> fallback(arg1, arg2, arg3, context) end
-    )
-  end
-
-  def property(field, contract_name, contract, context)
-      when contract_name in [
-             "resource_projection_report.v1",
-             "resource_projection_flow_summary.v1"
-           ] do
-    OrbitalDynamics.Schema.ResourceProjectionPropertyDispatch.property(
-      field,
-      contract_name,
-      contract,
-      contracts: %{
-        report: "resource_projection_report.v1",
-        flow_summary: "resource_projection_flow_summary.v1"
-      },
-      stable_id_pattern: context_value(context, :stable_id_pattern),
-      models: &ResourceValidation.resource_projection_report_models/0,
-      model_limits: &ResourceValidation.resource_projection_report_model_limits/0,
-      assumptions_schema:
-        &OrbitalDynamics.Schema.ResourceProjectionReportJsonSchema.assumptions/0,
-      projection_row_schema: fn -> provider(context, :resource_projection_row_json_schema, []) end,
-      flow_row_schema: fn -> provider(context, :resource_projection_flow_row_json_schema, []) end,
       default_property: fn arg1, arg2, arg3 -> fallback(arg1, arg2, arg3, context) end
     )
   end
