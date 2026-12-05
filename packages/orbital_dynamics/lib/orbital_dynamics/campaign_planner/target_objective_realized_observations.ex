@@ -1,25 +1,22 @@
 defmodule OrbitalDynamics.CampaignPlanner.TargetObjectiveRealizedObservations do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
+  alias OrbitalDynamics.CampaignPlanner.RealizedStatuses
+
   alias OrbitalDynamics.CampaignPlanner.ActivityMatching
   alias OrbitalDynamics.CampaignPlanner.ScalarValues
 
-  @realized_failure_statuses ~w(missed failed canceled cancelled rejected)
-
-  def revisit_objectives(mission_state, prior_plan),
-    do: revisit_objectives(mission_state, prior_plan, default_callbacks())
-
-  def revisit_objectives(mission_state, prior_plan, callbacks) do
-    numeric_or_nil = Keyword.fetch!(callbacks, :numeric_or_nil)
-
+  def revisit_objectives(mission_state, prior_plan) do
     mission_state
-    |> events(prior_plan, callbacks)
+    |> events(prior_plan)
     |> Enum.map(fn realized ->
       %{
         "type" => "target_revisit",
         "target_id" => realized["target_id"],
         "required_observations" => 1,
-        "priority" => numeric_or_nil.(Map.get(realized, "priority")) || 1.0,
+        "priority" => ScalarValues.numeric_or_nil(Map.get(realized, "priority")) || 1.0,
         "source_activity_id" => realized["id"],
         "realized_status" => realized["status"],
         "derivation_reason" => "realized_observation_#{realized["status"]}"
@@ -29,18 +26,13 @@ defmodule OrbitalDynamics.CampaignPlanner.TargetObjectiveRealizedObservations do
     |> dedupe_revisit_objectives()
   end
 
-  def events(mission_state, prior_plan),
-    do: events(mission_state, prior_plan, default_callbacks())
-
-  def events(mission_state, prior_plan, callbacks) do
-    failure_statuses = Keyword.fetch!(callbacks, :failure_statuses)
-
+  def events(mission_state, prior_plan) do
     planned_by_id = ActivityMatching.planned_activities_grouped_by_id(prior_plan)
 
     mission_state
     |> Map.get("realized_activities", [])
-    |> Enum.map(&stringify_keys/1)
-    |> Enum.filter(&(Map.get(&1, "status") in failure_statuses))
+    |> Enum.map(&Encoding.stringify_keys/1)
+    |> Enum.filter(&(Map.get(&1, "status") in RealizedStatuses.failure()))
     |> Enum.map(fn realized ->
       planned =
         ActivityMatching.unique_planned_activity_for_realized(realized, planned_by_id, "observe") ||
@@ -62,12 +54,6 @@ defmodule OrbitalDynamics.CampaignPlanner.TargetObjectiveRealizedObservations do
     end)
     |> Enum.reject(&is_nil/1)
   end
-
-  defp default_callbacks,
-    do: [
-      failure_statuses: @realized_failure_statuses,
-      numeric_or_nil: &ScalarValues.numeric_or_nil/1
-    ]
 
   defp dedupe_revisit_objectives(objectives) do
     objectives
@@ -92,33 +78,4 @@ defmodule OrbitalDynamics.CampaignPlanner.TargetObjectiveRealizedObservations do
     |> Map.values()
     |> Enum.sort_by(& &1["target_id"])
   end
-
-  defp stringify_keys(%_struct{} = struct), do: struct |> Map.from_struct() |> stringify_keys()
-
-  defp stringify_keys(%{} = map) do
-    Map.new(map, fn {key, value} -> {encode_value(key), stringify_keys(value)} end)
-  end
-
-  defp stringify_keys(values) when is_list(values), do: Enum.map(values, &stringify_keys/1)
-  defp stringify_keys(value), do: encode_value(value)
-
-  defp encode_value(%_{} = struct), do: struct |> Map.from_struct() |> encode_value()
-
-  defp encode_value(%{} = map) do
-    Map.new(map, fn {key, value} -> {encode_value(key), encode_value(value)} end)
-  end
-
-  defp encode_value(values) when is_list(values) do
-    if Keyword.keyword?(values) do
-      Map.new(values, fn {key, value} -> {encode_value(key), encode_value(value)} end)
-    else
-      Enum.map(values, &encode_value/1)
-    end
-  end
-
-  defp encode_value(value) when is_tuple(value), do: value |> Tuple.to_list() |> encode_value()
-  defp encode_value(nil), do: nil
-  defp encode_value(value) when is_boolean(value), do: value
-  defp encode_value(value) when is_atom(value), do: Atom.to_string(value)
-  defp encode_value(value), do: value
 end

@@ -1,54 +1,45 @@
 defmodule OrbitalDynamics.CampaignPlanner.RepairRealizedState do
   @moduledoc false
 
+  alias OrbitalDynamics.CampaignPlanner.ModelLimits
+  alias OrbitalDynamics.CampaignPlanner.RealizedStatuses
+
+  alias Orbital.Artifact.Encoding
+
   alias OrbitalDynamics.CampaignPlanner.{
-    ModelLimits,
     RealizedActivity,
-    ScalarValues,
-    ValueEncoding
+    ScalarValues
   }
 
   alias OrbitalDynamics.CampaignEvidence.Feedback.Normalization
 
   @realized_completion_statuses ~w(completed executed)
-  @realized_preserved_executed_statuses @realized_completion_statuses ++ ~w(partial)
-  @realized_failure_statuses ~w(missed failed canceled cancelled rejected)
-  @realized_statuses @realized_preserved_executed_statuses ++
-                       @realized_failure_statuses ++ ~w(delayed)
-  @realized_feedback_match_statuses ~w(matched)
 
   def completion_statuses, do: @realized_completion_statuses
 
   def normalize(realized_state) when is_list(realized_state) do
-    normalize(%{"activities" => realized_state}, callbacks())
+    normalize(%{"activities" => realized_state})
   end
 
-  def normalize(realized_state), do: normalize(realized_state, callbacks())
+  def normalize(realized_state) do
+    model_limits = ModelLimits.realized_state_snapshot_model_limits()
 
-  def normalize(realized_state, callbacks) when is_list(realized_state) do
-    normalize(%{"activities" => realized_state}, callbacks)
-  end
-
-  def normalize(realized_state, callbacks) do
-    stringify_keys = Keyword.fetch!(callbacks, :stringify_keys)
-    model_limits = Keyword.fetch!(callbacks, :model_limits)
-
-    realized_state = stringify_keys.(realized_state || %{})
+    realized_state = Encoding.stringify_keys(realized_state || %{})
 
     activities =
       (Map.get(realized_state, "activities") || Map.get(realized_state, "realized_activities") ||
          [])
-      |> Enum.map(&activity(&1, callbacks))
+      |> Enum.map(&activity(&1))
       |> Enum.sort_by(& &1["id"])
 
     {spacecraft_states, dropped_spacecraft_state_counts} =
       (Map.get(realized_state, "spacecraft_states") || Map.get(realized_state, "spacecraft") || [])
-      |> spacecraft_states(callbacks)
+      |> spacecraft_states()
 
     metadata =
       realized_state
       |> Map.get("metadata", %{})
-      |> put_dropped_spacecraft_state_counts(dropped_spacecraft_state_counts, callbacks)
+      |> put_dropped_spacecraft_state_counts(dropped_spacecraft_state_counts)
 
     model_limits =
       realized_state
@@ -86,28 +77,23 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairRealizedState do
     |> Enum.sort()
   end
 
-  def normalize_feedback_status(activity), do: normalize_feedback_status(activity, callbacks())
-
-  def normalize_feedback_status(%{} = activity, callbacks) do
-    stringify_keys = Keyword.fetch!(callbacks, :stringify_keys)
-    encode_value = Keyword.fetch!(callbacks, :encode_value)
-
-    activity = stringify_keys.(activity)
+  def normalize_feedback_status(%{} = activity) do
+    activity = Encoding.stringify_keys(activity)
 
     status =
       activity
       |> Map.get("status")
-      |> encode_value.()
+      |> Encoding.encode_value()
       |> normalize_status_value()
 
     raw_realized_status =
       activity
       |> Map.get("realized_status")
-      |> encode_value.()
+      |> Encoding.encode_value()
       |> normalize_status_value()
 
     {status, feedback_status, realized_status} =
-      activity_status(status, raw_realized_status, callbacks)
+      activity_status(status, raw_realized_status)
 
     activity
     |> put_if_present("status", status)
@@ -115,7 +101,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairRealizedState do
     |> put_if_present("realized_status", realized_status || raw_realized_status)
   end
 
-  def normalize_feedback_status(activity, _callbacks), do: activity
+  def normalize_feedback_status(activity), do: activity
 
   def normalize_status_value(status) when is_binary(status) do
     status
@@ -132,13 +118,11 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairRealizedState do
 
   def normalize_status_value(status), do: status
 
-  def spacecraft_states(states), do: spacecraft_states(states, callbacks())
-
-  def spacecraft_states(states, callbacks) do
+  def spacecraft_states(states) do
     states
     |> Enum.reduce({[], %{identityless: 0, invalid_identity: 0}}, fn state,
                                                                      {normalized, dropped_counts} ->
-      case normalize_spacecraft_state(state, callbacks) do
+      case normalize_spacecraft_state(state) do
         {:ok, normalized_state} ->
           {[normalized_state | normalized], dropped_counts}
 
@@ -156,26 +140,22 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairRealizedState do
     end)
   end
 
-  defp normalize_spacecraft_state(state, callbacks) do
-    stringify_keys = Keyword.fetch!(callbacks, :stringify_keys)
-    stable_id_string? = Keyword.fetch!(callbacks, :stable_id_string?)
-    non_empty_string? = Keyword.fetch!(callbacks, :non_empty_string?)
-
-    state = stringify_keys.(state || %{})
-    state = spacecraft_state_booleans(state, callbacks)
+  defp normalize_spacecraft_state(state) do
+    state = Encoding.stringify_keys(state || %{})
+    state = spacecraft_state_booleans(state)
 
     cond do
-      stable_id_string?.(Map.get(state, "scenario_id")) ->
+      ScalarValues.stable_id_string?(Map.get(state, "scenario_id")) ->
         {:ok, state}
 
-      stable_id_string?.(Map.get(state, "id")) ->
+      ScalarValues.stable_id_string?(Map.get(state, "id")) ->
         {:ok,
          state
          |> Map.put("scenario_id", Map.get(state, "id"))
          |> Map.delete("id")}
 
-      non_empty_string?.(Map.get(state, "scenario_id")) or
-          non_empty_string?.(Map.get(state, "id")) ->
+      ScalarValues.non_empty_string?(Map.get(state, "scenario_id")) or
+          ScalarValues.non_empty_string?(Map.get(state, "id")) ->
         {:drop, :invalid_identity}
 
       true ->
@@ -183,9 +163,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairRealizedState do
     end
   end
 
-  def spacecraft_state_booleans(state), do: spacecraft_state_booleans(state, callbacks())
-
-  def spacecraft_state_booleans(state, callbacks) do
+  def spacecraft_state_booleans(state) do
     Enum.reduce(
       [
         "degraded",
@@ -197,27 +175,22 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairRealizedState do
       state,
       fn key, acc ->
         case Map.fetch(acc, key) do
-          {:ok, value} -> Map.put(acc, key, spacecraft_state_boolean_value(key, value, callbacks))
+          {:ok, value} -> Map.put(acc, key, spacecraft_state_boolean_value(key, value))
           :error -> acc
         end
       end
     )
   end
 
-  defp spacecraft_state_boolean_value("degraded", value, callbacks) do
-    json_boolean_value = Keyword.fetch!(callbacks, :json_boolean_value)
-
-    case json_boolean_value.(value) do
+  defp spacecraft_state_boolean_value("degraded", value) do
+    case ScalarValues.json_boolean_value(value) do
       value when is_boolean(value) -> value
       _value -> value
     end
   end
 
-  defp spacecraft_state_boolean_value(_availability_field, value, callbacks) do
-    resource_availability_boolean_value =
-      Keyword.fetch!(callbacks, :resource_availability_boolean_value)
-
-    case resource_availability_boolean_value.(value) do
+  defp spacecraft_state_boolean_value(_availability_field, value) do
+    case resource_availability_boolean_value(value) do
       value when is_boolean(value) -> value
       _value -> value
     end
@@ -225,14 +198,12 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairRealizedState do
 
   defp put_dropped_spacecraft_state_counts(
          metadata,
-         %{identityless: 0, invalid_identity: 0},
-         _callbacks
+         %{identityless: 0, invalid_identity: 0}
        ),
        do: metadata
 
-  defp put_dropped_spacecraft_state_counts(metadata, counts, callbacks) do
-    stringify_keys = Keyword.fetch!(callbacks, :stringify_keys)
-    metadata = stringify_keys.(metadata)
+  defp put_dropped_spacecraft_state_counts(metadata, counts) do
+    metadata = Encoding.stringify_keys(metadata)
 
     metadata
     |> maybe_put_positive_count(
@@ -259,43 +230,37 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairRealizedState do
 
   defp normalize_string_list(_values, default), do: default
 
-  def activity(activity), do: activity(activity, callbacks())
-
-  def activity(%RealizedActivity{} = activity, callbacks) do
+  def activity(%RealizedActivity{} = activity) do
     activity
     |> Map.from_struct()
-    |> activity(callbacks)
+    |> activity()
   end
 
-  def activity(activity, callbacks) do
-    stringify_keys = Keyword.fetch!(callbacks, :stringify_keys)
-    encode_value = Keyword.fetch!(callbacks, :encode_value)
-    realized_statuses = Keyword.fetch!(callbacks, :realized_statuses)
-
-    activity = stringify_keys.(activity)
+  def activity(activity) do
+    activity = Encoding.stringify_keys(activity)
 
     raw_status =
       activity
       |> Map.get("status")
-      |> encode_value.()
+      |> Encoding.encode_value()
       |> normalize_status_value()
 
     raw_realized_status =
       activity
       |> Map.get("realized_status")
-      |> encode_value.()
+      |> Encoding.encode_value()
       |> normalize_status_value()
 
     {status, feedback_status, realized_status} =
-      activity_status(raw_status, raw_realized_status, callbacks)
+      activity_status(raw_status, raw_realized_status)
 
-    unless status in realized_statuses do
+    unless status in RealizedStatuses.all() do
       raise ArgumentError, "unsupported realized activity status #{inspect(status)}"
     end
 
     %{
       "schema_contract" => "realized_activity.v1",
-      "id" => encode_value.(Map.fetch!(activity, "id")),
+      "id" => Encoding.encode_value(Map.fetch!(activity, "id")),
       "status" => status,
       "actual_starts_at_s" =>
         Map.get(activity, "actual_starts_at_s") || Map.get(activity, "actual_start_s"),
@@ -307,14 +272,12 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairRealizedState do
       "realized_status" => realized_status,
       "metadata" => Map.get(activity, "metadata", %{})
     }
-    |> Map.merge(activity_passthrough_context(activity, callbacks))
+    |> Map.merge(activity_passthrough_context(activity))
     |> Enum.reject(fn {_key, value} -> is_nil(value) end)
     |> Map.new()
   end
 
-  defp activity_passthrough_context(activity, callbacks) do
-    compact_map = Keyword.fetch!(callbacks, :compact_map)
-
+  defp activity_passthrough_context(activity) do
     activity
     |> Map.take([
       "type",
@@ -338,33 +301,16 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairRealizedState do
       "source_station_calendar_entry",
       "source_station_calendar_overlaps"
     ])
-    |> compact_map.()
+    |> Encoding.compact_map()
   end
 
-  def activity_status(status, realized_status, callbacks) do
-    feedback_match_statuses = Keyword.fetch!(callbacks, :feedback_match_statuses)
-    realized_statuses = Keyword.fetch!(callbacks, :realized_statuses)
-
-    if status in feedback_match_statuses and realized_status in realized_statuses do
+  def activity_status(status, realized_status) do
+    if status in RealizedStatuses.feedback_match() and realized_status in RealizedStatuses.all() do
       {realized_status, status, realized_status}
     else
       {status, nil, nil}
     end
   end
-
-  defp callbacks,
-    do: [
-      stringify_keys: &ValueEncoding.stringify_keys/1,
-      encode_value: &ValueEncoding.encode_value/1,
-      compact_map: &ValueEncoding.compact_map/1,
-      json_boolean_value: &ScalarValues.json_boolean_value/1,
-      resource_availability_boolean_value: &resource_availability_boolean_value/1,
-      stable_id_string?: &ScalarValues.stable_id_string?/1,
-      non_empty_string?: &ScalarValues.non_empty_string?/1,
-      model_limits: ModelLimits.realized_state_snapshot_model_limits(),
-      realized_statuses: @realized_statuses,
-      feedback_match_statuses: @realized_feedback_match_statuses
-    ]
 
   defp resource_availability_boolean_value(value) do
     Normalization.resource_availability_boolean_value(value)

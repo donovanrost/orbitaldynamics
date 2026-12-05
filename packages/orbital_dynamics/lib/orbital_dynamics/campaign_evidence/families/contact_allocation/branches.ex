@@ -10,6 +10,8 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.Branches d
   (`OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.Fanout`).
   """
 
+  alias Orbital.Lineage.Branch
+
   alias Orbital.Artifact.Encoding
   alias Orbital.Lineage.{Branch, Rows}
 
@@ -17,8 +19,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.Branches d
     ActivityTiming,
     ContactAllocationSummaryPressureRows,
     DownlinkActivityNormalization,
-    ScalarValues,
-    ValueEncoding
+    ScalarValues
   }
 
   alias OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.Fanout,
@@ -30,7 +31,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.Branches d
   @doc "The branch declaration (see `Orbital.Lineage.Branch`)."
   def branch_declaration do
     %{
-      fragment: &ValueEncoding.branch_id_fragment/1,
+      fragment: &Branch.fragment/1,
       id: {@pressure_prefix, [{:fun, &effective_status/1}, "contact_id"]},
       label: {"Derived contact allocation pressure ", "contact_id"},
       metadata: [
@@ -198,7 +199,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.Branches d
         capacity_pack_used_fraction capacity_pack_unused_fraction required_capacity_fraction
         required_capacity_fraction_source review_status approval_status policy_decision
       ),
-      compact: &ValueEncoding.compact_map/1
+      compact: &Encoding.compact_map/1
     }
   end
 

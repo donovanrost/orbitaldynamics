@@ -10,8 +10,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ContactIntentPressureBranches do
     DownlinkActivityNormalization,
     RealizedFeedbackContext,
     ReviewRowSources,
-    ScalarValues,
-    ValueEncoding
+    ScalarValues
   }
 
   def from_rows_with_source(rows_with_source) do
@@ -278,7 +277,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ContactIntentPressureBranches do
   end
 
   defp normalize_pressure_row(row) do
-    row = ValueEncoding.stringify_keys(row)
+    row = Encoding.stringify_keys(row)
 
     row
     |> ReviewRowSources.contact_intent_row(row)
@@ -290,7 +289,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ContactIntentPressureBranches do
     case Map.get(row, "cadence_import") do
       %{} = cadence_import ->
         cadence_import
-        |> ValueEncoding.stringify_keys()
+        |> Encoding.stringify_keys()
         |> Map.get("status")
         |> ScalarValues.normalized_optional_status()
 

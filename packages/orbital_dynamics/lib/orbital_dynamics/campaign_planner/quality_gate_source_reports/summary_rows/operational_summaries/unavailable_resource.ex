@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CampaignPlanner.QualityGateSourceReports.SummaryRows.OperationalSummaries.UnavailableResource do
   @moduledoc false
 
-  alias OrbitalDynamics.CampaignPlanner.ValueEncoding
+  alias Orbital.Artifact.Encoding
 
   alias OrbitalDynamics.CampaignPlanner.QualityGateSourceReports.SummaryRows.OperationalSummaries.Common
 
@@ -9,7 +9,7 @@ defmodule OrbitalDynamics.CampaignPlanner.QualityGateSourceReports.SummaryRows.O
         %{"schema_contract" => "operational_quality_gate_unavailable_resource_summary.v1"} =
           summary
       ) do
-    summary = ValueEncoding.stringify_keys(summary)
+    summary = Encoding.stringify_keys(summary)
 
     case unavailable_resource_summary_gate_status(summary) do
       nil ->
@@ -112,7 +112,7 @@ defmodule OrbitalDynamics.CampaignPlanner.QualityGateSourceReports.SummaryRows.O
     |> Enum.filter(&is_map/1)
     |> Enum.reduce(%{}, fn counts, merged ->
       counts
-      |> ValueEncoding.stringify_keys()
+      |> Encoding.stringify_keys()
       |> Enum.reduce(merged, fn {key, value}, acc ->
         case Common.numeric_or_nil(value) do
           number when is_number(number) and number > 0 ->

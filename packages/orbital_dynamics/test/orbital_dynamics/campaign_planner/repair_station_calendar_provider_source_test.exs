@@ -38,7 +38,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairStationCalendarProviderSourceTes
       }
     }
 
-    expected_provider = OrbitalDynamics.CampaignPlanner.ValueEncoding.stringify_keys(provider)
+    expected_provider = Orbital.Artifact.Encoding.stringify_keys(provider)
 
     artifact =
       repair(

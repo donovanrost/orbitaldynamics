@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.CampaignPlanner.RecommendationResourcePressure do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias OrbitalDynamics.CampaignPlanner.PlanBranch
   alias OrbitalDynamics.CampaignPlanner.ResourceProjectionRisk
 
@@ -39,7 +41,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RecommendationResourcePressure do
               "recommended branch resource projection shows #{pressure_kind} at #{pressure["activity_id"]}"
           }
           |> Map.merge(resource_pressure_context(pressure, pressure_kind))
-          |> compact_map()
+          |> Encoding.compact_map()
         ]
 
       unavailable = ResourceProjectionRisk.first_spacecraft_unavailable(rows) ->
@@ -57,7 +59,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RecommendationResourcePressure do
             "reason" =>
               "recommended branch resource projection declares spacecraft unavailable for #{unavailable["spacecraft_id"]}"
           }
-          |> compact_map()
+          |> Encoding.compact_map()
         ]
 
       true ->
@@ -111,11 +113,5 @@ defmodule OrbitalDynamics.CampaignPlanner.RecommendationResourcePressure do
       [] -> nil
       values -> Enum.max(values)
     end
-  end
-
-  defp compact_map(map) do
-    map
-    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
-    |> Map.new()
   end
 end

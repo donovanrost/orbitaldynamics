@@ -1,14 +1,15 @@
 defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceImpacts do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias OrbitalDynamics.CampaignPlanner.{
     BranchOperationalFeedback,
     DownlinkActivityNormalization,
     DownlinkObjectiveRequirements,
     MissionStateResourceSources,
     ScalarValues,
-    StrategyMetrics,
-    ValueEncoding
+    StrategyMetrics
   }
 
   alias OrbitalDynamics.CampaignEvidence.Feedback.Normalization
@@ -17,7 +18,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceImpacts do
     resources =
       request.mission_state
       |> Map.get("resources", %{})
-      |> ValueEncoding.stringify_keys()
+      |> Encoding.stringify_keys()
 
     activities = Map.get(candidate_plan, "activities", [])
     downlinks = Enum.filter(activities, &DownlinkActivityNormalization.downlink?/1)
@@ -189,7 +190,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceImpacts do
   defp branch_resource_margin(branch, field) do
     branch
     |> Map.get("events", [])
-    |> Enum.map(&ValueEncoding.stringify_keys/1)
+    |> Enum.map(&Encoding.stringify_keys/1)
     |> Enum.find_value(fn event ->
       if event["type"] == "resource_margin_pressure" and event["resource_field"] == field do
         ScalarValues.numeric_or_nil(event[field])
@@ -200,7 +201,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceImpacts do
   defp branch_resource_margin_threshold(branch, field) do
     branch
     |> Map.get("events", [])
-    |> Enum.map(&ValueEncoding.stringify_keys/1)
+    |> Enum.map(&Encoding.stringify_keys/1)
     |> Enum.find_value(fn event ->
       if event["type"] == "resource_margin_pressure" and event["resource_field"] == field do
         ScalarValues.numeric_or_nil(event["#{field}_threshold"])
@@ -211,7 +212,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceImpacts do
   defp branch_spacecraft_availability(branch) do
     branch
     |> Map.get("events", [])
-    |> Enum.map(&ValueEncoding.stringify_keys/1)
+    |> Enum.map(&Encoding.stringify_keys/1)
     |> Enum.any?(fn event ->
       event["type"] == "degraded_spacecraft" or
         (event["type"] == "resource_availability_constraint" and
@@ -305,7 +306,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceImpacts do
       else
         available =
           Enum.count(summaries, fn summary ->
-            summary = ValueEncoding.stringify_keys(summary)
+            summary = Encoding.stringify_keys(summary)
 
             Map.get(summary, "spacecraft_available", true) != false and
               Map.get(summary, "mode", "nominal") not in ["degraded", "degraded_mode", "safe"] and
@@ -343,7 +344,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceImpacts do
     MissionStateResourceSources.explicit_summaries?(mission_state) or
       mission_state
       |> Map.get("resources", %{})
-      |> ValueEncoding.stringify_keys()
+      |> Encoding.stringify_keys()
       |> resource_source_has_field?(field)
   end
 
@@ -370,7 +371,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceImpacts do
   defp branch_resource_availability(branch, field) do
     branch
     |> Map.get("events", [])
-    |> Enum.map(&ValueEncoding.stringify_keys/1)
+    |> Enum.map(&Encoding.stringify_keys/1)
     |> Enum.any?(fn event ->
       branch_resource_unavailable_event?(event, field)
     end)
@@ -417,7 +418,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceImpacts do
         Enum.count(states, fn state ->
           state =
             state
-            |> ValueEncoding.stringify_keys()
+            |> Encoding.stringify_keys()
             |> Normalization.normalize_resource_availability_aliases()
             |> Normalization.copy_resource_availability_status_alias(
               "spacecraft_available",
@@ -443,7 +444,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceImpacts do
         Enum.count(states, fn state ->
           state =
             state
-            |> ValueEncoding.stringify_keys()
+            |> Encoding.stringify_keys()
             |> Normalization.normalize_resource_availability_aliases()
 
           Map.get(state, "payload_available", true) != false and
@@ -464,7 +465,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceImpacts do
         Enum.count(states, fn state ->
           state =
             state
-            |> ValueEncoding.stringify_keys()
+            |> Encoding.stringify_keys()
             |> Normalization.normalize_resource_availability_aliases()
 
           Map.get(state, "antenna_available", true) != false and

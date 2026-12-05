@@ -1,7 +1,8 @@
 defmodule OrbitalDynamics.CampaignPlanner.CandidateRefreshOperationalFeedback do
   @moduledoc false
 
-  alias OrbitalDynamics.CampaignPlanner.ValueEncoding
+  alias Orbital.Artifact.Encoding
+
   alias OrbitalDynamics.CampaignEvidence.Feedback.Normalization
 
   def feedback(%{} = candidate_refresh) do
@@ -26,7 +27,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CandidateRefreshOperationalFeedback do
       "source_operational_feedback_provenance" =>
         get_in(candidate_refresh, ["provenance", "operational_feedback"])
     }
-    |> ValueEncoding.compact_map()
+    |> Encoding.compact_map()
   end
 
   def metadata(_candidate_refresh), do: %{}

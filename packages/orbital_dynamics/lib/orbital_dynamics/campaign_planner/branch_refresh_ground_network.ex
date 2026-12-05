@@ -1,20 +1,24 @@
 defmodule OrbitalDynamics.CampaignPlanner.BranchRefreshGroundNetwork do
   @moduledoc false
 
+  alias OrbitalDynamics.CampaignPlanner.ScalarValues
+
+  alias Orbital.Artifact.Encoding
+
   @unavailable_station_tokens ~w(unavailable maintenance outage offline down)
 
   def ground_stations(mission_state) do
     station_defaults =
       mission_state
       |> Map.get("ground_stations", [])
-      |> Enum.map(&stringify_keys/1)
+      |> Enum.map(&Encoding.stringify_keys/1)
       |> Enum.map(&normalize_ground_station_spec/1)
       |> unique_items_by_id()
 
     network_stations =
       mission_state
       |> Map.get("ground_network", [])
-      |> Enum.map(&stringify_keys/1)
+      |> Enum.map(&Encoding.stringify_keys/1)
       |> Enum.map(&normalize_ground_station_spec/1)
       |> unique_items_by_id()
 
@@ -37,7 +41,7 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchRefreshGroundNetwork do
     base_entries =
       mission_state
       |> base_ground_network_entries()
-      |> Enum.map(&stringify_keys/1)
+      |> Enum.map(&Encoding.stringify_keys/1)
       |> apply_station_throughput_feedback(operational_feedback)
 
     station_ids =
@@ -49,7 +53,7 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchRefreshGroundNetwork do
     event_entries =
       branch
       |> Map.get("events", [])
-      |> Enum.map(&stringify_keys/1)
+      |> Enum.map(&Encoding.stringify_keys/1)
       |> Enum.flat_map(&branch_ground_network_event_entries(&1, station_ids))
 
     merge_branch_ground_network_entries(base_entries, event_entries)
@@ -121,7 +125,9 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchRefreshGroundNetwork do
        when is_map(factors) do
     Enum.map(entries, fn entry ->
       station_id = ground_network_station_id(entry)
-      factor = numeric_or_nil(Map.get(factors, station_id) || Map.get(factors, "default"))
+
+      factor =
+        ScalarValues.numeric_or_nil(Map.get(factors, station_id) || Map.get(factors, "default"))
 
       if is_number(factor) do
         capacity_fraction =
@@ -155,7 +161,7 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchRefreshGroundNetwork do
       mission_state
       |> Map.get("ground_stations", [])
       |> Enum.map(fn station ->
-        station = stringify_keys(station)
+        station = Encoding.stringify_keys(station)
 
         %{
           "ground_station_id" => ground_network_station_id(station),
@@ -164,13 +170,13 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchRefreshGroundNetwork do
           "provenance" => %{"source" => "mission_state.ground_stations"}
         }
         |> normalize_ground_network_entry()
-        |> compact_map()
+        |> Encoding.compact_map()
       end)
 
     ground_network =
       mission_state
       |> Map.get("ground_network", [])
-      |> Enum.map(&stringify_keys/1)
+      |> Enum.map(&Encoding.stringify_keys/1)
       |> Enum.map(&normalize_ground_network_entry/1)
 
     station_defaults ++ ground_network
@@ -183,7 +189,7 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchRefreshGroundNetwork do
     event
     |> event_station_ids(station_ids)
     |> Enum.map(fn station_id ->
-      compact_map(%{
+      Encoding.compact_map(%{
         "id" => event["station_calendar_entry_id"],
         "station_calendar_entry_id" => event["station_calendar_entry_id"],
         "station_calendar_provider_id" => event["station_calendar_provider_id"],
@@ -209,7 +215,7 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchRefreshGroundNetwork do
     event
     |> event_station_ids(station_ids)
     |> Enum.map(fn station_id ->
-      compact_map(%{
+      Encoding.compact_map(%{
         "id" => event["station_calendar_entry_id"],
         "station_calendar_entry_id" => event["station_calendar_entry_id"],
         "station_calendar_provider_id" => event["station_calendar_provider_id"],
@@ -235,7 +241,7 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchRefreshGroundNetwork do
     event
     |> event_station_ids(station_ids)
     |> Enum.map(fn station_id ->
-      compact_map(%{
+      Encoding.compact_map(%{
         "id" => event["station_calendar_entry_id"],
         "station_calendar_entry_id" => event["station_calendar_entry_id"],
         "station_calendar_provider_id" => event["station_calendar_provider_id"],
@@ -275,7 +281,10 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchRefreshGroundNetwork do
   end
 
   defp normalize_ground_network_time_field(entry, field, alias_field) do
-    value = numeric_or_nil(Map.get(entry, field)) || numeric_or_nil(Map.get(entry, alias_field))
+    value =
+      ScalarValues.numeric_or_nil(Map.get(entry, field)) ||
+        ScalarValues.numeric_or_nil(Map.get(entry, alias_field))
+
     entry = Map.delete(entry, alias_field)
 
     if is_number(value) do
@@ -287,8 +296,8 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchRefreshGroundNetwork do
 
   def ground_network_capacity_fraction(entry, default \\ 1.0) do
     capacity_fraction =
-      numeric_or_nil(Map.get(entry, "capacity_fraction")) ||
-        numeric_or_nil(Map.get(entry, "availability"))
+      ScalarValues.numeric_or_nil(Map.get(entry, "capacity_fraction")) ||
+        ScalarValues.numeric_or_nil(Map.get(entry, "availability"))
 
     case capacity_fraction do
       value when is_number(value) -> clamp_unit_interval(value)
@@ -304,7 +313,7 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchRefreshGroundNetwork do
         Map.get(event, "trust_boundary") || get_in(event, ["provenance", "trust_boundary"]),
       "source_event_provenance" => Map.get(event, "provenance")
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   def ground_network_station_id(station) do
@@ -322,7 +331,7 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchRefreshGroundNetwork do
   end
 
   defp event_ground_station_id(event) do
-    case encode_value(
+    case Encoding.encode_value(
            Map.get(event, "ground_station_id") || Map.get(event, "station_id") ||
              nested_ground_station_id(event)
          ) do
@@ -341,7 +350,7 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchRefreshGroundNetwork do
   end
 
   defp normalized_station_availability_token(value) do
-    case encode_value(value) do
+    case Encoding.encode_value(value) do
       value when is_binary(value) ->
         value
         |> String.trim()
@@ -388,51 +397,4 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchRefreshGroundNetwork do
   end
 
   defp clamp_unit_interval(value), do: value |> max(0.0) |> min(1.0)
-
-  defp numeric_or_nil(nil), do: nil
-  defp numeric_or_nil(value) when is_integer(value) or is_float(value), do: value
-
-  defp numeric_or_nil(value) when is_binary(value) do
-    case Float.parse(value) do
-      {number, ""} -> number
-      _error -> nil
-    end
-  end
-
-  defp numeric_or_nil(_value), do: nil
-
-  defp compact_map(map) do
-    map
-    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
-    |> Map.new()
-  end
-
-  defp stringify_keys(%_struct{} = struct), do: struct |> Map.from_struct() |> stringify_keys()
-
-  defp stringify_keys(%{} = map) do
-    Map.new(map, fn {key, value} -> {encode_value(key), stringify_keys(value)} end)
-  end
-
-  defp stringify_keys(values) when is_list(values), do: Enum.map(values, &stringify_keys/1)
-  defp stringify_keys(value), do: encode_value(value)
-
-  defp encode_value(%_{} = struct), do: struct |> Map.from_struct() |> encode_value()
-
-  defp encode_value(%{} = map) do
-    Map.new(map, fn {key, value} -> {encode_value(key), encode_value(value)} end)
-  end
-
-  defp encode_value(values) when is_list(values) do
-    if Keyword.keyword?(values) do
-      Map.new(values, fn {key, value} -> {encode_value(key), encode_value(value)} end)
-    else
-      Enum.map(values, &encode_value/1)
-    end
-  end
-
-  defp encode_value(value) when is_tuple(value), do: value |> Tuple.to_list() |> encode_value()
-  defp encode_value(nil), do: nil
-  defp encode_value(value) when is_boolean(value), do: value
-  defp encode_value(value) when is_atom(value), do: Atom.to_string(value)
-  defp encode_value(value), do: value
 end

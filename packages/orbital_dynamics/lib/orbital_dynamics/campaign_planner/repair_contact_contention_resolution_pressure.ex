@@ -1,13 +1,15 @@
 defmodule OrbitalDynamics.CampaignPlanner.RepairContactContentionResolutionPressure do
   @moduledoc false
 
-  alias OrbitalDynamics.CampaignPlanner.{ActivityIdentity, ValueEncoding}
+  alias Orbital.Artifact.Encoding
+
+  alias OrbitalDynamics.CampaignPlanner.ActivityIdentity
 
   def group_ids_by_candidate_id(%{"recommendations" => recommendations})
       when is_list(recommendations) do
     recommendations
     |> Enum.filter(&is_map/1)
-    |> Enum.map(&ValueEncoding.stringify_keys/1)
+    |> Enum.map(&Encoding.stringify_keys/1)
     |> Enum.flat_map(&deferred_candidate_group_pairs/1)
     |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
     |> Map.new(fn {candidate_id, group_ids} ->

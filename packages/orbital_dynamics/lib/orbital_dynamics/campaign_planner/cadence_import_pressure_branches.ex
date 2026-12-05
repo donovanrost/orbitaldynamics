@@ -1,11 +1,12 @@
 defmodule OrbitalDynamics.CampaignPlanner.CadenceImportPressureBranches do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias OrbitalDynamics.CampaignPlanner.{
     CadenceImportDirectPressureBranches,
     CadenceImportSourceReports,
-    OperatorReviewPressureBranches,
-    ValueEncoding
+    OperatorReviewPressureBranches
   }
 
   def from_prior_plan(prior_plan, policy) do
@@ -33,7 +34,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CadenceImportPressureBranches do
       case Map.get(row, "source_review_row") do
         %{} = source ->
           source
-          |> ValueEncoding.stringify_keys()
+          |> Encoding.stringify_keys()
           |> Map.put_new("approval_status", row["approval_status"])
           |> CadenceImportSourceReports.Rows.put_source_report_trust_boundary(row)
 

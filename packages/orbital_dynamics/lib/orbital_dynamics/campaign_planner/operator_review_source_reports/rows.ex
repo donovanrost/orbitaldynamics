@@ -1,19 +1,14 @@
 defmodule OrbitalDynamics.CampaignPlanner.OperatorReviewSourceReports.Rows do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias OrbitalDynamics.CampaignPlanner.{
     OperationalFeedbackSourceMetadata,
-    SourceRowTuples,
-    ValueEncoding
+    SourceRowTuples
   }
 
-  def rows_with_source(packages_with_sources),
-    do: rows_with_source(packages_with_sources, default_row_source_callbacks())
-
-  def rows_with_source(packages_with_sources, opts) when is_list(opts) do
-    stringify_keys = Keyword.fetch!(opts, :stringify_keys)
-    put_if_absent = Keyword.fetch!(opts, :put_if_absent)
-
+  def rows_with_source(packages_with_sources) do
     packages_with_sources
     |> Enum.flat_map(fn {package, source_path} ->
       trust_boundary =
@@ -21,11 +16,11 @@ defmodule OrbitalDynamics.CampaignPlanner.OperatorReviewSourceReports.Rows do
 
       package
       |> Map.get("rows", [])
-      |> Enum.map(stringify_keys)
+      |> Enum.map(&Encoding.stringify_keys/1)
       |> Enum.map(fn row ->
         row =
           row
-          |> put_if_absent.("trust_boundary", trust_boundary)
+          |> put_if_absent("trust_boundary", trust_boundary)
           |> Map.put("_source_report_trust_boundary", trust_boundary)
           |> Map.put("_source_path", "#{source_path}.rows")
 
@@ -34,24 +29,18 @@ defmodule OrbitalDynamics.CampaignPlanner.OperatorReviewSourceReports.Rows do
     end)
   end
 
-  def pressure_rows_with_source(packages_with_sources),
-    do: pressure_rows_with_source(packages_with_sources, default_row_source_callbacks())
-
-  def pressure_rows_with_source(packages_with_sources, opts) when is_list(opts) do
+  def pressure_rows_with_source(packages_with_sources) do
     packages_with_sources
-    |> rows_with_source(opts)
+    |> rows_with_source()
     |> Enum.with_index(1)
     |> Enum.map(fn {{row, source_path}, index} ->
       {row, "#{source_path}.rows", index}
     end)
   end
 
-  def rows(packages_with_sources),
-    do: rows(packages_with_sources, default_row_source_callbacks())
-
-  def rows(packages_with_sources, opts) when is_list(opts) do
+  def rows(packages_with_sources) do
     packages_with_sources
-    |> rows_with_source(opts)
+    |> rows_with_source()
     |> SourceRowTuples.rows()
   end
 
@@ -65,51 +54,21 @@ defmodule OrbitalDynamics.CampaignPlanner.OperatorReviewSourceReports.Rows do
     Map.put(source, "_source_report_trust_boundary", trust_boundary(row))
   end
 
-  def all_operational_feedback_rows(packages_with_sources),
-    do: all_operational_feedback_rows(packages_with_sources, default_row_source_callbacks())
-
-  def all_operational_feedback_rows(packages_with_sources, opts) when is_list(opts) do
+  def all_operational_feedback_rows(packages_with_sources) do
     packages_with_sources
-    |> rows(opts)
+    |> rows()
     |> Enum.filter(&Map.has_key?(&1, "source_operational_feedback"))
   end
 
-  def operational_feedback_rows(packages_with_sources),
-    do:
-      operational_feedback_rows(
-        packages_with_sources,
-        default_operational_feedback_row_callbacks()
-      )
-
-  def operational_feedback_rows(packages_with_sources, opts) when is_list(opts) do
-    operational_feedback_data_keys = Keyword.fetch!(opts, :operational_feedback_data_keys)
-
+  def operational_feedback_rows(packages_with_sources) do
     packages_with_sources
-    |> all_operational_feedback_rows(opts)
+    |> all_operational_feedback_rows()
     |> Enum.filter(fn row ->
       case Map.get(row, "source_operational_feedback") do
-        %{} = feedback -> operational_feedback_data_keys.(feedback) != []
+        %{} = feedback -> OperationalFeedbackSourceMetadata.data_keys(feedback) != []
         _feedback -> false
       end
     end)
-  end
-
-  defp default_row_source_callbacks do
-    [
-      stringify_keys: &ValueEncoding.stringify_keys/1,
-      put_if_absent: &put_if_absent/3
-    ]
-  end
-
-  defp default_operational_feedback_row_callbacks do
-    default_row_source_callbacks() ++
-      [
-        operational_feedback_data_keys: &operational_feedback_data_keys/1
-      ]
-  end
-
-  defp operational_feedback_data_keys(feedback) do
-    OperationalFeedbackSourceMetadata.data_keys(feedback)
   end
 
   defp put_if_absent(map, _key, value) when value in [nil, "", [], %{}], do: map

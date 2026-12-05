@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.CampaignPlanner.CandidateDiffMetadata do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   def put(metadata, nil), do: metadata
 
   def put(metadata, row) do
@@ -37,13 +39,13 @@ defmodule OrbitalDynamics.CampaignPlanner.CandidateDiffMetadata do
       "budget_dropped_candidate_ids" => row["budget_dropped_candidate_ids"]
     }
     |> Map.merge(scoped_context(row))
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   def scoped_context(row) do
     row
     |> Map.take(scoped_context_fields())
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   def scoped_context_fields do
@@ -95,11 +97,5 @@ defmodule OrbitalDynamics.CampaignPlanner.CandidateDiffMetadata do
       "downlink_completion_source",
       "downlink_completion_sources"
     ]
-  end
-
-  defp compact_map(map) do
-    map
-    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
-    |> Map.new()
   end
 end

@@ -1,83 +1,65 @@
 defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateInputs do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias OrbitalDynamics.CampaignPlanner.{
     ActivityIdentity,
     ActivityTiming,
     DownlinkActivityNormalization,
     PriorActivityContext,
     RepairSourceReports,
-    ScalarValues,
-    ValueEncoding
+    ScalarValues
   }
 
-  def candidates(prior_plan, candidate_refresh),
-    do: candidates(prior_plan, candidate_refresh, callbacks())
-
-  def candidates(prior_plan, nil, callbacks) do
-    prior_plan_candidate_activities = Keyword.fetch!(callbacks, :prior_plan_candidate_activities)
-
+  def candidates(prior_plan, nil) do
     prior_plan
-    |> prior_plan_candidate_activities.()
-    |> normalize_candidates(callbacks)
+    |> PriorActivityContext.candidate_activities()
+    |> normalize_candidates()
   end
 
-  def candidates(_prior_plan, %{} = candidate_refresh, callbacks) do
-    suppressed_candidate_ids = suppressed_candidate_ids(candidate_refresh, callbacks)
+  def candidates(_prior_plan, %{} = candidate_refresh) do
+    suppressed_candidate_ids = suppressed_candidate_ids(candidate_refresh)
 
     candidate_refresh
     |> Map.get("candidate_activities", [])
-    |> normalize_candidates(callbacks)
-    |> Enum.reject(&MapSet.member?(suppressed_candidate_ids, activity_id(&1, callbacks)))
+    |> normalize_candidates()
+    |> Enum.reject(&MapSet.member?(suppressed_candidate_ids, activity_id(&1)))
   end
 
-  def suppressed_candidate_ids(candidate_refresh),
-    do: suppressed_candidate_ids(candidate_refresh, callbacks())
-
-  def suppressed_candidate_ids(candidate_refresh, callbacks) do
+  def suppressed_candidate_ids(candidate_refresh) do
     candidate_refresh
-    |> contact_suppressed_candidate_ids(callbacks)
-    |> MapSet.union(contact_allocation_unusable_candidate_ids(candidate_refresh, callbacks))
-    |> MapSet.union(refresh_budget_dropped_candidate_ids(candidate_refresh, callbacks))
-    |> MapSet.union(resource_suppressed_candidate_ids(candidate_refresh, callbacks))
+    |> contact_suppressed_candidate_ids()
+    |> MapSet.union(contact_allocation_unusable_candidate_ids(candidate_refresh))
+    |> MapSet.union(refresh_budget_dropped_candidate_ids(candidate_refresh))
+    |> MapSet.union(resource_suppressed_candidate_ids(candidate_refresh))
   end
 
-  def suppressed_candidate_activities(candidate_refresh),
-    do: suppressed_candidate_activities(candidate_refresh, callbacks())
+  def suppressed_candidate_activities(nil), do: []
 
-  def suppressed_candidate_activities(nil, _callbacks), do: []
-
-  def suppressed_candidate_activities(%{} = candidate_refresh, callbacks) do
-    stringify_keys = Keyword.fetch!(callbacks, :stringify_keys)
-    suppressed_candidate_ids = suppressed_candidate_ids(candidate_refresh, callbacks)
+  def suppressed_candidate_activities(%{} = candidate_refresh) do
+    suppressed_candidate_ids = suppressed_candidate_ids(candidate_refresh)
 
     case Map.get(candidate_refresh, "candidate_activities") do
       rows when is_list(rows) ->
         rows
         |> Enum.filter(&is_map/1)
-        |> Enum.map(stringify_keys)
-        |> Enum.filter(&MapSet.member?(suppressed_candidate_ids, activity_id(&1, callbacks)))
+        |> Enum.map(&Encoding.stringify_keys/1)
+        |> Enum.filter(&MapSet.member?(suppressed_candidate_ids, activity_id(&1)))
 
       _rows ->
         []
     end
   end
 
-  def contact_suppressed_candidate_ids(candidate_refresh),
-    do: contact_suppressed_candidate_ids(candidate_refresh, callbacks())
-
-  def contact_suppressed_candidate_ids(candidate_refresh, callbacks) do
-    contact_filter_report = Keyword.fetch!(callbacks, :contact_filter_report)
-    stringify_keys = Keyword.fetch!(callbacks, :stringify_keys)
-    contact_filter_contact_id = Keyword.fetch!(callbacks, :contact_filter_contact_id)
-
+  def contact_suppressed_candidate_ids(candidate_refresh) do
     candidate_refresh
-    |> contact_filter_report.()
+    |> RepairSourceReports.contact_filter()
     |> case do
       %{"suppressed_candidates" => rows} when is_list(rows) ->
         rows
-        |> Enum.map(stringify_keys)
-        |> Enum.map(contact_filter_contact_id)
+        |> Enum.map(&Encoding.stringify_keys/1)
+        |> Enum.map(&contact_filter_contact_id/1)
         |> Enum.reject(&(&1 in [nil, ""]))
         |> MapSet.new()
 
@@ -86,21 +68,14 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateInputs do
     end
   end
 
-  def resource_suppressed_candidate_ids(candidate_refresh),
-    do: resource_suppressed_candidate_ids(candidate_refresh, callbacks())
-
-  def resource_suppressed_candidate_ids(candidate_refresh, callbacks) do
-    resource_filter_report = Keyword.fetch!(callbacks, :resource_filter_report)
-    stringify_keys = Keyword.fetch!(callbacks, :stringify_keys)
-    resource_filter_candidate_id = Keyword.fetch!(callbacks, :resource_filter_candidate_id)
-
+  def resource_suppressed_candidate_ids(candidate_refresh) do
     candidate_refresh
-    |> resource_filter_report.()
+    |> RepairSourceReports.resource_filter()
     |> case do
       %{"suppressed_candidates" => rows} when is_list(rows) ->
         rows
-        |> Enum.map(stringify_keys)
-        |> Enum.map(resource_filter_candidate_id)
+        |> Enum.map(&Encoding.stringify_keys/1)
+        |> Enum.map(&resource_filter_candidate_id/1)
         |> Enum.reject(&(&1 in [nil, ""]))
         |> MapSet.new()
 
@@ -109,27 +84,15 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateInputs do
     end
   end
 
-  def contact_allocation_unusable_candidate_ids(candidate_refresh),
-    do: contact_allocation_unusable_candidate_ids(candidate_refresh, callbacks())
-
-  def contact_allocation_unusable_candidate_ids(candidate_refresh, callbacks) do
-    contact_allocation_report = Keyword.fetch!(callbacks, :contact_allocation_report)
-    stringify_keys = Keyword.fetch!(callbacks, :stringify_keys)
-
-    normalize_contact_allocation_row =
-      Keyword.fetch!(callbacks, :normalize_contact_allocation_row)
-
-    contact_allocation_unusable_candidate? =
-      Keyword.fetch!(callbacks, :contact_allocation_unusable_candidate?)
-
+  def contact_allocation_unusable_candidate_ids(candidate_refresh) do
     candidate_refresh
-    |> contact_allocation_report.()
+    |> RepairSourceReports.contact_allocation()
     |> case do
       %{"rows" => rows} when is_list(rows) ->
         rows
-        |> Enum.map(stringify_keys)
-        |> Enum.map(normalize_contact_allocation_row)
-        |> Enum.filter(contact_allocation_unusable_candidate?)
+        |> Enum.map(&Encoding.stringify_keys/1)
+        |> Enum.map(&normalize_contact_allocation_row/1)
+        |> Enum.filter(&contact_allocation_unusable_candidate?/1)
         |> Enum.map(&Map.get(&1, "contact_id"))
         |> Enum.reject(&(&1 in [nil, ""]))
         |> MapSet.new()
@@ -139,14 +102,9 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateInputs do
     end
   end
 
-  def refresh_budget_dropped_candidate_ids(candidate_refresh),
-    do: refresh_budget_dropped_candidate_ids(candidate_refresh, callbacks())
-
-  def refresh_budget_dropped_candidate_ids(candidate_refresh, callbacks) do
-    refresh_budget_report = Keyword.fetch!(callbacks, :refresh_budget_report)
-
+  def refresh_budget_dropped_candidate_ids(candidate_refresh) do
     candidate_refresh
-    |> refresh_budget_report.()
+    |> RepairSourceReports.refresh_budget()
     |> case do
       %{} = report ->
         report
@@ -160,70 +118,38 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateInputs do
     end
   end
 
-  def contact_intents(candidate_refresh), do: contact_intents(candidate_refresh, callbacks())
+  def contact_intents(nil), do: []
 
-  def contact_intents(nil, _callbacks), do: []
-
-  def contact_intents(%{} = candidate_refresh, callbacks) do
-    stringify_keys = Keyword.fetch!(callbacks, :stringify_keys)
-
+  def contact_intents(%{} = candidate_refresh) do
     candidate_refresh
     |> Map.get("contact_intents", [])
-    |> Enum.map(stringify_keys)
+    |> Enum.map(&Encoding.stringify_keys/1)
   end
 
-  def resource_summaries(candidate_refresh),
-    do: resource_summaries(candidate_refresh, callbacks())
+  def resource_summaries(nil), do: []
 
-  def resource_summaries(nil, _callbacks), do: []
-
-  def resource_summaries(%{} = candidate_refresh, callbacks) do
-    stringify_keys = Keyword.fetch!(callbacks, :stringify_keys)
-
+  def resource_summaries(%{} = candidate_refresh) do
     candidate_refresh
     |> Map.get("resource_summaries", [])
-    |> Enum.map(stringify_keys)
+    |> Enum.map(&Encoding.stringify_keys/1)
   end
 
-  defp normalize_candidates(activities, callbacks) do
-    stringify_keys = Keyword.fetch!(callbacks, :stringify_keys)
-    normalize_downlink_activity = Keyword.fetch!(callbacks, :normalize_downlink_activity)
-
+  defp normalize_candidates(activities) do
     activities
-    |> Enum.map(stringify_keys)
-    |> Enum.map(normalize_downlink_activity)
-    |> sort_candidate_activities(callbacks)
+    |> Enum.map(&Encoding.stringify_keys/1)
+    |> Enum.map(&DownlinkActivityNormalization.normalize/1)
+    |> sort_candidate_activities()
   end
 
-  defp sort_candidate_activities(activities, callbacks) do
-    activity_start = Keyword.fetch!(callbacks, :activity_start)
-    activity_id = Keyword.fetch!(callbacks, :activity_id)
-
-    Enum.sort_by(activities, &{activity_start.(&1), activity_id.(&1)})
+  defp sort_candidate_activities(activities) do
+    Enum.sort_by(
+      activities,
+      &{ActivityTiming.activity_start(&1), ActivityIdentity.activity_id(&1)}
+    )
   end
 
-  defp activity_id(activity, callbacks) do
-    callbacks
-    |> Keyword.fetch!(:activity_id)
-    |> then(& &1.(activity))
-  end
-
-  defp callbacks do
-    [
-      prior_plan_candidate_activities: &PriorActivityContext.candidate_activities/1,
-      stringify_keys: &ValueEncoding.stringify_keys/1,
-      normalize_downlink_activity: &DownlinkActivityNormalization.normalize/1,
-      activity_id: &ActivityIdentity.activity_id/1,
-      activity_start: &ActivityTiming.activity_start/1,
-      contact_filter_report: &RepairSourceReports.contact_filter/1,
-      contact_allocation_report: &RepairSourceReports.contact_allocation/1,
-      resource_filter_report: &RepairSourceReports.resource_filter/1,
-      refresh_budget_report: &RepairSourceReports.refresh_budget/1,
-      contact_filter_contact_id: &contact_filter_contact_id/1,
-      resource_filter_candidate_id: &resource_filter_candidate_id/1,
-      normalize_contact_allocation_row: &normalize_contact_allocation_row/1,
-      contact_allocation_unusable_candidate?: &contact_allocation_unusable_candidate?/1
-    ]
+  defp activity_id(activity) do
+    ActivityIdentity.activity_id(activity)
   end
 
   defp contact_filter_contact_id(row) do
@@ -253,7 +179,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateInputs do
   defp normalize_contact_allocation_policy_decision(%{"policy_decision" => %{} = decision} = row) do
     decision =
       decision
-      |> ValueEncoding.stringify_keys()
+      |> Encoding.stringify_keys()
       |> normalize_contact_allocation_status_field("classification")
 
     Map.put(row, "policy_decision", decision)

@@ -1,62 +1,56 @@
 defmodule OrbitalDynamics.CampaignPlanner.ContactSuccessValue do
   @moduledoc false
 
-  def value(%{} = activity, callbacks) do
+  alias OrbitalDynamics.CampaignPlanner.{
+    FeedbackNumericValues,
+    ProviderResultValues,
+    RealizedStatuses,
+    ScalarValues
+  }
+
+  def value(%{} = activity) do
     cond do
       Map.has_key?(activity, "contact_success") ->
-        contact_success_field_value(activity, callbacks)
+        contact_success_field_value(activity)
 
       Map.has_key?(activity, "contact_result") ->
-        contact_result_field_value(activity, callbacks)
+        contact_result_field_value(activity)
 
       true ->
-        status_field_value(activity, "realized_status", callbacks) ||
-          status_field_value(activity, "status", callbacks)
+        status_field_value(activity, "realized_status") ||
+          status_field_value(activity, "status")
     end
   end
 
-  def value(_activity, _callbacks), do: nil
+  def value(_activity), do: nil
 
-  defp contact_success_field_value(activity, callbacks) do
-    json_boolean_value = Keyword.fetch!(callbacks, :json_boolean_value)
-
-    case json_boolean_value.(activity["contact_success"]) do
+  defp contact_success_field_value(activity) do
+    case ScalarValues.json_boolean_value(activity["contact_success"]) do
       bool when is_boolean(bool) -> if(bool, do: 1.0, else: 0.0)
-      nil -> activity |> Map.delete("contact_success") |> value(callbacks)
+      nil -> activity |> Map.delete("contact_success") |> value()
     end
   end
 
-  defp contact_result_field_value(activity, callbacks) do
-    provider_result_success_value = Keyword.fetch!(callbacks, :provider_result_success_value)
-
-    completed_fraction_success_value =
-      Keyword.fetch!(callbacks, :completed_fraction_success_value)
-
-    case provider_result_success_value.(activity["contact_result"]) do
+  defp contact_result_field_value(activity) do
+    case ProviderResultValues.success_value(activity["contact_result"]) do
       :failure -> 0.0
-      :success -> completed_fraction_success_value.(activity, 1.0)
-      :unknown -> activity |> Map.delete("contact_result") |> value(callbacks)
+      :success -> FeedbackNumericValues.completed_fraction_success_value(activity, 1.0)
+      :unknown -> activity |> Map.delete("contact_result") |> value()
     end
   end
 
-  defp status_field_value(activity, field, callbacks) do
-    failure_statuses = Keyword.fetch!(callbacks, :failure_statuses)
-    completion_statuses = Keyword.fetch!(callbacks, :completion_statuses)
-
-    completed_fraction_success_value =
-      Keyword.fetch!(callbacks, :completed_fraction_success_value)
-
+  defp status_field_value(activity, field) do
     status = Map.get(activity, field)
 
     cond do
-      status in failure_statuses ->
+      status in RealizedStatuses.failure() ->
         0.0
 
-      status in completion_statuses ->
-        completed_fraction_success_value.(activity, 1.0)
+      status in RealizedStatuses.completion() ->
+        FeedbackNumericValues.completed_fraction_success_value(activity, 1.0)
 
       status == "partial" ->
-        completed_fraction_success_value.(activity, 0.5)
+        FeedbackNumericValues.completed_fraction_success_value(activity, 0.5)
 
       true ->
         nil

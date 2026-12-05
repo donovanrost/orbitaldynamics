@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CampaignPlanner.ValidationSafetyCaseSourceReports.PressureRows do
   @moduledoc false
 
-  alias OrbitalDynamics.CampaignPlanner.ValueEncoding
+  alias Orbital.Artifact.Encoding
 
   def pressure_rows(reports) do
     reports
@@ -28,13 +28,13 @@ defmodule OrbitalDynamics.CampaignPlanner.ValidationSafetyCaseSourceReports.Pres
   end
 
   defp report_pressure_rows(report) do
-    report = ValueEncoding.stringify_keys(report || %{})
+    report = Encoding.stringify_keys(report || %{})
 
     evidence_rows =
       report
       |> Map.get("evidence", [])
       |> List.wrap()
-      |> Enum.map(&ValueEncoding.stringify_keys/1)
+      |> Enum.map(&Encoding.stringify_keys/1)
       |> Enum.map(fn evidence ->
         %{
           "source" => "validation_safety_case_summary.evidence",
@@ -59,7 +59,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ValidationSafetyCaseSourceReports.Pres
           "source_validation_safety_case_evidence" => evidence,
           "source_validation_safety_case_summary" => report
         }
-        |> compact_map()
+        |> Encoding.compact_map()
       end)
 
     if evidence_rows == [] do
@@ -83,16 +83,10 @@ defmodule OrbitalDynamics.CampaignPlanner.ValidationSafetyCaseSourceReports.Pres
           "evidence_refs_by_contract" => report["evidence_refs_by_contract"],
           "source_validation_safety_case_summary" => report
         }
-        |> compact_map()
+        |> Encoding.compact_map()
       ]
     else
       evidence_rows
     end
-  end
-
-  defp compact_map(map) do
-    map
-    |> Enum.reject(fn {_key, value} -> value in [nil, [], %{}] end)
-    |> Map.new()
   end
 end

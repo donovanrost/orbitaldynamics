@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.CampaignPlanner.BranchCandidatePlan do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias OrbitalDynamics.CampaignPlanner.{
     ActivityIdentity,
     ActivityTiming,
@@ -9,8 +11,7 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchCandidatePlan do
     DownlinkCompletionStaging,
     PriorActivityContext,
     RepairCandidateDiff,
-    UrgentTargetAdditions,
-    ValueEncoding
+    UrgentTargetAdditions
   }
 
   defp branch_event_invalid?(event, reason) do
@@ -123,7 +124,7 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchCandidatePlan do
     replacement =
       (source_candidate_activities ++
          PriorActivityContext.candidate_activities(request.prior_plan))
-      |> Enum.map(&ValueEncoding.stringify_keys/1)
+      |> Enum.map(&Encoding.stringify_keys/1)
       |> dedupe_by_id()
       |> Enum.find(&(ActivityIdentity.activity_id(&1) == replacement_id))
 

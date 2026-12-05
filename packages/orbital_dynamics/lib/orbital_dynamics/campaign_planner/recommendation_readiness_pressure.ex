@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.CampaignPlanner.RecommendationReadinessPressure do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias OrbitalDynamics.CampaignPlanner.PlanBranch
 
   def rows(%PlanBranch{} = branch) do
@@ -51,7 +53,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RecommendationReadinessPressure do
         event["readiness_gate_reason"] ||
           "recommended branch includes operational readiness pressure"
       )
-      |> compact_map()
+      |> Encoding.compact_map()
     end)
   end
 
@@ -139,13 +141,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RecommendationReadinessPressure do
         "reason",
         event["gate_reason"] || "recommended branch includes quality gate pressure"
       )
-      |> compact_map()
+      |> Encoding.compact_map()
     end)
-  end
-
-  defp compact_map(map) do
-    map
-    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
-    |> Map.new()
   end
 end

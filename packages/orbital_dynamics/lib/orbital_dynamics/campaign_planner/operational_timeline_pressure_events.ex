@@ -1,6 +1,10 @@
 defmodule OrbitalDynamics.CampaignPlanner.OperationalTimelinePressureEvents do
   @moduledoc false
 
+  alias Orbital.Lineage.Branch
+
+  alias Orbital.Artifact.Encoding
+
   alias OrbitalDynamics.CampaignPlanner.{
     ActivityTiming,
     CommandWindowOperationalFeedback,
@@ -10,38 +14,30 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalTimelinePressureEvents do
     ObservationQualityValues,
     OperatorReviewFeedbackRows,
     ProviderResultValues,
+    RowFields,
     RealizedActivitySuccessValues,
     RealizedFeedbackContext,
     RealizedFeedbackPressureEvents,
-    RealizedFeedbackRows,
-    ValueEncoding
+    RealizedFeedbackRows
   }
 
-  def review_row?(row), do: review_row?(row, default_callbacks())
-
-  def review_row?(row, opts) when is_list(opts) do
-    operational_timeline_row = Keyword.fetch!(opts, :operational_timeline_row)
-
+  def review_row?(row) do
     (row["source_review_type"] == "operational_timeline_review" or
        row["review_type"] == "operational_timeline_review" or
        row["import_action"] == "review_operational_timeline") and
-      pressure_events(operational_timeline_row.(row), "candidate", opts) != []
+      pressure_events(OperatorReviewFeedbackRows.operational_timeline_row(row), "candidate") != []
   end
 
-  def pressure_branch(row, source_path, index),
-    do: pressure_branch(row, source_path, index, default_callbacks())
-
-  def pressure_branch(row, source_path, index, opts) when is_list(opts) do
-    case pressure_events(row, source_path, opts) do
+  def pressure_branch(row, source_path, index) do
+    case pressure_events(row, source_path) do
       [] ->
         []
 
       events ->
         [
           %{
-            "id" => pressure_branch_id(row, index, opts),
-            "label" =>
-              "Derived operational-timeline feedback #{pressure_identity(row, index, opts)}",
+            "id" => pressure_branch_id(row, index),
+            "label" => "Derived operational-timeline feedback #{pressure_identity(row, index)}",
             "events" => events,
             "metadata" => %{"derived_source" => source_path}
           }
@@ -49,42 +45,33 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalTimelinePressureEvents do
     end
   end
 
-  def pressure_events(row, source_path),
-    do: pressure_events(row, source_path, default_callbacks())
-
-  def pressure_events(row, source_path, opts) when is_list(opts) do
-    feedback_row_usable? = Keyword.fetch!(opts, :operator_review_feedback_row_usable?)
-    command_feedback_row? = Keyword.fetch!(opts, :operator_review_command_feedback_row?)
-    maneuver_feedback_row? = Keyword.fetch!(opts, :operator_review_maneuver_feedback_row?)
-    contact_feedback_row? = Keyword.fetch!(opts, :operator_review_contact_feedback_row?)
-    observation_feedback_row? = Keyword.fetch!(opts, :operator_review_observation_feedback_row?)
-
+  def pressure_events(row, source_path) do
     cond do
-      not feedback_row_usable?.(row) ->
+      not RealizedFeedbackRows.operator_review_usable?(row) ->
         []
 
-      command_feedback_row?.(row) ->
+      RealizedFeedbackRows.operator_review_command?(row) ->
         row
-        |> command_feedback_event(source_path, opts)
+        |> command_feedback_event(source_path)
         |> feedback_event("operational_timeline_command_feedback")
 
-      maneuver_feedback_row?.(row) ->
+      RealizedFeedbackRows.operator_review_maneuver?(row) ->
         row
-        |> maneuver_feedback_events(source_path, opts)
+        |> maneuver_feedback_events(source_path)
 
-      contact_feedback_row?.(row) ->
+      RealizedFeedbackRows.operator_review_contact?(row) ->
         [
           row
-          |> contact_success_feedback_event(source_path, opts)
+          |> contact_success_feedback_event(source_path)
           |> feedback_event("operational_timeline_contact_feedback"),
           row
-          |> station_throughput_feedback_event(source_path, opts)
+          |> station_throughput_feedback_event(source_path)
           |> feedback_event("operational_timeline_contact_throughput")
         ]
 
-      observation_feedback_row?.(row) ->
+      RealizedFeedbackRows.operator_review_observation?(row) ->
         row
-        |> observation_feedback_event(source_path, opts)
+        |> observation_feedback_event(source_path)
         |> feedback_event("operational_timeline_observation_feedback")
 
       true ->
@@ -93,39 +80,34 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalTimelinePressureEvents do
     |> List.wrap()
     |> Kernel.++([
       row
-      |> integrity_feedback_event(source_path, opts)
+      |> integrity_feedback_event(source_path)
       |> feedback_event("operational_timeline_integrity_feedback")
     ])
     |> Enum.reject(&is_nil/1)
-    |> Enum.map(&Map.merge(&1, activity_integrity_context(row, opts)))
+    |> Enum.map(&Map.merge(&1, activity_integrity_context(row)))
   end
 
-  defp command_feedback_event(row, source_path, opts) do
-    command_window_pressure_event = Keyword.fetch!(opts, :command_window_pressure_event)
-    command_window_pressure_event.(row, source_path)
+  defp command_feedback_event(row, source_path) do
+    CommandWindowOperationalFeedback.pressure_event(row, source_path)
   end
 
-  defp maneuver_feedback_events(row, source_path, opts) do
+  defp maneuver_feedback_events(row, source_path) do
     [
       row
-      |> maneuver_feedback_event(source_path, opts)
+      |> maneuver_feedback_event(source_path)
       |> feedback_event("operational_timeline_maneuver_feedback"),
       row
-      |> maneuver_uncertainty_feedback_event(source_path, opts)
+      |> maneuver_uncertainty_feedback_event(source_path)
       |> feedback_event("operational_timeline_maneuver_uncertainty")
     ]
   end
 
-  defp maneuver_feedback_event(row, source_path, opts) do
-    maneuver_review_pressure_event = Keyword.fetch!(opts, :maneuver_review_pressure_event)
-    maneuver_review_pressure_event.(row, source_path)
+  defp maneuver_feedback_event(row, source_path) do
+    ManeuverReviewOperationalFeedback.pressure_event(row, source_path)
   end
 
-  defp station_throughput_feedback_event(row, source_path, opts) do
-    realized_station_throughput_feedback_event =
-      Keyword.fetch!(opts, :realized_station_throughput_feedback_event)
-
-    realized_station_throughput_feedback_event.(row, source_path)
+  defp station_throughput_feedback_event(row, source_path) do
+    RealizedFeedbackPressureEvents.station_throughput_feedback_event(row, source_path)
   end
 
   defp feedback_event(nil, _reason), do: nil
@@ -136,17 +118,14 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalTimelinePressureEvents do
     |> Map.put("feedback_scope", "operational_timeline")
   end
 
-  defp integrity_feedback_event(row, source_path, opts) do
-    issue_context = integrity_issue_context(row, opts)
-    activity_id = realized_feedback_activity_id(row, opts)
-    timeline_id = explicit_timeline_id(row, opts)
+  defp integrity_feedback_event(row, source_path) do
+    issue_context = integrity_issue_context(row)
+    activity_id = realized_feedback_activity_id(row)
+    timeline_id = explicit_timeline_id(row)
 
     if issue_context == %{} or (activity_id in [nil, ""] and timeline_id in [nil, ""]) do
       nil
     else
-      compact_map = Keyword.fetch!(opts, :compact_map)
-      operator_review_trust_boundary = Keyword.fetch!(opts, :operator_review_trust_boundary)
-
       %{
         "type" => "timeline_integrity_feedback",
         "activity_id" => activity_id,
@@ -156,17 +135,14 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalTimelinePressureEvents do
           row["required_operator_action"] || "review_timeline_integrity",
         "feedback_source" => source_path,
         "feedback_key" => activity_id || timeline_id,
-        "trust_boundary" => operator_review_trust_boundary.(row)
+        "trust_boundary" => operator_review_trust_boundary(row)
       }
-      |> Map.merge(activity_integrity_context(row, opts))
-      |> compact_map.()
+      |> Map.merge(activity_integrity_context(row))
+      |> Encoding.compact_map()
     end
   end
 
-  def activity_integrity_context(row),
-    do: activity_integrity_context(row, integrity_context_opts())
-
-  def activity_integrity_context(row, opts) when is_list(opts) do
+  def activity_integrity_context(row) do
     %{
       "dependency_activity_ids" => row["dependency_activity_ids"],
       "dependency_timeline_ids" => row["dependency_timeline_ids"],
@@ -174,13 +150,11 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalTimelinePressureEvents do
       "exclusive_with_timeline_ids" => row["exclusive_with_timeline_ids"],
       "exclusivity_group" => row["exclusivity_group"]
     }
-    |> Map.merge(integrity_issue_context(row, opts))
-    |> reject_empty_values(opts)
+    |> Map.merge(integrity_issue_context(row))
+    |> reject_empty_values()
   end
 
-  def integrity_issue_context(row), do: integrity_issue_context(row, integrity_context_opts())
-
-  def integrity_issue_context(row, opts) when is_list(opts) do
+  def integrity_issue_context(row) do
     %{
       "missing_dependency_activity_ids" => row["missing_dependency_activity_ids"],
       "missing_dependency_timeline_ids" => row["missing_dependency_timeline_ids"],
@@ -192,67 +166,50 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalTimelinePressureEvents do
       "exclusivity_violation_timeline_ids" => row["exclusivity_violation_timeline_ids"],
       "exclusivity_violation_group" => row["exclusivity_violation_group"]
     }
-    |> reject_empty_values(opts)
+    |> reject_empty_values()
   end
 
-  defp contact_success_feedback_event(row, source_path, opts) do
-    contact_success_value = Keyword.fetch!(opts, :contact_success_value)
-
-    case contact_success_value.(row) do
+  defp contact_success_feedback_event(row, source_path) do
+    case operational_timeline_contact_success_value(row) do
       value when is_number(value) and value < 1.0 ->
-        clamp_unit_interval = Keyword.fetch!(opts, :clamp_unit_interval)
-        compact_map = Keyword.fetch!(opts, :compact_map)
-        operator_review_trust_boundary = Keyword.fetch!(opts, :operator_review_trust_boundary)
-        provider_result_artifact_value = Keyword.fetch!(opts, :provider_result_artifact_value)
-        put_feedback_weight_fields = Keyword.fetch!(opts, :put_feedback_weight_fields)
-
-        put_observation_quality_feedback_fields =
-          Keyword.fetch!(opts, :put_observation_quality_feedback_fields)
-
         %{
           "type" => "contact_success_feedback",
           "ground_station_id" => Map.get(row, "ground_station_id") || Map.get(row, "station_id"),
-          "activity_id" => realized_feedback_activity_id(row, opts),
+          "activity_id" => realized_feedback_activity_id(row),
           "scenario_id" => row["scenario_id"],
-          "starts_at_s" => activity_raw_start(row, opts) || 0.0,
-          "ends_at_s" => activity_raw_end(row, opts),
-          "contact_success_factor" => clamp_unit_interval.(value),
-          "contact_result" => provider_result_artifact_value.(row["contact_result"]),
+          "starts_at_s" => activity_raw_start(row) || 0.0,
+          "ends_at_s" => activity_raw_end(row),
+          "contact_success_factor" => FeedbackNumericValues.clamp_unit_interval(value),
+          "contact_result" => ProviderResultValues.artifact_value(row["contact_result"]),
           "required_operator_action" => row["required_operator_action"],
-          "timeline_id" => explicit_timeline_id(row, opts),
+          "timeline_id" => explicit_timeline_id(row),
           "feedback_source" => source_path,
           "feedback_scope" => "operational_timeline",
           "feedback_key" => Map.get(row, "ground_station_id") || Map.get(row, "station_id"),
-          "trust_boundary" => operator_review_trust_boundary.(row)
+          "trust_boundary" => operator_review_trust_boundary(row)
         }
-        |> put_feedback_weight_fields.(row)
-        |> put_observation_quality_feedback_fields.(row)
-        |> compact_map.()
+        |> put_feedback_weight_fields(row)
+        |> put_observation_quality_feedback_fields(row)
+        |> Encoding.compact_map()
 
       _value ->
         nil
     end
   end
 
-  defp maneuver_uncertainty_feedback_event(row, source_path, opts) do
-    maneuver_review_execution_uncertainty_entry =
-      Keyword.fetch!(opts, :maneuver_review_execution_uncertainty_entry)
-
-    entry = maneuver_review_execution_uncertainty_entry.(row)
-    activity_id = realized_feedback_activity_id(row, opts)
+  defp maneuver_uncertainty_feedback_event(row, source_path) do
+    entry = ManeuverReviewExecutionUncertainty.entry(row)
+    activity_id = realized_feedback_activity_id(row)
 
     if entry == %{} or activity_id in [nil, ""] do
       nil
     else
-      compact_map = Keyword.fetch!(opts, :compact_map)
-      operator_review_trust_boundary = Keyword.fetch!(opts, :operator_review_trust_boundary)
-
       %{
         "type" => "maneuver_execution_uncertainty_feedback",
         "activity_id" => activity_id,
         "scenario_id" => row["scenario_id"],
-        "starts_at_s" => activity_raw_start(row, opts) || 0.0,
-        "ends_at_s" => activity_raw_end(row, opts),
+        "starts_at_s" => activity_raw_start(row) || 0.0,
+        "ends_at_s" => activity_raw_end(row),
         "execution_uncertainty_status" => entry["execution_uncertainty_status"],
         "execution_uncertainty" => entry["execution_uncertainty"],
         "timing_3sigma_s" => entry["timing_3sigma_s"],
@@ -261,127 +218,77 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalTimelinePressureEvents do
         "execution_uncertainty_source" => entry["execution_uncertainty_source"],
         "required_operator_action" => row["required_operator_action"],
         "cadence_import_status" => row["cadence_import_status"],
-        "timeline_id" => explicit_timeline_id(row, opts),
+        "timeline_id" => explicit_timeline_id(row),
         "maneuver_id" => row["maneuver_id"],
         "feedback_source" => source_path,
         "feedback_scope" => "operational_timeline",
         "feedback_key" => activity_id,
-        "trust_boundary" => operator_review_trust_boundary.(row)
+        "trust_boundary" => operator_review_trust_boundary(row)
       }
-      |> compact_map.()
+      |> Encoding.compact_map()
     end
   end
 
-  defp observation_feedback_event(row, source_path, opts) do
-    observation_success_value = Keyword.fetch!(opts, :observation_success_value)
-
-    case observation_success_value.(row) do
+  defp observation_feedback_event(row, source_path) do
+    case operational_timeline_observation_success_value(row) do
       value when is_number(value) and value < 1.0 ->
-        clamp_unit_interval = Keyword.fetch!(opts, :clamp_unit_interval)
-        compact_map = Keyword.fetch!(opts, :compact_map)
-        operator_review_trust_boundary = Keyword.fetch!(opts, :operator_review_trust_boundary)
-        provider_result_artifact_value = Keyword.fetch!(opts, :provider_result_artifact_value)
-        put_feedback_weight_fields = Keyword.fetch!(opts, :put_feedback_weight_fields)
-
-        put_observation_quality_feedback_fields =
-          Keyword.fetch!(opts, :put_observation_quality_feedback_fields)
-
         %{
           "type" => "observation_success_feedback",
           "target_id" => Map.get(row, "target_id") || Map.get(row, "id"),
-          "activity_id" => realized_feedback_activity_id(row, opts),
+          "activity_id" => realized_feedback_activity_id(row),
           "scenario_id" => row["scenario_id"],
-          "starts_at_s" => activity_raw_start(row, opts) || 0.0,
-          "ends_at_s" => activity_raw_end(row, opts),
-          "observation_success_factor" => clamp_unit_interval.(value),
-          "observation_result" => provider_result_artifact_value.(row["observation_result"]),
+          "starts_at_s" => activity_raw_start(row) || 0.0,
+          "ends_at_s" => activity_raw_end(row),
+          "observation_success_factor" => FeedbackNumericValues.clamp_unit_interval(value),
+          "observation_result" => ProviderResultValues.artifact_value(row["observation_result"]),
           "required_operator_action" => row["required_operator_action"],
-          "timeline_id" => explicit_timeline_id(row, opts),
+          "timeline_id" => explicit_timeline_id(row),
           "feedback_source" => source_path,
           "feedback_scope" => "operational_timeline",
           "feedback_key" => Map.get(row, "target_id") || Map.get(row, "id"),
-          "trust_boundary" => operator_review_trust_boundary.(row)
+          "trust_boundary" => operator_review_trust_boundary(row)
         }
-        |> put_feedback_weight_fields.(row)
-        |> put_observation_quality_feedback_fields.(row)
-        |> compact_map.()
+        |> put_feedback_weight_fields(row)
+        |> put_observation_quality_feedback_fields(row)
+        |> Encoding.compact_map()
 
       _value ->
         nil
     end
   end
 
-  defp pressure_branch_id(row, index, opts),
-    do: "derived_operational_timeline_feedback_#{pressure_identity(row, index, opts)}"
+  defp pressure_branch_id(row, index),
+    do: "derived_operational_timeline_feedback_#{pressure_identity(row, index)}"
 
-  defp pressure_identity(row, index, opts) do
-    branch_id_fragment = Keyword.fetch!(opts, :branch_id_fragment)
-
+  defp pressure_identity(row, index) do
     [
-      realized_feedback_activity_id(row, opts),
-      explicit_timeline_id(row, opts),
+      realized_feedback_activity_id(row),
+      explicit_timeline_id(row),
       row["id"],
       index
     ]
     |> Enum.find(&(&1 not in [nil, ""]))
-    |> branch_id_fragment.()
+    |> Branch.fragment()
   end
 
-  defp activity_raw_start(row, opts) do
-    Keyword.fetch!(opts, :activity_raw_start).(row)
+  defp activity_raw_start(row) do
+    ActivityTiming.activity_raw_start(row)
   end
 
-  defp activity_raw_end(row, opts) do
-    Keyword.fetch!(opts, :activity_raw_end).(row)
+  defp activity_raw_end(row) do
+    ActivityTiming.activity_raw_end(row)
   end
 
-  defp explicit_timeline_id(row, opts) do
-    Keyword.fetch!(opts, :explicit_timeline_id).(row)
+  defp explicit_timeline_id(row) do
+    RealizedFeedbackContext.explicit_timeline_id(row)
   end
 
-  defp realized_feedback_activity_id(row, opts) do
-    Keyword.fetch!(opts, :realized_feedback_activity_id).(row)
+  defp realized_feedback_activity_id(row) do
+    RealizedFeedbackContext.activity_id(row)
   end
 
-  defp reject_empty_values(row, opts) do
-    Keyword.fetch!(opts, :reject_empty_values).(row)
-  end
-
-  defp integrity_context_opts do
-    [
-      reject_empty_values: &ValueEncoding.reject_empty_values/1
-    ]
-  end
-
-  defp default_callbacks do
-    [
-      operational_timeline_row: &OperatorReviewFeedbackRows.operational_timeline_row/1,
-      operator_review_feedback_row_usable?: &RealizedFeedbackRows.operator_review_usable?/1,
-      operator_review_command_feedback_row?: &RealizedFeedbackRows.operator_review_command?/1,
-      operator_review_maneuver_feedback_row?: &RealizedFeedbackRows.operator_review_maneuver?/1,
-      operator_review_contact_feedback_row?: &RealizedFeedbackRows.operator_review_contact?/1,
-      operator_review_observation_feedback_row?:
-        &RealizedFeedbackRows.operator_review_observation?/1,
-      command_window_pressure_event: &CommandWindowOperationalFeedback.pressure_event/2,
-      maneuver_review_pressure_event: &ManeuverReviewOperationalFeedback.pressure_event/2,
-      realized_station_throughput_feedback_event:
-        &RealizedFeedbackPressureEvents.station_throughput_feedback_event/2,
-      contact_success_value: &operational_timeline_contact_success_value/1,
-      observation_success_value: &operational_timeline_observation_success_value/1,
-      maneuver_review_execution_uncertainty_entry: &ManeuverReviewExecutionUncertainty.entry/1,
-      realized_feedback_activity_id: &RealizedFeedbackContext.activity_id/1,
-      explicit_timeline_id: &RealizedFeedbackContext.explicit_timeline_id/1,
-      activity_raw_start: &ActivityTiming.activity_raw_start/1,
-      activity_raw_end: &ActivityTiming.activity_raw_end/1,
-      clamp_unit_interval: &FeedbackNumericValues.clamp_unit_interval/1,
-      provider_result_artifact_value: &ProviderResultValues.artifact_value/1,
-      operator_review_trust_boundary: &operator_review_trust_boundary/1,
-      put_feedback_weight_fields: &put_feedback_weight_fields/2,
-      put_observation_quality_feedback_fields: &put_observation_quality_feedback_fields/2,
-      compact_map: &ValueEncoding.compact_map/1,
-      reject_empty_values: &ValueEncoding.reject_empty_values/1,
-      branch_id_fragment: &ValueEncoding.branch_id_fragment/1
-    ]
+  defp reject_empty_values(row) do
+    RowFields.reject_empty_values(row)
   end
 
   defp operational_timeline_contact_success_value(row) do

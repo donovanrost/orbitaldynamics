@@ -1,13 +1,12 @@
 defmodule OrbitalDynamics.CampaignPlanner.RepairLinkCapacityPolicy do
   @moduledoc false
 
-  alias OrbitalDynamics.CampaignPlanner.{
-    DownlinkObjectiveRequirements,
-    ValueEncoding
-  }
+  alias Orbital.Artifact.Encoding
+
+  alias OrbitalDynamics.CampaignPlanner.DownlinkObjectiveRequirements
 
   def build(request) do
-    policy = ValueEncoding.stringify_keys(request.scoring_policy || %{})
+    policy = Encoding.stringify_keys(request.scoring_policy || %{})
 
     request.mission_state
     |> required_downlink_mb()

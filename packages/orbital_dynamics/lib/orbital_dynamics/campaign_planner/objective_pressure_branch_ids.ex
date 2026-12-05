@@ -1,7 +1,8 @@
 defmodule OrbitalDynamics.CampaignPlanner.ObjectivePressureBranchIds do
   @moduledoc false
 
-  alias OrbitalDynamics.CampaignPlanner.ValueEncoding
+  alias Orbital.Artifact.Encoding
+  alias Orbital.Lineage.Branch
 
   @families %{
     score_term: %{
@@ -133,7 +134,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ObjectivePressureBranchIds do
     suffix =
       branch
       |> branch_identity(index, family)
-      |> ValueEncoding.branch_id_fragment()
+      |> Branch.fragment()
 
     branch
     |> Map.put("id", "#{branch_id}_#{suffix}")
@@ -172,7 +173,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ObjectivePressureBranchIds do
       Enum.map(family.event_fields, &event[&1])
     end)
     |> List.flatten()
-    |> Enum.map(&ValueEncoding.encode_value/1)
+    |> Enum.map(&Encoding.encode_value/1)
     |> Enum.reject(&(&1 in [nil, ""]))
     |> Enum.uniq()
     |> case do

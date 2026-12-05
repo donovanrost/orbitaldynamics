@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CampaignPlanner.ObjectiveConstraintSourceReports.PressureRows do
   @moduledoc false
 
-  alias OrbitalDynamics.CampaignPlanner.ValueEncoding
+  alias Orbital.Artifact.Encoding
 
   def pressure_rows(reports) do
     report_pressure_rows(reports, &Map.get(&1, "rows", []))
@@ -19,7 +19,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ObjectiveConstraintSourceReports.Press
 
       report
       |> rows_fun.()
-      |> Enum.map(&ValueEncoding.stringify_keys/1)
+      |> Enum.map(&Encoding.stringify_keys/1)
       |> Enum.with_index(1)
       |> Enum.map(fn {row, index} ->
         {Map.put(row, "_source_report_trust_boundary", trust_boundary), source_path, index}

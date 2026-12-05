@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.CampaignPlanner.TargetObjectiveSelectors do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias OrbitalDynamics.CampaignPlanner.BranchRefreshTargets
   alias OrbitalDynamics.CampaignPlanner.ObjectiveWindowBounds
   alias OrbitalDynamics.CampaignPlanner.TargetObjectiveRequirements
@@ -28,7 +30,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TargetObjectiveSelectors do
 
     mission_state
     |> Map.get("objectives", [])
-    |> Enum.map(&stringify_keys/1)
+    |> Enum.map(&Encoding.stringify_keys/1)
     |> Enum.filter(&coverage_objective?/1)
     |> Enum.flat_map(&coverage_objective_targets(&1, target_catalog))
   end
@@ -90,7 +92,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TargetObjectiveSelectors do
         "longitude_deg" => Map.get(target, "longitude_deg"),
         "minimum_elevation_deg" => Map.get(target, "minimum_elevation_deg")
       }
-      |> compact_map()
+      |> Encoding.compact_map()
     end)
   end
 
@@ -106,7 +108,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TargetObjectiveSelectors do
       targets when is_list(targets) -> targets
       _other -> []
     end)
-    |> Enum.map(&stringify_keys/1)
+    |> Enum.map(&Encoding.stringify_keys/1)
     |> Enum.map(&BranchRefreshTargets.normalize_target_spec/1)
     |> Enum.filter(&BranchRefreshTargets.target_spec?/1)
     |> unique_items_by_id()
@@ -134,16 +136,16 @@ defmodule OrbitalDynamics.CampaignPlanner.TargetObjectiveSelectors do
   end
 
   defp target_id(%{} = target) do
-    target = stringify_keys(target)
+    target = Encoding.stringify_keys(target)
     Map.get(target, "target_id") || Map.get(target, "id")
   end
 
-  defp target_id(target_id), do: encode_value(target_id)
+  defp target_id(target_id), do: Encoding.encode_value(target_id)
 
   defp mission_state_target_catalog(mission_state) do
     mission_state
     |> Map.get("targets", [])
-    |> Enum.map(&stringify_keys/1)
+    |> Enum.map(&Encoding.stringify_keys/1)
     |> Enum.map(&BranchRefreshTargets.normalize_target_spec/1)
     |> unique_items_by_id()
     |> Map.new(&{Map.get(&1, "id"), &1})
@@ -159,39 +161,4 @@ defmodule OrbitalDynamics.CampaignPlanner.TargetObjectiveSelectors do
     end)
     |> Enum.sort_by(& &1["id"])
   end
-
-  defp compact_map(map) do
-    map
-    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
-    |> Map.new()
-  end
-
-  defp stringify_keys(%_struct{} = struct), do: struct |> Map.from_struct() |> stringify_keys()
-
-  defp stringify_keys(%{} = map) do
-    Map.new(map, fn {key, value} -> {encode_value(key), stringify_keys(value)} end)
-  end
-
-  defp stringify_keys(values) when is_list(values), do: Enum.map(values, &stringify_keys/1)
-  defp stringify_keys(value), do: encode_value(value)
-
-  defp encode_value(%_{} = struct), do: struct |> Map.from_struct() |> encode_value()
-
-  defp encode_value(%{} = map) do
-    Map.new(map, fn {key, value} -> {encode_value(key), encode_value(value)} end)
-  end
-
-  defp encode_value(values) when is_list(values) do
-    if Keyword.keyword?(values) do
-      Map.new(values, fn {key, value} -> {encode_value(key), encode_value(value)} end)
-    else
-      Enum.map(values, &encode_value/1)
-    end
-  end
-
-  defp encode_value(value) when is_tuple(value), do: value |> Tuple.to_list() |> encode_value()
-  defp encode_value(nil), do: nil
-  defp encode_value(value) when is_boolean(value), do: value
-  defp encode_value(value) when is_atom(value), do: Atom.to_string(value)
-  defp encode_value(value), do: value
 end

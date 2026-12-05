@@ -9,18 +9,14 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalFeedbackSources do
     BranchRefreshSourceInputs,
     CadenceImportSourceReports,
     CommandWindowOperationalFeedback,
-    CommandWindowSourceMetadata,
     ManeuverReviewFeedbackRows,
     ManeuverReviewOperationalFeedback,
     ManeuverReviewResultArtifactRows,
-    ManeuverReviewSourceMetadata,
-    OperationalTimelineSourceMetadata,
     OperationalTimelineSourceRows,
     OperatorReviewOperationalFeedback,
     OperatorReviewSourceReports,
     RealizedActivitiesOperationalFeedback,
-    ReviewSourceReports,
-    TimelineFeedbackSourceMetadata
+    ReviewSourceReports
   }
 
   alias OrbitalDynamics.CampaignEvidence.Feedback.Normalization
@@ -205,16 +201,16 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalFeedbackSources do
   end
 
   def prior_plan_operational_timeline_source_metadata(prior_plan) do
-    OperationalTimelineSourceMetadata.prior_plan(
-      prior_plan,
-      operational_timeline_source_metadata_context()
+    ReviewSourceReports.operational_timeline_source_metadata(
+      ReviewSourceReports.prior_plan_operational_timeline_reports(prior_plan),
+      prior_plan_operational_timeline_rows(prior_plan)
     )
   end
 
   def mission_state_operational_timeline_source_metadata(mission_state) do
-    OperationalTimelineSourceMetadata.mission_state(
-      mission_state,
-      operational_timeline_source_metadata_context()
+    ReviewSourceReports.operational_timeline_source_metadata(
+      ReviewSourceReports.operational_timeline_reports(mission_state),
+      mission_state_operational_timeline_rows(mission_state)
     )
   end
 
@@ -255,38 +251,57 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalFeedbackSources do
   end
 
   def prior_plan_command_window_source_metadata(prior_plan) do
-    CommandWindowSourceMetadata.prior_plan(prior_plan, command_window_source_metadata_context())
+    ReviewSourceReports.command_window_source_metadata(
+      ReviewSourceReports.prior_plan_command_window_reports(prior_plan),
+      prior_plan_command_window_rows(prior_plan)
+    )
   end
 
   def mission_state_command_window_source_metadata(mission_state) do
-    CommandWindowSourceMetadata.mission_state(
-      mission_state,
-      command_window_source_metadata_context()
+    ReviewSourceReports.command_window_source_metadata(
+      ReviewSourceReports.command_window_reports(mission_state),
+      mission_state_command_window_rows(mission_state)
     )
   end
 
   def prior_plan_timeline_feedback_source_metadata(prior_plan) do
-    TimelineFeedbackSourceMetadata.prior_plan(
-      prior_plan,
-      timeline_feedback_source_metadata_context()
-    )
+    prior_plan
+    |> ReviewSourceReports.prior_plan_timeline_feedback_reports()
+    |> ReviewSourceReports.timeline_feedback_source_metadata()
   end
 
   def mission_state_timeline_feedback_source_metadata(mission_state) do
-    TimelineFeedbackSourceMetadata.mission_state(
-      mission_state,
-      timeline_feedback_source_metadata_context()
-    )
+    mission_state
+    |> ReviewSourceReports.timeline_feedback_reports()
+    |> ReviewSourceReports.timeline_feedback_source_metadata()
   end
 
   def prior_plan_maneuver_review_source_metadata(prior_plan) do
-    ManeuverReviewSourceMetadata.prior_plan(prior_plan, maneuver_review_source_metadata_context())
+    source_rows = prior_plan_maneuver_review_source_rows(prior_plan)
+
+    ReviewSourceReports.maneuver_review_source_metadata(
+      ReviewSourceReports.prior_plan_maneuver_review_reports(prior_plan),
+      Enum.filter(source_rows, &ManeuverReviewFeedbackRows.feedback_row?/1),
+      source_rows,
+      %{
+        "source_result_artifact_count" => positive_count(prior_plan_result_artifacts(prior_plan)),
+        "source_result_artifact_maneuver_review_row_count" =>
+          positive_count(prior_plan_result_artifact_maneuver_review_rows(prior_plan))
+      }
+    )
   end
 
+  defp positive_count([]), do: nil
+  defp positive_count(rows), do: length(rows)
+
   def mission_state_maneuver_review_source_metadata(mission_state) do
-    ManeuverReviewSourceMetadata.mission_state(
-      mission_state,
-      maneuver_review_source_metadata_context()
+    source_rows = mission_state_maneuver_review_source_rows(mission_state)
+
+    ReviewSourceReports.maneuver_review_source_metadata(
+      ReviewSourceReports.maneuver_review_reports(mission_state),
+      Enum.filter(source_rows, &ManeuverReviewFeedbackRows.feedback_row?/1),
+      source_rows,
+      %{}
     )
   end
 
@@ -393,43 +408,6 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalFeedbackSources do
     |> Enum.flat_map(fn {artifact, source_path} ->
       ManeuverReviewResultArtifactRows.rows(artifact, source_path)
     end)
-  end
-
-  defp operational_timeline_source_metadata_context do
-    [
-      prior_plan_reports: &ReviewSourceReports.prior_plan_operational_timeline_reports/1,
-      prior_plan_rows: &prior_plan_operational_timeline_rows/1,
-      mission_state_reports: &ReviewSourceReports.operational_timeline_reports/1,
-      mission_state_rows: &mission_state_operational_timeline_rows/1
-    ]
-  end
-
-  defp command_window_source_metadata_context do
-    [
-      prior_plan_reports: &ReviewSourceReports.prior_plan_command_window_reports/1,
-      prior_plan_rows: &prior_plan_command_window_rows/1,
-      mission_state_reports: &ReviewSourceReports.command_window_reports/1,
-      mission_state_rows: &mission_state_command_window_rows/1
-    ]
-  end
-
-  defp timeline_feedback_source_metadata_context do
-    [
-      prior_plan_reports: &ReviewSourceReports.prior_plan_timeline_feedback_reports/1,
-      mission_state_reports: &ReviewSourceReports.timeline_feedback_reports/1
-    ]
-  end
-
-  defp maneuver_review_source_metadata_context do
-    [
-      prior_plan_reports: &ReviewSourceReports.prior_plan_maneuver_review_reports/1,
-      prior_plan_source_rows: &prior_plan_maneuver_review_source_rows/1,
-      prior_plan_result_artifacts: &prior_plan_result_artifacts/1,
-      prior_plan_result_artifact_rows: &prior_plan_result_artifact_maneuver_review_rows/1,
-      mission_state_reports: &ReviewSourceReports.maneuver_review_reports/1,
-      mission_state_source_rows: &mission_state_maneuver_review_source_rows/1,
-      feedback_row?: &ManeuverReviewFeedbackRows.feedback_row?/1
-    ]
   end
 
   defp prior_plan_operational_timeline_rows(prior_plan) do

@@ -1,16 +1,14 @@
 defmodule OrbitalDynamics.CampaignPlanner.RepairContactAllocationPressure do
   @moduledoc false
 
-  alias OrbitalDynamics.CampaignPlanner.{
-    ScalarValues,
-    StationCalendarPressureBranches,
-    ValueEncoding
-  }
+  alias Orbital.Artifact.Encoding
+
+  alias OrbitalDynamics.CampaignPlanner.{ScalarValues, StationCalendarPressureBranches}
 
   def candidate_ids(%{"rows" => rows}) when is_list(rows) do
     rows
     |> Enum.filter(&is_map/1)
-    |> Enum.map(&ValueEncoding.stringify_keys/1)
+    |> Enum.map(&Encoding.stringify_keys/1)
     |> Enum.filter(&viable_allocated_row?/1)
     |> Enum.filter(&StationCalendarPressureBranches.reduced_capacity_pressure?/1)
     |> Enum.map(&Map.get(&1, "contact_id"))
@@ -20,21 +18,15 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairContactAllocationPressure do
 
   def candidate_ids(_report), do: MapSet.new()
 
-  def unusable_count(report), do: unusable_count(report, default_callbacks())
-
-  def unusable_count(%{"rows" => rows}, callbacks) when is_list(rows) do
-    stringify_keys = Keyword.fetch!(callbacks, :stringify_keys)
-    normalize_row = Keyword.fetch!(callbacks, :normalize_row)
-    unusable_candidate? = Keyword.fetch!(callbacks, :unusable_candidate?)
-
+  def unusable_count(%{"rows" => rows}) when is_list(rows) do
     rows
     |> Enum.filter(&is_map/1)
-    |> Enum.map(stringify_keys)
-    |> Enum.map(normalize_row)
-    |> Enum.count(unusable_candidate?)
+    |> Enum.map(&Encoding.stringify_keys/1)
+    |> Enum.map(&normalize_row/1)
+    |> Enum.count(&unusable_candidate?/1)
   end
 
-  def unusable_count(%{"effective_allocation_status_counts" => %{} = counts}, _callbacks) do
+  def unusable_count(%{"effective_allocation_status_counts" => %{} = counts}) do
     Enum.sum([
       numeric_count(Map.get(counts, "blocked")),
       numeric_count(Map.get(counts, "deferred")),
@@ -42,7 +34,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairContactAllocationPressure do
     ])
   end
 
-  def unusable_count(_report, _callbacks), do: 0
+  def unusable_count(_report), do: 0
 
   def normalize_row(row) do
     row
@@ -74,7 +66,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairContactAllocationPressure do
   defp normalize_policy_decision(%{"policy_decision" => %{} = decision} = row) do
     decision =
       decision
-      |> ValueEncoding.stringify_keys()
+      |> Encoding.stringify_keys()
       |> normalize_status_field("classification")
 
     Map.put(row, "policy_decision", decision)
@@ -88,12 +80,4 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairContactAllocationPressure do
 
   defp numeric_count(count) when is_number(count), do: trunc(count)
   defp numeric_count(_count), do: 0
-
-  defp default_callbacks do
-    [
-      stringify_keys: &ValueEncoding.stringify_keys/1,
-      normalize_row: &normalize_row/1,
-      unusable_candidate?: &unusable_candidate?/1
-    ]
-  end
 end

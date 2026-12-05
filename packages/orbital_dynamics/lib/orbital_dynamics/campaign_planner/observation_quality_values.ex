@@ -1,12 +1,12 @@
 defmodule OrbitalDynamics.CampaignPlanner.ObservationQualityValues do
   @moduledoc false
 
-  alias OrbitalDynamics.CampaignPlanner.{FeedbackNumericValues, ValueEncoding}
+  alias Orbital.Artifact.Encoding
 
-  def image_quality_score(activity), do: image_quality_score(activity, callbacks())
+  alias OrbitalDynamics.CampaignPlanner.FeedbackNumericValues
 
-  def image_quality_score(activity, callbacks) do
-    first_unit_interval_activity_value(activity, callbacks, [
+  def image_quality_score(activity) do
+    first_unit_interval_activity_value(activity, [
       "image_quality_score",
       "product_quality_score",
       "quality_score",
@@ -19,10 +19,8 @@ defmodule OrbitalDynamics.CampaignPlanner.ObservationQualityValues do
     ])
   end
 
-  def image_quality_status(activity), do: image_quality_status(activity, callbacks())
-
-  def image_quality_status(activity, callbacks) do
-    first_string_activity_value(activity, callbacks, [
+  def image_quality_status(activity) do
+    first_string_activity_value(activity, [
       "image_quality_status",
       "product_quality_status",
       "quality_status",
@@ -35,10 +33,8 @@ defmodule OrbitalDynamics.CampaignPlanner.ObservationQualityValues do
     ])
   end
 
-  def image_quality_source(activity), do: image_quality_source(activity, callbacks())
-
-  def image_quality_source(activity, callbacks) do
-    first_string_activity_value(activity, callbacks, [
+  def image_quality_source(activity) do
+    first_string_activity_value(activity, [
       "image_quality_source",
       "product_quality_source",
       "quality_source",
@@ -51,10 +47,8 @@ defmodule OrbitalDynamics.CampaignPlanner.ObservationQualityValues do
     ])
   end
 
-  def cloud_cover_fraction(activity), do: cloud_cover_fraction(activity, callbacks())
-
-  def cloud_cover_fraction(activity, callbacks) do
-    first_unit_interval_activity_value(activity, callbacks, [
+  def cloud_cover_fraction(activity) do
+    first_unit_interval_activity_value(activity, [
       "cloud_cover_fraction",
       "cloud_fraction",
       "cloud_cover",
@@ -67,10 +61,8 @@ defmodule OrbitalDynamics.CampaignPlanner.ObservationQualityValues do
     ])
   end
 
-  def blur_score(activity), do: blur_score(activity, callbacks())
-
-  def blur_score(activity, callbacks) do
-    first_unit_interval_activity_value(activity, callbacks, [
+  def blur_score(activity) do
+    first_unit_interval_activity_value(activity, [
       "blur_score",
       "image_blur_score",
       "sharpness_loss_fraction",
@@ -83,28 +75,17 @@ defmodule OrbitalDynamics.CampaignPlanner.ObservationQualityValues do
     ])
   end
 
-  defp callbacks do
-    [
-      unit_interval_number_or_nil: &FeedbackNumericValues.unit_interval_number_or_nil(&1),
-      encode_value: &ValueEncoding.encode_value/1
-    ]
-  end
-
-  defp first_unit_interval_activity_value(activity, callbacks, keys) do
-    unit_interval_number_or_nil = Keyword.fetch!(callbacks, :unit_interval_number_or_nil)
-
+  defp first_unit_interval_activity_value(activity, keys) do
     Enum.find_value(keys, fn key ->
       activity
       |> activity_value(key)
-      |> unit_interval_number_or_nil.()
+      |> FeedbackNumericValues.unit_interval_number_or_nil()
     end)
   end
 
-  defp first_string_activity_value(activity, callbacks, keys) do
-    encode_value = Keyword.fetch!(callbacks, :encode_value)
-
+  defp first_string_activity_value(activity, keys) do
     Enum.find_value(keys, fn key ->
-      case activity |> activity_value(key) |> encode_value.() do
+      case activity |> activity_value(key) |> Encoding.encode_value() do
         value when is_binary(value) and value != "" -> value
         _value -> nil
       end

@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CampaignPlanner.RepairSourceFilterPressure do
   @moduledoc false
 
-  alias OrbitalDynamics.CampaignPlanner.ValueEncoding
+  alias Orbital.Artifact.Encoding
 
   def suppressed_count(%{"suppressed_candidates" => rows}) when is_list(rows),
     do: length(rows)
@@ -12,7 +12,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairSourceFilterPressure do
   def suppressed_count(_report), do: 0
 
   def candidate_rejection_count(report),
-    do: candidate_rejection_count(report, &ValueEncoding.stringify_keys/1)
+    do: candidate_rejection_count(report, &Encoding.stringify_keys/1)
 
   def candidate_rejection_count(%{"rows" => rows}, stringify_keys)
       when is_list(rows) and is_function(stringify_keys, 1) do

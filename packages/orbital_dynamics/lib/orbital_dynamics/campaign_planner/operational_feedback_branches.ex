@@ -19,18 +19,17 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalFeedbackBranches do
         prior_plan,
         operational_feedback,
         operational_feedback_provenance,
-        policy,
-        callbacks \\ default_callbacks()
+        policy
       ) do
     horizon_end_s = get_in(prior_plan, ["planning_horizon", "duration_s"]) || 0.0
-    station_ids = planning_ground_station_ids(mission_state, prior_plan, callbacks)
-    target_ids = planning_target_ids(mission_state, prior_plan, callbacks)
-    target_priorities = planning_target_priorities(mission_state, prior_plan, callbacks)
-    maneuver_activities = planning_maneuver_activities(prior_plan, callbacks)
-    command_activities = planning_command_activities(prior_plan, callbacks)
+    station_ids = planning_ground_station_ids(mission_state, prior_plan)
+    target_ids = planning_target_ids(mission_state, prior_plan)
+    target_priorities = planning_target_priorities(mission_state, prior_plan)
+    maneuver_activities = planning_maneuver_activities(prior_plan)
+    command_activities = planning_command_activities(prior_plan)
 
     trust_boundary =
-      operational_feedback_trust_boundary_context(operational_feedback_provenance, callbacks)
+      operational_feedback_trust_boundary_context(operational_feedback_provenance)
 
     throughput_events =
       operational_feedback
@@ -39,8 +38,7 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalFeedbackBranches do
         station_ids,
         policy["station_throughput_feedback_threshold"],
         horizon_end_s,
-        trust_boundary,
-        callbacks
+        trust_boundary
       )
 
     contact_success_events =
@@ -50,8 +48,7 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalFeedbackBranches do
         station_ids,
         policy["contact_success_feedback_threshold"],
         horizon_end_s,
-        trust_boundary,
-        callbacks
+        trust_boundary
       )
 
     observation_success_events =
@@ -62,8 +59,7 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalFeedbackBranches do
         target_priorities,
         policy["observation_success_feedback_threshold"],
         horizon_end_s,
-        trust_boundary,
-        callbacks
+        trust_boundary
       )
 
     observation_quality_events =
@@ -78,8 +74,7 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalFeedbackBranches do
         target_priorities,
         policy["observation_success_feedback_threshold"],
         horizon_end_s,
-        trust_boundary,
-        callbacks
+        trust_boundary
       )
 
     maneuver_success_events =
@@ -89,8 +84,7 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalFeedbackBranches do
         maneuver_activities,
         policy["maneuver_success_feedback_threshold"],
         horizon_end_s,
-        trust_boundary,
-        callbacks
+        trust_boundary
       )
 
     maneuver_execution_uncertainty_events =
@@ -100,8 +94,7 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalFeedbackBranches do
         maneuver_activities,
         policy,
         horizon_end_s,
-        trust_boundary,
-        callbacks
+        trust_boundary
       )
 
     command_success_events =
@@ -111,8 +104,7 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalFeedbackBranches do
         command_activities,
         policy["command_success_feedback_threshold"],
         horizon_end_s,
-        trust_boundary,
-        callbacks
+        trust_boundary
       )
 
     downlink_demand_events =
@@ -123,8 +115,7 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalFeedbackBranches do
         station_ids,
         policy["downlink_demand_feedback_threshold_mb"],
         horizon_end_s,
-        trust_boundary,
-        callbacks
+        trust_boundary
       )
 
     target_priority_events =
@@ -134,19 +125,18 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalFeedbackBranches do
         target_ids,
         policy["target_priority_feedback_threshold"],
         horizon_end_s,
-        trust_boundary,
-        callbacks
+        trust_boundary
       )
 
     resource_margin_events =
       operational_feedback
       |> Map.get("resource_margin_overrides", %{})
-      |> low_resource_margin_feedback_events(policy, horizon_end_s, trust_boundary, callbacks)
+      |> low_resource_margin_feedback_events(policy, horizon_end_s, trust_boundary)
 
     resource_availability_events =
       operational_feedback
       |> Map.get("resource_availability_overrides", %{})
-      |> resource_availability_feedback_events(horizon_end_s, trust_boundary, callbacks)
+      |> resource_availability_feedback_events(horizon_end_s, trust_boundary)
 
     [
       branch(
@@ -230,222 +220,28 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalFeedbackBranches do
     }
   end
 
-  defp planning_ground_station_ids(mission_state, prior_plan, callbacks) do
-    callbacks
-    |> Keyword.fetch!(:planning_ground_station_ids)
-    |> then(& &1.(mission_state, prior_plan))
+  defp planning_ground_station_ids(mission_state, prior_plan) do
+    OperationalFeedbackPlanningContext.ground_station_ids(mission_state, prior_plan)
   end
 
-  defp planning_target_ids(mission_state, prior_plan, callbacks) do
-    callbacks
-    |> Keyword.fetch!(:planning_target_ids)
-    |> then(& &1.(mission_state, prior_plan))
+  defp planning_target_ids(mission_state, prior_plan) do
+    OperationalFeedbackPlanningContext.target_ids(mission_state, prior_plan)
   end
 
-  defp planning_target_priorities(mission_state, prior_plan, callbacks) do
-    callbacks
-    |> Keyword.fetch!(:planning_target_priorities)
-    |> then(& &1.(mission_state, prior_plan))
+  defp planning_target_priorities(mission_state, prior_plan) do
+    OperationalFeedbackPlanningContext.target_priorities(mission_state, prior_plan)
   end
 
-  defp planning_maneuver_activities(prior_plan, callbacks) do
-    callbacks
-    |> Keyword.fetch!(:planning_maneuver_activities)
-    |> then(& &1.(prior_plan))
+  defp planning_maneuver_activities(prior_plan) do
+    OperationalFeedbackPlanningContext.maneuver_activities(prior_plan)
   end
 
-  defp planning_command_activities(prior_plan, callbacks) do
-    callbacks
-    |> Keyword.fetch!(:planning_command_activities)
-    |> then(& &1.(prior_plan))
+  defp planning_command_activities(prior_plan) do
+    OperationalFeedbackPlanningContext.command_activities(prior_plan)
   end
 
-  defp operational_feedback_trust_boundary_context(provenance, callbacks) do
-    callbacks
-    |> Keyword.fetch!(:operational_feedback_trust_boundary_context)
-    |> then(& &1.(provenance))
-  end
-
-  defp low_station_throughput_feedback_events(
-         factors,
-         station_ids,
-         threshold,
-         horizon_end_s,
-         trust_boundary,
-         callbacks
-       ) do
-    callbacks
-    |> Keyword.fetch!(:low_station_throughput_feedback_events)
-    |> then(& &1.(factors, station_ids, threshold, horizon_end_s, trust_boundary))
-  end
-
-  defp low_contact_success_feedback_events(
-         factors,
-         station_ids,
-         threshold,
-         horizon_end_s,
-         trust_boundary,
-         callbacks
-       ) do
-    callbacks
-    |> Keyword.fetch!(:low_contact_success_feedback_events)
-    |> then(& &1.(factors, station_ids, threshold, horizon_end_s, trust_boundary))
-  end
-
-  defp low_observation_success_feedback_events(
-         factors,
-         target_ids,
-         target_priorities,
-         threshold,
-         horizon_end_s,
-         trust_boundary,
-         callbacks
-       ) do
-    callbacks
-    |> Keyword.fetch!(:low_observation_success_feedback_events)
-    |> then(
-      & &1.(factors, target_ids, target_priorities, threshold, horizon_end_s, trust_boundary)
-    )
-  end
-
-  defp low_observation_quality_feedback_events(
-         scores,
-         statuses,
-         sources,
-         cloud_cover_fractions,
-         blur_scores,
-         target_ids,
-         target_priorities,
-         threshold,
-         horizon_end_s,
-         trust_boundary,
-         callbacks
-       ) do
-    callbacks
-    |> Keyword.fetch!(:low_observation_quality_feedback_events)
-    |> then(
-      & &1.(
-        scores,
-        statuses,
-        sources,
-        cloud_cover_fractions,
-        blur_scores,
-        target_ids,
-        target_priorities,
-        threshold,
-        horizon_end_s,
-        trust_boundary
-      )
-    )
-  end
-
-  defp low_maneuver_success_feedback_events(
-         factors,
-         maneuver_activities,
-         threshold,
-         horizon_end_s,
-         trust_boundary,
-         callbacks
-       ) do
-    callbacks
-    |> Keyword.fetch!(:low_maneuver_success_feedback_events)
-    |> then(& &1.(factors, maneuver_activities, threshold, horizon_end_s, trust_boundary))
-  end
-
-  defp maneuver_execution_uncertainty_feedback_events(
-         feedback,
-         maneuver_activities,
-         policy,
-         horizon_end_s,
-         trust_boundary,
-         callbacks
-       ) do
-    callbacks
-    |> Keyword.fetch!(:maneuver_execution_uncertainty_feedback_events)
-    |> then(& &1.(feedback, maneuver_activities, policy, horizon_end_s, trust_boundary))
-  end
-
-  defp low_command_success_feedback_events(
-         factors,
-         command_activities,
-         threshold,
-         horizon_end_s,
-         trust_boundary,
-         callbacks
-       ) do
-    callbacks
-    |> Keyword.fetch!(:low_command_success_feedback_events)
-    |> then(& &1.(factors, command_activities, threshold, horizon_end_s, trust_boundary))
-  end
-
-  defp downlink_demand_feedback_events(
-         demands,
-         demand_sources,
-         station_ids,
-         threshold_mb,
-         horizon_end_s,
-         trust_boundary,
-         callbacks
-       ) do
-    callbacks
-    |> Keyword.fetch!(:downlink_demand_feedback_events)
-    |> then(
-      & &1.(demands, demand_sources, station_ids, threshold_mb, horizon_end_s, trust_boundary)
-    )
-  end
-
-  defp high_target_priority_feedback_events(
-         priorities,
-         target_ids,
-         threshold,
-         horizon_end_s,
-         trust_boundary,
-         callbacks
-       ) do
-    callbacks
-    |> Keyword.fetch!(:high_target_priority_feedback_events)
-    |> then(& &1.(priorities, target_ids, threshold, horizon_end_s, trust_boundary))
-  end
-
-  defp low_resource_margin_feedback_events(
-         overrides,
-         policy,
-         horizon_end_s,
-         trust_boundary,
-         callbacks
-       ) do
-    callbacks
-    |> Keyword.fetch!(:low_resource_margin_feedback_events)
-    |> then(& &1.(overrides, policy, horizon_end_s, trust_boundary))
-  end
-
-  defp resource_availability_feedback_events(overrides, horizon_end_s, trust_boundary, callbacks) do
-    callbacks
-    |> Keyword.fetch!(:resource_availability_feedback_events)
-    |> then(& &1.(overrides, horizon_end_s, trust_boundary))
-  end
-
-  defp default_callbacks do
-    [
-      downlink_demand_feedback_events: &downlink_demand_feedback_events/6,
-      high_target_priority_feedback_events: &high_target_priority_feedback_events/5,
-      low_command_success_feedback_events: &low_command_success_feedback_events/5,
-      low_contact_success_feedback_events: &low_contact_success_feedback_events/5,
-      low_maneuver_success_feedback_events: &low_maneuver_success_feedback_events/5,
-      low_observation_quality_feedback_events: &low_observation_quality_feedback_events/10,
-      low_observation_success_feedback_events: &low_observation_success_feedback_events/6,
-      low_resource_margin_feedback_events: &low_resource_margin_feedback_events/4,
-      low_station_throughput_feedback_events: &low_station_throughput_feedback_events/5,
-      maneuver_execution_uncertainty_feedback_events:
-        &maneuver_execution_uncertainty_feedback_events/5,
-      operational_feedback_trust_boundary_context: &TrustBoundaries.provenance_context/1,
-      planning_command_activities: &OperationalFeedbackPlanningContext.command_activities/1,
-      planning_ground_station_ids: &OperationalFeedbackPlanningContext.ground_station_ids/2,
-      planning_maneuver_activities: &OperationalFeedbackPlanningContext.maneuver_activities/1,
-      planning_target_ids: &OperationalFeedbackPlanningContext.target_ids/2,
-      planning_target_priorities: &OperationalFeedbackPlanningContext.target_priorities/2,
-      resource_availability_feedback_events: &resource_availability_feedback_events/3
-    ]
+  defp operational_feedback_trust_boundary_context(provenance) do
+    TrustBoundaries.provenance_context(provenance)
   end
 
   defp low_station_throughput_feedback_events(

@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.CampaignPlanner.TimelinePressureBranches do
   @moduledoc false
 
+  alias OrbitalDynamics.CampaignPlanner.RowFields
+
   alias Orbital.Lineage.Branch
 
   alias Orbital.Artifact.Encoding
@@ -12,8 +14,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelinePressureBranches do
   alias OrbitalDynamics.CampaignPlanner.{
     OperationalTimelinePressureEvents,
     RealizedFeedbackContext,
-    ScalarValues,
-    ValueEncoding
+    ScalarValues
   }
 
   def timeline_integrity_pressure_branch(row, source_path, index) do
@@ -226,7 +227,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelinePressureBranches do
       "impacted_exclusive_with_activity_ids" => row["impacted_exclusive_with_activity_ids"],
       "impacted_exclusive_with_timeline_ids" => row["impacted_exclusive_with_timeline_ids"]
     }
-    |> ValueEncoding.reject_empty_values()
+    |> RowFields.reject_empty_values()
   end
 
   defp timeline_activity_lifecycle_state_pressure_event(state, source_path) do
@@ -308,7 +309,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelinePressureBranches do
       "planned_protection_decision" => state["planned_protection_decision"],
       "realized_protection_decision" => state["realized_protection_decision"]
     }
-    |> ValueEncoding.reject_empty_values()
+    |> RowFields.reject_empty_values()
   end
 
   defp timeline_publication_pressure_event(summary, source_path) do
@@ -400,7 +401,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelinePressureBranches do
       "review_timeline_ids" => summary["review_timeline_ids"],
       "timeline_ids_by_changed_field" => summary["timeline_ids_by_changed_field"]
     }
-    |> ValueEncoding.reject_empty_values()
+    |> RowFields.reject_empty_values()
   end
 
   defp positive_count?(value) do

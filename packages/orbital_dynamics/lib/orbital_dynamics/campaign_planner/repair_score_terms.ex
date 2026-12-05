@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.CampaignPlanner.RepairScoreTerms do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias OrbitalDynamics.CampaignEvidence.Families.LinkCapacity.Branches, as: LinkCapacityBranches
 
   alias OrbitalDynamics.CampaignPlanner.{
@@ -16,8 +18,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairScoreTerms do
     RepairSourceFilterPressure,
     ResourceProjectionRisk,
     ScalarValues,
-    StationCalendarPressureBranches,
-    ValueEncoding
+    StationCalendarPressureBranches
   }
 
   def build(
@@ -39,52 +40,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairScoreTerms do
         quality_gate_report,
         scoring_policy
       ) do
-    build(
-      activities,
-      deltas,
-      resource_projection_report,
-      link_capacity_report,
-      station_calendar_report,
-      contact_filter_report,
-      contact_allocation_report,
-      contact_contention_resolution_report,
-      contact_intents,
-      resource_filter_report,
-      candidate_diff_report,
-      freshness_report,
-      refresh_budget_report,
-      candidate_rejection_report,
-      operational_readiness_report,
-      quality_gate_report,
-      scoring_policy,
-      callbacks()
-    )
-  end
-
-  def build(
-        activities,
-        deltas,
-        resource_projection_report,
-        link_capacity_report,
-        station_calendar_report,
-        contact_filter_report,
-        contact_allocation_report,
-        contact_contention_resolution_report,
-        contact_intents,
-        resource_filter_report,
-        candidate_diff_report,
-        freshness_report,
-        refresh_budget_report,
-        candidate_rejection_report,
-        operational_readiness_report,
-        quality_gate_report,
-        scoring_policy,
-        callbacks
-      ) do
-    candidate_score = Keyword.fetch!(callbacks, :candidate_score)
-    numeric_policy_value = Keyword.fetch!(callbacks, :numeric_policy_value)
-
-    activity_score = activities |> Enum.map(candidate_score) |> Enum.sum()
+    activity_score = activities |> Enum.map(&candidate_score/1) |> Enum.sum()
 
     churn_count =
       Enum.count(deltas, &(&1.repair_action in ["moved", "replaced", "canceled", "suppressed"]))
@@ -95,10 +51,10 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairScoreTerms do
       |> Enum.sum()
 
     churn_penalty =
-      churn_count * numeric_policy_value.(scoring_policy, "schedule_churn_cost_weight", 100.0)
+      churn_count * numeric_policy_value(scoring_policy, "schedule_churn_cost_weight", 100.0)
 
     move_penalty =
-      moved_seconds * numeric_policy_value.(scoring_policy, "schedule_move_cost_weight", 0.01)
+      moved_seconds * numeric_policy_value(scoring_policy, "schedule_move_cost_weight", 0.01)
 
     resource_projection_pressure_count =
       repair_resource_projection_pressure_count(resource_projection_report)
@@ -116,10 +72,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairScoreTerms do
       RepairSourceFilterPressure.suppressed_count(contact_filter_report)
 
     contact_allocation_pressure_count =
-      RepairContactAllocationPressure.unusable_count(
-        contact_allocation_report,
-        contact_allocation_callbacks(callbacks)
-      )
+      RepairContactAllocationPressure.unusable_count(contact_allocation_report)
 
     contact_contention_resolution_pressure_count =
       RepairContactContentionResolutionPressure.selected_count(
@@ -144,76 +97,76 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairScoreTerms do
     candidate_rejection_pressure_count =
       RepairSourceFilterPressure.candidate_rejection_count(
         candidate_rejection_report,
-        Keyword.fetch!(callbacks, :stringify_keys)
+        &Encoding.stringify_keys/1
       )
 
     operational_readiness_pressure_count =
       RepairReadinessPressure.operational_count(
         operational_readiness_report,
-        Keyword.fetch!(callbacks, :operational_readiness_reviewable?)
+        &OperationalReadinessPressureEvents.reviewable?/1
       )
 
     quality_gate_pressure_count =
       RepairReadinessPressure.quality_gate_count(
         quality_gate_report,
-        Keyword.fetch!(callbacks, :quality_gate_reviewable?)
+        &QualityGatePressureEvents.reviewable?/1
       )
 
     resource_projection_pressure_penalty =
       -resource_projection_pressure_count *
-        numeric_policy_value.(scoring_policy, "risk_weight", 1.0)
+        numeric_policy_value(scoring_policy, "risk_weight", 1.0)
 
     link_capacity_pressure_penalty =
       -link_capacity_pressure_count *
-        numeric_policy_value.(scoring_policy, "risk_weight", 1.0)
+        numeric_policy_value(scoring_policy, "risk_weight", 1.0)
 
     station_calendar_pressure_penalty =
       -station_calendar_pressure_count *
-        numeric_policy_value.(scoring_policy, "risk_weight", 1.0)
+        numeric_policy_value(scoring_policy, "risk_weight", 1.0)
 
     contact_filter_pressure_penalty =
       -contact_filter_pressure_count *
-        numeric_policy_value.(scoring_policy, "risk_weight", 1.0)
+        numeric_policy_value(scoring_policy, "risk_weight", 1.0)
 
     contact_allocation_pressure_penalty =
       -contact_allocation_pressure_count *
-        numeric_policy_value.(scoring_policy, "risk_weight", 1.0)
+        numeric_policy_value(scoring_policy, "risk_weight", 1.0)
 
     contact_contention_resolution_pressure_penalty =
       -contact_contention_resolution_pressure_count *
-        numeric_policy_value.(scoring_policy, "risk_weight", 1.0)
+        numeric_policy_value(scoring_policy, "risk_weight", 1.0)
 
     contact_intent_pressure_penalty =
       -contact_intent_pressure_count *
-        numeric_policy_value.(scoring_policy, "risk_weight", 1.0)
+        numeric_policy_value(scoring_policy, "risk_weight", 1.0)
 
     resource_filter_pressure_penalty =
       -resource_filter_pressure_count *
-        numeric_policy_value.(scoring_policy, "risk_weight", 1.0)
+        numeric_policy_value(scoring_policy, "risk_weight", 1.0)
 
     candidate_diff_pressure_penalty =
       -candidate_diff_pressure_count *
-        numeric_policy_value.(scoring_policy, "risk_weight", 1.0)
+        numeric_policy_value(scoring_policy, "risk_weight", 1.0)
 
     refresh_freshness_pressure_penalty =
       -refresh_freshness_pressure_count *
-        numeric_policy_value.(scoring_policy, "risk_weight", 1.0)
+        numeric_policy_value(scoring_policy, "risk_weight", 1.0)
 
     refresh_budget_pressure_penalty =
       -refresh_budget_pressure_count *
-        numeric_policy_value.(scoring_policy, "risk_weight", 1.0)
+        numeric_policy_value(scoring_policy, "risk_weight", 1.0)
 
     candidate_rejection_pressure_penalty =
       -candidate_rejection_pressure_count *
-        numeric_policy_value.(scoring_policy, "risk_weight", 1.0)
+        numeric_policy_value(scoring_policy, "risk_weight", 1.0)
 
     operational_readiness_pressure_penalty =
       -operational_readiness_pressure_count *
-        numeric_policy_value.(scoring_policy, "risk_weight", 1.0)
+        numeric_policy_value(scoring_policy, "risk_weight", 1.0)
 
     quality_gate_pressure_penalty =
       -quality_gate_pressure_count *
-        numeric_policy_value.(scoring_policy, "risk_weight", 1.0)
+        numeric_policy_value(scoring_policy, "risk_weight", 1.0)
 
     score_terms = %{
       "activity_score" => activity_score,
@@ -375,18 +328,6 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairScoreTerms do
     |> length()
   end
 
-  defp callbacks,
-    do: [
-      candidate_score: &candidate_score/1,
-      numeric_policy_value: &numeric_policy_value/3,
-      stringify_keys: &ValueEncoding.stringify_keys/1,
-      normalize_contact_allocation_row: &RepairContactAllocationPressure.normalize_row/1,
-      contact_allocation_unusable_candidate?:
-        &RepairContactAllocationPressure.unusable_candidate?/1,
-      operational_readiness_reviewable?: &OperationalReadinessPressureEvents.reviewable?/1,
-      quality_gate_reviewable?: &QualityGatePressureEvents.reviewable?/1
-    ]
-
   defp candidate_score(candidate),
     do: ScalarValues.numeric_or_nil(Map.get(candidate, "score")) || 0.0
 
@@ -395,13 +336,5 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairScoreTerms do
       value when is_number(value) -> value
       _value -> default
     end
-  end
-
-  defp contact_allocation_callbacks(callbacks) do
-    [
-      stringify_keys: Keyword.fetch!(callbacks, :stringify_keys),
-      normalize_row: Keyword.fetch!(callbacks, :normalize_contact_allocation_row),
-      unusable_candidate?: Keyword.fetch!(callbacks, :contact_allocation_unusable_candidate?)
-    ]
   end
 end

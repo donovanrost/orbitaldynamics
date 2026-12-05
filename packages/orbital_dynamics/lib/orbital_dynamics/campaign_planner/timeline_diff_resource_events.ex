@@ -3,6 +3,8 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffResourceEvents do
   Resource margin, availability, identity and station-throughput pressure events for timeline-diff rows.
   """
 
+  alias OrbitalDynamics.CampaignPlanner.RowFields
+
   alias Orbital.Artifact.Encoding
   alias OrbitalDynamics.CampaignEvidence.Feedback.Normalization, as: FeedbackNormalization
 
@@ -16,8 +18,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffResourceEvents do
     TimelineDiffDownlinkFeedbackEvents,
     TimelineDiffFields,
     TimelineDiffManeuverFeedbackEvents,
-    TimelineDiffObservationFeedbackEvents,
-    ValueEncoding
+    TimelineDiffObservationFeedbackEvents
   }
 
   defp evidence(row) do
@@ -61,113 +62,113 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffResourceEvents do
     context = Encoding.stringify_keys(row["#{side}_activity_context"] || %{})
 
     context
-    |> ValueEncoding.put_default_if_present(
+    |> RowFields.put_default_if_present(
       "spacecraft_id",
       row["#{side}_spacecraft_id"]
     )
-    |> ValueEncoding.put_default_if_present("fuel_margin", row["#{side}_fuel_margin"])
-    |> ValueEncoding.put_default_if_present(
+    |> RowFields.put_default_if_present("fuel_margin", row["#{side}_fuel_margin"])
+    |> RowFields.put_default_if_present(
       "fuel_margin_threshold",
       row["#{side}_fuel_margin_threshold"]
     )
-    |> ValueEncoding.put_default_if_present("power_margin", row["#{side}_power_margin"])
-    |> ValueEncoding.put_default_if_present(
+    |> RowFields.put_default_if_present("power_margin", row["#{side}_power_margin"])
+    |> RowFields.put_default_if_present(
       "battery_state_of_charge",
       row["#{side}_battery_state_of_charge"]
     )
-    |> ValueEncoding.put_default_if_present(
+    |> RowFields.put_default_if_present(
       "power_margin_threshold",
       row["#{side}_power_margin_threshold"]
     )
-    |> ValueEncoding.put_default_if_present(
+    |> RowFields.put_default_if_present(
       "storage_margin",
       row["#{side}_storage_margin"]
     )
-    |> ValueEncoding.put_default_if_present(
+    |> RowFields.put_default_if_present(
       "storage_margin_threshold",
       row["#{side}_storage_margin_threshold"]
     )
-    |> ValueEncoding.put_default_if_present(
+    |> RowFields.put_default_if_present(
       "downlink_margin",
       row["#{side}_downlink_margin"]
     )
-    |> ValueEncoding.put_default_if_present(
+    |> RowFields.put_default_if_present(
       "downlink_capacity_margin",
       row["#{side}_downlink_capacity_margin"]
     )
-    |> ValueEncoding.put_default_if_present(
+    |> RowFields.put_default_if_present(
       "downlink_margin_threshold",
       row["#{side}_downlink_margin_threshold"]
     )
-    |> ValueEncoding.put_default_if_present(
+    |> RowFields.put_default_if_present(
       "downlink_capacity_margin_threshold",
       row["#{side}_downlink_capacity_margin_threshold"]
     )
-    |> ValueEncoding.put_default_if_present(
+    |> RowFields.put_default_if_present(
       "thermal_margin_c",
       row["#{side}_thermal_margin_c"]
     )
-    |> ValueEncoding.put_default_if_present(
+    |> RowFields.put_default_if_present(
       "thermal_margin_c_threshold",
       row["#{side}_thermal_margin_c_threshold"]
     )
-    |> ValueEncoding.put_default_if_present(
+    |> RowFields.put_default_if_present(
       "thermal_margin_threshold",
       row["#{side}_thermal_margin_threshold"]
     )
-    |> ValueEncoding.put_default_if_present(
+    |> RowFields.put_default_if_present(
       "temperature_c",
       row["#{side}_temperature_c"]
     )
-    |> ValueEncoding.put_default_if_present(
+    |> RowFields.put_default_if_present(
       "actual_temperature_c",
       row["#{side}_actual_temperature_c"]
     )
-    |> ValueEncoding.put_default_if_present(
+    |> RowFields.put_default_if_present(
       "measured_temperature_c",
       row["#{side}_measured_temperature_c"]
     )
-    |> ValueEncoding.put_default_if_present(
+    |> RowFields.put_default_if_present(
       "planned_temperature_c",
       row["#{side}_planned_temperature_c"]
     )
-    |> ValueEncoding.put_default_if_present(
+    |> RowFields.put_default_if_present(
       "min_operating_temperature_c",
       row["#{side}_min_operating_temperature_c"]
     )
-    |> ValueEncoding.put_default_if_present(
+    |> RowFields.put_default_if_present(
       "max_operating_temperature_c",
       row["#{side}_max_operating_temperature_c"]
     )
-    |> ValueEncoding.put_default_if_present(
+    |> RowFields.put_default_if_present(
       "minimum_operating_temperature_c",
       row["#{side}_minimum_operating_temperature_c"]
     )
-    |> ValueEncoding.put_default_if_present(
+    |> RowFields.put_default_if_present(
       "maximum_operating_temperature_c",
       row["#{side}_maximum_operating_temperature_c"]
     )
-    |> ValueEncoding.put_default_if_present(
+    |> RowFields.put_default_if_present(
       "min_temperature_c",
       row["#{side}_min_temperature_c"]
     )
-    |> ValueEncoding.put_default_if_present(
+    |> RowFields.put_default_if_present(
       "max_temperature_c",
       row["#{side}_max_temperature_c"]
     )
-    |> ValueEncoding.put_default_if_present(
+    |> RowFields.put_default_if_present(
       "thermal_status",
       row["#{side}_thermal_status"]
     )
-    |> ValueEncoding.put_default_if_present(
+    |> RowFields.put_default_if_present(
       "thermal_model",
       row["#{side}_thermal_model"]
     )
-    |> ValueEncoding.put_default_if_present(
+    |> RowFields.put_default_if_present(
       "thermal_source",
       row["#{side}_thermal_source"]
     )
-    |> ValueEncoding.put_default_if_present(
+    |> RowFields.put_default_if_present(
       "thermal_confidence",
       row["#{side}_thermal_confidence"]
     )
@@ -361,54 +362,54 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffResourceEvents do
     context = Encoding.stringify_keys(row["#{side}_activity_context"] || %{})
 
     context
-    |> ValueEncoding.put_default_if_present(
+    |> RowFields.put_default_if_present(
       "spacecraft_id",
       row["#{side}_spacecraft_id"]
     )
-    |> ValueEncoding.put_default_if_present(
+    |> RowFields.put_default_if_present(
       "spacecraft_available",
       row["#{side}_spacecraft_available"]
     )
-    |> ValueEncoding.put_default_if_present(
+    |> RowFields.put_default_if_present(
       "spacecraft_available?",
       row["#{side}_spacecraft_available?"]
     )
-    |> ValueEncoding.put_default_if_present(
+    |> RowFields.put_default_if_present(
       "spacecraft_availability",
       row["#{side}_spacecraft_availability"]
     )
-    |> ValueEncoding.put_default_if_present(
+    |> RowFields.put_default_if_present(
       "payload_available",
       row["#{side}_payload_available"]
     )
-    |> ValueEncoding.put_default_if_present(
+    |> RowFields.put_default_if_present(
       "payload_available?",
       row["#{side}_payload_available?"]
     )
-    |> ValueEncoding.put_default_if_present(
+    |> RowFields.put_default_if_present(
       "payload_status",
       row["#{side}_payload_status"]
     )
-    |> ValueEncoding.put_default_if_present(
+    |> RowFields.put_default_if_present(
       "antenna_available",
       row["#{side}_antenna_available"]
     )
-    |> ValueEncoding.put_default_if_present(
+    |> RowFields.put_default_if_present(
       "antenna_available?",
       row["#{side}_antenna_available?"]
     )
-    |> ValueEncoding.put_default_if_present(
+    |> RowFields.put_default_if_present(
       "antenna_status",
       row["#{side}_antenna_status"]
     )
-    |> ValueEncoding.put_default_if_present("degraded", row["#{side}_degraded"])
-    |> ValueEncoding.put_default_if_present("degraded?", row["#{side}_degraded?"])
-    |> ValueEncoding.put_default_if_present("mode", row["#{side}_mode"])
-    |> ValueEncoding.put_default_if_present(
+    |> RowFields.put_default_if_present("degraded", row["#{side}_degraded"])
+    |> RowFields.put_default_if_present("degraded?", row["#{side}_degraded?"])
+    |> RowFields.put_default_if_present("mode", row["#{side}_mode"])
+    |> RowFields.put_default_if_present(
       "incompatible_activity_types",
       row["#{side}_incompatible_activity_types"]
     )
-    |> ValueEncoding.put_default_if_present(
+    |> RowFields.put_default_if_present(
       "suppressed_activity_types",
       row["#{side}_suppressed_activity_types"]
     )

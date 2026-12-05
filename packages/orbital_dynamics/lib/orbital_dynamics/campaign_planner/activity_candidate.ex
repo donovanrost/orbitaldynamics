@@ -1,11 +1,12 @@
 defmodule OrbitalDynamics.CampaignPlanner.ActivityCandidate do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias OrbitalDynamics.CampaignPlanner.{
     ActivityIdentity,
     ActivityTiming,
-    ScalarValues,
-    ValueEncoding
+    ScalarValues
   }
 
   alias OrbitalDynamics.AccessEventResultAdmission
@@ -30,10 +31,6 @@ defmodule OrbitalDynamics.CampaignPlanner.ActivityCandidate do
   @safe_number_limit 1.0e15
 
   def build(event_results, campaign, constraints, policy) do
-    build(event_results, campaign, constraints, policy, callbacks())
-  end
-
-  def build(event_results, campaign, constraints, policy, callbacks) do
     {event_results, invalid_observation_lighting} =
       case AccessEventResultAdmission.admit_event_results(event_results) do
         {:ok, event_results, invalid_observation_lighting} ->
@@ -43,13 +40,10 @@ defmodule OrbitalDynamics.CampaignPlanner.ActivityCandidate do
           {[], AccessEventResultAdmission.all_invalid_observation_lighting()}
       end
 
-    event_results = canonical_event_results(event_results, callbacks)
-    eclipse_intervals_by_scenario = eclipse_intervals_by_scenario(event_results, callbacks)
-    numeric_policy_value = Keyword.fetch!(callbacks, :numeric_policy_value)
-    boolean_policy_value = Keyword.fetch!(callbacks, :boolean_policy_value)
-    encode_value = Keyword.fetch!(callbacks, :encode_value)
-    min_duration_s = numeric_policy_value.(constraints, "min_activity_duration_s", 0.0)
-    avoid_eclipse? = boolean_policy_value.(constraints, "avoid_eclipse", true)
+    event_results = canonical_event_results(event_results)
+    eclipse_intervals_by_scenario = eclipse_intervals_by_scenario(event_results)
+    min_duration_s = numeric_policy_value(constraints, "min_activity_duration_s", 0.0)
+    avoid_eclipse? = boolean_policy_value(constraints, "avoid_eclipse", true)
 
     event_results
     |> Enum.flat_map(fn
@@ -61,12 +55,12 @@ defmodule OrbitalDynamics.CampaignPlanner.ActivityCandidate do
           []
         else
           eclipse_intervals =
-            Map.get(eclipse_intervals_by_scenario, encode_value.(result.scenario_id), [])
+            Map.get(eclipse_intervals_by_scenario, Encoding.encode_value(result.scenario_id), [])
 
           result.events
           |> Enum.with_index(1)
           |> Enum.flat_map(fn event_with_index ->
-            case observe(result, event_with_index, campaign, eclipse_intervals, policy, callbacks) do
+            case observe(result, event_with_index, campaign, eclipse_intervals, policy) do
               {:error, {:invalid_observation_lighting, _reason}} -> []
               %{} = activity -> [activity]
             end
@@ -78,12 +72,12 @@ defmodule OrbitalDynamics.CampaignPlanner.ActivityCandidate do
         end
 
       %{event_type: :ground_station_access} = result ->
-        contact_activity_types = contact_activity_types(policy, callbacks)
+        contact_activity_types = contact_activity_types(policy)
 
         result.events
         |> Enum.with_index(1)
         |> Enum.flat_map(fn event_index ->
-          Enum.map(contact_activity_types, &contact(result, event_index, policy, &1, callbacks))
+          Enum.map(contact_activity_types, &contact(result, event_index, policy, &1))
         end)
         |> Enum.reject(&(&1["duration_s"] < min_duration_s))
 
@@ -92,9 +86,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ActivityCandidate do
     end)
   end
 
-  def observe(result, {event, index}, campaign, eclipse_intervals, policy, callbacks) do
-    overlap_duration = Keyword.fetch!(callbacks, :overlap_duration)
-
+  def observe(result, {event, index}, campaign, eclipse_intervals, policy) do
     with {:ok, result, event} <- AccessEventResultAdmission.admit_observation_input(result, event),
          starts_at_s = event.starts_at.seconds_since_j2000,
          ends_at_s = event.ends_at.seconds_since_j2000,
@@ -103,7 +95,6 @@ defmodule OrbitalDynamics.CampaignPlanner.ActivityCandidate do
          {:ok, eclipse_intervals} <- validate_eclipse_intervals(eclipse_intervals),
          {:ok, eclipse_overlap_s} <-
            observation_overlap_duration(
-             overlap_duration,
              {starts_at_s, ends_at_s},
              eclipse_intervals
            ),
@@ -115,7 +106,6 @@ defmodule OrbitalDynamics.CampaignPlanner.ActivityCandidate do
         index,
         campaign,
         policy,
-        callbacks,
         starts_at_s,
         ends_at_s,
         target_id,
@@ -134,7 +124,6 @@ defmodule OrbitalDynamics.CampaignPlanner.ActivityCandidate do
          index,
          campaign,
          policy,
-         callbacks,
          starts_at_s,
          ends_at_s,
          target_id,
@@ -142,39 +131,35 @@ defmodule OrbitalDynamics.CampaignPlanner.ActivityCandidate do
          eclipse_overlap_s,
          lighting_summary
        ) do
-    target = target_by_id(campaign, target_id, callbacks)
-    numeric_or_nil = Keyword.fetch!(callbacks, :numeric_or_nil)
-    numeric_policy_value = Keyword.fetch!(callbacks, :numeric_policy_value)
-    activity_id = Keyword.fetch!(callbacks, :activity_id)
-    window_id = Keyword.fetch!(callbacks, :window_id)
-    encode_value = Keyword.fetch!(callbacks, :encode_value)
-    score = Keyword.fetch!(callbacks, :score)
+    target = target_by_id(campaign, target_id)
 
     priority =
-      numeric_or_nil.(Map.get(target || %{}, "priority")) ||
-        numeric_or_nil.(event.metadata.target_priority) || 1.0
+      ScalarValues.numeric_or_nil(Map.get(target || %{}, "priority")) ||
+        ScalarValues.numeric_or_nil(event.metadata.target_priority) || 1.0
 
-    id = activity_id.(result.scenario_id, "observe", target_id, index)
-    source_window_id = window_id.(result.scenario_id, "target_visibility", target_id, index)
+    id = ActivityIdentity.activity_id(result.scenario_id, "observe", target_id, index)
+
+    source_window_id =
+      ActivityIdentity.window_id(result.scenario_id, "target_visibility", target_id, index)
 
     score_terms = %{
       "target_value" =>
-        priority * duration_s * numeric_policy_value.(policy, "target_value_weight", 1.0),
+        priority * duration_s * numeric_policy_value(policy, "target_value_weight", 1.0),
       "eclipse_penalty" =>
         eclipse_overlap_s *
-          numeric_policy_value.(policy, "eclipse_penalty_weight", 1.0) *
+          numeric_policy_value(policy, "eclipse_penalty_weight", 1.0) *
           -1.0
     }
 
     %{
       "id" => id,
       "type" => "observe",
-      "scenario_id" => encode_value.(result.scenario_id),
-      "target_id" => encode_value.(target_id),
+      "scenario_id" => Encoding.encode_value(result.scenario_id),
+      "target_id" => Encoding.encode_value(target_id),
       "starts_at_s" => starts_at_s,
       "ends_at_s" => ends_at_s,
       "duration_s" => duration_s,
-      "score" => score.(score_terms),
+      "score" => score(score_terms),
       "score_terms" => score_terms,
       "eclipse_overlap_s" => eclipse_overlap_s,
       "source_window_id" => source_window_id,
@@ -185,24 +170,22 @@ defmodule OrbitalDynamics.CampaignPlanner.ActivityCandidate do
           "max_elevation_deg" => event.metadata.max_elevation_deg,
           "minimum_elevation_deg" => event.metadata.minimum_elevation_deg
         }
-        |> Map.merge(event_timing_metadata(event.metadata, callbacks)),
+        |> Map.merge(event_timing_metadata(event.metadata)),
       "cadence_import" => %{
         "activity_type" => "observation",
         "external_id" => id
       }
     }
-    |> Map.merge(activity_precondition_context(event.metadata, callbacks))
-    |> Map.merge(activity_resource_projection_context(event.metadata, callbacks))
+    |> Map.merge(activity_precondition_context(event.metadata))
+    |> Map.merge(activity_resource_projection_context(event.metadata))
     |> Map.merge(lighting_summary)
   end
 
-  def contact_activity_types(policy, callbacks) do
-    normalized_status_token = Keyword.fetch!(callbacks, :normalized_status_token)
-
+  def contact_activity_types(policy) do
     policy
     |> Map.get("contact_activity_types", ["downlink"])
     |> List.wrap()
-    |> Enum.map(normalized_status_token)
+    |> Enum.map(&ScalarValues.normalized_status_token/1)
     |> Enum.filter(&(&1 in ["downlink", "command", "tracking", "health_check"]))
     |> case do
       [] -> ["downlink"]
@@ -210,38 +193,38 @@ defmodule OrbitalDynamics.CampaignPlanner.ActivityCandidate do
     end
   end
 
-  def contact(result, {event, index}, policy, type, callbacks) do
+  def contact(result, {event, index}, policy, type) do
     starts_at_s = event.starts_at.seconds_since_j2000
     ends_at_s = event.ends_at.seconds_since_j2000
     ground_station_id = result.source.ground_station_id
     duration_s = ends_at_s - starts_at_s
-    numeric_policy_value = Keyword.fetch!(callbacks, :numeric_policy_value)
-    activity_id = Keyword.fetch!(callbacks, :activity_id)
-    window_id = Keyword.fetch!(callbacks, :window_id)
-    encode_value = Keyword.fetch!(callbacks, :encode_value)
-    score = Keyword.fetch!(callbacks, :score)
-    downlink_rate_mb_s = numeric_policy_value.(policy, "downlink_rate_mb_s", 1.0)
-    id = activity_id.(result.scenario_id, type, ground_station_id, index)
+    downlink_rate_mb_s = numeric_policy_value(policy, "downlink_rate_mb_s", 1.0)
+    id = ActivityIdentity.activity_id(result.scenario_id, type, ground_station_id, index)
 
     source_window_id =
-      window_id.(result.scenario_id, "ground_station_access", ground_station_id, index)
+      ActivityIdentity.window_id(
+        result.scenario_id,
+        "ground_station_access",
+        ground_station_id,
+        index
+      )
 
     score_terms = %{
-      "contact_value" => duration_s * numeric_policy_value.(policy, "contact_value_weight", 0.1)
+      "contact_value" => duration_s * numeric_policy_value(policy, "contact_value_weight", 0.1)
     }
 
     %{
       "id" => id,
       "type" => type,
       "direction" => contact_candidate_direction(type),
-      "scenario_id" => encode_value.(result.scenario_id),
-      "ground_station_id" => encode_value.(ground_station_id),
+      "scenario_id" => Encoding.encode_value(result.scenario_id),
+      "ground_station_id" => Encoding.encode_value(ground_station_id),
       "starts_at_s" => starts_at_s,
       "ends_at_s" => ends_at_s,
       "duration_s" => duration_s,
       "station_availability" => "available",
       "schedule_conflict_status" => "not_evaluated",
-      "score" => score.(score_terms),
+      "score" => score(score_terms),
       "score_terms" => score_terms,
       "source_window_id" => source_window_id,
       "source_window" =>
@@ -251,51 +234,45 @@ defmodule OrbitalDynamics.CampaignPlanner.ActivityCandidate do
           "max_elevation_deg" => event.metadata.max_elevation_deg,
           "minimum_elevation_deg" => event.metadata.minimum_elevation_deg
         }
-        |> Map.merge(event_timing_metadata(event.metadata, callbacks)),
+        |> Map.merge(event_timing_metadata(event.metadata)),
       "cadence_import" => %{
         "activity_type" => contact_candidate_cadence_import_type(type),
         "external_id" => id,
         "schema_contract" => "proposed_contact.v1"
       }
     }
-    |> Map.merge(activity_precondition_context(event.metadata, callbacks))
-    |> Map.merge(activity_resource_projection_context(event.metadata, callbacks))
+    |> Map.merge(activity_precondition_context(event.metadata))
+    |> Map.merge(activity_resource_projection_context(event.metadata))
     |> maybe_add_downlink_throughput(type, duration_s, downlink_rate_mb_s)
   end
 
-  defp target_by_id(campaign, target_id, callbacks) do
-    encode_value = Keyword.fetch!(callbacks, :encode_value)
-
+  defp target_by_id(campaign, target_id) do
     campaign
     |> Map.get("targets", [])
-    |> Enum.find(&(Map.get(&1, "id") == encode_value.(target_id)))
+    |> Enum.find(&(Map.get(&1, "id") == Encoding.encode_value(target_id)))
   end
 
-  defp canonical_event_results(event_results, callbacks) do
+  defp canonical_event_results(event_results) do
     event_results
-    |> Enum.map(&canonical_event_result(&1, callbacks))
-    |> Enum.sort_by(&event_result_sort_key(&1, callbacks))
+    |> Enum.map(&canonical_event_result(&1))
+    |> Enum.sort_by(&event_result_sort_key(&1))
   end
 
-  defp canonical_event_result(%{events: events} = result, callbacks) when is_list(events) do
-    %{result | events: Enum.sort_by(events, &event_sort_key(&1, callbacks))}
+  defp canonical_event_result(%{events: events} = result) when is_list(events) do
+    %{result | events: Enum.sort_by(events, &event_sort_key(&1))}
   end
 
-  defp canonical_event_result(result, _callbacks), do: result
+  defp canonical_event_result(result), do: result
 
-  defp event_result_sort_key(result, callbacks) do
-    encode_value = Keyword.fetch!(callbacks, :encode_value)
-
+  defp event_result_sort_key(result) do
     {
-      encode_value.(Map.get(result, :scenario_id)),
-      encode_value.(Map.get(result, :event_type)),
-      map_sort_key(Map.get(result, :source, %{}), callbacks)
+      Encoding.encode_value(Map.get(result, :scenario_id)),
+      Encoding.encode_value(Map.get(result, :event_type)),
+      map_sort_key(Map.get(result, :source, %{}))
     }
   end
 
-  defp event_sort_key(event, callbacks) when is_map(event) do
-    encode_value = Keyword.fetch!(callbacks, :encode_value)
-
+  defp event_sort_key(event) when is_map(event) do
     metadata =
       case Map.get(event, :metadata, %{}) do
         %{} = metadata -> metadata
@@ -305,39 +282,31 @@ defmodule OrbitalDynamics.CampaignPlanner.ActivityCandidate do
     {
       event_epoch_seconds(Map.get(event, :starts_at)),
       event_epoch_seconds(Map.get(event, :ends_at)),
-      encode_value.(Map.get(event, :type)),
-      map_sort_key(
-        Map.take(metadata, [:ground_station_id, :target_id, :source_window_id]),
-        callbacks
-      )
+      Encoding.encode_value(Map.get(event, :type)),
+      map_sort_key(Map.take(metadata, [:ground_station_id, :target_id, :source_window_id]))
     }
   end
 
-  defp event_sort_key(event, _callbacks), do: inspect(event)
+  defp event_sort_key(event), do: inspect(event)
 
   defp event_epoch_seconds(%{seconds_since_j2000: seconds}), do: seconds
   defp event_epoch_seconds(_epoch), do: nil
 
-  defp map_sort_key(%{} = map, callbacks) do
-    encode_value = Keyword.fetch!(callbacks, :encode_value)
-
+  defp map_sort_key(%{} = map) do
     map
-    |> encode_value.()
+    |> Encoding.encode_value()
     |> Enum.sort_by(fn {key, value} -> {key, inspect(value)} end)
   end
 
-  defp map_sort_key(value, callbacks) do
-    encode_value = Keyword.fetch!(callbacks, :encode_value)
-    encode_value.(value)
+  defp map_sort_key(value) do
+    Encoding.encode_value(value)
   end
 
-  defp eclipse_intervals_by_scenario(event_results, callbacks) do
-    encode_value = Keyword.fetch!(callbacks, :encode_value)
-
+  defp eclipse_intervals_by_scenario(event_results) do
     event_results
     |> Enum.reduce(%{}, fn
       %{event_type: :eclipse, events: events, scenario_id: scenario_id}, intervals_by_scenario ->
-        scenario_id = encode_value.(scenario_id)
+        scenario_id = Encoding.encode_value(scenario_id)
 
         events
         |> Enum.reduce(intervals_by_scenario, fn event, intervals_by_scenario ->
@@ -357,20 +326,15 @@ defmodule OrbitalDynamics.CampaignPlanner.ActivityCandidate do
     end)
   end
 
-  defp event_timing_metadata(metadata, callbacks) do
-    encode_value = Keyword.fetch!(callbacks, :encode_value)
-
+  defp event_timing_metadata(metadata) do
     metadata
     |> Map.take(@event_timing_keys)
-    |> encode_value.()
+    |> Encoding.encode_value()
   end
 
-  defp activity_precondition_context(metadata, callbacks) do
-    encode_value = Keyword.fetch!(callbacks, :encode_value)
-    compact_map = Keyword.fetch!(callbacks, :compact_map)
-
+  defp activity_precondition_context(metadata) do
     metadata
-    |> encode_value.()
+    |> Encoding.encode_value()
     |> Map.take([
       "spacecraft_available",
       "payload_available",
@@ -391,15 +355,12 @@ defmodule OrbitalDynamics.CampaignPlanner.ActivityCandidate do
       "activity_template",
       "activity_context"
     ])
-    |> compact_map.()
+    |> Encoding.compact_map()
   end
 
-  defp activity_resource_projection_context(metadata, callbacks) do
-    encode_value = Keyword.fetch!(callbacks, :encode_value)
-    compact_map = Keyword.fetch!(callbacks, :compact_map)
-
+  defp activity_resource_projection_context(metadata) do
     metadata
-    |> encode_value.()
+    |> Encoding.encode_value()
     |> Map.take([
       "estimated_storage_mb",
       "planned_data_volume_mb",
@@ -409,7 +370,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ActivityCandidate do
       "battery_energy_consumed_wh",
       "battery_energy_generated_wh"
     ])
-    |> compact_map.()
+    |> Encoding.compact_map()
   end
 
   defp contact_candidate_direction(type) when type in ["command", "tracking", "health_check"],
@@ -433,8 +394,8 @@ defmodule OrbitalDynamics.CampaignPlanner.ActivityCandidate do
     end
   end
 
-  defp observation_overlap_duration(overlap_duration, interval, intervals) do
-    case overlap_duration.(interval, intervals) do
+  defp observation_overlap_duration(interval, intervals) do
+    case ActivityTiming.overlap_duration(interval, intervals) do
       value when is_integer(value) or is_float(value) ->
         if finite_number?(value) do
           {:ok, value}
@@ -546,20 +507,6 @@ defmodule OrbitalDynamics.CampaignPlanner.ActivityCandidate do
   defp maybe_add_downlink_throughput(activity, _type, _duration_s, _downlink_rate_mb_s) do
     activity
   end
-
-  defp callbacks,
-    do: [
-      encode_value: &ValueEncoding.encode_value/1,
-      numeric_or_nil: &ScalarValues.numeric_or_nil/1,
-      numeric_policy_value: &numeric_policy_value/3,
-      boolean_policy_value: &boolean_policy_value/3,
-      normalized_status_token: &ScalarValues.normalized_status_token/1,
-      overlap_duration: &ActivityTiming.overlap_duration/2,
-      activity_id: &ActivityIdentity.activity_id/4,
-      window_id: &ActivityIdentity.window_id/4,
-      score: &score/1,
-      compact_map: &ValueEncoding.compact_map/1
-    ]
 
   defp numeric_policy_value(policy, key, default) do
     case ScalarValues.numeric_or_nil(Map.get(policy, key, default)) do

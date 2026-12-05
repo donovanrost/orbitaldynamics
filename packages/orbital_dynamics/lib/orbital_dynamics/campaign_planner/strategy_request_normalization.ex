@@ -1,6 +1,9 @@
 defmodule OrbitalDynamics.CampaignPlanner.StrategyRequestNormalization do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+  alias OrbitalDynamics.CampaignPlanner.RowFields
+
   alias OrbitalDynamics.CampaignPlanner.{
     ActivityTiming,
     BranchGenerationPolicy,
@@ -18,42 +21,41 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRequestNormalization do
     StrategyBranchNormalization,
     StrategyPolicyNormalization,
     StrategyPriorPlanCandidates,
-    StrategyRecommendationEligibility,
-    ValueEncoding
+    StrategyRecommendationEligibility
   }
 
   alias OrbitalDynamics.CampaignEvidence.Feedback.Normalization
 
   def normalize(request) do
     prior_plan =
-      ValueEncoding.get_key(request, :prior_plan) ||
-        ValueEncoding.get_key(request, :campaign_plan) ||
-        ValueEncoding.get_key(request, :source_plan)
+      RowFields.get_key(request, :prior_plan) ||
+        RowFields.get_key(request, :campaign_plan) ||
+        RowFields.get_key(request, :source_plan)
 
     prior_plan = StrategyPriorPlanCandidates.normalize(prior_plan)
 
     current_epoch_s =
-      ScalarValues.numeric!(ValueEncoding.get_key(request, :current_epoch_s), "current_epoch_s")
+      ScalarValues.numeric!(RowFields.get_key(request, :current_epoch_s), "current_epoch_s")
 
     mission_state =
       request
-      |> ValueEncoding.get_key(:mission_state)
+      |> RowFields.get_key(:mission_state)
       |> MissionStateNormalization.normalize()
 
     branches =
       request
-      |> ValueEncoding.get_key(:branches)
+      |> RowFields.get_key(:branches)
       |> StrategyBranchNormalization.normalize_branches()
 
     branch_generation_policy = BranchGenerationPolicy.build(request)
 
     candidate_refresh =
       CandidateRefreshNormalization.artifact(
-        ValueEncoding.get_key(request, :candidate_refresh) ||
-          ValueEncoding.get_key(request, :refreshed_candidates)
+        RowFields.get_key(request, :candidate_refresh) ||
+          RowFields.get_key(request, :refreshed_candidates)
       )
 
-    explicit_operational_feedback = ValueEncoding.get_key(request, :operational_feedback)
+    explicit_operational_feedback = RowFields.get_key(request, :operational_feedback)
     prior_operational_feedback = OperationalFeedbackAggregation.prior_plan(prior_plan)
 
     candidate_refresh_operational_feedback =
@@ -97,19 +99,19 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRequestNormalization do
 
     strategic_policy =
       request
-      |> ValueEncoding.get_key(:strategy_policy)
+      |> RowFields.get_key(:strategy_policy)
       |> StrategyPolicyNormalization.strategy()
 
     approval_policy =
       request
-      |> ValueEncoding.get_key(:approval_policy)
+      |> RowFields.get_key(:approval_policy)
       |> StrategyPolicyNormalization.approval()
 
-    raw_approval_policy = ValueEncoding.get_key(request, :approval_policy)
+    raw_approval_policy = RowFields.get_key(request, :approval_policy)
     approval_policy_supplied? = not is_nil(raw_approval_policy)
 
     {authority_context_mode_supplied?, authority_context_mode} =
-      authority_option(request, :authority_context_mode, &ValueEncoding.encode_value/1)
+      authority_option(request, :authority_context_mode, &Encoding.encode_value/1)
 
     {authority_context_supplied?, authority_context} =
       authority_option(request, :authority_context, & &1)
@@ -119,19 +121,19 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRequestNormalization do
 
     repair_policy =
       request
-      |> ValueEncoding.get_key(:repair_policy)
+      |> RowFields.get_key(:repair_policy)
       |> RepairPolicySemantics.normalize()
 
     %{
       prior_plan: prior_plan,
       mission_state: mission_state,
       realized_state:
-        RepairRealizedState.normalize(ValueEncoding.get_key(request, :realized_state) || %{}),
+        RepairRealizedState.normalize(RowFields.get_key(request, :realized_state) || %{}),
       current_epoch_s: current_epoch_s,
       remaining_horizon:
         ActivityTiming.remaining_horizon(
           prior_plan,
-          ValueEncoding.get_key(request, :remaining_horizon) ||
+          RowFields.get_key(request, :remaining_horizon) ||
             Map.get(mission_state, "remaining_horizon"),
           current_epoch_s
         ),
@@ -139,7 +141,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRequestNormalization do
       branch_generation_policy: branch_generation_policy,
       strategy_policy: strategic_policy,
       approval_policy: approval_policy,
-      approval_policy_source: ValueEncoding.stringify_keys(raw_approval_policy || %{}),
+      approval_policy_source: Encoding.stringify_keys(raw_approval_policy || %{}),
       approval_policy_supplied?: approval_policy_supplied?,
       authority_context_mode: authority_context_mode,
       authority_context: authority_context,
@@ -147,16 +149,15 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRequestNormalization do
       authority_context_supplied?: authority_context_supplied?,
       recommendation_eligibility: recommendation_eligibility,
       repair_policy: repair_policy,
-      scoring_policy:
-        ValueEncoding.stringify_keys(ValueEncoding.get_key(request, :scoring_policy) || %{}),
+      scoring_policy: Encoding.stringify_keys(RowFields.get_key(request, :scoring_policy) || %{}),
       candidate_refresh: candidate_refresh,
       operational_feedback: operational_feedback,
       operational_feedback_provenance: operational_feedback_provenance,
       generated_at:
         RepairRequestNormalization.normalize_generated_at(
-          ValueEncoding.get_key(request, :generated_at) || DateTime.utc_now()
+          RowFields.get_key(request, :generated_at) || DateTime.utc_now()
         ),
-      metadata: ValueEncoding.stringify_keys(ValueEncoding.get_key(request, :metadata) || %{})
+      metadata: Encoding.stringify_keys(RowFields.get_key(request, :metadata) || %{})
     }
   end
 

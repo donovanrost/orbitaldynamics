@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CampaignPlanner.CandidateReviewSourceReports.PressureRows do
   @moduledoc false
 
-  alias OrbitalDynamics.CampaignPlanner.ValueEncoding
+  alias Orbital.Artifact.Encoding
 
   def candidate_diff_pressure_rows(reports) do
     report_pressure_rows(
@@ -26,7 +26,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CandidateReviewSourceReports.PressureR
   def candidate_diff_replacement_rows(report) do
     report
     |> Map.get("invalidated_candidates", [])
-    |> Enum.map(&ValueEncoding.stringify_keys/1)
+    |> Enum.map(&Encoding.stringify_keys/1)
     |> Enum.filter(&is_binary(Map.get(&1, "replacement_candidate_id")))
   end
 
@@ -38,7 +38,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CandidateReviewSourceReports.PressureR
 
       report
       |> rows_fun.()
-      |> Enum.map(&ValueEncoding.stringify_keys/1)
+      |> Enum.map(&Encoding.stringify_keys/1)
       |> Enum.with_index(1)
       |> Enum.map(fn {row, index} ->
         {

@@ -1,6 +1,9 @@
 defmodule OrbitalDynamics.CampaignPlanner.CadenceImportDirectPressureBranches do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+  alias OrbitalDynamics.CampaignPlanner.RowFields
+
   alias OrbitalDynamics.CampaignEvidence.Families.LinkCapacity.Branches, as: LinkCapacityBranches
 
   alias OrbitalDynamics.CampaignPlanner.{
@@ -30,8 +33,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CadenceImportDirectPressureBranches do
     SuppressionReviewRows,
     TimelineDiffPressureEvents,
     TimelineDiffReviewRows,
-    TimelineSourceReports,
-    ValueEncoding
+    TimelineSourceReports
   }
 
   alias OrbitalDynamics.CampaignEvidence.Families.ContactFilter.Branches,
@@ -86,7 +88,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CadenceImportDirectPressureBranches do
 
       is_map(row["source_timeline_diff"]) ->
         row["source_timeline_diff"]
-        |> ValueEncoding.stringify_keys()
+        |> Encoding.stringify_keys()
         |> TimelineDiffReviewRows.review_row(row)
         |> Map.put_new("approval_status", row["approval_status"])
         |> CadenceImportSourceReports.Rows.put_source_report_trust_boundary(row)
@@ -97,7 +99,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CadenceImportDirectPressureBranches do
 
       is_map(source_review_row["source_timeline_diff"]) ->
         source_review_row["source_timeline_diff"]
-        |> ValueEncoding.stringify_keys()
+        |> Encoding.stringify_keys()
         |> TimelineDiffReviewRows.review_row(source_review_row)
         |> Map.put_new(
           "approval_status",
@@ -111,7 +113,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CadenceImportDirectPressureBranches do
 
       TimelineDiffReviewRows.review_row?(row) ->
         row
-        |> ValueEncoding.stringify_keys()
+        |> Encoding.stringify_keys()
         |> Map.put_new("approval_status", row["approval_status"])
         |> CadenceImportSourceReports.Rows.put_source_report_trust_boundary(row)
         |> timeline_diff_pressure_branch(
@@ -242,7 +244,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CadenceImportDirectPressureBranches do
 
       CommandWindowOperationalFeedback.review_row?(row) ->
         row
-        |> ValueEncoding.stringify_keys()
+        |> Encoding.stringify_keys()
         |> Map.put_new("approval_status", row["approval_status"])
         |> CadenceImportSourceReports.Rows.put_source_report_trust_boundary(row)
         |> CommandWindowOperationalFeedback.pressure_branch(
@@ -263,7 +265,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CadenceImportDirectPressureBranches do
 
       ManeuverReviewOperationalFeedback.review_row?(row) ->
         row
-        |> ValueEncoding.stringify_keys()
+        |> Encoding.stringify_keys()
         |> Map.put_new("approval_status", row["approval_status"])
         |> CadenceImportSourceReports.Rows.put_source_report_trust_boundary(row)
         |> ManeuverReviewOperationalFeedback.pressure_branch(
@@ -284,7 +286,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CadenceImportDirectPressureBranches do
 
       RealizedFeedbackPressureEvents.review_row?(row) ->
         row
-        |> ValueEncoding.stringify_keys()
+        |> Encoding.stringify_keys()
         |> Map.put_new("approval_status", row["approval_status"])
         |> CadenceImportSourceReports.Rows.put_source_report_trust_boundary(row)
         |> RealizedFeedbackPressureEvents.pressure_branch(
@@ -294,7 +296,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CadenceImportDirectPressureBranches do
 
       is_map(row["source_resource_projection"]) ->
         row["source_resource_projection"]
-        |> ValueEncoding.stringify_keys()
+        |> Encoding.stringify_keys()
         |> Map.put_new("approval_status", row["approval_status"])
         |> CadenceImportSourceReports.Rows.put_source_report_trust_boundary(row)
         |> ResourceProjectionBranches.build(
@@ -304,7 +306,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CadenceImportDirectPressureBranches do
 
       ResourceProjectionReviewRows.review_row?(row) ->
         row
-        |> ValueEncoding.stringify_keys()
+        |> Encoding.stringify_keys()
         |> Map.put_new("approval_status", row["approval_status"])
         |> CadenceImportSourceReports.Rows.put_source_report_trust_boundary(row)
         |> ResourceProjectionBranches.build(
@@ -314,7 +316,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CadenceImportDirectPressureBranches do
 
       is_map(row["source_link_capacity"]) ->
         row["source_link_capacity"]
-        |> ValueEncoding.stringify_keys()
+        |> Encoding.stringify_keys()
         |> Map.put_new("approval_status", row["approval_status"])
         |> Map.put_new("source_report", "cadence_import_manifest")
         |> CadenceImportSourceReports.Rows.put_source_report_trust_boundary(row)
@@ -322,7 +324,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CadenceImportDirectPressureBranches do
 
       LinkCapacityReviewRows.review_row?(row) ->
         row
-        |> ValueEncoding.stringify_keys()
+        |> Encoding.stringify_keys()
         |> Map.put_new("approval_status", row["approval_status"])
         |> Map.put_new("source_report", "cadence_import_manifest")
         |> CadenceImportSourceReports.Rows.put_source_report_trust_boundary(row)
@@ -330,14 +332,14 @@ defmodule OrbitalDynamics.CampaignPlanner.CadenceImportDirectPressureBranches do
 
       is_map(row["source_contact_allocation"]) ->
         row["source_contact_allocation"]
-        |> ValueEncoding.stringify_keys()
+        |> Encoding.stringify_keys()
         |> Map.put_new("approval_status", row["approval_status"])
         |> CadenceImportSourceReports.Rows.put_source_report_trust_boundary(row)
         |> contact_allocation_pressure_branch("#{source_prefix}.source_contact_allocation")
 
       ContactAllocationReviewRows.review_row?(row) ->
         row
-        |> ValueEncoding.stringify_keys()
+        |> Encoding.stringify_keys()
         |> Map.put_new("approval_status", row["approval_status"])
         |> CadenceImportSourceReports.Rows.put_source_report_trust_boundary(row)
         |> contact_allocation_pressure_branch("#{source_prefix}.contact_allocation_review")
@@ -352,7 +354,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CadenceImportDirectPressureBranches do
 
       ContactAllocationReviewRows.capacity_pack_review_row?(row) ->
         row
-        |> ValueEncoding.stringify_keys()
+        |> Encoding.stringify_keys()
         |> Map.put_new("approval_status", row["approval_status"])
         |> CadenceImportSourceReports.Rows.put_source_report_trust_boundary(row)
         |> capacity_pack_branches("#{source_prefix}.contact_allocation_capacity_pack_review")
@@ -367,7 +369,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CadenceImportDirectPressureBranches do
 
       ContactIntentReviewRows.review_row?(row) ->
         row
-        |> ValueEncoding.stringify_keys()
+        |> Encoding.stringify_keys()
         |> Map.put_new("approval_status", row["approval_status"])
         |> CadenceImportSourceReports.Rows.put_source_report_trust_boundary(row)
         |> ContactIntentPressureBranches.build("#{source_prefix}.contact_intent_review")
@@ -395,7 +397,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CadenceImportDirectPressureBranches do
 
       is_map(row["source_recommendation"]) ->
         row["source_recommendation"]
-        |> ValueEncoding.stringify_keys()
+        |> Encoding.stringify_keys()
         |> Map.put_new("approval_status", row["approval_status"])
         |> Map.put_new("review_status", row["approval_status"])
         |> CadenceImportSourceReports.Rows.put_source_report_trust_boundary(row)
@@ -405,7 +407,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CadenceImportDirectPressureBranches do
 
       contact_contention_recommendation_row?(row) ->
         row
-        |> ValueEncoding.stringify_keys()
+        |> Encoding.stringify_keys()
         |> Map.put_new("approval_status", row["approval_status"])
         |> Map.put_new("review_status", row["approval_status"])
         |> CadenceImportSourceReports.Rows.put_source_report_trust_boundary(row)
@@ -415,35 +417,35 @@ defmodule OrbitalDynamics.CampaignPlanner.CadenceImportDirectPressureBranches do
 
       is_map(row["source_contact_suppression"]) ->
         row["source_contact_suppression"]
-        |> ValueEncoding.stringify_keys()
+        |> Encoding.stringify_keys()
         |> Map.put_new("approval_status", row["approval_status"])
         |> CadenceImportSourceReports.Rows.put_source_report_trust_boundary(row)
         |> ContactFilterBranches.build("#{source_prefix}.source_contact_suppression")
 
       SuppressionReviewRows.contact_review_row?(row) ->
         row
-        |> ValueEncoding.stringify_keys()
+        |> Encoding.stringify_keys()
         |> Map.put_new("approval_status", row["approval_status"])
         |> CadenceImportSourceReports.Rows.put_source_report_trust_boundary(row)
         |> ContactFilterBranches.build("#{source_prefix}.contact_suppression")
 
       is_map(row["source_resource_suppression"]) ->
         row["source_resource_suppression"]
-        |> ValueEncoding.stringify_keys()
+        |> Encoding.stringify_keys()
         |> Map.put_new("approval_status", row["approval_status"])
         |> CadenceImportSourceReports.Rows.put_source_report_trust_boundary(row)
         |> ResourceFilterBranches.build("#{source_prefix}.source_resource_suppression")
 
       SuppressionReviewRows.resource_review_row?(row) ->
         row
-        |> ValueEncoding.stringify_keys()
+        |> Encoding.stringify_keys()
         |> Map.put_new("approval_status", row["approval_status"])
         |> CadenceImportSourceReports.Rows.put_source_report_trust_boundary(row)
         |> ResourceFilterBranches.build("#{source_prefix}.resource_suppression")
 
       is_map(row["source_objective_satisfaction"]) ->
         row["source_objective_satisfaction"]
-        |> ValueEncoding.stringify_keys()
+        |> Encoding.stringify_keys()
         |> Map.put_new("approval_status", row["approval_status"])
         |> CadenceImportSourceReports.Rows.put_source_report_trust_boundary(row)
         |> ObjectiveSatisfactionPressureBranches.branch(
@@ -463,7 +465,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CadenceImportDirectPressureBranches do
 
       is_map(row["source_objective_tradeoff"]) ->
         row["source_objective_tradeoff"]
-        |> ValueEncoding.stringify_keys()
+        |> Encoding.stringify_keys()
         |> Map.put_new("approval_status", row["approval_status"])
         |> CadenceImportSourceReports.Rows.put_source_report_trust_boundary(row)
         |> ObjectiveTradeoffPressureBranches.branch(
@@ -473,7 +475,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CadenceImportDirectPressureBranches do
 
       ObjectiveReviewRows.tradeoff_review_row?(row) ->
         row
-        |> ValueEncoding.stringify_keys()
+        |> Encoding.stringify_keys()
         |> Map.put_new("approval_status", row["approval_status"])
         |> CadenceImportSourceReports.Rows.put_source_report_trust_boundary(row)
         |> ObjectiveTradeoffPressureBranches.branch(
@@ -483,7 +485,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CadenceImportDirectPressureBranches do
 
       is_map(row["source_score_term"]) ->
         row["source_score_term"]
-        |> ValueEncoding.stringify_keys()
+        |> Encoding.stringify_keys()
         |> Map.put_new("approval_status", row["approval_status"])
         |> CadenceImportSourceReports.Rows.put_source_report_trust_boundary(row)
         |> ScoreTermPressureBranches.branch(
@@ -493,7 +495,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CadenceImportDirectPressureBranches do
 
       ScoreTermReviewRows.review_row?(row) ->
         row
-        |> ValueEncoding.stringify_keys()
+        |> Encoding.stringify_keys()
         |> Map.put_new("approval_status", row["approval_status"])
         |> CadenceImportSourceReports.Rows.put_source_report_trust_boundary(row)
         |> ScoreTermPressureBranches.branch(
@@ -503,7 +505,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CadenceImportDirectPressureBranches do
 
       is_map(row["source_constraint_row"]) ->
         row["source_constraint_row"]
-        |> ValueEncoding.stringify_keys()
+        |> Encoding.stringify_keys()
         |> Map.put_new("approval_status", row["approval_status"])
         |> CadenceImportSourceReports.Rows.put_source_report_trust_boundary(row)
         |> ConstraintPressureBranches.branch(
@@ -536,76 +538,76 @@ defmodule OrbitalDynamics.CampaignPlanner.CadenceImportDirectPressureBranches do
     source_recommendation =
       row
       |> Map.get("source_contention_recommendation", %{})
-      |> ValueEncoding.stringify_keys()
+      |> Encoding.stringify_keys()
 
     source_recommendation
-    |> ValueEncoding.put_default_if_present(
+    |> RowFields.put_default_if_present(
       "group_id",
       row["contention_group_id"] || row["group_id"]
     )
-    |> ValueEncoding.put_default_if_present(
+    |> RowFields.put_default_if_present(
       "contention_group_id",
       row["contention_group_id"] || row["group_id"]
     )
-    |> ValueEncoding.put_default_if_present("ground_station_id", row["ground_station_id"])
-    |> ValueEncoding.put_default_if_present(
+    |> RowFields.put_default_if_present("ground_station_id", row["ground_station_id"])
+    |> RowFields.put_default_if_present(
       "selected_contact_id",
       first_present_id(row["selected_contact_ids"])
     )
-    |> ValueEncoding.put_default_if_present("deferred_contact_ids", row["deferred_contact_ids"])
-    |> ValueEncoding.put_default_if_present(
+    |> RowFields.put_default_if_present("deferred_contact_ids", row["deferred_contact_ids"])
+    |> RowFields.put_default_if_present(
       "capacity_pack_group_id",
       row["contention_group_id"] || row["group_id"]
     )
-    |> ValueEncoding.put_default_if_present("capacity_pack_status", row["pack_status"])
-    |> ValueEncoding.put_default_if_present(
+    |> RowFields.put_default_if_present("capacity_pack_status", row["pack_status"])
+    |> RowFields.put_default_if_present(
       "capacity_pack_capacity_fraction",
       row["capacity_fraction"]
     )
-    |> ValueEncoding.put_default_if_present(
+    |> RowFields.put_default_if_present(
       "capacity_pack_used_fraction",
       row["used_capacity_fraction"]
     )
-    |> ValueEncoding.put_default_if_present(
+    |> RowFields.put_default_if_present(
       "capacity_pack_unused_fraction",
       row["unused_capacity_fraction"]
     )
-    |> ValueEncoding.put_default_if_present(
+    |> RowFields.put_default_if_present(
       "capacity_pack_contact_ids_by_direction",
       row["capacity_pack_contact_ids_by_direction"] || row["contact_ids_by_direction"]
     )
-    |> ValueEncoding.put_default_if_present(
+    |> RowFields.put_default_if_present(
       "capacity_pack_selected_contact_ids_by_direction",
       row["capacity_pack_selected_contact_ids_by_direction"] ||
         row["selected_contact_ids_by_direction"]
     )
-    |> ValueEncoding.put_default_if_present(
+    |> RowFields.put_default_if_present(
       "capacity_pack_deferred_contact_ids_by_direction",
       row["capacity_pack_deferred_contact_ids_by_direction"] ||
         row["deferred_contact_ids_by_direction"]
     )
-    |> ValueEncoding.put_default_if_present(
+    |> RowFields.put_default_if_present(
       "capacity_pack_required_capacity_fraction_by_direction",
       row["capacity_pack_required_capacity_fraction_by_direction"] ||
         row["required_capacity_fraction_by_direction"]
     )
-    |> ValueEncoding.put_default_if_present(
+    |> RowFields.put_default_if_present(
       "capacity_pack_selected_required_capacity_fraction_by_direction",
       row["capacity_pack_selected_required_capacity_fraction_by_direction"] ||
         row["selected_required_capacity_fraction_by_direction"]
     )
-    |> ValueEncoding.put_default_if_present(
+    |> RowFields.put_default_if_present(
       "capacity_pack_deferred_required_capacity_fraction_by_direction",
       row["capacity_pack_deferred_required_capacity_fraction_by_direction"] ||
         row["deferred_required_capacity_fraction_by_direction"]
     )
-    |> ValueEncoding.put_default_if_present(
+    |> RowFields.put_default_if_present(
       "capacity_requirement_rows",
       row["capacity_requirement_rows"]
     )
-    |> ValueEncoding.put_default_if_present("trust_boundary", row["trust_boundary"])
-    |> ValueEncoding.put_default_if_present("provenance", row["provenance"])
-    |> ValueEncoding.put_default_if_present(
+    |> RowFields.put_default_if_present("trust_boundary", row["trust_boundary"])
+    |> RowFields.put_default_if_present("provenance", row["provenance"])
+    |> RowFields.put_default_if_present(
       "_source_report_trust_boundary",
       row["_source_report_trust_boundary"]
     )

@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.CampaignPlanner.BranchComparisonResourceProjection do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias OrbitalDynamics.CampaignPlanner.ResourceProjectionRisk
 
   @stable_id_regex ~r/^[A-Za-z0-9][A-Za-z0-9._:@-]*$/
@@ -113,7 +115,7 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchComparisonResourceProjection do
           first_pressure["station_calendar_directions"],
         "resource_projection_warning_count" => length(Map.get(report, "warnings", []))
       }
-      |> compact_map()
+      |> Encoding.compact_map()
     end
   end
 
@@ -196,10 +198,4 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchComparisonResourceProjection do
 
   defp stable_id_string?(value),
     do: is_binary(value) and value != "" and Regex.match?(@stable_id_regex, value)
-
-  defp compact_map(map) do
-    map
-    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
-    |> Map.new()
-  end
 end

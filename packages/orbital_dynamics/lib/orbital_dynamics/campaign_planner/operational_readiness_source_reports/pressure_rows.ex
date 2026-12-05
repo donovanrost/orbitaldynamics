@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CampaignPlanner.OperationalReadinessSourceReports.PressureRows do
   @moduledoc false
 
-  alias OrbitalDynamics.CampaignPlanner.ValueEncoding
+  alias Orbital.Artifact.Encoding
 
   alias OrbitalDynamics.CampaignPlanner.OperationalReadinessSourceReports.Context
 
@@ -25,7 +25,7 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalReadinessSourceReports.Pres
   end
 
   def pressure_rows_for_report(report) do
-    report = ValueEncoding.stringify_keys(report || %{})
+    report = Encoding.stringify_keys(report || %{})
 
     if report["schema_contract"] == "operational_readiness_gate_summary.v1" do
       operational_readiness_gate_summary_pressure_rows(report)
@@ -73,13 +73,13 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalReadinessSourceReports.Pres
       |> Map.merge(Context.import_readiness_context(report))
       |> Map.merge(Context.schema_validation_context(report))
       |> Map.merge(Context.resource_availability_context(report))
-      |> compact_map()
+      |> Encoding.compact_map()
 
     gate_rows =
       report
       |> Map.get("gates", [])
       |> List.wrap()
-      |> Enum.map(&ValueEncoding.stringify_keys/1)
+      |> Enum.map(&Encoding.stringify_keys/1)
       |> Enum.filter(&(Map.get(&1, "status") not in [nil, "passed"]))
       |> Enum.map(fn gate ->
         classification = operational_readiness_gate_pressure_classification(gate)
@@ -107,14 +107,14 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalReadinessSourceReports.Pres
         |> Map.merge(Context.import_readiness_context(gate))
         |> Map.merge(Context.schema_validation_context(gate))
         |> Map.merge(Context.resource_availability_context(gate))
-        |> compact_map()
+        |> Encoding.compact_map()
       end)
 
     [summary_row | gate_rows]
   end
 
   defp operational_readiness_gate_summary_pressure_rows(summary) do
-    summary = ValueEncoding.stringify_keys(summary || %{})
+    summary = Encoding.stringify_keys(summary || %{})
     classification = summary["import_classification"] || "review_only"
     non_passed_gates = operational_readiness_gate_summary_non_passed_gates(summary)
     gate_routing = operational_readiness_gate_summary_row_routing(summary, non_passed_gates)
@@ -145,7 +145,7 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalReadinessSourceReports.Pres
       |> Map.merge(Context.import_readiness_context(summary))
       |> Map.merge(Context.schema_validation_context(summary))
       |> Map.merge(Context.resource_availability_context(summary))
-      |> compact_map()
+      |> Encoding.compact_map()
 
     gate_rows =
       non_passed_gates
@@ -181,7 +181,7 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalReadinessSourceReports.Pres
         |> Map.merge(Context.import_readiness_context(gate))
         |> Map.merge(Context.schema_validation_context(gate))
         |> Map.merge(Context.resource_availability_context(gate))
-        |> compact_map()
+        |> Encoding.compact_map()
       end)
 
     [summary_row | gate_rows]
@@ -192,7 +192,7 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalReadinessSourceReports.Pres
     |> Map.get("non_passed_gates", [])
     |> List.wrap()
     |> Enum.filter(&is_map/1)
-    |> Enum.map(&ValueEncoding.stringify_keys/1)
+    |> Enum.map(&Encoding.stringify_keys/1)
   end
 
   defp operational_readiness_gate_summary_row_routing(summary, []),
@@ -270,10 +270,4 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalReadinessSourceReports.Pres
   defp operational_readiness_pressure_level("blocked"), do: "blocked"
   defp operational_readiness_pressure_level("importable"), do: "import_eligible"
   defp operational_readiness_pressure_level(_classification), do: "operator_review"
-
-  defp compact_map(map) do
-    map
-    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
-    |> Map.new()
-  end
 end

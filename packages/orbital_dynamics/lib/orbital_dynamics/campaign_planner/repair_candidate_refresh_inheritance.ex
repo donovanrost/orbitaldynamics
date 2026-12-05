@@ -1,18 +1,19 @@
 defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshInheritance do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias OrbitalDynamics.CampaignPlanner.{
     BranchRefreshAcceptedState,
     BranchRefreshGroundNetwork,
-    BranchRefreshTargets,
-    ValueEncoding
+    BranchRefreshTargets
   }
 
   def inherit(request, approval_policy, mission_state, prior_plan) do
     # Normalization fills optional report fields with nil. They are not inputs
     # and must not consume the bounded refresh projection's map-entry budget.
     mission_state =
-      if is_map(mission_state), do: ValueEncoding.compact_map(mission_state), else: mission_state
+      if is_map(mission_state), do: Encoding.compact_map(mission_state), else: mission_state
 
     request
     |> inherit_approval_policy(approval_policy)
@@ -29,12 +30,12 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshInheritance do
     Map.put(
       request,
       "candidate_refresh",
-      Map.put_new(refresh, "approval_policy", ValueEncoding.stringify_keys(approval_policy))
+      Map.put_new(refresh, "approval_policy", Encoding.stringify_keys(approval_policy))
     )
   end
 
   defp inherit_approval_policy(%{} = request, approval_policy) do
-    Map.put_new(request, "approval_policy", ValueEncoding.stringify_keys(approval_policy))
+    Map.put_new(request, "approval_policy", Encoding.stringify_keys(approval_policy))
   end
 
   defp inherit_mission_state(nil, _mission_state, _prior_plan), do: nil

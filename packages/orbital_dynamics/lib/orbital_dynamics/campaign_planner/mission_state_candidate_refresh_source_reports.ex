@@ -1,23 +1,24 @@
 defmodule OrbitalDynamics.CampaignPlanner.MissionStateCandidateRefreshSourceReports do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias OrbitalDynamics.CampaignEvidence.Families.Collect
 
   alias OrbitalDynamics.CampaignPlanner.{
     BranchRefreshSourceInputs,
-    ResourceProjectionSourceReports,
-    ValueEncoding
+    ResourceProjectionSourceReports
   }
 
   def build(mission_state) do
-    mission_state = ValueEncoding.stringify_keys(mission_state || %{})
+    mission_state = Encoding.stringify_keys(mission_state || %{})
 
     mission_state
     |> delegated_candidate_refresh_source_inputs()
     |> BranchRefreshSourceInputs.put_missing_candidate_refresh_result_artifact_source_aliases(
       mission_state
     )
-    |> ValueEncoding.compact_map()
+    |> Encoding.compact_map()
     |> BranchRefreshSourceInputs.non_empty_report()
   end
 

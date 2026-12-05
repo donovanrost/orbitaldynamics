@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.CampaignPlanner.UrgentTargetAdditions do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias OrbitalDynamics.CampaignPlanner.{
     ActivityIdentity,
     ActivityTiming,
@@ -10,8 +12,7 @@ defmodule OrbitalDynamics.CampaignPlanner.UrgentTargetAdditions do
     ScalarValues,
     TargetObjectiveSchedule,
     UrgentTargetAdditionFields,
-    UrgentTargetCandidateWindows,
-    ValueEncoding
+    UrgentTargetCandidateWindows
   }
 
   def stage(
@@ -23,33 +24,13 @@ defmodule OrbitalDynamics.CampaignPlanner.UrgentTargetAdditions do
         source_candidate_activities,
         candidate_diff_by_replacement_id
       ) do
-    stage(
-      candidate_plan,
-      warnings,
-      event,
-      branch,
-      request,
-      source_candidate_activities,
-      candidate_diff_by_replacement_id,
-      callbacks()
-    )
-  end
-
-  def stage(
-        candidate_plan,
-        warnings,
-        event,
-        branch,
-        request,
-        source_candidate_activities,
-        candidate_diff_by_replacement_id,
-        callbacks
-      ) do
-    scoped_target_observation_count = Keyword.fetch!(callbacks, :scoped_target_observation_count)
     target_id = event["target_id"] || event["id"] || "urgent_target"
     allow_placeholder? = Map.get(event, "allow_placeholder", true)
     required_observations = UrgentTargetAdditionFields.required_observations(event)
-    planned_observations = scoped_target_observation_count.(candidate_plan["activities"], event)
+
+    planned_observations =
+      TargetObjectiveSchedule.scoped_observation_count(candidate_plan["activities"], event)
+
     needed_observations = max(required_observations - planned_observations, 0)
 
     if needed_observations == 0 do
@@ -68,8 +49,7 @@ defmodule OrbitalDynamics.CampaignPlanner.UrgentTargetAdditions do
           "needed_observations" => needed_observations,
           "allow_placeholder" => allow_placeholder?,
           "candidate_diff_by_replacement_id" => candidate_diff_by_replacement_id
-        },
-        callbacks
+        }
       )
       |> apply_additions(candidate_plan, warnings)
     end
@@ -81,40 +61,29 @@ defmodule OrbitalDynamics.CampaignPlanner.UrgentTargetAdditions do
          branch,
          request,
          source_candidate_activities,
-         context,
-         callbacks
+         context
        ) do
-    event_priority = Keyword.fetch!(callbacks, :event_priority)
-    urgent_target_candidate_windows = Keyword.fetch!(callbacks, :urgent_target_candidate_windows)
-    within_remaining_horizon? = Keyword.fetch!(callbacks, :within_remaining_horizon?)
-    default_strategy_horizon = Keyword.fetch!(callbacks, :default_strategy_horizon)
-    overlaps? = Keyword.fetch!(callbacks, :overlaps?)
-    urgent_target_spacecraft_match? = Keyword.fetch!(callbacks, :urgent_target_spacecraft_match?)
-
-    select_non_overlapping_candidates =
-      Keyword.fetch!(callbacks, :select_non_overlapping_candidates)
-
     target_id = context["target_id"]
-    priority = event_priority.(event, 10.0)
+    priority = event_priority(event, 10.0)
     needed_observations = context["needed_observations"]
-    remaining_horizon = request.remaining_horizon || default_strategy_horizon.(request)
+    remaining_horizon = request.remaining_horizon || default_strategy_horizon(request)
 
     selected =
       event
-      |> urgent_target_candidate_windows.(request, source_candidate_activities)
-      |> Enum.filter(&within_remaining_horizon?.(&1, remaining_horizon))
+      |> UrgentTargetCandidateWindows.windows(request, source_candidate_activities)
+      |> Enum.filter(&ActivityTiming.within_remaining_horizon?(&1, remaining_horizon))
       |> Enum.reject(fn activity ->
-        Enum.any?(candidate_plan["activities"], &overlaps?.(activity, &1))
+        Enum.any?(candidate_plan["activities"], &ActivityTiming.overlaps?(activity, &1))
       end)
-      |> Enum.filter(&urgent_target_spacecraft_match?.(&1, event))
-      |> sort_candidates(priority, callbacks)
-      |> select_non_overlapping_candidates.(candidate_plan["activities"], needed_observations)
+      |> Enum.filter(&UrgentTargetCandidateWindows.spacecraft_match?(&1, event))
+      |> sort_candidates(priority)
+      |> select_non_overlapping_candidates(candidate_plan["activities"], needed_observations)
 
     additions =
       selected
       |> Enum.with_index(1)
       |> Enum.map(fn {candidate, index} ->
-        validated_addition(candidate, event, branch, context, index, length(selected), callbacks)
+        validated_addition(candidate, event, branch, context, index, length(selected))
       end)
 
     missing_count = needed_observations - length(additions)
@@ -134,15 +103,13 @@ defmodule OrbitalDynamics.CampaignPlanner.UrgentTargetAdditions do
             request,
             context,
             placeholder_index,
-            placeholder_count,
-            callbacks
+            placeholder_count
           )
           |> placeholder_addition(
             event,
             context,
             placeholder_index,
-            "no_validated_candidate_window",
-            callbacks
+            "no_validated_candidate_window"
           )
 
         warning =
@@ -178,25 +145,17 @@ defmodule OrbitalDynamics.CampaignPlanner.UrgentTargetAdditions do
     {candidate_plan, extra_warnings ++ warnings}
   end
 
-  defp validated_addition(candidate, event, branch, context, index, selected_count, callbacks) do
-    event_priority = Keyword.fetch!(callbacks, :event_priority)
-    activity_start = Keyword.fetch!(callbacks, :activity_start)
-    activity_end = Keyword.fetch!(callbacks, :activity_end)
-    numeric_policy_value = Keyword.fetch!(callbacks, :numeric_policy_value)
-    candidate_score = Keyword.fetch!(callbacks, :candidate_score)
-    candidate_diff_for_replacement = Keyword.fetch!(callbacks, :candidate_diff_for_replacement)
-    maybe_put_candidate_diff = Keyword.fetch!(callbacks, :maybe_put_candidate_diff)
-    put_repair_metadata = Keyword.fetch!(callbacks, :put_repair_metadata)
+  defp validated_addition(candidate, event, branch, context, index, selected_count) do
     target_id = context["target_id"]
-    priority = event_priority.(event, 10.0)
-    duration_s = activity_end.(candidate) - activity_start.(candidate)
-    candidate_diff = candidate_diff_for_replacement.(candidate, context)
+    priority = event_priority(event, 10.0)
+    duration_s = ActivityTiming.activity_end(candidate) - ActivityTiming.activity_start(candidate)
+    candidate_diff = candidate_diff_for_replacement(candidate, context)
 
     scoring_policy =
       Map.get(branch, "policy_overrides", %{}) |> Map.get("scoring_policy", %{})
 
-    target_weight = numeric_policy_value.(scoring_policy, "target_value_weight", 1.0)
-    score = max(candidate_score.(candidate), priority * duration_s * target_weight)
+    target_weight = numeric_policy_value(scoring_policy, "target_value_weight", 1.0)
+    score = max(candidate_score(candidate), priority * duration_s * target_weight)
     source = Map.get(candidate, "source_window", %{"type" => "candidate_activity"})
 
     feasibility =
@@ -211,7 +170,7 @@ defmodule OrbitalDynamics.CampaignPlanner.UrgentTargetAdditions do
         "staged_observation_index" => index
       }
       |> Map.merge(EventFeasibilityContext.build(event))
-      |> maybe_put_candidate_diff.(candidate_diff)
+      |> maybe_put_candidate_diff(candidate_diff)
 
     candidate
     |> Map.put(
@@ -223,22 +182,20 @@ defmodule OrbitalDynamics.CampaignPlanner.UrgentTargetAdditions do
     |> Map.put("score", score)
     |> Map.put("score_terms", %{"urgent_target_value" => score})
     |> Map.put("metadata", UrgentTargetAdditionFields.metadata(event, priority, context, index))
-    |> put_repair_metadata.(
+    |> put_repair_metadata(
       %{
         "action" => "strategic_addition",
         "reason" => UrgentTargetAdditionFields.addition_reason(event),
         "requires_approval" => true
       }
-      |> maybe_put_candidate_diff.(candidate_diff)
+      |> maybe_put_candidate_diff(candidate_diff)
     )
     |> put_in(["feasibility"], feasibility)
   end
 
-  defp placeholder_addition(activity, event, context, index, reason, callbacks) do
-    put_repair_metadata = Keyword.fetch!(callbacks, :put_repair_metadata)
-
+  defp placeholder_addition(activity, event, context, index, reason) do
     activity
-    |> put_repair_metadata.(%{
+    |> put_repair_metadata(%{
       "action" => "strategic_addition",
       "reason" => reason,
       "requires_approval" => true
@@ -260,46 +217,37 @@ defmodule OrbitalDynamics.CampaignPlanner.UrgentTargetAdditions do
     )
   end
 
-  defp sort_candidates(candidates, priority, callbacks) do
-    numeric_or_nil = Keyword.fetch!(callbacks, :numeric_or_nil)
-    candidate_score = Keyword.fetch!(callbacks, :candidate_score)
-    activity_start = Keyword.fetch!(callbacks, :activity_start)
-    activity_id = Keyword.fetch!(callbacks, :activity_id)
-
+  defp sort_candidates(candidates, priority) do
     Enum.sort_by(candidates, fn candidate ->
-      overlap_s = numeric_or_nil.(Map.get(candidate, "eclipse_overlap_s")) || 0.0
+      overlap_s = ScalarValues.numeric_or_nil(Map.get(candidate, "eclipse_overlap_s")) || 0.0
 
-      {-priority, -candidate_score.(candidate), overlap_s, activity_start.(candidate),
-       activity_id.(candidate)}
+      {-priority, -candidate_score(candidate), overlap_s,
+       ActivityTiming.activity_start(candidate), ActivityIdentity.activity_id(candidate)}
     end)
   end
 
-  defp placeholder(event, branch, request, context, index, selected_count, callbacks) do
-    event_priority = Keyword.fetch!(callbacks, :event_priority)
-    numeric_or_nil = Keyword.fetch!(callbacks, :numeric_or_nil)
-    numeric_policy_value = Keyword.fetch!(callbacks, :numeric_policy_value)
-    first_scenario_id = Keyword.fetch!(callbacks, :first_scenario_id)
+  defp placeholder(event, branch, request, context, index, selected_count) do
     target_id = context["target_id"]
-    priority = event_priority.(event, 10.0)
+    priority = event_priority(event, 10.0)
 
     starts_at_s =
-      numeric_or_nil.(event["starts_at_s"]) ||
+      ScalarValues.numeric_or_nil(event["starts_at_s"]) ||
         Map.get(request.remaining_horizon, "starts_at_s", 0.0)
 
     ends_at_s =
-      numeric_or_nil.(event["ends_at_s"]) ||
-        starts_at_s + (numeric_or_nil.(Map.get(event, "duration_s")) || 60.0)
+      ScalarValues.numeric_or_nil(event["ends_at_s"]) ||
+        starts_at_s + (ScalarValues.numeric_or_nil(Map.get(event, "duration_s")) || 60.0)
 
     duration_s = ends_at_s - starts_at_s
     scoring_policy = Map.get(branch, "policy_overrides", %{}) |> Map.get("scoring_policy", %{})
-    target_weight = numeric_policy_value.(scoring_policy, "target_value_weight", 1.0)
+    target_weight = numeric_policy_value(scoring_policy, "target_value_weight", 1.0)
     score = priority * duration_s * target_weight
 
     %{
       "id" =>
         UrgentTargetAdditionFields.activity_id(event, branch, target_id, index, selected_count),
       "type" => "observe",
-      "scenario_id" => event["scenario_id"] || first_scenario_id.(request),
+      "scenario_id" => event["scenario_id"] || first_scenario_id(request),
       "target_id" => target_id,
       "starts_at_s" => starts_at_s,
       "ends_at_s" => ends_at_s,
@@ -309,29 +257,6 @@ defmodule OrbitalDynamics.CampaignPlanner.UrgentTargetAdditions do
       "source_window" => %{"type" => "unvalidated_urgent_placeholder"},
       "metadata" => UrgentTargetAdditionFields.metadata(event, priority, context, index)
     }
-  end
-
-  defp callbacks do
-    [
-      event_priority: &event_priority/2,
-      scoped_target_observation_count: &TargetObjectiveSchedule.scoped_observation_count/2,
-      urgent_target_candidate_windows: &UrgentTargetCandidateWindows.windows/3,
-      within_remaining_horizon?: &ActivityTiming.within_remaining_horizon?/2,
-      default_strategy_horizon: &default_strategy_horizon/1,
-      overlaps?: &ActivityTiming.overlaps?/2,
-      urgent_target_spacecraft_match?: &UrgentTargetCandidateWindows.spacecraft_match?/2,
-      select_non_overlapping_candidates: &select_non_overlapping_candidates/3,
-      candidate_diff_for_replacement: &candidate_diff_for_replacement/2,
-      numeric_policy_value: &numeric_policy_value/3,
-      candidate_score: &candidate_score/1,
-      activity_start: &ActivityTiming.activity_start/1,
-      activity_end: &ActivityTiming.activity_end/1,
-      activity_id: &ActivityIdentity.activity_id/1,
-      put_repair_metadata: &put_repair_metadata/2,
-      maybe_put_candidate_diff: &maybe_put_candidate_diff/2,
-      first_scenario_id: &first_scenario_id/1,
-      numeric_or_nil: &ScalarValues.numeric_or_nil/1
-    ]
   end
 
   defp default_strategy_horizon(request) do
@@ -386,7 +311,7 @@ defmodule OrbitalDynamics.CampaignPlanner.UrgentTargetAdditions do
   defp first_scenario_id(request) do
     request.prior_plan
     |> Map.get("activities", [])
-    |> Enum.map(&ValueEncoding.stringify_keys/1)
+    |> Enum.map(&Encoding.stringify_keys/1)
     |> Enum.find_value(& &1["scenario_id"]) || "unspecified_spacecraft"
   end
 

@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.CampaignPlanner.EventFeasibilityContext do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   def build(event) do
     %{
       "source_event_type" => event["type"],
@@ -47,12 +49,6 @@ defmodule OrbitalDynamics.CampaignPlanner.EventFeasibilityContext do
       "capacity_pack_capacity_fraction" => event["capacity_pack_capacity_fraction"],
       "capacity_pack_used_fraction" => event["capacity_pack_used_fraction"]
     }
-    |> compact_map()
-  end
-
-  defp compact_map(map) do
-    map
-    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
-    |> Map.new()
+    |> Encoding.compact_map()
   end
 end

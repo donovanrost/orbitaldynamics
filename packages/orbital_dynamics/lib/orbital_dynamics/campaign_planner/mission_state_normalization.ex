@@ -1,42 +1,36 @@
 defmodule OrbitalDynamics.CampaignPlanner.MissionStateNormalization do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias OrbitalDynamics.CampaignPlanner.{
     MissionState,
     ObjectivePressureRows,
-    RepairRealizedState,
-    ValueEncoding
+    RepairRealizedState
   }
 
   alias OrbitalDynamics.Communications.StationCalendar
   alias OrbitalDynamics.CollectionLatencyObjectiveType
   alias OrbitalDynamics.TargetObservationObjectiveType
 
-  def normalize(state), do: normalize(state, callbacks())
+  def normalize(nil),
+    do: normalize(%{"snapshot_id" => "unspecified"})
 
-  def normalize(nil, callbacks),
-    do: normalize(%{"snapshot_id" => "unspecified"}, callbacks)
-
-  def normalize(%MissionState{} = state, callbacks) do
+  def normalize(%MissionState{} = state) do
     state
     |> Map.from_struct()
-    |> normalize(callbacks)
+    |> normalize()
   end
 
-  def normalize(state, callbacks) do
-    stringify_keys = Keyword.fetch!(callbacks, :stringify_keys)
-
-    normalize_realized_feedback_status =
-      Keyword.fetch!(callbacks, :normalize_realized_feedback_status)
-
-    state = stringify_keys.(state || %{})
+  def normalize(state) do
+    state = Encoding.stringify_keys(state || %{})
 
     %{
       "snapshot_id" => Map.get(state, "snapshot_id", "unspecified"),
       "captured_at" => Map.get(state, "captured_at"),
       "remaining_horizon" => Map.get(state, "remaining_horizon"),
       "spacecraft_states" => Map.get(state, "spacecraft_states", []),
-      "ground_network" => ground_network_entries(state, callbacks),
+      "ground_network" => ground_network_entries(state),
       "ground_stations" => Map.get(state, "ground_stations", []),
       "targets" => Map.get(state, "targets", []),
       "accepted_planning_state" => Map.get(state, "accepted_planning_state"),
@@ -74,7 +68,7 @@ defmodule OrbitalDynamics.CampaignPlanner.MissionStateNormalization do
       "realized_activities" =>
         state
         |> Map.get("realized_activities", get_in(state, ["realized_state", "activities"]) || [])
-        |> Enum.map(normalize_realized_feedback_status),
+        |> Enum.map(&RepairRealizedState.normalize_feedback_status/1),
       "source_realized_activity" => Map.get(state, "source_realized_activity"),
       "realized_activity" => Map.get(state, "realized_activity"),
       "source_realized_activities" => Map.get(state, "source_realized_activities"),
@@ -84,7 +78,7 @@ defmodule OrbitalDynamics.CampaignPlanner.MissionStateNormalization do
       "objectives" =>
         state
         |> Map.get("objectives", [])
-        |> Enum.map(&normalize_objective(&1, callbacks)),
+        |> Enum.map(&normalize_objective(&1)),
       "source_timeline_feedback_report" => Map.get(state, "source_timeline_feedback_report"),
       "timeline_feedback_report" => Map.get(state, "timeline_feedback_report"),
       "source_operational_timeline_report" =>
@@ -268,16 +262,12 @@ defmodule OrbitalDynamics.CampaignPlanner.MissionStateNormalization do
     }
   end
 
-  def availability_token(value), do: availability_token(value, callbacks())
-
-  def availability_token(value, _callbacks) when is_number(value) do
+  def availability_token(value) when is_number(value) do
     if value < 1.0, do: "reduced_capacity", else: "available"
   end
 
-  def availability_token(value, callbacks) do
-    encode_value = Keyword.fetch!(callbacks, :encode_value)
-
-    case encode_value.(value) do
+  def availability_token(value) do
+    case Encoding.encode_value(value) do
       value when is_binary(value) ->
         value
         |> String.trim()
@@ -290,30 +280,26 @@ defmodule OrbitalDynamics.CampaignPlanner.MissionStateNormalization do
     end
   end
 
-  defp ground_network_entries(state, callbacks) do
+  defp ground_network_entries(state) do
     normalize_ground_network(
       Map.get(state, "ground_network"),
-      "mission_state.ground_network",
-      callbacks
+      "mission_state.ground_network"
     ) ++
       normalize_ground_network(
         Map.get(state, "station_calendar"),
-        "mission_state.station_calendar",
-        callbacks
+        "mission_state.station_calendar"
       ) ++
       normalize_ground_network(
         Map.get(state, "station_calendar_provider"),
-        "mission_state.station_calendar_provider",
-        callbacks
+        "mission_state.station_calendar_provider"
       )
   end
 
-  defp normalize_ground_network(nil, _source, _callbacks), do: []
+  defp normalize_ground_network(nil, _source), do: []
 
   defp normalize_ground_network(
          station_calendar_providers,
-         "mission_state.station_calendar_provider",
-         _callbacks
+         "mission_state.station_calendar_provider"
        )
        when is_list(station_calendar_providers) do
     station_calendar_providers
@@ -327,33 +313,32 @@ defmodule OrbitalDynamics.CampaignPlanner.MissionStateNormalization do
     |> Enum.map(&put_source_path(&1, "mission_state.station_calendar_provider"))
   end
 
-  defp normalize_ground_network(ground_network, source, callbacks)
+  defp normalize_ground_network(ground_network, source)
        when is_list(ground_network) do
     Enum.map(ground_network, fn entry ->
       entry
-      |> normalize_ground_network_entry(callbacks)
+      |> normalize_ground_network_entry()
       |> put_source_path(source)
     end)
   end
 
-  defp normalize_ground_network(%{} = station_calendar_provider, _source, _callbacks) do
+  defp normalize_ground_network(%{} = station_calendar_provider, _source) do
     station_calendar_provider
     |> StationCalendar.to_ground_network()
     |> Enum.map(&put_source_path(&1, "mission_state.station_calendar_provider"))
   end
 
-  defp normalize_ground_network(_ground_network, source, _callbacks) do
+  defp normalize_ground_network(_ground_network, source) do
     raise ArgumentError, "#{source} must be a list or station calendar provider object"
   end
 
-  defp normalize_objective(objective, callbacks) do
-    stringify_keys = Keyword.fetch!(callbacks, :stringify_keys)
-    objective = stringify_keys.(objective)
+  defp normalize_objective(objective) do
+    objective = Encoding.stringify_keys(objective)
 
     objective_type =
       objective["type"] || objective["objective_type"] || objective["objective"]
 
-    case normalized_objective_type(objective_type, callbacks) do
+    case normalized_objective_type(objective_type) do
       value when value in [nil, ""] ->
         objective
 
@@ -362,11 +347,9 @@ defmodule OrbitalDynamics.CampaignPlanner.MissionStateNormalization do
     end
   end
 
-  defp normalized_objective_type(value, callbacks) do
-    objective_pressure_label = Keyword.fetch!(callbacks, :objective_pressure_label)
-
+  defp normalized_objective_type(value) do
     value
-    |> objective_pressure_label.()
+    |> ObjectivePressureRows.label()
     |> canonical_objective_type()
   end
 
@@ -381,27 +364,25 @@ defmodule OrbitalDynamics.CampaignPlanner.MissionStateNormalization do
 
   defp canonical_non_latency_objective_type(value), do: value
 
-  defp normalize_ground_network_entry(entry, callbacks) do
-    stringify_keys = Keyword.fetch!(callbacks, :stringify_keys)
-
+  defp normalize_ground_network_entry(entry) do
     entry
-    |> stringify_keys.()
-    |> normalize_station_availability_field("availability", callbacks)
-    |> normalize_station_availability_field("status", callbacks)
-    |> normalize_station_availability_field("station_contention_status", callbacks)
+    |> Encoding.stringify_keys()
+    |> normalize_station_availability_field("availability")
+    |> normalize_station_availability_field("status")
+    |> normalize_station_availability_field("station_contention_status")
   end
 
   defp put_source_path(entry, source) do
     Map.put_new(entry, "mission_state_source_path", source)
   end
 
-  defp normalize_station_availability_field(entry, field, callbacks) do
+  defp normalize_station_availability_field(entry, field) do
     case Map.get(entry, field) do
       value when value in [nil, ""] or is_number(value) ->
         entry
 
       value ->
-        Map.put(entry, field, availability_token(value, callbacks))
+        Map.put(entry, field, availability_token(value))
     end
   end
 
@@ -409,13 +390,4 @@ defmodule OrbitalDynamics.CampaignPlanner.MissionStateNormalization do
     do: "unavailable"
 
   defp canonical_station_availability_token(value), do: value
-
-  defp callbacks do
-    [
-      stringify_keys: &ValueEncoding.stringify_keys/1,
-      normalize_realized_feedback_status: &RepairRealizedState.normalize_feedback_status/1,
-      objective_pressure_label: &ObjectivePressureRows.label/1,
-      encode_value: &ValueEncoding.encode_value/1
-    ]
-  end
 end

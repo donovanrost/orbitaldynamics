@@ -1,14 +1,15 @@
 defmodule OrbitalDynamics.CampaignPlanner.ContactContentionResolutionPolicy do
   @moduledoc false
 
-  alias OrbitalDynamics.CampaignPlanner.ValueEncoding
+  alias Orbital.Artifact.Encoding
+  alias OrbitalDynamics.CampaignPlanner.RowFields
 
   def build(owner) do
     policy =
       owner
-      |> ValueEncoding.get_key("contact_contention_resolution_policy")
+      |> RowFields.get_key("contact_contention_resolution_policy")
       |> case do
-        %{} = policy -> ValueEncoding.stringify_keys(policy)
+        %{} = policy -> Encoding.stringify_keys(policy)
         _policy -> %{}
       end
 

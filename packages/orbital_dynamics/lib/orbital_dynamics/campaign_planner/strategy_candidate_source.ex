@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.CampaignPlanner.StrategyCandidateSource do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias OrbitalDynamics.CandidateRefresh
 
   def branch_source(branch, request, repair_result, derive_refresh_request_fun) do
@@ -56,7 +58,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyCandidateSource do
 
   def request_result_artifact_report_inputs(source, request) do
     paths =
-      %{"mission_state" => stringify_keys(request.mission_state || %{})}
+      %{"mission_state" => Encoding.stringify_keys(request.mission_state || %{})}
       |> candidate_refresh_result_artifact_source_report_input_paths()
 
     put_report_input_paths(source, paths)
@@ -96,7 +98,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyCandidateSource do
   defp generated_branch_candidate_source?(_source, _request), do: false
 
   defp candidate_refresh_request_source_report_summary(candidate_refresh_request) do
-    request = stringify_keys(candidate_refresh_request || %{})
+    request = Encoding.stringify_keys(candidate_refresh_request || %{})
     refresh = Map.get(request, "candidate_refresh", request)
 
     CandidateRefresh.source_report_summary(refresh)
@@ -147,7 +149,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyCandidateSource do
   defp source_report_feedback_segment?(_segment), do: false
 
   defp candidate_refresh_source_report_input_paths(candidate_refresh_request) do
-    request = stringify_keys(candidate_refresh_request || %{})
+    request = Encoding.stringify_keys(candidate_refresh_request || %{})
     refresh = Map.get(request, "candidate_refresh", request)
 
     direct_paths = candidate_refresh_direct_source_report_input_paths(refresh)
@@ -170,7 +172,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyCandidateSource do
       {"mission_state", Map.get(refresh, "mission_state")}
     ]
     |> Enum.flat_map(fn {prefix, source} ->
-      source = stringify_keys(source || %{})
+      source = Encoding.stringify_keys(source || %{})
 
       source_report_input_fields()
       |> Enum.flat_map(fn {source_key, canonical_key} ->
@@ -307,7 +309,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyCandidateSource do
   end
 
   defp result_artifact_source_report_input_paths(path, %{} = artifact) do
-    artifact = stringify_keys(artifact)
+    artifact = Encoding.stringify_keys(artifact)
 
     result_artifact_source_report_input_keys()
     |> Enum.flat_map(fn key ->
@@ -346,33 +348,4 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyCandidateSource do
   def source_report_input_present?(%{} = report), do: map_size(report) > 0
   def source_report_input_present?(reports) when is_list(reports), do: reports != []
   def source_report_input_present?(_report), do: false
-
-  defp stringify_keys(%_struct{} = struct), do: struct |> Map.from_struct() |> stringify_keys()
-
-  defp stringify_keys(%{} = map) do
-    Map.new(map, fn {key, value} -> {encode_value(key), stringify_keys(value)} end)
-  end
-
-  defp stringify_keys(values) when is_list(values), do: Enum.map(values, &stringify_keys/1)
-  defp stringify_keys(value), do: encode_value(value)
-
-  defp encode_value(%_{} = struct), do: struct |> Map.from_struct() |> encode_value()
-
-  defp encode_value(%{} = map) do
-    Map.new(map, fn {key, value} -> {encode_value(key), encode_value(value)} end)
-  end
-
-  defp encode_value(values) when is_list(values) do
-    if Keyword.keyword?(values) do
-      Map.new(values, fn {key, value} -> {encode_value(key), encode_value(value)} end)
-    else
-      Enum.map(values, &encode_value/1)
-    end
-  end
-
-  defp encode_value(value) when is_tuple(value), do: value |> Tuple.to_list() |> encode_value()
-  defp encode_value(nil), do: nil
-  defp encode_value(value) when is_boolean(value), do: value
-  defp encode_value(value) when is_atom(value), do: Atom.to_string(value)
-  defp encode_value(value), do: value
 end

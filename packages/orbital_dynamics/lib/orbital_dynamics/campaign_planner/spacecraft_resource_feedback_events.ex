@@ -1,50 +1,41 @@
 defmodule OrbitalDynamics.CampaignPlanner.SpacecraftResourceFeedbackEvents do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias OrbitalDynamics.CampaignEvidence.Feedback.TrustBoundaries
 
   alias OrbitalDynamics.CampaignPlanner.{
     BranchOperationalFeedback,
-    ScalarValues,
-    ValueEncoding
+    ScalarValues
   }
 
-  def margin(overrides, policy, horizon_end_s, trust_boundary) do
-    margin(overrides, policy, horizon_end_s, trust_boundary, callbacks())
-  end
-
-  def margin(overrides, policy, horizon_end_s, trust_boundary, callbacks)
+  def margin(overrides, policy, horizon_end_s, trust_boundary)
       when is_map(overrides) do
     overrides
     |> Enum.flat_map(fn {spacecraft_id, margins} ->
       margins
-      |> stringify_keys(callbacks)
+      |> Encoding.stringify_keys()
       |> spacecraft_margin_events(
         to_string(spacecraft_id),
         policy,
         horizon_end_s,
-        trust_boundary,
-        callbacks
+        trust_boundary
       )
     end)
     |> Enum.sort_by(&{&1["spacecraft_id"], &1["resource_field"]})
   end
 
-  def availability(overrides, horizon_end_s, trust_boundary) do
-    availability(overrides, horizon_end_s, trust_boundary, callbacks())
-  end
-
-  def availability(overrides, horizon_end_s, trust_boundary, callbacks)
+  def availability(overrides, horizon_end_s, trust_boundary)
       when is_map(overrides) do
     overrides
     |> Enum.flat_map(fn {spacecraft_id, availability} ->
       availability
-      |> stringify_keys(callbacks)
+      |> Encoding.stringify_keys()
       |> spacecraft_availability_events(
         to_string(spacecraft_id),
         horizon_end_s,
-        trust_boundary,
-        callbacks
+        trust_boundary
       )
     end)
     |> Enum.sort_by(&{&1["spacecraft_id"], &1["resource_field"]})
@@ -55,8 +46,7 @@ defmodule OrbitalDynamics.CampaignPlanner.SpacecraftResourceFeedbackEvents do
          spacecraft_id,
          policy,
          horizon_end_s,
-         trust_boundary,
-         callbacks
+         trust_boundary
        )
        when is_map(margins) and spacecraft_id not in ["", "nil"] do
     ["fuel_margin", "power_margin", "storage_margin", "downlink_margin", "thermal_margin_c"]
@@ -72,8 +62,7 @@ defmodule OrbitalDynamics.CampaignPlanner.SpacecraftResourceFeedbackEvents do
             value,
             threshold,
             horizon_end_s,
-            trust_boundary,
-            callbacks
+            trust_boundary
           )
         ]
       else
@@ -87,8 +76,7 @@ defmodule OrbitalDynamics.CampaignPlanner.SpacecraftResourceFeedbackEvents do
          _spacecraft_id,
          _policy,
          _horizon_end_s,
-         _trust_boundary,
-         _callbacks
+         _trust_boundary
        ),
        do: []
 
@@ -96,19 +84,17 @@ defmodule OrbitalDynamics.CampaignPlanner.SpacecraftResourceFeedbackEvents do
          availability,
          spacecraft_id,
          horizon_end_s,
-         trust_boundary,
-         callbacks
+         trust_boundary
        )
        when is_map(availability) and spacecraft_id not in ["", "nil"] do
     degraded_events =
-      if degraded_availability_feedback?(availability, callbacks) do
+      if degraded_availability_feedback?(availability) do
         [
           degraded_spacecraft_event(
             spacecraft_id,
             availability,
             horizon_end_s,
-            trust_boundary,
-            callbacks
+            trust_boundary
           )
         ]
       else
@@ -126,8 +112,7 @@ defmodule OrbitalDynamics.CampaignPlanner.SpacecraftResourceFeedbackEvents do
                 field,
                 availability_feedback_reason(field),
                 horizon_end_s,
-                trust_boundary,
-                callbacks
+                trust_boundary
               )
             ]
 
@@ -143,8 +128,7 @@ defmodule OrbitalDynamics.CampaignPlanner.SpacecraftResourceFeedbackEvents do
          _availability,
          _spacecraft_id,
          _horizon_end_s,
-         _trust_boundary,
-         _callbacks
+         _trust_boundary
        ),
        do: []
 
@@ -160,8 +144,7 @@ defmodule OrbitalDynamics.CampaignPlanner.SpacecraftResourceFeedbackEvents do
          value,
          threshold,
          horizon_end_s,
-         trust_boundary,
-         callbacks
+         trust_boundary
        ) do
     %{
       "type" => "resource_margin_pressure",
@@ -178,14 +161,13 @@ defmodule OrbitalDynamics.CampaignPlanner.SpacecraftResourceFeedbackEvents do
         feedback_event_trust_boundary(
           trust_boundary,
           "resource_margin_overrides",
-          spacecraft_id || "default",
-          callbacks
+          spacecraft_id || "default"
         )
     }
-    |> compact_map(callbacks)
+    |> Encoding.compact_map()
   end
 
-  defp availability_event(spacecraft_id, field, reason, horizon_end_s, trust_boundary, callbacks) do
+  defp availability_event(spacecraft_id, field, reason, horizon_end_s, trust_boundary) do
     %{
       "type" => "resource_availability_constraint",
       "spacecraft_id" => spacecraft_id,
@@ -200,11 +182,10 @@ defmodule OrbitalDynamics.CampaignPlanner.SpacecraftResourceFeedbackEvents do
         feedback_event_trust_boundary(
           trust_boundary,
           "resource_availability_overrides",
-          spacecraft_id || "default",
-          callbacks
+          spacecraft_id || "default"
         )
     }
-    |> compact_map(callbacks)
+    |> Encoding.compact_map()
   end
 
   defp availability_feedback_reason("payload_available"),
@@ -213,8 +194,8 @@ defmodule OrbitalDynamics.CampaignPlanner.SpacecraftResourceFeedbackEvents do
   defp availability_feedback_reason("antenna_available"),
     do: "antenna_availability_feedback_false"
 
-  defp degraded_availability_feedback?(availability, callbacks) do
-    truthy?(Map.get(availability, "degraded"), callbacks) or
+  defp degraded_availability_feedback?(availability) do
+    truthy?(Map.get(availability, "degraded")) or
       Map.get(availability, "mode") in ["degraded", "degraded_mode", "safe"] or
       Map.get(availability, "spacecraft_available") == false or
       Map.get(availability, "spacecraft_availability") == false
@@ -224,17 +205,15 @@ defmodule OrbitalDynamics.CampaignPlanner.SpacecraftResourceFeedbackEvents do
          spacecraft_id,
          availability,
          horizon_end_s,
-         trust_boundary,
-         callbacks
+         trust_boundary
        ) do
     %{
       "type" => "degraded_spacecraft",
       "scenario_id" => spacecraft_id,
       "spacecraft_id" => spacecraft_id,
       "mode" => Map.get(availability, "mode", "degraded"),
-      "incompatible_activity_types" =>
-        availability_incompatible_activity_types(availability, callbacks),
-      "derivation_reasons" => degraded_availability_feedback_reasons(availability, callbacks),
+      "incompatible_activity_types" => availability_incompatible_activity_types(availability),
+      "derivation_reasons" => degraded_availability_feedback_reasons(availability),
       "feedback_source" => "operational_feedback.resource_availability_overrides",
       "feedback_scope" => "spacecraft",
       "starts_at_s" => 0.0,
@@ -243,34 +222,33 @@ defmodule OrbitalDynamics.CampaignPlanner.SpacecraftResourceFeedbackEvents do
         feedback_event_trust_boundary(
           trust_boundary,
           "resource_availability_overrides",
-          spacecraft_id || "default",
-          callbacks
+          spacecraft_id || "default"
         )
     }
-    |> compact_map(callbacks)
+    |> Encoding.compact_map()
   end
 
-  defp availability_incompatible_activity_types(availability, callbacks) do
+  defp availability_incompatible_activity_types(availability) do
     explicit =
       Map.get(availability, "incompatible_activity_types") ||
         Map.get(availability, "suppressed_activity_types")
 
     cond do
       explicit not in [nil, []] ->
-        normalize_incompatible_activity_types(explicit, callbacks)
+        normalize_incompatible_activity_types(explicit)
 
       Map.get(availability, "spacecraft_available") == false or
           Map.get(availability, "spacecraft_availability") == false ->
         ["downlink", "observe", "planned_contact"]
 
       true ->
-        degradation_incompatible_activity_types(availability, callbacks)
+        degradation_incompatible_activity_types(availability)
     end
   end
 
-  defp degraded_availability_feedback_reasons(availability, callbacks) do
+  defp degraded_availability_feedback_reasons(availability) do
     [
-      if(truthy?(Map.get(availability, "degraded"), callbacks),
+      if(truthy?(Map.get(availability, "degraded")),
         do: "spacecraft_degraded_feedback_true"
       ),
       if(Map.get(availability, "mode") in ["degraded", "degraded_mode", "safe"],
@@ -286,52 +264,12 @@ defmodule OrbitalDynamics.CampaignPlanner.SpacecraftResourceFeedbackEvents do
     |> Enum.reject(&is_nil/1)
   end
 
-  defp stringify_keys(value, callbacks) do
-    callbacks
-    |> Keyword.fetch!(:stringify_keys)
-    |> then(& &1.(value))
+  defp truthy?(value) do
+    ScalarValues.truthy?(value)
   end
 
-  defp compact_map(map, callbacks) do
-    callbacks
-    |> Keyword.fetch!(:compact_map)
-    |> then(& &1.(map))
-  end
-
-  defp feedback_event_trust_boundary(trust_boundary, field, key, callbacks) do
-    callbacks
-    |> Keyword.fetch!(:feedback_event_trust_boundary)
-    |> then(& &1.(trust_boundary, field, key))
-  end
-
-  defp truthy?(value, callbacks) do
-    callbacks
-    |> Keyword.fetch!(:truthy?)
-    |> then(& &1.(value))
-  end
-
-  defp normalize_incompatible_activity_types(values, callbacks) do
-    callbacks
-    |> Keyword.fetch!(:normalize_incompatible_activity_types)
-    |> then(& &1.(values))
-  end
-
-  defp degradation_incompatible_activity_types(state, callbacks) do
-    callbacks
-    |> Keyword.fetch!(:degradation_incompatible_activity_types)
-    |> then(& &1.(state))
-  end
-
-  defp callbacks do
-    [
-      compact_map: &ValueEncoding.compact_map/1,
-      degradation_incompatible_activity_types: &degradation_incompatible_activity_types/1,
-      feedback_event_trust_boundary: &feedback_event_trust_boundary/3,
-      normalize_incompatible_activity_types:
-        &BranchOperationalFeedback.normalize_incompatible_activity_types/1,
-      stringify_keys: &ValueEncoding.stringify_keys/1,
-      truthy?: &ScalarValues.truthy?/1
-    ]
+  defp normalize_incompatible_activity_types(values) do
+    BranchOperationalFeedback.normalize_incompatible_activity_types(values)
   end
 
   defp feedback_event_trust_boundary(trust_boundary, field, key) do

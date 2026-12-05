@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.CampaignPlanner.RealizedFeedbackAggregation do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias OrbitalDynamics.CampaignPlanner.RealizedFeedbackContext
   alias OrbitalDynamics.CampaignPlanner.RealizedFeedbackWeights
 
@@ -32,7 +34,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RealizedFeedbackAggregation do
       value =
         target_activities
         |> Enum.map(value_fun)
-        |> Enum.map(&encode_value/1)
+        |> Enum.map(&Encoding.encode_value/1)
         |> Enum.reject(&(&1 in [nil, ""]))
         |> Enum.uniq()
         |> Enum.sort()
@@ -91,20 +93,4 @@ defmodule OrbitalDynamics.CampaignPlanner.RealizedFeedbackAggregation do
        do: max(value, 0.0)
 
   defp target_priority_override_value(_activity), do: nil
-
-  defp encode_value(%_{} = struct), do: struct |> Map.from_struct() |> encode_value()
-
-  defp encode_value(%{} = map) do
-    Map.new(map, fn {key, value} -> {encode_value(key), encode_value(value)} end)
-  end
-
-  defp encode_value(values) when is_list(values) do
-    Enum.map(values, &encode_value/1)
-  end
-
-  defp encode_value(value) when is_tuple(value), do: value |> Tuple.to_list() |> encode_value()
-  defp encode_value(nil), do: nil
-  defp encode_value(value) when is_boolean(value), do: value
-  defp encode_value(value) when is_atom(value), do: Atom.to_string(value)
-  defp encode_value(value), do: value
 end

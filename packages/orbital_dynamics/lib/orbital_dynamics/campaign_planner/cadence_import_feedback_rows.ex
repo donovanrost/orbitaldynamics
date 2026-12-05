@@ -1,6 +1,10 @@
 defmodule OrbitalDynamics.CampaignPlanner.CadenceImportFeedbackRows do
   @moduledoc false
 
+  alias OrbitalDynamics.CampaignPlanner.ScalarValues
+
+  alias Orbital.Artifact.Encoding
+
   def source_review_rows(rows) do
     rows
     |> Enum.flat_map(&source_review_row/1)
@@ -25,7 +29,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CadenceImportFeedbackRows do
       "trust_boundary_status" => trust_boundary_status(rows),
       "trust_boundaries" => trust_boundaries(rows)
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   def source_review_metadata(rows) do
@@ -54,17 +58,17 @@ defmodule OrbitalDynamics.CampaignPlanner.CadenceImportFeedbackRows do
       "trust_boundary_status" => review_trust_boundary_status(rows),
       "trust_boundaries" => review_trust_boundaries(rows)
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp source_review_row(row) do
-    row = stringify_keys(row)
+    row = Encoding.stringify_keys(row)
 
     case Map.get(row, "source_review_row") do
       %{} = source_review_row ->
         [
           source_review_row
-          |> stringify_keys()
+          |> Encoding.stringify_keys()
           |> Map.put_new("approval_status", row["approval_status"])
           |> Map.put_new("required_operator_action", row["required_operator_action"])
           |> Map.put_new("review_queue", row["review_queue"])
@@ -93,7 +97,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CadenceImportFeedbackRows do
   defp source_review_row_with_path(_source_review_row, _source_path), do: []
 
   defp source_operational_feedback_rows(row) do
-    row = stringify_keys(row)
+    row = Encoding.stringify_keys(row)
     manifest_trust_boundary = row["_source_report_trust_boundary"]
 
     cond do
@@ -105,7 +109,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CadenceImportFeedbackRows do
 
       is_map(row["source_review_row"]) ->
         row["source_review_row"]
-        |> stringify_keys()
+        |> Encoding.stringify_keys()
         |> nested_source_operational_feedback_row(row, manifest_trust_boundary)
 
       true ->
@@ -155,7 +159,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CadenceImportFeedbackRows do
   end
 
   defp cadence_import_row_source_review_row(row, fallback_trust_boundary) do
-    row = stringify_keys(row)
+    row = Encoding.stringify_keys(row)
 
     case Map.get(row, "source_review_type") do
       review_type when is_binary(review_type) and review_type != "" ->
@@ -224,7 +228,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CadenceImportFeedbackRows do
   defp count_present_values(rows, field), do: count_present_values(rows, [field])
 
   defp feedback_weight_evidence(row) do
-    row = stringify_keys(row)
+    row = Encoding.stringify_keys(row)
 
     source =
       [
@@ -235,7 +239,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CadenceImportFeedbackRows do
       ]
       |> Enum.find_value(fn field ->
         case Map.get(row, field) do
-          %{} = source -> stringify_keys(source)
+          %{} = source -> Encoding.stringify_keys(source)
           _source -> nil
         end
       end)
@@ -246,7 +250,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CadenceImportFeedbackRows do
   defp weighted_feedback_row_count(rows) do
     Enum.count(rows, fn row ->
       row
-      |> stringify_keys()
+      |> Encoding.stringify_keys()
       |> feedback_weight()
       |> is_number()
     end)
@@ -255,7 +259,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CadenceImportFeedbackRows do
   defp feedback_weight_sources(rows) do
     rows
     |> Enum.flat_map(fn row ->
-      row = stringify_keys(row)
+      row = Encoding.stringify_keys(row)
 
       if is_number(feedback_weight(row)) do
         row
@@ -274,7 +278,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CadenceImportFeedbackRows do
     Enum.find_value(
       feedback_weight_fields(),
       fn key ->
-        case numeric_or_nil(Map.get(row, key)) do
+        case ScalarValues.numeric_or_nil(Map.get(row, key)) do
           weight when is_number(weight) and weight > 0.0 -> weight * 1.0
           _weight -> nil
         end
@@ -338,7 +342,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CadenceImportFeedbackRows do
                 field,
                 "entry_must_be_unit_interval_number",
                 "invalid_feedback_shape",
-                stringify_keys(shape)
+                Encoding.stringify_keys(shape)
               )
             ]
         end
@@ -355,7 +359,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CadenceImportFeedbackRows do
       "row_id" => row["id"] || row["activity_id"] || row["timeline_id"],
       "row_index" => row_index
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp unit_interval_feedback_values(row) do
@@ -397,7 +401,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CadenceImportFeedbackRows do
   end
 
   defp unit_interval_number_status(value) do
-    case numeric_or_nil(value) do
+    case ScalarValues.numeric_or_nil(value) do
       number when is_number(number) and number >= 0.0 and number <= 1.0 ->
         {:ok, number * 1.0}
 
@@ -471,7 +475,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CadenceImportFeedbackRows do
   end
 
   defp operational_feedback_provenance_trust_boundaries(%{} = provenance) do
-    provenance = stringify_keys(provenance)
+    provenance = Encoding.stringify_keys(provenance)
 
     direct_boundaries = [
       Map.get(provenance, "trust_boundary"),
@@ -484,7 +488,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CadenceImportFeedbackRows do
       |> List.wrap()
       |> Enum.flat_map(fn
         %{} = source ->
-          source = stringify_keys(source)
+          source = Encoding.stringify_keys(source)
 
           [
             source["trust_boundary"],
@@ -519,54 +523,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CadenceImportFeedbackRows do
     Map.put_new(map, key, value)
   end
 
-  defp numeric_or_nil(nil), do: nil
-  defp numeric_or_nil(value) when is_integer(value) or is_float(value), do: value
-
-  defp numeric_or_nil(value) when is_binary(value) do
-    case Float.parse(value) do
-      {number, ""} -> number
-      _error -> nil
-    end
-  end
-
-  defp numeric_or_nil(_value), do: nil
-
   defp feedback_value_missing?(nil), do: true
   defp feedback_value_missing?(""), do: true
   defp feedback_value_missing?(_value), do: false
-
-  defp compact_map(map) when is_map(map) do
-    map
-    |> Enum.reject(fn {_key, value} -> value in [nil, [], %{}] end)
-    |> Map.new()
-  end
-
-  defp stringify_keys(%_struct{} = struct), do: struct |> Map.from_struct() |> stringify_keys()
-
-  defp stringify_keys(%{} = map) do
-    Map.new(map, fn {key, value} -> {encode_value(key), stringify_keys(value)} end)
-  end
-
-  defp stringify_keys(values) when is_list(values), do: Enum.map(values, &stringify_keys/1)
-  defp stringify_keys(value), do: encode_value(value)
-
-  defp encode_value(%_{} = struct), do: struct |> Map.from_struct() |> encode_value()
-
-  defp encode_value(%{} = map) do
-    Map.new(map, fn {key, value} -> {encode_value(key), encode_value(value)} end)
-  end
-
-  defp encode_value(values) when is_list(values) do
-    if Keyword.keyword?(values) do
-      Map.new(values, fn {key, value} -> {encode_value(key), encode_value(value)} end)
-    else
-      Enum.map(values, &encode_value/1)
-    end
-  end
-
-  defp encode_value(value) when is_tuple(value), do: value |> Tuple.to_list() |> encode_value()
-  defp encode_value(nil), do: nil
-  defp encode_value(value) when is_boolean(value), do: value
-  defp encode_value(value) when is_atom(value), do: Atom.to_string(value)
-  defp encode_value(value), do: value
 end

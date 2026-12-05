@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.CampaignPlanner.RecommendationFeedback do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias OrbitalDynamics.CampaignPlanner.PlanBranch
 
   def rows(%PlanBranch{id: branch_id, feedback_adjustments: adjustments})
@@ -48,7 +50,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RecommendationFeedback do
             |> Enum.reject(&is_nil/1),
           "reason" => "recommended branch score includes operational feedback adjustments"
         }
-        |> compact_map()
+        |> Encoding.compact_map()
       ]
     else
       []
@@ -68,11 +70,5 @@ defmodule OrbitalDynamics.CampaignPlanner.RecommendationFeedback do
       ],
       &is_number(Map.get(adjustments, &1))
     )
-  end
-
-  defp compact_map(map) do
-    map
-    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
-    |> Map.new()
   end
 end

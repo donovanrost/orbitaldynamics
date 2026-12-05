@@ -1,43 +1,34 @@
 defmodule OrbitalDynamics.CampaignPlanner.MissionStateResourceSources do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias OrbitalDynamics.ResourceSummary
 
-  alias OrbitalDynamics.CampaignPlanner.{
-    ScalarValues,
-    ValueEncoding
-  }
+  alias OrbitalDynamics.CampaignPlanner.ScalarValues
 
   alias OrbitalDynamics.CampaignEvidence.Feedback.Normalization
 
-  def summaries(mission_state), do: summaries(mission_state, callbacks())
-
-  def summaries(mission_state, callbacks) do
-    stringify_keys = Keyword.fetch!(callbacks, :stringify_keys)
-
+  def summaries(mission_state) do
     resources =
       mission_state
       |> Map.get("resources", %{})
-      |> stringify_keys.()
+      |> Encoding.stringify_keys()
 
     resources
-    |> summary_sources(mission_state, callbacks)
+    |> summary_sources(mission_state)
     |> ResourceSummary.to_maps()
   end
 
-  def summary_inputs(mission_state), do: summary_inputs(mission_state, callbacks())
-
-  def summary_inputs(mission_state, callbacks) do
-    stringify_keys = Keyword.fetch!(callbacks, :stringify_keys)
-
+  def summary_inputs(mission_state) do
     case Map.get(mission_state, "resource_summaries") do
       summaries when is_list(summaries) and summaries != [] ->
         summaries
 
       _other ->
-        summaries(mission_state, callbacks)
+        summaries(mission_state)
     end
-    |> Enum.map(&stringify_keys.(&1))
+    |> Enum.map(&Encoding.stringify_keys(&1))
   end
 
   def source_path(mission_state, field) do
@@ -55,39 +46,31 @@ defmodule OrbitalDynamics.CampaignPlanner.MissionStateResourceSources do
     end
   end
 
-  def unavailable_sources(mission_state, field),
-    do: unavailable_sources(mission_state, field, callbacks())
-
-  def unavailable_sources(mission_state, field, callbacks) do
+  def unavailable_sources(mission_state, field) do
     mission_state
-    |> summary_inputs(callbacks)
-    |> Enum.map(&normalize_availability_source(&1, mission_state, callbacks))
+    |> summary_inputs()
+    |> Enum.map(&normalize_availability_source(&1, mission_state))
     |> Enum.filter(&(&1[field] == false and &1["spacecraft_id"] not in [nil, ""]))
     |> Enum.sort_by(& &1["spacecraft_id"])
   end
 
-  def lowest_margin_source(mission_state, field),
-    do: lowest_margin_source(mission_state, field, callbacks())
-
-  def lowest_margin_source(mission_state, field, callbacks) do
+  def lowest_margin_source(mission_state, field) do
     source =
       mission_state
-      |> margin_sources(field, callbacks)
+      |> margin_sources(field)
       |> List.first()
 
-    source || raw_margin_source(mission_state, field, callbacks)
+    source || raw_margin_source(mission_state, field)
   end
 
-  def margin_sources(mission_state, field), do: margin_sources(mission_state, field, callbacks())
-
-  def margin_sources(mission_state, field, callbacks) do
+  def margin_sources(mission_state, field) do
     mission_state
-    |> metric_sources(callbacks)
+    |> metric_sources()
     |> Enum.filter(&(is_number(&1[field]) and &1["spacecraft_id"] not in [nil, ""]))
     |> Enum.sort_by(&{&1[field], &1["spacecraft_id"]})
     |> case do
       [] ->
-        case raw_margin_source(mission_state, field, callbacks) do
+        case raw_margin_source(mission_state, field) do
           nil -> []
           source -> [source]
         end
@@ -97,46 +80,35 @@ defmodule OrbitalDynamics.CampaignPlanner.MissionStateResourceSources do
     end
   end
 
-  def metric_sources(mission_state), do: metric_sources(mission_state, callbacks())
-
-  def metric_sources(mission_state, callbacks) do
+  def metric_sources(mission_state) do
     mission_state
-    |> summary_inputs(callbacks)
-    |> Enum.map(&normalize_metric_source(&1, mission_state, callbacks))
+    |> summary_inputs()
+    |> Enum.map(&normalize_metric_source(&1, mission_state))
   end
 
-  def spacecraft_id(mission_state), do: spacecraft_id(mission_state, callbacks())
-
-  def spacecraft_id(mission_state, callbacks) do
-    stringify_keys = Keyword.fetch!(callbacks, :stringify_keys)
-
+  def spacecraft_id(mission_state) do
     mission_state
     |> Map.get("spacecraft_states", [])
-    |> Enum.map(&stringify_keys.(&1))
+    |> Enum.map(&Encoding.stringify_keys(&1))
     |> Enum.find_value(fn state ->
       Map.get(state, "scenario_id") || Map.get(state, "spacecraft_id") || Map.get(state, "id")
     end) || "mission_state_resources"
   end
 
-  defp normalize_availability_source(summary, mission_state, callbacks) do
-    normalize_resource_availability_aliases =
-      Keyword.fetch!(callbacks, :normalize_resource_availability_aliases)
-
+  defp normalize_availability_source(summary, mission_state) do
     summary
-    |> normalize_metric_source(mission_state, callbacks)
-    |> normalize_resource_availability_aliases.()
+    |> normalize_metric_source(mission_state)
+    |> Normalization.normalize_resource_availability_aliases()
   end
 
-  defp normalize_metric_source(summary, mission_state, callbacks) do
-    stringify_keys = Keyword.fetch!(callbacks, :stringify_keys)
-
+  defp normalize_metric_source(summary, mission_state) do
     summary =
       summary
-      |> stringify_keys.()
+      |> Encoding.stringify_keys()
       |> Map.put_new(
         "spacecraft_id",
-        Map.get(stringify_keys.(summary), "scenario_id") ||
-          spacecraft_id(mission_state, callbacks)
+        Map.get(Encoding.stringify_keys(summary), "scenario_id") ||
+          spacecraft_id(mission_state)
       )
 
     summary
@@ -148,26 +120,23 @@ defmodule OrbitalDynamics.CampaignPlanner.MissionStateResourceSources do
       summary
   end
 
-  defp raw_margin_source(mission_state, field, callbacks) do
+  defp raw_margin_source(mission_state, field) do
     if explicit_summaries?(mission_state) do
       nil
     else
-      stringify_keys = Keyword.fetch!(callbacks, :stringify_keys)
-      numeric_or_nil = Keyword.fetch!(callbacks, :numeric_or_nil)
-
       resources =
         mission_state
         |> Map.get("resources", %{})
-        |> stringify_keys.()
+        |> Encoding.stringify_keys()
 
       value =
         Map.get(resources, field) ||
           if(field == "downlink_margin", do: Map.get(resources, "downlink_capacity_margin"))
 
-      case numeric_or_nil.(value) do
+      case ScalarValues.numeric_or_nil(value) do
         margin when is_number(margin) ->
           %{
-            "spacecraft_id" => spacecraft_id(mission_state, callbacks),
+            "spacecraft_id" => spacecraft_id(mission_state),
             field => margin,
             "source_quality" => "operator_supplied",
             "provenance" => %{"source" => "mission_state.resources"}
@@ -179,27 +148,26 @@ defmodule OrbitalDynamics.CampaignPlanner.MissionStateResourceSources do
     end
   end
 
-  defp summary_sources(resources, mission_state, callbacks) when is_list(resources) do
+  defp summary_sources(resources, mission_state) when is_list(resources) do
     resources
-    |> Enum.map(&summary_source(&1, mission_state, "mission_state.resources", callbacks))
+    |> Enum.map(&summary_source(&1, mission_state, "mission_state.resources"))
     |> Enum.reject(&is_nil/1)
   end
 
-  defp summary_sources(resources, mission_state, callbacks) when is_map(resources) do
+  defp summary_sources(resources, mission_state) when is_map(resources) do
     nested_sources =
       resources
       |> nested_sources()
-      |> Enum.map(&summary_source(&1, mission_state, "mission_state.resources", callbacks))
+      |> Enum.map(&summary_source(&1, mission_state, "mission_state.resources"))
       |> Enum.reject(&is_nil/1)
 
-    case {nested_sources, summary_source?(resources, callbacks)} do
+    case {nested_sources, summary_source?(resources)} do
       {[], true} ->
         [
           summary_source(
             resources,
             mission_state,
-            "mission_state.resources",
-            callbacks
+            "mission_state.resources"
           )
         ]
         |> Enum.reject(&is_nil/1)
@@ -209,7 +177,7 @@ defmodule OrbitalDynamics.CampaignPlanner.MissionStateResourceSources do
     end
   end
 
-  defp summary_sources(_resources, _mission_state, _callbacks), do: []
+  defp summary_sources(_resources, _mission_state), do: []
 
   def nested_sources(resources) do
     [
@@ -223,29 +191,21 @@ defmodule OrbitalDynamics.CampaignPlanner.MissionStateResourceSources do
     end)
   end
 
-  defp summary_source(source, mission_state, provenance_source, callbacks) do
-    stringify_keys = Keyword.fetch!(callbacks, :stringify_keys)
-
-    normalize_resource_margin_aliases =
-      Keyword.fetch!(callbacks, :normalize_resource_margin_aliases)
-
-    normalize_resource_availability_aliases =
-      Keyword.fetch!(callbacks, :normalize_resource_availability_aliases)
-
+  defp summary_source(source, mission_state, provenance_source) do
     source =
       source
-      |> stringify_keys.()
-      |> normalize_resource_margin_aliases.()
-      |> normalize_resource_availability_aliases.()
+      |> Encoding.stringify_keys()
+      |> Normalization.normalize_resource_margin_aliases()
+      |> Normalization.normalize_resource_availability_aliases()
 
-    if summary_source?(source, callbacks) do
+    if summary_source?(source) do
       source
       |> Map.take(source_fields())
       |> Map.put_new(
         "spacecraft_id",
         Map.get(source, "scenario_id") ||
           Map.get(source, "id") ||
-          spacecraft_id(mission_state, callbacks)
+          spacecraft_id(mission_state)
       )
       |> Map.delete("scenario_id")
       |> Map.put("source_quality", "operator_supplied")
@@ -277,34 +237,18 @@ defmodule OrbitalDynamics.CampaignPlanner.MissionStateResourceSources do
     ]
   end
 
-  defp summary_source?(resources, callbacks) when is_map(resources) do
-    normalize_resource_margin_aliases =
-      Keyword.fetch!(callbacks, :normalize_resource_margin_aliases)
-
-    normalize_resource_availability_aliases =
-      Keyword.fetch!(callbacks, :normalize_resource_availability_aliases)
-
+  defp summary_source?(resources) when is_map(resources) do
     resources
-    |> normalize_resource_margin_aliases.()
-    |> normalize_resource_availability_aliases.()
+    |> Normalization.normalize_resource_margin_aliases()
+    |> Normalization.normalize_resource_availability_aliases()
     |> Map.take(value_fields())
     |> map_size()
     |> Kernel.>(0)
   end
 
-  defp summary_source?(_resources, _callbacks), do: false
+  defp summary_source?(_resources), do: false
 
   defp value_fields do
     source_fields() -- ["spacecraft_id", "scenario_id"]
-  end
-
-  defp callbacks do
-    [
-      stringify_keys: &ValueEncoding.stringify_keys/1,
-      normalize_resource_margin_aliases: &Normalization.normalize_resource_margin_aliases/1,
-      normalize_resource_availability_aliases:
-        &Normalization.normalize_resource_availability_aliases/1,
-      numeric_or_nil: &ScalarValues.numeric_or_nil/1
-    ]
   end
 end

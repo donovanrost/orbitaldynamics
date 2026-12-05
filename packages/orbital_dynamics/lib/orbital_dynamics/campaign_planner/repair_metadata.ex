@@ -9,24 +9,17 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairMetadata do
 
   alias OrbitalDynamics.CampaignEvidence.Feedback.Normalization
 
-  def candidate_source(prior_plan, candidate_refresh, candidate_refresh_request) do
-    candidate_source(prior_plan, candidate_refresh, candidate_refresh_request, callbacks())
-  end
+  def candidate_source(prior_plan, candidate_refresh, candidate_refresh_request)
 
-  def candidate_source(prior_plan, candidate_refresh, candidate_refresh_request, callbacks)
-
-  def candidate_source(prior_plan, nil, _candidate_refresh_request, callbacks) do
-    source_plan_id = Keyword.fetch!(callbacks, :source_plan_id)
-    prior_plan_candidate_activities = Keyword.fetch!(callbacks, :prior_plan_candidate_activities)
-
+  def candidate_source(prior_plan, nil, _candidate_refresh_request) do
     %{
       "type" => "prior_plan",
-      "source_plan_id" => source_plan_id.(prior_plan),
-      "candidate_count" => length(prior_plan_candidate_activities.(prior_plan))
+      "source_plan_id" => source_plan_id(prior_plan),
+      "candidate_count" => length(PriorActivityContext.candidate_activities(prior_plan))
     }
   end
 
-  def candidate_source(_prior_plan, %{} = candidate_refresh, candidate_refresh_request, callbacks) do
+  def candidate_source(_prior_plan, %{} = candidate_refresh, candidate_refresh_request) do
     source =
       %{
         "type" => "candidate_refresh.v1",
@@ -42,7 +35,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairMetadata do
         "invalidated_candidate_count" =>
           length(Map.get(candidate_refresh, "invalidated_candidates", []))
       }
-      |> maybe_put_operational_feedback(candidate_refresh, callbacks)
+      |> maybe_put_operational_feedback(candidate_refresh)
       |> StrategyCandidateSource.report_provenance_inputs(candidate_refresh)
       |> StrategyCandidateSource.report_inputs(candidate_refresh_request)
 
@@ -72,14 +65,8 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairMetadata do
   end
 
   def provenance(prior_plan, candidate_source) do
-    provenance(prior_plan, candidate_source, callbacks())
-  end
-
-  def provenance(prior_plan, candidate_source, callbacks) do
-    source_plan_id = Keyword.fetch!(callbacks, :source_plan_id)
-
     %{
-      "source_plan_id" => source_plan_id.(prior_plan),
+      "source_plan_id" => source_plan_id(prior_plan),
       "source_plan_generated_at" => Map.get(prior_plan, "generated_at"),
       "source_study_id" => Map.get(prior_plan, "study_id"),
       "source_provenance" => Map.get(prior_plan, "provenance", %{}),
@@ -88,16 +75,10 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairMetadata do
   end
 
   def id(prior_plan, realized_state, current_epoch_s, candidate_source) do
-    id(prior_plan, realized_state, current_epoch_s, candidate_source, callbacks())
-  end
-
-  def id(prior_plan, realized_state, current_epoch_s, candidate_source, callbacks) do
-    source_plan_id = Keyword.fetch!(callbacks, :source_plan_id)
-
     :crypto.hash(
       :sha256,
       :erlang.term_to_binary({
-        source_plan_id.(prior_plan),
+        source_plan_id(prior_plan),
         realized_state_identity_input(realized_state),
         current_epoch_s,
         candidate_source
@@ -105,14 +86,6 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairMetadata do
     )
     |> Base.encode16(case: :lower)
   end
-
-  defp callbacks,
-    do: [
-      source_plan_id: &source_plan_id/1,
-      prior_plan_candidate_activities: &PriorActivityContext.candidate_activities/1,
-      candidate_refresh_operational_feedback: &CandidateRefreshOperationalFeedback.feedback/1,
-      operational_feedback_data_keys: &operational_feedback_data_keys/1
-    ]
 
   def source_plan_id(prior_plan) do
     Map.get(prior_plan, "plan_id") ||
@@ -132,21 +105,16 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairMetadata do
   defp operational_feedback_value_present?(%{} = value), do: map_size(value) > 0
   defp operational_feedback_value_present?(_value), do: false
 
-  defp maybe_put_operational_feedback(source, candidate_refresh, callbacks) do
-    candidate_refresh_operational_feedback =
-      Keyword.fetch!(callbacks, :candidate_refresh_operational_feedback)
-
-    operational_feedback_data_keys = Keyword.fetch!(callbacks, :operational_feedback_data_keys)
-
+  defp maybe_put_operational_feedback(source, candidate_refresh) do
     feedback_provenance = get_in(candidate_refresh, ["provenance", "operational_feedback"])
     input_keys = Map.get(feedback_provenance || %{}, "input_keys", [])
-    feedback = candidate_refresh_operational_feedback.(candidate_refresh)
+    feedback = CandidateRefreshOperationalFeedback.feedback(candidate_refresh)
 
-    if input_keys == [] and operational_feedback_data_keys.(feedback) == [] do
+    if input_keys == [] and operational_feedback_data_keys(feedback) == [] do
       source
     else
       source
-      |> Map.put("operational_feedback_input_keys", operational_feedback_data_keys.(feedback))
+      |> Map.put("operational_feedback_input_keys", operational_feedback_data_keys(feedback))
       |> put_if_present(
         "operational_feedback_trust_boundary_status",
         Map.get(feedback_provenance || %{}, "trust_boundary_status")

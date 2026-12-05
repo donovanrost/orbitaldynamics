@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.CampaignPlanner.TargetObjectiveRequirements do
   @moduledoc false
 
+  alias OrbitalDynamics.CampaignPlanner.ScalarValues
+
   def needs_branch?(objective, planned_count, policy) do
     objective_type = objective["type"]
     priority = objective_number(objective, "priority", 0.0)
@@ -30,7 +32,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TargetObjectiveRequirements do
     objective
     |> Map.take(["required_observations", "required_revisits", "required_count"])
     |> Map.values()
-    |> Enum.find_value(&numeric_or_nil/1)
+    |> Enum.find_value(&ScalarValues.numeric_or_nil/1)
     |> case do
       nil -> 1
       count -> max(trunc(count), 1)
@@ -49,7 +51,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TargetObjectiveRequirements do
   end
 
   defp objective_number(objective, field, default) do
-    case numeric_or_nil(Map.get(objective, field)) do
+    case ScalarValues.numeric_or_nil(Map.get(objective, field)) do
       value when is_number(value) -> value
       _value -> default
     end
@@ -78,16 +80,4 @@ defmodule OrbitalDynamics.CampaignPlanner.TargetObjectiveRequirements do
   end
 
   defp json_boolean_value(_value), do: nil
-
-  defp numeric_or_nil(nil), do: nil
-  defp numeric_or_nil(value) when is_integer(value) or is_float(value), do: value
-
-  defp numeric_or_nil(value) when is_binary(value) do
-    case Float.parse(value) do
-      {number, ""} -> number
-      _error -> nil
-    end
-  end
-
-  defp numeric_or_nil(_value), do: nil
 end

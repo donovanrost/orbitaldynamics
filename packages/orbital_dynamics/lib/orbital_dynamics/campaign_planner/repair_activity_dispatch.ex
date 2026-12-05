@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.CampaignPlanner.RepairActivityDispatch do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias OrbitalDynamics.CampaignPlanner.{
     ActivityIdentity,
     ActivityTiming,
@@ -9,8 +11,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairActivityDispatch do
     RepairManeuverTransitions,
     RepairPolicySemantics,
     RepairRealizedState,
-    RepairReplacementTransitions,
-    ValueEncoding
+    RepairReplacementTransitions
   }
 
   alias OrbitalDynamics.Timeline
@@ -20,7 +21,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairActivityDispatch do
   @terminal_realized_statuses @realized_preserved_executed_statuses ++ @realized_failure_statuses
 
   def repair(activity, acc, context) do
-    activity = ValueEncoding.stringify_keys(activity)
+    activity = Encoding.stringify_keys(activity)
     activity_id = ActivityIdentity.activity_id(activity)
 
     case RepairRealizedState.activity_match(context.realized_by_id, activity_id) do

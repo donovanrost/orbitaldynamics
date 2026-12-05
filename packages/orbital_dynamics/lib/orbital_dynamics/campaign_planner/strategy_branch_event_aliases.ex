@@ -1,25 +1,18 @@
 defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchEventAliases do
   @moduledoc false
 
-  alias OrbitalDynamics.CampaignPlanner.{
-    BranchOperationalFeedback,
-    ScalarValues,
-    ValueEncoding
-  }
+  alias Orbital.Artifact.Encoding
+
+  alias OrbitalDynamics.CampaignPlanner.{BranchOperationalFeedback, ScalarValues}
 
   alias OrbitalDynamics.CampaignEvidence.Feedback.Normalization
 
-  def normalize(event), do: normalize(event, callbacks())
-
-  def normalize(%{"type" => "resource_margin_pressure"} = event, callbacks) do
-    normalize_resource_margin_aliases =
-      Keyword.fetch!(callbacks, :normalize_resource_margin_aliases)
-
-    event = normalize_resource_margin_aliases.(event)
+  def normalize(%{"type" => "resource_margin_pressure"} = event) do
+    event = Normalization.normalize_resource_margin_aliases(event)
 
     field =
       canonical_resource_margin_field(event["resource_field"]) ||
-        resource_margin_event_field(event, callbacks)
+        resource_margin_event_field(event)
 
     if field do
       event
@@ -30,11 +23,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchEventAliases do
     end
   end
 
-  def normalize(%{"type" => "resource_availability_constraint"} = event, callbacks) do
-    normalize_resource_availability_aliases =
-      Keyword.fetch!(callbacks, :normalize_resource_availability_aliases)
-
-    event = normalize_resource_availability_aliases.(event)
+  def normalize(%{"type" => "resource_availability_constraint"} = event) do
+    event = Normalization.normalize_resource_availability_aliases(event)
 
     field =
       canonical_resource_availability_field(event["resource_field"]) ||
@@ -43,44 +33,35 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchEventAliases do
     if field do
       event
       |> Map.put("resource_field", field)
-      |> normalize_resource_availability_event_value(field, callbacks)
+      |> normalize_resource_availability_event_value(field)
     else
       event
     end
   end
 
-  def normalize(%{"type" => "degraded_spacecraft"} = event, callbacks) do
-    normalize_resource_availability_aliases =
-      Keyword.fetch!(callbacks, :normalize_resource_availability_aliases)
-
-    degraded_event_mode = Keyword.fetch!(callbacks, :degraded_event_mode)
-    degradation_activity_types = Keyword.fetch!(callbacks, :degradation_activity_types)
-
-    normalize_incompatible_activity_types =
-      Keyword.fetch!(callbacks, :normalize_incompatible_activity_types)
-
-    event = normalize_resource_availability_aliases.(event)
+  def normalize(%{"type" => "degraded_spacecraft"} = event) do
+    event = Normalization.normalize_resource_availability_aliases(event)
 
     event
-    |> Map.put("mode", degraded_event_mode.(event))
+    |> Map.put("mode", degraded_event_mode(event))
     |> Map.put(
       "incompatible_activity_types",
       event
-      |> degradation_activity_types.()
-      |> normalize_incompatible_activity_types.()
+      |> degradation_activity_types()
+      |> BranchOperationalFeedback.normalize_incompatible_activity_types()
     )
     |> Map.delete("suppressed_activity_types")
   end
 
-  def normalize(%{"type" => "observation_success_feedback"} = event, callbacks) do
+  def normalize(%{"type" => "observation_success_feedback"} = event) do
     event
-    |> normalize_observation_quality_event_fields(callbacks)
-    |> put_observation_success_factor_from_quality(callbacks)
+    |> normalize_observation_quality_event_fields()
+    |> put_observation_success_factor_from_quality()
   end
 
-  def normalize(event, _callbacks), do: event
+  def normalize(event), do: event
 
-  defp normalize_observation_quality_event_fields(event, callbacks) do
+  defp normalize_observation_quality_event_fields(event) do
     image_quality_score =
       first_numeric_field(
         event,
@@ -88,8 +69,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchEventAliases do
           "image_quality_score",
           "product_quality_score",
           "quality_score"
-        ],
-        callbacks
+        ]
       )
 
     image_quality_status =
@@ -99,8 +79,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchEventAliases do
           "image_quality_status",
           "product_quality_status",
           "quality_status"
-        ],
-        callbacks
+        ]
       )
 
     image_quality_source =
@@ -110,8 +89,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchEventAliases do
           "image_quality_source",
           "product_quality_source",
           "quality_source"
-        ],
-        callbacks
+        ]
       )
 
     cloud_cover_fraction =
@@ -121,8 +99,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchEventAliases do
           "cloud_cover_fraction",
           "cloud_fraction",
           "cloud_cover"
-        ],
-        callbacks
+        ]
       )
 
     blur_score =
@@ -132,8 +109,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchEventAliases do
           "blur_score",
           "image_blur_score",
           "sharpness_loss_fraction"
-        ],
-        callbacks
+        ]
       )
 
     event
@@ -156,11 +132,9 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchEventAliases do
     |> put_optional_number("blur_score", blur_score)
   end
 
-  defp put_observation_success_factor_from_quality(event, callbacks) do
-    numeric_or_nil = Keyword.fetch!(callbacks, :numeric_or_nil)
-
+  defp put_observation_success_factor_from_quality(event) do
     cond do
-      is_number(numeric_or_nil.(event["observation_success_factor"])) ->
+      is_number(ScalarValues.numeric_or_nil(event["observation_success_factor"])) ->
         event
 
       is_number(event["image_quality_score"]) ->
@@ -173,19 +147,15 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchEventAliases do
     end
   end
 
-  defp first_numeric_field(map, fields, callbacks) do
-    numeric_or_nil = Keyword.fetch!(callbacks, :numeric_or_nil)
-
+  defp first_numeric_field(map, fields) do
     fields
-    |> Enum.map(&numeric_or_nil.(Map.get(map, &1)))
+    |> Enum.map(&ScalarValues.numeric_or_nil(Map.get(map, &1)))
     |> Enum.find(&is_number/1)
   end
 
-  defp first_encoded_field(map, fields, callbacks) do
-    encode_value = Keyword.fetch!(callbacks, :encode_value)
-
+  defp first_encoded_field(map, fields) do
     fields
-    |> Enum.map(&(map |> Map.get(&1) |> encode_value.()))
+    |> Enum.map(&(map |> Map.get(&1) |> Encoding.encode_value()))
     |> Enum.find(&(is_binary(&1) and &1 != ""))
   end
 
@@ -214,12 +184,10 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchEventAliases do
 
   defp canonical_resource_margin_field(_field), do: nil
 
-  defp resource_margin_event_field(event, callbacks) do
-    numeric_or_nil = Keyword.fetch!(callbacks, :numeric_or_nil)
-
+  defp resource_margin_event_field(event) do
     Enum.find(
       ["fuel_margin", "power_margin", "storage_margin", "downlink_margin", "thermal_margin_c"],
-      &(event |> Map.get(&1) |> numeric_or_nil.() |> is_number())
+      &(event |> Map.get(&1) |> ScalarValues.numeric_or_nil() |> is_number())
     )
   end
 
@@ -291,11 +259,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchEventAliases do
     )
   end
 
-  defp normalize_resource_availability_event_value(event, field, callbacks) do
-    resource_availability_boolean_value =
-      Keyword.fetch!(callbacks, :resource_availability_boolean_value)
-
-    case resource_availability_boolean_value.(event["available"]) do
+  defp normalize_resource_availability_event_value(event, field) do
+    case resource_availability_boolean_value(event["available"]) do
       value when is_boolean(value) ->
         Map.put(event, "available", value)
 
@@ -307,33 +272,12 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchEventAliases do
     end
   end
 
-  defp callbacks,
-    do: [
-      normalize_resource_margin_aliases: &normalize_resource_margin_aliases/1,
-      normalize_resource_availability_aliases: &normalize_resource_availability_aliases/1,
-      numeric_or_nil: &ScalarValues.numeric_or_nil/1,
-      encode_value: &ValueEncoding.encode_value/1,
-      resource_availability_boolean_value: &resource_availability_boolean_value/1,
-      degraded_event_mode: &degraded_event_mode/1,
-      degradation_activity_types: &degradation_activity_types/1,
-      normalize_incompatible_activity_types:
-        &BranchOperationalFeedback.normalize_incompatible_activity_types/1
-    ]
-
-  defp normalize_resource_margin_aliases(value) do
-    Normalization.normalize_resource_margin_aliases(value)
-  end
-
-  defp normalize_resource_availability_aliases(value) do
-    Normalization.normalize_resource_availability_aliases(value)
-  end
-
   defp resource_availability_boolean_value(value) do
     Normalization.resource_availability_boolean_value(value)
   end
 
   defp degraded_event_mode(event) do
-    case ValueEncoding.encode_value(Map.get(event, "mode", "degraded")) do
+    case Encoding.encode_value(Map.get(event, "mode", "degraded")) do
       value when value in [nil, ""] -> "degraded"
       value -> value
     end

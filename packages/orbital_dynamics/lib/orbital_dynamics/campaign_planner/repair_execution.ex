@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.CampaignPlanner.RepairExecution do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias OrbitalDynamics.Communications.StationCalendar
 
   alias OrbitalDynamics.CampaignPlanner.{
@@ -16,8 +18,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairExecution do
     RepairPolicySemantics,
     RepairRealizedState,
     RepairSourceReports,
-    RepairStationPressure,
-    ValueEncoding
+    RepairStationPressure
   }
 
   def run(%{} = request, link_capacity_policy, source_resource_summaries) do
@@ -61,7 +62,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairExecution do
   defp planned_activities(prior_plan) do
     prior_plan
     |> Map.get("activities", [])
-    |> Enum.map(&ValueEncoding.stringify_keys/1)
+    |> Enum.map(&Encoding.stringify_keys/1)
     |> Enum.map(&DownlinkActivityNormalization.normalize/1)
   end
 

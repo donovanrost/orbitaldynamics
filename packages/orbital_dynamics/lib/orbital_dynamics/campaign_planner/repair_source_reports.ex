@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.CampaignPlanner.RepairSourceReports do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   # The source reports a repair reads from its candidate refresh (a map, or
   # nil for none; anything else raises FunctionClauseError), key-stringified:
   #
@@ -12,8 +14,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairSourceReports do
 
   alias OrbitalDynamics.CampaignPlanner.{
     CandidateRejectionPressureEvents,
-    CandidateReviewSourceReports,
-    ValueEncoding
+    CandidateReviewSourceReports
   }
 
   ## Candidate refresh fields
@@ -276,7 +277,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairSourceReports do
   def source_report(nil, _source_key, _canonical_key), do: nil
 
   def source_report(%{} = candidate_refresh, source_key, canonical_key) do
-    candidate_refresh = ValueEncoding.stringify_keys(candidate_refresh)
+    candidate_refresh = Encoding.stringify_keys(candidate_refresh)
 
     [Map.get(candidate_refresh, source_key), Map.get(candidate_refresh, canonical_key)]
     |> Enum.find(&is_map/1)
@@ -310,7 +311,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairSourceReports do
     ["source_candidate_rejection_report", "candidate_rejection_report"]
     |> Enum.flat_map(&List.wrap(Map.get(candidate_refresh, &1)))
     |> Enum.filter(&is_map/1)
-    |> Enum.map(&ValueEncoding.stringify_keys/1)
+    |> Enum.map(&Encoding.stringify_keys/1)
   end
 
   def rejected_candidate_ids(%{} = request) do
@@ -325,11 +326,11 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairSourceReports do
     |> List.wrap()
     |> Enum.flat_map(fn report ->
       report
-      |> ValueEncoding.stringify_keys()
+      |> Encoding.stringify_keys()
       |> Map.get("rows", [])
       |> List.wrap()
     end)
-    |> Enum.map(&ValueEncoding.stringify_keys/1)
+    |> Enum.map(&Encoding.stringify_keys/1)
     |> Enum.filter(&(Map.get(&1, "rejection_status", "rejected") == "rejected"))
     |> Enum.map(&CandidateRejectionPressureEvents.candidate_id/1)
     |> Enum.reject(&(&1 in [nil, ""]))
@@ -370,7 +371,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairSourceReports do
   defp field(nil, _key, _shape), do: nil
 
   defp field(%{} = candidate_refresh, key, shape) do
-    value = candidate_refresh |> ValueEncoding.stringify_keys() |> Map.get(key)
+    value = candidate_refresh |> Encoding.stringify_keys() |> Map.get(key)
 
     case {shape, value} do
       {:map, %{} = map} ->
@@ -389,7 +390,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairSourceReports do
         value
         |> List.wrap()
         |> Enum.filter(&is_map/1)
-        |> Enum.map(&ValueEncoding.stringify_keys/1)
+        |> Enum.map(&Encoding.stringify_keys/1)
 
       {_shape, _value} ->
         nil
@@ -401,7 +402,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairSourceReports do
   defp first(nil, _report), do: nil
 
   defp first(%{} = candidate_refresh, report) do
-    candidate_refresh = ValueEncoding.stringify_keys(candidate_refresh)
+    candidate_refresh = Encoding.stringify_keys(candidate_refresh)
 
     report
     |> paths()
@@ -413,13 +414,13 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairSourceReports do
   defp all(nil, _report), do: []
 
   defp all(%{} = candidate_refresh, report) do
-    candidate_refresh = ValueEncoding.stringify_keys(candidate_refresh)
+    candidate_refresh = Encoding.stringify_keys(candidate_refresh)
 
     report
     |> paths()
     |> Enum.flat_map(&List.wrap(get_in(candidate_refresh, &1)))
     |> Enum.filter(&is_map/1)
-    |> Enum.map(&ValueEncoding.stringify_keys/1)
+    |> Enum.map(&Encoding.stringify_keys/1)
   end
 
   defp first_of_all(nil, _report), do: nil
@@ -435,6 +436,6 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairSourceReports do
   defp paths(key) when is_binary(key), do: [["source_" <> key], [key]]
   defp paths(keys), do: Enum.map(keys, &List.wrap/1)
 
-  defp stringified_map(%{} = map), do: ValueEncoding.stringify_keys(map)
+  defp stringified_map(%{} = map), do: Encoding.stringify_keys(map)
   defp stringified_map(_value), do: nil
 end

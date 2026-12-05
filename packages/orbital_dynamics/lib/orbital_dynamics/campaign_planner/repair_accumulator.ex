@@ -41,55 +41,20 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairAccumulator do
         requires_approval?,
         replacement_activity \\ nil
       ) do
-    add_delta(
-      acc,
-      activity,
-      realized,
-      status,
-      action,
-      reason,
-      replacement_id,
-      requires_approval?,
-      replacement_activity,
-      callbacks()
-    )
-  end
-
-  def add_delta(
-        acc,
-        activity,
-        realized,
-        status,
-        action,
-        reason,
-        replacement_id,
-        requires_approval?,
-        replacement_activity,
-        callbacks
-      ) do
-    activity_id = Keyword.fetch!(callbacks, :activity_id)
-    activity_timeline_id = Keyword.fetch!(callbacks, :activity_timeline_id)
-    replacement_timeline_id = Keyword.fetch!(callbacks, :replacement_timeline_id)
-    optional_timeline_link = Keyword.fetch!(callbacks, :optional_timeline_link)
-    operational_activity_context = Keyword.fetch!(callbacks, :operational_activity_context)
-
-    optional_operational_activity_context =
-      Keyword.fetch!(callbacks, :optional_operational_activity_context)
-
     delta = %PlanDelta{
-      activity_id: activity_id.(activity),
+      activity_id: ActivityIdentity.activity_id(activity),
       activity_type: activity["type"],
       status: status,
-      planned: planned_snapshot(activity, operational_activity_context),
+      planned: planned_snapshot(activity),
       realized: realized,
       repair_action: action,
       reason: reason,
       replacement_activity_id: replacement_id,
-      source_timeline_id: activity_timeline_id.(activity),
-      replacement_timeline_id: replacement_timeline_id.(replacement_activity),
-      timeline_link: optional_timeline_link.(activity, replacement_activity),
-      source_activity_context: operational_activity_context.(activity),
-      replacement_activity_context: optional_operational_activity_context.(replacement_activity),
+      source_timeline_id: RepairActivityIdentity.timeline_id(activity),
+      replacement_timeline_id: replacement_timeline_id(replacement_activity),
+      timeline_link: optional_timeline_link(activity, replacement_activity),
+      source_activity_context: RepairActivityIdentity.context(activity),
+      replacement_activity_context: optional_operational_activity_context(replacement_activity),
       requires_approval: requires_approval?
     }
 
@@ -97,23 +62,15 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairAccumulator do
   end
 
   def add_ambiguous_realized_delta(acc, activity, realized_rows, reason) do
-    add_ambiguous_realized_delta(acc, activity, realized_rows, reason, callbacks())
-  end
-
-  def add_ambiguous_realized_delta(acc, activity, realized_rows, reason, callbacks) do
-    activity_id = Keyword.fetch!(callbacks, :activity_id)
-    activity_timeline_id = Keyword.fetch!(callbacks, :activity_timeline_id)
-    operational_activity_context = Keyword.fetch!(callbacks, :operational_activity_context)
-
     delta = %PlanDelta{
-      activity_id: activity_id.(activity),
+      activity_id: ActivityIdentity.activity_id(activity),
       activity_type: activity["type"],
       status: "ambiguous_realized_feedback",
-      planned: planned_snapshot(activity, operational_activity_context),
+      planned: planned_snapshot(activity),
       repair_action: "review_realized_feedback",
       reason: reason,
-      source_timeline_id: activity_timeline_id.(activity),
-      source_activity_context: operational_activity_context.(activity),
+      source_timeline_id: RepairActivityIdentity.timeline_id(activity),
+      source_activity_context: RepairActivityIdentity.context(activity),
       realized_feedback_rows: realized_rows,
       realized_feedback_count: length(realized_rows),
       requires_approval: true
@@ -123,22 +80,15 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairAccumulator do
   end
 
   def add_approval_requirement(acc, activity, action, reason) do
-    add_approval_requirement(acc, activity, action, reason, callbacks())
-  end
-
-  def add_approval_requirement(acc, activity, action, reason, callbacks) do
-    activity_id = Keyword.fetch!(callbacks, :activity_id)
-    operational_activity_context = Keyword.fetch!(callbacks, :operational_activity_context)
-
     requirement =
       %{
         "schema_contract" => "approval_requirement.v1",
-        "activity_id" => activity_id.(activity),
+        "activity_id" => ActivityIdentity.activity_id(activity),
         "activity_type" => activity["type"],
         "requirement_type" => approval_requirement_type(action, activity),
         "action" => action,
         "reason" => reason,
-        "activity_context" => operational_activity_context.(activity)
+        "activity_context" => RepairActivityIdentity.context(activity)
       }
       |> drop_empty_activity_context()
 
@@ -168,17 +118,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairAccumulator do
   def approval_requirement_type(_action, %{"type" => "health_check"}), do: "health_check_review"
   def approval_requirement_type(_action, _activity), do: "operator_review"
 
-  defp callbacks,
-    do: [
-      activity_id: &ActivityIdentity.activity_id/1,
-      activity_timeline_id: &RepairActivityIdentity.timeline_id/1,
-      replacement_timeline_id: &replacement_timeline_id/1,
-      optional_timeline_link: &optional_timeline_link/2,
-      operational_activity_context: &RepairActivityIdentity.context/1,
-      optional_operational_activity_context: &optional_operational_activity_context/1
-    ]
-
-  defp planned_snapshot(activity, operational_activity_context) do
+  defp planned_snapshot(activity) do
     Map.take(activity, [
       "id",
       "type",
@@ -190,7 +130,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairAccumulator do
       "duration_s",
       "score"
     ])
-    |> Map.merge(operational_activity_context.(activity))
+    |> Map.merge(RepairActivityIdentity.context(activity))
   end
 
   defp drop_empty_activity_context(%{"activity_context" => context} = requirement)

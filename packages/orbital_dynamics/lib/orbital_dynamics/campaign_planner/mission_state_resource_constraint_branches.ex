@@ -1,11 +1,9 @@
 defmodule OrbitalDynamics.CampaignPlanner.MissionStateResourceConstraintBranches do
   @moduledoc false
 
-  alias OrbitalDynamics.CampaignPlanner.{
-    MissionStateResourceSources
-  }
+  alias Orbital.Artifact.Encoding
 
-  alias OrbitalDynamics.CampaignEvidence.Feedback.Normalization
+  alias OrbitalDynamics.CampaignPlanner.MissionStateResourceSources
 
   def power(mission_state, policy) do
     mission_state
@@ -30,7 +28,7 @@ defmodule OrbitalDynamics.CampaignPlanner.MissionStateResourceConstraintBranches
             "derivation_reasons" => ["power_margin_low"],
             "source_quality" => source["source_quality"]
           }
-          |> compact_map()
+          |> Encoding.compact_map()
         ],
         "metadata" => %{
           "derived_source" => mission_state_resource_source_path(mission_state, "power_margin")
@@ -64,7 +62,7 @@ defmodule OrbitalDynamics.CampaignPlanner.MissionStateResourceConstraintBranches
             "derivation_reasons" => ["thermal_margin_low"],
             "source_quality" => source["source_quality"]
           }
-          |> compact_map()
+          |> Encoding.compact_map()
         ],
         "metadata" => %{
           "derived_source" =>
@@ -152,7 +150,7 @@ defmodule OrbitalDynamics.CampaignPlanner.MissionStateResourceConstraintBranches
       "derivation_reasons" => [reason],
       "source_quality" => source["source_quality"]
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp resource_branch_id?(id) when is_binary(id) do
@@ -217,7 +215,7 @@ defmodule OrbitalDynamics.CampaignPlanner.MissionStateResourceConstraintBranches
       ]
     end)
     |> List.flatten()
-    |> Enum.map(&encode_value/1)
+    |> Enum.map(&Encoding.encode_value/1)
     |> Enum.reject(&(&1 in [nil, ""]))
     |> Enum.uniq()
     |> case do
@@ -229,23 +227,18 @@ defmodule OrbitalDynamics.CampaignPlanner.MissionStateResourceConstraintBranches
   defp mission_state_resource_margin_sources(mission_state, field) do
     MissionStateResourceSources.margin_sources(
       mission_state,
-      field,
-      mission_state_resource_source_callbacks()
+      field
     )
   end
 
   defp mission_state_resource_metric_sources(mission_state) do
-    MissionStateResourceSources.metric_sources(
-      mission_state,
-      mission_state_resource_source_callbacks()
-    )
+    MissionStateResourceSources.metric_sources(mission_state)
   end
 
   defp mission_state_resource_unavailable_sources(mission_state, field) do
     MissionStateResourceSources.unavailable_sources(
       mission_state,
-      field,
-      mission_state_resource_source_callbacks()
+      field
     )
   end
 
@@ -253,43 +246,9 @@ defmodule OrbitalDynamics.CampaignPlanner.MissionStateResourceConstraintBranches
     MissionStateResourceSources.source_path(mission_state, field)
   end
 
-  defp mission_state_resource_source_callbacks,
-    do: [
-      stringify_keys: &stringify_keys/1,
-      normalize_resource_margin_aliases: &normalize_resource_margin_aliases/1,
-      normalize_resource_availability_aliases: &normalize_resource_availability_aliases/1,
-      numeric_or_nil: &numeric_or_nil/1
-    ]
-
-  defp normalize_resource_margin_aliases(value) do
-    Normalization.normalize_resource_margin_aliases(value)
-  end
-
-  defp normalize_resource_availability_aliases(value) do
-    Normalization.normalize_resource_availability_aliases(value)
-  end
-
-  defp numeric_or_nil(nil), do: nil
-  defp numeric_or_nil(value) when is_integer(value) or is_float(value), do: value
-
-  defp numeric_or_nil(value) when is_binary(value) do
-    case Float.parse(value) do
-      {number, ""} -> number
-      _error -> nil
-    end
-  end
-
-  defp numeric_or_nil(_value), do: nil
-
-  defp compact_map(map) do
-    map
-    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
-    |> Map.new()
-  end
-
   defp branch_id_fragment(value) do
     value
-    |> encode_value()
+    |> Encoding.encode_value()
     |> to_string()
     |> String.replace(~r/[^A-Za-z0-9._:@-]+/, "_")
     |> String.trim("_")
@@ -298,26 +257,4 @@ defmodule OrbitalDynamics.CampaignPlanner.MissionStateResourceConstraintBranches
       fragment -> fragment
     end
   end
-
-  defp stringify_keys(%_struct{} = struct), do: struct |> Map.from_struct() |> stringify_keys()
-
-  defp stringify_keys(%{} = map) do
-    Map.new(map, fn {key, value} -> {encode_value(key), stringify_keys(value)} end)
-  end
-
-  defp stringify_keys(values) when is_list(values), do: Enum.map(values, &stringify_keys/1)
-  defp stringify_keys(value), do: encode_value(value)
-
-  defp encode_value(%_struct{} = struct), do: struct |> Map.from_struct() |> encode_value()
-
-  defp encode_value(%{} = map) do
-    Map.new(map, fn {key, value} -> {encode_value(key), encode_value(value)} end)
-  end
-
-  defp encode_value(values) when is_list(values), do: Enum.map(values, &encode_value/1)
-  defp encode_value(value) when is_tuple(value), do: value |> Tuple.to_list() |> encode_value()
-  defp encode_value(nil), do: nil
-  defp encode_value(value) when is_boolean(value), do: value
-  defp encode_value(value) when is_atom(value), do: Atom.to_string(value)
-  defp encode_value(value), do: value
 end

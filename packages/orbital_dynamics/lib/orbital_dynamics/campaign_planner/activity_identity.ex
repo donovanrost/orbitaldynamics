@@ -1,39 +1,25 @@
 defmodule OrbitalDynamics.CampaignPlanner.ActivityIdentity do
   @moduledoc false
 
-  alias OrbitalDynamics.CampaignPlanner.ValueEncoding
+  alias Orbital.Artifact.Encoding
 
   def same_scenario?(left, right), do: left["scenario_id"] == right["scenario_id"]
 
   def activity_id(activity) do
-    activity_id(activity, callbacks())
-  end
-
-  def activity_id(activity, callbacks) do
-    encode_value = Keyword.fetch!(callbacks, :encode_value)
-
     activity
     |> Map.fetch!("id")
-    |> encode_value.()
+    |> Encoding.encode_value()
   end
 
   def window_id(scenario_id, type, source_id, index) do
-    window_id(scenario_id, type, source_id, index, callbacks())
-  end
-
-  def window_id(scenario_id, type, source_id, index, callbacks) do
     ["window", scenario_id, type, source_id, index]
-    |> encoded_segments(callbacks)
+    |> encoded_segments()
     |> Enum.join(":")
   end
 
   def activity_id(scenario_id, type, source_id, index) do
-    activity_id(scenario_id, type, source_id, index, callbacks())
-  end
-
-  def activity_id(scenario_id, type, source_id, index, callbacks) do
     [scenario_id, type, source_id, index]
-    |> encoded_segments(callbacks)
+    |> encoded_segments()
     |> Enum.join("_")
   end
 
@@ -42,16 +28,8 @@ defmodule OrbitalDynamics.CampaignPlanner.ActivityIdentity do
       nested_ground_station_id(activity)
   end
 
-  defp encoded_segments(segments, callbacks) do
-    encode_value = Keyword.fetch!(callbacks, :encode_value)
-
-    Enum.map(segments, encode_value)
-  end
-
-  defp callbacks do
-    [
-      encode_value: &ValueEncoding.encode_value/1
-    ]
+  defp encoded_segments(segments) do
+    Enum.map(segments, &Encoding.encode_value/1)
   end
 
   defp nested_ground_station_id(activity) do

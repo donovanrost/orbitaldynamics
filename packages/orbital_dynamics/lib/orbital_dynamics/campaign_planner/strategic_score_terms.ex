@@ -16,25 +16,12 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategicScoreTerms do
         branch,
         request,
         resource_impacts,
-        feedback_adjustments,
-        callbacks \\ default_callbacks()
+        feedback_adjustments
       ) do
-    branch_approval_requirements = Keyword.fetch!(callbacks, :branch_approval_requirements)
-    candidate_score = Keyword.fetch!(callbacks, :candidate_score)
-    target_count = Keyword.fetch!(callbacks, :target_count)
-    revisit_count = Keyword.fetch!(callbacks, :revisit_count)
-    collection_latency_s = Keyword.fetch!(callbacks, :collection_latency_s)
-    downlink_completion_ratio = Keyword.fetch!(callbacks, :downlink_completion_ratio)
-    fuel_preservation_score = Keyword.fetch!(callbacks, :fuel_preservation_score)
-    schedule_stability_penalty = Keyword.fetch!(callbacks, :schedule_stability_penalty)
-    asset_balance_score = Keyword.fetch!(callbacks, :asset_balance_score)
-    priority_commitment_score = Keyword.fetch!(callbacks, :priority_commitment_score)
-    numeric_or_nil = Keyword.fetch!(callbacks, :numeric_or_nil)
-
     policy = request.strategy_policy
     activities = candidate_plan["activities"]
     repair_score_terms = Map.get(repair_result, "score_terms", %{})
-    approval_count = length(branch_approval_requirements.(repair_result, candidate_plan))
+    approval_count = length(BranchApprovalRequirements.build(repair_result, candidate_plan))
     risk_count = length(risk_indicators)
 
     contact_allocation_pressure_count =
@@ -213,33 +200,37 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategicScoreTerms do
 
     mission_value_score =
       activities
-      |> Enum.map(candidate_score)
+      |> Enum.map(&candidate_score/1)
       |> Enum.sum()
       |> Kernel.*(policy.mission_value_weight)
 
-    coverage_score = target_count.(activities) * policy.coverage_weight
-    revisit_score = revisit_count.(activities) * policy.revisit_weight
-    latency_penalty = -collection_latency_s.(activities) * policy.latency_weight
+    coverage_score = StrategyMetrics.target_count(activities) * policy.coverage_weight
+    revisit_score = StrategyMetrics.revisit_count(activities) * policy.revisit_weight
+    latency_penalty = -StrategyMetrics.collection_latency_s(activities) * policy.latency_weight
 
     downlink_completion_score =
-      downlink_completion_ratio.(activities, request) * policy.downlink_completion_weight
+      StrategyMetrics.downlink_completion_ratio(activities, request) *
+        policy.downlink_completion_weight
 
     fuel_preservation_score =
-      fuel_preservation_score.(branch, request) * policy.fuel_preservation_weight
+      fuel_preservation_score(branch, request) * policy.fuel_preservation_weight
 
     schedule_stability_penalty =
-      schedule_stability_penalty.(repair_score_terms) * policy.schedule_stability_weight
+      StrategyMetrics.schedule_stability_penalty(repair_score_terms) *
+        policy.schedule_stability_weight
 
-    asset_balance_score = asset_balance_score.(activities) * policy.asset_balance_weight
+    asset_balance_score =
+      StrategyMetrics.asset_balance_score(activities) * policy.asset_balance_weight
 
     priority_commitment_score =
-      priority_commitment_score.(activities, request) * policy.priority_commitment_weight
+      StrategyMetrics.priority_commitment_score(activities, request) *
+        policy.priority_commitment_weight
 
     resource_score =
-      numeric_or_nil.(Map.get(resource_impacts, "score_adjustment")) || 0.0
+      ScalarValues.numeric_or_nil(Map.get(resource_impacts, "score_adjustment")) || 0.0
 
     feedback_adjustment_score =
-      numeric_or_nil.(Map.get(feedback_adjustments, "score_adjustment")) || 0.0
+      ScalarValues.numeric_or_nil(Map.get(feedback_adjustments, "score_adjustment")) || 0.0
 
     contact_allocation_pressure_penalty =
       -contact_allocation_pressure_count * policy.risk_weight
@@ -494,21 +485,6 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategicScoreTerms do
       "expected_score" => expected_score
     }
   end
-
-  defp default_callbacks,
-    do: [
-      branch_approval_requirements: &BranchApprovalRequirements.build/2,
-      candidate_score: &candidate_score/1,
-      target_count: &StrategyMetrics.target_count/1,
-      revisit_count: &StrategyMetrics.revisit_count/1,
-      collection_latency_s: &StrategyMetrics.collection_latency_s/1,
-      downlink_completion_ratio: &StrategyMetrics.downlink_completion_ratio/2,
-      fuel_preservation_score: &fuel_preservation_score/2,
-      schedule_stability_penalty: &StrategyMetrics.schedule_stability_penalty/1,
-      asset_balance_score: &StrategyMetrics.asset_balance_score/1,
-      priority_commitment_score: &StrategyMetrics.priority_commitment_score/2,
-      numeric_or_nil: &ScalarValues.numeric_or_nil/1
-    ]
 
   defp candidate_score(candidate),
     do: ScalarValues.numeric_or_nil(Map.get(candidate, "score")) || 0.0

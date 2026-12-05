@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.CampaignPlanner.RepairReplacementSelection do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias OrbitalDynamics.CampaignEvidence.Families.LinkCapacity.Branches, as: LinkCapacityBranches
 
   alias OrbitalDynamics.Communications.LinkCapacity
@@ -14,8 +16,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairReplacementSelection do
     RepairPolicySemantics,
     RepairReplacementIntent,
     ResourceProjectionRisk,
-    ScalarValues,
-    ValueEncoding
+    ScalarValues
   }
 
   def candidate(activity, type, acc, context) do
@@ -36,7 +37,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairReplacementSelection do
 
   defp select(activity, intent_type, acc, context) do
     context.candidates
-    |> Enum.map(&ValueEncoding.stringify_keys/1)
+    |> Enum.map(&Encoding.stringify_keys/1)
     |> Enum.reject(&(ActivityIdentity.activity_id(&1) == ActivityIdentity.activity_id(activity)))
     |> Enum.reject(
       &MapSet.member?(context.selected_activity_ids, ActivityIdentity.activity_id(&1))

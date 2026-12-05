@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.CampaignPlanner.BranchRefreshRequestBuilder do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   def build(branch, request, defaults, inputs) do
     outputs = Map.fetch!(inputs, :outputs)
     ground_stations = Map.fetch!(inputs, :ground_stations)
@@ -28,7 +30,7 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchRefreshRequestBuilder do
         "prior_candidate_activities" => Map.fetch!(inputs, :prior_candidate_activities),
         "approval_policy" => Map.get(inputs, :approval_policy)
       }
-      |> compact_map()
+      |> Encoding.compact_map()
 
     %{
       "schema_version" => 1,
@@ -47,11 +49,5 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchRefreshRequestBuilder do
       "candidate_refresh_level" => "branch_event_derived_v1",
       "derived_from_branch_id" => branch["id"]
     })
-  end
-
-  defp compact_map(map) do
-    map
-    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
-    |> Map.new()
   end
 end

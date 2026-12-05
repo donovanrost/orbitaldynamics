@@ -36,21 +36,20 @@ defmodule OrbitalDynamics.CampaignPlanner.ReviewSourceReports do
   def prior_plan_operational_timeline_reports(prior_plan),
     do: SourceEntries.prior_plan(:operational_timeline, prior_plan)
 
-  defdelegate command_window_source_metadata(reports_with_sources, feedback_rows, opts),
+  defdelegate command_window_source_metadata(reports_with_sources, feedback_rows),
     to: SourceMetadata
 
   defdelegate maneuver_review_source_metadata(
                 reports_with_sources,
                 feedback_rows,
                 source_rows,
-                extra_metadata,
-                opts
+                extra_metadata
               ),
               to: SourceMetadata
 
-  defdelegate operational_timeline_source_metadata(reports_with_sources, feedback_rows, opts),
+  defdelegate operational_timeline_source_metadata(reports_with_sources, feedback_rows),
     to: SourceMetadata
 
-  defdelegate timeline_feedback_source_metadata(reports_with_sources, opts), to: SourceMetadata
+  defdelegate timeline_feedback_source_metadata(reports_with_sources), to: SourceMetadata
   defdelegate timeline_feedback_report_row_count(report), to: SourceMetadata
 end

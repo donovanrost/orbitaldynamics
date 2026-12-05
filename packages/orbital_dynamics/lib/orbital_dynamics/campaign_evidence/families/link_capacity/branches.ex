@@ -9,6 +9,8 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.LinkCapacity.Branches do
   contacts, windows and sources of a row are found stays here.
   """
 
+  alias Orbital.Lineage.Branch
+
   alias Orbital.Artifact.Encoding
   alias Orbital.Lineage.{Branch, Rows}
   alias OrbitalDynamics.CampaignEvidence.Families.ContactAllocation
@@ -16,8 +18,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.LinkCapacity.Branches do
   alias OrbitalDynamics.CampaignPlanner.{
     ActivityTiming,
     DownlinkActivityNormalization,
-    ScalarValues,
-    ValueEncoding
+    ScalarValues
   }
 
   @normal_custody ["confirmed", "acknowledged", "delivered", "nominal"]
@@ -34,7 +35,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.LinkCapacity.Branches do
   @doc "The branch declaration (see `Orbital.Lineage.Branch`)."
   def branch_declaration do
     %{
-      fragment: &ValueEncoding.branch_id_fragment/1,
+      fragment: &Branch.fragment/1,
       id: {"derived_link_capacity_pressure_", [{:fun, &station_id/1}]},
       label: {"Derived link capacity pressure ", {:fun, &station_id/1}},
       metadata: [
@@ -200,7 +201,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.LinkCapacity.Branches do
         downlink_requirement_status actual_downlink_requirement_status
         downlink_completion_source
       ),
-      compact: &ValueEncoding.compact_map/1
+      compact: &Encoding.compact_map/1
     }
   end
 
@@ -245,7 +246,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.LinkCapacity.Branches do
       ],
       passthrough:
         ~w(route_id source_spacecraft_id ground_downlink_contact_id custody_status latency_status risk_status),
-      compact: &ValueEncoding.compact_map/1
+      compact: &Encoding.compact_map/1
     }
   end
 

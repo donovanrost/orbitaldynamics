@@ -1,41 +1,28 @@
 defmodule OrbitalDynamics.CampaignPlanner.DirectOperationalFeedback do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias OrbitalDynamics.CampaignEvidence.Feedback.TrustBoundaries
 
   alias OrbitalDynamics.CampaignPlanner.SourceEntries
 
-  alias OrbitalDynamics.CampaignPlanner.{
-    ValueEncoding
-  }
-
   alias OrbitalDynamics.CampaignEvidence.Feedback.Normalization
 
-  def prior_plan_feedback(prior_plan), do: prior_plan_feedback(prior_plan, default_callbacks())
-
-  def prior_plan_feedback(prior_plan, callbacks) do
+  def prior_plan_feedback(prior_plan) do
     prior_plan
-    |> prior_plan_sources(callbacks)
-    |> feedback_from_sources(callbacks)
+    |> prior_plan_sources()
+    |> feedback_from_sources()
   end
 
-  def prior_plan_metadata(prior_plan), do: prior_plan_metadata(prior_plan, default_callbacks())
-
-  def prior_plan_metadata(prior_plan, callbacks) do
+  def prior_plan_metadata(prior_plan) do
     prior_plan
-    |> prior_plan_sources(callbacks)
-    |> metadata_from_sources(callbacks)
+    |> prior_plan_sources()
+    |> metadata_from_sources()
   end
 
-  def prior_plan_sources(prior_plan), do: prior_plan_sources(prior_plan, default_callbacks())
-
-  def prior_plan_sources(prior_plan, callbacks) do
-    stringify_keys = Keyword.fetch!(callbacks, :stringify_keys)
-
-    result_artifacts_with_source =
-      Keyword.fetch!(callbacks, :prior_plan_result_artifacts_with_source)
-
-    prior_plan = stringify_keys.(prior_plan || %{})
+  def prior_plan_sources(prior_plan) do
+    prior_plan = Encoding.stringify_keys(prior_plan || %{})
 
     direct_sources =
       case Map.fetch(prior_plan, "operational_feedback") do
@@ -45,7 +32,7 @@ defmodule OrbitalDynamics.CampaignPlanner.DirectOperationalFeedback do
 
     result_artifact_sources =
       prior_plan
-      |> result_artifacts_with_source.()
+      |> prior_plan_result_artifacts_with_source()
       |> Enum.flat_map(fn {artifact, source_path} ->
         case Map.fetch(artifact, "operational_feedback") do
           {:ok, feedback} -> [{feedback, "#{source_path}.operational_feedback"}]
@@ -56,34 +43,20 @@ defmodule OrbitalDynamics.CampaignPlanner.DirectOperationalFeedback do
     direct_sources ++ result_artifact_sources
   end
 
-  def mission_state_feedback(mission_state),
-    do: mission_state_feedback(mission_state, default_callbacks())
-
-  def mission_state_feedback(mission_state, callbacks) do
+  def mission_state_feedback(mission_state) do
     mission_state
-    |> mission_state_sources(callbacks)
-    |> feedback_from_sources(callbacks)
+    |> mission_state_sources()
+    |> feedback_from_sources()
   end
 
-  def mission_state_metadata(mission_state),
-    do: mission_state_metadata(mission_state, default_callbacks())
-
-  def mission_state_metadata(mission_state, callbacks) do
+  def mission_state_metadata(mission_state) do
     mission_state
-    |> mission_state_sources(callbacks)
-    |> metadata_from_sources(callbacks)
+    |> mission_state_sources()
+    |> metadata_from_sources()
   end
 
-  def mission_state_sources(mission_state),
-    do: mission_state_sources(mission_state, default_callbacks())
-
-  def mission_state_sources(mission_state, callbacks) do
-    stringify_keys = Keyword.fetch!(callbacks, :stringify_keys)
-
-    result_artifacts_with_source =
-      Keyword.fetch!(callbacks, :mission_state_result_artifacts_with_source)
-
-    mission_state = stringify_keys.(mission_state || %{})
+  def mission_state_sources(mission_state) do
+    mission_state = Encoding.stringify_keys(mission_state || %{})
 
     direct_sources =
       case Map.fetch(mission_state, "operational_feedback") do
@@ -102,7 +75,7 @@ defmodule OrbitalDynamics.CampaignPlanner.DirectOperationalFeedback do
 
     result_artifact_sources =
       mission_state
-      |> result_artifacts_with_source.()
+      |> mission_state_result_artifacts_with_source()
       |> Enum.flat_map(fn {artifact, source_path} ->
         case Map.fetch(artifact, "operational_feedback") do
           {:ok, feedback} -> [{feedback, "#{source_path}.operational_feedback"}]
@@ -113,9 +86,7 @@ defmodule OrbitalDynamics.CampaignPlanner.DirectOperationalFeedback do
     direct_sources ++ result_artifact_sources
   end
 
-  defp feedback_from_sources(sources, callbacks) do
-    merge_operational_feedback = Keyword.fetch!(callbacks, :merge_operational_feedback)
-
+  defp feedback_from_sources(sources) do
     sources
     |> Enum.filter(fn {feedback, _source_path} -> is_map(feedback) end)
     |> Enum.map(fn {feedback, _source_path} -> feedback end)
@@ -127,21 +98,12 @@ defmodule OrbitalDynamics.CampaignPlanner.DirectOperationalFeedback do
 
       feedback_maps ->
         Enum.reduce(feedback_maps, Normalization.normalize(%{}), fn feedback, merged ->
-          merge_operational_feedback.(merged, feedback)
+          Normalization.merge(merged, feedback)
         end)
     end
   end
 
-  defp metadata_from_sources(sources, callbacks) do
-    compact_map = Keyword.fetch!(callbacks, :compact_map)
-    trust_boundary_summary = Keyword.fetch!(callbacks, :trust_boundary_summary)
-
-    inferred_feedback_trust_boundaries =
-      Keyword.fetch!(callbacks, :inferred_feedback_trust_boundaries)
-
-    merge_feedback_trust_boundary_maps =
-      Keyword.fetch!(callbacks, :merge_feedback_trust_boundary_maps)
-
+  defp metadata_from_sources(sources) do
     source_paths =
       sources
       |> Enum.map(fn {_feedback, source_path} -> source_path end)
@@ -155,7 +117,7 @@ defmodule OrbitalDynamics.CampaignPlanner.DirectOperationalFeedback do
     trust_boundaries =
       feedback_maps
       |> Enum.flat_map(fn feedback ->
-        summary = trust_boundary_summary.(feedback)
+        summary = TrustBoundaries.source_summary(feedback)
         summary |> Map.get("trust_boundaries") |> List.wrap()
       end)
       |> Enum.uniq()
@@ -164,14 +126,14 @@ defmodule OrbitalDynamics.CampaignPlanner.DirectOperationalFeedback do
     feedback_trust_boundaries =
       feedback_maps
       |> Enum.flat_map(fn feedback ->
-        summary = trust_boundary_summary.(feedback)
+        summary = TrustBoundaries.source_summary(feedback)
 
         [
           Map.get(summary, "feedback_trust_boundaries"),
-          inferred_feedback_trust_boundaries.(feedback)
+          TrustBoundaries.inferred_boundaries(feedback)
         ]
       end)
-      |> merge_feedback_trust_boundary_maps.()
+      |> TrustBoundaries.merge_maps()
       |> case do
         boundaries when boundaries == %{} -> nil
         boundaries -> boundaries
@@ -183,20 +145,7 @@ defmodule OrbitalDynamics.CampaignPlanner.DirectOperationalFeedback do
       "trust_boundaries" => if(trust_boundaries == [], do: nil, else: trust_boundaries),
       "feedback_trust_boundaries" => feedback_trust_boundaries
     }
-    |> compact_map.()
-  end
-
-  defp default_callbacks do
-    [
-      stringify_keys: &ValueEncoding.stringify_keys/1,
-      compact_map: &ValueEncoding.compact_map/1,
-      merge_operational_feedback: &Normalization.merge/2,
-      prior_plan_result_artifacts_with_source: &prior_plan_result_artifacts_with_source/1,
-      mission_state_result_artifacts_with_source: &mission_state_result_artifacts_with_source/1,
-      trust_boundary_summary: &TrustBoundaries.source_summary/1,
-      inferred_feedback_trust_boundaries: &TrustBoundaries.inferred_boundaries/1,
-      merge_feedback_trust_boundary_maps: &TrustBoundaries.merge_maps/1
-    ]
+    |> Encoding.compact_map()
   end
 
   defp prior_plan_result_artifacts_with_source(prior_plan) do

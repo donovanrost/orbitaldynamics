@@ -5,7 +5,6 @@ defmodule OrbitalDynamics.CampaignPlanner.ScoreTermIdentifiers do
 
   alias OrbitalDynamics.CampaignPlanner.ObjectivePressureContexts
   alias OrbitalDynamics.CampaignPlanner.ScalarValues
-  alias OrbitalDynamics.CampaignPlanner.ValueEncoding
 
   def entity_id(%{} = entity, keys) do
     entity = Encoding.stringify_keys(entity)
@@ -26,7 +25,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ScoreTermIdentifiers do
     [Map.get(target, "target_id") || Map.get(target, "id")]
   end
 
-  def target_ids(value), do: [encode_value(value)]
+  def target_ids(value), do: [Encoding.encode_value(value)]
 
   def first_stable_activity_id(values) do
     values
@@ -51,7 +50,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ScoreTermIdentifiers do
     ]
   end
 
-  def activity_id_values(value), do: [encode_value(value)]
+  def activity_id_values(value), do: [Encoding.encode_value(value)]
 
   def source_activity_ids(row) do
     [
@@ -263,7 +262,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ScoreTermIdentifiers do
     [product["product_id"] || product["data_product_id"] || product["id"]]
   end
 
-  def product_id_values(value), do: [encode_value(value)]
+  def product_id_values(value), do: [Encoding.encode_value(value)]
 
   def stable_id_values(values, keys) do
     values
@@ -285,7 +284,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ScoreTermIdentifiers do
     Enum.map(keys, &Map.get(entity, &1))
   end
 
-  def stable_id_values_from_value(value, _keys), do: [encode_value(value)]
+  def stable_id_values_from_value(value, _keys), do: [Encoding.encode_value(value)]
 
   defp stable_activity_ids(values) do
     values
@@ -367,13 +366,9 @@ defmodule OrbitalDynamics.CampaignPlanner.ScoreTermIdentifiers do
   end
 
   defp objective_pressure_entity_id(%{} = entity, keys), do: entity_id(entity, keys)
-  defp objective_pressure_entity_id(value, _keys), do: ValueEncoding.encode_value(value)
+  defp objective_pressure_entity_id(value, _keys), do: Encoding.encode_value(value)
 
   defp stable_id_string?(value) do
     ScalarValues.stable_id_string?(value)
-  end
-
-  defp encode_value(value) do
-    Encoding.encode_value(value)
   end
 end

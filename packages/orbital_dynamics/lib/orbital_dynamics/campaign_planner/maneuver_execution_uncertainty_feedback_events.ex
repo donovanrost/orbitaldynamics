@@ -1,26 +1,13 @@
 defmodule OrbitalDynamics.CampaignPlanner.ManeuverExecutionUncertaintyFeedbackEvents do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias OrbitalDynamics.CampaignEvidence.Feedback.TrustBoundaries
 
-  alias OrbitalDynamics.CampaignPlanner.{
-    OperationalFeedbackPlanningContext,
-    ValueEncoding
-  }
+  alias OrbitalDynamics.CampaignPlanner.OperationalFeedbackPlanningContext
 
   def events(feedback, maneuver_activities, policy, horizon_end_s, trust_boundary)
-      when is_map(feedback) do
-    events(
-      feedback,
-      maneuver_activities,
-      policy,
-      horizon_end_s,
-      trust_boundary,
-      callbacks()
-    )
-  end
-
-  def events(feedback, maneuver_activities, policy, horizon_end_s, trust_boundary, callbacks)
       when is_map(feedback) do
     feedback
     |> Enum.flat_map(fn
@@ -34,8 +21,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ManeuverExecutionUncertaintyFeedbackEv
               "default",
               policy,
               horizon_end_s,
-              trust_boundary,
-              callbacks
+              trust_boundary
             )
           end)
         else
@@ -45,17 +31,16 @@ defmodule OrbitalDynamics.CampaignPlanner.ManeuverExecutionUncertaintyFeedbackEv
       {feedback_key, %{} = uncertainty} ->
         if relevant?(uncertainty, policy) do
           maneuver_activities
-          |> Enum.filter(&(feedback_key in maneuver_feedback_keys(&1, callbacks)))
+          |> Enum.filter(&(feedback_key in maneuver_feedback_keys(&1)))
           |> Enum.map(fn activity ->
             event(
               activity,
               uncertainty,
-              maneuver_feedback_scope(activity, feedback_key, callbacks),
+              maneuver_feedback_scope(activity, feedback_key),
               feedback_key,
               policy,
               horizon_end_s,
-              trust_boundary,
-              callbacks
+              trust_boundary
             )
           end)
         else
@@ -93,8 +78,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ManeuverExecutionUncertaintyFeedbackEv
          feedback_key,
          policy,
          horizon_end_s,
-         trust_boundary,
-         callbacks
+         trust_boundary
        ) do
     %{
       "type" => "maneuver_execution_uncertainty_feedback",
@@ -118,47 +102,21 @@ defmodule OrbitalDynamics.CampaignPlanner.ManeuverExecutionUncertaintyFeedbackEv
         feedback_event_trust_boundary(
           trust_boundary,
           "maneuver_execution_uncertainty",
-          feedback_key || "default",
-          callbacks
+          feedback_key || "default"
         )
     }
-    |> compact_map(callbacks)
+    |> Encoding.compact_map()
   end
 
-  defp maneuver_feedback_keys(activity, callbacks) do
-    callbacks
-    |> Keyword.fetch!(:maneuver_feedback_keys)
-    |> then(& &1.(activity))
+  defp maneuver_feedback_keys(activity) do
+    OperationalFeedbackPlanningContext.maneuver_feedback_keys(activity)
   end
 
-  defp maneuver_feedback_scope(activity, feedback_key, callbacks) do
-    callbacks
-    |> Keyword.fetch!(:maneuver_feedback_scope)
-    |> then(& &1.(activity, feedback_key))
-  end
-
-  defp compact_map(map, callbacks) do
-    callbacks
-    |> Keyword.fetch!(:compact_map)
-    |> then(& &1.(map))
-  end
-
-  defp feedback_event_trust_boundary(trust_boundary, field, key, callbacks) do
-    callbacks
-    |> Keyword.fetch!(:feedback_event_trust_boundary)
-    |> then(& &1.(trust_boundary, field, key))
+  defp maneuver_feedback_scope(activity, feedback_key) do
+    OperationalFeedbackPlanningContext.maneuver_feedback_scope(activity, feedback_key)
   end
 
   defp feedback_event_trust_boundary(trust_boundary, field, key) do
     TrustBoundaries.event_boundary(trust_boundary, field, key)
-  end
-
-  defp callbacks do
-    [
-      compact_map: &ValueEncoding.compact_map/1,
-      feedback_event_trust_boundary: &feedback_event_trust_boundary/3,
-      maneuver_feedback_keys: &OperationalFeedbackPlanningContext.maneuver_feedback_keys/1,
-      maneuver_feedback_scope: &OperationalFeedbackPlanningContext.maneuver_feedback_scope/2
-    ]
   end
 end

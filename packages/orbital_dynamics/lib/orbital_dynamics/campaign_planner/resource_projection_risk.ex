@@ -1,6 +1,10 @@
 defmodule OrbitalDynamics.CampaignPlanner.ResourceProjectionRisk do
   @moduledoc false
 
+  alias OrbitalDynamics.CampaignPlanner.ScalarValues
+
+  alias Orbital.Artifact.Encoding
+
   def risk_indicators(%{"projected_resources" => rows}) when is_list(rows) do
     rows
     |> Enum.flat_map(fn row ->
@@ -62,7 +66,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ResourceProjectionRisk do
           "first_resource_pressure_station_calendar_directions" =>
             pressure["station_calendar_directions"]
         }
-        |> compact_map()
+        |> Encoding.compact_map()
 
       _value ->
         nil
@@ -71,7 +75,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ResourceProjectionRisk do
 
   defp resource_projection_thermal_margin_risk(row) do
     pressure_types = row |> Map.get("resource_pressure_types", []) |> List.wrap()
-    thermal_margin = numeric_or_nil(row["thermal_margin_c"])
+    thermal_margin = ScalarValues.numeric_or_nil(row["thermal_margin_c"])
 
     cond do
       is_number(thermal_margin) and thermal_margin < 0.0 ->
@@ -86,7 +90,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ResourceProjectionRisk do
           "resource_pressure_status" => row["resource_pressure_status"],
           "resource_pressure_types" => row["resource_pressure_types"]
         }
-        |> compact_map()
+        |> Encoding.compact_map()
 
       "thermal_margin_below_limit" in pressure_types ->
         %{
@@ -98,7 +102,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ResourceProjectionRisk do
           "resource_pressure_status" => row["resource_pressure_status"],
           "resource_pressure_types" => row["resource_pressure_types"]
         }
-        |> compact_map()
+        |> Encoding.compact_map()
 
       true ->
         nil
@@ -116,7 +120,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ResourceProjectionRisk do
       "resource_pressure_status" => row["resource_pressure_status"],
       "resource_pressure_types" => row["resource_pressure_types"]
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp resource_projection_spacecraft_unavailable_risk(_row), do: nil
@@ -163,7 +167,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ResourceProjectionRisk do
         "first_resource_pressure_station_calendar_directions" =>
           pressure["station_calendar_directions"]
       }
-      |> compact_map()
+      |> Encoding.compact_map()
     end)
   end
 
@@ -331,58 +335,20 @@ defmodule OrbitalDynamics.CampaignPlanner.ResourceProjectionRisk do
 
   defp positive_number?(value), do: is_number(value) and value > 0.0
 
-  defp numeric_or_nil(nil), do: nil
-  defp numeric_or_nil(value) when is_integer(value) or is_float(value), do: value
-
-  defp numeric_or_nil(value) when is_binary(value) do
-    case Float.parse(value) do
-      {number, ""} -> number
-      _error -> nil
-    end
-  end
-
-  defp numeric_or_nil(_value), do: nil
-
-  defp compact_map(map) do
-    map
-    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
-    |> Map.new()
-  end
-
   defp normalize_incompatible_activity_types(values) when is_list(values) do
     values
-    |> Enum.map(&encode_value/1)
+    |> Enum.map(&Encoding.encode_value/1)
     |> Enum.reject(&(&1 in [nil, ""]))
     |> Enum.uniq()
     |> Enum.sort()
   end
 
   defp normalize_incompatible_activity_types(value) when is_binary(value) or is_atom(value) do
-    case encode_value(value) do
+    case Encoding.encode_value(value) do
       value when value in [nil, ""] -> ["observe"]
       value -> [value]
     end
   end
 
   defp normalize_incompatible_activity_types(_values), do: ["observe"]
-
-  defp encode_value(%_{} = struct), do: struct |> Map.from_struct() |> encode_value()
-
-  defp encode_value(%{} = map) do
-    Map.new(map, fn {key, value} -> {encode_value(key), encode_value(value)} end)
-  end
-
-  defp encode_value(values) when is_list(values) do
-    if Keyword.keyword?(values) do
-      Map.new(values, fn {key, value} -> {encode_value(key), encode_value(value)} end)
-    else
-      Enum.map(values, &encode_value/1)
-    end
-  end
-
-  defp encode_value(value) when is_tuple(value), do: value |> Tuple.to_list() |> encode_value()
-  defp encode_value(nil), do: nil
-  defp encode_value(value) when is_boolean(value), do: value
-  defp encode_value(value) when is_atom(value), do: Atom.to_string(value)
-  defp encode_value(value), do: value
 end

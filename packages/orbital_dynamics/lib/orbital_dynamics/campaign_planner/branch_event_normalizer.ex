@@ -1,6 +1,10 @@
 defmodule OrbitalDynamics.CampaignPlanner.BranchEventNormalizer do
   @moduledoc false
 
+  alias OrbitalDynamics.CampaignPlanner.ScalarValues
+
+  alias Orbital.Artifact.Encoding
+
   def normalize_event(event) do
     event
     |> normalize_branch_event_lineage()
@@ -18,7 +22,7 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchEventNormalizer do
 
   defp normalize_branch_event_lineage(event) do
     source_branch_id =
-      case encode_value(Map.get(event, "source_branch_id")) do
+      case Encoding.encode_value(Map.get(event, "source_branch_id")) do
         value when value in [nil, ""] -> nil
         value -> value
       end
@@ -28,7 +32,7 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchEventNormalizer do
       |> Map.get("source_branch_ids", [])
       |> List.wrap()
       |> Kernel.++(List.wrap(source_branch_id))
-      |> Enum.map(&encode_value/1)
+      |> Enum.map(&Encoding.encode_value/1)
       |> Enum.filter(&(is_binary(&1) and &1 != ""))
       |> Enum.uniq()
       |> Enum.sort()
@@ -50,7 +54,7 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchEventNormalizer do
     trust_boundary =
       event
       |> branch_event_trust_boundary()
-      |> encode_value()
+      |> Encoding.encode_value()
 
     case trust_boundary do
       value when is_binary(value) and value != "" -> Map.put(event, "trust_boundary", value)
@@ -95,7 +99,7 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchEventNormalizer do
       "reservation_id"
     ]
     |> Enum.reduce(event, fn field, acc ->
-      case encode_value(Map.get(acc, field)) do
+      case Encoding.encode_value(Map.get(acc, field)) do
         value when is_binary(value) and value != "" -> Map.put(acc, field, value)
         _value -> Map.delete(acc, field)
       end
@@ -118,7 +122,7 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchEventNormalizer do
       "source_event_type"
     ]
     |> Enum.reduce(event, fn field, acc ->
-      case encode_value(Map.get(acc, field)) do
+      case Encoding.encode_value(Map.get(acc, field)) do
         value when is_binary(value) and value != "" -> Map.put(acc, field, value)
         _value -> Map.delete(acc, field)
       end
@@ -166,7 +170,7 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchEventNormalizer do
   defp normalize_branch_event_identity_list(values) do
     values
     |> List.wrap()
-    |> Enum.map(&encode_value/1)
+    |> Enum.map(&Encoding.encode_value/1)
     |> Enum.filter(&(is_binary(&1) and &1 != ""))
     |> Enum.uniq()
   end
@@ -183,8 +187,8 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchEventNormalizer do
 
   defp normalize_branch_event_time_field(event, canonical_field, alias_field) do
     value =
-      numeric_or_nil(Map.get(event, canonical_field)) ||
-        numeric_or_nil(Map.get(event, alias_field))
+      ScalarValues.numeric_or_nil(Map.get(event, canonical_field)) ||
+        ScalarValues.numeric_or_nil(Map.get(event, alias_field))
 
     event = Map.delete(event, alias_field)
 
@@ -258,7 +262,7 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchEventNormalizer do
       "blur_score"
     ]
     |> Enum.reduce(event, fn field, acc ->
-      case numeric_or_nil(Map.get(acc, field)) do
+      case ScalarValues.numeric_or_nil(Map.get(acc, field)) do
         value when is_number(value) and value >= 0.0 and value <= 1.0 ->
           Map.put(acc, field, value)
 
@@ -296,7 +300,7 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchEventNormalizer do
     end)
     |> Map.update("invalid_branch_event_values", %{field => value}, fn values ->
       values
-      |> stringify_keys()
+      |> Encoding.stringify_keys()
       |> Map.put(field, value)
     end)
   end
@@ -345,14 +349,14 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchEventNormalizer do
   end
 
   defp normalize_branch_event_number(event, field) do
-    case numeric_or_nil(Map.get(event, field)) do
+    case ScalarValues.numeric_or_nil(Map.get(event, field)) do
       value when is_number(value) -> Map.put(event, field, value)
       _value -> Map.delete(event, field)
     end
   end
 
   defp normalize_branch_event_nonnegative_number(event, field) do
-    case numeric_or_nil(Map.get(event, field)) do
+    case ScalarValues.numeric_or_nil(Map.get(event, field)) do
       value when is_number(value) and value >= 0.0 ->
         Map.put(event, field, value)
 
@@ -368,14 +372,14 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchEventNormalizer do
 
   defp branch_event_trust_boundary(%{} = event) do
     [Map.get(event, "trust_boundary"), get_in(event, ["provenance", "trust_boundary"])]
-    |> Enum.map(&encode_value/1)
+    |> Enum.map(&Encoding.encode_value/1)
     |> Enum.find(&(is_binary(&1) and &1 != ""))
   end
 
   defp branch_event_trust_boundary(_event), do: nil
 
   def ground_station_id(event) do
-    case encode_value(
+    case Encoding.encode_value(
            Map.get(event, "ground_station_id") || Map.get(event, "station_id") ||
              nested_ground_station_id(event)
          ) do
@@ -420,45 +424,4 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchEventNormalizer do
   end
 
   defp json_boolean_value(_value), do: nil
-
-  defp numeric_or_nil(nil), do: nil
-  defp numeric_or_nil(value) when is_integer(value) or is_float(value), do: value
-
-  defp numeric_or_nil(value) when is_binary(value) do
-    case Float.parse(value) do
-      {number, ""} -> number
-      _error -> nil
-    end
-  end
-
-  defp numeric_or_nil(_value), do: nil
-
-  defp stringify_keys(%_struct{} = struct), do: struct |> Map.from_struct() |> stringify_keys()
-
-  defp stringify_keys(%{} = map) do
-    Map.new(map, fn {key, value} -> {encode_value(key), stringify_keys(value)} end)
-  end
-
-  defp stringify_keys(values) when is_list(values), do: Enum.map(values, &stringify_keys/1)
-  defp stringify_keys(value), do: encode_value(value)
-
-  defp encode_value(%_{} = struct), do: struct |> Map.from_struct() |> encode_value()
-
-  defp encode_value(%{} = map) do
-    Map.new(map, fn {key, value} -> {encode_value(key), encode_value(value)} end)
-  end
-
-  defp encode_value(values) when is_list(values) do
-    if Keyword.keyword?(values) do
-      Map.new(values, fn {key, value} -> {encode_value(key), encode_value(value)} end)
-    else
-      Enum.map(values, &encode_value/1)
-    end
-  end
-
-  defp encode_value(value) when is_tuple(value), do: value |> Tuple.to_list() |> encode_value()
-  defp encode_value(nil), do: nil
-  defp encode_value(value) when is_boolean(value), do: value
-  defp encode_value(value) when is_atom(value), do: Atom.to_string(value)
-  defp encode_value(value), do: value
 end

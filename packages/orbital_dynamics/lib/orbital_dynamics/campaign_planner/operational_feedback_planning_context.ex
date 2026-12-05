@@ -18,7 +18,7 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalFeedbackPlanningContext do
         Map.get(mission_state, "ground_network", [])
       ]
       |> List.flatten()
-      |> Enum.map(&stringify_keys(&1))
+      |> Enum.map(&Encoding.stringify_keys(&1))
       |> Enum.map(&ground_network_station_id(&1))
 
     plan_ids =
@@ -28,7 +28,7 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalFeedbackPlanningContext do
         prior_plan_proposed_contacts(prior_plan)
       ]
       |> List.flatten()
-      |> Enum.map(&stringify_keys(&1))
+      |> Enum.map(&Encoding.stringify_keys(&1))
       |> Enum.map(&Map.get(&1, "ground_station_id"))
 
     (mission_state_ids ++ plan_ids)
@@ -40,7 +40,7 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalFeedbackPlanningContext do
   def command_activities(prior_plan) do
     prior_plan
     |> prior_plan_activities()
-    |> Enum.map(&stringify_keys(&1))
+    |> Enum.map(&Encoding.stringify_keys(&1))
     |> Enum.filter(&command_activity?(&1))
     |> sort_activities()
   end
@@ -48,7 +48,7 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalFeedbackPlanningContext do
   def maneuver_activities(prior_plan) do
     prior_plan
     |> prior_plan_activities()
-    |> Enum.map(&stringify_keys(&1))
+    |> Enum.map(&Encoding.stringify_keys(&1))
     |> Enum.filter(&maneuver_activity?(&1))
     |> sort_activities()
   end
@@ -60,7 +60,7 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalFeedbackPlanningContext do
         Map.get(mission_state, "objectives", [])
       ]
       |> List.flatten()
-      |> Enum.map(&stringify_keys(&1))
+      |> Enum.map(&Encoding.stringify_keys(&1))
       |> Enum.map(&(Map.get(&1, "target_id") || Map.get(&1, "id")))
 
     plan_target_ids =
@@ -69,7 +69,7 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalFeedbackPlanningContext do
         prior_plan_candidate_activities(prior_plan)
       ]
       |> List.flatten()
-      |> Enum.map(&stringify_keys(&1))
+      |> Enum.map(&Encoding.stringify_keys(&1))
       |> Enum.map(&Map.get(&1, "target_id"))
 
     (mission_target_ids ++ plan_target_ids)
@@ -86,12 +86,12 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalFeedbackPlanningContext do
       prior_plan_activities(prior_plan)
     ]
     |> List.flatten()
-    |> Enum.map(&stringify_keys(&1))
+    |> Enum.map(&Encoding.stringify_keys(&1))
     |> Enum.reduce(%{}, fn item, acc ->
       target_id = Map.get(item, "target_id") || Map.get(item, "id")
 
       priority =
-        numeric_or_nil(Map.get(item, "priority") || Map.get(item, "target_priority"))
+        ScalarValues.numeric_or_nil(Map.get(item, "priority") || Map.get(item, "target_priority"))
 
       if target_id in [nil, ""] or not is_number(priority) do
         acc
@@ -154,10 +154,6 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalFeedbackPlanningContext do
     end)
   end
 
-  defp stringify_keys(value) do
-    Encoding.stringify_keys(value)
-  end
-
   defp ground_network_station_id(station) do
     BranchRefreshGroundNetwork.ground_network_station_id(station)
   end
@@ -176,10 +172,6 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalFeedbackPlanningContext do
 
   defp command_activity?(activity) do
     CommandActivityClassification.command?(activity)
-  end
-
-  defp numeric_or_nil(value) do
-    ScalarValues.numeric_or_nil(value)
   end
 
   defp maneuver_activity?(activity), do: activity["type"] in ["maneuver", "impulsive_burn"]

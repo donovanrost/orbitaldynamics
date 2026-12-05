@@ -1,8 +1,6 @@
 defmodule OrbitalDynamics.CampaignPlanner.CollectionLatencySatisfaction do
   @moduledoc false
 
-  alias OrbitalDynamics.CampaignPlanner.ActivityIdentity
-  alias OrbitalDynamics.CampaignPlanner.ActivityTiming
   alias OrbitalDynamics.CampaignPlanner.DownlinkActivityNormalization
   alias OrbitalDynamics.CampaignPlanner.DownlinkActivityThroughput
   alias OrbitalDynamics.CampaignPlanner.CollectionLatencyDownlinks
@@ -105,57 +103,12 @@ defmodule OrbitalDynamics.CampaignPlanner.CollectionLatencySatisfaction do
   end
 
   defp objective_required_downlink_mb(%{} = objective) do
-    DownlinkObjectiveRequirements.required_mb(
-      objective,
-      downlink_objective_requirement_callbacks()
-    )
+    DownlinkObjectiveRequirements.required_mb(objective)
   end
 
   defp objective_required_downlink_mb(_objective), do: nil
 
-  defp downlink_objective_requirement_callbacks,
-    do: [objective_number_from_fields: &objective_number_from_fields/2]
-
-  defp objective_number_from_fields(objective, fields) do
-    Enum.find_value(fields, fn field ->
-      case numeric_or_nil(Map.get(objective, field)) do
-        value when is_number(value) -> value
-        _value -> nil
-      end
-    end)
-  end
-
   defp downlink_activity?(activity) do
-    DownlinkActivityNormalization.downlink?(
-      activity,
-      downlink_activity_normalization_callbacks()
-    )
+    DownlinkActivityNormalization.downlink?(activity)
   end
-
-  defp downlink_activity_normalization_callbacks,
-    do: [
-      activity_ground_station_id: &ActivityIdentity.ground_station_id/1,
-      activity_raw_start: &activity_raw_start/1,
-      activity_raw_end: &activity_raw_end/1
-    ]
-
-  defp activity_raw_start(activity),
-    do: ActivityTiming.activity_raw_start(activity, activity_timing_callbacks())
-
-  defp activity_raw_end(activity),
-    do: ActivityTiming.activity_raw_end(activity, activity_timing_callbacks())
-
-  defp activity_timing_callbacks, do: [numeric_or_nil: &numeric_or_nil/1]
-
-  defp numeric_or_nil(nil), do: nil
-  defp numeric_or_nil(value) when is_integer(value) or is_float(value), do: value
-
-  defp numeric_or_nil(value) when is_binary(value) do
-    case Float.parse(value) do
-      {number, ""} -> number
-      _error -> nil
-    end
-  end
-
-  defp numeric_or_nil(_value), do: nil
 end

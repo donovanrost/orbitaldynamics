@@ -1,15 +1,15 @@
 defmodule OrbitalDynamics.CampaignPlanner.StrategyPriorPlanCandidates do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias OrbitalDynamics.CampaignPlanner.SourceEntries
 
-  def normalize(prior_plan), do: normalize(prior_plan, default_callbacks())
-
-  def normalize(prior_plan, callbacks) when is_list(callbacks) do
-    prior_plan = stringify_keys(prior_plan || %{})
+  def normalize(prior_plan) do
+    prior_plan = Encoding.stringify_keys(prior_plan || %{})
 
     if v2_repair_artifact?(prior_plan) do
-      source_candidates = source_candidate_activities(prior_plan, callbacks)
+      source_candidates = source_candidate_activities(prior_plan)
 
       if source_candidates in [nil, []] do
         raise ArgumentError,
@@ -22,57 +22,41 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyPriorPlanCandidates do
     end
   end
 
-  def source_candidate_activities(prior_plan),
-    do: source_candidate_activities(prior_plan, default_callbacks())
-
-  def source_candidate_activities(prior_plan, callbacks) when is_list(callbacks) do
+  def source_candidate_activities(prior_plan) do
     candidate_activity_rows(
       prior_plan,
-      ["source_candidate_activities", "candidate_activities"],
-      callbacks
+      ["source_candidate_activities", "candidate_activities"]
     )
   end
 
-  def candidate_activities(prior_plan), do: candidate_activities(prior_plan, default_callbacks())
-
-  def candidate_activities(prior_plan, callbacks) when is_list(callbacks) do
+  def candidate_activities(prior_plan) do
     candidate_activity_rows(
       prior_plan,
-      ["candidate_activities", "source_candidate_activities"],
-      callbacks
+      ["candidate_activities", "source_candidate_activities"]
     )
   end
-
-  defp default_callbacks,
-    do: [
-      result_artifacts_with_source: &result_artifacts_with_source/1,
-      put_inherited_trust_boundary: &SourceEntries.inherit/2
-    ]
 
   defp result_artifacts_with_source(prior_plan) do
     SourceEntries.result_artifacts(prior_plan, "prior_plan")
   end
 
-  defp candidate_activity_rows(prior_plan, fields, callbacks) do
-    prior_plan = stringify_keys(prior_plan || %{})
+  defp candidate_activity_rows(prior_plan, fields) do
+    prior_plan = Encoding.stringify_keys(prior_plan || %{})
 
     case first_candidate_activity_rows(prior_plan, fields) do
-      [] -> result_artifact_candidate_activity_rows(prior_plan, fields, callbacks)
+      [] -> result_artifact_candidate_activity_rows(prior_plan, fields)
       rows -> normalize_candidate_activity_rows(rows)
     end
   end
 
-  defp result_artifact_candidate_activity_rows(prior_plan, fields, callbacks) do
-    result_artifacts_with_source = Keyword.fetch!(callbacks, :result_artifacts_with_source)
-    put_inherited_trust_boundary = Keyword.fetch!(callbacks, :put_inherited_trust_boundary)
-
+  defp result_artifact_candidate_activity_rows(prior_plan, fields) do
     prior_plan
-    |> result_artifacts_with_source.()
+    |> result_artifacts_with_source()
     |> Enum.flat_map(fn {artifact, _source_path} ->
       artifact
       |> first_candidate_activity_rows(fields)
       |> normalize_candidate_activity_rows()
-      |> Enum.map(&put_inherited_trust_boundary.(&1, artifact))
+      |> Enum.map(&SourceEntries.inherit(&1, artifact))
     end)
   end
 
@@ -92,18 +76,11 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyPriorPlanCandidates do
   defp candidate_activity_rows(_rows), do: []
 
   defp normalize_candidate_activity_rows(rows) do
-    Enum.map(rows, &stringify_keys/1)
+    Enum.map(rows, &Encoding.stringify_keys/1)
   end
 
   defp v2_repair_artifact?(prior_plan) do
     Map.get(prior_plan, "schema_version") == 2 or
       Map.get(prior_plan, "planner") == "campaign_planner.v2"
   end
-
-  defp stringify_keys(%{} = map) do
-    Map.new(map, fn {key, value} -> {to_string(key), stringify_keys(value)} end)
-  end
-
-  defp stringify_keys(values) when is_list(values), do: Enum.map(values, &stringify_keys/1)
-  defp stringify_keys(value), do: value
 end

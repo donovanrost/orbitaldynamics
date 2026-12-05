@@ -1,22 +1,22 @@
 defmodule OrbitalDynamics.CampaignPlanner.TargetObjectiveBranches do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias OrbitalDynamics.CampaignPlanner.TargetBranchIdentity
   alias OrbitalDynamics.CampaignPlanner.TargetObjectiveRealizedObservations
   alias OrbitalDynamics.CampaignPlanner.TargetObjectiveRequirements
   alias OrbitalDynamics.CampaignPlanner.TargetObjectiveSchedule
   alias OrbitalDynamics.CampaignPlanner.TargetObjectiveSelectors
 
-  def build(mission_state, prior_plan, policy), do: build(mission_state, prior_plan, policy, [])
-
-  def build(mission_state, prior_plan, policy, callbacks) do
-    scheduled_counts = scheduled_target_counts(prior_plan, mission_state, callbacks)
+  def build(mission_state, prior_plan, policy) do
+    scheduled_counts = scheduled_target_counts(prior_plan, mission_state)
 
     mission_state
-    |> objectives(prior_plan, callbacks)
+    |> objectives(prior_plan)
     |> Enum.map(fn objective ->
       planned_count =
-        scheduled_target_count(objective, prior_plan, mission_state, scheduled_counts, callbacks)
+        scheduled_target_count(objective, prior_plan, mission_state, scheduled_counts)
 
       {objective, planned_count}
     end)
@@ -32,25 +32,15 @@ defmodule OrbitalDynamics.CampaignPlanner.TargetObjectiveBranches do
     |> TargetBranchIdentity.disambiguate()
   end
 
-  defp objectives(mission_state, prior_plan, callbacks) do
+  defp objectives(mission_state, prior_plan) do
     mission_state
     |> Map.get("objectives", [])
-    |> Enum.map(&stringify_keys/1)
+    |> Enum.map(&Encoding.stringify_keys/1)
     |> Enum.reject(&TargetObjectiveSelectors.coverage_objective?/1)
     |> Enum.flat_map(&expand_target_selector_objective/1)
     |> Kernel.++(TargetObjectiveSelectors.coverage_objectives(mission_state))
-    |> Kernel.++(realized_observation_revisit_objectives(mission_state, prior_plan, callbacks))
-  end
-
-  defp realized_observation_revisit_objectives(mission_state, prior_plan, []) do
-    TargetObjectiveRealizedObservations.revisit_objectives(mission_state, prior_plan)
-  end
-
-  defp realized_observation_revisit_objectives(mission_state, prior_plan, callbacks) do
-    TargetObjectiveRealizedObservations.revisit_objectives(
-      mission_state,
-      prior_plan,
-      realized_observation_callbacks(callbacks)
+    |> Kernel.++(
+      TargetObjectiveRealizedObservations.revisit_objectives(mission_state, prior_plan)
     )
   end
 
@@ -105,11 +95,11 @@ defmodule OrbitalDynamics.CampaignPlanner.TargetObjectiveBranches do
           "derived_source" => "mission_state.objectives",
           "target_objective_branch_suffix" => TargetBranchIdentity.suffix(objective, target_id)
         }
-        |> compact_map()
+        |> Encoding.compact_map()
     }
   end
 
-  defp scheduled_target_counts(prior_plan, mission_state, _callbacks) do
+  defp scheduled_target_counts(prior_plan, mission_state) do
     TargetObjectiveSchedule.scheduled_counts(prior_plan, mission_state)
   end
 
@@ -117,8 +107,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TargetObjectiveBranches do
          objective,
          prior_plan,
          mission_state,
-         scheduled_counts,
-         _callbacks
+         scheduled_counts
        ) do
     TargetObjectiveSchedule.scheduled_count(
       objective,
@@ -127,42 +116,4 @@ defmodule OrbitalDynamics.CampaignPlanner.TargetObjectiveBranches do
       scheduled_counts
     )
   end
-
-  defp realized_observation_callbacks(callbacks),
-    do: Keyword.fetch!(callbacks, :target_objective_realized_observation_callbacks)
-
-  defp compact_map(map) do
-    map
-    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
-    |> Map.new()
-  end
-
-  defp stringify_keys(%_struct{} = struct), do: struct |> Map.from_struct() |> stringify_keys()
-
-  defp stringify_keys(%{} = map) do
-    Map.new(map, fn {key, value} -> {encode_value(key), stringify_keys(value)} end)
-  end
-
-  defp stringify_keys(values) when is_list(values), do: Enum.map(values, &stringify_keys/1)
-  defp stringify_keys(value), do: encode_value(value)
-
-  defp encode_value(%_{} = struct), do: struct |> Map.from_struct() |> encode_value()
-
-  defp encode_value(%{} = map) do
-    Map.new(map, fn {key, value} -> {encode_value(key), encode_value(value)} end)
-  end
-
-  defp encode_value(values) when is_list(values) do
-    if Keyword.keyword?(values) do
-      Map.new(values, fn {key, value} -> {encode_value(key), encode_value(value)} end)
-    else
-      Enum.map(values, &encode_value/1)
-    end
-  end
-
-  defp encode_value(value) when is_tuple(value), do: value |> Tuple.to_list() |> encode_value()
-  defp encode_value(nil), do: nil
-  defp encode_value(value) when is_boolean(value), do: value
-  defp encode_value(value) when is_atom(value), do: Atom.to_string(value)
-  defp encode_value(value), do: value
 end
