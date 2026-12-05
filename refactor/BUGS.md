@@ -249,3 +249,9 @@ Append entries in the format given in AGENT_GUIDE.md. Fixed in batches after mil
 - Cause: `resolve_activity_template/1` still called `ArtifactContract.validate(template, __MODULE__.Contract)` after C5b deleted that module; the rescue in `Contract.run/4` hid the `UndefinedFunctionError`.
 - Fix: validate through `ActivityTemplateCatalog.TemplateSpec.validate/1` (`packages/orbital_planning/lib/orbital_dynamics/activity_template_catalog.ex`).
 - Status: fixed
+
+## BUG-INT-6: CampaignContactIntentsTest fails: assumptions.downlink_rate_mb_s "must be a number"
+- Node: spec migration (campaign_plan spec; BF-2 could not reproduce it from study_results) | Tags: spec, regression
+- Symptom: test/orbital_dynamics/campaign_planner/campaign_contact_intents_test.exs:9 fails on the integration tip. A plan built with contact intents carries `assumptions.downlink_rate_mb_s` as nil or non-number, and the campaign_plan spec rejects it.
+- Fix: reproduce the plan the test builds, then compare the old validator snapshot against the spec for that field (nullable, or a producer fix).
+- Status: open (BF-3)
