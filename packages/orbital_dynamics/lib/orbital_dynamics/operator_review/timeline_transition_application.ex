@@ -1,9 +1,7 @@
 defmodule OrbitalDynamics.OperatorReview.TimelineTransitionApplication do
   @moduledoc false
 
-  alias OrbitalDynamics.OperatorReview.Capabilities
-  alias OrbitalDynamics.OperatorReview.PackageBuilder
-  alias OrbitalDynamics.OperatorReview.TimelineDiff
+  alias OrbitalDynamics.OperatorReview.{Capabilities, PackageBuilder, TimelineDiff}
 
   @schema_contract "operator_review_package.v1"
 

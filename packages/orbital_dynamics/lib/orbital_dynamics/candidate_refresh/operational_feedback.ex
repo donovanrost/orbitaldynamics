@@ -1,16 +1,18 @@
 defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedback do
   @moduledoc false
 
-  alias __MODULE__.Aggregation
-  alias __MODULE__.CommandWindowRows
-  alias __MODULE__.ManeuverReviewRows
-  alias __MODULE__.Normalization
-  alias __MODULE__.OperationalTimelineRows
-  alias __MODULE__.RealizedActivityRows
-  alias __MODULE__.ResourceRows
-  alias __MODULE__.SourceProvenance
-  alias __MODULE__.SourceTrustBoundaries
-  alias __MODULE__.TimelineDiffRows
+  alias __MODULE__.{
+    Aggregation,
+    CommandWindowRows,
+    ManeuverReviewRows,
+    Normalization,
+    OperationalTimelineRows,
+    RealizedActivityRows,
+    ResourceRows,
+    SourceProvenance,
+    SourceTrustBoundaries,
+    TimelineDiffRows
+  }
 
   def data_keys(feedback) when is_map(feedback), do: Aggregation.data_keys(feedback)
 

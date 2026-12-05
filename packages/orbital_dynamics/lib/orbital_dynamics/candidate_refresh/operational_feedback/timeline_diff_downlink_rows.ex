@@ -1,9 +1,8 @@
 defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedback.TimelineDiffDownlinkRows do
   @moduledoc false
 
-  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common.Direction
-
   alias OrbitalDynamics.CandidateRefresh.OperationalFeedback.RowValues
+  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common.Direction
 
   def timeline_diff_removed_downlink_feedback_row?(%{} = row) do
     timeline_diff_status(row) == "removed" and

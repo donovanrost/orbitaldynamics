@@ -1,20 +1,12 @@
 defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffCommandFeedbackEvents do
   @moduledoc false
 
-  alias OrbitalDynamics.CampaignPlanner.FeedbackNumericValues
-  alias OrbitalDynamics.CampaignPlanner.ProviderResultValues
-  alias OrbitalDynamics.CampaignPlanner.RealizedActivitySuccessValues
-  alias OrbitalDynamics.CampaignPlanner.ScalarValues
-  alias OrbitalDynamics.CampaignPlanner.TimelineDiffActivityFields
-  alias OrbitalDynamics.CampaignPlanner.TimelineDiffStatusTransitionFields
-
   alias OrbitalDynamics.CampaignPlanner.{
     FeedbackNumericValues,
     ProviderResultValues,
     RealizedActivitySuccessValues,
     ScalarValues,
-    TimelineDiffActivityFields,
-    TimelineDiffStatusTransitionFields
+    TimelineDiffFields
   }
 
   def pressure_row?(row) do
@@ -50,27 +42,25 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffCommandFeedbackEvents do
     %{
       "type" => "command_success_feedback",
       "activity_id" => row["source_activity_id"] || row["replacement_activity_id"],
-      "scenario_id" => TimelineDiffActivityFields.scenario_id(row),
-      "starts_at_s" => TimelineDiffActivityFields.window_start_s(row),
-      "ends_at_s" => TimelineDiffActivityFields.window_end_s(row),
+      "scenario_id" => TimelineDiffFields.scenario_id(row),
+      "starts_at_s" => TimelineDiffFields.window_start_s(row),
+      "ends_at_s" => TimelineDiffFields.window_end_s(row),
       "command_success_factor" => success_factor(row),
       "command_result" => command_result(row),
-      "realized_status" => TimelineDiffStatusTransitionFields.realized_status(row),
+      "realized_status" => TimelineDiffFields.realized_status(row),
       "source_activity_id" => row["source_activity_id"],
       "replacement_activity_id" => row["replacement_activity_id"],
-      "source_activity_ids" => TimelineDiffActivityFields.changed_source_activity_ids(row),
+      "source_activity_ids" => TimelineDiffFields.changed_source_activity_ids(row),
       "timeline_id" => row["timeline_id"],
       "diff_status" => row["diff_status"],
       "changed_fields" => row["changed_fields"],
       "required_operator_action" => row["required_operator_action"],
-      "status_transition" => TimelineDiffStatusTransitionFields.status_transition(row),
-      "transition_type" =>
-        TimelineDiffStatusTransitionFields.transition_field(row, "transition_type"),
-      "transition_category" =>
-        TimelineDiffStatusTransitionFields.transition_field(row, "transition_category"),
-      "transition_reason" => TimelineDiffStatusTransitionFields.transition_reason(row),
+      "status_transition" => TimelineDiffFields.status_transition(row),
+      "transition_type" => TimelineDiffFields.transition_field(row, "transition_type"),
+      "transition_category" => TimelineDiffFields.transition_field(row, "transition_category"),
+      "transition_reason" => TimelineDiffFields.transition_reason(row),
       "requires_operator_review" =>
-        TimelineDiffStatusTransitionFields.transition_field(
+        TimelineDiffFields.transition_field(
           row,
           "requires_operator_review"
         ),
@@ -81,7 +71,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffCommandFeedbackEvents do
       "feedback_source" => source_path,
       "feedback_scope" => "timeline_diff",
       "feedback_key" => row["source_activity_id"] || row["replacement_activity_id"],
-      "trust_boundary" => TimelineDiffActivityFields.trust_boundary(row)
+      "trust_boundary" => TimelineDiffFields.trust_boundary(row)
     }
   end
 
@@ -99,7 +89,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffCommandFeedbackEvents do
 
       _value ->
         row
-        |> TimelineDiffActivityFields.replacement_evidence()
+        |> TimelineDiffFields.replacement_evidence()
         |> RealizedActivitySuccessValues.command()
     end
   end

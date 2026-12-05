@@ -5,9 +5,8 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.TimelineDiffInteg
   # operational feedback changes they carry. Explicit report fields are used when
   # the report has no rows.
 
-  alias OrbitalDynamics.CandidateRefresh.OperationalFeedback
+  alias OrbitalDynamics.CandidateRefresh.{OperationalFeedback, ValueEncoding}
   alias OrbitalDynamics.CandidateRefresh.SourceObjectives.TimelineDiff, as: SourceObjectives
-  alias OrbitalDynamics.CandidateRefresh.ValueEncoding
 
   import OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common,
     only: [count_source_report_values: 1, numeric_report_count: 2, source_rows: 1]

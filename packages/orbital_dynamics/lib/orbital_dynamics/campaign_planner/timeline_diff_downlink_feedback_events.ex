@@ -2,17 +2,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffDownlinkFeedbackEvents do
   @moduledoc false
 
   alias Orbital.Artifact.Encoding
-
-  alias OrbitalDynamics.CampaignPlanner.ScalarValues
-  alias OrbitalDynamics.CampaignPlanner.TimelineDiffActivityFields
-  alias OrbitalDynamics.CampaignPlanner.TimelineDiffStatusTransitionFields
-
-  alias OrbitalDynamics.CampaignPlanner.{
-    ScalarValues,
-    TimelineDiffActivityFields,
-    TimelineDiffStatusTransitionFields,
-    ValueEncoding
-  }
+  alias OrbitalDynamics.CampaignPlanner.{ScalarValues, TimelineDiffFields}
 
   def pressure_row?(row) do
     row["diff_status"] == "changed" and downlink?(row) and gap?(row)
@@ -62,12 +52,12 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffDownlinkFeedbackEvents do
 
     %{
       "type" => "downlink_completion_gap",
-      "scenario_id" => TimelineDiffActivityFields.scenario_id(row),
-      "ground_station_id" => TimelineDiffActivityFields.ground_station_id(row),
-      "starts_at_s" => TimelineDiffActivityFields.window_start_s(row),
-      "ends_at_s" => TimelineDiffActivityFields.window_end_s(row),
-      "required_contacts" => TimelineDiffActivityFields.required_contacts(row),
-      "planned_contacts" => TimelineDiffActivityFields.planned_contacts(row),
+      "scenario_id" => TimelineDiffFields.scenario_id(row),
+      "ground_station_id" => TimelineDiffFields.ground_station_id(row),
+      "starts_at_s" => TimelineDiffFields.window_start_s(row),
+      "ends_at_s" => TimelineDiffFields.window_end_s(row),
+      "required_contacts" => TimelineDiffFields.required_contacts(row),
+      "planned_contacts" => TimelineDiffFields.planned_contacts(row),
       "required_downlink_mb" => required_downlink_mb,
       "planned_downlink_mb" => planned_downlink_mb,
       "downlink_shortfall_mb" => shortfall,
@@ -75,19 +65,17 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffDownlinkFeedbackEvents do
       "downlink_completion_sources" => completion_sources(row),
       "source_activity_id" => row["source_activity_id"],
       "replacement_activity_id" => row["replacement_activity_id"],
-      "source_activity_ids" => TimelineDiffActivityFields.changed_source_activity_ids(row),
+      "source_activity_ids" => TimelineDiffFields.changed_source_activity_ids(row),
       "timeline_id" => row["timeline_id"],
       "diff_status" => row["diff_status"],
       "changed_fields" => row["changed_fields"],
       "required_operator_action" => row["required_operator_action"],
-      "status_transition" => TimelineDiffStatusTransitionFields.status_transition(row),
-      "transition_type" =>
-        TimelineDiffStatusTransitionFields.transition_field(row, "transition_type"),
-      "transition_category" =>
-        TimelineDiffStatusTransitionFields.transition_field(row, "transition_category"),
-      "transition_reason" => TimelineDiffStatusTransitionFields.transition_reason(row),
+      "status_transition" => TimelineDiffFields.status_transition(row),
+      "transition_type" => TimelineDiffFields.transition_field(row, "transition_type"),
+      "transition_category" => TimelineDiffFields.transition_field(row, "transition_category"),
+      "transition_reason" => TimelineDiffFields.transition_reason(row),
       "requires_operator_review" =>
-        TimelineDiffStatusTransitionFields.transition_field(
+        TimelineDiffFields.transition_field(
           row,
           "requires_operator_review"
         ),
@@ -97,7 +85,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffDownlinkFeedbackEvents do
       ],
       "feedback_source" => source_path,
       "feedback_scope" => "timeline_diff",
-      "trust_boundary" => TimelineDiffActivityFields.trust_boundary(row)
+      "trust_boundary" => TimelineDiffFields.trust_boundary(row)
     }
   end
 

@@ -1,24 +1,26 @@
 defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffPressureEvents do
-  @moduledoc false
+  @moduledoc """
+  Derives pressure events and branches from timeline-diff review rows.
+  """
 
   alias Orbital.Artifact.Encoding
 
-  alias OrbitalDynamics.CampaignPlanner.ScalarValues
-  alias OrbitalDynamics.CampaignPlanner.TimelineDiffCollectionLatencyEvents
-  alias OrbitalDynamics.CampaignPlanner.TimelineDiffCommandFeedbackEvents
-  alias OrbitalDynamics.CampaignPlanner.TimelineDiffContactFeedbackEvents
-  alias OrbitalDynamics.CampaignPlanner.TimelineDiffDownlinkFeedbackEvents
-  alias OrbitalDynamics.CampaignPlanner.TimelineDiffManeuverFeedbackEvents
-  alias OrbitalDynamics.CampaignPlanner.TimelineDiffObservationFeedbackEvents
-  alias OrbitalDynamics.CampaignPlanner.TimelineDiffRemovedFeedbackEvents
-  alias OrbitalDynamics.CampaignPlanner.ValueEncoding
+  alias OrbitalDynamics.CampaignPlanner.{
+    ScalarValues,
+    TimelineDiffFields,
+    ValueEncoding
+  }
 
-  alias OrbitalDynamics.CampaignPlanner.TimelineDiffContactCommandIdentityEvents
-  alias OrbitalDynamics.CampaignPlanner.TimelineDiffLinkQualityEvents
-  alias OrbitalDynamics.CampaignPlanner.TimelineDiffResourceIdentityEvents
-  alias OrbitalDynamics.CampaignPlanner.TimelineDiffResourcePressureEvents
-  alias OrbitalDynamics.CampaignPlanner.TimelineDiffStationThroughputEvents
-  alias OrbitalDynamics.CampaignPlanner.TimelineTransitionApplicationPressureEvents
+  alias OrbitalDynamics.CampaignPlanner.TimelineDiffCollectionLatency, as: Latency
+  alias OrbitalDynamics.CampaignPlanner.TimelineDiffCommandFeedbackEvents, as: Command
+  alias OrbitalDynamics.CampaignPlanner.TimelineDiffContactCommandIdentity, as: Identity
+  alias OrbitalDynamics.CampaignPlanner.TimelineDiffContactFeedbackEvents, as: Contact
+  alias OrbitalDynamics.CampaignPlanner.TimelineDiffDownlinkFeedbackEvents, as: Downlink
+  alias OrbitalDynamics.CampaignPlanner.TimelineDiffLinkQuality, as: LinkQuality
+  alias OrbitalDynamics.CampaignPlanner.TimelineDiffManeuverFeedbackEvents, as: Maneuver
+  alias OrbitalDynamics.CampaignPlanner.TimelineDiffObservationFeedbackEvents, as: Observation
+  alias OrbitalDynamics.CampaignPlanner.TimelineDiffRemovedFeedbackEvents, as: Removed
+  alias OrbitalDynamics.CampaignPlanner.TimelineDiffResourceEvents, as: Resources
 
   def pressure_branch(row, source_path, index, policy) do
     row = normalize_pressure_row(row)
@@ -51,219 +53,140 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffPressureEvents do
   end
 
   def pressure_events(row, source_path, policy) do
-    events =
-      cond do
-        TimelineDiffRemovedFeedbackEvents.pressure_row?(row) ->
-          TimelineDiffRemovedFeedbackEvents.events(row, source_path)
+    events = primary_events(row, source_path, policy)
 
-        TimelineDiffDownlinkFeedbackEvents.pressure_row?(row) ->
-          [TimelineDiffDownlinkFeedbackEvents.event(row, source_path)] ++
-            TimelineDiffContactCommandIdentityEvents.timeline_diff_changed_contact_identity_events(
-              row,
-              source_path
-            ) ++
-            TimelineDiffResourceIdentityEvents.timeline_diff_changed_resource_identity_events(
-              row,
-              source_path
-            ) ++
-            TimelineDiffStationThroughputEvents.timeline_diff_changed_station_throughput_events(
-              row,
-              source_path,
-              policy
-            ) ++
-            TimelineDiffLinkQualityEvents.timeline_diff_changed_link_quality_events(
-              row,
-              source_path
-            ) ++
-            TimelineDiffCollectionLatencyEvents.timeline_diff_changed_collection_latency_events(
-              row,
-              source_path
-            ) ++
-            TimelineDiffResourcePressureEvents.timeline_diff_changed_resource_margin_events(
-              row,
-              source_path,
-              policy
-            ) ++
-            TimelineDiffResourcePressureEvents.timeline_diff_changed_resource_availability_events(
-              row,
-              source_path
-            )
-
-        TimelineDiffContactFeedbackEvents.pressure_row?(row) ->
-          [TimelineDiffContactFeedbackEvents.event(row, source_path)] ++
-            TimelineDiffContactCommandIdentityEvents.timeline_diff_changed_contact_identity_events(
-              row,
-              source_path
-            ) ++
-            TimelineDiffResourceIdentityEvents.timeline_diff_changed_resource_identity_events(
-              row,
-              source_path
-            ) ++
-            TimelineDiffStationThroughputEvents.timeline_diff_changed_station_throughput_events(
-              row,
-              source_path,
-              policy
-            ) ++
-            TimelineDiffLinkQualityEvents.timeline_diff_changed_link_quality_events(
-              row,
-              source_path
-            ) ++
-            TimelineDiffCollectionLatencyEvents.timeline_diff_changed_collection_latency_events(
-              row,
-              source_path
-            ) ++
-            TimelineDiffResourcePressureEvents.timeline_diff_changed_resource_margin_events(
-              row,
-              source_path,
-              policy
-            ) ++
-            TimelineDiffResourcePressureEvents.timeline_diff_changed_resource_availability_events(
-              row,
-              source_path
-            )
-
-        TimelineDiffObservationFeedbackEvents.pressure_row?(row, policy) ->
-          TimelineDiffObservationFeedbackEvents.events(
-            row,
-            source_path,
-            policy
-          ) ++
-            TimelineDiffResourceIdentityEvents.timeline_diff_changed_resource_identity_events(
-              row,
-              source_path
-            ) ++
-            TimelineDiffCollectionLatencyEvents.timeline_diff_changed_collection_latency_events(
-              row,
-              source_path
-            ) ++
-            TimelineDiffResourcePressureEvents.timeline_diff_changed_resource_margin_events(
-              row,
-              source_path,
-              policy
-            ) ++
-            TimelineDiffResourcePressureEvents.timeline_diff_changed_resource_availability_events(
-              row,
-              source_path
-            )
-
-        TimelineDiffCommandFeedbackEvents.pressure_row?(row) ->
-          [TimelineDiffCommandFeedbackEvents.event(row, source_path)] ++
-            TimelineDiffContactCommandIdentityEvents.timeline_diff_changed_command_identity_events(
-              row,
-              source_path
-            ) ++
-            TimelineDiffResourceIdentityEvents.timeline_diff_changed_resource_identity_events(
-              row,
-              source_path
-            ) ++
-            TimelineDiffResourcePressureEvents.timeline_diff_changed_resource_margin_events(
-              row,
-              source_path,
-              policy
-            ) ++
-            TimelineDiffResourcePressureEvents.timeline_diff_changed_resource_availability_events(
-              row,
-              source_path
-            )
-
-        TimelineDiffManeuverFeedbackEvents.pressure_row?(row) ->
-          TimelineDiffManeuverFeedbackEvents.events(row, source_path) ++
-            TimelineDiffResourceIdentityEvents.timeline_diff_changed_resource_identity_events(
-              row,
-              source_path
-            ) ++
-            TimelineDiffResourcePressureEvents.timeline_diff_changed_resource_margin_events(
-              row,
-              source_path,
-              policy
-            ) ++
-            TimelineDiffResourcePressureEvents.timeline_diff_changed_resource_availability_events(
-              row,
-              source_path
-            )
-
-        TimelineDiffResourcePressureEvents.timeline_diff_changed_resource_margin_pressure_row?(
-          row,
-          policy
-        ) ->
-          TimelineDiffResourcePressureEvents.timeline_diff_changed_resource_margin_events(
-            row,
-            source_path,
-            policy
-          )
-
-        TimelineDiffResourcePressureEvents.timeline_diff_changed_resource_availability_pressure_row?(
-          row
-        ) ->
-          TimelineDiffResourcePressureEvents.timeline_diff_changed_resource_availability_events(
-            row,
-            source_path
-          )
-
-        TimelineDiffContactCommandIdentityEvents.timeline_diff_changed_command_identity_pressure_row?(
-          row
-        ) ->
-          TimelineDiffContactCommandIdentityEvents.timeline_diff_changed_command_identity_events(
-            row,
-            source_path
-          ) ++
-            TimelineDiffResourceIdentityEvents.timeline_diff_changed_resource_identity_events(
-              row,
-              source_path
-            )
-
-        TimelineDiffResourceIdentityEvents.timeline_diff_changed_resource_identity_pressure_row?(
-          row
-        ) ->
-          TimelineDiffResourceIdentityEvents.timeline_diff_changed_resource_identity_events(
-            row,
-            source_path
-          )
-
-        TimelineDiffStationThroughputEvents.timeline_diff_changed_station_throughput_pressure_row?(
-          row,
-          policy
-        ) ->
-          TimelineDiffStationThroughputEvents.timeline_diff_changed_station_throughput_events(
-            row,
-            source_path,
-            policy
-          )
-
-        TimelineDiffLinkQualityEvents.timeline_diff_changed_link_quality_pressure_row?(row) ->
-          TimelineDiffLinkQualityEvents.timeline_diff_changed_link_quality_events(
-            row,
-            source_path
-          )
-
-        TimelineDiffContactCommandIdentityEvents.timeline_diff_changed_contact_identity_pressure_row?(
-          row
-        ) ->
-          TimelineDiffContactCommandIdentityEvents.timeline_diff_changed_contact_identity_events(
-            row,
-            source_path
-          )
-
-        TimelineDiffCollectionLatencyEvents.timeline_diff_changed_collection_latency_pressure_row?(
-          row
-        ) ->
-          TimelineDiffCollectionLatencyEvents.timeline_diff_changed_collection_latency_events(
-            row,
-            source_path
-          )
-
-        true ->
-          []
-      end
-
-    (events ++
-       TimelineTransitionApplicationPressureEvents.timeline_transition_application_pressure_events(
-         row,
-         source_path
-       ))
+    (events ++ application_pressure_events(row, source_path))
     |> Enum.map(&Map.merge(&1, application_context(row)))
     |> Enum.map(&Encoding.compact_map(&1))
   end
+
+  # The first matching activity family decides the primary events; each family then appends
+  # the secondary evidence families it can carry, in a fixed order.
+  defp primary_events(row, sp, policy) do
+    cond do
+      Removed.pressure_row?(row) ->
+        Removed.events(row, sp)
+
+      Downlink.pressure_row?(row) ->
+        [Downlink.event(row, sp)] ++ contact_link_tail(row, sp, policy)
+
+      Contact.pressure_row?(row) ->
+        [Contact.event(row, sp)] ++ contact_link_tail(row, sp, policy)
+
+      Observation.pressure_row?(row, policy) ->
+        Observation.events(row, sp, policy) ++
+          Resources.timeline_diff_changed_resource_identity_events(row, sp) ++
+          Latency.timeline_diff_changed_collection_latency_events(row, sp) ++
+          resource_tail(row, sp, policy)
+
+      Command.pressure_row?(row) ->
+        [Command.event(row, sp)] ++
+          Identity.timeline_diff_changed_command_identity_events(row, sp) ++
+          Resources.timeline_diff_changed_resource_identity_events(row, sp) ++
+          resource_tail(row, sp, policy)
+
+      Maneuver.pressure_row?(row) ->
+        Maneuver.events(row, sp) ++
+          Resources.timeline_diff_changed_resource_identity_events(row, sp) ++
+          resource_tail(row, sp, policy)
+
+      Resources.timeline_diff_changed_resource_margin_pressure_row?(row, policy) ->
+        Resources.timeline_diff_changed_resource_margin_events(row, sp, policy)
+
+      Resources.timeline_diff_changed_resource_availability_pressure_row?(row) ->
+        Resources.timeline_diff_changed_resource_availability_events(row, sp)
+
+      Identity.timeline_diff_changed_command_identity_pressure_row?(row) ->
+        Identity.timeline_diff_changed_command_identity_events(row, sp) ++
+          Resources.timeline_diff_changed_resource_identity_events(row, sp)
+
+      Resources.timeline_diff_changed_resource_identity_pressure_row?(row) ->
+        Resources.timeline_diff_changed_resource_identity_events(row, sp)
+
+      Resources.timeline_diff_changed_station_throughput_pressure_row?(row, policy) ->
+        Resources.timeline_diff_changed_station_throughput_events(row, sp, policy)
+
+      LinkQuality.timeline_diff_changed_link_quality_pressure_row?(row) ->
+        LinkQuality.timeline_diff_changed_link_quality_events(row, sp)
+
+      Identity.timeline_diff_changed_contact_identity_pressure_row?(row) ->
+        Identity.timeline_diff_changed_contact_identity_events(row, sp)
+
+      Latency.timeline_diff_changed_collection_latency_pressure_row?(row) ->
+        Latency.timeline_diff_changed_collection_latency_events(row, sp)
+
+      true ->
+        []
+    end
+  end
+
+  defp contact_link_tail(row, sp, policy) do
+    Identity.timeline_diff_changed_contact_identity_events(row, sp) ++
+      Resources.timeline_diff_changed_resource_identity_events(row, sp) ++
+      Resources.timeline_diff_changed_station_throughput_events(row, sp, policy) ++
+      LinkQuality.timeline_diff_changed_link_quality_events(row, sp) ++
+      Latency.timeline_diff_changed_collection_latency_events(row, sp) ++
+      resource_tail(row, sp, policy)
+  end
+
+  defp resource_tail(row, sp, policy) do
+    Resources.timeline_diff_changed_resource_margin_events(row, sp, policy) ++
+      Resources.timeline_diff_changed_resource_availability_events(row, sp)
+  end
+
+  defp application_pressure_events(row, source_path) do
+    if application_pressure_row?(row) do
+      activity_id =
+        row["activity_id"] || row["source_activity_id"] || row["replacement_activity_id"] ||
+          get_in(row, ["selected_activity", "activity_id"])
+
+      [
+        %{
+          "type" => "timeline_transition_application_pressure",
+          "activity_id" => activity_id,
+          "timeline_id" => row["timeline_id"],
+          "application_status" => row["application_status"],
+          "transition_decision" => row["transition_decision"],
+          "required_operator_action" => row["required_operator_action"],
+          "operator_action_reason" => row["operator_action_reason"],
+          "feedback_source" => source_path,
+          "feedback_scope" => "timeline_transition_application",
+          "feedback_key" => activity_id || row["timeline_id"],
+          "trust_boundary" => TimelineDiffFields.trust_boundary(row),
+          "derivation_reasons" => ["timeline_transition_application_pressure"]
+        }
+      ]
+    else
+      []
+    end
+  end
+
+  defp application_pressure_row?(row) do
+    is_map(row["source_timeline_application"]) and
+      (row["application_status"] in [
+         "operator_review_required",
+         "source_preserved_pending_review",
+         "withheld_review"
+       ] or
+         row["transition_decision"] in ["review", "preserve_source", "withhold"] or
+         row["required_operator_action"] not in [nil, "", "none"] or
+         row["timeline_identity_collision"] == true or
+         positive_count?(row["source_duplicate_activity_count"]) or
+         positive_count?(row["replacement_duplicate_activity_count"]) or
+         nonempty_pressure_value?(row["source_duplicate_activity_ids"]) or
+         nonempty_pressure_value?(row["replacement_duplicate_activity_ids"]))
+  end
+
+  defp positive_count?(value) do
+    case ScalarValues.numeric_or_nil(value) do
+      count when is_number(count) -> count > 0
+      _count -> false
+    end
+  end
+
+  defp nonempty_pressure_value?(value) when is_list(value), do: value != []
+  defp nonempty_pressure_value?(%{} = value), do: map_size(value) > 0
+  defp nonempty_pressure_value?(_value), do: false
 
   defp normalize_pressure_row(row) do
     row

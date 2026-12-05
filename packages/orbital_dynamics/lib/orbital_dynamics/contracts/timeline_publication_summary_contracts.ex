@@ -1,8 +1,10 @@
 defmodule OrbitalDynamics.Contracts.TimelinePublicationSummaryContracts do
   @moduledoc false
 
-  alias OrbitalDynamics.Contracts.TimelineDependencyImpactSummaryContracts
-  alias OrbitalDynamics.Contracts.TimelineDiffSummaryContracts
+  alias OrbitalDynamics.Contracts.{
+    TimelineDependencyImpactSummaryContracts,
+    TimelineDiffSummaryContracts
+  }
 
   import Orbital.Artifact.PrimitiveValidation,
     only: [

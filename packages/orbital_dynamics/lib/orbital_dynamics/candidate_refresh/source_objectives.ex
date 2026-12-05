@@ -1,6 +1,9 @@
 defmodule OrbitalDynamics.CandidateRefresh.SourceObjectives do
   @moduledoc false
 
+  alias OrbitalDynamics.CampaignEvidence.Families.Collect
+  alias OrbitalDynamics.CandidateRefresh.{ResultArtifactTrustBoundary, ValueEncoding}
+
   alias __MODULE__.{
     Constraint,
     ContactAllocation,
@@ -12,13 +15,6 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceObjectives do
     ScoreTerm,
     TimelineDiff
   }
-
-  alias OrbitalDynamics.CandidateRefresh.{
-    ResultArtifactTrustBoundary,
-    ValueEncoding
-  }
-
-  alias OrbitalDynamics.CampaignEvidence.Families.Collect
 
   alias OrbitalDynamics.CandidateRefresh.SourceReports.ContactContentionResolution,
     as: ContactContentionResolutionSourceReports

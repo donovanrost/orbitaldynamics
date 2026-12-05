@@ -8,48 +8,50 @@ defmodule OrbitalDynamics.OperatorReview do
   work, reserve provider resources, mutate schedules, or execute commands.
   """
 
-  alias OrbitalDynamics.OperatorReview.BranchComparison
-  alias OrbitalDynamics.OperatorReview.CandidateDiff
-  alias OrbitalDynamics.OperatorReview.CandidateRejection
-  alias OrbitalDynamics.OperatorReview.Capabilities
-  alias OrbitalDynamics.OperatorReview.CommandWindow
-  alias OrbitalDynamics.OperatorReview.CompositeArtifact
+  alias OrbitalDynamics.OperatorReview.{
+    BranchComparison,
+    CandidateDiff,
+    CandidateRejection,
+    Capabilities,
+    CommandWindow,
+    CompositeArtifact,
+    ConstraintObjective,
+    ContactContention,
+    ContactIntent,
+    ExecutionReport,
+    FilterReview,
+    ManeuverExecutionDelta,
+    ManeuverReview,
+    ModelAcceptance,
+    OperationalReadiness,
+    OperationalTimeline,
+    OptimizationReview,
+    PolicyApproval,
+    ProviderCounteroffer,
+    QualityGate,
+    RealizedActivity,
+    RealizedStateSnapshot,
+    RefreshState,
+    ResourceProjection,
+    ResultArtifact,
+    SchemaValidation,
+    StationCalendar,
+    StationReservation,
+    TimelineDiff,
+    TimelineFeedback,
+    TimelineIntegrity,
+    TimelineLifecycleState,
+    TimelinePrecondition,
+    TimelinePreservation,
+    TimelinePublication,
+    TimelineTransitionApplication,
+    ValidationSafetyCase
+  }
 
   alias OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.ReviewRows,
     as: ContactAllocation
 
-  alias OrbitalDynamics.OperatorReview.ContactContention
-  alias OrbitalDynamics.OperatorReview.ContactIntent
-  alias OrbitalDynamics.OperatorReview.ConstraintObjective
-  alias OrbitalDynamics.OperatorReview.ExecutionReport
-  alias OrbitalDynamics.OperatorReview.FilterReview
   alias OrbitalDynamics.CampaignEvidence.Families.LinkCapacity.ReviewRows, as: LinkCapacity
-  alias OrbitalDynamics.OperatorReview.ManeuverExecutionDelta
-  alias OrbitalDynamics.OperatorReview.ManeuverReview
-  alias OrbitalDynamics.OperatorReview.ModelAcceptance
-  alias OrbitalDynamics.OperatorReview.OperationalTimeline
-  alias OrbitalDynamics.OperatorReview.OperationalReadiness
-  alias OrbitalDynamics.OperatorReview.OptimizationReview
-  alias OrbitalDynamics.OperatorReview.PolicyApproval
-  alias OrbitalDynamics.OperatorReview.ProviderCounteroffer
-  alias OrbitalDynamics.OperatorReview.QualityGate
-  alias OrbitalDynamics.OperatorReview.RefreshState
-  alias OrbitalDynamics.OperatorReview.RealizedActivity
-  alias OrbitalDynamics.OperatorReview.RealizedStateSnapshot
-  alias OrbitalDynamics.OperatorReview.ResultArtifact
-  alias OrbitalDynamics.OperatorReview.ResourceProjection
-  alias OrbitalDynamics.OperatorReview.SchemaValidation
-  alias OrbitalDynamics.OperatorReview.StationCalendar
-  alias OrbitalDynamics.OperatorReview.StationReservation
-  alias OrbitalDynamics.OperatorReview.TimelineDiff
-  alias OrbitalDynamics.OperatorReview.TimelineFeedback
-  alias OrbitalDynamics.OperatorReview.TimelineIntegrity
-  alias OrbitalDynamics.OperatorReview.TimelineLifecycleState
-  alias OrbitalDynamics.OperatorReview.TimelinePrecondition
-  alias OrbitalDynamics.OperatorReview.TimelinePreservation
-  alias OrbitalDynamics.OperatorReview.TimelinePublication
-  alias OrbitalDynamics.OperatorReview.TimelineTransitionApplication
-  alias OrbitalDynamics.OperatorReview.ValidationSafetyCase
 
   @doc """
   Declares the operator-review package model and known limits.

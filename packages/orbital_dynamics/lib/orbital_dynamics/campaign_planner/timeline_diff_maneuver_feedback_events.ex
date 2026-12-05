@@ -3,23 +3,13 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffManeuverFeedbackEvents do
 
   alias Orbital.Artifact.Encoding
 
-  alias OrbitalDynamics.CampaignPlanner.FeedbackNumericValues
-  alias OrbitalDynamics.CampaignPlanner.ManeuverReviewExecutionUncertainty
-  alias OrbitalDynamics.CampaignPlanner.ProviderResultValues
-  alias OrbitalDynamics.CampaignPlanner.RealizedActivitySuccessValues
-  alias OrbitalDynamics.CampaignPlanner.ScalarValues
-  alias OrbitalDynamics.CampaignPlanner.TimelineDiffActivityFields
-  alias OrbitalDynamics.CampaignPlanner.TimelineDiffStatusTransitionFields
-
   alias OrbitalDynamics.CampaignPlanner.{
     FeedbackNumericValues,
     ManeuverReviewExecutionUncertainty,
     ProviderResultValues,
     RealizedActivitySuccessValues,
     ScalarValues,
-    TimelineDiffActivityFields,
-    TimelineDiffStatusTransitionFields,
-    ValueEncoding
+    TimelineDiffFields
   }
 
   def pressure_row?(row) do
@@ -70,27 +60,25 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffManeuverFeedbackEvents do
     %{
       "type" => "maneuver_success_feedback",
       "activity_id" => row["source_activity_id"] || row["replacement_activity_id"],
-      "scenario_id" => TimelineDiffActivityFields.scenario_id(row),
-      "starts_at_s" => TimelineDiffActivityFields.window_start_s(row),
-      "ends_at_s" => TimelineDiffActivityFields.window_end_s(row),
+      "scenario_id" => TimelineDiffFields.scenario_id(row),
+      "starts_at_s" => TimelineDiffFields.window_start_s(row),
+      "ends_at_s" => TimelineDiffFields.window_end_s(row),
       "maneuver_success_factor" => success_factor(row),
       "maneuver_result" => result(row),
-      "realized_status" => TimelineDiffStatusTransitionFields.realized_status(row),
+      "realized_status" => TimelineDiffFields.realized_status(row),
       "source_activity_id" => row["source_activity_id"],
       "replacement_activity_id" => row["replacement_activity_id"],
-      "source_activity_ids" => TimelineDiffActivityFields.changed_source_activity_ids(row),
+      "source_activity_ids" => TimelineDiffFields.changed_source_activity_ids(row),
       "timeline_id" => row["timeline_id"],
       "diff_status" => row["diff_status"],
       "changed_fields" => row["changed_fields"],
       "required_operator_action" => row["required_operator_action"],
-      "status_transition" => TimelineDiffStatusTransitionFields.status_transition(row),
-      "transition_type" =>
-        TimelineDiffStatusTransitionFields.transition_field(row, "transition_type"),
-      "transition_category" =>
-        TimelineDiffStatusTransitionFields.transition_field(row, "transition_category"),
-      "transition_reason" => TimelineDiffStatusTransitionFields.transition_reason(row),
+      "status_transition" => TimelineDiffFields.status_transition(row),
+      "transition_type" => TimelineDiffFields.transition_field(row, "transition_type"),
+      "transition_category" => TimelineDiffFields.transition_field(row, "transition_category"),
+      "transition_reason" => TimelineDiffFields.transition_reason(row),
       "requires_operator_review" =>
-        TimelineDiffStatusTransitionFields.transition_field(
+        TimelineDiffFields.transition_field(
           row,
           "requires_operator_review"
         ),
@@ -101,7 +89,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffManeuverFeedbackEvents do
       "feedback_source" => source_path,
       "feedback_scope" => "timeline_diff",
       "feedback_key" => row["source_activity_id"] || row["replacement_activity_id"],
-      "trust_boundary" => TimelineDiffActivityFields.trust_boundary(row)
+      "trust_boundary" => TimelineDiffFields.trust_boundary(row)
     }
   end
 
@@ -114,9 +102,9 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffManeuverFeedbackEvents do
       %{
         "type" => "maneuver_execution_uncertainty_feedback",
         "activity_id" => row["source_activity_id"] || row["replacement_activity_id"],
-        "scenario_id" => TimelineDiffActivityFields.scenario_id(row),
-        "starts_at_s" => TimelineDiffActivityFields.window_start_s(row),
-        "ends_at_s" => TimelineDiffActivityFields.window_end_s(row),
+        "scenario_id" => TimelineDiffFields.scenario_id(row),
+        "starts_at_s" => TimelineDiffFields.window_start_s(row),
+        "ends_at_s" => TimelineDiffFields.window_end_s(row),
         "execution_uncertainty_status" => entry["execution_uncertainty_status"],
         "execution_uncertainty" => entry["execution_uncertainty"],
         "timing_3sigma_s" => entry["timing_3sigma_s"],
@@ -125,7 +113,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffManeuverFeedbackEvents do
         "execution_uncertainty_source" => entry["execution_uncertainty_source"],
         "source_activity_id" => row["source_activity_id"],
         "replacement_activity_id" => row["replacement_activity_id"],
-        "source_activity_ids" => TimelineDiffActivityFields.changed_source_activity_ids(row),
+        "source_activity_ids" => TimelineDiffFields.changed_source_activity_ids(row),
         "timeline_id" => row["timeline_id"],
         "maneuver_id" =>
           row["maneuver_id"] ||
@@ -134,17 +122,16 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffManeuverFeedbackEvents do
         "diff_status" => row["diff_status"],
         "changed_fields" => row["changed_fields"],
         "required_operator_action" => row["required_operator_action"],
-        "status_transition" => TimelineDiffStatusTransitionFields.status_transition(row),
-        "transition_type" =>
-          TimelineDiffStatusTransitionFields.transition_field(row, "transition_type"),
+        "status_transition" => TimelineDiffFields.status_transition(row),
+        "transition_type" => TimelineDiffFields.transition_field(row, "transition_type"),
         "transition_category" =>
-          TimelineDiffStatusTransitionFields.transition_field(
+          TimelineDiffFields.transition_field(
             row,
             "transition_category"
           ),
-        "transition_reason" => TimelineDiffStatusTransitionFields.transition_reason(row),
+        "transition_reason" => TimelineDiffFields.transition_reason(row),
         "requires_operator_review" =>
-          TimelineDiffStatusTransitionFields.transition_field(
+          TimelineDiffFields.transition_field(
             row,
             "requires_operator_review"
           ),
@@ -155,7 +142,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffManeuverFeedbackEvents do
         "feedback_source" => source_path,
         "feedback_scope" => "timeline_diff",
         "feedback_key" => row["source_activity_id"] || row["replacement_activity_id"],
-        "trust_boundary" => TimelineDiffActivityFields.trust_boundary(row)
+        "trust_boundary" => TimelineDiffFields.trust_boundary(row)
       }
       |> Encoding.compact_map()
     end
@@ -175,7 +162,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffManeuverFeedbackEvents do
 
       _value ->
         row
-        |> TimelineDiffActivityFields.replacement_evidence()
+        |> TimelineDiffFields.replacement_evidence()
         |> RealizedActivitySuccessValues.maneuver()
     end
   end
@@ -214,35 +201,29 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffManeuverFeedbackEvents do
 
     row
     |> Map.merge(context)
-    |> put_default_if_present(
+    |> Map.put_new(
       "execution_uncertainty",
       row["#{side}_execution_uncertainty"]
     )
-    |> put_default_if_present(
+    |> Map.put_new(
       "execution_uncertainty_status",
       row["#{side}_execution_uncertainty_status"]
     )
-    |> put_default_if_present(
+    |> Map.put_new(
       "timing_3sigma_s",
       row["#{side}_timing_3sigma_s"]
     )
-    |> put_default_if_present(
+    |> Map.put_new(
       "delta_v_3sigma_km_s",
       row["#{side}_delta_v_3sigma_km_s"]
     )
-    |> put_default_if_present(
+    |> Map.put_new(
       "delta_v_3sigma_magnitude_km_s",
       row["#{side}_delta_v_3sigma_magnitude_km_s"]
     )
-    |> put_default_if_present(
+    |> Map.put_new(
       "execution_uncertainty_source",
       row["#{side}_execution_uncertainty_source"]
     )
-  end
-
-  defp put_default_if_present(map, _field, value) when value in [nil, "", [], %{}], do: map
-
-  defp put_default_if_present(map, field, value) do
-    Map.put_new(map, field, value)
   end
 end

@@ -1,9 +1,54 @@
-defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffActivityFields do
-  @moduledoc false
+defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffFields do
+  @moduledoc """
+  Shared field readers for timeline-diff rows: first-present value lookups, activity identity, and status-transition fields.
+  """
 
   alias Orbital.Artifact.Encoding
+  alias OrbitalDynamics.CampaignPlanner.{RepairRealizedState, ScalarValues, ScoreTermIdentifiers}
 
-  alias OrbitalDynamics.CampaignPlanner.{ScalarValues, ScoreTermIdentifiers, ValueEncoding}
+  def match_status(planned, realized)
+      when planned in [nil, ""] and realized in [nil, ""],
+      do: nil
+
+  def match_status(planned, _realized) when planned in [nil, ""],
+    do: "realized_only"
+
+  def match_status(_planned, realized) when realized in [nil, ""],
+    do: "planned_only"
+
+  def match_status(value, value), do: "matched"
+  def match_status(_planned, _realized), do: "mismatch"
+
+  def first_boolean(row, fields) do
+    fields
+    |> Enum.map(&field_value(row, &1))
+    |> Enum.map(&ScalarValues.json_boolean_value(&1))
+    |> Enum.find(&is_boolean/1)
+  end
+
+  def first_number(row, fields) do
+    fields
+    |> Enum.map(&field_value(row, &1))
+    |> Enum.map(&ScalarValues.numeric_or_nil(&1))
+    |> Enum.find(&is_number/1)
+  end
+
+  def first_string(row, fields) do
+    fields
+    |> Enum.map(&field_value(row, &1))
+    |> Enum.map(&Encoding.encode_value(&1))
+    |> Enum.find(&(is_binary(&1) and &1 != ""))
+  end
+
+  def first_stable_id(row, fields) do
+    fields
+    |> Enum.map(&field_value(row, &1))
+    |> Enum.map(&Encoding.encode_value(&1))
+    |> Enum.find(&ScalarValues.stable_id_string?(&1))
+  end
+
+  def field_value(row, path) when is_list(path), do: get_in(row, path)
+  def field_value(row, field), do: row[field]
 
   def replacement_evidence(row) do
     row_context = Encoding.stringify_keys(row)
@@ -175,5 +220,37 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffActivityFields do
       true ->
         evidence
     end
+  end
+
+  @realized_statuses ~w(completed executed partial missed failed canceled cancelled rejected delayed)
+
+  def realized_status(row) do
+    [
+      row["replacement_realized_status"],
+      get_in(row, ["replacement_activity_context", "realized_status"]),
+      row["realized_status"],
+      row["replacement_status"],
+      get_in(row, ["replacement_activity_context", "status"]),
+      get_in(row, ["status_transition", "to"]),
+      row["status"]
+    ]
+    |> Enum.map(&RepairRealizedState.normalize_status_value(&1))
+    |> Enum.find(&(&1 in @realized_statuses))
+  end
+
+  def status_transition(row) do
+    case row["status_transition"] do
+      %{} = transition -> Encoding.stringify_keys(transition)
+      _transition -> nil
+    end
+  end
+
+  def transition_field(row, field) do
+    row[field] || get_in(row, ["status_transition", field])
+  end
+
+  def transition_reason(row) do
+    transition_field(row, "transition_reason") ||
+      transition_field(row, "reason")
   end
 end

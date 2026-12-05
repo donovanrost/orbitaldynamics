@@ -2,7 +2,6 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffReviewRows do
   @moduledoc false
 
   alias Orbital.Artifact.Encoding
-
   alias OrbitalDynamics.CampaignPlanner.{TimelineSourceReports, ValueEncoding}
 
   def source(%{} = row) do

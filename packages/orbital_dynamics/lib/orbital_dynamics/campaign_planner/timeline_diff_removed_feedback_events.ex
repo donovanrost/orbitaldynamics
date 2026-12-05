@@ -1,16 +1,11 @@
 defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffRemovedFeedbackEvents do
   @moduledoc false
 
-  alias OrbitalDynamics.CampaignPlanner.ProviderResultValues
-  alias OrbitalDynamics.CampaignPlanner.ScalarValues
-  alias OrbitalDynamics.CampaignPlanner.ScoreTermIdentifiers
-  alias OrbitalDynamics.CampaignPlanner.TimelineDiffActivityFields
-
   alias OrbitalDynamics.CampaignPlanner.{
     ProviderResultValues,
     ScalarValues,
     ScoreTermIdentifiers,
-    TimelineDiffActivityFields
+    TimelineDiffFields
   }
 
   @realized_completion_statuses ~w(completed executed)
@@ -109,7 +104,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffRemovedFeedbackEvents do
       "required_observations" => 1,
       "planned_observations" => 0,
       "source_activity_id" => row["source_activity_id"],
-      "source_activity_ids" => TimelineDiffActivityFields.source_activity_ids(row),
+      "source_activity_ids" => TimelineDiffFields.source_activity_ids(row),
       "timeline_id" => row["timeline_id"],
       "diff_status" => row["diff_status"],
       "required_operator_action" => row["required_operator_action"],
@@ -120,7 +115,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffRemovedFeedbackEvents do
       ],
       "feedback_source" => source_path,
       "feedback_scope" => "timeline_diff",
-      "trust_boundary" => TimelineDiffActivityFields.trust_boundary(row)
+      "trust_boundary" => TimelineDiffFields.trust_boundary(row)
     }
   end
 
@@ -137,7 +132,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffRemovedFeedbackEvents do
       "required_downlink_mb" => downlink_mb(row),
       "planned_downlink_mb" => 0.0,
       "source_activity_id" => row["source_activity_id"],
-      "source_activity_ids" => TimelineDiffActivityFields.source_activity_ids(row),
+      "source_activity_ids" => TimelineDiffFields.source_activity_ids(row),
       "timeline_id" => row["timeline_id"],
       "diff_status" => row["diff_status"],
       "required_operator_action" => row["required_operator_action"],
@@ -147,7 +142,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffRemovedFeedbackEvents do
       ],
       "feedback_source" => source_path,
       "feedback_scope" => "timeline_diff",
-      "trust_boundary" => TimelineDiffActivityFields.trust_boundary(row)
+      "trust_boundary" => TimelineDiffFields.trust_boundary(row)
     }
   end
 
@@ -163,7 +158,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffRemovedFeedbackEvents do
       "contact_result" => contact_result(row),
       "realized_status" => "missed",
       "source_activity_id" => row["source_activity_id"],
-      "source_activity_ids" => TimelineDiffActivityFields.source_activity_ids(row),
+      "source_activity_ids" => TimelineDiffFields.source_activity_ids(row),
       "timeline_id" => row["timeline_id"],
       "diff_status" => row["diff_status"],
       "required_operator_action" => row["required_operator_action"],
@@ -174,7 +169,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffRemovedFeedbackEvents do
       "feedback_source" => source_path,
       "feedback_scope" => "timeline_diff",
       "feedback_key" => ground_station_id(row),
-      "trust_boundary" => TimelineDiffActivityFields.trust_boundary(row)
+      "trust_boundary" => TimelineDiffFields.trust_boundary(row)
     }
   end
 
@@ -190,7 +185,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffRemovedFeedbackEvents do
       "command_result" => command_result(row),
       "realized_status" => "missed",
       "source_activity_id" => row["source_activity_id"],
-      "source_activity_ids" => TimelineDiffActivityFields.source_activity_ids(row),
+      "source_activity_ids" => TimelineDiffFields.source_activity_ids(row),
       "timeline_id" => row["timeline_id"],
       "diff_status" => row["diff_status"],
       "required_operator_action" => row["required_operator_action"],
@@ -201,7 +196,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffRemovedFeedbackEvents do
       "feedback_source" => source_path,
       "feedback_scope" => "timeline_diff",
       "feedback_key" => row["source_activity_id"],
-      "trust_boundary" => TimelineDiffActivityFields.trust_boundary(row)
+      "trust_boundary" => TimelineDiffFields.trust_boundary(row)
     }
   end
 
@@ -217,7 +212,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffRemovedFeedbackEvents do
       "maneuver_result" => maneuver_result(row),
       "realized_status" => "missed",
       "source_activity_id" => row["source_activity_id"],
-      "source_activity_ids" => TimelineDiffActivityFields.source_activity_ids(row),
+      "source_activity_ids" => TimelineDiffFields.source_activity_ids(row),
       "timeline_id" => row["timeline_id"],
       "diff_status" => row["diff_status"],
       "required_operator_action" => row["required_operator_action"],
@@ -228,7 +223,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffRemovedFeedbackEvents do
       "feedback_source" => source_path,
       "feedback_scope" => "timeline_diff",
       "feedback_key" => row["source_activity_id"],
-      "trust_boundary" => TimelineDiffActivityFields.trust_boundary(row)
+      "trust_boundary" => TimelineDiffFields.trust_boundary(row)
     }
   end
 

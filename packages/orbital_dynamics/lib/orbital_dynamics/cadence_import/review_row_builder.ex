@@ -1,8 +1,6 @@
 defmodule OrbitalDynamics.CadenceImport.ReviewRowBuilder do
   @moduledoc false
 
-  alias OrbitalDynamics.CampaignEvidence.Families.HandoffRows
-
   alias OrbitalDynamics.CadenceImport.{
     ApprovalContextPolicy,
     BranchEvidenceFields,
@@ -17,6 +15,8 @@ defmodule OrbitalDynamics.CadenceImport.ReviewRowBuilder do
     ReviewRowMetadata,
     StationCalendarContextFields
   }
+
+  alias OrbitalDynamics.CampaignEvidence.Families.HandoffRows
 
   defp source_review_action(row), do: ReviewRowMetadata.action(row)
 

@@ -1,12 +1,11 @@
 defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedback.SourceReports do
   @moduledoc false
 
+  alias OrbitalDynamics.CampaignEvidence.Families.Collect
   alias OrbitalDynamics.CandidateRefresh.ResultArtifactTrustBoundary
 
   alias OrbitalDynamics.CandidateRefresh.SourceReports.ContactFilter,
     as: ContactFilterSourceReports
-
-  alias OrbitalDynamics.CampaignEvidence.Families.Collect
 
   alias OrbitalDynamics.CandidateRefresh.SourceReports.CommandWindow,
     as: CommandWindowSourceReports

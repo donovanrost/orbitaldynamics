@@ -154,15 +154,15 @@ def fun_units(units):
     return out
 
 # ---- step 1: facade removal (delegations with identical args)
-DELEG = re.compile(r"^  def (\w+[?!]?)\(([^()]*)\)(?:,\s*\n?\s*do:\s*|\s+do\s*\n\s*)(\w+)\.(\w+[?!]?)\(\s*([^()]*?)\s*\)\s*(?:\n  end)?\s*$", re.S)
+DELEG = re.compile(r"^  defp? (\w+[?!]?)\(([^()]*)\)(?:,\s*\n?\s*do:\s*|\s+do\s*\n\s*)(\w+)\.(\w+[?!]?)\(\s*([^()]*?)\s*\)\s*(?:\n  end)?\s*$", re.S)
 def norm_args(a): return re.sub(r"\s+", "", a)
 
 deleg = {}  # (mod, fun, arity) -> (mod2, fun2)
 for mod, (f, s) in files.items():
     for u in split_module(s):
         k = unit_kind(u)
-        if k[0] != "fun" or k[3] != "def": continue
-        text = "\n".join(u).strip()
+        if k[0] != "fun": continue
+        text = "\n".join(u).strip("\n").rstrip()
         text = re.sub(r"^(\s*(?:@doc[^\n]*\n)+)", "", text)
         m = DELEG.match(text)
         if m and norm_args(m.group(2)) == norm_args(m.group(5)) and re.fullmatch(r"[a-z_0-9,]*", norm_args(m.group(2))):
@@ -180,13 +180,21 @@ fn_rewrite = {}
 for (mod, fun, ar) in deleg:
     fn_rewrite[(mod, fun)] = resolve(mod, fun, ar)
 
+def local_deleg(text, mod):
+    for (m, fun, ar), (m2, f2) in list(deleg.items()):
+        if m != mod: continue
+        t2, f3 = resolve(m, fun, ar)
+        text = re.sub(r"(?<![\w.@&])" + re.escape(fun) + r"(?=\()", t2 + "." + f3, text)
+        text = re.sub(r"&" + re.escape(fun) + r"/", "&" + t2 + "." + f3 + "/", text)
+    return text
+
 # module state: name -> units (excluding delegation defs)
 state = {}
 for mod, (f, s) in files.items():
     units = []
     for u in split_module(s):
         k = unit_kind(u)
-        if k[0] == "fun" and (mod, k[1], unit_arity(u)) in deleg and k[3] == "def":
+        if k[0] == "fun" and (mod, k[1], unit_arity(u)) in deleg:
             continue
         units.append(u)
     state[mod] = units
@@ -234,7 +242,7 @@ for target, srcs in GROUPS.items():
                     attrs[k[1]] = txt; own.append(u)
             elif k[0] == "fun":
                 own.append(u)
-            elif "\n".join(u).strip():
+            elif "\n".join(u).strip() and not any(l.startswith("  @moduledoc") for l in u):
                 own.append(u)
         per[src] = own
     for src in srcs:
@@ -259,7 +267,7 @@ for target, srcs in GROUPS.items():
     for src in srcs:
         rn = renames.get(src, {})
         for u in per[src]:
-            t = "\n".join(u)
+            t = local_deleg("\n".join(u), src)
             for fun, new in rn.items():
                 t = re.sub(r"(?<![\w.@])" + re.escape(fun) + r"(?=\()", new, t)
                 t = re.sub(r"&" + re.escape(fun) + r"/", "&" + new + "/", t)
@@ -297,14 +305,21 @@ def scan_ext(text, current):
     for m in re.finditer(r"(?<![\w.])(" + "|".join(GROUPS) + r")\.([a-z_]\w*[?!]?)", text):
         if m.group(1) != current: ext_refs[m.group(1)].add(m.group(2))
 
-ALL = [p for p in all_paths if not any(p.endswith("/" + "timeline_diff_" + x[len("TimelineDiff"):] .lower() + ".ex") for x in [])]
-src_files = {f for (f, s) in files.values()}
+all_paths = []
+for root in ROOTS:
+    for dp, _, fs in os.walk(root):
+        for fn in fs:
+            if fn.endswith((".ex", ".exs")): all_paths.append(os.path.join(dp, fn))
+src_files = {files[n][0] for n in OWN if n in files}
 out_files = {}
 for p in all_paths:
     if p in src_files: continue
     t = read(p)
     if "TimelineDiff" not in t: continue
-    n = rewrite_text(t)
+    mm = re.search(r"defmodule \S+\.(\w+) do", t)
+    if mm and mm.group(1) in state and any(k[0] == mm.group(1) for k in deleg):
+        t = "defmodule " + NS + mm.group(1) + " do\n" + "\n".join("\n".join(u) for u in state[mm.group(1)]) + "\nend\n"
+    n = rewrite_text(local_deleg(t, mm.group(1)) if mm else t)
     scan_ext(n, None)
     if n != t: out_files[p] = n
 # references from other (non-merged) timeline_diff modules are in out_files already (they are in all_paths)
@@ -344,8 +359,9 @@ for target in GROUPS:
 
 for p, t in out_files.items():
     open(p, "w").write(t)
-for f in src_files:
-    if os.path.exists(f) and f not in out_files:
+for name in OWN:
+    f = files[name][0] if name in files else None
+    if f and os.path.exists(f) and f not in out_files:
         os.remove(f)
 # facade modules that were not merged and are now fully empty are left for manual review
 print("wrote", len(out_files), file=sys.stderr)
