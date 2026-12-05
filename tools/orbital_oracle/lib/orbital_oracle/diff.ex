@@ -80,6 +80,14 @@ defmodule OrbitalOracle.Diff do
     end
   end
 
+  # Keys that vary with the checkout running the generate, wherever they appear.
+  @volatile_keys ["git_revision"]
+
+  # Absolute paths embed the generating worktree's root; compare them relative to it.
+  @checkout_root ~r{/[^"]*?/(?=(?:packages|apps|tools)/)}
+
+  defp checkout_relative(value), do: Regex.replace(@checkout_root, value, "<checkout>/")
+
   defp decode(path) do
     {:ok, :json.decode(File.read!(path))}
   rescue
@@ -89,6 +97,8 @@ defmodule OrbitalOracle.Diff do
   defp diffs(a, b, path, ctx) do
     cond do
       Volatile.volatile?(ctx.file, Enum.reverse(path)) -> []
+      match?([key | _] when key in @volatile_keys, path) -> []
+      is_binary(a) and is_binary(b) and checkout_relative(a) == checkout_relative(b) -> []
       is_map(a) and is_map(b) -> map_diffs(a, b, path, ctx)
       is_list(a) and is_list(b) -> list_diffs(a, b, path, ctx)
       a === b or numbers_equal?(a, b, ctx.tol) -> []
