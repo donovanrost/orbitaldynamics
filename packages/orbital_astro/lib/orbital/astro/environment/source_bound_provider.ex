@@ -112,7 +112,7 @@ defmodule Orbital.Astro.Environment.SourceBoundProvider do
     [
       path:
         Path.expand(
-          "../../../data/environment/campaign_environment_2026-01-01_2026-01-04.json",
+          "../../../../data/environment/campaign_environment_2026-01-01_2026-01-04.json",
           __DIR__
         ),
       content_identity: %{"sha256" => @table_sha256},

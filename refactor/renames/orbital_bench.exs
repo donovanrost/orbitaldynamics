@@ -9,6 +9,22 @@
   {"Mix.Tasks.OrbitalDynamics.Mission.Workload", "Mix.Tasks.Orbital.Mission.Workload"},
   {"Mix.Tasks.OrbitalDynamics.Mission.WorkloadTest", "Mix.Tasks.Orbital.Mission.WorkloadTest"},
   {"OrbitalDynamics.MissionAnalysis.ConstellationAssessment", "Orbital.Bench.ConstellationAssessment"},
+  {"OrbitalDynamics.MissionAnalysis.ConstellationAssessmentTest", "Orbital.Bench.ConstellationAssessmentTest"},
   {"OrbitalDynamics.MissionAnalysis.MaintenanceWorkBenchmark", "Orbital.Bench.MaintenanceWorkBenchmark"},
-  {"OrbitalDynamics.MissionAnalysis.ServiceWorkload", "Orbital.Bench.ServiceWorkload"}
+  {"OrbitalDynamics.MissionAnalysis.Operations.CheckpointRetryTest", "Orbital.Bench.Operations.CheckpointRetryTest"},
+  {"OrbitalDynamics.MissionAnalysis.Operations.MotionCheckpointTest", "Orbital.Bench.Operations.MotionCheckpointTest"},
+  {"OrbitalDynamics.MissionAnalysis.PlanRevision.ContinuationTest", "Orbital.Bench.PlanRevision.ContinuationTest"},
+  {"OrbitalDynamics.MissionAnalysis.PlanRevision.HorizonExtensionTest", "Orbital.Bench.PlanRevision.HorizonExtensionTest"},
+  {"OrbitalDynamics.MissionAnalysis.PlanRevision.StateQualityTest", "Orbital.Bench.PlanRevision.StateQualityTest"},
+  {"OrbitalDynamics.MissionAnalysis.PlanRevision.ThermalTest", "Orbital.Bench.PlanRevision.ThermalTest"},
+  {"OrbitalDynamics.MissionAnalysis.PlanValidation.CheckerTest", "Orbital.Bench.PlanValidation.CheckerTest"},
+  {"OrbitalDynamics.MissionAnalysis.PlanValidation.CommandLimitsParityTest", "Orbital.Bench.PlanValidation.CommandLimitsParityTest"},
+  {"OrbitalDynamics.MissionAnalysis.PlanValidation.MovingResourcesTest", "Orbital.Bench.PlanValidation.MovingResourcesTest"},
+  {"OrbitalDynamics.MissionAnalysis.PlanValidation.WheelsTest", "Orbital.Bench.PlanValidation.WheelsTest"},
+  {"OrbitalDynamics.MissionAnalysis.RefinedFleetDigestTest", "Orbital.Bench.RefinedFleetDigestTest"},
+  {"OrbitalDynamics.MissionAnalysis.Resource.ReactionWheelReferenceTest", "Orbital.Bench.Resource.ReactionWheelReferenceTest"},
+  {"OrbitalDynamics.MissionAnalysis.Scheduling.AvailabilityTest", "Orbital.Bench.Scheduling.AvailabilityTest"},
+  {"OrbitalDynamics.MissionAnalysis.Scheduling.MaintenanceReferenceTest", "Orbital.Bench.Scheduling.MaintenanceReferenceTest"},
+  {"OrbitalDynamics.MissionAnalysis.ServiceWorkload", "Orbital.Bench.ServiceWorkload"},
+  {"OrbitalDynamics.MissionAnalysis.ServiceWorkloadTest", "Orbital.Bench.ServiceWorkloadTest"}
 ]
