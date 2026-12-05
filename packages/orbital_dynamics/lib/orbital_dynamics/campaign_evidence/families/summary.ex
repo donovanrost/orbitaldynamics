@@ -10,11 +10,10 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.Summary do
   """
 
   alias OrbitalDynamics.CampaignEvidence.Families.Collect
-  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary, as: Legacy
   alias Orbital.Artifact.Encoding
   alias Orbital.Lineage.Summary
 
-  # family => {summary key, mode, declaration module | legacy summarizer}
+  # family => {summary key, mode, declaration module}
   @families %{
     candidate_diff:
       {"candidate_diff_report", :deduplicated,
@@ -33,14 +32,15 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.Summary do
        OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.Summary},
     contact_contention:
       {"contact_contention_report", :deduplicated,
-       &Legacy.ContactContention.report_input_summary/1},
+       OrbitalDynamics.CampaignEvidence.Families.ContactContention.Summary},
     contact_contention_resolution:
       {"contact_contention_resolution_report", :deduplicated,
-       &Legacy.ContactContentionResolution.report_input_summary/1},
+       OrbitalDynamics.CampaignEvidence.Families.ContactContentionResolution.Summary},
     contact_filter:
       {"contact_filter_report", :plain,
        OrbitalDynamics.CampaignEvidence.Families.ContactFilter.Summary},
-    contact_intent: {"contact_intent", :plain, &Legacy.ContactIntent.report_input_summary/1},
+    contact_intent:
+      {"contact_intent", :plain, OrbitalDynamics.CampaignEvidence.Families.ContactIntent.Summary},
     freshness:
       {"freshness_report", :plain, OrbitalDynamics.CampaignEvidence.Families.Freshness.Summary},
     link_capacity:
@@ -146,10 +146,8 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.Summary do
   @doc "The summary of the collected `sources` (`[{path, report}]`) of `family`, `nil` without any."
   @spec report_input_summary(atom(), [{String.t(), map()}]) :: map() | nil
   def report_input_summary(family, sources) do
-    case @families |> Map.fetch!(family) |> elem(2) do
-      summarizer when is_function(summarizer, 1) -> summarizer.(sources)
-      module -> Summary.build(sources, module.declaration())
-    end
+    {_key, _mode, module} = Map.fetch!(@families, family)
+    Summary.build(sources, module.declaration())
   end
 
   defp collect(family, refresh, :plain), do: Collect.refresh_reports(family, refresh)

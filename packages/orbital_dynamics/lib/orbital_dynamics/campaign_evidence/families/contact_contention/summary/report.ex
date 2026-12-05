@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.ContactContention.Report do
+defmodule OrbitalDynamics.CampaignEvidence.Families.ContactContention.Summary.Report do
   @moduledoc false
   # Reads one contact contention report: its invalid contact inputs and the
   # (direction, contact id) pairs of its conflict groups.

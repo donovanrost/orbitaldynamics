@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ContactContentionResolution.
   """
 
   alias OrbitalDynamics.CampaignEvidence.Families.Collect
-  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary
+  alias OrbitalDynamics.CampaignEvidence.Families.ContactContentionResolution.Summary
 
   @doc "The collect declaration of the family (see `OrbitalDynamics.CampaignEvidence.Families.Collect`)."
   def declaration do
@@ -60,7 +60,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ContactContentionResolution.
   defp report_from_summary(report) do
     if report["model"] == "artifact_only_contact_contention_resolution_summary" or
          report["schema_contract"] == "contact_contention_resolution_summary.v1" do
-      SourceReportSummary.ContactContentionResolution.report_from_summary(report)
+      Summary.report_from_summary(report)
     end
   end
 end

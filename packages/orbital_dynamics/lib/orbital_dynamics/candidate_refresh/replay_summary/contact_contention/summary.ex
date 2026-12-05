@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.ContactContention.Summary do
   @moduledoc false
 
-  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.ContactContention.Correlation
+  alias OrbitalDynamics.CampaignEvidence.Families.ContactContention.Summary.Correlation
 
   # Correlated count maps, which default to `%{}` in the replay summary.
   @map_fields ~w(

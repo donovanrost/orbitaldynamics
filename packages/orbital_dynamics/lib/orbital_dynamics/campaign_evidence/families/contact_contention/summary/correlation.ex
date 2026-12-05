@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.ContactContention.Correlation do
+defmodule OrbitalDynamics.CampaignEvidence.Families.ContactContention.Summary.Correlation do
   @moduledoc false
   # Keeps a contact contention report's count maps, id lists and direction routes only
   # when they correlate with the conflict group and invalid input counts it declares.

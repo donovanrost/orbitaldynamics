@@ -6,7 +6,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.Summary.St
   # fields are used when the report has no such rows.
 
   alias OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.Summary.Report
-  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.ContactIntent
+  alias OrbitalDynamics.CampaignEvidence.Families.ContactIntent.Summary, as: ContactIntent
   alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.Counts
   alias OrbitalDynamics.CandidateRefresh.ValueEncoding
 

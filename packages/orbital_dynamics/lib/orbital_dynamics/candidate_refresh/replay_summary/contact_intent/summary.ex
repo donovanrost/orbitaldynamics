@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.ContactIntent.Summary do
   @moduledoc false
 
-  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.ContactIntent, as: ContactIds
+  alias OrbitalDynamics.CampaignEvidence.Families.ContactIntent.Summary, as: ContactIds
   alias OrbitalDynamics.CandidateRefresh.ValueEncoding
 
   @station_feedback_maps ~w(

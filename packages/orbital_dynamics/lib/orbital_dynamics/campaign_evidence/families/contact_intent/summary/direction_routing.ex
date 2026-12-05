@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.ContactIntent.DirectionRouting do
+defmodule OrbitalDynamics.CampaignEvidence.Families.ContactIntent.Summary.DirectionRouting do
   @moduledoc false
   # Routes per direction: the contacts that want it, the capacity pack demand recorded
   # against it, and both again per ground station.

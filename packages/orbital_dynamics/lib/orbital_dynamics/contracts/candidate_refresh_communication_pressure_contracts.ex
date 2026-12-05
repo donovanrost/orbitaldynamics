@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Contracts.CandidateRefreshCommunicationPressureContracts do
   @moduledoc false
 
-  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.ContactContention.Correlation
+  alias OrbitalDynamics.CampaignEvidence.Families.ContactContention.Summary.Correlation
 
   alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common.Direction
 

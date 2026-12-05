@@ -42,12 +42,15 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ContactContentionResolution.
         {:fields,
          [
            {"row_count", :sum_count, &Report.recommendation_count/1},
-           {"conflict_group_count", :sum_count, &numeric_report_count(&1, "conflict_group_count")},
+           {"conflict_group_count", :sum_count,
+            &numeric_report_count(&1, "conflict_group_count")},
            {"recommendation_count", :sum_count, &Report.recommendation_count/1},
            {"recommendation_group_ids", :strings, "recommendation_group_ids"},
            {"deferred_contact_count", :sum_count, &Report.deferred_contact_count/1},
-           {"resolution_status_counts", :count_maps, &Report.row_value_counts(&1, "resolution_status")},
-           {"selection_reason_counts", :count_maps, &Report.row_value_counts(&1, "selection_reason")},
+           {"resolution_status_counts", :count_maps,
+            &Report.row_value_counts(&1, "resolution_status")},
+           {"selection_reason_counts", :count_maps,
+            &Report.row_value_counts(&1, "selection_reason")},
            {"resource_scope_counts", :count_maps, "resource_scope_counts"},
            {"direction_counts", :count_maps, &Report.direction_counts/1},
            {"contact_ids_by_direction", :string_lists, &direction_contact_ids/1},
@@ -96,10 +99,12 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ContactContentionResolution.
               allowed_contact_ids(&1)
             )}
          ] ++
-           for({field, keys, contact_id_field} <- @lineage_maps,
+           for(
+             {field, keys, contact_id_field} <- @lineage_maps,
              do: {field, :string_lists, &lineage_map(&1, field, keys, contact_id_field)}
            ) ++
-           for(status <- [:selected, :deferred],
+           for(
+             status <- [:selected, :deferred],
              do:
                {"#{status}_contact_ids_by_ground_station", :string_lists,
                 &(&1
@@ -308,9 +313,6 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ContactContentionResolution.
 
   defp map_or_empty(%{} = map), do: map
   defp map_or_empty(_map), do: %{}
-
-  defp non_empty_list([]), do: nil
-  defp non_empty_list(list), do: list
 
   defp non_empty_map(map) when map_size(map) == 0, do: nil
   defp non_empty_map(map), do: map
