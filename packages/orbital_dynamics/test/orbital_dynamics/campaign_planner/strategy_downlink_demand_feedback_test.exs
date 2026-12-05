@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkDemandFeedbackTest do
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
 
-  alias OrbitalDynamics.{Schema, TimelineFeedback}
+  alias OrbitalDynamics.{Schema}
   alias OrbitalDynamics.CampaignPlanner.MissionState
 
   test "strategy derives downlink demand refresh branch from operational feedback" do

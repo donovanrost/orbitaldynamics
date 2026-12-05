@@ -1,4 +1,4 @@
-defmodule Mix.Tasks.OrbitalDynamics.Layers do
+defmodule Mix.Tasks.Orbital.Layers do
   use Mix.Task
 
   @shortdoc "Checks that library modules respect the declared layering"
@@ -6,8 +6,8 @@ defmodule Mix.Tasks.OrbitalDynamics.Layers do
   @moduledoc """
   Checks the library's internal layering against `layers.exs`.
 
-      mix orbital_dynamics.layers
-      mix orbital_dynamics.layers --config path/to/layers.exs
+      mix orbital.layers
+      mix orbital.layers --config path/to/layers.exs
 
   `layers.exs` lists layers from the bottom of the stack to the top. Each layer
   names the `lib/` path prefixes it owns; a source file belongs to the layer with
@@ -81,7 +81,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Layers do
     path =
       Path.join(
         System.tmp_dir!(),
-        "orbital_dynamics_layers_#{System.unique_integer([:positive])}.dot"
+        "orbital_layers_#{System.unique_integer([:positive])}.dot"
       )
 
     shell = Mix.shell()

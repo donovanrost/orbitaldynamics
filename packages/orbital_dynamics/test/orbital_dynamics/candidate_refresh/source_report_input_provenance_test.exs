@@ -7,7 +7,6 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportInputProvenanceTest do
     CandidateRefresh,
     Schema,
     Timeline,
-    TimelineFeedback,
     Validation
   }
 

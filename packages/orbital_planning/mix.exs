@@ -13,7 +13,7 @@ defmodule OrbitalPlanning.MixProject do
         precommit: [
           "compile --warnings-as-errors",
           "format",
-          "orbital_dynamics.layers",
+          "orbital.layers",
           "test.fast"
         ]
       ],
@@ -31,7 +31,11 @@ defmodule OrbitalPlanning.MixProject do
   end
 
   defp deps do
-    [{:orbital_core, path: "../orbital_core"}]
+    [
+      {:orbital_core, path: "../orbital_core"},
+      {:orbital_workspace_tools,
+       path: "../../tools/orbital_workspace_tools", only: [:dev, :test], runtime: false}
+    ]
   end
 
   # Tests may use the fixtures orbital_core's tests share.

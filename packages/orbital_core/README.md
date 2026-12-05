@@ -107,7 +107,7 @@ mix orbital_dynamics.mission.verify --output-dir tmp/verification_baseline
 ```sh
 mix test.fast
 mix test
-mix orbital_dynamics.layers
+mix orbital.layers
 ```
 
 `mix precommit` compiles with warnings as errors, formats, checks the layering

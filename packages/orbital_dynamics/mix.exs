@@ -14,7 +14,7 @@ defmodule OrbitalDynamics.MixProject do
         precommit: [
           "compile --warnings-as-errors",
           "format",
-          "orbital_dynamics.layers",
+          "orbital.layers",
           "test.fast"
         ]
       ],
@@ -46,7 +46,9 @@ defmodule OrbitalDynamics.MixProject do
       {:orbital_core, path: "../orbital_core"},
       {:orbital_planning, path: "../orbital_planning"},
       {:nx, "~> 0.11"},
-      {:exla, "~> 0.11", optional: true}
+      {:exla, "~> 0.11", optional: true},
+      {:orbital_workspace_tools,
+       path: "../../tools/orbital_workspace_tools", only: [:dev, :test], runtime: false}
     ]
   end
 

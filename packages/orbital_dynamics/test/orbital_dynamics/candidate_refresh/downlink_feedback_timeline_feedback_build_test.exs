@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CandidateRefresh.DownlinkFeedbackTimelineFeedbackBuildTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{CandidateRefresh, Epoch, ResultSet, Schema, TimelineFeedback}
+  alias OrbitalDynamics.{CandidateRefresh, Epoch, ResultSet, Schema}
 
   test "applies station downlink demand derived from realized timeline feedback" do
     feedback =
