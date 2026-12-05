@@ -141,8 +141,9 @@ F4 → F5 → F7 → F8 → R2 → G1 → G2 → G3 → G4a → G4b* → R3 → 
      configurable relative tolerance, default 1e-12) and prints a per-file, per-path summary.
    - Drive the code only through public functions and mix tasks, and list the entry points in
      `tools/orbital_oracle/README.md`, because the rename barriers must update them.
-3. Generate the baseline into `${ORBITAL_ORACLE_HOME:-$HOME/.cache/orbital_oracle}/baseline`,
-   outside git.
+3. Generate the baseline into `$ORBITAL_ORACLE_HOME/baseline`.
+   - `ORBITAL_ORACLE_HOME` defaults to `/Users/donovanrost/.herdr/worktrees/ex-orbital-dynamics/worktree-some-more-refactoring/.oracle`, a gitignored folder in the orchestrator's
+     checkout that every worktree can reach.
    - Target under 5 minutes. If it takes longer, add `--quick` (a subset under 2 minutes) and
      document both.
    - Generate twice and diff the two runs to prove determinism. Exclude volatile fields
