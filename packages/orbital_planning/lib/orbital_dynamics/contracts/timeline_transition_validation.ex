@@ -136,7 +136,7 @@ defmodule OrbitalDynamics.Contracts.TimelineTransitionValidation do
       &validate_selected_timeline_integrity_fields/3,
       &OrbitalDynamics.Contracts.TimelineDiffRowContracts.validate/3
     )
-    |> OrbitalDynamics.Contracts.TimelineRevisionContracts.validate_optional(
+    |> OrbitalDynamics.Timeline.RevisionSpec.Checks.validate_optional(
       path <> ".timeline_revision",
       Map.get(row, "timeline_revision")
     )
@@ -172,7 +172,7 @@ defmodule OrbitalDynamics.Contracts.TimelineTransitionValidation do
 
   def validate_optional_timeline_integrity_source_row(issues, path, %{} = row),
     do:
-      OrbitalDynamics.Contracts.TimelineIntegrityReportContracts.validate_row(
+      OrbitalDynamics.Timeline.IntegrityReportSpec.Checks.validate_row(
         issues,
         path,
         row

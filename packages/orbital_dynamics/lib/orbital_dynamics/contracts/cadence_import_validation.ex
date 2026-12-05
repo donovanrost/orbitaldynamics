@@ -8,7 +8,6 @@ defmodule OrbitalDynamics.Contracts.CadenceImportValidation do
     CadenceImportRowHandoffCallbacks,
     CadenceSourceReviewRowCallbacks,
     CadenceSourceReviewRowContracts,
-    CandidateRejectionValidation,
     ContactAllocationValidation,
     DecisionSupportValidation,
     OperationalReadinessValidation,
@@ -44,7 +43,7 @@ defmodule OrbitalDynamics.Contracts.CadenceImportValidation do
   """
   def validate_manifest_semantics(issues, path, manifest) do
     issues
-    |> OrbitalDynamics.Contracts.AuthorityContextContracts.validate_cadence_import_manifest_boundary(
+    |> OrbitalDynamics.AuthorityContext.ContextSpec.Checks.validate_cadence_import_manifest_boundary(
       path,
       manifest
     )
@@ -80,7 +79,7 @@ defmodule OrbitalDynamics.Contracts.CadenceImportValidation do
     callbacks = row_callbacks()
 
     issues
-    |> OrbitalDynamics.Contracts.AuthorityContextContracts.validate_cadence_import_row_boundary(
+    |> OrbitalDynamics.AuthorityContext.ContextSpec.Checks.validate_cadence_import_row_boundary(
       path,
       row
     )
@@ -110,7 +109,7 @@ defmodule OrbitalDynamics.Contracts.CadenceImportValidation do
         &PolicyValidation.validate_optional_decision_evidence/3,
       validate_optional_policy_escalation: &PolicyValidation.validate_optional_escalation/4,
       validate_optional_candidate_rejection_source_row:
-        &CandidateRejectionValidation.validate_optional_source_row/3,
+        &OrbitalDynamics.CandidateRefresh.CandidateRejectionReportSpec.Checks.validate_optional_source_row/3,
       validate_optional_branch_comparison_source_row:
         &DecisionSupportValidation.validate_optional_branch_comparison_source_row/3,
       validate_source_evidence_fields: &SourceEvidenceValidation.validate_fields/3,
@@ -150,7 +149,7 @@ defmodule OrbitalDynamics.Contracts.CadenceImportValidation do
         &PolicyValidation.validate_optional_decision_evidence/3,
       validate_optional_policy_escalation: &PolicyValidation.validate_optional_escalation/4,
       validate_optional_candidate_rejection_source_row:
-        &CandidateRejectionValidation.validate_optional_source_row/3,
+        &OrbitalDynamics.CandidateRefresh.CandidateRejectionReportSpec.Checks.validate_optional_source_row/3,
       validate_optional_timeline_dependency_impact_source_row:
         &TimelineSourceValidation.validate_optional_timeline_dependency_impact_source_row/3,
       validate_optional_branch_comparison_source_row:

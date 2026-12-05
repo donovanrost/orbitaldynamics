@@ -10,7 +10,6 @@ defmodule OrbitalDynamics.Contracts.CampaignArtifactValidation do
     CandidateDiffContracts,
     CandidateRefreshReportContracts,
     CandidateRefreshWindowContracts,
-    CandidateRejectionValidation,
     CommandWindowValidation,
     ContactAllocationValidation,
     ContactIntentValidation,
@@ -20,18 +19,14 @@ defmodule OrbitalDynamics.Contracts.CampaignArtifactValidation do
     OperationalReadinessValidation,
     OperationalTimelineValidation,
     OperatorReviewValidation,
-    PlanDeltaContracts,
     PolicyValidation,
     ProviderCounterofferValidation,
     RealizedStateValidation,
-    RefreshBudgetReportContracts,
     ResourceValidation,
     SchemaOperationsValidation,
-    SourceWindowLineageContracts,
     StationReservationValidation,
     TimelineArtifactValidation,
     TimelineContextValidation,
-    TimelineFeedbackReportValidation,
     TimelineSourceValidation,
     TimelineTransitionValidation,
     ValidationArtifactValidation
@@ -89,20 +84,11 @@ defmodule OrbitalDynamics.Contracts.CampaignArtifactValidation do
       delta,
       required_fields(OrbitalDynamics.CampaignPlanner.PlanDeltaSpec, @plan_delta)
     )
-    |> PlanDeltaContracts.validate(path, delta)
+    |> OrbitalDynamics.CampaignPlanner.PlanDeltaSpec.Checks.validate(path, delta)
   end
 
-  def validate_branch(issues, path, branch) do
-    OrbitalDynamics.Contracts.StrategyBranchContracts.validate(
-      issues,
-      path,
-      branch,
-      &OrbitalDynamics.Contracts.BranchEventContracts.validate_event/3,
-      &ResourceValidation.validate_optional_resource_projection_report/3,
-      &PolicyValidation.validate_decision/3,
-      &PolicyValidation.validate_approval_requirement/3
-    )
-  end
+  def validate_branch(issues, path, branch),
+    do: OrbitalDynamics.CampaignPlanner.StrategyBranchSpec.Checks.validate(issues, path, branch)
 
   def validate_recommendation(issues, path, recommendation) do
     OrbitalDynamics.Contracts.StrategyRecommendationContracts.validate(
@@ -194,19 +180,19 @@ defmodule OrbitalDynamics.Contracts.CampaignArtifactValidation do
       validate_optional_stable_ids:
         &Orbital.Artifact.StableIdValidation.validate_optional_stable_ids/4,
       validate_realized_state_snapshot:
-        &OrbitalDynamics.Contracts.RealizedStateSnapshotContracts.validate/3,
+        &OrbitalDynamics.CampaignPlanner.RealizedStateSnapshotSpec.Checks.validate/3,
       validate_optional_source_realized_state_snapshot:
         &RealizedStateValidation.validate_optional_snapshot/3,
       validate_rows: &Orbital.Artifact.CollectionValidation.validate_rows/4,
       validate_optional_rows: &Orbital.Artifact.CollectionValidation.validate_optional_rows/4,
       validate_activity: &OrbitalDynamics.Contracts.ActivityContracts.validate/3,
       validate_candidate_activity:
-        &OrbitalDynamics.Contracts.CandidateActivityContracts.validate/3,
+        &OrbitalDynamics.CandidateRefresh.CandidateActivitySpec.Checks.validate/3,
       validate_policy_rule_match: &PolicyValidation.validate_rule_match/3,
       validate_contact_intent: &OrbitalDynamics.Contracts.ContactIntentContracts.validate/3,
       validate_optional_contact_intent_summary:
         &ContactIntentValidation.validate_optional_summary/3,
-      validate_resource_summary: &OrbitalDynamics.Contracts.ResourceSummaryContracts.validate/3,
+      validate_resource_summary: &OrbitalDynamics.ResourceSummary.ReportSpec.Checks.validate/3,
       validate_optional_contact_filter_report:
         &ContactReportValidation.validate_optional_filter_report/3,
       validate_optional_resource_filter_report:
@@ -218,7 +204,7 @@ defmodule OrbitalDynamics.Contracts.CampaignArtifactValidation do
       validate_optional_resource_projection_flow_summary:
         &ResourceValidation.validate_optional_resource_projection_flow_summary/3,
       validate_optional_timeline_feedback_report:
-        &TimelineFeedbackReportValidation.validate_optional/3,
+        &OrbitalDynamics.TimelineFeedback.ReportSpec.Checks.validate_optional/3,
       validate_optional_timeline_diff_report:
         &TimelineArtifactValidation.validate_optional_timeline_diff_report/3,
       validate_optional_timeline_diff_summary:
@@ -324,14 +310,15 @@ defmodule OrbitalDynamics.Contracts.CampaignArtifactValidation do
       validate_optional_validation_records:
         &ValidationArtifactValidation.validate_optional_validation_records/3,
       validate_optional_source_window_lineage:
-        &SourceWindowLineageContracts.validate_optional_source_window_lineage/3,
+        &OrbitalDynamics.Contracts.SourceWindowLineageContracts.validate_optional_source_window_lineage/3,
       validate_optional_source_refreshed_windows:
         &CandidateRefreshWindowContracts.validate_optional_refreshed_windows/3,
       validate_optional_candidate_rejection_report:
-        &CandidateRejectionValidation.validate_optional_report/3,
+        &OrbitalDynamics.CandidateRefresh.CandidateRejectionReportSpec.Checks.validate_optional_report/3,
       validate_optional_freshness_report:
-        &OrbitalDynamics.Contracts.FreshnessReportContracts.validate_optional/3,
-      validate_optional_refresh_budget_report: &RefreshBudgetReportContracts.validate_optional/3,
+        &OrbitalDynamics.CandidateRefresh.FreshnessReportSpec.Checks.validate_optional/3,
+      validate_optional_refresh_budget_report:
+        &OrbitalDynamics.CandidateRefresh.RefreshBudgetReportSpec.Checks.validate_optional/3,
       validate_optional_source_contact_allocation_report:
         &ContactAllocationValidation.validate_optional_report_at/3,
       validate_optional_source_contact_allocation_summary:
@@ -374,7 +361,7 @@ defmodule OrbitalDynamics.Contracts.CampaignArtifactValidation do
         &StationReservationValidation.validate_optional_calendar_provider/3,
       validate_optional_station_calendar_report:
         &StationReservationValidation.validate_optional_calendar_report/3,
-      validate_plan_delta: &OrbitalDynamics.Contracts.PlanDeltaContracts.validate/3,
+      validate_plan_delta: &OrbitalDynamics.CampaignPlanner.PlanDeltaSpec.Checks.validate/3,
       validate_approval_requirement: &PolicyValidation.validate_approval_requirement/3,
       validate_policy_decision: &PolicyValidation.validate_decision/3,
       require_nested: &Orbital.Artifact.PrimitiveValidation.require_nested/4,

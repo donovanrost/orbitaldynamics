@@ -31,7 +31,7 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchComparisonReportSpec do
   # hand-written validator; primitive field checks are derived above and run first.
   def semantic_checks(artifact, path),
     do:
-      OrbitalDynamics.Contracts.BranchComparisonReportContracts.validate_semantics(
+      OrbitalDynamics.CampaignPlanner.BranchComparisonReportSpec.Checks.validate_semantics(
         [],
         path,
         artifact

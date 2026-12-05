@@ -44,7 +44,7 @@ defmodule OrbitalDynamics.Contracts.OperatorReviewValidation do
   """
   def validate_package_semantics(issues, path, package) do
     issues
-    |> OrbitalDynamics.Contracts.AuthorityContextContracts.validate_operator_review_boundary(
+    |> OrbitalDynamics.AuthorityContext.ContextSpec.Checks.validate_operator_review_boundary(
       path,
       package
     )
@@ -88,7 +88,7 @@ defmodule OrbitalDynamics.Contracts.OperatorReviewValidation do
 
   def validate_row(issues, path, row, review_types, counteroffer_states, callbacks) do
     issues
-    |> OrbitalDynamics.Contracts.AuthorityContextContracts.validate_operator_review_row_boundary(
+    |> OrbitalDynamics.AuthorityContext.ContextSpec.Checks.validate_operator_review_row_boundary(
       path,
       row
     )

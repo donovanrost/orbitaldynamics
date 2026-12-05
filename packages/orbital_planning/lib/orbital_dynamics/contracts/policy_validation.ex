@@ -26,7 +26,7 @@ defmodule OrbitalDynamics.Contracts.PolicyValidation do
         model_limits,
         rule_match_field_groups
       ) do
-    OrbitalDynamics.Contracts.ApprovalRequirementContracts.validate(
+    OrbitalDynamics.Policy.ApprovalRequirementSpec.Checks.validate(
       issues,
       path,
       requirement,
@@ -36,7 +36,7 @@ defmodule OrbitalDynamics.Contracts.PolicyValidation do
   end
 
   def validate_optional_decision_evidence(issues, path, decision, model_limits) do
-    OrbitalDynamics.Contracts.ApprovalRequirementContracts.validate_policy_decision_evidence(
+    OrbitalDynamics.Policy.ApprovalRequirementSpec.Checks.validate_policy_decision_evidence(
       issues,
       path,
       decision,
@@ -65,7 +65,7 @@ defmodule OrbitalDynamics.Contracts.PolicyValidation do
   end
 
   def validate_decision(issues, path, decision, model_limits, rule_match_field_groups) do
-    OrbitalDynamics.Contracts.PolicyDecisionContracts.validate(
+    OrbitalDynamics.Policy.PolicyDecisionSpec.Checks.validate(
       issues,
       path,
       decision,
@@ -126,7 +126,7 @@ defmodule OrbitalDynamics.Contracts.PolicyValidation do
     do: validate_approval_requirement(issues, path, artifact)
 
   defp validate_registered_artifact(issues, path, artifact, "authority_context.v1"),
-    do: OrbitalDynamics.Contracts.AuthorityContextContracts.validate(issues, path, artifact)
+    do: OrbitalDynamics.AuthorityContext.ContextSpec.Checks.validate(issues, path, artifact)
 
   defp validate_registered_artifact(issues, path, artifact, "policy_decision.v1"),
     do: validate_decision(issues, path, artifact)

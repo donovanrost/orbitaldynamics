@@ -64,7 +64,7 @@ defmodule OrbitalDynamics.Contracts.TimelineTransitionApplicationSummaryContract
       "timeline_revision",
       :map
     )
-    |> OrbitalDynamics.Contracts.TimelineRevisionContracts.validate_optional(
+    |> OrbitalDynamics.Timeline.RevisionSpec.Checks.validate_optional(
       path <> ".timeline_revision",
       Map.get(summary, "timeline_revision")
     )
@@ -81,7 +81,7 @@ defmodule OrbitalDynamics.Contracts.TimelineTransitionApplicationSummaryContract
       Map.get(summary, "review_applications", []),
       row_validator
     )
-    |> OrbitalDynamics.Contracts.TimelineRevisionContracts.validate_row_copies(
+    |> OrbitalDynamics.Timeline.RevisionSpec.Checks.validate_row_copies(
       path,
       summary,
       "review_applications"

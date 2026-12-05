@@ -52,7 +52,7 @@ defmodule OrbitalDynamics.Contracts.StrategyRecommendationContracts do
     |> expect_optional_type(path, recommendation, "authority_context_evaluation", :map)
     |> expect_optional_type(path, recommendation, "eligibility_status", :binary)
     |> expect_optional_type(path, recommendation, "counterfactual", :map)
-    |> OrbitalDynamics.Contracts.AuthorityContextContracts.validate_recommendation_boundary(
+    |> OrbitalDynamics.AuthorityContext.ContextSpec.Checks.validate_recommendation_boundary(
       path,
       recommendation
     )

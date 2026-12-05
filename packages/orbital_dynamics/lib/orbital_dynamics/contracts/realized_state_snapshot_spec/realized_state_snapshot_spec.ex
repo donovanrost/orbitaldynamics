@@ -44,5 +44,10 @@ defmodule OrbitalDynamics.CampaignPlanner.RealizedStateSnapshotSpec do
 
   # Bridge (SPEC_GUIDE "Bridging"): the hand validator still owns the cross-field checks.
   def semantic_checks(artifact, path),
-    do: OrbitalDynamics.Contracts.RealizedStateSnapshotContracts.validate([], path, artifact)
+    do:
+      OrbitalDynamics.CampaignPlanner.RealizedStateSnapshotSpec.Checks.validate(
+        [],
+        path,
+        artifact
+      )
 end

@@ -10,10 +10,11 @@ defmodule OrbitalDynamics.CampaignPlanner.ScoreTermReportSpec do
   schema_contract_field()
 
   field :model,
-        enum(
-          {OrbitalDynamics.Contracts.CampaignObjectiveReportContracts, :score_term_report_models,
-           []}
-        ),
+        enum([
+          "ranked_timeline_score_terms",
+          "repair_score_terms",
+          "strategy_branch_score_terms"
+        ]),
         required: true
 
   field :source, :string, required: true
@@ -37,13 +38,6 @@ defmodule OrbitalDynamics.CampaignPlanner.ScoreTermReportSpec do
         const: {:source, {OrbitalDynamics.CampaignPlanner, :score_report_model_limits, []}},
         const_message: "must match score report model limits"
 
-  # Transitional bridge (SPEC_GUIDE, "Bridging"): cross-field and replay checks stay in the
-  # hand-written validator; primitive field checks are derived above and run first.
   def semantic_checks(artifact, path),
-    do:
-      OrbitalDynamics.Contracts.CampaignObjectiveReportContracts.validate_score_term_report(
-        [],
-        path,
-        artifact
-      )
+    do: OrbitalDynamics.CampaignPlanner.ScoreTermReportSpec.Checks.validate([], path, artifact)
 end

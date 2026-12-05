@@ -76,7 +76,7 @@ defmodule OrbitalDynamics.Timeline.ActivityPreconditionSummarySpec do
   # and run first, so this only runs on artifacts that pass them.
   def semantic_checks(artifact, path),
     do:
-      OrbitalDynamics.Contracts.TimelineActivityPreconditionSummaryContracts.validate(
+      OrbitalDynamics.Timeline.ActivityPreconditionSummarySpec.Checks.validate(
         [],
         path,
         artifact,

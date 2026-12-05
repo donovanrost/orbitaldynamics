@@ -4,8 +4,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairCandidateValueContracts do
   alias OrbitalDynamics.CampaignPlanner.{ActivityIdentity, ScalarValues}
 
   alias OrbitalDynamics.Contracts.{
-    CampaignRepairReplacementRankingVersion,
-    CandidateActivityContracts
+    CampaignRepairReplacementRankingVersion
   }
 
   alias OrbitalDynamics.Timeline
@@ -48,7 +47,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairCandidateValueContracts do
     candidates
     |> Enum.with_index()
     |> Enum.reduce(issues, fn {candidate, index}, acc ->
-      CandidateActivityContracts.validate_score(
+      OrbitalDynamics.CandidateRefresh.CandidateActivitySpec.Checks.validate_score(
         acc,
         "$.source_candidate_activities[#{index}]",
         candidate

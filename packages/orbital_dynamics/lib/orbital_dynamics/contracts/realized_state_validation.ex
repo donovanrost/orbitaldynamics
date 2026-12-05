@@ -24,10 +24,16 @@ defmodule OrbitalDynamics.Contracts.RealizedStateValidation do
   end
 
   defp validate_artifact(issues, path, artifact, "realized_activity.v1"),
-    do: OrbitalDynamics.Contracts.RealizedActivityContracts.validate(issues, path, artifact)
+    do:
+      OrbitalDynamics.CampaignPlanner.RealizedActivitySpec.Checks.validate(issues, path, artifact)
 
   defp validate_artifact(issues, path, artifact, "realized_state_snapshot.v1"),
-    do: OrbitalDynamics.Contracts.RealizedStateSnapshotContracts.validate(issues, path, artifact)
+    do:
+      OrbitalDynamics.CampaignPlanner.RealizedStateSnapshotSpec.Checks.validate(
+        issues,
+        path,
+        artifact
+      )
 
   defp required_fields("realized_activity.v1"),
     do:

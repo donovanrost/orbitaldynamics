@@ -30,5 +30,9 @@ defmodule OrbitalDynamics.CampaignPlanner.OptimizerContractSpec do
   # hand-written validator; primitive field checks are derived above and run first.
   def semantic_checks(artifact, path),
     do:
-      OrbitalDynamics.Contracts.OptimizerContractContracts.validate_semantics([], path, artifact)
+      OrbitalDynamics.CampaignPlanner.OptimizerContractSpec.Checks.validate_semantics(
+        [],
+        path,
+        artifact
+      )
 end

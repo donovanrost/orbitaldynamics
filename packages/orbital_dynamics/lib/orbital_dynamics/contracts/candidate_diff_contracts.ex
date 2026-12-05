@@ -26,7 +26,6 @@ defmodule OrbitalDynamics.Contracts.CandidateDiffContracts do
 
   alias OrbitalDynamics.Contracts.ChangeFieldContracts
   alias OrbitalDynamics.Contracts.ScopedContextFieldContracts
-  alias OrbitalDynamics.Contracts.SourceWindowLineageContracts
   alias Orbital.Artifact.CollectionAggregation
 
   def validate_optional_report(issues, _path, nil), do: issues
@@ -99,7 +98,11 @@ defmodule OrbitalDynamics.Contracts.CandidateDiffContracts do
       path <> ".source_window_lineage",
       Map.get(report, "source_window_lineage"),
       fn acc, row_path, row ->
-        SourceWindowLineageContracts.validate_source_window_lineage(acc, row_path, row)
+        OrbitalDynamics.Contracts.SourceWindowLineageContracts.validate_source_window_lineage(
+          acc,
+          row_path,
+          row
+        )
       end
     )
     |> validate_report_counts(path, report)
@@ -134,7 +137,11 @@ defmodule OrbitalDynamics.Contracts.CandidateDiffContracts do
       path <> ".source_window_lineage",
       Map.get(report, "source_window_lineage"),
       fn acc, row_path, row ->
-        SourceWindowLineageContracts.validate_source_window_lineage_semantics(acc, row_path, row)
+        OrbitalDynamics.Contracts.SourceWindowLineageContracts.validate_source_window_lineage_semantics(
+          acc,
+          row_path,
+          row
+        )
       end
     )
     |> validate_report_counts(path, report)

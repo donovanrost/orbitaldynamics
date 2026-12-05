@@ -53,7 +53,7 @@ defmodule OrbitalDynamics.Contracts.TimelineArtifactValidation do
 
   defp validate_artifact(issues, path, artifact, "timeline_diff_report.v1"),
     do:
-      OrbitalDynamics.Contracts.TimelineDiffReportContracts.validate(
+      OrbitalDynamics.Timeline.DiffReportSpec.Checks.validate(
         issues,
         path,
         artifact,
@@ -62,7 +62,7 @@ defmodule OrbitalDynamics.Contracts.TimelineArtifactValidation do
 
   defp validate_artifact(issues, path, artifact, "timeline_diff_summary.v1"),
     do:
-      OrbitalDynamics.Contracts.TimelineDiffSummaryContracts.validate(
+      OrbitalDynamics.Timeline.DiffSummarySpec.Checks.validate(
         issues,
         path,
         artifact,
@@ -71,7 +71,7 @@ defmodule OrbitalDynamics.Contracts.TimelineArtifactValidation do
 
   defp validate_artifact(issues, path, artifact, "timeline_integrity_report.v1"),
     do:
-      OrbitalDynamics.Contracts.TimelineIntegrityReportContracts.validate(
+      OrbitalDynamics.Timeline.IntegrityReportSpec.Checks.validate(
         issues,
         path,
         artifact,
@@ -80,7 +80,7 @@ defmodule OrbitalDynamics.Contracts.TimelineArtifactValidation do
 
   defp validate_artifact(issues, path, artifact, "timeline_dependency_impact_summary.v1"),
     do:
-      OrbitalDynamics.Contracts.TimelineDependencyImpactSummaryContracts.validate(
+      OrbitalDynamics.Timeline.DependencyImpactSummarySpec.Checks.validate(
         issues,
         path,
         artifact,
@@ -89,7 +89,7 @@ defmodule OrbitalDynamics.Contracts.TimelineArtifactValidation do
 
   defp validate_artifact(issues, path, artifact, "timeline_publication_summary.v1"),
     do:
-      OrbitalDynamics.Contracts.TimelinePublicationSummaryContracts.validate(
+      OrbitalDynamics.Timeline.PublicationSummarySpec.Checks.validate(
         issues,
         path,
         artifact
@@ -97,7 +97,7 @@ defmodule OrbitalDynamics.Contracts.TimelineArtifactValidation do
 
   defp validate_artifact(issues, path, artifact, "timeline_activity_state.v1"),
     do:
-      OrbitalDynamics.Contracts.TimelineActivityStateContracts.validate(
+      OrbitalDynamics.Timeline.ActivityStateSpec.Checks.validate(
         issues,
         path,
         artifact,
@@ -106,7 +106,7 @@ defmodule OrbitalDynamics.Contracts.TimelineArtifactValidation do
 
   defp validate_artifact(issues, path, artifact, "timeline_activity_precondition_summary.v1"),
     do:
-      OrbitalDynamics.Contracts.TimelineActivityPreconditionSummaryContracts.validate(
+      OrbitalDynamics.Timeline.ActivityPreconditionSummarySpec.Checks.validate(
         issues,
         path,
         artifact,
@@ -160,7 +160,7 @@ defmodule OrbitalDynamics.Contracts.TimelineArtifactValidation do
 
   defp validate_artifact(issues, path, artifact, "timeline_lifecycle_state_summary.v1"),
     do:
-      OrbitalDynamics.Contracts.TimelineLifecycleStateSummaryContracts.validate(
+      OrbitalDynamics.Timeline.LifecycleStateSummarySpec.Checks.validate(
         issues,
         path,
         artifact,

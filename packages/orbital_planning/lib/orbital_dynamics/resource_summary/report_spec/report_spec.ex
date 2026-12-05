@@ -37,5 +37,5 @@ defmodule OrbitalDynamics.ResourceSummary.ReportSpec do
   # validator. Primitive field checks are derived above and run first, so this only runs on
   # artifacts that pass them.
   def semantic_checks(artifact, path),
-    do: OrbitalDynamics.Contracts.ResourceSummaryContracts.validate([], path, artifact)
+    do: OrbitalDynamics.ResourceSummary.ReportSpec.Checks.validate([], path, artifact)
 end

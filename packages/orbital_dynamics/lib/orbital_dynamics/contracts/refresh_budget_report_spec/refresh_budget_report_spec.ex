@@ -28,7 +28,7 @@ defmodule OrbitalDynamics.CandidateRefresh.RefreshBudgetReportSpec do
   # Bridge (SPEC_GUIDE "Bridging"): the hand validator still owns the cross-field checks.
   def semantic_checks(artifact, path),
     do:
-      OrbitalDynamics.Contracts.RefreshBudgetReportContracts.validate_semantics(
+      OrbitalDynamics.CandidateRefresh.RefreshBudgetReportSpec.Checks.validate_semantics(
         [],
         path,
         artifact

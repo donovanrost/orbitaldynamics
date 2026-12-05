@@ -4,8 +4,6 @@ defmodule OrbitalDynamics.Contracts.OperationalFeedbackContracts do
   import Orbital.Artifact.CollectionValidation, only: [validate_optional_rows: 4]
   import Orbital.Artifact.PrimitiveValidation, only: [error: 2]
 
-  alias OrbitalDynamics.Contracts.RealizedActivityContracts
-
   @probability_map_fields [
     "contact_success_rate",
     "observation_success_rate",
@@ -59,7 +57,7 @@ defmodule OrbitalDynamics.Contracts.OperationalFeedbackContracts do
     |> validate_optional_rows(
       "#{path}.realized_activities",
       Map.get(feedback, "realized_activities"),
-      &RealizedActivityContracts.validate/3
+      &OrbitalDynamics.CampaignPlanner.RealizedActivitySpec.Checks.validate/3
     )
   end
 
