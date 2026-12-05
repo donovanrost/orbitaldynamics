@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.Contracts.ContactAllocationValidation do
+defmodule OrbitalDynamics.Communications.ContactAllocation.Checks do
   @moduledoc false
 
   import Orbital.Artifact.PrimitiveValidation, only: [error: 2]
@@ -360,13 +360,13 @@ defmodule OrbitalDynamics.Contracts.ContactAllocationValidation do
   defp default_callbacks do
     [
       validate_optional_station_calendar_report:
-        &OrbitalDynamics.Contracts.StationReservationValidation.validate_optional_calendar_report/2,
+        &OrbitalDynamics.Communications.StationCalendar.Checks.validate_optional_calendar_report/2,
       validate_optional_contact_filter_report:
-        &OrbitalDynamics.Contracts.ContactReportValidation.validate_optional_filter_report/2,
+        &OrbitalDynamics.Communications.ContactContention.Checks.validate_optional_filter_report/2,
       validate_optional_contact_contention_report:
-        &OrbitalDynamics.Contracts.ContactReportValidation.validate_optional_contention_report/2,
+        &OrbitalDynamics.Communications.ContactContention.Checks.validate_optional_contention_report/2,
       validate_optional_contact_contention_resolution_report:
-        &OrbitalDynamics.Contracts.ContactReportValidation.validate_optional_contention_resolution_report/2,
+        &OrbitalDynamics.Communications.ContactContention.Checks.validate_optional_contention_resolution_report/2,
       validate_contact_allocation_report_counts: &validate_counts/3,
       validate_contact_allocation_row: &validate_row/3,
       validate_contact_allocation_capacity_pack_group: &validate_capacity_pack_group/3,

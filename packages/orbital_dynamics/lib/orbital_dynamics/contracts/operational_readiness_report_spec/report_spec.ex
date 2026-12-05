@@ -229,7 +229,7 @@ defmodule OrbitalDynamics.OperationalReadiness.ReportSpec do
   # only runs on artifacts that pass them.
   def semantic_checks(artifact, path),
     do:
-      OrbitalDynamics.Contracts.OperationalReadinessValidation.validate_operational_readiness_report(
+      OrbitalDynamics.OperationalReadiness.Checks.validate_operational_readiness_report(
         [],
         path,
         artifact

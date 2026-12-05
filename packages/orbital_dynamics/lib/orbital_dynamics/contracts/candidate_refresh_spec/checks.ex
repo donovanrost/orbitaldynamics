@@ -3,12 +3,10 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateRefreshSpec.Checks do
 
   alias OrbitalDynamics.CandidateRefresh.ExecutionPolicy
 
-  alias OrbitalDynamics.Contracts.CandidateDiffContracts
   alias OrbitalDynamics.Contracts.CandidateRefreshAcceptedPlanningStateContracts
   alias OrbitalDynamics.Contracts.CandidateRefreshModelLimitContracts
   alias OrbitalDynamics.Contracts.CandidateRefreshLineageFields
   alias OrbitalDynamics.Contracts.CandidateRefreshReportContracts
-  alias OrbitalDynamics.Contracts.CandidateRefreshWindowContracts
   alias OrbitalDynamics.Contracts.ContactFilterReportContracts
   alias OrbitalDynamics.Contracts.ContactIntentContracts
   alias OrbitalDynamics.Contracts.OperationalFeedbackContracts
@@ -132,7 +130,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateRefreshSpec.Checks do
     |> CandidateRefreshReportContracts.validate_source_report_provenance(artifact)
     |> OperationalFeedbackContracts.validate("$", Map.get(artifact, "operational_feedback"))
     |> expect_type("$", artifact, "source_window_lineage", :list)
-    |> CandidateRefreshWindowContracts.validate_optional_embedded_remaining_horizon(
+    |> OrbitalDynamics.CandidateRefresh.WindowChecks.validate_optional_embedded_remaining_horizon(
       "$.remaining_horizon",
       Map.get(artifact, "remaining_horizon", %{})
     )
@@ -140,7 +138,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateRefreshSpec.Checks do
       "$.accepted_planning_state",
       Map.get(artifact, "accepted_planning_state", %{})
     )
-    |> CandidateRefreshWindowContracts.validate_refreshed_windows(
+    |> OrbitalDynamics.CandidateRefresh.WindowChecks.validate_refreshed_windows(
       Map.get(artifact, "refreshed_windows", %{})
     )
     |> validate_rows(
@@ -161,7 +159,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateRefreshSpec.Checks do
       &OrbitalDynamics.ResourceSummary.ReportSpec.Checks.validate/3
     )
     |> validate_optional_resource_filter_report(Map.get(artifact, "resource_filter_report"))
-    |> CandidateDiffContracts.validate_optional_report(
+    |> OrbitalDynamics.CandidateRefresh.DiffChecks.validate_optional_report(
       "$.candidate_diff_report",
       Map.get(artifact, "candidate_diff_report")
     )
@@ -184,7 +182,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateRefreshSpec.Checks do
     |> validate_rows(
       "$.invalidated_candidates",
       Map.get(artifact, "invalidated_candidates", []),
-      &CandidateDiffContracts.validate_invalidated_candidate/3
+      &OrbitalDynamics.CandidateRefresh.DiffChecks.validate_invalidated_candidate/3
     )
     |> validate_rows(
       "$.validation_records",

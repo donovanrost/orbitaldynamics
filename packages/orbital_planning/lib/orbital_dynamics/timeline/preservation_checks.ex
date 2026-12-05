@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.Contracts.TimelinePreservationContracts do
+defmodule OrbitalDynamics.Timeline.PreservationChecks do
   @moduledoc false
 
   import Orbital.Artifact.PrimitiveValidation,

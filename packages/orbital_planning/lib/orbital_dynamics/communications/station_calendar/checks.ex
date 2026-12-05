@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.Contracts.StationReservationValidation do
+defmodule OrbitalDynamics.Communications.StationCalendar.Checks do
   @moduledoc false
 
   import Orbital.Artifact.PrimitiveValidation, only: [error: 2]

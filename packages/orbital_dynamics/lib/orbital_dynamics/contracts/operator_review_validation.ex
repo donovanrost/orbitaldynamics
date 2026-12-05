@@ -124,7 +124,7 @@ defmodule OrbitalDynamics.Contracts.OperatorReviewValidation do
       validate_optional_protection_decision:
         &OrbitalDynamics.Contracts.TimelineContextValidation.validate_optional_protection_decision/4,
       validate_contact_allocation_capacity_pack_group:
-        &OrbitalDynamics.Contracts.ContactAllocationValidation.validate_capacity_pack_group/3,
+        &OrbitalDynamics.Communications.ContactAllocation.Checks.validate_capacity_pack_group/3,
       validate_optional_actual_data_rate_throughput_derivation:
         &OrbitalDynamics.Contracts.ExecutionMetricContracts.validate_optional_actual_data_rate_throughput_derivation/4,
       validate_optional_lifecycle_transition:
@@ -146,15 +146,15 @@ defmodule OrbitalDynamics.Contracts.OperatorReviewValidation do
       validate_execution_source_status_matches:
         &OrbitalDynamics.Contracts.SourceEvidenceValidation.validate_execution_status_matches/3,
       validate_selected_timeline_integrity_fields:
-        &OrbitalDynamics.Contracts.TimelineTransitionValidation.validate_selected_timeline_integrity_fields/3,
+        &OrbitalDynamics.Timeline.TransitionApplicationChecks.validate_selected_timeline_integrity_fields/3,
       validate_optional_timeline_diff_summary_source:
         &OrbitalDynamics.Contracts.TimelineSourceValidation.validate_optional_timeline_diff_summary_source/3,
       validate_optional_timeline_transition_application_summary_source:
-        &OrbitalDynamics.Contracts.TimelineTransitionValidation.validate_optional_timeline_transition_application_summary_source/3,
+        &OrbitalDynamics.Timeline.TransitionApplicationChecks.validate_optional_timeline_transition_application_summary_source/3,
       validate_optional_timeline_transition_application_row:
-        &OrbitalDynamics.Contracts.TimelineTransitionValidation.validate_optional_timeline_transition_application_row/3,
+        &OrbitalDynamics.Timeline.TransitionApplicationChecks.validate_optional_timeline_transition_application_row/3,
       validate_optional_timeline_integrity_source_row:
-        &OrbitalDynamics.Contracts.TimelineTransitionValidation.validate_optional_timeline_integrity_source_row/3,
+        &OrbitalDynamics.Timeline.TransitionApplicationChecks.validate_optional_timeline_integrity_source_row/3,
       validate_optional_timeline_activity_state_source:
         &OrbitalDynamics.Contracts.TimelineSourceValidation.validate_optional_timeline_activity_state_source/3,
       validate_optional_timeline_lifecycle_state_source_row:
@@ -170,7 +170,7 @@ defmodule OrbitalDynamics.Contracts.OperatorReviewValidation do
       validate_optional_timeline_protection_summary:
         &OrbitalDynamics.Contracts.TimelineContextValidation.validate_optional_timeline_protection_summary/4,
       validate_operational_readiness_resource_context:
-        &OrbitalDynamics.Contracts.OperationalReadinessValidation.validate_operational_readiness_resource_context/3,
+        &OrbitalDynamics.OperationalReadiness.Checks.validate_operational_readiness_resource_context/3,
       validate_contact_allocation_handoff_fields:
         &OrbitalDynamics.Contracts.ContactAllocationHandoffContracts.validate_allocation_fields/3,
       validate_operator_review_row_links: &validate_row_links/3

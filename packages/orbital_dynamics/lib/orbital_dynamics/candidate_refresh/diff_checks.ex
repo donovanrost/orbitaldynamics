@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.Contracts.CandidateDiffContracts do
+defmodule OrbitalDynamics.CandidateRefresh.DiffChecks do
   @moduledoc false
 
   import Orbital.Artifact.CollectionValidation,

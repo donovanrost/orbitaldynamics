@@ -171,7 +171,7 @@ defmodule OrbitalDynamics.Contracts.TimelineSourceValidation do
   def validate_optional_timeline_preservation_report(issues, _path, nil), do: issues
 
   def validate_optional_timeline_preservation_report(issues, path, %{} = report) do
-    OrbitalDynamics.Contracts.TimelinePreservationContracts.validate_report(
+    OrbitalDynamics.Timeline.PreservationChecks.validate_report(
       issues,
       path,
       report,
@@ -185,7 +185,7 @@ defmodule OrbitalDynamics.Contracts.TimelineSourceValidation do
   def validate_optional_timeline_preservation_source_row(issues, _path, nil), do: issues
 
   def validate_optional_timeline_preservation_source_row(issues, path, %{} = row) do
-    OrbitalDynamics.Contracts.TimelinePreservationContracts.validate_optional_source_row(
+    OrbitalDynamics.Timeline.PreservationChecks.validate_optional_source_row(
       issues,
       path,
       row
@@ -194,7 +194,7 @@ defmodule OrbitalDynamics.Contracts.TimelineSourceValidation do
 
   def validate_optional_timeline_preservation_source_row(issues, path, row),
     do:
-      OrbitalDynamics.Contracts.TimelinePreservationContracts.validate_optional_source_row(
+      OrbitalDynamics.Timeline.PreservationChecks.validate_optional_source_row(
         issues,
         path,
         row

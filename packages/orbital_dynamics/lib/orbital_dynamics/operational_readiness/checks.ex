@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.Contracts.OperationalReadinessValidation do
+defmodule OrbitalDynamics.OperationalReadiness.Checks do
   @moduledoc false
 
   import Orbital.Artifact.PrimitiveValidation, only: [error: 2, require_fields: 4]

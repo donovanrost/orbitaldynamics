@@ -122,7 +122,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.StationPressureSummar
   # hand-written validator, moved to orbital_planning with it. Primitive checks run first.
   def semantic_checks(artifact, path),
     do:
-      OrbitalDynamics.Contracts.ContactAllocationValidation.semantics(
+      OrbitalDynamics.Communications.ContactAllocation.Checks.semantics(
         [],
         path,
         artifact,

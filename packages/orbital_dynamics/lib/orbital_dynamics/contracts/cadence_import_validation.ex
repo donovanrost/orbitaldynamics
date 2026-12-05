@@ -8,15 +8,12 @@ defmodule OrbitalDynamics.Contracts.CadenceImportValidation do
     CadenceImportRowHandoffCallbacks,
     CadenceSourceReviewRowCallbacks,
     CadenceSourceReviewRowContracts,
-    ContactAllocationValidation,
     DecisionSupportValidation,
-    OperationalReadinessValidation,
     OperatorReviewValidation,
     PolicyValidation,
     SourceEvidenceValidation,
     TimelineContextValidation,
-    TimelineSourceValidation,
-    TimelineTransitionValidation
+    TimelineSourceValidation
   }
 
   alias Orbital.Artifact.{PrimitiveValidation, StableIdValidation}
@@ -104,7 +101,7 @@ defmodule OrbitalDynamics.Contracts.CadenceImportValidation do
   defp row_callbacks do
     CadenceImportRowCallbacks.build(
       validate_contact_allocation_capacity_pack_group:
-        &ContactAllocationValidation.validate_capacity_pack_group/3,
+        &OrbitalDynamics.Communications.ContactAllocation.Checks.validate_capacity_pack_group/3,
       validate_optional_policy_decision_evidence:
         &PolicyValidation.validate_optional_decision_evidence/3,
       validate_optional_policy_escalation: &PolicyValidation.validate_optional_escalation/4,
@@ -128,9 +125,9 @@ defmodule OrbitalDynamics.Contracts.CadenceImportValidation do
         &TimelineContextValidation.validate_optional_timeline_identity/4,
       validate_cadence_source_review_row: &validate_source_review_row/3,
       validate_operational_readiness_resource_context:
-        &OperationalReadinessValidation.validate_operational_readiness_resource_context/3,
+        &OrbitalDynamics.OperationalReadiness.Checks.validate_operational_readiness_resource_context/3,
       validate_operational_readiness_cadence_import_context:
-        &OperationalReadinessValidation.validate_operational_readiness_cadence_import_context/3
+        &OrbitalDynamics.OperationalReadiness.Checks.validate_operational_readiness_cadence_import_context/3
     )
     |> Keyword.merge(row_handoff_callbacks())
   end
@@ -141,7 +138,7 @@ defmodule OrbitalDynamics.Contracts.CadenceImportValidation do
       expect_optional_type: &PrimitiveValidation.expect_optional_type/5,
       expect_optional_probability: &PrimitiveValidation.expect_optional_probability/4,
       validate_selected_timeline_integrity_fields:
-        &TimelineTransitionValidation.validate_selected_timeline_integrity_fields/3,
+        &OrbitalDynamics.Timeline.TransitionApplicationChecks.validate_selected_timeline_integrity_fields/3,
       validate_stable_ids: &StableIdValidation.validate_stable_ids/4,
       expect_optional_number: &PrimitiveValidation.expect_optional_number/4,
       validate_optional_stable_id_list: &StableIdValidation.validate_optional_stable_id_list/4,
@@ -162,12 +159,12 @@ defmodule OrbitalDynamics.Contracts.CadenceImportValidation do
       validate_execution_source_status_matches:
         &SourceEvidenceValidation.validate_execution_status_matches/3,
       validate_operational_readiness_resource_context:
-        &OperationalReadinessValidation.validate_operational_readiness_resource_context/3,
+        &OrbitalDynamics.OperationalReadiness.Checks.validate_operational_readiness_resource_context/3,
       validate_contact_allocation_handoff_fields:
         &OrbitalDynamics.Contracts.ContactAllocationHandoffContracts.validate_allocation_fields/3,
       validate_operator_review_row_links: &OperatorReviewValidation.validate_row_links/3,
       validate_contact_allocation_capacity_pack_group:
-        &ContactAllocationValidation.validate_capacity_pack_group/3,
+        &OrbitalDynamics.Communications.ContactAllocation.Checks.validate_capacity_pack_group/3,
       validate_optional_timeline_link:
         &TimelineContextValidation.validate_optional_timeline_link/4,
       validate_optional_timeline_identity:
@@ -187,11 +184,11 @@ defmodule OrbitalDynamics.Contracts.CadenceImportValidation do
       validate_optional_timeline_diff_summary_source:
         &TimelineSourceValidation.validate_optional_timeline_diff_summary_source/3,
       validate_optional_timeline_transition_application_summary_source:
-        &TimelineTransitionValidation.validate_optional_timeline_transition_application_summary_source/3,
+        &OrbitalDynamics.Timeline.TransitionApplicationChecks.validate_optional_timeline_transition_application_summary_source/3,
       validate_optional_timeline_transition_application_row:
-        &TimelineTransitionValidation.validate_optional_timeline_transition_application_row/3,
+        &OrbitalDynamics.Timeline.TransitionApplicationChecks.validate_optional_timeline_transition_application_row/3,
       validate_optional_timeline_integrity_source_row:
-        &TimelineTransitionValidation.validate_optional_timeline_integrity_source_row/3,
+        &OrbitalDynamics.Timeline.TransitionApplicationChecks.validate_optional_timeline_integrity_source_row/3,
       error: &PrimitiveValidation.error/2
     )
   end
@@ -210,7 +207,7 @@ defmodule OrbitalDynamics.Contracts.CadenceImportValidation do
       validate_optional_timeline_diff_summary_source:
         &TimelineSourceValidation.validate_optional_timeline_diff_summary_source/3,
       validate_optional_timeline_integrity_source_row:
-        &TimelineTransitionValidation.validate_optional_timeline_integrity_source_row/3,
+        &OrbitalDynamics.Timeline.TransitionApplicationChecks.validate_optional_timeline_integrity_source_row/3,
       validate_optional_timeline_lifecycle_state_source_row:
         &TimelineSourceValidation.validate_optional_timeline_lifecycle_state_source_row/3,
       validate_optional_timeline_preservation_source_row:
@@ -218,11 +215,11 @@ defmodule OrbitalDynamics.Contracts.CadenceImportValidation do
       validate_optional_timeline_protection_summary:
         &TimelineContextValidation.validate_optional_timeline_protection_summary/4,
       validate_optional_timeline_transition_application_row:
-        &TimelineTransitionValidation.validate_optional_timeline_transition_application_row/3,
+        &OrbitalDynamics.Timeline.TransitionApplicationChecks.validate_optional_timeline_transition_application_row/3,
       validate_optional_timeline_transition_application_summary_source:
-        &TimelineTransitionValidation.validate_optional_timeline_transition_application_summary_source/3,
+        &OrbitalDynamics.Timeline.TransitionApplicationChecks.validate_optional_timeline_transition_application_summary_source/3,
       validate_selected_timeline_integrity_fields:
-        &TimelineTransitionValidation.validate_selected_timeline_integrity_fields/3
+        &OrbitalDynamics.Timeline.TransitionApplicationChecks.validate_selected_timeline_integrity_fields/3
     )
   end
 

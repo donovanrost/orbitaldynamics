@@ -78,7 +78,7 @@ defmodule OrbitalDynamics.CampaignPlanner.QualityGateReportSpec do
   # hand-written validator; primitive field checks are derived above and run first.
   def semantic_checks(artifact, path),
     do:
-      OrbitalDynamics.Contracts.OperationalReadinessValidation.validate_quality_gate_report(
+      OrbitalDynamics.OperationalReadiness.Checks.validate_quality_gate_report(
         [],
         path,
         artifact

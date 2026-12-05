@@ -1389,7 +1389,7 @@ defmodule OrbitalDynamics.Contracts.ContactAllocationHandoffContracts do
         issues,
         path,
         row,
-        &OrbitalDynamics.Contracts.ContactAllocationValidation.validate_duplicate_evidence/3
+        &OrbitalDynamics.Communications.ContactAllocation.Checks.validate_duplicate_evidence/3
       )
 
   def validate_allocation_fields(issues, path, row, duplicate_evidence_validator)

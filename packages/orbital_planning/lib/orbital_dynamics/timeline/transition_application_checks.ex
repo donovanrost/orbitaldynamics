@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.Contracts.TimelineTransitionValidation do
+defmodule OrbitalDynamics.Timeline.TransitionApplicationChecks do
   @moduledoc false
 
   import Orbital.Artifact.PrimitiveValidation, only: [error: 2]

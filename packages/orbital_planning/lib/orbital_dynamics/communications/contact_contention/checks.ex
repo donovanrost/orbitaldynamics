@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.Contracts.ContactReportValidation do
+defmodule OrbitalDynamics.Communications.ContactContention.Checks do
   @moduledoc false
 
   # Entry points for the contact filter / contention artifacts used by other validators. The

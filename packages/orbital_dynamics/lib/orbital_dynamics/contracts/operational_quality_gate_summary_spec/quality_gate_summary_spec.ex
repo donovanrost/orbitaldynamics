@@ -91,7 +91,7 @@ defmodule OrbitalDynamics.OperationalReadiness.QualityGateSummarySpec do
   # only runs on artifacts that pass them.
   def semantic_checks(artifact, path),
     do:
-      OrbitalDynamics.Contracts.OperationalReadinessValidation.validate_operational_quality_gate_summary(
+      OrbitalDynamics.OperationalReadiness.Checks.validate_operational_quality_gate_summary(
         [],
         path,
         artifact

@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.Contracts.TimelineActivityLifecycleStateContracts do
+defmodule OrbitalDynamics.Timeline.ActivityLifecycleStateChecks do
   @moduledoc false
 
   import Orbital.Artifact.PrimitiveValidation,

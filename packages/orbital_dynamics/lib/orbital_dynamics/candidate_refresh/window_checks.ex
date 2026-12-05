@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.Contracts.CandidateRefreshWindowContracts do
+defmodule OrbitalDynamics.CandidateRefresh.WindowChecks do
   @moduledoc false
 
   import Orbital.Artifact.CollectionValidation, only: [validate_rows: 4]

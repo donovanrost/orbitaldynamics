@@ -69,7 +69,7 @@ defmodule OrbitalDynamics.Timeline.ActivityStatusStateSpec do
   # and run first, so this only runs on artifacts that pass them.
   def semantic_checks(artifact, path),
     do:
-      OrbitalDynamics.Contracts.TimelineActivityLifecycleStateContracts.validate_status_state(
+      OrbitalDynamics.Timeline.ActivityLifecycleStateChecks.validate_status_state(
         [],
         path,
         artifact,

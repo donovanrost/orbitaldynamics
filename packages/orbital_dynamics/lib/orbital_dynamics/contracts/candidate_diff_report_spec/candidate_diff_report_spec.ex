@@ -271,7 +271,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateDiffReportSpec do
   # Bridge (SPEC_GUIDE "Bridging"): the hand validator still owns the cross-field checks.
   def semantic_checks(artifact, path),
     do:
-      OrbitalDynamics.Contracts.CandidateDiffContracts.validate_report_semantics(
+      OrbitalDynamics.CandidateRefresh.DiffChecks.validate_report_semantics(
         [],
         path,
         artifact

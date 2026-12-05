@@ -57,7 +57,7 @@ defmodule OrbitalDynamics.Communications.ContactContention.ResolutionReportSpec 
   # hand-written validator, moved to orbital_planning with it. Primitive checks run first.
   def semantic_checks(artifact, path),
     do:
-      OrbitalDynamics.Contracts.ContactReportValidation.contention_resolution_semantics(
+      OrbitalDynamics.Communications.ContactContention.Checks.contention_resolution_semantics(
         [],
         path,
         artifact

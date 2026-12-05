@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.Contracts.LinkCapacityValidation do
+defmodule OrbitalDynamics.Communications.LinkCapacity.Checks do
   @moduledoc false
 
   import Orbital.Artifact.PrimitiveValidation, only: [error: 2]

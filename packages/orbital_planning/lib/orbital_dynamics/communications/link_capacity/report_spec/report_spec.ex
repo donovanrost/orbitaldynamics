@@ -192,5 +192,5 @@ defmodule OrbitalDynamics.Communications.LinkCapacity.ReportSpec do
   # Transitional bridge (SPEC_GUIDE "Bridging"): cross-field checks that still live in the
   # hand-written validator, moved to orbital_planning with it. Primitive checks run first.
   def semantic_checks(artifact, path),
-    do: OrbitalDynamics.Contracts.LinkCapacityValidation.report_semantics([], path, artifact)
+    do: OrbitalDynamics.Communications.LinkCapacity.Checks.report_semantics([], path, artifact)
 end
