@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
   use ExUnit.Case, async: false
 
-  alias OrbitalDynamics.{Optimizer, Schema, Validation}
+  alias OrbitalDynamics.{Schema, Validation}
   alias Orbital.Optimization.LocalSearchCertificate
 
   alias Orbital.Artifact.Contract
