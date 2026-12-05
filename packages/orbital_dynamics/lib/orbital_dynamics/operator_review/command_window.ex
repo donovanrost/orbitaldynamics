@@ -1,16 +1,11 @@
 defmodule OrbitalDynamics.OperatorReview.CommandWindow do
   @moduledoc false
 
+  alias Orbital.Lineage.Rows
+  alias OrbitalDynamics.CampaignEvidence.Families.CommandWindow.ReviewRows, as: FamilyReviewRows
+
   import OrbitalDynamics.OperatorReview.RowSupport,
-    only: [
-      build_package: 4,
-      compact_map: 1,
-      first_map: 1,
-      matched_policy_escalation: 1,
-      non_empty_map: 1,
-      review_id: 1,
-      stringify_keys: 1
-    ]
+    only: [build_package: 4, first_map: 1, matched_policy_escalation: 1, stringify_keys: 1]
 
   def package(report) do
     {rows, source_artifact_id, provenance} = package_input(report)
@@ -109,117 +104,16 @@ defmodule OrbitalDynamics.OperatorReview.CommandWindow do
       policy_decision = stringify_keys(row["policy_decision"] || %{})
       policy_escalation = row |> matched_policy_escalation() |> stringify_keys()
 
-      %{
-        "id" => review_id(["command_window", row["activity_id"], index]),
-        "review_type" => "command_window_review",
-        "source" => source,
-        "subject_id" => row["activity_id"],
-        "activity_id" => row["activity_id"],
-        "timeline_id" => row["timeline_id"],
-        "scenario_id" => row["scenario_id"],
-        "activity_type" => row["activity_type"],
-        "window_type" => row["window_type"],
-        "direction" => row["direction"],
-        "ground_station_id" => row["ground_station_id"],
-        "starts_at_s" => row["starts_at_s"],
-        "ends_at_s" => row["ends_at_s"],
-        "status" => row["status"],
-        "approval_status" => operational_timeline_approval_status(row),
-        "source_approval_status" => row["approval_status"],
-        "locked" => row["locked"],
-        "contact_success" => row["contact_success"],
-        "command_success" => row["command_success"],
-        "contact_result" => provider_result_artifact_value(row["contact_result"]),
-        "command_result" => provider_result_artifact_value(row["command_result"]),
-        "command_success_factor" => row["command_success_factor"],
-        "command_success_factor_source" => row["command_success_factor_source"],
-        "station_availability" => row["station_availability"],
-        "capacity_fraction" => row["capacity_fraction"],
-        "station_contention_status" => row["station_contention_status"],
-        "station_calendar_entry_id" => row["station_calendar_entry_id"],
-        "station_calendar_provider_id" => row["station_calendar_provider_id"],
-        "station_calendar_provider_entry_id" => row["station_calendar_provider_entry_id"],
-        "station_calendar_directions" => row["station_calendar_directions"],
-        "station_calendar_status" => row["station_calendar_status"],
-        "station_calendar_trust_boundary_status" => row["station_calendar_trust_boundary_status"],
-        "trust_boundary" => row["trust_boundary"],
-        "provenance" => row["provenance"],
-        "source_station_calendar_entry" => row["source_station_calendar_entry"],
-        "source_station_calendar_overlaps" => row["source_station_calendar_overlaps"],
-        "station_calendar_reservation_overlap_count" =>
-          row["station_calendar_reservation_overlap_count"],
-        "station_calendar_reservation_ids" => row["station_calendar_reservation_ids"],
-        "station_calendar_reserved_by" => row["station_calendar_reserved_by"],
-        "station_calendar_reservation_statuses" => row["station_calendar_reservation_statuses"],
-        "station_calendar_reservation_expires_at_s" =>
-          row["station_calendar_reservation_expires_at_s"],
-        "station_reservation_id" => row["station_reservation_id"],
-        "station_reservation_expires_at_s" => row["station_reservation_expires_at_s"],
-        "station_reserved_by" => row["station_reserved_by"],
-        "station_reservation_status" => row["station_reservation_status"],
-        "station_reservation_match_status" => row["station_reservation_match_status"],
-        "action" => row["required_operator_action"],
-        "required_operator_action" => row["required_operator_action"],
-        "reason" => row["operator_action_reason"] || "command window requires operator review",
-        "operator_action_reason" => row["operator_action_reason"],
-        "superseded_required_operator_action" => row["superseded_required_operator_action"],
-        "superseded_operator_action_reason" => row["superseded_operator_action_reason"],
-        "timeline_integrity_status" => row["timeline_integrity_status"],
-        "timeline_integrity_issue_count" => row["timeline_integrity_issue_count"],
-        "timeline_integrity_issue_types" => row["timeline_integrity_issue_types"],
-        "timeline_integrity_issues" => row["timeline_integrity_issues"],
-        "missing_dependency_activity_ids" => row["missing_dependency_activity_ids"],
-        "missing_dependency_timeline_ids" => row["missing_dependency_timeline_ids"],
-        "self_dependency_activity_ids" => row["self_dependency_activity_ids"],
-        "self_dependency_timeline_ids" => row["self_dependency_timeline_ids"],
-        "dependency_cycle_activity_ids" => row["dependency_cycle_activity_ids"],
-        "dependency_cycle_timeline_ids" => row["dependency_cycle_timeline_ids"],
-        "dependency_order_violation_activity_ids" =>
-          row["dependency_order_violation_activity_ids"],
-        "dependency_order_violation_timeline_ids" =>
-          row["dependency_order_violation_timeline_ids"],
-        "exclusivity_violation_activity_ids" => row["exclusivity_violation_activity_ids"],
-        "exclusivity_violation_timeline_ids" => row["exclusivity_violation_timeline_ids"],
-        "exclusivity_violation_group" => row["exclusivity_violation_group"],
-        "execution_boundary" => row["execution_boundary"],
-        "requirement_type" => requirement["requirement_type"],
-        "required_authority" =>
-          requirement["required_authority"] || rule_match["required_authority"] ||
-            policy_escalation["required_authority"],
-        "policy_bundle_id" =>
-          requirement["policy_bundle_id"] || policy_decision["policy_bundle_id"],
-        "rule_id" =>
-          requirement["rule_id"] || rule_match["rule_id"] || policy_escalation["rule_id"],
-        "escalation_level" =>
-          rule_match["escalation_level"] || policy_escalation["escalation_level"],
-        "escalation_queue" =>
-          rule_match["escalation_queue"] || policy_escalation["escalation_queue"],
-        "escalation_role" =>
-          rule_match["escalation_role"] || policy_escalation["escalation_role"],
-        "sla_s" => rule_match["sla_s"] || policy_escalation["sla_s"],
-        "approval_requirements" => row["approval_requirements"],
-        "approval_rule_matches" => row["approval_rule_matches"],
-        "source_policy_decision" => row["policy_decision"],
-        "source_policy_escalation" => non_empty_map(policy_escalation),
-        "cadence_import_status" => row["cadence_import_status"],
-        "cadence_import_type" => row["cadence_import_type"],
-        "dependency_activity_ids" => row["dependency_activity_ids"],
-        "dependency_timeline_ids" => row["dependency_timeline_ids"],
-        "exclusive_with_activity_ids" => row["exclusive_with_activity_ids"],
-        "exclusive_with_timeline_ids" => row["exclusive_with_timeline_ids"],
-        "source_window_id" => row["source_window_id"],
-        "source_window_type" => row["source_window_type"],
-        "has_source_window" => row["has_source_window"],
-        "has_cadence_import" => row["has_cadence_import"],
-        "timeline_identity" => row["timeline_identity"],
-        "invalid_activity_input" => row["invalid_activity_input"],
-        "invalid_activity_input_reason" => row["invalid_activity_input_reason"],
-        "source_activity" => row["source_activity"],
-        "source_activity_context" =>
-          normalize_provider_result_artifact_fields(row["activity_context"]),
-        "source_command_window" => row
-      }
-      |> compact_map()
+      Rows.build(FamilyReviewRows.spec(), row, %{
+        source: source,
+        index: index,
+        bound: %{
+          requirement: requirement,
+          rule_match: rule_match,
+          policy_decision: policy_decision,
+          policy_escalation: policy_escalation
+        }
+      })
     end)
   end
 
@@ -227,20 +121,20 @@ defmodule OrbitalDynamics.OperatorReview.CommandWindow do
     ["monitor_activity", "none_locked_activity", "none_terminal_activity"]
   end
 
-  defp operational_timeline_approval_status(%{"required_operator_action" => action})
-       when action in [
-              "review_command_contact",
-              "review_activity_approval",
-              "resolve_rejected_activity",
-              "resolve_contact_conflict",
-              "review_terminal_activity_exception"
-            ],
-       do: "operator_review_required"
+  def operational_timeline_approval_status(%{"required_operator_action" => action})
+      when action in [
+             "review_command_contact",
+             "review_activity_approval",
+             "resolve_rejected_activity",
+             "resolve_contact_conflict",
+             "review_terminal_activity_exception"
+           ],
+      do: "operator_review_required"
 
-  defp operational_timeline_approval_status(row),
+  def operational_timeline_approval_status(row),
     do: Map.get(row, "approval_status", "operator_review_required")
 
-  defp normalize_provider_result_artifact_fields(%{} = map) do
+  def normalize_provider_result_artifact_fields(%{} = map) do
     Enum.reduce(provider_result_fields(), map, fn field, acc ->
       case Map.fetch(acc, field) do
         {:ok, value} ->
@@ -255,7 +149,7 @@ defmodule OrbitalDynamics.OperatorReview.CommandWindow do
     end)
   end
 
-  defp normalize_provider_result_artifact_fields(value), do: value
+  def normalize_provider_result_artifact_fields(value), do: value
 
   defp provider_result_fields,
     do: ~w(contact_result command_result observation_result maneuver_result)
@@ -296,42 +190,42 @@ defmodule OrbitalDynamics.OperatorReview.CommandWindow do
 
   defp provider_result_values(_result), do: []
 
-  defp provider_result_artifact_value(nil), do: nil
+  def provider_result_artifact_value(nil), do: nil
 
-  defp provider_result_artifact_value(result) when is_binary(result) do
+  def provider_result_artifact_value(result) when is_binary(result) do
     case String.trim(result) do
       "" -> nil
       _value -> result
     end
   end
 
-  defp provider_result_artifact_value(results) when is_list(results) do
+  def provider_result_artifact_value(results) when is_list(results) do
     case provider_result_values(results) do
       [] -> nil
       values -> Enum.join(values, ",")
     end
   end
 
-  defp provider_result_artifact_value(%{} = result) do
+  def provider_result_artifact_value(%{} = result) do
     case provider_result_values(result) do
       [] -> nil
       values -> Enum.join(values, ",")
     end
   end
 
-  defp provider_result_artifact_value(result) when is_integer(result),
+  def provider_result_artifact_value(result) when is_integer(result),
     do: Integer.to_string(result)
 
-  defp provider_result_artifact_value(result) when is_float(result), do: Float.to_string(result)
-  defp provider_result_artifact_value(result) when is_boolean(result), do: Atom.to_string(result)
+  def provider_result_artifact_value(result) when is_float(result), do: Float.to_string(result)
+  def provider_result_artifact_value(result) when is_boolean(result), do: Atom.to_string(result)
 
-  defp provider_result_artifact_value(result) when is_atom(result) do
+  def provider_result_artifact_value(result) when is_atom(result) do
     result
     |> Atom.to_string()
     |> provider_result_artifact_value()
   end
 
-  defp provider_result_artifact_value(_result), do: nil
+  def provider_result_artifact_value(_result), do: nil
 
   defp provider_result_map_value_keys do
     ~w(result results outcome outcomes status state disposition provider_result provider_results provider_outcome provider_outcomes provider_status provider_state provider_code code reason reasons message messages error errors details metadata provider diagnostics)

@@ -690,11 +690,14 @@ defmodule OrbitalDynamics.CadenceImport do
   end
 
   defp proposed_contact_manifest_row(contact, rank) do
-    CampaignRowBuilder.proposed_contact(contact, rank)
+    HandoffRows.build(:proposed_contact, contact, rank)
   end
 
   defp strategy_manifest_row(row, recommendation, rank, operational_feedback_context) do
-    CampaignRowBuilder.strategy(row, recommendation, rank, operational_feedback_context)
+    HandoffRows.build(:strategy_branch, row, rank, %{
+      recommendation: recommendation,
+      operational_feedback_context: operational_feedback_context
+    })
   end
 
   defp operational_feedback_manifest_context(provenance) do

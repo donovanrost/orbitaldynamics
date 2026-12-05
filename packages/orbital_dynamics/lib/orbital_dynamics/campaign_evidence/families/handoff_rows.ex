@@ -46,6 +46,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.HandoffRows do
     pareto_frontier: OrbitalDynamics.CampaignEvidence.Families.ParetoFrontier.HandoffRows,
     plan_delta: OrbitalDynamics.CampaignEvidence.Families.PlanDelta.HandoffRows,
     policy_escalation: OrbitalDynamics.CampaignEvidence.Families.PolicyEscalation.HandoffRows,
+    proposed_contact: OrbitalDynamics.CampaignEvidence.Families.ProposedContact.HandoffRows,
     quality_gate: OrbitalDynamics.CampaignEvidence.Families.QualityGate.HandoffRows,
     ranking_comparison: OrbitalDynamics.CampaignEvidence.Families.RankingComparison.HandoffRows,
     realized_feedback: OrbitalDynamics.CampaignEvidence.Families.RealizedFeedback.HandoffRows,
@@ -61,6 +62,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.HandoffRows do
     strategy_recommendation:
       OrbitalDynamics.CampaignEvidence.Families.StrategyRecommendation.HandoffRows,
     strategy_tradeoff: OrbitalDynamics.CampaignEvidence.Families.StrategyTradeoff.HandoffRows,
+    strategy_branch: OrbitalDynamics.CampaignEvidence.Families.StrategyBranch.HandoffRows,
     timeline_diff: OrbitalDynamics.CampaignEvidence.Families.TimelineDiff.HandoffRows,
     timeline_protection: OrbitalDynamics.CampaignEvidence.Families.TimelineProtection.HandoffRows,
     warning: OrbitalDynamics.CampaignEvidence.Families.Warning.HandoffRows
@@ -114,16 +116,19 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.HandoffRows do
   @spec row(map(), pos_integer()) :: map()
   def row(row, rank), do: build(family(row["review_type"]), row, rank)
 
-  @doc "The manifest row of `family` for a review `row` at `rank`."
-  @spec build(atom(), map(), pos_integer()) :: map()
-  def build(family, row, rank) do
+  @doc """
+  The manifest row of `family` for a review `row` at `rank`. `extra` is more `env` for the
+  spec (the strategy branch row reads the recommendation it was compared with).
+  """
+  @spec build(atom(), map(), pos_integer(), map()) :: map()
+  def build(family, row, rank, extra \\ %{}) do
     spec = spec(Map.fetch!(@families, family))
     bound = if bind = Map.get(spec, :bind), do: bind.(row), else: %{}
 
     Rows.build(
       Map.put(spec, :compact, &ManifestMapNormalization.compact/1),
       row,
-      %{rank: rank, functions: functions(), bound: bound}
+      Map.merge(extra, %{rank: rank, functions: functions(), bound: bound})
     )
   end
 

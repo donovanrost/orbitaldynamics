@@ -37,34 +37,20 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.Warning.HandoffRows do
                 "first_resource_pressure_station_calendar_directions"
               ]}}
           ],
-      passthrough: [
-        "source",
-        "subject_id",
-        "branch_id",
-        "scenario_id",
-        "spacecraft_id",
-        "target_id",
-        "first_resource_pressure_activity_id",
-        "first_resource_pressure_activity_type",
-        "first_resource_pressure_kind",
-        "first_resource_pressure_starts_at_s",
-        "first_resource_pressure_direction",
-        "first_resource_pressure_ground_station_id",
-        "first_resource_pressure_station_calendar_entry_id",
-        "first_resource_pressure_station_calendar_provider_id",
-        "first_resource_pressure_station_calendar_provider_entry_id",
-        "first_resource_pressure_station_calendar_directions",
-        "required_operator_action",
-        "reason",
-        "severity",
-        "operational_feedback_trust_boundary_status",
-        "operational_feedback_trust_boundary",
-        "operational_feedback_trust_boundaries",
-        "operational_feedback_field_trust_boundaries",
-        "operational_feedback_input_keys",
-        "source_operational_feedback",
-        "source_operational_feedback_provenance"
-      ]
+      passthrough: ~w(
+        source subject_id branch_id scenario_id spacecraft_id target_id
+        first_resource_pressure_activity_id first_resource_pressure_activity_type
+        first_resource_pressure_kind first_resource_pressure_starts_at_s
+        first_resource_pressure_direction first_resource_pressure_ground_station_id
+        first_resource_pressure_station_calendar_entry_id
+        first_resource_pressure_station_calendar_provider_id
+        first_resource_pressure_station_calendar_provider_entry_id
+        first_resource_pressure_station_calendar_directions required_operator_action
+        reason severity operational_feedback_trust_boundary_status
+        operational_feedback_trust_boundary operational_feedback_trust_boundaries
+        operational_feedback_field_trust_boundaries operational_feedback_input_keys
+        source_operational_feedback source_operational_feedback_provenance
+      )
     }
   end
 end

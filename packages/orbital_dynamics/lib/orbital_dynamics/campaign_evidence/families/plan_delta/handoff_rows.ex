@@ -28,26 +28,14 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.PlanDelta.HandoffRows do
               ]}},
             {"cadence_import_status", {:bound, :import_status}}
           ],
-      passthrough: [
-        "subject_id",
-        "activity_id",
-        "activity_type",
-        "target_id",
-        "repair_action",
-        "required_operator_action",
-        "source_timeline_id",
-        "replacement_activity_id",
-        "replacement_timeline_id",
-        "timeline_link",
-        "source_timeline_identity",
-        "replacement_timeline_identity",
-        "source_cadence_import_status",
-        "replacement_cadence_import_status",
-        "invalid_cadence_import",
-        "invalid_cadence_import_reason",
-        "source_cadence_import",
-        "source_delta"
-      ],
+      passthrough: ~w(
+        subject_id activity_id activity_type target_id repair_action
+        required_operator_action source_timeline_id replacement_activity_id
+        replacement_timeline_id timeline_link source_timeline_identity
+        replacement_timeline_identity source_cadence_import_status
+        replacement_cadence_import_status invalid_cadence_import
+        invalid_cadence_import_reason source_cadence_import source_delta
+      ),
       bind: &bind/1
     }
   end

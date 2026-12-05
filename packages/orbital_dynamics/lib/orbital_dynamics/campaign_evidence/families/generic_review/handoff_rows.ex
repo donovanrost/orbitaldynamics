@@ -29,15 +29,10 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.GenericReview.HandoffRows do
              {:call, :normalize_provider_result_artifact_fields,
               [{:call, :generic_review_activity_context, [:row]}]}}
           ],
-      passthrough: [
-        "source",
-        "subject_id",
-        "required_operator_action",
-        "timeline_identity",
-        "source_timeline_identity",
-        "replacement_timeline_identity",
-        "timeline_link"
-      ],
+      passthrough: ~w(
+        source subject_id required_operator_action timeline_identity
+        source_timeline_identity replacement_timeline_identity timeline_link
+      ),
       merge: [
         {:merge_fun,
          fn row ->

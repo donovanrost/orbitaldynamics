@@ -6,6 +6,7 @@ defmodule Orbital.Lineage.Rows do
       %{
         computed: [{target, expression}],
         passthrough: [key],          # target and source key are the same
+        via: [{reader, [key]}],      # target and source key are the same, read as `reader.(row, key)`
         merge: [map_expression],     # optional, merged over the built row (later entries win)
         compact: &Encoding.compact_map/1   # optional, applied to the built row
       }
@@ -34,7 +35,8 @@ defmodule Orbital.Lineage.Rows do
   `merge` entries are map expressions: `{:take, keys}` (`Map.take(row, keys)`, so a `nil` the
   source row holds overrides a computed value), `{:merge_fun, fun}` / `{:merge_env_fun, fun}`
   (`fun.(row)` / `fun.(row, env)` returning a map) and `{:merge_call, name, [expression]}`
-  (`env.functions[name]` applied to the arguments). They run after `computed` and `passthrough`
+  (`env.functions[name]` applied to the arguments); `{:update, fun}` replaces the built row by
+  `fun.(built, row, env)` (a merge that depends on what the row already holds). They run in order after `computed` and `passthrough`
   and before `compact`.
   """
 
@@ -44,6 +46,7 @@ defmodule Orbital.Lineage.Rows do
   @type spec :: %{
           optional(:computed) => [{String.t(), expression()}],
           optional(:passthrough) => [String.t()],
+          optional(:via) => [{(map(), String.t() -> term()), [String.t()]}],
           optional(:merge) => [term()],
           optional(:compact) => (map() -> map())
         }
@@ -58,9 +61,13 @@ defmodule Orbital.Lineage.Rows do
 
     passthrough = Enum.map(Map.get(spec, :passthrough, []), &{&1, Map.get(row, &1)})
 
+    via =
+      for {reader, keys} <- Map.get(spec, :via, []), key <- keys, do: {key, reader.(row, key)}
+
     merged =
-      Enum.reduce(Map.get(spec, :merge, []), Map.new(computed ++ passthrough), fn expr, acc ->
-        Map.merge(acc, merge_value(expr, row, env))
+      Enum.reduce(Map.get(spec, :merge, []), Map.new(computed ++ passthrough ++ via), fn
+        {:update, fun}, acc -> fun.(acc, row, env)
+        expr, acc -> Map.merge(acc, merge_value(expr, row, env))
       end)
 
     compact = Map.get(spec, :compact, &Encoding.compact_map/1)

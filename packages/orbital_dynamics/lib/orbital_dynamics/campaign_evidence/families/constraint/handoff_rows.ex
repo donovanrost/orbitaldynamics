@@ -8,23 +8,11 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.Constraint.HandoffRows do
     %{
       computed:
         HandoffRows.header("constraint", "review_constraint", "present", has_import: false),
-      passthrough: [
-        "source",
-        "subject_id",
-        "scenario_id",
-        "branch_id",
-        "constraint_id",
-        "metric",
-        "operator",
-        "threshold",
-        "value",
-        "score",
-        "violation_severity",
-        "constraint_status",
-        "required_operator_action",
-        "reason",
-        "source_constraint_row"
-      ]
+      passthrough: ~w(
+        source subject_id scenario_id branch_id constraint_id metric operator
+        threshold value score violation_severity constraint_status
+        required_operator_action reason source_constraint_row
+      )
     }
   end
 end

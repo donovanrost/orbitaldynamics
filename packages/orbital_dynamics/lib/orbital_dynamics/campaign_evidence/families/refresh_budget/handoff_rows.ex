@@ -19,24 +19,14 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.RefreshBudget.HandoffRows do
                 row["dropped_candidate_count"] || length(List.wrap(row["dropped_candidate_ids"]))
               end}}
           ],
-      passthrough: [
-        "subject_id",
-        "branch_id",
-        "source",
-        "reason",
-        "required_operator_action",
-        "input_candidate_count",
-        "kept_candidate_count",
-        "dropped_candidate_count",
-        "max_candidate_activities",
-        "invalid_candidate_limit_policy",
-        "invalid_candidate_limit_policy_reason",
-        "source_candidate_limit_policy",
-        "selection_order",
-        "kept_candidate_ids",
-        "dropped_candidate_ids",
-        "source_refresh_budget_report"
-      ]
+      passthrough: ~w(
+        subject_id branch_id source reason required_operator_action
+        input_candidate_count kept_candidate_count dropped_candidate_count
+        max_candidate_activities invalid_candidate_limit_policy
+        invalid_candidate_limit_policy_reason source_candidate_limit_policy
+        selection_order kept_candidate_ids dropped_candidate_ids
+        source_refresh_budget_report
+      )
     }
   end
 

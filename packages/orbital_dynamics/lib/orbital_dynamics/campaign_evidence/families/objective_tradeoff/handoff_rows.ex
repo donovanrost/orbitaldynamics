@@ -10,22 +10,11 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ObjectiveTradeoff.HandoffRow
         HandoffRows.header("objective_tradeoff", "review_objective_tradeoff", "present",
           has_import: false
         ),
-      passthrough: [
-        "source",
-        "subject_id",
-        "scenario_id",
-        "branch_id",
-        "score",
-        "score_delta_from_selected",
-        "activity_count",
-        "selected_observation_count",
-        "selected_contact_count",
-        "score_terms",
-        "activity_ids",
-        "required_operator_action",
-        "reason",
-        "source_objective_tradeoff"
-      ]
+      passthrough: ~w(
+        source subject_id scenario_id branch_id score score_delta_from_selected
+        activity_count selected_observation_count selected_contact_count score_terms
+        activity_ids required_operator_action reason source_objective_tradeoff
+      )
     }
   end
 end

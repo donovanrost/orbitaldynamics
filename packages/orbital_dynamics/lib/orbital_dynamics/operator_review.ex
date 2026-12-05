@@ -48,10 +48,7 @@ defmodule OrbitalDynamics.OperatorReview do
     ValidationSafetyCase
   }
 
-  alias OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.ReviewRows,
-    as: ContactAllocation
-
-  alias OrbitalDynamics.CampaignEvidence.Families.LinkCapacity.ReviewRows, as: LinkCapacity
+  alias OrbitalDynamics.CampaignEvidence.Families.ReviewRows
 
   @doc """
   Declares the operator-review package model and known limits.
@@ -253,28 +250,28 @@ defmodule OrbitalDynamics.OperatorReview do
   Builds an `operator_review_package.v1` from a link-capacity report.
   """
   def from_link_capacity_report(%{} = report) do
-    LinkCapacity.package(report)
+    ReviewRows.package(:link_capacity, :package, report)
   end
 
   @doc """
   Builds an `operator_review_package.v1` from a contact-allocation report.
   """
   def from_contact_allocation_report(%{} = report) do
-    ContactAllocation.report_package(report)
+    ReviewRows.package(:contact_allocation, :report_package, report)
   end
 
   @doc """
   Builds an `operator_review_package.v1` from a contact-allocation capacity-pack summary.
   """
   def from_contact_allocation_capacity_pack_summary(%{} = summary) do
-    ContactAllocation.capacity_pack_summary_package(summary)
+    ReviewRows.package(:contact_allocation, :capacity_pack_summary_package, summary)
   end
 
   @doc """
   Builds an `operator_review_package.v1` from a contact-allocation reservation-conflict summary.
   """
   def from_contact_allocation_reservation_conflict_summary(%{} = summary) do
-    ContactAllocation.reservation_conflict_summary_package(summary)
+    ReviewRows.package(:contact_allocation, :reservation_conflict_summary_package, summary)
   end
 
   @doc """

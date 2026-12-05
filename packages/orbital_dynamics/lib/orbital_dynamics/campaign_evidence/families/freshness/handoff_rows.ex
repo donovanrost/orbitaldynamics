@@ -22,26 +22,13 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.Freshness.HandoffRows do
             {"stale_reasons", {:fun, &List.wrap(&1["stale_reasons"])}},
             {"unknown_reasons", {:fun, &List.wrap(&1["unknown_reasons"])}}
           ],
-      passthrough: [
-        "subject_id",
-        "branch_id",
-        "source",
-        "reason",
-        "required_operator_action",
-        "freshness_status",
-        "generated_at",
-        "accepted_at",
-        "accepted_state_quality_level",
-        "allowed_state_quality_levels",
-        "state_quality_status",
-        "current_epoch_s",
-        "horizon_starts_at_s",
-        "accepted_snapshot_age_s",
-        "horizon_start_offset_s",
-        "max_snapshot_age_s",
-        "max_horizon_start_offset_s",
-        "source_freshness_report"
-      ]
+      passthrough: ~w(
+        subject_id branch_id source reason required_operator_action freshness_status
+        generated_at accepted_at accepted_state_quality_level
+        allowed_state_quality_levels state_quality_status current_epoch_s
+        horizon_starts_at_s accepted_snapshot_age_s horizon_start_offset_s
+        max_snapshot_age_s max_horizon_start_offset_s source_freshness_report
+      )
     }
   end
 end

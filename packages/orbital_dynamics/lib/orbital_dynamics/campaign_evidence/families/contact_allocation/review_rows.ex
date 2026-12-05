@@ -1,29 +1,35 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.ReviewRows do
   @moduledoc false
 
+  import OrbitalDynamics.OperatorReview.RowSupport,
+    only: [
+      build_package: 4,
+      compact_map: 1,
+      encode_value: 1,
+      policy_bound: 1,
+      review_id: 1,
+      stringify_keys: 1
+    ]
+
   alias Orbital.Lineage.Rows
   alias OrbitalDynamics.CampaignEvidence.Families.PolicyFields
-  alias OrbitalDynamics.OperatorReview.Capabilities
 
   alias OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.SummaryReviewRows,
     as: ContactAllocationSummary
 
-  alias OrbitalDynamics.OperatorReview.PackageBuilder
   alias OrbitalDynamics.OperatorReview.StationCalendar
-
-  @schema_contract "operator_review_package.v1"
 
   def report_package(report) do
     {rows, source_artifact_id, provenance} = report_package_input(report)
 
-    package(rows, "contact_allocation_report.v1", source_artifact_id, provenance)
+    build_package(rows, "contact_allocation_report.v1", source_artifact_id, provenance)
     |> ContactAllocationSummary.put([report])
   end
 
   def capacity_pack_summary_package(summary) do
     {rows, source_artifact_id, provenance} = capacity_pack_summary_package_input(summary)
 
-    package(
+    build_package(
       rows,
       "contact_allocation_capacity_pack_summary.v1",
       source_artifact_id,
@@ -35,7 +41,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.ReviewRows
   def reservation_conflict_summary_package(summary) do
     {rows, source_artifact_id, provenance} = reservation_conflict_summary_package_input(summary)
 
-    package(
+    build_package(
       rows,
       "contact_allocation_reservation_conflict_summary.v1",
       source_artifact_id,
@@ -250,15 +256,6 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.ReviewRows
     |> Enum.map(fn {row, index} ->
       Rows.build(spec(), row, %{source: source, index: index, bound: policy_bound(row)})
     end)
-  end
-
-  defp policy_bound(row) do
-    %{
-      requirement: row["approval_requirements"] |> first_map() |> stringify_keys(),
-      rule_match: preferred_approval_rule_match(row),
-      policy_decision: stringify_keys(row["policy_decision"] || %{}),
-      policy_escalation: row |> matched_policy_escalation() |> stringify_keys()
-    }
   end
 
   # The review row of one report row (see Orbital.Lineage.Rows).
@@ -941,67 +938,6 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.ReviewRows
     "review reduced-capacity contact packing group"
   end
 
-  defp matched_policy_escalation(row) do
-    preferred_rule_id =
-      row
-      |> preferred_approval_rule_match()
-      |> Map.get("rule_id")
-
-    rule_ids =
-      row
-      |> Map.get("approval_rule_matches", [])
-      |> List.wrap()
-      |> Enum.map(&Map.get(&1, "rule_id"))
-      |> Enum.reject(&is_nil/1)
-
-    escalations =
-      row
-      |> get_in(["policy_decision", "escalations"])
-      |> List.wrap()
-      |> Enum.filter(&is_map/1)
-
-    escalation =
-      Enum.find(escalations, &(Map.get(&1, "rule_id") == preferred_rule_id)) ||
-        Enum.find(escalations, &(Map.get(&1, "rule_id") in rule_ids)) ||
-        List.first(escalations) ||
-        row
-        |> Map.get("approval_rule_matches", [])
-        |> List.wrap()
-        |> Enum.find(&policy_escalation_context?/1)
-
-    escalation || %{}
-  end
-
-  defp preferred_approval_rule_match(%{} = row) do
-    preferred_classification =
-      row["approval_status"] || get_in(row, ["policy_decision", "classification"])
-
-    preferred_approval_rule_match(row["approval_rule_matches"], preferred_classification)
-  end
-
-  defp preferred_approval_rule_match(rule_matches, preferred_classification)
-       when is_list(rule_matches) do
-    rule_matches =
-      rule_matches
-      |> Enum.filter(&is_map/1)
-      |> Enum.map(&stringify_keys/1)
-
-    Enum.find(rule_matches, &(&1["classification"] == preferred_classification)) ||
-      List.first(rule_matches) ||
-      %{}
-  end
-
-  defp preferred_approval_rule_match(_rule_matches, _preferred_classification), do: %{}
-
-  defp policy_escalation_context?(%{} = row) do
-    Enum.any?(
-      ["escalation_level", "escalation_queue", "escalation_role", "required_authority", "sla_s"],
-      &Map.has_key?(row, &1)
-    )
-  end
-
-  defp policy_escalation_context?(_row), do: false
-
   defp provider_result_values(result) when is_binary(result) do
     result
     |> String.trim()
@@ -1081,17 +1017,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.ReviewRows
     ~w(result results outcome outcomes status state disposition provider_result provider_results provider_outcome provider_outcomes provider_status provider_state provider_code code reason reasons message messages error errors details metadata provider diagnostics)
   end
 
-  defp first_map(values) when is_list(values), do: Enum.find(values, %{}, &is_map/1)
-  defp first_map(_values), do: %{}
-
   defp provider_result(field, row), do: provider_result_artifact_value(row[field])
-
-  defp review_id(parts) do
-    parts
-    |> Enum.reject(&(&1 in [nil, ""]))
-    |> Enum.map(&encode_value/1)
-    |> Enum.join(":")
-  end
 
   defp stable_id_fragment(nil), do: nil
 
@@ -1113,34 +1039,4 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.ReviewRows
   end
 
   defp stable_id_fragment(value), do: encode_value(value)
-
-  defp stringify_keys(%{} = map) do
-    Map.new(map, fn {key, value} -> {encode_value(key), stringify_keys(value)} end)
-  end
-
-  defp stringify_keys(values) when is_list(values), do: Enum.map(values, &stringify_keys/1)
-  defp stringify_keys(value), do: encode_value(value)
-
-  defp encode_value(nil), do: nil
-  defp encode_value(:null), do: nil
-  defp encode_value(value) when is_boolean(value), do: value
-  defp encode_value(value) when is_atom(value), do: Atom.to_string(value)
-  defp encode_value(value), do: value
-
-  defp compact_map(map) do
-    map
-    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
-    |> Map.new()
-  end
-
-  defp package(rows, source_artifact_type, source_artifact_id, provenance) do
-    PackageBuilder.build(
-      rows,
-      source_artifact_type,
-      source_artifact_id,
-      provenance,
-      @schema_contract,
-      Capabilities.model_limits()
-    )
-  end
 end

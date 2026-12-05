@@ -8,19 +8,10 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ScoreTerm.HandoffRows do
     %{
       computed:
         HandoffRows.header("score_term", "review_score_term", "present", has_import: false),
-      passthrough: [
-        "source",
-        "subject_id",
-        "scenario_id",
-        "branch_id",
-        "term_key",
-        "value",
-        "timeline_score",
-        "selected",
-        "required_operator_action",
-        "reason",
-        "source_score_term"
-      ]
+      passthrough: ~w(
+        source subject_id scenario_id branch_id term_key value timeline_score selected
+        required_operator_action reason source_score_term
+      )
     }
   end
 end

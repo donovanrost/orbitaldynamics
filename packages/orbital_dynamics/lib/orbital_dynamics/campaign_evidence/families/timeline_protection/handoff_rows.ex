@@ -10,15 +10,10 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.TimelineProtection.HandoffRo
         HandoffRows.header("timeline_protection", "review_timeline_protection", "present",
           has_import: false
         ),
-      passthrough: [
-        "subject_id",
-        "activity_id",
-        "required_operator_action",
-        "reason",
-        "protection_category",
-        "protection_decision",
-        "source_timeline_protection"
-      ]
+      passthrough: ~w(
+        subject_id activity_id required_operator_action reason protection_category
+        protection_decision source_timeline_protection
+      )
     }
   end
 end

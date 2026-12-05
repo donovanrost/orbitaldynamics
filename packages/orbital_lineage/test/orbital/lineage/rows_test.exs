@@ -52,11 +52,13 @@ defmodule Orbital.Lineage.RowsTest do
     spec = %{
       computed: [{"a", {:const, 1}}, {"b", {:const, 2}}],
       passthrough: ["c"],
+      via: [{fn row, key -> {:read, row[key]} end, ["d"]}],
       merge: [
-        {:take, ["a", "d"]},
+        {:take, ["a"]},
         {:merge_fun, fn row -> %{"e" => row["d"]} end},
         {:merge_env_fun, fn _row, env -> %{"f" => env.rank} end},
-        {:merge_call, :pair, ["d"]}
+        {:merge_call, :pair, ["c"]},
+        {:update, fn built, row, _env -> Map.put(built, "h", {built["f"], row["d"]}) end}
       ]
     }
 
@@ -67,7 +69,7 @@ defmodule Orbital.Lineage.RowsTest do
     # a nil the row holds overrides the computed value, and is then compacted away
     refute Map.has_key?(built, "a")
 
-    assert Map.take(built, ["b", "c", "d", "e", "f", "g"]) ==
-             %{"b" => 2, "c" => 3, "d" => 4, "e" => 4, "f" => 5, "g" => 4}
+    assert Map.take(built, ["b", "c", "d", "e", "f", "g", "h"]) ==
+             %{"b" => 2, "c" => 3, "d" => {:read, 4}, "e" => 4, "f" => 5, "g" => 3, "h" => {5, 4}}
   end
 end

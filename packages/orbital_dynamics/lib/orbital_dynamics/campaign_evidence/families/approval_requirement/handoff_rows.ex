@@ -85,18 +85,11 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ApprovalRequirement.HandoffR
             {"source_policy_escalation",
              {:first, ["source_policy_escalation", {:non_empty, {:bound, :policy_escalation}}]}}
           ],
-      passthrough: [
-        "subject_id",
-        "branch_id",
-        "activity_id",
-        "activity_type",
-        "target_id",
-        "required_operator_action",
-        "reason",
-        "candidate_diff",
-        "source_requirement",
-        "source_policy_decision"
-      ],
+      passthrough: ~w(
+        subject_id branch_id activity_id activity_type target_id
+        required_operator_action reason candidate_diff source_requirement
+        source_policy_decision
+      ),
       merge: [{:merge_fun, &candidate_diff_fields/1}],
       bind: &bind/1
     }

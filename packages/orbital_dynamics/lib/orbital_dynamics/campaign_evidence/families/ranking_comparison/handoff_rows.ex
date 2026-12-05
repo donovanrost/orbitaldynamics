@@ -10,22 +10,11 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.RankingComparison.HandoffRow
         HandoffRows.header("ranking_comparison", "review_ranking_comparison", "present",
           has_import: false
         ),
-      passthrough: [
-        "source",
-        "subject_id",
-        "scenario_id",
-        "scenario_index",
-        "required_operator_action",
-        "reason",
-        "status",
-        "left_rank",
-        "right_rank",
-        "rank_delta",
-        "left_value",
-        "right_value",
-        "value_delta",
-        "source_ranking_comparison"
-      ]
+      passthrough: ~w(
+        source subject_id scenario_id scenario_index required_operator_action reason
+        status left_rank right_rank rank_delta left_value right_value value_delta
+        source_ranking_comparison
+      )
     }
   end
 end
