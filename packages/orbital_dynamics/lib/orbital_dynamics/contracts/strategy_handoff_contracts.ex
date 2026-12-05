@@ -591,13 +591,17 @@ defmodule OrbitalDynamics.Contracts.StrategyHandoffContracts do
     {"timeline_lifecycle_state_assumption_maps", "timeline_lifecycle_state_assumption_maps"}
   ]
   @operational_feedback_context_field_pairs Enum.map(
-                                              OrbitalDynamics.RecommendationRiskContext.OperationalFeedback.field_pairs(),
+                                              OrbitalDynamics.CampaignEvidence.Families.RiskContext.field_pairs(
+                                                :operational_feedback
+                                              ),
                                               fn {field, _source_fields} -> {field, field} end
                                             )
   @timeline_activity_lifecycle_state_unemitted_context_fields [
     "timeline_activity_lifecycle_state_invalid_activity_input_reasons"
   ]
-  @timeline_activity_lifecycle_state_context_field_pairs OrbitalDynamics.RecommendationRiskContext.TimelineActivityLifecycleState.field_pairs()
+  @timeline_activity_lifecycle_state_context_field_pairs OrbitalDynamics.CampaignEvidence.Families.RiskContext.field_pairs(
+                                                           :timeline_activity_lifecycle_state
+                                                         )
                                                          |> Enum.reject(fn {field, _source_fields} ->
                                                            field in @timeline_activity_lifecycle_state_unemitted_context_fields
                                                          end)
@@ -607,7 +611,9 @@ defmodule OrbitalDynamics.Contracts.StrategyHandoffContracts do
   @timeline_preservation_unemitted_context_fields [
     "timeline_preservation_invalid_activity_input_reasons"
   ]
-  @timeline_preservation_context_field_pairs OrbitalDynamics.RecommendationRiskContext.TimelinePreservation.field_pairs()
+  @timeline_preservation_context_field_pairs OrbitalDynamics.CampaignEvidence.Families.RiskContext.field_pairs(
+                                               :timeline_preservation
+                                             )
                                              |> Enum.reject(fn {field, _source_fields} ->
                                                field in @timeline_preservation_unemitted_context_fields
                                              end)
@@ -617,7 +623,9 @@ defmodule OrbitalDynamics.Contracts.StrategyHandoffContracts do
   @timeline_activity_precondition_unemitted_context_fields [
     "timeline_activity_precondition_invalid_activity_input_reasons"
   ]
-  @timeline_activity_precondition_context_field_pairs OrbitalDynamics.RecommendationRiskContext.TimelineActivityPrecondition.field_pairs()
+  @timeline_activity_precondition_context_field_pairs OrbitalDynamics.CampaignEvidence.Families.RiskContext.field_pairs(
+                                                        :timeline_activity_precondition
+                                                      )
                                                       |> Enum.reject(fn {field, _source_fields} ->
                                                         field in @timeline_activity_precondition_unemitted_context_fields
                                                       end)
@@ -631,7 +639,9 @@ defmodule OrbitalDynamics.Contracts.StrategyHandoffContracts do
     "timeline_integrity_dependency_order_violation_activity_ids",
     "timeline_integrity_dependency_order_violation_timeline_ids"
   ]
-  @timeline_integrity_context_field_pairs OrbitalDynamics.RecommendationRiskContext.TimelineIntegrity.field_pairs()
+  @timeline_integrity_context_field_pairs OrbitalDynamics.CampaignEvidence.Families.RiskContext.field_pairs(
+                                            :timeline_integrity
+                                          )
                                           |> Enum.reject(fn {field, _source_fields} ->
                                             field in @timeline_integrity_unemitted_context_fields
                                           end)
@@ -641,7 +651,9 @@ defmodule OrbitalDynamics.Contracts.StrategyHandoffContracts do
   @validation_refresh_unemitted_context_fields [
     "refresh_freshness_unknown_reason_ids"
   ]
-  @validation_refresh_context_field_pairs OrbitalDynamics.RecommendationRiskContext.ValidationRefresh.field_pairs()
+  @validation_refresh_context_field_pairs OrbitalDynamics.CampaignEvidence.Families.RiskContext.field_pairs(
+                                            :validation_refresh
+                                          )
                                           |> Enum.reject(fn {field, _source_fields} ->
                                             field in @validation_refresh_unemitted_context_fields
                                           end)
@@ -1271,57 +1283,42 @@ defmodule OrbitalDynamics.Contracts.StrategyHandoffContracts do
      "station_calendar_pressure_derivation_reasons"}
   ]
   @strategy_recommendation_risk_context_specs [
-    {@approval_boundary_context_field_pairs, :approval_boundary_context},
-    {@provider_reservation_request_context_field_pairs, :provider_reservation_request_context},
-    {@capacity_pack_context_field_pairs, :capacity_pack_context},
-    {@contact_contention_resolution_context_field_pairs, :contact_contention_resolution_context},
-    {@contact_contention_context_field_pairs, :contact_contention_context},
-    {@contact_filter_context_field_pairs, :contact_filter_context},
-    {@resource_filter_context_field_pairs, :resource_filter_context},
-    {@resource_margin_context_field_pairs, :resource_margin_context},
-    {@resource_projection_context_field_pairs, :resource_projection_context},
-    {@execution_success_feedback_context_field_pairs, :execution_success_feedback_context},
-    {@timeline_dependency_impact_context_field_pairs, :timeline_dependency_impact_context},
-    {@timeline_publication_context_field_pairs, :timeline_publication_context},
-    {@timeline_lifecycle_state_context_field_pairs, :timeline_lifecycle_state_context},
-    {@operational_feedback_context_field_pairs, :operational_feedback_context},
-    {@timeline_activity_lifecycle_state_context_field_pairs,
-     :timeline_activity_lifecycle_state_context},
-    {@timeline_preservation_context_field_pairs, :timeline_preservation_context},
-    {@timeline_activity_precondition_context_field_pairs,
-     :timeline_activity_precondition_context},
-    {@timeline_integrity_context_field_pairs, :timeline_integrity_context},
-    {@validation_refresh_context_field_pairs, :validation_refresh_context},
-    {@maneuver_execution_uncertainty_context_field_pairs,
-     :maneuver_execution_uncertainty_context},
-    {@relay_data_path_context_field_pairs, :relay_data_path_context},
-    {@link_capacity_context_field_pairs, :link_capacity_context},
-    {@score_term_context_field_pairs, :score_term_context},
-    {@objective_satisfaction_context_field_pairs, :objective_satisfaction_context},
-    {@objective_tradeoff_context_field_pairs, :objective_tradeoff_context},
-    {@station_reservation_conflict_context_field_pairs, :station_reservation_conflict_context},
-    {@station_reservation_hold_context_field_pairs,
-     :station_reservation_hold_import_readiness_context},
-    {@contact_allocation_context_field_pairs, :contact_allocation_context},
-    {@contact_intent_context_field_pairs, :contact_intent_context},
-    {@station_calendar_context_field_pairs, :station_calendar_context}
+    {@approval_boundary_context_field_pairs, :approval_boundary},
+    {@provider_reservation_request_context_field_pairs, :provider_reservation_request},
+    {@capacity_pack_context_field_pairs, :capacity_pack},
+    {@contact_contention_resolution_context_field_pairs, :contact_contention_resolution},
+    {@contact_contention_context_field_pairs, :contact_contention},
+    {@contact_filter_context_field_pairs, :contact_filter},
+    {@resource_filter_context_field_pairs, :resource_filter},
+    {@resource_margin_context_field_pairs, :resource_margin},
+    {@resource_projection_context_field_pairs, :resource_projection},
+    {@execution_success_feedback_context_field_pairs, :execution_success_feedback},
+    {@timeline_dependency_impact_context_field_pairs, :timeline_dependency_impact},
+    {@timeline_publication_context_field_pairs, :timeline_publication},
+    {@timeline_lifecycle_state_context_field_pairs, :timeline_lifecycle_state},
+    {@operational_feedback_context_field_pairs, :operational_feedback},
+    {@timeline_activity_lifecycle_state_context_field_pairs, :timeline_activity_lifecycle_state},
+    {@timeline_preservation_context_field_pairs, :timeline_preservation},
+    {@timeline_activity_precondition_context_field_pairs, :timeline_activity_precondition},
+    {@timeline_integrity_context_field_pairs, :timeline_integrity},
+    {@validation_refresh_context_field_pairs, :validation_refresh},
+    {@maneuver_execution_uncertainty_context_field_pairs, :maneuver_execution_uncertainty},
+    {@relay_data_path_context_field_pairs, :relay_data_path},
+    {@link_capacity_context_field_pairs, :link_capacity},
+    {@score_term_context_field_pairs, :score_term},
+    {@objective_satisfaction_context_field_pairs, :objective_satisfaction},
+    {@objective_tradeoff_context_field_pairs, :objective_tradeoff},
+    {@station_reservation_conflict_context_field_pairs, :station_reservation_conflict},
+    {@station_reservation_hold_context_field_pairs, :station_reservation_hold_import_readiness},
+    {@contact_allocation_context_field_pairs, :contact_allocation},
+    {@contact_intent_context_field_pairs, :contact_intent},
+    {@station_calendar_context_field_pairs, :station_calendar}
   ]
   @strategy_recommendation_risk_context_field_pairs Enum.flat_map(
                                                       @strategy_recommendation_risk_context_specs,
                                                       &elem(&1, 0)
                                                     )
-  @strategy_recommendation_context_key_functions OrbitalDynamics.RecommendationRiskContext.__info__(
-                                                   :functions
-                                                 )
-                                                 |> Enum.filter(fn {function, arity} ->
-                                                   arity == 0 and
-                                                     String.ends_with?(
-                                                       Atom.to_string(function),
-                                                       "_context_keys"
-                                                     )
-                                                 end)
-                                                 |> Enum.map(&elem(&1, 0))
-                                                 |> Enum.sort()
+  @strategy_recommendation_context_key_functions OrbitalDynamics.CampaignEvidence.Families.RiskContext.contexts()
   @strategy_recommendation_unemitted_risk_context_fields Enum.sort(
                                                            @timeline_activity_lifecycle_state_unemitted_context_fields ++
                                                              @timeline_preservation_unemitted_context_fields ++
@@ -1566,7 +1563,7 @@ defmodule OrbitalDynamics.Contracts.StrategyHandoffContracts do
     declared_fields =
       Enum.flat_map(
         @strategy_recommendation_context_key_functions,
-        &apply(OrbitalDynamics.RecommendationRiskContext, &1, [])
+        &OrbitalDynamics.CampaignEvidence.Families.RiskContext.context_keys(&1)
       )
 
     registered_fields = Enum.map(@strategy_recommendation_risk_context_field_pairs, &elem(&1, 0))
@@ -1940,7 +1937,7 @@ defmodule OrbitalDynamics.Contracts.StrategyHandoffContracts do
       issues,
       fn {field_pairs, context_function}, acc ->
         source_context =
-          apply(OrbitalDynamics.RecommendationRiskContext, context_function, [risks])
+          OrbitalDynamics.CampaignEvidence.Families.RiskContext.context(context_function, risks)
 
         acc
         |> validate_source_pairs(

@@ -27,4 +27,29 @@ defmodule Orbital.Lineage.ContextTest do
     assert Context.context(@declaration, :none) == %{}
     assert Context.context(@declaration, []) == %{}
   end
+
+  test "alternative matches and first-of fallback sources" do
+    declaration = %{
+      prefix: "m_",
+      match: [%{"scope" => "m"}, %{"type" => "m_review"}],
+      fields: [
+        {"fuel", {:first, %{"field" => "fuel"}, ["fuel", "value"]}},
+        {"scopes", "scope"}
+      ]
+    }
+
+    risks = [
+      %{"type" => "m_review", "field" => "fuel", "value" => 1},
+      %{"scope" => "m", "field" => "fuel", "fuel" => 2, "value" => 3},
+      %{"scope" => "m", "field" => "power", "value" => 9},
+      %{"scope" => "other", "field" => "fuel", "fuel" => 7}
+    ]
+
+    assert Context.context(declaration, risks) == %{"m_fuel" => [1, 2], "m_scopes" => ["m"]}
+
+    assert Context.field_pairs(declaration) == [
+             {"m_fuel", {:first, %{"field" => "fuel"}, ["fuel", "value"]}},
+             {"m_scopes", "scope"}
+           ]
+  end
 end

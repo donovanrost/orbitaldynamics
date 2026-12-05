@@ -10,13 +10,16 @@ defmodule Orbital.Lineage.Context do
         fields: [{"ground_station_ids", "ground_station_id"}, {"source_window_ids", [..]}]
       }
 
-  `context/2` keeps the risks matching every `match` entry (a list of keys matches when any of
-  them holds the value) and collects, per field, the distinct non-`nil` values of the risks'
-  key (or, for a list of keys, of the keys, lists flattened) under `prefix <> field`. Fields
-  without values are left out.
+  `match` is an `Orbital.Lineage.Match` spec (a map of conditions, or a list of alternatives).
+  `context/2` keeps the risks it holds for and collects, per field, the distinct non-`nil` values of the
+  risks' key (or, for a list of keys, of the keys, lists flattened) under `prefix <> field`. A field
+  source `{:first, spec, keys}` takes, from the matching risks that satisfy `spec`, the first
+  truthy value among `keys` (a fallback chain). Fields without values are left out.
   """
 
-  @type declaration :: %{prefix: String.t(), match: map(), fields: [{String.t(), term()}]}
+  alias Orbital.Lineage.Match
+
+  @type declaration :: %{prefix: String.t(), match: Match.spec(), fields: [{String.t(), term()}]}
 
   @doc "The context map of `risks` (`%{}` unless `risks` is a list)."
   @spec context(declaration(), term()) :: map()
@@ -24,7 +27,7 @@ defmodule Orbital.Lineage.Context do
     matching =
       risks
       |> Enum.map(&stringify_keys/1)
-      |> Enum.filter(&matches?(&1, declaration.match))
+      |> Enum.filter(&Match.holds?(declaration.match, &1))
 
     declaration.fields
     |> Map.new(fn {field, keys} -> {declaration.prefix <> field, values(matching, keys)} end)
@@ -39,14 +42,18 @@ defmodule Orbital.Lineage.Context do
   def context_keys(declaration),
     do: Enum.map(declaration.fields, &(declaration.prefix <> elem(&1, 0)))
 
-  defp matches?(%{} = risk, match) do
-    Enum.all?(match, fn
-      {keys, value} when is_list(keys) -> Enum.any?(keys, &(risk[&1] == value))
-      {key, value} -> risk[key] == value
-    end)
-  end
+  @doc "The `{key, source}` pairs `context/2` reads, with the prefix applied to the keys."
+  @spec field_pairs(declaration()) :: [{String.t(), term()}]
+  def field_pairs(declaration),
+    do: Enum.map(declaration.fields, fn {field, keys} -> {declaration.prefix <> field, keys} end)
 
-  defp matches?(_risk, _match), do: false
+  defp values(risks, {:first, spec, keys}) do
+    risks
+    |> Enum.filter(&Match.holds?(spec, &1))
+    |> Enum.map(fn risk -> Enum.find_value(keys, &Map.get(risk, &1)) end)
+    |> Enum.reject(&is_nil/1)
+    |> Enum.uniq()
+  end
 
   defp values(risks, keys) when is_list(keys) do
     risks

@@ -1,11 +1,12 @@
 defmodule OrbitalDynamics.CampaignPlanner.StrategicScoreTerms do
   @moduledoc false
 
+  alias OrbitalDynamics.CampaignEvidence.Families.RiskKinds
+
   alias OrbitalDynamics.CampaignPlanner.{
     BranchApprovalRequirements,
     ScalarValues,
-    StrategyMetrics,
-    StrategyPressureRisk
+    StrategyMetrics
   }
 
   def build(
@@ -37,141 +38,141 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategicScoreTerms do
     risk_count = length(risk_indicators)
 
     contact_allocation_pressure_count =
-      StrategyPressureRisk.contact_allocation_pressure_risk_count(risk_indicators)
+      RiskKinds.count(:contact_allocation, risk_indicators)
 
     provider_reservation_request_pressure_count =
-      StrategyPressureRisk.provider_reservation_request_pressure_risk_count(risk_indicators)
+      RiskKinds.count(:provider_reservation_request, risk_indicators)
 
     station_reservation_conflict_pressure_count =
-      StrategyPressureRisk.station_reservation_conflict_pressure_risk_count(risk_indicators)
+      RiskKinds.count(:station_reservation_conflict, risk_indicators)
 
     candidate_diff_pressure_count =
-      StrategyPressureRisk.candidate_diff_pressure_risk_count(risk_indicators)
+      RiskKinds.count(:candidate_diff, risk_indicators)
 
     timeline_diff_pressure_count =
-      StrategyPressureRisk.timeline_diff_pressure_risk_count(risk_indicators)
+      RiskKinds.count(:timeline_diff, risk_indicators)
 
     link_capacity_pressure_count =
-      StrategyPressureRisk.link_capacity_pressure_risk_count(risk_indicators)
+      RiskKinds.count(:link_capacity, risk_indicators)
 
     contact_intent_pressure_count =
-      StrategyPressureRisk.contact_intent_pressure_risk_count(risk_indicators)
+      RiskKinds.count(:contact_intent, risk_indicators)
 
     contact_contention_pressure_count =
-      StrategyPressureRisk.contact_contention_pressure_risk_count(risk_indicators)
+      RiskKinds.count(:contact_contention, risk_indicators)
 
     contact_filter_pressure_count =
-      StrategyPressureRisk.contact_filter_pressure_risk_count(risk_indicators)
+      RiskKinds.count(:contact_filter, risk_indicators)
 
     command_window_pressure_count =
-      StrategyPressureRisk.command_window_pressure_risk_count(risk_indicators)
+      RiskKinds.count(:command_window, risk_indicators)
 
     objective_gap_pressure_count =
-      StrategyPressureRisk.objective_gap_pressure_risk_count(risk_indicators)
+      RiskKinds.count(:objective_gap, risk_indicators)
 
     timeline_feedback_pressure_count =
-      StrategyPressureRisk.timeline_feedback_pressure_risk_count(risk_indicators)
+      RiskKinds.count(:timeline_feedback, risk_indicators)
 
     operational_timeline_pressure_count =
-      StrategyPressureRisk.operational_timeline_pressure_risk_count(risk_indicators)
+      RiskKinds.count(:operational_timeline, risk_indicators)
 
     maneuver_review_pressure_count =
-      StrategyPressureRisk.maneuver_review_pressure_risk_count(risk_indicators)
+      RiskKinds.count(:maneuver_review, risk_indicators)
 
     operational_readiness_pressure_count =
-      StrategyPressureRisk.operational_readiness_pressure_risk_count(risk_indicators)
+      RiskKinds.count(:operational_readiness, risk_indicators)
 
     operator_training_pressure_count =
-      StrategyPressureRisk.operator_training_pressure_risk_count(risk_indicators)
+      RiskKinds.count(:operator_training, risk_indicators)
 
     import_readiness_pressure_count =
-      StrategyPressureRisk.import_readiness_pressure_risk_count(risk_indicators)
+      RiskKinds.count(:import_readiness, risk_indicators)
 
     quality_gate_pressure_count =
-      StrategyPressureRisk.quality_gate_pressure_risk_count(risk_indicators)
+      RiskKinds.count(:quality_gate, risk_indicators)
 
     approval_boundary_pressure_count =
-      StrategyPressureRisk.approval_boundary_pressure_risk_count(risk_indicators)
+      RiskKinds.count(:approval_boundary, risk_indicators)
 
     timeline_integrity_pressure_count =
-      StrategyPressureRisk.timeline_integrity_pressure_risk_count(risk_indicators)
+      RiskKinds.count(:timeline_integrity, risk_indicators)
 
     timeline_dependency_impact_pressure_count =
-      StrategyPressureRisk.timeline_dependency_impact_pressure_risk_count(risk_indicators)
+      RiskKinds.count(:timeline_dependency_impact, risk_indicators)
 
     timeline_publication_pressure_count =
-      StrategyPressureRisk.timeline_publication_pressure_risk_count(risk_indicators)
+      RiskKinds.count(:timeline_publication, risk_indicators)
 
     timeline_transition_application_pressure_count =
-      StrategyPressureRisk.timeline_transition_application_pressure_risk_count(risk_indicators)
+      RiskKinds.count(:timeline_transition_application, risk_indicators)
 
     timeline_activity_state_pressure_count =
-      StrategyPressureRisk.timeline_activity_state_pressure_risk_count(risk_indicators)
+      RiskKinds.count(:timeline_activity_state, risk_indicators)
 
     timeline_lifecycle_pressure_count =
-      StrategyPressureRisk.timeline_lifecycle_pressure_risk_count(risk_indicators)
+      RiskKinds.count(:timeline_lifecycle, risk_indicators)
 
     timeline_precondition_pressure_count =
-      StrategyPressureRisk.timeline_precondition_pressure_risk_count(risk_indicators)
+      RiskKinds.count(:timeline_precondition, risk_indicators)
 
     timeline_preservation_pressure_count =
-      StrategyPressureRisk.timeline_preservation_pressure_risk_count(risk_indicators)
+      RiskKinds.count(:timeline_preservation, risk_indicators)
 
-    timeline_pressure_count = StrategyPressureRisk.timeline_pressure_risk_count(risk_indicators)
+    timeline_pressure_count = RiskKinds.count(:timeline, risk_indicators)
 
     storage_downlink_pressure_count =
-      StrategyPressureRisk.storage_downlink_pressure_risk_count(risk_indicators)
+      RiskKinds.count(:storage_downlink, risk_indicators)
 
     resource_projection_pressure_count =
-      StrategyPressureRisk.resource_projection_pressure_risk_count(risk_indicators)
+      RiskKinds.count(:resource_projection, risk_indicators)
 
     resource_filter_pressure_count =
-      StrategyPressureRisk.resource_filter_pressure_risk_count(risk_indicators)
+      RiskKinds.count(:resource_filter, risk_indicators)
 
     resource_availability_pressure_count =
-      StrategyPressureRisk.resource_availability_pressure_risk_count(risk_indicators)
+      RiskKinds.count(:resource_availability, risk_indicators)
 
     resource_margin_pressure_count =
-      StrategyPressureRisk.resource_margin_pressure_risk_count(risk_indicators)
+      RiskKinds.count(:resource_margin, risk_indicators)
 
     battery_depletion_pressure_count =
-      StrategyPressureRisk.battery_depletion_pressure_risk_count(risk_indicators)
+      RiskKinds.count(:battery_depletion, risk_indicators)
 
     station_calendar_pressure_count =
-      StrategyPressureRisk.station_calendar_pressure_risk_count(risk_indicators)
+      RiskKinds.count(:station_calendar, risk_indicators)
 
     station_reservation_expiration_pressure_count =
-      StrategyPressureRisk.station_reservation_expiration_pressure_risk_count(risk_indicators)
+      RiskKinds.count(:station_reservation_expiration, risk_indicators)
 
     candidate_rejection_pressure_count =
-      StrategyPressureRisk.candidate_rejection_pressure_risk_count(risk_indicators)
+      RiskKinds.count(:candidate_rejection, risk_indicators)
 
     provider_counteroffer_pressure_count =
-      StrategyPressureRisk.provider_counteroffer_pressure_risk_count(risk_indicators)
+      RiskKinds.count(:provider_counteroffer, risk_indicators)
 
     model_acceptance_pressure_count =
-      StrategyPressureRisk.model_acceptance_pressure_risk_count(risk_indicators)
+      RiskKinds.count(:model_acceptance, risk_indicators)
 
     validation_safety_case_pressure_count =
-      StrategyPressureRisk.validation_safety_case_pressure_risk_count(risk_indicators)
+      RiskKinds.count(:validation_safety_case, risk_indicators)
 
     schema_validation_pressure_count =
-      StrategyPressureRisk.schema_validation_pressure_risk_count(risk_indicators)
+      RiskKinds.count(:schema_validation, risk_indicators)
 
     refresh_budget_pressure_count =
-      StrategyPressureRisk.refresh_budget_pressure_risk_count(risk_indicators)
+      RiskKinds.count(:refresh_budget, risk_indicators)
 
     refresh_freshness_pressure_count =
-      StrategyPressureRisk.refresh_freshness_pressure_risk_count(risk_indicators)
+      RiskKinds.count(:refresh_freshness, risk_indicators)
 
     validation_refresh_pressure_count =
-      StrategyPressureRisk.validation_refresh_pressure_risk_count(risk_indicators)
+      RiskKinds.count(:validation_refresh, risk_indicators)
 
     relay_data_path_pressure_count =
-      StrategyPressureRisk.relay_data_path_pressure_risk_count(risk_indicators)
+      RiskKinds.count(:relay_data_path, risk_indicators)
 
     execution_feedback_pressure_count =
-      StrategyPressureRisk.execution_feedback_pressure_risk_count(risk_indicators)
+      RiskKinds.count(:execution_feedback, risk_indicators)
 
     generic_risk_count =
       max(

@@ -27,6 +27,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.LinkCapacity.Risk do
   @doc "The risk declaration (see `Orbital.Lineage.Risk`)."
   def declaration do
     %{
+      suppressed_by: {:ref, :link_capacity},
       gate: [
         [{true, "branch_local_link_capacity_pressure"}],
         [

@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.OperatorReview.StrategyRecommendation do
   @moduledoc false
 
+  alias OrbitalDynamics.CampaignEvidence.Families.RiskContext
+
   def rows(%{} = recommendation, operational_feedback_provenance) do
     operational_feedback_context =
       operational_feedback_review_context(operational_feedback_provenance)
@@ -478,62 +480,7 @@ defmodule OrbitalDynamics.OperatorReview.StrategyRecommendation do
       "provider_counteroffer_trust_boundaries" =>
         risk_context_values(provider_counteroffer_risks, "trust_boundary")
     }
-    |> Map.merge(OrbitalDynamics.RecommendationRiskContext.validation_refresh_context(risks))
-    |> Map.merge(OrbitalDynamics.RecommendationRiskContext.approval_boundary_context(risks))
-    |> Map.merge(
-      OrbitalDynamics.RecommendationRiskContext.provider_reservation_request_context(risks)
-    )
-    |> Map.merge(OrbitalDynamics.RecommendationRiskContext.capacity_pack_context(risks))
-    |> Map.merge(
-      OrbitalDynamics.RecommendationRiskContext.contact_contention_resolution_context(risks)
-    )
-    |> Map.merge(OrbitalDynamics.RecommendationRiskContext.contact_contention_context(risks))
-    |> Map.merge(
-      OrbitalDynamics.RecommendationRiskContext.station_reservation_conflict_context(risks)
-    )
-    |> Map.merge(
-      OrbitalDynamics.RecommendationRiskContext.station_reservation_hold_import_readiness_context(
-        risks
-      )
-    )
-    |> Map.merge(OrbitalDynamics.RecommendationRiskContext.relay_data_path_context(risks))
-    |> Map.merge(OrbitalDynamics.RecommendationRiskContext.link_capacity_context(risks))
-    |> Map.merge(OrbitalDynamics.RecommendationRiskContext.contact_intent_context(risks))
-    |> Map.merge(OrbitalDynamics.RecommendationRiskContext.contact_allocation_context(risks))
-    |> Map.merge(OrbitalDynamics.RecommendationRiskContext.contact_filter_context(risks))
-    |> Map.merge(OrbitalDynamics.RecommendationRiskContext.resource_filter_context(risks))
-    |> Map.merge(OrbitalDynamics.RecommendationRiskContext.resource_projection_context(risks))
-    |> Map.merge(OrbitalDynamics.RecommendationRiskContext.station_calendar_context(risks))
-    |> Map.merge(OrbitalDynamics.RecommendationRiskContext.score_term_context(risks))
-    |> Map.merge(OrbitalDynamics.RecommendationRiskContext.objective_satisfaction_context(risks))
-    |> Map.merge(OrbitalDynamics.RecommendationRiskContext.objective_tradeoff_context(risks))
-    |> Map.merge(
-      OrbitalDynamics.RecommendationRiskContext.resource_margin_context(
-        resource_margin_context_rows
-      )
-    )
-    |> Map.merge(
-      OrbitalDynamics.RecommendationRiskContext.maneuver_execution_uncertainty_context(risks)
-    )
-    |> Map.merge(OrbitalDynamics.RecommendationRiskContext.timeline_integrity_context(risks))
-    |> Map.merge(
-      OrbitalDynamics.RecommendationRiskContext.execution_success_feedback_context(risks)
-    )
-    |> Map.merge(OrbitalDynamics.RecommendationRiskContext.operational_feedback_context(risks))
-    |> Map.merge(
-      OrbitalDynamics.RecommendationRiskContext.timeline_activity_precondition_context(risks)
-    )
-    |> Map.merge(
-      OrbitalDynamics.RecommendationRiskContext.timeline_activity_lifecycle_state_context(risks)
-    )
-    |> Map.merge(
-      OrbitalDynamics.RecommendationRiskContext.timeline_dependency_impact_context(risks)
-    )
-    |> Map.merge(OrbitalDynamics.RecommendationRiskContext.timeline_publication_context(risks))
-    |> Map.merge(
-      OrbitalDynamics.RecommendationRiskContext.timeline_lifecycle_state_context(risks)
-    )
-    |> Map.merge(OrbitalDynamics.RecommendationRiskContext.timeline_preservation_context(risks))
+    |> Map.merge(RiskContext.all(risks, %{resource_margin: resource_margin_context_rows}))
     |> Enum.reject(fn {_key, values} -> values == [] end)
     |> Map.new()
   end

@@ -9,6 +9,8 @@ Code.ensure_loaded!(
 defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureHandoffTest do
   use ExUnit.Case, async: true
 
+  alias OrbitalDynamics.CampaignEvidence.Families.RiskContext
+
   # The full suite exercises every source-exact handoff field independently.
   @moduletag :exhaustive
 
@@ -3406,7 +3408,9 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureHandoffT
   @timeline_activity_lifecycle_state_unemitted_context_fields [
     "timeline_activity_lifecycle_state_invalid_activity_input_reasons"
   ]
-  @timeline_activity_lifecycle_state_context_contracts OrbitalDynamics.RecommendationRiskContext.TimelineActivityLifecycleState.field_pairs()
+  @timeline_activity_lifecycle_state_context_contracts RiskContext.field_pairs(
+                                                         :timeline_activity_lifecycle_state
+                                                       )
                                                        |> Enum.reject(fn {field, _source_fields} ->
                                                          field in @timeline_activity_lifecycle_state_unemitted_context_fields
                                                        end)
@@ -3434,7 +3438,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureHandoffT
   @timeline_preservation_unemitted_context_fields [
     "timeline_preservation_invalid_activity_input_reasons"
   ]
-  @timeline_preservation_context_contracts OrbitalDynamics.RecommendationRiskContext.TimelinePreservation.field_pairs()
+  @timeline_preservation_context_contracts RiskContext.field_pairs(:timeline_preservation)
                                            |> Enum.reject(fn {field, _source_fields} ->
                                              field in @timeline_preservation_unemitted_context_fields
                                            end)
@@ -3462,7 +3466,9 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureHandoffT
   @timeline_activity_precondition_unemitted_context_fields [
     "timeline_activity_precondition_invalid_activity_input_reasons"
   ]
-  @timeline_activity_precondition_context_contracts OrbitalDynamics.RecommendationRiskContext.TimelineActivityPrecondition.field_pairs()
+  @timeline_activity_precondition_context_contracts RiskContext.field_pairs(
+                                                      :timeline_activity_precondition
+                                                    )
                                                     |> Enum.reject(fn {field, _source_fields} ->
                                                       field in @timeline_activity_precondition_unemitted_context_fields
                                                     end)
@@ -3494,7 +3500,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureHandoffT
     "timeline_integrity_dependency_order_violation_activity_ids",
     "timeline_integrity_dependency_order_violation_timeline_ids"
   ]
-  @timeline_integrity_context_contracts OrbitalDynamics.RecommendationRiskContext.TimelineIntegrity.field_pairs()
+  @timeline_integrity_context_contracts RiskContext.field_pairs(:timeline_integrity)
                                         |> Enum.reject(fn {field, _source_fields} ->
                                           field in @timeline_integrity_unemitted_context_fields
                                         end)
@@ -3522,7 +3528,17 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureHandoffT
   @validation_refresh_unemitted_context_fields [
     "refresh_freshness_unknown_reason_ids"
   ]
-  @validation_refresh_context_contracts OrbitalDynamics.RecommendationRiskContext.ValidationRefresh.field_specs()
+  @validation_refresh_context_contracts for(
+                                          {family, scope} <- [
+                                            model_acceptance: "model_acceptance",
+                                            schema_validation: "schema_validation",
+                                            validation_safety_case: "validation_safety_case",
+                                            refresh_budget: "refresh_budget",
+                                            freshness: "refresh_freshness"
+                                          ],
+                                          {field, keys} <- RiskContext.field_pairs(family),
+                                          do: {field, keys, scope}
+                                        )
                                         |> Enum.reject(fn {field, _source_fields, _feedback_scope} ->
                                           field in @validation_refresh_unemitted_context_fields
                                         end)
@@ -3553,7 +3569,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureHandoffT
     "station_throughput_factor_low"
   ]
   @operational_feedback_context_contracts Enum.map(
-                                            OrbitalDynamics.RecommendationRiskContext.OperationalFeedback.field_pairs(),
+                                            RiskContext.field_pairs(:operational_feedback),
                                             fn {field, source_fields} ->
                                               legacy_mode =
                                                 if field ==
@@ -7632,39 +7648,32 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureHandoffT
     risks = get_in(row, ["source_recommendation", "risks_remaining"])
 
     context_keys =
-      OrbitalDynamics.RecommendationRiskContext.ResourceFilter.context_keys() ++
-        OrbitalDynamics.RecommendationRiskContext.ResourceMargin.context_keys() ++
-        OrbitalDynamics.RecommendationRiskContext.ResourceProjection.context_keys() ++
-        OrbitalDynamics.RecommendationRiskContext.ExecutionSuccessFeedback.context_keys() ++
-        OrbitalDynamics.RecommendationRiskContext.RelayDataPath.context_keys() ++
-        OrbitalDynamics.RecommendationRiskContext.ObjectiveSatisfaction.context_keys() ++
-        OrbitalDynamics.RecommendationRiskContext.OperationalFeedback.context_keys() ++
-        OrbitalDynamics.RecommendationRiskContext.TimelineActivityLifecycleState.context_keys() ++
-        OrbitalDynamics.RecommendationRiskContext.TimelinePreservation.context_keys() ++
-        OrbitalDynamics.RecommendationRiskContext.TimelineActivityPrecondition.context_keys() ++
-        OrbitalDynamics.RecommendationRiskContext.TimelineIntegrity.context_keys() ++
-        OrbitalDynamics.RecommendationRiskContext.ValidationRefresh.context_keys()
+      RiskContext.context_keys(:resource_filter) ++
+        RiskContext.context_keys(:resource_margin) ++
+        RiskContext.context_keys(:resource_projection) ++
+        RiskContext.context_keys(:execution_success_feedback) ++
+        RiskContext.context_keys(:relay_data_path) ++
+        RiskContext.context_keys(:objective_satisfaction) ++
+        RiskContext.context_keys(:operational_feedback) ++
+        RiskContext.context_keys(:timeline_activity_lifecycle_state) ++
+        RiskContext.context_keys(:timeline_preservation) ++
+        RiskContext.context_keys(:timeline_activity_precondition) ++
+        RiskContext.context_keys(:timeline_integrity) ++
+        RiskContext.context_keys(:validation_refresh)
 
     context =
-      risks
-      |> OrbitalDynamics.RecommendationRiskContext.ResourceFilter.context()
-      |> Map.merge(OrbitalDynamics.RecommendationRiskContext.ResourceMargin.context(risks))
-      |> Map.merge(OrbitalDynamics.RecommendationRiskContext.ResourceProjection.context(risks))
-      |> Map.merge(
-        OrbitalDynamics.RecommendationRiskContext.ExecutionSuccessFeedback.context(risks)
-      )
-      |> Map.merge(OrbitalDynamics.RecommendationRiskContext.RelayDataPath.context(risks))
-      |> Map.merge(OrbitalDynamics.RecommendationRiskContext.ObjectiveSatisfaction.context(risks))
-      |> Map.merge(OrbitalDynamics.RecommendationRiskContext.OperationalFeedback.context(risks))
-      |> Map.merge(
-        OrbitalDynamics.RecommendationRiskContext.TimelineActivityLifecycleState.context(risks)
-      )
-      |> Map.merge(OrbitalDynamics.RecommendationRiskContext.TimelinePreservation.context(risks))
-      |> Map.merge(
-        OrbitalDynamics.RecommendationRiskContext.TimelineActivityPrecondition.context(risks)
-      )
-      |> Map.merge(OrbitalDynamics.RecommendationRiskContext.TimelineIntegrity.context(risks))
-      |> Map.merge(OrbitalDynamics.RecommendationRiskContext.ValidationRefresh.context(risks))
+      RiskContext.context(:resource_filter, risks)
+      |> Map.merge(RiskContext.context(:resource_margin, risks))
+      |> Map.merge(RiskContext.context(:resource_projection, risks))
+      |> Map.merge(RiskContext.context(:execution_success_feedback, risks))
+      |> Map.merge(RiskContext.context(:relay_data_path, risks))
+      |> Map.merge(RiskContext.context(:objective_satisfaction, risks))
+      |> Map.merge(RiskContext.context(:operational_feedback, risks))
+      |> Map.merge(RiskContext.context(:timeline_activity_lifecycle_state, risks))
+      |> Map.merge(RiskContext.context(:timeline_preservation, risks))
+      |> Map.merge(RiskContext.context(:timeline_activity_precondition, risks))
+      |> Map.merge(RiskContext.context(:timeline_integrity, risks))
+      |> Map.merge(RiskContext.context(:validation_refresh, risks))
 
     row
     |> Map.drop(context_keys)

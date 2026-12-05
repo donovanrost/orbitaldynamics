@@ -1,10 +1,10 @@
 defmodule OrbitalDynamics.CampaignPlanner.StrategyRiskIndicators do
   @moduledoc false
 
+  alias OrbitalDynamics.CampaignEvidence.Families.Risk
   alias OrbitalDynamics.CandidateRefresh.AcceptedStateEvidenceAuthority
 
   alias OrbitalDynamics.CampaignPlanner.{
-    CandidateSourceReplayRisk,
     DownlinkActivityNormalization,
     EventRiskIndicator,
     PriorityCommitmentSatisfaction,
@@ -167,7 +167,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRiskIndicators do
   end
 
   defp candidate_source_risk_indicators(candidate_source, event_risks),
-    do: CandidateSourceReplayRisk.indicators(candidate_source, event_risks)
+    do: Risk.indicators(candidate_source, event_risks)
 
   defp event_risk_indicators(event), do: EventRiskIndicator.indicators(event)
 

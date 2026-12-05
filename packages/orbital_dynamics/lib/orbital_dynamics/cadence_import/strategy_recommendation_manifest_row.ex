@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.CadenceImport.StrategyRecommendationManifestRow do
   @moduledoc false
 
+  alias OrbitalDynamics.CampaignEvidence.Families.RiskContext
+
   def build(row, rank, callbacks) when is_list(callbacks) do
     approval_status = Map.get(row, "approval_status", "operator_review_required")
     import_status = Map.get(row, "cadence_import_status", "present")
@@ -268,132 +270,7 @@ defmodule OrbitalDynamics.CadenceImport.StrategyRecommendationManifestRow do
       "source_operational_feedback_provenance" => row["source_operational_feedback_provenance"],
       "source_review_row" => row
     }
-    |> Map.merge(
-      Map.take(row, OrbitalDynamics.RecommendationRiskContext.validation_refresh_context_keys())
-    )
-    |> Map.merge(
-      Map.take(row, OrbitalDynamics.RecommendationRiskContext.approval_boundary_context_keys())
-    )
-    |> Map.merge(
-      Map.take(
-        row,
-        OrbitalDynamics.RecommendationRiskContext.provider_reservation_request_context_keys()
-      )
-    )
-    |> Map.merge(
-      Map.take(row, OrbitalDynamics.RecommendationRiskContext.capacity_pack_context_keys())
-    )
-    |> Map.merge(
-      Map.take(
-        row,
-        OrbitalDynamics.RecommendationRiskContext.contact_contention_resolution_context_keys()
-      )
-    )
-    |> Map.merge(
-      Map.take(row, OrbitalDynamics.RecommendationRiskContext.contact_contention_context_keys())
-    )
-    |> Map.merge(
-      Map.take(
-        row,
-        OrbitalDynamics.RecommendationRiskContext.station_reservation_conflict_context_keys()
-      )
-    )
-    |> Map.merge(
-      Map.take(
-        row,
-        OrbitalDynamics.RecommendationRiskContext.station_reservation_hold_import_readiness_context_keys()
-      )
-    )
-    |> Map.merge(
-      Map.take(row, OrbitalDynamics.RecommendationRiskContext.relay_data_path_context_keys())
-    )
-    |> Map.merge(
-      Map.take(row, OrbitalDynamics.RecommendationRiskContext.link_capacity_context_keys())
-    )
-    |> Map.merge(
-      Map.take(row, OrbitalDynamics.RecommendationRiskContext.contact_intent_context_keys())
-    )
-    |> Map.merge(
-      Map.take(row, OrbitalDynamics.RecommendationRiskContext.contact_allocation_context_keys())
-    )
-    |> Map.merge(
-      Map.take(row, OrbitalDynamics.RecommendationRiskContext.contact_filter_context_keys())
-    )
-    |> Map.merge(
-      Map.take(row, OrbitalDynamics.RecommendationRiskContext.resource_filter_context_keys())
-    )
-    |> Map.merge(
-      Map.take(row, OrbitalDynamics.RecommendationRiskContext.resource_projection_context_keys())
-    )
-    |> Map.merge(
-      Map.take(row, OrbitalDynamics.RecommendationRiskContext.station_calendar_context_keys())
-    )
-    |> Map.merge(
-      Map.take(row, OrbitalDynamics.RecommendationRiskContext.score_term_context_keys())
-    )
-    |> Map.merge(
-      Map.take(
-        row,
-        OrbitalDynamics.RecommendationRiskContext.objective_satisfaction_context_keys()
-      )
-    )
-    |> Map.merge(
-      Map.take(row, OrbitalDynamics.RecommendationRiskContext.objective_tradeoff_context_keys())
-    )
-    |> Map.merge(
-      Map.take(row, OrbitalDynamics.RecommendationRiskContext.resource_margin_context_keys())
-    )
-    |> Map.merge(
-      Map.take(
-        row,
-        OrbitalDynamics.RecommendationRiskContext.maneuver_execution_uncertainty_context_keys()
-      )
-    )
-    |> Map.merge(
-      Map.take(row, OrbitalDynamics.RecommendationRiskContext.timeline_integrity_context_keys())
-    )
-    |> Map.merge(
-      Map.take(
-        row,
-        OrbitalDynamics.RecommendationRiskContext.execution_success_feedback_context_keys()
-      )
-    )
-    |> Map.merge(
-      Map.take(row, OrbitalDynamics.RecommendationRiskContext.operational_feedback_context_keys())
-    )
-    |> Map.merge(
-      Map.take(
-        row,
-        OrbitalDynamics.RecommendationRiskContext.timeline_activity_precondition_context_keys()
-      )
-    )
-    |> Map.merge(
-      Map.take(
-        row,
-        OrbitalDynamics.RecommendationRiskContext.timeline_activity_lifecycle_state_context_keys()
-      )
-    )
-    |> Map.merge(
-      Map.take(
-        row,
-        OrbitalDynamics.RecommendationRiskContext.timeline_dependency_impact_context_keys()
-      )
-    )
-    |> Map.merge(
-      Map.take(row, OrbitalDynamics.RecommendationRiskContext.timeline_publication_context_keys())
-    )
-    |> Map.merge(
-      Map.take(
-        row,
-        OrbitalDynamics.RecommendationRiskContext.timeline_lifecycle_state_context_keys()
-      )
-    )
-    |> Map.merge(
-      Map.take(
-        row,
-        OrbitalDynamics.RecommendationRiskContext.timeline_preservation_context_keys()
-      )
-    )
+    |> Map.merge(Map.take(row, RiskContext.all_context_keys()))
     |> Map.merge(Map.take(row, branch_timeline_evidence_fields(callbacks)))
     |> Map.merge(Map.take(row, branch_readiness_quality_gate_fields(callbacks)))
     |> Map.merge(Map.take(row, branch_contact_allocation_fields(callbacks)))
