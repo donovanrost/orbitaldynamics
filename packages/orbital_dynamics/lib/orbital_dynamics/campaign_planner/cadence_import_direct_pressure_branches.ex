@@ -9,10 +9,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CadenceImportDirectPressureBranches do
     CommandWindowOperationalFeedback,
     ConstraintPressureBranches,
     ConstraintReviewRows,
-    ContactAllocationPressureFanout,
     ContactAllocationReviewRows,
-    ContactContentionPressureBranches,
-    ContactFilterPressureBranches,
     ContactIntentPressureBranches,
     ContactIntentReviewRows,
     LinkCapacityReviewRows,
@@ -24,8 +21,6 @@ defmodule OrbitalDynamics.CampaignPlanner.CadenceImportDirectPressureBranches do
     RealizedFeedbackPressureEvents,
     RefreshBudgetPressureEvents,
     RefreshFreshnessPressureEvents,
-    ResourceFilterPressureBranches,
-    ResourceProjectionPressureBranches,
     ResourceProjectionReviewRows,
     ReviewRowSources,
     ScalarValues,
@@ -38,6 +33,21 @@ defmodule OrbitalDynamics.CampaignPlanner.CadenceImportDirectPressureBranches do
     TimelineSourceReports,
     ValueEncoding
   }
+
+  alias OrbitalDynamics.CampaignEvidence.Families.ContactFilter.Branches,
+    as: ContactFilterBranches
+
+  alias OrbitalDynamics.CampaignEvidence.Families.ResourceFilter.Branches,
+    as: ResourceFilterBranches
+
+  alias OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.Fanout,
+    as: ContactAllocationFanout
+
+  alias OrbitalDynamics.CampaignEvidence.Families.ContactContention.Branches,
+    as: ContactContentionBranches
+
+  alias OrbitalDynamics.CampaignEvidence.Families.ResourceProjection.Branches,
+    as: ResourceProjectionBranches
 
   def branches(
         row,
@@ -287,7 +297,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CadenceImportDirectPressureBranches do
         |> ValueEncoding.stringify_keys()
         |> Map.put_new("approval_status", row["approval_status"])
         |> CadenceImportSourceReports.Rows.put_source_report_trust_boundary(row)
-        |> ResourceProjectionPressureBranches.build(
+        |> ResourceProjectionBranches.build(
           "#{source_prefix}.source_resource_projection",
           policy
         )
@@ -297,7 +307,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CadenceImportDirectPressureBranches do
         |> ValueEncoding.stringify_keys()
         |> Map.put_new("approval_status", row["approval_status"])
         |> CadenceImportSourceReports.Rows.put_source_report_trust_boundary(row)
-        |> ResourceProjectionPressureBranches.build(
+        |> ResourceProjectionBranches.build(
           "#{source_prefix}.resource_projection_review",
           policy
         )
@@ -408,28 +418,28 @@ defmodule OrbitalDynamics.CampaignPlanner.CadenceImportDirectPressureBranches do
         |> ValueEncoding.stringify_keys()
         |> Map.put_new("approval_status", row["approval_status"])
         |> CadenceImportSourceReports.Rows.put_source_report_trust_boundary(row)
-        |> ContactFilterPressureBranches.build("#{source_prefix}.source_contact_suppression")
+        |> ContactFilterBranches.build("#{source_prefix}.source_contact_suppression")
 
       SuppressionReviewRows.contact_review_row?(row) ->
         row
         |> ValueEncoding.stringify_keys()
         |> Map.put_new("approval_status", row["approval_status"])
         |> CadenceImportSourceReports.Rows.put_source_report_trust_boundary(row)
-        |> ContactFilterPressureBranches.build("#{source_prefix}.contact_suppression")
+        |> ContactFilterBranches.build("#{source_prefix}.contact_suppression")
 
       is_map(row["source_resource_suppression"]) ->
         row["source_resource_suppression"]
         |> ValueEncoding.stringify_keys()
         |> Map.put_new("approval_status", row["approval_status"])
         |> CadenceImportSourceReports.Rows.put_source_report_trust_boundary(row)
-        |> ResourceFilterPressureBranches.build("#{source_prefix}.source_resource_suppression")
+        |> ResourceFilterBranches.build("#{source_prefix}.source_resource_suppression")
 
       SuppressionReviewRows.resource_review_row?(row) ->
         row
         |> ValueEncoding.stringify_keys()
         |> Map.put_new("approval_status", row["approval_status"])
         |> CadenceImportSourceReports.Rows.put_source_report_trust_boundary(row)
-        |> ResourceFilterPressureBranches.build("#{source_prefix}.resource_suppression")
+        |> ResourceFilterBranches.build("#{source_prefix}.resource_suppression")
 
       is_map(row["source_objective_satisfaction"]) ->
         row["source_objective_satisfaction"]
@@ -617,11 +627,11 @@ defmodule OrbitalDynamics.CampaignPlanner.CadenceImportDirectPressureBranches do
   end
 
   defp contact_allocation_pressure_branch(row, source_path) do
-    ContactAllocationPressureFanout.branches(row, source_path)
+    ContactAllocationFanout.branches(row, source_path)
   end
 
   defp contact_contention_resolution_pressure_branches(recommendation, source_path) do
-    ContactContentionPressureBranches.resolution(recommendation, source_path)
+    ContactContentionBranches.resolution(recommendation, source_path)
   end
 
   defp contact_contention_recommendation_row?(row) do

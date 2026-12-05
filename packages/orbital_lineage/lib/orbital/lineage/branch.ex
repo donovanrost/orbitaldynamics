@@ -6,10 +6,11 @@ defmodule Orbital.Lineage.Branch do
   A declaration:
 
       %{
-        fragment: (term -> String.t()),          # makes a value usable in an id
+        fragment: (term -> String.t()),          # makes a value usable in an id (default `fragment/1`)
         id: {prefix, [expression]},              # prefix <> the fragments joined with "_"
         label: {prefix, expression},
         metadata: [{key, expression}],           # nil values dropped; "derived_source" is added
+        metadata_from: :row | :event,            # what the metadata expressions read (default :row)
         disambiguation: %{
           only_prefix: prefix | nil,             # only ids starting with this are renamed
           base_key: "x_branch_base_id",          # metadata keys recording the original id
@@ -25,19 +26,31 @@ defmodule Orbital.Lineage.Branch do
   alias Orbital.Artifact.Encoding
   alias Orbital.Lineage.Rows
 
-  @doc "The branches (zero or one) for `event` of `row`, found at `source_path`."
-  @spec build(map(), map(), map() | nil, String.t()) :: [map()]
+  @doc """
+  The branches (zero or one) for `event` of `row`, found at `source_path`. A list of events
+  makes one branch with all of them (and none when it is empty); metadata expressions read
+  the first event when `metadata_from: :event`.
+  """
+  @spec build(map(), map(), map() | [map()] | nil, String.t()) :: [map()]
   def build(_declaration, _row, nil, _source_path), do: []
+  def build(_declaration, _row, [], _source_path), do: []
 
-  def build(declaration, row, event, source_path) do
+  def build(declaration, row, [event | _] = events, source_path),
+    do: do_build(declaration, row, event, events, source_path)
+
+  def build(declaration, row, event, source_path),
+    do: do_build(declaration, row, event, [event], source_path)
+
+  defp do_build(declaration, row, event, events, source_path) do
     env = %{}
-    fragment = declaration.fragment
+    fragment = Map.get(declaration, :fragment, &fragment/1)
+    metadata_row = if Map.get(declaration, :metadata_from) == :event, do: event, else: row
     {id_prefix, id_parts} = declaration.id
     {label_prefix, label_part} = declaration.label
 
     metadata =
       declaration.metadata
-      |> Enum.map(fn {key, expression} -> {key, Rows.value(expression, row, env)} end)
+      |> Enum.map(fn {key, expression} -> {key, Rows.value(expression, metadata_row, env)} end)
       |> Map.new()
       |> Map.put("derived_source", source_path)
       |> Encoding.compact_map()
@@ -46,15 +59,34 @@ defmodule Orbital.Lineage.Branch do
       %{
         "id" => id_prefix <> Enum.map_join(id_parts, "_", &fragment.(Rows.value(&1, row, env))),
         "label" => label_prefix <> to_string(Rows.value(label_part, row, env)),
-        "events" => [event],
+        "events" => events,
         "metadata" => metadata
       }
     ]
   end
 
+  @doc """
+  Makes a value usable in an id: its encoding with every run of characters outside
+  `A-Za-z0-9._:@-` replaced by `_` and trimmed of `_`; `"unnamed"` when nothing is left.
+  """
+  @spec fragment(term()) :: String.t()
+  def fragment(value) do
+    value
+    |> Encoding.encode_value()
+    |> to_string()
+    |> String.replace(~r/[^A-Za-z0-9._:@-]+/, "_")
+    |> String.trim("_")
+    |> case do
+      "" -> "unnamed"
+      fragment -> fragment
+    end
+  end
+
   @doc "Gives branches that share an id distinct ids (see the module documentation)."
   @spec disambiguate([map()], map()) :: [map()]
-  def disambiguate(branches, %{disambiguation: rules, fragment: fragment}) do
+  def disambiguate(branches, %{disambiguation: rules} = declaration) do
+    fragment = Map.get(declaration, :fragment, &fragment/1)
+
     id_counts = Enum.frequencies_by(branches, & &1["id"])
 
     branches

@@ -8,9 +8,6 @@ defmodule OrbitalDynamics.CampaignPlanner.OperatorReviewPressureBranches do
     CandidateDiffPressureEvents,
     CommandWindowOperationalFeedback,
     ConstraintPressureBranches,
-    ContactAllocationPressureFanout,
-    ContactContentionPressureBranches,
-    ContactFilterPressureBranches,
     ContactIntentPressureBranches,
     ManeuverReviewOperationalFeedback,
     ObjectiveSatisfactionPressureBranches,
@@ -20,8 +17,6 @@ defmodule OrbitalDynamics.CampaignPlanner.OperatorReviewPressureBranches do
     RealizedFeedbackPressureEvents,
     RefreshBudgetPressureEvents,
     RefreshFreshnessPressureEvents,
-    ResourceFilterPressureBranches,
-    ResourceProjectionPressureBranches,
     ReviewRowSources,
     ScoreTermPressureBranches,
     StationCalendarReviewRows,
@@ -29,6 +24,21 @@ defmodule OrbitalDynamics.CampaignPlanner.OperatorReviewPressureBranches do
     TimelineDiffReviewRows,
     ValueEncoding
   }
+
+  alias OrbitalDynamics.CampaignEvidence.Families.ContactFilter.Branches,
+    as: ContactFilterBranches
+
+  alias OrbitalDynamics.CampaignEvidence.Families.ResourceFilter.Branches,
+    as: ResourceFilterBranches
+
+  alias OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.Fanout,
+    as: ContactAllocationFanout
+
+  alias OrbitalDynamics.CampaignEvidence.Families.ContactContention.Branches,
+    as: ContactContentionBranches
+
+  alias OrbitalDynamics.CampaignEvidence.Families.ResourceProjection.Branches,
+    as: ResourceProjectionBranches
 
   def from_row(
         %{"review_type" => "objective_satisfaction_review"} = row,
@@ -240,7 +250,7 @@ defmodule OrbitalDynamics.CampaignPlanner.OperatorReviewPressureBranches do
     |> ValueEncoding.stringify_keys()
     |> Map.put_new("approval_status", row["approval_status"])
     |> OperatorReviewSourceReports.Rows.put_source_report_trust_boundary(row)
-    |> ResourceProjectionPressureBranches.build(
+    |> ResourceProjectionBranches.build(
       "#{source_prefix}.#{source_suffix}",
       policy
     )
@@ -350,7 +360,7 @@ defmodule OrbitalDynamics.CampaignPlanner.OperatorReviewPressureBranches do
     |> ValueEncoding.stringify_keys()
     |> Map.put_new("approval_status", row["approval_status"])
     |> OperatorReviewSourceReports.Rows.put_source_report_trust_boundary(row)
-    |> ContactFilterPressureBranches.build("#{source_prefix}.#{source_suffix}")
+    |> ContactFilterBranches.build("#{source_prefix}.#{source_suffix}")
   end
 
   def from_row(
@@ -365,7 +375,7 @@ defmodule OrbitalDynamics.CampaignPlanner.OperatorReviewPressureBranches do
     |> ValueEncoding.stringify_keys()
     |> Map.put_new("approval_status", row["approval_status"])
     |> OperatorReviewSourceReports.Rows.put_source_report_trust_boundary(row)
-    |> ResourceFilterPressureBranches.build("#{source_prefix}.#{source_suffix}")
+    |> ResourceFilterBranches.build("#{source_prefix}.#{source_suffix}")
   end
 
   def from_row(
@@ -402,10 +412,10 @@ defmodule OrbitalDynamics.CampaignPlanner.OperatorReviewPressureBranches do
   end
 
   defp contact_allocation_pressure_branch(row, source_path) do
-    ContactAllocationPressureFanout.branches(row, source_path)
+    ContactAllocationFanout.branches(row, source_path)
   end
 
   defp contact_contention_resolution_pressure_branches(recommendation, source_path) do
-    ContactContentionPressureBranches.resolution(recommendation, source_path)
+    ContactContentionBranches.resolution(recommendation, source_path)
   end
 end

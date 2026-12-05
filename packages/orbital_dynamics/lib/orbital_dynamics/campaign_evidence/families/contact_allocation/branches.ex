@@ -7,7 +7,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.Branches d
   fields are a row spec (`Orbital.Lineage.Rows`) over the row and its source contact; the
   rules for finding the source contact, station, window and demand stay here. Provider
   reservation, suppression and summary branches fan out from the same rows
-  (`OrbitalDynamics.CampaignPlanner.ContactAllocationPressureFanout`).
+  (`OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.Fanout`).
   """
 
   alias Orbital.Artifact.Encoding
@@ -15,12 +15,14 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.Branches d
 
   alias OrbitalDynamics.CampaignPlanner.{
     ActivityTiming,
-    ContactAllocationPressureFanout,
     ContactAllocationSummaryPressureRows,
     DownlinkActivityNormalization,
     ScalarValues,
     ValueEncoding
   }
+
+  alias OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.Fanout,
+    as: ContactAllocationFanout
 
   @pressure_statuses ["deferred", "blocked", "policy_blocked"]
   @pressure_prefix "derived_contact_allocation_pressure_"
@@ -68,7 +70,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.Branches d
       |> Enum.flat_map(fn row ->
         row
         |> Map.put("_source_report_trust_boundary", trust_boundary)
-        |> ContactAllocationPressureFanout.branches(path)
+        |> ContactAllocationFanout.branches(path)
       end)
     end)
   end
@@ -82,7 +84,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.Branches d
       |> ContactAllocationSummaryPressureRows.rows()
       |> Enum.map(&Encoding.encode_value/1)
       |> Enum.map(&Map.put(&1, "_source_report_trust_boundary", trust_boundary))
-      |> Enum.flat_map(&ContactAllocationPressureFanout.branches(&1, path))
+      |> Enum.flat_map(&ContactAllocationFanout.branches(&1, path))
     end)
   end
 

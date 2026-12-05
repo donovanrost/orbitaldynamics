@@ -6,18 +6,26 @@ defmodule OrbitalDynamics.CampaignPlanner.DerivedBranchCollection do
 
   alias OrbitalDynamics.CampaignPlanner.{
     BranchCollection,
-    ContactContentionPressureBranches,
-    ContactFilterPressureBranches,
     DerivedCombinedBranches,
     DerivedDegradedSpacecraftBranches,
     DerivedGroundNetworkBranches,
     MissionStateResourceConstraintBranches,
     ObjectivePressureBranchIds,
-    ResourceFilterPressureBranches,
-    ResourceProjectionPressureBranches,
     StrategyBranchNormalization,
     TimelinePressureBranchIds
   }
+
+  alias OrbitalDynamics.CampaignEvidence.Families.ContactFilter.Branches,
+    as: ContactFilterBranches
+
+  alias OrbitalDynamics.CampaignEvidence.Families.ResourceFilter.Branches,
+    as: ResourceFilterBranches
+
+  alias OrbitalDynamics.CampaignEvidence.Families.ContactContention.Branches,
+    as: ContactContentionBranches
+
+  alias OrbitalDynamics.CampaignEvidence.Families.ResourceProjection.Branches,
+    as: ResourceProjectionBranches
 
   def merge(branches, individual_derived, policy) do
     derived =
@@ -31,10 +39,10 @@ defmodule OrbitalDynamics.CampaignPlanner.DerivedBranchCollection do
     appended =
       derived
       |> Enum.reject(&MapSet.member?(explicit_ids, &1["id"]))
-      |> ResourceProjectionPressureBranches.disambiguate()
-      |> ResourceFilterPressureBranches.disambiguate()
-      |> ContactFilterPressureBranches.disambiguate()
-      |> ContactContentionPressureBranches.disambiguate()
+      |> ResourceProjectionBranches.disambiguate()
+      |> ResourceFilterBranches.disambiguate()
+      |> ContactFilterBranches.disambiguate()
+      |> ContactContentionBranches.disambiguate()
       |> ContactAllocationBranches.disambiguate()
       |> ObjectivePressureBranchIds.disambiguate_score_term_pressure_branch_ids()
       |> ObjectivePressureBranchIds.disambiguate_objective_satisfaction_pressure_branch_ids()
