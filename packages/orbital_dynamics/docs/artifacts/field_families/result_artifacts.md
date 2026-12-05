@@ -1,6 +1,6 @@
 # Result Artifacts
 
-Result artifacts are emitted by `ResultSet.Artifact.build/2` and usually contain
+Result artifacts are emitted by `StudyResultArtifact.build/2` and usually contain
 propagation outputs plus run metadata:
 
 - `schema_version`, `study_id`, and `generated_at`
@@ -10,7 +10,7 @@ propagation outputs plus run metadata:
   `--resume` to reuse a checked result only when it validates as
   `result_artifact.v1`, matches the manifest SHA, and matches the requested
   run ID when one is supplied; the same reusable preflight is exposed as
-  `OrbitalDynamics.ResultSet.Artifact.resume_check/2`
+  `OrbitalDynamics.StudyResultArtifact.resume_check/2`
 - opt-in interrupted local execution through `--checkpoint PATH` followed by
   `--resume-checkpoint PATH`. The separate `study_checkpoint.v1` stores the full
   ordered manifest index/ID identity and completed per-scenario propagation
@@ -77,10 +77,10 @@ full study result wrapper. Default linting still validates promoted embedded
 contracts, while `--contract result_artifact.v1` validates the wrapper fields,
 execution report, payload metrics, trajectory summary rows, and typed event rows.
 Trajectory summary rows validate `model_limits` against
-`ResultSet.Artifact.trajectory_model_limits/1`, keeping the persisted
+`StudyResultArtifact.trajectory_model_limits/1`, keeping the persisted
 summary-only, non-flight-certified propagation boundary aligned with the
 producer. Event rows validate `model_limits` against
-`ResultSet.Artifact.event_detector_model_limits/1`, so access, eclipse,
+`StudyResultArtifact.event_detector_model_limits/1`, so access, eclipse,
 target-visibility, and ground-track products remain tied to detector
 capabilities. Declared `scenario_rankings` now carry the
 `ResultSet.Report` reporting model, validation level, source, assumptions, and
@@ -130,7 +130,7 @@ Monte Carlo run that completed with one isolated propagation timeout and carries
 top-level `model_limits` for the non-resumable artifact-summary boundary plus
 the same backend-selection and backend-acceptance evidence exposed by generated
 study-run result artifacts. Executable validation checks those limits against
-`OrbitalDynamics.ResultSet.Artifact.execution_report_model_limits/0`. Its assumptions schema also types the checked-in
+`OrbitalDynamics.StudyResultArtifact.execution_report_model_limits/0`. Its assumptions schema also types the checked-in
 failure-isolation purpose, source, resumability label, and acceptance-tier
 description so run-review tooling can consume them without parsing opaque
 assumption maps. Failed-scenario rows from an execution report can
@@ -164,9 +164,9 @@ artifacts. Schema lint now validates benchmark manifests, row identity, timing
 fields, baseline-match flags, failure counts, and per-node trajectory counts
 instead of skipping those performance-evidence files during `--all` runs.
 Newly produced benchmark artifacts emit top-level `model_limits` from
-`Study.Benchmark.Report.model_limits/0`, and schema validation checks the exact
+`Benchmark.Study.Report.model_limits/0`, and schema validation checks the exact
 same set when the field is present, keeping persisted histories tied to the
-artifact-level median-summary boundary. `Study.Benchmark.Report.trend_summary/2`
+artifact-level median-summary boundary. `Benchmark.Study.Report.trend_summary/2`
 compares multiple generated benchmark artifacts by matching benchmark groups
 and ordering points by artifact `generated_at`, reporting median-runtime deltas
 as descriptive trend evidence without claiming statistical significance.

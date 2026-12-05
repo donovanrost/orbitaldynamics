@@ -2,8 +2,8 @@
 
 ## Existing Artifact Families
 
-- Study result artifact: `ResultSet.Artifact.build/2` and
-  `ResultSet.Artifact.write_json!/2`.
+- Study result artifact: `StudyResultArtifact.build/2` and
+  `StudyResultArtifact.write_json!/2`.
 - Benchmark artifact: `Benchmark.Artifact` and study benchmark artifacts.
 - V1 campaign plan: `campaign_plan` in a result artifact from
   `CampaignPlanner.build/2` or `OrbitalDynamics.campaign_plan/2`.

@@ -314,7 +314,7 @@ defmodule OrbitalDynamics.StudyRunnerTest do
     assert ground_track_result.source.campaign_environment == provenance
 
     artifact =
-      OrbitalDynamics.ResultSet.Artifact.build(result_set,
+      OrbitalDynamics.StudyResultArtifact.build(result_set,
         generated_at: ~U[2026-08-20 00:00:00Z]
       )
 
@@ -393,7 +393,7 @@ defmodule OrbitalDynamics.StudyRunnerTest do
                central_body: earth
              )
 
-    artifact = OrbitalDynamics.ResultSet.Artifact.build(result_set)
+    artifact = OrbitalDynamics.StudyResultArtifact.build(result_set)
 
     assert Enum.map(artifact.assumptions["environment_models"], & &1["id"]) == [
              "environment.solar.campaign_tabular_geocentric_direction",
@@ -546,7 +546,7 @@ defmodule OrbitalDynamics.StudyRunnerTest do
     eclipse_result = Enum.find(result_set.event_results, &(&1.event_type == :eclipse))
     assert eclipse_result.source == %{shadow_model: :cylindrical_central_body_shadow}
 
-    legacy_artifact = OrbitalDynamics.ResultSet.Artifact.build(result_set)
+    legacy_artifact = OrbitalDynamics.StudyResultArtifact.build(result_set)
     assert [legacy_crossing | _events] = legacy_artifact.ground_track_crossings
     assert "constant_earth_rotation_body_fixed" in legacy_crossing.model_limits
     assert "no_earth_orientation_parameters" in legacy_crossing.model_limits
@@ -817,7 +817,7 @@ defmodule OrbitalDynamics.StudyRunnerTest do
 
     assert get_in(result_set.metadata.run, ["metadata", "retry", "scenario_indexes"]) == [0, 2]
 
-    artifact = OrbitalDynamics.ResultSet.Artifact.build(result_set)
+    artifact = OrbitalDynamics.StudyResultArtifact.build(result_set)
 
     assert artifact.execution_report.scenario_count == 2
     assert artifact.execution_report.completed_scenario_count == 2

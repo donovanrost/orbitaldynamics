@@ -12,7 +12,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Campaign.Run do
 
   use Mix.Task
 
-  alias OrbitalDynamics.ResultSet.Artifact
+  alias OrbitalDynamics.StudyResultArtifact
   alias OrbitalDynamics.Schema
 
   @shortdoc "Runs a campaign repair or strategy JSON request"
@@ -35,7 +35,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Campaign.Run do
       |> run_request!(request_path, request_opts)
       |> validate_artifact!()
 
-    Artifact.write_json!(artifact, output_path)
+    StudyResultArtifact.write_json!(artifact, output_path)
     print_summary(artifact, request_path, output_path, type, format)
   end
 

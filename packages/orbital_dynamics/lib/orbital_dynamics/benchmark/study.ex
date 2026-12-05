@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.Study.Benchmark do
+defmodule OrbitalDynamics.Benchmark.Study do
   @moduledoc """
   Study-level benchmark harness for comparing execution modes.
 
@@ -7,8 +7,8 @@ defmodule OrbitalDynamics.Study.Benchmark do
   """
 
   alias OrbitalDynamics.RuntimeTelemetry
-  alias OrbitalDynamics.ResultSet.Artifact
-  alias OrbitalDynamics.Study.Benchmark.Report
+  alias OrbitalDynamics.StudyResultArtifact
+  alias OrbitalDynamics.Benchmark.Study.Report
   alias OrbitalDynamics.Study.Manifest
 
   @schema_version 1
@@ -163,7 +163,7 @@ defmodule OrbitalDynamics.Study.Benchmark do
         {artifact, artifact_build_ms} =
           timed(fn ->
             result_set
-            |> Artifact.build()
+            |> StudyResultArtifact.build()
             |> json_safe()
           end)
 

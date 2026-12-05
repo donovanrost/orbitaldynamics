@@ -16,8 +16,8 @@ defmodule Mix.Tasks.OrbitalDynamics.Study.Benchmark do
 
   use Mix.Task
 
-  alias OrbitalDynamics.Study.Benchmark
-  alias OrbitalDynamics.Study.Benchmark.Report
+  alias OrbitalDynamics.Benchmark.Study, as: StudyBenchmark
+  alias OrbitalDynamics.Benchmark.Study.Report
 
   @shortdoc "Benchmarks study execution modes"
 
@@ -31,7 +31,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Study.Benchmark do
     benchmark_opts = Keyword.drop(opts, [:manifest, :output])
 
     artifact =
-      case Benchmark.run(manifest_path, benchmark_opts) do
+      case StudyBenchmark.run(manifest_path, benchmark_opts) do
         {:ok, artifact} -> artifact
         {:error, reason} -> Mix.raise("study benchmark failed: #{inspect(reason)}")
       end
@@ -241,7 +241,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Study.Benchmark do
   defp maybe_write_artifact(_artifact, nil), do: :ok
 
   defp maybe_write_artifact(artifact, output_path) do
-    Benchmark.write_json!(artifact, output_path)
+    StudyBenchmark.write_json!(artifact, output_path)
     Mix.shell().info("")
     Mix.shell().info("Wrote study benchmark artifact: #{output_path}")
   end

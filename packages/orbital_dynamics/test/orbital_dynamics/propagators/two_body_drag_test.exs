@@ -47,7 +47,7 @@ defmodule OrbitalDynamics.Propagators.TwoBodyDragTest do
   alias OrbitalDynamics.Environment.ExponentialAtmosphereProvider
   alias OrbitalDynamics.Maneuver.ImpulsiveBurn
   alias OrbitalDynamics.Propagators.{TwoBody, TwoBodyDrag}
-  alias OrbitalDynamics.ResultSet.Artifact
+  alias OrbitalDynamics.StudyResultArtifact
 
   alias OrbitalDynamics.{
     CentralBody,
@@ -116,7 +116,7 @@ defmodule OrbitalDynamics.Propagators.TwoBodyDragTest do
     assert drag_trajectory.assumptions.drag_coefficient == 2.2
     assert drag_trajectory.assumptions.model_limits == TwoBodyDrag.model_limits()
 
-    assert Artifact.trajectory_model_limits(drag_trajectory.assumptions) ==
+    assert StudyResultArtifact.trajectory_model_limits(drag_trajectory.assumptions) ==
              Enum.uniq(
                ["trajectory_summary_only", "state_samples_not_archived", "not_flight_certified"] ++
                  TwoBodyDrag.model_limits()
@@ -178,13 +178,13 @@ defmodule OrbitalDynamics.Propagators.TwoBodyDragTest do
     assert {:ok, result_set} = OrbitalDynamics.run_study(study)
 
     artifact =
-      Artifact.build(result_set, generated_at: ~U[2026-07-20 00:00:00Z])
+      StudyResultArtifact.build(result_set, generated_at: ~U[2026-07-20 00:00:00Z])
 
     assert [trajectory_summary] = artifact.trajectories
     assert trajectory_summary.force_model == "point_mass_two_body_atmospheric_drag"
 
     assert trajectory_summary.model_limits ==
-             Artifact.trajectory_model_limits(result.value.assumptions)
+             StudyResultArtifact.trajectory_model_limits(result.value.assumptions)
 
     json_artifact =
       artifact

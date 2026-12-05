@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.Study.Benchmark.Report do
+defmodule OrbitalDynamics.Benchmark.Study.Report do
   @moduledoc """
   Summary helpers for study benchmark artifacts.
   """

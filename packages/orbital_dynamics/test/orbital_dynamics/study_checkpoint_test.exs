@@ -244,12 +244,12 @@ defmodule OrbitalDynamics.StudyCheckpointTest do
                Keyword.put(opts, :checkpoint, %{path: checkpoint_path, mode: :create})
              )
 
-    created_artifact = OrbitalDynamics.ResultSet.Artifact.build(created_result_set)
+    created_artifact = OrbitalDynamics.StudyResultArtifact.build(created_result_set)
     assert created_artifact.execution_report.assumptions.checkpoint_resume == false
     assert created_artifact.execution_report.assumptions.checkpoint_results_reused == false
 
     assert {:ok, resumed_result_set} = resume(study, opts, checkpoint_path)
-    resumed_artifact = OrbitalDynamics.ResultSet.Artifact.build(resumed_result_set)
+    resumed_artifact = OrbitalDynamics.StudyResultArtifact.build(resumed_result_set)
     checkpoint_plan = resumed_artifact.execution_report.execution_plan["checkpoint"]
 
     assert checkpoint_plan["reused_scenario_count"] == 3

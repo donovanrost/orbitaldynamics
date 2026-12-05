@@ -296,8 +296,8 @@ defmodule OrbitalDynamics.GoldenArtifactTest do
     {:ok, result_set} = OrbitalDynamics.run_study(manifest.study, run_opts)
 
     result_set
-    |> OrbitalDynamics.ResultSet.Artifact.build(generated_at: generated_at)
-    |> OrbitalDynamics.ResultSet.Artifact.write_json!(output_path)
+    |> OrbitalDynamics.StudyResultArtifact.build(generated_at: generated_at)
+    |> OrbitalDynamics.StudyResultArtifact.write_json!(output_path)
 
     generated_campaign =
       output_path
@@ -478,7 +478,7 @@ defmodule OrbitalDynamics.GoldenArtifactTest do
 
     "studies/leo_constellation_campaign_repair_v2.json"
     |> OrbitalDynamics.campaign_repair_from_file!()
-    |> OrbitalDynamics.ResultSet.Artifact.write_json!(output_path)
+    |> OrbitalDynamics.StudyResultArtifact.write_json!(output_path)
 
     generated_repair =
       output_path
@@ -667,7 +667,7 @@ defmodule OrbitalDynamics.GoldenArtifactTest do
 
     "studies/leo_constellation_campaign_strategy_v3.json"
     |> OrbitalDynamics.campaign_strategy_from_file!()
-    |> OrbitalDynamics.ResultSet.Artifact.write_json!(output_path)
+    |> OrbitalDynamics.StudyResultArtifact.write_json!(output_path)
 
     generated_strategy =
       output_path

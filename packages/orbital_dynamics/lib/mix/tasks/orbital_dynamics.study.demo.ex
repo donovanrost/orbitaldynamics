@@ -13,7 +13,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Study.Demo do
 
   alias OrbitalDynamics.Scenario.Fixture
   alias OrbitalDynamics.Propagators.J2
-  alias OrbitalDynamics.ResultSet.Artifact
+  alias OrbitalDynamics.StudyResultArtifact
   alias OrbitalDynamics.{CentralBody, GroundStation, Study}
 
   @shortdoc "Runs a demo LEO access-window and eclipse study"
@@ -60,8 +60,8 @@ defmodule Mix.Tasks.OrbitalDynamics.Study.Demo do
         )
       )
 
-    artifact = Artifact.build(result_set, generated_at: generated_at)
-    Artifact.write_json!(artifact, output_path)
+    artifact = StudyResultArtifact.build(result_set, generated_at: generated_at)
+    StudyResultArtifact.write_json!(artifact, output_path)
     print_summary(result_set, output_path)
   end
 

@@ -163,7 +163,7 @@ Likely code/tests:
 - `lib/orbital_dynamics/schema.ex`
 - `lib/orbital_dynamics/operator_review.ex`
 - `lib/orbital_dynamics/policy.ex`
-- `lib/orbital_dynamics/result_set/artifact.ex`
+- `lib/orbital_dynamics/study_result_artifact.ex`
 - `test/orbital_dynamics/schema_test.exs`
 - `test/mix/tasks/orbital_dynamics.schema.export_test.exs`
 - `test/orbital_dynamics/operator_review_test.exs`

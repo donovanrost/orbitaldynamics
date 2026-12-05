@@ -11,7 +11,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Study.Benchmark.Report do
 
   use Mix.Task
 
-  alias OrbitalDynamics.Study.Benchmark.Report
+  alias OrbitalDynamics.Benchmark.Study.Report
 
   @shortdoc "Reports study benchmark medians, speedups, and node balance"
 

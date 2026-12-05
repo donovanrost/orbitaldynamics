@@ -1,14 +1,14 @@
-defmodule OrbitalDynamics.Study.BenchmarkTest do
+defmodule OrbitalDynamics.Benchmark.StudyTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.Study.Benchmark
-  alias OrbitalDynamics.Study.Benchmark.Report
+  alias OrbitalDynamics.Benchmark.Study, as: StudyBenchmark
+  alias OrbitalDynamics.Benchmark.Study.Report
 
   test "benchmarks local study execution from a manifest" do
     path = write_manifest!("study_benchmark_local.json")
     on_exit(fn -> File.rm(path) end)
 
-    assert {:ok, artifact} = Benchmark.run(path, modes: ["local"], repetitions: 2)
+    assert {:ok, artifact} = StudyBenchmark.run(path, modes: ["local"], repetitions: 2)
 
     assert artifact.manifest.path == path
     assert artifact.model_limits == Report.model_limits()
@@ -61,7 +61,7 @@ defmodule OrbitalDynamics.Study.BenchmarkTest do
     on_exit(fn -> File.rm(path) end)
 
     assert {:ok, artifact} =
-             Benchmark.run(path,
+             StudyBenchmark.run(path,
                modes: ["local"],
                repetitions: 1,
                monte_carlo_counts: [2, 3]
@@ -88,7 +88,7 @@ defmodule OrbitalDynamics.Study.BenchmarkTest do
     on_exit(fn -> File.rm(path) end)
 
     assert {:ok, artifact} =
-             Benchmark.run(path,
+             StudyBenchmark.run(path,
                modes: ["local"],
                repetitions: 1,
                monte_carlo_counts: [2],
@@ -112,7 +112,7 @@ defmodule OrbitalDynamics.Study.BenchmarkTest do
     on_exit(fn -> File.rm(path) end)
 
     assert {:ok, artifact} =
-             Benchmark.run(path,
+             StudyBenchmark.run(path,
                modes: ["local"],
                repetitions: 1,
                monte_carlo_counts: [2],
@@ -145,7 +145,7 @@ defmodule OrbitalDynamics.Study.BenchmarkTest do
     on_exit(fn -> File.rm(path) end)
 
     assert {:ok, artifact} =
-             Benchmark.run(path,
+             StudyBenchmark.run(path,
                modes: ["local"],
                repetitions: 1,
                monte_carlo_counts: [2],
@@ -179,7 +179,7 @@ defmodule OrbitalDynamics.Study.BenchmarkTest do
     on_exit(fn -> File.rm(path) end)
 
     assert {:ok, artifact} =
-             Benchmark.run(path,
+             StudyBenchmark.run(path,
                modes: ["local"],
                repetitions: 1,
                monte_carlo_counts: [2],
@@ -207,7 +207,7 @@ defmodule OrbitalDynamics.Study.BenchmarkTest do
     on_exit(fn -> File.rm(path) end)
 
     assert {:error, {:invalid_propagator_variant, "cowell", {:unsupported_propagator, "cowell"}}} =
-             Benchmark.run(path,
+             StudyBenchmark.run(path,
                modes: ["local"],
                propagators: ["cowell"]
              )
@@ -218,7 +218,7 @@ defmodule OrbitalDynamics.Study.BenchmarkTest do
     on_exit(fn -> File.rm(path) end)
 
     assert {:error, {:study_run_failed, "remote", {:node_unavailable, :"missing@127.0.0.1"}}} =
-             Benchmark.run(path,
+             StudyBenchmark.run(path,
                modes: ["remote"],
                task_supervisor_node: "missing@127.0.0.1"
              )
@@ -226,25 +226,25 @@ defmodule OrbitalDynamics.Study.BenchmarkTest do
 
   test "remote mode requires an explicit task supervisor node" do
     assert {:error, {:missing_option, :task_supervisor_node}} =
-             Benchmark.run("missing.json", modes: ["remote"])
+             StudyBenchmark.run("missing.json", modes: ["remote"])
   end
 
   test "distributed mode requires an explicit task supervisor node" do
     assert {:error, {:missing_option, :task_supervisor_node}} =
-             Benchmark.run("missing.json", modes: ["distributed"])
+             StudyBenchmark.run("missing.json", modes: ["distributed"])
   end
 
   test "rejects invalid task chunk size" do
     assert {:error, {:invalid_option, :task_chunk_size}} =
-             Benchmark.run("missing.json", modes: ["local"], task_chunk_size: 0)
+             StudyBenchmark.run("missing.json", modes: ["local"], task_chunk_size: 0)
   end
 
   test "rejects invalid task chunk size variants" do
     assert {:error, {:invalid_option, :task_chunk_sizes}} =
-             Benchmark.run("missing.json", modes: ["local"], task_chunk_sizes: [1, 0])
+             StudyBenchmark.run("missing.json", modes: ["local"], task_chunk_sizes: [1, 0])
 
     assert {:error, {:conflicting_options, [:task_chunk_size, :task_chunk_sizes]}} =
-             Benchmark.run("missing.json",
+             StudyBenchmark.run("missing.json",
                modes: ["local"],
                task_chunk_size: 1,
                task_chunk_sizes: [1]
@@ -253,13 +253,13 @@ defmodule OrbitalDynamics.Study.BenchmarkTest do
 
   test "rejects invalid max concurrency variants" do
     assert {:error, {:invalid_option, :max_concurrency}} =
-             Benchmark.run("missing.json", modes: ["local"], max_concurrency: 0)
+             StudyBenchmark.run("missing.json", modes: ["local"], max_concurrency: 0)
 
     assert {:error, {:invalid_option, :max_concurrencies}} =
-             Benchmark.run("missing.json", modes: ["local"], max_concurrencies: [1, 0])
+             StudyBenchmark.run("missing.json", modes: ["local"], max_concurrencies: [1, 0])
 
     assert {:error, {:conflicting_options, [:max_concurrency, :max_concurrencies]}} =
-             Benchmark.run("missing.json",
+             StudyBenchmark.run("missing.json",
                modes: ["local"],
                max_concurrency: 1,
                max_concurrencies: [1]

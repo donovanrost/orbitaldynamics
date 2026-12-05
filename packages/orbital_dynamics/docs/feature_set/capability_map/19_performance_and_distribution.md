@@ -75,7 +75,7 @@ A checked-in standalone `execution_report.v1` fixture now demonstrates a distrib
 ## Study benchmarks (`study_benchmark.v1`)
 
 - `study_benchmark.v1` validates persisted benchmark artifacts, including manifest metadata, row identity, timings, baseline-match flags, failure counts, per-node trajectory counts, and exact top-level `model_limits` when present.
-- Newly produced benchmark artifacts emit those limits from `Study.Benchmark.Report.model_limits/0`.
+- Newly produced benchmark artifacts emit those limits from `Benchmark.Study.Report.model_limits/0`.
 - Persisted propagator benchmark summaries normalize clean numeric-string scenario/sample/failure counts, elapsed timings, and sample-rate metadata before median speedup calculations.
 
 ### Per-run payload and plan evidence

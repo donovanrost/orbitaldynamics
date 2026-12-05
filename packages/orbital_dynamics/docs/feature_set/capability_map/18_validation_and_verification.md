@@ -407,8 +407,8 @@ The following top-level facades expose the same model-evidence and reference-che
 ## Model-limit validation on embedded rows
 
 - `EventTiming` records detector-wide sample-cadence timing policy on event artifacts.
-- `result_artifact.v1` trajectory summary rows now validate row-level `model_limits` against `ResultSet.Artifact.trajectory_model_limits/1`, so persisted propagation summaries cannot drift from their declared summary-only/non-flight-certified boundary while still passing schema lint.
-- Event rows validate `model_limits` against `ResultSet.Artifact.event_detector_model_limits/1` for access, eclipse, target-visibility, and ground-track products.
+- `result_artifact.v1` trajectory summary rows now validate row-level `model_limits` against `StudyResultArtifact.trajectory_model_limits/1`, so persisted propagation summaries cannot drift from their declared summary-only/non-flight-certified boundary while still passing schema lint.
+- Event rows validate `model_limits` against `StudyResultArtifact.event_detector_model_limits/1` for access, eclipse, target-visibility, and ground-track products.
 - Declared `scenario_rankings` now expose `ResultSet.Report` model, source, validation-level, assumptions, and model-limit metadata, and `result_artifact.v1` validation checks those limits against `ResultSet.Report.model_limits/0`.
 - Embedded `constraint_results` now reuse the same typed constraint-row schema and executable validation as `constraint_report.v1` rows, with report-level constraint and row counts bounded as non-negative integers.
 - Embedded `maneuver_recommendations` now export the same typed delta-v vector and recommendation model-limit shape as standalone `maneuver_recommendation.v1`.

@@ -132,9 +132,8 @@
        "orbital_dynamics/benchmark",
        "orbital_dynamics/operational_scale",
        "orbital_dynamics/release",
-       "orbital_dynamics/result_set/artifact",
        "orbital_dynamics/schema",
-       "orbital_dynamics/study/benchmark",
+       "orbital_dynamics/study_result_artifact",
        "orbital_dynamics/test_suite",
        "orbital_dynamics/validation"
      ]

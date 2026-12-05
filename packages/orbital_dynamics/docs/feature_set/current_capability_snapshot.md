@@ -21,7 +21,7 @@ Implemented or partially implemented modules and artifacts include:
   no global-optimality claim and is not a V1/V2/V3 default.
 - Mission planning: `MissionPlan`, `Activity`, and
   `Maneuver.ImpulsiveBurn`.
-- Artifacts and reports: `ResultSet`, `ResultSet.Artifact`,
+- Artifacts and reports: `ResultSet`, `StudyResultArtifact`,
   `ResultSet.Report`, benchmark artifacts, study benchmark artifacts, and Mix
   report tasks.
 - Product planning: `CampaignPlanner.build/2` for V1, `CampaignPlanner.repair/1`

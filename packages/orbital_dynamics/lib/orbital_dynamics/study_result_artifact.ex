@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.ResultSet.Artifact do
+defmodule OrbitalDynamics.StudyResultArtifact do
   @moduledoc """
   JSON-serializable study result artifact.
 

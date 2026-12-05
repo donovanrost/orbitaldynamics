@@ -138,7 +138,7 @@ work, a **partial** executable-schema track, and **near-term** / **later** /
   executable `result_artifact.v1` validation, manifest-SHA matching, and optional
   requested run-ID matching.
 - The same preflight is available through
-  `OrbitalDynamics.ResultSet.Artifact.resume_check/2`.
+  `OrbitalDynamics.StudyResultArtifact.resume_check/2`.
 - Opt-in local continuation uses `--checkpoint PATH` for a fresh versioned
   `study_checkpoint.v1` and `--resume-checkpoint PATH` for an interrupted run.
   Initial publication is atomically no-clobber and each atomic same-directory

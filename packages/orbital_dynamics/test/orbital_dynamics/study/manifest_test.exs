@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.Study.ManifestTest do
 
   alias OrbitalDynamics.Environment.ExponentialAtmosphereProvider
   alias OrbitalDynamics.Propagators.{J2, TwoBodyDrag, TwoBodyNxCompiled}
-  alias OrbitalDynamics.ResultSet.Artifact
+  alias OrbitalDynamics.StudyResultArtifact
   alias OrbitalDynamics.Schema
   alias OrbitalDynamics.Study.Manifest
 
@@ -951,7 +951,7 @@ defmodule OrbitalDynamics.Study.ManifestTest do
     assert Keyword.fetch!(provider_opts, :source) == "manifest_declared_table"
 
     assert {:ok, result_set} = OrbitalDynamics.run_study(manifest.study, manifest.run_opts)
-    artifact = Artifact.build(result_set)
+    artifact = StudyResultArtifact.build(result_set)
 
     assert [%{crossing: "longitude", frame: "body_fixed"} | _] =
              artifact.ground_track_crossings
@@ -986,7 +986,7 @@ defmodule OrbitalDynamics.Study.ManifestTest do
     assert {:ok, manifest} = Manifest.from_map(circular_leo_manifest())
     assert {:ok, result_set} = OrbitalDynamics.run_study(manifest.study, manifest.run_opts)
 
-    artifact = Artifact.build(result_set)
+    artifact = StudyResultArtifact.build(result_set)
 
     assert artifact.study_id == "leo_manifest"
     assert artifact.assumptions["outputs"] == ["trajectories", "access_windows", "eclipses"]
@@ -1196,7 +1196,7 @@ defmodule OrbitalDynamics.Study.ManifestTest do
     assert plan_metadata.activity_count == 9
 
     assert {:ok, result_set} = OrbitalDynamics.run_study(manifest.study, manifest.run_opts)
-    artifact = Artifact.build(result_set)
+    artifact = StudyResultArtifact.build(result_set)
 
     assert [
              %{
@@ -1309,7 +1309,7 @@ defmodule OrbitalDynamics.Study.ManifestTest do
            ] = manifest.study.metadata["campaign"]["resource_summaries"]
 
     assert {:ok, result_set} = OrbitalDynamics.run_study(manifest.study, manifest.run_opts)
-    artifact = Artifact.build(result_set, generated_at: ~U[2026-05-13 00:00:00Z])
+    artifact = StudyResultArtifact.build(result_set, generated_at: ~U[2026-05-13 00:00:00Z])
 
     assert length(artifact.target_visibility_windows) > 0
 
@@ -1654,7 +1654,7 @@ defmodule OrbitalDynamics.Study.ManifestTest do
            }
 
     assert {:ok, result_set} = OrbitalDynamics.run_study(manifest.study, manifest.run_opts)
-    artifact = Artifact.build(result_set, generated_at: ~U[2026-05-14 00:00:00Z])
+    artifact = StudyResultArtifact.build(result_set, generated_at: ~U[2026-05-14 00:00:00Z])
 
     assert %{
              "schema_contract" => "candidate_refresh.v1",
@@ -1760,7 +1760,7 @@ defmodule OrbitalDynamics.Study.ManifestTest do
            ]) == operational_timeline_report
 
     assert {:ok, result_set} = OrbitalDynamics.run_study(manifest.study, manifest.run_opts)
-    artifact = Artifact.build(result_set, generated_at: ~U[2026-05-14 00:00:00Z])
+    artifact = StudyResultArtifact.build(result_set, generated_at: ~U[2026-05-14 00:00:00Z])
 
     assert get_in(artifact.candidate_refresh, [
              "provenance",
@@ -1860,7 +1860,7 @@ defmodule OrbitalDynamics.Study.ManifestTest do
     assert {:ok, result_set} = OrbitalDynamics.run_study(manifest.study, manifest.run_opts)
 
     artifact =
-      Artifact.build(result_set, generated_at: ~U[2026-05-14 00:00:00Z]).candidate_refresh
+      StudyResultArtifact.build(result_set, generated_at: ~U[2026-05-14 00:00:00Z]).candidate_refresh
 
     assert %{
              "target_id" => "target_a",
@@ -1936,7 +1936,7 @@ defmodule OrbitalDynamics.Study.ManifestTest do
     assert {:ok, result_set} = OrbitalDynamics.run_study(manifest.study, manifest.run_opts)
 
     artifact =
-      Artifact.build(result_set, generated_at: ~U[2026-05-14 00:00:00Z]).candidate_refresh
+      StudyResultArtifact.build(result_set, generated_at: ~U[2026-05-14 00:00:00Z]).candidate_refresh
 
     assert %{
              "target_id" => "target_a",
@@ -2397,7 +2397,7 @@ defmodule OrbitalDynamics.Study.ManifestTest do
            }
 
     assert {:ok, result_set} = OrbitalDynamics.run_study(manifest.study, manifest.run_opts)
-    artifact = Artifact.build(result_set, generated_at: ~U[2026-05-14 00:00:00Z])
+    artifact = StudyResultArtifact.build(result_set, generated_at: ~U[2026-05-14 00:00:00Z])
 
     assert %{
              "schema_contract" => "refresh_budget_report.v1",
@@ -2426,7 +2426,7 @@ defmodule OrbitalDynamics.Study.ManifestTest do
              "simple_json"
 
     assert {:ok, result_set} = OrbitalDynamics.run_study(manifest.study, manifest.run_opts)
-    artifact = Artifact.build(result_set, generated_at: ~U[2026-05-14 00:00:00Z])
+    artifact = StudyResultArtifact.build(result_set, generated_at: ~U[2026-05-14 00:00:00Z])
 
     assert artifact.candidate_refresh["snapshot_id"] == "ops-orbit-data-1"
 
@@ -2658,7 +2658,7 @@ defmodule OrbitalDynamics.Study.ManifestTest do
     assert trajectory.assumptions.drag_area_m2 == 4.0
     assert trajectory.assumptions.drag_coefficient == 2.2
 
-    artifact = Artifact.build(result_set, generated_at: ~U[2026-07-20 00:00:00Z])
+    artifact = StudyResultArtifact.build(result_set, generated_at: ~U[2026-07-20 00:00:00Z])
     round_tripped_artifact = artifact |> :json.encode() |> IO.iodata_to_binary() |> :json.decode()
 
     assert {:ok, _report} =

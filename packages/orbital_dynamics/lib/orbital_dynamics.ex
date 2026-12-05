@@ -59,7 +59,7 @@ defmodule OrbitalDynamics do
   alias OrbitalDynamics.Search.Local
   alias OrbitalDynamics.Search.MonteCarlo
   alias OrbitalDynamics.Study
-  alias OrbitalDynamics.Study.Benchmark.Report, as: StudyBenchmarkReport
+  alias OrbitalDynamics.Benchmark.Study.Report, as: StudyBenchmarkReport
   alias OrbitalDynamics.StudyRunner
   alias OrbitalDynamics.SubsystemModel
   alias OrbitalDynamics.Timeline

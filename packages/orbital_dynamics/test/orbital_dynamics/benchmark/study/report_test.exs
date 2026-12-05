@@ -1,7 +1,7 @@
-defmodule OrbitalDynamics.Study.Benchmark.ReportTest do
+defmodule OrbitalDynamics.Benchmark.Study.ReportTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.Study.Benchmark.Report
+  alias OrbitalDynamics.Benchmark.Study.Report
 
   import OrbitalDynamics.Validation.BenchmarkFixtures,
     only: [nx_study_benchmark_fixture: 0]

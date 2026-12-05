@@ -504,7 +504,7 @@ mix orbital_dynamics.study.run --manifest studies/leo_access_demo.json --output 
 ```
 
 The same guard is available to Elixir callers as
-`OrbitalDynamics.ResultSet.Artifact.resume_check/2`.
+`OrbitalDynamics.StudyResultArtifact.resume_check/2`.
 
 Long local runs can opt into between-scenario checkpointing. Use `--checkpoint`
 for a new checkpoint and repeat the run with `--resume-checkpoint` after an

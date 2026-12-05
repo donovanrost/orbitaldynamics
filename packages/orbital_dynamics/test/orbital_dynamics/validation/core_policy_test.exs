@@ -4,7 +4,7 @@ defmodule OrbitalDynamics.Validation.CorePolicyTest do
   alias OrbitalDynamics.Propagators.{J2, J2Drag, TwoBody, TwoBodyDrag, TwoBodyNxCompiled}
   alias OrbitalDynamics.ForceModels.AtmosphericDrag
   alias OrbitalDynamics.{ResultSet, Schema, Validation}
-  alias OrbitalDynamics.ResultSet.Artifact
+  alias OrbitalDynamics.StudyResultArtifact
 
   test "fetches validation records by model id and implementation module" do
     assert {:ok, %{"validation_level" => "educational", "model" => "point_mass_two_body"}} =
@@ -403,7 +403,7 @@ defmodule OrbitalDynamics.Validation.CorePolicyTest do
     artifact =
       %{propagator: J2, outputs: [:trajectories, :target_visibility]}
       |> result_set()
-      |> Artifact.build()
+      |> StudyResultArtifact.build()
 
     validation_ids =
       artifact.assumptions["model_validation"]

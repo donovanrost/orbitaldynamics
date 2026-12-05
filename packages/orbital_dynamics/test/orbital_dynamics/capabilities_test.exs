@@ -103,7 +103,7 @@ defmodule OrbitalDynamics.CapabilitiesTest do
     assert catalog.reporting.result_set == OrbitalDynamics.ResultSet.Report.capabilities()
 
     assert catalog.reporting.study_benchmark ==
-             OrbitalDynamics.Study.Benchmark.Report.capabilities()
+             OrbitalDynamics.Benchmark.Study.Report.capabilities()
 
     assert catalog.reporting.study_benchmark.public_facades == [:study_benchmark_summary]
 

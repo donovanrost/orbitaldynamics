@@ -1,7 +1,7 @@
-defmodule OrbitalDynamics.ResultSet.ArtifactTest do
+defmodule OrbitalDynamics.StudyResultArtifactTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.ResultSet.Artifact
+  alias OrbitalDynamics.StudyResultArtifact
   alias OrbitalDynamics.MissionPlan
   alias OrbitalDynamics.Activity
 
@@ -23,7 +23,7 @@ defmodule OrbitalDynamics.ResultSet.ArtifactTest do
     result_set = result_set()
     generated_at = DateTime.from_unix!(1_700_000_000)
 
-    artifact = Artifact.build(result_set, generated_at: generated_at)
+    artifact = StudyResultArtifact.build(result_set, generated_at: generated_at)
 
     assert artifact.schema_version == 1
     assert artifact.generated_at == "2023-11-14T22:13:20Z"
@@ -136,7 +136,7 @@ defmodule OrbitalDynamics.ResultSet.ArtifactTest do
     assert "not_flight_certified" in trajectory_model_limits
 
     assert trajectory_model_limits ==
-             OrbitalDynamics.ResultSet.Artifact.trajectory_model_limits(%{
+             OrbitalDynamics.StudyResultArtifact.trajectory_model_limits(%{
                "force_model" => "point_mass_two_body"
              })
 
@@ -224,7 +224,7 @@ defmodule OrbitalDynamics.ResultSet.ArtifactTest do
 
     artifact =
       %{result_set | trajectory_results: [Map.put(trajectory_result, :node, nil)]}
-      |> Artifact.build(generated_at: DateTime.from_unix!(1_700_000_000))
+      |> StudyResultArtifact.build(generated_at: DateTime.from_unix!(1_700_000_000))
 
     assert artifact.execution_report.scenario_count == 1
     assert artifact.execution_report.node_distribution == %{Atom.to_string(node()) => 1}
@@ -291,7 +291,8 @@ defmodule OrbitalDynamics.ResultSet.ArtifactTest do
           )
     }
 
-    artifact = Artifact.build(result_set, generated_at: DateTime.from_unix!(1_700_000_000))
+    artifact =
+      StudyResultArtifact.build(result_set, generated_at: DateTime.from_unix!(1_700_000_000))
 
     assert artifact.execution_report.node_distribution == %{
              "error@string" => 1,
@@ -347,7 +348,8 @@ defmodule OrbitalDynamics.ResultSet.ArtifactTest do
           )
     }
 
-    artifact = Artifact.build(result_set, generated_at: DateTime.from_unix!(1_700_000_000))
+    artifact =
+      StudyResultArtifact.build(result_set, generated_at: DateTime.from_unix!(1_700_000_000))
 
     assert artifact.execution_report.scenario_count == 1
     assert artifact.execution_report.node_distribution == %{"unknown" => 1}
@@ -386,7 +388,7 @@ defmodule OrbitalDynamics.ResultSet.ArtifactTest do
           result
       end)
 
-    artifact = Artifact.build(%{result_set | event_results: event_results})
+    artifact = StudyResultArtifact.build(%{result_set | event_results: event_results})
     [access] = artifact.access_windows
 
     assert access.interpolation == "cubic_hermite_state"
@@ -399,7 +401,9 @@ defmodule OrbitalDynamics.ResultSet.ArtifactTest do
 
   test "execution report isolates failed scenarios in result artifacts" do
     result_set = failed_result_set()
-    artifact = Artifact.build(result_set, generated_at: DateTime.from_unix!(1_700_000_000))
+
+    artifact =
+      StudyResultArtifact.build(result_set, generated_at: DateTime.from_unix!(1_700_000_000))
 
     assert artifact.execution_report.status == "failed"
     assert artifact.execution_report.scenario_count == 1
@@ -439,12 +443,12 @@ defmodule OrbitalDynamics.ResultSet.ArtifactTest do
 
     artifact =
       result_set_for_manifest_resume(manifest_path)
-      |> Artifact.build(generated_at: DateTime.from_unix!(1_700_000_000))
+      |> StudyResultArtifact.build(generated_at: DateTime.from_unix!(1_700_000_000))
 
-    Artifact.write_json!(artifact, artifact_path)
+    StudyResultArtifact.write_json!(artifact, artifact_path)
 
     assert {:ok, resumed_artifact} =
-             Artifact.resume_check(artifact_path,
+             StudyResultArtifact.resume_check(artifact_path,
                study_id: :artifact_study,
                manifest_path: manifest_path,
                run_id: "artifact-resume-run"
@@ -455,7 +459,7 @@ defmodule OrbitalDynamics.ResultSet.ArtifactTest do
 
     assert {:error,
             %{reason: :run_id_mismatch, expected: "other-run", actual: "artifact-resume-run"}} =
-             Artifact.resume_check(artifact_path,
+             StudyResultArtifact.resume_check(artifact_path,
                study_id: :artifact_study,
                manifest_path: manifest_path,
                run_id: "other-run"
@@ -464,7 +468,7 @@ defmodule OrbitalDynamics.ResultSet.ArtifactTest do
     File.write!(manifest_path, ~s({"study_id":"artifact_study","changed":true}))
 
     assert {:error, %{reason: :manifest_sha_mismatch}} =
-             Artifact.resume_check(artifact_path,
+             StudyResultArtifact.resume_check(artifact_path,
                study_id: :artifact_study,
                manifest_path: manifest_path,
                run_id: "artifact-resume-run"
@@ -493,7 +497,7 @@ defmodule OrbitalDynamics.ResultSet.ArtifactTest do
                ]
              )
 
-    artifact = Artifact.build(result_set)
+    artifact = StudyResultArtifact.build(result_set)
 
     assert [
              %{
@@ -593,7 +597,7 @@ defmodule OrbitalDynamics.ResultSet.ArtifactTest do
                ]
              )
 
-    artifact = Artifact.build(result_set)
+    artifact = StudyResultArtifact.build(result_set)
 
     assert [
              %{
@@ -622,9 +626,9 @@ defmodule OrbitalDynamics.ResultSet.ArtifactTest do
     path = Path.join(System.tmp_dir!(), "orbital_dynamics_result_set_artifact_test.json")
     on_exit(fn -> File.rm(path) end)
 
-    artifact = Artifact.build(result_set())
+    artifact = StudyResultArtifact.build(result_set())
 
-    assert ^path = Artifact.write_json!(artifact, path)
+    assert ^path = StudyResultArtifact.write_json!(artifact, path)
     assert File.read!(path) =~ ~s("study_id":"artifact_study")
   end
 
@@ -632,7 +636,10 @@ defmodule OrbitalDynamics.ResultSet.ArtifactTest do
     path = Path.join(System.tmp_dir!(), "orbital_dynamics_result_set_artifact_nil_test.json")
     on_exit(fn -> File.rm(path) end)
 
-    Artifact.write_json!(%{trajectory: %{semi_major_axis_km: nil}, values: [nil]}, path)
+    StudyResultArtifact.write_json!(
+      %{trajectory: %{semi_major_axis_km: nil}, values: [nil]},
+      path
+    )
 
     json = File.read!(path)
 
@@ -654,8 +661,8 @@ defmodule OrbitalDynamics.ResultSet.ArtifactTest do
 
     on_exit(fn -> File.rm(path) end)
 
-    artifact = Artifact.build(result_set())
-    Artifact.write_json!(artifact, path)
+    artifact = StudyResultArtifact.build(result_set())
+    StudyResultArtifact.write_json!(artifact, path)
 
     json = File.read!(path)
     decoded = :json.decode(json)
@@ -666,7 +673,7 @@ defmodule OrbitalDynamics.ResultSet.ArtifactTest do
   end
 
   test "extracts maneuver recommendation rows from trajectory assumptions" do
-    artifact = Artifact.build(maneuver_result_set())
+    artifact = StudyResultArtifact.build(maneuver_result_set())
 
     assert [
              %{
@@ -726,7 +733,7 @@ defmodule OrbitalDynamics.ResultSet.ArtifactTest do
         ]
       })
 
-    artifact = Artifact.build(result_set)
+    artifact = StudyResultArtifact.build(result_set)
 
     assert artifact.scenario_rankings.objective == "final_radius_km"
     assert artifact.scenario_rankings.objective_direction == "maximize"
@@ -766,7 +773,7 @@ defmodule OrbitalDynamics.ResultSet.ArtifactTest do
   end
 
   test "adds monte carlo reproducibility reports to result artifacts" do
-    artifact = Artifact.build(monte_carlo_result_set())
+    artifact = StudyResultArtifact.build(monte_carlo_result_set())
 
     assert %{
              schema_contract: "monte_carlo_reproducibility_report.v1",

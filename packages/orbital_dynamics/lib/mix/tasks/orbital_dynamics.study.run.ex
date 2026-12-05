@@ -16,7 +16,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Study.Run do
 
   use Mix.Task
 
-  alias OrbitalDynamics.ResultSet.Artifact
+  alias OrbitalDynamics.StudyResultArtifact
   alias OrbitalDynamics.Artifact.CollectionValidation
   alias OrbitalDynamics.Study.Manifest
   alias OrbitalDynamics.StudyRunner
@@ -122,8 +122,8 @@ defmodule Mix.Tasks.OrbitalDynamics.Study.Run do
       :ok
     else
       result_set = run_study!(manifest.study, run_opts)
-      artifact = Artifact.build(result_set, generated_at: generated_at(opts))
-      Artifact.write_json!(artifact, output_path)
+      artifact = StudyResultArtifact.build(result_set, generated_at: generated_at(opts))
+      StudyResultArtifact.write_json!(artifact, output_path)
 
       print_summary(summary(result_set, artifact, manifest_path, output_path, false), format)
     end
@@ -161,9 +161,9 @@ defmodule Mix.Tasks.OrbitalDynamics.Study.Run do
         {:error, reason} -> Mix.raise(retry_error_message(reason))
       end
 
-    artifact = Artifact.build(result_set, generated_at: generated_at(opts))
+    artifact = StudyResultArtifact.build(result_set, generated_at: generated_at(opts))
     validate_retry_source_output_path!(source_path, output_path)
-    Artifact.write_json!(artifact, output_path)
+    StudyResultArtifact.write_json!(artifact, output_path)
 
     print_summary(summary(result_set, artifact, manifest_path, output_path, false), format)
   end
@@ -297,7 +297,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Study.Run do
   end
 
   defp resume_artifact!(output_path, manifest_path, manifest, opts) do
-    case Artifact.resume_check(output_path,
+    case StudyResultArtifact.resume_check(output_path,
            study_id: manifest.study.id,
            manifest_path: manifest_path,
            run_id: Keyword.get(opts, :run_id)
@@ -311,7 +311,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Study.Run do
   end
 
   defp retry_source_artifact!(source_path, manifest_path, manifest) do
-    case Artifact.resume_check(source_path,
+    case StudyResultArtifact.resume_check(source_path,
            study_id: manifest.study.id,
            manifest_path: manifest_path
          ) do
