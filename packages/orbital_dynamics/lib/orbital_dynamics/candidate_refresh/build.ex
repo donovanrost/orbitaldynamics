@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.CandidateRefresh.Build do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias OrbitalDynamics.Communications.ContactIntent
 
   alias OrbitalDynamics.CandidateRefresh.{
@@ -162,7 +164,7 @@ defmodule OrbitalDynamics.CandidateRefresh.Build do
         refresh,
         generated_at,
         &model_limits/0,
-        &ValueEncoding.numeric_value/1
+        &Encoding.numeric_or_nil/1
       )
 
     %{
@@ -180,9 +182,8 @@ defmodule OrbitalDynamics.CandidateRefresh.Build do
         ),
       "study_id" => ValueEncoding.encode_value(result_set.study_id),
       "snapshot_id" => BuildContext.snapshot_id(refresh),
-      "current_epoch_s" => BuildContext.current_epoch_s(refresh, &ValueEncoding.numeric_value/1),
-      "remaining_horizon" =>
-        BuildContext.remaining_horizon(refresh, &ValueEncoding.numeric_value/1),
+      "current_epoch_s" => BuildContext.current_epoch_s(refresh, &Encoding.numeric_or_nil/1),
+      "remaining_horizon" => BuildContext.remaining_horizon(refresh, &Encoding.numeric_or_nil/1),
       "accepted_planning_state" =>
         BuildContext.accepted_planning_state_ref(refresh, accepted_state_evidence_authority),
       "refreshed_windows" => windows,

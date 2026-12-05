@@ -1,13 +1,14 @@
 defmodule OrbitalDynamics.CandidateRefresh.DownlinkDemand do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   import OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common, only: [compact_map: 1]
 
   alias OrbitalDynamics.CandidateRefresh.CollectionLatencyObjectives
   alias OrbitalDynamics.CandidateRefresh.DownlinkCompletionObjectives
   alias OrbitalDynamics.CandidateRefresh.ObjectiveMatching
   alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common.EncodedValue
-  alias OrbitalDynamics.CandidateRefresh.ValueEncoding
 
   def context(refresh, ground_station_id, operational_feedback) do
     feedback = operational_feedback.(refresh)
@@ -290,7 +291,7 @@ defmodule OrbitalDynamics.CandidateRefresh.DownlinkDemand do
   end
 
   defp required_downlink_mb_from_policy(%{"scoring_policy" => %{} = policy}) do
-    case ValueEncoding.numeric_value(Map.get(policy, "required_downlink_mb")) do
+    case Encoding.numeric_or_nil(Map.get(policy, "required_downlink_mb")) do
       value when is_number(value) and value > 0.0 ->
         {value, "candidate_refresh.scoring_policy.required_downlink_mb"}
 

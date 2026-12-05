@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.CandidateRefresh.SourceObjectives.ObjectiveSatisfaction do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias OrbitalDynamics.CandidateRefresh.ValueEncoding
   alias OrbitalDynamics.CollectionLatencyObjectiveType
   alias OrbitalDynamics.TargetObservationObjectiveType
@@ -609,10 +611,10 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceObjectives.ObjectiveSatisfactio
 
   defp positive_number_value?(value), do: is_number(value) and value > 0.0
 
-  defp stable_id_or_nil(value), do: ValueEncoding.stable_id_or_nil(value)
+  defp stable_id_or_nil(value), do: Encoding.stable_id_or_nil(value)
   defp stringify_keys(value), do: ValueEncoding.stringify_keys(value)
   defp normalized_token(value), do: ValueEncoding.normalized_token(value)
-  defp numeric_value(value), do: ValueEncoding.numeric_value(value)
+  defp numeric_value(value), do: Encoding.numeric_or_nil(value)
 
   defp boolean_value(value) when is_boolean(value), do: value
 
@@ -634,7 +636,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceObjectives.ObjectiveSatisfactio
 
   defp boolean_value(_value), do: nil
 
-  defp compact_map(map), do: ValueEncoding.compact_nil_values(map)
+  defp compact_map(map), do: Encoding.compact_map(map)
 
   defp maybe_put(map, _key, nil), do: map
   defp maybe_put(map, key, value), do: Map.put(map, key, value)

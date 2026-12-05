@@ -1,8 +1,9 @@
 defmodule OrbitalDynamics.CandidateRefresh.ObjectiveMatching do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common.EncodedValue
-  alias OrbitalDynamics.CandidateRefresh.ValueEncoding
 
   def matches_downlink_candidate?(objective, refresh, scenario_id, ground_station_id) do
     matches_station?(objective, ground_station_id) and
@@ -46,7 +47,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ObjectiveMatching do
         "min_downlink_mb"
       ],
       fn field ->
-        case ValueEncoding.numeric_value(Map.get(objective, field)) do
+        case Encoding.numeric_or_nil(Map.get(objective, field)) do
           value when is_number(value) -> value
           _value -> nil
         end

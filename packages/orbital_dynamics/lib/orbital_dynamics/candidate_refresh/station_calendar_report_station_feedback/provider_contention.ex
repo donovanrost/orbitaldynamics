@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.CandidateRefresh.StationCalendarReportStationFeedback.ProviderContention do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common.Direction
 
   alias OrbitalDynamics.CandidateRefresh.{
@@ -259,7 +261,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarReportStationFeedback.
   defp maybe_put(map, _key, nil), do: map
   defp maybe_put(map, key, value), do: Map.put(map, key, value)
 
-  defp stable_id_or_nil(value), do: ValueEncoding.stable_id_or_nil(value)
+  defp stable_id_or_nil(value), do: Encoding.stable_id_or_nil(value)
 
   defp normalize_number_list(nil), do: nil
 
@@ -278,10 +280,10 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarReportStationFeedback.
 
   defp normalize_number_list(value), do: normalize_number_list([value])
 
-  defp compact_map(map), do: ValueEncoding.compact_nil_values(map)
+  defp compact_map(map), do: Encoding.compact_map(map)
   defp stringify_keys(value), do: ValueEncoding.stringify_keys_preserving_lists(value)
 
-  defp numeric_value(value), do: ValueEncoding.numeric_value(value)
+  defp numeric_value(value), do: Encoding.numeric_or_nil(value)
 
   defp numeric_or_nil(value), do: numeric_value(value)
 

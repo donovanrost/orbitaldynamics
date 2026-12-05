@@ -1,13 +1,14 @@
 defmodule OrbitalDynamics.CandidateRefresh.BuildRefreshId do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias OrbitalDynamics.CandidateRefresh.{
     BuildContext,
     OperationalFeedback.Input,
     ResourceFiltering,
     SourceReportSummary.Common.EncodedValue,
-    TargetLookup,
-    ValueEncoding
+    TargetLookup
   }
 
   def build(
@@ -41,8 +42,8 @@ defmodule OrbitalDynamics.CandidateRefresh.BuildRefreshId do
       encode_value(study_id),
       BuildContext.snapshot_id(refresh),
       BuildContext.accepted_planning_state(refresh),
-      BuildContext.current_epoch_s(refresh, &ValueEncoding.numeric_value/1),
-      BuildContext.remaining_horizon(refresh, &ValueEncoding.numeric_value/1),
+      BuildContext.current_epoch_s(refresh, &Encoding.numeric_or_nil/1),
+      BuildContext.remaining_horizon(refresh, &Encoding.numeric_or_nil/1),
       TargetLookup.targets(refresh),
       refresh_objectives.(refresh),
       refresh_spacecraft_states(refresh),

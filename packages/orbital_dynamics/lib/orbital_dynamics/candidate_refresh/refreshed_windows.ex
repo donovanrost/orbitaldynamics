@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.CandidateRefresh.RefreshedWindows do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias OrbitalDynamics.AccessEventResultAdmission
 
   defdelegate admit_event_results(event_results), to: AccessEventResultAdmission
@@ -44,8 +46,8 @@ defmodule OrbitalDynamics.CandidateRefresh.RefreshedWindows do
 
   defp event_result_sort_key(result) do
     {
-      encode_value(Map.get(result, :scenario_id)),
-      encode_value(Map.get(result, :event_type)),
+      Encoding.encode_value(Map.get(result, :scenario_id)),
+      Encoding.encode_value(Map.get(result, :event_type)),
       map_sort_key(Map.get(result, :source, %{}))
     }
   end
@@ -60,7 +62,7 @@ defmodule OrbitalDynamics.CandidateRefresh.RefreshedWindows do
     {
       event_epoch_seconds(Map.get(event, :starts_at)),
       event_epoch_seconds(Map.get(event, :ends_at)),
-      encode_value(Map.get(event, :type)),
+      Encoding.encode_value(Map.get(event, :type)),
       map_sort_key(Map.take(metadata, [:ground_station_id, :target_id, :source_window_id]))
     }
   end
@@ -72,11 +74,11 @@ defmodule OrbitalDynamics.CandidateRefresh.RefreshedWindows do
 
   defp map_sort_key(%{} = map) do
     map
-    |> encode_value()
+    |> Encoding.encode_value()
     |> Enum.sort_by(fn {key, value} -> {key, inspect(value)} end)
   end
 
-  defp map_sort_key(value), do: encode_value(value)
+  defp map_sort_key(value), do: Encoding.encode_value(value)
 
   defp access_windows(event_results, event_timing_keys) do
     event_results
@@ -85,12 +87,12 @@ defmodule OrbitalDynamics.CandidateRefresh.RefreshedWindows do
       result.events
       |> Enum.with_index(1)
       |> Enum.map(fn {event, index} ->
-        source_id = encode_value(result.source.ground_station_id)
+        source_id = Encoding.encode_value(result.source.ground_station_id)
 
         %{
           "id" => window_id(result.scenario_id, "ground_station_access", source_id, index),
           "type" => "ground_station_access",
-          "scenario_id" => encode_value(result.scenario_id),
+          "scenario_id" => Encoding.encode_value(result.scenario_id),
           "ground_station_id" => source_id,
           "starts_at_s" => epoch_seconds(event.starts_at),
           "ends_at_s" => epoch_seconds(event.ends_at),
@@ -98,7 +100,7 @@ defmodule OrbitalDynamics.CandidateRefresh.RefreshedWindows do
           "minimum_elevation_deg" => event.metadata.minimum_elevation_deg,
           "sample_count" => refreshed_window_sample_count(event),
           "assumptions" =>
-            encode_value(
+            Encoding.encode_value(
               Map.take(
                 event.metadata,
                 [
@@ -121,12 +123,12 @@ defmodule OrbitalDynamics.CandidateRefresh.RefreshedWindows do
       result.events
       |> Enum.with_index(1)
       |> Enum.map(fn {event, index} ->
-        source_id = encode_value(result.source.target_id)
+        source_id = Encoding.encode_value(result.source.target_id)
 
         %{
           "id" => window_id(result.scenario_id, "target_visibility", source_id, index),
           "type" => "target_visibility",
-          "scenario_id" => encode_value(result.scenario_id),
+          "scenario_id" => Encoding.encode_value(result.scenario_id),
           "target_id" => source_id,
           "starts_at_s" => epoch_seconds(event.starts_at),
           "ends_at_s" => epoch_seconds(event.ends_at),
@@ -135,7 +137,7 @@ defmodule OrbitalDynamics.CandidateRefresh.RefreshedWindows do
           "target_priority" => event.metadata.target_priority,
           "sample_count" => refreshed_window_sample_count(event),
           "assumptions" =>
-            encode_value(
+            Encoding.encode_value(
               Map.take(
                 event.metadata,
                 [
@@ -192,16 +194,16 @@ defmodule OrbitalDynamics.CandidateRefresh.RefreshedWindows do
         %{
           "id" => window_id(result.scenario_id, "eclipse", "central_body_shadow", index),
           "type" => "eclipse",
-          "scenario_id" => encode_value(result.scenario_id),
+          "scenario_id" => Encoding.encode_value(result.scenario_id),
           "starts_at_s" => epoch_seconds(event.starts_at),
           "ends_at_s" => epoch_seconds(event.ends_at),
           "sample_count" => refreshed_window_sample_count(event),
-          "sun_direction" => encode_value(Map.get(event.metadata, :sun_direction)),
+          "sun_direction" => Encoding.encode_value(Map.get(event.metadata, :sun_direction)),
           "minimum_shadow_axis_distance_km" =>
             Map.get(event.metadata, :minimum_shadow_axis_distance_km),
           "maximum_shadow_margin_km" => Map.get(event.metadata, :maximum_shadow_margin_km),
           "assumptions" =>
-            encode_value(
+            Encoding.encode_value(
               Map.take(
                 event.metadata,
                 [
@@ -221,25 +223,7 @@ defmodule OrbitalDynamics.CandidateRefresh.RefreshedWindows do
 
   defp window_id(scenario_id, type, source_id, index) do
     ["window", scenario_id, type, source_id, index]
-    |> Enum.map(&encode_value/1)
+    |> Enum.map(&Encoding.encode_value/1)
     |> Enum.join(":")
   end
-
-  defp encode_value(%{} = map) do
-    Map.new(map, fn {key, value} -> {encode_value(key), encode_value(value)} end)
-  end
-
-  defp encode_value(values) when is_list(values) do
-    if Keyword.keyword?(values) do
-      Map.new(values, fn {key, value} -> {encode_value(key), encode_value(value)} end)
-    else
-      Enum.map(values, &encode_value/1)
-    end
-  end
-
-  defp encode_value(value) when is_tuple(value), do: value |> Tuple.to_list() |> encode_value()
-  defp encode_value(nil), do: nil
-  defp encode_value(value) when is_boolean(value), do: value
-  defp encode_value(value) when is_atom(value), do: Atom.to_string(value)
-  defp encode_value(value), do: value
 end

@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CandidateRefresh.CandidateActivityFields do
   @moduledoc false
 
-  alias OrbitalDynamics.CandidateRefresh.ValueEncoding
+  alias Orbital.Artifact.Encoding
 
   @event_timing_keys [
     :interpolation,
@@ -43,7 +43,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateActivityFields do
   end
 
   def policy_number(policy, key, default) do
-    case ValueEncoding.numeric_value(Map.get(policy, key)) do
+    case Encoding.numeric_or_nil(Map.get(policy, key)) do
       value when is_number(value) -> value
       _value -> default
     end

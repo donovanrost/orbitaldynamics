@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.CandidateRefresh.ContactReportStationFeedback do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias OrbitalDynamics.CandidateRefresh.{
     StationAvailability,
     ValueEncoding
@@ -310,7 +312,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactReportStationFeedback do
   defp station_capacity_fraction_or_nil(value) when value in [nil, ""], do: nil
 
   defp station_capacity_fraction_or_nil(value) do
-    case ValueEncoding.numeric_value(value) do
+    case Encoding.numeric_or_nil(value) do
       number when is_number(number) -> number |> max(0.0) |> min(1.0)
       _value -> nil
     end
@@ -370,11 +372,11 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactReportStationFeedback do
     end)
   end
 
-  defp stable_id_or_nil(value), do: ValueEncoding.stable_id_or_nil(value)
-  defp compact_map(map), do: ValueEncoding.compact_nil_values(map)
+  defp stable_id_or_nil(value), do: Encoding.stable_id_or_nil(value)
+  defp compact_map(map), do: Encoding.compact_map(map)
   defp stringify_keys(value), do: ValueEncoding.stringify_keys_preserving_lists(value)
 
-  defp numeric_or_nil(value), do: ValueEncoding.numeric_value(value)
+  defp numeric_or_nil(value), do: Encoding.numeric_or_nil(value)
 
   defp normalized_contact_token(value) do
     value

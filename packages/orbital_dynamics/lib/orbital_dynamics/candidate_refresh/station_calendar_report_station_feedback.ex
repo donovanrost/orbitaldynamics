@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.CandidateRefresh.StationCalendarReportStationFeedback do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias OrbitalDynamics.CandidateRefresh.{
     StationAvailability,
     StationCapacity,
@@ -30,7 +32,10 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarReportStationFeedback 
   defp row_ground_network_entry(path, %{} = row, %{} = report) do
     report = stringify_keys(report)
     row = report_row_with_context(row, report)
-    ground_station_id = stable_id_or_nil(row["ground_station_id"] || nested_station_id(row))
+
+    ground_station_id =
+      Encoding.stable_id_or_nil(row["ground_station_id"] || nested_station_id(row))
+
     station_state = row_station_state(row)
 
     with station_id when station_id not in [nil, ""] <- ground_station_id,
@@ -38,17 +43,20 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarReportStationFeedback 
       %{
         "id" => row_station_entry_id(path, row),
         "ground_station_id" => station_id,
-        "starts_at_s" => numeric_or_nil(row["starts_at_s"] || row["overlap_starts_at_s"]),
-        "ends_at_s" => numeric_or_nil(row["ends_at_s"] || row["overlap_ends_at_s"]),
+        "starts_at_s" =>
+          Encoding.numeric_or_nil(row["starts_at_s"] || row["overlap_starts_at_s"]),
+        "ends_at_s" => Encoding.numeric_or_nil(row["ends_at_s"] || row["overlap_ends_at_s"]),
         "direction" => row["direction"],
         "availability" => station_state["availability"],
         "status" => station_state["status"],
         "capacity_fraction" => station_state["capacity_fraction"],
-        "station_calendar_entry_id" => stable_id_or_nil(row["station_calendar_entry_id"]),
-        "reservation_id" => stable_id_or_nil(row["station_reservation_id"]),
+        "station_calendar_entry_id" =>
+          Encoding.stable_id_or_nil(row["station_calendar_entry_id"]),
+        "reservation_id" => Encoding.stable_id_or_nil(row["station_reservation_id"]),
         "reserved_by" => row["station_reserved_by"],
         "reservation_status" => row["station_reservation_status"],
-        "reservation_expires_at_s" => numeric_or_nil(row["station_reservation_expires_at_s"]),
+        "reservation_expires_at_s" =>
+          Encoding.numeric_or_nil(row["station_reservation_expires_at_s"]),
         "station_calendar_reservation_expires_at_s" =>
           normalize_number_list(row["station_calendar_reservation_expires_at_s"]),
         "station_contention_status" => row["station_contention_status"],
@@ -61,9 +69,9 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarReportStationFeedback 
             "source_path" => path,
             "trust_boundary" => row_trust_boundary(row)
           }
-          |> compact_map()
+          |> Encoding.compact_map()
       }
-      |> compact_map()
+      |> Encoding.compact_map()
     else
       _value -> nil
     end
@@ -75,8 +83,8 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarReportStationFeedback 
     row = stringify_keys(row)
 
     row
-    |> maybe_put("trust_boundary", row["trust_boundary"] || report["trust_boundary"])
-    |> maybe_put("provenance", row["provenance"] || report["provenance"])
+    |> Encoding.maybe_put("trust_boundary", row["trust_boundary"] || report["trust_boundary"])
+    |> Encoding.maybe_put("provenance", row["provenance"] || report["provenance"])
   end
 
   defp row_source_entry(%{} = row) do
@@ -87,22 +95,22 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarReportStationFeedback 
       end
 
     source_entry
-    |> Map.put_new("id", stable_id_or_nil(row["station_calendar_entry_id"]))
+    |> Map.put_new("id", Encoding.stable_id_or_nil(row["station_calendar_entry_id"]))
     |> Map.put_new(
       "station_calendar_entry_id",
-      stable_id_or_nil(row["station_calendar_entry_id"])
+      Encoding.stable_id_or_nil(row["station_calendar_entry_id"])
     )
     |> Map.put_new("provenance", row["provenance"])
     |> Map.put_new(
       "reservation_expires_at_s",
-      numeric_or_nil(row["station_reservation_expires_at_s"])
+      Encoding.numeric_or_nil(row["station_reservation_expires_at_s"])
     )
-    |> maybe_put(
+    |> Encoding.maybe_put(
       "station_calendar_reservation_expires_at_s",
       normalize_number_list(row["station_calendar_reservation_expires_at_s"])
     )
     |> Map.put("source_station_calendar_review", row)
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp row_station_state(%{} = row) do
@@ -148,10 +156,10 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarReportStationFeedback 
 
   defp row_station_entry_id(path, row) do
     base =
-      stable_id_or_nil(row["station_calendar_entry_id"]) ||
-        stable_id_or_nil(row["station_reservation_id"]) ||
-        stable_id_or_nil(row["id"]) ||
-        stable_id_or_nil(row["ground_station_id"]) ||
+      Encoding.stable_id_or_nil(row["station_calendar_entry_id"]) ||
+        Encoding.stable_id_or_nil(row["station_reservation_id"]) ||
+        Encoding.stable_id_or_nil(row["id"]) ||
+        Encoding.stable_id_or_nil(row["ground_station_id"]) ||
         "station_calendar_report"
 
     hash =
@@ -179,22 +187,17 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarReportStationFeedback 
   end
 
   defp station_capacity_fraction(station) do
-    StationCapacity.fraction(station, &ValueEncoding.numeric_value/1)
+    StationCapacity.fraction(station, &Encoding.numeric_or_nil/1)
   end
 
   defp normalized_availability_token(value), do: StationAvailability.normalized_token(value)
-
-  defp maybe_put(map, _key, nil), do: map
-  defp maybe_put(map, key, value), do: Map.put(map, key, value)
-
-  defp stable_id_or_nil(value), do: ValueEncoding.stable_id_or_nil(value)
 
   defp normalize_number_list(nil), do: nil
 
   defp normalize_number_list(values) when is_list(values) do
     values
     |> List.flatten()
-    |> Enum.map(&numeric_or_nil/1)
+    |> Enum.map(&Encoding.numeric_or_nil/1)
     |> Enum.reject(&is_nil/1)
     |> Enum.uniq()
     |> Enum.sort()
@@ -206,8 +209,5 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarReportStationFeedback 
 
   defp normalize_number_list(value), do: normalize_number_list([value])
 
-  defp compact_map(map), do: ValueEncoding.compact_nil_values(map)
   defp stringify_keys(value), do: ValueEncoding.stringify_keys_preserving_lists(value)
-
-  defp numeric_or_nil(value), do: ValueEncoding.numeric_value(value)
 end

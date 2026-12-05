@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.CandidateRefresh.DownlinkCandidate do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias OrbitalDynamics.CandidateRefresh.CandidateActivityFields
   alias OrbitalDynamics.CandidateRefresh.ContactSuccess
   alias OrbitalDynamics.CandidateRefresh.DownlinkCompletionObjectives
@@ -83,8 +85,8 @@ defmodule OrbitalDynamics.CandidateRefresh.DownlinkCandidate do
       "id" => id,
       "type" => "downlink",
       "direction" => "downlink",
-      "scenario_id" => encode_value(result.scenario_id),
-      "ground_station_id" => encode_value(ground_station_id),
+      "scenario_id" => Encoding.encode_value(result.scenario_id),
+      "ground_station_id" => Encoding.encode_value(ground_station_id),
       "starts_at_s" => starts_at_s,
       "ends_at_s" => ends_at_s,
       "duration_s" => duration_s,
@@ -175,22 +177,4 @@ defmodule OrbitalDynamics.CandidateRefresh.DownlinkCandidate do
         {%{}, %{}}
     end
   end
-
-  defp encode_value(%{} = map) do
-    Map.new(map, fn {key, value} -> {encode_value(key), encode_value(value)} end)
-  end
-
-  defp encode_value(values) when is_list(values) do
-    if Keyword.keyword?(values) do
-      Map.new(values, fn {key, value} -> {encode_value(key), encode_value(value)} end)
-    else
-      Enum.map(values, &encode_value/1)
-    end
-  end
-
-  defp encode_value(value) when is_tuple(value), do: value |> Tuple.to_list() |> encode_value()
-  defp encode_value(nil), do: nil
-  defp encode_value(value) when is_boolean(value), do: value
-  defp encode_value(value) when is_atom(value), do: Atom.to_string(value)
-  defp encode_value(value), do: value
 end

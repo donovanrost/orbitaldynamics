@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.CandidateRefresh.SourceObjectives.TimelineDiff do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias OrbitalDynamics.CandidateRefresh.{OperationalFeedback, ValueEncoding}
 
   def objectives(source_reports) when is_list(source_reports) do
@@ -147,10 +149,10 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceObjectives.TimelineDiff do
 
   defp target_identity_value(value), do: encode_value(value)
 
-  defp stable_id_or_nil(value), do: ValueEncoding.stable_id_or_nil(value)
+  defp stable_id_or_nil(value), do: Encoding.stable_id_or_nil(value)
   defp stringify_keys(value), do: ValueEncoding.stringify_keys_preserving_lists(value)
-  defp numeric_value(value), do: ValueEncoding.numeric_value(value)
-  defp compact_map(map), do: ValueEncoding.compact_nil_values(map)
+  defp numeric_value(value), do: Encoding.numeric_or_nil(value)
+  defp compact_map(map), do: Encoding.compact_map(map)
 
   defp encode_value(value), do: ValueEncoding.encode_value_preserving_lists(value)
 end
