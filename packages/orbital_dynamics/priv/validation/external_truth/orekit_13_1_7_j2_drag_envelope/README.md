@@ -39,7 +39,7 @@ case matrix, bounds, tolerances, output counts, and claim boundary.
 
 The pinned identities are:
 
-- manifest: `cc086ad9429291abd257b9907cb84b9d71ac0e05accd7cd4dda5c4206e030400`;
+- manifest: `7397a8b365d1db80916104fac7829ab05e505a52b35e92df4c7bb5fb4c070774`;
 - source manifest: `d84b2c94435f61fe0bce7a0f32bd8dcec11c14337ffe02ccb72de4fa32e0cb66`;
 - raw result: `5398bf4f44ace3b9928d069b768690aa14fd75a91b7560d22b845689afcddc38`.
 

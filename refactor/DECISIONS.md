@@ -276,3 +276,12 @@ Append entries in the format given in AGENT_GUIDE.md.
 
 ## DEC-R1-4: layers.exs rewritten from file moves
 - The tool does not rename layer path prefixes. `refactor/scripts/R1/rewrite_layers.py` assigns each old file its layer and writes the highest new directories whose whole subtree belongs to that layer; the bare `"orbital"` catch-all entries (placeholder root modules) are dropped. `orbital.layers` namespace detection now also understands `lib/orbital/<pkg>/<namespace>`; a layer may set `namespace_cycles: false` (BUG-R1-1).
+
+## DEC-BF1-1: `Encoding.stringify_keys/2` options instead of per-module copies
+- A2 merged the private `stringify_keys` copies into one that maps `:null` to `nil` and atom values to strings. Two callers relied on the old pass-through, so `Encoding.stringify_keys/2` takes `preserve_null: true` (keep `nil`/`:null`; for outputs that JsonSafety validates, which accepts `:null` but not `nil`) and `keys_only: true` (convert keys only). `stringify_keys/1` is unchanged. This supersedes the "maneuver_review returns nil" widening in DEC-A2-2.
+
+## DEC-BF1-2: ResourceSummary rejects atom `trust_boundary` / `source_quality` again
+- The old tests were right: provenance classification fields are caller-declared strings, and an atom there (`:operator`) is most likely a mistake that previously raised. `from_map!` now calls `stringify_keys(keys_only: true)`, so the existing "must be a non-empty string" / "must be a string" checks fire as before. Atom values elsewhere in a summary are unchanged from the old behaviour (they were never converted).
+
+## DEC-BF1-3: OrbitData export accepts the schema-derived error for mistyped time scales
+- `export_ccsds_opm/oem` validate `accepted_planning_state.v1` first; since C2 the spec requires `epoch.time_scale` to be a string, so mistyped values (nil, number, atom, list, invalid UTF-8) now yield `{:invalid_accepted_planning_state, report}` with the path and "must be a string". Well-typed but unsupported scales still yield `{:invalid_field, "epoch.time_scale"}`. A spec `message:` cannot change the error tag, the report is at least as specific, and re-ordering the checks would make the export inspect unvalidated artifacts. The test now asserts both contracts.

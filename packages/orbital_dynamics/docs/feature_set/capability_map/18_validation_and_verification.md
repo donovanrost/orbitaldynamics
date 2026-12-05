@@ -159,7 +159,7 @@ approximately 25.9 ms residual is reported rather than hidden.
 The top-level identities are:
 
 - Manifest SHA-256:
-  `f4dbcf59007ac1552bb447d13aa9166b7846d393e7fc23d1d60a04fa841e91cd`.
+  `e9b25436dccdee76352a1fc3ef7f7256efb2e3d9b2c6701ec2cf77a3654bd264`.
 - Source-manifest SHA-256:
   `4b6e875b2cbee2c20e83b268c5b07cedeb8c6ff96ce36a2de7dbf9741a217c93`.
 - Raw-result SHA-256:
@@ -239,7 +239,7 @@ maximum residuals are 3.112945705652237e-6 m and
 3.1113813747651875e-9 m/s. Counterfactual tests inject 0.02 m and 0.00002 m/s
 errors into combined, zero-density, and zero-J2 observations and require the
 oracle to fail. Bundle/source/raw identities are respectively
-`cc086ad9429291abd257b9907cb84b9d71ac0e05accd7cd4dda5c4206e030400`,
+`7397a8b365d1db80916104fac7829ab05e505a52b35e92df4c7bb5fb4c070774`,
 `d84b2c94435f61fe0bce7a0f32bd8dcec11c14337ffe02ccb72de4fa32e0cb66`,
 and `5398bf4f44ace3b9928d069b768690aa14fd75a91b7560d22b845689afcddc38`.
 Verification is deterministic and offline; regeneration requires Docker and

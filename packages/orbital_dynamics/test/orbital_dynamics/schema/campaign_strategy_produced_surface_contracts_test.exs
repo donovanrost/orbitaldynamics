@@ -652,6 +652,9 @@ defmodule OrbitalDynamics.Schema.CampaignStrategyProducedSurfaceContractsTest do
     end
   end
 
+  # Seven full strategy validations; about 30 s alone, so give contended runs headroom
+  # (BUG-M1-8). The work itself is real, not padding.
+  @tag timeout: 180_000
   test "rejects CampaignStrategy operator-review package source drift", %{
     strategy: strategy
   } do

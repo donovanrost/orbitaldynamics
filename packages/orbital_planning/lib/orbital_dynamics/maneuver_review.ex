@@ -84,7 +84,7 @@ defmodule OrbitalDynamics.ManeuverReview do
       "schema_contract" => @schema_contract,
       "model" => "artifact_only_maneuver_review_report",
       "source" => source,
-      "source_artifact_id" => Encoding.encode_scalar(source_artifact_id),
+      "source_artifact_id" => encode_optional_value(source_artifact_id),
       "maneuver_count" => length(rows),
       "review_required_count" => length(rows),
       "invalid_maneuver_recommendation_count" => length(invalid_rows),
@@ -163,7 +163,7 @@ defmodule OrbitalDynamics.ManeuverReview do
     do: "maneuver_review:#{scenario_id}:#{maneuver_id}"
 
   defp normalize_recommendation_input(recommendation, index) when is_map(recommendation) do
-    recommendation = Encoding.stringify_keys(recommendation)
+    recommendation = Encoding.stringify_keys(recommendation, preserve_null: true)
     invalid_reasons = invalid_recommendation_reasons(recommendation)
 
     if invalid_reasons == [] do
@@ -175,7 +175,7 @@ defmodule OrbitalDynamics.ManeuverReview do
 
   defp normalize_recommendation_input(recommendation, index) do
     invalid_recommendation_input(
-      %{"invalid_recommendation_shape" => Encoding.encode_scalar(recommendation)},
+      %{"invalid_recommendation_shape" => encode_optional_value(recommendation)},
       index,
       ["invalid_recommendation_shape"]
     )
@@ -269,7 +269,7 @@ defmodule OrbitalDynamics.ManeuverReview do
         nil
 
       %{} = uncertainty ->
-        uncertainty = Encoding.stringify_keys(uncertainty)
+        uncertainty = Encoding.stringify_keys(uncertainty, preserve_null: true)
 
         cond do
           invalid_optional_number?(uncertainty["timing_3sigma_s"]) ->
@@ -411,7 +411,7 @@ defmodule OrbitalDynamics.ManeuverReview do
   defp normalize_assumption_execution_uncertainty(recommendation, _field), do: recommendation
 
   defp normalize_execution_uncertainty(%{} = uncertainty) do
-    uncertainty = Encoding.stringify_keys(uncertainty)
+    uncertainty = Encoding.stringify_keys(uncertainty, preserve_null: true)
 
     uncertainty
     |> normalize_uncertainty_number("timing_3sigma_s")
