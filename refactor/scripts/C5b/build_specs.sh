@@ -11,3 +11,4 @@ python3 -I refactor/scripts/C5b/vocab.py "${1:-/private/tmp/claude-501/vocab.jso
 python3 -I refactor/scripts/C5b/bridges.py
 python3 -I refactor/scripts/C5b/hand_edits.py
 (cd packages/orbital_planning && mix format $(find lib test -name "*.ex" -o -name "*.exs"))
+(cd packages/orbital_planning && mix format $(find lib test -name "*.ex" -o -name "*.exs"))  # idempotent only on the second pass

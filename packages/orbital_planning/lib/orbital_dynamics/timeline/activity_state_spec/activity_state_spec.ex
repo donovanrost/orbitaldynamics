@@ -66,7 +66,7 @@ defmodule OrbitalDynamics.Timeline.ActivityStateSpec do
           {:source,
            {OrbitalDynamics.Contracts.TimelineCapabilityContext,
             :timeline_feedback_report_model_limits, []}},
-        const_message: "must match timeline model limits"
+        const_message: "must match timeline activity state model limits"
 
   field :activity_id, :stable_id
   field :activity_ids, list_of(:stable_id)

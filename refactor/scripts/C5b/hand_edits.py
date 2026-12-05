@@ -5,6 +5,7 @@ import re
 L = "packages/orbital_planning/lib/orbital_dynamics/"
 def sub(path, old, new):
     t = open(L + path).read()
+    if new in t and old not in t: return
     assert old in t, (path, old)
     open(L + path, "w").write(t.replace(old, new, 1))
 sub("maneuver_review/report_spec/report_spec.ex", "field :source, :map, required: true", "field :source, :string, required: true")
@@ -19,3 +20,5 @@ for f in ("timeline/activity_state_spec/planned_activity.ex", "timeline/activity
     t = re.sub(r"(  field :(?!id\b)\w+,.*?), required: true", r"\1", t)
     t = re.sub(r"(    field :(?!id\b)\w+,.*?), required: true", r"\1", t)
     open(L + f, "w").write(t)
+# The old maneuver_review_report validator checked the JSON safety limits before any traversal.
+sub("maneuver_review/report_spec/report_spec.ex", '    version: 1,\n    nested_contracts: ["maneuver_recommendation.v1"]', '    version: 1,\n    json_boundary: true,\n    nested_contracts: ["maneuver_recommendation.v1"]')

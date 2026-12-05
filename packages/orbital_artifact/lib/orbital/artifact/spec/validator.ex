@@ -26,7 +26,16 @@ defmodule Orbital.Artifact.Spec.Validator do
 
   @doc "Validation issues for `artifact` under `spec`, rooted at `path`."
   @spec issues(Spec.t(), term(), String.t()) :: [map()]
-  def issues(%Spec{} = spec, artifact, path \\ "$") when is_binary(path) do
+  def issues(spec, artifact, path \\ "$")
+
+  def issues(%Spec{json_boundary: true} = spec, artifact, path) when is_binary(path) do
+    case Orbital.Artifact.JsonSafety.errors(artifact, path) do
+      [] -> issues(%{spec | json_boundary: false}, artifact, path)
+      safety_issues -> safety_issues
+    end
+  end
+
+  def issues(%Spec{} = spec, artifact, path) when is_binary(path) do
     case object_issues(spec, artifact, path, :field, :root) do
       [] -> semantic(spec, artifact, path)
       issues -> issues

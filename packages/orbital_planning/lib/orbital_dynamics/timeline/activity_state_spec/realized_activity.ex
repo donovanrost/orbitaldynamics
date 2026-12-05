@@ -36,22 +36,7 @@ defmodule OrbitalDynamics.Timeline.ActivityStateSpec.RealizedActivity do
        ]}
     ]
 
-  field :schema_contract, :string, const: "realized_activity.v1"
   field :id, :stable_id, required: true
-
-  field :status,
-        enum([
-          "completed",
-          "executed",
-          "partial",
-          "missed",
-          "failed",
-          "delayed",
-          "canceled",
-          "cancelled",
-          "rejected"
-        ])
-
   field :activity_type, :string
   field :actual_contact_duration_s, :number
   field :actual_data_rate_mb_s, :number
@@ -233,6 +218,7 @@ defmodule OrbitalDynamics.Timeline.ActivityStateSpec.RealizedActivity do
   end
 
   field :satellite_id, :stable_id
+  field :schema_contract, :string, const: "realized_activity.v1"
   field :slew_angle_deg, :number
   field :slew_rate_deg_s, :number
   field :snr_db, :number
@@ -255,6 +241,20 @@ defmodule OrbitalDynamics.Timeline.ActivityStateSpec.RealizedActivity do
   end
 
   field :station_id, :stable_id
+
+  field :status,
+        enum([
+          "completed",
+          "executed",
+          "partial",
+          "missed",
+          "failed",
+          "delayed",
+          "canceled",
+          "cancelled",
+          "rejected"
+        ])
+
   field :storage_margin, :number, min: 0.0, max: 1.0
   field :suppressed_activity_types, list_of(:string)
   field :symbol_lock, :boolean

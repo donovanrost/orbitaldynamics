@@ -84,7 +84,7 @@ defmodule OrbitalDynamics.Schema.TimelineSummaryContractsTest do
 
     assert Enum.any?(
              validation_report["errors"],
-             &(&1["path"] == "$.source" and &1["message"] == "must be a binary")
+             &(&1["path"] == "$.source" and &1["message"] == "must be a string")
            )
 
     preservation_status =
@@ -1114,7 +1114,7 @@ defmodule OrbitalDynamics.Schema.TimelineSummaryContractsTest do
 
     assert Enum.any?(
              validation_report["errors"],
-             &(&1["path"] == "$.preconditions[0].field" and &1["message"] =~ "must be a binary")
+             &(&1["path"] == "$.preconditions[0].field" and &1["message"] =~ "is required")
            )
   end
 

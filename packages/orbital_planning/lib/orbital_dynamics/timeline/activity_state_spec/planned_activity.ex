@@ -6,9 +6,6 @@ defmodule OrbitalDynamics.Timeline.ActivityStateSpec.PlannedActivity do
     schema_keywords: [{"anyOf", [%{"required" => ["type"]}, %{"required" => ["activity_type"]}]}]
 
   field :id, :stable_id, required: true
-  field :scenario_id, :stable_id
-  field :starts_at_s, :number
-  field :ends_at_s, :number
   field :activity_type, :string
   field :actual_data_volume_mb, :number
   field :actual_data_volume_shortfall_mb, :number
@@ -17,8 +14,8 @@ defmodule OrbitalDynamics.Timeline.ActivityStateSpec.PlannedActivity do
   field :blur_score, :number, min: 0.0, max: 1.0
 
   field :cadence_import, :object do
-    field :external_id, :stable_id
     field :activity_type, :string
+    field :external_id, :stable_id
     field :schema_contract, :string, const: "planned_activity.v1"
   end
 
@@ -49,6 +46,7 @@ defmodule OrbitalDynamics.Timeline.ActivityStateSpec.PlannedActivity do
   field :downlink_requirement_status, :string
   field :duration_s, :number
   field :eb_no_db, :number
+  field :ends_at_s, :number
   field :estimated_data_volume_mb, :number
   field :estimated_downlink_mb, :number
   field :estimated_storage_mb, :number
@@ -96,6 +94,7 @@ defmodule OrbitalDynamics.Timeline.ActivityStateSpec.PlannedActivity do
   field :resource_source_quality, :string
   field :resource_trust_boundary, :string
   field :resource_trust_boundary_status, :string
+  field :scenario_id, :stable_id
   field :selected_data_volume_mb, :number
   field :selected_data_volume_shortfall_mb, :number
   field :selected_downlink_mb, :number
@@ -106,6 +105,7 @@ defmodule OrbitalDynamics.Timeline.ActivityStateSpec.PlannedActivity do
   field :source_window_id, :stable_id
   field :spacecraft_available, :boolean
   field :spacecraft_id, :stable_id
+  field :starts_at_s, :number
   field :storage_margin, :number, min: 0.0, max: 1.0
   field :suppressed_activity_types, list_of(:string)
   field :symbol_lock, :boolean

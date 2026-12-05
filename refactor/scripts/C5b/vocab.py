@@ -7,7 +7,7 @@ V = json.load(open(sys.argv[1]))
 vocab = [(tuple(v["values"]), v["src"]) for v in V["vocab"]]
 limits = {tuple(v["values"]): v["src"] for v in V["limits"]}
 LIMIT_MSG = {"timeline_report_model_limits": "must match timeline report model limits",
-             "timeline_feedback_report_model_limits": "must match timeline model limits",
+             "timeline_feedback_report_model_limits": "must match timeline activity state model limits",
              "policy_model_limits": "must match policy model limits",
              "maneuver_recommendation_model_limits": "must match maneuver recommendation model limits",
              "maneuver_review_report_model_limits": "must match maneuver review report model limits"}

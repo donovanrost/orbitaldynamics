@@ -5,6 +5,7 @@ defmodule OrbitalDynamics.ManeuverReview.ReportSpec do
     contract: "maneuver_review_report.v1",
     family: "maneuver_review_report",
     version: 1,
+    json_boundary: true,
     nested_contracts: ["maneuver_recommendation.v1"]
 
   schema_contract_field()
