@@ -47,4 +47,21 @@ defmodule Orbital.Lineage.RowsTest do
     assert built["pos"] == 2
     refute Map.has_key?(built, "absent")
   end
+
+  test "fill_absent puts only values the target lacks" do
+    row = %{"a" => 1, "b" => "", "c" => nil, "d" => 4}
+    target = %{"a" => 9, "b" => "kept", "c" => [], "e" => %{}}
+
+    filled =
+      Rows.fill_absent(target, row, [
+        {"a", "a"},
+        {"b", "b"},
+        {"c", "d"},
+        {"e", "d"},
+        {"f", {:first, ["c", "d"]}},
+        {"g", "c"}
+      ])
+
+    assert filled == %{"a" => 9, "b" => "kept", "c" => 4, "e" => 4, "f" => 4}
+  end
 end

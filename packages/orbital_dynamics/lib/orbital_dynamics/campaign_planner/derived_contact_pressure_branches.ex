@@ -7,11 +7,15 @@ defmodule OrbitalDynamics.CampaignPlanner.DerivedContactPressureBranches do
   alias OrbitalDynamics.CampaignEvidence.Families.Collect
 
   alias OrbitalDynamics.CampaignPlanner.{
-    ContactContentionPressureBranches,
     ContactContentionSourceReports,
-    ContactFilterPressureBranches,
     ContactFilterSourceReports
   }
+
+  alias OrbitalDynamics.CampaignEvidence.Families.ContactFilter.Branches,
+    as: ContactFilterBranches
+
+  alias OrbitalDynamics.CampaignEvidence.Families.ContactContention.Branches,
+    as: ContactContentionBranches
 
   def build(prior_plan, mission_state) do
     []
@@ -29,31 +33,31 @@ defmodule OrbitalDynamics.CampaignPlanner.DerivedContactPressureBranches do
   defp prior_contact_filter(prior_plan) do
     prior_plan
     |> ContactFilterSourceReports.prior_plan_reports()
-    |> ContactFilterPressureBranches.from_reports()
+    |> ContactFilterBranches.from_reports()
   end
 
   defp mission_contact_filter(mission_state) do
     mission_state
     |> ContactFilterSourceReports.reports()
-    |> ContactFilterPressureBranches.from_reports()
+    |> ContactFilterBranches.from_reports()
   end
 
   defp mission_contact_contention(mission_state) do
     mission_state
     |> ContactContentionSourceReports.contention_reports()
-    |> ContactContentionPressureBranches.conflicts_from_reports()
+    |> ContactContentionBranches.conflicts_from_reports()
   end
 
   defp prior_contact_contention_resolution(prior_plan) do
     prior_plan
     |> ContactContentionSourceReports.prior_resolution_reports()
-    |> ContactContentionPressureBranches.resolutions_from_reports()
+    |> ContactContentionBranches.resolutions_from_reports()
   end
 
   defp mission_contact_contention_resolution(mission_state) do
     mission_state
     |> ContactContentionSourceReports.resolution_reports()
-    |> ContactContentionPressureBranches.resolutions_from_reports()
+    |> ContactContentionBranches.resolutions_from_reports()
   end
 
   defp prior_contact_allocation(prior_plan) do

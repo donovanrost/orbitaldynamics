@@ -70,4 +70,35 @@ defmodule Orbital.Lineage.BranchTest do
     assert second["id"] == "d_x_y_2"
     assert third["id"] == "d_3"
   end
+
+  test "the default fragment and metadata read from the event" do
+    declaration = %{
+      id: {"d_", ["a"]},
+      label: {"D ", "a"},
+      metadata: [{"seen", "x"}],
+      metadata_from: :event,
+      disambiguation: %{base_key: "b", identity_key: "i", identity: {:join, ["x"]}}
+    }
+
+    assert [branch] =
+             Branch.build(declaration, %{"a" => "s p/ace", "x" => "row"}, %{"x" => 1}, "p")
+
+    assert branch["id"] == "d_s_p_ace"
+    assert branch["metadata"] == %{"seen" => 1, "derived_source" => "p"}
+
+    assert Branch.fragment(nil) == "unnamed"
+    assert Branch.fragment(:"a b") == "a_b"
+
+    one = %{"id" => "d_k", "events" => [%{"x" => "u v"}], "metadata" => %{}}
+    assert [%{"id" => "d_k_u_v"}, _] = Branch.disambiguate([one, one], declaration)
+  end
+
+  test "a list of events makes one branch" do
+    declaration = %{id: {"d_", ["a"]}, label: {"D ", "a"}, metadata: [], disambiguation: %{}}
+
+    assert [%{"events" => [%{"n" => 1}, %{"n" => 2}]}] =
+             Branch.build(declaration, %{"a" => 1}, [%{"n" => 1}, %{"n" => 2}], "p")
+
+    assert [] == Branch.build(declaration, %{"a" => 1}, [], "p")
+  end
 end

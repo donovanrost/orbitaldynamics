@@ -54,6 +54,24 @@ defmodule Orbital.Lineage.Rows do
     compact.(Map.new(computed ++ passthrough))
   end
 
+  @doc """
+  Puts the value of every `{key, expression}` of `fills` into `target` where `target` has no
+  value yet (`nil`, `""`, `[]` and `%{}` count as no value); values that are themselves empty
+  are not put. `env` is the evaluation environment of the expressions.
+  """
+  @spec fill_absent(map(), map(), [{String.t(), expression()}], map()) :: map()
+  def fill_absent(target, row, fills, env \\ %{}) do
+    Enum.reduce(fills, target, fn {key, expression}, acc ->
+      value = value(expression, row, env)
+
+      cond do
+        value in [nil, "", [], %{}] -> acc
+        Map.get(acc, key) in [nil, "", [], %{}] -> Map.put(acc, key, value)
+        true -> acc
+      end
+    end)
+  end
+
   @doc "Evaluates one expression."
   @spec value(expression(), map(), map()) :: term()
   def value(key, row, _env) when is_binary(key), do: Map.get(row, key)
