@@ -119,3 +119,7 @@ Every intentional change to artifact/report content, by node. tools/oracle diff 
 
 ## M2: nothing new
 - M2 changes no artifact. See refactor/milestones/M2.md for the reconciliation.
+
+## F2a: activity facets, collapsed synonym keys, preserved_fields order
+- Artifacts affected: none in the oracle corpus expected (no corpus activity carried a synonym key; `tools/oracle check` is run to confirm). Checked-in: `study_results/capability_catalog_v1.json`.
+- Change: `OrbitalDynamics.Activity.capabilities().preserved_fields` lists the core fields first, then the facet fields in facet-table order (same set of names as before; order changed); the catalog fixture is regenerated. Flat activity maps (`Activity.to_map/1`, `to_artifact_map/1`) emit only the canonical key of each synonym group (DEC-F2a-2), e.g. `planned_data_volume_mb` instead of also `planned_volume_mb`, `pointing_*` instead of `attitude_*`. JSON shape is otherwise unchanged; the nested-facet JSON switch is deferred to F2c (DEC-F2a-3), so no artifact version bump.

@@ -539,28 +539,28 @@ defmodule OrbitalDynamics.ActivityTest do
       )
 
     assert activity.type == :attitude
-    assert activity.attitude_mode == :target_track
-    assert activity.attitude_target_id == :target_a
-    assert activity.roll_deg == 1.0
-    assert activity.pitch_deg == -0.5
-    assert activity.yaw_deg == 3.25
-    assert activity.attitude_error_deg == 0.05
-    assert activity.attitude_status == :within_tolerance
+    assert Activity.get(activity, :attitude_mode) == :target_track
+    assert Activity.get(activity, :attitude_target_id) == :target_a
+    assert Activity.get(activity, :roll_deg) == 1.0
+    assert Activity.get(activity, :pitch_deg) == -0.5
+    assert Activity.get(activity, :yaw_deg) == 3.25
+    assert Activity.get(activity, :attitude_error_deg) == 0.05
+    assert Activity.get(activity, :attitude_status) == :within_tolerance
 
     assert %{
              "type" => "attitude",
              "scenario_id" => "leo_1",
              "spacecraft_id" => "sat_1",
-             "attitude_mode" => "target_track",
-             "attitude_target_id" => "target_a",
+             "pointing_mode" => "target_track",
+             "pointing_target_id" => "target_a",
              "roll_deg" => 1.0,
              "pitch_deg" => -0.5,
              "yaw_deg" => 3.25,
-             "attitude_error_deg" => 0.05,
-             "attitude_status" => "within_tolerance",
-             "attitude_model" => "declared_euler_attitude",
-             "attitude_source" => "mission_plan",
-             "attitude_confidence" => 0.9,
+             "pointing_error_deg" => 0.05,
+             "pointing_status" => "within_tolerance",
+             "pointing_model" => "declared_euler_attitude",
+             "pointing_source" => "mission_plan",
+             "pointing_confidence" => 0.9,
              "source_window_id" => "attitude_window_1"
            } = Activity.to_artifact_map(activity)
 
@@ -580,12 +580,12 @@ defmodule OrbitalDynamics.ActivityTest do
       })
 
     assert from_artifact.type == :attitude
-    assert from_artifact.attitude_mode == "sun_hold"
-    assert from_artifact.attitude_target_id == "sun_vector"
-    assert from_artifact.attitude_error_deg == 0.1
-    assert from_artifact.attitude_confidence == 0.8
+    assert Activity.get(from_artifact, :attitude_mode) == "sun_hold"
+    assert Activity.get(from_artifact, :attitude_target_id) == "sun_vector"
+    assert Activity.get(from_artifact, :attitude_error_deg) == 0.1
+    assert Activity.get(from_artifact, :attitude_confidence) == 0.8
 
-    assert_raise ArgumentError, ~r/attitude_target_id must be nil or an identifier/, fn ->
+    assert_raise ArgumentError, ~r/pointing_target_id must be nil or an identifier/, fn ->
       Activity.attitude!(:bad_target, 60.0, 70.0, attitude_target_id: "")
     end
   end
@@ -605,16 +605,16 @@ defmodule OrbitalDynamics.ActivityTest do
         "actual_duration_s" => "55.0"
       })
 
-    assert activity.data_rate_mb_s == 8.0
-    assert activity.downlink_rate_mb_s == 6.0
-    assert activity.actual_data_rate_mb_s == 4.0
-    assert activity.actual_duration_s == 55.0
-    assert is_nil(activity.data_rate_mbps)
-    assert is_nil(activity.downlink_rate_mbps)
+    assert Activity.get(activity, :data_rate_mb_s) == 8.0
+    assert Activity.get(activity, :downlink_rate_mb_s) == 8.0
+    assert Activity.get(activity, :actual_data_rate_mb_s) == 4.0
+    assert Activity.get(activity, :actual_duration_s) == 55.0
+    assert is_nil(Activity.get(activity, :data_rate_mbps))
+    assert is_nil(Activity.get(activity, :downlink_rate_mbps))
 
     artifact = Activity.to_artifact_map(activity)
     assert artifact["data_rate_mb_s"] == 8.0
-    assert artifact["downlink_rate_mb_s"] == 6.0
+    refute Map.has_key?(artifact, "downlink_rate_mb_s")
     assert artifact["actual_data_rate_mb_s"] == 4.0
     assert artifact["actual_duration_s"] == 55.0
     refute Map.has_key?(artifact, "data_rate_mbps")
@@ -1373,147 +1373,6 @@ defmodule OrbitalDynamics.ActivityTest do
              timeline_id: "timeline:dl_1",
              scenario_id: "leo_1",
              spacecraft_id: "sat_1",
-             resource_id: "payload_bus",
-             resource_source_quality: "declared",
-             resource_trust_boundary: "operator_supplied",
-             resource_trust_boundary_status: "declared",
-             resource_provenance: %{"source" => "mission_database"},
-             resource_blocking_dimension: "power",
-             fuel_margin: 0.72,
-             power_margin: 0.35,
-             storage_margin: 0.42,
-             downlink_margin: 0.51,
-             battery_capacity_wh: 240.0,
-             battery_energy_used_wh: 88.0,
-             battery_energy_generated_wh: 45.0,
-             battery_state_of_charge: 0.68,
-             spacecraft_available: true,
-             payload_available: false,
-             antenna_available: true,
-             degraded: true,
-             mode: "payload_safe",
-             incompatible_activity_types: ["observe"],
-             suppressed_activity_types: ["downlink"],
-             collection_id: "collection_alpha",
-             product_id: "image_alpha_1",
-             product_ids: ["image_alpha_1", "image_alpha_2"],
-             payload_id: "camera_a",
-             instrument_id: "wide_field",
-             target_priority: 4.5,
-             target_priority_source: "operator_objective",
-             target_priority_objective_ids: ["latency:collection_alpha"],
-             target_priority_objective_type: "collection_latency",
-             contact_success: false,
-             contact_result: "carrier_lock_lost",
-             contact_success_factor: 0.25,
-             contact_success_factor_source: "provider_feedback",
-             command_success: true,
-             command_result: "accepted",
-             command_success_factor: 0.9,
-             command_success_factor_source: "operator_review",
-             observation_success: true,
-             observation_result: "usable",
-             observation_success_factor: 0.8,
-             observation_success_factor_source: "image_quality_review",
-             image_quality_score: 0.84,
-             image_quality_status: "usable",
-             image_quality_source: "provider_observation_review",
-             cloud_cover_fraction: 0.18,
-             blur_score: 0.06,
-             maneuver_success: false,
-             maneuver_result: "delta_v_shortfall",
-             maneuver_success_factor: 0.4,
-             maneuver_success_factor_source: "maneuver_review",
-             feedback_weight: 0.7,
-             feedback_weight_source: "operator_weight",
-             data_volume_mb: 120.0,
-             planned_data_volume_mb: 120.0,
-             planned_volume_mb: 120.0,
-             actual_data_volume_mb: 90.0,
-             actual_volume_mb: 90.0,
-             estimated_data_volume_mb: 110.0,
-             estimated_storage_mb: 115.0,
-             estimated_downlink_mb: 118.0,
-             required_downlink_mb: 140.0,
-             target_data_volume_mb: 140.0,
-             min_downlink_mb: 100.0,
-             selected_data_volume_mb: 90.0,
-             selected_data_volume_shortfall_mb: 50.0,
-             downlink_requirement_status: "shortfall",
-             downlink_completion_sources: ["provider.collection:collection_alpha"],
-             collection_ends_at_s: 360.0,
-             planned_delivery_at_s: 540.0,
-             actual_delivery_at_s: 550.0,
-             max_latency_s: 240.0,
-             planned_latency_s: 180.0,
-             actual_latency_s: 190.0,
-             planned_estimated_throughput_mb: 118.0,
-             actual_throughput_mb: 96.0,
-             link_protocol: "space_packet",
-             frequency_band: "x_band",
-             modulation: "qpsk",
-             coding_scheme: "ldpc",
-             polarization: "rhcp",
-             data_rate_mbps: 64.0,
-             downlink_rate_mbps: 48.0,
-             data_rate_mb_s: 8.0,
-             downlink_rate_mb_s: 6.0,
-             actual_data_rate_mbps: 32.0,
-             actual_downlink_rate_mbps: 28.0,
-             actual_data_rate_mb_s: 4.0,
-             actual_downlink_rate_mb_s: 3.5,
-             delivered_rate_mbps: 24.0,
-             received_rate_mbps: 20.0,
-             delivered_rate_mb_s: 3.0,
-             received_rate_mb_s: 2.5,
-             actual_duration_s: 55.0,
-             actual_contact_duration_s: 54.0,
-             contact_duration_s: 60.0,
-             link_margin_db: 3.5,
-             snr_db: 12.0,
-             eb_no_db: 9.0,
-             bit_error_rate: 1.0e-6,
-             packet_loss_rate: 0.01,
-             frame_loss_rate: 0.02,
-             carrier_lock: true,
-             symbol_lock: true,
-             link_quality_status: "nominal",
-             pointing_mode: "target_track",
-             pointing_target_id: "target_a",
-             boresight_axis: "+Z",
-             off_nadir_angle_deg: 12.5,
-             slew_angle_deg: 5.0,
-             slew_rate_deg_s: 0.25,
-             pointing_error_deg: 0.05,
-             pointing_status: "declared",
-             pointing_model: "operator_supplied",
-             pointing_source: "mission_database",
-             pointing_confidence: 0.9,
-             thermal_zone_id: "payload_bus",
-             temperature_c: 18.5,
-             planned_temperature_c: 19.0,
-             actual_temperature_c: 21.0,
-             min_operating_temperature_c: -5.0,
-             max_operating_temperature_c: 40.0,
-             thermal_margin_c: 19.0,
-             thermal_status: "nominal",
-             thermal_model: "operator_supplied",
-             thermal_source: "mission_database",
-             thermal_confidence: 0.8,
-             eclipse_overlap_fraction: 0.35,
-             eclipse_overlap_s: 21.0,
-             lighting_condition: "partial_eclipse",
-             lighting_condition_detail: "mixed_lighting",
-             lighting_condition_model: "sampled_eclipse_overlap_tag",
-             lighting_detail_model: "sampled_eclipse_overlap_fraction_tag",
-             lighting_confidence: "bounded_by_sampled_eclipse_overlap",
-             command_window_id: "command_window:dl_1",
-             command_window_type: "downlink_command_context",
-             command_window: %{
-               "id" => "command_window:dl_1",
-               "type" => "downlink_command_context",
-               "provider" => "cadence"
-             },
              dependencies: ["cmd_ready"],
              dependency_activity_ids: ["cmd_ready"],
              dependency_timeline_ids: ["timeline:cmd_ready"],
@@ -1535,7 +1394,146 @@ defmodule OrbitalDynamics.ActivityTest do
              execution_uncertainty: %{"timing_3sigma_s" => 2.0},
              provenance: %{"source" => "candidate_refresh.v1"},
              metadata: %{"source" => "provider_row"},
-             allow_overlap?: false
+             allow_overlap?: false,
+             resource: %{
+               resource_id: "payload_bus",
+               resource_source_quality: "declared",
+               resource_trust_boundary: "operator_supplied",
+               resource_trust_boundary_status: "declared",
+               resource_provenance: %{"source" => "mission_database"},
+               resource_blocking_dimension: "power",
+               fuel_margin: 0.72,
+               power_margin: 0.35,
+               storage_margin: 0.42,
+               downlink_margin: 0.51,
+               battery_capacity_wh: 240.0,
+               battery_energy_used_wh: 88.0,
+               battery_energy_generated_wh: 45.0,
+               battery_state_of_charge: 0.68,
+               spacecraft_available: true,
+               payload_available: false,
+               antenna_available: true,
+               degraded: true,
+               mode: "payload_safe",
+               incompatible_activity_types: ["observe"],
+               suppressed_activity_types: ["downlink"]
+             },
+             observation: %{
+               collection_id: "collection_alpha",
+               product_id: "image_alpha_1",
+               product_ids: ["image_alpha_1", "image_alpha_2"],
+               payload_id: "camera_a",
+               instrument_id: "wide_field",
+               target_priority: 4.5,
+               target_priority_source: "operator_objective",
+               target_priority_objective_ids: ["latency:collection_alpha"],
+               target_priority_objective_type: "collection_latency",
+               contact_success: false,
+               contact_result: "carrier_lock_lost",
+               contact_success_factor: 0.25,
+               contact_success_factor_source: "provider_feedback",
+               command_success: true,
+               command_result: "accepted",
+               command_success_factor: 0.9,
+               command_success_factor_source: "operator_review",
+               observation_success: true,
+               observation_result: "usable",
+               observation_success_factor: 0.8,
+               observation_success_factor_source: "image_quality_review",
+               image_quality_score: 0.84,
+               image_quality_status: "usable",
+               image_quality_source: "provider_observation_review",
+               cloud_cover_fraction: 0.18,
+               blur_score: 0.06,
+               maneuver_success: false,
+               maneuver_result: "delta_v_shortfall",
+               maneuver_success_factor: 0.4,
+               maneuver_success_factor_source: "maneuver_review",
+               feedback_weight: 0.7,
+               feedback_weight_source: "operator_weight"
+             },
+             link: %{
+               data_volume_mb: 120.0,
+               planned_data_volume_mb: 120.0,
+               actual_data_volume_mb: 90.0,
+               estimated_data_volume_mb: 110.0,
+               estimated_storage_mb: 115.0,
+               estimated_downlink_mb: 118.0,
+               required_downlink_mb: 140.0,
+               min_downlink_mb: 100.0,
+               selected_downlink_mb: 90.0,
+               selected_downlink_shortfall_mb: 50.0,
+               downlink_requirement_status: "shortfall",
+               downlink_completion_sources: ["provider.collection:collection_alpha"],
+               collection_ends_at_s: 360.0,
+               planned_delivery_at_s: 540.0,
+               actual_delivery_at_s: 550.0,
+               max_latency_s: 240.0,
+               planned_latency_s: 180.0,
+               actual_latency_s: 190.0,
+               planned_estimated_throughput_mb: 118.0,
+               actual_throughput_mb: 96.0,
+               link_protocol: "space_packet",
+               frequency_band: "x_band",
+               modulation: "qpsk",
+               coding_scheme: "ldpc",
+               polarization: "rhcp",
+               data_rate_mbps: 64.0,
+               data_rate_mb_s: 8.0,
+               actual_data_rate_mbps: 32.0,
+               actual_data_rate_mb_s: 4.0,
+               actual_duration_s: 55.0,
+               contact_duration_s: 60.0,
+               link_margin_db: 3.5,
+               snr_db: 12.0,
+               eb_no_db: 9.0,
+               bit_error_rate: 1.0e-6,
+               packet_loss_rate: 0.01,
+               frame_loss_rate: 0.02,
+               carrier_lock: true,
+               symbol_lock: true,
+               link_quality_status: "nominal"
+             },
+             thermal_pointing: %{
+               pointing_mode: "target_track",
+               pointing_target_id: "target_a",
+               boresight_axis: "+Z",
+               off_nadir_angle_deg: 12.5,
+               slew_angle_deg: 5.0,
+               slew_rate_deg_s: 0.25,
+               pointing_error_deg: 0.05,
+               pointing_status: "declared",
+               pointing_model: "operator_supplied",
+               pointing_source: "mission_database",
+               pointing_confidence: 0.9,
+               thermal_zone_id: "payload_bus",
+               temperature_c: 18.5,
+               planned_temperature_c: 19.0,
+               actual_temperature_c: 21.0,
+               min_operating_temperature_c: -5.0,
+               max_operating_temperature_c: 40.0,
+               thermal_margin_c: 19.0,
+               thermal_status: "nominal",
+               thermal_model: "operator_supplied",
+               thermal_source: "mission_database",
+               thermal_confidence: 0.8,
+               eclipse_overlap_fraction: 0.35,
+               eclipse_overlap_s: 21.0,
+               lighting_condition: "partial_eclipse",
+               lighting_condition_detail: "mixed_lighting",
+               lighting_condition_model: "sampled_eclipse_overlap_tag",
+               lighting_detail_model: "sampled_eclipse_overlap_fraction_tag",
+               lighting_confidence: "bounded_by_sampled_eclipse_overlap"
+             },
+             contact: %{
+               command_window_id: "command_window:dl_1",
+               command_window_type: "downlink_command_context",
+               command_window: %{
+                 "id" => "command_window:dl_1",
+                 "type" => "downlink_command_context",
+                 "provider" => "cadence"
+               }
+             }
            } = activity
 
     assert Activity.to_artifact_map(activity)["timeline_id"] == "timeline:dl_1"
@@ -1571,28 +1569,28 @@ defmodule OrbitalDynamics.ActivityTest do
     assert Activity.to_artifact_map(activity)["feedback_weight"] == 0.7
 
     assert Activity.to_artifact_map(activity)["data_volume_mb"] == 120.0
-    assert Activity.to_artifact_map(activity)["target_data_volume_mb"] == 140.0
-    assert Activity.to_artifact_map(activity)["selected_data_volume_mb"] == 90.0
-    assert Activity.to_artifact_map(activity)["selected_data_volume_shortfall_mb"] == 50.0
+    refute Map.has_key?(Activity.to_artifact_map(activity), "target_data_volume_mb")
+    refute Map.has_key?(Activity.to_artifact_map(activity), "selected_data_volume_mb")
+    refute Map.has_key?(Activity.to_artifact_map(activity), "selected_data_volume_shortfall_mb")
     assert Activity.to_artifact_map(activity)["downlink_requirement_status"] == "shortfall"
     assert Activity.to_artifact_map(activity)["actual_data_volume_mb"] == 90.0
     assert Activity.to_artifact_map(activity)["planned_estimated_throughput_mb"] == 118.0
     assert Activity.to_artifact_map(activity)["actual_throughput_mb"] == 96.0
     assert Activity.to_artifact_map(activity)["frequency_band"] == "x_band"
     assert Activity.to_artifact_map(activity)["data_rate_mbps"] == 64.0
-    assert Activity.to_artifact_map(activity)["downlink_rate_mbps"] == 48.0
+    refute Map.has_key?(Activity.to_artifact_map(activity), "downlink_rate_mbps")
     assert Activity.to_artifact_map(activity)["data_rate_mb_s"] == 8.0
-    assert Activity.to_artifact_map(activity)["downlink_rate_mb_s"] == 6.0
+    refute Map.has_key?(Activity.to_artifact_map(activity), "downlink_rate_mb_s")
     assert Activity.to_artifact_map(activity)["actual_data_rate_mbps"] == 32.0
-    assert Activity.to_artifact_map(activity)["actual_downlink_rate_mbps"] == 28.0
+    refute Map.has_key?(Activity.to_artifact_map(activity), "actual_downlink_rate_mbps")
     assert Activity.to_artifact_map(activity)["actual_data_rate_mb_s"] == 4.0
-    assert Activity.to_artifact_map(activity)["actual_downlink_rate_mb_s"] == 3.5
-    assert Activity.to_artifact_map(activity)["delivered_rate_mbps"] == 24.0
-    assert Activity.to_artifact_map(activity)["received_rate_mbps"] == 20.0
-    assert Activity.to_artifact_map(activity)["delivered_rate_mb_s"] == 3.0
-    assert Activity.to_artifact_map(activity)["received_rate_mb_s"] == 2.5
+    refute Map.has_key?(Activity.to_artifact_map(activity), "actual_downlink_rate_mb_s")
+    refute Map.has_key?(Activity.to_artifact_map(activity), "delivered_rate_mbps")
+    refute Map.has_key?(Activity.to_artifact_map(activity), "received_rate_mbps")
+    refute Map.has_key?(Activity.to_artifact_map(activity), "delivered_rate_mb_s")
+    refute Map.has_key?(Activity.to_artifact_map(activity), "received_rate_mb_s")
     assert Activity.to_artifact_map(activity)["actual_duration_s"] == 55.0
-    assert Activity.to_artifact_map(activity)["actual_contact_duration_s"] == 54.0
+    refute Map.has_key?(Activity.to_artifact_map(activity), "actual_contact_duration_s")
     assert Activity.to_artifact_map(activity)["contact_duration_s"] == 60.0
     assert Activity.to_artifact_map(activity)["link_margin_db"] == 3.5
     assert Activity.to_artifact_map(activity)["eb_no_db"] == 9.0
@@ -1707,9 +1705,9 @@ defmodule OrbitalDynamics.ActivityTest do
     assert normalized["activity_context"]["data_volume_mb"] == 120.0
     assert normalized["activity_context"]["planned_data_volume_mb"] == 120.0
     assert normalized["activity_context"]["actual_data_volume_mb"] == 90.0
-    assert normalized["activity_context"]["target_data_volume_mb"] == 140.0
-    assert normalized["activity_context"]["selected_data_volume_mb"] == 90.0
-    assert normalized["activity_context"]["selected_data_volume_shortfall_mb"] == 50.0
+    refute Map.has_key?(normalized["activity_context"], "target_data_volume_mb")
+    refute Map.has_key?(normalized["activity_context"], "selected_data_volume_mb")
+    refute Map.has_key?(normalized["activity_context"], "selected_data_volume_shortfall_mb")
     assert normalized["activity_context"]["downlink_requirement_status"] == "shortfall"
 
     assert normalized["activity_context"]["downlink_completion_sources"] == [
@@ -1735,19 +1733,19 @@ defmodule OrbitalDynamics.ActivityTest do
     assert normalized["activity_context"]["coding_scheme"] == "ldpc"
     assert normalized["activity_context"]["polarization"] == "rhcp"
     assert normalized["activity_context"]["data_rate_mbps"] == 64.0
-    assert normalized["activity_context"]["downlink_rate_mbps"] == 48.0
+    refute Map.has_key?(normalized["activity_context"], "downlink_rate_mbps")
     assert normalized["activity_context"]["data_rate_mb_s"] == 8.0
-    assert normalized["activity_context"]["downlink_rate_mb_s"] == 6.0
+    refute Map.has_key?(normalized["activity_context"], "downlink_rate_mb_s")
     assert normalized["activity_context"]["actual_data_rate_mbps"] == 32.0
-    assert normalized["activity_context"]["actual_downlink_rate_mbps"] == 28.0
+    refute Map.has_key?(normalized["activity_context"], "actual_downlink_rate_mbps")
     assert normalized["activity_context"]["actual_data_rate_mb_s"] == 4.0
-    assert normalized["activity_context"]["actual_downlink_rate_mb_s"] == 3.5
-    assert normalized["activity_context"]["delivered_rate_mbps"] == 24.0
-    assert normalized["activity_context"]["received_rate_mbps"] == 20.0
-    assert normalized["activity_context"]["delivered_rate_mb_s"] == 3.0
-    assert normalized["activity_context"]["received_rate_mb_s"] == 2.5
+    refute Map.has_key?(normalized["activity_context"], "actual_downlink_rate_mb_s")
+    refute Map.has_key?(normalized["activity_context"], "delivered_rate_mbps")
+    refute Map.has_key?(normalized["activity_context"], "received_rate_mbps")
+    refute Map.has_key?(normalized["activity_context"], "delivered_rate_mb_s")
+    refute Map.has_key?(normalized["activity_context"], "received_rate_mb_s")
     assert normalized["activity_context"]["actual_duration_s"] == 55.0
-    assert normalized["activity_context"]["actual_contact_duration_s"] == 54.0
+    refute Map.has_key?(normalized["activity_context"], "actual_contact_duration_s")
     assert normalized["activity_context"]["contact_duration_s"] == 60.0
     assert normalized["activity_context"]["link_margin_db"] == 3.5
     assert normalized["activity_context"]["snr_db"] == 12.0
@@ -1800,8 +1798,8 @@ defmodule OrbitalDynamics.ActivityTest do
         "command_window_ref" => "command_window:cmd_1"
       })
 
-    assert activity.command_window_id == "command_window:cmd_1"
-    assert activity.command_window_type == "uplink_window"
+    assert Activity.get(activity, :command_window_id) == "command_window:cmd_1"
+    assert Activity.get(activity, :command_window_type) == "uplink_window"
     assert Activity.to_artifact_map(activity)["command_window_id"] == "command_window:cmd_1"
     assert Activity.to_artifact_map(activity)["command_window_type"] == "uplink_window"
   end
@@ -1825,7 +1823,7 @@ defmodule OrbitalDynamics.ActivityTest do
           field => "#{40 + index}.5"
         })
 
-      assert activity.battery_energy_generated_wh == 40 + index + 0.5
+      assert Activity.get(activity, :battery_energy_generated_wh) == 40 + index + 0.5
       assert Activity.to_artifact_map(activity)["battery_energy_generated_wh"] == 40 + index + 0.5
 
       refute Map.has_key?(Activity.to_artifact_map(activity), field) and
