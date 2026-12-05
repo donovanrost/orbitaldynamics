@@ -27,6 +27,7 @@ defmodule OrbitalDynamics.ArtifactSpec.C5cEquivalenceTest do
   @specs [
     {"command_window_report.v1", OrbitalDynamics.Communications.CommandWindow.ReportSpec},
     {"contact_filter_report.v1", OrbitalDynamics.Communications.ContactFilter.ReportSpec},
+    {"downlink_link_budget.v1", OrbitalDynamics.Communications.DownlinkLinkBudget.Spec},
     {"provider_counteroffer_import_readiness_summary.v1",
      OrbitalDynamics.Communications.StationCalendar.ProviderCounterofferImportReadinessSummarySpec},
     {"provider_counteroffer_plan_impact_summary.v1",
@@ -38,6 +39,18 @@ defmodule OrbitalDynamics.ArtifactSpec.C5cEquivalenceTest do
     {"relay_data_path_summary.v1",
      OrbitalDynamics.Communications.LinkCapacity.RelayDataPathSummarySpec}
   ]
+
+  # Artifacts the corpus starts from: a checked-in `<name>.base.json` when study_results holds no
+  # real instance, else every instance found in study_results.
+  defp base_artifacts(name, spec) do
+    base_file = Path.join(@fixtures, "#{name}.base.json")
+
+    if File.exists?(base_file) do
+      base_file |> File.read!() |> JSON.decode!()
+    else
+      Equivalence.find_artifacts(@study_results, &Equivalence.matches?(&1, spec))
+    end
+  end
 
   for {name, spec} <- @specs do
     test "#{name}: derived schema equals the checked-in schema file" do
@@ -51,7 +64,7 @@ defmodule OrbitalDynamics.ArtifactSpec.C5cEquivalenceTest do
     test "#{name}: the aggregate catalogue agrees with the spec itself" do
       name = unquote(name)
       spec = unquote(spec)
-      artifacts = Equivalence.find_artifacts(@study_results, &Equivalence.matches?(&1, spec))
+      artifacts = base_artifacts(name, spec)
       assert artifacts != []
 
       for artifact <- artifacts do
@@ -62,7 +75,7 @@ defmodule OrbitalDynamics.ArtifactSpec.C5cEquivalenceTest do
     test "#{name}: validator agrees with the recorded old validator" do
       name = unquote(name)
       spec = unquote(spec)
-      artifacts = Equivalence.find_artifacts(@study_results, &Equivalence.matches?(&1, spec))
+      artifacts = base_artifacts(name, spec)
       assert artifacts != []
 
       corpus = Equivalence.corpus(spec, artifacts)

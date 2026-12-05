@@ -14,14 +14,28 @@ alias Orbital.Artifact.Spec.Equivalence
 spec = Module.concat([spec_name])
 root = Path.expand("../../..", __DIR__)
 rev = "861a71cbb"
-path = "packages/orbital_dynamics/lib/orbital_dynamics/contracts/#{file}"
+path =
+  if String.starts_with?(file, "packages/"),
+    do: file,
+    else: "packages/orbital_dynamics/lib/orbital_dynamics/contracts/#{file}"
 
 {source, 0} = System.cmd("git", ["show", "#{rev}:#{path}"], cd: root)
 [_, old_name] = Regex.run(~r/defmodule ([\w.]+) do/, source)
 legacy = "Legacy." <> List.last(String.split(old_name, "."))
-source |> String.replace(old_name, legacy) |> Code.compile_string()
+source
+|> then(&Regex.replace(~r/#{Regex.escape(old_name)}(?![A-Za-z0-9_])/, &1, legacy))
+|> Code.compile_string()
 
-artifacts = Equivalence.find_artifacts("study_results", &Equivalence.matches?(&1, spec))
+base_file = "test/fixtures/equivalence/#{name}.base.json"
+
+artifacts =
+  if File.exists?(base_file) do
+    # No (valid) instance in study_results: the base artifacts are checked in.
+    base_file |> File.read!() |> JSON.decode!()
+  else
+    Equivalence.find_artifacts("study_results", &Equivalence.matches?(&1, spec))
+  end
+
 corpus = Equivalence.corpus(spec, artifacts)
 out = "test/fixtures/equivalence/#{name}.json"
 
