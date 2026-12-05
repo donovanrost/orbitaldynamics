@@ -94,9 +94,119 @@ defmodule OrbitalDynamics.Activity.PlannedActivitySpec do
     field :schema_contract, :string
   end
 
-  # Transitional bridge (SPEC_GUIDE, "Bridging"): the cross-field, replay and nested-contract
-  # checks still live in the hand-written validator. Primitive field checks are derived above
-  # and run first, so this only runs on artifacts that pass them.
-  def semantic_checks(artifact, path),
-    do: OrbitalDynamics.Contracts.PlannedActivityContracts.validate_semantics([], path, artifact)
+  import Orbital.Artifact.PrimitiveValidation,
+    only: [
+      error: 2,
+      expect_field_equals: 6,
+      expect_one_of: 5,
+      expect_optional_type: 5,
+      expect_type: 5,
+      require_fields: 4,
+      validate_interval: 3
+    ]
+
+  import Orbital.Artifact.StableIdValidation, only: [validate_stable_ids: 4]
+
+  @contact_directions ["downlink", "uplink", "command", "tracking", "health_check"]
+
+  # Cross-field checks only: types, required fields, ranges and enums are derived above.
+  def semantic_checks(activity, path) do
+    []
+    |> require_activity_type_alias(path, activity)
+    |> validate_stable_ids(path, activity, ["target_id"])
+    |> validate_interval(path, activity)
+    |> validate_activity_type(path, activity)
+    |> validate_timeline_identity(path, activity)
+    |> OrbitalDynamics.Contracts.ExecutionMetricContracts.validate_optional_execution_uncertainty(
+      path,
+      activity,
+      "execution_uncertainty"
+    )
+  end
+
+  defp validate_timeline_identity(
+         issues,
+         path,
+         %{"timeline_identity" => %{} = identity} = activity
+       ) do
+    identity_path = path <> ".timeline_identity"
+
+    issues
+    |> validate_stable_ids(identity_path, identity, ["subject_id"])
+    |> expect_field_equals(
+      identity_path,
+      identity,
+      "activity_id",
+      activity["id"],
+      "must match activity id"
+    )
+    |> expect_field_equals(
+      identity_path,
+      identity,
+      "scenario_id",
+      activity["scenario_id"],
+      "must match activity scenario_id"
+    )
+    |> expect_field_equals(
+      identity_path,
+      identity,
+      "source_window_id",
+      activity["source_window_id"],
+      "must match activity source_window_id"
+    )
+    |> expect_field_equals(
+      identity_path,
+      identity,
+      "activity_type",
+      effective_activity_type(activity),
+      "must match activity type"
+    )
+  end
+
+  defp validate_timeline_identity(issues, _path, _activity), do: issues
+
+  defp require_activity_type_alias(issues, path, activity) do
+    if effective_activity_type(activity),
+      do: issues,
+      else: [error(path, "must include type or activity_type") | issues]
+  end
+
+  defp validate_activity_type(issues, path, activity) do
+    case effective_activity_type(activity) do
+      "observe" ->
+        require_fields(issues, path, activity, ["target_id"])
+
+      "downlink" ->
+        issues
+        |> require_fields(path, activity, ["ground_station_id"])
+        |> expect_one_of(path, activity, "direction", @contact_directions)
+        |> expect_type(path, activity, "source_window", :map)
+        |> expect_type(path, activity, "cadence_import", :map)
+        |> validate_stable_ids(path, activity, ["station_reservation_id"])
+        |> expect_optional_type(path, activity, "station_contention_status", :binary)
+        |> expect_optional_type(path, activity, "station_reserved_by", :binary)
+        |> expect_optional_type(path, activity, "station_reservation_status", :binary)
+        |> validate_cadence_import(path, activity["cadence_import"])
+
+      _type ->
+        issues
+    end
+  end
+
+  defp validate_cadence_import(issues, path, %{} = cadence_import) do
+    path = path <> ".cadence_import"
+
+    issues
+    |> require_fields(path, cadence_import, ["external_id", "activity_type"])
+    |> validate_stable_ids(path, cadence_import, ["external_id"])
+  end
+
+  defp validate_cadence_import(issues, _path, _cadence_import), do: issues
+
+  defp effective_activity_type(activity) do
+    Enum.find_value(["type", "activity_type"], fn key ->
+      value = activity[key]
+      if is_binary(value) and String.trim(value) != "", do: value
+    end)
+  end
 end

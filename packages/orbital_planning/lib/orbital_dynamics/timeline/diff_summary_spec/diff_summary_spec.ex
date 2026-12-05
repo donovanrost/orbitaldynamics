@@ -83,7 +83,7 @@ defmodule OrbitalDynamics.Timeline.DiffSummarySpec do
   # and run first, so this only runs on artifacts that pass them.
   def semantic_checks(artifact, path),
     do:
-      OrbitalDynamics.Contracts.TimelineDiffSummaryContracts.validate(
+      OrbitalDynamics.Timeline.DiffSummarySpec.Checks.validate(
         [],
         path,
         artifact,

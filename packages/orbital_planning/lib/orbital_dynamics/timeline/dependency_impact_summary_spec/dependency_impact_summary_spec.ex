@@ -77,7 +77,7 @@ defmodule OrbitalDynamics.Timeline.DependencyImpactSummarySpec do
   # and run first, so this only runs on artifacts that pass them.
   def semantic_checks(artifact, path),
     do:
-      OrbitalDynamics.Contracts.TimelineDependencyImpactSummaryContracts.validate(
+      OrbitalDynamics.Timeline.DependencyImpactSummarySpec.Checks.validate(
         [],
         path,
         artifact,

@@ -100,7 +100,7 @@ defmodule OrbitalDynamics.Policy.PolicyDecisionSpec do
   # and run first, so this only runs on artifacts that pass them.
   def semantic_checks(artifact, path),
     do:
-      OrbitalDynamics.Contracts.PolicyDecisionContracts.validate(
+      OrbitalDynamics.Policy.PolicyDecisionSpec.Checks.validate(
         [],
         path,
         artifact,

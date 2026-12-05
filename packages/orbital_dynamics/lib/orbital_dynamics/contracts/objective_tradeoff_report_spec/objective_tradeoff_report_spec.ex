@@ -10,10 +10,11 @@ defmodule OrbitalDynamics.CampaignPlanner.ObjectiveTradeoffReportSpec do
   schema_contract_field()
 
   field :model,
-        enum(
-          {OrbitalDynamics.Contracts.CampaignObjectiveReportContracts,
-           :objective_tradeoff_report_models, []}
-        ),
+        enum([
+          "ranked_timeline_score_term_tradeoffs",
+          "repair_score_term_tradeoffs",
+          "strategy_branch_score_term_tradeoffs"
+        ]),
         required: true
 
   field :objective, :string, required: true
@@ -41,11 +42,9 @@ defmodule OrbitalDynamics.CampaignPlanner.ObjectiveTradeoffReportSpec do
 
   field :policy, :map, schema: %{"additionalProperties" => true}
 
-  # Transitional bridge (SPEC_GUIDE, "Bridging"): cross-field and replay checks stay in the
-  # hand-written validator; primitive field checks are derived above and run first.
   def semantic_checks(artifact, path),
     do:
-      OrbitalDynamics.Contracts.CampaignObjectiveReportContracts.validate_objective_tradeoff_report(
+      OrbitalDynamics.CampaignPlanner.ObjectiveTradeoffReportSpec.Checks.validate(
         [],
         path,
         artifact

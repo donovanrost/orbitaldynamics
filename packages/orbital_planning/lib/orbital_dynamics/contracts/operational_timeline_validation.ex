@@ -8,7 +8,7 @@ defmodule OrbitalDynamics.Contracts.OperationalTimelineValidation do
   def validate_report(issues, path, report) do
     issues
     |> require_fields(path, report, required_fields())
-    |> OrbitalDynamics.Contracts.OperationalTimelineReportContracts.validate(
+    |> OrbitalDynamics.Timeline.OperationalTimelineReportSpec.Checks.validate(
       path,
       report,
       timeline_report_model_limits(),

@@ -36,7 +36,7 @@ defmodule OrbitalDynamics.ManeuverReview.RecommendationSpec do
   # and run first, so this only runs on artifacts that pass them.
   def semantic_checks(artifact, path),
     do:
-      OrbitalDynamics.Contracts.ManeuverRecommendationContracts.validate(
+      OrbitalDynamics.ManeuverReview.RecommendationSpec.Checks.validate(
         [],
         path,
         artifact,

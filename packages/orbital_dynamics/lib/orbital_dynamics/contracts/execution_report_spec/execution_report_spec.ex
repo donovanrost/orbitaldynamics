@@ -7,11 +7,12 @@ defmodule OrbitalDynamics.OperatorReview.ExecutionReportSpec do
     version: 1,
     nested_contracts: []
 
-  alias OrbitalDynamics.Contracts.ExecutionReportContracts
-
   schema_contract_field()
   field :study_id, :stable_id, required: true
-  field :status, enum({ExecutionReportContracts, :statuses, []}), required: true
+
+  field :status, enum({OrbitalDynamics.OperatorReview.ExecutionReportSpec.Checks, :statuses, []}),
+    required: true
+
   field :execution_mode, :string, required: true
   field :scenario_count, :integer, required: true, min: 0
   field :completed_scenario_count, :integer, required: true, min: 0
@@ -55,5 +56,10 @@ defmodule OrbitalDynamics.OperatorReview.ExecutionReportSpec do
   field :node_distribution, :map
 
   def semantic_checks(artifact, path),
-    do: ExecutionReportContracts.validate_semantics([], path, artifact)
+    do:
+      OrbitalDynamics.OperatorReview.ExecutionReportSpec.Checks.validate_semantics(
+        [],
+        path,
+        artifact
+      )
 end

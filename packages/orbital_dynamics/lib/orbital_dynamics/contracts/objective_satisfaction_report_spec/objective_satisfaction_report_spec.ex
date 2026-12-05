@@ -53,11 +53,9 @@ defmodule OrbitalDynamics.CampaignPlanner.ObjectiveSatisfactionReportSpec do
           {:source, {OrbitalDynamics.CampaignPlanner, :objective_satisfaction_model_limits, []}},
         const_message: "must match objective satisfaction model limits"
 
-  # Transitional bridge (SPEC_GUIDE, "Bridging"): cross-field and replay checks stay in the
-  # hand-written validator; primitive field checks are derived above and run first.
   def semantic_checks(artifact, path),
     do:
-      OrbitalDynamics.Contracts.CampaignObjectiveReportContracts.validate_objective_satisfaction_report(
+      OrbitalDynamics.CampaignPlanner.ObjectiveSatisfactionReportSpec.Checks.validate(
         [],
         path,
         artifact

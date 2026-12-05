@@ -141,5 +141,10 @@ defmodule OrbitalDynamics.CampaignPlanner.PlanSearchTraceSpec do
   # hand-written validator; primitive field checks are derived above and run first.
   def semantic_checks(artifact, path),
     do:
-      OrbitalDynamics.Contracts.CampaignPlanSearchContracts.validate_trace([], path, artifact, [])
+      OrbitalDynamics.CampaignPlanner.PlanSearchTraceSpec.Checks.validate_trace(
+        [],
+        path,
+        artifact,
+        []
+      )
 end

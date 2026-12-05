@@ -4,7 +4,7 @@ defmodule OrbitalDynamics.Schema.StudyManifest.FieldReferenceSpec do
   the flat reference of every `study_manifest.v1` field.
 
   Shapes are derived. The row-integrity, top-level-required and supported-vocabulary checks
-  are bridged to `OrbitalDynamics.Contracts.ManifestFieldReferenceContracts` (C5a bridge,
+  are in `FieldReferenceSpec.Checks` (was the C5a bridge,
   see refactor/nodes/C5a.md).
   """
 
@@ -69,5 +69,6 @@ defmodule OrbitalDynamics.Schema.StudyManifest.FieldReferenceSpec do
   field :identity_policy, :map
 
   def semantic_checks(artifact, path),
-    do: OrbitalDynamics.Contracts.ManifestFieldReferenceContracts.validate([], path, artifact)
+    do:
+      OrbitalDynamics.Schema.StudyManifest.FieldReferenceSpec.Checks.validate([], path, artifact)
 end

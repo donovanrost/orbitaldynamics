@@ -313,11 +313,11 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateRefreshSpec do
   # Required-field and type checks are derived, so it is given no required fields.
   def semantic_checks(artifact, _path),
     do:
-      OrbitalDynamics.Contracts.CandidateRefreshContracts.validate(
+      OrbitalDynamics.CandidateRefresh.CandidateRefreshSpec.Checks.validate(
         [],
         artifact,
         [],
-        &OrbitalDynamics.Contracts.ContactAllocationValidation.validate_optional_report/2,
-        &OrbitalDynamics.Contracts.CandidateRejectionValidation.validate_optional_report/3
+        &OrbitalDynamics.Communications.ContactAllocation.Checks.validate_optional_report/2,
+        &OrbitalDynamics.CandidateRefresh.CandidateRejectionReportSpec.Checks.validate_optional_report/3
       )
 end

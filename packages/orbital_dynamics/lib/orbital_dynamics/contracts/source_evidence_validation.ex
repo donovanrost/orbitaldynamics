@@ -52,7 +52,7 @@ defmodule OrbitalDynamics.Contracts.SourceEvidenceValidation do
       issues,
       path,
       row,
-      OrbitalDynamics.Contracts.ExecutionReportContracts.statuses()
+      OrbitalDynamics.OperatorReview.ExecutionReportSpec.Checks.statuses()
     )
   end
 end

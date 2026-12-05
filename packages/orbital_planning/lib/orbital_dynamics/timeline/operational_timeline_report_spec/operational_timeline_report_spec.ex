@@ -70,7 +70,7 @@ defmodule OrbitalDynamics.Timeline.OperationalTimelineReportSpec do
   # and run first, so this only runs on artifacts that pass them.
   def semantic_checks(artifact, path),
     do:
-      OrbitalDynamics.Contracts.OperationalTimelineReportContracts.validate(
+      OrbitalDynamics.Timeline.OperationalTimelineReportSpec.Checks.validate(
         [],
         path,
         artifact,

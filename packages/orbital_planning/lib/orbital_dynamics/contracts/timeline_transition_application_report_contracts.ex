@@ -85,7 +85,7 @@ defmodule OrbitalDynamics.Contracts.TimelineTransitionApplicationReportContracts
     |> expect_type(path, report, "applications", :list)
     |> expect_type(path, report, "assumptions", :map)
     |> expect_optional_type(path, report, "timeline_revision", :map)
-    |> OrbitalDynamics.Contracts.TimelineRevisionContracts.validate_optional(
+    |> OrbitalDynamics.Timeline.RevisionSpec.Checks.validate_optional(
       path <> ".timeline_revision",
       Map.get(report, "timeline_revision")
     )
@@ -100,7 +100,7 @@ defmodule OrbitalDynamics.Contracts.TimelineTransitionApplicationReportContracts
       Map.get(report, "applications", []),
       application_row_validator
     )
-    |> OrbitalDynamics.Contracts.TimelineRevisionContracts.validate_row_copies(
+    |> OrbitalDynamics.Timeline.RevisionSpec.Checks.validate_row_copies(
       path,
       report,
       "applications"

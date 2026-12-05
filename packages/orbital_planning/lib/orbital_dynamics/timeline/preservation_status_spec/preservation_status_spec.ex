@@ -58,7 +58,7 @@ defmodule OrbitalDynamics.Timeline.PreservationStatusSpec do
   # and run first, so this only runs on artifacts that pass them.
   def semantic_checks(artifact, path),
     do:
-      OrbitalDynamics.Contracts.TimelinePreservationContracts.validate_status(
+      OrbitalDynamics.Timeline.PreservationChecks.validate_status(
         [],
         path,
         artifact,

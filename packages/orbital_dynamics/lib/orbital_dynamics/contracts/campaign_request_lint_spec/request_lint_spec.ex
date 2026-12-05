@@ -44,8 +44,37 @@ defmodule OrbitalDynamics.CampaignPlanner.RequestLintSpec do
     field :source, :string
   end
 
-  # Transitional bridge (SPEC_GUIDE, "Bridging"): cross-field and replay checks stay in the
-  # hand-written validator; primitive field checks are derived above and run first.
-  def semantic_checks(artifact, path),
-    do: OrbitalDynamics.Contracts.LintContracts.validate_campaign_request([], path, artifact)
+  import Orbital.Artifact.PrimitiveValidation,
+    only: [expect_field_equals: 5, expect_field_equals: 6]
+
+  # Cross-field checks only; types, required fields, enums and constants are derived above.
+  def semantic_checks(report, path) do
+    []
+    |> expect_field_equals(path, report, "error_count", length(Map.get(report, "errors", [])))
+    |> validate_status(path, report)
+  end
+
+  defp validate_status(issues, path, %{"error_count" => 0} = report),
+    do:
+      expect_field_equals(
+        issues,
+        path,
+        report,
+        "status",
+        "pass",
+        "must be pass when error_count is zero"
+      )
+
+  defp validate_status(issues, path, %{"error_count" => count} = report) when count > 0,
+    do:
+      expect_field_equals(
+        issues,
+        path,
+        report,
+        "status",
+        "fail",
+        "must be fail when error_count is positive"
+      )
+
+  defp validate_status(issues, _path, _report), do: issues
 end

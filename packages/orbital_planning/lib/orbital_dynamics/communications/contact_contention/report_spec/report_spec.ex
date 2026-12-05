@@ -274,5 +274,10 @@ defmodule OrbitalDynamics.Communications.ContactContention.ReportSpec do
   # Transitional bridge (SPEC_GUIDE "Bridging"): cross-field checks that still live in the
   # hand-written validator, moved to orbital_planning with it. Primitive checks run first.
   def semantic_checks(artifact, path),
-    do: OrbitalDynamics.Contracts.ContactReportValidation.contention_semantics([], path, artifact)
+    do:
+      OrbitalDynamics.Communications.ContactContention.Checks.contention_semantics(
+        [],
+        path,
+        artifact
+      )
 end

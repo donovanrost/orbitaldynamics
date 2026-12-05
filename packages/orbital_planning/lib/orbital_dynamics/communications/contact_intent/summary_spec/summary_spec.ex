@@ -59,13 +59,13 @@ defmodule OrbitalDynamics.Communications.ContactIntent.SummarySpec do
     field :required_capacity_fraction_source_values,
           list_of(
             enum(
-              {OrbitalDynamics.Contracts.ContactIntentSummaryContracts,
+              {OrbitalDynamics.Communications.ContactIntent.SummarySpec.Checks,
                :required_capacity_fraction_source_values, []}
             )
           ),
           const:
             {:source,
-             {OrbitalDynamics.Contracts.ContactIntentSummaryContracts,
+             {OrbitalDynamics.Communications.ContactIntent.SummarySpec.Checks,
               :required_capacity_fraction_source_values, []}},
           const_message: "must match ContactIntent required capacity fraction source values"
 
@@ -77,7 +77,7 @@ defmodule OrbitalDynamics.Communications.ContactIntent.SummarySpec do
           ),
           const:
             {:source,
-             {OrbitalDynamics.Contracts.ContactIntentSummaryContracts,
+             {OrbitalDynamics.Communications.ContactIntent.SummarySpec.Checks,
               :required_capacity_value_path_assumptions, []}},
           const_message: "must match ContactIntent required capacity value paths"
 
@@ -91,7 +91,7 @@ defmodule OrbitalDynamics.Communications.ContactIntent.SummarySpec do
           ),
           const:
             {:source,
-             {OrbitalDynamics.Contracts.ContactIntentSummaryContracts,
+             {OrbitalDynamics.Communications.ContactIntent.SummarySpec.Checks,
               :station_capacity_value_path_assumptions, []}},
           const_message: "must match ContactIntent station capacity value paths"
   end
@@ -125,5 +125,9 @@ defmodule OrbitalDynamics.Communications.ContactIntent.SummarySpec do
   # validator, moved to orbital_planning with it. Primitive checks run first (derived above).
   def semantic_checks(summary, path),
     do:
-      OrbitalDynamics.Contracts.ContactIntentSummaryContracts.validate_summary([], path, summary)
+      OrbitalDynamics.Communications.ContactIntent.SummarySpec.Checks.validate_summary(
+        [],
+        path,
+        summary
+      )
 end

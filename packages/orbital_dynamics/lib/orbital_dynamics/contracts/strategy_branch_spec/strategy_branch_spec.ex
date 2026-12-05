@@ -106,8 +106,6 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchSpec do
 
   field :resource_projection_report, :map, schema: %{"additionalProperties" => true}
 
-  # Transitional bridge (SPEC_GUIDE, "Bridging"): cross-field and replay checks stay in the
-  # hand-written validator; primitive field checks are derived above and run first.
   def semantic_checks(artifact, path),
-    do: OrbitalDynamics.Contracts.CampaignArtifactValidation.validate_branch([], path, artifact)
+    do: OrbitalDynamics.CampaignPlanner.StrategyBranchSpec.Checks.validate([], path, artifact)
 end

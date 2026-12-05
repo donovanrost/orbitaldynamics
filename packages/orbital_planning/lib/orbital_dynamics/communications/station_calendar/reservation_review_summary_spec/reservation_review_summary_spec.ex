@@ -51,7 +51,7 @@ defmodule OrbitalDynamics.Communications.StationCalendar.ReservationReviewSummar
   # hand-written validator, moved to orbital_planning with it. Primitive checks run first.
   def semantic_checks(artifact, path),
     do:
-      OrbitalDynamics.Contracts.StationReservationValidation.semantics(
+      OrbitalDynamics.Communications.StationCalendar.Checks.semantics(
         [],
         path,
         artifact,

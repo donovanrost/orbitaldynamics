@@ -16,7 +16,6 @@ defmodule OrbitalDynamics.Contracts.CampaignPlanContracts do
     CampaignPlanProposedContactContracts,
     CampaignPlanProvenanceContracts,
     CampaignPlanScoreContracts,
-    CampaignPlanSearchContracts,
     CampaignPlanTargetCommitmentContracts,
     CampaignPlanTradeoffContracts,
     CampaignPlanWarningContracts
@@ -157,7 +156,7 @@ defmodule OrbitalDynamics.Contracts.CampaignPlanContracts do
     |> call(callbacks, :validate_optional_contact_filter_report, [
       Map.get(artifact, "contact_filter_report")
     ])
-    |> CampaignPlanSearchContracts.validate_plan(artifact)
+    |> OrbitalDynamics.CampaignPlanner.PlanSearchTraceSpec.Checks.validate_plan(artifact)
   end
 
   defp callback(callbacks, name), do: Keyword.fetch!(callbacks, name)

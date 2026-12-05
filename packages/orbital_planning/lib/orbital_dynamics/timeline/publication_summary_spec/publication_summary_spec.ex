@@ -143,5 +143,5 @@ defmodule OrbitalDynamics.Timeline.PublicationSummarySpec do
   # checks still live in the hand-written validator. Primitive field checks are derived above
   # and run first, so this only runs on artifacts that pass them.
   def semantic_checks(artifact, path),
-    do: OrbitalDynamics.Contracts.TimelinePublicationSummaryContracts.validate([], path, artifact)
+    do: OrbitalDynamics.Timeline.PublicationSummarySpec.Checks.validate([], path, artifact)
 end

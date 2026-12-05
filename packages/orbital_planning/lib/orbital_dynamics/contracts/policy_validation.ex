@@ -1,13 +1,7 @@
 defmodule OrbitalDynamics.Contracts.PolicyValidation do
   @moduledoc false
 
-  import Orbital.Artifact.PrimitiveValidation, only: [error: 2, require_fields: 4]
-
-  def validate_artifact(issues, path, artifact, contract_name) do
-    issues
-    |> require_fields(path, artifact, required_fields(contract_name))
-    |> validate_registered_artifact(path, artifact, contract_name)
-  end
+  import Orbital.Artifact.PrimitiveValidation, only: [error: 2]
 
   def validate_approval_requirement(issues, path, requirement),
     do:
@@ -26,7 +20,7 @@ defmodule OrbitalDynamics.Contracts.PolicyValidation do
         model_limits,
         rule_match_field_groups
       ) do
-    OrbitalDynamics.Contracts.ApprovalRequirementContracts.validate(
+    OrbitalDynamics.Policy.ApprovalRequirementSpec.Checks.validate(
       issues,
       path,
       requirement,
@@ -36,7 +30,7 @@ defmodule OrbitalDynamics.Contracts.PolicyValidation do
   end
 
   def validate_optional_decision_evidence(issues, path, decision, model_limits) do
-    OrbitalDynamics.Contracts.ApprovalRequirementContracts.validate_policy_decision_evidence(
+    OrbitalDynamics.Policy.ApprovalRequirementSpec.Checks.validate_policy_decision_evidence(
       issues,
       path,
       decision,
@@ -65,7 +59,7 @@ defmodule OrbitalDynamics.Contracts.PolicyValidation do
   end
 
   def validate_decision(issues, path, decision, model_limits, rule_match_field_groups) do
-    OrbitalDynamics.Contracts.PolicyDecisionContracts.validate(
+    OrbitalDynamics.Policy.PolicyDecisionSpec.Checks.validate(
       issues,
       path,
       decision,
@@ -101,43 +95,6 @@ defmodule OrbitalDynamics.Contracts.PolicyValidation do
         match,
         OrbitalDynamics.Contracts.PolicyFieldGroups.rule_match()
       )
-
-  def validate_bundle(issues, path, bundle, model_limits, action_rule_field_groups) do
-    OrbitalDynamics.Contracts.PolicyBundleContracts.validate(
-      issues,
-      path,
-      bundle,
-      model_limits,
-      action_rule_field_groups
-    )
-  end
-
-  def validate_bundle(issues, path, bundle),
-    do:
-      validate_bundle(
-        issues,
-        path,
-        bundle,
-        policy_model_limits(),
-        OrbitalDynamics.Contracts.PolicyFieldGroups.action_rule()
-      )
-
-  defp validate_registered_artifact(issues, path, artifact, "approval_requirement.v1"),
-    do: validate_approval_requirement(issues, path, artifact)
-
-  defp validate_registered_artifact(issues, path, artifact, "authority_context.v1"),
-    do: OrbitalDynamics.Contracts.AuthorityContextContracts.validate(issues, path, artifact)
-
-  defp validate_registered_artifact(issues, path, artifact, "policy_decision.v1"),
-    do: validate_decision(issues, path, artifact)
-
-  defp validate_registered_artifact(issues, path, artifact, "policy_bundle.v1"),
-    do: validate_bundle(issues, path, artifact)
-
-  defp required_fields(contract_name) do
-    {:ok, _module, contract} = Orbital.Artifact.Catalog.fetch(contract_name)
-    Map.fetch!(contract, "required_fields")
-  end
 
   defp policy_model_limits,
     do: OrbitalDynamics.Policy.model_limits()

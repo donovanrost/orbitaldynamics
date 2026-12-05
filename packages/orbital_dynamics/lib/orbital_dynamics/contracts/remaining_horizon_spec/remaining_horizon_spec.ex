@@ -15,7 +15,7 @@ defmodule OrbitalDynamics.CandidateRefresh.RemainingHorizonSpec do
   # Bridge (SPEC_GUIDE "Bridging"): the hand validator still owns the cross-field checks.
   def semantic_checks(artifact, path),
     do:
-      OrbitalDynamics.Contracts.CandidateRefreshWindowContracts.validate_remaining_horizon_semantics(
+      OrbitalDynamics.CandidateRefresh.WindowChecks.validate_remaining_horizon_semantics(
         [],
         path,
         artifact

@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.Contracts.TimelineSourceValidation do
 
   def validate_optional_timeline_diff_summary_source(issues, path, summary),
     do:
-      OrbitalDynamics.Contracts.TimelinePublicationSummaryContracts.validate_optional_timeline_diff_summary_source(
+      OrbitalDynamics.Timeline.PublicationSummarySpec.Checks.validate_optional_timeline_diff_summary_source(
         issues,
         path,
         summary
@@ -15,7 +15,7 @@ defmodule OrbitalDynamics.Contracts.TimelineSourceValidation do
 
   def validate_optional_timeline_dependency_impact_source_row(issues, path, %{} = row),
     do:
-      OrbitalDynamics.Contracts.TimelineDependencyImpactSummaryContracts.validate_row(
+      OrbitalDynamics.Timeline.DependencyImpactSummarySpec.Checks.validate_row(
         issues,
         path,
         row
@@ -32,7 +32,7 @@ defmodule OrbitalDynamics.Contracts.TimelineSourceValidation do
         path,
         %{} = summary
       ) do
-    OrbitalDynamics.Contracts.TimelineActivityPreconditionSummaryContracts.validate(
+    OrbitalDynamics.Timeline.ActivityPreconditionSummarySpec.Checks.validate(
       issues,
       path,
       summary,
@@ -52,7 +52,7 @@ defmodule OrbitalDynamics.Contracts.TimelineSourceValidation do
     |> Enum.with_index()
     |> Enum.reduce(issues, fn
       {%{} = summary, index}, acc ->
-        OrbitalDynamics.Contracts.TimelineActivityPreconditionSummaryContracts.validate(
+        OrbitalDynamics.Timeline.ActivityPreconditionSummarySpec.Checks.validate(
           acc,
           "#{path}[#{index}]",
           summary,
@@ -157,7 +157,7 @@ defmodule OrbitalDynamics.Contracts.TimelineSourceValidation do
   def validate_optional_timeline_integrity_report(issues, _path, nil), do: issues
 
   def validate_optional_timeline_integrity_report(issues, path, %{} = report) do
-    OrbitalDynamics.Contracts.TimelineIntegrityReportContracts.validate(
+    OrbitalDynamics.Timeline.IntegrityReportSpec.Checks.validate(
       issues,
       path,
       report,
@@ -171,7 +171,7 @@ defmodule OrbitalDynamics.Contracts.TimelineSourceValidation do
   def validate_optional_timeline_preservation_report(issues, _path, nil), do: issues
 
   def validate_optional_timeline_preservation_report(issues, path, %{} = report) do
-    OrbitalDynamics.Contracts.TimelinePreservationContracts.validate_report(
+    OrbitalDynamics.Timeline.PreservationChecks.validate_report(
       issues,
       path,
       report,
@@ -185,7 +185,7 @@ defmodule OrbitalDynamics.Contracts.TimelineSourceValidation do
   def validate_optional_timeline_preservation_source_row(issues, _path, nil), do: issues
 
   def validate_optional_timeline_preservation_source_row(issues, path, %{} = row) do
-    OrbitalDynamics.Contracts.TimelinePreservationContracts.validate_optional_source_row(
+    OrbitalDynamics.Timeline.PreservationChecks.validate_optional_source_row(
       issues,
       path,
       row
@@ -194,7 +194,7 @@ defmodule OrbitalDynamics.Contracts.TimelineSourceValidation do
 
   def validate_optional_timeline_preservation_source_row(issues, path, row),
     do:
-      OrbitalDynamics.Contracts.TimelinePreservationContracts.validate_optional_source_row(
+      OrbitalDynamics.Timeline.PreservationChecks.validate_optional_source_row(
         issues,
         path,
         row
@@ -211,7 +211,7 @@ defmodule OrbitalDynamics.Contracts.TimelineSourceValidation do
   def validate_optional_timeline_activity_state_source(issues, _path, nil), do: issues
 
   def validate_optional_timeline_activity_state_source(issues, path, %{} = state) do
-    OrbitalDynamics.Contracts.TimelineActivityStateContracts.validate(
+    OrbitalDynamics.Timeline.ActivityStateSpec.Checks.validate(
       issues,
       path,
       state,
