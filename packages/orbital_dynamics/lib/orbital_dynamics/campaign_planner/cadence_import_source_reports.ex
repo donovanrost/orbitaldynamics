@@ -8,7 +8,6 @@ defmodule OrbitalDynamics.CampaignPlanner.CadenceImportSourceReports do
 
   alias OrbitalDynamics.CampaignPlanner.{
     CadenceImportFeedbackRows,
-    OperationalFeedbackNormalization,
     OperationalFeedbackSourceMetadata
   }
 
@@ -74,9 +73,6 @@ defmodule OrbitalDynamics.CampaignPlanner.CadenceImportSourceReports do
     do: Collection.direct_artifacts(Collection.stringified(mission_state), "mission_state", keys)
 
   defp operational_feedback_data_keys(feedback) do
-    OperationalFeedbackSourceMetadata.data_keys(
-      feedback,
-      normalize_operational_feedback: &OperationalFeedbackNormalization.normalize/1
-    )
+    OperationalFeedbackSourceMetadata.data_keys(feedback)
   end
 end

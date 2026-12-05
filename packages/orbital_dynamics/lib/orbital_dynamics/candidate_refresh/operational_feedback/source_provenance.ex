@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedback.SourceProvenance do
   @moduledoc false
 
-  alias OrbitalDynamics.CandidateRefresh.OperationalFeedback.Normalization
+  alias OrbitalDynamics.CampaignEvidence.Feedback.Normalization
   alias OrbitalDynamics.CandidateRefresh.OperationalFeedback.RowValues
   alias OrbitalDynamics.CandidateRefresh.OperationalFeedback.SourceTrustBoundaries
 

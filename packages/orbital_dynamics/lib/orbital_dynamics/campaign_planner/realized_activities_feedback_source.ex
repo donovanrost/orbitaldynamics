@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.CampaignPlanner.RealizedActivitiesFeedbackSource do
   @moduledoc false
 
+  alias OrbitalDynamics.CampaignEvidence.Feedback.Validation
+
   alias OrbitalDynamics.CampaignPlanner.{
     ContactThroughputFields,
     DownlinkActivityNormalization,
@@ -10,7 +12,6 @@ defmodule OrbitalDynamics.CampaignPlanner.RealizedActivitiesFeedbackSource do
     RealizedActivitySuccessValues,
     RealizedDownlinkDemandFeedback,
     RealizedFeedbackContext,
-    RealizedFeedbackInputValidation,
     RealizedFeedbackTrustBoundaries,
     RealizedFeedbackWeights,
     RealizedResourceFeedback,
@@ -89,11 +90,10 @@ defmodule OrbitalDynamics.CampaignPlanner.RealizedActivitiesFeedbackSource do
   defp callbacks do
     [
       stringify_keys: &ValueEncoding.stringify_keys/1,
-      invalid_realized_activity_feedback_input?:
-        &RealizedFeedbackInputValidation.invalid_input?/1,
+      invalid_realized_activity_feedback_input?: &Validation.invalid_realized_input?/1,
       enrich_realized_activities_with_planned_context: &PriorActivityContext.enrich/2,
       operational_feedback_data_keys: &OperationalFeedbackSourceMetadata.data_keys/1,
-      invalid_realized_activity_feedback_sections: &RealizedFeedbackInputValidation.sections/1,
+      invalid_realized_activity_feedback_sections: &Validation.realized_sections(&1, :planner),
       activity_trust_boundaries: &RealizedFeedbackTrustBoundaries.activity_boundaries/1,
       feedback_trust_boundaries: &feedback_trust_boundaries/1,
       weighted_feedback_row_count: &RealizedFeedbackWeights.weighted_row_count/1,

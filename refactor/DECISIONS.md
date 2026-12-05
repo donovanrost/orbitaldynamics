@@ -313,3 +313,14 @@ Append entries in the format given in AGENT_GUIDE.md.
 
 ## DEC-D1-4: unification of flag evaluation
 - The replay-summary pressure checks were chains of `or` over fields. They are `Orbital.Lineage.Flags` rules now (`Enum.any?` over conditions). For well-formed summaries the result is identical; a malformed value used to raise at the first check reached and now yields a flag value without raising. No test relies on the raise.
+
+## DEC-D2e-1: one feedback normalization, declared as section kinds
+- Context: CP `OperationalFeedbackNormalization` (594 lines, callbacks keyword list) and CR `OperationalFeedback.Normalization` (736 lines) normalized the same 17 feedback sections with the same token lists.
+- Choice: `OrbitalDynamics.CampaignEvidence.Feedback.Normalization` declares `{section, kind}` (`:factor :nonnegative :string :string_list :object :uncertainty :margin :availability`) plus alias tables and the availability tokens as data; one entry function per kind. Hooks are plain functions; no callbacks.
+- Where the two sides differed, the planner behaviour wins (it was the richer one): margin aliases include temperature bounds and derive `thermal_margin_c`; every margin number is coerced to a float or dropped; normalized numbers are floats (`Encoding.numeric_or_nil`). Keys are accepted by `Encoding.stable_id?` and stored with `Encoding.key_string`.
+- Consequence: `Normalization.normalize/1` (planner shape, all sections present) and `normalize_explicit/1` (refresh shape: non-empty sections + trust_boundary/provenance). The `normalize_operational_feedback` callback and the `*normalization_callbacks` keyword lists are gone from the planner.
+
+## DEC-D2e-2: validation keeps two wordings behind a profile
+- Context: planner and refresh both report invalid feedback input (sections, realized-activity rows), with the same field lists and identity paths, but they word two reasons differently and the tests of both sides pin their wording (`value_must_be_between_0_and_1` + `invalid_feedback_value` vs `entry_must_be_unit_interval_number` + `invalid_feedback_shape`; `entry_must_be_number` vs `entry_must_be_unit_interval_number` for a non-number; refresh skips number checks for entries with an invalid key).
+- Choice: `Feedback.Validation` has one implementation; `:planner | :refresh` selects the wording (table in its moduledoc). Unifying the wording is a content change to artifacts and tests; not done here.
+- Follow-up: pick one wording in a declared change and drop the profile.

@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.CampaignPlanner.RealizedActivitiesOperationalFeedback do
   @moduledoc false
 
+  alias OrbitalDynamics.CampaignEvidence.Feedback.Validation
+
   alias OrbitalDynamics.CampaignPlanner.{
     ContactThroughputFields,
     ObservationQualityValues,
@@ -8,7 +10,6 @@ defmodule OrbitalDynamics.CampaignPlanner.RealizedActivitiesOperationalFeedback 
     RealizedActivitySuccessValues,
     RealizedDownlinkDemandFeedback,
     RealizedFeedbackAggregation,
-    RealizedFeedbackInputValidation,
     RealizedFeedbackRows,
     RealizedResourceFeedback,
     ValueEncoding
@@ -125,8 +126,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RealizedActivitiesOperationalFeedback 
   defp callbacks do
     [
       stringify_keys: &ValueEncoding.stringify_keys/1,
-      invalid_realized_activity_feedback_input?:
-        &RealizedFeedbackInputValidation.invalid_input?/1,
+      invalid_realized_activity_feedback_input?: &Validation.invalid_realized_input?/1,
       enrich_with_planned_context: &PriorActivityContext.enrich/2,
       realized_contact?: &RealizedFeedbackRows.realized_contact?/1,
       realized_observation?: &RealizedFeedbackRows.realized_observation?/1,

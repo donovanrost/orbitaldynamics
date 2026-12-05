@@ -10,7 +10,6 @@ defmodule OrbitalDynamics.CampaignPlanner.DownlinkConstrainedBranches do
     DownlinkObjectiveRequirements,
     MissionStateResourceSources,
     ObjectiveWindowBounds,
-    OperationalFeedbackNormalization,
     PriorActivityContext,
     ProviderResultValues,
     RealizedDownlinkEvents,
@@ -18,12 +17,12 @@ defmodule OrbitalDynamics.CampaignPlanner.DownlinkConstrainedBranches do
     RepairRealizedState
   }
 
+  alias OrbitalDynamics.CampaignEvidence.Feedback.Normalization
+
   @realized_completion_statuses ~w(completed executed)
   @realized_failure_statuses ~w(missed failed canceled cancelled rejected)
   @realized_statuses @realized_completion_statuses ++ @realized_failure_statuses ++ ~w(delayed)
   @realized_feedback_match_statuses ~w(matched)
-  @resource_availability_true_tokens ~w(true 1 yes y available nominal operational enabled)
-  @resource_availability_false_tokens ~w(false 0 no n unavailable offline down outage maintenance disabled)
 
   def build(mission_state, prior_plan, policy) do
     mission_state
@@ -367,33 +366,11 @@ defmodule OrbitalDynamics.CampaignPlanner.DownlinkConstrainedBranches do
     ]
 
   defp normalize_resource_margin_aliases(value) do
-    OperationalFeedbackNormalization.normalize_resource_margin_aliases(
-      value,
-      resource_normalization_callbacks()
-    )
+    Normalization.normalize_resource_margin_aliases(value)
   end
 
   defp normalize_resource_availability_aliases(value) do
-    OperationalFeedbackNormalization.normalize_resource_availability_aliases(
-      value,
-      resource_normalization_callbacks()
-    )
-  end
-
-  defp resource_normalization_callbacks,
-    do: [
-      stringify_keys: &stringify_keys/1,
-      numeric_or_nil: &numeric_or_nil/1,
-      resource_availability_boolean_value: &resource_availability_boolean_value/1,
-      resource_availability_true_tokens: @resource_availability_true_tokens,
-      resource_availability_false_tokens: @resource_availability_false_tokens
-    ]
-
-  defp resource_availability_boolean_value(value) do
-    OperationalFeedbackNormalization.resource_availability_boolean_value(
-      value,
-      resource_normalization_callbacks()
-    )
+    Normalization.normalize_resource_availability_aliases(value)
   end
 
   defp resource_margin_pressure_events(
@@ -469,13 +446,6 @@ defmodule OrbitalDynamics.CampaignPlanner.DownlinkConstrainedBranches do
       DownlinkActivityNormalization.nested_ground_station_id(activity)
   end
 
-  defp downlink_activity?(activity) do
-    DownlinkActivityNormalization.downlink?(
-      activity,
-      downlink_activity_normalization_callbacks()
-    )
-  end
-
   defp downlink_activity_normalization_callbacks,
     do: [
       activity_ground_station_id: &activity_ground_station_id/1,
@@ -483,6 +453,13 @@ defmodule OrbitalDynamics.CampaignPlanner.DownlinkConstrainedBranches do
       activity_raw_end: &activity_raw_end/1,
       numeric_or_nil: &numeric_or_nil/1
     ]
+
+  defp downlink_activity?(activity) do
+    DownlinkActivityNormalization.downlink?(
+      activity,
+      downlink_activity_normalization_callbacks()
+    )
+  end
 
   defp activity_start(activity) do
     ActivityTiming.activity_start(activity, activity_timing_callbacks())

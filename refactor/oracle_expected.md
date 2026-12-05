@@ -52,3 +52,5 @@ Every intentional change to artifact/report content, by node. tools/oracle diff 
 - `ManeuverReview` reports and `ResourceSummary` input handling: behaviour restored to pre-A2 (null pass-through; atom trust_boundary rejected); no content change for valid input.
 ## D1: none expected
 - D1 moves the link_capacity and contact_allocation lineage stages onto `orbital_lineage` without changing artifact content; `tools/oracle check` is expected to show no diff against the integration corpus beyond git_revision / path noise. (See refactor/nodes/D1.md for the run.)
+## D2e: none
+- D2e unifies operational-feedback normalization; `tools/oracle check` is identical to the integration corpus (395 files; `study_mission_plan_checkout` errors as before). See refactor/nodes/D2e.md.

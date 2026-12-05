@@ -3,11 +3,12 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairRealizedState do
 
   alias OrbitalDynamics.CampaignPlanner.{
     ModelLimits,
-    OperationalFeedbackNormalization,
     RealizedActivity,
     ScalarValues,
     ValueEncoding
   }
+
+  alias OrbitalDynamics.CampaignEvidence.Feedback.Normalization
 
   @realized_completion_statuses ~w(completed executed)
   @realized_preserved_executed_statuses @realized_completion_statuses ++ ~w(partial)
@@ -15,8 +16,6 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairRealizedState do
   @realized_statuses @realized_preserved_executed_statuses ++
                        @realized_failure_statuses ++ ~w(delayed)
   @realized_feedback_match_statuses ~w(matched)
-  @resource_availability_true_tokens ~w(true 1 yes y available nominal operational enabled)
-  @resource_availability_false_tokens ~w(false 0 no n unavailable offline down outage maintenance disabled)
 
   def completion_statuses, do: @realized_completion_statuses
 
@@ -368,21 +367,8 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairRealizedState do
     ]
 
   defp resource_availability_boolean_value(value) do
-    OperationalFeedbackNormalization.resource_availability_boolean_value(
-      value,
-      operational_feedback_normalization_callbacks()
-    )
+    Normalization.resource_availability_boolean_value(value)
   end
-
-  defp operational_feedback_normalization_callbacks,
-    do: [
-      stringify_keys: &ValueEncoding.stringify_keys/1,
-      compact_map: &ValueEncoding.compact_map/1,
-      numeric_or_nil: &ScalarValues.numeric_or_nil/1,
-      stable_id_string?: &ScalarValues.stable_id_string?/1,
-      resource_availability_true_tokens: @resource_availability_true_tokens,
-      resource_availability_false_tokens: @resource_availability_false_tokens
-    ]
 
   defp put_if_present(map, _key, value) when value in [nil, "", [], %{}], do: map
   defp put_if_present(map, key, value), do: Map.put(map, key, value)

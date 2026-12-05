@@ -15,11 +15,12 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchCandidateRefresh do
     CandidateRefreshRequest,
     MissionStateCandidateRefreshSourceReports,
     MissionStateResourceSources,
-    OperationalFeedbackNormalization,
     PriorActivityContext,
     RepairRealizedState,
     ValueEncoding
   }
+
+  alias OrbitalDynamics.CampaignEvidence.Feedback.Normalization
 
   alias Orbital.Studies.Manifest
 
@@ -146,11 +147,9 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchCandidateRefresh do
 
   def operational_feedback(branch, feedback) do
     BranchOperationalFeedback.derive(branch, feedback,
-      normalize_operational_feedback: &OperationalFeedbackNormalization.normalize/1,
-      normalize_resource_margin_aliases:
-        &OperationalFeedbackNormalization.normalize_resource_margin_aliases/1,
+      normalize_resource_margin_aliases: &Normalization.normalize_resource_margin_aliases/1,
       normalize_resource_availability_aliases:
-        &OperationalFeedbackNormalization.normalize_resource_availability_aliases/1,
+        &Normalization.normalize_resource_availability_aliases/1,
       event_ground_station_id:
         &OrbitalDynamics.CampaignPlanner.BranchEventNormalizer.ground_station_id/1,
       branch_event_spacecraft_id: &BranchEventApplication.spacecraft_id/1

@@ -3,12 +3,10 @@ defmodule OrbitalDynamics.CampaignPlanner.FuelPreservationBranches do
 
   alias OrbitalDynamics.CampaignPlanner.{
     MissionStateResourceSources,
-    OperationalFeedbackNormalization,
     ResourceMarginPressureEvents
   }
 
-  @resource_availability_true_tokens ~w(true 1 yes y available nominal operational enabled)
-  @resource_availability_false_tokens ~w(false 0 no n unavailable offline down outage maintenance disabled)
+  alias OrbitalDynamics.CampaignEvidence.Feedback.Normalization
 
   def build(mission_state, policy) do
     resources =
@@ -80,33 +78,11 @@ defmodule OrbitalDynamics.CampaignPlanner.FuelPreservationBranches do
     ]
 
   defp normalize_resource_margin_aliases(value) do
-    OperationalFeedbackNormalization.normalize_resource_margin_aliases(
-      value,
-      resource_normalization_callbacks()
-    )
+    Normalization.normalize_resource_margin_aliases(value)
   end
 
   defp normalize_resource_availability_aliases(value) do
-    OperationalFeedbackNormalization.normalize_resource_availability_aliases(
-      value,
-      resource_normalization_callbacks()
-    )
-  end
-
-  defp resource_normalization_callbacks,
-    do: [
-      stringify_keys: &stringify_keys/1,
-      numeric_or_nil: &numeric_or_nil/1,
-      resource_availability_boolean_value: &resource_availability_boolean_value/1,
-      resource_availability_true_tokens: @resource_availability_true_tokens,
-      resource_availability_false_tokens: @resource_availability_false_tokens
-    ]
-
-  defp resource_availability_boolean_value(value) do
-    OperationalFeedbackNormalization.resource_availability_boolean_value(
-      value,
-      resource_normalization_callbacks()
-    )
+    Normalization.normalize_resource_availability_aliases(value)
   end
 
   defp resource_margin_pressure_events(

@@ -3,15 +3,11 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairMetadata do
 
   alias OrbitalDynamics.CampaignPlanner.{
     CandidateRefreshOperationalFeedback,
-    OperationalFeedbackNormalization,
     PriorActivityContext,
-    ScalarValues,
-    StrategyCandidateSource,
-    ValueEncoding
+    StrategyCandidateSource
   }
 
-  @resource_availability_true_tokens ~w(true 1 yes y available nominal operational enabled)
-  @resource_availability_false_tokens ~w(false 0 no n unavailable offline down outage maintenance disabled)
+  alias OrbitalDynamics.CampaignEvidence.Feedback.Normalization
 
   def candidate_source(prior_plan, candidate_refresh, candidate_refresh_request) do
     candidate_source(prior_plan, candidate_refresh, candidate_refresh_request, callbacks())
@@ -127,7 +123,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairMetadata do
 
   defp operational_feedback_data_keys(feedback) do
     feedback
-    |> OperationalFeedbackNormalization.normalize(operational_feedback_normalization_callbacks())
+    |> Normalization.normalize()
     |> Enum.filter(fn {_key, value} -> operational_feedback_value_present?(value) end)
     |> Enum.map(fn {key, _value} -> key end)
     |> Enum.sort()
@@ -135,16 +131,6 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairMetadata do
 
   defp operational_feedback_value_present?(%{} = value), do: map_size(value) > 0
   defp operational_feedback_value_present?(_value), do: false
-
-  defp operational_feedback_normalization_callbacks,
-    do: [
-      stringify_keys: &ValueEncoding.stringify_keys/1,
-      compact_map: &ValueEncoding.compact_map/1,
-      numeric_or_nil: &ScalarValues.numeric_or_nil/1,
-      stable_id_string?: &ScalarValues.stable_id_string?/1,
-      resource_availability_true_tokens: @resource_availability_true_tokens,
-      resource_availability_false_tokens: @resource_availability_false_tokens
-    ]
 
   defp maybe_put_operational_feedback(source, candidate_refresh, callbacks) do
     candidate_refresh_operational_feedback =

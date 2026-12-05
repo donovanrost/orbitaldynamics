@@ -3,13 +3,11 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchEventAliases do
 
   alias OrbitalDynamics.CampaignPlanner.{
     BranchOperationalFeedback,
-    OperationalFeedbackNormalization,
     ScalarValues,
     ValueEncoding
   }
 
-  @resource_availability_true_tokens ~w(true 1 yes y available nominal operational enabled)
-  @resource_availability_false_tokens ~w(false 0 no n unavailable offline down outage maintenance disabled)
+  alias OrbitalDynamics.CampaignEvidence.Feedback.Normalization
 
   def normalize(event), do: normalize(event, callbacks())
 
@@ -323,35 +321,16 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchEventAliases do
     ]
 
   defp normalize_resource_margin_aliases(value) do
-    OperationalFeedbackNormalization.normalize_resource_margin_aliases(
-      value,
-      operational_feedback_normalization_callbacks()
-    )
+    Normalization.normalize_resource_margin_aliases(value)
   end
 
   defp normalize_resource_availability_aliases(value) do
-    OperationalFeedbackNormalization.normalize_resource_availability_aliases(
-      value,
-      operational_feedback_normalization_callbacks()
-    )
+    Normalization.normalize_resource_availability_aliases(value)
   end
 
   defp resource_availability_boolean_value(value) do
-    OperationalFeedbackNormalization.resource_availability_boolean_value(
-      value,
-      operational_feedback_normalization_callbacks()
-    )
+    Normalization.resource_availability_boolean_value(value)
   end
-
-  defp operational_feedback_normalization_callbacks,
-    do: [
-      stringify_keys: &ValueEncoding.stringify_keys/1,
-      compact_map: &ValueEncoding.compact_map/1,
-      numeric_or_nil: &ScalarValues.numeric_or_nil/1,
-      stable_id_string?: &ScalarValues.stable_id_string?/1,
-      resource_availability_true_tokens: @resource_availability_true_tokens,
-      resource_availability_false_tokens: @resource_availability_false_tokens
-    ]
 
   defp degraded_event_mode(event) do
     case ValueEncoding.encode_value(Map.get(event, "mode", "degraded")) do
