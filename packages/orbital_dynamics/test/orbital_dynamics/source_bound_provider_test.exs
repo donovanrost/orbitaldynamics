@@ -1,8 +1,8 @@
-defmodule OrbitalDynamics.CampaignEnvironmentProviderTest do
+defmodule OrbitalDynamics.SourceBoundProviderTest do
   use ExUnit.Case, async: true
 
   alias OrbitalDynamics.Environment
-  alias OrbitalDynamics.Environment.CampaignEnvironmentProvider, as: Provider
+  alias OrbitalDynamics.Environment.SourceBoundProvider, as: Provider
 
   @coverage_start_s 820_497_600.0
   @coverage_end_s 820_756_800.0

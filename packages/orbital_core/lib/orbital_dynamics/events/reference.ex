@@ -13,7 +13,7 @@ defmodule OrbitalDynamics.Events.Reference do
   }
 
   alias OrbitalDynamics.SphericalScene
-  alias OrbitalDynamics.SphericalScene.FixedEnvironment
+  alias OrbitalDynamics.Environment.FixedEnvironment
   alias OrbitalDynamics.Pointing
 
   def run! do

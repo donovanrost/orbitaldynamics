@@ -4,7 +4,7 @@ defmodule OrbitalDynamics.Events.CatalogTest do
   alias OrbitalDynamics.EventSearch.{Source, Function}
   alias OrbitalDynamics.EventDetectors.{Geometry, Occultations, Extrema, Thresholds}
   alias OrbitalDynamics.SphericalScene
-  alias OrbitalDynamics.SphericalScene.FixedEnvironment
+  alias OrbitalDynamics.Environment.FixedEnvironment
   alias OrbitalDynamics.Pointing
   defp frame, do: Frame.new!(:toy, :toy, :inertial)
   defp state(t, p, v \\ {0, 0, 0}), do: StateVector.new!(p, v, Epoch.new!(t, :tai), frame())

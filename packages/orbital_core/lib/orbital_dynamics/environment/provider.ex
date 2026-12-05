@@ -1,6 +1,19 @@
 defmodule OrbitalDynamics.Environment.Provider do
   @moduledoc """
-  Behaviour and validation helpers for environment provider adapters.
+  The environment provider behaviour, plus validation helpers for provider adapters.
+
+  A provider serves one or both of two roles, so every callback is optional:
+
+    * **Product provider** (`capabilities/0`, `fetch/2`): returns named environment
+      products (a Sun direction, a body rotation) with an explicit capability record.
+    * **Sample provider** (`at/2`, `describe/1`): returns the Sun direction and body
+      rotation angle for one epoch in an explicit inertial frame, for spherical
+      surface analysis (`OrbitalDynamics.SphericalScene`). `describe/1` returns the
+      assumptions that go into a report. A sample provider may also implement
+      `with_epoch_cache/2`.
+
+  Engines call `with_epoch_cache/2` on this module; it is a no-op for providers
+  without the capability.
 
   Provider capability records are deliberately explicit about source coverage,
   interpolation, supported bodies, and network access. A provider capability is
@@ -68,7 +81,40 @@ defmodule OrbitalDynamics.Environment.Provider do
   @callback capabilities() :: capability()
   @callback fetch(atom(), keyword()) :: {:ok, map()} | {:error, term()}
 
-  @optional_callbacks fetch: 2
+  @doc """
+  Environment sample for an epoch: `%{frame, epoch, sun_direction, rotation_angle_rad}`.
+  """
+  @callback at(OrbitalDynamics.Epoch.t(), config :: term()) :: {:ok, map()} | {:error, term()}
+
+  @doc "Assumption record describing a sample provider configuration."
+  @callback describe(config :: term()) :: map()
+
+  @doc """
+  Runs `run` with per-process epoch memoisation of `at/2` for the context's configuration.
+
+  `context` carries `:environment_provider` and `:environment_config`. Results must be
+  identical to uncached calls.
+  """
+  @callback with_epoch_cache(context :: map(), run :: (-> result)) :: result when result: term()
+
+  @optional_callbacks capabilities: 0, fetch: 2, at: 2, describe: 1, with_epoch_cache: 2
+
+  @doc """
+  Runs `run` inside the provider's epoch cache when the context's provider has one.
+
+  Providers without `with_epoch_cache/2` (and contexts that carry no provider) just run.
+  """
+  @spec with_epoch_cache(term(), (-> result)) :: result when result: term()
+  def with_epoch_cache(%{environment_provider: provider} = context, run)
+      when is_atom(provider) and is_function(run, 0) do
+    if Code.ensure_loaded?(provider) and function_exported?(provider, :with_epoch_cache, 2) do
+      provider.with_epoch_cache(context, run)
+    else
+      run.()
+    end
+  end
+
+  def with_epoch_cache(_context, run) when is_function(run, 0), do: run.()
 
   @doc """
   Validates the minimal provider capability shape.

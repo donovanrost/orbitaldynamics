@@ -16,12 +16,12 @@ defmodule OrbitalDynamics.MissionAnalysis.ReferenceMission do
     SurfaceSite
   }
 
-  alias OrbitalDynamics.Environment.CampaignEnvironmentProvider, as: Provider
+  alias OrbitalDynamics.Environment.SourceBoundProvider, as: Provider
   alias OrbitalDynamics.MissionAnalysis
   alias OrbitalDynamics.MissionAnalysis.{Asset, OrbitDesign, Request}
   alias OrbitalDynamics.Arguments
   alias OrbitalDynamics.SphericalScene
-  alias OrbitalDynamics.SphericalScene.CampaignEnvironment
+  alias OrbitalDynamics.Environment.CachedEnvironment
   alias OrbitalDynamics.MissionAnalysis.Models.{Illumination, Imaging, SurfaceSupport}
   alias OrbitalDynamics.Propagators.J2
 
@@ -99,10 +99,10 @@ defmodule OrbitalDynamics.MissionAnalysis.ReferenceMission do
     body = CentralBody.earth()
     frame = Frame.earth_inertial_j2000()
     {:ok, dataset} = Provider.load(Provider.checked_in_options())
-    {:ok, environment} = CampaignEnvironment.at(epoch, dataset)
+    {:ok, environment} = CachedEnvironment.at(epoch, dataset)
     # Check the full propagation interval, not just each eventual opportunity.
-    {:ok, _} = CampaignEnvironment.at(Epoch.shift(epoch, duration), dataset)
-    scene = SphericalScene.new!(body, frame, :utc, {CampaignEnvironment, dataset})
+    {:ok, _} = CachedEnvironment.at(Epoch.shift(epoch, duration), dataset)
+    scene = SphericalScene.new!(body, frame, :utc, {CachedEnvironment, dataset})
 
     pairs =
       Enum.map(config["assets"], fn spec ->

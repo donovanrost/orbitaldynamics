@@ -10,7 +10,7 @@ defmodule OrbitalDynamics.StudyRunner do
 
   alias OrbitalDynamics.EventDetectors.GroundTrackCrossings
 
-  alias OrbitalDynamics.Environment.CampaignEnvironmentProvider
+  alias OrbitalDynamics.Environment.SourceBoundProvider
   alias OrbitalDynamics.Artifact.CollectionValidation
 
   alias OrbitalDynamics.{
@@ -327,10 +327,10 @@ defmodule OrbitalDynamics.StudyRunner do
       nil ->
         {:ok, nil}
 
-      {CampaignEnvironmentProvider, provider_opts} when is_list(provider_opts) ->
+      {SourceBoundProvider, provider_opts} when is_list(provider_opts) ->
         prepare_campaign_environment_provider(
           study,
-          CampaignEnvironmentProvider,
+          SourceBoundProvider,
           provider_opts
         )
 
@@ -345,7 +345,7 @@ defmodule OrbitalDynamics.StudyRunner do
   defp prepare_campaign_environment_provider(study, provider, provider_opts) do
     request = campaign_environment_request(study)
 
-    with true <- provider == CampaignEnvironmentProvider,
+    with true <- provider == SourceBoundProvider,
          {:ok, configuration} <- provider.trusted_configuration(provider_opts),
          :ok <- validate_campaign_environment_request(configuration.capability, request) do
       {:ok,

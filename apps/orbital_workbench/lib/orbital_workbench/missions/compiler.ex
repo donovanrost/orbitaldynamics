@@ -10,8 +10,8 @@ defmodule OrbitalWorkbench.Missions.Compiler do
   Orbits are circular sun-synchronous, which is what both the manifest and the planner accept.
   """
   alias OrbitalDynamics.Epoch
-  alias OrbitalDynamics.Environment.CampaignEnvironmentProvider, as: Provider
-  alias OrbitalDynamics.SphericalScene.CampaignEnvironment
+  alias OrbitalDynamics.Environment.SourceBoundProvider, as: Provider
+  alias OrbitalDynamics.Environment.CachedEnvironment
 
   alias OrbitalDynamics.Quaternion, as: Q
 
@@ -271,7 +271,7 @@ defmodule OrbitalWorkbench.Missions.Compiler do
   # most 90 degrees away. The sun moves about a degree a day, so one direction covers the horizon.
   defp sun_direction(epoch_s) do
     {:ok, dataset} = Provider.load(Provider.checked_in_options())
-    {:ok, env} = CampaignEnvironment.at(Epoch.new!(epoch_s, :utc), dataset)
+    {:ok, env} = CachedEnvironment.at(Epoch.new!(epoch_s, :utc), dataset)
     unit(env.sun_direction)
   end
 

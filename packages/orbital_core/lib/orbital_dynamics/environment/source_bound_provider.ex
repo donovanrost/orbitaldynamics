@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.Environment.CampaignEnvironmentProvider do
+defmodule OrbitalDynamics.Environment.SourceBoundProvider do
   @moduledoc """
   Offline, finite-coverage campaign Sun and Earth-orientation provider.
 

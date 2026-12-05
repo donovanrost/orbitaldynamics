@@ -6,7 +6,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Path.Runner do
   alias OrbitalDynamics.Quaternion
   alias OrbitalDynamics.Artifact.JsonSafety
   alias OrbitalDynamics.{Frame, Vector3}
-  alias OrbitalDynamics.SphericalScene.CampaignEnvironment
+  alias OrbitalDynamics.Environment.CachedEnvironment
   alias OrbitalDynamics.MissionAnalysis.Path.Checks.Angular
   @max_shared_sun_results 8192
 
@@ -501,7 +501,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Path.Runner do
              %{
                kind: "sun",
                scene:
-                 %{environment_provider: CampaignEnvironment} =
+                 %{environment_provider: CachedEnvironment} =
                    scene
              } = s
          },

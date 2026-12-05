@@ -16,8 +16,8 @@ defmodule OrbitalDynamics.EventDetectors.GroundTrackCrossings do
 
   alias OrbitalDynamics.Arguments
   alias OrbitalDynamics.{Environment, Epoch, EventTiming, Frame, StateVector, Trajectory}
-  alias OrbitalDynamics.Environment.CampaignEnvironmentProvider
-  alias OrbitalDynamics.Environment.CampaignEnvironmentProvider.Dataset
+  alias OrbitalDynamics.Environment.SourceBoundProvider
+  alias OrbitalDynamics.Environment.SourceBoundProvider.Dataset
 
   @behaviour OrbitalDynamics.EventDetector
   @earth_rotation_rate_rad_s 7.2921150e-5
@@ -366,13 +366,13 @@ defmodule OrbitalDynamics.EventDetectors.GroundTrackCrossings do
   defp provider_rotation_model(_provider),
     do: {:error, {:invalid_option, :earth_rotation_provider}}
 
-  defp configured_provider_rotation_model(CampaignEnvironmentProvider, provider_opts) do
+  defp configured_provider_rotation_model(SourceBoundProvider, provider_opts) do
     with {:ok, configuration} <-
            safe_campaign_trusted_configuration(provider_opts) do
       {:ok,
        %{
          mode: :provider,
-         provider: CampaignEnvironmentProvider,
+         provider: SourceBoundProvider,
          provider_opts: configuration.provider_opts,
          provider_capability: configuration.capability,
          provider_provenance: configuration.provenance,
@@ -383,10 +383,10 @@ defmodule OrbitalDynamics.EventDetectors.GroundTrackCrossings do
   end
 
   defp configured_provider_rotation_model(provider, provider_opts) do
-    with false <- CampaignEnvironmentProvider.reserved_evidence?(provider_opts),
+    with false <- SourceBoundProvider.reserved_evidence?(provider_opts),
          {:ok, provider_capability} <-
            safe_configured_provider_capability(provider, provider_opts),
-         false <- CampaignEnvironmentProvider.reserved_evidence?(provider_capability),
+         false <- SourceBoundProvider.reserved_evidence?(provider_capability),
          :ok <- validate_capability_module_binding(provider, provider_capability) do
       {:ok,
        %{
@@ -404,7 +404,7 @@ defmodule OrbitalDynamics.EventDetectors.GroundTrackCrossings do
   end
 
   defp safe_campaign_trusted_configuration(provider_opts) do
-    CampaignEnvironmentProvider.trusted_configuration(provider_opts)
+    SourceBoundProvider.trusted_configuration(provider_opts)
   rescue
     _error in [
       ArgumentError,
@@ -417,8 +417,7 @@ defmodule OrbitalDynamics.EventDetectors.GroundTrackCrossings do
       UndefinedFunctionError
     ] ->
       {:error,
-       {:environment_provider_callback_failed, CampaignEnvironmentProvider,
-        :trusted_configuration}}
+       {:environment_provider_callback_failed, SourceBoundProvider, :trusted_configuration}}
   end
 
   defp validate_capability_module_binding(provider, configured_capability) do
@@ -1382,7 +1381,7 @@ defmodule OrbitalDynamics.EventDetectors.GroundTrackCrossings do
          product,
          %{trusted_campaign?: true, provider_capability: capability} = rotation
        ) do
-    CampaignEnvironmentProvider.validate_product_binding(
+    SourceBoundProvider.validate_product_binding(
       product,
       capability,
       rotation.provider_provenance
@@ -1392,7 +1391,7 @@ defmodule OrbitalDynamics.EventDetectors.GroundTrackCrossings do
   defp validate_provider_product(product, rotation) do
     capability = rotation.provider_capability
 
-    with false <- CampaignEnvironmentProvider.reserved_evidence?(product),
+    with false <- SourceBoundProvider.reserved_evidence?(product),
          :ok <- matching_product_field(product, "provider_id", capability["id"]),
          :ok <- matching_product_field(product, "model", capability["model"]),
          :ok <- validate_declared_product_evidence(product, capability) do

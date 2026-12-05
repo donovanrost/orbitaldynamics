@@ -26,7 +26,7 @@ defmodule OrbitalDynamics.EventDetectors.Eclipses do
     Vector3
   }
 
-  alias OrbitalDynamics.Environment.CampaignEnvironmentProvider.Dataset
+  alias OrbitalDynamics.Environment.SourceBoundProvider.Dataset
 
   @behaviour OrbitalDynamics.EventDetector
 

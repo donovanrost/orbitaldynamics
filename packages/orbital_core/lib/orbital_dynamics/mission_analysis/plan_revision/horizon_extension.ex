@@ -4,8 +4,8 @@ defmodule OrbitalDynamics.MissionAnalysis.PlanRevision.HorizonExtension do
   alias OrbitalDynamics.Arguments
   alias OrbitalDynamics.MissionAnalysis.Models.SurfaceSupport, as: S
   alias OrbitalDynamics.MissionAnalysis.PlanRevision.{Snapshot, Reference}
-  alias OrbitalDynamics.SphericalScene.CampaignEnvironment
-  alias OrbitalDynamics.Environment.CampaignEnvironmentProvider, as: Provider
+  alias OrbitalDynamics.Environment.CachedEnvironment
+  alias OrbitalDynamics.Environment.SourceBoundProvider, as: Provider
   alias OrbitalDynamics.Epoch
 
   def recipe(m, s) do
@@ -67,7 +67,7 @@ defmodule OrbitalDynamics.MissionAnalysis.PlanRevision.HorizonExtension do
 
         environment =
           Enum.map(times, fn t ->
-            {:ok, e} = CampaignEnvironment.at(Epoch.new!(t, :utc), dataset)
+            {:ok, e} = CachedEnvironment.at(Epoch.new!(t, :utc), dataset)
 
             %{
               "epoch_s" => t,
@@ -105,7 +105,7 @@ defmodule OrbitalDynamics.MissionAnalysis.PlanRevision.HorizonExtension do
           "recipe_sha256" => Snapshot.digest(recipe(m, s)),
           "environment_identity" =>
             OrbitalDynamics.Artifact.JsonSafety.normalize_input!(
-              CampaignEnvironment.describe(dataset),
+              CachedEnvironment.describe(dataset),
               "coverage environment identity"
             ),
           "environment_samples" => environment,

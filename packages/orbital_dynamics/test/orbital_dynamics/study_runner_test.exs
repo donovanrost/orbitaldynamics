@@ -14,7 +14,7 @@ defmodule OrbitalDynamics.StudyRunnerTest do
   }
 
   alias OrbitalDynamics.Propagators.TwoBodyNxCompiled
-  alias OrbitalDynamics.Environment.CampaignEnvironmentProvider
+  alias OrbitalDynamics.Environment.SourceBoundProvider
 
   defmodule CountingTwoBody do
     alias OrbitalDynamics.Propagators.TwoBody
@@ -33,15 +33,15 @@ defmodule OrbitalDynamics.StudyRunnerTest do
   end
 
   defmodule UntrustedCampaignProvider do
-    defdelegate load(opts), to: CampaignEnvironmentProvider
-    defdelegate configured_capability(opts), to: CampaignEnvironmentProvider
-    defdelegate provenance(dataset), to: CampaignEnvironmentProvider
-    defdelegate capabilities(), to: CampaignEnvironmentProvider
-    defdelegate fetch(kind, opts), to: CampaignEnvironmentProvider
+    defdelegate load(opts), to: SourceBoundProvider
+    defdelegate configured_capability(opts), to: SourceBoundProvider
+    defdelegate provenance(dataset), to: SourceBoundProvider
+    defdelegate capabilities(), to: SourceBoundProvider
+    defdelegate fetch(kind, opts), to: SourceBoundProvider
   end
 
   defmodule CounterfeitGroundTrackCapabilityProvider do
-    def capabilities, do: CampaignEnvironmentProvider.capabilities()
+    def capabilities, do: SourceBoundProvider.capabilities()
     def fetch(_kind, _opts), do: raise("reserved capability must fail before fetch")
   end
 
@@ -266,8 +266,7 @@ defmodule OrbitalDynamics.StudyRunnerTest do
       )
 
     opts = [
-      campaign_environment:
-        {CampaignEnvironmentProvider, CampaignEnvironmentProvider.checked_in_options()},
+      campaign_environment: {SourceBoundProvider, SourceBoundProvider.checked_in_options()},
       ground_track_crossings: [
         %{
           id: :campaign_meridian,
@@ -388,7 +387,7 @@ defmodule OrbitalDynamics.StudyRunnerTest do
     assert {:ok, result_set} =
              StudyRunner.run(study,
                campaign_environment:
-                 {CampaignEnvironmentProvider, CampaignEnvironmentProvider.checked_in_options()},
+                 {SourceBoundProvider, SourceBoundProvider.checked_in_options()},
                ground_stations: [SurfaceSite.new!(:equator, 0.0, 0.0)],
                central_body: earth
              )
@@ -414,7 +413,7 @@ defmodule OrbitalDynamics.StudyRunnerTest do
     assert {:error, {:untrusted_campaign_environment_provider, UntrustedCampaignProvider}} =
              StudyRunner.run(study,
                campaign_environment:
-                 {UntrustedCampaignProvider, CampaignEnvironmentProvider.checked_in_options()},
+                 {UntrustedCampaignProvider, SourceBoundProvider.checked_in_options()},
                ground_track_crossings: [
                  %{id: :untrusted, crossing: :longitude, longitude_deg: 0.0, frame: :body_fixed}
                ]
@@ -467,7 +466,7 @@ defmodule OrbitalDynamics.StudyRunnerTest do
 
   test "rejects campaign environment requests outside finite coverage or in the wrong time scale" do
     earth = CentralBody.earth()
-    provider = {CampaignEnvironmentProvider, CampaignEnvironmentProvider.checked_in_options()}
+    provider = {SourceBoundProvider, SourceBoundProvider.checked_in_options()}
 
     outside_study =
       Study.new!(
@@ -505,12 +504,12 @@ defmodule OrbitalDynamics.StudyRunnerTest do
       )
 
     forged_options =
-      CampaignEnvironmentProvider.checked_in_options()
+      SourceBoundProvider.checked_in_options()
       |> Keyword.put(:caller_provenance, %{"provider_id" => "forged"})
 
     assert {:error, {:invalid_campaign_environment_configuration, :checked_in_options_required}} =
              StudyRunner.run(study,
-               campaign_environment: {CampaignEnvironmentProvider, forged_options}
+               campaign_environment: {SourceBoundProvider, forged_options}
              )
   end
 

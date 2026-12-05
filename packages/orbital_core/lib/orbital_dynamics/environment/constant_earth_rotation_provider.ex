@@ -51,6 +51,23 @@ defmodule OrbitalDynamics.Environment.ConstantEarthRotationProvider do
     }
   end
 
+  @doc """
+  Rotation angle in radians about the inertial z axis at `seconds_since_j2000`.
+
+  Computed as `reference_angle_rad + (seconds - reference_seconds) * rate_rad_s`. The
+  defaults use this provider's declared Earth rotation rate and a zero reference angle at
+  J2000; `FixedEnvironment` passes its own explicit rate and reference.
+  """
+  @spec rotation_angle_rad(number(), number(), number(), number()) :: number()
+  def rotation_angle_rad(
+        seconds_since_j2000,
+        rate_rad_s \\ AccessGeometry.assumptions().earth_rotation_rate_rad_s,
+        reference_seconds \\ 0.0,
+        reference_angle_rad \\ 0.0
+      ) do
+    reference_angle_rad + (seconds_since_j2000 - reference_seconds) * rate_rad_s
+  end
+
   def fetch(kind, opts \\ [])
 
   @impl OrbitalDynamics.Environment.Provider

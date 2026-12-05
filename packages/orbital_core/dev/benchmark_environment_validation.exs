@@ -5,7 +5,7 @@ defmodule ValidationReuseBenchmark do
   def run(baseline_source, dir) do
     if File.exists?(dir), do: raise("fresh output directory required")
     File.mkdir_p!(dir)
-    source = "lib/orbital_dynamics/environment/campaign_environment_provider.ex" |> Path.expand()
+    source = "lib/orbital_dynamics/environment/source_bound_provider.ex" |> Path.expand()
     implementations = %{"baseline" => File.read!(baseline_source), "reuse" => File.read!(source)}
     previous = Code.compiler_options(ignore_module_conflict: true)
 

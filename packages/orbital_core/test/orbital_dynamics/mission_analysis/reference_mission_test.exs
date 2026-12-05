@@ -51,9 +51,9 @@ defmodule OrbitalDynamics.MissionAnalysis.ReferenceMissionTest do
   end
 
   defmodule IndependentEnvironment do
-    alias OrbitalDynamics.SphericalScene.CampaignEnvironment
-    defdelegate at(epoch, dataset), to: CampaignEnvironment
-    defdelegate describe(dataset), to: CampaignEnvironment
+    alias OrbitalDynamics.Environment.CachedEnvironment
+    defdelegate at(epoch, dataset), to: CachedEnvironment
+    defdelegate describe(dataset), to: CachedEnvironment
   end
 
   test "shared and parallel searches preserve the independent complete report" do
