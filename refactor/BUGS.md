@@ -45,3 +45,10 @@ Append entries in the format given in AGENT_GUIDE.md. Fixed in batches after mil
 - Symptom: `Mix.Tasks.OrbitalDynamics.Manifest.LintTest` "prints a passing JSON manifest lint report" asserts `"j2_exla_cpu"` among supported propagators; orbital_planning no longer includes orbital_propagators_nx (B1). Fails on the integration tip independently of A1.
 - Files: packages/orbital_planning/test/mix/tasks/orbital_dynamics.manifest.lint_test.exs:96
 - Status: open
+
+## BUG-C1-1: ValidationEvidenceContractsTest "validates reference fixture reports" reports status "fail"
+- Node: C1  | Tags: orbital_dynamics, [test]
+- Symptom: `schema/validation_evidence_contracts_test.exs:173`, `report["status"] == "pass"` fails (report schema validates; a hand-written fixture observation does not match). Seen when running `mix test test/orbital_dynamics/schema` (1196/1197). Oracle is identical to integration, and C1 touched no fixture or validation code, so believed pre-existing (not re-run on the integration tip).
+- Suspected cause: observation literals in the test out of date against current reference fixtures (A1 regenerated validation_reference_fixtures).
+- Files: packages/orbital_dynamics/test/orbital_dynamics/schema/validation_evidence_contracts_test.exs
+- Status: open
