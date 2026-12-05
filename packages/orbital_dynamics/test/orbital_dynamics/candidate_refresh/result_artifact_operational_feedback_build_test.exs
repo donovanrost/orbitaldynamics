@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CandidateRefresh.ResultArtifactOperationalFeedbackBuildTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{CandidateRefresh, Epoch, ResultSet, Schema, Timeline, TimelineFeedback}
+  alias OrbitalDynamics.{CandidateRefresh, Epoch, ResultSet, Schema, Timeline}
 
   test "derives removed downlink demand from timeline diff reports inside result artifacts" do
     diff_report =

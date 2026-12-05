@@ -13,7 +13,7 @@ defmodule OrbitalCore.MixProject do
         precommit: [
           "compile --warnings-as-errors",
           "format",
-          "orbital_dynamics.layers",
+          "orbital.layers",
           "test.fast"
         ]
       ],
@@ -36,7 +36,9 @@ defmodule OrbitalCore.MixProject do
   defp deps do
     [
       {:nx, "~> 0.11"},
-      {:exla, "~> 0.11", optional: true}
+      {:exla, "~> 0.11", optional: true},
+      {:orbital_workspace_tools,
+       path: "../../tools/orbital_workspace_tools", only: [:dev, :test], runtime: false}
     ]
   end
 

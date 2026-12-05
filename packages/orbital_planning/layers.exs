@@ -3,7 +3,7 @@
 # path prefix under lib/. Within a layer, top-level namespaces must not depend
 # on each other in a cycle. Checked by:
 #
-#     mix orbital_dynamics.layers
+#     mix orbital.layers
 #
 [
   # Activities, timelines, communications, policy and resource planning artifacts.

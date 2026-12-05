@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackTelemetryRe
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
 
-  alias OrbitalDynamics.{CandidateRefresh, Schema, TimelineFeedback}
+  alias OrbitalDynamics.{CandidateRefresh, Schema}
 
   test "strategy derives resource margin branch from source timeline feedback report" do
     feedback_report =

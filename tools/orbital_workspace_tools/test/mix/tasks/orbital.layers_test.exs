@@ -1,7 +1,7 @@
-defmodule Mix.Tasks.OrbitalDynamics.LayersTest do
+defmodule Mix.Tasks.Orbital.LayersTest do
   use ExUnit.Case, async: true
 
-  alias Mix.Tasks.OrbitalDynamics.Layers
+  alias Mix.Tasks.Orbital.Layers
 
   @layers [
     {:core, [paths: ["orbital_dynamics/vector3", "orbital_dynamics/frame"]]},
@@ -69,8 +69,14 @@ defmodule Mix.Tasks.OrbitalDynamics.LayersTest do
            ] = Layers.violations(@layers, analysis_cycle ++ top_cycle)
   end
 
-  test "layers.exs declares named layers with path lists" do
-    assert {layers, _binding} = Code.eval_file("layers.exs")
-    assert Enum.all?(layers, fn {name, opts} -> is_atom(name) and is_list(opts[:paths]) end)
+  test "every package's layers.exs declares named layers with path lists" do
+    root = Orbital.Workspace.Repo.root!()
+    files = Path.wildcard(Path.join([root, "packages", "*", "layers.exs"]))
+    assert files != []
+
+    for file <- files do
+      assert {layers, _binding} = Code.eval_file(file)
+      assert Enum.all?(layers, fn {name, opts} -> is_atom(name) and is_list(opts[:paths]) end)
+    end
   end
 end

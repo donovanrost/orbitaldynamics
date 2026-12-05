@@ -20,7 +20,7 @@ whose tests validate study and planning output against the artifact contracts.
 
 ```sh
 mix test
-mix orbital_dynamics.layers
+mix orbital.layers
 ```
 
 `mix precommit` compiles with warnings as errors, formats, checks the layering

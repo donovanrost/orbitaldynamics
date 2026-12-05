@@ -1,0 +1,9 @@
+#!/bin/sh
+# The refactor gate. Usage: tools/gate [--no-dependents] [--dry-run] PACKAGE...
+# Works from any directory of the worktree; see `mix help orbital.gate` and the root README.
+set -e
+here=$(cd "$(dirname "$0")" && pwd -P)
+root=$(git -C "$here" rev-parse --show-toplevel)
+cd "$root/tools/orbital_workspace_tools"
+mix compile --quiet
+exec mix orbital.gate --root "$root" "$@"

@@ -311,7 +311,7 @@ artifacts it checks; campaign code that validates an artifact calls
 Check this with:
 
 ```bash
-mix orbital_dynamics.layers
+mix orbital.layers
 ```
 
 The check reads the compiler's dependency graph, so it covers compile-time,

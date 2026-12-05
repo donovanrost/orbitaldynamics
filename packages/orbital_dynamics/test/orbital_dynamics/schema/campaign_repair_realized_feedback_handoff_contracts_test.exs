@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.CampaignRepairRealizedFeedbackHandoffContractsTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{CadenceImport, OperatorReview, Schema, TimelineFeedback}
+  alias OrbitalDynamics.{CadenceImport, OperatorReview, Schema}
 
   @repair_feedback_source "campaign_repair.source_timeline_feedback_report.rows"
 
