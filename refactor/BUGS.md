@@ -147,3 +147,9 @@ Append entries in the format given in AGENT_GUIDE.md. Fixed in batches after mil
 - Node: R1 | Tags: orbital_dynamics, [test]
 - Symptom: File.Error on `packages/orbital_astro/lib/orbital_dynamics/environment/source_bound_provider.ex` (the module moved to `lib/orbital/astro/environment/`).
 - Status: fixed in M1 (test path updated; 5 tests pass)
+
+## BUG-C5d-1: orbital_planning ops_planning layer has a namespace cycle after the resource validator move
+- Node: C5d | Tags: orbital_planning, [layering]
+- Symptom: `communications <-> contracts <-> resource_filter <-> resource_projection <-> resource_summary`. The moved legacy validators (`contracts/`) read producer capabilities (`ResourceFilter.capabilities/0`, `ResourceProjection.capabilities/0`) while the specs call the validators (bridge).
+- Workaround: `namespace_cycles: false` on the layer, like mission_analysis/mission_reference. Goes away when the bridges are split into spec fragments and `semantic_checks`.
+- Status: open
