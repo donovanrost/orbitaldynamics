@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.Report do
   @moduledoc false
 
-  alias OrbitalDynamics.Optimizer.LocalSearchCertificate.ValidationEnvelope
+  alias OrbitalDynamics.Artifact.ValidationEnvelope
   alias OrbitalDynamics.Artifact.{JsonSafety, PrimitiveValidation}
 
   @local_search_certificate "local_search_optimization_certificate.v1"

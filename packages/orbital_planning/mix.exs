@@ -39,6 +39,7 @@ defmodule OrbitalPlanning.MixProject do
       {:orbital_foundation, path: "../orbital_foundation"},
       {:orbital_mission_reference, path: "../orbital_mission_reference", only: :test},
       {:orbital_mission_verification, path: "../orbital_mission_verification", only: :test},
+      {:orbital_optimization, path: "../orbital_optimization"},
       {:orbital_orbit_data, path: "../orbital_orbit_data"},
       {:orbital_workspace_tools,
        path: "../../tools/orbital_workspace_tools", only: [:dev, :test], runtime: false}

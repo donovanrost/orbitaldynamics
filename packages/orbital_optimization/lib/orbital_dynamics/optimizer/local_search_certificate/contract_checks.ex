@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.Optimizer.LocalSearchCertificate.ContractChecks do
 
   alias OrbitalDynamics.Arguments
   alias OrbitalDynamics.Optimizer.LocalSearchCertificate
-  alias OrbitalDynamics.Optimizer.LocalSearchCertificate.ValidationEnvelope
+  alias OrbitalDynamics.Artifact.ValidationEnvelope
   alias OrbitalDynamics.Artifact.{JsonSafety, PrimitiveValidation}
   alias OrbitalDynamics.Search.Local
 
