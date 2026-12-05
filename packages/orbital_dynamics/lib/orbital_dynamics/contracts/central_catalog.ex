@@ -48,7 +48,7 @@ defmodule OrbitalDynamics.Contracts.CentralCatalog do
     OrbitalDynamics.Contracts.StationReservationRegistryContracts,
     OrbitalDynamics.Contracts.StationCalendarRegistryContracts,
     OrbitalDynamics.Contracts.ContactContentionRegistryContracts,
-    OrbitalDynamics.Contracts.ProposedContactRegistryContracts,
+    OrbitalDynamics.CampaignPlanner.ProposedContactSpec,
     OrbitalDynamics.Contracts.ContactIntentRegistryContracts,
     OrbitalDynamics.Contracts.LinkCapacityRegistryContracts,
     OrbitalDynamics.Contracts.ContactAllocationReportSpec,

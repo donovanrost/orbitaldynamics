@@ -28,6 +28,7 @@ defmodule OrbitalDynamics.ArtifactSpec.C5cEquivalenceTest do
     {"command_window_report.v1", OrbitalDynamics.Communications.CommandWindow.ReportSpec},
     {"contact_filter_report.v1", OrbitalDynamics.Communications.ContactFilter.ReportSpec},
     {"downlink_link_budget.v1", OrbitalDynamics.Communications.DownlinkLinkBudget.Spec},
+    {"proposed_contact.v1", OrbitalDynamics.CampaignPlanner.ProposedContactSpec},
     {"provider_counteroffer_import_readiness_summary.v1",
      OrbitalDynamics.Communications.StationCalendar.ProviderCounterofferImportReadinessSummarySpec},
     {"provider_counteroffer_plan_impact_summary.v1",

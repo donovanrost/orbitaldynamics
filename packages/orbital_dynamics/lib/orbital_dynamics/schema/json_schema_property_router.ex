@@ -544,10 +544,6 @@ defmodule OrbitalDynamics.Schema.JsonSchemaPropertyRouter do
     OrbitalDynamics.Contracts.CommonJsonSchema.number_or_string()
   end
 
-  def property(field, "proposed_contact.v1" = contract_name, contract, context) do
-    ContactPlanningPropertyRouter.property(field, contract_name, contract, context)
-  end
-
   def property(field, "candidate_refresh.v1" = contract_name, contract, context) do
     CandidateRefreshPropertyRouter.property(
       field,

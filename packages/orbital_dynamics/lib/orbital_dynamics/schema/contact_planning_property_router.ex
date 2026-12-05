@@ -29,17 +29,4 @@ defmodule OrbitalDynamics.Schema.ContactPlanningPropertyRouter do
        fn -> provider(context, :contact_intent_summary_assumptions_json_schema, []) end}
     )
   end
-
-  def property(field, "proposed_contact.v1" = contract_name, contract, context) do
-    OrbitalDynamics.Schema.ContactPlanningPropertyDispatch.proposed_contact(
-      field,
-      contract_name,
-      contract,
-      fn arg1, arg2, arg3 -> fallback(arg1, arg2, arg3, context) end,
-      {fn -> provider(context, :cadence_import_json_schema, ["proposed_contact.v1"]) end,
-       &OrbitalDynamics.Contracts.ProposedContactContracts.model_limits/0,
-       fn -> provider(context, :candidate_activity_source_window_json_schema, []) end,
-       fn -> provider(context, :timeline_identity_json_schema, []) end}
-    )
-  end
 end
