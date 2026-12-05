@@ -36,6 +36,7 @@ defmodule OrbitalCore.MixProject do
   defp deps do
     [
       {:orbital_artifact, path: "../orbital_artifact"},
+      {:orbital_foundation, path: "../orbital_foundation"},
       {:orbital_workspace_tools,
        path: "../../tools/orbital_workspace_tools", only: [:dev, :test], runtime: false}
     ]
