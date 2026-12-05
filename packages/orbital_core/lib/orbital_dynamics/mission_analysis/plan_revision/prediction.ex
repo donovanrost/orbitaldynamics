@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.MissionAnalysis.PlanRevision.Prediction do
   @moduledoc "Synthetic state updates from saved baseline motion and exact battery samples; not telemetry."
   alias OrbitalDynamics.MissionAnalysis.PlanRevision.{Snapshot, Reference}
-  alias OrbitalDynamics.MissionAnalysis.Attitude.Motion
+  alias OrbitalDynamics.MissionAnalysis.Motion
 
   def update!(snapshot, t) do
     Snapshot.verify!(snapshot)

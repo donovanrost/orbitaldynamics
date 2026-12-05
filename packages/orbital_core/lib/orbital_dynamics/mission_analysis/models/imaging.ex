@@ -10,7 +10,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Models.Imaging do
   alias OrbitalDynamics.MissionAnalysis.Path.CheckResult
   alias OrbitalDynamics.MissionAnalysis.Evaluation
   alias OrbitalDynamics.SphericalScene
-  alias OrbitalDynamics.MissionAnalysis.Models.SurfaceSupport, as: Support
+  alias OrbitalDynamics.MissionAnalysis.Support, as: Support
 
   @impl true
   def capabilities do

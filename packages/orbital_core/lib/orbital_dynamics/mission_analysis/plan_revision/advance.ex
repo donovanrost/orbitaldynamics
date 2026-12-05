@@ -213,7 +213,7 @@ defmodule OrbitalDynamics.MissionAnalysis.PlanRevision.Advance do
     if attempt == %{} do
       %{"attempt_id" => u["revision_id"], "scheduling" => %{}}
     else
-      OrbitalDynamics.MissionAnalysis.Models.SurfaceSupport.fields!(
+      OrbitalDynamics.MissionAnalysis.Support.fields!(
         attempt,
         ~w(attempt_id scheduling),
         "planning attempt"

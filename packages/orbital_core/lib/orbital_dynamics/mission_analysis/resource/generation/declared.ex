@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.MissionAnalysis.Resource.Generation.Declared do
   @moduledoc "Explicit constant or piecewise-constant bus generation; no inferred solar exposure."
   @behaviour OrbitalDynamics.MissionAnalysis.Resource.Generation
-  alias OrbitalDynamics.MissionAnalysis.Models.SurfaceSupport
+  alias OrbitalDynamics.MissionAnalysis.Support
   alias OrbitalDynamics.Arguments
 
   def prepare(_, _, c) do
@@ -47,7 +47,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Resource.Generation.Declared do
       do: raise(ArgumentError, "1..1000 declared charging intervals required")
 
     Enum.reduce(intervals, nil, fn i, previous ->
-      SurfaceSupport.fields!(i, ~w(starts_at_s ends_at_s power_w), "charging interval")
+      Support.fields!(i, ~w(starts_at_s ends_at_s power_w), "charging interval")
       a = Arguments.number!(i["starts_at_s"], "charging start", -1.0e12, 1.0e12)
       b = Arguments.number!(i["ends_at_s"], "charging end", -1.0e12, 1.0e12)
 

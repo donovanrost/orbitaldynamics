@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Path.LimbIntervals do
   alias OrbitalDynamics.Vector3, as: V
   alias OrbitalDynamics.MissionAnalysis.RefinedScreen
   alias OrbitalDynamics.SphericalScene
-  alias OrbitalDynamics.MissionAnalysis.Attitude.Motion
+  alias OrbitalDynamics.MissionAnalysis.Motion
   alias OrbitalDynamics.Quaternion
   alias OrbitalDynamics.MissionAnalysis.Path.Checks.Angular
 

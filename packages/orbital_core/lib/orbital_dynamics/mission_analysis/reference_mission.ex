@@ -22,7 +22,8 @@ defmodule OrbitalDynamics.MissionAnalysis.ReferenceMission do
   alias OrbitalDynamics.Arguments
   alias OrbitalDynamics.SphericalScene
   alias OrbitalDynamics.Environment.CachedEnvironment
-  alias OrbitalDynamics.MissionAnalysis.Models.{Illumination, Imaging, SurfaceSupport}
+  alias OrbitalDynamics.MissionAnalysis.Models.{Illumination, Imaging}
+  alias OrbitalDynamics.MissionAnalysis.Support
   alias OrbitalDynamics.Propagators.J2
 
   def load!(path) do
@@ -238,7 +239,7 @@ defmodule OrbitalDynamics.MissionAnalysis.ReferenceMission do
   defp model!("imaging"), do: Imaging
   defp model!("fixed_attitude"), do: OrbitalDynamics.MissionAnalysis.Models.FixedAttitude
   defp model!(other), do: raise(ArgumentError, "unsupported reference model: #{inspect(other)}")
-  defp fields!(map, keys), do: SurfaceSupport.fields!(map, keys, "reference configuration")
+  defp fields!(map, keys), do: Support.fields!(map, keys, "reference configuration")
 
   defp bounded_list!(list, limit, name, minimum \\ 1) do
     unless is_list(list) and length(list) in minimum..limit,

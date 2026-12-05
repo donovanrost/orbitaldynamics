@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.MissionAnalysis.Resource.Reference do
   @moduledoc false
   alias OrbitalDynamics.MissionAnalysis.Resource.{Policy, Battery}
-  alias OrbitalDynamics.MissionAnalysis.Models.SurfaceSupport, as: S
+  alias OrbitalDynamics.MissionAnalysis.Support, as: S
 
   def policy!(c) do
     S.fields!(

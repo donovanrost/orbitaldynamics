@@ -303,7 +303,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Attitude.SchedulerTest do
     plan = h["assets"]["a"]["terminal_motion"]
     assert List.last(plan["phases"])["kind"] == "hold"
     assert_in_delta List.last(plan["phases"])["starts_after_s"], 11, 1.0e-9
-    pose = OrbitalDynamics.MissionAnalysis.Attitude.Motion.at(plan, 20)
+    pose = OrbitalDynamics.MissionAnalysis.Motion.at(plan, 20)
     assert Quaternion.distance_deg(pose.quaternion, {1, 0, 0, 0}) < 1.0e-9
     assert OrbitalDynamics.Vector3.norm(pose.angular_velocity_deg_s) < 1.0e-9
     evidence = h["assets"]["a"]["terminal_path_evidence"]

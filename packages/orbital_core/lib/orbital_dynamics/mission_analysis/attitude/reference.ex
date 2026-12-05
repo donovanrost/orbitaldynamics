@@ -5,7 +5,8 @@ defmodule OrbitalDynamics.MissionAnalysis.Attitude.Reference do
   alias OrbitalDynamics.MissionAnalysis.ReferenceResolution
   alias OrbitalDynamics.Arguments
   alias OrbitalDynamics.MissionAnalysis.Attitude.Policy
-  alias OrbitalDynamics.MissionAnalysis.Models.{SurfaceSupport, Illumination, Imaging}
+  alias OrbitalDynamics.MissionAnalysis.Models.{Illumination, Imaging}
+  alias OrbitalDynamics.MissionAnalysis.Support
 
   def run!(mission, study, opts \\ []), do: elem(run_profiled!(mission, study, opts), 0)
 
@@ -69,7 +70,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Attitude.Reference do
     unavailable = Enum.sort(unavailable)
     started = System.monotonic_time()
 
-    SurfaceSupport.fields!(
+    Support.fields!(
       study,
       ~w(study_id mission_manifest resolution_level refinement attitude) ++
         Enum.filter(
@@ -87,13 +88,13 @@ defmodule OrbitalDynamics.MissionAnalysis.Attitude.Reference do
       study
     )
 
-    SurfaceSupport.fields!(
+    Support.fields!(
       study["resolution_level"],
       ~w(sample_step_s max_step_s),
       "attitude resolution"
     )
 
-    SurfaceSupport.fields!(
+    Support.fields!(
       study["refinement"],
       ~w(tracking_lookback_s time_tolerance_s max_extra_evaluations),
       "refinement"
@@ -140,7 +141,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Attitude.Reference do
 
     config = study["attitude"]
 
-    SurfaceSupport.fields!(
+    Support.fields!(
       config,
       ~w(assets profile_step_s derivative_step_s search_step_s max_candidate_starts max_evaluations),
       "attitude options"
@@ -148,7 +149,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Attitude.Reference do
 
     assets =
       Map.new(config["assets"], fn {id, a} ->
-        SurfaceSupport.fields!(
+        Support.fields!(
           a,
           ~w(max_rate_deg_s max_accel_deg_s2 settling_s initial pointing_configurations) ++
             if(Map.has_key?(a, "rigid_body"), do: ["rigid_body"], else: []),
@@ -161,7 +162,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Attitude.Reference do
               :unknown
 
             i ->
-              SurfaceSupport.fields!(
+              Support.fields!(
                 i,
                 ~w(epoch_s time_scale frame quaternion_wxyz angular_velocity_inertial_deg_s),
                 "initial attitude"
@@ -206,7 +207,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Attitude.Reference do
             unless is_map(c),
               do: raise(ArgumentError, "rigid body must be an explicit configuration object")
 
-            SurfaceSupport.fields!(
+            Support.fields!(
               c,
               ~w(frame principal_moments_kg_m2 max_body_torque_nm),
               "rigid body"
@@ -307,7 +308,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Attitude.Reference do
     keys =
       ~w(max_check_step_s time_tolerance_s max_iterations max_evaluations entry_margin_s exit_margin_s)a
 
-    SurfaceSupport.fields!(config, Enum.map(keys, &Atom.to_string/1), "opportunity search")
+    Support.fields!(config, Enum.map(keys, &Atom.to_string/1), "opportunity search")
 
     policy =
       OrbitalDynamics.MissionAnalysis.Opportunity.Policy.new!(
@@ -322,7 +323,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Attitude.Reference do
   defp horizon!(nil), do: nil
 
   defp horizon!(h) do
-    SurfaceSupport.fields!(h, ~w(starts_at_s ends_at_s time_scale terminals), "horizon")
+    Support.fields!(h, ~w(starts_at_s ends_at_s time_scale terminals), "horizon")
     unless h["time_scale"] == "utc", do: raise(ArgumentError, "reference horizon requires UTC")
 
     terminals =
@@ -333,7 +334,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Attitude.Reference do
               :unknown
 
             _ ->
-              SurfaceSupport.fields!(
+              Support.fields!(
                 t,
                 ~w(strategy frame quaternion_wxyz mode) ++
                   if(t["strategy"] in ["activity_boundary", "execution_boundary"],

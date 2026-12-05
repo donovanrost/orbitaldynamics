@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Scheduling.CommandDelivery do
   only; nothing is reserved or transmitted.
   """
   alias OrbitalDynamics.Arguments
-  alias OrbitalDynamics.MissionAnalysis.Models.SurfaceSupport, as: S
+  alias OrbitalDynamics.MissionAnalysis.Support, as: S
 
   # Computed station contacts for a day-long, multi-spacecraft mission run to hundreds.
   @max_contacts 1000

@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.MissionAnalysis.ConstellationAssessment do
   alias OrbitalDynamics.MissionAnalysis.PlanValidation.Operations, as: Independent
   alias OrbitalDynamics.MissionAnalysis.PlanValidation.Report, as: ValidationReport
   alias OrbitalDynamics.MissionAnalysis.PlanRevision.Files
-  alias OrbitalDynamics.MissionAnalysis.Models.SurfaceSupport, as: S
+  alias OrbitalDynamics.MissionAnalysis.Support, as: S
   alias OrbitalDynamics.Arguments
 
   def run!(config, path, directory) do

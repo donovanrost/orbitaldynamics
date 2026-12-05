@@ -2,7 +2,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Attitude.Horizon do
   @moduledoc "Explicit finite planning horizon and fixed inertial terminal attitudes."
   alias OrbitalDynamics.{Epoch, Frame}
   alias OrbitalDynamics.Arguments
-  alias OrbitalDynamics.MissionAnalysis.Attitude.Motion
+  alias OrbitalDynamics.MissionAnalysis.Motion
   alias OrbitalDynamics.Quaternion
   alias OrbitalDynamics.MissionAnalysis.Path.Runner
 
@@ -168,7 +168,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Attitude.Horizon do
         if(t[:boundary], do: Tuple.to_list(t.angular_velocity_deg_s), else: [0, 0, 0])
     }
 
-    OrbitalDynamics.MissionAnalysis.Attitude.SavedMotion.terminal(
+    OrbitalDynamics.MissionAnalysis.Motion.SavedMotion.terminal(
       source,
       destination,
       policy.assets[asset.id],

@@ -15,7 +15,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Models.Illumination do
   alias OrbitalDynamics.Vector3
   alias OrbitalDynamics.MissionAnalysis.Evaluation
   alias OrbitalDynamics.SphericalScene
-  alias OrbitalDynamics.MissionAnalysis.Models.SurfaceSupport, as: Support
+  alias OrbitalDynamics.MissionAnalysis.Support, as: Support
 
   @payload_fields ~w(mirror_area_m2 mirror_max_dimension_m reflectivity atmospheric_transmission
     solar_irradiance_w_m2 solar_angular_diameter_deg max_mirror_incidence_deg max_tracking_rate_deg_s)

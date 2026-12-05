@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.MissionAnalysis.Models.SurfaceSupport do
+defmodule OrbitalDynamics.MissionAnalysis.Support do
   @moduledoc false
   alias OrbitalDynamics.{StateVector, SurfaceSite}
   alias OrbitalDynamics.Arguments

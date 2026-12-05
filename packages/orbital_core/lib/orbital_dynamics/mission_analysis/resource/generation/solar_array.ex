@@ -3,13 +3,13 @@ defmodule OrbitalDynamics.MissionAnalysis.Resource.Generation.SolarArray do
   @behaviour OrbitalDynamics.MissionAnalysis.Resource.Generation
   alias OrbitalDynamics.Vector3, as: V
   alias OrbitalDynamics.Frame
-  alias OrbitalDynamics.MissionAnalysis.Models.SurfaceSupport
+  alias OrbitalDynamics.MissionAnalysis.Support
   alias OrbitalDynamics.Arguments
   alias OrbitalDynamics.SphericalScene
   alias OrbitalDynamics.Quaternion, as: Q
 
   def prepare(asset, context, c) do
-    SurfaceSupport.fields!(
+    Support.fields!(
       c,
       ~w(kind panels solar_irradiance_w_m2 bus_efficiency shadow_model) ++
         if(c["shadow_model"] == "finite_sun",
@@ -30,7 +30,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Resource.Generation.SolarArray do
       unless c["solar_distance_km"] > c["solar_radius_km"],
         do: raise(ArgumentError, "Sun distance must exceed radius")
 
-      SurfaceSupport.fields!(
+      Support.fields!(
         c["event_search"],
         ~w(max_check_step_s time_tolerance_s max_iterations max_evaluations),
         "solar contact search"
@@ -53,7 +53,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Resource.Generation.SolarArray do
 
     panels =
       Enum.map(c["panels"], fn p ->
-        SurfaceSupport.fields!(p, ~w(id area_m2 efficiency normal_body), "solar panel")
+        Support.fields!(p, ~w(id area_m2 efficiency normal_body), "solar panel")
         Arguments.id!(p["id"])
         nullable!(p["area_m2"], "panel area", 0, 1.0e8)
         nullable!(p["efficiency"], "panel efficiency", 0, 1)

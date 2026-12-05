@@ -64,7 +64,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Scheduling.Policy do
       protected_activities: protected,
       retention: retention,
       maintenance: maintenance,
-      work_budget: OrbitalDynamics.MissionAnalysis.Scheduling.Work.validate!(opts[:work_budget]),
+      work_budget: OrbitalDynamics.MissionAnalysis.Budget.validate!(opts[:work_budget]),
       command_delivery:
         OrbitalDynamics.MissionAnalysis.Scheduling.CommandDelivery.validate!(
           opts[:command_delivery]

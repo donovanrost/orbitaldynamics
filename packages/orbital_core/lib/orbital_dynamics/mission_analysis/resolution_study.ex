@@ -8,7 +8,7 @@ defmodule OrbitalDynamics.MissionAnalysis.ResolutionStudy do
   """
   alias OrbitalDynamics.MissionAnalysis.TradeStudy
   alias OrbitalDynamics.Arguments
-  alias OrbitalDynamics.MissionAnalysis.Models.SurfaceSupport
+  alias OrbitalDynamics.MissionAnalysis.Support
 
   def run!(levels, evaluator, opts) when is_function(evaluator, 1) do
     keys =
@@ -139,7 +139,7 @@ defmodule OrbitalDynamics.MissionAnalysis.ResolutionStudy do
   defp thresholds!(thresholds) when is_map(thresholds) do
     Map.new(thresholds, fn {id, threshold} ->
       Arguments.id!(id)
-      SurfaceSupport.fields!(threshold, ~w(unit minimum_headroom), "margin threshold")
+      Support.fields!(threshold, ~w(unit minimum_headroom), "margin threshold")
 
       unless is_binary(threshold["unit"]) and byte_size(threshold["unit"]) in 1..64,
         do: raise(ArgumentError, "margin threshold unit required")
@@ -158,7 +158,7 @@ defmodule OrbitalDynamics.MissionAnalysis.ResolutionStudy do
       do: raise(ArgumentError, "2..16 resolution levels required")
 
     Enum.each(levels, fn l ->
-      SurfaceSupport.fields!(l, ~w(id dimension sample_step_s max_step_s), "resolution level")
+      Support.fields!(l, ~w(id dimension sample_step_s max_step_s), "resolution level")
       Arguments.id!(l["id"])
 
       unless l["dimension"] in ~w(reference sampling integration),

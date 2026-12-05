@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.MissionAnalysis.PlanRevision.ExecutionState do
   @moduledoc "Validated common-epoch declared state and a bounded closed-request ledger."
   alias OrbitalDynamics.Arguments
-  alias OrbitalDynamics.MissionAnalysis.Models.SurfaceSupport, as: S
+  alias OrbitalDynamics.MissionAnalysis.Support, as: S
   alias OrbitalDynamics.Quaternion
   alias OrbitalDynamics.MissionAnalysis.Scheduling.{Commitments, Reference}
   alias OrbitalDynamics.MissionAnalysis.PlanRevision.Snapshot

@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Path.Checks.ReflectedBeam do
   alias OrbitalDynamics.Vector3, as: V
   alias OrbitalDynamics.Arguments
   alias OrbitalDynamics.SphericalScene
-  alias OrbitalDynamics.MissionAnalysis.Models.SurfaceSupport, as: S
+  alias OrbitalDynamics.MissionAnalysis.Support, as: S
   alias OrbitalDynamics.Quaternion, as: Q
   alias OrbitalDynamics.MissionAnalysis.Path.Result
 

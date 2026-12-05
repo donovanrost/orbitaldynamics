@@ -1,7 +1,7 @@
-defmodule OrbitalDynamics.MissionAnalysis.Attitude.MotionTest do
+defmodule OrbitalDynamics.MissionAnalysis.MotionTest do
   use ExUnit.Case, async: true
   alias OrbitalDynamics.Vector3, as: V
-  alias OrbitalDynamics.MissionAnalysis.Attitude.Motion
+  alias OrbitalDynamics.MissionAnalysis.Motion
   alias OrbitalDynamics.Quaternion
   alias OrbitalDynamics.Pointing
   alias OrbitalDynamics.Frame

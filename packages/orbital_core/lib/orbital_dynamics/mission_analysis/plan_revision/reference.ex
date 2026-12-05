@@ -2,7 +2,7 @@ defmodule OrbitalDynamics.MissionAnalysis.PlanRevision.Reference do
   @moduledoc "Same-horizon reference-mission revision workflow with source-bound baseline snapshots."
   alias OrbitalDynamics.Arguments
   alias OrbitalDynamics.MissionAnalysis.Attitude.Reference, as: Planner
-  alias OrbitalDynamics.MissionAnalysis.Models.SurfaceSupport
+  alias OrbitalDynamics.MissionAnalysis.Support
   alias OrbitalDynamics.MissionAnalysis.Scheduling.Commitments
   alias OrbitalDynamics.MissionAnalysis.Scheduling.Reference, as: Search
   alias OrbitalDynamics.MissionAnalysis.PlanRevision.{Snapshot, Diff}
@@ -306,7 +306,7 @@ defmodule OrbitalDynamics.MissionAnalysis.PlanRevision.Reference do
   def source!(snapshot) do
     source = snapshot["payload"]["inputs"]
 
-    SurfaceSupport.fields!(
+    Support.fields!(
       source,
       ~w(mission study service_unavailable_asset_ids) ++
         Enum.filter(~w(execution execution_checkpoint_id), &Map.has_key?(source, &1)),
@@ -354,7 +354,7 @@ defmodule OrbitalDynamics.MissionAnalysis.PlanRevision.Reference do
     do: get_in(report, ["attitude_planning", "planning_status"]) == "supported"
 
   def validate_change!(c, source, baseline_id) do
-    SurfaceSupport.fields!(
+    Support.fields!(
       c,
       ~w(revision_id protect_request_ids add_requests unavailable_asset_ids scheduling) ++
         if(Map.has_key?(c, "expected_baseline_id"), do: ["expected_baseline_id"], else: []),
@@ -388,7 +388,7 @@ defmodule OrbitalDynamics.MissionAnalysis.PlanRevision.Reference do
                length(get_in(source, ["execution", "closed_requests"]) || []) <= 100,
            do: raise(ArgumentError, "revised mission exceeds 100 requests")
 
-    SurfaceSupport.fields!(
+    Support.fields!(
       c["scheduling"],
       ~w(strategy max_trials) ++
         Enum.filter(~w(work_budget availability), &Map.has_key?(c["scheduling"], &1)),
@@ -404,10 +404,10 @@ defmodule OrbitalDynamics.MissionAnalysis.PlanRevision.Reference do
 
     added =
       Enum.map(c["add_requests"], fn addition ->
-        SurfaceSupport.fields!(addition, ~w(request activity_modes), "added request")
+        Support.fields!(addition, ~w(request activity_modes), "added request")
         r = addition["request"]
 
-        SurfaceSupport.fields!(
+        Support.fields!(
           r,
           ~w(id model activity_type target starts_at_s ends_at_s duration_s value parameters resource_costs),
           "added reference request"

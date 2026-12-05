@@ -2,7 +2,7 @@ defmodule OrbitalDynamics.MissionAnalysis.PlanRevision.Continuation do
   @moduledoc "Original-request identity and exact slices of already started activities. No abort or restart policy is inferred."
   alias OrbitalDynamics.MissionAnalysis.{Request, ReferenceMission}
   alias OrbitalDynamics.Arguments
-  alias OrbitalDynamics.MissionAnalysis.Models.SurfaceSupport, as: S
+  alias OrbitalDynamics.MissionAnalysis.Support, as: S
   alias OrbitalDynamics.MissionAnalysis.Scheduling.Commitments
   @placement ~w(request_id asset_id starts_at_s ends_at_s)
 

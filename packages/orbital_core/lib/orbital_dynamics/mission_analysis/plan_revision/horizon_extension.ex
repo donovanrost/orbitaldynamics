@@ -2,7 +2,7 @@ defmodule OrbitalDynamics.MissionAnalysis.PlanRevision.HorizonExtension do
   @moduledoc "Explicit finite Earth/J2 coverage extension; saved checkpoints check overlap, not continuous accuracy."
   alias OrbitalDynamics.MissionAnalysis.ReferenceResolution
   alias OrbitalDynamics.Arguments
-  alias OrbitalDynamics.MissionAnalysis.Models.SurfaceSupport, as: S
+  alias OrbitalDynamics.MissionAnalysis.Support, as: S
   alias OrbitalDynamics.MissionAnalysis.PlanRevision.{Snapshot, Reference}
   alias OrbitalDynamics.Environment.CachedEnvironment
   alias OrbitalDynamics.Environment.SourceBoundProvider, as: Provider

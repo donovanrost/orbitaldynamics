@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.MissionAnalysis.Scheduling.Work do
+defmodule OrbitalDynamics.MissionAnalysis.Budget do
   @moduledoc "Per-planning-invocation callback accounting, including failed trials and an optional shared hard cap."
   @key {__MODULE__, :context}
   @kinds ~w(attitude resource path endpoint)

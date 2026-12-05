@@ -34,7 +34,7 @@ defmodule OrbitalDynamics.MissionAnalysis do
   alias OrbitalDynamics.MissionAnalysis.{Asset, Evaluation, Request, WindowRefinement}
   alias OrbitalDynamics.Arguments
   alias OrbitalDynamics.MissionAnalysis.Attitude.Policy
-  alias OrbitalDynamics.MissionAnalysis.{DiscoveryBatch, SampledScreen, Scheduling}
+  alias OrbitalDynamics.MissionAnalysis.{Budget, DiscoveryBatch, SampledScreen, Scheduling}
   alias OrbitalDynamics.Artifact.JsonSafety
 
   @limits [
@@ -399,7 +399,7 @@ defmodule OrbitalDynamics.MissionAnalysis do
       end
 
       evaluator = fn ordered, reservations ->
-        Scheduling.Work.trial(ordered, reservations, fn -> physical.(ordered, reservations) end)
+        Budget.trial(ordered, reservations, fn -> physical.(ordered, reservations) end)
       end
 
       verify_endpoints = fn activities ->
@@ -414,10 +414,10 @@ defmodule OrbitalDynamics.MissionAnalysis do
       end
 
       verifier = fn activities ->
-        Scheduling.Work.guard(fn -> verify_endpoints.(activities) end)
+        Budget.guard(fn -> verify_endpoints.(activities) end)
       end
 
-      Scheduling.Work.run(
+      Budget.run(
         scheduling != nil and (scheduling.maintenance != nil or scheduling.work_budget != nil),
         if(scheduling, do: scheduling.work_budget, else: nil),
         fn ->
@@ -1229,7 +1229,7 @@ defmodule OrbitalDynamics.MissionAnalysis do
   end
 
   defp evaluate_result(model, session, state, previous) do
-    Scheduling.Work.charge!("endpoint")
+    Budget.charge!("endpoint")
 
     case model.evaluate(state, previous, session) do
       {:ok, %Evaluation{} = result} ->

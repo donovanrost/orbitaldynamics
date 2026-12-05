@@ -9,7 +9,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Resource.Battery do
   """
   @behaviour OrbitalDynamics.MissionAnalysis.Resource.Model
   alias OrbitalDynamics.MissionAnalysis.Path.CheckResult
-  alias OrbitalDynamics.MissionAnalysis.Models.SurfaceSupport
+  alias OrbitalDynamics.MissionAnalysis.Support
   alias OrbitalDynamics.Arguments
   alias OrbitalDynamics.MissionAnalysis.Path.Result
 
@@ -42,7 +42,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Resource.Battery do
 
   @doc "Prepare a battery with an explicitly trusted Generation provider; no module is loaded from JSON."
   def prepare_with_generation(asset, context, c, {provider, provider_config}) do
-    SurfaceSupport.fields!(
+    Support.fields!(
       c,
       ~w(initial_wh capacity_wh reserve_wh charge_efficiency discharge_efficiency phase_load_w generation),
       "battery"

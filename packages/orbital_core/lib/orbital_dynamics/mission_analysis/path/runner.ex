@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.MissionAnalysis.Path.Runner do
   @moduledoc false
   alias OrbitalDynamics.MissionAnalysis.Path.{Policy, Result}
-  alias OrbitalDynamics.MissionAnalysis.Attitude.Motion
+  alias OrbitalDynamics.MissionAnalysis.Motion
   alias OrbitalDynamics.Pointing
   alias OrbitalDynamics.Quaternion
   alias OrbitalDynamics.Artifact.JsonSafety
@@ -525,7 +525,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Path.Runner do
     if runtime.evaluations >= runtime.policy.max_evaluations,
       do: throw({:path_evaluation_failed, :path_evaluation_budget_exhausted, cache})
 
-    OrbitalDynamics.MissionAnalysis.Scheduling.Work.charge!("path")
+    OrbitalDynamics.MissionAnalysis.Budget.charge!("path")
 
     case captured.module.evaluate(state, point, mode, captured.session) do
       {:ok, %Result{} = r} ->

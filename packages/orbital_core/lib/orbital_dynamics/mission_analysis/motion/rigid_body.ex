@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.MissionAnalysis.Attitude.RigidBody do
+defmodule OrbitalDynamics.MissionAnalysis.Motion.RigidBody do
   @moduledoc "Ideal rigid-body torque demand in declared body principal axes; no wheel allocation, stored wheel momentum or external disturbances."
   alias OrbitalDynamics.Arguments
   alias OrbitalDynamics.Quaternion, as: Q
@@ -116,7 +116,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Attitude.RigidBody do
           pose =
             if p["source_phase"] do
               k =
-                OrbitalDynamics.MissionAnalysis.Attitude.Motion.kinematics_at_phase(
+                OrbitalDynamics.MissionAnalysis.Motion.kinematics_at_phase(
                   p,
                   plan["source_epoch_s"],
                   pose["epoch_s"]

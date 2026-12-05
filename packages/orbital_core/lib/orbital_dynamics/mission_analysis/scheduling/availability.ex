@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.MissionAnalysis.Scheduling.Availability do
   @moduledoc "Bounded interval exclusions for activity eligibility. Spacecraft state and idle resource evolution remain modeled."
   alias OrbitalDynamics.Arguments
-  alias OrbitalDynamics.MissionAnalysis.Models.SurfaceSupport, as: S
+  alias OrbitalDynamics.MissionAnalysis.Support, as: S
   def validate!(nil), do: nil
 
   def validate!(c) do

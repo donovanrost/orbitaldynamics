@@ -10,7 +10,8 @@ defmodule OrbitalDynamics.MissionAnalysis.AttitudePathCheck do
   alias OrbitalDynamics.{CentralBody, Epoch, Frame, StateVector, Trajectory, Vector3}
   alias OrbitalDynamics.MissionAnalysis.{Asset, Request}
   alias OrbitalDynamics.SphericalScene
-  alias OrbitalDynamics.MissionAnalysis.Attitude.{Motion, Profile, Policy}
+  alias OrbitalDynamics.MissionAnalysis.Attitude.{Profile, Policy}
+  alias OrbitalDynamics.MissionAnalysis.Motion
   alias OrbitalDynamics.Quaternion
   alias OrbitalDynamics.Pointing
   alias OrbitalDynamics.MissionAnalysis.Path.{Result, Checks.ReflectedBeam}

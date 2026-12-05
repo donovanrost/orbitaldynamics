@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.MissionAnalysis.Attitude.RigidBodyReferenceTest do
+defmodule OrbitalDynamics.MissionAnalysis.Motion.RigidBodyReferenceTest do
   use ExUnit.Case, async: true
   alias OrbitalDynamics.MissionAnalysis.ReferenceMission
   alias OrbitalDynamics.MissionAnalysis.Attitude.Reference, as: Planner
