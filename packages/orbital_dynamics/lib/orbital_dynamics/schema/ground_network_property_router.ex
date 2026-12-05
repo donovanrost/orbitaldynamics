@@ -112,21 +112,6 @@ defmodule OrbitalDynamics.Schema.GroundNetworkPropertyRouter do
     )
   end
 
-  def property(field, "relay_data_path_summary.v1" = contract_name, contract, context) do
-    OrbitalDynamics.Schema.StandaloneCommunicationsPropertyDispatch.relay_data_path(
-      field,
-      contract_name,
-      contract,
-      fn arg1, arg2, arg3 -> fallback(arg1, arg2, arg3, context) end,
-      {&OrbitalDynamics.Contracts.RelayDataPathSummaryContracts.model_limits/0,
-       &OrbitalDynamics.Schema.RelayDataPathSummaryJsonSchema.assumptions/0,
-       fn -> provider(context, :relay_data_path_row_json_schema, []) end,
-       &OrbitalDynamics.Contracts.CommonJsonSchema.non_negative_integer_count_map/0,
-       fn -> provider(context, :stable_id_array_schema, []) end,
-       fn -> provider(context, :stable_id_array_map_schema, []) end}
-    )
-  end
-
   def property(field, "contact_allocation_report.v1" = contract_name, contract, context) do
     OrbitalDynamics.Schema.StandaloneCommunicationsPropertyDispatch.contact_allocation(
       field,

@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.StandaloneCommunicationsPropertyDispatch do
   @moduledoc false
 
-  alias OrbitalDynamics.Schema.{RelayDataPathSummaryJsonSchema, StationCalendarProviderJsonSchema}
+  alias OrbitalDynamics.Schema.{StationCalendarProviderJsonSchema}
   alias OrbitalDynamics.Contracts.ContactAllocationReportJsonSchema
 
   def station_calendar_provider(
@@ -17,37 +17,6 @@ defmodule OrbitalDynamics.Schema.StandaloneCommunicationsPropertyDispatch do
       contract,
       &StationCalendarProviderJsonSchema.property_field?/1,
       StationCalendarProviderJsonSchema.property_fun_from_context(entry_schema: entry_schema),
-      default_property
-    )
-  end
-
-  def relay_data_path(
-        field,
-        contract_name,
-        contract,
-        default_property,
-        {
-          model_limits,
-          assumptions_schema,
-          row_schema,
-          count_map_schema,
-          stable_id_array_schema,
-          stable_id_array_map_schema
-        }
-      ) do
-    dispatch(
-      field,
-      contract_name,
-      contract,
-      &RelayDataPathSummaryJsonSchema.property_field?/1,
-      RelayDataPathSummaryJsonSchema.property_fun_from_context(
-        model_limits: model_limits,
-        assumptions_schema: assumptions_schema,
-        row_schema: row_schema,
-        count_map_schema: count_map_schema,
-        stable_id_array_schema: stable_id_array_schema,
-        stable_id_array_map_schema: stable_id_array_map_schema
-      ),
       default_property
     )
   end

@@ -19,11 +19,14 @@ defmodule OrbitalDynamics.Contracts.LinkCapacityValidation do
     |> OrbitalDynamics.Contracts.LinkCapacitySummaryContracts.validate_summary(path, summary)
   end
 
-  def validate_relay_data_path_summary(issues, path, summary) do
-    issues
-    |> require_fields(path, summary, required_fields(@relay_data_path_summary))
-    |> OrbitalDynamics.Contracts.RelayDataPathSummaryContracts.validate_summary(path, summary)
-  end
+  def validate_relay_data_path_summary(issues, path, summary),
+    do:
+      Orbital.Artifact.Catalog.validate_embedded(
+        issues,
+        path,
+        @relay_data_path_summary,
+        summary
+      )
 
   def validate_optional_report(issues, nil), do: issues
 
@@ -59,8 +62,7 @@ defmodule OrbitalDynamics.Contracts.LinkCapacityValidation do
 
   defp required_fields(contract_name) do
     [
-      OrbitalDynamics.Contracts.LinkCapacityRegistryContracts,
-      OrbitalDynamics.Contracts.RelayDataPathRegistryContracts
+      OrbitalDynamics.Contracts.LinkCapacityRegistryContracts
     ]
     |> Enum.reduce(%{}, &Map.merge(&2, &1.contracts()))
     |> Orbital.Artifact.ContractRegistry.fetch!(contract_name)

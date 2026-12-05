@@ -387,15 +387,6 @@ defmodule OrbitalDynamics.Schema.JsonSchemaPropertyRouter do
     )
   end
 
-  def property(field, "relay_data_path_summary.v1" = contract_name, contract, context) do
-    OrbitalDynamics.Schema.GroundNetworkPropertyRouter.property(
-      field,
-      contract_name,
-      contract,
-      context
-    )
-  end
-
   def property(field, "contact_allocation_report.v1" = contract_name, contract, context) do
     OrbitalDynamics.Schema.GroundNetworkPropertyRouter.property(
       field,

@@ -26,7 +26,9 @@ defmodule OrbitalDynamics.ArtifactSpec.C5cEquivalenceTest do
 
   @specs [
     {"command_window_report.v1", OrbitalDynamics.Communications.CommandWindow.ReportSpec},
-    {"contact_filter_report.v1", OrbitalDynamics.Communications.ContactFilter.ReportSpec}
+    {"contact_filter_report.v1", OrbitalDynamics.Communications.ContactFilter.ReportSpec},
+    {"relay_data_path_summary.v1",
+     OrbitalDynamics.Communications.LinkCapacity.RelayDataPathSummarySpec}
   ]
 
   for {name, spec} <- @specs do
