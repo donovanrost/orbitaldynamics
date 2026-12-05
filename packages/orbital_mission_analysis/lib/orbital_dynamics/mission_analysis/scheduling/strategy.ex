@@ -7,6 +7,8 @@ defmodule OrbitalDynamics.MissionAnalysis.Scheduling.Strategy do
   The private strategy state starts as nil and survives accepted/rejected proposals.
   Future encodings with fixed activity times require an additional evaluator API.
   """
+  @doc "Stable artifact identifier of this scheduling strategy (lower_snake, dotted); never a module name."
+  @callback id() :: String.t()
   @callback propose(map(), map(), map(), term()) ::
               :done | {:candidate, [map()], map(), term()}
 end

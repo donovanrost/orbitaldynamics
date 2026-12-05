@@ -18,7 +18,7 @@ defmodule OrbitalDynamics.Validation.CorePolicyTest do
     assert {:ok,
             %{
               "id" => "force_model.atmospheric_drag",
-              "implementation" => "OrbitalDynamics.ForceModels.AtmosphericDrag",
+              "implementation" => "atmospheric_drag",
               "known_limits" => known_limits
             }} = Validation.record(AtmosphericDrag)
 
@@ -58,7 +58,7 @@ defmodule OrbitalDynamics.Validation.CorePolicyTest do
     assert {:ok,
             %{
               "id" => "propagator.two_body_drag",
-              "implementation" => "OrbitalDynamics.Propagators.TwoBodyDrag",
+              "implementation" => "two_body_drag",
               "known_limits" => drag_propagator_limits
             }} = Validation.record(TwoBodyDrag)
 
@@ -80,7 +80,7 @@ defmodule OrbitalDynamics.Validation.CorePolicyTest do
     assert {:ok,
             %{
               "id" => "propagator.j2_drag",
-              "implementation" => "OrbitalDynamics.Propagators.J2Drag",
+              "implementation" => "j2_drag",
               "known_limits" => combined_limits,
               "tolerances" => %{
                 "planning_horizon_s" => 86_400.0,
@@ -366,8 +366,8 @@ defmodule OrbitalDynamics.Validation.CorePolicyTest do
              "decisions" => decisions
            } = Validation.dependency_policy()
 
-    assert "OrbitalDynamics.Propagators.TwoBodyNxCompiled" in nx_modules
-    assert "OrbitalDynamics.Propagators.TwoBodyExlaCpu" in exla_modules
+    assert "two_body_nx_compiled" in nx_modules
+    assert "two_body_exla_cpu" in exla_modules
     assert "do_not_mark_nx_optional_while_nx_modules_compile_unconditionally" in decisions
   end
 
@@ -469,7 +469,7 @@ defmodule OrbitalDynamics.Validation.CorePolicyTest do
     assert "no hidden unit conversion" in simple_json["known_limits"]
 
     assert {:ok, opm} = Validation.record("orbit_data.ccsds_opm_kvn")
-    assert opm["implementation"] == "OrbitalDynamics.OrbitData.import_ccsds_opm"
+    assert opm["implementation"] == "orbit_data.import_ccsds_opm"
     assert "Earth center only" in opm["known_limits"]
     assert "duplicate single-value KVN fields are rejected" in opm["known_limits"]
 
@@ -503,7 +503,7 @@ defmodule OrbitalDynamics.Validation.CorePolicyTest do
            ]
 
     assert {:ok, tle} = Validation.record("orbit_data.tle_metadata")
-    assert tle["implementation"] == "OrbitalDynamics.OrbitData.inspect_tle"
+    assert tle["implementation"] == "orbit_data.inspect_tle"
     assert tle["tolerances"]["checksum"] == "exact modulo-10 TLE checksum match"
     assert "single-object metadata preflight only" in tle["known_limits"]
 
@@ -537,10 +537,10 @@ defmodule OrbitalDynamics.Validation.CorePolicyTest do
              "requires_reference_match" => true
            }
 
-    assert policy["implementation_tiers"]["OrbitalDynamics.Propagators.TwoBody"] ==
+    assert policy["implementation_tiers"]["two_body"] ==
              "reference_default"
 
-    assert policy["implementation_tiers"]["OrbitalDynamics.Propagators.TwoBodyNxCompiled"] ==
+    assert policy["implementation_tiers"]["two_body_nx_compiled"] ==
              "experimental_accelerator"
 
     assert policy["acceptance_tiers"]["experimental_accelerator"][
@@ -550,7 +550,7 @@ defmodule OrbitalDynamics.Validation.CorePolicyTest do
     assert {:ok,
             %{
               "backend_acceptance_policy" => "backend_acceptance_policy.v1",
-              "implementation" => "OrbitalDynamics.Propagators.TwoBody",
+              "implementation" => "two_body",
               "tier" => "reference_default",
               "reference_backend" => true,
               "requires_reference_match" => true,
@@ -559,7 +559,7 @@ defmodule OrbitalDynamics.Validation.CorePolicyTest do
 
     assert {:ok,
             %{
-              "implementation" => "OrbitalDynamics.Propagators.TwoBodyNxCompiled",
+              "implementation" => "two_body_nx_compiled",
               "tier" => "experimental_accelerator",
               "reference_backend" => false,
               "requires_reference_match" => true,

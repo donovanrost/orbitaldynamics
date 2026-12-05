@@ -7,6 +7,9 @@ defmodule OrbitalDynamics.MissionAnalysis.Scheduling.Reassignment do
   """
   @behaviour OrbitalDynamics.MissionAnalysis.Scheduling.Strategy
 
+  @impl OrbitalDynamics.MissionAnalysis.Scheduling.Strategy
+  def id, do: "mission_analysis.scheduling.reassignment"
+
   @impl true
   def propose(problem, incumbent, history, state) do
     {:ok, activities, _, _, _} = incumbent.result

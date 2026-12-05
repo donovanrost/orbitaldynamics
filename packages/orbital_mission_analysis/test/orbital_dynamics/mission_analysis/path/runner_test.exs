@@ -10,6 +10,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Path.RunnerTest do
   alias OrbitalDynamics.MissionAnalysis.Path.{Policy, Result, Runner}
 
   defmodule Model do
+    def id, do: "test.path_runner.model"
     def capabilities, do: %{"id" => "path-test"}
     def prepare(r, _, _), do: {:ok, r.parameters, %{}}
 
@@ -33,6 +34,8 @@ defmodule OrbitalDynamics.MissionAnalysis.Path.RunnerTest do
 
   defmodule Check do
     @behaviour OrbitalDynamics.MissionAnalysis.Path.Check
+    def id, do: "test.runner.1"
+
     def prepare(_, _, config) do
       revision = Process.get(:path_prepare_count, 0) + 1
       Process.put(:path_prepare_count, revision)

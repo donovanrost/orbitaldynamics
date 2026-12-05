@@ -86,7 +86,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SchemaValidationContainerReplaySummar
           "source_message" => "is required"
         }
       ],
-      "assumptions" => %{"validator" => "OrbitalDynamics.Schema.validate_artifact"}
+      "assumptions" => %{"validator" => "schema.validate_artifact"}
     }
   end
 

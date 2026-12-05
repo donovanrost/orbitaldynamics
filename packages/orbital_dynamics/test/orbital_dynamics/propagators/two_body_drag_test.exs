@@ -3,6 +3,8 @@ defmodule OrbitalDynamics.Propagators.TwoBodyDragTest do
 
   defmodule StageFailingAtmosphereProvider do
     @behaviour OrbitalDynamics.Environment.Provider
+    @impl true
+    def id, do: "test.two_body_drag.1"
 
     @impl true
     def capabilities do

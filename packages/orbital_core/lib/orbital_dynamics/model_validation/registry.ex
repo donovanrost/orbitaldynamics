@@ -10,7 +10,7 @@ defmodule OrbitalDynamics.ModelValidation.Registry do
     "force_model.atmospheric_drag" => %{
       "id" => "force_model.atmospheric_drag",
       "model" => "co_rotating_reference_atmosphere_drag",
-      "implementation" => "OrbitalDynamics.ForceModels.AtmosphericDrag",
+      "implementation" => "atmospheric_drag",
       "validation_level" => "educational",
       "covered_regime" =>
         "single-state Earth/J2000 LEO drag acceleration with constant co-rotation and a validated atmosphere-density provider",
@@ -31,7 +31,7 @@ defmodule OrbitalDynamics.ModelValidation.Registry do
     "propagator.two_body_drag" => %{
       "id" => "propagator.two_body_drag",
       "model" => "fixed_step_point_mass_with_co_rotating_reference_atmosphere_drag",
-      "implementation" => "OrbitalDynamics.Propagators.TwoBodyDrag",
+      "implementation" => "two_body_drag",
       "validation_level" => "educational",
       "covered_regime" =>
         "Earth/J2000 LEO fixed-step RK4 with point-mass gravity, explicit spacecraft ballistic properties, and a validated atmosphere-density provider",
@@ -50,7 +50,7 @@ defmodule OrbitalDynamics.ModelValidation.Registry do
     "propagator.j2_drag" => %{
       "id" => "propagator.j2_drag",
       "model" => "fixed_step_earth_j2_with_co_rotating_reference_atmosphere_drag",
-      "implementation" => "OrbitalDynamics.Propagators.J2Drag",
+      "implementation" => "j2_drag",
       "validation_level" => "educational",
       "covered_regime" =>
         "general Earth/J2000/TDB LEO fixed-step RK4 remains educational; external state-error evidence covers the declared eight-case 250..800 km, 1..24 hour, 5..30 second sample envelope with fixed Earth constants and the built-in exponential-atmosphere/constant-rotation path",
@@ -77,7 +77,7 @@ defmodule OrbitalDynamics.ModelValidation.Registry do
     "propagator.two_body" => %{
       "id" => "propagator.two_body",
       "model" => "point_mass_two_body",
-      "implementation" => "OrbitalDynamics.Propagators.TwoBody",
+      "implementation" => "two_body",
       "validation_level" => "educational",
       "covered_regime" =>
         "near-circular LEO demo and trade-study cases using fixed-step or explicit adaptive step-doubling RK4",
@@ -100,7 +100,7 @@ defmodule OrbitalDynamics.ModelValidation.Registry do
     "propagator.j2" => %{
       "id" => "propagator.j2",
       "model" => "j2_perturbed_earth",
-      "implementation" => "OrbitalDynamics.Propagators.J2",
+      "implementation" => "j2",
       "validation_level" => "educational",
       "covered_regime" => "LEO planning examples using fixed-step RK4",
       "tolerances" => %{
@@ -120,7 +120,7 @@ defmodule OrbitalDynamics.ModelValidation.Registry do
     "propagator.two_body_nx" => %{
       "id" => "propagator.two_body_nx",
       "model" => "point_mass_two_body",
-      "implementation" => "OrbitalDynamics.Propagators.TwoBodyNx",
+      "implementation" => "two_body_nx",
       "validation_level" => "educational",
       "covered_regime" => "homogeneous small-batch LEO comparison cases",
       "tolerances" => %{"position_km" => 1.0e-5, "velocity_km_s" => 1.0e-8},
@@ -130,7 +130,7 @@ defmodule OrbitalDynamics.ModelValidation.Registry do
     "event.access_windows" => %{
       "id" => "event.access_windows",
       "model" => "sampled_ground_station_access",
-      "implementation" => "OrbitalDynamics.EventDetectors.AccessWindows",
+      "implementation" => "access_windows",
       "validation_level" => "analysis",
       "covered_regime" => "spherical Earth LEO visibility examples",
       "tolerances" => %{"event_time_s" => "bounded by output step with linear interpolation"},
@@ -140,7 +140,7 @@ defmodule OrbitalDynamics.ModelValidation.Registry do
     "event.access_windows.bracketed_bisection" => %{
       "id" => "event.access_windows.bracketed_bisection",
       "model" => "cubic_hermite_bracketed_ground_station_access",
-      "implementation" => "OrbitalDynamics.EventDetectors.AccessWindows",
+      "implementation" => "access_windows",
       "validation_level" => "analysis",
       "covered_regime" =>
         "spherical Earth LEO visibility examples with one crossing per sampled bracket",
@@ -162,7 +162,7 @@ defmodule OrbitalDynamics.ModelValidation.Registry do
     "event.eclipses" => %{
       "id" => "event.eclipses",
       "model" => "cylindrical_central_body_shadow",
-      "implementation" => "OrbitalDynamics.EventDetectors.Eclipses",
+      "implementation" => "eclipses",
       "validation_level" => "analysis",
       "covered_regime" => "Earth-shadow LEO examples with fixed Sun direction",
       "tolerances" => %{"event_time_s" => "bounded by output step with linear interpolation"},
@@ -172,7 +172,7 @@ defmodule OrbitalDynamics.ModelValidation.Registry do
     "event.target_visibility" => %{
       "id" => "event.target_visibility",
       "model" => "sampled_target_visibility",
-      "implementation" => "OrbitalDynamics.EventDetectors.TargetVisibility",
+      "implementation" => "target_visibility",
       "validation_level" => "analysis",
       "covered_regime" => "spherical Earth target visibility examples",
       "tolerances" => %{"event_time_s" => "bounded by output step with linear interpolation"},
@@ -182,7 +182,7 @@ defmodule OrbitalDynamics.ModelValidation.Registry do
     "event.ground_track_crossings" => %{
       "id" => "event.ground_track_crossings",
       "model" => "sampled_geocentric_ground_track_crossing",
-      "implementation" => "OrbitalDynamics.EventDetectors.GroundTrackCrossings",
+      "implementation" => "ground_track_crossings",
       "validation_level" => "analysis",
       "covered_regime" =>
         "manual geocentric latitude/longitude crossing examples with inertial and declared constant-rotation body-fixed frames",
@@ -199,7 +199,7 @@ defmodule OrbitalDynamics.ModelValidation.Registry do
     "orbit_data.simple_json" => %{
       "id" => "orbit_data.simple_json",
       "model" => "simple_json_cartesian_state_estimate_batch",
-      "implementation" => "OrbitalDynamics.OrbitData.import_simple_json",
+      "implementation" => "orbit_data.import_simple_json",
       "validation_level" => "artifact_contract",
       "covered_regime" =>
         "operator-supplied Cartesian state estimates already expressed in project units and frames",
@@ -220,7 +220,7 @@ defmodule OrbitalDynamics.ModelValidation.Registry do
     "orbit_data.ccsds_opm_kvn" => %{
       "id" => "orbit_data.ccsds_opm_kvn",
       "model" => "ccsds_opm_kvn_single_object_cartesian_handoff",
-      "implementation" => "OrbitalDynamics.OrbitData.import_ccsds_opm",
+      "implementation" => "orbit_data.import_ccsds_opm",
       "validation_level" => "artifact_contract",
       "covered_regime" => "single-object Earth-centered OPM KVN Cartesian state handoff",
       "tolerances" => %{
@@ -249,7 +249,7 @@ defmodule OrbitalDynamics.ModelValidation.Registry do
     "orbit_data.ccsds_oem_kvn" => %{
       "id" => "orbit_data.ccsds_oem_kvn",
       "model" => "ccsds_oem_kvn_single_sample_cartesian_handoff",
-      "implementation" => "OrbitalDynamics.OrbitData.import_ccsds_oem",
+      "implementation" => "orbit_data.import_ccsds_oem",
       "validation_level" => "artifact_contract",
       "covered_regime" =>
         "single-object Earth-centered OEM KVN Cartesian ephemeris handoff using one selected sample",
@@ -275,7 +275,7 @@ defmodule OrbitalDynamics.ModelValidation.Registry do
     "orbit_data.tle_metadata" => %{
       "id" => "orbit_data.tle_metadata",
       "model" => "tle_two_line_element_metadata_preflight",
-      "implementation" => "OrbitalDynamics.OrbitData.inspect_tle",
+      "implementation" => "orbit_data.inspect_tle",
       "validation_level" => "artifact_contract",
       "covered_regime" => "TLE metadata parsing and preflight validation only",
       "tolerances" => %{

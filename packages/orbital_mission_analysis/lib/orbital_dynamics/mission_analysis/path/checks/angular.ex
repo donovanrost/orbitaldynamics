@@ -12,6 +12,9 @@ defmodule OrbitalDynamics.MissionAnalysis.Path.Checks.Angular do
   alias OrbitalDynamics.MissionAnalysis.Path.Result
 
   @impl true
+  def id, do: "mission_analysis.path_check.angular"
+
+  @impl true
   def prepare(asset, context, config) do
     S.fields!(
       config,

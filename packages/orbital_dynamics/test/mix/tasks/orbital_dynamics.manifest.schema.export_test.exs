@@ -65,7 +65,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Manifest.Schema.ExportTest do
              "x-orbital-dynamics" => %{
                "schema_contract" => "study_manifest.v1",
                "executable_validator" =>
-                 "OrbitalDynamics.Study.Manifest.from_map/1 + OrbitalDynamics.StudyRunner.validate_run_inputs/2",
+                 "study_manifest.from_map + study_runner.validate_run_inputs",
                "lint_error_codes" => lint_error_codes,
                "compatibility_policy" => compatibility_policy,
                "identity_policy" => identity_policy,

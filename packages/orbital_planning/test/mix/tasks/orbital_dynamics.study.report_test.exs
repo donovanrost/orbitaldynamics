@@ -155,7 +155,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Study.ReportTest do
       ],
       "assumptions" => %{
         "outputs" => ["trajectories", "access_windows"],
-        "propagator" => "Elixir.OrbitalDynamics.Propagators.J2",
+        "propagator" => "j2",
         "central_body" => "earth"
       }
     }

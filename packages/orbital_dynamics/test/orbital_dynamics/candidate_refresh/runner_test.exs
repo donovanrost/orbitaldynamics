@@ -1,6 +1,17 @@
 defmodule OrbitalDynamics.CandidateRefresh.RunnerTest do
   use ExUnit.Case, async: false
 
+  @policy_module_names %{
+    OrbitalDynamics.EventDetectors.AccessWindows => "access_windows",
+    OrbitalDynamics.AccessGeometry => "access_geometry",
+    OrbitalDynamics.EventDetectors.Eclipses => "eclipses",
+    OrbitalDynamics.Environment.ExponentialAtmosphereProvider =>
+      "exponential_atmosphere_provider",
+    OrbitalDynamics.Propagators.J2Drag => "j2_drag",
+    OrbitalDynamics.Propagators.J2 => "j2",
+    OrbitalDynamics.ForceModels.AtmosphericDrag => "atmospheric_drag"
+  }
+
   alias OrbitalDynamics.CandidateRefresh
 
   alias OrbitalDynamics.CandidateRefresh.{
@@ -458,6 +469,7 @@ defmodule OrbitalDynamics.CandidateRefresh.RunnerTest do
     changed_atmosphere = """
     def capabilities, do: #{inspect(captured_atmosphere, limit: :infinity, printable_limit: :infinity)}
     def configured_capability(_opts), do: {:ok, capabilities()}
+    def id, do: "exponential_atmosphere_provider"
     def fetch_captured(:atmosphere_density, _capability, _opts),
       do: {:ok, %{"density_kg_m3" => 1.0e-6}}
     """
@@ -484,37 +496,37 @@ defmodule OrbitalDynamics.CandidateRefresh.RunnerTest do
 
     assert MapSet.new(policy["module_allowlist"]) ==
              MapSet.new(~w(
-               OrbitalDynamics.AccessGeometry
-               OrbitalDynamics.CentralBody
-               OrbitalDynamics.Environment
-               OrbitalDynamics.Environment.ConstantEarthRotationProvider
-               OrbitalDynamics.Environment.ExponentialAtmosphereProvider
-               OrbitalDynamics.Environment.FixedSunProvider
-               OrbitalDynamics.Environment.Provider
-               OrbitalDynamics.Epoch
-               OrbitalDynamics.EventDetectors.AccessWindows
-               OrbitalDynamics.EventDetectors.Eclipses
-               OrbitalDynamics.EventTiming
-               OrbitalDynamics.EventSearch
-               OrbitalDynamics.Events.Products
-               OrbitalDynamics.EventSearch.Source
-               OrbitalDynamics.EventSearch.Function
-               OrbitalDynamics.EventSearch.Context
-               OrbitalDynamics.Arguments
-               OrbitalDynamics.Artifact.JsonSafety
-               OrbitalDynamics.ForceModels.AtmosphericDrag
-               OrbitalDynamics.Frame
-               OrbitalDynamics.SurfaceSite
-               OrbitalDynamics.Propagators.J2
-               OrbitalDynamics.Propagators.J2Drag
-               OrbitalDynamics.Scenario
-               OrbitalDynamics.Spacecraft
-               OrbitalDynamics.StateVector
-               OrbitalDynamics.Vector3
+               access_geometry
+               central_body
+               environment
+               constant_earth_rotation_provider
+               exponential_atmosphere_provider
+               fixed_sun_provider
+               environment.provider
+               epoch
+               access_windows
+               eclipses
+               event_timing
+               event_search
+               events.products
+               event_search.source
+               event_search.function
+               event_search.context
+               arguments
+               artifact.json_safety
+               atmospheric_drag
+               frame
+               surface_site
+               j2
+               j2_drag
+               scenario
+               spacecraft
+               state_vector
+               vector3
              ))
 
     for {module, changed_body} <- modules do
-      module_name = module |> Atom.to_string() |> String.trim_leading("Elixir.")
+      module_name = Map.fetch!(@policy_module_names, module)
 
       with_hot_reloaded_module(module, changed_body, fn ->
         assert policy["policy_fingerprint"] == fingerprint
@@ -598,7 +610,7 @@ defmodule OrbitalDynamics.CandidateRefresh.RunnerTest do
 
     assert true = :erlang.suspend_process(runner_pid)
 
-    module_name = "OrbitalDynamics.AccessGeometry"
+    module_name = "access_geometry"
 
     with_hot_reloaded_module(AccessGeometry, "def hot_reload_probe, do: :changed_geometry", fn ->
       assert true = :erlang.resume_process(runner_pid)
@@ -643,7 +655,7 @@ defmodule OrbitalDynamics.CandidateRefresh.RunnerTest do
     assert_receive {:trace, ^runner_pid, :call, {J2Drag, :propagate_captured, _arguments}}, 5_000
     assert true = :erlang.suspend_process(runner_pid)
 
-    module_name = "OrbitalDynamics.EventDetectors.Eclipses"
+    module_name = "eclipses"
 
     with_hot_reloaded_module(Eclipses, "def hot_reload_probe, do: :post_capture_drift", fn ->
       assert true = :erlang.resume_process(runner_pid)

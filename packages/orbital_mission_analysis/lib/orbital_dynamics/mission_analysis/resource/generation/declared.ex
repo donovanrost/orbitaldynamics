@@ -4,6 +4,8 @@ defmodule OrbitalDynamics.MissionAnalysis.Resource.Generation.Declared do
   alias OrbitalDynamics.MissionAnalysis.Support
   alias OrbitalDynamics.Arguments
 
+  def id, do: "mission_analysis.resource_generation.declared"
+
   def prepare(_, _, c) do
     validate!(c)
 

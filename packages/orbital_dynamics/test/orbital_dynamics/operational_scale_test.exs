@@ -119,7 +119,7 @@ defmodule OrbitalDynamics.OperationalScaleTest do
                  "run_id" => "run-1",
                  "status" => "completed",
                  "execution_mode" => "local_tasks",
-                 "backend" => "Elixir.OrbitalDynamics.Propagators.TwoBody",
+                 "backend" => "two_body",
                  "scenario_count" => 150,
                  "task_chunk_size" => 100,
                  "failed_scenario_count" => 0,

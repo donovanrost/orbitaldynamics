@@ -32,7 +32,7 @@ defmodule OrbitalDynamics.Validation.ReferenceFixtures.PolicyBundleArtifacts do
         },
         "boundary" => "artifact_only_no_authority_lookup",
         "workflow_execution" => "none",
-        "provenance_source" => "OrbitalDynamics.Policy.bundle!",
+        "provenance_source" => "policy.bundle",
         "no_command_execution" => true,
         "no_schedule_mutation" => true,
         "model_limit_count" => 5
@@ -111,7 +111,7 @@ defmodule OrbitalDynamics.Validation.ReferenceFixtures.PolicyBundleArtifacts do
         },
         "boundary" => "artifact_only_no_authority_lookup",
         "workflow_execution" => "none",
-        "provenance_source" => "OrbitalDynamics.Policy.bundle!",
+        "provenance_source" => "policy.bundle",
         "no_command_execution" => true,
         "no_schedule_mutation" => true,
         "model_limit_count" => 5
@@ -185,7 +185,7 @@ defmodule OrbitalDynamics.Validation.ReferenceFixtures.PolicyBundleArtifacts do
         "required_operator_action_rule_count" => 0,
         "boundary" => "artifact_only_no_authority_lookup",
         "workflow_execution" => "none",
-        "provenance_source" => "OrbitalDynamics.Policy.bundle!",
+        "provenance_source" => "policy.bundle",
         "no_command_execution" => true,
         "no_schedule_mutation" => true,
         "model_limit_count" => 5
@@ -265,7 +265,7 @@ defmodule OrbitalDynamics.Validation.ReferenceFixtures.PolicyBundleArtifacts do
         },
         "boundary" => "artifact_only_no_authority_lookup",
         "workflow_execution" => "none",
-        "provenance_source" => "OrbitalDynamics.Policy.bundle!",
+        "provenance_source" => "policy.bundle",
         "no_command_execution" => true,
         "no_schedule_mutation" => true,
         "model_limit_count" => 5
@@ -316,7 +316,7 @@ defmodule OrbitalDynamics.Validation.ReferenceFixtures.PolicyBundleArtifacts do
         },
         "boundary" => "artifact_only_no_authority_lookup",
         "workflow_execution" => "none",
-        "provenance_source" => "OrbitalDynamics.Policy.bundle!",
+        "provenance_source" => "policy.bundle",
         "no_command_execution" => true,
         "no_schedule_mutation" => true,
         "model_limit_count" => 5
@@ -368,7 +368,7 @@ defmodule OrbitalDynamics.Validation.ReferenceFixtures.PolicyBundleArtifacts do
         },
         "boundary" => "artifact_only_no_authority_lookup",
         "workflow_execution" => "none",
-        "provenance_source" => "OrbitalDynamics.Policy.bundle!",
+        "provenance_source" => "policy.bundle",
         "no_command_execution" => true,
         "no_schedule_mutation" => true,
         "model_limit_count" => 5
@@ -429,7 +429,7 @@ defmodule OrbitalDynamics.Validation.ReferenceFixtures.PolicyBundleArtifacts do
         },
         "boundary" => "artifact_only_no_authority_lookup",
         "workflow_execution" => "none",
-        "provenance_source" => "OrbitalDynamics.Policy.bundle!",
+        "provenance_source" => "policy.bundle",
         "no_command_execution" => true,
         "no_schedule_mutation" => true,
         "model_limit_count" => 5
@@ -475,7 +475,7 @@ defmodule OrbitalDynamics.Validation.ReferenceFixtures.PolicyBundleArtifacts do
         "rule_ids_by_classification" => %{},
         "boundary" => "artifact_only_no_authority_lookup",
         "workflow_execution" => "none",
-        "provenance_source" => "OrbitalDynamics.Policy.bundle!",
+        "provenance_source" => "policy.bundle",
         "no_command_execution" => true,
         "no_schedule_mutation" => true,
         "model_limit_count" => 5
@@ -529,7 +529,7 @@ defmodule OrbitalDynamics.Validation.ReferenceFixtures.PolicyBundleArtifacts do
         },
         "boundary" => "artifact_only_no_authority_lookup",
         "workflow_execution" => "none",
-        "provenance_source" => "OrbitalDynamics.Policy.bundle!",
+        "provenance_source" => "policy.bundle",
         "no_command_execution" => true,
         "no_schedule_mutation" => true,
         "model_limit_count" => 5
@@ -597,7 +597,7 @@ defmodule OrbitalDynamics.Validation.ReferenceFixtures.PolicyBundleArtifacts do
         },
         "boundary" => "artifact_only_no_authority_lookup",
         "workflow_execution" => "none",
-        "provenance_source" => "OrbitalDynamics.Policy.bundle!",
+        "provenance_source" => "policy.bundle",
         "no_command_execution" => true,
         "no_schedule_mutation" => true,
         "model_limit_count" => 5
@@ -666,7 +666,7 @@ defmodule OrbitalDynamics.Validation.ReferenceFixtures.PolicyBundleArtifacts do
         },
         "boundary" => "artifact_only_no_authority_lookup",
         "workflow_execution" => "none",
-        "provenance_source" => "OrbitalDynamics.Policy.bundle!",
+        "provenance_source" => "policy.bundle",
         "no_command_execution" => true,
         "no_schedule_mutation" => true,
         "model_limit_count" => 5

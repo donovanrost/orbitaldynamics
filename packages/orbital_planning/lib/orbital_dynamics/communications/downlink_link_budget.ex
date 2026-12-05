@@ -672,7 +672,7 @@ defmodule OrbitalDynamics.Communications.DownlinkLinkBudget do
       "spacecraft_terminal_revision" => normalized.spacecraft_terminal["revision"],
       "ground_terminal_source" => normalized.ground_terminal["source"],
       "ground_terminal_revision" => normalized.ground_terminal["revision"],
-      "builder" => "OrbitalDynamics.Communications.DownlinkLinkBudget.build/2"
+      "builder" => "downlink_link_budget.build"
     }
   end
 

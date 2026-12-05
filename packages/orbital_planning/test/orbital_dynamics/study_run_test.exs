@@ -65,7 +65,7 @@ defmodule OrbitalDynamics.StudyRunTest do
              "id" => "run_1",
              "study_id" => "leo_access",
              "status" => "completed",
-             "backend" => "Elixir.OrbitalDynamics.Propagators.TwoBody",
+             "backend" => "two_body",
              "node" => Atom.to_string(node()),
              "options" => %{"max_step_s" => 10.0},
              "seed_manifest" => %{},

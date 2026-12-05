@@ -11,6 +11,9 @@ defmodule OrbitalDynamics.Environment.FixedSunProvider do
 
   @behaviour OrbitalDynamics.Environment.Provider
 
+  @impl OrbitalDynamics.Environment.Provider
+  def id, do: "fixed_sun_provider"
+
   @default_direction {1.0, 0.0, 0.0}
   @max_opts_length 64
   @max_container_depth 8

@@ -3,6 +3,8 @@ defmodule OrbitalDynamics.Propagators.J2DragTest do
 
   defmodule CountingAtmosphereProvider do
     @behaviour OrbitalDynamics.Environment.Provider
+    @impl true
+    def id, do: "test.j2_drag.1"
 
     @impl true
     def capabilities do
@@ -53,6 +55,8 @@ defmodule OrbitalDynamics.Propagators.J2DragTest do
 
   defmodule FiniteCoverageAtmosphereProvider do
     @behaviour OrbitalDynamics.Environment.Provider
+    @impl true
+    def id, do: "test.j2_drag.2"
 
     @impl true
     def capabilities do
@@ -90,6 +94,8 @@ defmodule OrbitalDynamics.Propagators.J2DragTest do
 
   defmodule MalformedDensityProvider do
     @behaviour OrbitalDynamics.Environment.Provider
+    @impl true
+    def id, do: "test.j2_drag.3"
 
     @impl true
     def capabilities do
@@ -127,6 +133,8 @@ defmodule OrbitalDynamics.Propagators.J2DragTest do
 
   defmodule ExtremeDensityProvider do
     @behaviour OrbitalDynamics.Environment.Provider
+    @impl true
+    def id, do: "test.j2_drag.4"
 
     @impl true
     def capabilities do
@@ -168,6 +176,8 @@ defmodule OrbitalDynamics.Propagators.J2DragTest do
 
   defmodule RejectedPolicyAtmosphereProvider do
     @behaviour OrbitalDynamics.Environment.Provider
+    @impl true
+    def id, do: "test.j2_drag.5"
 
     @impl true
     def capabilities do

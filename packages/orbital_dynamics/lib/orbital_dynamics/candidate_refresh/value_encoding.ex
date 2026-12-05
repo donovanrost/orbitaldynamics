@@ -72,7 +72,10 @@ defmodule OrbitalDynamics.CandidateRefresh.ValueEncoding do
   def encode_value(value) when is_tuple(value), do: value |> Tuple.to_list() |> encode_value()
   def encode_value(nil), do: nil
   def encode_value(value) when is_boolean(value), do: value
-  def encode_value(value) when is_atom(value), do: Atom.to_string(value)
+
+  def encode_value(value) when is_atom(value),
+    do: OrbitalDynamics.Artifact.Identifier.encode(value)
+
   def encode_value(value), do: value
 
   def stringify_keys_preserving_lists(%_struct{} = struct),

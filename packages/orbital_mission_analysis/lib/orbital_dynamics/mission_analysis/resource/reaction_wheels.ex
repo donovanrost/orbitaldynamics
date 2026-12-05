@@ -7,6 +7,8 @@ defmodule OrbitalDynamics.MissionAnalysis.Resource.ReactionWheels do
   alias OrbitalDynamics.Quaternion, as: Q
   alias OrbitalDynamics.MissionAnalysis.Path.Result
   alias OrbitalDynamics.Vector3, as: V
+
+  def id, do: "mission_analysis.resource.reaction_wheels"
   @rad :math.pi() / 180
   @keys ~w(wheel_1_momentum_nms wheel_2_momentum_nms wheel_3_momentum_nms)
 

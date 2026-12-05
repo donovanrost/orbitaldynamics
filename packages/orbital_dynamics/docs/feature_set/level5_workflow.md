@@ -243,7 +243,7 @@ The fenced block is the source of truth consumed by the focused workflow test.
         "assertions": [
           {
             "path": ["planner"],
-            "value": "OrbitalDynamics.CampaignPlanner.V2"
+            "value": "campaign_planner.v2"
           },
           {
             "path": ["source_plan_id"],
@@ -447,7 +447,7 @@ The fenced block is the source of truth consumed by the focused workflow test.
         "assertions": [
           {
             "path": ["planner"],
-            "value": "OrbitalDynamics.CampaignPlanner.V3"
+            "value": "campaign_planner.v3"
           },
           {
             "path": ["strategy_metadata", "strategy_id"],

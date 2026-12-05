@@ -30,7 +30,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairArtifact do
     %{
       "schema_version" => @schema_version,
       "generated_at" => DateTime.to_iso8601(request.generated_at),
-      "planner" => "OrbitalDynamics.CampaignPlanner.V2",
+      "planner" => "campaign_planner.v2",
       "source_plan_id" => RepairMetadata.source_plan_id(prior_plan),
       "source_planner" => Map.get(prior_plan, "planner"),
       "study_id" => Map.get(prior_plan, "study_id"),

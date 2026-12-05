@@ -16,7 +16,7 @@ defmodule OrbitalDynamics.Validation.ReferenceFixtures.CandidateRefreshFilterRej
       "expected" => %{
         "schema_contract" => "candidate_refresh.v1",
         "schema_version" => 1,
-        "planner" => "OrbitalDynamics.CandidateRefresh.V1",
+        "planner" => "candidate_refresh.v1",
         "candidate_count" => 0,
         "contact_intent_count" => 0,
         "access_window_count" => 0,
@@ -88,7 +88,7 @@ defmodule OrbitalDynamics.Validation.ReferenceFixtures.CandidateRefreshFilterRej
       "expected" => %{
         "schema_contract" => "candidate_refresh.v1",
         "schema_version" => 1,
-        "planner" => "OrbitalDynamics.CandidateRefresh.V1",
+        "planner" => "candidate_refresh.v1",
         "candidate_count" => 0,
         "contact_intent_count" => 0,
         "access_window_count" => 0,

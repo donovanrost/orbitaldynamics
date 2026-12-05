@@ -54,7 +54,7 @@ defmodule OrbitalDynamics.Validation.PolicyEvidenceFixtureTest do
     stale_reference_tier =
       put_in(
         report,
-        ["implementation_tiers", "OrbitalDynamics.Propagators.TwoBody"],
+        ["implementation_tiers", "two_body"],
         "experimental_accelerator"
       )
 

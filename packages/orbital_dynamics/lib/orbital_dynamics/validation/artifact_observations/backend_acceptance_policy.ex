@@ -15,10 +15,8 @@ defmodule OrbitalDynamics.Validation.ArtifactObservations.BackendAcceptancePolic
       "numeric_tolerance_policy" =>
         get_in(artifact, ["comparison_requirements", "numeric_tolerance_policy"]),
       "reference_backend_tier" => get_in(artifact, ["reference_backend", "tier"]),
-      "two_body_tier" =>
-        get_in(artifact, ["implementation_tiers", "OrbitalDynamics.Propagators.TwoBody"]),
-      "two_body_nx_tier" =>
-        get_in(artifact, ["implementation_tiers", "OrbitalDynamics.Propagators.TwoBodyNx"]),
+      "two_body_tier" => get_in(artifact, ["implementation_tiers", "two_body"]),
+      "two_body_nx_tier" => get_in(artifact, ["implementation_tiers", "two_body_nx"]),
       "external_service_requires_provider_policy" =>
         get_in(artifact, [
           "acceptance_tiers",

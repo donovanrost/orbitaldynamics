@@ -11,6 +11,7 @@ defmodule OrbitalDynamics.MissionAnalysis.AssignmentQualityCases do
   defmodule Model do
     @moduledoc false
     @behaviour OrbitalDynamics.MissionAnalysis.Model
+    def id, do: "mission_analysis.model.synthetic_assignment_slot"
     def capabilities, do: %{"id" => "synthetic_assignment_slot"}
     def prepare(request, config, _), do: {:ok, request.id in config["allowed"], %{}}
 

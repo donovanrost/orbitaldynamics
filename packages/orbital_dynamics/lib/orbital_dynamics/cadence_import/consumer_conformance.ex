@@ -230,7 +230,7 @@ defmodule OrbitalDynamics.CadenceImport.ConsumerConformance do
   defp campaign_artifact?(input) do
     input["schema_contract"] == @campaign_contract or
       (input["schema_version"] == 3 and
-         input["planner"] == "OrbitalDynamics.CampaignPlanner.V3")
+         input["planner"] == "campaign_planner.v3")
   end
 
   defp validate_campaign_artifact(artifact) do

@@ -269,7 +269,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairContactContentionResolutionPress
       "schema_contract" => "candidate_refresh.v1",
       "artifact_type" => "candidate_refresh",
       "generated_at" => "2026-05-14T00:00:00Z",
-      "planner" => "OrbitalDynamics.CandidateRefresh.V1",
+      "planner" => "candidate_refresh.v1",
       "refresh_id" => "candidate_refresh:contention_resolution_pressure:001",
       "study_id" => "contention_resolution_pressure",
       "snapshot_id" => "ops-state-1",

@@ -14,7 +14,7 @@ defmodule OrbitalDynamics.Validation.ReferenceFixtures.CampaignPlanning do
       },
       "expected" => %{
         "schema_version" => 2,
-        "planner" => "OrbitalDynamics.CampaignPlanner.V2",
+        "planner" => "campaign_planner.v2",
         "activity_count" => 0,
         "delta_count" => 1,
         "approval_requirement_count" => 1,
@@ -71,7 +71,7 @@ defmodule OrbitalDynamics.Validation.ReferenceFixtures.CampaignPlanning do
         "validation_mode" => "campaign_request_lint",
         "request_type" => "repair",
         "lint_task" => "mix orbital_dynamics.campaign.lint --type repair --request PATH",
-        "semantic_validator" => "OrbitalDynamics.CampaignPlanner.request_validation_report/3",
+        "semantic_validator" => "campaign_planner.request_validation_report",
         "error_count" => 0,
         "error_row_count" => 0,
         "source_plan_status" => "pass",
@@ -102,7 +102,7 @@ defmodule OrbitalDynamics.Validation.ReferenceFixtures.CampaignPlanning do
       },
       "expected" => %{
         "schema_version" => 3,
-        "planner" => "OrbitalDynamics.CampaignPlanner.V3",
+        "planner" => "campaign_planner.v3",
         "branch_count" => 27,
         "recommended_branch_id" => "derived_urgent_target_target_hot",
         "ranked_branch_count" => 7,

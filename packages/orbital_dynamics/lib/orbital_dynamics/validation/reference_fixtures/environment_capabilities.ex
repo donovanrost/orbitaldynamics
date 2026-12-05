@@ -9,7 +9,7 @@ defmodule OrbitalDynamics.Validation.ReferenceFixtures.EnvironmentCapabilities d
       "validation_level" => "artifact_contract",
       "fixture_type" => "curated_runtime_capability_regression",
       "inputs" => %{
-        "source_facade" => "OrbitalDynamics.Environment.model_capabilities/0",
+        "source_facade" => "environment.model_capabilities",
         "capability_id" => "environment.solar.fixed_inertial_direction",
         "contract" => "environment_model_capability.v1"
       },
@@ -52,7 +52,7 @@ defmodule OrbitalDynamics.Validation.ReferenceFixtures.EnvironmentCapabilities d
       "validation_level" => "artifact_contract",
       "fixture_type" => "curated_runtime_capability_regression",
       "inputs" => %{
-        "source_facade" => "OrbitalDynamics.Environment.model_capabilities/0",
+        "source_facade" => "environment.model_capabilities",
         "capability_id" => "environment.earth_rotation.constant_rate",
         "contract" => "environment_model_capability.v1"
       },
@@ -95,7 +95,7 @@ defmodule OrbitalDynamics.Validation.ReferenceFixtures.EnvironmentCapabilities d
       "validation_level" => "artifact_contract",
       "fixture_type" => "curated_runtime_capability_regression",
       "inputs" => %{
-        "source_facade" => "OrbitalDynamics.Environment.provider_capabilities/0",
+        "source_facade" => "environment.provider_capabilities",
         "capability_id" => "environment.provider.solar.fixed_inertial_direction",
         "contract" => "environment_provider_capability.v1"
       },
@@ -137,7 +137,7 @@ defmodule OrbitalDynamics.Validation.ReferenceFixtures.EnvironmentCapabilities d
       "validation_level" => "artifact_contract",
       "fixture_type" => "curated_runtime_capability_regression",
       "inputs" => %{
-        "source_facade" => "OrbitalDynamics.Environment.provider_capabilities/0",
+        "source_facade" => "environment.provider_capabilities",
         "capability_id" => "environment.provider.earth_rotation.constant_rate",
         "contract" => "environment_provider_capability.v1"
       },
@@ -180,7 +180,7 @@ defmodule OrbitalDynamics.Validation.ReferenceFixtures.EnvironmentCapabilities d
       "validation_level" => "artifact_contract",
       "fixture_type" => "curated_runtime_capability_regression",
       "inputs" => %{
-        "source_facade" => "OrbitalDynamics.Environment.provider_capabilities/0",
+        "source_facade" => "environment.provider_capabilities",
         "capability_id" => "environment.provider.earth_orientation.tabular_rotation",
         "contract" => "environment_provider_capability.v1"
       },
@@ -222,7 +222,7 @@ defmodule OrbitalDynamics.Validation.ReferenceFixtures.EnvironmentCapabilities d
       "validation_level" => "artifact_contract",
       "fixture_type" => "curated_runtime_capability_regression",
       "inputs" => %{
-        "source_facade" => "OrbitalDynamics.Environment.provider_capabilities/0",
+        "source_facade" => "environment.provider_capabilities",
         "capability_id" => "environment.provider.atmosphere.exponential_reference",
         "contract" => "environment_provider_capability.v1"
       },

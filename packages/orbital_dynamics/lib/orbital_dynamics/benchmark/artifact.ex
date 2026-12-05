@@ -97,7 +97,9 @@ defmodule OrbitalDynamics.Benchmark.Artifact do
     Map.new(value, fn {key, value} -> {encode_key(key), encode_value(value)} end)
   end
 
-  defp encode_value(value) when is_atom(value), do: Atom.to_string(value)
+  defp encode_value(value) when is_atom(value),
+    do: OrbitalDynamics.Artifact.Identifier.encode(value)
+
   defp encode_value(value) when is_tuple(value), do: value |> Tuple.to_list() |> encode_value()
   defp encode_value(value), do: value
 

@@ -13,6 +13,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Resource.SolarPlanningTest do
 
   defmodule Model do
     @behaviour OrbitalDynamics.MissionAnalysis.Model
+    def id, do: "test.solar_planning.1"
     def capabilities, do: %{"id" => "toy-fixed-attitude"}
     def prepare(r, _, _), do: {:ok, r.parameters, %{}}
 
@@ -38,6 +39,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Resource.SolarPlanningTest do
 
   defmodule Guard do
     @behaviour OrbitalDynamics.MissionAnalysis.Path.Check
+    def id, do: "test.solar_planning.2"
     def prepare(_, _, _), do: {:ok, nil, %{}}
 
     def evaluate(_, _, _, _),

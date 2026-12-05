@@ -16,6 +16,8 @@ defmodule OrbitalDynamics.MissionAnalysis.Model do
   alias OrbitalDynamics.MissionAnalysis.{Evaluation, Request}
   alias OrbitalDynamics.StateVector
 
+  @doc "Stable artifact identifier of this mission model (lower_snake, dotted); never a module name."
+  @callback id() :: String.t()
   @callback capabilities() :: map()
   @callback prepare(Request.t(), map(), term()) :: {:ok, term(), map()} | {:error, term()}
   @callback pointing(StateVector.t(), term(), map()) ::

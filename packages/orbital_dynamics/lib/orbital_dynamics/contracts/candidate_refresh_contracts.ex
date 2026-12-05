@@ -114,7 +114,7 @@ defmodule OrbitalDynamics.Contracts.CandidateRefreshContracts do
     |> expect_equal("$", artifact, "schema_version", 1)
     |> expect_equal("$", artifact, "schema_contract", "candidate_refresh.v1")
     |> expect_equal("$", artifact, "artifact_type", "candidate_refresh")
-    |> expect_equal("$", artifact, "planner", "OrbitalDynamics.CandidateRefresh.V1")
+    |> expect_equal("$", artifact, "planner", "candidate_refresh.v1")
     |> expect_number("$", artifact, "current_epoch_s")
     |> expect_type("$", artifact, "remaining_horizon", :map)
     |> expect_type("$", artifact, "accepted_planning_state", :map)

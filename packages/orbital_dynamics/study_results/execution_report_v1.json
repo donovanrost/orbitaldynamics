@@ -16,7 +16,7 @@
           "same_manifest_or_scenario_set": true,
           "same_outputs": true
         },
-        "implementation": "OrbitalDynamics.Propagators.TwoBody",
+        "implementation": "two_body",
         "known_limits": [
           "no external reference-tool acceptance yet",
           "speedup claims are workload-specific",
@@ -37,7 +37,7 @@
       "reference_backend": true,
       "requires_benchmark_artifact": false,
       "requires_reference_match": true,
-      "selected_propagator": "Elixir.OrbitalDynamics.Propagators.TwoBody",
+      "selected_propagator": "two_body",
       "selection_source": "study_manifest_or_study_struct",
       "validation_level": "educational"
     },
@@ -46,7 +46,7 @@
     "resumability": "not_resumable",
     "source": "study_run_metadata"
   },
-  "backend": "Elixir.OrbitalDynamics.Propagators.TwoBody",
+  "backend": "two_body",
   "batch_propagation": false,
   "completed_scenario_count": 1999,
   "effective_task_concurrency": 16,

@@ -28,7 +28,7 @@ defmodule OrbitalDynamics.Contracts.LintContracts do
       path,
       report,
       "semantic_validator",
-      "OrbitalDynamics.CampaignPlanner.request_validation_report/3"
+      "campaign_planner.request_validation_report"
     )
     |> expect_type(path, report, "lint_task", :binary)
     |> expect_one_of(path, report, "type", ["repair", "strategy"])
@@ -76,7 +76,7 @@ defmodule OrbitalDynamics.Contracts.LintContracts do
       path,
       report,
       "semantic_validator",
-      "OrbitalDynamics.Study.Manifest.from_map/1 + OrbitalDynamics.StudyRunner.validate_run_inputs/2"
+      "study_manifest.from_map + study_runner.validate_run_inputs"
     )
     |> expect_type(path, report, "lint_task", :binary)
     |> expect_type(path, report, "schema_export_command", :binary)

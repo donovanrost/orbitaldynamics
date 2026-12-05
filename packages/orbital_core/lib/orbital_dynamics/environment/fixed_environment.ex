@@ -10,6 +10,9 @@ defmodule OrbitalDynamics.Environment.FixedEnvironment do
   this module only adds the frame, epoch and coverage binding.
   """
   @behaviour OrbitalDynamics.Environment.Provider
+
+  @impl true
+  def id, do: "fixed_environment"
   alias OrbitalDynamics.{Epoch, Frame}
   alias OrbitalDynamics.Arguments
   alias OrbitalDynamics.Environment.ConstantEarthRotationProvider

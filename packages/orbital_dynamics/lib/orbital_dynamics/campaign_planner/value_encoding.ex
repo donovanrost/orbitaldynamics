@@ -67,7 +67,10 @@ defmodule OrbitalDynamics.CampaignPlanner.ValueEncoding do
   def encode_value(value) when is_tuple(value), do: value |> Tuple.to_list() |> encode_value()
   def encode_value(nil), do: nil
   def encode_value(value) when is_boolean(value), do: value
-  def encode_value(value) when is_atom(value), do: Atom.to_string(value)
+
+  def encode_value(value) when is_atom(value),
+    do: OrbitalDynamics.Artifact.Identifier.encode(value)
+
   def encode_value(value), do: value
 
   defp fetch_key_or_alias(map, key, alias_key) do

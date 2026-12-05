@@ -4,6 +4,8 @@ defmodule OrbitalDynamics.EventDetectors.Nodes do
   alias OrbitalDynamics.EventDetectors.Thresholds
   alias OrbitalDynamics.EventSearch.DetectorAdapter
 
+  def id, do: "nodes"
+
   def capabilities,
     do: %{
       detector: :nodes,

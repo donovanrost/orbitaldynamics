@@ -15,7 +15,7 @@ defmodule OrbitalDynamics.Schema.ExecutionReproducibilityContractsTest do
       "failed_scenario_count" => 1,
       "event_result_count" => 5997,
       "model_limits" => OrbitalDynamics.ResultSet.ExecutionReport.execution_report_model_limits(),
-      "backend" => "Elixir.OrbitalDynamics.Propagators.TwoBody",
+      "backend" => "two_body",
       "batch_propagation" => false,
       "task_chunk_size" => 50,
       "timeout" => 30_000,
@@ -76,7 +76,7 @@ defmodule OrbitalDynamics.Schema.ExecutionReproducibilityContractsTest do
 
     assert %{
              "execution_mode" => "distributed_task_supervisors",
-             "backend" => "Elixir.OrbitalDynamics.Propagators.TwoBody",
+             "backend" => "two_body",
              "batch_propagation" => false,
              "status" => "completed_with_errors",
              "model_limits" => [

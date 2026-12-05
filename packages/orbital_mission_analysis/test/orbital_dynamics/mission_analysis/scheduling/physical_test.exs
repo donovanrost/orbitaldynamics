@@ -6,6 +6,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Scheduling.PhysicalTest do
 
   defmodule Model do
     @behaviour OrbitalDynamics.MissionAnalysis.Model
+    def id, do: "test.physical.1"
     def capabilities, do: %{"id" => "assignment-with-physical-checks"}
 
     def prepare(r, c, _) do
@@ -30,6 +31,8 @@ defmodule OrbitalDynamics.MissionAnalysis.Scheduling.PhysicalTest do
 
   defmodule Guard do
     @behaviour OrbitalDynamics.MissionAnalysis.Path.Check
+    def id, do: "test.physical.2"
+
     def prepare(asset, _, c) do
       key = {__MODULE__, asset.id}
       revision = Process.get(key, 0) + 1
@@ -56,6 +59,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Scheduling.PhysicalTest do
 
   defmodule BatteryProbe do
     @behaviour OrbitalDynamics.MissionAnalysis.Resource.Model
+    def id, do: "test.physical.3"
     alias OrbitalDynamics.MissionAnalysis.Resource.Battery
 
     def prepare(asset, context, c) do

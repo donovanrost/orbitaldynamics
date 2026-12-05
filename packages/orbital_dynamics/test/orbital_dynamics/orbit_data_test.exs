@@ -236,7 +236,7 @@ defmodule OrbitalDynamics.OrbitDataTest do
     assert artifact["provenance"] == %{
              "received_by" => "operator",
              "input_format" => "simple_json_state_estimate_batch",
-             "import_adapter" => "OrbitalDynamics.OrbitData.import_simple_json/2",
+             "import_adapter" => "orbit_data.import_simple_json",
              "trust_boundary" => "external_orbit_data_adapter",
              "network_access" => false,
              "state_estimate_count" => 1
@@ -280,7 +280,7 @@ defmodule OrbitalDynamics.OrbitDataTest do
 
     assert artifact["provenance"] == %{
              "input_format" => "simple_json_state_estimate_batch",
-             "import_adapter" => "OrbitalDynamics.OrbitData.import_simple_json/2",
+             "import_adapter" => "orbit_data.import_simple_json",
              "trust_boundary" => "external_orbit_data_adapter",
              "network_access" => false,
              "state_estimate_count" => 1
@@ -308,7 +308,7 @@ defmodule OrbitalDynamics.OrbitDataTest do
              "received_by" => "operator",
              "ingest_ticket" => "od-42",
              "input_format" => "simple_json_state_estimate_batch",
-             "import_adapter" => "OrbitalDynamics.OrbitData.import_simple_json/2",
+             "import_adapter" => "orbit_data.import_simple_json",
              "trust_boundary" => "external_orbit_data_adapter",
              "network_access" => false,
              "state_estimate_count" => 1
@@ -326,7 +326,7 @@ defmodule OrbitalDynamics.OrbitDataTest do
     assert artifact["provenance"]["input_format"] == "ccsds_opm_kvn"
 
     assert artifact["provenance"]["import_adapter"] ==
-             "OrbitalDynamics.OrbitData.import_ccsds_opm/2"
+             "orbit_data.import_ccsds_opm"
 
     assert artifact["provenance"]["trust_boundary"] == "external_orbit_data_adapter"
     assert artifact["provenance"]["network_access"] == false
@@ -1223,7 +1223,7 @@ defmodule OrbitalDynamics.OrbitDataTest do
     assert artifact["provenance"]["input_format"] == "ccsds_oem_kvn"
 
     assert artifact["provenance"]["import_adapter"] ==
-             "OrbitalDynamics.OrbitData.import_ccsds_oem/2"
+             "orbit_data.import_ccsds_oem"
 
     assert artifact["provenance"]["trust_boundary"] == "external_orbit_data_adapter"
     assert artifact["provenance"]["network_access"] == false
@@ -1755,7 +1755,7 @@ defmodule OrbitalDynamics.OrbitDataTest do
     assert artifact["provenance"]["input_format"] == "ccsds_oem_kvn"
 
     assert artifact["provenance"]["import_adapter"] ==
-             "OrbitalDynamics.OrbitData.import_ccsds_oem/2"
+             "orbit_data.import_ccsds_oem"
 
     assert artifact["provenance"]["trust_boundary"] == "external_orbit_data_adapter"
     assert artifact["provenance"]["sample_index"] == 0
@@ -1837,7 +1837,7 @@ defmodule OrbitalDynamics.OrbitDataTest do
     assert metadata["provenance"] == %{
              "received_by" => "operator",
              "input_format" => "tle_two_line_element",
-             "import_adapter" => "OrbitalDynamics.OrbitData.inspect_tle/2",
+             "import_adapter" => "orbit_data.inspect_tle",
              "trust_boundary" => "external_orbit_data_adapter",
              "network_access" => false
            }
@@ -1894,7 +1894,7 @@ defmodule OrbitalDynamics.OrbitDataTest do
     assert metadata["provenance"] == %{
              "received_by" => "operator",
              "input_format" => "ccsds_omm_kvn",
-             "import_adapter" => "OrbitalDynamics.OrbitData.inspect_ccsds_omm/2",
+             "import_adapter" => "orbit_data.inspect_ccsds_omm",
              "trust_boundary" => "external_orbit_data_adapter",
              "network_access" => false
            }

@@ -36,13 +36,13 @@ defmodule OrbitalDynamics.Validation.ExternalTruth do
   def verify(id, _opts), do: {:error, {:invalid_external_truth_verifier_options, id}}
 
   defp verify_implementation(
-         "OrbitalDynamics.Validation.ExternalTruth.OrekitLeoCase",
+         "external_truth.orekit_leo_case",
          opts
        ),
        do: OrekitLeoCase.verify(opts)
 
   defp verify_implementation(
-         "OrbitalDynamics.Validation.ExternalTruth.OrekitJ2DragEnvelope",
+         "external_truth.orekit_j2_drag_envelope",
          opts
        ),
        do: OrekitJ2DragEnvelope.verify(opts)
