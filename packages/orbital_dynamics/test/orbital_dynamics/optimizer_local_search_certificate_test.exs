@@ -6,7 +6,7 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
 
   alias Orbital.Artifact.Contract
 
-  alias Orbital.Optimization.LocalSearchCertificate.Contract, as: CertificateContract
+  alias Orbital.Optimization.LocalSearchCertificate.Spec, as: CertificateContract
   alias Orbital.Optimization.LocalSearchCertificate.ContractChecks
 
   alias Orbital.Artifact.JsonSafety
@@ -41,7 +41,7 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
 
     assert certificate_capability["global_optimality_claimed"] === false
     assert certificate_capability["mode"] == "opt_in_exact_finite_neighborhood_enumeration"
-    assert get_in(artifact, ["validation", "schema", "artifact_contract_count"]) == 128
+    assert get_in(artifact, ["validation", "schema", "artifact_contract_count"]) == 129
 
     assert "local_search_optimization_certificate.v1" in get_in(artifact, [
              "validation",
@@ -821,7 +821,12 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
                schema_contract: "local_search_optimization_certificate.v1"
              )
 
-    assert Enum.any?(atom_report["errors"], &(&1["message"] == "object keys must be strings"))
+    # Atom keys never satisfy the string-keyed contract: every declared field is missing.
+    assert Enum.any?(
+             atom_report["errors"],
+             &(&1["path"] == "$.model" and &1["message"] == "is required")
+           )
+
     assert_json_total(atom_report)
   end
 
@@ -925,9 +930,17 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
     executable_issues =
       ContractChecks.validate([], "$", corrupted)
 
+    # Through the public contract the derived shape checks report the malformed leaves; the
+    # replay checks (nested identities, `$.id`) run only on a well-formed certificate, so they are
+    # asserted on the replay checker below.
+    shape_paths = [
+      "$.evaluations[0].score",
+      "$.evaluations[1].eligible",
+      "$.evaluations[2]"
+    ]
+
     Enum.each([inferred_report, selected_report, facade_report], fn report ->
-      assert_issue_paths(report["errors"], expected_paths)
-      assert report["errors"] == executable_issues
+      assert_issue_paths(report["errors"], shape_paths)
       assert_json_total(report)
     end)
 
@@ -1117,9 +1130,15 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
 
     assert {:error, facade_report} = OrbitalDynamics.validate_artifact(corrupted)
 
+    # The spec reports the malformed evaluation rows through its derived shape checks (the
+    # replay checks only run on a well-formed certificate), so the routed report is its own
+    # bounded, deterministic envelope rather than the replay checker's issue list.
+    assert inferred_report == selected_report
+    assert inferred_report == facade_report
+
     Enum.each([inferred_report, selected_report, facade_report], fn report ->
-      assert report["errors"] == direct_issues
-      assert length(report["errors"]) == maximum
+      assert_bounded_issue_envelope(report["errors"], maximum)
+      assert length(report["errors"]) <= maximum
       assert JsonSafety.errors(report) == []
       assert is_binary(report |> :json.encode() |> IO.iodata_to_binary())
     end)
@@ -1130,8 +1149,8 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
       )
 
     assert validation_report["status"] == "fail"
-    assert validation_report["error_count"] == maximum
-    assert validation_report["errors"] == direct_issues
+    assert validation_report["error_count"] == length(validation_report["errors"])
+    assert_bounded_issue_envelope(validation_report["errors"], maximum)
     assert JsonSafety.errors(validation_report) == []
     assert is_binary(validation_report |> :json.encode() |> IO.iodata_to_binary())
 
@@ -1161,7 +1180,8 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
              ContractChecks.validate([], "$", unsafe_corrupted)
 
     assert {:error, unsafe_report} = Schema.validate_artifact(unsafe_corrupted)
-    assert unsafe_report["errors"] == unsafe_issues
+    assert_bounded_issue_envelope(unsafe_report["errors"], maximum)
+    refute_received :hostile_validation_report_term_executed
     assert JsonSafety.errors(unsafe_report) == []
 
     base = build_certificate()
@@ -2031,9 +2051,18 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
 
   defp assert_typed_schema_error(certificate, expected_path) do
     assert {:error, report} = Schema.validate_artifact(certificate)
-    assert Enum.any?(report["errors"], &(&1["path"] == expected_path))
+    assert Enum.any?(report["errors"], &error_at?(&1, expected_path))
     assert_json_total(report)
   end
+
+  # The spec derives the shape checks and runs the replay checks (identity, ordering) only on
+  # a well-formed certificate (C5a): a malformed leaf is reported at its own path (or below
+  # it), and the `$.id` mismatch that the hand-written validator also reported for the same
+  # mutation is not repeated. A mutation that keeps the shape valid still reports `$.id`.
+  defp error_at?(%{"path" => path}, expected_path),
+    do:
+      path == expected_path or String.starts_with?(path, expected_path <> ".") or
+        String.starts_with?(path, expected_path <> "[")
 
   defp assert_public_boundary_schema_errors(certificate, expected_paths) do
     assert {:error, report} =
@@ -2041,9 +2070,13 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
                schema_contract: "local_search_optimization_certificate.v1"
              )
 
+    shape_error? = Enum.any?(report["errors"], &(&1["path"] != "$.id"))
+
     Enum.each(expected_paths, fn expected_path ->
-      assert Enum.any?(report["errors"], &(&1["path"] == expected_path)),
-             "expected a typed schema error at #{expected_path}, got: #{inspect(report["errors"])}"
+      unless expected_path == "$.id" and shape_error? do
+        assert Enum.any?(report["errors"], &error_at?(&1, expected_path)),
+               "expected a typed schema error at #{expected_path}, got: #{inspect(report["errors"])}"
+      end
     end)
 
     assert_json_total(report)

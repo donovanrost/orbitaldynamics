@@ -3,7 +3,6 @@ defmodule OrbitalDynamics.Schema.PlanningAnalysisPropertyDispatch do
 
   alias OrbitalDynamics.Schema.{
     ConstraintReportJsonSchema,
-    MonteCarloReproducibilityReportJsonSchema,
     OptimizerContractJsonSchema,
     ResourceFilterSummaryJsonSchema,
     ScoreTermReportJsonSchema
@@ -97,28 +96,6 @@ defmodule OrbitalDynamics.Schema.PlanningAnalysisPropertyDispatch do
       OptimizerContractJsonSchema.property_fun_from_context(
         schema_contract: schema_contract,
         stable_id_pattern: stable_id_pattern
-      ),
-      default_property
-    )
-  end
-
-  def monte_carlo(
-        field,
-        contract_name,
-        contract,
-        default_property,
-        {schema_contract, stable_id_pattern, model_limits, numeric_triplet_schema}
-      ) do
-    dispatch(
-      field,
-      contract_name,
-      contract,
-      &MonteCarloReproducibilityReportJsonSchema.property_field?/1,
-      MonteCarloReproducibilityReportJsonSchema.property_fun_from_context(
-        schema_contract: schema_contract,
-        stable_id_pattern: stable_id_pattern,
-        model_limits: model_limits,
-        numeric_triplet_schema: numeric_triplet_schema
       ),
       default_property
     )

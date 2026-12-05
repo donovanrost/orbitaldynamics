@@ -92,6 +92,11 @@ defmodule Orbital.Artifact.SpecTest do
     assert [{"$.model_limits", _}] = paths(%{valid() | "model_limits" => ["a"]})
   end
 
+  test "a vector rejects an improper list instead of raising" do
+    assert [{"$.point", "must be a three-element number array"}] =
+             paths(Map.put(valid(), "point", [1, 2 | 3]))
+  end
+
   test "optional fields accept null; semantic checks run after primitives pass" do
     assert [] = paths(Map.put(valid(), "count", :null))
     rows = for i <- 1..3, do: %{"id" => "r#{i}", "value" => 0.1}

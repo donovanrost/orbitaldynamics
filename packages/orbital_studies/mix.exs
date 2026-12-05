@@ -18,7 +18,10 @@ defmodule OrbitalStudies.MixProject do
   end
 
   def application do
-    [extra_applications: [:logger]]
+    [
+      extra_applications: [:logger],
+      env: [artifact_catalogs: [Orbital.Studies.ArtifactCatalog]]
+    ]
   end
 
   def cli do

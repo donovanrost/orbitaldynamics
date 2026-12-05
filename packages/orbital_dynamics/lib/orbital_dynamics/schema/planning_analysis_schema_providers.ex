@@ -13,13 +13,6 @@ defmodule OrbitalDynamics.Schema.PlanningAnalysisSchemaProviders do
       {:objective_tradeoff_row_json_schema, 0} => fn ->
         objective_tradeoff_row(stable_id_pattern)
       end,
-      {:pareto_frontier_row_json_schema, 0} => fn -> pareto_frontier_row(stable_id_pattern) end,
-      {:ranking_comparison_row_json_schema, 0} => fn ->
-        ranking_comparison_row(stable_id_pattern)
-      end,
-      {:ranking_comparison_winner_json_schema, 0} => fn ->
-        ranking_comparison_winner(stable_id_pattern)
-      end,
       {:score_term_row_json_schema, 0} => fn ->
         score_term_row(stable_id_pattern)
       end
@@ -51,29 +44,6 @@ defmodule OrbitalDynamics.Schema.PlanningAnalysisSchemaProviders do
     OrbitalDynamics.Schema.ObjectiveReportJsonSchema.tradeoff_row_from_context(
       stable_id_pattern: stable_id_pattern,
       numeric_map_schema: &OrbitalDynamics.Contracts.CommonJsonSchema.numeric_map/0,
-      string_array_schema: &OrbitalDynamics.Contracts.CommonJsonSchema.string_array/0
-    )
-  end
-
-  defp ranking_comparison_row(stable_id_pattern) do
-    OrbitalDynamics.Schema.OptimizerReportJsonSchema.ranking_comparison_row_from_context(
-      stable_id_pattern: stable_id_pattern
-    )
-  end
-
-  defp ranking_comparison_winner(stable_id_pattern) do
-    OrbitalDynamics.Schema.OptimizerReportJsonSchema.ranking_comparison_winner_from_context(
-      stable_id_pattern: stable_id_pattern
-    )
-  end
-
-  defp pareto_frontier_row(stable_id_pattern) do
-    OrbitalDynamics.Schema.OptimizerReportJsonSchema.pareto_frontier_row_from_context(
-      stable_id_pattern: stable_id_pattern,
-      numeric_map_schema: &OrbitalDynamics.Contracts.CommonJsonSchema.numeric_map/0,
-      stable_id_array_schema: fn ->
-        OrbitalDynamics.Contracts.CommonJsonSchema.stable_id_array(stable_id_pattern)
-      end,
       string_array_schema: &OrbitalDynamics.Contracts.CommonJsonSchema.string_array/0
     )
   end

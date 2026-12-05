@@ -48,7 +48,7 @@ defmodule OrbitalDynamics.Validation.SchemaMigrationReport do
         "migration_authority" => "not_granted_by_report",
         "deprecation_source" => "caller_declared_deprecation_hints"
       },
-      "model_limits" => schema_migration_model_limits()
+      "model_limits" => model_limits()
     }
   end
 
@@ -136,7 +136,8 @@ defmodule OrbitalDynamics.Validation.SchemaMigrationReport do
       else: "current"
   end
 
-  defp schema_migration_model_limits do
+  @doc "The model limits every schema migration report declares."
+  def model_limits do
     [
       "artifact_only_schema_registry_snapshot",
       "deprecation_hints_are_caller_declared",

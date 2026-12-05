@@ -169,9 +169,10 @@ defmodule Orbital.Artifact.Spec.Validator do
   end
 
   defp base_issues({:vector, n, _opts}, value, path, _context, _catalog) do
-    if is_list(value) and length(value) == n and Enum.all?(value, &is_number/1),
-      do: [],
-      else: [Spec.issue(path, "must be a #{vector_word(n)}-element number array")]
+    if CollectionValidation.proper_list?(value) and length(value) == n and
+         Enum.all?(value, &is_number/1),
+       do: [],
+       else: [Spec.issue(path, "must be a #{vector_word(n)}-element number array")]
   end
 
   defp base_issues({:list_of, item_type, opts}, value, path, _context, catalog) do

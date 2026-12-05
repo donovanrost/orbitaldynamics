@@ -12,14 +12,10 @@ defmodule OrbitalDynamics.Contracts.CentralCatalog do
 
   @modules [
     OrbitalDynamics.Contracts.PlannedActivityRegistryContracts,
-    OrbitalDynamics.Contracts.ValidationRegistryContracts,
     OrbitalDynamics.Contracts.CampaignRegistryContracts,
     OrbitalDynamics.Contracts.CampaignPlanSpec,
     OrbitalDynamics.Contracts.CandidateRefreshRegistryContracts,
-    OrbitalDynamics.Contracts.ValidationAcceptanceRegistryContracts,
-    OrbitalDynamics.Contracts.ValidationPolicyRegistryContracts,
     OrbitalDynamics.Contracts.LintRegistryContracts,
-    OrbitalDynamics.Contracts.StudyResultRegistryContracts,
     OrbitalDynamics.Contracts.OptimizationRegistryContracts,
     OrbitalDynamics.Contracts.TimelineTransitionRegistryContracts,
     OrbitalDynamics.Contracts.TimelinePreservationRegistryContracts,

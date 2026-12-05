@@ -14,5 +14,12 @@
      paths: [
        "orbital/assurance/validation"
      ]
+   ]},
+  # The package's artifact catalogue (lists the specs above).
+  {:catalog,
+   [
+     paths: [
+       "orbital/assurance/artifact_catalog"
+     ]
    ]}
 ]

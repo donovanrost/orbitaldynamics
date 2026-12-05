@@ -12,14 +12,6 @@ defmodule OrbitalDynamics.Contracts.ExecutionReproducibilityValidation do
   defp validate_artifact(issues, path, artifact, "execution_report.v1"),
     do: OrbitalDynamics.Contracts.ExecutionReportContracts.validate(issues, path, artifact)
 
-  defp validate_artifact(issues, path, artifact, "monte_carlo_reproducibility_report.v1"),
-    do:
-      OrbitalDynamics.Contracts.MonteCarloReproducibilityContracts.validate(
-        issues,
-        path,
-        artifact
-      )
-
   defp required_fields(contract_name) do
     OrbitalDynamics.Contracts.ExecutionReproducibilityRegistryContracts.contracts()
     |> Orbital.Artifact.ContractRegistry.fetch!(contract_name)

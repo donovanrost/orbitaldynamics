@@ -81,30 +81,13 @@ defmodule OrbitalDynamics.Contracts.DecisionSupportValidation do
     )
   end
 
-  def validate_ranking_comparison_report(issues, path, report) do
-    issues
-    |> require_registered_fields(
-      path,
-      report,
-      OrbitalDynamics.Contracts.ObjectiveAnalysisRegistryContracts,
-      @ranking_comparison_report
-    )
-    |> OrbitalDynamics.Contracts.OptimizerObjectiveContracts.validate_ranking_comparison_report(
-      path,
-      report
-    )
-  end
+  # Spec-backed contracts owned by orbital_optimization, resolved through the catalogue.
+  def validate_ranking_comparison_report(issues, path, report),
+    do:
+      Orbital.Artifact.Catalog.validate_embedded(issues, path, @ranking_comparison_report, report)
 
-  def validate_pareto_frontier_report(issues, path, report) do
-    issues
-    |> require_registered_fields(
-      path,
-      report,
-      OrbitalDynamics.Contracts.ObjectiveAnalysisRegistryContracts,
-      @pareto_frontier_report
-    )
-    |> OrbitalDynamics.Contracts.ParetoFrontierContracts.validate(path, report)
-  end
+  def validate_pareto_frontier_report(issues, path, report),
+    do: Orbital.Artifact.Catalog.validate_embedded(issues, path, @pareto_frontier_report, report)
 
   def validate_optimizer_contract(issues, path, contract) do
     issues

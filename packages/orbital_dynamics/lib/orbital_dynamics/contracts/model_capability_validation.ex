@@ -9,22 +9,6 @@ defmodule OrbitalDynamics.Contracts.ModelCapabilityValidation do
     |> validate_artifact(path, artifact, contract_name)
   end
 
-  defp validate_artifact(issues, path, artifact, "environment_model_capability.v1"),
-    do:
-      OrbitalDynamics.Contracts.ModelCapabilityContracts.validate_environment_model(
-        issues,
-        path,
-        artifact
-      )
-
-  defp validate_artifact(issues, path, artifact, "environment_provider_capability.v1"),
-    do:
-      OrbitalDynamics.Contracts.ModelCapabilityContracts.validate_environment_provider(
-        issues,
-        path,
-        artifact
-      )
-
   defp validate_artifact(issues, path, artifact, "subsystem_model_capability.v1"),
     do:
       OrbitalDynamics.Contracts.ModelCapabilityContracts.validate_subsystem_model(
