@@ -1,6 +1,10 @@
 defmodule OrbitalDynamics.CampaignPlanner.DerivedDegradedSpacecraftBranches do
   @moduledoc false
 
+  alias Orbital.Lineage.Branch
+
+  alias Orbital.Artifact.Encoding
+
   alias OrbitalDynamics.CampaignPlanner.{
     BranchOperationalFeedback,
     MissionStateResourceSources,
@@ -11,13 +15,9 @@ defmodule OrbitalDynamics.CampaignPlanner.DerivedDegradedSpacecraftBranches do
 
   alias OrbitalDynamics.CampaignEvidence.Feedback.Normalization
 
-  def build(mission_state, callbacks \\ default_callbacks()) do
-    branch_states = Keyword.fetch!(callbacks, :branch_states)
-    incompatible_activity_types = Keyword.fetch!(callbacks, :incompatible_activity_types)
-    compact_map = Keyword.fetch!(callbacks, :compact_map)
-
+  def build(mission_state) do
     mission_state
-    |> branch_states.()
+    |> states()
     |> Enum.map(fn state ->
       scenario_id =
         Map.get(state, "scenario_id") || Map.get(state, "spacecraft_id") || state["id"]
@@ -26,11 +26,11 @@ defmodule OrbitalDynamics.CampaignPlanner.DerivedDegradedSpacecraftBranches do
         "id" => "derived_degraded_#{scenario_id}",
         "label" => "Derived degraded spacecraft #{scenario_id}",
         "events" => [
-          compact_map.(%{
+          Encoding.compact_map(%{
             "type" => "degraded_spacecraft",
             "scenario_id" => scenario_id,
             "mode" => Map.get(state, "mode"),
-            "incompatible_activity_types" => incompatible_activity_types.(state)
+            "incompatible_activity_types" => degradation_incompatible_activity_types(state)
           })
         ],
         "metadata" => %{
@@ -74,10 +74,7 @@ defmodule OrbitalDynamics.CampaignPlanner.DerivedDegradedSpacecraftBranches do
     |> Enum.reject(&(Map.get(&1, "scenario_id") in [nil, ""]))
   end
 
-  def disambiguate(branches, callbacks \\ disambiguation_callbacks()) do
-    branch_id_fragment = Keyword.fetch!(callbacks, :branch_id_fragment)
-    encode_value = Keyword.fetch!(callbacks, :encode_value)
-
+  def disambiguate(branches) do
     id_counts = Enum.frequencies_by(branches, & &1["id"])
 
     branches
@@ -88,8 +85,8 @@ defmodule OrbitalDynamics.CampaignPlanner.DerivedDegradedSpacecraftBranches do
       if degraded_spacecraft_branch_id?(branch_id) and Map.get(id_counts, branch_id, 0) > 1 do
         suffix =
           branch
-          |> degraded_spacecraft_branch_identity(index, encode_value)
-          |> branch_id_fragment.()
+          |> degraded_spacecraft_branch_identity(index)
+          |> Branch.fragment()
 
         branch
         |> Map.put("id", "#{branch_id}_#{suffix}")
@@ -135,7 +132,7 @@ defmodule OrbitalDynamics.CampaignPlanner.DerivedDegradedSpacecraftBranches do
     end)
   end
 
-  defp degraded_spacecraft_branch_identity(branch, index, encode_value) do
+  defp degraded_spacecraft_branch_identity(branch, index) do
     metadata = Map.get(branch, "metadata", %{})
 
     branch
@@ -152,7 +149,7 @@ defmodule OrbitalDynamics.CampaignPlanner.DerivedDegradedSpacecraftBranches do
       ]
     end)
     |> List.flatten()
-    |> Enum.map(fn value -> encode_value.(value) end)
+    |> Enum.map(fn value -> Encoding.encode_value(value) end)
     |> Enum.reject(&(&1 in [nil, ""]))
     |> Enum.uniq()
     |> case do
@@ -325,19 +322,4 @@ defmodule OrbitalDynamics.CampaignPlanner.DerivedDegradedSpacecraftBranches do
 
   defp maybe_append_branch_event(events, true, event), do: [event | events]
   defp maybe_append_branch_event(events, false, _event), do: events
-
-  defp default_callbacks do
-    [
-      branch_states: &__MODULE__.states/1,
-      incompatible_activity_types: &degradation_incompatible_activity_types/1,
-      compact_map: &ValueEncoding.compact_map/1
-    ]
-  end
-
-  defp disambiguation_callbacks do
-    [
-      branch_id_fragment: &ValueEncoding.branch_id_fragment/1,
-      encode_value: &ValueEncoding.encode_value/1
-    ]
-  end
 end

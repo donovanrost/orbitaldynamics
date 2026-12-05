@@ -1,17 +1,13 @@
 defmodule OrbitalDynamics.CampaignPlanner.DerivedCombinedBranches do
   @moduledoc false
 
-  alias OrbitalDynamics.CampaignPlanner.{
-    StrategyBranchEventAliases,
-    StrategyBranchNormalization,
-    ValueEncoding
-  }
+  alias OrbitalDynamics.CampaignPlanner.StrategyBranchNormalization
 
   def build(individual_derived, %{"combine_derived_branches" => true}) do
     combined_events =
       individual_derived
       |> Enum.flat_map(&combined_branch_events/1)
-      |> StrategyBranchNormalization.normalize_events(strategy_branch_normalization_callbacks())
+      |> StrategyBranchNormalization.normalize_events()
 
     combined_branch_ids =
       individual_derived
@@ -37,12 +33,6 @@ defmodule OrbitalDynamics.CampaignPlanner.DerivedCombinedBranches do
   end
 
   def build(_individual_derived, _policy), do: []
-
-  defp strategy_branch_normalization_callbacks,
-    do: [
-      stringify_keys: &ValueEncoding.stringify_keys/1,
-      normalize_branch_event_aliases: &StrategyBranchEventAliases.normalize/1
-    ]
 
   defp combined_branch_events(%{"id" => branch_id} = branch) do
     branch

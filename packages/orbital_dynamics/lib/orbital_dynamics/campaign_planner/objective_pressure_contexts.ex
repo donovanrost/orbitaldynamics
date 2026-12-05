@@ -68,7 +68,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ObjectivePressureContexts do
     |> Enum.flat_map(fn context ->
       [
         context["target_id"],
-        context["&ScoreTermIdentifiers.target_ids/1"],
+        context["target_ids"],
         context["target"],
         context["targets"],
         context["target_spec"],

@@ -8,7 +8,9 @@ Handles: `defp default_callbacks/callbacks, do: [name: &Mod.fun/N]` tables, wrap
 `callbacks.x.(...)`, `var = Keyword.fetch!(callbacks, :x)` + `var.(...)`, and every plain
 `callbacks` / `default_callbacks()` / `callbacks()` argument.
 """
-import re, sys
+import re, sys, os
+OPTS = os.environ.get('D3A2_OPTS') == '1'
+VARS = '(?:callbacks|opts)' if OPTS else 'callbacks'
 
 MAP = {
     "ValueEncoding.compact_map": "Encoding.compact_map",
@@ -326,13 +328,13 @@ def process(path):
         return f"{tg[k]}({m.group(2)})" if k in tg else m.group(0)
     t = re.sub(r"callbacks\s*\|>\s*Keyword\.fetch!\(:([\w?!]+)\)\s*\|>\s*then\(&\s*&1\.\((.*?)\)\)", pipe_form, t)
     # var = Keyword.fetch!(callbacks, :k)
-    for m in list(re.finditer(r"\n\s+([\w?!]+) =\s*Keyword\.fetch!\(callbacks, :([\w?!]+)\)", t)):
+    for m in list(re.finditer(r"\n\s+([\w?!]+) =\s*Keyword\.fetch!\(" + VARS + r", :([\w?!]+)\)", t)):
         var, key = m.group(1), m.group(2)
         if key not in tg:
             continue
-        t = re.sub(r"\n\s+%s =\s*Keyword\.fetch!\(callbacks, :%s\)" % (re.escape(var), re.escape(key)), "", t)
+        t = re.sub(r"\n\s+%s =\s*Keyword\.fetch!\(" % re.escape(var) + VARS + r", :%s\)" % re.escape(key), "", t)
         t = re.sub(r"(?<![\w.])%s\.\(" % re.escape(var), tg[key] + "(", t)
-        t = re.sub(r"(?<![\w.:&@])%s(?![\w.?!(:])(?!\s*=[^=])" % re.escape(var), "&%s/%d" % (tg[key], ARITY[key]), t)
+        t = re.sub(r"(?<![\w.:&@\"])%s(?![\w.?!(:\"])(?!\s*=[^=])" % re.escape(var), "&%s/%d" % (tg[key], ARITY[key]), t)
     # wrapper call sites
     for (name, ar), tgt in wrappers.items():
         while True:
@@ -352,7 +354,11 @@ def process(path):
     t = re.sub(r",\s*callbacks!\(opts\)", "", t)
     t = re.sub(r",\s*opts \\\\ default_callbacks\(\)", "", t)
     # strip remaining callbacks args
-    CB = r"(?:\w+_)?(?:default_)?callbacks(?:\(\))?"
+    if OPTS:
+        t = re.sub(r"\s+and is_list\(opts\)", "", t)
+        t = re.sub(r"\s+when is_list\(opts\)", "", t)
+    CB = r"(?:\w+_)?(?:default_)?callbacks(?:\(\))?" + ("|opts" if OPTS else "")
+    CB = "(?:" + CB + ")"
     D = r"(?:\s*\\\\\s*\w*callbacks\(\))?"
     for _ in range(2):
         t = re.sub(r",\s*" + CB + D + r"(?=\s*\))", "", t)

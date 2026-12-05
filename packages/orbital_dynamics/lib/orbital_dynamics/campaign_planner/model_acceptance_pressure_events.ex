@@ -1,18 +1,19 @@
 defmodule OrbitalDynamics.CampaignPlanner.ModelAcceptancePressureEvents do
   @moduledoc false
 
-  alias OrbitalDynamics.CampaignPlanner.{ModelAcceptanceSourceReports, ValueEncoding}
+  alias Orbital.Lineage.Branch
 
-  def pressure_branch(row, source_path, index),
-    do: pressure_branch(row, source_path, index, default_callbacks())
+  alias Orbital.Artifact.Encoding
 
-  def pressure_branch(row, source_path, index, opts) when is_list(opts) do
-    case pressure_event(row, source_path, opts) do
+  alias OrbitalDynamics.CampaignPlanner.ModelAcceptanceSourceReports
+
+  def pressure_branch(row, source_path, index) do
+    case pressure_event(row, source_path) do
       nil ->
         []
 
       event ->
-        identity = pressure_identity(row, index, opts)
+        identity = pressure_identity(row, index)
 
         [
           %{
@@ -25,13 +26,8 @@ defmodule OrbitalDynamics.CampaignPlanner.ModelAcceptancePressureEvents do
     end
   end
 
-  def pressure_event(row, source_path), do: pressure_event(row, source_path, default_callbacks())
-
-  def pressure_event(row, source_path, opts) when is_list(opts) do
+  def pressure_event(row, source_path) do
     if reviewable?(row) do
-      compact_map = Keyword.fetch!(opts, :compact_map)
-      operator_review_trust_boundary = Keyword.fetch!(opts, :operator_review_trust_boundary)
-
       %{
         "type" => "model_acceptance_pressure",
         "report_id" => row["report_id"],
@@ -56,11 +52,11 @@ defmodule OrbitalDynamics.CampaignPlanner.ModelAcceptancePressureEvents do
         "feedback_source" => source_path,
         "feedback_scope" => "model_acceptance",
         "feedback_key" => row["model_id"] || row["report_id"] || "model_acceptance",
-        "trust_boundary" => operator_review_trust_boundary.(row),
+        "trust_boundary" => operator_review_trust_boundary(row),
         "source_model_acceptance_row" => row["source_model_acceptance_row"],
         "source_model_acceptance_report" => row["source_model_acceptance_report"]
       }
-      |> compact_map.()
+      |> Encoding.compact_map()
     end
   end
 
@@ -69,20 +65,15 @@ defmodule OrbitalDynamics.CampaignPlanner.ModelAcceptancePressureEvents do
       row["model_status"] in ["review_required", "blocked"] or
         row["validation_level"] == "unknown"
 
-  def pressure_branches_from_sources(sources),
-    do: pressure_branches_from_sources(sources, default_callbacks())
-
-  def pressure_branches_from_sources(sources, opts) when is_list(opts) do
+  def pressure_branches_from_sources(sources) do
     sources
     |> ModelAcceptanceSourceReports.pressure_rows()
     |> Enum.flat_map(fn {row, source_path, index} ->
-      pressure_branch(row, source_path, index, opts)
+      pressure_branch(row, source_path, index)
     end)
   end
 
-  defp pressure_identity(row, index, opts) do
-    branch_id_fragment = Keyword.fetch!(opts, :branch_id_fragment)
-
+  defp pressure_identity(row, index) do
     [
       row["model_id"],
       row["report_id"],
@@ -91,18 +82,11 @@ defmodule OrbitalDynamics.CampaignPlanner.ModelAcceptancePressureEvents do
       index
     ]
     |> Enum.find(&(&1 not in [nil, ""]))
-    |> branch_id_fragment.()
+    |> Branch.fragment()
   end
 
   defp pressure_action(%{"model_status" => "blocked"}), do: "review_blocked_model_acceptance"
   defp pressure_action(_row), do: "review_model_acceptance"
-
-  defp default_callbacks,
-    do: [
-      operator_review_trust_boundary: &operator_review_trust_boundary/1,
-      compact_map: &ValueEncoding.compact_map/1,
-      branch_id_fragment: &ValueEncoding.branch_id_fragment/1
-    ]
 
   defp operator_review_trust_boundary(row) do
     Map.get(row, "trust_boundary") ||

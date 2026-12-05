@@ -1,18 +1,19 @@
 defmodule OrbitalDynamics.CampaignPlanner.ProviderCounterofferPressureEvents do
   @moduledoc false
 
-  alias OrbitalDynamics.CampaignPlanner.{ScalarValues, ValueEncoding}
+  alias Orbital.Lineage.Branch
 
-  def pressure_branch(row, source_path, index),
-    do: pressure_branch(row, source_path, index, default_callbacks())
+  alias Orbital.Artifact.Encoding
 
-  def pressure_branch(row, source_path, index, opts) when is_list(opts) do
-    case pressure_event(row, source_path, opts) do
+  alias OrbitalDynamics.CampaignPlanner.ScalarValues
+
+  def pressure_branch(row, source_path, index) do
+    case pressure_event(row, source_path) do
       nil ->
         []
 
       event ->
-        identity = pressure_identity(row, index, opts)
+        identity = pressure_identity(row, index)
 
         [
           %{
@@ -25,16 +26,10 @@ defmodule OrbitalDynamics.CampaignPlanner.ProviderCounterofferPressureEvents do
     end
   end
 
-  def pressure_event(row, source_path), do: pressure_event(row, source_path, default_callbacks())
-
-  def pressure_event(row, source_path, opts) when is_list(opts) do
-    stable_id_string? = Keyword.fetch!(opts, :stable_id_string?)
+  def pressure_event(row, source_path) do
     counteroffer_id = provider_counteroffer_id(row)
 
-    if stable_id_string?.(counteroffer_id) and reviewable?(row) do
-      compact_map = Keyword.fetch!(opts, :compact_map)
-      operator_review_trust_boundary = Keyword.fetch!(opts, :operator_review_trust_boundary)
-
+    if ScalarValues.stable_id_string?(counteroffer_id) and reviewable?(row) do
       %{
         "type" => "provider_counteroffer_pressure",
         "provider_counteroffer_id" => counteroffer_id,
@@ -66,11 +61,11 @@ defmodule OrbitalDynamics.CampaignPlanner.ProviderCounterofferPressureEvents do
         "station_calendar_provider_entry_id" => row["station_calendar_provider_entry_id"],
         "station_availability" => row["station_availability"],
         "required_operator_action" => row["required_operator_action"],
-        "derivation_reasons" => pressure_reasons(row, opts),
+        "derivation_reasons" => pressure_reasons(row),
         "feedback_source" => source_path,
         "feedback_scope" => "provider_counteroffer",
         "feedback_key" => counteroffer_id,
-        "trust_boundary" => operator_review_trust_boundary.(row),
+        "trust_boundary" => operator_review_trust_boundary(row),
         "source_provider_counteroffer" => Map.get(row, "source_provider_counteroffer", row),
         "assumptions" => %{
           "provider_write" => "not_performed_by_strategy_branch",
@@ -78,32 +73,28 @@ defmodule OrbitalDynamics.CampaignPlanner.ProviderCounterofferPressureEvents do
           "operator_authority" => "not_granted_by_strategy_branch"
         }
       }
-      |> compact_map.()
+      |> Encoding.compact_map()
     end
   end
 
-  defp pressure_reasons(row, opts) do
-    numeric_or_nil = Keyword.fetch!(opts, :numeric_or_nil)
-
+  defp pressure_reasons(row) do
     [
       "provider_counteroffer_review",
       row["plan_impact_status"] && "provider_counteroffer_plan_impact",
       row["provider_counteroffer_import_status"] &&
         "provider_counteroffer_import_readiness",
       row["import_readiness_status"] && "provider_counteroffer_import_readiness",
-      numeric_or_nil.(row["provider_counteroffer_cost_delta"]) &&
+      ScalarValues.numeric_or_nil(row["provider_counteroffer_cost_delta"]) &&
         "provider_counteroffer_cost_delta",
-      timing_shift?(row, opts) && "provider_counteroffer_timing_shift",
-      numeric_or_nil.(row["provider_counteroffer_lock_deadline_s"]) &&
+      timing_shift?(row) && "provider_counteroffer_timing_shift",
+      ScalarValues.numeric_or_nil(row["provider_counteroffer_lock_deadline_s"]) &&
         "provider_counteroffer_lock_deadline"
     ]
     |> Enum.reject(&(&1 in [nil, false, ""]))
     |> Enum.uniq()
   end
 
-  defp timing_shift?(row, opts) do
-    numeric_or_nil = Keyword.fetch!(opts, :numeric_or_nil)
-
+  defp timing_shift?(row) do
     Enum.any?(
       [
         row["provider_counteroffer_start_delta_s"],
@@ -111,7 +102,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ProviderCounterofferPressureEvents do
         row["provider_counteroffer_duration_delta_s"]
       ],
       fn value ->
-        case numeric_or_nil.(value) do
+        case ScalarValues.numeric_or_nil(value) do
           nil -> false
           number -> number != 0
         end
@@ -130,9 +121,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ProviderCounterofferPressureEvents do
       row["id"]
   end
 
-  defp pressure_identity(row, index, opts) do
-    branch_id_fragment = Keyword.fetch!(opts, :branch_id_fragment)
-
+  defp pressure_identity(row, index) do
     [
       provider_counteroffer_id(row),
       row["station_calendar_entry_id"],
@@ -141,17 +130,8 @@ defmodule OrbitalDynamics.CampaignPlanner.ProviderCounterofferPressureEvents do
       index
     ]
     |> Enum.find(&(&1 not in [nil, ""]))
-    |> branch_id_fragment.()
+    |> Branch.fragment()
   end
-
-  defp default_callbacks,
-    do: [
-      stable_id_string?: &ScalarValues.stable_id_string?/1,
-      numeric_or_nil: &ScalarValues.numeric_or_nil/1,
-      operator_review_trust_boundary: &operator_review_trust_boundary/1,
-      compact_map: &ValueEncoding.compact_map/1,
-      branch_id_fragment: &ValueEncoding.branch_id_fragment/1
-    ]
 
   defp operator_review_trust_boundary(row) do
     Map.get(row, "trust_boundary") ||

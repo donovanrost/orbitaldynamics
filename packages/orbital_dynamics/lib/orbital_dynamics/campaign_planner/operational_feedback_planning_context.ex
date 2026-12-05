@@ -1,33 +1,34 @@
 defmodule OrbitalDynamics.CampaignPlanner.OperationalFeedbackPlanningContext do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias OrbitalDynamics.CampaignPlanner.{
     BranchRefreshGroundNetwork,
     CommandActivityClassification,
     PriorActivityContext,
     RealizedFeedbackContext,
-    ScalarValues,
-    ValueEncoding
+    ScalarValues
   }
 
-  def ground_station_ids(mission_state, prior_plan, callbacks \\ default_callbacks()) do
+  def ground_station_ids(mission_state, prior_plan) do
     mission_state_ids =
       [
         Map.get(mission_state, "ground_stations", []),
         Map.get(mission_state, "ground_network", [])
       ]
       |> List.flatten()
-      |> Enum.map(&stringify_keys(&1, callbacks))
-      |> Enum.map(&ground_network_station_id(&1, callbacks))
+      |> Enum.map(&stringify_keys(&1))
+      |> Enum.map(&ground_network_station_id(&1))
 
     plan_ids =
       [
-        prior_plan_activities(prior_plan, callbacks),
-        prior_plan_candidate_activities(prior_plan, callbacks),
-        prior_plan_proposed_contacts(prior_plan, callbacks)
+        prior_plan_activities(prior_plan),
+        prior_plan_candidate_activities(prior_plan),
+        prior_plan_proposed_contacts(prior_plan)
       ]
       |> List.flatten()
-      |> Enum.map(&stringify_keys(&1, callbacks))
+      |> Enum.map(&stringify_keys(&1))
       |> Enum.map(&Map.get(&1, "ground_station_id"))
 
     (mission_state_ids ++ plan_ids)
@@ -36,39 +37,39 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalFeedbackPlanningContext do
     |> Enum.sort()
   end
 
-  def command_activities(prior_plan, callbacks \\ default_callbacks()) do
+  def command_activities(prior_plan) do
     prior_plan
-    |> prior_plan_activities(callbacks)
-    |> Enum.map(&stringify_keys(&1, callbacks))
-    |> Enum.filter(&command_activity?(&1, callbacks))
+    |> prior_plan_activities()
+    |> Enum.map(&stringify_keys(&1))
+    |> Enum.filter(&command_activity?(&1))
     |> sort_activities()
   end
 
-  def maneuver_activities(prior_plan, callbacks \\ default_callbacks()) do
+  def maneuver_activities(prior_plan) do
     prior_plan
-    |> prior_plan_activities(callbacks)
-    |> Enum.map(&stringify_keys(&1, callbacks))
-    |> Enum.filter(&maneuver_activity?(&1, callbacks))
+    |> prior_plan_activities()
+    |> Enum.map(&stringify_keys(&1))
+    |> Enum.filter(&maneuver_activity?(&1))
     |> sort_activities()
   end
 
-  def target_ids(mission_state, prior_plan, callbacks \\ default_callbacks()) do
+  def target_ids(mission_state, prior_plan) do
     mission_target_ids =
       [
         Map.get(mission_state, "targets", []),
         Map.get(mission_state, "objectives", [])
       ]
       |> List.flatten()
-      |> Enum.map(&stringify_keys(&1, callbacks))
+      |> Enum.map(&stringify_keys(&1))
       |> Enum.map(&(Map.get(&1, "target_id") || Map.get(&1, "id")))
 
     plan_target_ids =
       [
-        prior_plan_activities(prior_plan, callbacks),
-        prior_plan_candidate_activities(prior_plan, callbacks)
+        prior_plan_activities(prior_plan),
+        prior_plan_candidate_activities(prior_plan)
       ]
       |> List.flatten()
-      |> Enum.map(&stringify_keys(&1, callbacks))
+      |> Enum.map(&stringify_keys(&1))
       |> Enum.map(&Map.get(&1, "target_id"))
 
     (mission_target_ids ++ plan_target_ids)
@@ -77,20 +78,20 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalFeedbackPlanningContext do
     |> Enum.sort()
   end
 
-  def target_priorities(mission_state, prior_plan, callbacks \\ default_callbacks()) do
+  def target_priorities(mission_state, prior_plan) do
     [
       Map.get(mission_state, "targets", []),
       Map.get(mission_state, "objectives", []),
-      prior_plan_candidate_activities(prior_plan, callbacks),
-      prior_plan_activities(prior_plan, callbacks)
+      prior_plan_candidate_activities(prior_plan),
+      prior_plan_activities(prior_plan)
     ]
     |> List.flatten()
-    |> Enum.map(&stringify_keys(&1, callbacks))
+    |> Enum.map(&stringify_keys(&1))
     |> Enum.reduce(%{}, fn item, acc ->
       target_id = Map.get(item, "target_id") || Map.get(item, "id")
 
       priority =
-        numeric_or_nil(Map.get(item, "priority") || Map.get(item, "target_priority"), callbacks)
+        numeric_or_nil(Map.get(item, "priority") || Map.get(item, "target_priority"))
 
       if target_id in [nil, ""] or not is_number(priority) do
         acc
@@ -153,65 +154,32 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalFeedbackPlanningContext do
     end)
   end
 
-  defp stringify_keys(value, callbacks) do
-    callbacks
-    |> Keyword.fetch!(:stringify_keys)
-    |> then(& &1.(value))
+  defp stringify_keys(value) do
+    Encoding.stringify_keys(value)
   end
 
-  defp ground_network_station_id(station, callbacks) do
-    callbacks
-    |> Keyword.fetch!(:ground_network_station_id)
-    |> then(& &1.(station))
+  defp ground_network_station_id(station) do
+    BranchRefreshGroundNetwork.ground_network_station_id(station)
   end
 
-  defp prior_plan_activities(prior_plan, callbacks) do
-    callbacks
-    |> Keyword.fetch!(:prior_plan_activities)
-    |> then(& &1.(prior_plan))
+  defp prior_plan_activities(prior_plan) do
+    PriorActivityContext.activities(prior_plan)
   end
 
-  defp prior_plan_candidate_activities(prior_plan, callbacks) do
-    callbacks
-    |> Keyword.fetch!(:prior_plan_candidate_activities)
-    |> then(& &1.(prior_plan))
+  defp prior_plan_candidate_activities(prior_plan) do
+    PriorActivityContext.candidate_activities(prior_plan)
   end
 
-  defp prior_plan_proposed_contacts(prior_plan, callbacks) do
-    callbacks
-    |> Keyword.fetch!(:prior_plan_proposed_contacts)
-    |> then(& &1.(prior_plan))
+  defp prior_plan_proposed_contacts(prior_plan) do
+    PriorActivityContext.proposed_contacts(prior_plan)
   end
 
-  defp command_activity?(activity, callbacks) do
-    callbacks
-    |> Keyword.fetch!(:command_activity?)
-    |> then(& &1.(activity))
+  defp command_activity?(activity) do
+    CommandActivityClassification.command?(activity)
   end
 
-  defp maneuver_activity?(activity, callbacks) do
-    callbacks
-    |> Keyword.fetch!(:maneuver_activity?)
-    |> then(& &1.(activity))
-  end
-
-  defp numeric_or_nil(value, callbacks) do
-    callbacks
-    |> Keyword.fetch!(:numeric_or_nil)
-    |> then(& &1.(value))
-  end
-
-  defp default_callbacks do
-    [
-      command_activity?: &CommandActivityClassification.command?/1,
-      ground_network_station_id: &BranchRefreshGroundNetwork.ground_network_station_id/1,
-      maneuver_activity?: &maneuver_activity?/1,
-      numeric_or_nil: &ScalarValues.numeric_or_nil/1,
-      prior_plan_activities: &PriorActivityContext.activities/1,
-      prior_plan_candidate_activities: &PriorActivityContext.candidate_activities/1,
-      prior_plan_proposed_contacts: &PriorActivityContext.proposed_contacts/1,
-      stringify_keys: &ValueEncoding.stringify_keys/1
-    ]
+  defp numeric_or_nil(value) do
+    ScalarValues.numeric_or_nil(value)
   end
 
   defp maneuver_activity?(activity), do: activity["type"] in ["maneuver", "impulsive_burn"]
