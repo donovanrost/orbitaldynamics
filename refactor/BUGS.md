@@ -12,14 +12,14 @@ Append entries in the format given in AGENT_GUIDE.md. Fixed in batches after mil
 ## BUG-PRE-2: three GoldenArtifactTest failures pre-exist the refactor
 - Node: (pre-existing) | Tags: orbital_dynamics, test
 - Symptom: 3 failures in GoldenArtifactTest on main 77094fcd (see S1 baseline for exact names).
-- Status: open
+- Status: open. M1: only 1 of the 3 still fails ("checked-in campaign plan matches the deterministic study run path", golden_artifact_test.exs:277, same as BUG-A1-1/BUG-E5-1); the repair V2 and strategy V3 tests pass (A1 regenerated those artifacts).
 
 ## BUG-S1-1: README study.run command for studies/mission_plan_checkout.json fails manifest validation
 - Node: S1 | Tags: orbital_dynamics, [oracle]
 - Symptom: `mix orbital_dynamics.study.run --manifest studies/mission_plan_checkout.json ...` raises `invalid study manifest: {:invalid_manifest, "{:activity_timeline_integrity, \"downlink_pass\", [\"missing_dependency_timeline\"]}"}`, although README.md documents the command and `study_results/mission_plan_checkout.json` is checked in. The oracle records this error in `_jobs.json` as baseline behaviour.
 - Suspected cause: manifest validation gained a timeline-integrity rule after the checked-in artifact was produced.
 - Files: packages/orbital_dynamics/studies/mission_plan_checkout.json
-- Status: open
+- Status: open (M1: oracle still records the same error)
 
 ## BUG-S1-2: three GoldenArtifactTest regenerations differ from checked-in artifacts
 - Node: S1 | Tags: orbital_dynamics, test
@@ -31,34 +31,34 @@ Append entries in the format given in AGENT_GUIDE.md. Fixed in batches after mil
 - Symptom: `GoldenArtifactTest` "checked-in campaign plan matches the deterministic study run path" fails: the checked-in artifact still has `sampled_state_linear_boundary` access/eclipse timing, a fresh run has `bounded_root_on_explicit_state_source` (1658 differing paths, none identifier related). Not caused by A1; A1 only string-replaced identifiers in the file and did not regenerate it, so the repair/strategy/lint artifacts that embed its sha256 were regenerated from the replaced file.
 - Suspected cause: the artifact was not regenerated when the shared event-search timing landed.
 - Files: packages/orbital_dynamics/study_results/leo_constellation_campaign.json
-- Status: open
+- Status: open (confirmed at M1: golden_artifact_test.exs:277)
 
 ## BUG-A1-2: CandidateRefresh RunnerTest "post-stage BEAM verification ..." is order-dependent
 - Node: A1  | Tags: orbital_dynamics, [test]
 - Symptom: `:erlang.trace_pattern({J2Drag, :propagate_captured, 3}, ...) >= 1` fails when the test runs alone or after some seeds (module not loaded yet); passes in most full-file runs.
 - Suspected cause: test does not `Code.ensure_loaded(J2Drag)`; not touched by A1 (policy ids are captured at compile time).
 - Files: packages/orbital_dynamics/test/orbital_dynamics/candidate_refresh/runner_test.exs:626
-- Status: open
+- Status: open. M1: passes in the full suite, but the sibling test at runner_test.exs:577 ("transitive access-geometry reload ...") fails when run alone (`trace_pattern({Orbital.Events.Events.Products, :access, 2}) >= 1` gives 0, module not loaded). Same class; fix = `Code.ensure_loaded` in both.
 
 ## BUG-A1-3: orbital_planning manifest lint test expects the Nx backends
 - Node: A1  | Tags: orbital_planning, [test]
 - Symptom: `Mix.Tasks.OrbitalDynamics.Manifest.LintTest` "prints a passing JSON manifest lint report" asserts `"j2_exla_cpu"` among supported propagators; orbital_planning no longer includes orbital_propagators_nx (B1). Fails on the integration tip independently of A1.
 - Files: packages/orbital_planning/test/mix/tasks/orbital_dynamics.manifest.lint_test.exs:96
-- Status: open
+- Status: fixed (confirmed at M1): the test now lives in packages/orbital_dynamics/test/mix/tasks/orbital.study.lint_test.exs (E5/R1), where the Nx backends are present, and passes.
 
 ## BUG-C1-1: ValidationEvidenceContractsTest "validates reference fixture reports" reports status "fail"
 - Node: C1  | Tags: orbital_dynamics, [test]
 - Symptom: `schema/validation_evidence_contracts_test.exs:173`, `report["status"] == "pass"` fails (report schema validates; a hand-written fixture observation does not match). Seen when running `mix test test/orbital_dynamics/schema` (1196/1197). Oracle is identical to integration, and C1 touched no fixture or validation code, so believed pre-existing (not re-run on the integration tip).
 - Suspected cause: observation literals in the test out of date against current reference fixtures (A1 regenerated validation_reference_fixtures).
 - Files: packages/orbital_dynamics/test/orbital_dynamics/schema/validation_evidence_contracts_test.exs
-- Status: open
+- Status: open (confirmed at M1 on the integration tip: line 173 fails in the full suite; pre-existing relative to C1, probably the same root cause as BUG-E4c-1; recheck after that is fixed)
 
 ## BUG-E4c-1: ExternalTruthTest (6) and ValidationTest reference-fixture report fail, unrelated to E4c
 - Node: E4c  | Tags: orbital_dynamics, [test]
 - Symptom: `validation/external_truth_test.exs` (6 tests: manifest byte_count 7694 vs 7555 in bundle verification) and `validation_test.exs:139` "builds deterministic reference fixture reports" fail. The oracle is identical to integration, and E4c does not touch `priv/validation`.
 - Suspected cause: the external-truth bundle manifest is stale since A1 rewrote identifiers in priv (8093d7e55); the checked-in fixture report follows from it. Not re-verified on the integration tip itself.
 - Files: packages/orbital_dynamics/priv/validation/external_truth/, packages/orbital_dynamics/study_results/validation_reference_fixtures.json
-- Status: open
+- Status: open (confirmed at M1, root cause found). A1 (8093d7e55) rewrote identifiers in `priv/validation/external_truth/*/manifest.json` (shrinking them: 7694 -> 7555 and 10407 -> 10329 bytes) but each bundle's pinned `byte_count`/sha256 of that manifest in `reference-output.json` (and `priv/validation/event_search_orekit/leo-reference.json`) was not updated, so `bundle_integrity_failed manifest.json.byte_count` fires. Failing at M1: ExternalTruthTest x6 (the later "check nil" failures are follow-ons), Validation.EventSearch.ReferenceCheckTest x1, LeoCheckTest x1, OrekitJ2DragEnvelopeTest (setup_all, 5 tests invalid), ValidationTest:139. Fix = regenerate the pins (data, not logic).
 ## BUG-C2-1: campaign_plan.v1 schema typed timeline_activity_precondition_summaries as object
 - Node: C2  | Tags: orbital_dynamics, [oracle]
 - Symptom: found by the equivalence harness: the real artifact failed the derived validator; exported schema said "object" for a list field (FieldTypeHints default).
@@ -71,7 +71,7 @@ Append entries in the format given in AGENT_GUIDE.md. Fixed in batches after mil
 - Symptom: `test/orbital_dynamics/golden_artifact_test.exs:277` fails (campaign artifact differs from `study_results/leo_constellation_campaign.json` after normalisation). The oracle job `study_leo_constellation_campaign` is identical to integration, so the generated artifact did not change in E5; believed pre-existing (not re-run on the integration tip).
 - Suspected cause: checked-in golden file stale since earlier identifier rewrites (compare BUG-E4c-1).
 - Files: packages/orbital_dynamics/test/orbital_dynamics/golden_artifact_test.exs, packages/orbital_dynamics/study_results/leo_constellation_campaign.json
-- Status: duplicate of BUG-PRE-2 (fails at the S1 baseline)
+- Status: duplicate of BUG-PRE-2 (fails at the S1 baseline; still failing at M1, now the only golden failure)
 
 ## BUG-R1-1: namespace-cycle check was blind to the mission packages' sub-namespaces
 - Node: R1  | Tags: orbital_mission_analysis, orbital_mission_reference
@@ -92,4 +92,58 @@ Append entries in the format given in AGENT_GUIDE.md. Fixed in batches after mil
 - Symptom: `test/orbital_dynamics/study/manifest_test.exs:755`: `schemas/study_manifest.v1.schema.json` differs from `Schema.StudyManifest.json_schema()` (e.g. `candidate_refresh.accepted_planning_state.spacecraft_states.items.source` is `oneOf` in the file, `type: object` from the exporter; some descriptions missing). The oracle exporter output is identical to integration apart from the declared lint_task text, so R1 did not change the exporter; believed to predate R1 (E5 reported this file passing, so check at M1 against the integration tip).
 - Suspected cause: checked-in schema stale after C-node spec changes, or test-env-only difference.
 - Files: packages/orbital_dynamics/schemas/study_manifest.v1.schema.json
-- Status: open (unverified at integration; M1 to confirm)
+- Status: open (confirmed at M1 on the integration tip, manifest_test.exs:755). Attributed to C2: the study-manifest exporter embeds the accepted-state contracts, whose schemas C2 changed (declared in oracle_expected), but the checked-in `schemas/study_manifest.v1.schema.json` was not regenerated. Fix = regenerate the file.
+
+## BUG-M1-1: Level5WorkflowTest expected evidence-registry id is stale
+- Node: A1 (suspected) | Tags: orbital_dynamics, [test]
+- Symptom: `test/mix/tasks/orbital_dynamics.level5_workflow_test.exs:57` fails at line 455: registry id `local_search_source_evidence_registry:bd5089...` vs the id pinned in `docs/feature_set/level5_workflow.md` (`af928b...`).
+- Suspected cause: the id is a content hash over registry content that includes module names; A1 replaced them with declared identifiers and did not update the pinned id in the doc.
+- Files: packages/orbital_dynamics/docs/feature_set/level5_workflow.md
+- Status: open
+
+## BUG-M1-2: StrategyRecommendationEligibilityTest legacy digest is stale
+- Node: A1 (suspected; A2/C2 possible) | Tags: orbital_dynamics, [test]
+- Symptom: `campaign_planner/strategy_recommendation_eligibility_test.exs:253` "default V3 behavior and canonical byte shape are unchanged when opt-in is absent": digest `bcf6c7...` vs hard-coded `@legacy_digest` `430fdc...` (unchanged since the move commit 7eab052fe).
+- Suspected cause: the digested V3 artifact now carries declared identifiers (A1). Not bisected.
+- Status: open (the pin must be regenerated after confirming the diff is only identifier substitution)
+
+## BUG-M1-3: StrategyAuthorityContextTest legacy hash is stale
+- Node: A1 (suspected; A2/C2 possible) | Tags: orbital_dynamics, [test]
+- Symptom: `campaign_planner/strategy_authority_context_test.exs:950` "only absent mode and context retain byte-identical legacy output": term_to_binary sha256 `5314397f...` vs hard-coded `a049ad75...` (unchanged since the move commit).
+- Suspected cause: as BUG-M1-2.
+- Status: open
+
+## BUG-M1-4: ManeuverReview rejects nil/:null caller values after the shared Encoding switch
+- Node: A2 | Tags: orbital_planning, orbital_dynamics, [test]
+- Symptom: `maneuver_review_test.exs:602` "retains canonical explicit nulls and nil caller compatibility": `ArgumentError: maneuver review report is not recursively JSON-safe at $.rows[0].source_recommendation.epoch_scale: nil is not a JSON value`.
+- Suspected cause: A2 (94a622d64) replaced the private `stringify_keys` (passed `:null` and `nil` through) with `Orbital.Artifact.Encoding.stringify_keys`, which maps `:null` to `nil` (DEC-A2-2); the report embeds the stringified `source_recommendation`, and `JsonSafety` accepts `:null` but not `nil`. This is a real behaviour regression for caller input, not just a stale test.
+- Files: packages/orbital_planning/lib/orbital_dynamics/maneuver_review.ex
+- Status: open
+
+## BUG-M1-5: ResourceSummary accepts atom trust_boundary / source_quality
+- Node: A2 | Tags: orbital_planning, [test]
+- Symptom: `resource_summary_test.exs:620` and `:680`: `from_map!(%{trust_boundary: :operator})` / malformed `source_quality` no longer raise ArgumentError.
+- Suspected cause: A2 swapped the private `stringify_keys` (left atom values alone, so the "must be a non-empty string" check fired) for `Encoding.stringify_keys`, which turns atom values into strings, so atoms now validate. Decide whether atoms should be accepted (then update the tests) or rejected (then validate before encoding).
+- Files: packages/orbital_planning/lib/orbital_dynamics/resource_summary.ex
+- Status: open
+
+## BUG-M1-6: ContactAllocationTest expects the old "must be a binary" message
+- Node: C2 | Tags: orbital_dynamics, [test]
+- Symptom: `communications/contact_allocation_test.exs:551` expects `"must be a binary"` at `$.source`; the validator now says `"must be a string"` (C2 message wording, 9a8aeb1d5).
+- Status: open (test expectation only)
+
+## BUG-M1-7: OrbitDataTest expects {:invalid_field, "epoch.time_scale"} but gets the schema-derived error
+- Node: C2 | Tags: orbital_dynamics, [test]
+- Symptom: `orbit_data_test.exs:1704`: `OrbitData.export_ccsds_opm/1` for an invalid `epoch.time_scale` now returns `{:invalid_accepted_planning_state, %{... "must be a string" at $.spacecraft_states[0].epoch.time_scale}}` because accepted_planning_state validation (now spec-derived, C2) runs before the field check.
+- Suspected cause: C2 pilot conversion changed which check fires first; decide whether the old error tag is part of the contract.
+- Status: open
+
+## BUG-M1-8: CampaignStrategyProducedSurfaceContractsTest "operator-review package source drift" is slow and times out under load
+- Node: (pre-existing, perf) | Tags: orbital_dynamics, [test]
+- Symptom: `schema/campaign_strategy_produced_surface_contracts_test.exs:655` hit the 60 s ExUnit timeout in the full suite with three suites running concurrently; alone it passes in 31 s.
+- Status: open (flaky under contention; give it a larger `@tag timeout` or reduce the loop over shadow strategies)
+
+## BUG-M1-9: CampaignEnvironmentValidationReuseTest reads the pre-rename source path
+- Node: R1 | Tags: orbital_dynamics, [test]
+- Symptom: File.Error on `packages/orbital_astro/lib/orbital_dynamics/environment/source_bound_provider.ex` (the module moved to `lib/orbital/astro/environment/`).
+- Status: fixed in M1 (test path updated; 5 tests pass)
