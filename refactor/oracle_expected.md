@@ -37,5 +37,5 @@ Every intentional change to artifact/report content, by node. tools/oracle diff 
 - Change: the absolute path of the checked-in campaign environment table is now `.../packages/orbital_astro/data/environment/...` instead of `.../packages/orbital_core/data/environment/...`. Path only; the table content and its sha256 are unchanged. No other oracle diff.
 
 ## C2: schemas of the converted pilots
-- Artifacts affected: schemas/accepted_planning_state.v1, spacecraft_state_estimate.v1, maneuver_execution_delta.v1, campaign_plan.v1 (+ schema bundle)
+- Artifacts affected: schemas/accepted_planning_state.v1, spacecraft_state_estimate.v1, maneuver_execution_delta.v1, campaign_plan.v1 (+ schema bundle, study_manifest schema, study_results/manifest_field_reference.json which embeds the accepted-state row schema)
 - Change: see DEC-C2-3 (richer nested definitions for the three accepted-state contracts; `timeline_activity_precondition_summaries` typed array in campaign_plan.v1).
