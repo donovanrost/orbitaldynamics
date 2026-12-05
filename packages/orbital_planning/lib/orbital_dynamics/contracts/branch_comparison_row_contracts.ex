@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.Contracts.BranchComparisonRowContracts do
   @moduledoc """
-  Validation of one `branch_comparison_report.v1` row. Strategy rows embedded in other artifacts (authority context source evidence, handoff rows) are checked with this module, so it carries no dependency on the campaign producer; the report-level checks stay in `BranchComparisonReportContracts`.
+  Validation of one `branch_comparison_report.v1` row. Strategy rows embedded in other artifacts (authority context source evidence, handoff rows) are checked with this module, so it carries no dependency on the campaign producer; the report-level checks live in `BranchComparisonReportSpec.Checks`.
   """
 
   import Orbital.Artifact.CollectionValidation,

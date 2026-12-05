@@ -585,3 +585,13 @@ The generator reads the exported schema, which was typed by the global `FieldTyp
 
 ## DEC-BF2-4: timeline report `model_limits` keeps the old wording
 - `operational_timeline_report.v1` reports "must match timeline model limits" (old validator and the recorded equivalence snapshots); the converter's default "timeline report model limits" stays for the other timeline contracts, whose old validators used it (BUG-INT-2).
+
+## DEC-C6u-1: `semantic_checks: :after_own_primitives` is opt-in per spec; default unchanged
+- Context: C5f could not use `contract("x.v1")` for embedded artifacts because a nested contract's issues suppressed the parent's `semantic_checks/2`.
+- Options: change the default for every spec (moves ~hundreds of outcomes, semantic checks written for fully valid data would crash on invalid nested values); or a per-spec option.
+- Choice: `Spec.Validator` tags issues found inside `nested/1`/`contract/1` values as nested (internal marker, stripped before returning). A spec declared with `semantic_checks: :after_own_primitives` runs its `semantic_checks/2` unless its own fields failed. Default `:after_primitives` is the old behaviour, so no existing outcome changes (`test/.../spec/semantic_mode_test.exs`, all equivalence snapshots unchanged).
+- Consequence: specs that convert callback validators to `contract(...)` fields must opt in and read nested values defensively.
+
+## DEC-C6u-2: C6u (first run) relocates hand validators as `Spec.Checks` modules instead of pruning every redundant check
+- Context: ~90 bridged specs delegated to ~60 old `*Contracts`/`*Validation` modules (about 20k lines), mostly already reduced to cross-field checks by C5, and entangled through the campaign hub (`CampaignArtifactValidation` and ~150 callback entries).
+- Choice: single-spec validators moved with `git mv` beside their spec as `<Spec>.Checks` (script `refactor/scripts/C6u/move_checks.py`, rewrites every consumer including `{Mod, :fun, args}` vocabulary tuples); family validators moved to `<Family>.Checks`. Real inlining (primitive duplicates dropped, embedded calls replaced by `Catalog.validate_embedded`/`contract(...)`) done for planned_activity, campaign_request_lint, strategy_branch, policy_bundle and the three campaign objective reports. The hubs and their callback chains are left to C6u2.

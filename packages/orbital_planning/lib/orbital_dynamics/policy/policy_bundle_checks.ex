@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.Contracts.PolicyBundleContracts do
+defmodule OrbitalDynamics.Policy.PolicyBundleSpec.Checks do
   @moduledoc false
 
   import Orbital.Artifact.PrimitiveValidation,

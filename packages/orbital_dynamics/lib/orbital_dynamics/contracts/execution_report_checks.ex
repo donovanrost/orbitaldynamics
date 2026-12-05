@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.Contracts.ExecutionReportContracts do
+defmodule OrbitalDynamics.OperatorReview.ExecutionReportSpec.Checks do
   @moduledoc false
 
   import Orbital.Artifact.PrimitiveValidation,

@@ -5,11 +5,14 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchSpec.Checks do
   module runs after them (spec `semantic_checks/2`) and from the strategy hub.
   """
 
-  alias Orbital.Artifact.Catalog
+  alias OrbitalDynamics.Contracts.{PolicyValidation, ResourceValidation}
 
   import Orbital.Artifact.CollectionValidation, only: [validate_rows: 4]
   import Orbital.Artifact.PrimitiveValidation, only: [error: 2, expect_field_equals: 6]
 
+  # Same order and semantics as the retired `StrategyBranchContracts.validate/7`: the embedded
+  # artifacts are checked by the semantic validators of their families (not by the full catalogue
+  # contract, whose enums are stricter than the branch fragment's).
   def validate(issues, path, branch) do
     issues
     |> validate_rows(
@@ -17,29 +20,21 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchSpec.Checks do
       Map.get(branch, "events", []),
       &OrbitalDynamics.Contracts.BranchEventContracts.validate_event/3
     )
-    |> embedded(
+    |> ResourceValidation.validate_optional_resource_projection_report(
       path <> ".resource_projection_report",
-      "resource_projection_report.v1",
-      branch["resource_projection_report"]
+      Map.get(branch, "resource_projection_report")
     )
-    |> embedded(path <> ".policy_decision", "policy_decision.v1", branch["policy_decision"])
+    |> PolicyValidation.validate_decision(
+      path <> ".policy_decision",
+      Map.get(branch, "policy_decision", %{})
+    )
     |> validate_summary_consistency(path, branch)
     |> validate_rows(
       path <> ".approval_requirements",
       Map.get(branch, "approval_requirements", []),
-      fn acc, row_path, row ->
-        Catalog.validate_embedded(acc, row_path, "approval_requirement.v1", row)
-      end
+      &PolicyValidation.validate_approval_requirement/3
     )
   end
-
-  defp embedded(issues, _path, _name, nil), do: issues
-  defp embedded(issues, _path, _name, :null), do: issues
-
-  defp embedded(issues, path, name, %{} = value),
-    do: Catalog.validate_embedded(issues, path, name, value)
-
-  defp embedded(issues, _path, _name, _value), do: issues
 
   defp validate_summary_consistency(issues, path, branch) do
     policy_decision =

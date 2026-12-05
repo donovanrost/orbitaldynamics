@@ -253,8 +253,13 @@ defmodule OrbitalDynamics.Policy.PolicyBundleSpec do
       }
     }
 
-  # Transitional bridge (SPEC_GUIDE, "Bridging"): the bundle id/provenance and assumption
-  # cross-checks and the action-rule semantics still live in the hand-written validator.
-  def semantic_checks(artifact, path),
-    do: OrbitalDynamics.Contracts.PolicyValidation.validate_bundle([], path, artifact)
+  def semantic_checks(artifact, path) do
+    __MODULE__.Checks.validate(
+      [],
+      path,
+      artifact,
+      OrbitalDynamics.Policy.model_limits(),
+      OrbitalDynamics.Contracts.PolicyFieldGroups.action_rule()
+    )
+  end
 end
