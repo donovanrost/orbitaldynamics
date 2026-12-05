@@ -379,7 +379,7 @@ campaign, contracts, and harness. A module may depend only on its own layer or a
 lower one, and within a layer no top-level namespaces depend on each other in a
 cycle. The contract catalogue (`OrbitalDynamics.Contracts`) sits
 above the campaign code whose artifacts it checks; campaign code that validates
-an artifact calls `OrbitalDynamics.Artifact.ContractRegistry`, which the
+an artifact calls `OrbitalDynamics.ContractRegistry`, which the
 catalogue implements.
 Check this with:
 

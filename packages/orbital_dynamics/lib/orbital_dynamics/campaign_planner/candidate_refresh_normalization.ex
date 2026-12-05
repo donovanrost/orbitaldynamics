@@ -4,7 +4,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CandidateRefreshNormalization do
   alias OrbitalDynamics.CampaignPlanner.ValueEncoding
   alias OrbitalDynamics.CandidateRefresh
 
-  alias OrbitalDynamics.Artifact.ContractRegistry
+  alias OrbitalDynamics.ContractRegistry
 
   def artifact(nil), do: nil
 

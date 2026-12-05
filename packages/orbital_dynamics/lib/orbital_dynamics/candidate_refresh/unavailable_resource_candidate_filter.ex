@@ -6,7 +6,7 @@ defmodule OrbitalDynamics.CandidateRefresh.UnavailableResourceCandidateFilter do
     ResultArtifactTrustBoundary
   }
 
-  alias OrbitalDynamics.Artifact.ContractRegistry
+  alias OrbitalDynamics.ContractRegistry
 
   alias OrbitalDynamics.CandidateRefresh.SourceReports.{ContactAllocation, ReadinessQualityGate}
 

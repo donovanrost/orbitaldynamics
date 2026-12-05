@@ -110,6 +110,7 @@
        "orbital_dynamics/collection_latency_objective_type",
        "orbital_dynamics/constraint",
        "orbital_dynamics/constraints",
+       "orbital_dynamics/contract_registry",
        "orbital_dynamics/operational_readiness",
        "orbital_dynamics/operator_review",
        "orbital_dynamics/recommendation_risk_context",
@@ -120,7 +121,7 @@
    ]},
   # The artifact contract catalogue. Its contracts check campaign artifacts
   # against their producers; campaign code validates through
-  # OrbitalDynamics.Artifact.ContractRegistry, which this layer implements.
+  # OrbitalDynamics.ContractRegistry, which this layer implements.
   {:contracts, [paths: ["orbital_dynamics/contracts"]]},
   # Catalog export and lint, validation evidence, benchmarks, the public facade and mix tasks.
   {:harness,

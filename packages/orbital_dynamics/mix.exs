@@ -27,7 +27,7 @@ defmodule OrbitalDynamics.MixProject do
     [
       mod: {OrbitalDynamics.Application, []},
       extra_applications: [:logger],
-      # The contract catalogue behind OrbitalDynamics.Artifact.ContractRegistry.
+      # The contract catalogue behind OrbitalDynamics.ContractRegistry.
       env: [artifact_contract_registry: OrbitalDynamics.Contracts]
     ]
   end

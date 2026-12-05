@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.Artifact.ContractRegistry do
+defmodule OrbitalDynamics.ContractRegistry do
   @moduledoc """
   Validates an artifact against the contract registered for it.
 

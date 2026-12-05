@@ -11,7 +11,7 @@ defmodule OrbitalDynamics.CandidateRefresh.Runner do
     SourceObjectives
   }
 
-  alias OrbitalDynamics.Artifact.ContractRegistry
+  alias OrbitalDynamics.ContractRegistry
 
   alias OrbitalDynamics.Environment.ExponentialAtmosphereProvider
   alias OrbitalDynamics.Propagators.J2Drag

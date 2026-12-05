@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CampaignPlanner.RequestIO do
   @moduledoc false
 
-  alias OrbitalDynamics.Artifact.ContractRegistry
+  alias OrbitalDynamics.ContractRegistry
 
   def validation_report(type, path, opts)
       when type in ["repair", "strategy"] and is_binary(path) do

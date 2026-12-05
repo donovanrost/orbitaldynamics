@@ -4,7 +4,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairRequestNormalization do
   alias OrbitalDynamics.Communications.StationCalendar
   alias OrbitalDynamics.Study.Manifest
 
-  alias OrbitalDynamics.Artifact.ContractRegistry
+  alias OrbitalDynamics.ContractRegistry
 
   alias OrbitalDynamics.CampaignPlanner.{
     ActivityTiming,
