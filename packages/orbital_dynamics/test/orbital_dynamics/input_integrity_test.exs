@@ -42,7 +42,7 @@ defmodule OrbitalDynamics.InputIntegrityTest do
     assert known_limits == InputIntegrity.capabilities()["known_limits"]
 
     assert artifact["provenance"]["import_adapter"] ==
-             "OrbitalDynamics.OrbitData.import_orbit_data_from_file/3"
+             "orbit_data.import_orbit_data_from_file"
 
     assert artifact["provenance"]["trust_boundary"] == "sha256_verified_file_input"
 
@@ -81,8 +81,7 @@ defmodule OrbitalDynamics.InputIntegrityTest do
     assert %{
              "source_table_id" => "earth-orientation-integrity-table",
              "input_format" => "json_earth_orientation_sample_table",
-             "import_adapter" =>
-               "OrbitalDynamics.Environment.TabularEarthOrientationProvider.fetch_from_file/4",
+             "import_adapter" => "tabular_earth_orientation_provider.fetch_from_file",
              "trust_boundary" => "sha256_verified_file_input",
              "network_access" => false,
              "file_content_verification" => %{

@@ -5,6 +5,9 @@ defmodule OrbitalDynamics.MissionAnalysis.Scheduling.Replacement do
   Exact commitments are never deferred; the controller owns feasibility and value acceptance.
   """
   @behaviour OrbitalDynamics.MissionAnalysis.Scheduling.Strategy
+
+  @impl OrbitalDynamics.MissionAnalysis.Scheduling.Strategy
+  def id, do: "mission_analysis.scheduling.replacement"
   @impl true
   def propose(problem, incumbent, history, state) do
     {:ok, activities, _, _, _} = incumbent.result

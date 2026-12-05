@@ -35,7 +35,7 @@ defmodule OrbitalDynamics.CadenceImport.ReviewPackageImport do
 
     provenance =
       %{
-        "source" => "OrbitalDynamics.CadenceImport.from_operator_review_package",
+        "source" => "cadence_import.from_operator_review_package",
         "source_artifact_type" => source_artifact_type,
         "source_artifact_id" => source_artifact_id,
         "source_review_count" => package["review_count"],

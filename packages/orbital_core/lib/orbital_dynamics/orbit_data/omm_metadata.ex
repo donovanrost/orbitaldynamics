@@ -109,7 +109,7 @@ defmodule OrbitalDynamics.OrbitData.OmmMetadata do
         provenance
         |> adapter_provenance(
           "ccsds_omm_kvn",
-          "OrbitalDynamics.OrbitData.inspect_ccsds_omm/2"
+          "orbit_data.inspect_ccsds_omm"
         )
 
       {:ok,

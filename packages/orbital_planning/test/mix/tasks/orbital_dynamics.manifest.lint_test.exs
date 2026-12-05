@@ -75,8 +75,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Manifest.LintTest do
     assert %{
              "schema_contract" => "study_manifest_lint.v1",
              "manifest_schema_contract" => "study_manifest.v1",
-             "semantic_validator" =>
-               "OrbitalDynamics.Study.Manifest.from_map/1 + OrbitalDynamics.StudyRunner.validate_run_inputs/2",
+             "semantic_validator" => "study_manifest.from_map + study_runner.validate_run_inputs",
              "lint_task" => "mix orbital_dynamics.manifest.lint --manifest PATH",
              "schema_export_command" =>
                "mix orbital_dynamics.manifest.schema.export --output schemas/study_manifest.v1.schema.json",

@@ -661,7 +661,7 @@ defmodule OrbitalDynamics.ResourceStateTrace do
       "trust_boundary" => initial.trust_boundary,
       "source_resource_summary_provenance" => initial.source_provenance,
       "caller" => opts.provenance,
-      "trace_builder" => "OrbitalDynamics.ResourceStateTrace.trace/3"
+      "trace_builder" => "resource_state_trace.trace"
     }
     |> Encoding.compact_map()
   end

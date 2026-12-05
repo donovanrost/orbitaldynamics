@@ -9,6 +9,9 @@ defmodule OrbitalDynamics.MissionAnalysis.Path.Checks.ReflectedBeam do
   alias OrbitalDynamics.Quaternion, as: Q
   alias OrbitalDynamics.MissionAnalysis.Path.Result
 
+  @impl true
+  def id, do: "mission_analysis.path_check.reflected_beam"
+
   @guard_deg 1.0e-8
 
   @doc false

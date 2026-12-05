@@ -100,7 +100,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Resource.Policy do
            Enum.map(models, fn m ->
              %{
                "id" => m.id,
-               "module" => Atom.to_string(m.module),
+               "module" => OrbitalDynamics.Artifact.Identifier.of(m.module),
                "configuration" => m.configuration,
                "exclusive_cost_keys" => m.exclusive_cost_keys
              }

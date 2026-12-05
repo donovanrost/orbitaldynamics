@@ -6,6 +6,8 @@ defmodule OrbitalDynamics.MissionAnalysis.Resource.Thermal do
   alias OrbitalDynamics.Arguments
   alias OrbitalDynamics.MissionAnalysis.Path.Result
 
+  def id, do: "mission_analysis.resource.thermal"
+
   @phases ~w(activity brake hold continuation slew_accelerate slew_cruise slew_decelerate settle ramp_to_tracking)
 
   def prepare(_asset, _context, c) do

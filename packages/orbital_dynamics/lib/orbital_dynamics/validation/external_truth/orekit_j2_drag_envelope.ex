@@ -247,12 +247,12 @@ defmodule OrbitalDynamics.Validation.ExternalTruth.OrekitJ2DragEnvelope do
   }
 
   @expected_orbital_dynamics_path %{
-    "propagator" => "OrbitalDynamics.Propagators.J2Drag",
+    "propagator" => "j2_drag",
     "frame" => "earth_inertial_j2000",
     "epoch_scale" => "tdb",
-    "atmosphere_provider" => "OrbitalDynamics.Environment.ExponentialAtmosphereProvider",
+    "atmosphere_provider" => "exponential_atmosphere_provider",
     "atmosphere_source_revision" => "exponential-reference.v1",
-    "earth_rotation_provider" => "OrbitalDynamics.Environment.ConstantEarthRotationProvider",
+    "earth_rotation_provider" => "constant_earth_rotation_provider",
     "earth_rotation_source_revision" => "constant-earth-rotation.v1",
     "force_composition" => "single_acceleration_sum_per_rk4_stage",
     "execution_mode" => "offline_deterministic"
@@ -305,7 +305,7 @@ defmodule OrbitalDynamics.Validation.ExternalTruth.OrekitJ2DragEnvelope do
     %{
       "id" => @case_id,
       "model" => @model_id,
-      "implementation" => __MODULE__ |> Atom.to_string() |> String.trim_leading("Elixir."),
+      "implementation" => "external_truth.orekit_j2_drag_envelope",
       "validation_level" => "validated",
       "covered_regime" =>
         "200 full-horizon states across eight Earth/EME2000/TDB fixed-RK4 cases: six combined J2-drag trajectories spanning 250..800 km, 1..24 hours, and 5..30 second steps plus zero-density J2 and zero-J2 drag branches",
@@ -706,7 +706,7 @@ defmodule OrbitalDynamics.Validation.ExternalTruth.OrekitJ2DragEnvelope do
     assumptions = trajectory.assumptions
 
     %{
-      propagator: "OrbitalDynamics.Propagators.J2Drag",
+      propagator: "j2_drag",
       force_models: assumptions.force_models,
       force_composition: assumptions.force_composition,
       numerical_method: assumptions.numerical_method,
@@ -732,7 +732,7 @@ defmodule OrbitalDynamics.Validation.ExternalTruth.OrekitJ2DragEnvelope do
 
   defp expected_path_identity(case_config) do
     %{
-      propagator: "OrbitalDynamics.Propagators.J2Drag",
+      propagator: "j2_drag",
       force_models: [:point_mass_two_body, :j2, :atmospheric_drag],
       force_composition: :single_acceleration_sum_per_rk4_stage,
       numerical_method: :rk4_fixed_step,

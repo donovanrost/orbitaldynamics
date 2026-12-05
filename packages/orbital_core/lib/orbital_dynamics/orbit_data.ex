@@ -228,7 +228,7 @@ defmodule OrbitalDynamics.OrbitData do
     provenance
     |> adapter_provenance(
       "simple_json_state_estimate_batch",
-      "OrbitalDynamics.OrbitData.import_simple_json/2"
+      "orbit_data.import_simple_json"
     )
     |> maybe_put("state_estimate_count", state_estimate_count(source))
   end
@@ -239,7 +239,7 @@ defmodule OrbitalDynamics.OrbitData do
     provenance
     |> stringify_keys()
     |> Map.put("file_content_verification", evidence)
-    |> Map.put("import_adapter", "OrbitalDynamics.OrbitData.import_orbit_data_from_file/3")
+    |> Map.put("import_adapter", "orbit_data.import_orbit_data_from_file")
     |> Map.put_new("trust_boundary", "sha256_verified_file_input")
     |> Map.put_new("network_access", false)
   end
@@ -963,7 +963,7 @@ defmodule OrbitalDynamics.OrbitData do
           provenance
           |> adapter_provenance(
             "ccsds_oem_kvn",
-            "OrbitalDynamics.OrbitData.import_ccsds_oem/2"
+            "orbit_data.import_ccsds_oem"
           )
           |> maybe_put("object_name", opm_optional_value(fields, "OBJECT_NAME"))
           |> maybe_put("object_id", opm_optional_value(fields, "OBJECT_ID"))
@@ -1288,7 +1288,7 @@ defmodule OrbitalDynamics.OrbitData do
          provenance
          |> adapter_provenance(
            "ccsds_opm_kvn",
-           "OrbitalDynamics.OrbitData.import_ccsds_opm/2"
+           "orbit_data.import_ccsds_opm"
          )
          |> maybe_put("object_name", opm_optional_value(fields, "OBJECT_NAME"))
          |> maybe_put("object_id", opm_optional_value(fields, "OBJECT_ID"))

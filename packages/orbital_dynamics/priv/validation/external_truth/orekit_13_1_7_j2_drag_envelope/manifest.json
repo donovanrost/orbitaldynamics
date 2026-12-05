@@ -105,12 +105,12 @@
     {"id": "drag_only_zero_j2_300km_polar_6h_step10s", "force_branch": "point_mass_zero_j2_drag", "duration_s": 21600.0, "output_step_s": 900.0, "integrator_step_s": 10.0, "initial_altitude_km": 300.0, "inclination_deg": 90.0, "spacecraft_mass_kg": 100.0, "spacecraft_drag_area_m2": 8.0, "spacecraft_drag_coefficient": 2.4, "atmosphere_reference_density_kg_m3": 1.0e-11, "atmosphere_scale_height_km": 50.0, "state_sample_count": 25}
   ],
   "orbital_dynamics_path": {
-    "propagator": "OrbitalDynamics.Propagators.J2Drag",
+    "propagator": "j2_drag",
     "frame": "earth_inertial_j2000",
     "epoch_scale": "tdb",
-    "atmosphere_provider": "OrbitalDynamics.Environment.ExponentialAtmosphereProvider",
+    "atmosphere_provider": "exponential_atmosphere_provider",
     "atmosphere_source_revision": "exponential-reference.v1",
-    "earth_rotation_provider": "OrbitalDynamics.Environment.ConstantEarthRotationProvider",
+    "earth_rotation_provider": "constant_earth_rotation_provider",
     "earth_rotation_source_revision": "constant-earth-rotation.v1",
     "force_composition": "single_acceleration_sum_per_rk4_stage",
     "execution_mode": "offline_deterministic"

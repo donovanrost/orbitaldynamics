@@ -70,7 +70,10 @@ defmodule OrbitalDynamics.Artifact.Encoding do
   def encode_scalar(nil), do: nil
   def encode_scalar(:null), do: nil
   def encode_scalar(value) when is_boolean(value), do: value
-  def encode_scalar(value) when is_atom(value), do: Atom.to_string(value)
+
+  def encode_scalar(value) when is_atom(value),
+    do: OrbitalDynamics.Artifact.Identifier.name(value)
+
   def encode_scalar(value), do: value
 
   @doc """
@@ -379,7 +382,10 @@ defmodule OrbitalDynamics.Artifact.Encoding do
   def canonical_json(nil), do: "null"
   def canonical_json(:null), do: "null"
   def canonical_json(value) when is_boolean(value), do: :json.encode(value)
-  def canonical_json(value) when is_atom(value), do: :json.encode(Atom.to_string(value))
+
+  def canonical_json(value) when is_atom(value),
+    do: :json.encode(OrbitalDynamics.Artifact.Identifier.name(value))
+
   def canonical_json(value), do: :json.encode(value)
 
   @doc """

@@ -131,7 +131,7 @@ defmodule OrbitalDynamics.Validation.ReferenceFixtures.CoreRunReports do
         "status" => "completed_with_errors",
         "study_id" => "large_monte_carlo",
         "run_id" => "large_monte_carlo-2026-05-14T00:00:00Z",
-        "backend" => "Elixir.OrbitalDynamics.Propagators.TwoBody",
+        "backend" => "two_body",
         "execution_mode" => "distributed_task_supervisors",
         "scenario_count" => 2000,
         "completed_scenario_count" => 1999,

@@ -17,6 +17,8 @@ defmodule OrbitalDynamics.Propagator do
           | [capability_value()]
           | %{optional(atom()) => capability_value()}
 
+  @doc "Stable artifact identifier of this propagator (lower_snake, dotted); never a module name."
+  @callback id() :: String.t()
   @callback propagate(Scenario.t(), keyword()) :: {:ok, Trajectory.t()} | {:error, term()}
   @callback capabilities() :: %{optional(atom()) => capability_value()}
 end

@@ -30,7 +30,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBaselineSourceCandidateTest do
   test "strategy rejects V2 repair artifacts without source candidate windows" do
     v2_artifact_without_candidates = %{
       "schema_version" => 2,
-      "planner" => "OrbitalDynamics.CampaignPlanner.V2",
+      "planner" => "campaign_planner.v2",
       "source_plan_id" => "campaign_plan:test",
       "activities" => [downlink("dl_1", 100.0, 160.0)]
     }
@@ -94,7 +94,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBaselineSourceCandidateTest do
   test "strategy reuses V2 source candidates carried by result artifact wrappers" do
     v2_artifact = %{
       "schema_version" => 2,
-      "planner" => "OrbitalDynamics.CampaignPlanner.V2",
+      "planner" => "campaign_planner.v2",
       "plan_id" => "campaign_plan_test",
       "source_plan_id" => "campaign_plan_test",
       "activities" => [downlink("dl_1", 100.0, 160.0)],

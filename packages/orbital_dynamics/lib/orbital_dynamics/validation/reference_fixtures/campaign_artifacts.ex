@@ -15,7 +15,7 @@ defmodule OrbitalDynamics.Validation.ReferenceFixtures.CampaignArtifacts do
       },
       "expected" => %{
         "schema_version" => 1,
-        "planner" => "OrbitalDynamics.CampaignPlanner.V1",
+        "planner" => "campaign_planner.v1",
         "activity_count" => 1,
         "proposed_contact_count" => 1,
         "contact_intent_count" => 1,

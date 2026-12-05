@@ -16,6 +16,7 @@ defmodule OrbitalDynamics.MissionAnalysis.RepeatedServiceQualityCases do
   defmodule Model do
     @moduledoc false
     @behaviour OrbitalDynamics.MissionAnalysis.Model
+    def id, do: "mission_analysis.model.fixed_time_repeated_service"
     def capabilities, do: %{"id" => "fixed_time_repeated_service"}
 
     def prepare(r, c, _),
@@ -34,6 +35,7 @@ defmodule OrbitalDynamics.MissionAnalysis.RepeatedServiceQualityCases do
   defmodule Guard do
     @moduledoc false
     @behaviour OrbitalDynamics.MissionAnalysis.Path.Check
+    def id, do: "mission_analysis.path_check.fixed_time_repeated_service_guard"
     def prepare(_, _, _), do: {:ok, nil, %{}}
 
     def evaluate(_, _, _, _),

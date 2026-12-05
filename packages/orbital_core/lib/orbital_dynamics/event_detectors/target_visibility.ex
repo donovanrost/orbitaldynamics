@@ -25,6 +25,9 @@ defmodule OrbitalDynamics.EventDetectors.TargetVisibility do
   }
 
   @behaviour OrbitalDynamics.EventDetector
+
+  @impl OrbitalDynamics.EventDetector
+  def id, do: "target_visibility"
   @max_states 10_000
   @max_opts_length 64
   @max_container_depth 8

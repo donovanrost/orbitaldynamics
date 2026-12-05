@@ -6,6 +6,7 @@ defmodule OrbitalDynamics.MissionAnalysis.RunnerTest do
 
   defmodule ToyModel do
     @behaviour OrbitalDynamics.MissionAnalysis.Model
+    def id, do: "test.runner.1"
     def capabilities, do: %{"id" => "toy"}
     def prepare(%{subject: :bad_prepare}, _, _), do: {:ok, :missing_assumptions}
     def prepare(request, config, context), do: {:ok, {request.subject, config}, context}

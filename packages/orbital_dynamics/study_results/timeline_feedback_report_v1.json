@@ -40,7 +40,7 @@
       "review_rows_are_adapter_handoff_not_operator_approval"
     ],
     "provenance": {
-      "source": "OrbitalDynamics.CadenceImport.from_operator_review_package",
+      "source": "cadence_import.from_operator_review_package",
       "source_artifact_id": "timeline_feedback_report",
       "source_artifact_type": "timeline_feedback_report.v1",
       "source_review_count": 4

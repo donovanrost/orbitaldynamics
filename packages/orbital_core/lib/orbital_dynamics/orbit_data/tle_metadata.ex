@@ -143,7 +143,7 @@ defmodule OrbitalDynamics.OrbitData.TleMetadata do
         provenance
         |> adapter_provenance(
           "tle_two_line_element",
-          "OrbitalDynamics.OrbitData.inspect_tle/2"
+          "orbit_data.inspect_tle"
         )
 
       {:ok,

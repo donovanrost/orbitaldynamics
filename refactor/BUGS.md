@@ -25,3 +25,23 @@ Append entries in the format given in AGENT_GUIDE.md. Fixed in batches after mil
 - Node: S1 | Tags: orbital_dynamics, test
 - Symptom: names recorded in refactor/BASELINE.md (this is BUG-PRE-2); the three tests compare the checked-in campaign, repair V2 and strategy V3 artifacts with freshly generated ones.
 - Status: open (same as BUG-PRE-2; duplicated here only to point at the baseline)
+
+## BUG-A1-1: checked-in `study_results/leo_constellation_campaign.json` is stale against current event timing
+- Node: A1  | Tags: orbital_dynamics, [test]
+- Symptom: `GoldenArtifactTest` "checked-in campaign plan matches the deterministic study run path" fails: the checked-in artifact still has `sampled_state_linear_boundary` access/eclipse timing, a fresh run has `bounded_root_on_explicit_state_source` (1658 differing paths, none identifier related). Not caused by A1; A1 only string-replaced identifiers in the file and did not regenerate it, so the repair/strategy/lint artifacts that embed its sha256 were regenerated from the replaced file.
+- Suspected cause: the artifact was not regenerated when the shared event-search timing landed.
+- Files: packages/orbital_dynamics/study_results/leo_constellation_campaign.json
+- Status: open
+
+## BUG-A1-2: CandidateRefresh RunnerTest "post-stage BEAM verification ..." is order-dependent
+- Node: A1  | Tags: orbital_dynamics, [test]
+- Symptom: `:erlang.trace_pattern({J2Drag, :propagate_captured, 3}, ...) >= 1` fails when the test runs alone or after some seeds (module not loaded yet); passes in most full-file runs.
+- Suspected cause: test does not `Code.ensure_loaded(J2Drag)`; not touched by A1 (policy ids are captured at compile time).
+- Files: packages/orbital_dynamics/test/orbital_dynamics/candidate_refresh/runner_test.exs:626
+- Status: open
+
+## BUG-A1-3: orbital_planning manifest lint test expects the Nx backends
+- Node: A1  | Tags: orbital_planning, [test]
+- Symptom: `Mix.Tasks.OrbitalDynamics.Manifest.LintTest` "prints a passing JSON manifest lint report" asserts `"j2_exla_cpu"` among supported propagators; orbital_planning no longer includes orbital_propagators_nx (B1). Fails on the integration tip independently of A1.
+- Files: packages/orbital_planning/test/mix/tasks/orbital_dynamics.manifest.lint_test.exs:96
+- Status: open

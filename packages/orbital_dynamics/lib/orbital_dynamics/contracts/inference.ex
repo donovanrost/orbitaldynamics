@@ -70,7 +70,7 @@ defmodule OrbitalDynamics.Contracts.Inference do
   defp infer_contract(
          %{
            "schema_version" => 1,
-           "planner" => "OrbitalDynamics.CampaignPlanner.V1"
+           "planner" => "campaign_planner.v1"
          },
          _contracts
        ),
@@ -119,7 +119,7 @@ defmodule OrbitalDynamics.Contracts.Inference do
   defp infer_contract(
          %{
            "schema_version" => 2,
-           "planner" => "OrbitalDynamics.CampaignPlanner.V2"
+           "planner" => "campaign_planner.v2"
          },
          _contracts
        ),
@@ -128,7 +128,7 @@ defmodule OrbitalDynamics.Contracts.Inference do
   defp infer_contract(
          %{
            "schema_version" => 3,
-           "planner" => "OrbitalDynamics.CampaignPlanner.V3"
+           "planner" => "campaign_planner.v3"
          },
          _contracts
        ),

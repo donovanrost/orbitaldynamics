@@ -158,7 +158,7 @@ defmodule OrbitalDynamics.Schema.Report do
       "remediation_count" => length(remediation),
       "remediation" => remediation,
       "assumptions" => %{
-        "validator" => "OrbitalDynamics.Schema.validate_artifact",
+        "validator" => "schema.validate_artifact",
         "validation_scope" => "executable_contract_required_fields_and_semantic_checks",
         "json_schema_export_scope" => "top_level_compatibility"
       }

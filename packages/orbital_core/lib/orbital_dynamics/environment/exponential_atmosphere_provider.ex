@@ -9,6 +9,9 @@ defmodule OrbitalDynamics.Environment.ExponentialAtmosphereProvider do
 
   @behaviour OrbitalDynamics.Environment.Provider
 
+  @impl OrbitalDynamics.Environment.Provider
+  def id, do: "exponential_atmosphere_provider"
+
   @reference_altitude_km 400.0
   @reference_density_kg_m3 3.89e-12
   @scale_height_km 60.0

@@ -32,7 +32,7 @@ defmodule OrbitalDynamics.Contracts.CampaignPlanContracts do
       "$",
       artifact,
       "planner",
-      "OrbitalDynamics.CampaignPlanner.V1"
+      "campaign_planner.v1"
     ])
     |> call(callbacks, :expect_type, ["$", artifact, "planning_horizon", :map])
     |> CampaignPlanHorizonContracts.validate(artifact)

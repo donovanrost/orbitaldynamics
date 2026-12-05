@@ -72,8 +72,14 @@ when you finish. If you cannot make it green within scope, stop and report BLOCK
 substantially edited, in the package it now lives in.
 
 **Oracle:** if your node can change runtime behaviour (anything beyond a pure move or rename),
-run `tools/oracle diff` (from S1). Every diff must either be declared in `oracle_expected.md`
-or be logged as a bug.
+run `tools/oracle check`.
+- It regenerates the corpus from your checkout (about 40s) and diffs it against the
+  **integration corpus**, the state of the integration branch when your node started. So the diff
+  shows only your node's changes.
+- Absolute checkout paths and `git_revision` are ignored automatically.
+- Every diff must either be declared in `oracle_expected.md` or be logged as a bug.
+- `tools/oracle check --against baseline` diffs against the pre-refactor S1 baseline. That is for
+  milestones only.
 
 ## Git
 

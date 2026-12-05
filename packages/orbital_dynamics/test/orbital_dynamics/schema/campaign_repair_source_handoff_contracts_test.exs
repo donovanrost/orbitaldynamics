@@ -134,7 +134,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceHandoffContractsTest do
         "schema_contract" => "candidate_refresh.v1",
         "artifact_type" => "candidate_refresh",
         "generated_at" => "2026-05-14T00:00:00Z",
-        "planner" => "OrbitalDynamics.CandidateRefresh.V1",
+        "planner" => "candidate_refresh.v1",
         "refresh_id" => "candidate_refresh:repair_source_fixture",
         "study_id" => "test",
         "snapshot_id" => "ops-state-1",
@@ -175,7 +175,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceHandoffContractsTest do
     %{
       "schema_version" => 1,
       "generated_at" => "2026-05-13T00:00:00Z",
-      "planner" => "OrbitalDynamics.CampaignPlanner.V1",
+      "planner" => "campaign_planner.v1",
       "plan_id" => "campaign_plan:test:2026-05-13T00:00:00Z",
       "study_id" => "test",
       "planning_horizon" => %{"duration_s" => 1_000.0, "output_step_s" => 60.0},

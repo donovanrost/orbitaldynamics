@@ -20,6 +20,9 @@ defmodule OrbitalDynamics.EventDetectors.GroundTrackCrossings do
   alias OrbitalDynamics.Environment.SourceBoundProvider.Dataset
 
   @behaviour OrbitalDynamics.EventDetector
+
+  @impl OrbitalDynamics.EventDetector
+  def id, do: "ground_track_crossings"
   @earth_rotation_rate_rad_s 7.2921150e-5
   @max_states 10_000
   @max_opts_length 64

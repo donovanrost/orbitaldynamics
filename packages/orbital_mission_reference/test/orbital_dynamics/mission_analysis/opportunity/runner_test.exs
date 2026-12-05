@@ -7,6 +7,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Opportunity.RunnerTest do
 
   defmodule Model do
     @behaviour OrbitalDynamics.MissionAnalysis.Model
+    def id, do: "test.runner.1"
     def capabilities, do: %{"id" => "arbitrary-mission"}
 
     def prepare(request, _, _) do
@@ -96,6 +97,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Opportunity.RunnerTest do
 
   defmodule Unsupported do
     @behaviour OrbitalDynamics.MissionAnalysis.Model
+    def id, do: "test.runner.2"
     def capabilities, do: %{"id" => "without-scalars"}
     def prepare(_, _, _), do: {:ok, nil, %{}}
     def evaluate(_, _, _), do: {:ok, Evaluation.new!([%{"id" => "check", "passed" => true}], %{})}

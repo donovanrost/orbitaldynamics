@@ -70,7 +70,7 @@ defmodule OrbitalDynamics.EventTiming do
     reference_root_max_iterations: 100
   }
   @orekit_access_path_identity %{
-    propagator: "OrbitalDynamics.Propagators.J2Drag",
+    propagator: "j2_drag",
     force_model: :earth_j2_atmospheric_drag,
     force_models: [:point_mass_two_body, :j2, :atmospheric_drag],
     force_composition: :single_acceleration_sum_per_rk4_stage,
@@ -87,7 +87,7 @@ defmodule OrbitalDynamics.EventTiming do
     spacecraft_mass_kg: 120.0,
     drag_area_m2: 4.0,
     drag_coefficient: 2.2,
-    access_detector: "OrbitalDynamics.EventDetectors.AccessWindows",
+    access_detector: "access_windows",
     access_root_tolerance_s: 1.0e-6,
     access_root_max_iterations: 64,
     access_boundaries: :aos_los_bracketed_bisection

@@ -43,8 +43,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Campaign.LintTest do
     assert %{
              "schema_contract" => "campaign_request_lint.v1",
              "validation_mode" => "campaign_request_lint",
-             "semantic_validator" =>
-               "OrbitalDynamics.CampaignPlanner.request_validation_report/3",
+             "semantic_validator" => "campaign_planner.request_validation_report",
              "type" => "strategy",
              "request" => %{
                "path" => "studies/leo_constellation_campaign_strategy_v3.json",

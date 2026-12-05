@@ -14,6 +14,9 @@ defmodule OrbitalDynamics.Propagators.TwoBodyNxCompiled do
   @behaviour OrbitalDynamics.Propagator
   @behaviour OrbitalDynamics.BatchPropagator
 
+  @impl OrbitalDynamics.Propagator
+  def id, do: "two_body_nx_compiled"
+
   @default_max_step_s 60.0
   @time_epsilon_s 1.0e-12
 

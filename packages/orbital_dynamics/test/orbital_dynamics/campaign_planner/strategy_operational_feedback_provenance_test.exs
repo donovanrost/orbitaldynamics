@@ -17,7 +17,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackProvenanceT
     prior_repair =
       base_plan(%{
         "schema_version" => 2,
-        "planner" => "OrbitalDynamics.CampaignPlanner.V2",
+        "planner" => "campaign_planner.v2",
         "activities" => [planned_contact],
         "source_candidate_activities" => [refreshed_downlink("candidate_dl_1", 300.0, 360.0)],
         "source_timeline_feedback_report" => %{
@@ -686,7 +686,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackProvenanceT
       "schema_contract" => "candidate_refresh.v1",
       "artifact_type" => "candidate_refresh",
       "generated_at" => "2026-05-14T00:00:00Z",
-      "planner" => "OrbitalDynamics.CandidateRefresh.V1",
+      "planner" => "candidate_refresh.v1",
       "refresh_id" => Keyword.get(opts, :refresh_id, "candidate_refresh:test:abc"),
       "study_id" => "candidate_refresh_test",
       "snapshot_id" => "ops-state-1",

@@ -31,7 +31,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TestSupport do
       %{
         "schema_version" => 1,
         "generated_at" => "2026-05-13T00:00:00Z",
-        "planner" => "OrbitalDynamics.CampaignPlanner.V1",
+        "planner" => "campaign_planner.v1",
         "plan_id" => "campaign_plan:test:2026-05-13T00:00:00Z",
         "study_id" => "test",
         "planning_horizon" => %{"duration_s" => 1_000.0, "output_step_s" => 60.0},

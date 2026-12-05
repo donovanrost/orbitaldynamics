@@ -531,7 +531,7 @@ defmodule OrbitalDynamics.Benchmark.Study.Report do
            PropagatorRegistry.selectable(),
            &(&1.name == propagator and &1.acceptance_tier)
          ) do
-      %{module: module} -> Atom.to_string(module) |> String.trim_leading("Elixir.")
+      %{module: module} -> OrbitalDynamics.Artifact.Identifier.of(module)
       nil -> propagator
     end
   end

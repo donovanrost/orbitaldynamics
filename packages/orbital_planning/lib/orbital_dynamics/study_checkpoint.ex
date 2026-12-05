@@ -739,7 +739,7 @@ defmodule OrbitalDynamics.StudyCheckpoint do
 
   defp valid_sha256?(value), do: is_binary(value) and Regex.match?(@hash_pattern, value)
 
-  defp identity(value) when is_atom(value), do: Atom.to_string(value)
+  defp identity(value) when is_atom(value), do: OrbitalDynamics.Artifact.Identifier.name(value)
   defp identity(value) when is_binary(value), do: value
   defp identity(value), do: to_string(value)
 end

@@ -10,7 +10,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyArtifact do
     %{
       "schema_version" => schema_version,
       "generated_at" => DateTime.to_iso8601(request.generated_at),
-      "planner" => "OrbitalDynamics.CampaignPlanner.V3",
+      "planner" => "campaign_planner.v3",
       "source_plan_id" => source_plan_id,
       "source_repair_id" => get_in(request.prior_plan, ["repair_metadata", "repair_id"]),
       "mission_state_snapshot" => request.mission_state,

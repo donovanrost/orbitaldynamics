@@ -116,7 +116,7 @@ defmodule OrbitalDynamics.Propagators.Registry do
   @spec validation_ids() :: %{module() => String.t()}
   def validation_ids, do: Map.new(all(), &{&1.module, &1.validation_id})
 
-  @doc "Implementation name (`\"OrbitalDynamics.Propagators.TwoBody\"`) => acceptance tier."
+  @doc "Implementation identifier (`\"two_body\"`) => acceptance tier."
   @spec acceptance_tiers() :: %{String.t() => String.t()}
   def acceptance_tiers do
     for %{acceptance_tier: tier} = entry when is_binary(tier) <- all(), into: %{} do

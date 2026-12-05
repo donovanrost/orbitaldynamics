@@ -378,7 +378,7 @@ defmodule OrbitalDynamics.Schema.ValidationPolicyContractsTest do
            ]) == pattern
 
     assert {:ok, _evidence} =
-             Validation.backend_acceptance_evidence("OrbitalDynamics.Propagators.TwoBody")
+             Validation.backend_acceptance_evidence("two_body")
 
     invalid_keys = ["", "backend\n", "backend\u0000", "backend\u200B", <<"backend", 255>>]
 

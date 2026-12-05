@@ -1368,7 +1368,7 @@ defmodule OrbitalDynamics.Policy do
     id
     |> bundle!()
     |> Map.put("provenance", %{
-      "source" => "OrbitalDynamics.Policy.bundle!",
+      "source" => "policy.bundle",
       "bundle_id" => id
     })
     |> Map.put("model_limits", model_limits())

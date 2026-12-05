@@ -8,11 +8,13 @@ defmodule OrbitalDynamics.MissionAnalysis.Scheduling.ReplacementTest do
 
   defmodule Reverse do
     @behaviour OrbitalDynamics.MissionAnalysis.Scheduling.Strategy
+    def id, do: "test.replacement.1"
     def propose(p, _, _, _), do: {:candidate, Enum.reverse(p.opportunities), %{}, nil}
   end
 
   defmodule TimedKeepout do
     @behaviour OrbitalDynamics.MissionAnalysis.Path.Check
+    def id, do: "test.replacement.2"
     def prepare(_, _, _), do: {:ok, nil, %{}}
 
     def evaluate(state, pose, _, _) do

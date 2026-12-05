@@ -14,7 +14,7 @@ defmodule OrbitalDynamics.CampaignPlanner.BuildArtifact do
     %{
       "schema_version" => @schema_version,
       "generated_at" => attrs |> Map.fetch!(:generated_at) |> DateTime.to_iso8601(),
-      "planner" => "OrbitalDynamics.CampaignPlanner.V1",
+      "planner" => "campaign_planner.v1",
       "plan_id" => Map.fetch!(attrs, :plan_id),
       "study_id" => ValueEncoding.encode_value(result_set.study_id),
       "planning_horizon" => Map.get(campaign, "planning_horizon", %{}),

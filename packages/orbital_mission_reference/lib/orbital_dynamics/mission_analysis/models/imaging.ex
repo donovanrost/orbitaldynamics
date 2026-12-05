@@ -19,6 +19,9 @@ defmodule OrbitalDynamics.MissionAnalysis.Models.Imaging do
   @impl true
   def pair_screen, do: OrbitalDynamics.MissionAnalysis.SampledScreen
 
+  @impl OrbitalDynamics.MissionAnalysis.Model
+  def id, do: "mission_analysis.model.imaging"
+
   @impl true
   def capabilities do
     %{

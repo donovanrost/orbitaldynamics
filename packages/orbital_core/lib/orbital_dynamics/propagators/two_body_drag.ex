@@ -23,6 +23,9 @@ defmodule OrbitalDynamics.Propagators.TwoBodyDrag do
 
   @behaviour OrbitalDynamics.Propagator
 
+  @impl OrbitalDynamics.Propagator
+  def id, do: "two_body_drag"
+
   @default_max_step_s 10.0
   @time_epsilon_s 1.0e-12
 

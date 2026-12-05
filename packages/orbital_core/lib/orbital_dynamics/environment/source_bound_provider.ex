@@ -23,6 +23,9 @@ defmodule OrbitalDynamics.Environment.SourceBoundProvider do
   alias OrbitalDynamics.Environment.TabularEarthOrientationProvider
   alias OrbitalDynamics.{InputIntegrity, Vector3}
 
+  @impl OrbitalDynamics.Environment.Provider
+  def id, do: "campaign_environment_provider"
+
   @schema_contract "campaign_environment_table.v1"
   @provider_id "environment.provider.campaign.jpl_de441_iers_finals2000a"
   @table_id "campaign_environment:jpl_de441_iers_finals2000a:2026-01-01_2026-01-04:v2"

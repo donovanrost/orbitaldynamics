@@ -156,7 +156,7 @@ defmodule OrbitalDynamics.EventTimingTest do
              "88f0ab20bd24a78bda74cfa8091f9e0546e85eee0e2c4719bde988ad2c66649f"
 
     assert evidence.exact_case_input.station_longitude_deg == -60.0
-    assert evidence.path_identity.propagator == "OrbitalDynamics.Propagators.J2Drag"
+    assert evidence.path_identity.propagator == "j2_drag"
     assert evidence.path_identity.access_boundaries == :aos_los_bracketed_bisection
     assert evidence.coverage.sample_count == 2_161
     assert evidence.coverage.reference_boundary_count == 4

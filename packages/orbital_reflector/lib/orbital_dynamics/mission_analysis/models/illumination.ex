@@ -17,6 +17,9 @@ defmodule OrbitalDynamics.MissionAnalysis.Models.Illumination do
   alias OrbitalDynamics.SphericalScene
   alias OrbitalDynamics.MissionAnalysis.Support
 
+  @impl OrbitalDynamics.MissionAnalysis.Model
+  def id, do: "mission_analysis.model.illumination"
+
   @payload_fields ~w(mirror_area_m2 mirror_max_dimension_m reflectivity atmospheric_transmission
     solar_irradiance_w_m2 solar_angular_diameter_deg max_mirror_incidence_deg max_tracking_rate_deg_s)
   @request_fields ~w(minimum_elevation_deg maximum_target_sun_elevation_deg minimum_irradiance_w_m2 target_radius_km)

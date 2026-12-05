@@ -33,7 +33,7 @@ defmodule OrbitalDynamics.ResultSet.ReportTest do
            }
 
     assert summary.scenario_ids == ["scenario_1", "scenario_2"]
-    assert summary.assumptions["propagator"] == "Elixir.OrbitalDynamics.Propagators.J2"
+    assert summary.assumptions["propagator"] == "j2"
     assert summary.interpolation_modes == ["linear_sample_crossing"]
 
     assert summary.maneuvers == %{
@@ -388,7 +388,7 @@ defmodule OrbitalDynamics.ResultSet.ReportTest do
       ],
       "assumptions" => %{
         "outputs" => ["trajectories", "access_windows", "eclipses"],
-        "propagator" => "Elixir.OrbitalDynamics.Propagators.J2",
+        "propagator" => "j2",
         "central_body" => "earth"
       }
     }

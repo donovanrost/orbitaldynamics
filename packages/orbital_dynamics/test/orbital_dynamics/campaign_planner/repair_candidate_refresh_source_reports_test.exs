@@ -53,7 +53,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshSourceReportsTes
       "constraints" => %{"avoid_eclipse" => true},
       "scoring_policy" => %{"target_value_weight" => 2.0},
       "candidate_limit_policy" => %{"max_candidates" => 4},
-      "propagator" => "Elixir.OrbitalDynamics.Propagators.TwoBody",
+      "propagator" => "two_body",
       "propagator_opts" => %{"max_step_s" => 10.0},
       "outputs" => ["trajectories", "access_windows"]
     }
@@ -5353,7 +5353,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshSourceReportsTes
       "schema_contract" => "candidate_refresh.v1",
       "artifact_type" => "candidate_refresh",
       "generated_at" => "2026-05-14T00:00:00Z",
-      "planner" => "OrbitalDynamics.CandidateRefresh.V1",
+      "planner" => "candidate_refresh.v1",
       "refresh_id" => Keyword.get(opts, :refresh_id, "candidate_refresh:test:abc"),
       "study_id" => "candidate_refresh_test",
       "snapshot_id" => "ops-state-1",

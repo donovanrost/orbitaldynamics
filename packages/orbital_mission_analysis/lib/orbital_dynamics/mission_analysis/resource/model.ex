@@ -12,6 +12,8 @@ defmodule OrbitalDynamics.MissionAnalysis.Resource.Model do
   search budget; errors abort analysis and incomplete geometry stays unknown. No interpolation of resource
   state or implicit interpretation of units occurs in the runner.
   """
+  @doc "Stable artifact identifier of this resource model (lower_snake, dotted); never a module name."
+  @callback id() :: String.t()
   @callback prepare(OrbitalDynamics.MissionAnalysis.Asset.t(), term(), map()) ::
               {:ok, term(), map()} | {:error, term()}
   @callback initial(term()) :: map()

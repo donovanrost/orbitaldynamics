@@ -36,7 +36,7 @@ defmodule OrbitalDynamics.Contracts.CampaignStrategyContracts do
       "$",
       artifact,
       "planner",
-      "OrbitalDynamics.CampaignPlanner.V3"
+      "campaign_planner.v3"
     )
     |> expect_type("$", artifact, "mission_state_snapshot", :map)
     |> expect_type("$", artifact, "branches", :list)

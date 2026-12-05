@@ -15,8 +15,8 @@ defmodule OrbitalDynamics.Propagators.BackendAcceptancePolicy do
       "reference_backend" => %{
         "tier" => "reference_default",
         "implementations" => [
-          "OrbitalDynamics.Propagators.TwoBody",
-          "OrbitalDynamics.Propagators.J2"
+          "two_body",
+          "j2"
         ],
         "validation_basis" => [
           "validation registry records",

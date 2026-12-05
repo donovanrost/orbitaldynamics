@@ -21,6 +21,8 @@ defmodule OrbitalDynamics.StudyRunnerTest do
 
     defdelegate capabilities(), to: TwoBody
 
+    def id, do: "test.counting_two_body"
+
     def propagate(scenario, opts) do
       if counter = Keyword.get(opts, :execution_counter) do
         Agent.update(counter, fn counts ->

@@ -92,7 +92,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkDemandFeedbackTest do
     prior_repair =
       base_plan(%{
         "schema_version" => 2,
-        "planner" => "OrbitalDynamics.CampaignPlanner.V2",
+        "planner" => "campaign_planner.v2",
         "source_candidate_activities" => [refreshed_downlink("candidate_dl_1", 300.0, 360.0)],
         "source_timeline_feedback_report" => feedback_report
       })
@@ -237,7 +237,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkDemandFeedbackTest do
     prior_repair =
       base_plan(%{
         "schema_version" => 2,
-        "planner" => "OrbitalDynamics.CampaignPlanner.V2",
+        "planner" => "campaign_planner.v2",
         "activities" => [
           downlink("dl_completed_partial", 10.0, 40.0)
           |> Map.put("required_downlink_mb", 200.0),
@@ -383,7 +383,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkDemandFeedbackTest do
     prior_repair =
       base_plan(%{
         "schema_version" => 2,
-        "planner" => "OrbitalDynamics.CampaignPlanner.V2",
+        "planner" => "campaign_planner.v2",
         "activities" => [
           downlink("dl_direct_trust", 10.0, 40.0)
           |> Map.put("required_downlink_mb", 200.0)

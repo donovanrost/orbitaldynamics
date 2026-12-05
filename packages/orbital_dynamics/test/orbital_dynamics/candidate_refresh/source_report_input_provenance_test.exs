@@ -179,7 +179,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportInputProvenanceTest do
         "source_operational_readiness_report" => %{
           "schema_contract" => "operational_readiness_report.v1",
           "schema_version" => 1,
-          "model" => "OrbitalDynamics.OperationalReadiness.V1",
+          "model" => "operational_readiness.v1",
           "report_id" => "operational_readiness:planned_activity.v1:activity_1",
           "source_artifact_type" => "planned_activity.v1",
           "source_artifact_id" => "activity_1",
