@@ -8,6 +8,8 @@ defmodule OrbitalDynamics.CadenceImport do
   Cadence APIs or mutate schedules.
   """
 
+  alias OrbitalDynamics.CampaignEvidence.Families.HandoffRows
+
   alias OrbitalDynamics.CadenceImport.{
     ActivityResultImport,
     CampaignArtifactImport,
@@ -26,7 +28,6 @@ defmodule OrbitalDynamics.CadenceImport do
     OperationalTimelineImport,
     ProposedContactImport,
     ResourceProjectionImport,
-    ReviewRowBuilder,
     ReviewPackageImport,
     StationOperationsImport,
     StrategyArtifactImport,
@@ -700,7 +701,7 @@ defmodule OrbitalDynamics.CadenceImport do
     CampaignRowBuilder.operational_feedback_context(provenance)
   end
 
-  defp review_manifest_row(row, rank), do: ReviewRowBuilder.build(row, rank)
+  defp review_manifest_row(row, rank), do: HandoffRows.row(row, rank)
 
   defp unsupported_manifest_contract(artifact),
     do: ManifestContractDiagnostics.unsupported_contract(artifact)

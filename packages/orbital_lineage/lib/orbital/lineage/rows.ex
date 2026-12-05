@@ -6,6 +6,7 @@ defmodule Orbital.Lineage.Rows do
       %{
         computed: [{target, expression}],
         passthrough: [key],          # target and source key are the same
+        merge: [map_expression],     # optional, merged over the built row (later entries win)
         compact: &Encoding.compact_map/1   # optional, applied to the built row
       }
 
@@ -29,6 +30,12 @@ defmodule Orbital.Lineage.Rows do
     * `{:first_where, fun, expressions}` - the first value `fun` accepts (`Enum.find/2`);
     * `{:non_empty, expression}` - the value when it is a map with entries, else `nil`;
     * `{:text, parts}` - strings and expressions concatenated (`to_string/1`).
+
+  `merge` entries are map expressions: `{:take, keys}` (`Map.take(row, keys)`, so a `nil` the
+  source row holds overrides a computed value), `{:merge_fun, fun}` / `{:merge_env_fun, fun}`
+  (`fun.(row)` / `fun.(row, env)` returning a map) and `{:merge_call, name, [expression]}`
+  (`env.functions[name]` applied to the arguments). They run after `computed` and `passthrough`
+  and before `compact`.
   """
 
   alias Orbital.Artifact.Encoding
@@ -37,6 +44,7 @@ defmodule Orbital.Lineage.Rows do
   @type spec :: %{
           optional(:computed) => [{String.t(), expression()}],
           optional(:passthrough) => [String.t()],
+          optional(:merge) => [term()],
           optional(:compact) => (map() -> map())
         }
 
@@ -50,8 +58,21 @@ defmodule Orbital.Lineage.Rows do
 
     passthrough = Enum.map(Map.get(spec, :passthrough, []), &{&1, Map.get(row, &1)})
 
+    merged =
+      Enum.reduce(Map.get(spec, :merge, []), Map.new(computed ++ passthrough), fn expr, acc ->
+        Map.merge(acc, merge_value(expr, row, env))
+      end)
+
     compact = Map.get(spec, :compact, &Encoding.compact_map/1)
-    compact.(Map.new(computed ++ passthrough))
+    compact.(merged)
+  end
+
+  defp merge_value({:take, keys}, row, _env), do: Map.take(row, keys)
+  defp merge_value({:merge_fun, fun}, row, _env), do: fun.(row)
+  defp merge_value({:merge_env_fun, fun}, row, env), do: fun.(row, env)
+
+  defp merge_value({:merge_call, name, arguments}, row, env) do
+    apply(Map.fetch!(env.functions, name), Enum.map(arguments, &value(&1, row, env)))
   end
 
   @doc "Evaluates one expression."

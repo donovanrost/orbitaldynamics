@@ -47,4 +47,27 @@ defmodule Orbital.Lineage.RowsTest do
     assert built["pos"] == 2
     refute Map.has_key?(built, "absent")
   end
+
+  test "merges map expressions over the built row, before compaction" do
+    spec = %{
+      computed: [{"a", {:const, 1}}, {"b", {:const, 2}}],
+      passthrough: ["c"],
+      merge: [
+        {:take, ["a", "d"]},
+        {:merge_fun, fn row -> %{"e" => row["d"]} end},
+        {:merge_env_fun, fn _row, env -> %{"f" => env.rank} end},
+        {:merge_call, :pair, ["d"]}
+      ]
+    }
+
+    row = %{"a" => nil, "c" => 3, "d" => 4}
+    env = %{rank: 5, functions: %{pair: &%{"g" => &1}}}
+    built = Rows.build(spec, row, env)
+
+    # a nil the row holds overrides the computed value, and is then compacted away
+    refute Map.has_key?(built, "a")
+
+    assert Map.take(built, ["b", "c", "d", "e", "f", "g"]) ==
+             %{"b" => 2, "c" => 3, "d" => 4, "e" => 4, "f" => 5, "g" => 4}
+  end
 end
