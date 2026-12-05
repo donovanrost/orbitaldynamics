@@ -35,8 +35,6 @@ defmodule OrbitalCore.MixProject do
 
   defp deps do
     [
-      {:nx, "~> 0.11"},
-      {:exla, "~> 0.11", optional: true},
       {:orbital_workspace_tools,
        path: "../../tools/orbital_workspace_tools", only: [:dev, :test], runtime: false}
     ]

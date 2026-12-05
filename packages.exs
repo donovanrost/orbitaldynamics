@@ -34,7 +34,7 @@
   {:orbital_optimization, deps: [:orbital_astro]},
   {:orbital_orbit_data, deps: [:orbital_astro]},
   {:orbital_planning, legacy: true, deps: [:orbital_core]},
-  {:orbital_propagators_nx, deps: [:orbital_astro]},
+  {:orbital_propagators_nx, deps: [:orbital_astro], transitional: [{:orbital_core, "removed by E3"}]},
   {:orbital_reflector, deps: [:orbital_mission_analysis]},
   {:orbital_replanning, deps: [:orbital_campaign_evidence]},
   {:orbital_resources, deps: [:orbital_activity, :orbital_governance, :orbital_link]},

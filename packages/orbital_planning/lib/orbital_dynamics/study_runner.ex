@@ -1547,9 +1547,6 @@ defmodule OrbitalDynamics.StudyRunner do
   end
 
   defp backend_policy_label(:scalar_elixir, _supports_batching?), do: "reference_default"
-  defp backend_policy_label(:nx, true), do: "experimental_accelerator"
-  defp backend_policy_label(:nx_compiled, true), do: "experimental_accelerator"
-  defp backend_policy_label(:exla_cpu, true), do: "experimental_accelerator"
   defp backend_policy_label(_backend, true), do: "custom_batch_backend"
   defp backend_policy_label(_backend, _supports_batching?), do: "custom_scalar_backend"
 

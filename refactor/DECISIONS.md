@@ -37,3 +37,12 @@ Append entries in the format given in AGENT_GUIDE.md.
 
 ## DEC-S2-4: unused test aliases fixed so the gate can be green
 - `mix test --exclude test --warnings-as-errors` in `orbital_dynamics` failed on the integration tip because of 8 unused `TimelineFeedback` aliases and one unused `Manifest` alias in test files. Removed (out-of-scope edit, no behaviour change).
+
+## DEC-B1-1: backend registry is `OrbitalDynamics.Propagators.Registry`, fed by loaded applications' env
+- Context: DAG says `Propagator.Registry` with application-env registrations. `OrbitalDynamics.Propagator.*` cannot reference `Propagators.*` (the layer check reports a `propagator <-> propagators` namespace cycle), so the module lives in the `Propagators` namespace beside the backends it catalogues.
+- Mechanism: a package declares `application: [env: [propagator_backends: [[name:, module:, validation_id:, acceptance_tier:, package:], ...]]]` in its mix.exs. `Registry.all/0` reads that key from every loaded application (`Application.loaded_applications/0`), after the scalar built-ins. No start-up order, no `register` call, no core->nx edge; it works in tests and path deps because Mix loads every dependency's application. Alternatives rejected: an explicit `register` at app start (needs start order, global mutable state) and `config/*.exs` (path-dep configs are not read).
+- Entry fields cover every former hard-coded map: manifest name->module, module->validation record id (`ModelValidation.Registry.propagator_ids/0`), acceptance tier (`BackendAcceptancePolicy`), and the nx/exla `package` for `Validation.DependencyPolicy`. `selectable: false` keeps `j2_drag` out of study manifests as before.
+- Consequence: the `propagator.two_body_nx` validation record itself still lives in core's model-validation registry (data only, strings). Moving records to their registering package is a follow-up.
+
+## DEC-B1-2: orbital_dynamics keeps a direct optional exla dep
+- Optional deps of a path dependency are not built unless the top project lists them, so `orbital_dynamics/mix.exs` lists `{:exla, optional: true}` alongside `orbital_propagators_nx`. nx comes in through orbital_propagators_nx. `packages.exs` carries `orbital_propagators_nx -> orbital_core` as transitional ("removed by E3", when orbital_astro exists).
