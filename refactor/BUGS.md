@@ -93,3 +93,10 @@ Append entries in the format given in AGENT_GUIDE.md. Fixed in batches after mil
 - Suspected cause: checked-in schema stale after C-node spec changes, or test-env-only difference.
 - Files: packages/orbital_dynamics/schemas/study_manifest.v1.schema.json
 - Status: open (unverified at integration; M1 to confirm)
+
+## BUG-D1-1: campaign layer namespace cycle through campaign_evidence
+- Node: D1  | Tags: orbital_dynamics
+- Symptom: `mix orbital.layers` reports a namespace cycle in layer `campaign` once `campaign_evidence` exists (cadence_import <-> campaign_evidence <-> campaign_planner <-> candidate_refresh <-> operational_readiness <-> operator_review <-> recommendation_risk_context <-> timeline_feedback_report).
+- Suspected cause: the stage registries and family declarations call the old stage code (collect adapters, `SourceReportSummary.build`, `ScalarValues`, review-row helpers) and that code calls the registries. Inherent while only two families are migrated; the old campaign namespaces were already acyclic only because the new one did not exist.
+- Files: packages/orbital_dynamics/layers.exs (campaign layer carries `namespace_cycles: false`)
+- Status: open (remove the option in D4 when the campaign back-edges are gone)
