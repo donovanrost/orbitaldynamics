@@ -1,11 +1,12 @@
 defmodule OrbitalDynamics.CandidateRefresh.CandidateDiffReport.PriorCandidates do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common.Direction
 
   alias OrbitalDynamics.CandidateRefresh.{
-    SourceReportSummary.Common,
-    ValueEncoding
+    SourceReportSummary.Common
   }
 
   @stable_id_pattern ~r/^[A-Za-z0-9][A-Za-z0-9._:@-]*$/
@@ -109,7 +110,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateDiffReport.PriorCandidates d
       "station_calendar_reservation_expires_at_s" =>
         candidate["station_calendar_reservation_expires_at_s"],
       "station_reservation_expires_at_s" =>
-        ValueEncoding.numeric_value(candidate["station_reservation_expires_at_s"]),
+        Encoding.numeric_or_nil(candidate["station_reservation_expires_at_s"]),
       "starts_at_s" => candidate["starts_at_s"],
       "ends_at_s" => candidate["ends_at_s"],
       "invalid_prior_candidate_input" => true,
@@ -206,7 +207,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateDiffReport.PriorCandidates d
   defp normalize_number_list(values) when is_list(values) do
     values
     |> List.flatten()
-    |> Enum.map(&ValueEncoding.numeric_value/1)
+    |> Enum.map(&Encoding.numeric_or_nil/1)
     |> Enum.reject(&is_nil/1)
     |> Enum.uniq()
     |> Enum.sort()
@@ -315,8 +316,8 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateDiffReport.PriorCandidates d
   defp normalize_candidate_type_alias(candidate), do: candidate
 
   defp normalize_candidate_time(candidate, canonical_key, alternate_key) do
-    case ValueEncoding.numeric_value(Map.get(candidate, canonical_key)) ||
-           ValueEncoding.numeric_value(Map.get(candidate, alternate_key)) do
+    case Encoding.numeric_or_nil(Map.get(candidate, canonical_key)) ||
+           Encoding.numeric_or_nil(Map.get(candidate, alternate_key)) do
       value when is_number(value) -> Map.put(candidate, canonical_key, value)
       _value -> candidate
     end

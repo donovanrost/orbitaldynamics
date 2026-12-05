@@ -1,7 +1,8 @@
 defmodule OrbitalDynamics.CandidateRefresh.ResourceFiltering do
   @moduledoc false
 
-  alias OrbitalDynamics.CandidateRefresh.ValueEncoding
+  alias Orbital.Artifact.Encoding
+
   alias OrbitalDynamics.{ResourceFilter, ResourceSummary}
 
   def summary_inputs(refresh, operational_feedback) do
@@ -179,7 +180,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceFiltering do
           Map.put(acc, field, value)
 
         value ->
-          case ValueEncoding.numeric_value(value) do
+          case Encoding.numeric_or_nil(value) do
             number when is_number(number) -> Map.put(acc, field, number)
             nil -> acc
           end

@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.CandidateRefresh.DownlinkStationContext do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias OrbitalDynamics.CandidateRefresh.{
     StationAvailability,
     StationCapacity,
@@ -59,7 +61,7 @@ defmodule OrbitalDynamics.CandidateRefresh.DownlinkStationContext do
     %{
       "station_availability" => station_availability(station_state),
       "station_contention_status" =>
-        StationAvailability.contention_status(station_state, &encode_value/1),
+        StationAvailability.contention_status(station_state, &Encoding.encode_value/1),
       "station_calendar_entry_id" => StationState.calendar_entry_id(station_state),
       "station_calendar_provider_id" => StationState.calendar_provider_id(station_state),
       "station_calendar_provider_entry_id" =>
@@ -83,7 +85,7 @@ defmodule OrbitalDynamics.CandidateRefresh.DownlinkStationContext do
       "station_reservation_status" => Map.get(station_state, "reservation_status"),
       "station_reservation_expires_at_s" => station_reservation_expires_at_s(station_state),
       "station_reservation_match_status" =>
-        StationAvailability.reservation_match_status(station_state, &encode_value/1),
+        StationAvailability.reservation_match_status(station_state, &Encoding.encode_value/1),
       "station_calendar_reservation_overlap_count" =>
         Map.get(station_state, "station_calendar_reservation_overlap_count"),
       "station_calendar_reservation_ids" =>
@@ -102,7 +104,7 @@ defmodule OrbitalDynamics.CandidateRefresh.DownlinkStationContext do
             "reservation_statuses"
           ),
       "station_calendar_reservation_expires_at_s" =>
-        StationState.calendar_reservation_expires_at_s(station_state, &numeric_or_nil/1),
+        StationState.calendar_reservation_expires_at_s(station_state, &Encoding.numeric_or_nil/1),
       "station_calendar_trust_boundary_status" =>
         Map.get(station_state, "station_calendar_trust_boundary_status"),
       "trust_boundary" => Map.get(station_state, "trust_boundary"),
@@ -116,13 +118,13 @@ defmodule OrbitalDynamics.CandidateRefresh.DownlinkStationContext do
   defp station_availability(station_state) do
     StationAvailability.availability(
       station_state,
-      &encode_value/1,
+      &Encoding.encode_value/1,
       &station_capacity_fraction/1
     )
   end
 
   defp station_capacity_fraction(station_state) do
-    StationCapacity.fraction(station_state, &numeric_or_nil/1)
+    StationCapacity.fraction(station_state, &Encoding.numeric_or_nil/1)
   end
 
   defp station_reservation_expires_at_s(station_state) do
@@ -140,35 +142,6 @@ defmodule OrbitalDynamics.CandidateRefresh.DownlinkStationContext do
       get_in(station_state, ["source_station_calendar_entry", "expires_at_s"]),
       get_in(station_state, ["source_station_calendar_entry", "expires_at"])
     ]
-    |> Enum.find_value(&numeric_or_nil/1)
+    |> Enum.find_value(&Encoding.numeric_or_nil/1)
   end
-
-  defp numeric_or_nil(value) when is_number(value), do: value * 1.0
-
-  defp numeric_or_nil(value) when is_binary(value) do
-    case Float.parse(value) do
-      {number, ""} -> number
-      _parse_error -> nil
-    end
-  end
-
-  defp numeric_or_nil(_value), do: nil
-
-  defp encode_value(%{} = map) do
-    Map.new(map, fn {key, value} -> {encode_value(key), encode_value(value)} end)
-  end
-
-  defp encode_value(values) when is_list(values) do
-    if Keyword.keyword?(values) do
-      Map.new(values, fn {key, value} -> {encode_value(key), encode_value(value)} end)
-    else
-      Enum.map(values, &encode_value/1)
-    end
-  end
-
-  defp encode_value(value) when is_tuple(value), do: value |> Tuple.to_list() |> encode_value()
-  defp encode_value(nil), do: nil
-  defp encode_value(value) when is_boolean(value), do: value
-  defp encode_value(value) when is_atom(value), do: Atom.to_string(value)
-  defp encode_value(value), do: value
 end

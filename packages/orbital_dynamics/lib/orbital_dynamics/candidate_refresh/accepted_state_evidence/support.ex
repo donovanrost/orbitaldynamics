@@ -101,7 +101,7 @@ defmodule OrbitalDynamics.CandidateRefresh.AcceptedStateEvidence.Support do
       containers
       |> Enum.with_index()
       |> Enum.flat_map(fn {container, index} ->
-        container_path = CovarianceStateChecks.covariance_container_path(path, index)
+        container_path = CovarianceRules.covariance_container_path(path, index)
 
         CovarianceStateChecks.frame_binding_field_issues(state, container, container_path) ++
           CovarianceStateChecks.epoch_field_issues(state, container, container_path) ++

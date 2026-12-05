@@ -50,7 +50,7 @@ defmodule Orbital.OrbitData.CovarianceStateChecks do
       containers
       |> Enum.with_index()
       |> Enum.flat_map(fn {container, index} ->
-        container_path = covariance_container_path(path, index)
+        container_path = CovarianceRules.covariance_container_path(path, index)
 
         CovarianceRules.field_issues(
           container,
@@ -85,7 +85,7 @@ defmodule Orbital.OrbitData.CovarianceStateChecks do
             [
               Issue.new(
                 "unsupported_covariance_status",
-                covariance_container_path(path, index) <> ".covariance_status",
+                CovarianceRules.covariance_container_path(path, index) <> ".covariance_status",
                 EvidenceValues.encoded_value(status)
               )
             ]
@@ -105,7 +105,7 @@ defmodule Orbital.OrbitData.CovarianceStateChecks do
       CovarianceRules.field_issues(
         container,
         "covariance_component_order",
-        covariance_container_path(path, index) <> ".covariance_component_order",
+        CovarianceRules.covariance_container_path(path, index) <> ".covariance_component_order",
         "unsupported_covariance_component_order",
         &CovarianceRules.component_order_supported?/1
       )
@@ -127,7 +127,8 @@ defmodule Orbital.OrbitData.CovarianceStateChecks do
               [
                 Issue.new(
                   "invalid_covariance_matrix_shape",
-                  covariance_container_path(path, index) <> ".covariance_matrix_6x6",
+                  CovarianceRules.covariance_container_path(path, index) <>
+                    ".covariance_matrix_6x6",
                   detail
                 )
               ]
@@ -145,7 +146,10 @@ defmodule Orbital.OrbitData.CovarianceStateChecks do
       containers
       |> Enum.with_index()
       |> Enum.flat_map(fn {container, index} ->
-        unit_contract_field_issues(container, covariance_container_path(path, index))
+        unit_contract_field_issues(
+          container,
+          CovarianceRules.covariance_container_path(path, index)
+        )
       end)
 
     unit_issues ++
@@ -376,14 +380,16 @@ defmodule Orbital.OrbitData.CovarianceStateChecks do
         {:ok, %{} = check} ->
           numerical_check_issues(
             check,
-            covariance_container_path(path, index) <> ".covariance_numerical_check"
+            CovarianceRules.covariance_container_path(path, index) <>
+              ".covariance_numerical_check"
           )
 
         {:ok, _check} ->
           [
             Issue.new(
               "invalid_covariance_numerical_check_shape",
-              covariance_container_path(path, index) <> ".covariance_numerical_check"
+              CovarianceRules.covariance_container_path(path, index) <>
+                ".covariance_numerical_check"
             )
           ]
 
@@ -458,7 +464,8 @@ defmodule Orbital.OrbitData.CovarianceStateChecks do
             [
               Issue.new(
                 "covariance_propagation_or_filtering_claimed",
-                covariance_container_path(path, index) <> ".covariance_propagation_status",
+                CovarianceRules.covariance_container_path(path, index) <>
+                  ".covariance_propagation_status",
                 EvidenceValues.encoded_value(status)
               )
             ]
@@ -487,10 +494,4 @@ defmodule Orbital.OrbitData.CovarianceStateChecks do
       []
     end
   end
-
-  @doc false
-  def covariance_container_path(path, 0), do: path <> ".quality"
-  def covariance_container_path(path, 1), do: path <> ".metadata"
-  def covariance_container_path(path, 2), do: path <> ".provenance"
-  def covariance_container_path(path, _index), do: path <> ".evidence_container"
 end

@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.CandidateRefresh.ObservationCandidate do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias OrbitalDynamics.CandidateRefresh.CandidateActivityFields
   alias OrbitalDynamics.CandidateRefresh.CollectionLatencyObjectives
   alias OrbitalDynamics.CandidateRefresh.ObservationObjectives
@@ -149,8 +151,8 @@ defmodule OrbitalDynamics.CandidateRefresh.ObservationCandidate do
     %{
       "id" => id,
       "type" => "observe",
-      "scenario_id" => encode_value(result.scenario_id),
-      "target_id" => encode_value(target_id),
+      "scenario_id" => Encoding.encode_value(result.scenario_id),
+      "target_id" => Encoding.encode_value(target_id),
       "starts_at_s" => starts_at_s,
       "ends_at_s" => ends_at_s,
       "duration_s" => duration_s,
@@ -182,24 +184,6 @@ defmodule OrbitalDynamics.CandidateRefresh.ObservationCandidate do
     |> Map.merge(lighting_summary)
     |> Common.compact_map()
   end
-
-  defp encode_value(%{} = map) do
-    Map.new(map, fn {key, value} -> {encode_value(key), encode_value(value)} end)
-  end
-
-  defp encode_value(values) when is_list(values) do
-    if Keyword.keyword?(values) do
-      Map.new(values, fn {key, value} -> {encode_value(key), encode_value(value)} end)
-    else
-      Enum.map(values, &encode_value/1)
-    end
-  end
-
-  defp encode_value(value) when is_tuple(value), do: value |> Tuple.to_list() |> encode_value()
-  defp encode_value(nil), do: nil
-  defp encode_value(value) when is_boolean(value), do: value
-  defp encode_value(value) when is_atom(value), do: Atom.to_string(value)
-  defp encode_value(value), do: value
 
   defp duration_seconds(starts_at_s, ends_at_s) do
     with :ok <- validate_number(:starts_at_s, starts_at_s),

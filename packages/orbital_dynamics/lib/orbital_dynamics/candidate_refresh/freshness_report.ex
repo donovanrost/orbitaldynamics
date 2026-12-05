@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CandidateRefresh.FreshnessReport do
   @moduledoc false
 
-  alias OrbitalDynamics.CandidateRefresh.ValueEncoding
+  alias Orbital.Artifact.Encoding
 
   def build(context) when is_map(context) do
     refresh = Map.fetch!(context, :refresh)
@@ -87,7 +87,7 @@ defmodule OrbitalDynamics.CandidateRefresh.FreshnessReport do
   end
 
   defp policy_number(policy, key, default) do
-    case ValueEncoding.numeric_value(Map.get(policy, key)) do
+    case Encoding.numeric_or_nil(Map.get(policy, key)) do
       value when is_number(value) -> value
       _value -> default
     end

@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.CandidateRefresh.SourceObjectives.Constraint do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias OrbitalDynamics.CandidateRefresh.ValueEncoding
 
   def objectives(source_reports) when is_list(source_reports) do
@@ -380,8 +382,8 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceObjectives.Constraint do
   defp positive_number_value?(value), do: is_number(value) and value > 0.0
 
   defp normalized_token(value), do: ValueEncoding.normalized_token(value)
-  defp stable_id_or_nil(value), do: ValueEncoding.stable_id_or_nil(value)
+  defp stable_id_or_nil(value), do: Encoding.stable_id_or_nil(value)
   defp stringify_keys(value), do: ValueEncoding.stringify_keys(value)
-  defp numeric_value(value), do: ValueEncoding.numeric_value(value)
-  defp compact_map(map), do: ValueEncoding.compact_nil_values(map)
+  defp numeric_value(value), do: Encoding.numeric_or_nil(value)
+  defp compact_map(map), do: Encoding.compact_map(map)
 end

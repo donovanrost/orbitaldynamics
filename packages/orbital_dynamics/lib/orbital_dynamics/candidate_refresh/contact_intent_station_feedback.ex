@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.CandidateRefresh.ContactIntentStationFeedback do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias OrbitalDynamics.CandidateRefresh.{StationAvailability, StationCapacity, ValueEncoding}
 
   def entries(source_contact_intents) do
@@ -47,7 +49,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentStationFeedback do
 
   defp ground_network_entry(_path, _intent), do: nil
 
-  defp stable_id_or_nil(value), do: ValueEncoding.stable_id_or_nil(value)
+  defp stable_id_or_nil(value), do: Encoding.stable_id_or_nil(value)
 
   defp station_state(%{} = intent) do
     availability =
@@ -84,7 +86,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentStationFeedback do
   end
 
   defp station_capacity_fraction(station) do
-    StationCapacity.fraction(station, &ValueEncoding.numeric_value/1)
+    StationCapacity.fraction(station, &Encoding.numeric_or_nil/1)
   end
 
   defp trust_boundary(intent) do
@@ -126,8 +128,8 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentStationFeedback do
     end)
   end
 
-  defp compact_map(map), do: ValueEncoding.compact_nil_values(map)
+  defp compact_map(map), do: Encoding.compact_map(map)
   defp stringify_keys(value), do: ValueEncoding.stringify_keys_preserving_lists(value)
 
-  defp numeric_or_nil(value), do: ValueEncoding.numeric_value(value)
+  defp numeric_or_nil(value), do: Encoding.numeric_or_nil(value)
 end

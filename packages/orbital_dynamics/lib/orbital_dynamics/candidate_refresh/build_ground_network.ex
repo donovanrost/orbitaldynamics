@@ -1,14 +1,15 @@
 defmodule OrbitalDynamics.CandidateRefresh.BuildGroundNetwork do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias OrbitalDynamics.CampaignEvidence.Families.Collect
 
   alias OrbitalDynamics.CandidateRefresh.{
     ContactIntentStationFeedback,
     ContactReportStationFeedback,
     StationCalendarReportStationFeedback,
-    StationState,
-    ValueEncoding
+    StationState
   }
 
   alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common.EncodedValue
@@ -134,5 +135,5 @@ defmodule OrbitalDynamics.CandidateRefresh.BuildGroundNetwork do
     |> Enum.uniq()
   end
 
-  defp stable_id_or_nil(value), do: ValueEncoding.stable_id_or_nil(value)
+  defp stable_id_or_nil(value), do: Encoding.stable_id_or_nil(value)
 end

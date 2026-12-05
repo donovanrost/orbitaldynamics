@@ -1,11 +1,12 @@
 defmodule OrbitalDynamics.CandidateRefresh.CandidateActivities do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias OrbitalDynamics.CandidateRefresh.BuildContext
   alias OrbitalDynamics.CandidateRefresh.DownlinkCandidate
   alias OrbitalDynamics.CandidateRefresh.ObservationCandidate
   alias OrbitalDynamics.CandidateRefresh.RefreshedWindows
-  alias OrbitalDynamics.CandidateRefresh.ValueEncoding
 
   def build(
         event_results,
@@ -44,11 +45,11 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateActivities do
     eclipse_intervals_by_scenario = eclipse_intervals_by_scenario(event_results)
 
     min_duration_s =
-      ValueEncoding.numeric_value(Map.get(constraints, "min_activity_duration_s")) ||
+      Encoding.numeric_or_nil(Map.get(constraints, "min_activity_duration_s")) ||
         0.0
 
     avoid_eclipse? = constraint_boolean(constraints, "avoid_eclipse", true)
-    horizon = BuildContext.remaining_horizon(refresh, &ValueEncoding.numeric_value/1)
+    horizon = BuildContext.remaining_horizon(refresh, &Encoding.numeric_or_nil/1)
 
     event_results
     |> Enum.flat_map(fn
@@ -62,7 +63,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateActivities do
           eclipse_intervals =
             Map.get(
               eclipse_intervals_by_scenario,
-              encode_value(result.scenario_id),
+              Encoding.encode_value(result.scenario_id),
               []
             )
 
@@ -76,7 +77,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateActivities do
                    eclipse_intervals,
                    policy,
                    operational_feedback_fun,
-                   &ValueEncoding.numeric_value/1,
+                   &Encoding.numeric_or_nil/1,
                    refresh_objectives_fun
                  ) do
               {:error, {:invalid_observation_lighting, _reason}} -> []
@@ -147,7 +148,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateActivities do
     event_results
     |> Enum.reduce(%{}, fn
       %{event_type: :eclipse, events: events, scenario_id: scenario_id}, intervals_by_scenario ->
-        scenario_id = encode_value(scenario_id)
+        scenario_id = Encoding.encode_value(scenario_id)
 
         events
         |> Enum.reduce(intervals_by_scenario, fn event, intervals_by_scenario ->
@@ -188,22 +189,4 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateActivities do
   end
 
   defp boolean_value(_value), do: nil
-
-  defp encode_value(%{} = map) do
-    Map.new(map, fn {key, value} -> {encode_value(key), encode_value(value)} end)
-  end
-
-  defp encode_value(values) when is_list(values) do
-    if Keyword.keyword?(values) do
-      Map.new(values, fn {key, value} -> {encode_value(key), encode_value(value)} end)
-    else
-      Enum.map(values, &encode_value/1)
-    end
-  end
-
-  defp encode_value(value) when is_tuple(value), do: value |> Tuple.to_list() |> encode_value()
-  defp encode_value(nil), do: nil
-  defp encode_value(value) when is_boolean(value), do: value
-  defp encode_value(value) when is_atom(value), do: Atom.to_string(value)
-  defp encode_value(value), do: value
 end

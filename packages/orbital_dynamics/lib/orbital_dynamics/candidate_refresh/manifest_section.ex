@@ -380,6 +380,9 @@ defmodule OrbitalDynamics.CandidateRefresh.ManifestSection do
     end
   end
 
+  @time_scales ~w(tdb tai utc)
+  @time_scales_by_name %{"tdb" => :tdb, "tai" => :tai, "utc" => :utc}
+
   defp planning_state_epoch(%{"epoch" => %{} = epoch}) do
     with {:ok, seconds_since_j2000} <- required_number(epoch, "seconds_since_j2000"),
          {:ok, scale} <- planning_state_time_scale(epoch) do
@@ -390,12 +393,11 @@ defmodule OrbitalDynamics.CandidateRefresh.ManifestSection do
   defp planning_state_epoch(_state),
     do: {:error, {:missing_field, "candidate_refresh.spacecraft_states.epoch"}}
 
-  defp planning_state_time_scale(%{"time_scale" => scale})
-       when scale in ["tdb", "tai", "utc"],
-       do: {:ok, String.to_atom(scale)}
+  defp planning_state_time_scale(%{"time_scale" => scale}) when scale in @time_scales,
+    do: {:ok, Map.fetch!(@time_scales_by_name, scale)}
 
-  defp planning_state_time_scale(%{"scale" => scale}) when scale in ["tdb", "tai", "utc"],
-    do: {:ok, String.to_atom(scale)}
+  defp planning_state_time_scale(%{"scale" => scale}) when scale in @time_scales,
+    do: {:ok, Map.fetch!(@time_scales_by_name, scale)}
 
   defp planning_state_time_scale(_epoch), do: {:ok, :tdb}
 

@@ -5,7 +5,6 @@ defmodule Orbital.OrbitData.CovarianceRules do
 
   alias Orbital.Artifact.JsonSafety.Bounds
   alias Orbital.Artifact.JsonSafety.Issue
-  alias Orbital.OrbitData.CovarianceStateChecks
   alias Orbital.OrbitData.EvidenceSpec
   alias Orbital.OrbitData.EvidenceValues
 
@@ -434,7 +433,7 @@ defmodule Orbital.OrbitData.CovarianceRules do
         [
           Issue.new(
             covariance_signature_conflict_reason(field),
-            CovarianceStateChecks.covariance_container_path(path, index) <> "." <> field,
+            covariance_container_path(path, index) <> "." <> field,
             "conflicts_with_" <> covariance_container_name(source_index)
           )
         ]
@@ -698,4 +697,10 @@ defmodule Orbital.OrbitData.CovarianceRules do
   end
 
   defp covariance_matrix_row?(_row), do: false
+
+  @doc false
+  def covariance_container_path(path, 0), do: path <> ".quality"
+  def covariance_container_path(path, 1), do: path <> ".metadata"
+  def covariance_container_path(path, 2), do: path <> ".provenance"
+  def covariance_container_path(path, _index), do: path <> ".evidence_container"
 end

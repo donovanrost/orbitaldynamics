@@ -1,8 +1,9 @@
 defmodule OrbitalDynamics.CandidateRefresh.DownlinkCompletionObjectives do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias OrbitalDynamics.CandidateRefresh.ObjectiveMatching
-  alias OrbitalDynamics.CandidateRefresh.ValueEncoding
 
   def objectives(refresh, refresh_objectives) do
     refresh
@@ -52,7 +53,7 @@ defmodule OrbitalDynamics.CandidateRefresh.DownlinkCompletionObjectives do
   defp sum_objective_numeric_values(objectives, field) do
     values =
       objectives
-      |> Enum.map(&(Map.get(&1, field) |> ValueEncoding.numeric_value()))
+      |> Enum.map(&(Map.get(&1, field) |> Encoding.numeric_or_nil()))
       |> Enum.filter(&is_number/1)
 
     case values do
