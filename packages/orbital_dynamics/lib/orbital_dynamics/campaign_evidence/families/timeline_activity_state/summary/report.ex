@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.TimelineActivityState.Report do
+defmodule OrbitalDynamics.CampaignEvidence.Families.TimelineActivityState.Summary.Report do
   @moduledoc false
   # Values read from one timeline activity state or activity lifecycle state input.
   # An activity state either carries `rows` or is itself the single row; a

@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.OperationalTimeline.Report do
+defmodule OrbitalDynamics.CampaignEvidence.Families.OperationalTimeline.Summary.Report do
   @moduledoc false
   # Values read from one `operational_timeline_report.v1` input: its activity rows,
   # the operational feedback they carry and their timeline integrity issues.
@@ -47,6 +47,14 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.OperationalTimeli
   @context_fields ["activity_context", "source_activity_context", "import_activity_context"]
 
   def feedback, do: @feedback
+
+  @doc "Integrity issue count fields: `{field, issue}`."
+  def integrity_issue_counts,
+    do: [
+      {"timeline_integrity_issue_count", :timeline},
+      {"dependency_integrity_issue_count", :dependency},
+      {"exclusivity_integrity_issue_count", :exclusivity}
+    ]
 
   def rows(report) do
     report

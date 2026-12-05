@@ -24,7 +24,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.Summary do
        OrbitalDynamics.CampaignEvidence.Families.CandidateRejection.Summary},
     command_window:
       {"command_window_report", :plain,
-       &Legacy.CommandManeuverReview.command_window_report_input_summary/1},
+       OrbitalDynamics.CampaignEvidence.Families.CommandWindow.Summary},
     constraint:
       {"constraint_report", :deduplicated,
        OrbitalDynamics.CampaignEvidence.Families.Constraint.Summary},
@@ -48,9 +48,10 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.Summary do
        OrbitalDynamics.CampaignEvidence.Families.LinkCapacity.Summary},
     maneuver_review:
       {"maneuver_review_report", :plain,
-       &Legacy.CommandManeuverReview.maneuver_review_report_input_summary/1},
+       OrbitalDynamics.CampaignEvidence.Families.ManeuverReview.Summary},
     model_acceptance:
-      {"model_acceptance_report", :plain, &Legacy.ModelAcceptance.report_input_summary/1},
+      {"model_acceptance_report", :plain,
+       OrbitalDynamics.CampaignEvidence.Families.ModelAcceptance.Summary},
     objective_satisfaction:
       {"objective_satisfaction_report", :deduplicated,
        OrbitalDynamics.CampaignEvidence.Families.ObjectiveSatisfaction.Summary},
@@ -61,7 +62,8 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.Summary do
       {"operational_readiness_report", :plain,
        OrbitalDynamics.CampaignEvidence.Families.OperationalReadiness.Summary},
     operational_timeline:
-      {"operational_timeline_report", :plain, &Legacy.OperationalTimeline.report_input_summary/1},
+      {"operational_timeline_report", :plain,
+       OrbitalDynamics.CampaignEvidence.Families.OperationalTimeline.Summary},
     provider_counteroffer:
       {"provider_counteroffer_report", :deduplicated,
        &Legacy.ProviderCounteroffer.report_input_summary/1},
@@ -88,12 +90,13 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.Summary do
       {"station_reservation_report", :plain, &Legacy.StationReservation.report_input_summary/1},
     timeline_activity_lifecycle_state:
       {"timeline_activity_lifecycle_state", :plain,
-       &Legacy.TimelineActivityState.lifecycle_state_input_summary/1},
+       OrbitalDynamics.CampaignEvidence.Families.TimelineActivityLifecycleState.Summary},
     timeline_activity_precondition:
       {"timeline_activity_precondition_summary", :plain,
        OrbitalDynamics.CampaignEvidence.Families.TimelineActivityPrecondition.Summary},
     timeline_activity_state:
-      {"timeline_activity_state", :plain, &Legacy.TimelineActivityState.report_input_summary/1},
+      {"timeline_activity_state", :plain,
+       OrbitalDynamics.CampaignEvidence.Families.TimelineActivityState.Summary},
     timeline_dependency_impact:
       {"timeline_dependency_impact_summary", :plain,
        OrbitalDynamics.CampaignEvidence.Families.TimelineDependencyImpact.Summary},
@@ -101,7 +104,8 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.Summary do
       {"timeline_diff_report", :deduplicated,
        OrbitalDynamics.CampaignEvidence.Families.TimelineDiff.Summary},
     timeline_feedback:
-      {"timeline_feedback_report", :plain, &Legacy.TimelineFeedback.report_input_summary/1},
+      {"timeline_feedback_report", :plain,
+       OrbitalDynamics.CampaignEvidence.Families.TimelineFeedback.Summary},
     timeline_integrity:
       {"timeline_integrity_report", :plain,
        OrbitalDynamics.CampaignEvidence.Families.TimelineIntegrity.Summary},

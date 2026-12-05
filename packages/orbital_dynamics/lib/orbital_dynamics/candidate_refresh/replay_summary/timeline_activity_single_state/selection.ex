@@ -3,10 +3,8 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.TimelineActivitySingleS
 
   alias OrbitalDynamics.CandidateRefresh.SourceReportSummary
 
-  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.TimelineActivityState,
-    as: SourceTimelineActivityState
-
   alias OrbitalDynamics.CampaignEvidence.Families.Collect
+  alias OrbitalDynamics.CampaignEvidence.Families.Summary, as: SummaryStage
 
   def summary_for_replay(
         refresh_or_artifact,
@@ -112,7 +110,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.TimelineActivitySingleS
     |> Enum.filter(fn {_path, state} ->
       Map.get(state, "schema_contract") == contract or Map.get(state, "model") == source_model
     end)
-    |> SourceTimelineActivityState.report_input_summary()
+    |> then(&SummaryStage.report_input_summary(:timeline_activity_state, &1))
   end
 
   defp source_timeline_activity_states(refresh) do

@@ -16,6 +16,10 @@ defmodule OrbitalDynamics.CandidateRefresh.BuildWarnings do
   alias OrbitalDynamics.CandidateRefresh.OperationalFeedback.SourceReports
 
   alias OrbitalDynamics.CandidateRefresh.ResourceFiltering
+
+  alias OrbitalDynamics.CampaignEvidence.Families.OperationalTimeline.Summary.Report,
+    as: OperationalTimelineReport
+
   alias OrbitalDynamics.CandidateRefresh.SourceReportSummary
 
   import OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common,
@@ -181,7 +185,7 @@ defmodule OrbitalDynamics.CandidateRefresh.BuildWarnings do
     source_report_warning_count(
       refresh,
       :source_operational_timeline_reports,
-      &SourceReportSummary.OperationalTimeline.operational_timeline_report_integrity_issue_count/1
+      &OperationalTimelineReport.issue_count(&1, :timeline)
     )
   end
 
