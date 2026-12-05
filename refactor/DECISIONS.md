@@ -297,3 +297,6 @@ Append entries in the format given in AGENT_GUIDE.md.
 
 ## DEC-C5c-2: shared policy/activity fragments live in orbital_planning
 - The policy/activity fragments of the contact_allocation_report pilot (`ActivityContext`, `PolicyDecision`, `ApprovalRequirements`, `ApprovalRuleMatches`, `AuthorityContext`, `AuthorityContextEvaluation`, `Escalations`, `Provenance`) moved to `OrbitalDynamics.Communications.SpecFragments.*` (packages/orbital_planning/lib/orbital_dynamics/communications/spec_fragments/) and every C5c spec nests them. C5b (policy/activity) may replace them with its own fragments; C6 should dedupe.
+
+## DEC-C5c-3: `source` of the provider-counteroffer artifacts is a string
+- The exported schemas typed `source` as `"object"` (a global `FieldTypeHints` default) while the old validator required a binary and every artifact holds a string (`"station_calendar_report.affected_contacts"`). The spec types it `:string`; the schema files of the four provider_counteroffer artifacts now say `"type": "string"` (listed in oracle_expected.md C5c entry).

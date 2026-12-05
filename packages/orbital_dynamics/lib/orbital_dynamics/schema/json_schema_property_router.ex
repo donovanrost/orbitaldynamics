@@ -273,21 +273,6 @@ defmodule OrbitalDynamics.Schema.JsonSchemaPropertyRouter do
     ExecutionArtifactPropertyRouter.property(field, contract_name, contract, context)
   end
 
-  def property(field, contract_name, contract, context)
-      when contract_name in [
-             "provider_counteroffer_report.v1",
-             "provider_counteroffer_review_summary.v1",
-             "provider_counteroffer_import_readiness_summary.v1",
-             "provider_counteroffer_plan_impact_summary.v1"
-           ] do
-    OrbitalDynamics.Schema.GroundNetworkPropertyRouter.property(
-      field,
-      contract_name,
-      contract,
-      context
-    )
-  end
-
   def property(field, "candidate_rejection_report.v1" = contract_name, contract, context) do
     TimelineReportPropertyRouter.property(field, contract_name, contract, context)
   end

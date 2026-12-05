@@ -25,9 +25,6 @@ defmodule OrbitalDynamics.Schema.GroundNetworkSchemaProviders do
       end,
       {:link_capacity_row_json_schema, 0} => fn ->
         link_capacity_row(stable_id_pattern, dependencies)
-      end,
-      {:provider_counteroffer_row_json_schema, 0} => fn ->
-        provider_counteroffer_row(stable_id_pattern, dependencies)
       end
     }
   end
@@ -49,13 +46,6 @@ defmodule OrbitalDynamics.Schema.GroundNetworkSchemaProviders do
       "type" => "object",
       "additionalProperties" => %{"type" => "integer", "minimum" => 0}
     }
-  end
-
-  defp provider_counteroffer_row(stable_id_pattern, dependencies) do
-    OrbitalDynamics.Schema.ProviderCounterofferJsonSchema.row_from_context(
-      stable_id_pattern: stable_id_pattern,
-      station_calendar: Map.fetch!(dependencies, :station_calendar_capability)
-    )
   end
 
   defp link_capacity_row(stable_id_pattern, dependencies) do

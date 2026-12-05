@@ -49,3 +49,4 @@ Every intentional change to artifact/report content, by node. tools/oracle diff 
 ## C5c: spec-derived schemas of the contact / station / command-window / link / relay / provider artifacts
 - Artifacts affected: `schemas/<name>.schema.json` of the C5c batch (see refactor/nodes/C5c.md), the schema bundle, and the `$defs` of parents that embed them (campaign_plan, campaign_repair, candidate_refresh, contact_allocation_report, ...).
 - Change: `model_limits` (and `assumptions` fields compared with the producer) now export `"const"` next to the item enum (DEC-C5c-1). No other schema change; no runtime artifact output changes.
+- Also: `provider_counteroffer_{report,review_summary,import_readiness_summary,plan_impact_summary}` `source` is `"type": "string"` instead of `"object"` (DEC-C5c-3).

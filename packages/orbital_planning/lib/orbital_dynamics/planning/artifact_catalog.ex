@@ -16,6 +16,10 @@ defmodule OrbitalDynamics.Planning.ArtifactCatalog do
       OrbitalDynamics.Communications.ContactFilter.ReportSpec,
       OrbitalDynamics.Communications.DownlinkLinkBudget.Contract,
       OrbitalDynamics.Communications.LinkCapacity.RelayDataPathSummarySpec,
+      OrbitalDynamics.Communications.StationCalendar.ProviderCounterofferImportReadinessSummarySpec,
+      OrbitalDynamics.Communications.StationCalendar.ProviderCounterofferPlanImpactSummarySpec,
+      OrbitalDynamics.Communications.StationCalendar.ProviderCounterofferReportSpec,
+      OrbitalDynamics.Communications.StationCalendar.ProviderCounterofferReviewSummarySpec,
       OrbitalDynamics.ResourceStateTrace.Contract
     ]
   end

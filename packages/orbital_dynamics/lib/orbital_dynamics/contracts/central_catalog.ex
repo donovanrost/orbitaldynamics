@@ -44,7 +44,6 @@ defmodule OrbitalDynamics.Contracts.CentralCatalog do
     OrbitalDynamics.Contracts.OperationalQualityGateRegistryContracts,
     OrbitalDynamics.Contracts.OperationalReadinessRegistryContracts,
     OrbitalDynamics.Contracts.CadenceImportRegistryContracts,
-    OrbitalDynamics.Contracts.ProviderCounterofferRegistryContracts,
     OrbitalDynamics.Contracts.StationReservationHoldRegistryContracts,
     OrbitalDynamics.Contracts.StationReservationRegistryContracts,
     OrbitalDynamics.Contracts.StationCalendarRegistryContracts,
