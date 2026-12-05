@@ -15,3 +15,6 @@ Every intentional change to artifact/report content, by node. tools/oracle diff 
 ## B2: attitude/path validation bundle hash
 - Artifacts affected: `AttitudePathCheck` reports (`source_manifest_sha256`, `verified_file_sha256["export_phases.exs"]`); not in the oracle corpus (oracle shows no diff).
 - Change: `priv/validation/attitude_path_orekit/export_phases.exs` aliases `MissionAnalysis.Motion` instead of `Attitude.Motion`, so its pinned SHA256 and the manifest digest changed.
+## B3a: mission-analysis baseline bundle hash
+- Artifacts affected: `BaselineCheck` reports (`source_manifest_sha256`, `verified_file_sha256["export_inputs.exs"]`); not in the oracle corpus (oracle shows no diff).
+- Change: `priv/validation/mission_analysis_orekit/export_inputs.exs` reads `priv/studies/reference_illumination.json` (the studies moved to priv), so its pinned SHA256 and the manifest digest changed.
