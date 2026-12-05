@@ -28,7 +28,7 @@ defmodule OrbitalDynamics.Timeline.OperationalTimelineReportSpec do
   field :model_limits,
         list_of(enum({OrbitalDynamics.Timeline, :capabilities, [], :known_limits})),
         const: {:source, {OrbitalDynamics.Timeline, :capabilities, [], :known_limits}},
-        const_message: "must match timeline report model limits"
+        const_message: "must match timeline model limits"
 
   field :valid_activity_count, :integer, min: 0
   field :invalid_activity_input_count, :integer, min: 0

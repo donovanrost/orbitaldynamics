@@ -230,7 +230,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.RiskKinds do
       }
     end
 
-    counts = fn fields -> Map.new(fields, &{&1, {:numeric_not_in, [nil, 0.0]}}) end
+    counts = fn fields -> Map.new(fields, &{&1, {:numeric_not_in, [nil, 0, 0.0]}}) end
     maps = fn fields -> Enum.map(fields, &%{&1 => :map}) end
 
     resource_fields =

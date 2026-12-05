@@ -30,9 +30,9 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.ReportSpec do
     required: true
 
   field :station_calendar_report, :map, required: true
-  field :contact_filter_report, :map, required: true
-  field :contact_contention_report, :map, required: true
-  field :contact_contention_resolution_report, :map, required: true
+  field :contact_filter_report, :map, required: true, nullable: true
+  field :contact_contention_report, :map, required: true, nullable: true
+  field :contact_contention_resolution_report, :map, required: true, nullable: true
   field :assumptions, :map, required: true
   field :returned_allocated_contact_count, :integer, min: 0
   field :policy_blocked_allocated_contact_count, :integer, min: 0

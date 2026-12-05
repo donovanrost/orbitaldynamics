@@ -56,6 +56,7 @@ Append entries in the format given in AGENT_GUIDE.md. Fixed in batches after mil
 - Files: packages/orbital_dynamics/test/orbital_dynamics/schema/validation_evidence_contracts_test.exs
 - Status: open (confirmed at M1 on the integration tip: line 173 fails in the full suite; pre-existing relative to C1, probably the same root cause as BUG-E4c-1; recheck after that is fixed)
 - BF-1 update: `schema/validation_evidence_contracts_test.exs` now passes (3/3) after the BUG-E4c-1 pin fix, so it shared that root cause. Status: fixed in BF-1 (by the E4c-1 pin update).
+- BF-2 update: BF-1's pin fix was not the whole story. The remaining failures were the study_checkpoint fixture without observations, the `$`-terminated stable-id pattern and the 155 batch count in the reference fixtures (see BUG-C5g-1). `validation_evidence_contracts_test.exs` passes. Status: fixed in BF-2.
 
 ## BUG-E4c-1: ExternalTruthTest (6) and ValidationTest reference-fixture report fail, unrelated to E4c
 - Node: E4c  | Tags: orbital_dynamics, [test]
@@ -99,6 +100,7 @@ Append entries in the format given in AGENT_GUIDE.md. Fixed in batches after mil
 - Files: packages/orbital_dynamics/schemas/study_manifest.v1.schema.json
 - Status: fixed in BF-1. Regenerated with `mix orbital_dynamics.manifest.schema.export --output schemas/study_manifest.v1.schema.json`. The 25 differing paths are the C2 spec-derived accepted-state definitions (`delta_v_km_s` items/min/maxItems, `epoch`/`metadata`/`provenance` properties and `required`), as predicted. ManifestTest 45/45 pass.
 - Previous status: open (confirmed at M1 on the integration tip, manifest_test.exs:755). Attributed to C2: the study-manifest exporter embeds the accepted-state contracts, whose schemas C2 changed (declared in oracle_expected), but the checked-in `schemas/study_manifest.v1.schema.json` was not regenerated. Fix = regenerate the file.
+- BF-2 update: still passing on the BF-2 tip after the nullable regeneration (`schemas/study_manifest.v1.schema.json` regenerated again).
 
 ## BUG-M1-1: Level5WorkflowTest expected evidence-registry id is stale
 - Node: A1 (suspected) | Tags: orbital_dynamics, [test]
@@ -107,6 +109,7 @@ Append entries in the format given in AGENT_GUIDE.md. Fixed in batches after mil
 - Files: packages/orbital_dynamics/docs/feature_set/level5_workflow.md
 - Status: fixed in BF-1. Evidence: restoring the old `"builder"`/`"trace_builder"` strings (module/function names A1 replaced in `downlink_link_budget.ex` and `resource_state_trace.ex`) reproduced the old registry id `af928b...` exactly, so the registry id change is only A1's identifier substitution (the ids hash those artifacts). Updated `expected_evidence_registry_id` to `bd5089...` in `docs/feature_set/level5_workflow.md` and the downstream V3 `strategy_id` assertion (`ed642b...` -> `1ee170...`, derived from the registry id). Level5WorkflowTest 3/3 pass.
 - Previous status: open
+- BF-2 update: `artifact_contract_count` in `docs/feature_set/level5_workflow.md` 128 -> 129 (C5a's study_checkpoint contract); Level5WorkflowTest 3/3 pass.
 
 ## BUG-M1-2: StrategyRecommendationEligibilityTest legacy digest is stale
 - Node: A1 (suspected; A2/C2 possible) | Tags: orbital_dynamics, [test]
@@ -167,7 +170,7 @@ Append entries in the format given in AGENT_GUIDE.md. Fixed in batches after mil
 - Symptom: the old schema required `issue_type` on `timeline_integrity_issues[]` but producers (ContactIntent via Timeline rows) emit other keys and the old validator never checked it; the spec exposed it in ContactIntentTest.
 - Suspected cause: schema/producer drift. Spec makes `issue_type` optional to keep behaviour; producer or schema should be reconciled.
 - Files: packages/orbital_planning/lib/orbital_dynamics/communications/contact_intent/spec.ex
-- Status: open (unverified at integration; M1 to confirm)
+- Status: fixed in BF-2 (DEC-BF2-2). Rows carry `type` (not `issue_type`); the spec declares `timeline_integrity_issues[].type` (required, timeline vocabulary) and the exported schema follows.
 
 ## BUG-D1-1: campaign layer namespace cycle through campaign_evidence
 - Node: D1  | Tags: orbital_dynamics
@@ -196,7 +199,7 @@ Append entries in the format given in AGENT_GUIDE.md. Fixed in batches after mil
 ## BUG-INT-2: timeline model_limits error message changed
 - Node: C5b (suspected) | Tags: orbital_planning, spec, test
 - Symptom: TimelineTest "preserves out-of-range unit interval activity context..." expects "must match timeline model limits" but gets "must match timeline report model limits". Decide which wording is right, then align the spec and test.
-- Status: open (BF-2)
+- Status: fixed in BF-2. The old validator's wording is "must match timeline model limits" (recorded in the equivalence snapshot); `operational_timeline_report_spec.ex` had the converter default "timeline report model limits". Spec message aligned; the other timeline contracts keep "report" (their old validators used it). TimelineTest passes.
 
 ## BUG-INT-3: embedded contact_allocation_report now requires station_calendar_report
 - Node: C5c / C2 contact_allocation pilot (suspected) | Tags: spec, regression
@@ -206,26 +209,26 @@ Append entries in the format given in AGENT_GUIDE.md. Fixed in batches after mil
 - Node: (pre-existing at the D2b start; confirmed on a scratch copy of the integration tip, 504512e9a) | Tags: orbital_dynamics, [test]
 - Symptom: `freshness_unknown_build_test.exs:9` (`freshness_report.accepted_snapshot_age_s` must be a number: the spec marks it required while the report records `nil` when unknown), `capabilities_test.exs:293` (activity template instantiation: "artifact validation failed safely"), `timeline_test.exs:825` (message "must match timeline report model limits" vs the test's "must match timeline model limits"), `schema/campaign_repair_strategy_contracts_test.exs:9` (`$.planned.cadence_import.schema_contract` must equal "planned_activity.v1"), `campaign_planner/repair_candidate_refresh_source_reports_test.exs:10` and `repair_candidate_refresh_allocation_filter_test.exs` (`$.contact_allocation_report.station_calendar_report` is required). Presumably the C5e/C5f spec migrations; `BUG-PRE-2`'s golden test fails as before.
 - Files: the test files above; `contracts/freshness_report_spec/`, `contracts/candidate_refresh_spec/`
-- Status: open
+- Status: fixed. `freshness_unknown_build_test` (nullable freshness fields, BF-2), `capabilities_test` (BUG-C5f-1), `timeline_test` (BUG-INT-2, BF-2), `campaign_repair_strategy_contracts_test` (BUG-INT-1), the two contact_allocation tests (BUG-INT-3) all pass on the BF-2 tip.
 
 ## BUG-INT-4: specs reject null where the old validators accepted it (systemic)
 - Node: C5 spec conversions (generator / nullability) | Tags: spec, regression
 - Symptom: null is rejected for campaign_plan `assumptions.downlink_rate_mb_s`, candidate_refresh `freshness_report.accepted_snapshot_age_s` (also BUG-D2b-1) and `contact_intents[].approval_status`. The old validators accepted null for these optional or unknown values.
 - Fix: audit every spec with a script. For each field, check whether the old validator snapshot accepted null, and add `nullable: true` where it did. Also check the generator (`schema_to_spec.py`).
-- Status: open (BF-2)
+- Status: fixed in BF-2 (DEC-BF2-1, DEC-BF2-2). Audit: `refactor/scripts/BF2/null_audit_{generate,old}.exs` + `null_audit_compare.py` (old validators from `git archive 5670afaa9^`). 251 fields rejected null where the old validator passed it; 30 were type-checked by the old validator (nullable declared in 25 declarations covering 29 field paths; the 30th, campaign_plan generated_at, was reverted, list in `refactor/scripts/BF2/nullable_fields.tsv`), 221 were not checked at all (left strict). `freshness_report.v1` and the `candidate_refresh` `freshness_report` `{accepted_snapshot_age_s, current_epoch_s, horizon_starts_at_s, horizon_start_offset_s}` are nullable (fixes the BUG-D2b-1 freshness test). `campaign_plan` `assumptions.downlink_rate_mb_s` could not be reproduced (the field is optional and accepts null at all five places it occurs); the plan's `generated_at` was excluded after a schema test pinned it as a string. `contact_intents[].approval_status` was an enum miss, not a null: candidate_refresh admits `not_evaluated` (the old check ran only with a policy decision); the campaign_plan fragment keeps the enum (its old validator enforced it). Root cause: `schema_to_spec.py` took nullability only from the old exported schema; it now takes `--nullable` (the audit list). Coverage limit: only fields present in `study_results/` base artifacts are audited.
 
 ## BUG-INT-5: summary producers omit empty id lists that specs now require
 - Node: C5c2 (link_capacity_summary), possibly others | Tags: spec, regression
 - Symptom: a link_capacity_summary with no selected contacts fails validation, because the producer omits the empty list and the spec marks it required.
 - Fix: make the producer emit `[]`, or make the field optional to match the old validator. Audit the other summaries for the same pattern.
-- Status: open (BF-2)
+- Status: fixed in BF-2 (DEC-BF2-3). The old registry and validator required `contact_ids` / `selected_contact_ids` too (the old validator failed on the same summary): the producer (`link_capacity/summary.ex`) dropped the empty lists; it now emits `[]`. Regression test `test/orbital_dynamics/link_capacity_summary_empty_ids_test.exs`. Other summaries: registry-required lists equal the spec-required lists for every contract but `candidate_activity` (checked), and `empty_list_to_nil` only feeds lists the specs declare optional.
 ## BUG-C5g-1: orbital_dynamics tests that fail for reasons outside C5g
 - Observed while running the C5g test set (`artifact_spec`, `schema`, `schema_export`, cadence import, operator review, operational readiness, timeline feedback, golden, study result tests): 
   - `GoldenArtifactTest` "checked-in campaign plan matches the deterministic study run path" (known: BUG-E5-1 / BUG-PRE-2).
   - `Mix.Tasks.OrbitalDynamics.Schema.LintTest` "checked-in study_results schema validation batch report is fresh": `study_results/study_checkpoint_v1.json` is missing from the checked-in `schema_validation_batch_report_v1.json` (155 vs 156 files).
   - `ValidationEvidenceContractsTest` "validates reference fixture reports" and "validates standalone validation evidence fixtures": checked-in `study_results/validation_reference_fixtures.json` has 210 fixtures, the code has 211 (BUG-C1-1 family).
   - `CampaignRepairStrategyContractsTest` "validates standalone repair and strategy decision contracts": `plan_delta.v1` rejects `$.planned.cadence_import.schema_contract` ("must equal planned_activity.v1"); `CampaignRepairSourceContactIntentHandoffContractsTest` (setup_all): `candidate_refresh.v1` rejects `$.contact_intents[1].approval_status` (enum). Both are C5e specs (`PlanDeltaSpec`, `CandidateRefreshSpec`), not touched by C5g.
-- Status: open; not caused by C5g (none involves a C5g contract). Not skipped or weakened.
+- Status: fixed in BF-2 apart from the golden test (BUG-E5-1 / BUG-PRE-2 / BUG-A1-1, out of scope). `schema_validation_batch_report_v1.json` regenerated (156 files); `validation_reference_fixtures.json` regenerated (211 fixtures, contract count 129) with the pin in `validation_test.exs` 210 -> 211; the `study_checkpoint` fixture had no observations in the test support (added `study_checkpoint_fixture_observations`); the `manifest_field_reference` fixture expected the pre-C5g `$`-terminated stable-id pattern (checked-in artifact and code carry `(?![\s\S])`); the `schema_validation_batch_report` fixture counts 155 -> 156; `validation_test` asserted the outer `$.status` message together with a nested one, but the spec skips a contract's semantic checks while nested reports are invalid, so the test now asserts both cases separately; `plan_delta` / `candidate_refresh` items fixed earlier (BUG-INT-1) and in BF-2 (`approval_status`). Level5WorkflowTest: `artifact_contract_count` 128 -> 129 in `docs/feature_set/level5_workflow.md`.
 ## BUG-D2c-1: provider counteroffer replay names the wrong `source` for a candidate source summary
 - Node: D2c | Tags: orbital_dynamics, [oracle]
 - Symptom: `candidate_refresh.provider_counteroffer_replay_summary` of a refresh with a candidate source summary has `source` `...request_source_report_summary.timeline_activity_state` instead of `...provider_counteroffer_report`; asserted by `campaign_planner/strategy_provider_counteroffer_source_report_test.exs:151`.
@@ -239,7 +242,7 @@ Append entries in the format given in AGENT_GUIDE.md. Fixed in batches after mil
 - Symptom: `RiskKinds` kinds `operational_readiness`, `import_readiness`, `resource_availability`, `validation_refresh` treat a risk whose count field (`import_readiness_row_count`, `schema_validation_row_count`, `resource_availability_pressure_count`, ...) is the integer `0` as carrying the pressure of that specialised gate: the old code compared `numeric_or_nil(0) not in [nil, 0.0]` and `0 !== 0.0`.
 - Suspected cause: a local `numeric_or_nil` that kept integers while the comparison list holds floats. Kept as `{:numeric_not_in, [nil, 0.0]}` (the `Match` matcher documents it) so the oracle stays identical; fixing it moves risks between the readiness, import, training, schema and resource kinds, which changes score terms.
 - Files: `campaign_evidence/families/risk_kinds.ex`, `orbital_lineage/lib/orbital/lineage/match.ex`
-- Status: open
+- Status: fixed in BF-2: `{:numeric_not_in, [nil, 0, 0.0]}` in `risk_kinds.ex` (a zero count of either kind is no pressure); `Match` doc updated. See the node report for the oracle result.
 ## BUG-C5f-1: activity template instantiation validated against a deleted `ActivityTemplateCatalog.Contract` (fixed)
 - Node: C5f (found), introduced by C5b | Tags: orbital_planning, [test]
 - Symptom: `capabilities_test.exs:293` ("artifact validation failed safely"); also listed in BUG-D2b-1.

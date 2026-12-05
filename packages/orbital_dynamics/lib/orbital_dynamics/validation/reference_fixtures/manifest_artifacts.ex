@@ -33,7 +33,7 @@ defmodule OrbitalDynamics.Validation.ReferenceFixtures.ManifestArtifacts do
         "semantic_invariant_count" => 3,
         "first_field_path" => "$.campaign",
         "last_field_path" => "$.sun_direction.[]",
-        "stable_id_pattern" => "^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
+        "stable_id_pattern" => "^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\\s\\S])"
       },
       "tolerances" => %{
         "schema_version" => 0,

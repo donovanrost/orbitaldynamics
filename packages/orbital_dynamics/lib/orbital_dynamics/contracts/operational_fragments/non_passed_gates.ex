@@ -4,16 +4,19 @@ defmodule OrbitalDynamics.Contracts.OperationalFragments.NonPassedGates do
   use Orbital.Artifact.Spec, fragment: true
 
   field :id, enum({OrbitalDynamics.OperationalReadiness, :capabilities, [], :gates}),
-    required: true
+    required: true,
+    nullable: true
 
   field :status, enum({OrbitalDynamics.OperationalReadiness, :capabilities, [], :gate_statuses}),
-    required: true
+    required: true,
+    nullable: true
 
   field :classification,
         enum({OrbitalDynamics.OperationalReadiness, :capabilities, [], :import_classifications}),
-        required: true
+        required: true,
+        nullable: true
 
-  field :reason, :string, required: true
+  field :reason, :string, required: true, nullable: true
 
   field :analysis_mode,
         enum({OrbitalDynamics.OperationalReadiness, :capabilities, [], :analysis_modes})

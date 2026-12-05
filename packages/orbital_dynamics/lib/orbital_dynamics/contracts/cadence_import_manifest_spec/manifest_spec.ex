@@ -18,7 +18,8 @@ defmodule OrbitalDynamics.CadenceImport.ManifestSpec do
 
   field :source_artifact_type,
         enum({OrbitalDynamics.CadenceImport, :capabilities, [], :supported_sources}),
-        required: true
+        required: true,
+        nullable: true
 
   field :source_artifact_id, :stable_id, required: true
   field :row_count, :integer, required: true, min: 0

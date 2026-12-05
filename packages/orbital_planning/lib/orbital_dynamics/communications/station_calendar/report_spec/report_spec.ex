@@ -19,7 +19,7 @@ defmodule OrbitalDynamics.Communications.StationCalendar.ReportSpec do
         ),
         required: true
 
-  field :assumptions, :map, required: true
+  field :assumptions, :map, required: true, nullable: true
   field :affected_duration_s, :number
 
   field :calendar_entry_trust_boundary_status_counts, map_of(integer(min: 0)),

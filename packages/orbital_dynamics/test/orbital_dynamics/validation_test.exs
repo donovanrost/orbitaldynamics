@@ -142,7 +142,7 @@ defmodule OrbitalDynamics.ValidationTest do
 
     expected_fixture_count = map_size(Validation.reference_fixtures())
 
-    assert expected_fixture_count == 210
+    assert expected_fixture_count == 211
 
     assert %{
              "schema_contract" => "validation_reference_fixture_report.v1",
@@ -192,8 +192,21 @@ defmodule OrbitalDynamics.ValidationTest do
     assert {:error, inconsistent_status_errors} =
              OrbitalDynamics.Schema.validate_artifact(inconsistent_status_report)
 
+    # The spec runs a contract's own semantic checks only once its nested reports are valid
+    # (the old validator reported both); the nested report is the one that is wrong here.
     assert Enum.any?(
              inconsistent_status_errors["errors"],
+             &(&1["path"] == "$.reports[0].status" and
+                 &1["message"] == "must equal nested check statuses")
+           )
+
+    inconsistent_rollup_report = Map.put(report, "status", "fail")
+
+    assert {:error, inconsistent_rollup_errors} =
+             OrbitalDynamics.Schema.validate_artifact(inconsistent_rollup_report)
+
+    assert Enum.any?(
+             inconsistent_rollup_errors["errors"],
              &(&1["path"] == "$.status" and
                  &1["message"] == "must equal nested report statuses")
            )

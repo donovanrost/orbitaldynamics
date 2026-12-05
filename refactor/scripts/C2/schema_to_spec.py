@@ -4,7 +4,12 @@
     python3 -I refactor/scripts/C2/schema_to_spec.py \
         --contract contract.json --schema schemas/NAME.schema.json \
         --module OrbitalDynamics.Foo.BarSpec --out lib/orbital_dynamics/foo/bar_spec \
-        [--split 150]
+        [--split 150] [--nullable null_audit.tsv]
+
+`--nullable` (BUG-INT-4): the schemas only say a field may be null when the OLD schema did, but
+many old validators accepted null for fields whose schema type was plain (`expect_optional_*`
+helpers). `refactor/scripts/BF2/null_audit_compare.py` lists such fields as `contract<TAB>$.path`
+lines; fields on a listed path get `nullable: true`.
 
 `contract.json` is the legacy registry entry (see dump_contract.exs): it supplies the
 required/optional field ORDER, family, version and nested_contracts. The schema supplies
@@ -159,7 +164,11 @@ def fallback(schema, opts):
     return ":json_term", opts, None, None, dict(schema)
 
 
-def build_fields(obj, order=None):
+NULLABLE = set()   # {(contract, "$.a.b[0].c")}, from --nullable
+CONTRACT = [None]
+
+
+def build_fields(obj, order=None, path="$"):
     props = obj.get("properties", {})
     req = obj.get("required", [])
     names = list(req) + [n for n in (order or sorted(props)) if n not in req]
@@ -171,9 +180,13 @@ def build_fields(obj, order=None):
         expr, opts, children, wrap, extra = convert_type(props[n], n)
         f.expr, f.opts, f.wrap, f.extra = expr, list(opts), wrap, extra
         if n in req: f.opts.insert(0, ("required", "true"))
+        here = "%s.%s" % (path, n)
+        if (CONTRACT[0], here) in NULLABLE and ("nullable", "true") not in f.opts:
+            f.opts.append(("nullable", "true"))
         if children is not None:
             obj, kws, closed = children
-            f.children = ObjectDesc(build_fields(obj), kws, closed)
+            sub = here + ("[0]" if wrap == "list" else "")
+            f.children = ObjectDesc(build_fields(obj, None, sub), kws, closed)
         fields.append(f)
     return fields
 
@@ -256,8 +269,14 @@ def main():
     ap.add_argument("--contract", required=True); ap.add_argument("--schema", required=True)
     ap.add_argument("--module", required=True); ap.add_argument("--out", required=True)
     ap.add_argument("--catalog"); ap.add_argument("--split", type=int, default=150)
+    ap.add_argument("--nullable")
     a = ap.parse_args()
     contract = json.load(open(a.contract)); schema = json.load(open(a.schema))
+    CONTRACT[0] = contract["schema_contract"]
+    if a.nullable:
+        for line in open(a.nullable):
+            parts = line.rstrip("\n").split("\t")
+            if len(parts) >= 2 and not line.startswith("#"): NULLABLE.add((parts[0], parts[1]))
     order = list(contract["required_fields"]) + list(contract.get("optional_fields", []))
     root_schema = {"properties": schema["properties"], "required": schema.get("required", [])}
     fields = build_fields(root_schema, order)

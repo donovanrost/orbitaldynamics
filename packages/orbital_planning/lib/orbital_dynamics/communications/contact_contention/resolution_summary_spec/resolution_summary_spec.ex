@@ -58,7 +58,8 @@ defmodule OrbitalDynamics.Communications.ContactContention.ResolutionSummarySpec
   field :review_contact_ids_by_action, map_of(list_of(:stable_id)), required: true
 
   field :capacity_pack_required_capacity_fraction_by_status, map_of(number(min: 0.0)),
-    required: true
+    required: true,
+    nullable: true
 
   field :required_capacity_fraction_source_counts, map_of(integer(min: 0)), required: true
 

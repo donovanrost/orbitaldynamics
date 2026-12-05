@@ -24,8 +24,15 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateRefreshSpec.ContactIntents d
   field :approval_rule_matches,
         list_of(nested(OrbitalDynamics.CandidateRefresh.CandidateRefreshSpec.ApprovalRuleMatches))
 
+  # Passive intents (no policy decision) carry "not_evaluated"; the old validator only checked the
+  # three policy classifications when a policy decision was present (BUG-INT-4).
   field :approval_status,
-        enum(["auto_approvable", "operator_review_required", "blocked_by_policy"])
+        enum([
+          "auto_approvable",
+          "operator_review_required",
+          "blocked_by_policy",
+          "not_evaluated"
+        ])
 
   field :cadence_import, :map, schema: %{"additionalProperties" => true}
   field :capacity_fraction, :number, min: 0.0, max: 1.0

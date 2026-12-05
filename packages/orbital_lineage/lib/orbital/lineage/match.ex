@@ -17,7 +17,7 @@ defmodule Orbital.Lineage.Match do
   with a `nil` value), `:map` (the value is a map), `{:contains, text}` (a binary containing `text`),
   `{:member, value}` (the value, wrapped in a list, contains `value`), `{:any_prefix, prefix}` (any element of the value, as a string, starts with `prefix`),
   `{:numeric_not_in, values}` (the value read as a number, `nil` when unreadable, is not among `values`;
-  integers stay integers, so `0` is not `0.0`).
+  integers stay integers, so list both `0` and `0.0` to exclude zero).
   """
 
   @type spec :: map() | [spec()] | tuple()

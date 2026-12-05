@@ -141,7 +141,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationSpec do
     field :target_id, :stable_id
   end
 
-  field :risks_remaining, list_of(:object), required: true do
+  field :risks_remaining, list_of(:object), required: true, nullable: true do
     field :type, :string, required: true
     field :severity, :string, required: true
     field :reason, :string, required: true
