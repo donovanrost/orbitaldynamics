@@ -58,6 +58,16 @@ defmodule OrbitalDynamics.ArtifactSpec.CampaignEquivalenceTest do
   defp allow("constraint_report.v1"),
     do: [{:missing_in_new, ~r/model_limits/} | @allow]
 
+  # Fields the spec relaxed to what the producers emit (DEC-C5f-3) have fewer corpus labels than
+  # the snapshot: required drops, enum/type/pattern mutations of the relaxed fields.
+
+  defp allow(name) when name in ["campaign_repair.v2", "campaign_strategy.v3"],
+    do: [
+      {:missing_in_new,
+       ~r/source_candidate_activities\[0\]\.(score|score_terms|source_window_id|source_window)|requirement_type|station_calendar_pressure|contact_intent_pressure_statuses|source_candidate_refresh_model_limits|preconditions|provider_counteroffer_negotiation_state|required_observations|risk_indicators|trust_boundaries|label|derived_source/}
+      | @allow
+    ]
+
   defp allow(_name), do: @allow
 
   @specs [
