@@ -191,7 +191,7 @@ Append entries in the format given in AGENT_GUIDE.md. Fixed in batches after mil
 - Node: found by the orchestrator after the C5 merges (suspect C5b planned_activity spec, or C5e plan_delta spec nesting) | Tags: orbital_dynamics, spec, test
 - Symptom: CampaignRepairStrategyContractsTest "validates standalone repair and strategy decision contracts" fails. The schema_contract const check looks applied to the wrong nested contract.
 - Files: plan_delta / planned_activity specs; test/orbital_dynamics/schema/campaign_repair_strategy_contracts_test.exs
-- Status: open (BF-2)
+- Status: fixed in C5f (DEC-C5f-3): the converter copied a schema-only `const "planned_activity.v1"` on `cadence_import.schema_contract` into every spec embedding a planned activity; real contact activities carry `proposed_contact.v1` there. Constant removed from all five specs.
 
 ## BUG-INT-2: timeline model_limits error message changed
 - Node: C5b (suspected) | Tags: orbital_planning, spec, test
@@ -240,3 +240,9 @@ Append entries in the format given in AGENT_GUIDE.md. Fixed in batches after mil
 - Suspected cause: a local `numeric_or_nil` that kept integers while the comparison list holds floats. Kept as `{:numeric_not_in, [nil, 0.0]}` (the `Match` matcher documents it) so the oracle stays identical; fixing it moves risks between the readiness, import, training, schema and resource kinds, which changes score terms.
 - Files: `campaign_evidence/families/risk_kinds.ex`, `orbital_lineage/lib/orbital/lineage/match.ex`
 - Status: open
+## BUG-C5f-1: activity template instantiation validated against a deleted `ActivityTemplateCatalog.Contract` (fixed)
+- Node: C5f (found), introduced by C5b | Tags: orbital_planning, [test]
+- Symptom: `capabilities_test.exs:293` ("artifact validation failed safely"); also listed in BUG-D2b-1.
+- Cause: `resolve_activity_template/1` still called `ArtifactContract.validate(template, __MODULE__.Contract)` after C5b deleted that module; the rescue in `Contract.run/4` hid the `UndefinedFunctionError`.
+- Fix: validate through `ActivityTemplateCatalog.TemplateSpec.validate/1` (`packages/orbital_planning/lib/orbital_dynamics/activity_template_catalog.ex`).
+- Status: fixed

@@ -11,7 +11,6 @@ defmodule OrbitalDynamics.Contracts.DecisionSupportValidation do
 
   @ranking_comparison_report "ranking_comparison_report.v1"
   @pareto_frontier_report "pareto_frontier_report.v1"
-  @optimizer_contract "optimizer_contract.v1"
   @maneuver_recommendation "maneuver_recommendation.v1"
   @maneuver_review_report "maneuver_review_report.v1"
 
@@ -89,16 +88,9 @@ defmodule OrbitalDynamics.Contracts.DecisionSupportValidation do
   def validate_pareto_frontier_report(issues, path, report),
     do: Orbital.Artifact.Catalog.validate_embedded(issues, path, @pareto_frontier_report, report)
 
-  def validate_optimizer_contract(issues, path, contract) do
-    issues
-    |> require_registered_fields(
-      path,
-      contract,
-      OrbitalDynamics.Contracts.OptimizationRegistryContracts,
-      @optimizer_contract
-    )
-    |> OrbitalDynamics.Contracts.OptimizerContractContracts.validate(path, contract)
-  end
+  def validate_optimizer_contract(issues, path, contract),
+    do:
+      Orbital.Artifact.Catalog.validate_embedded(issues, path, "optimizer_contract.v1", contract)
 
   def validate_optional_ranking_comparison_report(issues, report),
     do:

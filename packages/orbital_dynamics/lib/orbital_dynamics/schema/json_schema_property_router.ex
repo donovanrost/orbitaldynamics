@@ -7,8 +7,7 @@ defmodule OrbitalDynamics.Schema.JsonSchemaPropertyRouter do
     FilterResourcePropertyRouter,
     ReferencePolicyPropertyRouter,
     StrategyPlanningPropertyRouter,
-    TimelineReportPropertyRouter,
-    ValidationPropertyRouter
+    TimelineReportPropertyRouter
   }
 
   import OrbitalDynamics.Schema.JsonSchemaPropertySupport,
@@ -60,22 +59,6 @@ defmodule OrbitalDynamics.Schema.JsonSchemaPropertyRouter do
     )
   end
 
-  def property(field, "campaign_plan_search_trace.v1", _contract, context) do
-    OrbitalDynamics.Schema.CampaignPlanSearchTraceJsonSchema.property_from_context(field, context)
-  end
-
-  def property(field, "campaign_repair.v2" = contract_name, contract, context) do
-    CampaignArtifactPropertyRouter.property(
-      field,
-      contract_name,
-      contract,
-      context,
-      fn property_field, property_contract_name, property_contract ->
-        property(property_field, property_contract_name, property_contract, context)
-      end
-    )
-  end
-
   def property(field, "timeline_integrity_report.v1" = contract_name, contract, context) do
     TimelineReportPropertyRouter.property(field, contract_name, contract, context)
   end
@@ -114,19 +97,6 @@ defmodule OrbitalDynamics.Schema.JsonSchemaPropertyRouter do
 
   def property(field, "approval_requirement.v1" = contract_name, contract, context) do
     ReferencePolicyPropertyRouter.property(field, contract_name, contract, context)
-  end
-
-  def property(field, contract_name, contract, context)
-      when contract_name in ["campaign_request_lint.v1"] do
-    ValidationPropertyRouter.property(field, contract_name, contract, context)
-  end
-
-  def property(field, "strategy_branch.v1" = contract_name, contract, context) do
-    StrategyPlanningPropertyRouter.property(field, contract_name, contract, context)
-  end
-
-  def property(field, "optimizer_contract.v1" = contract_name, contract, context) do
-    StrategyPlanningPropertyRouter.property(field, contract_name, contract, context)
   end
 
   def property(field, "maneuver_recommendation.v1" = contract_name, contract, context) do
@@ -173,45 +143,8 @@ defmodule OrbitalDynamics.Schema.JsonSchemaPropertyRouter do
     FilterResourcePropertyRouter.property(field, contract_name, contract, context)
   end
 
-  def property(field, contract_name, contract, context)
-      when contract_name in ["objective_satisfaction_report.v1", "objective_tradeoff_report.v1"] do
-    StrategyPlanningPropertyRouter.property(field, contract_name, contract, context)
-  end
-
-  def property(field, "score_term_report.v1" = contract_name, contract, context) do
-    StrategyPlanningPropertyRouter.property(field, contract_name, contract, context)
-  end
-
-  def property(field, "constraint_report.v1" = contract_name, contract, context) do
-    StrategyPlanningPropertyRouter.property(field, contract_name, contract, context)
-  end
-
-  def property(field, contract_name, contract, context)
-      when contract_name in ["quality_gate_report.v1"] do
-    OrbitalDynamics.Schema.OperationalPropertyRouter.property(
-      field,
-      contract_name,
-      contract,
-      context
-    )
-  end
-
   def property(field, "maneuver_review_report.v1" = contract_name, contract, context) do
     StrategyPlanningPropertyRouter.property(field, contract_name, contract, context)
-  end
-
-  def property(field, "branch_comparison_report.v1" = contract_name, contract, context) do
-    StrategyPlanningPropertyRouter.property(field, contract_name, contract, context)
-  end
-
-  def property(field, "campaign_strategy.v3" = contract_name, contract, context) do
-    StrategyPlanningPropertyRouter.property(
-      field,
-      contract_name,
-      contract,
-      context,
-      fn embedded_contract_name -> embedded(embedded_contract_name, context) end
-    )
   end
 
   def property(field, "planned_activity.v1", contract, context) do

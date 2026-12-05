@@ -2,7 +2,6 @@ defmodule OrbitalDynamics.Contracts.LintContracts do
   @moduledoc false
 
   import Orbital.Artifact.CollectionValidation, only: [validate_rows: 4]
-  import Orbital.Artifact.StableIdValidation, only: [validate_stable_ids: 4]
 
   import Orbital.Artifact.PrimitiveValidation,
     only: [
@@ -16,32 +15,10 @@ defmodule OrbitalDynamics.Contracts.LintContracts do
       validate_string_list_items: 4
     ]
 
-  alias OrbitalDynamics.Contracts.ValidationDiagnosticContracts
-
-  @sha256_regex ~r/\A[0-9a-f]{64}\z/
-
+  # Cross-field checks only; types, required fields, enums, constants and the SHA-256 patterns
+  # are derived by `OrbitalDynamics.CampaignPlanner.RequestLintSpec`.
   def validate_campaign_request(issues, path, report) do
     issues
-    |> expect_equal(path, report, "schema_contract", "campaign_request_lint.v1")
-    |> expect_equal(path, report, "validation_mode", "campaign_request_lint")
-    |> expect_equal(
-      path,
-      report,
-      "semantic_validator",
-      "campaign_planner.request_validation_report"
-    )
-    |> expect_type(path, report, "lint_task", :binary)
-    |> expect_one_of(path, report, "type", ["repair", "strategy"])
-    |> expect_one_of(path, report, "status", ["pass", "fail"])
-    |> expect_type(path, report, "error_count", :integer)
-    |> expect_type(path, report, "errors", :list)
-    |> expect_type(path, report, "request", :map)
-    |> expect_optional_type(path, report, "source_plan", :map)
-    |> validate_rows(
-      path <> ".errors",
-      Map.get(report, "errors", []),
-      &ValidationDiagnosticContracts.validate_issue/3
-    )
     |> expect_field_equals(
       path,
       report,
@@ -49,14 +26,6 @@ defmodule OrbitalDynamics.Contracts.LintContracts do
       length(Map.get(report, "errors", []))
     )
     |> validate_campaign_request_status(path, report)
-    |> validate_campaign_request_ref(
-      path <> ".request",
-      Map.get(report, "request", %{})
-    )
-    |> validate_campaign_source_plan_ref(
-      path <> ".source_plan",
-      Map.get(report, "source_plan")
-    )
   end
 
   def validate_study_manifest(issues, path, report) do
@@ -140,53 +109,6 @@ defmodule OrbitalDynamics.Contracts.LintContracts do
         )
 
       _count ->
-        issues
-    end
-  end
-
-  defp validate_campaign_request_ref(issues, path, request) do
-    issues
-    |> require_fields(path, request, ["path", "sha256"])
-    |> expect_type(path, request, "path", :binary)
-    |> expect_type(path, request, "sha256", :binary)
-    |> validate_sha256_field(path, request, "sha256")
-  end
-
-  defp validate_campaign_source_plan_ref(issues, _path, nil), do: issues
-
-  defp validate_campaign_source_plan_ref(issues, path, source_plan)
-       when is_map(source_plan) do
-    issues
-    |> require_fields(path, source_plan, [
-      "schema_contract",
-      "status",
-      "path",
-      "sha256"
-    ])
-    |> expect_one_of(path, source_plan, "status", ["pass", "fail"])
-    |> expect_type(path, source_plan, "schema_contract", :binary)
-    |> expect_type(path, source_plan, "path", :binary)
-    |> expect_type(path, source_plan, "sha256", :binary)
-    |> validate_sha256_field(path, source_plan, "sha256")
-    |> validate_stable_ids(path, source_plan, ["plan_id"])
-  end
-
-  defp validate_campaign_source_plan_ref(issues, path, _source_plan),
-    do: [error(path, "must be an object") | issues]
-
-  defp validate_sha256_field(issues, path, map, field) do
-    case Map.get(map, field) do
-      value when is_binary(value) ->
-        if Regex.match?(@sha256_regex, value) do
-          issues
-        else
-          [
-            error("#{path}.#{field}", "must be a lowercase SHA-256 hex digest")
-            | issues
-          ]
-        end
-
-      _value ->
         issues
     end
   end

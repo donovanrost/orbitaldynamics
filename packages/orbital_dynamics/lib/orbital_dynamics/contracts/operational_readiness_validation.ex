@@ -342,9 +342,6 @@ defmodule OrbitalDynamics.Contracts.OperationalReadinessValidation do
        ),
        do: validate_operational_quality_gate_import_readiness_summary(issues, path, artifact)
 
-  defp validate_artifact_contract(issues, path, artifact, "quality_gate_report.v1"),
-    do: validate_quality_gate_report(issues, path, artifact)
-
   defp required_fields(contract_name) do
     {:ok, _module, contract} = Orbital.Artifact.Catalog.fetch(contract_name)
     Map.fetch!(contract, "required_fields")

@@ -16,7 +16,7 @@ defmodule OrbitalDynamics.Timeline.ActivityStateSpec.PlannedActivity do
   field :cadence_import, :object do
     field :activity_type, :string
     field :external_id, :stable_id
-    field :schema_contract, :string, const: "planned_activity.v1"
+    field :schema_contract, :string
   end
 
   field :carrier_lock, :boolean

@@ -19,7 +19,7 @@ defmodule OrbitalDynamics.CampaignPlanner.PlanDeltaSpec.Planned do
   field :cadence_import, :object do
     field :external_id, :stable_id, required: true
     field :activity_type, :string, required: true
-    field :schema_contract, :string, const: "planned_activity.v1"
+    field :schema_contract, :string
   end
 
   field :carrier_lock, :boolean

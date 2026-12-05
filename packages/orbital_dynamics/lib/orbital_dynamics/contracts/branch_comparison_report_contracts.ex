@@ -7,77 +7,18 @@ defmodule OrbitalDynamics.Contracts.BranchComparisonReportContracts do
     only: [validate_rows: 4]
 
   import Orbital.Artifact.PrimitiveValidation,
-    only: [
-      error: 2,
-      expect_equal: 5,
-      expect_field_equals: 6,
-      expect_non_negative_integer: 4,
-      expect_optional_type: 5,
-      expect_type: 5,
-      validate_string_list_items: 4
-    ]
+    only: [error: 2, expect_field_equals: 6]
 
-  import Orbital.Artifact.StableIdValidation,
-    only: [
-      validate_optional_stable_id_list: 4,
-      validate_optional_stable_ids: 4
-    ]
-
-  def validate(issues, path, report) do
-    {issues, report} =
-      Orbital.Artifact.CollectionValidation.sanitize_list_field(
-        issues,
-        path,
-        report,
-        "rows"
-      )
-
+  # Cross-field checks only; types, required fields, constants, stable IDs and the model limits
+  # are derived by `OrbitalDynamics.CampaignPlanner.BranchComparisonReportSpec`.
+  def validate_semantics(issues, path, report) do
     issues
-    |> expect_equal(path, report, "schema_contract", "branch_comparison_report.v1")
-    |> expect_equal(
-      path,
-      report,
-      "model",
-      "deterministic_strategy_branch_score_comparison"
-    )
-    |> expect_equal(path, report, "source", "campaign_strategy.branches")
-    |> expect_non_negative_integer(path, report, "branch_count")
-    |> validate_optional_stable_ids(path, report, ["recommended_branch_id"])
-    |> expect_optional_type(path, report, "recommendation_eligibility_mode", :binary)
-    |> expect_optional_type(path, report, "recommendation_status", :binary)
-    |> expect_optional_type(path, report, "eligible_ranked_branch_ids", :list)
-    |> validate_optional_stable_id_list(path, report, "eligible_ranked_branch_ids")
-    |> expect_optional_type(path, report, "model_limits", :list)
-    |> validate_string_list_items(path, report, "model_limits")
-    |> validate_model_limits(path, report)
-    |> expect_type(path, report, "rows", :list)
-    |> expect_type(path, report, "assumptions", :map)
     |> validate_counts(path, report)
     |> validate_rows(
       path <> ".rows",
       Map.get(report, "rows", []),
       &BranchComparisonRowContracts.validate_row/3
     )
-  end
-
-  defp validate_model_limits(issues, path, report) do
-    case Map.get(report, "model_limits") do
-      nil ->
-        issues
-
-      limits when is_list(limits) ->
-        if limits == OrbitalDynamics.CampaignPlanner.branch_comparison_model_limits() do
-          issues
-        else
-          [
-            error(path <> ".model_limits", "must match branch comparison model limits")
-            | issues
-          ]
-        end
-
-      _limits ->
-        issues
-    end
   end
 
   defp validate_counts(issues, path, report) do

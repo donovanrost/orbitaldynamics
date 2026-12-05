@@ -11,8 +11,19 @@ defmodule OrbitalDynamics.Contracts.CentralCatalog do
   @behaviour Orbital.Artifact.Catalog
 
   @modules [
-    OrbitalDynamics.Contracts.CampaignRegistryContracts,
     OrbitalDynamics.Contracts.CampaignPlanSpec,
+    OrbitalDynamics.CampaignPlanner.BranchComparisonReportSpec,
+    OrbitalDynamics.CampaignPlanner.CampaignRepairSpec,
+    OrbitalDynamics.CampaignPlanner.CampaignStrategySpec,
+    OrbitalDynamics.CampaignPlanner.ConstraintReportSpec,
+    OrbitalDynamics.CampaignPlanner.ObjectiveSatisfactionReportSpec,
+    OrbitalDynamics.CampaignPlanner.ObjectiveTradeoffReportSpec,
+    OrbitalDynamics.CampaignPlanner.OptimizerContractSpec,
+    OrbitalDynamics.CampaignPlanner.PlanSearchTraceSpec,
+    OrbitalDynamics.CampaignPlanner.QualityGateReportSpec,
+    OrbitalDynamics.CampaignPlanner.RequestLintSpec,
+    OrbitalDynamics.CampaignPlanner.ScoreTermReportSpec,
+    OrbitalDynamics.CampaignPlanner.StrategyBranchSpec,
     OrbitalDynamics.CandidateRefresh.CandidateActivitySpec,
     OrbitalDynamics.CandidateRefresh.CandidateDiffReportSpec,
     OrbitalDynamics.CandidateRefresh.CandidateDiffRowSpec,
@@ -42,11 +53,7 @@ defmodule OrbitalDynamics.Contracts.CentralCatalog do
     OrbitalDynamics.CandidateRefresh.RefreshedWindowSpec,
     OrbitalDynamics.CandidateRefresh.RemainingHorizonSpec,
     OrbitalDynamics.CandidateRefresh.SourceWindowLineageSpec,
-    OrbitalDynamics.Contracts.LintRegistryContracts,
-    OrbitalDynamics.Contracts.OptimizationRegistryContracts,
-    OrbitalDynamics.Contracts.ObjectiveAnalysisRegistryContracts,
     OrbitalDynamics.Contracts.ApprovalPolicyRegistryContracts,
-    OrbitalDynamics.Contracts.QualityGateRegistryContracts,
     OrbitalDynamics.CampaignPlanner.ProposedContactSpec
   ]
 

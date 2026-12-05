@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Contracts.SchemaOperationsValidation do
   @moduledoc false
 
-  import Orbital.Artifact.PrimitiveValidation, only: [error: 2, require_fields: 4]
+  import Orbital.Artifact.PrimitiveValidation, only: [error: 2]
 
   alias Orbital.Artifact.Catalog
 
@@ -22,19 +22,4 @@ defmodule OrbitalDynamics.Contracts.SchemaOperationsValidation do
 
   def validate_optional_schema_validation_batch_report(issues, path, _report),
     do: [error(path, "must be an object") | issues]
-
-  def validate(issues, path, artifact, contract_name) do
-    issues
-    |> require_fields(path, artifact, required_fields(contract_name))
-    |> validate_artifact(path, artifact, contract_name)
-  end
-
-  defp validate_artifact(issues, path, artifact, "campaign_request_lint.v1"),
-    do: OrbitalDynamics.Contracts.LintContracts.validate_campaign_request(issues, path, artifact)
-
-  defp required_fields(contract_name) do
-    OrbitalDynamics.Contracts.LintRegistryContracts.contracts()
-    |> Orbital.Artifact.ContractRegistry.fetch!(contract_name)
-    |> Map.fetch!("required_fields")
-  end
 end

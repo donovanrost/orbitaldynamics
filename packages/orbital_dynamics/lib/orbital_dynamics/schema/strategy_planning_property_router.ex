@@ -4,35 +4,6 @@ defmodule OrbitalDynamics.Schema.StrategyPlanningPropertyRouter do
   import OrbitalDynamics.Schema.JsonSchemaPropertySupport,
     only: [context_value: 2, fallback: 4, provider: 3]
 
-  def property(field, "strategy_branch.v1" = contract_name, contract, context) do
-    OrbitalDynamics.Schema.StrategyArtifactPropertyDispatch.branch(
-      field,
-      contract_name,
-      contract,
-      fn arg1, arg2, arg3 -> fallback(arg1, arg2, arg3, context) end,
-      {context_value(context, :stable_id_pattern),
-       fn -> provider(context, :strategy_branch_event_json_schema, []) end,
-       fn ->
-         OrbitalDynamics.Schema.StrategyBranchJsonSchema.risk(
-           context_value(context, :stable_id_pattern),
-           provider(context, :scoped_downlink_context_json_schema_properties, [])
-         )
-       end, fn -> provider(context, :approval_requirement_json_schema, []) end,
-       &OrbitalDynamics.Contracts.CommonJsonSchema.numeric_map/0,
-       fn -> provider(context, :policy_decision_json_schema, []) end}
-    )
-  end
-
-  def property(field, "optimizer_contract.v1" = contract_name, contract, context) do
-    OrbitalDynamics.Schema.PlanningAnalysisPropertyDispatch.optimizer_contract(
-      field,
-      contract_name,
-      contract,
-      fn arg1, arg2, arg3 -> fallback(arg1, arg2, arg3, context) end,
-      {"optimizer_contract.v1", context_value(context, :stable_id_pattern)}
-    )
-  end
-
   def property(field, contract_name, contract, context)
       when contract_name in [
              "environment_model_capability.v1",
@@ -53,47 +24,6 @@ defmodule OrbitalDynamics.Schema.StrategyPlanningPropertyRouter do
     )
   end
 
-  def property(field, contract_name, contract, context)
-      when contract_name in ["objective_satisfaction_report.v1", "objective_tradeoff_report.v1"] do
-    OrbitalDynamics.Schema.ObjectiveReportPropertyDispatch.property(
-      field,
-      contract_name,
-      contract,
-      satisfaction_row_schema: provider(context, :objective_satisfaction_row_json_schema, []),
-      satisfaction_model_limits:
-        OrbitalDynamics.CampaignPlanner.objective_satisfaction_model_limits(),
-      tradeoff_row_schema: provider(context, :objective_tradeoff_row_json_schema, []),
-      tradeoff_models:
-        OrbitalDynamics.Contracts.CampaignObjectiveReportContracts.objective_tradeoff_report_models(),
-      score_report_model_limits: OrbitalDynamics.CampaignPlanner.score_report_model_limits(),
-      default_property: fn arg1, arg2, arg3 -> fallback(arg1, arg2, arg3, context) end
-    )
-  end
-
-  def property(field, "score_term_report.v1" = contract_name, contract, context) do
-    OrbitalDynamics.Schema.PlanningAnalysisPropertyDispatch.score_term(
-      field,
-      contract_name,
-      contract,
-      fn arg1, arg2, arg3 -> fallback(arg1, arg2, arg3, context) end,
-      {OrbitalDynamics.Contracts.CampaignObjectiveReportContracts.score_term_report_models(),
-       OrbitalDynamics.CampaignPlanner.score_report_model_limits(),
-       provider(context, :score_term_row_json_schema, [])}
-    )
-  end
-
-  def property(field, "constraint_report.v1" = contract_name, contract, context) do
-    OrbitalDynamics.Schema.PlanningAnalysisPropertyDispatch.constraint(
-      field,
-      contract_name,
-      contract,
-      fn arg1, arg2, arg3 -> fallback(arg1, arg2, arg3, context) end,
-      {OrbitalDynamics.Contracts.ConstraintReportContracts.models(),
-       OrbitalDynamics.Contracts.ConstraintReportContracts.model_limit_values(),
-       provider(context, :constraint_row_json_schema, [])}
-    )
-  end
-
   def property(field, "maneuver_review_report.v1" = contract_name, contract, context) do
     OrbitalDynamics.Schema.ManeuverArtifactPropertyDispatch.review(
       field,
@@ -103,18 +33,6 @@ defmodule OrbitalDynamics.Schema.StrategyPlanningPropertyRouter do
       {fn -> provider(context, :maneuver_review_row_json_schema, []) end,
        context_value(context, :stable_id_pattern),
        fn -> provider(context, :maneuver_review_report_model_limits, []) end}
-    )
-  end
-
-  def property(field, "branch_comparison_report.v1" = contract_name, contract, context) do
-    OrbitalDynamics.Schema.StrategyArtifactPropertyDispatch.branch_comparison(
-      field,
-      contract_name,
-      contract,
-      fn arg1, arg2, arg3 -> fallback(arg1, arg2, arg3, context) end,
-      {fn -> provider(context, :branch_comparison_row_json_schema, []) end,
-       &OrbitalDynamics.CampaignPlanner.branch_comparison_model_limits/0,
-       context_value(context, :stable_id_pattern)}
     )
   end
 
@@ -136,26 +54,6 @@ defmodule OrbitalDynamics.Schema.StrategyPlanningPropertyRouter do
       default_property: fn field, contract ->
         fallback(field, "planned_activity.v1", contract, context)
       end
-    )
-  end
-
-  def property(
-        field,
-        "campaign_strategy.v3" = contract_name,
-        contract,
-        context,
-        embedded_contract
-      ) do
-    OrbitalDynamics.Schema.StrategyArtifactPropertyDispatch.campaign_strategy(
-      field,
-      contract_name,
-      contract,
-      fn arg1, arg2, arg3 -> fallback(arg1, arg2, arg3, context) end,
-      {fn -> provider(context, :strategy_branch_json_schema, []) end,
-       fn -> provider(context, :strategy_recommendation_json_schema, []) end,
-       fn -> provider(context, :operational_feedback_json_schema, []) end,
-       fn -> provider(context, :policy_action_rule_json_schema, []) end, embedded_contract,
-       context_value(context, :stable_id_pattern)}
     )
   end
 end

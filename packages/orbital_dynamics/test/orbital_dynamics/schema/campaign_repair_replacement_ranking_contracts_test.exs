@@ -185,7 +185,9 @@ defmodule OrbitalDynamics.Schema.CampaignRepairReplacementRankingContractsTest d
        put_in_path(context.artifact, ranking_path <> ".selected_candidate_id", "dl_other")},
       {ranking_path <> ".selected_candidate_id",
        put_in_path(context.artifact, "$.activities[#{context.activity_index}].id", "dl_drift")},
-      {ranking_path <> ".selected_candidate_id",
+      # The derived required-field check reports the missing id (the replay check on the
+      # selected candidate runs only on rows that pass the derived checks).
+      {"$.activities[#{context.activity_index}].id",
        update_in(
          context.artifact,
          ["activities", Access.at(context.activity_index)],
