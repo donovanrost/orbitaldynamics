@@ -38,7 +38,6 @@
        "orbital_dynamics.ex",
        "orbital_dynamics/benchmark",
        "orbital_dynamics/operational_scale",
-       "orbital_dynamics/release",
        "orbital_dynamics/schema",
        "orbital_dynamics/study_result_artifact",
        "orbital_dynamics/test_suite",
