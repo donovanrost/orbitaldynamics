@@ -31,8 +31,7 @@ defmodule OrbitalDynamics.Contracts.CampaignPlanSpec do
       "campaign_plan_search_trace.v1",
       "operational_readiness_report.v1",
       "quality_gate_report.v1"
-    ],
-    catalog: OrbitalDynamics.Contracts.RegistryCatalog
+    ]
 
   schema_version_field()
   field :generated_at, :string, required: true, schema: %{"format" => "date-time"}

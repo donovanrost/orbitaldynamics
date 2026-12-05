@@ -40,7 +40,7 @@ defmodule OrbitalDynamics.Artifact.Spec.Types do
   @doc "An object described by another spec or fragment module."
   def nested(module) when is_atom(module), do: {:nested, module, []}
 
-  @doc "An object validated by the registered contract `name` (looked up in the spec's catalog)."
+  @doc "An object validated by the registered contract `name` (resolved through `OrbitalDynamics.Artifact.Catalog` at validation time)."
   def contract(name) when is_binary(name), do: {:contract, name, []}
 
   @doc "A string with constraints."

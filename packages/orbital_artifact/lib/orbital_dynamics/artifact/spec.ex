@@ -27,8 +27,10 @@ defmodule OrbitalDynamics.Artifact.Spec do
     * `:nested_contracts`: contract names listed under `nested_contracts` and exported
       as `$defs`. Defaults to the contract names referenced by `contract/1` and
       `nested/1` fields, in order of appearance. Set it when the legacy list differs.
-    * `:catalog`: module with `fetch(name) -> {:ok, module, spec} | :error`, used to
-      validate `contract/1` fields. Without it those fields are only checked to be maps.
+    * `:catalog`: optional override (tests only): module with
+      `fetch(name) -> {:ok, module, spec} | :error`. By default `contract/1` fields
+      resolve through `OrbitalDynamics.Artifact.Catalog`, the aggregate of every
+      registered package catalogue, at validation time. Do not set it in production specs.
     * `:closed`: reject undeclared keys. `:additional_properties` is `true` unless closed.
     * `:schema_keywords`: extra JSON Schema keywords merged into the object schema
       (e.g. `allOf`/`anyOf` conditions that cannot be derived).

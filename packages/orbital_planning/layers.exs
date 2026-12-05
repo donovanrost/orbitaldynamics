@@ -16,6 +16,7 @@
        "orbital_dynamics/communications",
        "orbital_dynamics/maneuver_review",
        "orbital_dynamics/mission_plan",
+       "orbital_dynamics/planning/artifact_catalog",
        "orbital_dynamics/policy",
        "orbital_dynamics/resource_filter",
        "orbital_dynamics/resource_projection",

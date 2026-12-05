@@ -226,8 +226,7 @@ defmodule OrbitalDynamics.Artifact.Spec.Validator do
   defp base_issues({:contract, name, _opts}, value, path, context, catalog) do
     cond do
       not is_map(value) -> [Spec.issue(path, not_object_message(context))]
-      is_nil(catalog) -> []
-      true -> contract_issues(catalog, name, value, path)
+      true -> contract_issues(catalog || OrbitalDynamics.Artifact.Catalog, name, value, path)
     end
   end
 

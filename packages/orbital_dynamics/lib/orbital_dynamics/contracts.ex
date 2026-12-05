@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.Contracts do
   The executable artifact contract catalogue.
 
   Each contract module implements `OrbitalDynamics.Artifact.Contract`.
-  `OrbitalDynamics.Contracts.RegistryCatalog` lists them; this module looks up a
+  `OrbitalDynamics.Artifact.Catalog` aggregates the catalogue each package registers; this module looks up a
   contract by name, or infers it from a loosely identified artifact, and
   validates. `OrbitalDynamics.Schema` builds JSON Schema export and lint on top
   of this catalogue.
@@ -14,8 +14,8 @@ defmodule OrbitalDynamics.Contracts do
 
   @behaviour OrbitalDynamics.ContractRegistry
 
-  alias OrbitalDynamics.Artifact.Contract
-  alias OrbitalDynamics.Contracts.{Inference, RegistryCatalog}
+  alias OrbitalDynamics.Artifact.Catalog
+  alias OrbitalDynamics.Contracts.RegistryCatalog
 
   @doc "Returns every contract specification, keyed by contract name."
   def contracts, do: RegistryCatalog.contracts()
@@ -32,11 +32,6 @@ defmodule OrbitalDynamics.Contracts do
   """
   @impl OrbitalDynamics.ContractRegistry
   def validate(artifact, opts \\ []) do
-    Contract.run(
-      artifact,
-      opts,
-      &RegistryCatalog.fetch/1,
-      &Inference.resolve(&1, &2, RegistryCatalog.contracts())
-    )
+    Catalog.validate(artifact, opts)
   end
 end

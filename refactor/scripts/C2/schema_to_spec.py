@@ -4,7 +4,7 @@
     python3 -I refactor/scripts/C2/schema_to_spec.py \
         --contract contract.json --schema schemas/NAME.schema.json \
         --module OrbitalDynamics.Foo.BarSpec --out lib/orbital_dynamics/foo/bar_spec \
-        [--catalog OrbitalDynamics.Contracts.RegistryCatalog] [--split 150]
+        [--split 150]
 
 `contract.json` is the legacy registry entry (see dump_contract.exs): it supplies the
 required/optional field ORDER, family, version and nested_contracts. The schema supplies
@@ -267,7 +267,6 @@ def main():
     head = ["contract: %s" % lit(name), "family: %s" % lit(contract["artifact_family"]),
             "version: %s" % lit(contract["schema_version"]),
             "nested_contracts: %s" % lit(contract["nested_contracts"])]
-    if a.catalog: head.append("catalog: %s" % a.catalog)
     if schema.get("additionalProperties") is False: head.append("closed: true")
     if kws: head.append("schema_keywords: %s" % lit_kw(kws))
     body = []

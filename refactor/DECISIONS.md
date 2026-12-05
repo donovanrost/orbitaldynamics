@@ -231,3 +231,12 @@ Append entries in the format given in AGENT_GUIDE.md.
 ## DEC-C2-6: message wording and two edited campaign tests
 - Spec string errors read `must be a string` (the majority wording in campaign tests; accepted-state tests never asserted on it), `must be a non-empty string` for pattern `\S`/`min: 1`.
 - Two tests in `campaign_plan_activity_cadence_contracts_test.exs` / `campaign_plan_activity_source_window_contracts_test.exs` expected `must be a map` for a *deleted* `cadence_import`/`source_window` on `candidate_activities[0]`; the shared `Activities` row spec reports `is required` (as every other activity surface already did). Expectations changed accordingly (malformed values still `must be a map`).
+
+## DEC-C3-1: catalogue registration by application env, aggregate resolver in orbital_artifact
+- `Artifact.Catalog` behaviour callback is `contract_modules/0` (the contract modules a package owns: specs, `Spec.Group`s, legacy contract modules), not `specs/0`, because legacy modules coexist with specs until C5. Optional callback `infer/2` lets a catalogue recognise wrapped artifacts (used by `Contracts.CentralCatalog` for the old `Inference` rules).
+- Registered under `:artifact_catalogs` in each package's `mix.exs` (same pattern as `:model_validation_providers`). The aggregate (`fetch/1`, `contracts/0`, `validate/2`, `infer/2`) reads every loaded application and caches the name index in `:persistent_term` keyed by the catalogue list; duplicate names raise on index build (was a compile-time raise).
+- `catalog:` stays as a test-only override of the Spec DSL; the default is the aggregate. Pilot specs no longer set it.
+- `Schema` no longer snapshots contracts at compile time (`@contracts`): it reads `RegistryCatalog.contracts()` at runtime so lower packages' catalogues are visible.
+- Optimizer (orbital_optimization) and planning (orbital_planning) contract modules moved from the central list to their own catalogues; `AcceptedStateContract` to `OrbitData.ArtifactCatalog`.
+- `Artifact.TestHelpers` lives in orbital_artifact's lib (no ExUnit dependency; raises `InvalidArtifact`) so every package can import it without sharing test/support.
+- A nested contract name no registered catalogue knows still validates as no issues (as before).

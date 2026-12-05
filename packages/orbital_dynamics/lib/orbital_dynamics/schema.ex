@@ -135,19 +135,23 @@ defmodule OrbitalDynamics.Schema do
   @sha256_pattern "^[0-9a-f]{64}$"
   @field_type_hints OrbitalDynamics.Schema.FieldTypeHints.all()
 
-  @contracts OrbitalDynamics.Contracts.RegistryCatalog.contracts()
-
   @doc """
   Returns the known executable artifact contracts.
   """
-  def contracts, do: OrbitalDynamics.Contracts.Registry.all(@contracts)
+  def contracts,
+    do:
+      OrbitalDynamics.Contracts.Registry.all(
+        OrbitalDynamics.Contracts.RegistryCatalog.contracts()
+      )
 
   @doc """
   Returns public capability metadata for the executable artifact registry.
   """
   def capabilities do
     OrbitalDynamics.Contracts.RegistryCapability.build(
-      OrbitalDynamics.Contracts.Registry.all(@contracts),
+      OrbitalDynamics.Contracts.Registry.all(
+        OrbitalDynamics.Contracts.RegistryCatalog.contracts()
+      ),
       json_schema_draft: @json_schema_draft,
       compatibility_policy: compatibility_policy(),
       identity_policy: identity_policy(),
@@ -183,7 +187,11 @@ defmodule OrbitalDynamics.Schema do
   Returns one known contract by name.
   """
   def contract(name) when is_binary(name),
-    do: OrbitalDynamics.Contracts.Registry.fetch(@contracts, name)
+    do:
+      OrbitalDynamics.Contracts.Registry.fetch(
+        OrbitalDynamics.Contracts.RegistryCatalog.contracts(),
+        name
+      )
 
   @doc """
   Exports one executable contract as a machine-readable JSON Schema document.
@@ -214,7 +222,9 @@ defmodule OrbitalDynamics.Schema do
   """
   def json_schema_bundle do
     OrbitalDynamics.Schema.JsonExport.bundle(
-      OrbitalDynamics.Contracts.Registry.all(@contracts),
+      OrbitalDynamics.Contracts.Registry.all(
+        OrbitalDynamics.Contracts.RegistryCatalog.contracts()
+      ),
       [
         json_schema_draft: @json_schema_draft,
         compatibility_policy: compatibility_policy(),
@@ -247,7 +257,9 @@ defmodule OrbitalDynamics.Schema do
   """
   def write_json_schema_files!(directory) when is_binary(directory) do
     OrbitalDynamics.Schema.JsonExport.write_files!(
-      OrbitalDynamics.Contracts.Registry.all(@contracts),
+      OrbitalDynamics.Contracts.Registry.all(
+        OrbitalDynamics.Contracts.RegistryCatalog.contracts()
+      ),
       directory,
       &json_schema/1
     )
@@ -332,7 +344,12 @@ defmodule OrbitalDynamics.Schema do
     OrbitalDynamics.Schema.JsonDocument.build_from_attrs(name, contract, attrs)
   end
 
-  defp registry_contract!(name), do: OrbitalDynamics.Contracts.Registry.fetch!(@contracts, name)
+  defp registry_contract!(name),
+    do:
+      OrbitalDynamics.Contracts.Registry.fetch!(
+        OrbitalDynamics.Contracts.RegistryCatalog.contracts(),
+        name
+      )
 
   defp timeline_preservation_assumptions_json_schema(@timeline_preservation_report) do
     OrbitalDynamics.Contracts.CommonJsonSchema.string_const_assumptions(%{

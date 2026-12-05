@@ -16,11 +16,7 @@ defmodule OrbitalDynamics.ArtifactSpec.PilotEquivalenceTest do
   alias OrbitalDynamics.Artifact.Spec.Equivalence
   alias OrbitalDynamics.Contracts.{CampaignPlanSpec, ContactAllocationReportSpec}
 
-  alias OrbitalDynamics.OrbitData.{
-    AcceptedPlanningStateSpec,
-    ManeuverExecutionDeltaSpec,
-    SpacecraftStateEstimateSpec
-  }
+  import OrbitalDynamics.Artifact.TestHelpers
 
   @fixtures Path.expand("../../fixtures/equivalence", __DIR__)
   @study_results Path.expand("../../../study_results", __DIR__)
@@ -33,28 +29,8 @@ defmodule OrbitalDynamics.ArtifactSpec.PilotEquivalenceTest do
   defp campaign_plan?(map),
     do: map["planner"] == "campaign_planner.v1" and is_list(map["ranked_timelines"])
 
-  defp rows(artifacts, field, contract),
-    do:
-      for(
-        a <- artifacts,
-        row <- Map.get(a, field, []),
-        do: Map.put(row, "schema_contract", contract)
-      )
-
-  defp accepted_states,
-    do:
-      Equivalence.find_artifacts(
-        @study_results,
-        &Equivalence.matches?(&1, AcceptedPlanningStateSpec)
-      )
-
   defp pilots do
     [
-      {"accepted_planning_state.v1", AcceptedPlanningStateSpec, accepted_states()},
-      {"spacecraft_state_estimate.v1", SpacecraftStateEstimateSpec,
-       rows(accepted_states(), "spacecraft_states", "spacecraft_state_estimate.v1")},
-      {"maneuver_execution_delta.v1", ManeuverExecutionDeltaSpec,
-       rows(accepted_states(), "maneuver_execution_deltas", "maneuver_execution_delta.v1")},
       {"contact_allocation_report.v1", ContactAllocationReportSpec,
        Equivalence.find_artifacts(
          @study_results,
@@ -65,6 +41,7 @@ defmodule OrbitalDynamics.ArtifactSpec.PilotEquivalenceTest do
     ]
   end
 
+  # The accepted-state specs (and their validator equivalence) live in orbital_orbit_data.
   for name <-
         ~w(accepted_planning_state.v1 spacecraft_state_estimate.v1 maneuver_execution_delta.v1
                  contact_allocation_report.v1 campaign_plan.v1) do
@@ -74,6 +51,22 @@ defmodule OrbitalDynamics.ArtifactSpec.PilotEquivalenceTest do
       expected = @schemas |> Path.join("#{name}.schema.json") |> File.read!() |> JSON.decode!()
 
       assert Equivalence.schema_diff(expected, derived |> JSON.encode!() |> JSON.decode!()) == []
+    end
+  end
+
+  for name <- ~w(contact_allocation_report.v1 campaign_plan.v1) do
+    test "#{name}: the aggregate catalogue agrees with the spec itself" do
+      name = unquote(name)
+      {^name, spec, artifacts} = Enum.find(pilots(), &(elem(&1, 0) == name))
+      assert artifacts != []
+
+      # Some study fixtures are deliberately malformed; the resolver must agree either way.
+      for artifact <- artifacts do
+        assert valid_artifact?(artifact, contract: name) == (spec.issues(artifact, "$") == [])
+      end
+
+      assert Enum.any?(artifacts, &valid_artifact?(&1, contract: name))
+      assert_valid_artifact(Enum.find(artifacts, &valid_artifact?(&1, contract: name)))
     end
 
     test "#{name}: validator agrees with the recorded old validator" do
