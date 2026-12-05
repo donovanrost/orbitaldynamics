@@ -39,3 +39,5 @@ Every intentional change to artifact/report content, by node. tools/oracle diff 
 ## C2: schemas of the converted pilots
 - Artifacts affected: schemas/accepted_planning_state.v1, spacecraft_state_estimate.v1, maneuver_execution_delta.v1, campaign_plan.v1 (+ schema bundle, study_manifest schema, study_results/manifest_field_reference.json which embeds the accepted-state row schema)
 - Change: see DEC-C2-3 (richer nested definitions for the three accepted-state contracts; `timeline_activity_precondition_summaries` typed array in campaign_plan.v1).
+## E5: none (note on corpus drift)
+- E5 changes no artifact. `tools/oracle check` differs from the integration corpus only in C2's schema changes (accepted_planning_state, campaign_plan, maneuver_execution_delta, spacecraft_state_estimate, schema bundle, study_manifest schema, manifest_field_reference), because the corpus was regenerated after C2 merged and the E5 branch does not contain C2.

@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.Study.Manifest.CandidateRefreshRunInputSources do
+defmodule OrbitalDynamics.CandidateRefresh.ManifestSection.RunInputSources do
   @moduledoc false
 
   def build(%{"candidate_refresh" => %{} = refresh} = source) do

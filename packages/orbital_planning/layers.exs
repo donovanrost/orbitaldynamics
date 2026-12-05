@@ -15,7 +15,6 @@
        "orbital_dynamics/authority_context",
        "orbital_dynamics/communications",
        "orbital_dynamics/maneuver_review",
-       "orbital_dynamics/mission_plan",
        "orbital_dynamics/policy",
        "orbital_dynamics/resource_filter",
        "orbital_dynamics/resource_projection",
@@ -25,17 +24,6 @@
        "orbital_dynamics/timeline"
      ]
    ]},
-  # Study manifests, runs, checkpoints and result sets.
-  {:study_pipeline,
-   [
-     paths: [
-       "orbital_dynamics/result_set",
-       "orbital_dynamics/study",
-       "orbital_dynamics/study_checkpoint",
-       "orbital_dynamics/study_run",
-       "orbital_dynamics/study_runner"
-     ]
-   ]},
-  # Manifest lint, study report and policy export mix tasks.
+  # Policy export mix task.
   {:tasks, [paths: ["mix"]]}
 ]

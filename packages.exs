@@ -40,14 +40,7 @@
   {:orbital_orbit_data, deps: [:orbital_astro]},
   {:orbital_planning,
    legacy: true,
-   deps: [
-     :orbital_artifact,
-     :orbital_astro,
-     :orbital_events,
-     :orbital_foundation,
-     :orbital_optimization,
-     :orbital_orbit_data
-   ],
+   deps: [:orbital_artifact, :orbital_foundation],
    transitional: [
      {:orbital_mission_reference, "removed by F-nodes (command_delivery_test moves)"},
      {:orbital_mission_verification, "removed by F-nodes (command_delivery_test moves)"}
@@ -57,7 +50,9 @@
   {:orbital_replanning, deps: [:orbital_campaign_evidence]},
   {:orbital_resources, deps: [:orbital_activity, :orbital_governance, :orbital_link]},
   {:orbital_review, deps: [:orbital_replanning]},
-  {:orbital_studies, deps: [:orbital_events, :orbital_orbit_data, :orbital_resources]},
+  {:orbital_studies,
+   deps: [:orbital_events, :orbital_optimization, :orbital_orbit_data, :orbital_resources],
+   transitional: [{:orbital_planning, "removed by F7"}]},
   {:orbital_timeline, deps: [:orbital_activity, :orbital_governance]},
   {:orbital_workbench, app: true, deps: :runtime}
 ]

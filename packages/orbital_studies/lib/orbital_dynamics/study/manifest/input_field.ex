@@ -192,4 +192,29 @@ defmodule OrbitalDynamics.Study.Manifest.InputField do
       :error -> {:ok, nil_default}
     end
   end
+
+  @doc "Parses the `frame` key into a frame; only the Earth inertial frame is supported."
+  def frame(source) do
+    case Map.get(source, "frame", "earth_inertial_j2000") do
+      "earth_inertial_j2000" -> {:ok, OrbitalDynamics.Frame.earth_inertial_j2000()}
+      other -> {:error, {:unsupported_frame, other}}
+    end
+  end
+
+  @doc "Drops later specs that repeat an earlier spec's non-empty `id`."
+  def unique_specs_by_id(specs) do
+    specs
+    |> Enum.reduce({[], MapSet.new()}, fn
+      %{"id" => id} = spec, {acc, ids} when id not in [nil, ""] ->
+        if MapSet.member?(ids, id) do
+          {acc, ids}
+        else
+          {acc ++ [spec], MapSet.put(ids, id)}
+        end
+
+      spec, {acc, ids} ->
+        {acc ++ [spec], ids}
+    end)
+    |> elem(0)
+  end
 end

@@ -231,3 +231,19 @@ Append entries in the format given in AGENT_GUIDE.md.
 ## DEC-C2-6: message wording and two edited campaign tests
 - Spec string errors read `must be a string` (the majority wording in campaign tests; accepted-state tests never asserted on it), `must be a non-empty string` for pattern `\S`/`min: 1`.
 - Two tests in `campaign_plan_activity_cadence_contracts_test.exs` / `campaign_plan_activity_source_window_contracts_test.exs` expected `must be a map` for a *deleted* `cadence_import`/`source_window` on `candidate_activities[0]`; the shared `Activities` row spec reports `is required` (as every other activity surface already did). Expectations changed accordingly (malformed values still `must be a map`).
+
+## DEC-E5-1: Manifest sections are registered modules (`Study.Manifest.Section`)
+- Context: `candidate_refresh` was woven through the manifest loader (scenarios, metadata) and through the ground-station and target catalog parsers.
+- Choice: behaviour `Study.Manifest.Section` (`key/0`, `scenarios/2`, `metadata/1`, optional `ground_stations/1`, `targets/1`), read by `Study.Manifest.Sections` from `:study_manifest_sections` of every loaded app. `OrbitalDynamics.CandidateRefresh.ManifestSection` (+ `PlanningState`, `RunInputSources`, `Catalogs`) lives in orbital_dynamics and is registered in its mix.exs env. Catalog parsers keep explicit lists and call sections only as a fallback. Manifest JSON, metadata and error order are unchanged.
+- Consequence: without orbital_dynamics loaded a manifest containing `candidate_refresh` is silently ignored (the key is not a core key), as for any unknown key.
+
+## DEC-E5-2: StudyResultArtifact extensions (`StudyResultArtifact.Extension`)
+- Context: the artifact builder called CampaignPlanner, CandidateRefresh, Constraints.ArtifactMetric and the central Schema, all in orbital_dynamics.
+- Choice: behaviour with `contribute/4` (stages `:primary`, run right after the base artifact; `:evaluation`, after execution report and rankings, where constraints are evaluated as before) and `validate_artifact/2` (used by `resume_check`), registered under `:study_result_artifact_extensions`. `OrbitalDynamics.StudyResultArtifact.DynamicsExtension` provides them. Artifact content unchanged. `encode_value/1` became public (`@doc false`) for the extension.
+- Consequence: building an artifact without orbital_dynamics skips those sections; `resume_check` raises without a validator.
+
+## DEC-E5-3: studies keep a transitional orbital_planning edge; ManeuverReview still called directly
+- `MissionPlan`/manifest activity inputs use planning's Activity and ResourceSummary, and the artifact uses `ManeuverReview`. F7 must decide where those go. packages.exs lists `orbital_optimization` as a studies dep (Search.Grid/MonteCarlo).
+
+## DEC-E5-4: tests that need the central Schema / Nx stay in orbital_dynamics
+- study_checkpoint_test (Schema), study_runner_test, study_result_artifact_test, manifest_test, golden tests, and the manifest.lint task test (needs the Nx propagators) were not moved.
