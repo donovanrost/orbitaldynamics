@@ -23,16 +23,6 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.Assembly do
 
   defp legacy do
     [
-      fn _refresh, source_reports ->
-        OrbitalDynamics.CandidateRefresh.ReplaySummary.ProviderCounteroffer.SourceReportFields.source_report_summary_fields(
-          source_reports
-        )
-      end,
-      fn _refresh, source_reports ->
-        OrbitalDynamics.CandidateRefresh.ReplaySummary.ContactIntent.SourceReportFields.source_report_fields(
-          source_reports
-        )
-      end,
       fn refresh, source_reports ->
         OrbitalDynamics.CandidateRefresh.ReplaySummary.ContactContention.SourceReportFields.source_report_summary_fields(
           refresh,
@@ -66,46 +56,12 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.Assembly do
           source_reports
         )
       end,
-      fn refresh, source_reports ->
-        OrbitalDynamics.CandidateRefresh.ReplaySummary.OperationalReadiness.SourceReportFields.source_report_summary_fields(
-          refresh,
-          source_reports
-        )
-      end,
-      fn refresh, source_reports ->
-        OrbitalDynamics.CandidateRefresh.ReplaySummary.QualityGate.SourceReportFields.source_report_summary_fields(
-          refresh,
-          source_reports
-        )
-      end,
-      fn refresh, source_reports ->
-        OrbitalDynamics.CandidateRefresh.ReplaySummary.ModelAcceptance.SourceReportFields.source_report_summary_fields(
-          refresh,
-          source_reports
-        )
-      end,
-      fn _refresh, source_reports ->
-        OrbitalDynamics.CandidateRefresh.ReplaySummary.TimelinePublication.SourceReportFields.Flattened.dependency_id_fields(
-          source_reports
-        )
-      end,
-      fn _refresh, source_reports ->
-        OrbitalDynamics.CandidateRefresh.ReplaySummary.TimelinePublication.SourceReportFields.source_report_fields(
-          source_reports
-        )
-      end,
-      fn _refresh, source_reports ->
-        OrbitalDynamics.CandidateRefresh.ReplaySummary.TimelineTransitionApplication.SourceReportFields.source_report_fields(
-          source_reports
-        )
-      end,
       fn refresh, _source_reports ->
         OrbitalDynamics.CandidateRefresh.ReplaySummary.TimelinePreservation.source_report_flags(
           refresh
         )
       end,
-      &__MODULE__.single_state_fields/2,
-      &__MODULE__.publication_context_fields/2
+      &__MODULE__.single_state_fields/2
     ]
   end
 
@@ -143,24 +99,5 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.Assembly do
         )
       )
     end)
-  end
-
-  @doc false
-  def publication_context_fields(_refresh, source_reports) do
-    for {family, prefix} <- [
-          {"operational_readiness_report", "source_report_operational_readiness"},
-          {"quality_gate_report", "source_report_quality_gate"}
-        ],
-        reduce: %{} do
-      acc ->
-        Map.merge(
-          acc,
-          OrbitalDynamics.CandidateRefresh.ReplaySummary.TimelinePublicationContext.SourceReportFields.source_report_fields(
-            source_reports,
-            family,
-            prefix
-          )
-        )
-    end
   end
 end

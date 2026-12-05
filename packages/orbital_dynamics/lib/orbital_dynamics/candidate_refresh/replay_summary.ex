@@ -48,7 +48,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary do
   end
 
   def provider_counteroffer(refresh_or_artifact) do
-    ProviderCounteroffer.replay(refresh_or_artifact)
+    Provenance.replay(:provider_counteroffer, refresh_or_artifact)
   end
 
   def contact_contention(refresh_or_artifact) do
@@ -100,7 +100,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary do
   end
 
   def contact_intent(refresh_or_artifact) do
-    ContactIntent.replay(refresh_or_artifact)
+    Provenance.replay(:contact_intent, refresh_or_artifact)
   end
 
   def timeline_activity_state(refresh_or_artifact) do
@@ -144,11 +144,11 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary do
   end
 
   def timeline_publication(refresh_or_artifact) do
-    TimelinePublication.replay(refresh_or_artifact)
+    Provenance.replay(:timeline_publication, refresh_or_artifact)
   end
 
   def timeline_transition_application(refresh_or_artifact) do
-    TimelineTransitionApplication.replay(refresh_or_artifact)
+    Provenance.replay(:timeline_transition_application, refresh_or_artifact)
   end
 
   def objective_gap(refresh_or_artifact) do
@@ -168,15 +168,15 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary do
   end
 
   def operational_readiness(refresh_or_artifact) do
-    OperationalReadiness.replay(refresh_or_artifact)
+    Provenance.replay(:operational_readiness, refresh_or_artifact)
   end
 
   def quality_gate(refresh_or_artifact) do
-    QualityGate.replay(refresh_or_artifact)
+    Provenance.replay(:quality_gate, refresh_or_artifact)
   end
 
   def model_acceptance(refresh_or_artifact) do
-    ModelAcceptance.replay(refresh_or_artifact)
+    Provenance.replay(:model_acceptance, refresh_or_artifact)
   end
 
   def validation_safety_case(refresh_or_artifact) do

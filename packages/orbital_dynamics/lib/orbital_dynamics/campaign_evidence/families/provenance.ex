@@ -36,11 +36,18 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.Provenance do
     constraint: OrbitalDynamics.CampaignEvidence.Families.Constraint.Provenance,
     contact_allocation: OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.Provenance,
     contact_filter: OrbitalDynamics.CampaignEvidence.Families.ContactFilter.Provenance,
+    contact_intent: OrbitalDynamics.CampaignEvidence.Families.ContactIntent.Provenance,
     freshness: OrbitalDynamics.CampaignEvidence.Families.Freshness.Provenance,
     link_capacity: OrbitalDynamics.CampaignEvidence.Families.LinkCapacity.Provenance,
     maneuver_review: OrbitalDynamics.CampaignEvidence.Families.ManeuverReview.Provenance,
+    model_acceptance: OrbitalDynamics.CampaignEvidence.Families.ModelAcceptance.Provenance,
+    operational_readiness:
+      OrbitalDynamics.CampaignEvidence.Families.OperationalReadiness.Provenance,
     operational_timeline:
       OrbitalDynamics.CampaignEvidence.Families.OperationalTimeline.Provenance,
+    provider_counteroffer:
+      OrbitalDynamics.CampaignEvidence.Families.ProviderCounteroffer.Provenance,
+    quality_gate: OrbitalDynamics.CampaignEvidence.Families.QualityGate.Provenance,
     refresh_budget: OrbitalDynamics.CampaignEvidence.Families.RefreshBudget.Provenance,
     resource_filter: OrbitalDynamics.CampaignEvidence.Families.ResourceFilter.Provenance,
     resource_projection: OrbitalDynamics.CampaignEvidence.Families.ResourceProjection.Provenance,
@@ -58,6 +65,10 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.Provenance do
     timeline_integrity: OrbitalDynamics.CampaignEvidence.Families.TimelineIntegrity.Provenance,
     timeline_lifecycle_state:
       OrbitalDynamics.CampaignEvidence.Families.TimelineLifecycleState.Provenance,
+    timeline_publication:
+      OrbitalDynamics.CampaignEvidence.Families.TimelinePublication.Provenance,
+    timeline_transition_application:
+      OrbitalDynamics.CampaignEvidence.Families.TimelineTransitionApplication.Provenance,
     validation_safety_case:
       OrbitalDynamics.CampaignEvidence.Families.ValidationSafetyCase.Provenance
   }
