@@ -1,6 +1,9 @@
-defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.StationReservation.Summary do
-  @moduledoc false
+defmodule OrbitalDynamics.CampaignEvidence.Families.StationReservation.Provenance do
+  @moduledoc """
+  The provenance stage of the family (see `OrbitalDynamics.CampaignEvidence.Families.Provenance`).
+  """
 
+  alias Orbital.Lineage.Project
   alias OrbitalDynamics.CandidateRefresh.ValueEncoding
 
   @reservation_lists ~w(affected_contact_ids reservation_expires_at_s reservation_ids)
@@ -48,18 +51,136 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.StationReservation.Summ
 
   @route_lists ["contact_ids", "reservation_hold_ids", "reservation_hold_contact_ids"]
 
-  def summary(reservation_summary, summary_source, replay_scope) do
-    affected_contact_count = summary_integer(reservation_summary, "affected_contact_count")
+  @doc "The provenance declaration."
+  def declaration do
+    %{
+      key: "station_reservation_report",
+      name: "station_reservation",
+      replay: %{
+        contract: "station_reservation_report.v1",
+        assumptions: [
+          "provider_reservation",
+          "station_calendar_mutation",
+          "schedule_mutation",
+          "candidate_selection",
+          :import_approval
+        ],
+        steps: [{:merge, &fields/1}]
+      },
+      projection: %{
+        prefix: "source_report_station_reservation_",
+        identity: true,
+        flags: ~w(
+          branch_local_station_reservation_pressure branch_local_reservation_review_pressure
+          branch_local_reservation_owner_pressure branch_local_reservation_expiration_pressure
+          branch_local_reservation_hold_pressure branch_local_provider_contention_pressure
+          branch_local_reservation_hold_import_readiness_pressure
+        ),
+        fields:
+          [
+            {"evidence_row_count", :all_families_count, "station_reservation_evidence_row_count"},
+            {"expiration_evidence_row_count", :all_families_count,
+             "station_reservation_expiration_evidence_row_count"},
+            {"evidence_row_counts_by_family", :counts_by_family,
+             "station_reservation_evidence_row_count"},
+            {"expiration_evidence_row_counts_by_family", :counts_by_family,
+             "station_reservation_expiration_evidence_row_count"},
+            {"affected_contact_count", :count},
+            {"reservation_review_count", :count},
+            {"source_summary_model_counts", :merge_count_maps},
+            {"source_summary_schema_contract_counts", :merge_count_maps},
+            {"source_artifact_type_counts", :merge_count_maps},
+            {"direction_counts", :merge_count_maps},
+            {"contact_ids_by_direction", :merge_string_list_maps},
+            {"direction_routing", :field},
+            {"affected_contact_ids", :merge_string_lists},
+            {"contact_ids_by_match_status", :merge_string_list_maps},
+            {"contact_ids_by_status", :merge_string_list_maps},
+            {"expires_at_s", :merge_numeric_lists, "reservation_expires_at_s"},
+            {"earliest_expires_at_s", :numeric_min, "earliest_reservation_expires_at_s"},
+            {"match_status_counts", :merge_count_maps, "station_reservation_match_status_counts"},
+            {"status_counts", :merge_count_maps, "reservation_status_counts"},
+            {"ids", :merge_string_lists, "reservation_ids"},
+            {"ids_by_match_status", :merge_string_list_maps, "reservation_ids_by_match_status"},
+            {"ids_by_status", :merge_string_list_maps, "reservation_ids_by_status"},
+            {"reserved_by_counts", :merge_count_maps},
+            {"contact_ids_by_reserved_by", :merge_string_list_maps},
+            {"ids_by_reserved_by", :merge_string_list_maps, "reservation_ids_by_reserved_by"},
+            {"hold_count", :count, "reservation_hold_count"},
+            {"affected_contact_hold_count", :count, "affected_contact_reservation_hold_count"},
+            {"provider_calendar_contention_hold_count", :count},
+            {"hold_review_status_counts", :merge_count_maps,
+             "reservation_hold_review_status_counts"},
+            {"hold_expiration_count", :count, "reservation_hold_expiration_count"},
+            {"earliest_hold_expires_at_s", :numeric_min,
+             "earliest_reservation_hold_expires_at_s"},
+            {"hold_expiration_status_counts", :merge_count_maps,
+             "reservation_hold_expiration_status_counts"},
+            {"hold_status_counts", :merge_count_maps, "reservation_hold_status_counts"},
+            {"hold_import_readiness_status_counts", :merge_count_maps,
+             "reservation_hold_import_readiness_status_counts"},
+            {"hold_import_classification_counts", :merge_count_maps,
+             "reservation_hold_import_classification_counts"},
+            {"hold_ready_for_import_count", :count, "reservation_hold_ready_for_import_count"},
+            {"hold_review_required_before_import_count", :count,
+             "reservation_hold_review_required_before_import_count"},
+            {"hold_no_import_required_count", :count,
+             "reservation_hold_no_import_required_count"},
+            {"hold_import_status_counts", :merge_count_maps,
+             "reservation_hold_import_status_counts"},
+            {"hold_required_import_action_counts", :merge_count_maps,
+             "required_import_action_counts"},
+            {"hold_ids", :merge_string_lists, "reservation_hold_ids"},
+            {"hold_ids_by_import_status", :merge_string_list_maps,
+             "reservation_hold_ids_by_import_status"},
+            {"hold_ids_by_required_import_action", :merge_string_list_maps,
+             "reservation_hold_ids_by_required_import_action"},
+            {"hold_ids_by_expiration_status", :merge_string_list_maps,
+             "reservation_hold_ids_by_expiration_status"},
+            {"hold_ids_by_status", :merge_string_list_maps, "reservation_hold_ids_by_status"},
+            {"hold_ids_by_reserved_by", :merge_string_list_maps,
+             "reservation_hold_ids_by_reserved_by"},
+            {"hold_ids_by_row_type", :merge_string_list_maps, "reservation_hold_ids_by_row_type"},
+            {"hold_ids_by_direction", :merge_string_list_maps,
+             "reservation_hold_ids_by_direction"},
+            {"hold_contact_ids_by_import_status", :merge_string_list_maps,
+             "reservation_hold_contact_ids_by_import_status"},
+            {"hold_contact_ids_by_expiration_status", :merge_string_list_maps,
+             "reservation_hold_contact_ids_by_expiration_status"},
+            {"hold_contact_ids_by_direction", :merge_string_list_maps,
+             "reservation_hold_contact_ids_by_direction"},
+            {"hold_review_contact_ids", :merge_string_lists,
+             "reservation_hold_review_contact_ids"}
+          ] ++ provider_contention_projection()
+      }
+    }
+  end
+
+  defp provider_contention_projection do
+    counts = ~w(provider_counts ground_station_counts)
+    lists = ~w(group_ids source_entry_ids provider_entry_ids)
+
+    id_maps =
+      ~w(provider_entry_ids_by_provider provider_entry_ids_by_ground_station provider_entry_ids_by_direction)
+
+    [{"provider_calendar_contention_group_count", :count}] ++
+      Enum.map(lists, &{"provider_calendar_contention_" <> &1, :merge_string_lists}) ++
+      Enum.map(counts, &{"provider_calendar_contention_" <> &1, :merge_count_maps}) ++
+      Enum.map(id_maps, &{"provider_calendar_contention_" <> &1, :merge_string_list_maps})
+  end
+
+  defp fields(reservation_summary) do
+    affected_contact_count = Project.integer(reservation_summary, "affected_contact_count")
     provider_contention = provider_contention_fields(reservation_summary)
-    reservation_review_count = summary_integer(reservation_summary, "reservation_review_count")
+    reservation_review_count = Project.integer(reservation_summary, "reservation_review_count")
     hold = hold_fields(reservation_summary)
     reservation = reservation_fields(reservation_summary)
 
     reservation_evidence_count =
-      summary_integer(reservation_summary, "station_reservation_evidence_row_count")
+      Project.integer(reservation_summary, "station_reservation_evidence_row_count")
 
     expiration_evidence_count =
-      summary_integer(reservation_summary, "station_reservation_expiration_evidence_row_count")
+      Project.integer(reservation_summary, "station_reservation_expiration_evidence_row_count")
 
     # The pressure checks below keep their original order: a check that reads a
     # malformed value raises only if the checks before it were all false.
@@ -100,19 +221,10 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.StationReservation.Summ
       )
 
     %{
-      "model" => "artifact_only_candidate_refresh_station_reservation_replay_summary",
-      "source" => summary_source,
-      "contract" =>
-        source_report_summary_contract(reservation_summary, "station_reservation_report.v1"),
-      "source_report_count" => summary_integer(reservation_summary, "count"),
-      "source_report_row_count" => summary_integer(reservation_summary, "row_count"),
-      "source_report_paths" => Map.get(reservation_summary, "paths", []),
       "affected_contact_count" => affected_contact_count,
       "reservation_review_count" => reservation_review_count,
       "station_reservation_evidence_row_count" => reservation_evidence_count,
       "station_reservation_expiration_evidence_row_count" => expiration_evidence_count,
-      "trust_boundary_status" => Map.get(reservation_summary, "trust_boundary_status"),
-      "trust_boundaries" => Map.get(reservation_summary, "trust_boundaries", []),
       "branch_local_station_reservation_pressure" => station_reservation_pressure,
       "branch_local_reservation_review_pressure" => review_pressure,
       "branch_local_reservation_owner_pressure" => owner_pressure,
@@ -121,24 +233,11 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.StationReservation.Summ
       "branch_local_provider_contention_pressure" =>
         provider_contention_pressure?(provider_contention),
       "branch_local_reservation_hold_import_readiness_pressure" =>
-        if(hold_import_readiness_pressure, do: true),
-      "assumptions" => %{
-        "execution_boundary" => "artifact_only_no_refresh_replay_mutation",
-        "replay_scope" => replay_scope,
-        "operator_authority" => "not_granted_by_station_reservation_replay_summary",
-        "provider_reservation" => "not_performed_by_summary",
-        "station_calendar_mutation" => "not_performed_by_summary",
-        "schedule_mutation" => "not_performed_by_summary",
-        "candidate_selection" => "not_performed_by_summary",
-        "import_approval" => "not_granted_by_station_reservation_replay_summary",
-        "cadence_write" => "not_performed_by_summary",
-        "candidate_generation" => "not_performed_by_summary"
-      }
+        if(hold_import_readiness_pressure, do: true)
     }
     |> Map.merge(reservation)
     |> Map.merge(provider_contention)
     |> Map.merge(hold)
-    |> compact_map()
   end
 
   defp provider_contention_fields(summary) do
@@ -147,7 +246,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.StationReservation.Summ
     |> Map.merge(copy_fields(summary, @provider_contention_maps, %{}))
     |> Map.put(
       "provider_calendar_contention_group_count",
-      summary_integer(summary, "provider_calendar_contention_group_count")
+      Project.integer(summary, "provider_calendar_contention_group_count")
     )
   end
 
@@ -156,7 +255,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.StationReservation.Summ
     |> copy_fields(@hold_values, nil)
     |> Map.merge(
       Map.new(@hold_counts, fn field ->
-        {field, if(Map.has_key?(summary, field), do: summary_integer(summary, field))}
+        {field, if(Map.has_key?(summary, field), do: Project.integer(summary, field))}
       end)
     )
     |> Map.merge(%{
@@ -266,44 +365,8 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.StationReservation.Summ
   defp normalize_route_list(nil), do: []
   defp normalize_route_list(value), do: [value]
 
-  defp source_report_summary_contract(summary, default_contract) when map_size(summary) > 0 do
-    case Map.get(summary, "contract", default_contract) do
-      contract when is_binary(contract) and contract != "" -> contract
-      _contract -> nil
-    end
-  end
-
-  defp source_report_summary_contract(_summary, _default_contract), do: nil
-
-  defp summary_integer(%{} = summary, field) do
-    case Map.get(summary, field) do
-      value when is_integer(value) ->
-        value
-
-      value when is_float(value) ->
-        trunc(value)
-
-      value when is_binary(value) ->
-        case Integer.parse(String.trim(value)) do
-          {integer, ""} -> integer
-          _parse -> 0
-        end
-
-      _value ->
-        0
-    end
-  end
-
-  defp summary_integer(_summary, _field), do: 0
-
   defp numeric_value(value), do: ValueEncoding.numeric_value(value)
 
   defp non_empty_map(map) when map_size(map) == 0, do: nil
   defp non_empty_map(map), do: map
-
-  defp compact_map(map) do
-    map
-    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
-    |> Map.new()
-  end
 end

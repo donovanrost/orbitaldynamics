@@ -1,5 +1,9 @@
-defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.ContactContentionResolution.Summary do
-  @moduledoc false
+defmodule OrbitalDynamics.CampaignEvidence.Families.ContactContentionResolution.Provenance do
+  @moduledoc """
+  The provenance stage of the family (see `OrbitalDynamics.CampaignEvidence.Families.Provenance`).
+  """
+
+  alias Orbital.Lineage.Project
 
   alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.ContactContentionResolution,
     as: ContactContentionResolutionSummary
@@ -46,9 +50,103 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.ContactContentionResolu
      ["review_contact_ids"]}
   ]
 
-  def summary(resolution_summary, summary_source, replay_scope) do
-    recommendation_count = summary_integer(resolution_summary, "recommendation_count")
-    deferred_contact_count = summary_integer(resolution_summary, "deferred_contact_count")
+  # {suffix, operation} reads the summary field named like the suffix.
+  @projection_fields [
+    {"source_summary_model_counts", :merge_count_maps},
+    {"source_summary_schema_contract_counts", :merge_count_maps},
+    {"source_artifact_type_counts", :merge_count_maps},
+    {"contract", :field},
+    {"count", :identity_count},
+    {"row_count", :identity_count},
+    {"paths", :identity_field},
+    {"recommendation_count", :count},
+    {"conflict_group_count", :count},
+    {"review_recommendation_count", :count},
+    {"recommendation_group_ids", :merge_string_lists},
+    {"review_group_ids", :merge_string_lists},
+    {"ambiguous_group_ids", :merge_string_lists},
+    {"ambiguous_duplicate_contact_ids", :merge_string_lists},
+    {"ambiguous_duplicate_contact_ids_by_group_id", :merge_string_list_maps},
+    {"deferred_contact_count", :count},
+    {"status_counts", :merge_count_maps, "resolution_status_counts"},
+    {"selection_reason_counts", :merge_count_maps},
+    {"selected_contact_ids_by_selection_reason", :merge_string_list_maps},
+    {"selected_contact_ids", :merge_string_lists},
+    {"selected_contact_ids_by_group_id", :merge_string_list_maps},
+    {"deferred_contact_ids", :merge_string_lists},
+    {"deferred_contact_ids_by_group_id", :merge_string_list_maps},
+    {"review_contact_ids", :merge_string_lists},
+    {"review_contact_ids_by_group_id", :merge_string_list_maps},
+    {"resource_scope_counts", :merge_count_maps},
+    {"selected_contact_ids_by_resource_scope", :merge_string_list_maps},
+    {"deferred_contact_ids_by_resource_scope", :merge_string_list_maps},
+    {"review_contact_ids_by_resource_scope", :merge_string_list_maps},
+    {"selected_contact_ids_by_ground_station", :merge_string_list_maps},
+    {"deferred_contact_ids_by_ground_station", :merge_string_list_maps},
+    {"direction_counts", :merge_count_maps},
+    {"contact_ids_by_direction", :merge_string_list_maps},
+    {"direction_routing", :field},
+    {"required_operator_action_counts", :merge_count_maps},
+    {"review_contact_ids_by_action", :merge_string_list_maps}
+  ]
+
+  @prefix "source_report_contact_contention_resolution_"
+  @capacity_pack_prefix "source_report_contact_contention_capacity_pack_"
+
+  @doc "The provenance declaration."
+  def declaration do
+    %{
+      key: "contact_contention_resolution_report",
+      name: "contact_contention_resolution",
+      replay: %{
+        contract: "contact_contention_resolution_report.v1",
+        assumptions: ["contact_allocation", "candidate_selection", :import_approval],
+        steps: [{:merge, &fields/1}]
+      },
+      projection: %{
+        prefix: @prefix,
+        branch: true,
+        flags: [
+          "branch_local_contact_contention_resolution_pressure",
+          "branch_local_deferred_contact_pressure",
+          "branch_local_capacity_pack_pressure",
+          {"branch_local_action_pressure",
+           "branch_local_contact_contention_resolution_action_pressure"}
+        ],
+        fields: @projection_fields
+      },
+      also: &capacity_pack_fields/1
+    }
+  end
+
+  defp capacity_pack_fields(source_reports) do
+    specs =
+      for {suffix, operation} <- [
+            {"required_capacity_fraction", :numeric_sum},
+            {"selected_required_capacity_fraction", :numeric_sum},
+            {"deferred_required_capacity_fraction", :numeric_sum},
+            {"required_capacity_fraction_by_ground_station", :merge_numeric_maps},
+            {"selected_required_capacity_fraction_by_ground_station", :merge_numeric_maps},
+            {"deferred_required_capacity_fraction_by_ground_station", :merge_numeric_maps},
+            {"required_capacity_fraction_by_status", :merge_numeric_maps}
+          ],
+          do: {suffix, operation, "capacity_pack_" <> suffix}
+
+    Project.project(
+      source_reports,
+      "contact_contention_resolution_report",
+      @capacity_pack_prefix,
+      specs ++
+        [
+          {"required_capacity_fraction_source_counts", :merge_count_maps},
+          {"required_capacity_fraction_contact_ids_by_source", :merge_string_list_maps}
+        ]
+    )
+  end
+
+  defp fields(resolution_summary) do
+    recommendation_count = Project.integer(resolution_summary, "recommendation_count")
+    deferred_contact_count = Project.integer(resolution_summary, "deferred_contact_count")
 
     source_count_fields =
       Map.new(
@@ -56,15 +154,13 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.ContactContentionResolu
         &{&1, non_empty_map(Map.get(resolution_summary, &1, %{}))}
       )
 
-    conflict_group_count = summary_integer(resolution_summary, "conflict_group_count")
+    conflict_group_count = Project.integer(resolution_summary, "conflict_group_count")
 
     review_recommendation_count =
-      summary_integer(resolution_summary, "review_recommendation_count")
+      Project.integer(resolution_summary, "review_recommendation_count")
 
     capacity = capacity_fields(resolution_summary)
     resolution = resolution_fields(resolution_summary)
-    source_report_paths = Map.get(resolution_summary, "paths") || []
-
     present? = &(map_size(Map.fetch!(resolution, &1)) > 0)
     listed? = &(Map.fetch!(resolution, &1) != [])
 
@@ -109,42 +205,19 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.ContactContentionResolu
         action_pressure
 
     %{
-      "model" => "artifact_only_candidate_refresh_contact_contention_resolution_replay_summary",
-      "source" => summary_source,
-      "contract" =>
-        source_report_summary_contract(
-          resolution_summary,
-          "contact_contention_resolution_report.v1"
-        ),
-      "source_report_count" => summary_integer(resolution_summary, "count"),
-      "source_report_row_count" => summary_integer(resolution_summary, "row_count"),
-      "source_report_paths" => source_report_paths,
       "conflict_group_count" => positive_or_nil(conflict_group_count),
       "recommendation_count" => recommendation_count,
       "review_recommendation_count" => positive_or_nil(review_recommendation_count),
       "deferred_contact_count" => deferred_contact_count,
-      "trust_boundary_status" => Map.get(resolution_summary, "trust_boundary_status"),
-      "trust_boundaries" => Map.get(resolution_summary, "trust_boundaries", []),
       "branch_local_contact_contention_resolution_pressure" => resolution_pressure,
       "branch_local_deferred_contact_pressure" => deferred_contact_pressure,
       "branch_local_capacity_pack_pressure" => capacity_pack_pressure,
-      "branch_local_contact_contention_resolution_action_pressure" => action_pressure,
-      "assumptions" => %{
-        "execution_boundary" => "artifact_only_no_refresh_replay_mutation",
-        "replay_scope" => replay_scope,
-        "operator_authority" => "not_granted_by_contact_contention_resolution_replay_summary",
-        "contact_allocation" => "not_performed_by_summary",
-        "candidate_selection" => "not_performed_by_summary",
-        "import_approval" => "not_granted_by_contact_contention_resolution_replay_summary",
-        "cadence_write" => "not_performed_by_summary",
-        "candidate_generation" => "not_performed_by_summary"
-      }
+      "branch_local_contact_contention_resolution_action_pressure" => action_pressure
     }
     |> Map.merge(source_count_fields)
     |> Map.merge(resolution)
     |> Map.merge(Map.new(@optional_resolution_fields, &{&1, non_empty(resolution[&1])}))
     |> Map.merge(capacity)
-    |> compact_map()
   end
 
   # Resolution fields keep only the keys and contact ids the summary's own
@@ -308,36 +381,6 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.ContactContentionResolu
 
   defp positive_count?(count), do: is_integer(count) and count > 0
 
-  defp source_report_summary_contract(summary, default_contract) when map_size(summary) > 0 do
-    case Map.get(summary, "contract", default_contract) do
-      contract when is_binary(contract) and contract != "" -> contract
-      _contract -> nil
-    end
-  end
-
-  defp source_report_summary_contract(_summary, _default_contract), do: nil
-
-  defp summary_integer(%{} = summary, field) do
-    case Map.get(summary, field) do
-      value when is_integer(value) ->
-        value
-
-      value when is_float(value) ->
-        trunc(value)
-
-      value when is_binary(value) ->
-        case Integer.parse(String.trim(value)) do
-          {integer, ""} -> integer
-          _parse -> 0
-        end
-
-      _value ->
-        0
-    end
-  end
-
-  defp summary_integer(_summary, _field), do: 0
-
   defp numeric_value(value), do: ValueEncoding.numeric_value(value)
 
   defp positive_or_nil(count) when count > 0, do: count
@@ -355,10 +398,4 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.ContactContentionResolu
 
   defp non_empty_map(map) when map_size(map) == 0, do: nil
   defp non_empty_map(map), do: map
-
-  defp compact_map(map) do
-    map
-    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
-    |> Map.new()
-  end
 end

@@ -23,29 +23,6 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.Assembly do
 
   defp legacy do
     [
-      fn refresh, source_reports ->
-        OrbitalDynamics.CandidateRefresh.ReplaySummary.ContactContention.SourceReportFields.source_report_summary_fields(
-          refresh,
-          source_reports
-        )
-      end,
-      fn refresh, source_reports ->
-        OrbitalDynamics.CandidateRefresh.ReplaySummary.ContactContentionResolution.SourceReportFields.source_report_summary_fields(
-          refresh,
-          source_reports
-        )
-      end,
-      fn refresh, source_reports ->
-        OrbitalDynamics.CandidateRefresh.ReplaySummary.StationCalendar.SourceReportFields.source_report_summary_fields(
-          refresh,
-          source_reports
-        )
-      end,
-      fn _refresh, source_reports ->
-        OrbitalDynamics.CandidateRefresh.ReplaySummary.StationReservation.SourceReportFields.source_report_summary_fields(
-          source_reports
-        )
-      end,
       fn _refresh, source_reports ->
         OrbitalDynamics.CandidateRefresh.ReplaySummary.StorageDownlinkPressure.SourceReportFields.source_report_summary_fields(
           source_reports

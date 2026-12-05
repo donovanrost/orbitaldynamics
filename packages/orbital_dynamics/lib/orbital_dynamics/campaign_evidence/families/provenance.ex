@@ -35,6 +35,9 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.Provenance do
     command_window: OrbitalDynamics.CampaignEvidence.Families.CommandWindow.Provenance,
     constraint: OrbitalDynamics.CampaignEvidence.Families.Constraint.Provenance,
     contact_allocation: OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.Provenance,
+    contact_contention: OrbitalDynamics.CampaignEvidence.Families.ContactContention.Provenance,
+    contact_contention_resolution:
+      OrbitalDynamics.CampaignEvidence.Families.ContactContentionResolution.Provenance,
     contact_filter: OrbitalDynamics.CampaignEvidence.Families.ContactFilter.Provenance,
     contact_intent: OrbitalDynamics.CampaignEvidence.Families.ContactIntent.Provenance,
     freshness: OrbitalDynamics.CampaignEvidence.Families.Freshness.Provenance,
@@ -52,6 +55,8 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.Provenance do
     resource_filter: OrbitalDynamics.CampaignEvidence.Families.ResourceFilter.Provenance,
     resource_projection: OrbitalDynamics.CampaignEvidence.Families.ResourceProjection.Provenance,
     schema_validation: OrbitalDynamics.CampaignEvidence.Families.SchemaValidation.Provenance,
+    station_calendar: OrbitalDynamics.CampaignEvidence.Families.StationCalendar.Provenance,
+    station_reservation: OrbitalDynamics.CampaignEvidence.Families.StationReservation.Provenance,
     timeline_activity_lifecycle_state:
       OrbitalDynamics.CampaignEvidence.Families.TimelineActivityLifecycleState.Provenance,
     timeline_activity_precondition:

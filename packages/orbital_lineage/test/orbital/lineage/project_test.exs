@@ -91,4 +91,28 @@ defmodule Orbital.Lineage.ProjectTest do
              "renamed" => 3
            }
   end
+
+  test "family-wide counts" do
+    summaries = %{"a" => %{"n" => 2}, "b" => %{"n" => "3"}, "c" => %{"n" => 0}}
+
+    assert Project.value(:all_families_count, summaries, "a", "n") == 5
+
+    assert Project.value(
+             :merge_numeric_list_maps,
+             %{"a" => %{"m" => %{"k" => [2, 1], "z" => []}}},
+             "a",
+             "m"
+           ) == %{"k" => [1.0, 2.0]}
+
+    assert Project.value(:counts_by_family, summaries, "a", "n") == %{"a" => 2, "b" => 3}
+
+    assert Project.value(
+             :merge_numeric_list_maps,
+             %{"a" => %{"m" => %{"k" => [2, 1], "z" => []}}},
+             "a",
+             "m"
+           ) == %{"k" => [1.0, 2.0]}
+
+    assert Project.value(:counts_by_family, %{"a" => %{}}, "a", "n") == nil
+  end
 end

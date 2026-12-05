@@ -52,11 +52,11 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary do
   end
 
   def contact_contention(refresh_or_artifact) do
-    ContactContention.replay(refresh_or_artifact)
+    Provenance.replay(:contact_contention, refresh_or_artifact)
   end
 
   def contact_contention_resolution(refresh_or_artifact) do
-    ContactContentionResolution.replay(refresh_or_artifact)
+    Provenance.replay(:contact_contention_resolution, refresh_or_artifact)
   end
 
   def contact_allocation(refresh_or_artifact) do
@@ -84,11 +84,11 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary do
   end
 
   def station_calendar(refresh_or_artifact) do
-    StationCalendar.replay(refresh_or_artifact)
+    Provenance.replay(:station_calendar, refresh_or_artifact)
   end
 
   def station_reservation(refresh_or_artifact) do
-    StationReservation.replay(refresh_or_artifact)
+    Provenance.replay(:station_reservation, refresh_or_artifact)
   end
 
   def command_window(refresh_or_artifact) do

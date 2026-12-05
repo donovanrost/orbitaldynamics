@@ -1,5 +1,9 @@
-defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.StationCalendar.Summary do
-  @moduledoc false
+defmodule OrbitalDynamics.CampaignEvidence.Families.StationCalendar.Provenance do
+  @moduledoc """
+  The provenance stage of the family (see `OrbitalDynamics.CampaignEvidence.Families.Provenance`).
+  """
+
+  alias Orbital.Lineage.Project
 
   @source_count_maps ~w(
     source_summary_model_counts source_summary_schema_contract_counts source_artifact_type_counts
@@ -78,8 +82,132 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.StationCalendar.Summary
     "provider_contention_capacity_fractions"
   ]
 
-  def summary(station_summary, summary_source, replay_scope) do
-    affected_contact_count = summary_integer(station_summary, "affected_contact_count")
+  @doc "The provenance declaration."
+  def declaration do
+    %{
+      key: "station_calendar_report",
+      name: "station_calendar",
+      replay: %{
+        contract: "station_calendar_report.v1",
+        assumptions: [
+          "station_calendar_mutation",
+          "schedule_mutation",
+          "candidate_selection",
+          :import_approval
+        ],
+        steps: [{:merge, &fields/1}]
+      },
+      projection: %{
+        prefix: "source_report_station_calendar_",
+        branch: true,
+        identity: true,
+        flags: ~w(
+          branch_local_station_calendar_pressure branch_local_affected_contact_pressure
+          branch_local_provider_contention_pressure branch_local_station_availability_pressure
+        ),
+        fields:
+          [
+            {"affected_contact_count", :count},
+            {"source_summary_model_counts", :merge_count_maps},
+            {"source_summary_schema_contract_counts", :merge_count_maps},
+            {"source_artifact_type_counts", :merge_count_maps}
+          ] ++ contention_projection() ++ station_projection() ++ precedence_projection()
+      }
+    }
+  end
+
+  defp contention_projection do
+    for {field, operation} <- [
+          {"provider_entry_ids_by_provider", :merge_string_list_maps},
+          {"provider_entry_ids_by_ground_station", :merge_string_list_maps},
+          {"provider_counts", :merge_count_maps},
+          {"ground_station_counts", :merge_count_maps},
+          {"group_count", :count},
+          {"group_ids", :merge_string_lists},
+          {"source_entry_ids", :merge_string_lists},
+          {"provider_entry_ids", :merge_string_lists},
+          {"capacity_fractions", :merge_numeric_lists},
+          {"minimum_capacity_fraction", :numeric_min},
+          {"capacity_fractions_by_provider", :merge_numeric_list_maps},
+          {"capacity_fractions_by_ground_station", :merge_numeric_list_maps},
+          {"provider_ids_by_direction", :merge_string_list_maps},
+          {"direction_counts", :merge_count_maps},
+          {"group_ids_by_direction", :merge_string_list_maps},
+          {"source_entry_ids_by_direction", :merge_string_list_maps},
+          {"provider_entry_ids_by_direction", :merge_string_list_maps},
+          {"capacity_fractions_by_direction", :merge_numeric_list_maps}
+        ],
+        field = "provider_calendar_contention_" <> field,
+        do: {field, operation}
+  end
+
+  defp station_projection do
+    [
+      {"affected_contact_ids", :merge_string_lists},
+      {"affected_station_calendar_entry_ids", :merge_string_lists},
+      {"affected_station_reservation_ids", :merge_string_lists},
+      {"direction_counts", :merge_count_maps},
+      {"contact_ids_by_direction", :merge_string_list_maps},
+      {"entry_ids_by_direction", :merge_string_list_maps,
+       "station_calendar_entry_ids_by_direction"},
+      {"reservation_ids_by_direction", :merge_string_list_maps,
+       "station_reservation_ids_by_direction"},
+      {"capacity_fractions_by_direction", :merge_numeric_list_maps,
+       "station_capacity_fractions_by_direction"},
+      {"direction_routing", :field},
+      {"reserved_by_counts", :merge_count_maps},
+      {"contact_ids_by_reserved_by", :merge_string_list_maps},
+      {"entry_ids_by_reserved_by", :merge_string_list_maps,
+       "station_calendar_entry_ids_by_reserved_by"},
+      {"reservation_ids_by_reserved_by", :merge_string_list_maps,
+       "station_reservation_ids_by_reserved_by"},
+      {"reservation_expires_at_s", :merge_numeric_lists, "station_reservation_expires_at_s"},
+      {"earliest_reservation_expires_at_s", :numeric_min,
+       "earliest_station_reservation_expires_at_s"},
+      {"capacity_fractions", :merge_numeric_lists, "station_capacity_fractions"},
+      {"minimum_capacity_fraction", :numeric_min, "minimum_station_capacity_fraction"}
+    ] ++
+      for(
+        {suffix, ids, operation} <- [
+          {"capacity_fractions", "station_capacity_fractions", :merge_numeric_list_maps},
+          {"entry_ids", "station_calendar_entry_ids", :merge_string_list_maps},
+          {"reservation_ids", "station_reservation_ids", :merge_string_list_maps},
+          {"contact_ids", "contact_ids", :merge_string_list_maps}
+        ],
+        grouping <- ~w(status ground_station availability),
+        do: {"#{suffix}_by_#{grouping}", operation, "#{ids}_by_#{grouping}"}
+      ) ++
+      [
+        {"status_counts", :merge_count_maps, "station_calendar_status_counts"},
+        {"affected_contact_ground_station_counts", :merge_count_maps},
+        {"affected_contact_availability_counts", :merge_count_maps}
+      ]
+  end
+
+  defp precedence_projection do
+    for {field, operation} <- [
+          {"precedence_review_status_counts", :merge_count_maps},
+          {"applied_availability_counts", :merge_count_maps},
+          {"overlap_availability_counts", :merge_count_maps},
+          {"affected_contact_ids_by_applied_availability", :merge_string_list_maps},
+          {"affected_contact_ids_by_overlap_availability", :merge_string_list_maps},
+          {"reserved_under_higher_precedence_contact_count", :count},
+          {"reserved_under_higher_precedence_contact_ids", :merge_string_lists},
+          {"reserved_under_higher_precedence_contact_ids_by_applied_availability",
+           :merge_string_list_maps},
+          {"reserved_under_higher_precedence_reservation_ids", :merge_string_lists},
+          {"reserved_under_higher_precedence_reservation_ids_by_status", :merge_string_list_maps},
+          {"reserved_under_higher_precedence_reservation_ids_by_reserved_by",
+           :merge_string_list_maps},
+          {"reserved_under_higher_precedence_contact_ids_by_reservation_status",
+           :merge_string_list_maps},
+          {"reserved_under_higher_precedence_contact_ids_by_reserved_by", :merge_string_list_maps}
+        ],
+        do: {field, operation}
+  end
+
+  defp fields(station_summary) do
+    affected_contact_count = Project.integer(station_summary, "affected_contact_count")
 
     source_counts =
       Map.new(@source_count_maps, &{&1, station_summary |> Map.get(&1, %{}) |> non_empty_map()})
@@ -107,15 +235,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.StationCalendar.Summary
       affected_contact_direction_pressure or present?(direction["direction_routing"])
 
     %{
-      "model" => "artifact_only_candidate_refresh_station_calendar_replay_summary",
-      "source" => summary_source,
-      "contract" => source_report_summary_contract(station_summary, "station_calendar_report.v1"),
-      "source_report_count" => summary_integer(station_summary, "count"),
-      "source_report_row_count" => summary_integer(station_summary, "row_count"),
-      "source_report_paths" => Map.get(station_summary, "paths", []),
       "affected_contact_count" => affected_contact_count,
-      "trust_boundary_status" => Map.get(station_summary, "trust_boundary_status"),
-      "trust_boundaries" => Map.get(station_summary, "trust_boundaries", []),
       "branch_local_station_calendar_pressure" =>
         affected_contact_count > 0 or contention_pressure or station_pressure or
           precedence_pressure or direction_pressure,
@@ -125,25 +245,13 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.StationCalendar.Summary
       "branch_local_provider_contention_pressure" => contention_pressure,
       "branch_local_station_availability_pressure" =>
         station_availability_pressure or precedence_pressure or
-          contention_availability_pressure?(contention),
-      "assumptions" => %{
-        "execution_boundary" => "artifact_only_no_refresh_replay_mutation",
-        "replay_scope" => replay_scope,
-        "operator_authority" => "not_granted_by_station_calendar_replay_summary",
-        "station_calendar_mutation" => "not_performed_by_summary",
-        "schedule_mutation" => "not_performed_by_summary",
-        "candidate_selection" => "not_performed_by_summary",
-        "import_approval" => "not_granted_by_station_calendar_replay_summary",
-        "cadence_write" => "not_performed_by_summary",
-        "candidate_generation" => "not_performed_by_summary"
-      }
+          contention_availability_pressure?(contention)
     }
     |> Map.merge(source_counts)
     |> Map.merge(direction)
     |> Map.merge(station)
     |> Map.merge(precedence)
     |> Map.merge(contention)
-    |> compact_map()
   end
 
   defp station_fields(station_summary) do
@@ -175,7 +283,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.StationCalendar.Summary
       field.("minimum_capacity_fraction"),
       Map.get(station_summary, field.("minimum_capacity_fraction"))
     )
-    |> Map.put(field.("group_count"), summary_integer(station_summary, field.("group_count")))
+    |> Map.put(field.("group_count"), Project.integer(station_summary, field.("group_count")))
   end
 
   defp precedence_fields(station_summary) do
@@ -185,7 +293,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.StationCalendar.Summary
     )
     |> Map.put(
       "reserved_under_higher_precedence_contact_count",
-      case summary_integer(station_summary, "reserved_under_higher_precedence_contact_count") do
+      case Project.integer(station_summary, "reserved_under_higher_precedence_contact_count") do
         count when count > 0 -> count
         _count -> nil
       end
@@ -238,42 +346,6 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.StationCalendar.Summary
   defp normalize_route_list(values) when is_list(values), do: values
   defp normalize_route_list(nil), do: []
   defp normalize_route_list(value), do: [value]
-
-  defp source_report_summary_contract(summary, default_contract) when map_size(summary) > 0 do
-    case Map.get(summary, "contract", default_contract) do
-      contract when is_binary(contract) and contract != "" -> contract
-      _contract -> nil
-    end
-  end
-
-  defp source_report_summary_contract(_summary, _default_contract), do: nil
-
-  defp summary_integer(%{} = summary, field) do
-    case Map.get(summary, field) do
-      value when is_integer(value) ->
-        value
-
-      value when is_float(value) ->
-        trunc(value)
-
-      value when is_binary(value) ->
-        case Integer.parse(String.trim(value)) do
-          {integer, ""} -> integer
-          _parse -> 0
-        end
-
-      _value ->
-        0
-    end
-  end
-
-  defp summary_integer(_summary, _field), do: 0
-
-  defp compact_map(map) when is_map(map) do
-    map
-    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
-    |> Map.new()
-  end
 
   defp non_empty_list([]), do: nil
   defp non_empty_list(list), do: list

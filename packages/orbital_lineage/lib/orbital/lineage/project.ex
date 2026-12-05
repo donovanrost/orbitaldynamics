@@ -22,10 +22,13 @@ defmodule Orbital.Lineage.Project do
     * `:merge_numeric_maps` - numeric values added per key; non-numeric values skipped
     * `:merge_string_key_count_maps` - like `:merge_count_maps`, with keys stringified
     * `:merge_numeric_lists` - numbers merged into a sorted, de-duplicated list
+    * `:merge_numeric_list_maps` - number lists per key merged into sorted, de-duplicated lists
     * `:merge_string_list_map_fields` / `:merge_nested_string_list_map_fields` - the
       `:merge_string_list_maps` / `:merge_nested_string_list_maps` merge over a list of fields
     * `{:fun, fun}` / `{:mfa, module, function, args}` - `fun.(family_summaries)`, the list of
       the family's summaries (the MFA form can be kept in a module attribute)
+    * `:all_families_count` / `:counts_by_family` - the field as a count summed over every family's
+      summary / as a `%{family => count}` map without the zero counts (`nil` when empty)
     * `:merge_nested_numeric_maps` / `:merge_nested_string_list_maps` - per outer key, inner
       maps merged as `:merge_numeric_maps` / `:merge_string_list_maps`
 
@@ -52,8 +55,11 @@ defmodule Orbital.Lineage.Project do
           | :merge_nested_string_list_maps
           | :merge_string_key_count_maps
           | :merge_numeric_lists
+          | :merge_numeric_list_maps
           | :merge_string_list_map_fields
           | :merge_nested_string_list_map_fields
+          | :all_families_count
+          | :counts_by_family
           | {:fun, ([map()] -> term())}
           | {:mfa, module(), atom(), [term()]}
 
@@ -99,6 +105,19 @@ defmodule Orbital.Lineage.Project do
     |> merged(:min_number)
   end
 
+  def value(:all_families_count, summaries, _family, field),
+    do: summaries |> Map.values() |> Enum.map(&Map.get(&1, field)) |> merged(:sum_count)
+
+  def value(:counts_by_family, summaries, _family, field) do
+    summaries
+    |> Map.new(fn {family, summary} -> {family, Aggregate.count(Map.get(summary, field))} end)
+    |> Map.reject(fn {_family, count} -> count == 0 end)
+    |> case do
+      counts when map_size(counts) == 0 -> nil
+      counts -> counts
+    end
+  end
+
   def value(:merge_count_maps, summaries, family, field),
     do: summaries |> field_values(family, field) |> merged(:count_maps)
 
@@ -124,6 +143,9 @@ defmodule Orbital.Lineage.Project do
     end)
     |> merged(:count_maps)
   end
+
+  def value(:merge_numeric_list_maps, summaries, family, field),
+    do: summaries |> field_values(family, field) |> merged(:numeric_lists)
 
   def value(:merge_numeric_lists, summaries, family, field),
     do: summaries |> field_values(family, field) |> merged(:numbers)
