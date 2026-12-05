@@ -3,36 +3,8 @@ defmodule OrbitalDynamics.Schema.ManeuverArtifactPropertyDispatch do
 
   alias OrbitalDynamics.Schema.{
     ManeuverRecommendationJsonSchema,
-    ManeuverReviewReportJsonSchema,
-    RealizedStateSnapshotJsonSchema
+    ManeuverReviewReportJsonSchema
   }
-
-  def realized_state_snapshot(
-        field,
-        contract_name,
-        contract,
-        default_property,
-        {
-          realized_activity_schema,
-          realized_spacecraft_state_schema,
-          metadata_schema,
-          model_limits
-        }
-      ) do
-    dispatch(
-      field,
-      contract_name,
-      contract,
-      &RealizedStateSnapshotJsonSchema.property_field?/1,
-      RealizedStateSnapshotJsonSchema.property_fun_from_context(
-        realized_activity_schema: realized_activity_schema,
-        realized_spacecraft_state_schema: realized_spacecraft_state_schema,
-        metadata_schema: metadata_schema,
-        model_limits: model_limits
-      ),
-      default_property
-    )
-  end
 
   def recommendation(
         field,

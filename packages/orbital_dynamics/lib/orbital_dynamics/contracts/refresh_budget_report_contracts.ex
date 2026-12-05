@@ -49,6 +49,34 @@ defmodule OrbitalDynamics.Contracts.RefreshBudgetReportContracts do
     |> validate_counts(path, report)
   end
 
+  # Cross-field checks of a refresh budget report whose field shapes are derived by
+  # RefreshBudgetReportSpec (the full validate/3 stays for unconverted embedders).
+  def validate_semantics(issues, path, report) do
+    issues
+    |> expect_equal(
+      path,
+      report,
+      "input_candidate_count",
+      Orbital.Artifact.CollectionAggregation.row_count_sum(report, [
+        "kept_candidate_count",
+        "dropped_candidate_count"
+      ])
+    )
+    |> expect_equal(
+      path,
+      report,
+      "kept_candidate_count",
+      length(Map.get(report, "kept_candidate_ids", []))
+    )
+    |> expect_equal(
+      path,
+      report,
+      "dropped_candidate_count",
+      length(Map.get(report, "dropped_candidate_ids", []))
+    )
+    |> validate_candidate_id_sets(path, report)
+  end
+
   defp validate_counts(issues, path, report) do
     issues
     |> expect_field_at_least(path, report, "input_candidate_count", 0)

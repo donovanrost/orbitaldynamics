@@ -109,7 +109,6 @@ defmodule OrbitalDynamics.Schema do
       schema_migration_statuses: 0
     ]
 
-  @candidate_activity "candidate_activity.v1"
   @validation_record "validation_record.v1"
   @planned_activity "planned_activity.v1"
   @station_calendar_provider "station_calendar_provider.v1"
@@ -199,17 +198,6 @@ defmodule OrbitalDynamics.Schema do
   Elixir validators remain the source of truth for nested rows and semantic
   checks while artifact shapes are still maturing.
   """
-  def json_schema(@candidate_activity) do
-    {:ok,
-     OrbitalDynamics.Schema.JsonDocument.candidate_activity(
-       candidate_activity_json_schema(),
-       @candidate_activity,
-       json_schema_draft: @json_schema_draft,
-       compatibility_policy: compatibility_policy(),
-       identity_policy: identity_policy()
-     )}
-  end
-
   def json_schema(name) when is_binary(name) do
     with {:ok, contract} <- contract(name) do
       {:ok, json_schema_document(name, contract)}
@@ -901,18 +889,6 @@ defmodule OrbitalDynamics.Schema do
       contract,
       @field_type_hints,
       @stable_id_pattern
-    )
-  end
-
-  defp candidate_activity_json_schema do
-    OrbitalDynamics.Schema.ActivitySchemaProviders.candidate_activity(
-      @stable_id_pattern,
-      source_window_schema: fn ->
-        TimelineCoreSchemaProviders.candidate_activity_source_window(@stable_id_pattern)
-      end,
-      activity_context_schema: fn ->
-        TimelineCoreSchemaProviders.activity_context(@stable_id_pattern)
-      end
     )
   end
 
