@@ -34,260 +34,161 @@ defmodule OrbitalDynamics.ResourceFilter.ReportSpec do
 
     field :candidate_stable_identity_fields,
           list_of(
-            enum([
-              "scenario_id",
-              "spacecraft_id",
-              "ground_station_id",
-              "target_id",
-              "source_window_id",
-              "station_calendar_entry_id",
-              "station_reservation_id"
-            ])
+            enum(
+              {OrbitalDynamics.Contracts.ResourceFilterCapabilityContext,
+               :resource_filter_candidate_stable_identity_fields, []}
+            )
           ),
-          const: [
-            "scenario_id",
-            "spacecraft_id",
-            "ground_station_id",
-            "target_id",
-            "source_window_id",
-            "station_calendar_entry_id",
-            "station_reservation_id"
-          ]
+          const:
+            {:source,
+             {OrbitalDynamics.Contracts.ResourceFilterCapabilityContext,
+              :resource_filter_candidate_stable_identity_fields, []}},
+          const_message: "must match ResourceFilter candidate stable identity fields"
 
     field :provider_direction_aliases, map_of(:string),
-      const: %{
-        "cmd" => "command",
-        "commanding" => "command",
-        "commands" => "command",
-        "dl" => "downlink",
-        "down" => "downlink",
-        "down_link" => "downlink",
-        "downlinking" => "downlink",
-        "health" => "health_check",
-        "health_check_window" => "health_check",
-        "healthcheck" => "health_check",
-        "s_band_command" => "command",
-        "sband_command" => "command",
-        "track" => "tracking",
-        "track_ing" => "tracking",
-        "tracking_pass" => "tracking",
-        "up" => "uplink",
-        "up_link" => "uplink"
-      }
+      const:
+        {:source,
+         {OrbitalDynamics.Contracts.ResourceFilterCapabilityContext,
+          :resource_filter_provider_direction_aliases, []}},
+      const_message: "must match ResourceFilter provider direction aliases"
 
     field :provider_result_map_value_keys,
           list_of(
-            enum([
-              "result",
-              "results",
-              "outcome",
-              "outcomes",
-              "status",
-              "state",
-              "disposition",
-              "provider_result",
-              "provider_results",
-              "provider_outcome",
-              "provider_outcomes",
-              "provider_status",
-              "provider_state",
-              "provider_code",
-              "code",
-              "reason",
-              "reasons",
-              "message",
-              "messages",
-              "error",
-              "errors",
-              "details",
-              "metadata",
-              "provider",
-              "diagnostics"
-            ])
+            enum(
+              {OrbitalDynamics.Contracts.ResourceFilterCapabilityContext,
+               :resource_filter_provider_result_map_value_keys, []}
+            )
           ),
-          const: [
-            "result",
-            "results",
-            "outcome",
-            "outcomes",
-            "status",
-            "state",
-            "disposition",
-            "provider_result",
-            "provider_results",
-            "provider_outcome",
-            "provider_outcomes",
-            "provider_status",
-            "provider_state",
-            "provider_code",
-            "code",
-            "reason",
-            "reasons",
-            "message",
-            "messages",
-            "error",
-            "errors",
-            "details",
-            "metadata",
-            "provider",
-            "diagnostics"
-          ]
+          const:
+            {:source,
+             {OrbitalDynamics.Contracts.ResourceFilterCapabilityContext,
+              :resource_filter_provider_result_map_value_keys, []}},
+          const_message: "must match ResourceFilter provider result map value keys"
 
     field :resource_availability_aliases, map_of(list_of(:string)),
-      const: %{
-        "antenna_available" => ["antenna_available?", "antenna_status"],
-        "payload_available" => ["payload_available?", "payload_status"],
-        "spacecraft_available" => [
-          "spacecraft_available?",
-          "spacecraft_availability",
-          "spacecraft_status"
-        ]
-      }
+      const:
+        {:source,
+         {OrbitalDynamics.Contracts.ResourceFilterCapabilityContext,
+          :resource_filter_availability_aliases, []}},
+      const_message: "must match ResourceFilter resource availability aliases"
 
     field :resource_availability_false_tokens,
           list_of(
-            enum([
-              "false",
-              "no",
-              "n",
-              "unavailable",
-              "offline",
-              "down",
-              "outage",
-              "maintenance",
-              "disabled",
-              "0"
-            ])
+            enum(
+              {OrbitalDynamics.Contracts.ResourceFilterCapabilityContext,
+               :resource_filter_availability_false_tokens, []}
+            )
           ),
-          const: [
-            "false",
-            "no",
-            "n",
-            "unavailable",
-            "offline",
-            "down",
-            "outage",
-            "maintenance",
-            "disabled",
-            "0"
-          ]
+          const:
+            {:source,
+             {OrbitalDynamics.Contracts.ResourceFilterCapabilityContext,
+              :resource_filter_availability_false_tokens, []}},
+          const_message: "must match ResourceFilter resource availability false tokens"
 
     field :resource_availability_true_tokens,
           list_of(
-            enum(["true", "yes", "y", "available", "nominal", "operational", "enabled", "1"])
+            enum(
+              {OrbitalDynamics.Contracts.ResourceFilterCapabilityContext,
+               :resource_filter_availability_true_tokens, []}
+            )
           ),
-          const: ["true", "yes", "y", "available", "nominal", "operational", "enabled", "1"]
+          const:
+            {:source,
+             {OrbitalDynamics.Contracts.ResourceFilterCapabilityContext,
+              :resource_filter_availability_true_tokens, []}},
+          const_message: "must match ResourceFilter resource availability true tokens"
 
-    field :resource_degraded_aliases, list_of(enum(["degraded?"])), const: ["degraded?"]
+    field :resource_degraded_aliases,
+          list_of(
+            enum(
+              {OrbitalDynamics.Contracts.ResourceFilterCapabilityContext,
+               :resource_filter_degraded_aliases, []}
+            )
+          ),
+          const:
+            {:source,
+             {OrbitalDynamics.Contracts.ResourceFilterCapabilityContext,
+              :resource_filter_degraded_aliases, []}},
+          const_message: "must match ResourceFilter resource degraded aliases"
 
     field :resource_filter_policy_fields,
           list_of(
-            enum([
-              "min_activity_fuel_margin",
-              "min_activity_thermal_margin_c",
-              "min_observe_power_margin",
-              "min_observe_storage_margin",
-              "min_downlink_power_margin",
-              "min_downlink_margin"
-            ])
+            enum(
+              {OrbitalDynamics.Contracts.ResourceFilterCapabilityContext,
+               :resource_filter_policy_fields, []}
+            )
           ),
-          const: [
-            "min_activity_fuel_margin",
-            "min_activity_thermal_margin_c",
-            "min_observe_power_margin",
-            "min_observe_storage_margin",
-            "min_downlink_power_margin",
-            "min_downlink_margin"
-          ]
+          const:
+            {:source,
+             {OrbitalDynamics.Contracts.ResourceFilterCapabilityContext,
+              :resource_filter_policy_fields, []}},
+          const_message: "must match ResourceFilter policy fields"
 
     field :resource_margin_aliases, map_of(list_of(:string)),
-      const: %{
-        "battery_state_of_charge" => ["battery_soc"],
-        "downlink_margin" => ["downlink_capacity_margin"],
-        "storage_margin" => ["storage_capacity_margin"]
-      }
+      const:
+        {:source,
+         {OrbitalDynamics.Contracts.ResourceFilterCapabilityContext,
+          :resource_filter_margin_aliases, []}},
+      const_message: "must match ResourceFilter resource margin aliases"
 
     field :resource_power_margin_source_aliases,
-          list_of(enum(["battery_state_of_charge", "battery_soc"])),
-          const: ["battery_state_of_charge", "battery_soc"]
+          list_of(
+            enum(
+              {OrbitalDynamics.Contracts.ResourceFilterCapabilityContext,
+               :resource_filter_power_margin_source_aliases, []}
+            )
+          ),
+          const:
+            {:source,
+             {OrbitalDynamics.Contracts.ResourceFilterCapabilityContext,
+              :resource_filter_power_margin_source_aliases, []}},
+          const_message: "must match ResourceFilter resource power margin source aliases"
 
-    field :row_review_statuses, list_of(enum(["operator_review_required"])),
-      const: ["operator_review_required"]
+    field :row_review_statuses,
+          list_of(
+            enum(
+              {OrbitalDynamics.Contracts.ResourceFilterCapabilityContext,
+               :resource_filter_row_review_statuses, []}
+            )
+          ),
+          const:
+            {:source,
+             {OrbitalDynamics.Contracts.ResourceFilterCapabilityContext,
+              :resource_filter_row_review_statuses, []}},
+          const_message: "must match ResourceFilter row review statuses"
 
     field :station_calendar_direction_aliases, map_of(:string),
-      const: %{
-        "cmd" => "command",
-        "commanding" => "command",
-        "commands" => "command",
-        "dl" => "downlink",
-        "down" => "downlink",
-        "down_link" => "downlink",
-        "downlinking" => "downlink",
-        "health" => "health_check",
-        "health_check_window" => "health_check",
-        "healthcheck" => "health_check",
-        "s_band_command" => "command",
-        "sband_command" => "command",
-        "track" => "tracking",
-        "track_ing" => "tracking",
-        "tracking_pass" => "tracking",
-        "up" => "command",
-        "up_link" => "command",
-        "uplink" => "command",
-        "x_band_downlink" => "downlink"
-      }
+      const:
+        {:source,
+         {OrbitalDynamics.Contracts.ResourceFilterCapabilityContext,
+          :resource_filter_station_calendar_direction_aliases, []}},
+      const_message: "must match ResourceFilter station calendar direction aliases"
 
     field :station_calendar_id_list_fields,
           list_of(
-            enum([
-              "station_calendar_overlap_entry_ids",
-              "station_calendar_ambiguous_entry_ids",
-              "station_calendar_reservation_ids"
-            ])
+            enum(
+              {OrbitalDynamics.Contracts.ResourceFilterCapabilityContext,
+               :resource_filter_station_calendar_id_list_fields, []}
+            )
           ),
-          const: [
-            "station_calendar_overlap_entry_ids",
-            "station_calendar_ambiguous_entry_ids",
-            "station_calendar_reservation_ids"
-          ]
+          const:
+            {:source,
+             {OrbitalDynamics.Contracts.ResourceFilterCapabilityContext,
+              :resource_filter_station_calendar_id_list_fields, []}},
+          const_message: "must match ResourceFilter station calendar ID list fields"
 
     field :suppression_reasons,
           list_of(
-            enum([
-              "fuel_margin_below_policy",
-              "thermal_margin_below_policy",
-              "spacecraft_unavailable",
-              "payload_unavailable",
-              "spacecraft_degraded_payload_unavailable",
-              "activity_type_suppressed_by_resource_summary",
-              "activity_type_incompatible_with_resource_summary",
-              "ambiguous_resource_summary",
-              "power_margin_below_observe_policy",
-              "storage_margin_below_observe_policy",
-              "antenna_unavailable",
-              "power_margin_below_downlink_policy",
-              "downlink_margin_below_policy",
-              "invalid_candidate_input",
-              "invalid_resource_summary_input"
-            ])
+            enum(
+              {OrbitalDynamics.Contracts.ResourceFilterCapabilityContext,
+               :resource_filter_suppression_reasons, []}
+            )
           ),
-          const: [
-            "fuel_margin_below_policy",
-            "thermal_margin_below_policy",
-            "spacecraft_unavailable",
-            "payload_unavailable",
-            "spacecraft_degraded_payload_unavailable",
-            "activity_type_suppressed_by_resource_summary",
-            "activity_type_incompatible_with_resource_summary",
-            "ambiguous_resource_summary",
-            "power_margin_below_observe_policy",
-            "storage_margin_below_observe_policy",
-            "antenna_unavailable",
-            "power_margin_below_downlink_policy",
-            "downlink_margin_below_policy",
-            "invalid_candidate_input",
-            "invalid_resource_summary_input"
-          ]
+          const:
+            {:source,
+             {OrbitalDynamics.Contracts.ResourceFilterCapabilityContext,
+              :resource_filter_suppression_reasons, []}},
+          const_message: "must match ResourceFilter suppression reasons"
   end
 
   field :input_resource_summary_count, :integer, min: 0
