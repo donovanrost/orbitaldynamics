@@ -1,6 +1,6 @@
 import re,sys,collections
 SRC="packages/orbital_dynamics/lib/orbital_dynamics/candidate_refresh/accepted_state_evidence_authority.ex"
-def parse(src=SRC):
+def parse(src=SRC,attach=()):
     import subprocess,os
     lines=subprocess.check_output(["git","show",os.environ.get("D3C2_REV","HEAD")+":"+src]).decode().split("\n")
     # drop module header (line0) and final 'end'
@@ -27,9 +27,9 @@ def parse(src=SRC):
     # attach comments to following item
     out=[];pend=[]
     for it in items:
-        if it['kind']=='comment': pend.append(it); continue
+        if it['kind']=='comment' or (it['kind']=='attr' and it['name'] in attach): pend.append(it); continue
         if pend:
-            it['pre']=[x for p in pend for x in p['lines']]; it['start']=pend[0]['start']
+            it['pre']=[x for p in pend for x in p['lines']]; it['def_start']=it['start']; it['start']=pend[0]['start']
             pend=[]
         out.append(it)
     # group consecutive def runs of same name
@@ -39,7 +39,7 @@ def parse(src=SRC):
             g=groups[-1]
             g['items'].append(it)
         else:
-            groups.append({'kind':it['kind'],'name':it['name'],'start':it['start'],'items':[it]})
+            groups.append({'kind':it['kind'],'name':it['name'],'start':it['start'],'def_start':it.get('def_start',it['start']),'items':[it]})
     return groups
 def text(g):
     ls=[]
