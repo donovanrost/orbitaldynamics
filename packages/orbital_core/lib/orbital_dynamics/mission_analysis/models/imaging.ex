@@ -12,6 +12,9 @@ defmodule OrbitalDynamics.MissionAnalysis.Models.Imaging do
   alias OrbitalDynamics.SphericalScene
   alias OrbitalDynamics.MissionAnalysis.Models.SurfaceSupport, as: Support
 
+  @impl OrbitalDynamics.MissionAnalysis.Model
+  def id, do: "mission_analysis.model.imaging"
+
   @impl true
   def capabilities do
     %{

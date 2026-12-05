@@ -177,7 +177,10 @@ defmodule OrbitalDynamics.StudyRun do
 
   defp encode_value(nil), do: nil
   defp encode_value(value) when is_boolean(value), do: value
-  defp encode_value(value) when is_atom(value), do: Atom.to_string(value)
+
+  defp encode_value(value) when is_atom(value),
+    do: OrbitalDynamics.Artifact.Identifier.encode(value)
+
   defp encode_value(value) when is_tuple(value), do: value |> Tuple.to_list() |> encode_value()
   defp encode_value(value), do: value
 

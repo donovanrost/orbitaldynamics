@@ -28,7 +28,7 @@ defmodule OrbitalDynamics.Benchmark.ArtifactTest do
              %{
                id: "scalar_direct_1",
                mode: "scalar_direct",
-               backend: "Elixir.OrbitalDynamics.Propagators.TwoBody",
+               backend: "two_body",
                scenario_count: 1,
                sample_count: 3,
                failure_count: 0,

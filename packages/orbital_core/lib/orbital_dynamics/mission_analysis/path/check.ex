@@ -1,5 +1,7 @@
 defmodule OrbitalDynamics.MissionAnalysis.Path.Check do
   @moduledoc "Mission-owned path checks over sampled states, full orientations and explicit modes."
+  @doc "Stable artifact identifier of this path check (lower_snake, dotted); never a module name."
+  @callback id() :: String.t()
   @callback prepare(OrbitalDynamics.MissionAnalysis.Asset.t(), term(), map()) ::
               {:ok, term(), map()} | {:error, term()}
   @callback evaluate(

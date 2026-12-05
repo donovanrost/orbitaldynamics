@@ -24,6 +24,8 @@ defmodule OrbitalDynamics.EventDetector do
           optional(:metadata) => map()
         }
 
+  @doc "Stable artifact identifier of this event detector (lower_snake, dotted); never a module name."
+  @callback id() :: String.t()
   @callback detect(Trajectory.t(), keyword()) :: {:ok, [event()]} | {:error, term()}
   @callback capabilities() :: %{optional(atom()) => capability_value()}
 

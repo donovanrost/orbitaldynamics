@@ -18,7 +18,7 @@ defmodule OrbitalDynamics.Validation.ReferenceFixtures.Level5ContractArtifacts d
       "validation_level" => "artifact_contract",
       "fixture_type" => "curated_internal_artifact_regression",
       "inputs" => %{
-        "producer" => "OrbitalDynamics.AuthorityContext.new!/1",
+        "producer" => "authority_context.new",
         "authority_source" => "mission-operations-authority-registry",
         "source_revision" => "authority-revision-17",
         "evaluation_time" => "2026-05-14T12:00:00Z"
@@ -54,7 +54,7 @@ defmodule OrbitalDynamics.Validation.ReferenceFixtures.Level5ContractArtifacts d
       "validation_level" => "artifact_contract",
       "fixture_type" => "curated_internal_artifact_regression",
       "inputs" => %{
-        "producer" => "OrbitalDynamics.campaign_plan_with_local_search/2",
+        "producer" => "campaign_plan_with_local_search",
         "alternative_count" => 3,
         "hard_feasibility" => true,
         "selection_contract" => "v1_outer_local_search_inner_greedy"
@@ -111,7 +111,7 @@ defmodule OrbitalDynamics.Validation.ReferenceFixtures.Level5ContractArtifacts d
       "validation_level" => "artifact_contract",
       "fixture_type" => "curated_internal_artifact_regression",
       "inputs" => %{
-        "producer" => "OrbitalDynamics.certified_local_search/4",
+        "producer" => "certified_local_search",
         "seed_parameter_count" => 2,
         "candidate_count" => 4,
         "evaluation_budget" => 65,
@@ -174,7 +174,7 @@ defmodule OrbitalDynamics.Validation.ReferenceFixtures.Level5ContractArtifacts d
       "validation_level" => "artifact_contract",
       "fixture_type" => "curated_internal_artifact_regression",
       "inputs" => %{
-        "producer" => "OrbitalDynamics.CandidateRefresh.run/2",
+        "producer" => "candidate_refresh.run",
         "generated_at" => "2026-05-14T00:00:00Z",
         "snapshot_id" => "snapshot_a",
         "scenario_id" => "scenario_a"
@@ -233,7 +233,7 @@ defmodule OrbitalDynamics.Validation.ReferenceFixtures.Level5ContractArtifacts d
       "validation_level" => "artifact_contract",
       "fixture_type" => "curated_internal_artifact_regression",
       "inputs" => %{
-        "producer" => "OrbitalDynamics.downlink_link_budget/2",
+        "producer" => "downlink_link_budget",
         "contact_id" => "dl_1",
         "source_window_revision" => "window-r7",
         "rf_source_revision" => "rf-config-r4"
@@ -288,7 +288,7 @@ defmodule OrbitalDynamics.Validation.ReferenceFixtures.Level5ContractArtifacts d
       "validation_level" => "artifact_contract",
       "fixture_type" => "curated_internal_artifact_regression",
       "inputs" => %{
-        "producer" => "OrbitalDynamics.resource_state_trace/3",
+        "producer" => "resource_state_trace",
         "spacecraft_id" => "sc_1",
         "initial_battery_energy_remaining_wh" => 10.0,
         "initial_recorder_used_mb" => 90.0
@@ -349,7 +349,7 @@ defmodule OrbitalDynamics.Validation.ReferenceFixtures.Level5ContractArtifacts d
       "validation_level" => "artifact_contract",
       "fixture_type" => "curated_internal_artifact_regression",
       "inputs" => %{
-        "producer" => "OrbitalDynamics.Timeline.transition_application_report/3",
+        "producer" => "timeline.transition_application_report",
         "source_activity_count" => 2,
         "replacement_activity_count" => 3,
         "timeline_revision" => true

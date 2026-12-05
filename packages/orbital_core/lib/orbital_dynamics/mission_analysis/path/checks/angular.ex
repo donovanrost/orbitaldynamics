@@ -9,6 +9,8 @@ defmodule OrbitalDynamics.MissionAnalysis.Path.Checks.Angular do
   alias OrbitalDynamics.Quaternion, as: Q
   alias OrbitalDynamics.MissionAnalysis.Path.Result
 
+  def id, do: "mission_analysis.path_check.angular"
+
   def prepare(asset, context, config) do
     S.fields!(
       config,

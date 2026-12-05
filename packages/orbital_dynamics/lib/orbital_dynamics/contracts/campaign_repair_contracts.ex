@@ -116,7 +116,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairContracts do
       "$",
       artifact,
       "planner",
-      "OrbitalDynamics.CampaignPlanner.V2"
+      "campaign_planner.v2"
     ])
     |> call(callbacks, :expect_type, ["$", artifact, "remaining_horizon", :map])
     |> call(callbacks, :expect_type, ["$", artifact, "activities", :list])

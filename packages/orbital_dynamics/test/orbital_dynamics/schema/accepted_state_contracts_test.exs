@@ -121,7 +121,7 @@ defmodule OrbitalDynamics.Schema.AcceptedStateContractsTest do
     invalid_import_provenance =
       accepted_planning_state()
       |> put_in(["provenance"], %{
-        "import_adapter" => "OrbitalDynamics.OrbitData.import_simple_json/2",
+        "import_adapter" => "orbit_data.import_simple_json",
         "input_format" => "simple_json_state_estimate_batch"
       })
 

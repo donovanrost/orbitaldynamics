@@ -118,7 +118,7 @@ defmodule OrbitalDynamics.Benchmark.Study.ReportTest do
                },
                speedup_vs_local: 2.0,
                backend_acceptance: %{
-                 implementation: "OrbitalDynamics.Propagators.TwoBody",
+                 implementation: "two_body",
                  tier: "reference_default",
                  status: "accepted_reference_default",
                  reference_match: true,
@@ -161,7 +161,7 @@ defmodule OrbitalDynamics.Benchmark.Study.ReportTest do
                },
                speedup_vs_local: 1.0,
                backend_acceptance: %{
-                 implementation: "OrbitalDynamics.Propagators.TwoBody",
+                 implementation: "two_body",
                  tier: "reference_default",
                  status: "accepted_reference_default",
                  reference_match: true,
@@ -199,7 +199,7 @@ defmodule OrbitalDynamics.Benchmark.Study.ReportTest do
              propagator: "two_body_nx_compiled",
              speedup_vs_local: 1.6,
              backend_acceptance: %{
-               implementation: "OrbitalDynamics.Propagators.TwoBodyNxCompiled",
+               implementation: "two_body_nx_compiled",
                tier: "experimental_accelerator",
                status: "accepted_accelerator_speedup_evidence",
                reference_match: true,

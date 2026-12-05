@@ -64,6 +64,8 @@ defmodule OrbitalDynamics.Environment.Provider do
     {:ends_at_s, "ends_at_s"}
   ]
 
+  @doc "Stable artifact identifier of this environment provider (lower_snake, dotted); never a module name."
+  @callback id() :: String.t()
   @callback capabilities() :: capability()
   @callback fetch(atom(), keyword()) :: {:ok, map()} | {:error, term()}
 

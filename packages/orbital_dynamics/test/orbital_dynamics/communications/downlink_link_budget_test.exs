@@ -127,7 +127,7 @@ defmodule OrbitalDynamics.Communications.DownlinkLinkBudgetTest do
              "spacecraft_terminal_revision" => "sc-terminal-r3",
              "ground_terminal_source" => "ground_terminal_catalog",
              "ground_terminal_revision" => "gs-terminal-r9",
-             "builder" => "OrbitalDynamics.Communications.DownlinkLinkBudget.build/2"
+             "builder" => "downlink_link_budget.build"
            }
 
     assert budget["assumptions"]["calibration"] == "none"

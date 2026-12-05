@@ -11,7 +11,7 @@ defmodule OrbitalDynamics.GoldenArtifactTest do
 
     assert %{
              "schema_version" => 1,
-             "planner" => "OrbitalDynamics.CampaignPlanner.V1",
+             "planner" => "campaign_planner.v1",
              "plan_id" => "campaign_plan:leo_constellation_campaign:2026-05-14T00:00:00Z",
              "study_id" => "leo_constellation_campaign",
              "candidate_activity_ids" => [
@@ -316,7 +316,7 @@ defmodule OrbitalDynamics.GoldenArtifactTest do
 
     assert %{
              "schema_version" => 2,
-             "planner" => "OrbitalDynamics.CampaignPlanner.V2",
+             "planner" => "campaign_planner.v2",
              "source_plan_id" => "campaign_plan:leo_constellation_campaign:2026-05-14T00:00:00Z",
              "repair_id" => "2dfbce84968dc7f412706e96ad7616288728195d3ef1c20df4634338521b5107",
              "transition_selected_activity_count" => 0,
@@ -494,7 +494,7 @@ defmodule OrbitalDynamics.GoldenArtifactTest do
 
     assert %{
              "schema_version" => 3,
-             "planner" => "OrbitalDynamics.CampaignPlanner.V3",
+             "planner" => "campaign_planner.v3",
              "source_plan_id" => "campaign_plan:leo_constellation_campaign:2026-05-14T00:00:00Z",
              "strategy_id" => "7a419cd058eca38e422d70c6b0e263b8fcc65451686764856d93e362198f5550",
              "recommended_branch_id" => "derived_urgent_target_target_hot",

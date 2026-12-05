@@ -8,6 +8,8 @@ defmodule OrbitalDynamics.MissionAnalysis.Resource.Generation.SolarArray do
   alias OrbitalDynamics.SphericalScene
   alias OrbitalDynamics.Quaternion, as: Q
 
+  def id, do: "mission_analysis.resource_generation.solar_array"
+
   def prepare(asset, context, c) do
     SurfaceSupport.fields!(
       c,

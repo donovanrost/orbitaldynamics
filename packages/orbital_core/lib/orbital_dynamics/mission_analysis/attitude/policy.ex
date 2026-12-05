@@ -230,7 +230,9 @@ defmodule OrbitalDynamics.MissionAnalysis.Attitude.Policy do
             "settling_s" => a.settling_s,
             "initial" => initial,
             "pointing_configurations" =>
-              Map.new(a.pointing_configurations, fn {m, c} -> {Atom.to_string(m), c} end)
+              Map.new(a.pointing_configurations, fn {m, c} ->
+                {OrbitalDynamics.Artifact.Identifier.of(m), c}
+              end)
           }
 
           described =

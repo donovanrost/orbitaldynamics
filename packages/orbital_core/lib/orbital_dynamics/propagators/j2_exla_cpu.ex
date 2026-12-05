@@ -9,6 +9,9 @@ defmodule OrbitalDynamics.Propagators.J2ExlaCpu do
   @behaviour OrbitalDynamics.Propagator
   @behaviour OrbitalDynamics.BatchPropagator
 
+  @impl OrbitalDynamics.Propagator
+  def id, do: "j2_exla_cpu"
+
   @default_max_step_s 60.0
   @time_epsilon_s 1.0e-12
 

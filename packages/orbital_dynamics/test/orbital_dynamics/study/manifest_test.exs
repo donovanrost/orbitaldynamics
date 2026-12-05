@@ -19,7 +19,7 @@ defmodule OrbitalDynamics.Study.ManifestTest do
              "schema_contract" => "study_manifest.v1",
              "executable_contract" => false,
              "executable_validator" =>
-               "OrbitalDynamics.Study.Manifest.from_map/1 + OrbitalDynamics.StudyRunner.validate_run_inputs/2",
+               "study_manifest.from_map + study_runner.validate_run_inputs",
              "lint_error_codes" => lint_error_codes
            } = schema["x-orbital-dynamics"]
 
@@ -773,8 +773,7 @@ defmodule OrbitalDynamics.Study.ManifestTest do
              "manifest_schema_contract" => "study_manifest.v1",
              "manifest_schema_id" =>
                "https://orbital-dynamics.local/schemas/study_manifest.v1.schema.json",
-             "semantic_validator" =>
-               "OrbitalDynamics.Study.Manifest.from_map/1 + OrbitalDynamics.StudyRunner.validate_run_inputs/2",
+             "semantic_validator" => "study_manifest.from_map + study_runner.validate_run_inputs",
              "lint_task" => "mix orbital_dynamics.manifest.lint --manifest PATH",
              "supported" => %{
                "lint_error_codes" => lint_error_codes,
@@ -1315,7 +1314,7 @@ defmodule OrbitalDynamics.Study.ManifestTest do
 
     assert %{
              "schema_version" => 1,
-             "planner" => "OrbitalDynamics.CampaignPlanner.V1",
+             "planner" => "campaign_planner.v1",
              "activities" => activities,
              "proposed_contacts" => proposed_contacts,
              "contact_intents" => contact_intents,
@@ -1340,7 +1339,7 @@ defmodule OrbitalDynamics.Study.ManifestTest do
 
     assert [%{"spacecraft_id" => "leo_1"}] = resource_projection_report["projected_resources"]
     refute "no contact activities proposed" in warnings
-    assert provenance["propagator"] == "Elixir.OrbitalDynamics.Propagators.TwoBody"
+    assert provenance["propagator"] == "two_body"
     assert ranking_explanation["objective"] =~ "maximize"
   end
 
@@ -1658,7 +1657,7 @@ defmodule OrbitalDynamics.Study.ManifestTest do
 
     assert %{
              "schema_contract" => "candidate_refresh.v1",
-             "planner" => "OrbitalDynamics.CandidateRefresh.V1",
+             "planner" => "candidate_refresh.v1",
              "candidate_activities" => candidates,
              "contact_intents" => contact_intents,
              "resource_summaries" => resource_summaries,
@@ -2669,7 +2668,7 @@ defmodule OrbitalDynamics.Study.ManifestTest do
              "propagator_opts",
              "atmosphere_provider"
            ]) == [
-             "Elixir.OrbitalDynamics.Environment.ExponentialAtmosphereProvider",
+             "exponential_atmosphere_provider",
              %{
                "reference_altitude_km" => 400.0,
                "reference_density_kg_m3" => 3.89e-12,

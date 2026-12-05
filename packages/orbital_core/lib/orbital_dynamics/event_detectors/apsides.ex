@@ -4,6 +4,8 @@ defmodule OrbitalDynamics.EventDetectors.Apsides do
   alias OrbitalDynamics.Vector3, as: V
   alias OrbitalDynamics.EventSearch.{Function, DetectorAdapter}
 
+  def id, do: "apsides"
+
   def capabilities,
     do: %{
       detector: :apsides,

@@ -11,6 +11,9 @@ defmodule OrbitalDynamics.Propagators.J2 do
 
   @behaviour OrbitalDynamics.Propagator
 
+  @impl OrbitalDynamics.Propagator
+  def id, do: "j2"
+
   @default_max_step_s 60.0
   @time_epsilon_s 1.0e-12
 

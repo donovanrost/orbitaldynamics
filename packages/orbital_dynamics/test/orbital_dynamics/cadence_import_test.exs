@@ -3591,7 +3591,7 @@ defmodule OrbitalDynamics.CadenceImportTest do
   test "builds proposed-contact import rows from campaign artifacts" do
     campaign = %{
       "schema_version" => 1,
-      "planner" => "OrbitalDynamics.CampaignPlanner.V1",
+      "planner" => "campaign_planner.v1",
       "plan_id" => "campaign_plan:manifest_test",
       "proposed_contacts" => [
         %{
@@ -3783,7 +3783,7 @@ defmodule OrbitalDynamics.CadenceImportTest do
   test "builds strategy recommendation import rows from branch comparisons" do
     strategy = %{
       "schema_version" => 3,
-      "planner" => "OrbitalDynamics.CampaignPlanner.V3",
+      "planner" => "campaign_planner.v3",
       "source_plan_id" => "campaign_plan:manifest_test",
       "source_repair_id" => "repair:manifest_test",
       "recommendation" => %{
@@ -12460,7 +12460,7 @@ defmodule OrbitalDynamics.CadenceImportTest do
           "source_message" => "is required"
         }
       ],
-      "assumptions" => %{"validator" => "OrbitalDynamics.Schema.validate_artifact"}
+      "assumptions" => %{"validator" => "schema.validate_artifact"}
     }
   end
 

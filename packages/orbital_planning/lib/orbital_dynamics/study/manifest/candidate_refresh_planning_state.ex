@@ -67,7 +67,7 @@ defmodule OrbitalDynamics.Study.Manifest.CandidateRefreshPlanningState do
         "quality" => Map.get(mission_state, "quality", %{"level" => "planning_accepted"}),
         "provenance" =>
           Map.get(mission_state, "provenance", %{
-            "created_by" => "OrbitalDynamics.Study.Manifest",
+            "created_by" => "study_manifest",
             "trust_boundary" => "candidate_refresh.mission_state"
           })
       }

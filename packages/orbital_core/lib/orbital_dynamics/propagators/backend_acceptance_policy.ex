@@ -13,8 +13,8 @@ defmodule OrbitalDynamics.Propagators.BackendAcceptancePolicy do
       "reference_backend" => %{
         "tier" => "reference_default",
         "implementations" => [
-          "OrbitalDynamics.Propagators.TwoBody",
-          "OrbitalDynamics.Propagators.J2"
+          "two_body",
+          "j2"
         ],
         "validation_basis" => [
           "validation registry records",
@@ -43,12 +43,12 @@ defmodule OrbitalDynamics.Propagators.BackendAcceptancePolicy do
         }
       },
       "implementation_tiers" => %{
-        "OrbitalDynamics.Propagators.TwoBody" => "reference_default",
-        "OrbitalDynamics.Propagators.J2" => "reference_default",
-        "OrbitalDynamics.Propagators.TwoBodyNx" => "experimental_accelerator",
-        "OrbitalDynamics.Propagators.TwoBodyNxCompiled" => "experimental_accelerator",
-        "OrbitalDynamics.Propagators.TwoBodyExlaCpu" => "experimental_accelerator",
-        "OrbitalDynamics.Propagators.J2ExlaCpu" => "experimental_accelerator"
+        "two_body" => "reference_default",
+        "j2" => "reference_default",
+        "two_body_nx" => "experimental_accelerator",
+        "two_body_nx_compiled" => "experimental_accelerator",
+        "two_body_exla_cpu" => "experimental_accelerator",
+        "j2_exla_cpu" => "experimental_accelerator"
       },
       "comparison_requirements" => %{
         "same_manifest_or_scenario_set" => true,

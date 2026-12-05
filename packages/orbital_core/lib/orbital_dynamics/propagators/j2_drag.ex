@@ -36,6 +36,9 @@ defmodule OrbitalDynamics.Propagators.J2Drag do
 
   @behaviour OrbitalDynamics.Propagator
 
+  @impl OrbitalDynamics.Propagator
+  def id, do: "j2_drag"
+
   @default_max_step_s 10.0
   @maximum_max_step_s 30.0
   @maximum_duration_s 86_400.0

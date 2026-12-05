@@ -31,6 +31,9 @@ defmodule OrbitalDynamics.EventDetectors.AccessWindows do
 
   @behaviour OrbitalDynamics.EventDetector
 
+  @impl OrbitalDynamics.EventDetector
+  def id, do: "access_windows"
+
   @default_root_tolerance_s 1.0e-3
   @default_root_max_iterations 64
   @maximum_root_iterations 100

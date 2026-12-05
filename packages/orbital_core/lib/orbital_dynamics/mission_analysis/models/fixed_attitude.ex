@@ -8,6 +8,8 @@ defmodule OrbitalDynamics.MissionAnalysis.Models.FixedAttitude do
   alias OrbitalDynamics.Quaternion
   alias OrbitalDynamics.Pointing
   alias OrbitalDynamics.MissionAnalysis.Path.Result
+
+  def id, do: "mission_analysis.model.fixed_attitude"
   def capabilities, do: %{"id" => "fixed_attitude"}
 
   def prepare(r, c, _) do

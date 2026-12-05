@@ -23,6 +23,8 @@ defmodule OrbitalDynamics.FrameTransformTest do
 
   defmodule NetworkEarthRotationProvider do
     @behaviour OrbitalDynamics.Environment.Provider
+    @impl true
+    def id, do: "test.frame_transform.1"
 
     @impl true
     def capabilities do
@@ -53,6 +55,8 @@ defmodule OrbitalDynamics.FrameTransformTest do
 
   defmodule BoundedEarthRotationProvider do
     @behaviour OrbitalDynamics.Environment.Provider
+    @impl true
+    def id, do: "test.frame_transform.2"
 
     @impl true
     def capabilities do

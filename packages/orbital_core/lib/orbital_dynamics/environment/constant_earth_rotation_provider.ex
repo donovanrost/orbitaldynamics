@@ -10,6 +10,9 @@ defmodule OrbitalDynamics.Environment.ConstantEarthRotationProvider do
 
   alias OrbitalDynamics.AccessGeometry
 
+  @impl OrbitalDynamics.Environment.Provider
+  def id, do: "constant_earth_rotation_provider"
+
   @safe_number_limit 1.0e15
   @max_opts_length 64
   @max_container_depth 8

@@ -18,7 +18,7 @@ defmodule OrbitalDynamics.Validation.ReferenceFixtures.CandidateRefreshReadiness
       "expected" => %{
         "schema_contract" => "candidate_refresh.v1",
         "schema_version" => 1,
-        "planner" => "OrbitalDynamics.CandidateRefresh.V1",
+        "planner" => "candidate_refresh.v1",
         "candidate_count" => 1,
         "candidate_activity_id_keys" => "leo_1_downlink_equator_prime_1",
         "contact_intent_count" => 1,
@@ -111,7 +111,7 @@ defmodule OrbitalDynamics.Validation.ReferenceFixtures.CandidateRefreshReadiness
         "expected" => %{
           "schema_contract" => "candidate_refresh.v1",
           "schema_version" => 1,
-          "planner" => "OrbitalDynamics.CandidateRefresh.V1",
+          "planner" => "candidate_refresh.v1",
           "candidate_count" => 1,
           "candidate_activity_id_keys" => "leo_1_downlink_equator_prime_1",
           "contact_intent_count" => 1,
@@ -204,7 +204,7 @@ defmodule OrbitalDynamics.Validation.ReferenceFixtures.CandidateRefreshReadiness
       "expected" => %{
         "schema_contract" => "candidate_refresh.v1",
         "schema_version" => 1,
-        "planner" => "OrbitalDynamics.CandidateRefresh.V1",
+        "planner" => "candidate_refresh.v1",
         "candidate_count" => 0,
         "contact_intent_count" => 0,
         "access_window_count" => 0,
@@ -283,7 +283,7 @@ defmodule OrbitalDynamics.Validation.ReferenceFixtures.CandidateRefreshReadiness
       "expected" => %{
         "schema_contract" => "candidate_refresh.v1",
         "schema_version" => 1,
-        "planner" => "OrbitalDynamics.CandidateRefresh.V1",
+        "planner" => "candidate_refresh.v1",
         "candidate_count" => 0,
         "contact_intent_count" => 0,
         "access_window_count" => 0,
@@ -364,7 +364,7 @@ defmodule OrbitalDynamics.Validation.ReferenceFixtures.CandidateRefreshReadiness
         "expected" => %{
           "schema_contract" => "candidate_refresh.v1",
           "schema_version" => 1,
-          "planner" => "OrbitalDynamics.CandidateRefresh.V1",
+          "planner" => "candidate_refresh.v1",
           "candidate_count" => 1,
           "candidate_activity_id_keys" => "leo_2_downlink_dss_43_1",
           "contact_intent_count" => 1,
@@ -446,7 +446,7 @@ defmodule OrbitalDynamics.Validation.ReferenceFixtures.CandidateRefreshReadiness
       "expected" => %{
         "schema_contract" => "candidate_refresh.v1",
         "schema_version" => 1,
-        "planner" => "OrbitalDynamics.CandidateRefresh.V1",
+        "planner" => "candidate_refresh.v1",
         "candidate_count" => 0,
         "contact_intent_count" => 0,
         "access_window_count" => 0,
@@ -519,7 +519,7 @@ defmodule OrbitalDynamics.Validation.ReferenceFixtures.CandidateRefreshReadiness
       "expected" => %{
         "schema_contract" => "candidate_refresh.v1",
         "schema_version" => 1,
-        "planner" => "OrbitalDynamics.CandidateRefresh.V1",
+        "planner" => "candidate_refresh.v1",
         "candidate_count" => 1,
         "candidate_activity_id_keys" => "leo_2_downlink_dss_43_1",
         "contact_intent_count" => 1,

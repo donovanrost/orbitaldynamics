@@ -10,8 +10,8 @@ defmodule OrbitalDynamics.Validation.DependencyPolicy do
           "version_requirement" => "~> 0.11",
           "reason" => "Nx-backed propagator modules compile unconditionally",
           "backend_modules" => [
-            "OrbitalDynamics.Propagators.TwoBodyNx",
-            "OrbitalDynamics.Propagators.TwoBodyNxCompiled"
+            "two_body_nx",
+            "two_body_nx_compiled"
           ]
         }
       ],
@@ -21,8 +21,8 @@ defmodule OrbitalDynamics.Validation.DependencyPolicy do
           "version_requirement" => "~> 0.11",
           "reason" => "EXLA-backed propagator modules are experimental accelerator candidates",
           "backend_modules" => [
-            "OrbitalDynamics.Propagators.TwoBodyExlaCpu",
-            "OrbitalDynamics.Propagators.J2ExlaCpu"
+            "two_body_exla_cpu",
+            "j2_exla_cpu"
           ]
         }
       ],

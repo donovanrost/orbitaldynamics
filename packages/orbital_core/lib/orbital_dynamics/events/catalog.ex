@@ -9,6 +9,16 @@ defmodule OrbitalDynamics.Events.Catalog do
     Occultations
   }
 
+  # Declared identifiers of the builder modules; artifacts carry these, never module names.
+  @module_ids %{
+    Nodes => "nodes",
+    Apsides => "apsides",
+    Thresholds => "thresholds",
+    Geometry => "geometry",
+    Extrema => "extrema",
+    Occultations => "occultations"
+  }
+
   @entries [
     {"nodes", "orbital_landmarks", Nodes, :function, 3,
      "declared reference plane; equatorial/nonisolated cases unresolved"},
@@ -64,7 +74,7 @@ defmodule OrbitalDynamics.Events.Catalog do
           %{
             "id" => id,
             "family" => family,
-            "module" => Atom.to_string(module),
+            "module" => Map.fetch!(@module_ids, module),
             "function" => Atom.to_string(function),
             "arity" => arity,
             "status" => "implemented_analysis",

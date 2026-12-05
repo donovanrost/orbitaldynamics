@@ -79,7 +79,8 @@ defmodule OrbitalDynamics.Artifact.JsonSafety do
       else: raise(ArgumentError, "#{label} contains a non-finite number")
   end
 
-  defp normalize(value, _label) when is_atom(value), do: Atom.to_string(value)
+  defp normalize(value, _label) when is_atom(value),
+    do: OrbitalDynamics.Artifact.Identifier.name(value)
 
   defp normalize(value, label) when is_list(value),
     do: normalize_list(value, label, 0)

@@ -338,23 +338,23 @@ defmodule OrbitalDynamics.Validation.ExternalTruth.OrekitLeoCase do
   }
 
   @expected_orbital_dynamics_path %{
-    "propagator" => "OrbitalDynamics.Propagators.J2Drag",
+    "propagator" => "j2_drag",
     "frame" => "earth_inertial_j2000",
     "epoch_scale" => "tdb",
     "output_step_s" => @output_step_s,
     "max_step_s" => @max_step_s,
-    "atmosphere_provider" => "OrbitalDynamics.Environment.ExponentialAtmosphereProvider",
+    "atmosphere_provider" => "exponential_atmosphere_provider",
     "atmosphere_source_revision" => "exponential-reference.v1",
-    "earth_rotation_provider" => "OrbitalDynamics.Environment.ConstantEarthRotationProvider",
+    "earth_rotation_provider" => "constant_earth_rotation_provider",
     "earth_rotation_source_revision" => "constant-earth-rotation.v1",
     "spacecraft_mass_kg" => @spacecraft_mass_kg,
     "spacecraft_drag_area_m2" => @spacecraft_drag_area_m2,
     "spacecraft_drag_coefficient" => @spacecraft_drag_coefficient,
-    "access_detector" => "OrbitalDynamics.EventDetectors.AccessWindows",
+    "access_detector" => "access_windows",
     "access_boundary_refinement" => "bracketed_bisection_cubic_hermite_state",
     "access_root_tolerance_s" => @access_root_tolerance_s,
     "access_root_max_iterations" => @access_root_max_iterations,
-    "eclipse_detector" => "OrbitalDynamics.EventDetectors.Eclipses",
+    "eclipse_detector" => "eclipses",
     "eclipse_boundary_refinement" => "linear_shadow_margin_between_10s_samples"
   }
 
@@ -425,7 +425,7 @@ defmodule OrbitalDynamics.Validation.ExternalTruth.OrekitLeoCase do
     %{
       "id" => @case_id,
       "model" => @model_id,
-      "implementation" => __MODULE__ |> Atom.to_string() |> String.trim_leading("Elixir."),
+      "implementation" => "external_truth.orekit_leo_case",
       "validation_level" => "validated",
       "covered_regime" =>
         "all 2161 ten-second states for one Earth/EME2000/TDB J2-plus-simple-exponential-drag RK4 LEO case, spherical constant-rate access, and fixed-Sun cylindrical eclipse boundaries over 0..21600 s",
@@ -1649,7 +1649,7 @@ defmodule OrbitalDynamics.Validation.ExternalTruth.OrekitLeoCase do
     assumptions = trajectory.assumptions
 
     %{
-      propagator: "OrbitalDynamics.Propagators.J2Drag",
+      propagator: "j2_drag",
       force_model: assumptions.force_model,
       force_models: assumptions.force_models,
       force_composition: assumptions.force_composition,
@@ -1659,23 +1659,23 @@ defmodule OrbitalDynamics.Validation.ExternalTruth.OrekitLeoCase do
       output_step_s: @output_step_s,
       max_step_s: assumptions.max_step_s,
       atmosphere_provider_id: assumptions.atmosphere_provider_id,
-      atmosphere_provider: "OrbitalDynamics.Environment.ExponentialAtmosphereProvider",
+      atmosphere_provider: "exponential_atmosphere_provider",
       atmosphere_provider_model: assumptions.atmosphere_provider_model,
       atmosphere_source_revision: assumptions.atmosphere_provider_source_revision,
       atmosphere_parameters: assumptions.atmosphere_provider.parameters,
       earth_rotation_provider_id: assumptions.earth_rotation_provider_id,
-      earth_rotation_provider: "OrbitalDynamics.Environment.ConstantEarthRotationProvider",
+      earth_rotation_provider: "constant_earth_rotation_provider",
       earth_rotation_source_revision: assumptions.earth_rotation_source_revision,
       earth_rotation_rate_rad_s: assumptions.earth_rotation_rate_rad_s,
       spacecraft_mass_kg: assumptions.spacecraft_mass_kg,
       drag_area_m2: assumptions.drag_area_m2,
       drag_coefficient: assumptions.drag_coefficient,
-      access_detector: "OrbitalDynamics.EventDetectors.AccessWindows",
+      access_detector: "access_windows",
       access_root_tolerance_s: @access_root_tolerance_s,
       access_root_max_iterations: @access_root_max_iterations,
       access_boundaries:
         boundary_metadata(access_events, :boundary_refinement, :aos_los_bracketed_bisection),
-      eclipse_detector: "OrbitalDynamics.EventDetectors.Eclipses",
+      eclipse_detector: "eclipses",
       eclipse_boundaries:
         boundary_metadata(
           eclipse_events,
@@ -1687,7 +1687,7 @@ defmodule OrbitalDynamics.Validation.ExternalTruth.OrekitLeoCase do
 
   defp expected_path_identity do
     %{
-      propagator: "OrbitalDynamics.Propagators.J2Drag",
+      propagator: "j2_drag",
       force_model: :earth_j2_atmospheric_drag,
       force_models: [:point_mass_two_body, :j2, :atmospheric_drag],
       force_composition: :single_acceleration_sum_per_rk4_stage,
@@ -1697,7 +1697,7 @@ defmodule OrbitalDynamics.Validation.ExternalTruth.OrekitLeoCase do
       output_step_s: @output_step_s,
       max_step_s: @max_step_s,
       atmosphere_provider_id: "environment.provider.atmosphere.exponential_reference",
-      atmosphere_provider: "OrbitalDynamics.Environment.ExponentialAtmosphereProvider",
+      atmosphere_provider: "exponential_atmosphere_provider",
       atmosphere_provider_model: "single_scale_height_exponential_atmosphere",
       atmosphere_source_revision: "exponential-reference.v1",
       atmosphere_parameters: %{
@@ -1706,17 +1706,17 @@ defmodule OrbitalDynamics.Validation.ExternalTruth.OrekitLeoCase do
         "scale_height_km" => 60.0
       },
       earth_rotation_provider_id: "environment.provider.earth_rotation.constant_rate",
-      earth_rotation_provider: "OrbitalDynamics.Environment.ConstantEarthRotationProvider",
+      earth_rotation_provider: "constant_earth_rotation_provider",
       earth_rotation_source_revision: "constant-earth-rotation.v1",
       earth_rotation_rate_rad_s: 7.292115e-5,
       spacecraft_mass_kg: 120.0,
       drag_area_m2: 4.0,
       drag_coefficient: 2.2,
-      access_detector: "OrbitalDynamics.EventDetectors.AccessWindows",
+      access_detector: "access_windows",
       access_root_tolerance_s: @access_root_tolerance_s,
       access_root_max_iterations: @access_root_max_iterations,
       access_boundaries: :aos_los_bracketed_bisection,
-      eclipse_detector: "OrbitalDynamics.EventDetectors.Eclipses",
+      eclipse_detector: "eclipses",
       eclipse_boundaries: :eclipse_linear_shadow_margin_interpolation
     }
   end
@@ -1824,7 +1824,7 @@ defmodule OrbitalDynamics.Validation.ExternalTruth.OrekitLeoCase do
     })
   end
 
-  defp access_detector_reference_name("OrbitalDynamics.EventDetectors.AccessWindows"),
+  defp access_detector_reference_name("access_windows"),
     do: "ElevationDetector"
 
   defp access_detector_reference_name(value), do: {:unexpected_access_detector, value}

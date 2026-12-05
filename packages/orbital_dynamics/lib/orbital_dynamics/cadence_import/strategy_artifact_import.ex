@@ -56,7 +56,7 @@ defmodule OrbitalDynamics.CadenceImport.StrategyArtifactImport do
     callback(callbacks, :build_manifest).(
       rows ++ review_rows,
       %{
-        "source" => "OrbitalDynamics.CadenceImport.from_strategy_artifact",
+        "source" => "cadence_import.from_strategy_artifact",
         "source_artifact_type" => "campaign_strategy.v3",
         "source_artifact_id" => source_id,
         "source_plan_id" => artifact["source_plan_id"],

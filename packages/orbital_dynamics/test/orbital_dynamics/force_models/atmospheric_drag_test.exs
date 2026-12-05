@@ -3,6 +3,8 @@ defmodule OrbitalDynamics.ForceModels.AtmosphericDragTest do
 
   defmodule MismatchedDensityProvider do
     @behaviour OrbitalDynamics.Environment.Provider
+    @impl true
+    def id, do: "test.atmospheric_drag.1"
 
     @impl true
     def capabilities do

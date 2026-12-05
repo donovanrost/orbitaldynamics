@@ -54,7 +54,7 @@ defmodule OrbitalDynamics.StudyResultArtifactTest do
            ] = artifact.assumptions["environment_models"]
 
     assert artifact.run["status"] == "completed"
-    assert artifact.run["backend"] == "Elixir.OrbitalDynamics.Propagators.TwoBody"
+    assert artifact.run["backend"] == "two_body"
     assert artifact.run["metadata"]["execution_mode"] == "local_tasks"
     assert artifact.run["metadata"]["scenario_count"] == 1
     assert artifact.execution_report.schema_contract == "execution_report.v1"
@@ -605,8 +605,7 @@ defmodule OrbitalDynamics.StudyResultArtifactTest do
                frame: "body_fixed",
                assumptions: %{
                  "coordinate_model" => "geocentric_spherical_body_fixed_provider_rotation",
-                 "earth_rotation_provider" =>
-                   "Elixir.OrbitalDynamics.Environment.ConstantEarthRotationProvider",
+                 "earth_rotation_provider" => "constant_earth_rotation_provider",
                  "earth_rotation_provider_id" =>
                    "environment.provider.earth_rotation.constant_rate",
                  "earth_rotation_model" => "constant_earth_rotation",

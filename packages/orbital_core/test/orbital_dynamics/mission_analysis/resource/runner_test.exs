@@ -6,6 +6,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Resource.RunnerTest do
 
   defmodule Model do
     @behaviour OrbitalDynamics.MissionAnalysis.Model
+    def id, do: "test.runner.1"
     def capabilities, do: %{"id" => "resource-test-model"}
     def prepare(r, _, _), do: {:ok, r.parameters, %{}}
 
@@ -36,6 +37,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Resource.RunnerTest do
 
   defmodule Guard do
     @behaviour OrbitalDynamics.MissionAnalysis.Path.Check
+    def id, do: "test.runner.2"
     def prepare(_, _, _), do: {:ok, nil, %{}}
 
     def evaluate(_, _, _, _),
@@ -49,6 +51,8 @@ defmodule OrbitalDynamics.MissionAnalysis.Resource.RunnerTest do
 
   defmodule Fuel do
     @behaviour OrbitalDynamics.MissionAnalysis.Resource.Model
+    def id, do: "test.runner.3"
+
     def prepare(_, context, c) do
       token = make_ref()
       send(self(), {:prepared, token})

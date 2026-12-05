@@ -643,7 +643,7 @@ defmodule OrbitalDynamics.CandidateRefresh.RunnerTest do
     assert_receive {:trace, ^runner_pid, :call, {J2Drag, :propagate_captured, _arguments}}, 5_000
     assert true = :erlang.suspend_process(runner_pid)
 
-    module_name = "OrbitalDynamics.EventDetectors.Eclipses"
+    module_name = "eclipses"
 
     with_hot_reloaded_module(Eclipses, "def hot_reload_probe, do: :post_capture_drift", fn ->
       assert true = :erlang.resume_process(runner_pid)

@@ -13,6 +13,8 @@ defmodule OrbitalDynamics.MissionAnalysis.Resource.Battery do
   alias OrbitalDynamics.Arguments
   alias OrbitalDynamics.MissionAnalysis.Path.Result
 
+  def id, do: "mission_analysis.resource.battery"
+
   @phases ~w(activity brake hold slew_accelerate slew_cruise slew_decelerate settle ramp_to_tracking)
 
   defmodule Session do
@@ -96,7 +98,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Resource.Battery do
            "unserved_wh" => "bus-side Wh",
            "curtailed_wh" => "bus-side Wh"
          },
-         "generation_provider" => Atom.to_string(provider),
+         "generation_provider" => OrbitalDynamics.Artifact.Identifier.of(provider),
          "generation_assumptions" => assumptions,
          "generation_scope" => "bus-side source power from the captured generation provider",
          "integration" =>

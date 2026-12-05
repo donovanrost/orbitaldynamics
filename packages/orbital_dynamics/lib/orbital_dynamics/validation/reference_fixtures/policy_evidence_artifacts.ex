@@ -91,7 +91,7 @@ defmodule OrbitalDynamics.Validation.ReferenceFixtures.PolicyEvidenceArtifacts d
         "schema_contract" => "validation_record.v1",
         "id" => "propagator.two_body",
         "model" => "point_mass_two_body",
-        "implementation" => "OrbitalDynamics.Propagators.TwoBody",
+        "implementation" => "two_body",
         "validation_level" => "educational",
         "evidence_count" => 3,
         "known_limit_count" => 3,

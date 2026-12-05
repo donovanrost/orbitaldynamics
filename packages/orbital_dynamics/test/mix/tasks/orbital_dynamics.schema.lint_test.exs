@@ -438,7 +438,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.LintTest do
     %{
       "schema_version" => 1,
       "generated_at" => "2026-05-14T00:00:00Z",
-      "planner" => "OrbitalDynamics.CampaignPlanner.V1",
+      "planner" => "campaign_planner.v1",
       "plan_id" => "campaign_plan:test:2026-05-14T00:00:00Z",
       "study_id" => "test",
       "planning_horizon" => %{},

@@ -14,6 +14,9 @@ defmodule OrbitalDynamics.Propagators.TwoBodyExlaCpu do
   @behaviour OrbitalDynamics.BatchPropagator
 
   @impl OrbitalDynamics.Propagator
+  def id, do: "two_body_exla_cpu"
+
+  @impl OrbitalDynamics.Propagator
   def capabilities do
     %{
       backend: :exla_cpu,

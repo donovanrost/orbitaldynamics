@@ -187,7 +187,7 @@ defmodule OrbitalDynamics.OperatorReview.SchemaValidationTest do
           "source_message" => "is required"
         }
       ],
-      "assumptions" => %{"validator" => "OrbitalDynamics.Schema.validate_artifact"}
+      "assumptions" => %{"validator" => "schema.validate_artifact"}
     }
   end
 end

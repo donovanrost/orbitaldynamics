@@ -12,6 +12,9 @@ defmodule OrbitalDynamics.Environment.TabularEarthOrientationProvider do
   alias OrbitalDynamics.InputIntegrity
   alias OrbitalDynamics.Artifact.StableIdValidation
 
+  @impl OrbitalDynamics.Environment.Provider
+  def id, do: "tabular_earth_orientation_provider"
+
   @max_container_depth 12
   @max_container_entries 4_096
   @max_list_length 1_024
@@ -246,8 +249,7 @@ defmodule OrbitalDynamics.Environment.TabularEarthOrientationProvider do
     %{
       "source_table_id" => table_id,
       "input_format" => "json_earth_orientation_sample_table",
-      "import_adapter" =>
-        "OrbitalDynamics.Environment.TabularEarthOrientationProvider.fetch_from_file/4",
+      "import_adapter" => "tabular_earth_orientation_provider.fetch_from_file",
       "trust_boundary" => "sha256_verified_file_input",
       "network_access" => false,
       "file_content_verification" => evidence

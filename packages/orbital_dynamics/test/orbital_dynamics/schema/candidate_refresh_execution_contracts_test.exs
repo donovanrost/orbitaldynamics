@@ -550,8 +550,8 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshExecutionContractsTest do
       |> repin_policy_document()
 
     assert {:error,
-            {:conflicting_execution_identity, "$.refresh_identity_input.propagator",
-             "OrbitalDynamics.Propagators.J2Drag", "Untrusted.Propagator"}} =
+            {:conflicting_execution_identity, "$.refresh_identity_input.propagator", "j2_drag",
+             "Untrusted.Propagator"}} =
              ExecutionPolicy.validate_serialized(policy)
 
     repinned = repin_policy(policy, artifact)
@@ -583,12 +583,12 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshExecutionContractsTest do
     end
 
     aliases = [
-      {"propagator", "OrbitalDynamics.Propagators.J2Drag"},
-      {"atmosphere_provider", "OrbitalDynamics.Environment.ExponentialAtmosphereProvider"},
-      {"earth_rotation_provider", "OrbitalDynamics.Environment.ConstantEarthRotationProvider"},
-      {"sun_direction_provider", "OrbitalDynamics.Environment.FixedSunProvider"},
-      {"access_detector", "OrbitalDynamics.EventDetectors.AccessWindows"},
-      {"eclipse_detector", "OrbitalDynamics.EventDetectors.Eclipses"}
+      {"propagator", "j2_drag"},
+      {"atmosphere_provider", "exponential_atmosphere_provider"},
+      {"earth_rotation_provider", "constant_earth_rotation_provider"},
+      {"sun_direction_provider", "fixed_sun_provider"},
+      {"access_detector", "access_windows"},
+      {"eclipse_detector", "eclipses"}
     ]
 
     for {{field, _expected}, value} <-
@@ -619,8 +619,8 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshExecutionContractsTest do
     collision =
       update_in(policy, ["refresh_identity_input"], fn refresh_identity ->
         refresh_identity
-        |> Map.put("propagator", "OrbitalDynamics.Propagators.J2Drag")
-        |> Map.put(:propagator, "OrbitalDynamics.Propagators.J2Drag")
+        |> Map.put("propagator", "j2_drag")
+        |> Map.put(:propagator, "j2_drag")
       end)
 
     assert {:error, {:duplicate_normalized_key, "$.refresh_identity_input", "propagator"}} =

@@ -127,7 +127,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Path.Policy do
                  Enum.map(a.rules, fn r ->
                    %{
                      "id" => r.id,
-                     "module" => Atom.to_string(r.module),
+                     "module" => OrbitalDynamics.Artifact.Identifier.of(r.module),
                      "configuration" => r.configuration
                    }
                  end)

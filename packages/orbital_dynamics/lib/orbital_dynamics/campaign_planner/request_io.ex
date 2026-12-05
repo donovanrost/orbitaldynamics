@@ -32,7 +32,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RequestIO do
     %{
       "schema_contract" => "campaign_request_lint.v1",
       "validation_mode" => "campaign_request_lint",
-      "semantic_validator" => "OrbitalDynamics.CampaignPlanner.request_validation_report/3",
+      "semantic_validator" => "campaign_planner.request_validation_report",
       "lint_task" => "mix orbital_dynamics.campaign.lint --type repair|strategy --request PATH",
       "type" => type,
       "request" => %{"path" => path, "sha256" => nil},
@@ -126,7 +126,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RequestIO do
     %{
       "schema_contract" => "campaign_request_lint.v1",
       "validation_mode" => "campaign_request_lint",
-      "semantic_validator" => "OrbitalDynamics.CampaignPlanner.request_validation_report/3",
+      "semantic_validator" => "campaign_planner.request_validation_report",
       "lint_task" => "mix orbital_dynamics.campaign.lint --type #{type} --request PATH",
       "type" => type,
       "request" => %{"path" => path, "sha256" => nil},

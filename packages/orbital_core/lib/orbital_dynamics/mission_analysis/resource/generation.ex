@@ -10,6 +10,8 @@ defmodule OrbitalDynamics.MissionAnalysis.Resource.Generation do
   evaluation budget is separate from resource midpoint stepping. Unknown is not
   zero power.
   """
+  @doc "Stable artifact identifier of this resource generation model (lower_snake, dotted); never a module name."
+  @callback id() :: String.t()
   @callback prepare(OrbitalDynamics.MissionAnalysis.Asset.t() | nil, term(), map()) ::
               {:ok, term(), map()} | {:error, term()}
   @callback boundaries(term()) :: [number()]

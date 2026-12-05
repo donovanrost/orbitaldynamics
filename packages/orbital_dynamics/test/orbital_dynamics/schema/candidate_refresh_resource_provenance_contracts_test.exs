@@ -15,7 +15,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshResourceProvenanceContractsTest
 
     assert %{
              "schema_contract" => "candidate_refresh.v1",
-             "planner" => "OrbitalDynamics.CandidateRefresh.V1",
+             "planner" => "candidate_refresh.v1",
              "provenance" => %{
                "run_input_sources" => %{
                  "source_operational_readiness_report" => [
@@ -182,7 +182,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshResourceProvenanceContractsTest
              %{
                "schema_contract" => "candidate_refresh.v1",
                "schema_version" => 1,
-               "planner" => "OrbitalDynamics.CandidateRefresh.V1",
+               "planner" => "candidate_refresh.v1",
                "candidate_count" => 0,
                "contact_intent_count" => 0,
                "access_window_count" => 1,

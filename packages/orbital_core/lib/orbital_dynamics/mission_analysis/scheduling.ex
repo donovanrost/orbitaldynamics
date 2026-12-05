@@ -221,7 +221,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Scheduling do
           do: {key, Enum.sum(Enum.map(trials, & &1[key]))}
 
     evidence = %{
-      "strategy" => Atom.to_string(policy.strategy),
+      "strategy" => OrbitalDynamics.Artifact.Identifier.of(policy.strategy),
       "proposal_encoding" => "opportunity_priority_order",
       "max_trials" => policy.max_trials,
       "trial_count" => length(trials),

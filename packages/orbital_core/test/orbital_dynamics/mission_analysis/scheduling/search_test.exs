@@ -6,6 +6,8 @@ defmodule OrbitalDynamics.MissionAnalysis.Scheduling.SearchTest do
 
   defmodule Forged do
     @behaviour OrbitalDynamics.MissionAnalysis.Scheduling.Strategy
+    def id, do: "test.search.1"
+
     def propose(p, _, _, _),
       do:
         {:candidate, [Map.put(hd(p.opportunities), "ends_at_s", 999) | tl(p.opportunities)], %{},

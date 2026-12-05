@@ -211,6 +211,8 @@ defmodule OrbitalDynamics.MissionAnalysis.Resource.SolarArrayTest do
 
   defmodule Custom do
     @behaviour OrbitalDynamics.MissionAnalysis.Resource.Generation
+    def id, do: "test.solar_array.1"
+
     def prepare(_, _, c) do
       token = make_ref()
       send(self(), {:source_prepared, token})

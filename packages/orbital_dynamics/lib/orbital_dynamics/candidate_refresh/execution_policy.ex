@@ -78,56 +78,56 @@ defmodule OrbitalDynamics.CandidateRefresh.ExecutionPolicy do
   @duration_envelope @propagator_capability.duration_envelope_s
   @initial_altitude_envelope @propagator_capability.initial_altitude_envelope_km
 
+  # Allowlisted executable modules by declared identifier. Behaviour implementations use their own
+  # `id/0`; other modules declare the identifier here. Identifiers, not module names, are hashed.
   @executable_modules [
-    {"OrbitalDynamics.Events.Products", OrbitalDynamics.Events.Products},
-    {"OrbitalDynamics.EventSearch", OrbitalDynamics.EventSearch},
-    {"OrbitalDynamics.EventSearch.Source", OrbitalDynamics.EventSearch.Source},
-    {"OrbitalDynamics.EventSearch.Function", OrbitalDynamics.EventSearch.Function},
-    {"OrbitalDynamics.EventSearch.Context", OrbitalDynamics.EventSearch.Context},
-    {"OrbitalDynamics.Arguments", OrbitalDynamics.Arguments},
-    {"OrbitalDynamics.Artifact.JsonSafety", OrbitalDynamics.Artifact.JsonSafety},
-    {"OrbitalDynamics.Environment", Environment},
-    {"OrbitalDynamics.Environment.Provider", Provider},
-    {"OrbitalDynamics.Environment.ExponentialAtmosphereProvider", ExponentialAtmosphereProvider},
-    {"OrbitalDynamics.Environment.ConstantEarthRotationProvider", ConstantEarthRotationProvider},
-    {"OrbitalDynamics.Environment.FixedSunProvider", FixedSunProvider},
-    {"OrbitalDynamics.Propagators.J2Drag", J2Drag},
-    {"OrbitalDynamics.Propagators.J2", J2},
-    {"OrbitalDynamics.ForceModels.AtmosphericDrag", AtmosphericDrag},
-    {"OrbitalDynamics.EventDetectors.AccessWindows", AccessWindows},
-    {"OrbitalDynamics.EventDetectors.Eclipses", Eclipses},
-    {"OrbitalDynamics.AccessGeometry", AccessGeometry},
-    {"OrbitalDynamics.EventTiming", EventTiming},
-    {"OrbitalDynamics.Vector3", Vector3},
-    {"OrbitalDynamics.Epoch", Epoch},
-    {"OrbitalDynamics.Frame", Frame},
-    {"OrbitalDynamics.CentralBody", CentralBody},
-    {"OrbitalDynamics.GroundStation", GroundStation},
-    {"OrbitalDynamics.Scenario", Scenario},
-    {"OrbitalDynamics.Spacecraft", Spacecraft},
-    {"OrbitalDynamics.StateVector", StateVector}
+    {"events.products", OrbitalDynamics.Events.Products},
+    {"event_search", OrbitalDynamics.EventSearch},
+    {"event_search.source", OrbitalDynamics.EventSearch.Source},
+    {"event_search.function", OrbitalDynamics.EventSearch.Function},
+    {"event_search.context", OrbitalDynamics.EventSearch.Context},
+    {"arguments", OrbitalDynamics.Arguments},
+    {"artifact.json_safety", OrbitalDynamics.Artifact.JsonSafety},
+    {"environment", Environment},
+    {"environment.provider", Provider},
+    {ExponentialAtmosphereProvider.id(), ExponentialAtmosphereProvider},
+    {ConstantEarthRotationProvider.id(), ConstantEarthRotationProvider},
+    {FixedSunProvider.id(), FixedSunProvider},
+    {J2Drag.id(), J2Drag},
+    {J2.id(), J2},
+    {"atmospheric_drag", AtmosphericDrag},
+    {AccessWindows.id(), AccessWindows},
+    {Eclipses.id(), Eclipses},
+    {"access_geometry", AccessGeometry},
+    {"event_timing", EventTiming},
+    {"vector3", Vector3},
+    {"epoch", Epoch},
+    {"frame", Frame},
+    {"central_body", CentralBody},
+    {"ground_station", GroundStation},
+    {"scenario", Scenario},
+    {"spacecraft", Spacecraft},
+    {"state_vector", StateVector}
   ]
   @module_allowlist Enum.map(@executable_modules, &elem(&1, 0))
 
   @execution_module_aliases [
-    {"propagator", "OrbitalDynamics.Propagators.J2Drag"},
-    {"atmosphere_provider", "OrbitalDynamics.Environment.ExponentialAtmosphereProvider"},
-    {"earth_rotation_provider", "OrbitalDynamics.Environment.ConstantEarthRotationProvider"},
-    {"sun_direction_provider", "OrbitalDynamics.Environment.FixedSunProvider"},
-    {"access_detector", "OrbitalDynamics.Events.Products"},
-    {"eclipse_detector", "OrbitalDynamics.Events.Products"}
+    {"propagator", J2Drag.id()},
+    {"atmosphere_provider", ExponentialAtmosphereProvider.id()},
+    {"earth_rotation_provider", ConstantEarthRotationProvider.id()},
+    {"sun_direction_provider", FixedSunProvider.id()},
+    {"access_detector", "events.products"},
+    {"eclipse_detector", "events.products"}
   ]
   @structured_provider_aliases ~w(atmosphere_provider earth_rotation_provider)
 
   @serialized_execution_identity_surfaces [
-    {~w(propagation module), "OrbitalDynamics.Propagators.J2Drag"},
-    {~w(environment atmosphere_provider module),
-     "OrbitalDynamics.Environment.ExponentialAtmosphereProvider"},
+    {~w(propagation module), J2Drag.id()},
+    {~w(environment atmosphere_provider module), ExponentialAtmosphereProvider.id()},
     {~w(environment atmosphere_provider evaluation_api), "fetch_captured/3"},
-    {~w(environment earth_rotation_provider module),
-     "OrbitalDynamics.Environment.ConstantEarthRotationProvider"},
-    {~w(access module), "OrbitalDynamics.Events.Products"},
-    {~w(eclipse module), "OrbitalDynamics.Events.Products"}
+    {~w(environment earth_rotation_provider module), ConstantEarthRotationProvider.id()},
+    {~w(access module), "events.products"},
+    {~w(eclipse module), "events.products"}
   ]
 
   @model_limits [
@@ -696,7 +696,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ExecutionPolicy do
         "j2" => @central_body.j2
       },
       "propagation" => %{
-        "module" => "OrbitalDynamics.Propagators.J2Drag",
+        "module" => J2Drag.id(),
         "source_revision" => @propagator_revision,
         "force_models" => ["point_mass_two_body", "j2", "atmospheric_drag"],
         "numerical_method" => "rk4_fixed_step",
@@ -707,13 +707,13 @@ defmodule OrbitalDynamics.CandidateRefresh.ExecutionPolicy do
       "environment" => %{
         "mode" => "built_in_offline_fixed",
         "atmosphere_provider" => %{
-          "module" => "OrbitalDynamics.Environment.ExponentialAtmosphereProvider",
+          "module" => ExponentialAtmosphereProvider.id(),
           "evaluation_api" => "fetch_captured/3",
           "source_revision" => @atmosphere_revision,
           "capability" => atmosphere
         },
         "earth_rotation_provider" => %{
-          "module" => "OrbitalDynamics.Environment.ConstantEarthRotationProvider",
+          "module" => ConstantEarthRotationProvider.id(),
           "source_revision" => @earth_rotation_revision,
           "capability" => earth_rotation
         },
@@ -724,7 +724,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ExecutionPolicy do
         }
       },
       "access" => %{
-        "module" => "OrbitalDynamics.Events.Products",
+        "module" => "events.products",
         "evaluation_api" => "access/2",
         "source_revision" => @access_revision,
         "geometry" => @access_geometry,
@@ -735,7 +735,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ExecutionPolicy do
         "capability" => access_capability
       },
       "eclipse" => %{
-        "module" => "OrbitalDynamics.Events.Products",
+        "module" => "events.products",
         "evaluation_api" => "eclipse/2",
         "source_revision" => @eclipse_revision,
         "shadow_model" => "cylindrical_central_body_shadow",
@@ -1269,10 +1269,8 @@ defmodule OrbitalDynamics.CandidateRefresh.ExecutionPolicy do
     end
   end
 
-  defp execution_identity_matches?(value, expected) when is_binary(value) do
-    value == expected or
-      (String.starts_with?(expected, "OrbitalDynamics.") and value == "Elixir." <> expected)
-  end
+  defp execution_identity_matches?(value, expected) when is_binary(value),
+    do: value == expected
 
   defp execution_identity_matches?(_value, _expected), do: false
 

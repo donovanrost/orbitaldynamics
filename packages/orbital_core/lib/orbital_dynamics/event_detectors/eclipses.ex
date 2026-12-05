@@ -28,6 +28,9 @@ defmodule OrbitalDynamics.EventDetectors.Eclipses do
 
   @behaviour OrbitalDynamics.EventDetector
 
+  @impl OrbitalDynamics.EventDetector
+  def id, do: "eclipses"
+
   @default_sun_direction {1.0, 0.0, 0.0}
   @max_states 10_000
   @max_opts_length 64

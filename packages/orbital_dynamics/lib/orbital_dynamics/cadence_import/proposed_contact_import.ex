@@ -10,7 +10,7 @@ defmodule OrbitalDynamics.CadenceImport.ProposedContactImport do
     Keyword.fetch!(callbacks, :build_manifest).(
       [Keyword.fetch!(callbacks, :row).(contact, 1)],
       %{
-        "source" => "OrbitalDynamics.CadenceImport.from_proposed_contact",
+        "source" => "cadence_import.from_proposed_contact",
         "source_artifact_type" => "proposed_contact.v1",
         "source_artifact_id" => source_id
       },

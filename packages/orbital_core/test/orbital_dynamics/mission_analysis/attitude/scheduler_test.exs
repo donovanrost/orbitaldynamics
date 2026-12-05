@@ -9,6 +9,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Attitude.SchedulerTest do
 
   defmodule Model do
     @behaviour OrbitalDynamics.MissionAnalysis.Model
+    def id, do: "test.scheduler.1"
     def capabilities, do: %{"id" => "analytic-attitude"}
 
     def activity_mode(_, _),
@@ -44,6 +45,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Attitude.SchedulerTest do
 
   defmodule NoPointing do
     @behaviour OrbitalDynamics.MissionAnalysis.Model
+    def id, do: "test.scheduler.2"
     def capabilities, do: %{"id" => "no-pointing"}
     def prepare(_, _, _), do: {:ok, nil, %{}}
 
@@ -248,6 +250,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Attitude.SchedulerTest do
 
   defmodule HorizonCheck do
     @behaviour OrbitalDynamics.MissionAnalysis.Path.Check
+    def id, do: "test.scheduler.3"
     alias OrbitalDynamics.MissionAnalysis.Path.Result
     def prepare(_, _, config), do: {:ok, config, %{}}
 

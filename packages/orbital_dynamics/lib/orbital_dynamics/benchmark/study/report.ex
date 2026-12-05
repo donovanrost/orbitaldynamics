@@ -525,22 +525,22 @@ defmodule OrbitalDynamics.Benchmark.Study.Report do
   end
 
   defp backend_implementation(%{propagator: "two_body"}),
-    do: "OrbitalDynamics.Propagators.TwoBody"
+    do: "two_body"
 
   defp backend_implementation(%{propagator: "j2"}),
-    do: "OrbitalDynamics.Propagators.J2"
+    do: "j2"
 
   defp backend_implementation(%{propagator: "two_body_nx"}),
-    do: "OrbitalDynamics.Propagators.TwoBodyNx"
+    do: "two_body_nx"
 
   defp backend_implementation(%{propagator: "two_body_nx_compiled"}),
-    do: "OrbitalDynamics.Propagators.TwoBodyNxCompiled"
+    do: "two_body_nx_compiled"
 
   defp backend_implementation(%{propagator: "two_body_exla_cpu"}),
-    do: "OrbitalDynamics.Propagators.TwoBodyExlaCpu"
+    do: "two_body_exla_cpu"
 
   defp backend_implementation(%{propagator: "j2_exla_cpu"}),
-    do: "OrbitalDynamics.Propagators.J2ExlaCpu"
+    do: "j2_exla_cpu"
 
   defp backend_implementation(%{propagator: propagator}) when is_binary(propagator),
     do: propagator

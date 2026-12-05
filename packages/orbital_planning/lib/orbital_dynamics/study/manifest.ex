@@ -78,7 +78,7 @@ defmodule OrbitalDynamics.Study.Manifest do
   @json_schema_draft "https://json-schema.org/draft/2020-12/schema"
   @json_schema_contract "study_manifest.v1"
   @lint_schema_contract "study_manifest_lint.v1"
-  @semantic_validator "OrbitalDynamics.Study.Manifest.from_map/1 + OrbitalDynamics.StudyRunner.validate_run_inputs/2"
+  @semantic_validator "study_manifest.from_map + study_runner.validate_run_inputs"
   @lint_error_codes [
     "file_error",
     "invalid_field",

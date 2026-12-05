@@ -33,6 +33,8 @@ defmodule OrbitalDynamics.MissionAnalysis.Path.RunnerTest do
 
   defmodule Check do
     @behaviour OrbitalDynamics.MissionAnalysis.Path.Check
+    def id, do: "test.runner.1"
+
     def prepare(_, _, config) do
       revision = Process.get(:path_prepare_count, 0) + 1
       Process.put(:path_prepare_count, revision)

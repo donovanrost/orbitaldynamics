@@ -171,7 +171,7 @@ defmodule OrbitalDynamics.CandidateRefresh.Build do
       "schema_contract" => "candidate_refresh.v1",
       "artifact_type" => "candidate_refresh",
       "generated_at" => DateTime.to_iso8601(generated_at),
-      "planner" => "OrbitalDynamics.CandidateRefresh.V1",
+      "planner" => "candidate_refresh.v1",
       "refresh_id" =>
         BuildRefreshId.build(
           refresh,

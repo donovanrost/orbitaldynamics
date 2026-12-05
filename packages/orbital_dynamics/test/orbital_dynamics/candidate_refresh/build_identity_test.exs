@@ -228,7 +228,7 @@ defmodule OrbitalDynamics.CandidateRefresh.BuildIdentityTest do
       )
 
     assert artifact["assumptions"]["propagator"] ==
-             "Elixir.OrbitalDynamics.Propagators.TwoBody"
+             "two_body"
 
     assert artifact["assumptions"]["propagator_opts"] == %{
              "frame" => "j2000",
@@ -525,7 +525,7 @@ defmodule OrbitalDynamics.CandidateRefresh.BuildIdentityTest do
       )
 
     assert artifact["schema_contract"] == "candidate_refresh.v1"
-    assert artifact["planner"] == "OrbitalDynamics.CandidateRefresh.V1"
+    assert artifact["planner"] == "candidate_refresh.v1"
     assert artifact["snapshot_id"] == "ops-state-1"
     assert artifact["current_epoch_s"] == 0.0
     assert "requires_precomputed_refreshed_event_results" in artifact["model_limits"]
