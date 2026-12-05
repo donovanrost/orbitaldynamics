@@ -11,7 +11,6 @@ defmodule OrbitalDynamics.Contracts.CentralCatalog do
   @behaviour Orbital.Artifact.Catalog
 
   @modules [
-    OrbitalDynamics.Contracts.PlannedActivityRegistryContracts,
     OrbitalDynamics.Contracts.ValidationRegistryContracts,
     OrbitalDynamics.Contracts.CampaignRegistryContracts,
     OrbitalDynamics.Contracts.CampaignPlanSpec,
@@ -21,13 +20,6 @@ defmodule OrbitalDynamics.Contracts.CentralCatalog do
     OrbitalDynamics.Contracts.LintRegistryContracts,
     OrbitalDynamics.Contracts.StudyResultRegistryContracts,
     OrbitalDynamics.Contracts.OptimizationRegistryContracts,
-    OrbitalDynamics.Contracts.TimelineTransitionRegistryContracts,
-    OrbitalDynamics.Contracts.TimelinePreservationRegistryContracts,
-    OrbitalDynamics.Contracts.TimelineActivityStateRegistryContracts,
-    OrbitalDynamics.Contracts.TimelineDiffRegistryContracts,
-    OrbitalDynamics.Contracts.TimelineIntegrityRegistryContracts,
-    OrbitalDynamics.Contracts.TimelinePublicationRegistryContracts,
-    OrbitalDynamics.Contracts.OperationalTimelineRegistryContracts,
     OrbitalDynamics.Contracts.ObjectiveAnalysisRegistryContracts,
     OrbitalDynamics.Contracts.StrategyManeuverRegistryContracts,
     OrbitalDynamics.Contracts.ExecutionReproducibilityRegistryContracts,

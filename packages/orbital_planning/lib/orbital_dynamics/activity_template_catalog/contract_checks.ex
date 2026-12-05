@@ -16,9 +16,8 @@ defmodule OrbitalDynamics.ActivityTemplateCatalog.ContractChecks do
 
   alias Orbital.Artifact.CollectionAggregation
 
-  def validate(issues, path, template, contract, capabilities) when is_map(capabilities) do
+  def validate(issues, path, template, capabilities) when is_map(capabilities) do
     issues
-    |> require_fields(path, template, contract["required_fields"])
     |> expect_equal(path, template, "schema_contract", "activity_template.v1")
     |> validate_stable_id(path <> ".id", Map.get(template, "id"))
     |> expect_one_of(path, template, "activity_type", capabilities.supported_activity_types)

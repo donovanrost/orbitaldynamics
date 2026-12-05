@@ -74,6 +74,7 @@ def item_expr(ie, io):
 
 def convert_type(schema, name):
     """Return (expr, opts, children, wrap, extra) for a property schema."""
+    if schema is True: schema = {}  # boolean schema: any value
     s = dict(schema)
     if isinstance(s.get("type"), list) and len(s["type"]) == 2 and "null" in s["type"]:
         other = [x for x in s["type"] if x != "null"][0]
