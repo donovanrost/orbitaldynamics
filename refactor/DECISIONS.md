@@ -300,3 +300,6 @@ Append entries in the format given in AGENT_GUIDE.md.
 
 ## DEC-C5c-3: `source` of the provider-counteroffer artifacts is a string
 - The exported schemas typed `source` as `"object"` (a global `FieldTypeHints` default) while the old validator required a binary and every artifact holds a string (`"station_calendar_report.affected_contacts"`). The spec types it `:string`; the schema files of the four provider_counteroffer artifacts now say `"type": "string"` (listed in oracle_expected.md C5c entry).
+
+## DEC-C5c-4: orbital_planning layer opts out of namespace cycles
+- Contract helpers moved down from orbital_dynamics (`OrbitalDynamics.Contracts.*`) and the specs (`OrbitalDynamics.Communications.*`) reference each other, so `communications <-> contracts` forms a namespace cycle in the `ops_planning` layer. Used the existing `namespace_cycles: false` option (as orbital_mission_analysis does; BUG-R1-1). Resolves when R3 renames the namespaces and C6 folds helpers into the specs' packages.

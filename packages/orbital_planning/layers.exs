@@ -9,6 +9,8 @@
   # Activities, timelines, communications, policy and resource planning artifacts.
   {:ops_planning,
    [
+     # Moved contract helpers and the specs reference each other (BUG-R1-1, DEC-C5c-4).
+     namespace_cycles: false,
      paths: [
        "orbital_dynamics/activity",
        "orbital_dynamics/activity_template_catalog",
