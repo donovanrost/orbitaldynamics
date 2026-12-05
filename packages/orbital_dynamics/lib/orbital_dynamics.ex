@@ -1575,14 +1575,14 @@ defmodule OrbitalDynamics do
   Normalizes one planned activity into the shared operational timeline shape.
   """
   def normalize_timeline_activity(activity, opts \\ []) do
-    Timeline.normalize_activity(activity, opts)
+    OrbitalDynamics.Activity.Normalize.normalize_activity(activity, opts)
   end
 
   @doc """
   Normalizes planned activities into shared operational timeline activity rows.
   """
   def normalize_timeline_activities(activities, opts \\ []) do
-    Timeline.normalize_activities(activities, opts)
+    OrbitalDynamics.Activity.Normalize.normalize_activities(activities, opts)
   end
 
   @doc """
@@ -1639,14 +1639,14 @@ defmodule OrbitalDynamics do
   Returns the persistent or derived timeline identity for one activity.
   """
   def timeline_identity(activity) do
-    Timeline.timeline_identity(activity)
+    OrbitalDynamics.Activity.Normalize.timeline_identity(activity)
   end
 
   @doc """
   Returns the durable timeline identity and operational context for one activity.
   """
   def timeline_activity_context(activity) do
-    Timeline.activity_context(activity)
+    OrbitalDynamics.Activity.Normalize.activity_context(activity)
   end
 
   @doc """

@@ -10,9 +10,9 @@ defmodule OrbitalDynamics.Communications.CommandWindow do
   alias Orbital.Artifact.Encoding
   alias Orbital.Foundation.ContactDirection
 
+  alias OrbitalDynamics.Activity.Normalize
   alias OrbitalDynamics.Communications.StationCalendar
   alias OrbitalDynamics.Policy
-  alias OrbitalDynamics.Timeline
 
   @schema_contract "command_window_report.v1"
   @window_directions ~w(command tracking uplink health_check)
@@ -217,7 +217,7 @@ defmodule OrbitalDynamics.Communications.CommandWindow do
     command_window_rows =
       activities
       |> Enum.map(&normalize_source_activity/1)
-      |> Timeline.normalize_activities(
+      |> Normalize.normalize_activities(
         validate_missing_dependencies?: Keyword.get(opts, :validate_missing_dependencies?, false)
       )
       |> Enum.filter(&command_window_row?/1)

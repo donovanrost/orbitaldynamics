@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.ActivityTemplateCatalog do
   @moduledoc false
 
-  alias OrbitalDynamics.{Timeline}
+  alias OrbitalDynamics.Activity.Normalize
 
   @activity_template_schema_contract "activity_template.v1"
   @activity_template_validation_level "artifact_contract"
@@ -525,7 +525,7 @@ defmodule OrbitalDynamics.ActivityTemplateCatalog do
     with :ok <- validate_activity_template_required_fields(template, activity),
          :ok <- validate_activity_template_activity_type(template, activity) do
       activity
-      |> Timeline.normalize_activity()
+      |> Normalize.normalize_activity()
       |> activity_template_normalized_result(template)
     end
   end

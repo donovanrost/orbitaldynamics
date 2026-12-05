@@ -1,14 +1,13 @@
 defmodule OrbitalDynamics.Contracts.CampaignRepairCandidateValueContracts do
   @moduledoc false
 
+  alias OrbitalDynamics.Activity.Normalize
   alias OrbitalDynamics.CampaignPlanner.{ActivityIdentity, ScalarValues}
 
   alias OrbitalDynamics.Contracts.{
     CampaignRepairReplacementRankingVersion,
     CandidateActivityContracts
   }
-
-  alias OrbitalDynamics.Timeline
 
   import Orbital.Artifact.PrimitiveValidation, only: [error: 2]
 
@@ -186,7 +185,8 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairCandidateValueContracts do
     if CampaignRepairReplacementRankingVersion.current?(rows) do
       case Map.get(source_plan_activities_by_id, source_activity_id, []) do
         [%{} = source_activity] ->
-          if source_context == Timeline.activity_context(source_activity) do
+          if source_context ==
+               Normalize.activity_context(source_activity) do
             issues
           else
             [
