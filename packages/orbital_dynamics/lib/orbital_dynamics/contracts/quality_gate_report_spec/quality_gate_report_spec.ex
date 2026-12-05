@@ -56,14 +56,14 @@ defmodule OrbitalDynamics.CampaignPlanner.QualityGateReportSpec do
   field :model_limits,
         list_of(
           enum(
-            {OrbitalDynamics.Contracts.OperationalReadinessValidation,
+            {OrbitalDynamics.Contracts.OperationalReadinessCapabilityContext,
              :quality_gate_report_model_limits, []}
           )
         ),
         required: true,
         const:
           {:source,
-           {OrbitalDynamics.Contracts.OperationalReadinessValidation,
+           {OrbitalDynamics.Contracts.OperationalReadinessCapabilityContext,
             :quality_gate_report_model_limits, []}},
         const_message: "must match quality gate report model limits"
 

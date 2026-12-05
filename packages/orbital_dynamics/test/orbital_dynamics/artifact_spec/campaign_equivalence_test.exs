@@ -45,10 +45,15 @@ defmodule OrbitalDynamics.ArtifactSpec.CampaignEquivalenceTest do
   defp allow("campaign_plan_search_trace.v1"), do: [{:path_mismatch, ~r/./} | @allow]
 
   # The spec types `trust_boundaries` / `model_limits` less strictly than the exported schema did
-  # (the old validator never checked them, or checked the whole list), so some corpus labels of the
+  # (the old validator never checked them, or checked the whole list); same for `risk_indicators[].value`,
+  # `provider_counteroffer_negotiation_state` and `requirement_type` (enums wider than the schema's), so some corpus labels of the
   # snapshot no longer exist (`:missing_in_new`).
   defp allow("strategy_branch.v1"),
-    do: [{:missing_in_new, ~r/trust_boundaries/} | @allow]
+    do: [
+      {:missing_in_new,
+       ~r/trust_boundaries|risk_indicators\[0\]\.value|provider_counteroffer_negotiation_state|requirement_type/}
+      | @allow
+    ]
 
   defp allow("constraint_report.v1"),
     do: [{:missing_in_new, ~r/model_limits/} | @allow]
