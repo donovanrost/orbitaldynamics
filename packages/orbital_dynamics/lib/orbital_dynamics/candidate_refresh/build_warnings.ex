@@ -173,7 +173,7 @@ defmodule OrbitalDynamics.CandidateRefresh.BuildWarnings do
     source_report_warning_count(
       refresh,
       :source_contact_filter_reports,
-      &SourceReportSummary.ContactFilter.Report.invalid_contact_input_count/1
+      &OrbitalDynamics.CampaignEvidence.Families.ContactFilter.Summary.Report.invalid_contact_input_count/1
     )
   end
 

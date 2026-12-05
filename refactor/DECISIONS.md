@@ -405,3 +405,12 @@ The generator reads the exported schema, which was typed by the global `FieldTyp
 
 ## DEC-D2a-4: moved hooks
 - `Families.QualityGate.Summaries`, `Families.ProviderCounteroffer.Summaries`, `Families.StationReservation.HoldSummary` (1.1K lines) are summary-to-report conversions moved from `candidate_refresh/source_reports/`; they are hooks named by `{:fun, ...}` rules and belong with the summary readers D2b handles.
+
+## DEC-D2b-1: one summary registry entry per family, declared in `Families.Summary`
+- `Families.Summary` replaces the 60-file `SourceReportSummary.InputProvenance` tree (definitions, report sources, collection functions, deduplication): one table `family => {summary key, :plain | :deduplicated, declaration module | legacy summarizer}`, `input_provenance/1` (the callers' `&InputProvenance.build/1`) and `report_input_summary/2`. The deduplication of result artifact reports shadowed by a direct mission state report is a private part of the registry (campaign vocabulary: `mission_state.` paths, `branch_` trust boundaries). The old per-group `mode` quirk is kept: the objective/resource group always deduplicated, so those families are `:deduplicated`.
+- Families not yet declared keep a `&Legacy.X.report_input_summary/1` entry (a transitional capture); a declared family is a module with `declaration/0`.
+
+## DEC-D2b-2: engine additions are generic (`orbital_lineage`)
+- `Aggregate.fields/2` readers may be `"key"`, `{:token, key}`, `{:rows, key}`, `{:rows_token, key}`, `{:tokens, key | fun}`; `{:or_empty, kind}` keeps the old "present but empty" result (`[]` / `%{}`) where the old summaries did; `Aggregate.table/2` turns the `{kind, field}` tables of the evidence families into field specs.
+- `Summary` headers: `trust: :report | {:report, entries}`, `{:fun, f}` trust entries, `counts: false` (the old summaries that did not report the three source token counts), and the `{:routes, field, routes, opts}` step (per-key route maps with `directions:`), shared by every "direction routing" field.
+- The old reports' empty-vs-missing differences are preserved on purpose (`{:or_empty, ...}`), because `tools/oracle check` and the replay tests compare whole summaries.

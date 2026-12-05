@@ -2,7 +2,6 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.CommandWindow do
   @moduledoc false
 
   alias OrbitalDynamics.CandidateRefresh.SourceReportSummary
-  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.InputProvenance
 
   alias __MODULE__.Summary
 
@@ -36,7 +35,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.CommandWindow do
     SourceReportSummary.branch_family(
       refresh_or_artifact,
       "command_window_report",
-      &InputProvenance.build/1
+      &OrbitalDynamics.CampaignEvidence.Families.Summary.input_provenance/1
     )
   end
 end

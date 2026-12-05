@@ -21,7 +21,6 @@ defmodule OrbitalDynamics.CandidateRefresh.Build do
     RefreshedWindows,
     ResourceFiltering,
     SourceObjectives,
-    SourceReportSummary.InputProvenance,
     SourceWindowLineage,
     UnavailableResourceCandidateFilter,
     ValueEncoding
@@ -233,7 +232,7 @@ defmodule OrbitalDynamics.CandidateRefresh.Build do
           refresh,
           result_set.metadata,
           &OperationalFeedbackProvenance.build/1,
-          &InputProvenance.build/1,
+          &OrbitalDynamics.CampaignEvidence.Families.Summary.input_provenance/1,
           accepted_state_evidence_authority
         ),
       "source_window_lineage" => SourceWindowLineage.build(candidates)

@@ -2,7 +2,6 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.TimelineFeedback do
   @moduledoc false
 
   alias OrbitalDynamics.CandidateRefresh.SourceReportSummary
-  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.InputProvenance
 
   alias __MODULE__.Summary
 
@@ -36,7 +35,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.TimelineFeedback do
     SourceReportSummary.branch_family(
       refresh_or_artifact,
       "timeline_feedback_report",
-      &InputProvenance.build/1
+      &OrbitalDynamics.CampaignEvidence.Families.Summary.input_provenance/1
     )
   end
 end

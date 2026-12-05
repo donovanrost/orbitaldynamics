@@ -2,7 +2,6 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.TimelineDiff do
   @moduledoc false
 
   alias OrbitalDynamics.CandidateRefresh.SourceReportSummary
-  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.InputProvenance
   alias __MODULE__.Summary
 
   def replay(refresh_or_artifact) do
@@ -39,7 +38,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.TimelineDiff do
     SourceReportSummary.branch_family(
       refresh_or_artifact,
       "timeline_diff_report",
-      &InputProvenance.build/1
+      &OrbitalDynamics.CampaignEvidence.Families.Summary.input_provenance/1
     )
   end
 end

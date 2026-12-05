@@ -21,7 +21,15 @@ defmodule Orbital.Lineage.Aggregate do
   | `:numeric_lists` | `%{key => list}` | sorted, de-duplicated numbers per key |
   | `:numbers` | list of numbers | sorted, de-duplicated numbers |
 
-  `fields/2` applies a declared list of `{field, kind, reader}` entries to a list of items.
+  `fields/2` applies a declared list of `{field, kind, reader}` entries to a list of items. A
+  `reader` is a function of the item, or one of the shorthands for a report map:
+
+    * `"key"`: the item's value under `key`;
+    * `{:token, key}`: the token counts (`token_frequencies/1`) of the item's `key` value;
+    * `{:rows, key}`: the `key` values of the item's rows (maps under `"rows"`);
+    * `{:rows_token, key}`: the token counts of the `key` values of the item's rows;
+    * `{:tokens, key | fun}`: the token counts of the values (a list or a single value) of the
+      item's `key`, or of what `fun` returns for the item.
   """
 
   alias Orbital.Artifact.Encoding
@@ -44,15 +52,55 @@ defmodule Orbital.Lineage.Aggregate do
   Applies each `{field, kind, reader}` to `items`: `reader` is called for every item and the
   results are merged by `kind`. Fields that merge to `nil` are dropped.
   """
-  @spec fields([term()], [{String.t(), kind(), (term() -> term())}]) :: map()
+  @spec fields([term()], [{String.t(), kind(), (term() -> term()) | String.t() | tuple()}]) ::
+          map()
   def fields(items, specs) do
     specs
-    |> Map.new(fn {field, kind, reader} -> {field, merge(kind, Enum.map(items, reader))} end)
+    |> Map.new(fn {field, kind, reader} ->
+      {field, merge(kind, Enum.map(items, &read(&1, reader)))}
+    end)
     |> Encoding.compact_map()
   end
 
-  @doc "Merges `values` by `kind` (see the module documentation)."
-  @spec merge(kind(), [term()]) :: term()
+  @doc """
+  Field specs for a table of `{kind, field | {field, source}}` entries, where `kinds` maps each
+  table kind to `{merge kind, reader(item, source)}`: a family declares which fields a report
+  carries, and once, how each kind of field is read and merged.
+  """
+  @spec table([{atom(), String.t() | {String.t(), String.t()}}], %{
+          atom() => {term(), (term(), String.t() -> term())}
+        }) :: [{String.t(), term(), (term() -> term())}]
+  def table(entries, kinds) do
+    Enum.map(entries, fn {kind, spec} ->
+      {field, source} = if is_tuple(spec), do: spec, else: {spec, spec}
+      {merge, reader} = Map.fetch!(kinds, kind)
+      {field, merge, &reader.(&1, source)}
+    end)
+  end
+
+  defp read(item, reader) when is_function(reader, 1), do: reader.(item)
+  defp read(item, key) when is_binary(key), do: Map.get(item, key)
+  defp read(item, {:token, key}), do: token_frequencies([Map.get(item, key)])
+  defp read(item, {:rows, key}), do: item |> rows() |> Enum.map(&Map.get(&1, key))
+  defp read(item, {:rows_token, key}), do: item |> read({:rows, key}) |> token_frequencies()
+  defp read(item, {:tokens, fun}) when is_function(fun, 1), do: item |> fun.() |> tokens()
+  defp read(item, {:tokens, key}), do: item |> Map.get(key) |> tokens()
+
+  defp tokens(values), do: values |> List.wrap() |> token_frequencies()
+
+  defp rows(item) do
+    item |> Map.get("rows", []) |> List.wrap() |> Enum.filter(&is_map/1)
+  end
+
+  @doc """
+  Merges `values` by `kind` (see the module documentation). `{:or_empty, kind}` merges by
+  `kind` and gives an empty list (for the list kinds) or map instead of `nil`.
+  """
+  @spec merge(kind() | {:or_empty, kind()}, [term()]) :: term()
+  def merge({:or_empty, kind}, values) do
+    merge(kind, values) || if(kind in [:strings, :numbers], do: [], else: %{})
+  end
+
   def merge(:sum_count, values), do: values |> Enum.map(&count/1) |> Enum.sum()
 
   def merge(:sum_count_or_nil, values) do
