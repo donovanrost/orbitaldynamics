@@ -1,6 +1,6 @@
 defmodule Mix.Tasks.OrbitalOracle.Check do
   @moduledoc """
-  Generates a fresh corpus into `$ORBITAL_ORACLE_HOME/current` and diffs it against the baseline.
+  Generates a fresh corpus into `$ORBITAL_ORACLE_HOME/current-<checkout dir name>` and diffs it against the baseline.
   Usage: `tools/oracle check`. (Always a full run, about 45 s; `generate --quick` exists but saves
   little, so check does not use it.)
   """
@@ -10,7 +10,9 @@ defmodule Mix.Tasks.OrbitalOracle.Check do
 
   @impl Mix.Task
   def run(_args) do
-    current = Path.join(OrbitalOracle.home(), "current")
+    # One corpus per checkout, so parallel worktrees never overwrite each other's run.
+    checkout = File.cwd!() |> Path.join("../..") |> Path.expand() |> Path.basename()
+    current = Path.join(OrbitalOracle.home(), "current-" <> checkout)
     Mix.Task.run("orbital_oracle.generate", [current])
     baseline = Path.join(OrbitalOracle.home(), "baseline")
 
