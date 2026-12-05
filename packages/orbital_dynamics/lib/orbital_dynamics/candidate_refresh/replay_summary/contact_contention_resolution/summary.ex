@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.ContactContentionResolution.Summary do
   @moduledoc false
 
-  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.ContactContentionResolution,
+  alias OrbitalDynamics.CampaignEvidence.Families.ContactContentionResolution.Summary,
     as: ContactContentionResolutionSummary
 
   alias OrbitalDynamics.CandidateRefresh.ValueEncoding

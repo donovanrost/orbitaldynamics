@@ -10,11 +10,10 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.Summary do
   """
 
   alias OrbitalDynamics.CampaignEvidence.Families.Collect
-  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary, as: Legacy
   alias Orbital.Artifact.Encoding
   alias Orbital.Lineage.Summary
 
-  # family => {summary key, mode, declaration module | legacy summarizer}
+  # family => {summary key, mode, declaration module}
   @families %{
     candidate_diff:
       {"candidate_diff_report", :deduplicated,
@@ -24,7 +23,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.Summary do
        OrbitalDynamics.CampaignEvidence.Families.CandidateRejection.Summary},
     command_window:
       {"command_window_report", :plain,
-       &Legacy.CommandManeuverReview.command_window_report_input_summary/1},
+       OrbitalDynamics.CampaignEvidence.Families.CommandWindow.Summary},
     constraint:
       {"constraint_report", :deduplicated,
        OrbitalDynamics.CampaignEvidence.Families.Constraint.Summary},
@@ -33,14 +32,15 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.Summary do
        OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.Summary},
     contact_contention:
       {"contact_contention_report", :deduplicated,
-       &Legacy.ContactContention.report_input_summary/1},
+       OrbitalDynamics.CampaignEvidence.Families.ContactContention.Summary},
     contact_contention_resolution:
       {"contact_contention_resolution_report", :deduplicated,
-       &Legacy.ContactContentionResolution.report_input_summary/1},
+       OrbitalDynamics.CampaignEvidence.Families.ContactContentionResolution.Summary},
     contact_filter:
       {"contact_filter_report", :plain,
        OrbitalDynamics.CampaignEvidence.Families.ContactFilter.Summary},
-    contact_intent: {"contact_intent", :plain, &Legacy.ContactIntent.report_input_summary/1},
+    contact_intent:
+      {"contact_intent", :plain, OrbitalDynamics.CampaignEvidence.Families.ContactIntent.Summary},
     freshness:
       {"freshness_report", :plain, OrbitalDynamics.CampaignEvidence.Families.Freshness.Summary},
     link_capacity:
@@ -48,9 +48,10 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.Summary do
        OrbitalDynamics.CampaignEvidence.Families.LinkCapacity.Summary},
     maneuver_review:
       {"maneuver_review_report", :plain,
-       &Legacy.CommandManeuverReview.maneuver_review_report_input_summary/1},
+       OrbitalDynamics.CampaignEvidence.Families.ManeuverReview.Summary},
     model_acceptance:
-      {"model_acceptance_report", :plain, &Legacy.ModelAcceptance.report_input_summary/1},
+      {"model_acceptance_report", :plain,
+       OrbitalDynamics.CampaignEvidence.Families.ModelAcceptance.Summary},
     objective_satisfaction:
       {"objective_satisfaction_report", :deduplicated,
        OrbitalDynamics.CampaignEvidence.Families.ObjectiveSatisfaction.Summary},
@@ -61,10 +62,11 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.Summary do
       {"operational_readiness_report", :plain,
        OrbitalDynamics.CampaignEvidence.Families.OperationalReadiness.Summary},
     operational_timeline:
-      {"operational_timeline_report", :plain, &Legacy.OperationalTimeline.report_input_summary/1},
+      {"operational_timeline_report", :plain,
+       OrbitalDynamics.CampaignEvidence.Families.OperationalTimeline.Summary},
     provider_counteroffer:
       {"provider_counteroffer_report", :deduplicated,
-       &Legacy.ProviderCounteroffer.report_input_summary/1},
+       OrbitalDynamics.CampaignEvidence.Families.ProviderCounteroffer.Summary},
     quality_gate:
       {"quality_gate_report", :plain,
        OrbitalDynamics.CampaignEvidence.Families.QualityGate.Summary},
@@ -72,10 +74,11 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.Summary do
       {"refresh_budget_report", :plain,
        OrbitalDynamics.CampaignEvidence.Families.RefreshBudget.Summary},
     resource_filter:
-      {"resource_filter_report", :deduplicated, &Legacy.ResourceFilter.report_input_summary/1},
+      {"resource_filter_report", :deduplicated,
+       OrbitalDynamics.CampaignEvidence.Families.ResourceFilter.Summary},
     resource_projection:
       {"resource_projection_report", :deduplicated,
-       &Legacy.ResourceProjection.report_input_summary/1},
+       OrbitalDynamics.CampaignEvidence.Families.ResourceProjection.Summary},
     schema_validation:
       {"schema_validation_report", :plain,
        OrbitalDynamics.CampaignEvidence.Families.SchemaValidation.Summary},
@@ -83,17 +86,20 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.Summary do
       {"score_term_report", :deduplicated,
        OrbitalDynamics.CampaignEvidence.Families.ScoreTerm.Summary},
     station_calendar:
-      {"station_calendar_report", :deduplicated, &Legacy.StationCalendar.report_input_summary/1},
+      {"station_calendar_report", :deduplicated,
+       OrbitalDynamics.CampaignEvidence.Families.StationCalendar.Summary},
     station_reservation:
-      {"station_reservation_report", :plain, &Legacy.StationReservation.report_input_summary/1},
+      {"station_reservation_report", :plain,
+       OrbitalDynamics.CampaignEvidence.Families.StationReservation.Summary},
     timeline_activity_lifecycle_state:
       {"timeline_activity_lifecycle_state", :plain,
-       &Legacy.TimelineActivityState.lifecycle_state_input_summary/1},
+       OrbitalDynamics.CampaignEvidence.Families.TimelineActivityLifecycleState.Summary},
     timeline_activity_precondition:
       {"timeline_activity_precondition_summary", :plain,
        OrbitalDynamics.CampaignEvidence.Families.TimelineActivityPrecondition.Summary},
     timeline_activity_state:
-      {"timeline_activity_state", :plain, &Legacy.TimelineActivityState.report_input_summary/1},
+      {"timeline_activity_state", :plain,
+       OrbitalDynamics.CampaignEvidence.Families.TimelineActivityState.Summary},
     timeline_dependency_impact:
       {"timeline_dependency_impact_summary", :plain,
        OrbitalDynamics.CampaignEvidence.Families.TimelineDependencyImpact.Summary},
@@ -101,7 +107,8 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.Summary do
       {"timeline_diff_report", :deduplicated,
        OrbitalDynamics.CampaignEvidence.Families.TimelineDiff.Summary},
     timeline_feedback:
-      {"timeline_feedback_report", :plain, &Legacy.TimelineFeedback.report_input_summary/1},
+      {"timeline_feedback_report", :plain,
+       OrbitalDynamics.CampaignEvidence.Families.TimelineFeedback.Summary},
     timeline_integrity:
       {"timeline_integrity_report", :plain,
        OrbitalDynamics.CampaignEvidence.Families.TimelineIntegrity.Summary},
@@ -139,10 +146,8 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.Summary do
   @doc "The summary of the collected `sources` (`[{path, report}]`) of `family`, `nil` without any."
   @spec report_input_summary(atom(), [{String.t(), map()}]) :: map() | nil
   def report_input_summary(family, sources) do
-    case @families |> Map.fetch!(family) |> elem(2) do
-      summarizer when is_function(summarizer, 1) -> summarizer.(sources)
-      module -> Summary.build(sources, module.declaration())
-    end
+    {_key, _mode, module} = Map.fetch!(@families, family)
+    Summary.build(sources, module.declaration())
   end
 
   defp collect(family, refresh, :plain), do: Collect.refresh_reports(family, refresh)
