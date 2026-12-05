@@ -1,12 +1,10 @@
 defmodule OrbitalDynamics.OperatorReview.RealizedStateSnapshot do
   @moduledoc false
 
-  alias OrbitalDynamics.OperatorReview.Capabilities
-  alias OrbitalDynamics.OperatorReview.PackageBuilder
+  import OrbitalDynamics.OperatorReview.RowSupport, only: [build_package: 4]
+
   alias OrbitalDynamics.OperatorReview.TimelineFeedback
   alias OrbitalDynamics.OperatorReview.ValueEncoding
-
-  @schema_contract "operator_review_package.v1"
 
   def package(snapshot) do
     {rows, source_artifact_id, provenance} = package_input(snapshot)
@@ -60,15 +58,4 @@ defmodule OrbitalDynamics.OperatorReview.RealizedStateSnapshot do
 
   defp provenance(snapshot),
     do: Map.get(snapshot, "provenance") || Map.get(snapshot, "metadata", %{})
-
-  defp build_package(rows, source_artifact_type, source_artifact_id, provenance) do
-    PackageBuilder.build(
-      rows,
-      source_artifact_type,
-      source_artifact_id,
-      provenance,
-      @schema_contract,
-      Capabilities.model_limits()
-    )
-  end
 end

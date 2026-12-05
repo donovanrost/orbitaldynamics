@@ -1,11 +1,16 @@
 defmodule OrbitalDynamics.OperatorReview.StationCalendar do
   @moduledoc false
 
-  alias OrbitalDynamics.OperatorReview.Capabilities
-  alias OrbitalDynamics.OperatorReview.PackageBuilder
-
-  @provider_result_map_value_keys ~w(result results outcome outcomes status state disposition provider_result provider_results provider_outcome provider_outcomes provider_status provider_state provider_code code reason reasons message messages error errors details metadata provider diagnostics)
-  @schema_contract "operator_review_package.v1"
+  import OrbitalDynamics.OperatorReview.RowSupport,
+    only: [
+      build_package: 4,
+      compact_map: 1,
+      encode_value: 1,
+      matched_policy_escalation: 1,
+      provider_result_artifact_value: 1,
+      review_id: 1,
+      stringify_keys: 1
+    ]
 
   def package(report) do
     {rows, source_artifact_id, provenance} = package_input(report)
@@ -485,46 +490,6 @@ defmodule OrbitalDynamics.OperatorReview.StationCalendar do
 
   defp normalize_station_calendar_status_value(value), do: value
 
-  defp matched_policy_escalation(row) do
-    preferred_rule_id =
-      row
-      |> preferred_approval_rule_match()
-      |> Map.get("rule_id")
-
-    rule_ids =
-      row
-      |> Map.get("approval_rule_matches", [])
-      |> List.wrap()
-      |> Enum.map(&Map.get(&1, "rule_id"))
-      |> Enum.reject(&is_nil/1)
-
-    escalations =
-      row
-      |> get_in(["policy_decision", "escalations"])
-      |> List.wrap()
-      |> Enum.filter(&is_map/1)
-
-    escalation =
-      Enum.find(escalations, &(Map.get(&1, "rule_id") == preferred_rule_id)) ||
-        Enum.find(escalations, &(Map.get(&1, "rule_id") in rule_ids)) ||
-        List.first(escalations) ||
-        row
-        |> Map.get("approval_rule_matches", [])
-        |> List.wrap()
-        |> Enum.find(&policy_escalation_context?/1)
-
-    escalation || %{}
-  end
-
-  defp policy_escalation_context?(%{} = row) do
-    Enum.any?(
-      ["escalation_level", "escalation_queue", "escalation_role", "required_authority", "sla_s"],
-      &Map.has_key?(row, &1)
-    )
-  end
-
-  defp policy_escalation_context?(_row), do: false
-
   def candidate_refresh_rows(artifact) do
     direct_rows =
       [
@@ -633,26 +598,6 @@ defmodule OrbitalDynamics.OperatorReview.StationCalendar do
 
   defp result_artifact_rows(_artifact, _source), do: []
 
-  defp review_id(parts) do
-    parts
-    |> Enum.reject(&(&1 in [nil, ""]))
-    |> Enum.map(&encode_value/1)
-    |> Enum.join(":")
-  end
-
-  defp stringify_keys(%{} = map) do
-    Map.new(map, fn {key, value} -> {encode_value(key), stringify_keys(value)} end)
-  end
-
-  defp stringify_keys(values) when is_list(values), do: Enum.map(values, &stringify_keys/1)
-  defp stringify_keys(value), do: encode_value(value)
-
-  defp encode_value(nil), do: nil
-  defp encode_value(:null), do: nil
-  defp encode_value(value) when is_boolean(value), do: value
-  defp encode_value(value) when is_atom(value), do: Atom.to_string(value)
-  defp encode_value(value), do: value
-
   defp stable_id_fragment(nil), do: nil
 
   defp stable_id_fragment(value) when is_binary(value) do
@@ -673,27 +618,6 @@ defmodule OrbitalDynamics.OperatorReview.StationCalendar do
   end
 
   defp stable_id_fragment(value), do: encode_value(value)
-
-  defp preferred_approval_rule_match(%{} = row) do
-    preferred_classification =
-      row["approval_status"] || get_in(row, ["policy_decision", "classification"])
-
-    preferred_approval_rule_match(row["approval_rule_matches"], preferred_classification)
-  end
-
-  defp preferred_approval_rule_match(rule_matches, preferred_classification)
-       when is_list(rule_matches) do
-    rule_matches =
-      rule_matches
-      |> Enum.filter(&is_map/1)
-      |> Enum.map(&stringify_keys/1)
-
-    Enum.find(rule_matches, &(&1["classification"] == preferred_classification)) ||
-      List.first(rule_matches) ||
-      %{}
-  end
-
-  defp preferred_approval_rule_match(_rule_matches, _preferred_classification), do: %{}
 
   defp provider_counteroffer_duration_delta(row) do
     with start when is_number(start) <- numeric_or_nil(row["starts_at_s"]),
@@ -717,85 +641,6 @@ defmodule OrbitalDynamics.OperatorReview.StationCalendar do
     end
   end
 
-  defp provider_result_values(result) when is_binary(result) do
-    result
-    |> String.split(",", trim: true)
-    |> Enum.map(&String.trim/1)
-    |> Enum.reject(&(&1 == ""))
-  end
-
-  defp provider_result_values(values) when is_list(values) do
-    Enum.flat_map(values, &provider_result_values/1)
-  end
-
-  defp provider_result_values(%{} = result) do
-    Enum.flat_map(@provider_result_map_value_keys, fn key ->
-      result
-      |> Map.get(key)
-      |> provider_result_values()
-    end)
-  end
-
-  defp provider_result_values(nil), do: []
-
-  defp provider_result_values(result) when is_atom(result) do
-    result
-    |> Atom.to_string()
-    |> provider_result_values()
-  end
-
-  defp provider_result_values(result)
-       when is_integer(result) or is_float(result) or is_boolean(result) do
-    result
-    |> to_string()
-    |> provider_result_values()
-  end
-
-  defp provider_result_values(_result), do: []
-
-  defp provider_result_artifact_value(nil), do: nil
-
-  defp provider_result_artifact_value(result) when is_binary(result) do
-    case String.trim(result) do
-      "" -> nil
-      _value -> result
-    end
-  end
-
-  defp provider_result_artifact_value(results) when is_list(results) do
-    case provider_result_values(results) do
-      [] -> nil
-      values -> Enum.join(values, ",")
-    end
-  end
-
-  defp provider_result_artifact_value(%{} = result) do
-    case provider_result_values(result) do
-      [] -> nil
-      values -> Enum.join(values, ",")
-    end
-  end
-
-  defp provider_result_artifact_value(result) when is_integer(result),
-    do: Integer.to_string(result)
-
-  defp provider_result_artifact_value(result) when is_float(result), do: Float.to_string(result)
-  defp provider_result_artifact_value(result) when is_boolean(result), do: Atom.to_string(result)
-
-  defp provider_result_artifact_value(result) when is_atom(result) do
-    result
-    |> Atom.to_string()
-    |> provider_result_artifact_value()
-  end
-
-  defp provider_result_artifact_value(_result), do: nil
-
-  defp compact_map(map) do
-    map
-    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
-    |> Map.new()
-  end
-
   defp numeric_or_nil(value) when is_integer(value) or is_float(value), do: value * 1.0
 
   defp numeric_or_nil(value) when is_binary(value) do
@@ -812,16 +657,5 @@ defmodule OrbitalDynamics.OperatorReview.StationCalendar do
       nil -> false
       value -> value > 0
     end
-  end
-
-  defp build_package(rows, source_artifact_type, source_artifact_id, provenance) do
-    PackageBuilder.build(
-      rows,
-      source_artifact_type,
-      source_artifact_id,
-      provenance,
-      @schema_contract,
-      Capabilities.model_limits()
-    )
   end
 end

@@ -1,9 +1,10 @@
 defmodule OrbitalDynamics.OperatorReview.TimelineTransitionApplication do
   @moduledoc false
 
-  alias OrbitalDynamics.OperatorReview.{Capabilities, PackageBuilder, TimelineDiff}
+  import OrbitalDynamics.OperatorReview.RowSupport,
+    only: [build_package: 4, compact_map: 1, stringify_keys: 1]
 
-  @schema_contract "operator_review_package.v1"
+  alias OrbitalDynamics.OperatorReview.{TimelineDiff}
 
   def summary_package(summary, opts) do
     {rows, source_artifact_id, provenance} = summary_package_input(summary, opts)
@@ -355,34 +356,4 @@ defmodule OrbitalDynamics.OperatorReview.TimelineTransitionApplication do
 
   defp option(%{} = opts, key), do: Map.get(opts, key)
   defp option(_opts, _key), do: nil
-
-  defp stringify_keys(%{} = map) do
-    Map.new(map, fn {key, value} -> {encode_value(key), stringify_keys(value)} end)
-  end
-
-  defp stringify_keys(values) when is_list(values), do: Enum.map(values, &stringify_keys/1)
-  defp stringify_keys(value), do: encode_value(value)
-
-  defp encode_value(nil), do: nil
-  defp encode_value(:null), do: nil
-  defp encode_value(value) when is_boolean(value), do: value
-  defp encode_value(value) when is_atom(value), do: Atom.to_string(value)
-  defp encode_value(value), do: value
-
-  defp compact_map(map) do
-    map
-    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
-    |> Map.new()
-  end
-
-  defp build_package(rows, source_artifact_type, source_artifact_id, provenance) do
-    PackageBuilder.build(
-      rows,
-      source_artifact_type,
-      source_artifact_id,
-      provenance,
-      @schema_contract,
-      Capabilities.model_limits()
-    )
-  end
 end

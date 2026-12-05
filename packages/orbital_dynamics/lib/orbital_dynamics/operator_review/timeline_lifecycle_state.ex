@@ -1,10 +1,8 @@
 defmodule OrbitalDynamics.OperatorReview.TimelineLifecycleState do
   @moduledoc false
 
-  alias OrbitalDynamics.OperatorReview.Capabilities
-  alias OrbitalDynamics.OperatorReview.PackageBuilder
-
-  @schema_contract "operator_review_package.v1"
+  import OrbitalDynamics.OperatorReview.RowSupport,
+    only: [build_package: 4, compact_map: 1, review_id: 1, stringify_keys: 1]
 
   def summary_package(summary) do
     {rows, source_artifact_id, provenance} = summary_package_input(summary)
@@ -546,47 +544,10 @@ defmodule OrbitalDynamics.OperatorReview.TimelineLifecycleState do
   defp protection_decision_status(decision) when is_binary(decision), do: decision
   defp protection_decision_status(_decision), do: nil
 
-  defp review_id(parts) do
-    parts
-    |> Enum.reject(&(&1 in [nil, ""]))
-    |> Enum.map(&encode_value/1)
-    |> Enum.join(":")
-  end
-
-  defp stringify_keys(%{} = map) do
-    Map.new(map, fn {key, value} -> {encode_value(key), stringify_keys(value)} end)
-  end
-
-  defp stringify_keys(values) when is_list(values), do: Enum.map(values, &stringify_keys/1)
-  defp stringify_keys(value), do: encode_value(value)
-
-  defp encode_value(nil), do: nil
-  defp encode_value(:null), do: nil
-  defp encode_value(value) when is_boolean(value), do: value
-  defp encode_value(value) when is_atom(value), do: Atom.to_string(value)
-  defp encode_value(value), do: value
-
-  defp compact_map(map) do
-    map
-    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
-    |> Map.new()
-  end
-
   defp activity_package(state, schema_contract, source, fallback) do
     {rows, source_artifact_id, provenance} =
       activity_state_package_input(state, schema_contract, source, fallback)
 
     build_package(rows, schema_contract, source_artifact_id, provenance)
-  end
-
-  defp build_package(rows, source_artifact_type, source_artifact_id, provenance) do
-    PackageBuilder.build(
-      rows,
-      source_artifact_type,
-      source_artifact_id,
-      provenance,
-      @schema_contract,
-      Capabilities.model_limits()
-    )
   end
 end

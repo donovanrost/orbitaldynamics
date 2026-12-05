@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.OperatorReview.StrategyBranch do
   @moduledoc false
 
+  import OrbitalDynamics.OperatorReview.RowSupport, only: [review_id: 1, stringify_keys: 1]
+
   alias OrbitalDynamics.OperatorReview.CandidateDiff
   alias OrbitalDynamics.OperatorReview.CommandWindow
   alias OrbitalDynamics.OperatorReview.ConstraintObjective
@@ -355,24 +357,4 @@ defmodule OrbitalDynamics.OperatorReview.StrategyBranch do
       end)
     end)
   end
-
-  defp review_id(parts) do
-    parts
-    |> Enum.reject(&(&1 in [nil, ""]))
-    |> Enum.map(&encode_value/1)
-    |> Enum.join(":")
-  end
-
-  defp stringify_keys(%{} = map) do
-    Map.new(map, fn {key, value} -> {encode_value(key), stringify_keys(value)} end)
-  end
-
-  defp stringify_keys(values) when is_list(values), do: Enum.map(values, &stringify_keys/1)
-  defp stringify_keys(value), do: encode_value(value)
-
-  defp encode_value(nil), do: nil
-  defp encode_value(:null), do: nil
-  defp encode_value(value) when is_boolean(value), do: value
-  defp encode_value(value) when is_atom(value), do: Atom.to_string(value)
-  defp encode_value(value), do: value
 end

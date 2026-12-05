@@ -1,12 +1,21 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.LinkCapacity.ReviewRows do
   @moduledoc false
 
+  import OrbitalDynamics.OperatorReview.RowSupport,
+    only: [
+      build_package: 4,
+      compact_map: 1,
+      encode_value: 1,
+      first_map: 1,
+      matched_policy_escalation: 1,
+      non_empty_map: 1,
+      policy_bound: 1,
+      review_id: 1,
+      stringify_keys: 1
+    ]
+
   alias Orbital.Lineage.Rows
   alias OrbitalDynamics.CampaignEvidence.Families.PolicyFields
-  alias OrbitalDynamics.OperatorReview.Capabilities
-  alias OrbitalDynamics.OperatorReview.PackageBuilder
-
-  @schema_contract "operator_review_package.v1"
 
   def package(report) do
     {rows, source_artifact_id, provenance} = package_input(report)
@@ -38,10 +47,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.LinkCapacity.ReviewRows do
         Map.get(report, "invalid_selected_contact_inputs", []),
         "#{source_prefix}.invalid_selected_contact_inputs"
       ) ++
-      unmatched_rows(report, "#{source_prefix}.unmatched_selected_contact_ids") ++
-      unresolved_actual_throughput_rows(report, source_prefix) ++
-      unresolved_actual_completion_rows(report, source_prefix) ++
-      invalid_policy_station_requirement_rows(report, source_prefix)
+      issue_rows(report, source_prefix)
   end
 
   def report_rows(_report, _source_prefix), do: []
@@ -53,15 +59,6 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.LinkCapacity.ReviewRows do
     |> Enum.map(fn {row, index} ->
       Rows.build(spec(), row, %{source: source, index: index, bound: policy_bound(row)})
     end)
-  end
-
-  defp policy_bound(row) do
-    %{
-      requirement: row["approval_requirements"] |> first_map() |> stringify_keys(),
-      rule_match: row["approval_rule_matches"] |> first_map() |> stringify_keys(),
-      policy_decision: stringify_keys(row["policy_decision"] || %{}),
-      policy_escalation: row |> matched_policy_escalation() |> stringify_keys()
-    }
   end
 
   # The review row of one report row (see Orbital.Lineage.Rows).
@@ -156,88 +153,112 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.LinkCapacity.ReviewRows do
     }
   end
 
+  # The reports' lists of contact ids that need an operator's resolution, one review row each
+  # (the rows of `issue_spec/1`), in the order the rows are reported.
+  @issues [
+    %{
+      id: "unmatched_selected_contacts",
+      subject: "unmatched_selected_contacts",
+      ids: "unmatched_selected_contact_ids",
+      count: "unmatched_selected_contact_count",
+      action: "resolve_unmatched_selected_contacts",
+      reason: "selected downlink contacts missing from link capacity candidates"
+    },
+    %{
+      id: "unmatched_actual_throughput_contacts",
+      subject: "unmatched_actual_throughput_contacts",
+      ids: "unmatched_actual_throughput_contact_ids",
+      count: "unmatched_actual_throughput_contact_count",
+      action: "resolve_unmatched_actual_throughput_contacts",
+      reason:
+        "unmatched actual-throughput downlink contacts missing from link capacity candidates"
+    },
+    %{
+      id: "ambiguous_actual_throughput_contacts",
+      subject: "ambiguous_actual_throughput_contacts",
+      ids: "ambiguous_actual_throughput_contact_ids",
+      count: "ambiguous_actual_throughput_contact_count",
+      action: "resolve_ambiguous_actual_throughput_contacts",
+      reason: "ambiguous actual-throughput downlink contacts that do not map to one candidate"
+    },
+    %{
+      id: "unmatched_actual_completion_contacts",
+      subject: "unmatched_actual_completion_contacts",
+      ids: "unmatched_actual_completion_contact_ids",
+      count: "unmatched_actual_completion_contact_count",
+      action: "resolve_unmatched_actual_completion_contacts",
+      reason:
+        "unmatched completion-fraction downlink contacts missing from link capacity candidates"
+    },
+    %{
+      id: "ambiguous_actual_completion_contacts",
+      subject: "ambiguous_actual_completion_contacts",
+      ids: "ambiguous_actual_completion_contact_ids",
+      count: "ambiguous_actual_completion_contact_count",
+      action: "resolve_ambiguous_actual_completion_contacts",
+      reason: "ambiguous completion-fraction downlink contacts that do not map to one candidate"
+    },
+    %{
+      id: "invalid_policy_station_requirement",
+      subject: "invalid_policy_required_downlink_station_ids",
+      ids: "invalid_policy_required_downlink_station_ids",
+      count: "invalid_policy_required_downlink_station_count",
+      action: "review_invalid_link_capacity_policy",
+      reason: "malformed station-scoped downlink policy requirements"
+    }
+  ]
+
+  defp issue_rows(report, source_prefix) do
+    Enum.flat_map(@issues, fn issue ->
+      ids =
+        report
+        |> Map.get(issue.ids, [])
+        |> List.wrap()
+        |> Enum.map(&to_string/1)
+        |> Enum.sort()
+
+      case ids do
+        [] ->
+          []
+
+        ids ->
+          bound = %{ids: ids, count: Map.get(report, issue.count, length(ids))}
+          env = %{source: "#{source_prefix}.#{issue.ids}", bound: bound}
+          [Rows.build(issue_spec(issue), report, env)]
+      end
+    end)
+  end
+
+  defp issue_spec(issue) do
+    %{
+      computed: [
+        {"id", {:const, review_id(["link_capacity", issue.id])}},
+        {"review_type", {:const, "link_capacity_review"}},
+        {"source", {:env, :source}},
+        {"subject_id", {:const, issue.subject}},
+        {"action", {:const, issue.action}},
+        {"required_operator_action", {:const, issue.action}},
+        {"approval_status", {:const, "operator_review_required"}},
+        {"reason", {:text, ["review ", {:bound, :count}, " ", issue.reason]}},
+        {issue.count, {:bound, :count}},
+        {issue.ids, {:bound, :ids}},
+        {"source_link_capacity",
+         {:env_fun,
+          fn report, env ->
+            %{
+              "schema_contract" => report["schema_contract"],
+              "source" => report["source"],
+              issue.count => env.bound.count,
+              issue.ids => env.bound.ids
+            }
+          end}}
+      ]
+    }
+  end
+
   def report_id(%{"id" => id}) when is_binary(id), do: id
   def report_id(%{"source" => source}) when is_binary(source), do: source
   def report_id(_report), do: "link_capacity_report"
-
-  defp invalid_policy_station_requirement_rows(report, source_prefix) do
-    station_ids =
-      report
-      |> Map.get("invalid_policy_required_downlink_station_ids", [])
-      |> List.wrap()
-      |> Enum.map(&to_string/1)
-      |> Enum.sort()
-
-    case station_ids do
-      [] ->
-        []
-
-      ids ->
-        count = Map.get(report, "invalid_policy_required_downlink_station_count", length(ids))
-
-        [
-          %{
-            "id" => review_id(["link_capacity", "invalid_policy_station_requirement"]),
-            "review_type" => "link_capacity_review",
-            "source" => "#{source_prefix}.invalid_policy_required_downlink_station_ids",
-            "subject_id" => "invalid_policy_required_downlink_station_ids",
-            "action" => "review_invalid_link_capacity_policy",
-            "required_operator_action" => "review_invalid_link_capacity_policy",
-            "approval_status" => "operator_review_required",
-            "reason" => "review #{count} malformed station-scoped downlink policy requirements",
-            "invalid_policy_required_downlink_station_count" => count,
-            "invalid_policy_required_downlink_station_ids" => ids,
-            "source_link_capacity" => %{
-              "schema_contract" => report["schema_contract"],
-              "source" => report["source"],
-              "invalid_policy_required_downlink_station_count" => count,
-              "invalid_policy_required_downlink_station_ids" => ids
-            }
-          }
-          |> compact_map()
-        ]
-    end
-  end
-
-  defp unmatched_rows(report, source) do
-    unmatched_ids =
-      report
-      |> Map.get("unmatched_selected_contact_ids", [])
-      |> List.wrap()
-      |> Enum.map(&to_string/1)
-      |> Enum.sort()
-
-    case unmatched_ids do
-      [] ->
-        []
-
-      ids ->
-        count = Map.get(report, "unmatched_selected_contact_count", length(ids))
-
-        [
-          %{
-            "id" => review_id(["link_capacity", "unmatched_selected_contacts"]),
-            "review_type" => "link_capacity_review",
-            "source" => source,
-            "subject_id" => "unmatched_selected_contacts",
-            "action" => "resolve_unmatched_selected_contacts",
-            "required_operator_action" => "resolve_unmatched_selected_contacts",
-            "approval_status" => "operator_review_required",
-            "reason" =>
-              "review #{count} selected downlink contacts missing from link capacity candidates",
-            "unmatched_selected_contact_count" => count,
-            "unmatched_selected_contact_ids" => ids,
-            "source_link_capacity" => %{
-              "schema_contract" => report["schema_contract"],
-              "source" => report["source"],
-              "unmatched_selected_contact_count" => count,
-              "unmatched_selected_contact_ids" => ids
-            }
-          }
-          |> compact_map()
-        ]
-    end
-  end
 
   defp invalid_input_rows(rows, source) do
     rows
@@ -304,91 +325,6 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.LinkCapacity.ReviewRows do
 
   defp invalid_input_reason(%{"invalid_contact_input_reason" => reason}) do
     "review invalid link-capacity input: #{reason}"
-  end
-
-  defp unresolved_actual_throughput_rows(report, source_prefix) do
-    actual_throughput_resolution_row(
-      report,
-      "unmatched_actual_throughput_contact_ids",
-      "unmatched_actual_throughput_contact_count",
-      "resolve_unmatched_actual_throughput_contacts",
-      "unmatched actual-throughput downlink contacts missing from link capacity candidates",
-      "#{source_prefix}.unmatched_actual_throughput_contact_ids"
-    ) ++
-      actual_throughput_resolution_row(
-        report,
-        "ambiguous_actual_throughput_contact_ids",
-        "ambiguous_actual_throughput_contact_count",
-        "resolve_ambiguous_actual_throughput_contacts",
-        "ambiguous actual-throughput downlink contacts that do not map to one candidate",
-        "#{source_prefix}.ambiguous_actual_throughput_contact_ids"
-      )
-  end
-
-  defp unresolved_actual_completion_rows(report, source_prefix) do
-    actual_throughput_resolution_row(
-      report,
-      "unmatched_actual_completion_contact_ids",
-      "unmatched_actual_completion_contact_count",
-      "resolve_unmatched_actual_completion_contacts",
-      "unmatched completion-fraction downlink contacts missing from link capacity candidates",
-      "#{source_prefix}.unmatched_actual_completion_contact_ids"
-    ) ++
-      actual_throughput_resolution_row(
-        report,
-        "ambiguous_actual_completion_contact_ids",
-        "ambiguous_actual_completion_contact_count",
-        "resolve_ambiguous_actual_completion_contacts",
-        "ambiguous completion-fraction downlink contacts that do not map to one candidate",
-        "#{source_prefix}.ambiguous_actual_completion_contact_ids"
-      )
-  end
-
-  defp actual_throughput_resolution_row(
-         report,
-         id_field,
-         count_field,
-         action,
-         reason_suffix,
-         source
-       ) do
-    ids =
-      report
-      |> Map.get(id_field, [])
-      |> List.wrap()
-      |> Enum.map(&to_string/1)
-      |> Enum.sort()
-
-    case ids do
-      [] ->
-        []
-
-      ids ->
-        count = Map.get(report, count_field, length(ids))
-        subject_id = String.replace(id_field, "_ids", "s")
-
-        [
-          %{
-            "id" => review_id(["link_capacity", subject_id]),
-            "review_type" => "link_capacity_review",
-            "source" => source,
-            "subject_id" => subject_id,
-            "action" => action,
-            "required_operator_action" => action,
-            "approval_status" => "operator_review_required",
-            "reason" => "review #{count} #{reason_suffix}",
-            count_field => count,
-            id_field => ids,
-            "source_link_capacity" => %{
-              "schema_contract" => report["schema_contract"],
-              "source" => report["source"],
-              count_field => count,
-              id_field => ids
-            }
-          }
-          |> compact_map()
-        ]
-    end
   end
 
   defp reason(%{
@@ -724,67 +660,6 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.LinkCapacity.ReviewRows do
 
   defp result_artifact_rows(_artifact, _source), do: []
 
-  defp matched_policy_escalation(row) do
-    preferred_rule_id =
-      row
-      |> preferred_approval_rule_match()
-      |> Map.get("rule_id")
-
-    rule_ids =
-      row
-      |> Map.get("approval_rule_matches", [])
-      |> List.wrap()
-      |> Enum.map(&Map.get(&1, "rule_id"))
-      |> Enum.reject(&is_nil/1)
-
-    escalations =
-      row
-      |> get_in(["policy_decision", "escalations"])
-      |> List.wrap()
-      |> Enum.filter(&is_map/1)
-
-    escalation =
-      Enum.find(escalations, &(Map.get(&1, "rule_id") == preferred_rule_id)) ||
-        Enum.find(escalations, &(Map.get(&1, "rule_id") in rule_ids)) ||
-        List.first(escalations) ||
-        row
-        |> Map.get("approval_rule_matches", [])
-        |> List.wrap()
-        |> Enum.find(&policy_escalation_context?/1)
-
-    escalation || %{}
-  end
-
-  defp preferred_approval_rule_match(%{} = row) do
-    preferred_classification =
-      row["approval_status"] || get_in(row, ["policy_decision", "classification"])
-
-    preferred_approval_rule_match(row["approval_rule_matches"], preferred_classification)
-  end
-
-  defp preferred_approval_rule_match(rule_matches, preferred_classification)
-       when is_list(rule_matches) do
-    rule_matches =
-      rule_matches
-      |> Enum.filter(&is_map/1)
-      |> Enum.map(&stringify_keys/1)
-
-    Enum.find(rule_matches, &(&1["classification"] == preferred_classification)) ||
-      List.first(rule_matches) ||
-      %{}
-  end
-
-  defp preferred_approval_rule_match(_rule_matches, _preferred_classification), do: %{}
-
-  defp policy_escalation_context?(%{} = row) do
-    Enum.any?(
-      ["escalation_level", "escalation_queue", "escalation_role", "required_authority", "sla_s"],
-      &Map.has_key?(row, &1)
-    )
-  end
-
-  defp policy_escalation_context?(_row), do: false
-
   defp provider_result_values(result) when is_binary(result) do
     result
     |> String.trim()
@@ -864,48 +739,5 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.LinkCapacity.ReviewRows do
     ~w(result results outcome outcomes status state disposition provider_result provider_results provider_outcome provider_outcomes provider_status provider_state provider_code code reason reasons message messages error errors details metadata provider diagnostics)
   end
 
-  defp first_map(values) when is_list(values), do: Enum.find(values, %{}, &is_map/1)
-  defp first_map(_values), do: %{}
-
-  defp non_empty_map(%{} = map) when map_size(map) > 0, do: map
-  defp non_empty_map(_map), do: nil
-
   defp provider_result(field, row), do: provider_result_artifact_value(row[field])
-
-  defp review_id(parts) do
-    parts
-    |> Enum.reject(&(&1 in [nil, ""]))
-    |> Enum.map(&encode_value/1)
-    |> Enum.join(":")
-  end
-
-  defp stringify_keys(%{} = map) do
-    Map.new(map, fn {key, value} -> {encode_value(key), stringify_keys(value)} end)
-  end
-
-  defp stringify_keys(values) when is_list(values), do: Enum.map(values, &stringify_keys/1)
-  defp stringify_keys(value), do: encode_value(value)
-
-  defp encode_value(nil), do: nil
-  defp encode_value(:null), do: nil
-  defp encode_value(value) when is_boolean(value), do: value
-  defp encode_value(value) when is_atom(value), do: Atom.to_string(value)
-  defp encode_value(value), do: value
-
-  defp compact_map(map) do
-    map
-    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
-    |> Map.new()
-  end
-
-  defp build_package(rows, source_artifact_type, source_artifact_id, provenance) do
-    PackageBuilder.build(
-      rows,
-      source_artifact_type,
-      source_artifact_id,
-      provenance,
-      @schema_contract,
-      Capabilities.model_limits()
-    )
-  end
 end

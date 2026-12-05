@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.OperatorReview.CompositeArtifact do
   @moduledoc false
 
+  import OrbitalDynamics.OperatorReview.RowSupport, only: [stringify_keys: 1]
+
   alias OrbitalDynamics.OperatorReview.{
     BranchComparison,
     CandidateDiff,
@@ -674,19 +676,6 @@ defmodule OrbitalDynamics.OperatorReview.CompositeArtifact do
   defp put_candidate_refresh_run_input_sources(rows, sources) do
     Enum.map(rows, &Map.put(&1, "run_input_sources", sources))
   end
-
-  defp stringify_keys(%{} = map) do
-    Map.new(map, fn {key, value} -> {encode_value(key), stringify_keys(value)} end)
-  end
-
-  defp stringify_keys(values) when is_list(values), do: Enum.map(values, &stringify_keys/1)
-  defp stringify_keys(value), do: encode_value(value)
-
-  defp encode_value(nil), do: nil
-  defp encode_value(:null), do: nil
-  defp encode_value(value) when is_boolean(value), do: value
-  defp encode_value(value) when is_atom(value), do: Atom.to_string(value)
-  defp encode_value(value), do: value
 
   defp package(rows, source_artifact_type, source_artifact_id, provenance) do
     PackageBuilder.build(

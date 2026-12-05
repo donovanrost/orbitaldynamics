@@ -5,6 +5,8 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.PolicyFields do
   (its preferred approval rule match), `:policy_decision` and `:policy_escalation`.
   """
 
+  alias OrbitalDynamics.CadenceImport.{ApprovalContextPolicy, JsonNormalization}
+
   @doc "Computed fields (`{target, expression}`) to add to a row spec."
   def computed do
     first = fn key, names -> {key, {:first, Enum.map(names, &{:from, &1, key})}} end
@@ -25,4 +27,23 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.PolicyFields do
 
   @doc "Fields copied as they are."
   def passthrough, do: ["approval_requirements", "approval_rule_matches"]
+
+  @doc """
+  The approval policy values of a manifest row's source review row (the `bind` of handoff row
+  specs): the first requirement and rule match, the source policy decision and the escalation
+  that matches them.
+  """
+  def handoff_bound(row) do
+    policy_decision = JsonNormalization.stringify_keys(row["source_policy_decision"] || %{})
+
+    %{
+      requirement: ApprovalContextPolicy.first_requirement(row),
+      rule_match: ApprovalContextPolicy.first_rule_match(row),
+      policy_decision: policy_decision,
+      policy_escalation:
+        (row["source_policy_escalation"] ||
+           ApprovalContextPolicy.preferred_escalation(policy_decision["escalations"], row, %{}))
+        |> JsonNormalization.stringify_keys()
+    }
+  end
 end

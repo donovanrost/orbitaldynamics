@@ -1,10 +1,17 @@
 defmodule OrbitalDynamics.OperatorReview.ContactContention do
   @moduledoc false
 
-  alias OrbitalDynamics.OperatorReview.Capabilities
-  alias OrbitalDynamics.OperatorReview.PackageBuilder
-
-  @schema_contract "operator_review_package.v1"
+  import OrbitalDynamics.OperatorReview.RowSupport,
+    only: [
+      build_package: 4,
+      compact_map: 1,
+      encode_value: 1,
+      first_map: 1,
+      matched_policy_escalation: 1,
+      non_empty_map: 1,
+      review_id: 1,
+      stringify_keys: 1
+    ]
 
   def report_package(report) do
     {rows, source_artifact_id, provenance} = report_package_input(report)
@@ -747,67 +754,6 @@ defmodule OrbitalDynamics.OperatorReview.ContactContention do
 
   defp invalid_input_reason(_row), do: "review invalid contact contention input"
 
-  defp matched_policy_escalation(row) do
-    preferred_rule_id =
-      row
-      |> preferred_approval_rule_match()
-      |> Map.get("rule_id")
-
-    rule_ids =
-      row
-      |> Map.get("approval_rule_matches", [])
-      |> List.wrap()
-      |> Enum.map(&Map.get(&1, "rule_id"))
-      |> Enum.reject(&is_nil/1)
-
-    escalations =
-      row
-      |> get_in(["policy_decision", "escalations"])
-      |> List.wrap()
-      |> Enum.filter(&is_map/1)
-
-    escalation =
-      Enum.find(escalations, &(Map.get(&1, "rule_id") == preferred_rule_id)) ||
-        Enum.find(escalations, &(Map.get(&1, "rule_id") in rule_ids)) ||
-        List.first(escalations) ||
-        row
-        |> Map.get("approval_rule_matches", [])
-        |> List.wrap()
-        |> Enum.find(&policy_escalation_context?/1)
-
-    escalation || %{}
-  end
-
-  defp preferred_approval_rule_match(%{} = row) do
-    preferred_classification =
-      row["approval_status"] || get_in(row, ["policy_decision", "classification"])
-
-    preferred_approval_rule_match(row["approval_rule_matches"], preferred_classification)
-  end
-
-  defp preferred_approval_rule_match(rule_matches, preferred_classification)
-       when is_list(rule_matches) do
-    rule_matches =
-      rule_matches
-      |> Enum.filter(&is_map/1)
-      |> Enum.map(&stringify_keys/1)
-
-    Enum.find(rule_matches, &(&1["classification"] == preferred_classification)) ||
-      List.first(rule_matches) ||
-      %{}
-  end
-
-  defp preferred_approval_rule_match(_rule_matches, _preferred_classification), do: %{}
-
-  defp policy_escalation_context?(%{} = row) do
-    Enum.any?(
-      ["escalation_level", "escalation_queue", "escalation_role", "required_authority", "sla_s"],
-      &Map.has_key?(row, &1)
-    )
-  end
-
-  defp policy_escalation_context?(_row), do: false
-
   defp provider_result_values(result) when is_binary(result) do
     result
     |> String.trim()
@@ -845,6 +791,42 @@ defmodule OrbitalDynamics.OperatorReview.ContactContention do
        do: [encode_value(result)]
 
   defp provider_result_values(_result), do: []
+
+  defp station_calendar_context_fields do
+    [
+      "station_availability",
+      "station_calendar_status",
+      "capacity_fraction",
+      "capacity_fraction_min",
+      "capacity_fraction_max",
+      "station_calendar_entry_ids",
+      "station_calendar_provider_ids",
+      "station_calendar_provider_entry_ids",
+      "station_calendar_overlap_entry_ids",
+      "station_calendar_directions",
+      "station_calendar_reservation_ids",
+      "station_calendar_reserved_by",
+      "station_calendar_reservation_statuses",
+      "station_calendar_reservation_expires_at_s",
+      "station_calendar_trust_boundary_statuses",
+      "station_reservation_ids",
+      "station_reservation_expires_at_s",
+      "station_reserved_bys",
+      "station_reservation_statuses",
+      "station_reservation_match_statuses"
+    ]
+  end
+
+  defp numeric_or_nil(value) when is_integer(value) or is_float(value), do: value * 1.0
+
+  defp numeric_or_nil(value) when is_binary(value) do
+    case Float.parse(String.trim(value)) do
+      {number, ""} -> number
+      _other -> nil
+    end
+  end
+
+  defp numeric_or_nil(_value), do: nil
 
   defp provider_result_artifact_value(nil), do: nil
 
@@ -885,84 +867,5 @@ defmodule OrbitalDynamics.OperatorReview.ContactContention do
 
   defp provider_result_map_value_keys do
     ~w(result results outcome outcomes status state disposition provider_result provider_results provider_outcome provider_outcomes provider_status provider_state provider_code code reason reasons message messages error errors details metadata provider diagnostics)
-  end
-
-  defp station_calendar_context_fields do
-    [
-      "station_availability",
-      "station_calendar_status",
-      "capacity_fraction",
-      "capacity_fraction_min",
-      "capacity_fraction_max",
-      "station_calendar_entry_ids",
-      "station_calendar_provider_ids",
-      "station_calendar_provider_entry_ids",
-      "station_calendar_overlap_entry_ids",
-      "station_calendar_directions",
-      "station_calendar_reservation_ids",
-      "station_calendar_reserved_by",
-      "station_calendar_reservation_statuses",
-      "station_calendar_reservation_expires_at_s",
-      "station_calendar_trust_boundary_statuses",
-      "station_reservation_ids",
-      "station_reservation_expires_at_s",
-      "station_reserved_bys",
-      "station_reservation_statuses",
-      "station_reservation_match_statuses"
-    ]
-  end
-
-  defp first_map(values) when is_list(values), do: Enum.find(values, %{}, &is_map/1)
-  defp first_map(_values), do: %{}
-
-  defp non_empty_map(%{} = map) when map_size(map) > 0, do: map
-  defp non_empty_map(_map), do: nil
-
-  defp review_id(parts) do
-    parts
-    |> Enum.reject(&(&1 in [nil, ""]))
-    |> Enum.map(&encode_value/1)
-    |> Enum.join(":")
-  end
-
-  defp stringify_keys(%{} = map) do
-    Map.new(map, fn {key, value} -> {encode_value(key), stringify_keys(value)} end)
-  end
-
-  defp stringify_keys(values) when is_list(values), do: Enum.map(values, &stringify_keys/1)
-  defp stringify_keys(value), do: encode_value(value)
-
-  defp encode_value(nil), do: nil
-  defp encode_value(:null), do: nil
-  defp encode_value(value) when is_boolean(value), do: value
-  defp encode_value(value) when is_atom(value), do: Atom.to_string(value)
-  defp encode_value(value), do: value
-
-  defp numeric_or_nil(value) when is_integer(value) or is_float(value), do: value * 1.0
-
-  defp numeric_or_nil(value) when is_binary(value) do
-    case Float.parse(String.trim(value)) do
-      {number, ""} -> number
-      _other -> nil
-    end
-  end
-
-  defp numeric_or_nil(_value), do: nil
-
-  defp compact_map(map) do
-    map
-    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
-    |> Map.new()
-  end
-
-  defp build_package(rows, source_artifact_type, source_artifact_id, provenance) do
-    PackageBuilder.build(
-      rows,
-      source_artifact_type,
-      source_artifact_id,
-      provenance,
-      @schema_contract,
-      Capabilities.model_limits()
-    )
   end
 end
