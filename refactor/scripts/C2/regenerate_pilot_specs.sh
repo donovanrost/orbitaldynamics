@@ -12,4 +12,4 @@ rm -rf $D/lib/orbital_dynamics/contracts/contact_allocation_report_spec $D/lib/o
 python3 -I $C/schema_to_spec.py --contract $C/contact_allocation_report.v1.contract.json --schema /tmp/contact_allocation_report.v1.schema.json --module OrbitalDynamics.Contracts.ContactAllocationReportSpec --out $D/lib/orbital_dynamics/contracts/contact_allocation_report_spec --catalog OrbitalDynamics.Contracts.RegistryCatalog >/dev/null
 python3 -I $C/schema_to_spec.py --contract $C/campaign_plan.v1.contract.json --schema /tmp/campaign_plan.v1.schema.json --module OrbitalDynamics.Contracts.CampaignPlanSpec --out $D/lib/orbital_dynamics/contracts/campaign_plan_spec --catalog OrbitalDynamics.Contracts.RegistryCatalog >/dev/null
 python3 -I $C/edit_pilot_specs.py $D/lib/orbital_dynamics/contracts
-(cd $D && mix format)
+(cd $D && mix format lib/orbital_dynamics/contracts/*_spec/*.ex)

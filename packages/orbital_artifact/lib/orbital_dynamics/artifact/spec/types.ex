@@ -83,7 +83,7 @@ defmodule OrbitalDynamics.Artifact.Spec.Types do
   @doc "Merges field-level constraint options into the outermost type."
   def with_constraints(type, opts) do
     constraints =
-      Keyword.take(opts, [:min, :max, :pattern, :const, :const_message, :closed, :keys])
+      Keyword.take(opts, [:min, :max, :pattern, :const, :const_message, :message, :closed, :keys])
 
     case type do
       {kind, o} when is_list(o) ->

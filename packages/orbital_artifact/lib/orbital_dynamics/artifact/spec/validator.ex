@@ -91,16 +91,34 @@ defmodule OrbitalDynamics.Artifact.Spec.Validator do
 
     if is_list(opts) and Keyword.has_key?(opts, :const),
       do: const_issues(opts, value, path),
-      else: base_issues(type, value, path, context, catalog)
+      else: type |> base_issues(value, path, context, catalog) |> override_message(opts, path)
   end
+
+  # `message:` replaces the text of issues reported on the field itself (not on children).
+  defp override_message(issues, opts, path) when is_list(opts) do
+    case opts[:message] do
+      nil ->
+        issues
+
+      message ->
+        Enum.map(issues, fn issue ->
+          if issue["path"] == path, do: %{issue | "message" => message}, else: issue
+        end)
+    end
+  end
+
+  defp override_message(issues, _opts, _path), do: issues
 
   defp base_issues({:string, opts}, value, path, _context, _catalog) do
     cond do
       not (is_binary(value) and String.valid?(value)) ->
-        [Spec.issue(path, "must be a binary")]
+        [Spec.issue(path, "must be a string")]
 
       opts[:pattern] && not Regex.match?(Regex.compile!(opts[:pattern]), value) ->
-        [Spec.issue(path, "must match pattern #{opts[:pattern]}")]
+        [Spec.issue(path, pattern_message(opts))]
+
+      opts[:min] && String.length(value) < opts[:min] ->
+        [Spec.issue(path, min_length_message(opts[:min]))]
 
       true ->
         []
@@ -290,6 +308,17 @@ defmodule OrbitalDynamics.Artifact.Spec.Validator do
         []
     end
   end
+
+  # The pattern `\S` is how exported schemas say "non-empty".
+  defp pattern_message(opts),
+    do:
+      if(opts[:pattern] == "\\S",
+        do: "must be a non-empty string",
+        else: "must match pattern #{opts[:pattern]}"
+      )
+
+  defp min_length_message(1), do: "must be a non-empty string"
+  defp min_length_message(min), do: "must be at least #{min} characters"
 
   defp type_message_integer(opts),
     do: if(opts[:min] == 0, do: "must be a non-negative integer", else: "must be an integer")

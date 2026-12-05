@@ -70,6 +70,7 @@ is how a row spec carries `schema_contract` as a required property while the par
 optional fields always accept `nil`/`:null`; a required field accepts them only if `nullable: true`.
 `description:` -> schema `description`. `schema: %{...}` merges raw keywords into the field's
 schema (`format`, `exclusiveMinimum`, `dependentRequired`, ...; exported, not enforced).
+`message:` replaces the text of issues reported on the field itself (type/range errors; not "is required").
 `const:` replaces the type checks: any other value is `must equal <const>` (or `const_message:`).
 
 ### `use` options
@@ -112,7 +113,7 @@ required fields. Build issues with `issue(path, message)`. Nested specs run thei
 ### Error format
 
 Same issue maps as today's contracts: `%{"severity" => "error", "path" => "$.a.b[2]", "message" => m}`.
-Messages follow the dominant hand-written ones: `is required`, `must be a binary` (strings),
+Messages follow the dominant hand-written ones: `is required`, `must be a string`, `must be a non-empty string` (pattern `\S` or `min: 1`),
 `must be a number`, `must be an integer` / `must be a non-negative integer` (integer with `min: 0`),
 `must be non-negative` (number, `min: 0`), `must be between 0.0 and 1.0`, `must be at least N`,
 `must be a map`, `must be an object` (list rows), `must be a list`, `must be a proper list`,
@@ -262,7 +263,7 @@ validator in a follow-up and removing the bridge.
 - **Cascades.** The old validators kept checking dependents after a type error (and crashed on
   some shapes: `old_crashed`). The spec skips `semantic_checks` once primitives fail, so the new
   report is a subset. Do not re-add the cascade.
-- **Messages are not uniform in the old code** (`must be a string` / `must be a binary`,
+- **Messages are not uniform in the old code** (`must be a string` / `must be a binary`; the spec says `must be a string`,
   `must be an object` / `must be a map`). The harness reports them as informational
   `message_mismatch`; grep the tests for the old text before choosing to adjust a test.
 - **Semantic checks that assumed bad shapes.** With derived primitives you can delete defensive

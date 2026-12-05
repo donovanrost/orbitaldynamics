@@ -203,3 +203,7 @@ Append entries in the format given in AGENT_GUIDE.md.
 
 ## DEC-C2-5: formatter
 - orbital_artifact exports `locals_without_parens` for the DSL; packages declaring specs add `import_deps: [:orbital_artifact]` to `.formatter.exs`. Zero-arity macros keep their parentheses (`schema_contract_field()`).
+
+## DEC-C2-6: message wording and two edited campaign tests
+- Spec string errors read `must be a string` (the majority wording in campaign tests; accepted-state tests never asserted on it), `must be a non-empty string` for pattern `\S`/`min: 1`.
+- Two tests in `campaign_plan_activity_cadence_contracts_test.exs` / `campaign_plan_activity_source_window_contracts_test.exs` expected `must be a map` for a *deleted* `cadence_import`/`source_window` on `candidate_activities[0]`; the shared `Activities` row spec reports `is required` (as every other activity surface already did). Expectations changed accordingly (malformed values still `must be a map`).
