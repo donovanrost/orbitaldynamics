@@ -129,6 +129,17 @@ when the derived primitive checks found nothing**, so it may assume the declared
 required fields. Build issues with `issue(path, message)`. Nested specs run their own
 `semantic_checks` with the nested path. Do not repeat type, required, enum or range checks.
 
+**Nested failures.** Issues found inside a `nested/1` or `contract/1` value count as nested
+issues; by default they suppress the parent's `semantic_checks/2` as well (the parent may assume
+fully valid data). A spec declared with `semantic_checks: :after_own_primitives` runs its
+`semantic_checks/2` unless its OWN fields (types, required, enums, ranges of its declared
+fields, including `contract/nested` fields not being objects) failed. Use it when the parent's
+replay/handoff checks must keep reporting next to a failing embedded artifact (the reason
+`contract("x.v1")` could not replace embedded old-validator calls before C6u). Such checks read nested values
+defensively (they can be invalid). Implementation: `Spec.Validator` tags nested issues
+internally and strips the tag before returning; default mode is unchanged, so no existing
+outcome moves (`orbital_artifact/test/.../spec/semantic_mode_test.exs`).
+
 ### Error format
 
 Same issue maps as today's contracts: `%{"severity" => "error", "path" => "$.a.b[2]", "message" => m}`.
@@ -250,7 +261,9 @@ every `base:` (a real artifact) must stay accepted.
 Because semantic checks only run after the primitives pass, the old validator contributes only
 what the spec does not derive. The registry, schema, and harness are already on the spec; only the
 old validator body remains. Contracts 2 and 3 below use this. Finish by splitting the old
-validator in a follow-up and removing the bridge.
+validator in a follow-up and removing the bridge (C6u: move the genuine checks into a
+`<Spec>.Checks` module beside the spec, replace embedded calls to other validators by `contract(...)`
+fields with `semantic_checks: :after_own_primitives`, delete the old module).
 
 ## Worked examples
 

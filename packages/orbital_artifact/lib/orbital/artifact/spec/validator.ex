@@ -17,12 +17,18 @@ defmodule Orbital.Artifact.Spec.Validator do
       `nil`/`:null` only when declared `nullable: true`;
     * every present value is checked against its type and constraints;
     * `semantic_checks/2` (when the module defines it) runs only if the primitive
-      checks found nothing, so it may assume the declared types.
+      checks found nothing, so it may assume the declared types. Issues that come from a
+      `nested/1` or `contract/1` field (below the field itself) are tagged internally as
+      `:nested`; a spec declared with `semantic_checks: :after_own_primitives` still runs its
+      `semantic_checks/2` when only nested issues exist (the checks must then tolerate
+      invalid nested values). The tag never leaves `issues/3`.
   """
 
   alias Orbital.Artifact.{CollectionValidation, StableIdValidation}
   alias Orbital.Artifact.Spec
   alias Orbital.Artifact.Spec.Types
+
+  @nested_tag "__nested__"
 
   @doc "Validation issues for `artifact` under `spec`, rooted at `path`."
   @spec issues(Spec.t(), term(), String.t()) :: [map()]
@@ -36,11 +42,25 @@ defmodule Orbital.Artifact.Spec.Validator do
   end
 
   def issues(%Spec{} = spec, artifact, path) when is_binary(path) do
-    case object_issues(spec, artifact, path, :field, :root) do
-      [] -> semantic(spec, artifact, path)
-      issues -> issues
-    end
+    spec |> root_issues(artifact, path, :field, :root) |> Enum.map(&Map.delete(&1, @nested_tag))
   end
+
+  defp root_issues(spec, artifact, path, context, mode) do
+    issues = object_issues(spec, artifact, path, context, mode)
+
+    if run_semantic?(spec, issues),
+      do: issues ++ semantic(spec, artifact, path),
+      else: issues
+  end
+
+  defp run_semantic?(_spec, []), do: true
+  defp run_semantic?(%Spec{semantic: :after_primitives}, _issues), do: false
+
+  defp run_semantic?(%Spec{semantic: :after_own_primitives}, issues),
+    do: Enum.all?(issues, &Map.has_key?(&1, @nested_tag))
+
+  # Marks issues found inside a nested/contract value (not the "must be a map" on the field).
+  defp tag_nested(issues), do: Enum.map(issues, &Map.put(&1, @nested_tag, true))
 
   defp semantic(%Spec{module: module}, artifact, path) do
     if function_exported?(module, :semantic_checks, 2),
@@ -227,16 +247,18 @@ defmodule Orbital.Artifact.Spec.Validator do
   defp base_issues({:nested, module, _opts}, value, path, context, _catalog) do
     spec = module.__spec__()
 
-    case object_issues(spec, value, path, context, :embedded) do
-      [] -> semantic(spec, value, path)
-      issues -> issues
-    end
+    if is_map(value),
+      do: spec |> root_issues(value, path, context, :embedded) |> tag_nested(),
+      else: object_issues(spec, value, path, context, :embedded)
   end
 
   defp base_issues({:contract, name, _opts}, value, path, context, catalog) do
     cond do
-      not is_map(value) -> [Spec.issue(path, not_object_message(context))]
-      true -> contract_issues(catalog || Orbital.Artifact.Catalog, name, value, path)
+      not is_map(value) ->
+        [Spec.issue(path, not_object_message(context))]
+
+      true ->
+        contract_issues(catalog || Orbital.Artifact.Catalog, name, value, path) |> tag_nested()
     end
   end
 

@@ -34,6 +34,11 @@ defmodule Orbital.Artifact.Spec do
     * `:json_boundary`: check the artifact against the JSON safety limits
       (`Orbital.Artifact.JsonSafety`) before any field check; oversized or too deep input
       reports only those errors.
+    * `:semantic_checks`: when `semantic_checks/2` runs. `:after_primitives` (default): only
+      when every check, including those of nested fields, passed. `:after_own_primitives`:
+      also when only `nested/1` / `contract/1` fields reported issues, so cross-field and
+      replay checks still report next to a failing embedded artifact. The checks must then
+      tolerate invalid nested values (read nested data defensively).
     * `:closed`: reject undeclared keys. `:additional_properties` is `true` unless closed.
     * `:schema_keywords`: extra JSON Schema keywords merged into the object schema
       (e.g. `allOf`/`anyOf` conditions that cannot be derived). Either a keyword list or map
@@ -74,6 +79,7 @@ defmodule Orbital.Artifact.Spec do
     fields: [],
     closed: false,
     json_boundary: false,
+    semantic: :after_primitives,
     fragment: false,
     schema_keywords: %{}
   ]
@@ -142,6 +148,7 @@ defmodule Orbital.Artifact.Spec do
         nested_contracts: Keyword.get(options, :nested_contracts),
         closed: Keyword.get(options, :closed, false),
         json_boundary: Keyword.get(options, :json_boundary, false),
+        semantic: Keyword.get(options, :semantic_checks, :after_primitives),
         fragment: fragment?,
         fields: Enum.reverse(fields),
         schema_keywords: normalize_keywords(Keyword.get(options, :schema_keywords, []))
