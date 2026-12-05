@@ -11,11 +11,9 @@ defmodule OrbitalDynamics.Contracts.CandidateDiffContracts do
     only: [
       error: 2,
       expect_equal: 5,
-      expect_field_at_least: 5,
       expect_field_equals: 6,
       expect_non_negative_integer: 4,
       expect_one_of: 5,
-      expect_optional_integer: 4,
       expect_optional_list: 4,
       expect_optional_non_negative_integer: 4,
       expect_optional_number: 4,
@@ -26,7 +24,9 @@ defmodule OrbitalDynamics.Contracts.CandidateDiffContracts do
       validate_string_list_items: 4
     ]
 
-  alias OrbitalDynamics.Contracts.CandidateRefreshScopedContextContracts
+  alias OrbitalDynamics.Contracts.ChangeFieldContracts
+  alias OrbitalDynamics.Contracts.ScopedContextFieldContracts
+  alias OrbitalDynamics.Contracts.SourceWindowLineageContracts
   alias Orbital.Artifact.CollectionAggregation
 
   def validate_optional_report(issues, _path, nil), do: issues
@@ -98,7 +98,9 @@ defmodule OrbitalDynamics.Contracts.CandidateDiffContracts do
     |> validate_optional_rows(
       path <> ".source_window_lineage",
       Map.get(report, "source_window_lineage"),
-      fn acc, row_path, row -> validate_source_window_lineage(acc, row_path, row) end
+      fn acc, row_path, row ->
+        SourceWindowLineageContracts.validate_source_window_lineage(acc, row_path, row)
+      end
     )
     |> validate_report_counts(path, report)
     |> validate_report_lineage(path, report)
@@ -106,24 +108,6 @@ defmodule OrbitalDynamics.Contracts.CandidateDiffContracts do
 
   def validate_optional_report(issues, path, _report),
     do: [error(path, "must be an object") | issues]
-
-  def validate_optional_source_window_lineage(issues, _path, nil), do: issues
-
-  def validate_optional_source_window_lineage(issues, path, lineage) when is_list(lineage) do
-    validate_rows(issues, path, lineage, fn acc, row_path, row ->
-      acc =
-        if Map.has_key?(row, "schema_contract") do
-          expect_equal(acc, row_path, row, "schema_contract", "source_window_lineage.v1")
-        else
-          acc
-        end
-
-      validate_source_window_lineage(acc, row_path, row)
-    end)
-  end
-
-  def validate_optional_source_window_lineage(issues, path, _lineage),
-    do: [error(path, "must be a list") | issues]
 
   def validate_row(issues, path, candidate) do
     issues
@@ -162,8 +146,8 @@ defmodule OrbitalDynamics.Contracts.CandidateDiffContracts do
     |> expect_optional_type(path, candidate, "target_priority_objective_type", :binary)
     |> expect_optional_list(path, candidate, "semantic_change_reasons")
     |> validate_candidate_refresh_scoped_context_fields(path, candidate)
-    |> validate_semantic_change_details(path, candidate)
-    |> validate_changed_fields(path, candidate)
+    |> ChangeFieldContracts.validate_semantic_change_details(path, candidate)
+    |> ChangeFieldContracts.validate_changed_fields(path, candidate)
   end
 
   def validate_invalidated_candidate(issues, path, candidate) do
@@ -198,86 +182,8 @@ defmodule OrbitalDynamics.Contracts.CandidateDiffContracts do
     |> validate_interval(path, candidate)
     |> validate_invalidated_candidate_source_target(path, candidate)
     |> validate_candidate_refresh_scoped_context_fields(path, candidate)
-    |> validate_semantic_change_details(path, candidate)
-    |> validate_changed_fields(path, candidate)
-  end
-
-  def validate_semantic_change_details(issues, path, row) do
-    case Map.get(row, "semantic_change_details") do
-      nil ->
-        issues
-
-      details when is_list(details) ->
-        details
-        |> Enum.with_index()
-        |> Enum.reduce(issues, fn {detail, index}, acc ->
-          validate_semantic_change_detail(
-            acc,
-            "#{path}.semantic_change_details[#{index}]",
-            detail
-          )
-        end)
-
-      _value ->
-        [error("#{path}.semantic_change_details", "must be a list") | issues]
-    end
-  end
-
-  def validate_changed_fields(issues, path, row) do
-    issues
-    |> expect_optional_type(path, row, "changed_fields", :list)
-    |> validate_string_list_items(path, row, "changed_fields")
-    |> expect_optional_type(path, row, "candidate_diff_changed_fields", :list)
-    |> validate_string_list_items(path, row, "candidate_diff_changed_fields")
-    |> expect_optional_integer(path, row, "candidate_diff_changed_field_count")
-    |> expect_field_at_least(path, row, "candidate_diff_changed_field_count", 0)
-    |> validate_changed_field_aliases(path, row)
-    |> validate_changed_field_count(path, row)
-    |> validate_semantic_change_reasons(path, row)
-  end
-
-  def validate_source_window_lineage(issues, path, lineage) do
-    issues
-    |> require_fields(path, lineage, [
-      "candidate_activity_id",
-      "source_window_id",
-      "source_window_type",
-      "scenario_id"
-    ])
-    |> validate_stable_ids(path, lineage, [
-      "candidate_activity_id",
-      "source_window_id",
-      "scenario_id"
-    ])
-    |> validate_candidate_refresh_scoped_context_fields(path, lineage)
-    |> validate_source_window_lineage_identity(path, lineage)
-    |> validate_source_window_lineage_source_window_context(path, lineage)
-  end
-
-  def validate_optional_source_window(issues, path, row, field) do
-    case Map.get(row, field) do
-      nil ->
-        issues
-
-      %{} = source_window ->
-        validate_source_window(issues, "#{path}.#{field}", source_window)
-
-      _value ->
-        [error("#{path}.#{field}", "must be an object") | issues]
-    end
-  end
-
-  def validate_optional_source_window_lineage(issues, path, row, field) do
-    case Map.get(row, field) do
-      nil ->
-        issues
-
-      %{} = lineage ->
-        validate_source_window_lineage(issues, "#{path}.#{field}", lineage)
-
-      _value ->
-        [error("#{path}.#{field}", "must be an object") | issues]
-    end
+    |> ChangeFieldContracts.validate_semantic_change_details(path, candidate)
+    |> ChangeFieldContracts.validate_changed_fields(path, candidate)
   end
 
   defp validate_report_model_limits(issues, path, report) do
@@ -389,175 +295,6 @@ defmodule OrbitalDynamics.Contracts.CandidateDiffContracts do
   defp validate_invalidated_candidate_source_target(issues, _path, _candidate),
     do: issues
 
-  defp validate_semantic_change_detail(issues, path, %{} = detail) do
-    issues
-    |> require_fields(path, detail, [
-      "field",
-      "reason",
-      "prior_value",
-      "refreshed_value"
-    ])
-    |> expect_type(path, detail, "field", :binary)
-    |> expect_type(path, detail, "reason", :binary)
-    |> expect_optional_type(path, detail, "prior_path", :binary)
-    |> expect_optional_type(path, detail, "refreshed_path", :binary)
-  end
-
-  defp validate_semantic_change_detail(issues, path, _detail),
-    do: [error(path, "must be an object") | issues]
-
-  defp validate_changed_field_aliases(issues, path, row) do
-    case {Map.get(row, "changed_fields"), Map.get(row, "candidate_diff_changed_fields")} do
-      {changed_fields, candidate_diff_changed_fields}
-      when is_list(changed_fields) and is_list(candidate_diff_changed_fields) ->
-        expect_field_equals(
-          issues,
-          path,
-          row,
-          "candidate_diff_changed_fields",
-          changed_fields,
-          "must match changed_fields"
-        )
-
-      _fields ->
-        issues
-    end
-  end
-
-  defp validate_changed_field_count(issues, path, row) do
-    case {Map.get(row, "candidate_diff_changed_fields"),
-          Map.get(row, "candidate_diff_changed_field_count")} do
-      {fields, count} when is_list(fields) and is_integer(count) ->
-        expect_field_equals(
-          issues,
-          path,
-          row,
-          "candidate_diff_changed_field_count",
-          length(fields)
-        )
-
-      _fields_or_count ->
-        issues
-    end
-  end
-
-  defp validate_semantic_change_reasons(issues, path, row) do
-    case {Map.get(row, "semantic_change_reasons"), Map.get(row, "semantic_change_details")} do
-      {reasons, details} when is_list(reasons) and is_list(details) ->
-        detail_reasons =
-          details
-          |> Enum.filter(&is_map/1)
-          |> Enum.map(&Map.get(&1, "reason"))
-
-        expect_field_equals(
-          issues,
-          path,
-          row,
-          "semantic_change_reasons",
-          detail_reasons,
-          "must match semantic_change_details reasons"
-        )
-
-      _reasons_or_details ->
-        issues
-    end
-  end
-
-  defp validate_source_window_lineage_identity(
-         issues,
-         path,
-         %{"source_window_id" => source_window_id, "source_window_type" => source_window_type}
-       )
-       when is_binary(source_window_id) and is_binary(source_window_type) do
-    if String.contains?(source_window_id, ":#{source_window_type}:") do
-      issues
-    else
-      [
-        error(
-          path <> ".source_window_type",
-          "must match source_window_id source-window type"
-        )
-        | issues
-      ]
-    end
-  end
-
-  defp validate_source_window_lineage_identity(issues, _path, _lineage), do: issues
-
-  defp validate_source_window_lineage_source_window_context(
-         issues,
-         path,
-         %{"source_window" => %{} = source_window} = lineage
-       ) do
-    issues
-    |> validate_stable_ids(path <> ".source_window", source_window, [
-      "id",
-      "scenario_id",
-      "target_id",
-      "ground_station_id"
-    ])
-    |> expect_field_equals(
-      path <> ".source_window",
-      source_window,
-      "id",
-      Map.get(lineage, "source_window_id"),
-      "must match lineage source_window_id"
-    )
-    |> expect_field_equals(
-      path <> ".source_window",
-      source_window,
-      "type",
-      Map.get(lineage, "source_window_type"),
-      "must match lineage source_window_type"
-    )
-    |> expect_field_equals(
-      path <> ".source_window",
-      source_window,
-      "scenario_id",
-      Map.get(lineage, "scenario_id"),
-      "must match lineage scenario_id"
-    )
-    |> expect_optional_number(path <> ".source_window", source_window, "starts_at_s")
-    |> expect_optional_number(path <> ".source_window", source_window, "ends_at_s")
-    |> expect_optional_number(path <> ".source_window", source_window, "duration_s")
-    |> validate_candidate_refresh_scoped_context_fields(
-      path <> ".source_window",
-      source_window
-    )
-  end
-
-  defp validate_source_window_lineage_source_window_context(issues, path, %{
-         "source_window" => source_window
-       })
-       when not is_nil(source_window) do
-    [error(path <> ".source_window", "must be an object") | issues]
-  end
-
-  defp validate_source_window_lineage_source_window_context(issues, _path, _lineage),
-    do: issues
-
-  defp validate_source_window(issues, path, source_window) do
-    issues
-    |> validate_stable_ids(path, source_window, [
-      "id",
-      "scenario_id",
-      "target_id",
-      "ground_station_id"
-    ])
-    |> expect_optional_type(path, source_window, "type", :binary)
-    |> expect_optional_number(path, source_window, "starts_at_s")
-    |> expect_optional_number(path, source_window, "ends_at_s")
-    |> expect_optional_number(path, source_window, "duration_s")
-    |> expect_optional_number(path, source_window, "max_elevation_deg")
-    |> expect_optional_number(path, source_window, "minimum_elevation_deg")
-    |> expect_optional_type(path, source_window, "event_timing_policy", :binary)
-    |> expect_optional_type(path, source_window, "event_detector", :binary)
-    |> expect_optional_number(path, source_window, "event_time_tolerance_s")
-    |> expect_optional_number(path, source_window, "max_sample_step_s")
-    |> expect_optional_type(path, source_window, "confidence", :binary)
-    |> validate_candidate_refresh_scoped_context_fields(path, source_window)
-  end
-
   defp validate_report_lineage(issues, path, report) do
     candidates =
       ["retained_candidates", "new_candidates", "invalidated_candidates"]
@@ -614,7 +351,7 @@ defmodule OrbitalDynamics.Contracts.CandidateDiffContracts do
     do: CollectionAggregation.row_count_sum(report, fields)
 
   defp validate_candidate_refresh_scoped_context_fields(issues, path, row),
-    do: CandidateRefreshScopedContextContracts.validate(issues, path, row)
+    do: ScopedContextFieldContracts.validate(issues, path, row)
 
   defp expect_field_equals(issues, path, map, field, nil),
     do: expect_field_equals(issues, path, map, field, nil, nil)

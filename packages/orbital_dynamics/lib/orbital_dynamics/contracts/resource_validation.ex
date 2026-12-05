@@ -103,7 +103,7 @@ defmodule OrbitalDynamics.Contracts.ResourceValidation do
       row,
       Keyword.fetch!(callbacks, :validate_approval_requirement),
       Keyword.fetch!(callbacks, :validate_policy_rule_match),
-      &OrbitalDynamics.Contracts.CandidateDiffContracts.validate_optional_source_window/4,
+      &OrbitalDynamics.Contracts.SourceWindowLineageContracts.validate_optional_source_window/4,
       Keyword.fetch!(callbacks, :validate_nested_id_match),
       fn child_issues, child_path, flow_row ->
         validate_resource_projection_flow_row(child_issues, child_path, flow_row, callbacks)
@@ -116,7 +116,7 @@ defmodule OrbitalDynamics.Contracts.ResourceValidation do
       issues,
       path,
       row,
-      &OrbitalDynamics.Contracts.CandidateDiffContracts.validate_optional_source_window/4,
+      &OrbitalDynamics.Contracts.SourceWindowLineageContracts.validate_optional_source_window/4,
       Keyword.fetch!(callbacks, :validate_nested_id_match)
     )
   end

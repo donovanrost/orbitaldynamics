@@ -5,20 +5,11 @@ defmodule OrbitalDynamics.Contracts.TimelineArtifactValidation do
 
   alias OrbitalDynamics.Contracts.{
     OperationalTimelineValidation,
-    OperatorReviewValidation,
     TimelineCapabilityContext,
     TimelineTransitionValidation
   }
 
   @operational_timeline_report "operational_timeline_report.v1"
-
-  def validate_optional_timeline_feedback_report(issues, _path, nil), do: issues
-
-  def validate_optional_timeline_feedback_report(issues, path, %{} = report),
-    do: validate(issues, path, report, "timeline_feedback_report.v1")
-
-  def validate_optional_timeline_feedback_report(issues, path, _report),
-    do: [error(path, "must be an object") | issues]
 
   def validate_optional_timeline_diff_report(issues, _path, nil), do: issues
 
@@ -59,22 +50,6 @@ defmodule OrbitalDynamics.Contracts.TimelineArtifactValidation do
     issues
     |> require_fields(path, artifact, required_fields(contract_name))
     |> validate_artifact(path, artifact, contract_name)
-  end
-
-  defp validate_artifact(issues, path, artifact, "timeline_feedback_report.v1") do
-    OrbitalDynamics.Contracts.TimelineFeedbackReportContracts.validate(
-      issues,
-      path,
-      artifact,
-      TimelineCapabilityContext.timeline_feedback_report_model_limits(),
-      fn acc, package ->
-        OperatorReviewValidation.validate_optional_package_at(
-          acc,
-          path <> ".operator_review_package",
-          package
-        )
-      end
-    )
   end
 
   defp validate_artifact(issues, path, artifact, "timeline_diff_report.v1"),

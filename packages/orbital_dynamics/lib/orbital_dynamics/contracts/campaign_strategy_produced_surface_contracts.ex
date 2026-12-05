@@ -3,7 +3,12 @@ defmodule OrbitalDynamics.Contracts.CampaignStrategyProducedSurfaceContracts do
 
   alias OrbitalDynamics.CampaignPlanner.BranchComparisonReport
 
-  alias OrbitalDynamics.Contracts.{CadenceImportValidation, DecisionSupportValidation}
+  alias OrbitalDynamics.Contracts.{
+    CadenceImportValidation,
+    CampaignDecisionSupportValidation,
+    DecisionSupportValidation
+  }
+
   alias Orbital.Artifact.StableIdValidation
 
   import Orbital.Artifact.PrimitiveValidation,
@@ -3640,7 +3645,7 @@ defmodule OrbitalDynamics.Contracts.CampaignStrategyProducedSurfaceContracts do
     do: issues
 
   defp validate_optional_score_term_report(issues, %{} = report) do
-    DecisionSupportValidation.validate_score_term_report(
+    CampaignDecisionSupportValidation.validate_score_term_report(
       issues,
       "$.score_term_report",
       report
@@ -3654,7 +3659,7 @@ defmodule OrbitalDynamics.Contracts.CampaignStrategyProducedSurfaceContracts do
     do: issues
 
   defp validate_optional_objective_tradeoff_report(issues, %{} = report) do
-    DecisionSupportValidation.validate_objective_tradeoff_report(
+    CampaignDecisionSupportValidation.validate_objective_tradeoff_report(
       issues,
       "$.objective_tradeoff_report",
       report

@@ -1,5 +1,8 @@
-defmodule OrbitalDynamics.Contracts.TimelineFeedbackRowContracts do
+defmodule OrbitalDynamics.Contracts.ReconciliationRowContracts do
   @moduledoc false
+
+  alias OrbitalDynamics.Timeline
+  alias OrbitalDynamics.Timeline.FeedbackVocabulary
 
   alias OrbitalDynamics.Contracts.{
     ActivityContextContracts,
@@ -34,7 +37,7 @@ defmodule OrbitalDynamics.Contracts.TimelineFeedbackRowContracts do
       path,
       row,
       "status",
-      OrbitalDynamics.TimelineFeedback.capabilities().report_statuses
+      FeedbackVocabulary.report_statuses()
     )
     |> validate_stable_ids(path, row, [
       "planned_timeline_id",
@@ -56,13 +59,13 @@ defmodule OrbitalDynamics.Contracts.TimelineFeedbackRowContracts do
       path,
       row,
       "match_strategy",
-      OrbitalDynamics.TimelineFeedback.capabilities().match_strategies
+      FeedbackVocabulary.match_strategies()
     )
     |> expect_optional_one_of(
       path,
       row,
       "feedback_kind",
-      OrbitalDynamics.TimelineFeedback.capabilities().feedback_kinds
+      Timeline.capabilities().operational_kinds
     )
     |> expect_optional_type(path, row, "planned_type", :binary)
     |> expect_optional_type(path, row, "planned_status", :binary)
@@ -70,7 +73,7 @@ defmodule OrbitalDynamics.Contracts.TimelineFeedbackRowContracts do
       path,
       row,
       "realized_status",
-      ["invalid" | OrbitalDynamics.TimelineFeedback.capabilities().supported_realized_statuses]
+      ["invalid" | FeedbackVocabulary.realized_terminal_statuses()]
     )
     |> expect_optional_type(path, row, "direction", :binary)
     |> expect_optional_type(path, row, "source_window_id", :binary)
@@ -91,7 +94,7 @@ defmodule OrbitalDynamics.Contracts.TimelineFeedbackRowContracts do
       path,
       row,
       "cadence_import_status",
-      OrbitalDynamics.TimelineFeedback.capabilities().cadence_import_statuses
+      Timeline.capabilities().cadence_import_statuses
     )
     |> expect_optional_type(path, row, "cadence_import_type", :binary)
     |> expect_optional_probability(path, row, "capacity_fraction")
@@ -170,7 +173,7 @@ defmodule OrbitalDynamics.Contracts.TimelineFeedbackRowContracts do
       path,
       row,
       "planned_protection_decision",
-      OrbitalDynamics.TimelineFeedback.capabilities().planned_protection_decisions
+      FeedbackVocabulary.planned_protection_decisions()
     )
     |> expect_optional_type(path, row, "planned_protection_reason", :binary)
     |> expect_optional_type(path, row, "source_protection_decision", :map)

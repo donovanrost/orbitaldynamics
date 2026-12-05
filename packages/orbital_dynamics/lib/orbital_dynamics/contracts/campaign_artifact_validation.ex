@@ -3,6 +3,7 @@ defmodule OrbitalDynamics.Contracts.CampaignArtifactValidation do
 
   alias OrbitalDynamics.Contracts.{
     CadenceImportValidation,
+    CampaignDecisionSupportValidation,
     CampaignPlanContracts,
     CampaignRegistryContracts,
     CampaignRepairContracts,
@@ -30,10 +31,12 @@ defmodule OrbitalDynamics.Contracts.CampaignArtifactValidation do
     RefreshBudgetReportContracts,
     ResourceValidation,
     SchemaOperationsValidation,
+    SourceWindowLineageContracts,
     StationReservationValidation,
     StrategyManeuverRegistryContracts,
     TimelineArtifactValidation,
     TimelineContextValidation,
+    TimelineFeedbackReportValidation,
     TimelineSourceValidation,
     TimelineTransitionValidation,
     ValidationArtifactValidation
@@ -76,7 +79,7 @@ defmodule OrbitalDynamics.Contracts.CampaignArtifactValidation do
       &OrbitalDynamics.Contracts.OperationalFeedbackContracts.validate/3,
       &validate_branch/3,
       &validate_recommendation/3,
-      &DecisionSupportValidation.validate_optional_branch_comparison_report/2,
+      &CampaignDecisionSupportValidation.validate_optional_branch_comparison_report/2,
       &DecisionSupportValidation.validate_optional_ranking_comparison_report/2,
       &OperatorReviewValidation.validate_optional_package/2
     )
@@ -155,9 +158,9 @@ defmodule OrbitalDynamics.Contracts.CampaignArtifactValidation do
       validate_optional_station_calendar_report:
         &StationReservationValidation.validate_optional_calendar_report/2,
       validate_optional_objective_tradeoff_report:
-        &DecisionSupportValidation.validate_optional_objective_tradeoff_report/2,
+        &CampaignDecisionSupportValidation.validate_optional_objective_tradeoff_report/2,
       validate_optional_objective_satisfaction_report:
-        &DecisionSupportValidation.validate_optional_objective_satisfaction_report/2,
+        &CampaignDecisionSupportValidation.validate_optional_objective_satisfaction_report/2,
       validate_optional_operational_timeline_report:
         &OperationalTimelineValidation.validate_optional_report/2,
       validate_optional_timeline_transition_application_report:
@@ -171,7 +174,7 @@ defmodule OrbitalDynamics.Contracts.CampaignArtifactValidation do
       validate_optional_optimizer_contract:
         &DecisionSupportValidation.validate_optional_optimizer_contract/2,
       validate_optional_constraint_report:
-        &DecisionSupportValidation.validate_optional_constraint_report/2,
+        &CampaignDecisionSupportValidation.validate_optional_constraint_report/2,
       validate_optional_contact_allocation_report:
         &ContactAllocationValidation.validate_optional_report/2,
       validate_optional_cadence_import_manifest:
@@ -190,7 +193,7 @@ defmodule OrbitalDynamics.Contracts.CampaignArtifactValidation do
       validate_optional_resource_filter_report:
         &ResourceValidation.validate_optional_resource_filter_report/3,
       validate_optional_score_term_report:
-        &DecisionSupportValidation.validate_optional_score_term_report/2,
+        &CampaignDecisionSupportValidation.validate_optional_score_term_report/2,
       validate_rows: &Orbital.Artifact.CollectionValidation.validate_rows/4,
       validate_activity: &OrbitalDynamics.Contracts.ActivityContracts.validate/3,
       validate_proposed_contact: &OrbitalDynamics.Contracts.ProposedContactContracts.validate/3,
@@ -245,7 +248,7 @@ defmodule OrbitalDynamics.Contracts.CampaignArtifactValidation do
       validate_optional_resource_projection_flow_summary:
         &ResourceValidation.validate_optional_resource_projection_flow_summary/3,
       validate_optional_timeline_feedback_report:
-        &TimelineArtifactValidation.validate_optional_timeline_feedback_report/3,
+        &TimelineFeedbackReportValidation.validate_optional/3,
       validate_optional_timeline_diff_report:
         &TimelineArtifactValidation.validate_optional_timeline_diff_report/3,
       validate_optional_timeline_diff_summary:
@@ -323,21 +326,21 @@ defmodule OrbitalDynamics.Contracts.CampaignArtifactValidation do
       validate_optional_provider_counteroffer_import_readiness_summary:
         &ProviderCounterofferValidation.validate_optional_import_readiness_summary/3,
       validate_optional_objective_tradeoff_report:
-        &DecisionSupportValidation.validate_optional_objective_tradeoff_report/2,
+        &CampaignDecisionSupportValidation.validate_optional_objective_tradeoff_report/2,
       validate_optional_source_objective_tradeoff_report:
-        &DecisionSupportValidation.validate_optional_objective_tradeoff_report_at/3,
+        &CampaignDecisionSupportValidation.validate_optional_objective_tradeoff_report_at/3,
       validate_optional_constraint_report:
-        &DecisionSupportValidation.validate_optional_constraint_report/2,
+        &CampaignDecisionSupportValidation.validate_optional_constraint_report/2,
       validate_optional_source_constraint_report:
-        &DecisionSupportValidation.validate_optional_constraint_report_at/3,
+        &CampaignDecisionSupportValidation.validate_optional_constraint_report_at/3,
       validate_optional_source_objective_satisfaction_report:
-        &DecisionSupportValidation.validate_optional_objective_satisfaction_report_at/3,
+        &CampaignDecisionSupportValidation.validate_optional_objective_satisfaction_report_at/3,
       validate_optional_contact_allocation_report:
         &ContactAllocationValidation.validate_optional_report/2,
       validate_optional_score_term_report:
-        &DecisionSupportValidation.validate_optional_score_term_report/2,
+        &CampaignDecisionSupportValidation.validate_optional_score_term_report/2,
       validate_optional_source_score_term_report:
-        &DecisionSupportValidation.validate_optional_score_term_report_at/3,
+        &CampaignDecisionSupportValidation.validate_optional_score_term_report_at/3,
       validate_optional_link_capacity_report: &LinkCapacityValidation.validate_optional_report/2,
       validate_optional_source_link_capacity_report:
         &LinkCapacityValidation.validate_optional_report_at/3,
@@ -351,7 +354,7 @@ defmodule OrbitalDynamics.Contracts.CampaignArtifactValidation do
       validate_optional_validation_records:
         &ValidationArtifactValidation.validate_optional_validation_records/3,
       validate_optional_source_window_lineage:
-        &CandidateDiffContracts.validate_optional_source_window_lineage/3,
+        &SourceWindowLineageContracts.validate_optional_source_window_lineage/3,
       validate_optional_source_refreshed_windows:
         &CandidateRefreshWindowContracts.validate_optional_refreshed_windows/3,
       validate_optional_candidate_rejection_report:

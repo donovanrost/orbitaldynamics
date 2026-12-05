@@ -3,6 +3,7 @@ defmodule OrbitalDynamics.Contracts.OptimizationRegistryContracts do
 
   @behaviour Orbital.Artifact.Contract
 
+  alias OrbitalDynamics.Contracts.CampaignDecisionSupportValidation
   alias OrbitalDynamics.Contracts.DecisionSupportValidation
 
   @impl true
@@ -95,7 +96,7 @@ defmodule OrbitalDynamics.Contracts.OptimizationRegistryContracts do
 
   @impl true
   def validate_contract("branch_comparison_report.v1", _contract, artifact) do
-    DecisionSupportValidation.validate_branch_comparison_report([], "$", artifact)
+    CampaignDecisionSupportValidation.validate_branch_comparison_report([], "$", artifact)
   end
 
   def validate_contract("optimizer_contract.v1", _contract, artifact) do
@@ -103,10 +104,10 @@ defmodule OrbitalDynamics.Contracts.OptimizationRegistryContracts do
   end
 
   def validate_contract("constraint_report.v1", _contract, artifact) do
-    DecisionSupportValidation.validate_constraint_report([], "$", artifact)
+    CampaignDecisionSupportValidation.validate_constraint_report([], "$", artifact)
   end
 
   def validate_contract("score_term_report.v1", _contract, artifact) do
-    DecisionSupportValidation.validate_score_term_report([], "$", artifact)
+    CampaignDecisionSupportValidation.validate_score_term_report([], "$", artifact)
   end
 end

@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Contracts.BranchEventContracts do
   @moduledoc false
 
-  alias OrbitalDynamics.Contracts.CandidateDiffContracts
+  alias OrbitalDynamics.Contracts.ChangeFieldContracts
 
   import Orbital.Artifact.CollectionValidation,
     only: [validate_numeric_map: 3, validate_rows: 4]
@@ -87,8 +87,8 @@ defmodule OrbitalDynamics.Contracts.BranchEventContracts do
     |> expect_optional_type(path, event, "target_priority_objective_ids", :list)
     |> validate_optional_stable_id_list(path, event, "target_priority_objective_ids")
     |> expect_optional_type(path, event, "target_priority_objective_type", :binary)
-    |> CandidateDiffContracts.validate_semantic_change_details(path, event)
-    |> CandidateDiffContracts.validate_changed_fields(path, event)
+    |> ChangeFieldContracts.validate_semantic_change_details(path, event)
+    |> ChangeFieldContracts.validate_changed_fields(path, event)
     |> expect_optional_type(path, event, "source_target", :map)
     |> expect_optional_number(path, event, "target_latitude_deg")
     |> expect_optional_number(path, event, "target_longitude_deg")

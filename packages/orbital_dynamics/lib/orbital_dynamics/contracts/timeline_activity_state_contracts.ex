@@ -1,11 +1,13 @@
 defmodule OrbitalDynamics.Contracts.TimelineActivityStateContracts do
   @moduledoc false
 
+  alias OrbitalDynamics.Timeline.FeedbackVocabulary
+
   alias OrbitalDynamics.Contracts.{
     ActivityContextContracts,
     LifecycleTransitionContracts,
     ProtectionDecisionContracts,
-    TimelineFeedbackRowContracts
+    ReconciliationRowContracts
   }
 
   import Orbital.Artifact.CollectionValidation, only: [validate_rows: 4]
@@ -39,7 +41,7 @@ defmodule OrbitalDynamics.Contracts.TimelineActivityStateContracts do
     |> expect_equal(path, state, "validation_level", "artifact_contract")
     |> expect_one_of(path, state, "state_status", [
       "empty",
-      "review_required" | OrbitalDynamics.TimelineFeedback.capabilities().report_statuses
+      "review_required" | FeedbackVocabulary.report_statuses()
     ])
     |> validate_stable_ids(path, state, [
       "activity_id",
@@ -124,7 +126,7 @@ defmodule OrbitalDynamics.Contracts.TimelineActivityStateContracts do
       "must equal row-derived review_activity_ids"
     )
     |> validate_rows(path <> ".rows", Map.get(state, "rows", []), fn acc, row_path, row ->
-      TimelineFeedbackRowContracts.validate(acc, row_path, row)
+      ReconciliationRowContracts.validate(acc, row_path, row)
     end)
   end
 

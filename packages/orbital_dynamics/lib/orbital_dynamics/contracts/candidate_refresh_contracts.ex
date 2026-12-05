@@ -18,6 +18,7 @@ defmodule OrbitalDynamics.Contracts.CandidateRefreshContracts do
   alias OrbitalDynamics.Contracts.RefreshBudgetReportContracts
   alias OrbitalDynamics.Contracts.ResourceFilterReportContracts
   alias OrbitalDynamics.Contracts.ResourceSummaryContracts
+  alias OrbitalDynamics.Contracts.SourceWindowLineageContracts
   alias OrbitalDynamics.Contracts.SuppressedCandidateContracts
   alias OrbitalDynamics.Contracts.ValidationRecordContracts
 
@@ -200,7 +201,7 @@ defmodule OrbitalDynamics.Contracts.CandidateRefreshContracts do
     |> validate_rows(
       "$.source_window_lineage",
       Map.get(artifact, "source_window_lineage", []),
-      &CandidateDiffContracts.validate_source_window_lineage/3
+      &SourceWindowLineageContracts.validate_source_window_lineage/3
     )
     |> CandidateRefreshExecutionContracts.validate_optional(artifact)
   end

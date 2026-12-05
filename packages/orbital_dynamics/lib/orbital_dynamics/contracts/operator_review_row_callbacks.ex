@@ -21,13 +21,13 @@ defmodule OrbitalDynamics.Contracts.OperatorReviewRowCallbacks do
       validate_thermal_handoff_fields:
         &OrbitalDynamics.Contracts.HandoffFieldContracts.validate_thermal_handoff_fields/3,
       validate_semantic_change_details:
-        &OrbitalDynamics.Contracts.CandidateDiffContracts.validate_semantic_change_details/3,
+        &OrbitalDynamics.Contracts.ChangeFieldContracts.validate_semantic_change_details/3,
       validate_candidate_diff_changed_fields:
-        &OrbitalDynamics.Contracts.CandidateDiffContracts.validate_changed_fields/3,
+        &OrbitalDynamics.Contracts.ChangeFieldContracts.validate_changed_fields/3,
       validate_optional_source_window:
-        &OrbitalDynamics.Contracts.CandidateDiffContracts.validate_optional_source_window/4,
+        &OrbitalDynamics.Contracts.SourceWindowLineageContracts.validate_optional_source_window/4,
       validate_optional_source_window_lineage:
-        &OrbitalDynamics.Contracts.CandidateDiffContracts.validate_optional_source_window_lineage/4,
+        &OrbitalDynamics.Contracts.SourceWindowLineageContracts.validate_optional_source_window_lineage/4,
       validate_contact_allocation_capacity_pack_group:
         fetch!(local, :validate_contact_allocation_capacity_pack_group),
       validate_contact_allocation_capacity_pack_handoff_matches_source:

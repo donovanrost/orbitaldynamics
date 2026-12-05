@@ -4,7 +4,6 @@ defmodule OrbitalDynamics.Contracts.CandidateRefreshReportContracts do
   alias OrbitalDynamics.Contracts.CandidateRefreshCandidateSelectionContracts
   alias OrbitalDynamics.Contracts.CandidateRefreshCommunicationPressureContracts
   alias OrbitalDynamics.Contracts.CandidateRefreshContactIntentContracts
-  alias OrbitalDynamics.Contracts.CandidateRefreshContactIntentRoutingContracts
   alias OrbitalDynamics.Contracts.CandidateRefreshObjectiveGapContracts
   alias OrbitalDynamics.Contracts.CandidateRefreshOperationalTimelineContracts
   alias OrbitalDynamics.Contracts.CandidateRefreshProviderCounterofferContracts
@@ -305,9 +304,5 @@ defmodule OrbitalDynamics.Contracts.CandidateRefreshReportContracts do
 
   def validate_station_calendar_context(issues, path, summary) do
     CandidateRefreshStationCalendarContracts.validate(issues, path, summary)
-  end
-
-  def validate_contact_intent_direction_routing(issues, path, value, summary) do
-    CandidateRefreshContactIntentRoutingContracts.validate(issues, path, value, summary)
   end
 end

@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Contracts.ContactIntentSummaryContracts do
   @moduledoc false
 
-  alias OrbitalDynamics.Contracts.CandidateRefreshReportContracts
+  alias OrbitalDynamics.Contracts.ContactIntentRoutingContracts
 
   import Orbital.Artifact.PrimitiveValidation,
     only: [
@@ -223,7 +223,7 @@ defmodule OrbitalDynamics.Contracts.ContactIntentSummaryContracts do
       path <> ".direction_counts",
       Map.get(summary, "direction_counts")
     )
-    |> validate_contact_intent_direction_routing(
+    |> ContactIntentRoutingContracts.validate(
       path,
       Map.get(summary, "direction_routing"),
       summary
@@ -637,15 +637,6 @@ defmodule OrbitalDynamics.Contracts.ContactIntentSummaryContracts do
     Enum.map(paths, fn %{unit: unit, path: path} ->
       %{"unit" => Atom.to_string(unit), "path" => path}
     end)
-  end
-
-  defp validate_contact_intent_direction_routing(issues, path, value, summary) do
-    CandidateRefreshReportContracts.validate_contact_intent_direction_routing(
-      issues,
-      path,
-      value,
-      summary
-    )
   end
 
   defp contact_intent_capabilities,

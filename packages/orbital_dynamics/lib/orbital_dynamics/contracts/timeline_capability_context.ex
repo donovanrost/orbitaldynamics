@@ -2,12 +2,8 @@ defmodule OrbitalDynamics.Contracts.TimelineCapabilityContext do
   @moduledoc false
 
   def timeline_feedback_report_model_limits do
-    timeline_feedback_capabilities()
-    |> Map.fetch!(:known_limits)
-    |> Enum.map(&Atom.to_string/1)
+    OrbitalDynamics.Timeline.FeedbackVocabulary.model_limits()
   end
-
-  def timeline_feedback_capabilities, do: OrbitalDynamics.TimelineFeedback.capabilities()
 
   def timeline_report_model_limits do
     timeline_capabilities()

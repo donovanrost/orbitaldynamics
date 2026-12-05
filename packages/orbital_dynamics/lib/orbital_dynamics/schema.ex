@@ -86,13 +86,15 @@ defmodule OrbitalDynamics.Schema do
       station_calendar_report_model_limits: 0
     ]
 
+  import OrbitalDynamics.Contracts.TimelineFeedbackCapabilityContext,
+    only: [timeline_feedback_capabilities: 0]
+
   import OrbitalDynamics.Contracts.TimelineCapabilityContext,
     only: [
       timeline_activity_precondition_statuses: 0,
       timeline_candidate_rejection_actions: 0,
       timeline_candidate_rejection_reasons: 0,
       timeline_capabilities: 0,
-      timeline_feedback_capabilities: 0,
       timeline_feedback_report_model_limits: 0,
       timeline_integrity_issue_types: 0,
       timeline_report_model_limits: 0,

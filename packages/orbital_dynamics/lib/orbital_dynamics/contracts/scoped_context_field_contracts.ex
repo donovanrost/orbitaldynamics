@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.Contracts.CandidateRefreshScopedContextContracts do
+defmodule OrbitalDynamics.Contracts.ScopedContextFieldContracts do
   @moduledoc false
 
   import Orbital.Artifact.PrimitiveValidation,

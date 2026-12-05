@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.Contracts.CandidateRefreshContactIntentRoutingContracts do
+defmodule OrbitalDynamics.Contracts.ContactIntentRoutingContracts do
   @moduledoc false
 
   alias Orbital.Artifact.CollectionAggregation
