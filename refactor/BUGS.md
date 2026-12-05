@@ -201,3 +201,11 @@ Append entries in the format given in AGENT_GUIDE.md. Fixed in batches after mil
 - Symptom: `freshness_unknown_build_test.exs:9` (`freshness_report.accepted_snapshot_age_s` must be a number: the spec marks it required while the report records `nil` when unknown), `capabilities_test.exs:293` (activity template instantiation: "artifact validation failed safely"), `timeline_test.exs:825` (message "must match timeline report model limits" vs the test's "must match timeline model limits"), `schema/campaign_repair_strategy_contracts_test.exs:9` (`$.planned.cadence_import.schema_contract` must equal "planned_activity.v1"), `campaign_planner/repair_candidate_refresh_source_reports_test.exs:10` and `repair_candidate_refresh_allocation_filter_test.exs` (`$.contact_allocation_report.station_calendar_report` is required). Presumably the C5e/C5f spec migrations; `BUG-PRE-2`'s golden test fails as before.
 - Files: the test files above; `contracts/freshness_report_spec/`, `contracts/candidate_refresh_spec/`
 - Status: open
+
+## BUG-D2c-1: provider counteroffer replay names the wrong `source` for a candidate source summary
+- Node: D2c | Tags: orbital_dynamics, [oracle]
+- Symptom: `candidate_refresh.provider_counteroffer_replay_summary` of a refresh with a candidate source summary has `source` `...request_source_report_summary.timeline_activity_state` instead of `...provider_counteroffer_report`; asserted by `campaign_planner/strategy_provider_counteroffer_source_report_test.exs:151`.
+- Suspected cause: copy-paste in the old `ReplaySummary.ProviderCounteroffer`; kept as `branch_source_key` in `Families.ProviderCounteroffer.Provenance`.
+- Files: `families/provider_counteroffer/provenance.ex`, the test above
+- Status: open
+

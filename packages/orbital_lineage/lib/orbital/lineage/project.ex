@@ -245,26 +245,7 @@ defmodule Orbital.Lineage.Project do
 
   @doc "The integer a summary field holds (floats truncated, integer strings parsed), `0` otherwise."
   @spec integer(term(), String.t()) :: integer()
-  def integer(%{} = summary, field) do
-    case Map.get(summary, field) do
-      value when is_integer(value) ->
-        value
-
-      value when is_float(value) ->
-        trunc(value)
-
-      value when is_binary(value) ->
-        case Integer.parse(String.trim(value)) do
-          {integer, ""} -> integer
-          _parse -> 0
-        end
-
-      _value ->
-        0
-    end
-  end
-
-  def integer(_summary, _field), do: 0
+  defdelegate integer(summary, field), to: Aggregate
 
   defp merged(values, kind), do: Aggregate.merge(kind, values)
 

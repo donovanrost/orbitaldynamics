@@ -15,7 +15,7 @@ defmodule Orbital.Lineage.Flags do
     * `{:nonempty_map, field}` - the value is a map with entries
     * `{:any_nonempty_map, fields}` - any of the values is a map with entries
     * `{:present, field}` - the value is not `nil`
-    * `{:positive_at, field, key}` - the integer under `key` in the map value (see `Project.integer/2`) is
+    * `{:positive_at, field, key}` - the integer under `key` in the map value (see `Aggregate.integer/2`) is
       greater than zero
     * `{:map_except, field, keys}` - the map value still has entries without `keys`
     * `{:map_key_prefix, field, prefix}` - the map value has a string key starting with `prefix`
@@ -87,7 +87,7 @@ defmodule Orbital.Lineage.Flags do
   defp condition?({:present, field}, fields, _flags), do: not is_nil(fields[field])
 
   defp condition?({:positive_at, field, key}, fields, _flags),
-    do: Orbital.Lineage.Project.integer(fields[field], key) > 0
+    do: Orbital.Lineage.Aggregate.integer(fields[field], key) > 0
 
   defp condition?({:map_except, field, keys}, fields, _flags),
     do: nonempty_map?(fields[field]) and map_size(Map.drop(fields[field], keys)) > 0

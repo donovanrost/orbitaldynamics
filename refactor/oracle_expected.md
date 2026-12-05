@@ -73,3 +73,6 @@ Every intentional change to artifact/report content, by node. tools/oracle diff 
 
 ## D2b: none expected
 - D2b moves the summary stage of the candidate refresh source reports onto `orbital_lineage` declarations; content is unchanged (`tools/oracle check` identical to the integration corpus).
+
+## D2c: none expected
+- D2c moves the provenance projections (the `*_replay_summary` artifacts and the `source_report_*` fields of the source report summary) onto `orbital_lineage` declarations; content is unchanged (`tools/oracle check` shows no difference outside what other merges changed in `schemas/`).
