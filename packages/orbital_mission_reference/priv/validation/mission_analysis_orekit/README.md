@@ -36,7 +36,7 @@ and RAAN are imported estimates, so this does not check the SSO design equation.
 From the repository root, ordinary verification is offline:
 
 ```sh
-mix orbital_dynamics.mission.check_baseline --output tmp/baseline_check.json
+mix orbital.mission.check_baseline --output tmp/baseline_check.json
 ```
 
 To reproduce the independent output (requires Docker/network; downloads only

@@ -9,19 +9,19 @@ defmodule OrbitalDynamics.Validation.ExternalTruth.OrekitLeoCase do
   aggregate fixture rollup.
   """
 
-  alias OrbitalDynamics.EventDetectors.{AccessWindows, Eclipses}
-  alias OrbitalDynamics.Propagators.J2Drag
+  alias Orbital.Events.EventDetectors.{AccessWindows, Eclipses}
+  alias Orbital.Astro.Propagators.J2Drag
   alias OrbitalDynamics.Validation.ExternalTruth.StrictBundle
 
-  alias OrbitalDynamics.{
-    CentralBody,
-    Epoch,
-    EventTiming,
-    Frame,
-    SurfaceSite,
-    Scenario,
-    Spacecraft,
-    StateVector
+  alias Orbital.{
+    Foundation.CentralBody,
+    Foundation.Epoch,
+    Events.EventTiming,
+    Foundation.Frame,
+    Foundation.SurfaceSite,
+    Astro.Scenario,
+    Foundation.Spacecraft,
+    Foundation.StateVector
   }
 
   @case_id "external_truth.orekit_13_1_7.earth_j2_drag_rk4_10s_access_eclipse_6h"

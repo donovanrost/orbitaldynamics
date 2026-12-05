@@ -2,14 +2,14 @@ defmodule OrbitalDynamics.Schema.StudyManifest do
   @moduledoc """
   JSON Schema export and field reference for `study_manifest.v1`.
 
-  The schema is structural. `OrbitalDynamics.Study.Manifest.from_map/1` and the
+  The schema is structural. `Orbital.Studies.Manifest.from_map/1` and the
   manifest lint task remain the executable semantic validators.
   """
 
-  alias OrbitalDynamics.Artifact.SafeOutput
+  alias Orbital.Artifact.SafeOutput
   alias OrbitalDynamics.Schema
   alias OrbitalDynamics.Schema.StudyManifest.{FieldReference, SchemaDocument}
-  alias OrbitalDynamics.Study.Manifest
+  alias Orbital.Studies.Manifest
 
   @doc "Exports the accepted study manifest shape as a JSON Schema document."
   def json_schema, do: SchemaDocument.build(Manifest.schema_parameters())

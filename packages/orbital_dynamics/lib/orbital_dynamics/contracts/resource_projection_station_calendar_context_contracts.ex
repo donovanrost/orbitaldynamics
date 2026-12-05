@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.Contracts.ResourceProjectionStationCalendarContextCont
 
   alias OrbitalDynamics.Contracts.ResourceProjectionPressureContracts
 
-  import OrbitalDynamics.Artifact.CollectionAggregation, only: [stable_values_by_key: 1]
+  import Orbital.Artifact.CollectionAggregation, only: [stable_values_by_key: 1]
 
   def entry_ids_by_type(flow_rows) do
     values_by_type(flow_rows, fn row -> Map.get(row, "station_calendar_entry_id") end)

@@ -10,10 +10,10 @@ defmodule OrbitalDynamics.Contracts.CandidateRefreshExecutionContracts do
     SourceWindowLineage
   }
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation,
+  import Orbital.Artifact.PrimitiveValidation,
     only: [error: 2, expect_non_negative_integer: 4, expect_type: 5, require_fields: 4]
 
-  import OrbitalDynamics.Artifact.StableIdValidation, only: [validate_stable_ids: 4]
+  import Orbital.Artifact.StableIdValidation, only: [validate_stable_ids: 4]
 
   @report_fields ~w(
     schema_contract

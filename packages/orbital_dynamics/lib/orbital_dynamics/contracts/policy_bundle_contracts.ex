@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Contracts.PolicyBundleContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation,
+  import Orbital.Artifact.PrimitiveValidation,
     only: [
       error: 2,
       expect_equal: 5,
@@ -11,7 +11,7 @@ defmodule OrbitalDynamics.Contracts.PolicyBundleContracts do
       validate_string_list_items: 4
     ]
 
-  import OrbitalDynamics.Artifact.StableIdValidation, only: [validate_stable_ids: 4]
+  import Orbital.Artifact.StableIdValidation, only: [validate_stable_ids: 4]
 
   def validate(issues, path, bundle, policy_model_limits, action_rule_field_groups)
       when is_list(policy_model_limits) and is_list(action_rule_field_groups) do

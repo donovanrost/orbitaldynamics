@@ -9,7 +9,7 @@ It depends on `orbital_core`, `orbital_astro`, `orbital_events` and `orbital_fou
 | study_pipeline | Study manifests, study runs, checkpoints, the study runner and result sets |
 
 Modules keep the `OrbitalDynamics.*` namespace. The package's commands are
-`mix orbital_dynamics.manifest.lint`, `mix orbital_dynamics.study.report` and
+`mix orbital.study.lint`, `mix orbital.study.report` and
 `mix orbital_dynamics.policy.export`; study runs that write result artifacts
 (`mix orbital_dynamics.study.run`) are in `orbital_dynamics`.
 

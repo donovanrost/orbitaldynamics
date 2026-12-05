@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Communications.StationCalendar.ReservationSourceEvidence do
   @moduledoc false
 
-  alias OrbitalDynamics.Artifact.Encoding
+  alias Orbital.Artifact.Encoding
   alias OrbitalDynamics.Communications.StationCalendar.Availability
 
   def affected_contact?(row) do

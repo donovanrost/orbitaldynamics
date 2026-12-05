@@ -1,7 +1,10 @@
 defmodule OrbitalDynamics.CandidateRefresh.QualityGateReplaySummaryTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{CandidateRefresh, Epoch, ResultSet, Schema}
+  alias OrbitalDynamics.CandidateRefresh
+  alias Orbital.Foundation.Epoch
+  alias Orbital.Studies.ResultSet
+  alias OrbitalDynamics.Schema
 
   test "quality gate replay accepts operational operator-training summaries" do
     operator_training_summary =
@@ -547,7 +550,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateReplaySummaryTest do
         }
       ],
       errors: [],
-      assumptions: %{propagator: OrbitalDynamics.Propagators.TwoBody, outputs: [:access_windows]},
+      assumptions: %{propagator: Orbital.Astro.Propagators.TwoBody, outputs: [:access_windows]},
       metadata: %{}
     })
   end

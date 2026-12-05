@@ -150,7 +150,7 @@ The public `OrbitalDynamics.import_ccsds_opm/2`,
 `OrbitalDynamics.export_ccsds_opm/2`, and
 `OrbitalDynamics.export_ccsds_oem/2` facades expose those accepted-state
 interchange paths without requiring callers to depend on
-`OrbitalDynamics.OrbitData` directly.
+`Orbital.OrbitData` directly.
 `OrbitalDynamics.inspect_tle/2` and `OrbitalDynamics.inspect_ccsds_omm/2`
 expose the metadata-only mean-element preflight paths.
 

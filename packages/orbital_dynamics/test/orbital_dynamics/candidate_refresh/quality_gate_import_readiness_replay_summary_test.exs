@@ -1,7 +1,10 @@
 defmodule OrbitalDynamics.CandidateRefresh.QualityGateImportReadinessReplaySummaryTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{CandidateRefresh, Epoch, ResultSet, Schema}
+  alias OrbitalDynamics.CandidateRefresh
+  alias Orbital.Foundation.Epoch
+  alias Orbital.Studies.ResultSet
+  alias OrbitalDynamics.Schema
 
   test "quality gate replay accepts operational import-readiness summaries" do
     import_readiness_summary =
@@ -398,7 +401,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateImportReadinessReplaySumma
         }
       ],
       errors: [],
-      assumptions: %{propagator: OrbitalDynamics.Propagators.TwoBody, outputs: [:access_windows]},
+      assumptions: %{propagator: Orbital.Astro.Propagators.TwoBody, outputs: [:access_windows]},
       metadata: %{}
     })
   end

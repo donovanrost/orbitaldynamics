@@ -1,16 +1,16 @@
 defmodule OrbitalDynamics.Contracts.CandidateRejectionReportContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Artifact.CollectionValidation, only: [validate_rows: 4]
+  import Orbital.Artifact.CollectionValidation, only: [validate_rows: 4]
 
-  import OrbitalDynamics.Artifact.StableIdValidation,
+  import Orbital.Artifact.StableIdValidation,
     only: [
       validate_optional_stable_id_list: 4,
       validate_stable_id_list: 3,
       validate_stable_ids: 4
     ]
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation,
+  import Orbital.Artifact.PrimitiveValidation,
     only: [
       error: 2,
       expect_equal: 5,
@@ -30,7 +30,7 @@ defmodule OrbitalDynamics.Contracts.CandidateRejectionReportContracts do
     ]
 
   alias OrbitalDynamics.Contracts.ActivityContextContracts
-  alias OrbitalDynamics.Artifact.CollectionAggregation
+  alias Orbital.Artifact.CollectionAggregation
 
   def validate(issues, path, report, candidate_rejection_report_model_limits)
       when is_list(candidate_rejection_report_model_limits) do

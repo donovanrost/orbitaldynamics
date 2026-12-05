@@ -1,7 +1,7 @@
 defmodule OrbitalWorkbench.EventsTest do
   use ExUnit.Case, async: true
   alias OrbitalWorkbench.{Events, Workbench}
-  alias OrbitalDynamics.MissionAnalysis.ReferenceMission
+  alias Orbital.MissionReference.ReferenceMission
 
   defmodule Broken do
     @behaviour OrbitalWorkbench.Events.Adapter
@@ -115,7 +115,7 @@ defmodule OrbitalWorkbench.EventsTest do
     prepared = ReferenceMission.prepare!(inputs["mission"])
 
     {:ok, report} =
-      OrbitalDynamics.MissionAnalysis.run(
+      Orbital.MissionAnalysis.run(
         prepared.assets,
         prepared.requests,
         prepared.context,

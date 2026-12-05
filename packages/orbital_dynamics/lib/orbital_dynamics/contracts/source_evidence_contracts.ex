@@ -1,10 +1,10 @@
 defmodule OrbitalDynamics.Contracts.SourceEvidenceContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation,
+  import Orbital.Artifact.PrimitiveValidation,
     only: [expect_optional_one_of: 5, expect_optional_probability: 4]
 
-  import OrbitalDynamics.Artifact.StableIdValidation,
+  import Orbital.Artifact.StableIdValidation,
     only: [validate_optional_stable_id_list: 4, validate_stable_ids: 4]
 
   @fields [

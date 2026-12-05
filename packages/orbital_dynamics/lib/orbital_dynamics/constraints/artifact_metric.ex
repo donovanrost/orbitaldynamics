@@ -9,7 +9,7 @@ defmodule OrbitalDynamics.Constraints.ArtifactMetric do
 
   @behaviour OrbitalDynamics.Constraint
 
-  alias OrbitalDynamics.ResultSet.Report
+  alias Orbital.Studies.ResultSet.Report
 
   @operators ["<", "<=", "==", ">=", ">"]
 

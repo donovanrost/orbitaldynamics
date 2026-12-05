@@ -1,9 +1,9 @@
 defmodule OrbitalDynamics.Contracts.StationCalendarProviderContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Artifact.CollectionValidation, only: [validate_rows: 4]
+  import Orbital.Artifact.CollectionValidation, only: [validate_rows: 4]
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation,
+  import Orbital.Artifact.PrimitiveValidation,
     only: [
       expect_equal: 5,
       expect_optional_number: 4,
@@ -13,7 +13,7 @@ defmodule OrbitalDynamics.Contracts.StationCalendarProviderContracts do
       validate_string_list_items: 4
     ]
 
-  import OrbitalDynamics.Artifact.StableIdValidation, only: [validate_stable_ids: 4]
+  import Orbital.Artifact.StableIdValidation, only: [validate_stable_ids: 4]
 
   @availability_values [
     "available",

@@ -1,7 +1,7 @@
-defmodule OrbitalDynamics.IndependentPlanFixture do
-  alias OrbitalDynamics.MissionAnalysis.{ReferenceMission}
-  alias OrbitalDynamics.MissionAnalysis.Operations.Scenario
-  alias OrbitalDynamics.MissionAnalysis.PlanRevision.Snapshot
+defmodule Orbital.MissionReference.IndependentPlanFixture do
+  alias Orbital.MissionReference.{ReferenceMission}
+  alias Orbital.MissionReference.Operations.Scenario
+  alias Orbital.MissionReference.PlanRevision.Snapshot
 
   def build do
     m =

@@ -10,7 +10,7 @@ defmodule OrbitalDynamics.Communications.DownlinkLinkBudget do
   reserve a provider contact, calibrate hidden losses, or mutate a schedule.
   """
 
-  alias OrbitalDynamics.Artifact.Encoding
+  alias Orbital.Artifact.Encoding
 
   @schema_contract "downlink_link_budget.v1"
   @model "deterministic_point_one_way_downlink_budget"

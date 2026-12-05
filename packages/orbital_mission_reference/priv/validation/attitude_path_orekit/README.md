@@ -29,7 +29,7 @@ host/runtime combination.
 Normal verification is offline:
 
 ```sh
-mix orbital_dynamics.mission.verify --output-dir tmp/verification_baseline
+mix orbital.mission.verify --output-dir tmp/verification_baseline
 ```
 
 `SHA256SUMS` binds generator sources, inputs, outputs and frozen scenarios. Its

@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Contracts.CandidateRefreshScopedContextContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation,
+  import Orbital.Artifact.PrimitiveValidation,
     only: [
       expect_field_at_least: 5,
       expect_optional_integer: 4,
@@ -11,7 +11,7 @@ defmodule OrbitalDynamics.Contracts.CandidateRefreshScopedContextContracts do
       validate_string_list_items: 4
     ]
 
-  import OrbitalDynamics.Artifact.StableIdValidation,
+  import Orbital.Artifact.StableIdValidation,
     only: [validate_optional_stable_id_list: 4]
 
   def validate(issues, path, row) do

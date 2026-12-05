@@ -35,8 +35,8 @@ export (about 10-20 s) dominates.
 | `study_results/manifest_field_reference.json` | `mix orbital_dynamics.manifest.reference --output F --format json` |
 | `study_results/leo_access_demo.json` | `mix orbital_dynamics.study.demo --output F --run-id ... --generated-at ...` |
 | `validation/{checked_in,generated}/*.json` | `OrbitalDynamics.Schema.lint_file_report/1` over every checked-in `study_results/*.json` and every generated one (input path scrubbed) |
-| `mission/run_*.json` | `mix orbital_dynamics.mission.run --manifest priv/studies/X.json --output F --compact` (orbital_mission_reference priv/studies) |
-| `mission/operations_*/`, `attitude_*/`, `resolution_*/` | `mix orbital_dynamics.mission.{operations,attitude,resolution}` (orbital_mission_reference priv/studies) |
+| `mission/run_*.json` | `mix orbital.mission.run --manifest priv/studies/X.json --output F --compact` (orbital_mission_reference priv/studies) |
+| `mission/operations_*/`, `attitude_*/`, `resolution_*/` | `mix orbital.mission.{operations,attitude,resolution}` (orbital_mission_reference priv/studies) |
 | `_jobs.json` | per-job status; failures are recorded as `error: <message>` and are part of the diff |
 
 `study_mission_plan_checkout` currently errors by design of the baseline (see BUGS BUG-S1-1);

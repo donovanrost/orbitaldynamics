@@ -2,7 +2,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairCadenceImportContracts do
   @moduledoc false
 
   alias OrbitalDynamics.CadenceImport.ReviewTypePolicy
-  alias OrbitalDynamics.Artifact.PrimitiveValidation
+  alias Orbital.Artifact.PrimitiveValidation
 
   def validate(issues, artifact) when is_map(artifact) do
     validate_manifest(

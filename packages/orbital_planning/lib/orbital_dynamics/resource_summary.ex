@@ -7,7 +7,7 @@ defmodule OrbitalDynamics.ResourceSummary do
   inspect without implying higher fidelity than the source supports.
   """
 
-  alias OrbitalDynamics.Artifact.Encoding
+  alias Orbital.Artifact.Encoding
 
   @enforce_keys [:spacecraft_id]
   @derived_margin_tolerance 1.0e-9

@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.Communications.StationCalendar.ProviderCounterofferRep
 
   @schema_contract "provider_counteroffer_report.v1"
 
-  alias OrbitalDynamics.Artifact.Encoding
+  alias Orbital.Artifact.Encoding
   alias OrbitalDynamics.Communications.StationCalendar.ProviderCounteroffer
 
   def build(rows, source, source_artifact_id, source_artifact_type) do

@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.ResourceProjection.StationCapacityEvidence do
   @moduledoc false
 
-  alias OrbitalDynamics.Artifact.Encoding
+  alias Orbital.Artifact.Encoding
 
   @station_capacity_fraction_paths [
     ["throughput_model", "station_capacity_fraction"],

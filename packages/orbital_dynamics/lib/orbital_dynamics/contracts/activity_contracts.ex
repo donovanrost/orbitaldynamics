@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Contracts.ActivityContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation,
+  import Orbital.Artifact.PrimitiveValidation,
     only: [
       expect_number: 4,
       expect_one_of: 5,
@@ -11,7 +11,7 @@ defmodule OrbitalDynamics.Contracts.ActivityContracts do
       validate_interval: 3
     ]
 
-  import OrbitalDynamics.Artifact.StableIdValidation, only: [validate_stable_ids: 4]
+  import Orbital.Artifact.StableIdValidation, only: [validate_stable_ids: 4]
 
   def validate(issues, path, activity) do
     issues

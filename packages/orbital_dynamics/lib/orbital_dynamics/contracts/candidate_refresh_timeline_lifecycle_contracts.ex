@@ -1,10 +1,10 @@
 defmodule OrbitalDynamics.Contracts.CandidateRefreshTimelineLifecycleContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Artifact.CollectionValidation,
+  import Orbital.Artifact.CollectionValidation,
     only: [validate_optional_string_list: 4]
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation,
+  import Orbital.Artifact.PrimitiveValidation,
     only: [
       expect_optional_non_negative_integer: 4,
       expect_optional_type: 5,
@@ -12,7 +12,7 @@ defmodule OrbitalDynamics.Contracts.CandidateRefreshTimelineLifecycleContracts d
       validate_non_negative_integer_count_map: 3
     ]
 
-  import OrbitalDynamics.Artifact.StableIdValidation,
+  import Orbital.Artifact.StableIdValidation,
     only: [
       validate_optional_stable_id_list: 4,
       validate_stable_id_array_map: 3

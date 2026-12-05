@@ -1,7 +1,10 @@
 defmodule OrbitalDynamics.CandidateRefresh.RealizedActivityFeedbackBuildTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{CandidateRefresh, Epoch, ResultSet, Schema}
+  alias OrbitalDynamics.CandidateRefresh
+  alias Orbital.Foundation.Epoch
+  alias Orbital.Studies.ResultSet
+  alias OrbitalDynamics.Schema
 
   test "derives refresh feedback from provider-shaped realized activities" do
     artifact =
@@ -717,7 +720,7 @@ defmodule OrbitalDynamics.CandidateRefresh.RealizedActivityFeedbackBuildTest do
         }
       ],
       errors: [],
-      assumptions: %{propagator: OrbitalDynamics.Propagators.TwoBody, outputs: [:access_windows]},
+      assumptions: %{propagator: Orbital.Astro.Propagators.TwoBody, outputs: [:access_windows]},
       metadata: %{}
     })
   end

@@ -29,7 +29,7 @@ defmodule OrbitalDynamics.CampaignPlanner do
     StrategyRequestNormalization
   }
 
-  alias OrbitalDynamics.ResultSet
+  alias Orbital.Studies.ResultSet
 
   @doc """
   Returns the declared model limits for score explanation reports.

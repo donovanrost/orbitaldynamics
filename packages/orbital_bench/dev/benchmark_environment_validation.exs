@@ -1,6 +1,6 @@
 defmodule ValidationReuseBenchmark do
-  alias OrbitalDynamics.MissionAnalysis.{ReferenceMission, ConstellationBenchmark}
-  alias OrbitalDynamics.MissionAnalysis.PlanRevision.Snapshot
+  alias Orbital.MissionReference.{ReferenceMission, ConstellationBenchmark}
+  alias Orbital.MissionReference.PlanRevision.Snapshot
 
   def run(baseline_source, dir) do
     if File.exists?(dir), do: raise("fresh output directory required")

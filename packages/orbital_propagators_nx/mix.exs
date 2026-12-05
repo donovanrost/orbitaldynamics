@@ -20,34 +20,34 @@ defmodule OrbitalPropagatorsNx.MixProject do
   def application do
     [
       extra_applications: [:logger],
-      # Read by OrbitalDynamics.Propagators.Registry from every loaded application.
+      # Read by Orbital.Astro.Propagators.Registry from every loaded application.
       env: [
-        model_validation_providers: [OrbitalDynamics.Propagators.NxValidationRecords],
+        model_validation_providers: [Orbital.PropagatorsNx.NxValidationRecords],
         propagator_backends: [
           [
             name: "two_body_nx",
-            module: OrbitalDynamics.Propagators.TwoBodyNx,
+            module: Orbital.PropagatorsNx.TwoBodyNx,
             validation_id: "propagator.two_body_nx",
             acceptance_tier: "experimental_accelerator",
             package: "nx"
           ],
           [
             name: "two_body_nx_compiled",
-            module: OrbitalDynamics.Propagators.TwoBodyNxCompiled,
+            module: Orbital.PropagatorsNx.TwoBodyNxCompiled,
             validation_id: "propagator.two_body_nx",
             acceptance_tier: "experimental_accelerator",
             package: "nx"
           ],
           [
             name: "two_body_exla_cpu",
-            module: OrbitalDynamics.Propagators.TwoBodyExlaCpu,
+            module: Orbital.PropagatorsNx.TwoBodyExlaCpu,
             validation_id: "propagator.two_body",
             acceptance_tier: "experimental_accelerator",
             package: "exla"
           ],
           [
             name: "j2_exla_cpu",
-            module: OrbitalDynamics.Propagators.J2ExlaCpu,
+            module: Orbital.PropagatorsNx.J2ExlaCpu,
             validation_id: "propagator.j2",
             acceptance_tier: "experimental_accelerator",
             package: "exla"

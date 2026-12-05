@@ -7,23 +7,33 @@
   {:records,
    [
      paths: [
-       "orbital_dynamics/mission_plan",
-       "orbital_dynamics/result_set",
-       "orbital_dynamics/study",
-       "orbital_dynamics/study_checkpoint",
-       "orbital_dynamics/study_run"
+       "orbital/studies/checkpoint",
+       "orbital/studies/mission_plan",
+       "orbital/studies/result_set",
+       "orbital/studies/run",
+       "orbital/studies/study"
      ]
    ]},
   # The JSON manifest loader and its section extension point.
-  {:manifest, [paths: ["orbital_dynamics/study/manifest"]]},
+  {:manifest,
+   [
+     paths: [
+       "orbital/studies/manifest"
+     ]
+   ]},
   # Execution, result artifacts and manifest lint.
   {:execution,
    [
      paths: [
-       "orbital_dynamics/study_result_artifact",
-       "orbital_dynamics/study_runner"
+       "orbital/studies/result_artifact",
+       "orbital/studies/runner"
      ]
    ]},
   # Manifest lint and study report mix tasks.
-  {:tasks, [paths: ["mix"]]}
+  {:tasks,
+   [
+     paths: [
+       "mix"
+     ]
+   ]}
 ]

@@ -1,7 +1,9 @@
 defmodule OrbitalDynamics.Schema.CampaignPlanProvenanceContractsTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{CampaignPlanner, ResultSet, Schema}
+  alias OrbitalDynamics.CampaignPlanner
+  alias Orbital.Studies.ResultSet
+  alias OrbitalDynamics.Schema
 
   @required_fields ["run_id", "manifest", "git_revision", "propagator", "propagator_opts"]
 

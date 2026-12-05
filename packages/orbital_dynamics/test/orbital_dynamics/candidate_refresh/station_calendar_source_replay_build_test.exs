@@ -1,12 +1,10 @@
 defmodule OrbitalDynamics.CandidateRefresh.StationCalendarSourceReplayBuildTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{
-    CandidateRefresh,
-    Epoch,
-    ResultSet,
-    Schema
-  }
+  alias OrbitalDynamics.CandidateRefresh
+  alias Orbital.Foundation.Epoch
+  alias Orbital.Studies.ResultSet
+  alias OrbitalDynamics.Schema
 
   test "replays source station calendar reports into ground network state" do
     report = %{
@@ -291,7 +289,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarSourceReplayBuildTest 
         }
       ],
       errors: [],
-      assumptions: %{propagator: OrbitalDynamics.Propagators.TwoBody, outputs: [:access_windows]},
+      assumptions: %{propagator: Orbital.Astro.Propagators.TwoBody, outputs: [:access_windows]},
       metadata: %{}
     })
   end

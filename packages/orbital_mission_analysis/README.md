@@ -1,6 +1,6 @@
 # orbital_mission_analysis
 
-The generic `OrbitalDynamics.MissionAnalysis` engine: runner, assets, requests, the model and
+The generic `Orbital.MissionAnalysis` engine: runner, assets, requests, the model and
 path-check behaviours, opportunity search, attitude, path and resource checks, scheduling and the
 screening behaviours (`Screening`, `PairScreen`) that reference adapters implement. It names no
 payload model, reference mission, study or validator. Moved out of `orbital_core` by node B3a and

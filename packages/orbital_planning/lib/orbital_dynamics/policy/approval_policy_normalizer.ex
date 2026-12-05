@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Policy.ApprovalPolicyNormalizer do
   @moduledoc false
 
-  alias OrbitalDynamics.Artifact.Encoding
+  alias Orbital.Artifact.Encoding
   alias OrbitalDynamics.Policy.RequirementContext
 
   @classifications ["auto_approvable", "operator_review_required", "blocked_by_policy"]

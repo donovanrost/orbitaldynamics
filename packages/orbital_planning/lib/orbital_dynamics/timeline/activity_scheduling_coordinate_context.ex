@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Timeline.ActivitySchedulingCoordinateContext do
   @moduledoc false
 
-  alias OrbitalDynamics.Artifact.Encoding
+  alias Orbital.Artifact.Encoding
 
   def timing(activity) do
     %{

@@ -103,6 +103,6 @@ defmodule Mix.Tasks.OrbitalDynamics.Policy.Export do
       |> :json.encode()
       |> IO.iodata_to_binary()
 
-    OrbitalDynamics.Artifact.SafeOutput.write!(path, json <> "\n")
+    Orbital.Artifact.SafeOutput.write!(path, json <> "\n")
   end
 end

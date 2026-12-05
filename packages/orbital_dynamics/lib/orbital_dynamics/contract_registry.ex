@@ -18,8 +18,8 @@ defmodule OrbitalDynamics.ContractRegistry do
   `schema_contract:`) or inferred from the artifact.
   """
   @callback validate(artifact :: term(), opts :: keyword()) ::
-              {:ok, OrbitalDynamics.Artifact.Contract.report()}
-              | {:error, OrbitalDynamics.Artifact.Contract.report()}
+              {:ok, Orbital.Artifact.Contract.report()}
+              | {:error, Orbital.Artifact.Contract.report()}
 
   @doc "Validates `artifact` with the configured registry."
   def validate(artifact, opts \\ []), do: registry().validate(artifact, opts)

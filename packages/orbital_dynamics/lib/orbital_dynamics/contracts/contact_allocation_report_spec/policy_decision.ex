@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Contracts.ContactAllocationReportSpec.PolicyDecision do
   @moduledoc false
 
-  use OrbitalDynamics.Artifact.Spec, fragment: true
+  use Orbital.Artifact.Spec, fragment: true
 
   field :schema_contract, :string,
     required: true,

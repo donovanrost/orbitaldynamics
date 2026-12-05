@@ -1,10 +1,10 @@
 defmodule OrbitalDynamics.Contracts.ParetoFrontierContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Artifact.CollectionValidation,
+  import Orbital.Artifact.CollectionValidation,
     only: [validate_numeric_map: 3, validate_rows: 4]
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation,
+  import Orbital.Artifact.PrimitiveValidation,
     only: [
       expect_equal: 5,
       expect_field_equals: 6,
@@ -16,7 +16,7 @@ defmodule OrbitalDynamics.Contracts.ParetoFrontierContracts do
       validate_string_list_items: 4
     ]
 
-  import OrbitalDynamics.Artifact.StableIdValidation,
+  import Orbital.Artifact.StableIdValidation,
     only: [validate_stable_id_list: 3, validate_stable_ids: 4]
 
   def validate(issues, path, report) do
@@ -36,7 +36,7 @@ defmodule OrbitalDynamics.Contracts.ParetoFrontierContracts do
     |> validate_optional_exact_model_limits(
       path,
       report,
-      OrbitalDynamics.Optimizer.Comparison.pareto_frontier_model_limits(),
+      Orbital.Optimization.Comparison.pareto_frontier_model_limits(),
       "must match Pareto frontier model limits"
     )
     |> expect_type(path, report, "rows", :list)

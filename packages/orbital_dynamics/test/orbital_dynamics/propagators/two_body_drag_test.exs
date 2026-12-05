@@ -2,7 +2,7 @@ defmodule OrbitalDynamics.Propagators.TwoBodyDragTest do
   use ExUnit.Case, async: true
 
   defmodule StageFailingAtmosphereProvider do
-    @behaviour OrbitalDynamics.Environment.Provider
+    @behaviour Orbital.Astro.Environment.Provider
     @impl true
     def id, do: "test.two_body_drag.1"
 
@@ -46,22 +46,20 @@ defmodule OrbitalDynamics.Propagators.TwoBodyDragTest do
     end
   end
 
-  alias OrbitalDynamics.Environment.ExponentialAtmosphereProvider
-  alias OrbitalDynamics.Maneuver.ImpulsiveBurn
-  alias OrbitalDynamics.Propagators.{TwoBody, TwoBodyDrag}
-  alias OrbitalDynamics.StudyResultArtifact
+  alias Orbital.Astro.Environment.ExponentialAtmosphereProvider
+  alias Orbital.Foundation.Maneuver.ImpulsiveBurn
+  alias Orbital.Astro.Propagators.{TwoBody, TwoBodyDrag}
+  alias Orbital.Studies.ResultArtifact, as: StudyResultArtifact
 
-  alias OrbitalDynamics.{
-    CentralBody,
-    Epoch,
-    Frame,
-    Scenario,
-    Schema,
-    Spacecraft,
-    StateVector,
-    Study,
-    Vector3
-  }
+  alias Orbital.Foundation.CentralBody
+  alias Orbital.Foundation.Epoch
+  alias Orbital.Foundation.Frame
+  alias Orbital.Astro.Scenario
+  alias OrbitalDynamics.Schema
+  alias Orbital.Foundation.Spacecraft
+  alias Orbital.Foundation.StateVector
+  alias Orbital.Studies.Study
+  alias Orbital.Foundation.Vector3
 
   test "declares an explicit manifest-backed scalar drag propagation boundary" do
     assert %{

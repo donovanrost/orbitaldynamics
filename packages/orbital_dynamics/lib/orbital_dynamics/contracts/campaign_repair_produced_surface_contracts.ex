@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairProducedSurfaceContracts do
 
   alias OrbitalDynamics.CampaignPlanner.RepairMetadata
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation,
+  import Orbital.Artifact.PrimitiveValidation,
     only: [error: 2, validate_non_negative_integer_count_map: 3]
 
   @preserved_actions ~w(preserved preserved_executed)

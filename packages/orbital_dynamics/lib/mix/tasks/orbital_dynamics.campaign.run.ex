@@ -12,7 +12,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Campaign.Run do
 
   use Mix.Task
 
-  alias OrbitalDynamics.StudyResultArtifact
+  alias Orbital.Studies.ResultArtifact, as: StudyResultArtifact
   alias OrbitalDynamics.Schema
 
   @shortdoc "Runs a campaign repair or strategy JSON request"

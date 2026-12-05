@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Contracts.QualityGateRowContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation,
+  import Orbital.Artifact.PrimitiveValidation,
     only: [
       expect_non_negative_integer: 4,
       expect_one_of: 5,
@@ -11,7 +11,7 @@ defmodule OrbitalDynamics.Contracts.QualityGateRowContracts do
       require_fields: 4
     ]
 
-  import OrbitalDynamics.Artifact.StableIdValidation, only: [validate_stable_ids: 4]
+  import Orbital.Artifact.StableIdValidation, only: [validate_stable_ids: 4]
 
   alias OrbitalDynamics.Contracts.OperationalReadinessContextContracts
 

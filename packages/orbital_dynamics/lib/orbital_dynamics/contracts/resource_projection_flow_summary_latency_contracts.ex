@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Contracts.ResourceProjectionFlowSummaryLatencyContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Artifact.CollectionAggregation, only: [sorted_stable_values: 1]
+  import Orbital.Artifact.CollectionAggregation, only: [sorted_stable_values: 1]
 
   def status(_evidence_count, review_count) when review_count > 0, do: "review_required"
 

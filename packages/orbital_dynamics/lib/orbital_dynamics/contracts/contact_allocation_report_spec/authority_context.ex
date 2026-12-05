@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Contracts.ContactAllocationReportSpec.AuthorityContext do
   @moduledoc false
 
-  use OrbitalDynamics.Artifact.Spec, fragment: true, closed: true
+  use Orbital.Artifact.Spec, fragment: true, closed: true
 
   field :schema_contract, :string, required: true, const: "authority_context.v1"
 

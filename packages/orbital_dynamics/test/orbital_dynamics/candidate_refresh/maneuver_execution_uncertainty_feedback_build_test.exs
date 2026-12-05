@@ -1,7 +1,10 @@
 defmodule OrbitalDynamics.CandidateRefresh.ManeuverExecutionUncertaintyFeedbackBuildTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{CandidateRefresh, Epoch, ResultSet, Schema}
+  alias OrbitalDynamics.CandidateRefresh
+  alias Orbital.Foundation.Epoch
+  alias Orbital.Studies.ResultSet
+  alias OrbitalDynamics.Schema
 
   test "preserves maneuver execution uncertainty feedback in refresh provenance" do
     artifact =
@@ -167,7 +170,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ManeuverExecutionUncertaintyFeedbackB
         }
       ],
       errors: [],
-      assumptions: %{propagator: OrbitalDynamics.Propagators.TwoBody, outputs: [:access_windows]},
+      assumptions: %{propagator: Orbital.Astro.Propagators.TwoBody, outputs: [:access_windows]},
       metadata: %{}
     })
   end

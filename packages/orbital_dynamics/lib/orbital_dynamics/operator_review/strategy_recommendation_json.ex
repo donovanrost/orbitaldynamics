@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.OperatorReview.StrategyRecommendationJson do
   # comparison rows, recommendations and strategy review rows carry into
   # review packages and Cadence imports.
 
-  alias OrbitalDynamics.Artifact.JsonSafety
+  alias Orbital.Artifact.JsonSafety
 
   @comparison_json_fields ~w(
     score_delta_from_recommended

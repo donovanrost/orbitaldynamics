@@ -47,7 +47,7 @@ defmodule OrbitalDynamics.Contracts.CampaignArtifactValidation do
   @plan_delta "plan_delta.v1"
   @proposed_contact "proposed_contact.v1"
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation,
+  import Orbital.Artifact.PrimitiveValidation,
     only: [expect_equal: 5, require_fields: 4]
 
   def validate_plan(issues, artifact),
@@ -143,11 +143,11 @@ defmodule OrbitalDynamics.Contracts.CampaignArtifactValidation do
 
   defp plan_callbacks do
     [
-      require_fields: &OrbitalDynamics.Artifact.PrimitiveValidation.require_fields/4,
-      validate_stable_ids: &OrbitalDynamics.Artifact.StableIdValidation.validate_stable_ids/4,
-      expect_equal: &OrbitalDynamics.Artifact.PrimitiveValidation.expect_equal/5,
-      expect_type: &OrbitalDynamics.Artifact.PrimitiveValidation.expect_type/5,
-      expect_optional_type: &OrbitalDynamics.Artifact.PrimitiveValidation.expect_optional_type/5,
+      require_fields: &Orbital.Artifact.PrimitiveValidation.require_fields/4,
+      validate_stable_ids: &Orbital.Artifact.StableIdValidation.validate_stable_ids/4,
+      expect_equal: &Orbital.Artifact.PrimitiveValidation.expect_equal/5,
+      expect_type: &Orbital.Artifact.PrimitiveValidation.expect_type/5,
+      expect_optional_type: &Orbital.Artifact.PrimitiveValidation.expect_optional_type/5,
       validate_optional_contact_contention_report:
         &ContactReportValidation.validate_optional_contention_report/2,
       validate_optional_contact_contention_resolution_report:
@@ -191,7 +191,7 @@ defmodule OrbitalDynamics.Contracts.CampaignArtifactValidation do
         &ResourceValidation.validate_optional_resource_filter_report/3,
       validate_optional_score_term_report:
         &DecisionSupportValidation.validate_optional_score_term_report/2,
-      validate_rows: &OrbitalDynamics.Artifact.CollectionValidation.validate_rows/4,
+      validate_rows: &Orbital.Artifact.CollectionValidation.validate_rows/4,
       validate_activity: &OrbitalDynamics.Contracts.ActivityContracts.validate/3,
       validate_proposed_contact: &OrbitalDynamics.Contracts.ProposedContactContracts.validate/3,
       validate_contact_intent: &OrbitalDynamics.Contracts.ContactIntentContracts.validate/3,
@@ -202,13 +202,13 @@ defmodule OrbitalDynamics.Contracts.CampaignArtifactValidation do
 
   defp repair_callbacks do
     [
-      require_fields: &OrbitalDynamics.Artifact.PrimitiveValidation.require_fields/4,
-      validate_stable_ids: &OrbitalDynamics.Artifact.StableIdValidation.validate_stable_ids/4,
-      expect_equal: &OrbitalDynamics.Artifact.PrimitiveValidation.expect_equal/5,
-      expect_type: &OrbitalDynamics.Artifact.PrimitiveValidation.expect_type/5,
-      expect_optional_type: &OrbitalDynamics.Artifact.PrimitiveValidation.expect_optional_type/5,
+      require_fields: &Orbital.Artifact.PrimitiveValidation.require_fields/4,
+      validate_stable_ids: &Orbital.Artifact.StableIdValidation.validate_stable_ids/4,
+      expect_equal: &Orbital.Artifact.PrimitiveValidation.expect_equal/5,
+      expect_type: &Orbital.Artifact.PrimitiveValidation.expect_type/5,
+      expect_optional_type: &Orbital.Artifact.PrimitiveValidation.expect_optional_type/5,
       validate_string_list_items:
-        &OrbitalDynamics.Artifact.PrimitiveValidation.validate_string_list_items/4,
+        &Orbital.Artifact.PrimitiveValidation.validate_string_list_items/4,
       validate_optional_embedded_remaining_horizon:
         &OrbitalDynamics.Contracts.CandidateRefreshWindowContracts.validate_optional_embedded_remaining_horizon/3,
       validate_optional_candidate_refresh_model_limits:
@@ -217,16 +217,15 @@ defmodule OrbitalDynamics.Contracts.CampaignArtifactValidation do
         &OrbitalDynamics.Contracts.CandidateRefreshAcceptedPlanningStateContracts.validate/3,
       validate_optional_operational_feedback_at:
         &OrbitalDynamics.Contracts.OperationalFeedbackContracts.validate_at/3,
-      expect_one_of: &OrbitalDynamics.Artifact.PrimitiveValidation.expect_one_of/5,
+      expect_one_of: &Orbital.Artifact.PrimitiveValidation.expect_one_of/5,
       validate_optional_stable_ids:
-        &OrbitalDynamics.Artifact.StableIdValidation.validate_optional_stable_ids/4,
+        &Orbital.Artifact.StableIdValidation.validate_optional_stable_ids/4,
       validate_realized_state_snapshot:
         &OrbitalDynamics.Contracts.RealizedStateSnapshotContracts.validate/3,
       validate_optional_source_realized_state_snapshot:
         &RealizedStateValidation.validate_optional_snapshot/3,
-      validate_rows: &OrbitalDynamics.Artifact.CollectionValidation.validate_rows/4,
-      validate_optional_rows:
-        &OrbitalDynamics.Artifact.CollectionValidation.validate_optional_rows/4,
+      validate_rows: &Orbital.Artifact.CollectionValidation.validate_rows/4,
+      validate_optional_rows: &Orbital.Artifact.CollectionValidation.validate_optional_rows/4,
       validate_activity: &OrbitalDynamics.Contracts.ActivityContracts.validate/3,
       validate_candidate_activity:
         &OrbitalDynamics.Contracts.CandidateActivityContracts.validate/3,
@@ -405,11 +404,11 @@ defmodule OrbitalDynamics.Contracts.CampaignArtifactValidation do
       validate_plan_delta: &OrbitalDynamics.Contracts.PlanDeltaContracts.validate/3,
       validate_approval_requirement: &PolicyValidation.validate_approval_requirement/3,
       validate_policy_decision: &PolicyValidation.validate_decision/3,
-      require_nested: &OrbitalDynamics.Artifact.PrimitiveValidation.require_nested/4,
+      require_nested: &Orbital.Artifact.PrimitiveValidation.require_nested/4,
       validate_optional_timeline_protection_summary:
         &TimelineContextValidation.validate_optional_timeline_protection_summary/4,
       expect_field_equals_with_message:
-        &OrbitalDynamics.Artifact.PrimitiveValidation.expect_field_equals/6
+        &Orbital.Artifact.PrimitiveValidation.expect_field_equals/6
     ]
   end
 
@@ -419,7 +418,7 @@ defmodule OrbitalDynamics.Contracts.CampaignArtifactValidation do
 
   defp required_fields(registry_module, contract_name) do
     registry_module.contracts()
-    |> OrbitalDynamics.Contracts.Registry.fetch!(contract_name)
+    |> Orbital.Artifact.ContractRegistry.fetch!(contract_name)
     |> Map.fetch!("required_fields")
   end
 end

@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.ResourceProjection.ActivityDeliveryEvidence do
   @moduledoc false
 
-  alias OrbitalDynamics.Artifact.Encoding
+  alias Orbital.Artifact.Encoding
 
   def context(activity) do
     collection_ends_at_s =

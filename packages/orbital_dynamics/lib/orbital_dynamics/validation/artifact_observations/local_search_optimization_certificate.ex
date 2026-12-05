@@ -1,9 +1,9 @@
 defmodule OrbitalDynamics.Validation.ArtifactObservations.LocalSearchOptimizationCertificate do
   @moduledoc false
 
-  alias OrbitalDynamics.Optimizer.LocalSearchCertificate
-  alias OrbitalDynamics.Artifact.ValidationEnvelope
-  alias OrbitalDynamics.Artifact.{JsonSafety, PrimitiveValidation}
+  alias Orbital.Optimization.LocalSearchCertificate
+  alias Orbital.Artifact.ValidationEnvelope
+  alias Orbital.Artifact.{JsonSafety, PrimitiveValidation}
 
   @contract "local_search_optimization_certificate.v1"
 

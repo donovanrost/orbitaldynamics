@@ -1,5 +1,5 @@
 defmodule OrbitalDynamics.CandidateRefresh.SourceReportInputProvenanceFixture do
-  alias OrbitalDynamics.{Epoch, ResultSet}
+  alias Orbital.{Foundation.Epoch, Studies.ResultSet}
 
   def result_set do
     ResultSet.new!(%{
@@ -123,7 +123,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportInputProvenanceFixture do
         }
       ],
       errors: [],
-      assumptions: %{propagator: OrbitalDynamics.Propagators.TwoBody, outputs: [:access_windows]},
+      assumptions: %{propagator: Orbital.Astro.Propagators.TwoBody, outputs: [:access_windows]},
       metadata: %{}
     })
   end

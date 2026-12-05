@@ -1,13 +1,14 @@
 defmodule OrbitalDynamics.EnvironmentTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{Environment, Schema}
+  alias Orbital.Astro.Environment
+  alias OrbitalDynamics.Schema
 
-  alias OrbitalDynamics.Environment.SourceBoundProvider
-  alias OrbitalDynamics.Environment.ConstantEarthRotationProvider
-  alias OrbitalDynamics.Environment.FixedSunProvider
-  alias OrbitalDynamics.Environment.Provider
-  alias OrbitalDynamics.Environment.TabularEarthOrientationProvider
+  alias Orbital.Astro.Environment.SourceBoundProvider
+  alias Orbital.Astro.Environment.ConstantEarthRotationProvider
+  alias Orbital.Astro.Environment.FixedSunProvider
+  alias Orbital.Astro.Environment.Provider
+  alias Orbital.Astro.Environment.TabularEarthOrientationProvider
 
   defmodule StructProbe do
     defstruct [:value]
@@ -204,7 +205,7 @@ defmodule OrbitalDynamics.EnvironmentTest do
               }
             } = capability} =
              Environment.configured_provider_capability(
-               OrbitalDynamics.Environment.TabularEarthOrientationProvider,
+               Orbital.Astro.Environment.TabularEarthOrientationProvider,
                samples: samples
              )
 
@@ -221,7 +222,7 @@ defmodule OrbitalDynamics.EnvironmentTest do
            })
 
     assert Environment.configured_provider_supports_request?(
-             {OrbitalDynamics.Environment.TabularEarthOrientationProvider, samples: samples},
+             {Orbital.Astro.Environment.TabularEarthOrientationProvider, samples: samples},
              %{
                starts_at_s: 10.0,
                ends_at_s: 190.0,
@@ -231,7 +232,7 @@ defmodule OrbitalDynamics.EnvironmentTest do
            )
 
     assert OrbitalDynamics.configured_environment_provider_supports_request?(
-             OrbitalDynamics.Environment.TabularEarthOrientationProvider,
+             Orbital.Astro.Environment.TabularEarthOrientationProvider,
              %{
                starts_at_s: 10.0,
                ends_at_s: 190.0,
@@ -249,7 +250,7 @@ defmodule OrbitalDynamics.EnvironmentTest do
            })
 
     refute Environment.configured_provider_supports_request?(
-             {OrbitalDynamics.Environment.TabularEarthOrientationProvider, samples: samples},
+             {Orbital.Astro.Environment.TabularEarthOrientationProvider, samples: samples},
              %{
                starts_at_s: -10.0,
                ends_at_s: 190.0,
@@ -259,7 +260,7 @@ defmodule OrbitalDynamics.EnvironmentTest do
            )
 
     refute Environment.configured_provider_supports_request?(
-             {OrbitalDynamics.Environment.TabularEarthOrientationProvider,
+             {Orbital.Astro.Environment.TabularEarthOrientationProvider,
               samples: [
                 %{seconds_since_j2000: 0.0, earth_rotation_angle_rad: 0.0},
                 %{seconds_since_j2000: 0.0, earth_rotation_angle_rad: 0.1}
@@ -274,12 +275,12 @@ defmodule OrbitalDynamics.EnvironmentTest do
 
     assert {:ok, ^capability} =
              OrbitalDynamics.configured_environment_provider_capability(
-               {OrbitalDynamics.Environment.TabularEarthOrientationProvider, samples: samples}
+               {Orbital.Astro.Environment.TabularEarthOrientationProvider, samples: samples}
              )
 
     assert {:error, {:invalid_option, :samples}} =
              Environment.configured_provider_capability(
-               OrbitalDynamics.Environment.TabularEarthOrientationProvider,
+               Orbital.Astro.Environment.TabularEarthOrientationProvider,
                samples: [
                  %{seconds_since_j2000: 0.0, earth_rotation_angle_rad: 0.0},
                  %{seconds_since_j2000: 0.0, earth_rotation_angle_rad: 0.1}
@@ -294,7 +295,7 @@ defmodule OrbitalDynamics.EnvironmentTest do
     ]
 
     assert {:ok, product} =
-             OrbitalDynamics.Environment.TabularEarthOrientationProvider.fetch(
+             Orbital.Astro.Environment.TabularEarthOrientationProvider.fetch(
                :earth_rotation,
                samples: samples,
                seconds_since_j2000: 50.0
@@ -402,7 +403,7 @@ defmodule OrbitalDynamics.EnvironmentTest do
               "sun_direction" => sun_direction,
               "model" => "fixed_inertial_solar_direction"
             }} =
-             OrbitalDynamics.Environment.FixedSunProvider.fetch(:sun_direction,
+             Orbital.Astro.Environment.FixedSunProvider.fetch(:sun_direction,
                sun_direction: {-1.0, 0.0, 0.0}
              )
 
@@ -415,7 +416,7 @@ defmodule OrbitalDynamics.EnvironmentTest do
               "earth_rotation_angle_rad" => angle_rad,
               "model" => "constant_earth_rotation"
             }} =
-             OrbitalDynamics.Environment.ConstantEarthRotationProvider.fetch(:earth_rotation,
+             Orbital.Astro.Environment.ConstantEarthRotationProvider.fetch(:earth_rotation,
                seconds_since_j2000: 10.0
              )
 
@@ -429,7 +430,7 @@ defmodule OrbitalDynamics.EnvironmentTest do
               "earth_rotation_rate_rad_s" => table_rate_rad_s,
               "interpolation" => "linear_declared_rotation_sample"
             }} =
-             OrbitalDynamics.Environment.TabularEarthOrientationProvider.fetch(:earth_rotation,
+             Orbital.Astro.Environment.TabularEarthOrientationProvider.fetch(:earth_rotation,
                seconds_since_j2000: 50.0,
                samples: [
                  %{seconds_since_j2000: 0.0, earth_rotation_angle_rad: 0.0},
@@ -441,7 +442,7 @@ defmodule OrbitalDynamics.EnvironmentTest do
     assert_in_delta table_rate_rad_s, :math.pi() / 200.0, 1.0e-12
 
     assert {:error, {:outside_coverage, :earth_rotation}} =
-             OrbitalDynamics.Environment.TabularEarthOrientationProvider.fetch(:earth_rotation,
+             Orbital.Astro.Environment.TabularEarthOrientationProvider.fetch(:earth_rotation,
                seconds_since_j2000: 150.0,
                samples: [
                  %{seconds_since_j2000: 0.0, earth_rotation_angle_rad: 0.0},
@@ -450,7 +451,7 @@ defmodule OrbitalDynamics.EnvironmentTest do
              )
 
     assert {:error, {:invalid_option, :samples}} =
-             OrbitalDynamics.Environment.TabularEarthOrientationProvider.fetch(:earth_rotation,
+             Orbital.Astro.Environment.TabularEarthOrientationProvider.fetch(:earth_rotation,
                seconds_since_j2000: 0.0,
                samples: [
                  %{seconds_since_j2000: 0.0, earth_rotation_angle_rad: 0.0},
@@ -466,7 +467,7 @@ defmodule OrbitalDynamics.EnvironmentTest do
               "density_kg_m3" => density,
               "force_model_status" => "consumed_by_opt_in_two_body_drag_and_j2_drag_propagators"
             }} =
-             OrbitalDynamics.Environment.ExponentialAtmosphereProvider.fetch(
+             Orbital.Astro.Environment.ExponentialAtmosphereProvider.fetch(
                :atmosphere_density,
                altitude_km: 400.0
              )
@@ -474,7 +475,7 @@ defmodule OrbitalDynamics.EnvironmentTest do
     assert_in_delta density, 3.89e-12, 1.0e-18
 
     assert {:error, {:invalid_option, :scale_height_km}} =
-             OrbitalDynamics.Environment.ExponentialAtmosphereProvider.fetch(
+             Orbital.Astro.Environment.ExponentialAtmosphereProvider.fetch(
                :atmosphere_density,
                altitude_km: 400.0,
                scale_height_km: 0.0

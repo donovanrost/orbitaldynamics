@@ -7,7 +7,7 @@
 - Earth central-body constants.
 - A simple fixed inertial solar direction for eclipse detection.
 - An Earth-fixed geometry approximation in access calculations and body-fixed ground-track crossings.
-- `OrbitalDynamics.Environment` capability records for fixed-Sun and constant-Earth-rotation assumptions, archived under result artifact `environment_models`.
+- `Orbital.Astro.Environment` capability records for fixed-Sun and constant-Earth-rotation assumptions, archived under result artifact `environment_models`.
 
 ### Provider capability contract
 

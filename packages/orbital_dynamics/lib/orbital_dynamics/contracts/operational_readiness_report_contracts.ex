@@ -1,9 +1,9 @@
 defmodule OrbitalDynamics.Contracts.OperationalReadinessReportContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Artifact.CollectionValidation, only: [validate_rows: 4]
+  import Orbital.Artifact.CollectionValidation, only: [validate_rows: 4]
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation,
+  import Orbital.Artifact.PrimitiveValidation,
     only: [
       expect_equal: 5,
       expect_field_equals: 6,
@@ -14,7 +14,7 @@ defmodule OrbitalDynamics.Contracts.OperationalReadinessReportContracts do
       validate_string_list_items: 4
     ]
 
-  import OrbitalDynamics.Artifact.StableIdValidation, only: [validate_stable_ids: 4]
+  import Orbital.Artifact.StableIdValidation, only: [validate_stable_ids: 4]
 
   alias OrbitalDynamics.Contracts.OperationalReadinessClassificationContracts
   alias OrbitalDynamics.Contracts.OperationalReadinessEvidenceContracts

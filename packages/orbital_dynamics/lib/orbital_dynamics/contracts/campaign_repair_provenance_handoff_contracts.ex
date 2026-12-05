@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Contracts.CampaignRepairProvenanceHandoffContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation, only: [error: 2]
+  import Orbital.Artifact.PrimitiveValidation, only: [error: 2]
 
   @repair_provenance_fields ~w(
     source_plan_id

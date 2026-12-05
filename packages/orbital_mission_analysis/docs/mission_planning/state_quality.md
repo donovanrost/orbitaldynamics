@@ -63,9 +63,9 @@ its own schema, freshness and bounds arithmetic and rejects rehashed stale state
 Run the synthetic example with fresh directories:
 
 ```sh
-MIX_ENV=test mix orbital_dynamics.mission.operations \
+MIX_ENV=test mix orbital.mission.operations \
   --scenario priv/studies/state_quality_operations.json --output-dir tmp/state_quality
-MIX_ENV=test mix orbital_dynamics.mission.validate \
+MIX_ENV=test mix orbital.mission.validate \
   --operations-dir tmp/state_quality --output-dir tmp/state_quality_check
 ```
 

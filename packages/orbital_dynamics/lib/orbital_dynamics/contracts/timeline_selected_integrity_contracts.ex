@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Contracts.TimelineSelectedIntegrityContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation,
+  import Orbital.Artifact.PrimitiveValidation,
     only: [
       expect_field_equals: 6,
       expect_optional_non_negative_integer: 4,
@@ -9,7 +9,7 @@ defmodule OrbitalDynamics.Contracts.TimelineSelectedIntegrityContracts do
       validate_string_list_allowed: 5
     ]
 
-  import OrbitalDynamics.Artifact.StableIdValidation, only: [validate_optional_stable_id_list: 4]
+  import Orbital.Artifact.StableIdValidation, only: [validate_optional_stable_id_list: 4]
 
   @selected_activity_match_fields [
     {"selected_timeline_integrity_status", "timeline_integrity_status"},

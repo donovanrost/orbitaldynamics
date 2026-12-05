@@ -1,13 +1,11 @@
 defmodule OrbitalDynamics.CandidateRefresh.ManeuverFeedbackBuildTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{
-    CandidateRefresh,
-    Epoch,
-    ResultSet,
-    Schema,
-    Timeline
-  }
+  alias OrbitalDynamics.CandidateRefresh
+  alias Orbital.Foundation.Epoch
+  alias Orbital.Studies.ResultSet
+  alias OrbitalDynamics.Schema
+  alias OrbitalDynamics.Timeline
 
   test "derives maneuver success feedback from changed maneuver failure rows in source timeline diff reports" do
     diff_report =
@@ -281,7 +279,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ManeuverFeedbackBuildTest do
         }
       ],
       errors: [],
-      assumptions: %{propagator: OrbitalDynamics.Propagators.TwoBody, outputs: [:access_windows]},
+      assumptions: %{propagator: Orbital.Astro.Propagators.TwoBody, outputs: [:access_windows]},
       metadata: %{}
     })
   end

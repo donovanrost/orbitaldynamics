@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.AccessEventResultAdmission do
   @moduledoc false
 
-  alias OrbitalDynamics.Epoch
+  alias Orbital.Foundation.Epoch
 
   @event_timing_keys [
     :interpolation,

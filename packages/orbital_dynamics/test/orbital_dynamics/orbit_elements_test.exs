@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.OrbitElementsTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{CentralBody, Epoch, Frame, OrbitElements, StateVector}
+  alias Orbital.Foundation.{CentralBody, Epoch, Frame, OrbitElements, StateVector}
 
   test "declares conversion capabilities and fidelity limits" do
     assert %{

@@ -1,14 +1,12 @@
 defmodule OrbitalDynamics.Contracts.ResultArtifactValidation do
   @moduledoc false
 
-  alias OrbitalDynamics.Contracts.{
-    ExecutionReproducibilityValidation,
-    Registry,
-    ResultArtifactContracts,
-    StudyResultRegistryContracts
-  }
+  alias OrbitalDynamics.Contracts.ExecutionReproducibilityValidation
+  alias Orbital.Artifact.ContractRegistry, as: Registry
+  alias OrbitalDynamics.Contracts.ResultArtifactContracts
+  alias OrbitalDynamics.Contracts.StudyResultRegistryContracts
 
-  alias OrbitalDynamics.Artifact.PrimitiveValidation
+  alias Orbital.Artifact.PrimitiveValidation
 
   @result_artifact "result_artifact.v1"
   @execution_report "execution_report.v1"

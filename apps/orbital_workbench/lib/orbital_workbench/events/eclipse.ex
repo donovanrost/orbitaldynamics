@@ -2,8 +2,8 @@ defmodule OrbitalWorkbench.Events.Eclipse do
   @moduledoc "Earth-shadow intervals per spacecraft, from the library's eclipse search with the checked-in sun ephemeris."
   @behaviour OrbitalWorkbench.Events.Adapter
   alias OrbitalWorkbench.Events
-  alias OrbitalDynamics.Events.Products
-  alias OrbitalDynamics.Environment.SourceBoundProvider, as: Provider
+  alias Orbital.Events.Events.Products
+  alias Orbital.Astro.Environment.SourceBoundProvider, as: Provider
 
   @impl true
   def type do
@@ -30,7 +30,7 @@ defmodule OrbitalWorkbench.Events.Eclipse do
     sun = {Provider, Provider.checked_in_options()}
 
     Enum.reduce_while(prepared.assets, {:ok, []}, fn asset, {:ok, acc} ->
-      case OrbitalDynamics.Events.Products.eclipse(asset.trajectory, sun_direction_provider: sun) do
+      case Orbital.Events.Events.Products.eclipse(asset.trajectory, sun_direction_provider: sun) do
         {:ok, intervals} ->
           events =
             Enum.map(intervals, fn e ->

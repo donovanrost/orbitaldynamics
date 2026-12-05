@@ -1,7 +1,11 @@
 defmodule OrbitalDynamics.CandidateRefresh.TimelineDiffFeedbackBuildTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{CandidateRefresh, Epoch, ResultSet, Schema, Timeline}
+  alias OrbitalDynamics.CandidateRefresh
+  alias Orbital.Foundation.Epoch
+  alias Orbital.Studies.ResultSet
+  alias OrbitalDynamics.Schema
+  alias OrbitalDynamics.Timeline
 
   test "derives downlink demand from removed downlink rows in a source timeline diff report" do
     diff_report =
@@ -388,7 +392,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineDiffFeedbackBuildTest do
         }
       ],
       errors: [],
-      assumptions: %{propagator: OrbitalDynamics.Propagators.TwoBody, outputs: [:access_windows]},
+      assumptions: %{propagator: Orbital.Astro.Propagators.TwoBody, outputs: [:access_windows]},
       metadata: %{}
     })
   end

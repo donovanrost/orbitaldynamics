@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CampaignPlanner.SourceEvidenceRegistry do
   @moduledoc false
 
-  alias OrbitalDynamics.Artifact.JsonSafety
+  alias Orbital.Artifact.JsonSafety
 
   @schema_contract "local_search_source_evidence_registry.v1"
   @trust_boundary "caller_supplied_trusted_composition_snapshot"

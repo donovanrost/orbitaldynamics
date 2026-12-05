@@ -7,7 +7,7 @@ defmodule OrbitalDynamics.SubsystemModel do
   propagators.
   """
 
-  alias OrbitalDynamics.Artifact.Encoding
+  alias Orbital.Artifact.Encoding
 
   @battery_energy_storage_id "subsystem.power.battery.energy_storage.planning_grade"
   @data_storage_buffer_id "subsystem.data_recorder.storage_buffer.planning_grade"

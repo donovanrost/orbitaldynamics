@@ -1,14 +1,12 @@
 defmodule OrbitalDynamics.CandidateRefresh.ManeuverFeedbackReviewImportBuildTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{
-    CadenceImport,
-    CandidateRefresh,
-    Epoch,
-    OperatorReview,
-    ResultSet,
-    Schema
-  }
+  alias OrbitalDynamics.CadenceImport
+  alias OrbitalDynamics.CandidateRefresh
+  alias Orbital.Foundation.Epoch
+  alias OrbitalDynamics.OperatorReview
+  alias Orbital.Studies.ResultSet
+  alias OrbitalDynamics.Schema
 
   test "replays maneuver feedback rows from operator review packages" do
     report = maneuver_feedback_report("burn_review_package", maneuver_success_factor: 0.45)
@@ -202,7 +200,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ManeuverFeedbackReviewImportBuildTest
         }
       ],
       errors: [],
-      assumptions: %{propagator: OrbitalDynamics.Propagators.TwoBody, outputs: [:access_windows]},
+      assumptions: %{propagator: Orbital.Astro.Propagators.TwoBody, outputs: [:access_windows]},
       metadata: %{}
     })
   end

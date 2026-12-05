@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Contracts.CampaignPlanActivitySourceWindowTypeContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation, only: [error: 2]
+  import Orbital.Artifact.PrimitiveValidation, only: [error: 2]
 
   @activity_type_mappings [
     {"observe", "target_visibility"},

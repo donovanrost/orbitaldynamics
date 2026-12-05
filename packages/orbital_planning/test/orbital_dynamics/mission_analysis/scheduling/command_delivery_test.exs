@@ -1,11 +1,11 @@
 defmodule OrbitalDynamics.MissionAnalysis.Scheduling.CommandDeliveryTest do
   use ExUnit.Case, async: true
-  alias OrbitalDynamics.MissionAnalysis.ReferenceMission
-  alias OrbitalDynamics.MissionAnalysis.PlanRevision.{Reference, Prediction, Advance}
-  alias OrbitalDynamics.MissionAnalysis.Scheduling.CommandDelivery
-  alias OrbitalDynamics.MissionAnalysis.Operations.Scenario
-  alias OrbitalDynamics.MissionAnalysis.PlanValidation.{Checker, Operations}
-  alias OrbitalDynamics.IndependentPlanFixture, as: F
+  alias Orbital.MissionReference.ReferenceMission
+  alias Orbital.MissionReference.PlanRevision.{Reference, Prediction, Advance}
+  alias Orbital.MissionAnalysis.Scheduling.CommandDelivery
+  alias Orbital.MissionReference.Operations.Scenario
+  alias Orbital.MissionVerification.PlanValidation.{Checker, Operations}
+  alias Orbital.MissionReference.IndependentPlanFixture, as: F
   @t 820_497_600
   defp config do
     %{
@@ -204,7 +204,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Scheduling.CommandDeliveryTest do
     {m, s} = inputs()
 
     assert_raise ArgumentError, ~r/planning study/, fn ->
-      OrbitalDynamics.MissionAnalysis.Attitude.Reference.run!(
+      Orbital.MissionReference.Attitude.Reference.run!(
         Map.put(m, "scheduling", %{"strategy" => "greedy", "max_trials" => 1}),
         s
       )

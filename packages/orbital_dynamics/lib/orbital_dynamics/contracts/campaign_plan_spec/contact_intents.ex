@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Contracts.CampaignPlanSpec.ContactIntents do
   @moduledoc false
 
-  use OrbitalDynamics.Artifact.Spec, fragment: true
+  use Orbital.Artifact.Spec, fragment: true
 
   field :schema_contract, :string, required: true, const: "contact_intent.v1"
   field :id, :stable_id, required: true

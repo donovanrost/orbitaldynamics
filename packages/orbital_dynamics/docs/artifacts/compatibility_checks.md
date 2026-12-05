@@ -44,8 +44,8 @@ including run-input preflight codes such as `missing_run_option` and
 `invalid_run_option`, so import gates can route failures without parsing
 free-text messages. The exported `study_manifest.v1` JSON Schema metadata names
 the same combined semantic validator used by manifest lint:
-`OrbitalDynamics.Study.Manifest.from_map/1 +
-OrbitalDynamics.StudyRunner.validate_run_inputs/2`.
+`Orbital.Studies.Manifest.from_map/1 +
+Orbital.Studies.Runner.validate_run_inputs/2`.
 
 `campaign_strategy.v3` declares its complete produced top-level surface.
 Source-repair identity, score-term, objective-tradeoff, Pareto-frontier,
@@ -65,8 +65,8 @@ mix orbital_dynamics.schema.lint --input study_results/leo_constellation_campaig
 mix orbital_dynamics.schema.lint --input study_results/leo_constellation_campaign_strategy_v3.json --contract campaign_strategy.v3
 mix orbital_dynamics.schema.lint --input study_results/leo_constellation_campaign.json --format json
 mix orbital_dynamics.schema.lint --all --input-dir study_results
-mix orbital_dynamics.manifest.lint --manifest studies/leo_constellation_campaign.json
-mix orbital_dynamics.manifest.lint --manifest studies/leo_constellation_campaign.json --output study_results/study_manifest_lint_v1.json
+mix orbital.study.lint --manifest studies/leo_constellation_campaign.json
+mix orbital.study.lint --manifest studies/leo_constellation_campaign.json --output study_results/study_manifest_lint_v1.json
 mix orbital_dynamics.manifest.reference --output study_results/manifest_field_reference.json
 mix orbital_dynamics.policy.export --bundle operator_review_queue_authority_v1 --output study_results/policy_bundle_operator_review_queue_authority_v1.json
 mix orbital_dynamics.capabilities --format json
@@ -1081,8 +1081,8 @@ Executable validation rejects stale capability-catalog model strings, and
 schema export pins the public catalog model used by generated discovery
 artifacts.
 Runtime public environment capability records from
-`OrbitalDynamics.Environment.model_capabilities/0` and
-`OrbitalDynamics.Environment.provider_capabilities/0` also feed curated
+`Orbital.Astro.Environment.model_capabilities/0` and
+`Orbital.Astro.Environment.provider_capabilities/0` also feed curated
 validation-reference fixtures. The observations check
 `environment_model_capability.v1` and `environment_provider_capability.v1`
 identity, category/model/source metadata, validation-level vocabulary,

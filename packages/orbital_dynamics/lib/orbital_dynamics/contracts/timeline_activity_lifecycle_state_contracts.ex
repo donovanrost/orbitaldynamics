@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Contracts.TimelineActivityLifecycleStateContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation,
+  import Orbital.Artifact.PrimitiveValidation,
     only: [
       expect_equal: 5,
       expect_field_equals: 6,
@@ -14,7 +14,7 @@ defmodule OrbitalDynamics.Contracts.TimelineActivityLifecycleStateContracts do
       validate_string_list_items: 4
     ]
 
-  import OrbitalDynamics.Artifact.StableIdValidation, only: [validate_stable_ids: 4]
+  import Orbital.Artifact.StableIdValidation, only: [validate_stable_ids: 4]
 
   alias OrbitalDynamics.Contracts.{
     ActivityContextContracts,
@@ -22,7 +22,7 @@ defmodule OrbitalDynamics.Contracts.TimelineActivityLifecycleStateContracts do
     ProtectionDecisionContracts
   }
 
-  alias OrbitalDynamics.Artifact.CollectionValidation
+  alias Orbital.Artifact.CollectionValidation
 
   def validate_status_state(issues, path, state, model_limits) when is_list(model_limits) do
     transition = Map.get(state, "status_transition")

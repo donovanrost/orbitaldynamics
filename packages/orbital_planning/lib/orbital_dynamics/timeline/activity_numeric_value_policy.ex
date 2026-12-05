@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Timeline.ActivityNumericValuePolicy do
   @moduledoc false
 
-  alias OrbitalDynamics.Artifact.Encoding
+  alias Orbital.Artifact.Encoding
 
   def numeric_triplet([x, y, z]) do
     triplet = Enum.map([x, y, z], &Encoding.numeric_value/1)

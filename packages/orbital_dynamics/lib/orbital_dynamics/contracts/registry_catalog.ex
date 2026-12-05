@@ -2,13 +2,13 @@ defmodule OrbitalDynamics.Contracts.RegistryCatalog do
   @moduledoc """
   Every executable artifact contract of the running system.
 
-  A thin facade over `OrbitalDynamics.Artifact.Catalog`: the union of the
+  A thin facade over `Orbital.Artifact.Catalog`: the union of the
   catalogues each package registers (including this package's
   `OrbitalDynamics.Contracts.CentralCatalog`). Used by schema export, lint and
   capability reporting.
   """
 
-  alias OrbitalDynamics.Artifact.Catalog
+  alias Orbital.Artifact.Catalog
 
   @doc "Every registered contract module."
   def modules, do: Catalog.modules()

@@ -1,10 +1,10 @@
 defmodule OrbitalDynamics.Contracts.CandidateRefreshValidationReportContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Artifact.CollectionValidation,
+  import Orbital.Artifact.CollectionValidation,
     only: [validate_string_list_map: 4]
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation,
+  import Orbital.Artifact.PrimitiveValidation,
     only: [
       expect_optional_non_negative_integer: 4,
       expect_optional_type: 5,

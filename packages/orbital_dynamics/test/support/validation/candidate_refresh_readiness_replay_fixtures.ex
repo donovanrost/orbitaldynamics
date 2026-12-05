@@ -1,5 +1,8 @@
 defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtures do
-  alias OrbitalDynamics.{CandidateRefresh, Epoch, ResultSet, Validation}
+  alias OrbitalDynamics.CandidateRefresh
+  alias Orbital.Foundation.Epoch
+  alias Orbital.Studies.ResultSet
+  alias OrbitalDynamics.Validation
   alias OrbitalDynamics.Validation.QualityGateFixtures
 
   import OrbitalDynamics.Validation.CandidateRefreshContactReplayFixtures,
@@ -541,7 +544,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtures do
       ],
       errors: [],
       assumptions: %{
-        propagator: OrbitalDynamics.Propagators.TwoBody,
+        propagator: Orbital.Astro.Propagators.TwoBody,
         outputs: [:access_windows]
       },
       metadata: %{}
@@ -576,7 +579,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtures do
       ],
       errors: [],
       assumptions: %{
-        propagator: OrbitalDynamics.Propagators.TwoBody,
+        propagator: Orbital.Astro.Propagators.TwoBody,
         outputs: [:target_visibility, :access_windows]
       },
       metadata: %{}

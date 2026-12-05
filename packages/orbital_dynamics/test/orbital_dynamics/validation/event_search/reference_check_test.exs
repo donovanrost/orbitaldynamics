@@ -100,7 +100,7 @@ defmodule OrbitalDynamics.Validation.EventSearch.ReferenceCheckTest do
   end
 
   test "requested output and integration controls cannot silently label a different trajectory" do
-    alias OrbitalDynamics.{Epoch, Frame, StateVector, Trajectory}
+    alias Orbital.Foundation.{Epoch, Frame, StateVector, Trajectory}
     alias OrbitalDynamics.Validation.EventSearch.LeoCheck
 
     states =

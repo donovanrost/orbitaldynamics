@@ -4778,7 +4778,7 @@
     "lib/orbital_dynamics/mission_analysis/attitude/reference.ex": "853172d0eb2725223813d1fb1437ce1bebb7a8034e3476a668bb368cca59d3de",
     "lib/orbital_dynamics/mission_analysis/constellation_benchmark.ex": "24081f23cb98059482963468cc290a1f8ec9e04384d20381a1afa7c59193a25d",
     "lib/orbital_dynamics/mission_analysis/constellation_scaling.ex": "cd2a0f1e51af202021d44067697283ef4fef1022a3bf85f64101376995445686",
-    "lib/mix/tasks/orbital_dynamics.mission.scaling.ex": "82214d0b0bc5735c650d616d2e7e3fa16d9ddc0cdacf04081ba2f2db217c92db",
+    "lib/mix/tasks/orbital.mission.scaling.ex": "82214d0b0bc5735c650d616d2e7e3fa16d9ddc0cdacf04081ba2f2db217c92db",
     "dev/verify_opportunity_retention.exs": "264dbe874f086fea6c6375931f57f1142eb2d6d3008bf5019533280b11487618",
     "test/orbital_dynamics/mission_analysis/opportunity/runner_test.exs": "c575a067059f387abc22e034184dfc7433ae26876b46642ada4a7ed155c7f4fe",
     "test/orbital_dynamics/mission_analysis/attitude/reference_test.exs": "81b5628dcf8e939b91cffcff40a6c772492c0f32d1c47404cabf9310962cf2a6"

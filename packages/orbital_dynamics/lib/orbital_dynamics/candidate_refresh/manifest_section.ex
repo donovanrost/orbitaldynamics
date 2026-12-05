@@ -2,14 +2,14 @@ defmodule OrbitalDynamics.CandidateRefresh.ManifestSection do
   @moduledoc """
   The `candidate_refresh` section of a study manifest.
 
-  Registered as a `OrbitalDynamics.Study.Manifest.Section` through the
+  Registered as a `Orbital.Studies.Manifest.Section` through the
   `:study_manifest_sections` application environment of `:orbital_dynamics`. It
   resolves the accepted planning state, builds one scenario per accepted
   spacecraft state, records the refresh inputs as study metadata and derives the
   ground station and target catalogs from the refresh mission state.
   """
 
-  @behaviour OrbitalDynamics.Study.Manifest.Section
+  @behaviour Orbital.Studies.Manifest.Section
 
   alias OrbitalDynamics.CandidateRefresh.ManifestSection.{
     Catalogs,
@@ -17,9 +17,9 @@ defmodule OrbitalDynamics.CandidateRefresh.ManifestSection do
     RunInputSources
   }
 
-  alias OrbitalDynamics.{Epoch, Scenario, Spacecraft, StateVector}
-  alias OrbitalDynamics.Artifact.Encoding
-  alias OrbitalDynamics.Study.Manifest.{GroundNetworkInput, InputField, TargetCatalogInput}
+  alias Orbital.{Foundation.Epoch, Astro.Scenario, Foundation.Spacecraft, Foundation.StateVector}
+  alias Orbital.Artifact.Encoding
+  alias Orbital.Studies.Manifest.{GroundNetworkInput, InputField, TargetCatalogInput}
 
   @impl true
   def key, do: "candidate_refresh"

@@ -13,18 +13,18 @@ defmodule OrbitalDynamics.CandidateRefresh.Runner do
 
   alias OrbitalDynamics.ContractRegistry
 
-  alias OrbitalDynamics.Environment.ExponentialAtmosphereProvider
-  alias OrbitalDynamics.Propagators.J2Drag
+  alias Orbital.Astro.Environment.ExponentialAtmosphereProvider
+  alias Orbital.Astro.Propagators.J2Drag
 
-  alias OrbitalDynamics.{
-    CentralBody,
-    Epoch,
-    Frame,
-    SurfaceSite,
-    ResultSet,
-    Scenario,
-    Spacecraft,
-    StateVector
+  alias Orbital.{
+    Foundation.CentralBody,
+    Foundation.Epoch,
+    Foundation.Frame,
+    Foundation.SurfaceSite,
+    Studies.ResultSet,
+    Astro.Scenario,
+    Foundation.Spacecraft,
+    Foundation.StateVector
   }
 
   @allowed_option_keys [
@@ -184,9 +184,9 @@ defmodule OrbitalDynamics.CandidateRefresh.Runner do
   end
 
   defp validate_accepted_state_contract(accepted_state) do
-    case OrbitalDynamics.Artifact.Contract.validate(
+    case Orbital.Artifact.Contract.validate(
            accepted_state,
-           OrbitalDynamics.OrbitData.AcceptedStateContract,
+           Orbital.OrbitData.AcceptedStateContract,
            schema_contract: "accepted_planning_state.v1"
          ) do
       {:ok, _report} -> :ok
@@ -698,7 +698,7 @@ defmodule OrbitalDynamics.CandidateRefresh.Runner do
   end
 
   defp validate_study_id(value) do
-    if OrbitalDynamics.Artifact.StableIdValidation.valid?(value),
+    if Orbital.Artifact.StableIdValidation.valid?(value),
       do: {:ok, value},
       else: {:error, {:invalid_input, :study_id}}
   end
@@ -857,7 +857,7 @@ defmodule OrbitalDynamics.CandidateRefresh.Runner do
         minimum_elevation_deg: station_policy["minimum_elevation_deg"]
       )
 
-    OrbitalDynamics.Events.Products.access(trajectory,
+    Orbital.Events.Events.Products.access(trajectory,
       ground_station: station,
       central_body: central_body(policy),
       root_tolerance_s: access_policy["root_tolerance_s"],
@@ -872,7 +872,7 @@ defmodule OrbitalDynamics.CandidateRefresh.Runner do
       |> get_in(["environment", "sun_direction", "vector_eci_j2000"])
       |> List.to_tuple()
 
-    OrbitalDynamics.Events.Products.eclipse(trajectory,
+    Orbital.Events.Events.Products.eclipse(trajectory,
       central_body: central_body(policy),
       sun_direction: sun_direction
     )

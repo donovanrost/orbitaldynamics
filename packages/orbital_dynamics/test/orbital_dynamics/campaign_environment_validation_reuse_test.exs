@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.CampaignEnvironmentValidationReuseTest do
   use ExUnit.Case, async: false
-  alias OrbitalDynamics.Environment.SourceBoundProvider, as: Provider
+  alias Orbital.Astro.Environment.SourceBoundProvider, as: Provider
   @first 820_497_600.0
   @digest {Provider, :dataset_semantic_sha256, 1}
 

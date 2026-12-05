@@ -1,9 +1,9 @@
 defmodule OrbitalDynamics.Contracts.ValidationPolicyContracts do
   @moduledoc false
 
-  alias OrbitalDynamics.Propagators.ImplementationKey
+  alias Orbital.Astro.Propagators.ImplementationKey
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation,
+  import Orbital.Artifact.PrimitiveValidation,
     only: [
       error: 2,
       expect_equal: 5,

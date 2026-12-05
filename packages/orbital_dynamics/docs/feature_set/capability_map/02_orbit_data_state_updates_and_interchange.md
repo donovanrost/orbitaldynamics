@@ -11,7 +11,7 @@
   metadata.
   - It requires a direct `trust_boundary` or `provenance.trust_boundary` on
     standalone and nested state-estimate rows.
-- `OrbitalDynamics.OrbitData` imports/exports simple JSON/map Cartesian
+- `Orbital.OrbitData` imports/exports simple JSON/map Cartesian
   state-estimate batches into that accepted planning-state contract.
 - Candidate-refresh manifests can use `candidate_refresh.orbit_data` directly and
   normalize it through the same accepted planning-state contract before
@@ -38,7 +38,7 @@
 
 ### CCSDS OPM KVN import/export
 
-`OrbitalDynamics.OrbitData` also imports and exports a narrow single-object CCSDS
+`Orbital.OrbitData` also imports and exports a narrow single-object CCSDS
 OPM KVN subset for Earth-centered `EME2000`/`J2000`/`ICRF` Cartesian state
 handoff. Specifically, it:
 

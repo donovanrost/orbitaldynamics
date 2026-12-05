@@ -2,7 +2,7 @@
 
 The reference application over `orbital_mission_analysis`: `ReferenceMission` manifests and
 decoders, the J2 sampler and refined screening, plan revision, operations scenarios, the Orekit
-verification baselines, the `orbital_dynamics.mission.*` mix tasks and all study manifests in
+verification baselines, the `orbital.mission.*` mix tasks and all study manifests in
 `priv/studies/` (plus `priv/validation/`). **It is not the official mission format** and may change
 freely. Modules keep the `OrbitalDynamics.*` namespace until the rename barrier.
 
@@ -24,8 +24,8 @@ illumination and optical imaging reference cases with explicit payload assumptio
 Run either case and inspect its sampled checks, opportunities, and schedule:
 
 ```sh
-mix orbital_dynamics.mission.run --manifest priv/studies/reference_illumination.json --output tmp/illumination.json
-mix orbital_dynamics.mission.run --manifest priv/studies/reference_imaging.json --output tmp/imaging.json
+mix orbital.mission.run --manifest priv/studies/reference_illumination.json --output tmp/illumination.json
+mix orbital.mission.run --manifest priv/studies/reference_imaging.json --output tmp/imaging.json
 mix test test/orbital_dynamics/mission_analysis
 ```
 
@@ -37,15 +37,15 @@ A [trade-study runner](../orbital_mission_analysis/docs/mission_planning/trade_s
 parameter grid and includes a pinned, offline Orekit baseline check:
 
 ```sh
-mix orbital_dynamics.mission.check_baseline --output tmp/baseline_check.json
-mix orbital_dynamics.mission.sweep --study priv/studies/illumination_trade.json --output-dir tmp/illumination_trade
+mix orbital.mission.check_baseline --output tmp/baseline_check.json
+mix orbital.mission.sweep --study priv/studies/illumination_trade.json --output-dir tmp/illumination_trade
 ```
 
 Sampling and integration can also be compared independently with
 [refined service-window evidence](../orbital_mission_analysis/docs/mission_planning/resolution_studies.md):
 
 ```sh
-mix orbital_dynamics.mission.resolution --study priv/studies/illumination_resolution.json --output-dir tmp/illumination_resolution
+mix orbital.mission.resolution --study priv/studies/illumination_resolution.json --output-dir tmp/illumination_resolution
 ```
 
 An opt-in [attitude-planning example](../orbital_mission_analysis/docs/mission_planning/attitude_planning.md)
@@ -53,14 +53,14 @@ adds declared initial orientation, full pointing profiles, and acquisition/slew
 checks to scheduling:
 
 ```sh
-mix orbital_dynamics.mission.attitude --study priv/studies/illumination_attitude.json --output-dir tmp/illumination_attitude
+mix orbital.mission.attitude --study priv/studies/illumination_attitude.json --output-dir tmp/illumination_attitude
 ```
 
 Optional [path checks](../orbital_mission_analysis/docs/mission_planning/path_constraints.md) add declared
 Sun/limb/pointing constraints, reflected-beam exclusions and explicit payload modes:
 
 ```sh
-mix orbital_dynamics.mission.attitude --study priv/studies/illumination_path.json --output-dir tmp/illumination_path
+mix orbital.mission.attitude --study priv/studies/illumination_path.json --output-dir tmp/illumination_path
 ```
 
 An optional [full planning horizon](../orbital_mission_analysis/docs/mission_planning/planning_horizon.md)
@@ -79,12 +79,12 @@ observed eclipse brackets and energy comparisons across integration cadences.
 [Conservative opportunities](../orbital_mission_analysis/docs/mission_planning/conservative_opportunities.md)
 connect mission constraint windows to the attitude/battery scheduler, with
 explicit numerical bounds, timing margins and limiting-constraint evidence.
-Run `MIX_ENV=test mix orbital_dynamics.mission.attitude --study priv/studies/illumination_opportunities.json --output-dir tmp/illumination_opportunities`.
+Run `MIX_ENV=test mix orbital.mission.attitude --study priv/studies/illumination_opportunities.json --output-dir tmp/illumination_opportunities`.
 
 A [shared orbital-event search](../orbital_mission_analysis/docs/mission_planning/orbital_events.md) provides
 a bounded standard catalog with explicit state sources, root brackets, finite-Sun
 occultations, geometry windows and discovery limits. Run the synthetic catalog
-with `MIX_ENV=test mix orbital_dynamics.events.demo --output-dir tmp/events`.
+with `MIX_ENV=test mix orbital.events.demo --output-dir tmp/events`.
 
 [Independent event checks](../orbital_mission_analysis/docs/mission_planning/event_verification.md) compare
 production access/eclipse searches and finite-Sun solar power against frozen
@@ -98,5 +98,5 @@ compares orbit, attitude and beam calculations against independent library
 results and keeps end-to-end regression evidence separate:
 
 ```sh
-mix orbital_dynamics.mission.verify --output-dir tmp/verification_baseline
+mix orbital.mission.verify --output-dir tmp/verification_baseline
 ```

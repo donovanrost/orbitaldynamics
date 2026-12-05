@@ -8,7 +8,7 @@ defmodule OrbitalDynamics.Contracts.CentralCatalog do
   aggregate over every package is `OrbitalDynamics.Contracts.RegistryCatalog`.
   """
 
-  @behaviour OrbitalDynamics.Artifact.Catalog
+  @behaviour Orbital.Artifact.Catalog
 
   @modules [
     OrbitalDynamics.Contracts.PlannedActivityRegistryContracts,
@@ -72,7 +72,7 @@ defmodule OrbitalDynamics.Contracts.CentralCatalog do
       OrbitalDynamics.Contracts.Inference.resolve(
         artifact,
         opts,
-        OrbitalDynamics.Artifact.Catalog.contracts()
+        Orbital.Artifact.Catalog.contracts()
       )
 
   def infer(_artifact, _opts), do: :pass

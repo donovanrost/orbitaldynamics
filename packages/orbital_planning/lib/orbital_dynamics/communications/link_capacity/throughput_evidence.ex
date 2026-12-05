@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Communications.LinkCapacity.ThroughputEvidence do
   @moduledoc false
 
-  alias OrbitalDynamics.Artifact.Encoding
+  alias Orbital.Artifact.Encoding
 
   alias OrbitalDynamics.Communications.LinkCapacity.{
     ContactIdentity,

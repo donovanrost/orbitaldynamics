@@ -3,7 +3,7 @@
 From the orbital_dynamics package, run a reference mission with compact pair reports and four local discovery workers.
 
 ```sh
-mix orbital_dynamics.mission.run --manifest mission.json --output report.json --compact --discovery-workers 4
+mix orbital.mission.run --manifest mission.json --output report.json --compact --discovery-workers 4
 ```
 
 The reference loader accepts up to 6,000 spacecraft and 16 MB of JSON. For fleets above 100 assets, preparation checks the projected trajectory sample count times the number of requests (at least one) against three million before J2 propagation. Each request receives a global scheduling decision. Compact output keeps pair outcomes, counts and explanations, and omits dense sampled model diagnostics. The CLI writes top-level arrays incrementally. The planner still retains the result tree in RAM.

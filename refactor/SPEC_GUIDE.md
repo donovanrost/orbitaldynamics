@@ -1,8 +1,8 @@
 # Spec guide: declare an artifact once
 
 Audience: C2 reviewers first, then the agents converting artifacts (C5a-g). The code is in
-`packages/orbital_artifact/lib/orbital_dynamics/artifact/spec*` (namespace
-`OrbitalDynamics.Artifact.Spec` until the rename barrier).
+`packages/orbital_artifact/lib/orbital/artifact/spec*` (namespace
+`Orbital.Artifact.Spec`).
 
 ## Design
 
@@ -12,7 +12,7 @@ replay invariants stay hand-written, as a plain function.
 
 ```elixir
 defmodule Orbital.Foo.Report do                       # beside its producer
-  use OrbitalDynamics.Artifact.Spec,
+  use Orbital.Artifact.Spec,
     contract: "foo_report.v1", family: "foo_report", version: 1,
     nested_contracts: ["bar_report.v1"]               # optional, see Options
 
@@ -86,12 +86,12 @@ that cannot be derived).
 ### Catalogues: where a spec is registered (C3)
 
 Each package that owns artifacts has one catalogue module implementing
-`OrbitalDynamics.Artifact.Catalog` (`contract_modules/0` lists the package's contract modules:
+`Orbital.Artifact.Catalog` (`contract_modules/0` lists the package's contract modules:
 specs, `Spec.Group`s, legacy contract modules) and registers it in its `mix.exs`:
 
     def application do
       [extra_applications: [:logger],
-       env: [artifact_catalogs: [OrbitalDynamics.OrbitData.ArtifactCatalog]]]
+       env: [artifact_catalogs: [Orbital.OrbitData.ArtifactCatalog]]]
     end
 
 Same pattern as `:propagator_backends` / `:model_validation_providers`. `Artifact.Catalog`
@@ -236,7 +236,7 @@ every `base:` (a real artifact) must stay accepted.
    and providers); delete when none, otherwise keep and note "shared with Y" in the report. Remove
    dead router clauses and provider map entries; the compiler (`--warnings-as-errors`, unused
    attributes) finds the rest.
-9. **Move tests** to the producer package and validate with `import OrbitalDynamics.Artifact.TestHelpers`
+9. **Move tests** to the producer package and validate with `import Orbital.Artifact.TestHelpers`
    (`assert_valid_artifact/2`, `valid_artifact?/2`, `validate_artifact/2`; in orbital_artifact's lib, so every package can use it;
    fixtures come from `test/fixtures` of that package, see `orbital_orbit_data/test/.../accepted_state_contract_test.exs`).
    Moving the **old** tests that exercised the old contract to the spec module's package, keep assertions on

@@ -50,8 +50,8 @@ Each library's relative fixture paths and command-line interfaces are preserved 
 ```sh
 cd packages/orbital_mission_reference
 mix deps.get
-mix orbital_dynamics.mission.run --manifest priv/studies/reference_illumination.json --output tmp/illumination.json
-mix orbital_dynamics.mission.verify --output-dir tmp/verification_baseline
+mix orbital.mission.run --manifest priv/studies/reference_illumination.json --output tmp/illumination.json
+mix orbital.mission.verify --output-dir tmp/verification_baseline
 mix test.fast
 ```
 

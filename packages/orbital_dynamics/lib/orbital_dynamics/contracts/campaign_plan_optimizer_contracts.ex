@@ -1,10 +1,10 @@
 defmodule OrbitalDynamics.Contracts.CampaignPlanOptimizerContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation,
+  import Orbital.Artifact.PrimitiveValidation,
     only: [expect_type: 5]
 
-  alias OrbitalDynamics.Artifact.PrimitiveValidation
+  alias Orbital.Artifact.PrimitiveValidation
 
   def validate(issues, artifact) when is_map(artifact) do
     issues

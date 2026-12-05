@@ -9,7 +9,10 @@ defmodule OrbitalDynamics.CandidateRefresh.LightingSummaryConsumerTotalityTest d
   }
 
   alias OrbitalDynamics.CandidateRefresh.ObservationCandidate
-  alias OrbitalDynamics.{CampaignPlanner, CandidateRefresh, Epoch, ResultSet}
+  alias OrbitalDynamics.CampaignPlanner
+  alias OrbitalDynamics.CandidateRefresh
+  alias Orbital.Foundation.Epoch
+  alias Orbital.Studies.ResultSet
 
   defmodule StructProbe do
     defstruct [:value]

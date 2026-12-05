@@ -1,8 +1,8 @@
 defmodule OrbitalDynamics.Contracts.ModelCapabilityContracts do
   @moduledoc false
 
-  alias OrbitalDynamics.Artifact.PrimitiveValidation
-  alias OrbitalDynamics.Artifact.StableIdValidation
+  alias Orbital.Artifact.PrimitiveValidation
+  alias Orbital.Artifact.StableIdValidation
   alias OrbitalDynamics.Contracts.ValidationPolicyContracts
 
   def validate_environment_model(issues, path, record) do
@@ -125,7 +125,7 @@ defmodule OrbitalDynamics.Contracts.ModelCapabilityContracts do
   end
 
   defp validate_environment_model_contract(issues, path, record) do
-    case OrbitalDynamics.Environment.validate_capability(record) do
+    case Orbital.Astro.Environment.validate_capability(record) do
       :ok ->
         issues
 
@@ -162,7 +162,7 @@ defmodule OrbitalDynamics.Contracts.ModelCapabilityContracts do
   end
 
   defp validate_environment_provider_contract(issues, path, record) do
-    case OrbitalDynamics.Environment.validate_provider_capability(record) do
+    case Orbital.Astro.Environment.validate_provider_capability(record) do
       :ok ->
         issues
 

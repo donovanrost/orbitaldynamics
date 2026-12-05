@@ -42,7 +42,7 @@ defmodule OrbitalDynamics.ResourceFilter do
     min_downlink_power_margin
     min_downlink_margin
   )
-  alias OrbitalDynamics.Artifact.Encoding
+  alias Orbital.Artifact.Encoding
   alias OrbitalDynamics.ResourceFilter.ApprovalPolicy
   alias OrbitalDynamics.ResourceFilter.CandidateInput
   alias OrbitalDynamics.ResourceFilter.Summary

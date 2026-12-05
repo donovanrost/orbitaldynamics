@@ -16,23 +16,23 @@ deterministic orbital scenarios while keeping astrodynamics assumptions explicit
   contract used by public structs, manifests, and artifacts.
 - Mission scenarios bind a spacecraft, initial state, central body, duration,
   and output cadence.
-- `OrbitalDynamics.Propagators.TwoBody` and `OrbitalDynamics.Propagators.J2`
+- `Orbital.Astro.Propagators.TwoBody` and `Orbital.Astro.Propagators.J2`
   propagate scenarios with fixed-step RK4 force models;
-  `OrbitalDynamics.Propagators.TwoBodyDrag` is an opt-in programmatic path that
+  `Orbital.Astro.Propagators.TwoBodyDrag` is an opt-in programmatic path that
   combines point-mass gravity with validated provider-backed atmospheric drag;
-  `OrbitalDynamics.Propagators.J2Drag` is a separate opt-in, programmatic-only
+  `Orbital.Astro.Propagators.J2Drag` is a separate opt-in, programmatic-only
   scalar LEO path that sums point-mass, J2, and drag acceleration in each RK4
   stage under one captured offline environment policy.
-- `OrbitalDynamics.ScenarioRunner` evaluates batches concurrently through a
+- `Orbital.Astro.ScenarioRunner` evaluates batches concurrently through a
   supervised task boundary while preserving input order in the results.
-- `OrbitalDynamics.StudyRunner` composes propagation with sample-based
+- `Orbital.Studies.Runner` composes propagation with sample-based
   ground-station access windows and cylindrical central-body eclipse intervals.
-- `OrbitalDynamics.Maneuver.ImpulsiveBurn` models instantaneous velocity
+- `Orbital.Foundation.Maneuver.ImpulsiveBurn` models instantaneous velocity
   changes for scalar propagation studies by segmenting integration at burn
   epochs.
-- `OrbitalDynamics.MissionPlan` models a spacecraft activity timeline and
+- `Orbital.Studies.MissionPlan` models a spacecraft activity timeline and
   compiles dynamics-relevant activities into propagation scenarios.
-- `OrbitalDynamics.Search.MonteCarlo` expands a base scenario into seeded
+- `Orbital.Optimization.Search.MonteCarlo` expands a base scenario into seeded
   Cartesian initial-state dispersions for reproducible uncertainty studies.
 - Study artifacts can rank search candidates and evaluate simple mission
   constraints over final orbit, access, eclipse, and delta-v metrics.
@@ -44,7 +44,7 @@ central-body `mu_km3_s2`.
 ## Configurable reference missions
 
 The mission analysis engine, its reference missions, studies and
-`mix orbital_dynamics.mission.*` commands are in
+`mix orbital.mission.*` commands are in
 [`orbital_core`](../orbital_core/README.md#configurable-reference-missions), with
 the [mission-planning documentation](../orbital_core/docs/mission_planning/README.md).
 
@@ -83,7 +83,7 @@ approval, lock, dependency, provenance, and source-window metadata for later
 planner and Cadence-import artifacts:
 
 ```elixir
-alias OrbitalDynamics.MissionPlan
+alias Orbital.Studies.MissionPlan
 alias OrbitalDynamics.Activity
 
 plan =
@@ -431,7 +431,7 @@ mix orbital_dynamics.study.run --manifest studies/leo_access_demo.json --output 
 ```
 
 The same guard is available to Elixir callers as
-`OrbitalDynamics.StudyResultArtifact.resume_check/2`.
+`Orbital.Studies.ResultArtifact.resume_check/2`.
 
 Long local runs can opt into between-scenario checkpointing. Use `--checkpoint`
 for a new checkpoint and repeat the run with `--resume-checkpoint` after an
@@ -458,16 +458,16 @@ sudden power loss.
 Summarize or compare saved study artifacts:
 
 ```bash
-mix orbital_dynamics.study.report --input study_results/leo_access_demo_manifest.json
-mix orbital_dynamics.study.report --input study_results/leo_access_demo.json --compare study_results/leo_access_demo_manifest.json
+mix orbital.study.report --input study_results/leo_access_demo_manifest.json
+mix orbital.study.report --input study_results/leo_access_demo.json --compare study_results/leo_access_demo_manifest.json
 ```
 
 Run and rank a deterministic maneuver search:
 
 ```bash
 mix orbital_dynamics.study.run --manifest studies/raise_apogee_search.json --output study_results/raise_apogee_search.json --run-id raise_apogee_search-20260514 --generated-at 2026-05-14T00:00:00Z
-mix orbital_dynamics.study.report --input study_results/raise_apogee_search.json
-mix orbital_dynamics.study.report --input study_results/raise_apogee_search.json --rank final_radius_km --limit 3
+mix orbital.study.report --input study_results/raise_apogee_search.json
+mix orbital.study.report --input study_results/raise_apogee_search.json --rank final_radius_km --limit 3
 ```
 
 Run a seeded Monte Carlo dispersion study with minimum-altitude constraint
@@ -475,7 +475,7 @@ statistics:
 
 ```bash
 mix orbital_dynamics.study.run --manifest studies/leo_dispersion_monte_carlo.json --output study_results/leo_dispersion_monte_carlo.json --run-id leo_dispersion_monte_carlo-20260514 --generated-at 2026-05-14T00:00:00Z
-mix orbital_dynamics.study.report --input study_results/leo_dispersion_monte_carlo.json
+mix orbital.study.report --input study_results/leo_dispersion_monte_carlo.json
 ```
 
 Run a mission-plan activity timeline that compiles into a propagation scenario
@@ -483,14 +483,14 @@ and archives plan metadata in the result artifact:
 
 ```bash
 mix orbital_dynamics.study.run --manifest studies/mission_plan_checkout.json --output study_results/mission_plan_checkout.json --run-id mission_plan_checkout-20260514 --generated-at 2026-05-14T00:00:00Z
-mix orbital_dynamics.study.report --input study_results/mission_plan_checkout.json
+mix orbital.study.report --input study_results/mission_plan_checkout.json
 ```
 
 Run the opt-in point-mass plus atmospheric-drag propagator from a checked-in
 manifest:
 
 ```bash
-mix orbital_dynamics.manifest.lint --manifest studies/two_body_drag_demo.json
+mix orbital.study.lint --manifest studies/two_body_drag_demo.json
 mix orbital_dynamics.study.run --manifest studies/two_body_drag_demo.json --output study_results/two_body_drag_demo.json --run-id two_body_drag_demo-20260720 --generated-at 2026-07-20T00:00:00Z
 ```
 
@@ -504,9 +504,9 @@ remain available only through the programmatic `Study` API. Generated
 Validate a study manifest without running propagation:
 
 ```bash
-mix orbital_dynamics.manifest.lint --manifest studies/mission_plan_checkout.json
-mix orbital_dynamics.manifest.lint --manifest studies/mission_plan_checkout.json --format json
-mix orbital_dynamics.manifest.lint --manifest studies/mission_plan_checkout.json --output study_results/manifest_lint_report.json
+mix orbital.study.lint --manifest studies/mission_plan_checkout.json
+mix orbital.study.lint --manifest studies/mission_plan_checkout.json --format json
+mix orbital.study.lint --manifest studies/mission_plan_checkout.json --output study_results/manifest_lint_report.json
 ```
 
 Print a compact field reference derived from the exported manifest schema:
@@ -836,7 +836,7 @@ mix orbital_dynamics.schema.lint --input study_results/candidate_refresh_orbit_d
 ```
 
 Simple external Cartesian state-estimate batches can be normalized into the same
-accepted planning-state contract through `OrbitalDynamics.OrbitData`. Orbit-data
+accepted planning-state contract through `Orbital.OrbitData`. Orbit-data
 imports stamp adapter provenance with the input format, import adapter,
 external trust boundary, and explicit no-network-access marker so downstream
 planning artifacts can distinguish accepted state content from import context:
@@ -847,7 +847,7 @@ study_results/accepted_planning_state_simple.json
 mix orbital_dynamics.schema.lint --input study_results/accepted_planning_state_simple.json --contract accepted_planning_state.v1
 ```
 
-`OrbitalDynamics.OrbitData` also has deliberately narrow CCSDS OPM and OEM KVN
+`Orbital.OrbitData` also has deliberately narrow CCSDS OPM and OEM KVN
 adapters for single-object Earth-centered `EME2000`/`J2000`/`ICRF` Cartesian
 state handoff. The OPM adapter imports OPM text into
 `accepted_planning_state.v1`, preserves object/reference-frame metadata,
@@ -1144,7 +1144,7 @@ elixir --sname worker --cookie orbital_dynamics -S mix run --no-halt
 }
 ```
 
-The worker node must be running `OrbitalDynamics.Application`; the study artifact
+The worker node must be running `Orbital.Astro.Application`; the study artifact
 records `execution_mode`, `task_supervisor_node`, and the node that evaluated
 each trajectory.
 

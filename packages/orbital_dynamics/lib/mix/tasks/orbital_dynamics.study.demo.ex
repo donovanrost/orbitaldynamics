@@ -11,10 +11,10 @@ defmodule Mix.Tasks.OrbitalDynamics.Study.Demo do
 
   use Mix.Task
 
-  alias OrbitalDynamics.Scenario.Fixture
-  alias OrbitalDynamics.Propagators.J2
-  alias OrbitalDynamics.StudyResultArtifact
-  alias OrbitalDynamics.{CentralBody, SurfaceSite, Study}
+  alias Orbital.Astro.Scenario.Fixture
+  alias Orbital.Astro.Propagators.J2
+  alias Orbital.Studies.ResultArtifact, as: StudyResultArtifact
+  alias Orbital.{Foundation.CentralBody, Foundation.SurfaceSite, Studies.Study}
 
   @shortdoc "Runs a demo LEO access-window and eclipse study"
 

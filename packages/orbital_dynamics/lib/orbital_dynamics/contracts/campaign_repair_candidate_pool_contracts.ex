@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairCandidatePoolContracts do
 
   alias OrbitalDynamics.CampaignPlanner.{ActivityIdentity, RepairCandidateInputs}
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation, only: [error: 2]
+  import Orbital.Artifact.PrimitiveValidation, only: [error: 2]
 
   @source_field "source_candidate_activities"
   @suppressed_field "source_suppressed_candidate_activities"

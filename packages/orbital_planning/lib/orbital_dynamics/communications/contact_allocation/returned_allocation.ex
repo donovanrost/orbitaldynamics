@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Communications.ContactAllocation.ReturnedAllocation do
   @moduledoc false
 
-  alias OrbitalDynamics.Artifact.Encoding
+  alias Orbital.Artifact.Encoding
   alias OrbitalDynamics.Communications.ContactAllocation.ContactIdentity
   alias OrbitalDynamics.Communications.ContactAllocation.ProviderCounteroffer
 

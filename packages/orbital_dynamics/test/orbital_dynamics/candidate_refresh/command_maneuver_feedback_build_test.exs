@@ -1,7 +1,10 @@
 defmodule OrbitalDynamics.CandidateRefresh.CommandManeuverFeedbackBuildTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{CandidateRefresh, Epoch, ResultSet, Schema}
+  alias OrbitalDynamics.CandidateRefresh
+  alias Orbital.Foundation.Epoch
+  alias Orbital.Studies.ResultSet
+  alias OrbitalDynamics.Schema
 
   test "preserves command and maneuver success feedback in refresh provenance" do
     artifact =
@@ -154,7 +157,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CommandManeuverFeedbackBuildTest do
         }
       ],
       errors: [],
-      assumptions: %{propagator: OrbitalDynamics.Propagators.TwoBody, outputs: [:access_windows]},
+      assumptions: %{propagator: Orbital.Astro.Propagators.TwoBody, outputs: [:access_windows]},
       metadata: %{}
     })
   end

@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.Contracts.CandidateRefreshContactIntentContracts do
 
   alias OrbitalDynamics.Contracts.CandidateRefreshContactIntentRoutingContracts
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation,
+  import Orbital.Artifact.PrimitiveValidation,
     only: [
       expect_optional_non_negative_integer: 4,
       expect_optional_number: 4,
@@ -13,7 +13,7 @@ defmodule OrbitalDynamics.Contracts.CandidateRefreshContactIntentContracts do
       validate_string_list_items: 4
     ]
 
-  import OrbitalDynamics.Artifact.StableIdValidation,
+  import Orbital.Artifact.StableIdValidation,
     only: [
       validate_nested_stable_id_array_map: 3,
       validate_stable_id_array_map: 3

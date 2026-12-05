@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Contracts.ResourceValidation do
   @moduledoc false
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation,
+  import Orbital.Artifact.PrimitiveValidation,
     only: [error: 2, expect_optional_one_of: 5, require_fields: 4]
 
   def validate_artifact(issues, path, artifact, contract_name) do
@@ -201,7 +201,7 @@ defmodule OrbitalDynamics.Contracts.ResourceValidation do
       OrbitalDynamics.Contracts.ResourceSummaryRegistryContracts
     ]
     |> Enum.reduce(%{}, &Map.merge(&2, &1.contracts()))
-    |> OrbitalDynamics.Contracts.Registry.fetch!(contract_name)
+    |> Orbital.Artifact.ContractRegistry.fetch!(contract_name)
     |> Map.fetch!("required_fields")
   end
 
@@ -211,8 +211,7 @@ defmodule OrbitalDynamics.Contracts.ResourceValidation do
         &OrbitalDynamics.Contracts.PolicyValidation.validate_approval_requirement/3,
       validate_policy_rule_match:
         &OrbitalDynamics.Contracts.PolicyValidation.validate_rule_match/3,
-      validate_nested_id_match:
-        &OrbitalDynamics.Artifact.StableIdValidation.validate_nested_id_match/7
+      validate_nested_id_match: &Orbital.Artifact.StableIdValidation.validate_nested_id_match/7
     ]
   end
 

@@ -1,9 +1,9 @@
 defmodule OrbitalDynamics.Contracts.FilterReportCountContracts do
   @moduledoc false
 
-  alias OrbitalDynamics.Artifact.CollectionAggregation
+  alias Orbital.Artifact.CollectionAggregation
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation,
+  import Orbital.Artifact.PrimitiveValidation,
     only: [error: 2, expect_field_equals: 6, validate_non_negative_integer_count_map: 3]
 
   def validate_counts(issues, path, report, kind) do

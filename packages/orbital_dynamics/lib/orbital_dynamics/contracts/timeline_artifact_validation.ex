@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Contracts.TimelineArtifactValidation do
   @moduledoc false
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation, only: [error: 2, require_fields: 4]
+  import Orbital.Artifact.PrimitiveValidation, only: [error: 2, require_fields: 4]
 
   alias OrbitalDynamics.Contracts.{
     OperationalTimelineValidation,
@@ -211,7 +211,7 @@ defmodule OrbitalDynamics.Contracts.TimelineArtifactValidation do
 
   defp required_fields(contract_name) do
     registry_contracts()
-    |> OrbitalDynamics.Contracts.Registry.fetch!(contract_name)
+    |> Orbital.Artifact.ContractRegistry.fetch!(contract_name)
     |> Map.fetch!("required_fields")
   end
 

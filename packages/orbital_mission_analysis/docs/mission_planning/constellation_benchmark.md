@@ -4,7 +4,7 @@ Run the full physical planner on nested fleets while holding requests and numeri
 controls fixed:
 
 ```sh
-MIX_ENV=test mix orbital_dynamics.mission.benchmark --output-dir tmp/small_constellation
+MIX_ENV=test mix orbital.mission.benchmark --output-dir tmp/small_constellation
 ```
 
 Defaults are fleet sizes `1,3,6`, one run per size. Use `--sizes 6 --repeats 3`
@@ -129,7 +129,7 @@ Erlang eprof, with no profiler warm-up. Reproduce it with:
 
 ```sh
 MIX_ENV=test mix profile.eprof --no-warmup --sort time --time 10000 -e '
-alias OrbitalDynamics.MissionAnalysis.{ReferenceMission, ConstellationBenchmark}
+alias Orbital.MissionAnalysis.{ReferenceMission, ConstellationBenchmark}
 mission = ReferenceMission.load!("priv/studies/small_constellation.json")
 study = ReferenceMission.load!("priv/studies/small_constellation_planning.json")
 ConstellationBenchmark.run_case!(mission, study, 1)

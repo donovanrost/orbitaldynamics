@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Contracts.ContactAllocationReportSpec.ApprovalRuleMatches do
   @moduledoc false
 
-  use OrbitalDynamics.Artifact.Spec, fragment: true
+  use Orbital.Artifact.Spec, fragment: true
 
   field :action, :string
   field :actions, list_of(:string)

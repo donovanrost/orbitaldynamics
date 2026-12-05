@@ -4,7 +4,7 @@ defmodule OrbitalDynamics.CadenceImport.OuterAdmission do
 
   The checked V3 artifact is larger than the generic JSON-safety aggregate and
   collection budgets, so this boundary first applies fixed outer limits and
-  then reuses `OrbitalDynamics.Artifact.JsonSafety` on bounded segments. Only the
+  then reuses `Orbital.Artifact.JsonSafety` on bounded segments. Only the
   known large V3 collections are segmented: campaign branches, embedded
   manifest rows, operator-review rows, and score-term rows. Unknown fields are
   validated as ordinary values and retain the generic 2,048-item collection
@@ -19,7 +19,7 @@ defmodule OrbitalDynamics.CadenceImport.OuterAdmission do
   rejected without an outer-size traversal.
   """
 
-  alias OrbitalDynamics.Artifact.JsonSafety
+  alias Orbital.Artifact.JsonSafety
 
   @campaign_contract "campaign_strategy.v3"
   @manifest_contract "cadence_import_manifest.v1"

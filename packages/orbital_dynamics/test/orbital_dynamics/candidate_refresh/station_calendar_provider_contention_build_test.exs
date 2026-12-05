@@ -1,12 +1,10 @@
 defmodule OrbitalDynamics.CandidateRefresh.StationCalendarProviderContentionBuildTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{
-    CandidateRefresh,
-    Epoch,
-    ResultSet,
-    Schema
-  }
+  alias OrbitalDynamics.CandidateRefresh
+  alias Orbital.Foundation.Epoch
+  alias Orbital.Studies.ResultSet
+  alias OrbitalDynamics.Schema
 
   test "replays station calendar provider contention groups into ground network state" do
     report = station_calendar_provider_contention_report()
@@ -342,7 +340,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarProviderContentionBuil
         }
       ],
       errors: [],
-      assumptions: %{propagator: OrbitalDynamics.Propagators.TwoBody, outputs: [:access_windows]},
+      assumptions: %{propagator: Orbital.Astro.Propagators.TwoBody, outputs: [:access_windows]},
       metadata: %{}
     })
   end

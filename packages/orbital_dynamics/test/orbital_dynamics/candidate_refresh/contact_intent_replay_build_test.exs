@@ -1,12 +1,10 @@
 defmodule OrbitalDynamics.CandidateRefresh.ContactIntentReplayBuildTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{
-    CandidateRefresh,
-    Epoch,
-    ResultSet,
-    Schema
-  }
+  alias OrbitalDynamics.CandidateRefresh
+  alias Orbital.Foundation.Epoch
+  alias Orbital.Studies.ResultSet
+  alias OrbitalDynamics.Schema
 
   test "replays unavailable source contact intents into ground network state" do
     intent = %{
@@ -272,7 +270,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentReplayBuildTest do
         }
       ],
       errors: [],
-      assumptions: %{propagator: OrbitalDynamics.Propagators.TwoBody, outputs: [:access_windows]},
+      assumptions: %{propagator: Orbital.Astro.Propagators.TwoBody, outputs: [:access_windows]},
       metadata: %{}
     })
   end

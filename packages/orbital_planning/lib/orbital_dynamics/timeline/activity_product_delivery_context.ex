@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Timeline.ActivityProductDeliveryContext do
   @moduledoc false
 
-  alias OrbitalDynamics.Artifact.Encoding
+  alias Orbital.Artifact.Encoding
 
   def build(activity, stable_id_validation) do
     collection_ends_at_s = collection_ends_at_s(activity)

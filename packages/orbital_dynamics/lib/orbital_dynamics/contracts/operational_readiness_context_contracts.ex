@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Contracts.OperationalReadinessContextContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation,
+  import Orbital.Artifact.PrimitiveValidation,
     only: [
       expect_field_equals: 6,
       expect_optional_non_negative_integer: 4,
@@ -10,7 +10,7 @@ defmodule OrbitalDynamics.Contracts.OperationalReadinessContextContracts do
       validate_string_list_items: 4
     ]
 
-  import OrbitalDynamics.Artifact.StableIdValidation,
+  import Orbital.Artifact.StableIdValidation,
     only: [validate_stable_id_array_map: 3]
 
   @operator_requirement_list_fields [

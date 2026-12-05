@@ -1,23 +1,21 @@
 defmodule OrbitalDynamics.StudyRunnerTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{
-    CentralBody,
-    Epoch,
-    Frame,
-    SurfaceSite,
-    Scenario,
-    Spacecraft,
-    StateVector,
-    Study,
-    StudyRunner
-  }
+  alias Orbital.Foundation.CentralBody
+  alias Orbital.Foundation.Epoch
+  alias Orbital.Foundation.Frame
+  alias Orbital.Foundation.SurfaceSite
+  alias Orbital.Astro.Scenario
+  alias Orbital.Foundation.Spacecraft
+  alias Orbital.Foundation.StateVector
+  alias Orbital.Studies.Study
+  alias Orbital.Studies.Runner, as: StudyRunner
 
-  alias OrbitalDynamics.Propagators.TwoBodyNxCompiled
-  alias OrbitalDynamics.Environment.SourceBoundProvider
+  alias Orbital.PropagatorsNx.TwoBodyNxCompiled
+  alias Orbital.Astro.Environment.SourceBoundProvider
 
   defmodule CountingTwoBody do
-    alias OrbitalDynamics.Propagators.TwoBody
+    alias Orbital.Astro.Propagators.TwoBody
 
     defdelegate capabilities(), to: TwoBody
 
@@ -48,7 +46,7 @@ defmodule OrbitalDynamics.StudyRunnerTest do
   end
 
   defmodule CounterfeitGroundTrackProductProvider do
-    alias OrbitalDynamics.Environment.ConstantEarthRotationProvider
+    alias Orbital.Astro.Environment.ConstantEarthRotationProvider
 
     def capabilities, do: ConstantEarthRotationProvider.capabilities()
 
@@ -315,7 +313,7 @@ defmodule OrbitalDynamics.StudyRunnerTest do
     assert ground_track_result.source.campaign_environment == provenance
 
     artifact =
-      OrbitalDynamics.StudyResultArtifact.build(result_set,
+      Orbital.Studies.ResultArtifact.build(result_set,
         generated_at: ~U[2026-08-20 00:00:00Z]
       )
 
@@ -394,7 +392,7 @@ defmodule OrbitalDynamics.StudyRunnerTest do
                central_body: earth
              )
 
-    artifact = OrbitalDynamics.StudyResultArtifact.build(result_set)
+    artifact = Orbital.Studies.ResultArtifact.build(result_set)
 
     assert Enum.map(artifact.assumptions["environment_models"], & &1["id"]) == [
              "environment.solar.campaign_tabular_geocentric_direction",
@@ -457,7 +455,7 @@ defmodule OrbitalDynamics.StudyRunnerTest do
     assert {:error, {:untrusted_campaign_environment_evidence, :ground_track_crossings}} =
              StudyRunner.run(study,
                ground_track_crossings: [
-                 request.(OrbitalDynamics.Environment.ConstantEarthRotationProvider)
+                 request.(Orbital.Astro.Environment.ConstantEarthRotationProvider)
                  |> hd()
                  |> Map.put(:campaign_environment, %{
                    "provider_id" => "environment.provider.campaign.jpl_de441_iers_finals2000a"
@@ -538,7 +536,7 @@ defmodule OrbitalDynamics.StudyRunnerTest do
     refute Map.has_key?(result_set.assumptions, :campaign_environment)
     assert result_set.assumptions.sun_direction == {1.0, 0.0, 0.0}
 
-    assert Enum.map(OrbitalDynamics.Environment.records_for_result_set(result_set), & &1["id"]) ==
+    assert Enum.map(Orbital.Astro.Environment.records_for_result_set(result_set), & &1["id"]) ==
              [
                "environment.solar.fixed_inertial_direction",
                "environment.earth_rotation.constant_rate"
@@ -547,7 +545,7 @@ defmodule OrbitalDynamics.StudyRunnerTest do
     eclipse_result = Enum.find(result_set.event_results, &(&1.event_type == :eclipse))
     assert eclipse_result.source == %{shadow_model: :cylindrical_central_body_shadow}
 
-    legacy_artifact = OrbitalDynamics.StudyResultArtifact.build(result_set)
+    legacy_artifact = Orbital.Studies.ResultArtifact.build(result_set)
     assert [legacy_crossing | _events] = legacy_artifact.ground_track_crossings
     assert "constant_earth_rotation_body_fixed" in legacy_crossing.model_limits
     assert "no_earth_orientation_parameters" in legacy_crossing.model_limits
@@ -628,7 +626,7 @@ defmodule OrbitalDynamics.StudyRunnerTest do
                    longitude_deg: 0.0,
                    frame: :body_fixed,
                    earth_rotation_provider:
-                     OrbitalDynamics.Environment.ConstantEarthRotationProvider
+                     Orbital.Astro.Environment.ConstantEarthRotationProvider
                  }
                ]
              )
@@ -636,8 +634,7 @@ defmodule OrbitalDynamics.StudyRunnerTest do
     assert [
              %{
                source: %{
-                 earth_rotation_provider:
-                   OrbitalDynamics.Environment.ConstantEarthRotationProvider
+                 earth_rotation_provider: Orbital.Astro.Environment.ConstantEarthRotationProvider
                },
                events: [%{metadata: metadata} | _]
              }
@@ -659,7 +656,7 @@ defmodule OrbitalDynamics.StudyRunnerTest do
         outputs: [:ground_track_crossings]
       )
 
-    provider = OrbitalDynamics.Environment.TabularEarthOrientationProvider
+    provider = Orbital.Astro.Environment.TabularEarthOrientationProvider
 
     valid_ground_track_crossings = [
       %{
@@ -717,7 +714,7 @@ defmodule OrbitalDynamics.StudyRunnerTest do
                    longitude_deg: 0.0,
                    frame: :body_fixed,
                    earth_rotation_provider:
-                     OrbitalDynamics.Environment.ExponentialAtmosphereProvider
+                     Orbital.Astro.Environment.ExponentialAtmosphereProvider
                  }
                ]
              )
@@ -818,7 +815,7 @@ defmodule OrbitalDynamics.StudyRunnerTest do
 
     assert get_in(result_set.metadata.run, ["metadata", "retry", "scenario_indexes"]) == [0, 2]
 
-    artifact = OrbitalDynamics.StudyResultArtifact.build(result_set)
+    artifact = Orbital.Studies.ResultArtifact.build(result_set)
 
     assert artifact.execution_report.scenario_count == 2
     assert artifact.execution_report.completed_scenario_count == 2
@@ -826,7 +823,7 @@ defmodule OrbitalDynamics.StudyRunnerTest do
     assert artifact.execution_report.execution_plan["resumability"] == "failed_scenario_retry"
 
     assert artifact.execution_report.model_limits ==
-             OrbitalDynamics.ResultSet.ExecutionReport.retry_execution_report_model_limits()
+             Orbital.Studies.ResultSet.ExecutionReport.retry_execution_report_model_limits()
 
     refute "not_resumable" in artifact.execution_report.model_limits
     refute "failed_scenarios_are_reported_not_retried" in artifact.execution_report.model_limits
@@ -1065,7 +1062,7 @@ defmodule OrbitalDynamics.StudyRunnerTest do
 
     assert {:error, {:node_unavailable, :"missing@127.0.0.1"}} =
              OrbitalDynamics.run_study(study,
-               task_supervisor: {OrbitalDynamics.ScenarioSupervisor, :"missing@127.0.0.1"}
+               task_supervisor: {Orbital.Astro.ScenarioSupervisor, :"missing@127.0.0.1"}
              )
   end
 
@@ -1088,8 +1085,8 @@ defmodule OrbitalDynamics.StudyRunnerTest do
     assert {:ok, result_set} =
              OrbitalDynamics.run_study(study,
                task_supervisors: [
-                 OrbitalDynamics.ScenarioSupervisor,
-                 OrbitalDynamics.ScenarioSupervisor
+                 Orbital.Astro.ScenarioSupervisor,
+                 Orbital.Astro.ScenarioSupervisor
                ],
                task_chunk_size: 2,
                max_concurrency: 2
@@ -1142,8 +1139,8 @@ defmodule OrbitalDynamics.StudyRunnerTest do
     assert {:ok, result_set} =
              OrbitalDynamics.run_study(study,
                task_supervisors: [
-                 OrbitalDynamics.ScenarioSupervisor,
-                 OrbitalDynamics.ScenarioSupervisor
+                 Orbital.Astro.ScenarioSupervisor,
+                 Orbital.Astro.ScenarioSupervisor
                ],
                task_chunk_size: :auto,
                max_concurrency: 1
@@ -1186,8 +1183,8 @@ defmodule OrbitalDynamics.StudyRunnerTest do
     assert {:error, {:node_unavailable, :"missing@127.0.0.1"}} =
              OrbitalDynamics.run_study(study,
                task_supervisors: [
-                 OrbitalDynamics.ScenarioSupervisor,
-                 {OrbitalDynamics.ScenarioSupervisor, :"missing@127.0.0.1"}
+                 Orbital.Astro.ScenarioSupervisor,
+                 {Orbital.Astro.ScenarioSupervisor, :"missing@127.0.0.1"}
                ]
              )
   end

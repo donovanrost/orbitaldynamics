@@ -1,8 +1,8 @@
 defmodule OrbitalDynamics.Communications.ContactAllocation.AllocationSummary do
   @moduledoc false
 
-  alias OrbitalDynamics.Artifact.Encoding
-  alias OrbitalDynamics.ContactDirection
+  alias Orbital.Artifact.Encoding
+  alias Orbital.Foundation.ContactDirection
 
   @summary_schema_contract "contact_allocation_summary.v1"
   @schema_contract "contact_allocation_report.v1"

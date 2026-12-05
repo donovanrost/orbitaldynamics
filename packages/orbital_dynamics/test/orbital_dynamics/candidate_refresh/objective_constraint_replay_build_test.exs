@@ -1,7 +1,11 @@
 defmodule OrbitalDynamics.CandidateRefresh.ObjectiveConstraintReplayBuildTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{CadenceImport, CandidateRefresh, Epoch, ResultSet, Schema}
+  alias OrbitalDynamics.CadenceImport
+  alias OrbitalDynamics.CandidateRefresh
+  alias Orbital.Foundation.Epoch
+  alias Orbital.Studies.ResultSet
+  alias OrbitalDynamics.Schema
 
   test "derives downlink completion objectives from routed source constraint reports" do
     report = %{
@@ -269,7 +273,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ObjectiveConstraintReplayBuildTest do
         }
       ],
       errors: [],
-      assumptions: %{propagator: OrbitalDynamics.Propagators.TwoBody, outputs: [:access_windows]},
+      assumptions: %{propagator: Orbital.Astro.Propagators.TwoBody, outputs: [:access_windows]},
       metadata: %{}
     })
   end

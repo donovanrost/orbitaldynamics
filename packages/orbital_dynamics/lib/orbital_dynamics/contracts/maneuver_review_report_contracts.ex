@@ -1,10 +1,10 @@
 defmodule OrbitalDynamics.Contracts.ManeuverReviewReportContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Artifact.CollectionAggregation, only: [frequency_map: 2]
-  import OrbitalDynamics.Artifact.CollectionValidation, only: [validate_rows: 4]
+  import Orbital.Artifact.CollectionAggregation, only: [frequency_map: 2]
+  import Orbital.Artifact.CollectionValidation, only: [validate_rows: 4]
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation,
+  import Orbital.Artifact.PrimitiveValidation,
     only: [
       error: 2,
       expect_equal: 5,
@@ -21,14 +21,14 @@ defmodule OrbitalDynamics.Contracts.ManeuverReviewReportContracts do
       validate_string_list_items: 4
     ]
 
-  import OrbitalDynamics.Artifact.StableIdValidation,
+  import Orbital.Artifact.StableIdValidation,
     only: [
       reject_duplicate_ids: 3,
       validate_optional_stable_id_list: 4,
       validate_stable_ids: 4
     ]
 
-  alias OrbitalDynamics.Artifact.JsonSafety
+  alias Orbital.Artifact.JsonSafety
 
   def validate(issues, path, report, maneuver_review_report_model_limits)
       when is_list(maneuver_review_report_model_limits) do

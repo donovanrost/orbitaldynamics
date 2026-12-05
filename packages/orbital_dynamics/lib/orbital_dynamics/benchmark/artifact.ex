@@ -98,7 +98,7 @@ defmodule OrbitalDynamics.Benchmark.Artifact do
   end
 
   defp encode_value(value) when is_atom(value),
-    do: OrbitalDynamics.Artifact.Identifier.encode(value)
+    do: Orbital.Artifact.Identifier.encode(value)
 
   defp encode_value(value) when is_tuple(value), do: value |> Tuple.to_list() |> encode_value()
   defp encode_value(value), do: value

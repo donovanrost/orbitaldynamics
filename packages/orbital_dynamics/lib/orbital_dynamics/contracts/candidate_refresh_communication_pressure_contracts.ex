@@ -41,16 +41,16 @@ defmodule OrbitalDynamics.Contracts.CandidateRefreshCommunicationPressureContrac
   alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.ContactAllocation.DirectionRouting.Correlation,
     as: ContactAllocationDirectionCorrelation
 
-  alias OrbitalDynamics.Artifact.StableIdValidation
+  alias Orbital.Artifact.StableIdValidation
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation,
+  import Orbital.Artifact.PrimitiveValidation,
     only: [
       error: 2,
       expect_optional_non_negative_integer: 4,
       validate_non_negative_integer_count_map: 3
     ]
 
-  import OrbitalDynamics.Artifact.StableIdValidation,
+  import Orbital.Artifact.StableIdValidation,
     only: [
       validate_nested_stable_id_array_map: 3,
       validate_stable_id_list: 3

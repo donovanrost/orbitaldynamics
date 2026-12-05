@@ -70,9 +70,9 @@ allocator, prove allocation optimality, validate RF physics or establish deliver
 truth. Rehashed missing-receipt and original-start/deadline mutations are rejected.
 
 ```sh
-MIX_ENV=test mix orbital_dynamics.mission.operations \
+MIX_ENV=test mix orbital.mission.operations \
   --scenario priv/studies/command_delivery_operations.json --output-dir tmp/commands
-MIX_ENV=test mix orbital_dynamics.mission.validate \
+MIX_ENV=test mix orbital.mission.validate \
   --operations-dir tmp/commands --output-dir tmp/commands_check
 ```
 

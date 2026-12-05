@@ -1,9 +1,9 @@
 defmodule OrbitalDynamics.Contracts.SchemaMigrationContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Artifact.CollectionValidation, only: [validate_rows: 4]
+  import Orbital.Artifact.CollectionValidation, only: [validate_rows: 4]
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation,
+  import Orbital.Artifact.PrimitiveValidation,
     only: [
       error: 2,
       expect_equal: 5,
@@ -158,10 +158,10 @@ defmodule OrbitalDynamics.Contracts.SchemaMigrationContracts do
   end
 
   defp migration_row_statuses,
-    do: OrbitalDynamics.ModelValidation.capabilities().schema_migration_row_statuses
+    do: Orbital.Assurance.ModelValidation.capabilities().schema_migration_row_statuses
 
   defp migration_actions,
-    do: OrbitalDynamics.ModelValidation.capabilities().schema_migration_actions
+    do: Orbital.Assurance.ModelValidation.capabilities().schema_migration_actions
 
   defp frequency_map(rows, field) do
     rows

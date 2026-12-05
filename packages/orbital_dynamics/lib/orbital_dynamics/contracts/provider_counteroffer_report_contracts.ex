@@ -1,10 +1,10 @@
 defmodule OrbitalDynamics.Contracts.ProviderCounterofferReportContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Artifact.CollectionAggregation, only: [frequency_map: 2]
-  import OrbitalDynamics.Artifact.CollectionValidation, only: [validate_rows: 4]
+  import Orbital.Artifact.CollectionAggregation, only: [frequency_map: 2]
+  import Orbital.Artifact.CollectionValidation, only: [validate_rows: 4]
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation,
+  import Orbital.Artifact.PrimitiveValidation,
     only: [
       expect_equal: 5,
       expect_field_equals: 6,
@@ -19,7 +19,7 @@ defmodule OrbitalDynamics.Contracts.ProviderCounterofferReportContracts do
       validate_non_negative_integer_count_map: 3
     ]
 
-  import OrbitalDynamics.Artifact.StableIdValidation, only: [validate_stable_ids: 4]
+  import Orbital.Artifact.StableIdValidation, only: [validate_stable_ids: 4]
 
   @report_models [
     "artifact_only_provider_counteroffer_review",

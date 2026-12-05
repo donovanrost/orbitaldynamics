@@ -3,7 +3,15 @@ defmodule OrbitalDynamics.DistributedStudyRunnerTest do
 
   @moduletag :integration
 
-  alias OrbitalDynamics.{CentralBody, Epoch, Frame, Scenario, Spacecraft, StateVector, Study}
+  alias Orbital.{
+    Foundation.CentralBody,
+    Foundation.Epoch,
+    Foundation.Frame,
+    Astro.Scenario,
+    Foundation.Spacecraft,
+    Foundation.StateVector,
+    Studies.Study
+  }
 
   test "can run a study through a remote task supervisor when distribution is available" do
     case start_peer() do
@@ -14,7 +22,7 @@ defmodule OrbitalDynamics.DistributedStudyRunnerTest do
 
           assert {:ok, result_set} =
                    OrbitalDynamics.run_study(study,
-                     task_supervisor: {OrbitalDynamics.ScenarioSupervisor, peer_node},
+                     task_supervisor: {Orbital.Astro.ScenarioSupervisor, peer_node},
                      max_concurrency: 1
                    )
 
@@ -49,8 +57,8 @@ defmodule OrbitalDynamics.DistributedStudyRunnerTest do
           assert {:ok, result_set} =
                    OrbitalDynamics.run_study(study,
                      task_supervisors: [
-                       OrbitalDynamics.ScenarioSupervisor,
-                       {OrbitalDynamics.ScenarioSupervisor, peer_node}
+                       Orbital.Astro.ScenarioSupervisor,
+                       {Orbital.Astro.ScenarioSupervisor, peer_node}
                      ],
                      max_concurrency: 4
                    )
@@ -83,7 +91,7 @@ defmodule OrbitalDynamics.DistributedStudyRunnerTest do
   end
 
   test "sampled mission discovery preserves complete reports across nodes" do
-    alias OrbitalDynamics.MissionAnalysis.ReferenceMission
+    alias Orbital.MissionReference.ReferenceMission
 
     case start_peer() do
       {:ok, peer, peer_node, cleanup} ->

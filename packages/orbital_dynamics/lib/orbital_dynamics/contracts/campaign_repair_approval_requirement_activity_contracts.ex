@@ -7,7 +7,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairApprovalRequirementActivityCon
     RepairActivityIdentity
   }
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation, only: [error: 2]
+  import Orbital.Artifact.PrimitiveValidation, only: [error: 2]
 
   @context_identity_fields ["activity_id", "activity_type"]
 

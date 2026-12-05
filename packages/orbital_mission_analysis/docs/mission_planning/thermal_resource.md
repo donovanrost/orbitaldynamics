@@ -57,9 +57,9 @@ remains explicitly unsupported. It does not import the production resource model
 or certify the declared physical coefficients.
 
 ```sh
-MIX_ENV=test mix orbital_dynamics.mission.operations \
+MIX_ENV=test mix orbital.mission.operations \
   --scenario priv/studies/thermal_cooldown_operations.json --output-dir tmp/thermal
-MIX_ENV=test mix orbital_dynamics.mission.validate \
+MIX_ENV=test mix orbital.mission.validate \
   --operations-dir tmp/thermal --output-dir tmp/thermal_check
 ```
 

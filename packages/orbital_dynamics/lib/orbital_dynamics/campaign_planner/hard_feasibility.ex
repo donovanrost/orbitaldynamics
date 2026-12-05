@@ -5,16 +5,16 @@ defmodule OrbitalDynamics.CampaignPlanner.HardFeasibility do
   Each alternative must be routed by a trusted source-evidence registry to one
   `resource_state_trace.v1` and one `downlink_link_budget.v1`, and both must
   meet their declared thresholds. Implements
-  `OrbitalDynamics.Optimizer.LocalSearch.Feasibility`.
+  `Orbital.Optimization.LocalSearch.Feasibility`.
   """
 
-  @behaviour OrbitalDynamics.Optimizer.LocalSearch.Feasibility
+  @behaviour Orbital.Optimization.LocalSearch.Feasibility
 
-  alias OrbitalDynamics.Artifact.Contract, as: ArtifactContract
+  alias Orbital.Artifact.Contract, as: ArtifactContract
   alias OrbitalDynamics.ResourceStateTrace
   alias OrbitalDynamics.Communications.DownlinkLinkBudget
   alias OrbitalDynamics.CampaignPlanner.SourceEvidenceRegistry
-  alias OrbitalDynamics.Artifact.JsonSafety
+  alias Orbital.Artifact.JsonSafety
 
   @stable_id ~r/^[A-Za-z0-9][A-Za-z0-9._:@-]*$/
   @max_float 1.7976931348623157e308

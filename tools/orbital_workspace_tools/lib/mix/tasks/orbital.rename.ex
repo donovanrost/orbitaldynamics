@@ -16,7 +16,7 @@ defmodule Mix.Tasks.Orbital.Rename do
 
       [
         {"OrbitalDynamics.Events", "Orbital.Events"},
-        {"OrbitalDynamics.EventSearch", "Orbital.Events.Search"}
+        {"Orbital.Events.EventSearch", "Orbital.Events.Search"}
       ]
 
   A mapping renames the module with that exact name and every module beneath it, by whole

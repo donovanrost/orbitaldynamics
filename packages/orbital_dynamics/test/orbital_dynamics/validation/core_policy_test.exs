@@ -1,10 +1,19 @@
 defmodule OrbitalDynamics.Validation.CorePolicyTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.Propagators.{J2, J2Drag, TwoBody, TwoBodyDrag, TwoBodyNxCompiled}
-  alias OrbitalDynamics.ForceModels.AtmosphericDrag
-  alias OrbitalDynamics.{ResultSet, Schema, Validation}
-  alias OrbitalDynamics.StudyResultArtifact
+  alias Orbital.{
+    Astro.Propagators.J2,
+    Astro.Propagators.J2Drag,
+    Astro.Propagators.TwoBody,
+    Astro.Propagators.TwoBodyDrag,
+    PropagatorsNx.TwoBodyNxCompiled
+  }
+
+  alias Orbital.Astro.ForceModels.AtmosphericDrag
+  alias Orbital.Studies.ResultSet
+  alias OrbitalDynamics.Schema
+  alias OrbitalDynamics.Validation
+  alias Orbital.Studies.ResultArtifact, as: StudyResultArtifact
 
   test "fetches validation records by model id and implementation module" do
     assert {:ok, %{"validation_level" => "educational", "model" => "point_mass_two_body"}} =

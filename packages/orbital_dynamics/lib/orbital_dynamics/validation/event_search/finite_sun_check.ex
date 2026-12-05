@@ -1,12 +1,19 @@
 defmodule OrbitalDynamics.Validation.EventSearch.FiniteSunCheck do
   @moduledoc false
-  alias OrbitalDynamics.{CentralBody, Epoch, Frame, StateVector, EventSearch}
-  alias OrbitalDynamics.EventSearch.Source
-  alias OrbitalDynamics.EventDetectors.Occultations
-  alias OrbitalDynamics.SphericalScene
-  alias OrbitalDynamics.Environment.FixedEnvironment
-  alias OrbitalDynamics.Pointing
-  alias OrbitalDynamics.MissionAnalysis.Resource.Generation.SolarArray
+  alias Orbital.{
+    Foundation.CentralBody,
+    Foundation.Epoch,
+    Foundation.Frame,
+    Foundation.StateVector,
+    Events.EventSearch
+  }
+
+  alias Orbital.Events.EventSearch.Source
+  alias Orbital.Events.EventDetectors.Occultations
+  alias Orbital.Astro.SphericalScene
+  alias Orbital.Astro.Environment.FixedEnvironment
+  alias Orbital.Foundation.Pointing
+  alias Orbital.MissionAnalysis.Resource.Generation.SolarArray
   alias OrbitalDynamics.Validation.EventSearch.{Comparison, ReferenceBundle}
 
   @angle_tolerance 1.0e-10

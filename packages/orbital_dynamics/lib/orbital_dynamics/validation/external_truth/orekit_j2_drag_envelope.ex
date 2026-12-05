@@ -4,15 +4,22 @@ defmodule OrbitalDynamics.Validation.ExternalTruth.OrekitJ2DragEnvelope do
 
   Eight independently generated cases exercise six combined-force trajectories
   plus the supported zero-density J2 and zero-J2 drag branches. Every case is
-  evaluated through `OrbitalDynamics.Propagators.J2Drag`; the checked-in
+  evaluated through `Orbital.Astro.Propagators.J2Drag`; the checked-in
   reference states are never produced by the Elixir implementation.
   """
 
-  alias OrbitalDynamics.Environment.ExponentialAtmosphereProvider
-  alias OrbitalDynamics.Propagators.J2Drag
+  alias Orbital.Astro.Environment.ExponentialAtmosphereProvider
+  alias Orbital.Astro.Propagators.J2Drag
   alias OrbitalDynamics.Validation.ExternalTruth.StrictBundle
 
-  alias OrbitalDynamics.{CentralBody, Epoch, Frame, Scenario, Spacecraft, StateVector}
+  alias Orbital.{
+    Foundation.CentralBody,
+    Foundation.Epoch,
+    Foundation.Frame,
+    Astro.Scenario,
+    Foundation.Spacecraft,
+    Foundation.StateVector
+  }
 
   @case_id "external_truth.orekit_13_1_7.earth_j2_drag_bounded_envelope_v1"
   @model_id "earth_j2_drag_bounded_sample_envelope_v1"

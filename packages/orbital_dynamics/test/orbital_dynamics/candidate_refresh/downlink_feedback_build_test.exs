@@ -1,7 +1,10 @@
 defmodule OrbitalDynamics.CandidateRefresh.DownlinkFeedbackBuildTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{CandidateRefresh, Epoch, ResultSet, Schema}
+  alias OrbitalDynamics.CandidateRefresh
+  alias Orbital.Foundation.Epoch
+  alias Orbital.Studies.ResultSet
+  alias OrbitalDynamics.Schema
 
   test "applies station throughput feedback to standalone refreshed downlinks" do
     artifact =
@@ -412,7 +415,7 @@ defmodule OrbitalDynamics.CandidateRefresh.DownlinkFeedbackBuildTest do
         }
       ],
       errors: [],
-      assumptions: %{propagator: OrbitalDynamics.Propagators.TwoBody, outputs: [:access_windows]},
+      assumptions: %{propagator: Orbital.Astro.Propagators.TwoBody, outputs: [:access_windows]},
       metadata: %{}
     })
   end

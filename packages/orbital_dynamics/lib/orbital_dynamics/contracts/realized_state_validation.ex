@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Contracts.RealizedStateValidation do
   @moduledoc false
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation, only: [error: 2, require_fields: 4]
+  import Orbital.Artifact.PrimitiveValidation, only: [error: 2, require_fields: 4]
 
   def validate_activity(issues, path, artifact),
     do: validate(issues, path, artifact, "realized_activity.v1")
@@ -31,7 +31,7 @@ defmodule OrbitalDynamics.Contracts.RealizedStateValidation do
 
   defp required_fields(contract_name) do
     OrbitalDynamics.Contracts.RealizedStateRegistryContracts.contracts()
-    |> OrbitalDynamics.Contracts.Registry.fetch!(contract_name)
+    |> Orbital.Artifact.ContractRegistry.fetch!(contract_name)
     |> Map.fetch!("required_fields")
   end
 end

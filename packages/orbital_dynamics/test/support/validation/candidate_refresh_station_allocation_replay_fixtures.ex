@@ -1,6 +1,9 @@
 defmodule OrbitalDynamics.Validation.CandidateRefreshStationAllocationReplayFixtures do
   alias OrbitalDynamics.Communications.ContactAllocation
-  alias OrbitalDynamics.{CandidateRefresh, Epoch, ResultSet, Validation}
+  alias OrbitalDynamics.CandidateRefresh
+  alias Orbital.Foundation.Epoch
+  alias Orbital.Studies.ResultSet
+  alias OrbitalDynamics.Validation
 
   import OrbitalDynamics.Validation.CandidateRefreshContactReplayFixtures,
     only: [result_set: 1]
@@ -471,7 +474,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshStationAllocationReplayFixt
       ],
       errors: [],
       assumptions: %{
-        propagator: OrbitalDynamics.Propagators.TwoBody,
+        propagator: Orbital.Astro.Propagators.TwoBody,
         outputs: [:access_windows]
       },
       metadata: %{}

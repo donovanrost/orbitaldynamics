@@ -68,16 +68,16 @@ evidence, never the source of truth for loads or balances.
 mix test.fast test/orbital_dynamics/mission_analysis/plan_validation \
   test/orbital_dynamics/mission_analysis/operations --max-cases 8
 
-MIX_ENV=test mix orbital_dynamics.mission.operations \
+MIX_ENV=test mix orbital.mission.operations \
   --scenario priv/studies/motion_checkpoint_operations.json \
   --output-dir tmp/motion_resources
-MIX_ENV=test mix orbital_dynamics.mission.validate \
+MIX_ENV=test mix orbital.mission.validate \
   --operations-dir tmp/motion_resources --output-dir tmp/motion_resources_check
 
-MIX_ENV=test mix orbital_dynamics.mission.operations \
+MIX_ENV=test mix orbital.mission.operations \
   --scenario priv/studies/execution_checkpoint_retry_operations.json \
   --output-dir tmp/constellation_resources
-MIX_ENV=test mix orbital_dynamics.mission.validate \
+MIX_ENV=test mix orbital.mission.validate \
   --operations-dir tmp/constellation_resources \
   --output-dir tmp/constellation_resources_check
 ```

@@ -13,7 +13,7 @@ defmodule Mix.Tasks.Orbital.LayersTest do
     edges = [
       {"lib/orbital_dynamics/frame.ex", "lib/orbital_dynamics/vector3.ex"},
       {"lib/orbital_dynamics/events/catalog.ex", "lib/orbital_dynamics/event_search.ex"},
-      {"lib/mix/tasks/orbital_dynamics.events.demo.ex", "lib/orbital_dynamics/events/catalog.ex"}
+      {"lib/mix/tasks/orbital.events.demo.ex", "lib/orbital_dynamics/events/catalog.ex"}
     ]
 
     assert Layers.violations(@layers, edges) == []

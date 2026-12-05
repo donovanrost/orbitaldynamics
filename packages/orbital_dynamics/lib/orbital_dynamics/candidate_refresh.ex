@@ -17,7 +17,7 @@ defmodule OrbitalDynamics.CandidateRefresh do
     SourceReportSummary
   }
 
-  alias OrbitalDynamics.ResultSet
+  alias Orbital.Studies.ResultSet
 
   @doc """
   Declares the candidate-refresh artifact model and known limits.

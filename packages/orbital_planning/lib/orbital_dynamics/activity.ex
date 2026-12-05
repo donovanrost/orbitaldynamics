@@ -9,10 +9,10 @@ defmodule OrbitalDynamics.Activity do
   planners can reason about operator boundaries without owning execution.
   """
 
-  alias OrbitalDynamics.Artifact.Encoding
-  alias OrbitalDynamics.ContactDirection
+  alias Orbital.Artifact.Encoding
+  alias Orbital.Foundation.ContactDirection
 
-  alias OrbitalDynamics.{Frame, Vector3}
+  alias Orbital.Foundation.{Frame, Vector3}
 
   alias OrbitalDynamics.Activity.{
     CollectionInput,

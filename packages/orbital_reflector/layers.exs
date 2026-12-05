@@ -5,9 +5,7 @@
   {:reflector,
    [
      paths: [
-       "orbital_dynamics/mission_analysis/models/illumination",
-       "orbital_dynamics/mission_analysis/path/beam_intervals",
-       "orbital_dynamics/mission_analysis/path/checks/reflected_beam"
+       "orbital/reflector"
      ]
    ]}
 ]

@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CandidateRefresh.Capabilities do
   @moduledoc false
 
-  alias OrbitalDynamics.ContactDirection
+  alias Orbital.Foundation.ContactDirection
 
   alias OrbitalDynamics.CandidateRefresh.CandidateActivityFields
   alias OrbitalDynamics.CandidateRefresh.CandidateDiffReport

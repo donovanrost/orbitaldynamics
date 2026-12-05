@@ -14,18 +14,18 @@ service tokens provide an independent check that completed work is not charged
 twice and that balances cannot be reset.
 
 ```sh
-MIX_ENV=test mix orbital_dynamics.mission.revision baseline \
+MIX_ENV=test mix orbital.mission.revision baseline \
   --study priv/studies/rolling_state_planning.json --output-dir tmp/rolling_state_baseline
 
-MIX_ENV=test mix orbital_dynamics.mission.revision advance \
+MIX_ENV=test mix orbital.mission.revision advance \
   --baseline tmp/rolling_state_baseline/baseline_snapshot.json \
   --update priv/studies/rolling_state_predicted.json --output-dir tmp/rolling_state_predicted
 
-MIX_ENV=test mix orbital_dynamics.mission.revision advance \
+MIX_ENV=test mix orbital.mission.revision advance \
   --baseline tmp/rolling_state_baseline/baseline_snapshot.json \
   --update priv/studies/rolling_state_low_battery.json --output-dir tmp/rolling_state_low_battery
 
-MIX_ENV=test mix orbital_dynamics.mission.revision advance \
+MIX_ENV=test mix orbital.mission.revision advance \
   --baseline tmp/rolling_state_baseline/baseline_snapshot.json \
   --update priv/studies/rolling_state_commitment_conflict.json --output-dir tmp/rolling_state_conflict
 ```
@@ -38,7 +38,7 @@ regenerating the update and reviewing its declarations.
 For a new synthetic update, without rerunning planning:
 
 ```sh
-MIX_ENV=test mix orbital_dynamics.mission.predict_state \
+MIX_ENV=test mix orbital.mission.predict_state \
   --baseline tmp/rolling_state_baseline/baseline_snapshot.json \
   --at 820497680.5 --output-dir tmp/rolling_state_prediction
 ```

@@ -1,7 +1,10 @@
 defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationPolicyBuildTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{CandidateRefresh, Epoch, ResultSet, Schema}
+  alias OrbitalDynamics.CandidateRefresh
+  alias Orbital.Foundation.Epoch
+  alias Orbital.Studies.ResultSet
+  alias OrbitalDynamics.Schema
 
   test "resource-suppressed contacts do not defer eligible contact allocations" do
     artifact =
@@ -240,7 +243,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationPolicyBuildTest do
         }
       ],
       errors: [],
-      assumptions: %{propagator: OrbitalDynamics.Propagators.TwoBody, outputs: [:access_windows]},
+      assumptions: %{propagator: Orbital.Astro.Propagators.TwoBody, outputs: [:access_windows]},
       metadata: %{}
     })
   end
@@ -286,7 +289,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationPolicyBuildTest do
         }
       ],
       errors: [],
-      assumptions: %{propagator: OrbitalDynamics.Propagators.TwoBody, outputs: [:access_windows]},
+      assumptions: %{propagator: Orbital.Astro.Propagators.TwoBody, outputs: [:access_windows]},
       metadata: %{}
     })
   end

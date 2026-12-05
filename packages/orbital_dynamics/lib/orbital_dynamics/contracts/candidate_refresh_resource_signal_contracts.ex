@@ -1,10 +1,10 @@
 defmodule OrbitalDynamics.Contracts.CandidateRefreshResourceSignalContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation,
+  import Orbital.Artifact.PrimitiveValidation,
     only: [validate_non_negative_integer_count_map: 3]
 
-  import OrbitalDynamics.Artifact.StableIdValidation,
+  import Orbital.Artifact.StableIdValidation,
     only: [validate_stable_id_list: 3]
 
   def validate_link_capacity(issues, path, summary) do

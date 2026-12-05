@@ -1,7 +1,10 @@
 defmodule OrbitalDynamics.CandidateRefresh.StationCalendarBuildFilterTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{CandidateRefresh, Epoch, ResultSet, Schema}
+  alias OrbitalDynamics.CandidateRefresh
+  alias Orbital.Foundation.Epoch
+  alias Orbital.Studies.ResultSet
+  alias OrbitalDynamics.Schema
 
   test "uses mission-state station calendar intervals for branch-local contact filtering" do
     refresh =
@@ -403,7 +406,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarBuildFilterTest do
         }
       ],
       errors: [],
-      assumptions: %{propagator: OrbitalDynamics.Propagators.TwoBody, outputs: [:access_windows]},
+      assumptions: %{propagator: Orbital.Astro.Propagators.TwoBody, outputs: [:access_windows]},
       metadata: %{}
     })
   end

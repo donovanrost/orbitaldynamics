@@ -5,14 +5,14 @@
   {:analysis,
    [
      paths: [
-       "orbital",
-       "orbital_dynamics/event_detector",
-       "orbital_dynamics/event_detectors",
-       "orbital_dynamics/event_search",
-       "orbital_dynamics/event_timing",
-       "orbital_dynamics/events"
+       "orbital/events"
      ]
    ]},
   # The event demo mix task.
-  {:tasks, [paths: ["mix"]]}
+  {:tasks,
+   [
+     paths: [
+       "mix"
+     ]
+   ]}
 ]

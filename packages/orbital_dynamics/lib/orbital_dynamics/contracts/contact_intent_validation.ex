@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Contracts.ContactIntentValidation do
   @moduledoc false
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation, only: [error: 2, require_fields: 4]
+  import Orbital.Artifact.PrimitiveValidation, only: [error: 2, require_fields: 4]
 
   def validate_intent(issues, path, artifact),
     do: validate(issues, path, artifact, "contact_intent.v1")
@@ -36,7 +36,7 @@ defmodule OrbitalDynamics.Contracts.ContactIntentValidation do
 
   defp required_fields(contract_name) do
     OrbitalDynamics.Contracts.ContactIntentRegistryContracts.contracts()
-    |> OrbitalDynamics.Contracts.Registry.fetch!(contract_name)
+    |> Orbital.Artifact.ContractRegistry.fetch!(contract_name)
     |> Map.fetch!("required_fields")
   end
 end

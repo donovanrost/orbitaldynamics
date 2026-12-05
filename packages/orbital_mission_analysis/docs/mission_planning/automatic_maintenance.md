@@ -9,10 +9,10 @@ still needs a model, pointing, mode, duration, resource costs and allowed window
 ## Run the reference mission
 
 ```sh
-MIX_ENV=test mix orbital_dynamics.mission.operations \
+MIX_ENV=test mix orbital.mission.operations \
   --scenario priv/studies/automatic_wheel_maintenance_operations.json \
   --output-dir tmp/automatic_maintenance
-MIX_ENV=test mix orbital_dynamics.mission.explain \
+MIX_ENV=test mix orbital.mission.explain \
   --snapshot tmp/automatic_maintenance/baseline_snapshot.json \
   --request service --output-dir tmp/automatic_maintenance_explanation
 ```
@@ -108,7 +108,7 @@ Per-trial subsystem limits continue to apply. State revisions inherit the budget
 and may explicitly replace it in their scheduling controls.
 
 Run the small-constellation accounting benchmark with
-`MIX_ENV=test mix orbital_dynamics.mission.maintenance_benchmark --output-dir tmp/maintenance_work`.
+`MIX_ENV=test mix orbital.mission.maintenance_benchmark --output-dir tmp/maintenance_work`.
 It compares one/two spacecraft with uncapped and 1000-callback runs; raw timing is
 an observation, not a latency guarantee. Recorded results are in
 [maintenance_work_observation.json](maintenance_work_observation.json).

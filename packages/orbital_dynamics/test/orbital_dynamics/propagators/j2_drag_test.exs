@@ -2,7 +2,7 @@ defmodule OrbitalDynamics.Propagators.J2DragTest do
   use ExUnit.Case, async: true
 
   defmodule CountingAtmosphereProvider do
-    @behaviour OrbitalDynamics.Environment.Provider
+    @behaviour Orbital.Astro.Environment.Provider
     @impl true
     def id, do: "test.j2_drag.1"
 
@@ -54,7 +54,7 @@ defmodule OrbitalDynamics.Propagators.J2DragTest do
   end
 
   defmodule FiniteCoverageAtmosphereProvider do
-    @behaviour OrbitalDynamics.Environment.Provider
+    @behaviour Orbital.Astro.Environment.Provider
     @impl true
     def id, do: "test.j2_drag.2"
 
@@ -93,7 +93,7 @@ defmodule OrbitalDynamics.Propagators.J2DragTest do
   end
 
   defmodule MalformedDensityProvider do
-    @behaviour OrbitalDynamics.Environment.Provider
+    @behaviour Orbital.Astro.Environment.Provider
     @impl true
     def id, do: "test.j2_drag.3"
 
@@ -132,7 +132,7 @@ defmodule OrbitalDynamics.Propagators.J2DragTest do
   end
 
   defmodule ExtremeDensityProvider do
-    @behaviour OrbitalDynamics.Environment.Provider
+    @behaviour Orbital.Astro.Environment.Provider
     @impl true
     def id, do: "test.j2_drag.4"
 
@@ -175,7 +175,7 @@ defmodule OrbitalDynamics.Propagators.J2DragTest do
   end
 
   defmodule RejectedPolicyAtmosphereProvider do
-    @behaviour OrbitalDynamics.Environment.Provider
+    @behaviour Orbital.Astro.Environment.Provider
     @impl true
     def id, do: "test.j2_drag.5"
 
@@ -220,22 +220,19 @@ defmodule OrbitalDynamics.Propagators.J2DragTest do
     end
   end
 
-  alias OrbitalDynamics.Environment.{
-    ConstantEarthRotationProvider,
-    ExponentialAtmosphereProvider
-  }
+  alias Orbital.Astro.Environment.{ConstantEarthRotationProvider, ExponentialAtmosphereProvider}
 
-  alias OrbitalDynamics.Maneuver.ImpulsiveBurn
-  alias OrbitalDynamics.Propagators.{J2, J2Drag, TwoBody, TwoBodyDrag}
+  alias Orbital.Foundation.Maneuver.ImpulsiveBurn
+  alias Orbital.Astro.Propagators.{J2, J2Drag, TwoBody, TwoBodyDrag}
 
-  alias OrbitalDynamics.{
-    CentralBody,
-    Epoch,
-    Frame,
-    Scenario,
-    Spacecraft,
-    StateVector,
-    Vector3
+  alias Orbital.{
+    Foundation.CentralBody,
+    Foundation.Epoch,
+    Foundation.Frame,
+    Astro.Scenario,
+    Foundation.Spacecraft,
+    Foundation.StateVector,
+    Foundation.Vector3
   }
 
   test "declares the bounded opt-in scalar combined-force capability" do

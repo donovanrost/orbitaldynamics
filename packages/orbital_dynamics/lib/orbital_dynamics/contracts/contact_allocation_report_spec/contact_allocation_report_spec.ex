@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Contracts.ContactAllocationReportSpec do
   @moduledoc false
 
-  use OrbitalDynamics.Artifact.Spec,
+  use Orbital.Artifact.Spec,
     contract: "contact_allocation_report.v1",
     family: "contact_allocation_report",
     version: 1,

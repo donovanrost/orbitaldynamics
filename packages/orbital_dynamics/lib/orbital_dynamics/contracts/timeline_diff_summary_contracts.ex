@@ -3,9 +3,9 @@ defmodule OrbitalDynamics.Contracts.TimelineDiffSummaryContracts do
 
   alias OrbitalDynamics.Contracts.TimelineDiffRowContracts
 
-  import OrbitalDynamics.Artifact.CollectionValidation, only: [validate_rows: 4]
+  import Orbital.Artifact.CollectionValidation, only: [validate_rows: 4]
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation,
+  import Orbital.Artifact.PrimitiveValidation,
     only: [
       expect_equal: 5,
       expect_field_equals: 6,
@@ -17,7 +17,7 @@ defmodule OrbitalDynamics.Contracts.TimelineDiffSummaryContracts do
       validate_string_list_items: 4
     ]
 
-  import OrbitalDynamics.Artifact.StableIdValidation,
+  import Orbital.Artifact.StableIdValidation,
     only: [validate_optional_stable_id_list: 4, validate_stable_id_array_map: 3]
 
   def validate(issues, path, summary, timeline_report_model_limits)

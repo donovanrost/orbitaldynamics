@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Contracts.ValidationPolicyRegistryContracts do
   @moduledoc false
 
-  @behaviour OrbitalDynamics.Artifact.Contract
+  @behaviour Orbital.Artifact.Contract
 
   alias OrbitalDynamics.Contracts.CapabilityCatalogValidation
   alias OrbitalDynamics.Contracts.ValidationPolicyValidation

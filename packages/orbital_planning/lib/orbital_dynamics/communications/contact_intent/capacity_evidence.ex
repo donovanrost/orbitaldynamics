@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Communications.ContactIntent.CapacityEvidence do
   @moduledoc false
 
-  alias OrbitalDynamics.Artifact.Encoding
+  alias Orbital.Artifact.Encoding
 
   @station_capacity_fraction_paths [
     ["availability"],

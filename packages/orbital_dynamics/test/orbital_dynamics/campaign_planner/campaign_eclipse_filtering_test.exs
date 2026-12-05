@@ -1,15 +1,13 @@
 defmodule OrbitalDynamics.CampaignPlanner.CampaignEclipseFilteringTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{
-    CadenceImport,
-    CampaignPlanner,
-    Epoch,
-    OperatorReview,
-    ResultSet,
-    Schema,
-    Timeline
-  }
+  alias OrbitalDynamics.CadenceImport
+  alias OrbitalDynamics.CampaignPlanner
+  alias Orbital.Foundation.Epoch
+  alias OrbitalDynamics.OperatorReview
+  alias Orbital.Studies.ResultSet
+  alias OrbitalDynamics.Schema
+  alias OrbitalDynamics.Timeline
 
   test "eclipse filtering only compares windows within the candidate scenario" do
     result_set =

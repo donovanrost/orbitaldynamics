@@ -20,7 +20,7 @@ defmodule OrbitalEvents.MixProject do
   def application do
     [
       extra_applications: [:logger],
-      env: [model_validation_providers: [OrbitalDynamics.Events.ValidationRecords]]
+      env: [model_validation_providers: [Orbital.Events.ValidationRecords]]
     ]
   end
 

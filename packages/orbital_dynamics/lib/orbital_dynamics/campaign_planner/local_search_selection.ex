@@ -2,11 +2,11 @@ defmodule OrbitalDynamics.CampaignPlanner.LocalSearchSelection do
   @moduledoc false
 
   alias OrbitalDynamics.CampaignPlanner.{BuildArtifact, BuildOrchestration}
-  alias OrbitalDynamics.Artifact.JsonSafety
-  alias OrbitalDynamics.Search.Local
-  alias OrbitalDynamics.ResultSet
+  alias Orbital.Artifact.JsonSafety
+  alias Orbital.Optimization.Search.Local
+  alias Orbital.Studies.ResultSet
   alias OrbitalDynamics.CampaignPlanner.HardFeasibility
-  alias OrbitalDynamics.Optimizer.LocalSearch
+  alias Orbital.Optimization.LocalSearch
 
   @selection_contract "v1_outer_local_search_inner_greedy"
   @objective "maximize first ranked timeline aggregate score"

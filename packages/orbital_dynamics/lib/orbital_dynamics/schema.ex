@@ -131,7 +131,7 @@ defmodule OrbitalDynamics.Schema do
   @schema_migration_report "schema_migration_report.v1"
 
   @json_schema_draft "https://json-schema.org/draft/2020-12/schema"
-  @stable_id_pattern OrbitalDynamics.Artifact.StableIdValidation.pattern()
+  @stable_id_pattern Orbital.Artifact.StableIdValidation.pattern()
   @sha256_pattern "^[0-9a-f]{64}$"
   @field_type_hints OrbitalDynamics.Schema.FieldTypeHints.all()
 
@@ -140,16 +140,14 @@ defmodule OrbitalDynamics.Schema do
   """
   def contracts,
     do:
-      OrbitalDynamics.Contracts.Registry.all(
-        OrbitalDynamics.Contracts.RegistryCatalog.contracts()
-      )
+      Orbital.Artifact.ContractRegistry.all(OrbitalDynamics.Contracts.RegistryCatalog.contracts())
 
   @doc """
   Returns public capability metadata for the executable artifact registry.
   """
   def capabilities do
-    OrbitalDynamics.Contracts.RegistryCapability.build(
-      OrbitalDynamics.Contracts.Registry.all(
+    Orbital.Artifact.ContractRegistryCapability.build(
+      Orbital.Artifact.ContractRegistry.all(
         OrbitalDynamics.Contracts.RegistryCatalog.contracts()
       ),
       json_schema_draft: @json_schema_draft,
@@ -171,14 +169,14 @@ defmodule OrbitalDynamics.Schema do
   contract compatibility is evaluated against required fields, their coarse
   exported types, and schema contract/version identifiers.
   """
-  def compatibility_policy, do: OrbitalDynamics.Artifact.ExportPolicy.compatibility_policy()
+  def compatibility_policy, do: Orbital.Artifact.ExportPolicy.compatibility_policy()
 
   @doc """
   Returns the stable identity policy for public artifact IDs.
   """
   def identity_policy,
     do:
-      OrbitalDynamics.Artifact.ExportPolicy.identity_policy(
+      Orbital.Artifact.ExportPolicy.identity_policy(
         @stable_id_pattern,
         OrbitalDynamics.Schema.IdentityScopes.all()
       )
@@ -188,7 +186,7 @@ defmodule OrbitalDynamics.Schema do
   """
   def contract(name) when is_binary(name),
     do:
-      OrbitalDynamics.Contracts.Registry.fetch(
+      Orbital.Artifact.ContractRegistry.fetch(
         OrbitalDynamics.Contracts.RegistryCatalog.contracts(),
         name
       )
@@ -221,8 +219,8 @@ defmodule OrbitalDynamics.Schema do
   Exports all executable contracts as a deterministic registry bundle.
   """
   def json_schema_bundle do
-    OrbitalDynamics.Schema.JsonExport.bundle(
-      OrbitalDynamics.Contracts.Registry.all(
+    Orbital.Artifact.JsonExport.bundle(
+      Orbital.Artifact.ContractRegistry.all(
         OrbitalDynamics.Contracts.RegistryCatalog.contracts()
       ),
       [
@@ -242,22 +240,22 @@ defmodule OrbitalDynamics.Schema do
   Writes one exported JSON Schema document to disk.
   """
   def write_json_schema!(name, path) when is_binary(name) and is_binary(path) do
-    OrbitalDynamics.Schema.JsonExport.write_schema!(name, path, &json_schema/1)
+    Orbital.Artifact.JsonExport.write_schema!(name, path, &json_schema/1)
   end
 
   @doc """
   Writes the exported JSON Schema registry bundle to disk.
   """
   def write_json_schema_bundle!(path) when is_binary(path) do
-    OrbitalDynamics.Schema.JsonExport.write_bundle!(json_schema_bundle(), path)
+    Orbital.Artifact.JsonExport.write_bundle!(json_schema_bundle(), path)
   end
 
   @doc """
   Writes every exported contract schema to a directory.
   """
   def write_json_schema_files!(directory) when is_binary(directory) do
-    OrbitalDynamics.Schema.JsonExport.write_files!(
-      OrbitalDynamics.Contracts.Registry.all(
+    Orbital.Artifact.JsonExport.write_files!(
+      Orbital.Artifact.ContractRegistry.all(
         OrbitalDynamics.Contracts.RegistryCatalog.contracts()
       ),
       directory,
@@ -269,7 +267,7 @@ defmodule OrbitalDynamics.Schema do
   Declares the model limits for schema validation reports.
   """
   def schema_validation_model_limits,
-    do: OrbitalDynamics.Contracts.RegistryCapability.model_limits()
+    do: Orbital.Artifact.ContractRegistryCapability.model_limits()
 
   @doc """
   Validates an artifact map against the inferred or requested contract.
@@ -301,14 +299,14 @@ defmodule OrbitalDynamics.Schema do
   nested campaign artifact is validated by default.
   """
   def lint_file(path, opts \\ []) when is_binary(path) do
-    OrbitalDynamics.Schema.FileLint.lint_file(path, opts, &validate_artifact/2)
+    Orbital.Artifact.FileLint.lint_file(path, opts, &validate_artifact/2)
   end
 
   @doc """
   Validates a JSON artifact file and returns `schema_validation_report.v1`.
   """
   def lint_file_report(path, opts \\ []) when is_binary(path) do
-    OrbitalDynamics.Schema.FileLint.lint_file_report(path, opts, &validation_report/2)
+    Orbital.Artifact.FileLint.lint_file_report(path, opts, &validation_report/2)
   end
 
   defp json_schema_document(name, contract) do
@@ -346,7 +344,7 @@ defmodule OrbitalDynamics.Schema do
 
   defp registry_contract!(name),
     do:
-      OrbitalDynamics.Contracts.Registry.fetch!(
+      Orbital.Artifact.ContractRegistry.fetch!(
         OrbitalDynamics.Contracts.RegistryCatalog.contracts(),
         name
       )

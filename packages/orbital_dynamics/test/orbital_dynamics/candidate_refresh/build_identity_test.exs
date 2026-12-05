@@ -1,7 +1,10 @@
 defmodule OrbitalDynamics.CandidateRefresh.BuildIdentityTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{CandidateRefresh, Epoch, ResultSet, Schema}
+  alias OrbitalDynamics.CandidateRefresh
+  alias Orbital.Foundation.Epoch
+  alias Orbital.Studies.ResultSet
+  alias OrbitalDynamics.Schema
 
   test "generated candidate and source-window IDs are stable across event ordering" do
     refresh =
@@ -399,7 +402,7 @@ defmodule OrbitalDynamics.CandidateRefresh.BuildIdentityTest do
         }
       ],
       errors: [],
-      assumptions: %{propagator: OrbitalDynamics.Propagators.TwoBody, outputs: [:access_windows]},
+      assumptions: %{propagator: Orbital.Astro.Propagators.TwoBody, outputs: [:access_windows]},
       metadata: %{}
     })
   end
@@ -480,7 +483,7 @@ defmodule OrbitalDynamics.CandidateRefresh.BuildIdentityTest do
       trajectory_results: [],
       event_results: order_events(event_results, order),
       errors: [],
-      assumptions: %{propagator: OrbitalDynamics.Propagators.TwoBody, outputs: [:access_windows]},
+      assumptions: %{propagator: Orbital.Astro.Propagators.TwoBody, outputs: [:access_windows]},
       metadata: %{}
     })
   end

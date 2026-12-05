@@ -1,12 +1,10 @@
 defmodule OrbitalDynamics.CampaignPlannerTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{
-    CampaignPlanner,
-    Epoch,
-    ResultSet,
-    Schema
-  }
+  alias OrbitalDynamics.CampaignPlanner
+  alias Orbital.Foundation.Epoch
+  alias Orbital.Studies.ResultSet
+  alias OrbitalDynamics.Schema
 
   test "campaign generated IDs and ordering are stable across event result permutations" do
     event_results = [

@@ -10,7 +10,7 @@ convergence proof, physical uncertainty bound or operational approval.
 ## Run and inspect
 
 ```sh
-mix orbital_dynamics.mission.resolution --study priv/studies/illumination_resolution.json --output-dir tmp/illumination_resolution
+mix orbital.mission.resolution --study priv/studies/illumination_resolution.json --output-dir tmp/illumination_resolution
 mix test test/orbital_dynamics/mission_analysis
 ```
 

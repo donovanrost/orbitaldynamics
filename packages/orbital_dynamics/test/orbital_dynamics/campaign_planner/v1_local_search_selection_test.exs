@@ -8,7 +8,7 @@ defmodule OrbitalDynamics.CampaignPlanner.V1LocalSearchSelectionTest do
   alias OrbitalDynamics.CampaignPlanner.LocalSearchSupport, as: Support
   alias OrbitalDynamics.CampaignPlanner.SourceEvidenceRegistry
   alias OrbitalDynamics.Schema
-  alias OrbitalDynamics.Artifact.JsonSafety
+  alias Orbital.Artifact.JsonSafety
 
   test "selects the exact feasible V1 plan and excludes the higher-scoring infeasible plan" do
     plan = build()

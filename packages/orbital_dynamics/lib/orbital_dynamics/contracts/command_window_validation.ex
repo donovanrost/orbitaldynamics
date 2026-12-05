@@ -7,7 +7,7 @@ defmodule OrbitalDynamics.Contracts.CommandWindowValidation do
     CommandWindowReportContracts
   }
 
-  alias OrbitalDynamics.Artifact.PrimitiveValidation
+  alias Orbital.Artifact.PrimitiveValidation
 
   @command_window_report "command_window_report.v1"
 

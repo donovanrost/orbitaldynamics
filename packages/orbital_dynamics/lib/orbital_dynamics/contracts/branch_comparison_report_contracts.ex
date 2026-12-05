@@ -1,10 +1,10 @@
 defmodule OrbitalDynamics.Contracts.BranchComparisonReportContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Artifact.CollectionValidation,
+  import Orbital.Artifact.CollectionValidation,
     only: [expect_list_count_equals: 5, validate_numeric_map: 3, validate_rows: 4]
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation,
+  import Orbital.Artifact.PrimitiveValidation,
     only: [
       error: 2,
       expect_equal: 5,
@@ -25,7 +25,7 @@ defmodule OrbitalDynamics.Contracts.BranchComparisonReportContracts do
       validate_string_list_items: 4
     ]
 
-  import OrbitalDynamics.Artifact.StableIdValidation,
+  import Orbital.Artifact.StableIdValidation,
     only: [
       validate_optional_stable_id_list: 4,
       validate_optional_stable_ids: 4,
@@ -94,7 +94,7 @@ defmodule OrbitalDynamics.Contracts.BranchComparisonReportContracts do
 
   def validate(issues, path, report) do
     {issues, report} =
-      OrbitalDynamics.Artifact.CollectionValidation.sanitize_list_field(
+      Orbital.Artifact.CollectionValidation.sanitize_list_field(
         issues,
         path,
         report,

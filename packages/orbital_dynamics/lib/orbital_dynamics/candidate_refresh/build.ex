@@ -33,7 +33,7 @@ defmodule OrbitalDynamics.CandidateRefresh.Build do
   alias OrbitalDynamics.CandidateRefresh.OperationalFeedback.Provenance,
     as: OperationalFeedbackProvenance
 
-  alias OrbitalDynamics.ResultSet
+  alias Orbital.Studies.ResultSet
 
   @schema_version 1
 
@@ -200,7 +200,8 @@ defmodule OrbitalDynamics.CandidateRefresh.Build do
       "freshness_report" => freshness_report,
       "invalidated_candidates" => invalidated_candidates,
       "contact_allocation_report" => contact_allocation_report,
-      "validation_records" => OrbitalDynamics.ModelValidation.records_for_result_set(result_set),
+      "validation_records" =>
+        Orbital.Assurance.ModelValidation.records_for_result_set(result_set),
       "warnings" =>
         BuildWarnings.build(%{
           refresh: refresh,

@@ -52,9 +52,9 @@ Coverage propagation/checkpoint work happens during input preparation and is
 bounded by its own sampling limit, outside scheduling callback work counters.
 
 ```sh
-MIX_ENV=test mix orbital_dynamics.mission.operations \
+MIX_ENV=test mix orbital.mission.operations \
   --scenario priv/studies/horizon_extension_operations.json --output-dir tmp/extended
-MIX_ENV=test mix orbital_dynamics.mission.validate \
+MIX_ENV=test mix orbital.mission.validate \
   --operations-dir tmp/extended --output-dir tmp/extended_check
 ```
 

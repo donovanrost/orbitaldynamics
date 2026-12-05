@@ -23,9 +23,9 @@ Run each command in a separate VM, without concurrent tests or other benchmarks,
 using a fresh output directory:
 
 ```sh
-MIX_ENV=test mix orbital_dynamics.mission.scaling --sizes 6,25,50,100 --full-diagnostics --output-dir tmp/scaling_baseline
-MIX_ENV=test mix orbital_dynamics.mission.scaling --sizes 100 --full-diagnostics --profile --output-dir tmp/scaling_profile
-MIX_ENV=test mix orbital_dynamics.mission.scaling --sizes 100 --requests 25 --memory-mb 6000 --full-diagnostics --profile --output-dir tmp/scaling_demand
+MIX_ENV=test mix orbital.mission.scaling --sizes 6,25,50,100 --full-diagnostics --output-dir tmp/scaling_baseline
+MIX_ENV=test mix orbital.mission.scaling --sizes 100 --full-diagnostics --profile --output-dir tmp/scaling_profile
+MIX_ENV=test mix orbital.mission.scaling --sizes 100 --requests 25 --memory-mb 6000 --full-diagnostics --profile --output-dir tmp/scaling_demand
 ```
 
 Defaults are nine requests, 900 seconds runtime and 6,000 MB sampled VM memory

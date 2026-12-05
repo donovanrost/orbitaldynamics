@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.ActivityTemplateCatalog do
   @moduledoc false
 
-  alias OrbitalDynamics.Artifact.Contract, as: ArtifactContract
+  alias Orbital.Artifact.Contract, as: ArtifactContract
   alias OrbitalDynamics.{Timeline}
 
   @activity_template_schema_contract "activity_template.v1"

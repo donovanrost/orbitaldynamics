@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Contracts.CampaignStrategyObjectiveTradeoffContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation, only: [error: 2]
+  import Orbital.Artifact.PrimitiveValidation, only: [error: 2]
 
   alias OrbitalDynamics.CampaignPlanner.{
     ActivityIdentity,

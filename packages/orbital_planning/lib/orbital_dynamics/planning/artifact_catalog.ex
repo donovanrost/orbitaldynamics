@@ -3,10 +3,10 @@ defmodule OrbitalDynamics.Planning.ArtifactCatalog do
   Artifact catalogue of orbital_planning: the contract modules this package owns.
 
   Registered under `:artifact_catalogs` in the package's `mix.exs`; see
-  `OrbitalDynamics.Artifact.Catalog`.
+  `Orbital.Artifact.Catalog`.
   """
 
-  @behaviour OrbitalDynamics.Artifact.Catalog
+  @behaviour Orbital.Artifact.Catalog
 
   @impl true
   def contract_modules do

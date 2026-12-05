@@ -6,9 +6,9 @@ defmodule OrbitalDynamics.Contracts.OperationalQualityGateSummaryContracts do
 
   alias OrbitalDynamics.OperationalReadiness.SummaryLineage
 
-  import OrbitalDynamics.Artifact.CollectionValidation, only: [validate_rows: 4]
+  import Orbital.Artifact.CollectionValidation, only: [validate_rows: 4]
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation,
+  import Orbital.Artifact.PrimitiveValidation,
     only: [
       expect_equal: 5,
       expect_field_equals: 6,
@@ -20,7 +20,7 @@ defmodule OrbitalDynamics.Contracts.OperationalQualityGateSummaryContracts do
       validate_string_list_items: 4
     ]
 
-  import OrbitalDynamics.Artifact.StableIdValidation,
+  import Orbital.Artifact.StableIdValidation,
     only: [
       validate_stable_id_array_map: 3,
       validate_stable_id_list: 3,

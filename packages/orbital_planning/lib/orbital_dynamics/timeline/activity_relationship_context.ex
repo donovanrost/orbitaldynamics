@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Timeline.ActivityRelationshipContext do
   @moduledoc false
 
-  alias OrbitalDynamics.Artifact.Encoding
+  alias Orbital.Artifact.Encoding
 
   def build(activity, stable_id_validation) do
     %{

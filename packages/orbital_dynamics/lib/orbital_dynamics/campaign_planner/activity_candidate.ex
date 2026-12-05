@@ -9,7 +9,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ActivityCandidate do
   }
 
   alias OrbitalDynamics.AccessEventResultAdmission
-  alias OrbitalDynamics.EventDetectors.Eclipses
+  alias Orbital.Events.EventDetectors.Eclipses
 
   @event_timing_keys [
     :interpolation,

@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Contracts.SuppressedCandidateContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation,
+  import Orbital.Artifact.PrimitiveValidation,
     only: [
       error: 2,
       expect_field_at_least: 5,
@@ -15,7 +15,7 @@ defmodule OrbitalDynamics.Contracts.SuppressedCandidateContracts do
       validate_string_list_items: 4
     ]
 
-  import OrbitalDynamics.Artifact.StableIdValidation, only: [validate_stable_ids: 4]
+  import Orbital.Artifact.StableIdValidation, only: [validate_stable_ids: 4]
 
   @stable_id_fields [
     "id",
@@ -114,6 +114,6 @@ defmodule OrbitalDynamics.Contracts.SuppressedCandidateContracts do
     do: expect_field_equals(issues, path, candidate, field, expected, "must equal #{expected}")
 
   defp list_count(map, field) do
-    OrbitalDynamics.Artifact.CollectionAggregation.list_count(map, field)
+    Orbital.Artifact.CollectionAggregation.list_count(map, field)
   end
 end

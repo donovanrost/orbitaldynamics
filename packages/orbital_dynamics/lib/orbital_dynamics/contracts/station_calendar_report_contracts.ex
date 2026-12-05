@@ -1,13 +1,13 @@
 defmodule OrbitalDynamics.Contracts.StationCalendarReportContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Artifact.CollectionAggregation,
+  import Orbital.Artifact.CollectionAggregation,
     only: [frequency_map: 2, list_count: 2, row_ids_by_field: 3]
 
-  import OrbitalDynamics.Artifact.CollectionValidation,
+  import Orbital.Artifact.CollectionValidation,
     only: [validate_optional_rows: 4, validate_rows: 4]
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation,
+  import Orbital.Artifact.PrimitiveValidation,
     only: [
       error: 2,
       expect_equal: 5,
@@ -31,7 +31,7 @@ defmodule OrbitalDynamics.Contracts.StationCalendarReportContracts do
       validate_string_list_items: 4
     ]
 
-  import OrbitalDynamics.Artifact.StableIdValidation,
+  import Orbital.Artifact.StableIdValidation,
     only: [
       validate_optional_stable_id_list: 4,
       validate_stable_id_array_map: 3,

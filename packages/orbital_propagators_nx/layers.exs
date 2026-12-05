@@ -1,5 +1,10 @@
 # Library layering, bottom to top. A file may depend only on files in its own
 # layer or a lower one. Checked by `mix orbital.layers` (part of tools/gate).
 [
-  {:propagators_nx, [paths: ["orbital_dynamics/propagators"]]}
+  {:propagators_nx,
+   [
+     paths: [
+       "orbital/propagators_nx"
+     ]
+   ]}
 ]

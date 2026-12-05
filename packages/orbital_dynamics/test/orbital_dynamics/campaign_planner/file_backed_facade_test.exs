@@ -5,7 +5,10 @@ defmodule OrbitalDynamics.CampaignPlanner.FileBackedFacadeTest do
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
 
-  alias OrbitalDynamics.{CampaignPlanner, Epoch, ResultSet, Schema}
+  alias OrbitalDynamics.CampaignPlanner
+  alias Orbital.Foundation.Epoch
+  alias Orbital.Studies.ResultSet
+  alias OrbitalDynamics.Schema
   alias OrbitalDynamics.CampaignPlanner.ReplanRequest
 
   test "strategy accepts ISO generated_at strings from JSON requests" do

@@ -1,7 +1,10 @@
 defmodule OrbitalDynamics.Schema.ValidationScoringContractsTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{CampaignPlanner, Epoch, ResultSet, Schema}
+  alias OrbitalDynamics.CampaignPlanner
+  alias Orbital.Foundation.Epoch
+  alias Orbital.Studies.ResultSet
+  alias OrbitalDynamics.Schema
 
   test "builds and validates schema validation report artifacts" do
     artifact = campaign_artifact()

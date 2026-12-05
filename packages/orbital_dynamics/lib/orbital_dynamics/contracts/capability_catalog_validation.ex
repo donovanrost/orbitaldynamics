@@ -1,14 +1,12 @@
 defmodule OrbitalDynamics.Contracts.CapabilityCatalogValidation do
   @moduledoc false
 
-  alias OrbitalDynamics.Contracts.{
-    CapabilityCatalogContracts,
-    Registry,
-    RegistryCatalog,
-    ValidationPolicyRegistryContracts
-  }
+  alias OrbitalDynamics.Contracts.CapabilityCatalogContracts
+  alias Orbital.Artifact.ContractRegistry, as: Registry
+  alias OrbitalDynamics.Contracts.RegistryCatalog
+  alias OrbitalDynamics.Contracts.ValidationPolicyRegistryContracts
 
-  alias OrbitalDynamics.Artifact.PrimitiveValidation
+  alias Orbital.Artifact.PrimitiveValidation
 
   @capability_catalog "capability_catalog.v1"
 

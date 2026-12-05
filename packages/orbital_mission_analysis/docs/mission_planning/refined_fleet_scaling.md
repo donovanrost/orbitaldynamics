@@ -9,7 +9,7 @@ From the package directory, run one size per VM. Append `--screen` for the optim
 /usr/bin/time -l env MIX_ENV=test mix run dev/benchmark_refined_fleet.exs 100 --screen
 ```
 
-For a saved reference study, use `mix orbital_dynamics.mission.attitude --study study.json --output-dir results --screen-pairs`. The flag selects compact refined evidence. The library equivalent is `Attitude.Reference.run!(mission, study, include_samples: false, refined_screen: true)`.
+For a saved reference study, use `mix orbital.mission.attitude --study study.json --output-dir results --screen-pairs`. The flag selects compact refined evidence. The library equivalent is `Attitude.Reference.run!(mission, study, include_samples: false, refined_screen: true)`.
 
 ## Exclusion rule
 

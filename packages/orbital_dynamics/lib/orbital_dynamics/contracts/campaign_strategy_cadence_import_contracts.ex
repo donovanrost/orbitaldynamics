@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.Contracts.CampaignStrategyCadenceImportContracts do
 
   alias OrbitalDynamics.CadenceImport.ReviewTypePolicy
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation, only: [error: 2]
+  import Orbital.Artifact.PrimitiveValidation, only: [error: 2]
 
   def validate(
         issues,

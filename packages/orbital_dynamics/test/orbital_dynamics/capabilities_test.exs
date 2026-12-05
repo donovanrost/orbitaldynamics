@@ -3,14 +3,14 @@ defmodule OrbitalDynamics.CapabilitiesTest do
 
   alias OrbitalDynamics.Communications.{ContactAllocation, ContactFilter}
 
-  alias OrbitalDynamics.Propagators.{
-    J2,
-    J2ExlaCpu,
-    TwoBody,
-    TwoBodyDrag,
-    TwoBodyExlaCpu,
-    TwoBodyNx,
-    TwoBodyNxCompiled
+  alias Orbital.{
+    Astro.Propagators.J2,
+    PropagatorsNx.J2ExlaCpu,
+    Astro.Propagators.TwoBody,
+    Astro.Propagators.TwoBodyDrag,
+    PropagatorsNx.TwoBodyExlaCpu,
+    PropagatorsNx.TwoBodyNx,
+    PropagatorsNx.TwoBodyNxCompiled
   }
 
   alias OrbitalDynamics.{ResourceFilter, Schema}
@@ -21,7 +21,7 @@ defmodule OrbitalDynamics.CapabilitiesTest do
     assert catalog.analysis.propagator == TwoBody.capabilities()
 
     assert catalog.analysis.force_models.atmospheric_drag ==
-             OrbitalDynamics.ForceModels.AtmosphericDrag.capabilities()
+             Orbital.Astro.ForceModels.AtmosphericDrag.capabilities()
 
     assert catalog.analysis.propagators.two_body == TwoBody.capabilities()
     assert catalog.analysis.propagators.two_body_drag == TwoBodyDrag.capabilities()
@@ -32,10 +32,10 @@ defmodule OrbitalDynamics.CapabilitiesTest do
     assert catalog.analysis.propagators.j2_exla_cpu == J2ExlaCpu.capabilities()
 
     assert catalog.analysis.access_windows ==
-             OrbitalDynamics.Events.Products.capabilities(:ground_station_access)
+             Orbital.Events.Events.Products.capabilities(:ground_station_access)
 
-    assert catalog.analysis.frame_transform == OrbitalDynamics.FrameTransform.capabilities()
-    assert catalog.analysis.orbit_data == OrbitalDynamics.OrbitData.capabilities()
+    assert catalog.analysis.frame_transform == Orbital.Astro.FrameTransform.capabilities()
+    assert catalog.analysis.orbit_data == Orbital.OrbitData.capabilities()
     assert catalog.planning.activity_templates.artifact_contract == "activity_template.v1"
     assert catalog.planning.activity_templates.template_count == 6
     assert catalog.planning.activity_templates.output_shape == :normalized_timeline_activity
@@ -63,9 +63,11 @@ defmodule OrbitalDynamics.CapabilitiesTest do
 
     assert "template:observe:basic" in catalog.planning.activity_templates.template_ids
     assert catalog.planning.candidate_refresh == OrbitalDynamics.CandidateRefresh.capabilities()
-    assert catalog.planning.search.grid == OrbitalDynamics.Search.Grid.capabilities()
-    assert catalog.planning.search.local == OrbitalDynamics.Search.Local.capabilities()
-    assert catalog.planning.search.monte_carlo == OrbitalDynamics.Search.MonteCarlo.capabilities()
+    assert catalog.planning.search.grid == Orbital.Optimization.Search.Grid.capabilities()
+    assert catalog.planning.search.local == Orbital.Optimization.Search.Local.capabilities()
+
+    assert catalog.planning.search.monte_carlo ==
+             Orbital.Optimization.Search.MonteCarlo.capabilities()
 
     assert [
              %{
@@ -100,7 +102,7 @@ defmodule OrbitalDynamics.CapabilitiesTest do
              OrbitalDynamics.Constraints.CampaignLocal.capabilities()
 
     assert catalog.validation.schema == Schema.capabilities()
-    assert catalog.reporting.result_set == OrbitalDynamics.ResultSet.Report.capabilities()
+    assert catalog.reporting.result_set == Orbital.Studies.ResultSet.Report.capabilities()
 
     assert catalog.reporting.study_benchmark ==
              OrbitalDynamics.Benchmark.Study.Report.capabilities()

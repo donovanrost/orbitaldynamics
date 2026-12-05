@@ -1,23 +1,21 @@
 defmodule OrbitalDynamics.StudyResultArtifactTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.StudyResultArtifact
-  alias OrbitalDynamics.MissionPlan
+  alias Orbital.Studies.ResultArtifact, as: StudyResultArtifact
+  alias Orbital.Studies.MissionPlan
   alias OrbitalDynamics.Activity
 
-  alias OrbitalDynamics.{
-    CentralBody,
-    Epoch,
-    Frame,
-    SurfaceSite,
-    Schema,
-    Spacecraft,
-    StateVector,
-    Study
-  }
+  alias Orbital.Foundation.CentralBody
+  alias Orbital.Foundation.Epoch
+  alias Orbital.Foundation.Frame
+  alias Orbital.Foundation.SurfaceSite
+  alias OrbitalDynamics.Schema
+  alias Orbital.Foundation.Spacecraft
+  alias Orbital.Foundation.StateVector
+  alias Orbital.Studies.Study
 
-  alias OrbitalDynamics.Scenario.Fixture
-  alias OrbitalDynamics.Search.MonteCarlo
+  alias Orbital.Astro.Scenario.Fixture
+  alias Orbital.Optimization.Search.MonteCarlo
 
   test "builds compact JSON-safe result set artifact" do
     result_set = result_set()
@@ -74,7 +72,7 @@ defmodule OrbitalDynamics.StudyResultArtifactTest do
            ]
 
     assert artifact.execution_report.model_limits ==
-             OrbitalDynamics.ResultSet.ExecutionReport.execution_report_model_limits()
+             Orbital.Studies.ResultSet.ExecutionReport.execution_report_model_limits()
 
     assert artifact.execution_report.execution_plan["scenario_count"] == 1
     assert artifact.execution_report.execution_plan["task_batch_count"] == 1
@@ -136,7 +134,7 @@ defmodule OrbitalDynamics.StudyResultArtifactTest do
     assert "not_flight_certified" in trajectory_model_limits
 
     assert trajectory_model_limits ==
-             OrbitalDynamics.StudyResultArtifact.trajectory_model_limits(%{
+             Orbital.Studies.ResultArtifact.trajectory_model_limits(%{
                "force_model" => "point_mass_two_body"
              })
 
@@ -592,7 +590,7 @@ defmodule OrbitalDynamics.StudyResultArtifactTest do
                    longitude_deg: 0.0,
                    frame: :body_fixed,
                    earth_rotation_provider:
-                     OrbitalDynamics.Environment.ConstantEarthRotationProvider
+                     Orbital.Astro.Environment.ConstantEarthRotationProvider
                  }
                ]
              )
@@ -742,7 +740,7 @@ defmodule OrbitalDynamics.StudyResultArtifactTest do
     assert artifact.scenario_rankings.validation_level == "artifact_contract"
 
     assert artifact.scenario_rankings.model_limits ==
-             OrbitalDynamics.ResultSet.Report.model_limits()
+             Orbital.Studies.ResultSet.Report.model_limits()
 
     assert artifact.scenario_rankings.assumptions.source == "study_metadata.search"
 

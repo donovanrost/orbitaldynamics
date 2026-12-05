@@ -1,12 +1,12 @@
 defmodule OrbitalDynamics.Contracts.StationReservationSummaryContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Artifact.CollectionAggregation,
+  import Orbital.Artifact.CollectionAggregation,
     only: [frequency_map: 2, id_array_count_map: 1]
 
-  import OrbitalDynamics.Artifact.CollectionValidation, only: [validate_rows: 4]
+  import Orbital.Artifact.CollectionValidation, only: [validate_rows: 4]
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation,
+  import Orbital.Artifact.PrimitiveValidation,
     only: [
       error: 2,
       expect_equal: 5,
@@ -24,7 +24,7 @@ defmodule OrbitalDynamics.Contracts.StationReservationSummaryContracts do
       validate_string_list_items: 4
     ]
 
-  import OrbitalDynamics.Artifact.StableIdValidation,
+  import Orbital.Artifact.StableIdValidation,
     only: [
       validate_nested_stable_id_array_map: 3,
       validate_optional_stable_id_list: 4,

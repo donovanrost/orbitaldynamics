@@ -54,12 +54,12 @@ state; it does not silently execute the stale plan.
 ## Save and resume from disk
 
 ```sh
-MIX_ENV=test mix orbital_dynamics.mission.checkpoint accept \
+MIX_ENV=test mix orbital.mission.checkpoint accept \
   --baseline tmp/baseline/baseline_snapshot.json \
   --update tmp/prediction/state_update.json \
   --output-dir tmp/accepted_state
 
-MIX_ENV=test mix orbital_dynamics.mission.checkpoint plan \
+MIX_ENV=test mix orbital.mission.checkpoint plan \
   --baseline tmp/baseline/baseline_snapshot.json \
   --checkpoint tmp/accepted_state/execution_checkpoint.json \
   --attempt retry_attempt.json --output-dir tmp/retry_attempt
@@ -113,14 +113,14 @@ validate moving-wheel dynamics.
 ## Reproducible examples
 
 ```sh
-MIX_ENV=test mix orbital_dynamics.mission.operations \
+MIX_ENV=test mix orbital.mission.operations \
   --scenario priv/studies/execution_checkpoint_stationary_retry_operations.json \
   --output-dir tmp/checkpoint_retry_stationary
-MIX_ENV=test mix orbital_dynamics.mission.validate \
+MIX_ENV=test mix orbital.mission.validate \
   --operations-dir tmp/checkpoint_retry_stationary \
   --output-dir tmp/checkpoint_retry_stationary_check
 
-MIX_ENV=test mix orbital_dynamics.mission.operations \
+MIX_ENV=test mix orbital.mission.operations \
   --scenario priv/studies/execution_checkpoint_retry_operations.json \
   --output-dir tmp/checkpoint_retry_constellation
 ```

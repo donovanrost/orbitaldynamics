@@ -1,8 +1,8 @@
 defmodule OrbitalDynamics.Communications.StationCalendar.CalendarInput do
   @moduledoc false
 
-  alias OrbitalDynamics.Artifact.Encoding
-  alias OrbitalDynamics.ContactDirection
+  alias Orbital.Artifact.Encoding
+  alias Orbital.Foundation.ContactDirection
 
   alias OrbitalDynamics.Communications.StationCalendar.Availability
   alias OrbitalDynamics.Communications.StationCalendar.ProviderCounteroffer

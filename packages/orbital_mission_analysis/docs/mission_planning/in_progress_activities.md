@@ -79,9 +79,9 @@ independent motion and wheel numerical comparisons remain separate checks.
 ## Run and test
 
 ```sh
-MIX_ENV=test mix orbital_dynamics.mission.operations \
+MIX_ENV=test mix orbital.mission.operations \
   --scenario priv/studies/in_progress_operations.json --output-dir tmp/in_progress
-MIX_ENV=test mix orbital_dynamics.mission.validate \
+MIX_ENV=test mix orbital.mission.validate \
   --operations-dir tmp/in_progress --output-dir tmp/in_progress_check
 mix test.fast test/orbital_dynamics/mission_analysis/plan_revision/continuation_test.exs \
   test/orbital_dynamics/mission_analysis/activity_segment_test.exs

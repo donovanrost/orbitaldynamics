@@ -21,7 +21,7 @@ and separated from thresholds; they are not proofs for grazing limits.
 
 `SHA256SUMS` binds generator, inputs and reference. Its digest is pinned in
 WheelCheck; changes require deliberate review. Normal verification is offline and
-needs no Python runtime. Run `MIX_ENV=test mix orbital_dynamics.mission.verify_wheels
+needs no Python runtime. Run `MIX_ENV=test mix orbital.mission.verify_wheels
 --output-dir tmp/wheel_verification` with a fresh output directory.
 
 The production comparison uses 1 s and 0.25 s steps with fixed absolute tolerances

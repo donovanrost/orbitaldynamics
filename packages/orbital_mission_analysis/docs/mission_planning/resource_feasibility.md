@@ -16,7 +16,7 @@ no Reflect Orbital hardware specifications or validated power model are implied.
 ## Run the reference example
 
 ```sh
-MIX_ENV=test mix orbital_dynamics.mission.attitude \
+MIX_ENV=test mix orbital.mission.attitude \
   --study priv/studies/illumination_energy.json --output-dir tmp/energy
 ```
 
@@ -103,7 +103,7 @@ policy maps asset IDs to a bounded list of definitions:
 ```elixir
 %{
   id: "battery",
-  module: OrbitalDynamics.MissionAnalysis.Resource.Battery,
+  module: Orbital.MissionAnalysis.Resource.Battery,
   configuration: explicit_json_configuration,
   exclusive_cost_keys: ["energy_wh"]
 }

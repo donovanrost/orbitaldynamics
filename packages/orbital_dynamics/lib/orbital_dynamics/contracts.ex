@@ -2,19 +2,19 @@ defmodule OrbitalDynamics.Contracts do
   @moduledoc """
   The executable artifact contract catalogue.
 
-  Each contract module implements `OrbitalDynamics.Artifact.Contract`.
-  `OrbitalDynamics.Artifact.Catalog` aggregates the catalogue each package registers; this module looks up a
+  Each contract module implements `Orbital.Artifact.Contract`.
+  `Orbital.Artifact.Catalog` aggregates the catalogue each package registers; this module looks up a
   contract by name, or infers it from a loosely identified artifact, and
   validates. `OrbitalDynamics.Schema` builds JSON Schema export and lint on top
   of this catalogue.
 
   Code that produces an artifact and knows its contract module should call
-  `OrbitalDynamics.Artifact.Contract.validate/3` with that module directly.
+  `Orbital.Artifact.Contract.validate/3` with that module directly.
   """
 
   @behaviour OrbitalDynamics.ContractRegistry
 
-  alias OrbitalDynamics.Artifact.Catalog
+  alias Orbital.Artifact.Catalog
   alias OrbitalDynamics.Contracts.RegistryCatalog
 
   @doc "Returns every contract specification, keyed by contract name."
@@ -26,7 +26,7 @@ defmodule OrbitalDynamics.Contracts do
   @doc """
   Validates an artifact against the requested or inferred contract.
 
-  Accepts the options of `OrbitalDynamics.Artifact.Contract.run/4`. Returns
+  Accepts the options of `Orbital.Artifact.Contract.run/4`. Returns
   `{:ok, report}` when the artifact satisfies the contract and `{:error, report}`
   otherwise.
   """

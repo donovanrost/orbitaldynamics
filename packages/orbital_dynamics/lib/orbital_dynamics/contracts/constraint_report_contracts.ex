@@ -1,9 +1,9 @@
 defmodule OrbitalDynamics.Contracts.ConstraintReportContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Artifact.CollectionValidation, only: [validate_rows: 4]
+  import Orbital.Artifact.CollectionValidation, only: [validate_rows: 4]
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation,
+  import Orbital.Artifact.PrimitiveValidation,
     only: [
       error: 2,
       expect_equal: 5,
@@ -18,9 +18,9 @@ defmodule OrbitalDynamics.Contracts.ConstraintReportContracts do
       validate_string_list_items: 4
     ]
 
-  import OrbitalDynamics.Artifact.StableIdValidation, only: [validate_stable_ids: 4]
+  import Orbital.Artifact.StableIdValidation, only: [validate_stable_ids: 4]
 
-  alias OrbitalDynamics.Artifact.CollectionAggregation
+  alias Orbital.Artifact.CollectionAggregation
 
   def models do
     model_limits_by_model()

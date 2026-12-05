@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Communications.StationCalendar.ProviderCounterofferHandoffSummary do
   @moduledoc false
 
-  alias OrbitalDynamics.Artifact.Encoding
+  alias Orbital.Artifact.Encoding
   alias OrbitalDynamics.Communications.StationCalendar.ProviderCounteroffer
   alias OrbitalDynamics.Communications.StationCalendar.ProviderCounterofferReport
   alias OrbitalDynamics.Communications.StationCalendar.ProviderCounterofferReviewSummary

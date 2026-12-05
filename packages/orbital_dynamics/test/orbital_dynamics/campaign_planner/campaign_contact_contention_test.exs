@@ -1,7 +1,10 @@
 defmodule OrbitalDynamics.CampaignPlanner.CampaignContactContentionTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{CampaignPlanner, Epoch, ResultSet, Schema}
+  alias OrbitalDynamics.CampaignPlanner
+  alias Orbital.Foundation.Epoch
+  alias Orbital.Studies.ResultSet
+  alias OrbitalDynamics.Schema
 
   test "campaign reports same-station contact contention without suppressing candidates" do
     result_set =

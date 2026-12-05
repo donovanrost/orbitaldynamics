@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Contracts.OperationalReadinessValidation do
   @moduledoc false
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation, only: [error: 2, require_fields: 4]
+  import Orbital.Artifact.PrimitiveValidation, only: [error: 2, require_fields: 4]
 
   def validate_artifact(issues, path, artifact, contract_name) do
     issues
@@ -419,7 +419,7 @@ defmodule OrbitalDynamics.Contracts.OperationalReadinessValidation do
       OrbitalDynamics.Contracts.QualityGateRegistryContracts
     ]
     |> Enum.reduce(%{}, &Map.merge(&2, &1.contracts()))
-    |> OrbitalDynamics.Contracts.Registry.fetch!(contract_name)
+    |> Orbital.Artifact.ContractRegistry.fetch!(contract_name)
     |> Map.fetch!("required_fields")
   end
 end

@@ -4,7 +4,7 @@ defmodule OrbitalDynamics.Communications.StationCalendar.ReservationReviewSummar
   @reservation_schema_contract "station_reservation_report.v1"
   @schema_contract "station_reservation_review_summary.v1"
 
-  alias OrbitalDynamics.Artifact.Encoding
+  alias Orbital.Artifact.Encoding
   alias OrbitalDynamics.Communications.StationCalendar.ReservationSummaryValues
 
   def build(report, opts, model_limits) do

@@ -3,25 +3,25 @@ defmodule OrbitalDynamics.Validation.OrbitalReferenceFixtures do
 
   import ExUnit.Assertions
 
-  alias OrbitalDynamics.EventDetectors.{
+  alias Orbital.Events.EventDetectors.{
     AccessWindows,
     Eclipses,
     GroundTrackCrossings,
     TargetVisibility
   }
 
-  alias OrbitalDynamics.Propagators.{J2, J2Drag, TwoBody, TwoBodyDrag}
+  alias Orbital.Astro.Propagators.{J2, J2Drag, TwoBody, TwoBodyDrag}
 
-  alias OrbitalDynamics.{
-    CentralBody,
-    Epoch,
-    Frame,
-    SurfaceSite,
-    Scenario,
-    Spacecraft,
-    StateVector,
-    Trajectory,
-    Vector3
+  alias Orbital.{
+    Foundation.CentralBody,
+    Foundation.Epoch,
+    Foundation.Frame,
+    Foundation.SurfaceSite,
+    Astro.Scenario,
+    Foundation.Spacecraft,
+    Foundation.StateVector,
+    Foundation.Trajectory,
+    Foundation.Vector3
   }
 
   def two_body_fixture_observations do
@@ -150,7 +150,7 @@ defmodule OrbitalDynamics.Validation.OrbitalReferenceFixtures do
       )
 
     study =
-      OrbitalDynamics.Study.new!(:drag_fixture, [scenario],
+      Orbital.Studies.Study.new!(:drag_fixture, [scenario],
         propagator: TwoBodyDrag,
         propagator_opts: [max_step_s: 10.0]
       )

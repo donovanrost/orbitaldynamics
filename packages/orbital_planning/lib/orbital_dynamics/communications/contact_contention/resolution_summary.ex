@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Communications.ContactContention.ResolutionSummary do
   @moduledoc false
 
-  alias OrbitalDynamics.Artifact.Encoding
+  alias Orbital.Artifact.Encoding
   alias OrbitalDynamics.Communications.ContactContention.{CapacityDemand, ResolutionSummaryValues}
 
   @resolution_contract "contact_contention_resolution_report.v1"

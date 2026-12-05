@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Contracts.CandidateRejectionValidation do
   @moduledoc false
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation, only: [error: 2, require_fields: 4]
+  import Orbital.Artifact.PrimitiveValidation, only: [error: 2, require_fields: 4]
 
   @candidate_rejection_report "candidate_rejection_report.v1"
 

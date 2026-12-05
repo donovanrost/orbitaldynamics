@@ -1,8 +1,8 @@
 defmodule OrbitalDynamics.EventDetectors.TargetVisibilityTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.EventDetectors.TargetVisibility
-  alias OrbitalDynamics.{CentralBody, Epoch, Frame, StateVector, SurfaceSite, Trajectory}
+  alias Orbital.Events.EventDetectors.TargetVisibility
+  alias Orbital.Foundation.{CentralBody, Epoch, Frame, StateVector, SurfaceSite, Trajectory}
 
   @safe_number_bound 1_000_000_000_000_000
 

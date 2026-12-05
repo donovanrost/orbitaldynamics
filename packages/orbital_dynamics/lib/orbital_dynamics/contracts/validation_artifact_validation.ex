@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Contracts.ValidationArtifactValidation do
   @moduledoc false
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation, only: [error: 2, require_fields: 4]
+  import Orbital.Artifact.PrimitiveValidation, only: [error: 2, require_fields: 4]
 
   alias OrbitalDynamics.Contracts.{
     ValidationAcceptanceReportContracts,
@@ -10,7 +10,7 @@ defmodule OrbitalDynamics.Contracts.ValidationArtifactValidation do
     ValidationReferenceContracts
   }
 
-  alias OrbitalDynamics.Artifact.CollectionValidation
+  alias Orbital.Artifact.CollectionValidation
 
   def validate_optional_model_acceptance_report(issues, _path, nil), do: issues
 
@@ -80,6 +80,6 @@ defmodule OrbitalDynamics.Contracts.ValidationArtifactValidation do
       OrbitalDynamics.Contracts.ValidationAcceptanceRegistryContracts
     ]
     |> Enum.reduce(%{}, &Map.merge(&2, &1.contracts()))
-    |> OrbitalDynamics.Contracts.Registry.fetch!(contract_name)
+    |> Orbital.Artifact.ContractRegistry.fetch!(contract_name)
   end
 end

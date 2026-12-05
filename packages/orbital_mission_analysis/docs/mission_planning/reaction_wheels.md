@@ -9,8 +9,8 @@ example uses invented hardware, not Reflect Orbital specifications.
 ## Run the examples
 
 ```sh
-MIX_ENV=test mix orbital_dynamics.mission.wheels --output-dir tmp/wheel_cases
-MIX_ENV=test mix orbital_dynamics.mission.operations \
+MIX_ENV=test mix orbital.mission.wheels --output-dir tmp/wheel_cases
+MIX_ENV=test mix orbital.mission.operations \
   --scenario priv/studies/wheel_momentum_operations.json --output-dir tmp/wheel_ops
 ```
 
@@ -127,11 +127,11 @@ Focused development check:
 ```sh
 mix test.fast test/orbital_dynamics/mission_analysis/resource/reaction_wheels_test.exs \
   test/orbital_dynamics/mission_analysis/resource/reaction_wheel_reference_test.exs \
-  test/mix/tasks/orbital_dynamics.mission.wheels_test.exs
+  test/mix/tasks/orbital.mission.wheels_test.exs
 ```
 
 Independent numerical verification is now available with
-`MIX_ENV=test mix orbital_dynamics.mission.verify_wheels --output-dir tmp/wheel_verification`.
+`MIX_ENV=test mix orbital.mission.verify_wheels --output-dir tmp/wheel_verification`.
 See the [frozen reference bundle](../../priv/validation/reaction_wheels/README.md)
 and [recorded comparison](wheel_verification_observation.json). This verifies
 finite declared dynamics cases, separately from saved-plan accounting checks.

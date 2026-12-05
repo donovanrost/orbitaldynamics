@@ -1,9 +1,9 @@
 defmodule OrbitalDynamics.Contracts.OptimizerContractContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Artifact.CollectionValidation, only: [expect_list_count_equals: 5]
+  import Orbital.Artifact.CollectionValidation, only: [expect_list_count_equals: 5]
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation,
+  import Orbital.Artifact.PrimitiveValidation,
     only: [
       error: 2,
       expect_equal: 5,
@@ -12,7 +12,7 @@ defmodule OrbitalDynamics.Contracts.OptimizerContractContracts do
       expect_type: 5
     ]
 
-  import OrbitalDynamics.Artifact.StableIdValidation,
+  import Orbital.Artifact.StableIdValidation,
     only: [validate_stable_id_list: 4, validate_stable_ids: 4]
 
   def validate(issues, path, contract) do

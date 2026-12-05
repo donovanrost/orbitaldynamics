@@ -5,7 +5,7 @@ perform multiple services. The original single-token constellation benchmark
 and its input files are preserved.
 
 ```sh
-MIX_ENV=test mix orbital_dynamics.mission.workload --output-dir tmp/repeated_service
+MIX_ENV=test mix orbital.mission.workload --output-dir tmp/repeated_service
 ```
 
 Each successful strategy run writes its physical report and summary checkpoint

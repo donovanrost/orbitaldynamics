@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Contracts.CandidateRefreshAcceptedPlanningStateContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation,
+  import Orbital.Artifact.PrimitiveValidation,
     only: [
       expect_non_negative_integer: 4,
       expect_optional_non_negative_integer: 4,
@@ -9,7 +9,7 @@ defmodule OrbitalDynamics.Contracts.CandidateRefreshAcceptedPlanningStateContrac
       require_fields: 4
     ]
 
-  import OrbitalDynamics.Artifact.StableIdValidation, only: [validate_stable_ids: 4]
+  import Orbital.Artifact.StableIdValidation, only: [validate_stable_ids: 4]
 
   def validate(issues, path, %{} = accepted_state) do
     issues

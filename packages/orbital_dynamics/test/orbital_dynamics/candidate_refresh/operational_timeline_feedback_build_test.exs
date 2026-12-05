@@ -1,13 +1,11 @@
 defmodule OrbitalDynamics.CandidateRefresh.OperationalTimelineFeedbackBuildTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{
-    CandidateRefresh,
-    Epoch,
-    ResultSet,
-    Schema,
-    Timeline
-  }
+  alias OrbitalDynamics.CandidateRefresh
+  alias Orbital.Foundation.Epoch
+  alias Orbital.Studies.ResultSet
+  alias OrbitalDynamics.Schema
+  alias OrbitalDynamics.Timeline
 
   test "derives contact and throughput feedback from source operational timeline reports" do
     report =
@@ -314,7 +312,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalTimelineFeedbackBuildTest 
         }
       ],
       errors: [],
-      assumptions: %{propagator: OrbitalDynamics.Propagators.TwoBody, outputs: [:access_windows]},
+      assumptions: %{propagator: Orbital.Astro.Propagators.TwoBody, outputs: [:access_windows]},
       metadata: %{}
     })
   end

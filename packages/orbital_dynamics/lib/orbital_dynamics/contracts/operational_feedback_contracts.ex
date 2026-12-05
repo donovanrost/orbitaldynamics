@@ -1,8 +1,8 @@
 defmodule OrbitalDynamics.Contracts.OperationalFeedbackContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Artifact.CollectionValidation, only: [validate_optional_rows: 4]
-  import OrbitalDynamics.Artifact.PrimitiveValidation, only: [error: 2]
+  import Orbital.Artifact.CollectionValidation, only: [validate_optional_rows: 4]
+  import Orbital.Artifact.PrimitiveValidation, only: [error: 2]
 
   alias OrbitalDynamics.Contracts.RealizedActivityContracts
 

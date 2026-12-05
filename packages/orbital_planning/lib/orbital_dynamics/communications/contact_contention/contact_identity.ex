@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Communications.ContactContention.ContactIdentity do
   @moduledoc false
 
-  alias OrbitalDynamics.Artifact.Encoding
+  alias Orbital.Artifact.Encoding
 
   @stable_identity_fields ~w(
     scenario_id

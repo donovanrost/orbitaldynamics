@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Communications.ContactContention.FeedbackContext do
   @moduledoc false
 
-  alias OrbitalDynamics.Artifact.Encoding
+  alias Orbital.Artifact.Encoding
 
   def build(contacts, provider_result_map_value_keys, contact_id) do
     %{

@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Contracts.CapabilityCatalogContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation,
+  import Orbital.Artifact.PrimitiveValidation,
     only: [
       error: 2,
       expect_equal: 5,
@@ -10,7 +10,7 @@ defmodule OrbitalDynamics.Contracts.CapabilityCatalogContracts do
       require_fields: 4
     ]
 
-  alias OrbitalDynamics.Contracts.Registry
+  alias Orbital.Artifact.ContractRegistry, as: Registry
 
   def validate(issues, path, artifact, contracts) when is_map(contracts) do
     issues

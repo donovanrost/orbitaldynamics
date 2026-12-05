@@ -288,7 +288,7 @@ defmodule OrbitalDynamics.GoldenArtifactTest do
     {:ok, generated_at, _offset} = DateTime.from_iso8601("2026-05-14T00:00:00Z")
 
     {:ok, manifest} =
-      OrbitalDynamics.Study.Manifest.from_file("studies/leo_constellation_campaign.json")
+      Orbital.Studies.Manifest.from_file("studies/leo_constellation_campaign.json")
 
     run_opts =
       Keyword.put(manifest.run_opts, :run_id, "leo_constellation_campaign-1778976392512956")
@@ -296,8 +296,8 @@ defmodule OrbitalDynamics.GoldenArtifactTest do
     {:ok, result_set} = OrbitalDynamics.run_study(manifest.study, run_opts)
 
     result_set
-    |> OrbitalDynamics.StudyResultArtifact.build(generated_at: generated_at)
-    |> OrbitalDynamics.StudyResultArtifact.write_json!(output_path)
+    |> Orbital.Studies.ResultArtifact.build(generated_at: generated_at)
+    |> Orbital.Studies.ResultArtifact.write_json!(output_path)
 
     generated_campaign =
       output_path
@@ -478,7 +478,7 @@ defmodule OrbitalDynamics.GoldenArtifactTest do
 
     "studies/leo_constellation_campaign_repair_v2.json"
     |> OrbitalDynamics.campaign_repair_from_file!()
-    |> OrbitalDynamics.StudyResultArtifact.write_json!(output_path)
+    |> Orbital.Studies.ResultArtifact.write_json!(output_path)
 
     generated_repair =
       output_path
@@ -667,7 +667,7 @@ defmodule OrbitalDynamics.GoldenArtifactTest do
 
     "studies/leo_constellation_campaign_strategy_v3.json"
     |> OrbitalDynamics.campaign_strategy_from_file!()
-    |> OrbitalDynamics.StudyResultArtifact.write_json!(output_path)
+    |> Orbital.Studies.ResultArtifact.write_json!(output_path)
 
     generated_strategy =
       output_path

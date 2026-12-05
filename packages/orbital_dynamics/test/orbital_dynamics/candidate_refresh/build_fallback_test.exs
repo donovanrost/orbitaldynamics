@@ -1,7 +1,10 @@
 defmodule OrbitalDynamics.CandidateRefresh.BuildFallbackTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{CandidateRefresh, Epoch, ResultSet, Schema}
+  alias OrbitalDynamics.CandidateRefresh
+  alias Orbital.Foundation.Epoch
+  alias Orbital.Studies.ResultSet
+  alias OrbitalDynamics.Schema
 
   test "uses mission-state targets resources and station calendar when refresh request omits them" do
     refresh =
@@ -368,7 +371,7 @@ defmodule OrbitalDynamics.CandidateRefresh.BuildFallbackTest do
         }
       ],
       errors: [],
-      assumptions: %{propagator: OrbitalDynamics.Propagators.TwoBody, outputs: [:access_windows]},
+      assumptions: %{propagator: Orbital.Astro.Propagators.TwoBody, outputs: [:access_windows]},
       metadata: %{}
     })
   end

@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Communications.LinkCapacity.ContactNormalization do
   @moduledoc false
 
-  alias OrbitalDynamics.Artifact.Encoding
+  alias Orbital.Artifact.Encoding
 
   def normalize(%{} = contact, unavailable_aliases, provider_direction_aliases) do
     contact

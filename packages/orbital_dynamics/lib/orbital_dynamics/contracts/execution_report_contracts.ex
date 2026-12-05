@@ -1,9 +1,9 @@
 defmodule OrbitalDynamics.Contracts.ExecutionReportContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Artifact.CollectionValidation, only: [validate_rows: 4]
+  import Orbital.Artifact.CollectionValidation, only: [validate_rows: 4]
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation,
+  import Orbital.Artifact.PrimitiveValidation,
     only: [
       error: 2,
       expect_equal: 5,
@@ -17,9 +17,9 @@ defmodule OrbitalDynamics.Contracts.ExecutionReportContracts do
       validate_string_list_items: 4
     ]
 
-  import OrbitalDynamics.Artifact.StableIdValidation, only: [validate_stable_ids: 4]
+  import Orbital.Artifact.StableIdValidation, only: [validate_stable_ids: 4]
 
-  alias OrbitalDynamics.Artifact.CollectionAggregation
+  alias Orbital.Artifact.CollectionAggregation
 
   def statuses,
     do: ["completed", "completed_with_errors", "failed", "running", "created"]
@@ -86,7 +86,7 @@ defmodule OrbitalDynamics.Contracts.ExecutionReportContracts do
 
       limits when is_list(limits) ->
         expected_limits =
-          OrbitalDynamics.ResultSet.ExecutionReport.execution_report_model_limits(artifact)
+          Orbital.Studies.ResultSet.ExecutionReport.execution_report_model_limits(artifact)
 
         if limits == expected_limits do
           issues

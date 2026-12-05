@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Timeline.CandidateRejectionStationPolicy do
   @moduledoc false
 
-  alias OrbitalDynamics.Artifact.Encoding
+  alias Orbital.Artifact.Encoding
 
   @candidate_rejection_station_capacity_fraction_fields ~w(
     capacity_fraction

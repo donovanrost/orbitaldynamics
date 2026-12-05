@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Contracts.CampaignRepairWarningHandoffContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation, only: [error: 2]
+  import Orbital.Artifact.PrimitiveValidation, only: [error: 2]
 
   @repair_warning_source "campaign_repair.warnings"
 

@@ -40,7 +40,7 @@ remain extensions. An eclipse detector is not an atmosphere or thermal model.
 ## Runnable reference
 
 ```sh
-MIX_ENV=test mix orbital_dynamics.events.demo --output-dir tmp/events
+MIX_ENV=test mix orbital.events.demo --output-dir tmp/events
 ```
 
 This writes `report.json`, `catalog.json` and a compact `README.md`. The reference
@@ -59,7 +59,7 @@ explicitly controlled propagation callback. This keeps event searches independen
 of output-file cadence. An analytic state evaluator is also useful for validation.
 
 ```elixir
-source = OrbitalDynamics.EventSearch.Source.new!(
+source = Orbital.Events.EventSearch.Source.new!(
   fn t -> checked_state_at(t) end,
   Epoch.new!(coverage_start, :tai),
   Epoch.new!(coverage_end, :tai),
@@ -68,13 +68,13 @@ source = OrbitalDynamics.EventSearch.Source.new!(
 )
 
 functions = [
-  OrbitalDynamics.EventDetectors.Nodes.function("nodes", {0, 0, 1},
+  Orbital.Events.EventDetectors.Nodes.function("nodes", {0, 0, 1},
     value_tolerance: 1.0e-8),
-  OrbitalDynamics.EventDetectors.Apsides.function("apsides",
+  Orbital.Events.EventDetectors.Apsides.function("apsides",
     value_tolerance: 1.0e-8)
 ]
 
-{:ok, report} = OrbitalDynamics.EventDetector.search(source, functions,
+{:ok, report} = Orbital.Events.EventDetector.search(source, functions,
   starts_at: Epoch.new!(search_start, :tai),
   ends_at: Epoch.new!(search_end, :tai),
   max_check_step_s: 10,
@@ -94,7 +94,7 @@ Provenance is caller-declared evidence, not a certification of the evaluator.
 For stored trajectories, choose interpolation explicitly:
 
 ```elixir
-source = OrbitalDynamics.EventSearch.Source.from_trajectory!(trajectory,
+source = Orbital.Events.EventSearch.Source.from_trajectory!(trajectory,
   interpolation: :cubic_hermite)
 ```
 
@@ -286,7 +286,7 @@ not hide a violation demonstrated by another model.
 - Both solar CLI integration tests passed; the full integration/exhaustive suites
   were not run.
 - The frozen numerical mission baseline passed via
-  `mix orbital_dynamics.mission.verify --output-dir tmp/verification_migration`.
+  `mix orbital.mission.verify --output-dir tmp/verification_migration`.
 - The event demo completed 21 functions under its declared search policy. Both
   solar studies were regenerated in `tmp/migration_solar` and
   `tmp/migration_solar_eclipse`, retaining contact evidence and energy comparisons.

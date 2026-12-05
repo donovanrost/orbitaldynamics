@@ -27,7 +27,10 @@ defmodule OrbitalDynamics.CampaignPlanner.BuildOrchestration do
     ValueEncoding
   }
 
-  alias OrbitalDynamics.{ResourceFilter, ResourceProjection, ResultSet, Timeline}
+  alias OrbitalDynamics.ResourceFilter
+  alias OrbitalDynamics.ResourceProjection
+  alias Orbital.Studies.ResultSet
+  alias OrbitalDynamics.Timeline
   alias OrbitalDynamics.CampaignPlanner.GreedyOptimizerContract
 
   def build(%ResultSet{} = result_set, campaign, generated_at) do

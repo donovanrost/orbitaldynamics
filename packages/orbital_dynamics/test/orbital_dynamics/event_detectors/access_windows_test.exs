@@ -1,8 +1,8 @@
 defmodule OrbitalDynamics.EventDetectors.AccessWindowsTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.EventDetectors.AccessWindows
-  alias OrbitalDynamics.{CentralBody, Epoch, Frame, SurfaceSite, StateVector, Trajectory}
+  alias Orbital.Events.EventDetectors.AccessWindows
+  alias Orbital.Foundation.{CentralBody, Epoch, Frame, SurfaceSite, StateVector, Trajectory}
 
   @earth_rotation_rate_rad_s 7.2921150e-5
   @safe_number_bound 1_000_000_000_000_000

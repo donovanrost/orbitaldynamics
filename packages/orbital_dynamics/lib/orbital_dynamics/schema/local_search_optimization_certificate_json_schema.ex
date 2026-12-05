@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.LocalSearchOptimizationCertificateJsonSchema do
   @moduledoc false
 
-  alias OrbitalDynamics.Optimizer.LocalSearchCertificate
+  alias Orbital.Optimization.LocalSearchCertificate
 
   @count_fields ~w(
     budget_used budget_remaining evaluated_count eligible_count rejected_count unevaluated_count

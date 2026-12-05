@@ -11,7 +11,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairReplacementCompletenessContrac
 
   alias OrbitalDynamics.Contracts.CampaignRepairReplacementRankingVersion
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation, only: [error: 2]
+  import Orbital.Artifact.PrimitiveValidation, only: [error: 2]
 
   @repair_policy_list_fields [
     "degraded_payload_activity_types",

@@ -5,7 +5,10 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignLocalConstraintsTest do
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
 
-  alias OrbitalDynamics.{CampaignPlanner, Epoch, ResultSet, Schema}
+  alias OrbitalDynamics.CampaignPlanner
+  alias Orbital.Foundation.Epoch
+  alias Orbital.Studies.ResultSet
+  alias OrbitalDynamics.Schema
 
   test "campaign local constraints can emit warning rows for operator review" do
     result_set =

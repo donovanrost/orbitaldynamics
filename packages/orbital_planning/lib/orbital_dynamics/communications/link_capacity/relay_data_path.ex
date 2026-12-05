@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Communications.LinkCapacity.RelayDataPath do
   @moduledoc false
 
-  alias OrbitalDynamics.Artifact.Encoding
+  alias Orbital.Artifact.Encoding
 
   @schema_contract "relay_data_path_summary.v1"
   @model_limits [

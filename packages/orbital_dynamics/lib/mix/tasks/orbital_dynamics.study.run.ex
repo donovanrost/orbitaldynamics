@@ -16,10 +16,10 @@ defmodule Mix.Tasks.OrbitalDynamics.Study.Run do
 
   use Mix.Task
 
-  alias OrbitalDynamics.StudyResultArtifact
-  alias OrbitalDynamics.Artifact.CollectionValidation
-  alias OrbitalDynamics.Study.Manifest
-  alias OrbitalDynamics.StudyRunner
+  alias Orbital.Studies.ResultArtifact, as: StudyResultArtifact
+  alias Orbital.Artifact.CollectionValidation
+  alias Orbital.Studies.Manifest
+  alias Orbital.Studies.Runner, as: StudyRunner
 
   @shortdoc "Runs a study from a JSON manifest"
 

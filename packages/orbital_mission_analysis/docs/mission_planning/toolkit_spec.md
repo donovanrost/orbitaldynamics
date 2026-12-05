@@ -124,7 +124,7 @@ of these concepts or justify a new concept in the spec.
   and artifacts.
 
 Numerical helper modules should expose capability metadata when they introduce a
-new computed product. For example, `OrbitalDynamics.OrbitElements.capabilities/0`
+new computed product. For example, `Orbital.Foundation.OrbitElements.capabilities/0`
 labels its two-body assumption, validation level, units, frame policy, and
 singular-angle behavior. Event detector modules likewise declare their sampled
 models, timing policy, and known limits. Search, scoring, and planning-summary
@@ -161,9 +161,9 @@ or interactive use.
 ### Propagator
 
 ```elixir
-defmodule OrbitalDynamics.Propagator do
-  @callback propagate(OrbitalDynamics.Scenario.t(), keyword()) ::
-              {:ok, OrbitalDynamics.Trajectory.t()} | {:error, term()}
+defmodule Orbital.Astro.Propagator do
+  @callback propagate(Orbital.Astro.Scenario.t(), keyword()) ::
+              {:ok, Orbital.Foundation.Trajectory.t()} | {:error, term()}
 
   @callback capabilities() :: map()
 end
@@ -181,9 +181,9 @@ Expected properties:
 ### Batch Propagator
 
 ```elixir
-defmodule OrbitalDynamics.BatchPropagator do
-  @callback propagate_many([OrbitalDynamics.Scenario.t()], keyword()) ::
-              {:ok, [OrbitalDynamics.Trajectory.t()]} | {:error, term()}
+defmodule Orbital.Astro.BatchPropagator do
+  @callback propagate_many([Orbital.Astro.Scenario.t()], keyword()) ::
+              {:ok, [Orbital.Foundation.Trajectory.t()]} | {:error, term()}
 end
 ```
 
@@ -197,14 +197,14 @@ Expected properties:
 ### Event Detector
 
 ```elixir
-defmodule OrbitalDynamics.EventDetector do
-  @callback detect(OrbitalDynamics.Trajectory.t(), keyword()) ::
+defmodule Orbital.Events.EventDetector do
+  @callback detect(Orbital.Foundation.Trajectory.t(), keyword()) ::
               {:ok, [event()]} | {:error, term()}
 
   @type event :: %{
           required(:type) => atom(),
-          required(:starts_at) => OrbitalDynamics.Epoch.t(),
-          optional(:ends_at) => OrbitalDynamics.Epoch.t(),
+          required(:starts_at) => Orbital.Foundation.Epoch.t(),
+          optional(:ends_at) => Orbital.Foundation.Epoch.t(),
           optional(:metadata) => map()
         }
 end
@@ -421,7 +421,7 @@ can run on multiple nodes.
 
 ## Near-Term Implementation Plan
 
-1. Add `OrbitalDynamics.Propagator` behaviour and make the scalar two-body
+1. Add `Orbital.Astro.Propagator` behaviour and make the scalar two-body
    module implement it.
 2. Harden `TwoBody.propagate/2` so expected domain failures return
    `{:error, reason}`.

@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Contracts.TimelineTransitionApplicationRowContracts do
   @moduledoc false
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation,
+  import Orbital.Artifact.PrimitiveValidation,
     only: [
       expect_number: 4,
       expect_one_of: 5,
@@ -10,7 +10,7 @@ defmodule OrbitalDynamics.Contracts.TimelineTransitionApplicationRowContracts do
       require_fields: 4
     ]
 
-  import OrbitalDynamics.Artifact.StableIdValidation, only: [validate_stable_ids: 4]
+  import Orbital.Artifact.StableIdValidation, only: [validate_stable_ids: 4]
 
   def validate(
         issues,

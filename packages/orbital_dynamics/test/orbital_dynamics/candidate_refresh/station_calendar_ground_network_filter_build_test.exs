@@ -1,7 +1,10 @@
 defmodule OrbitalDynamics.CandidateRefresh.StationCalendarGroundNetworkFilterBuildTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{CandidateRefresh, Epoch, ResultSet, Schema}
+  alias OrbitalDynamics.CandidateRefresh
+  alias Orbital.Foundation.Epoch
+  alias Orbital.Studies.ResultSet
+  alias OrbitalDynamics.Schema
 
   test "filters refreshed contacts using ground network availability" do
     refresh =
@@ -389,7 +392,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarGroundNetworkFilterBui
         }
       ],
       errors: [],
-      assumptions: %{propagator: OrbitalDynamics.Propagators.TwoBody, outputs: [:access_windows]},
+      assumptions: %{propagator: Orbital.Astro.Propagators.TwoBody, outputs: [:access_windows]},
       metadata: %{}
     })
   end

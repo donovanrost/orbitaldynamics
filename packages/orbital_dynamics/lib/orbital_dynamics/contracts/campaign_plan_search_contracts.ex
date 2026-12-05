@@ -4,10 +4,10 @@ defmodule OrbitalDynamics.Contracts.CampaignPlanSearchContracts do
   alias OrbitalDynamics.CampaignPlanner.LocalSearchSelection
   alias OrbitalDynamics.CampaignPlanner.HardFeasibility
   alias OrbitalDynamics.CampaignPlanner.SourceEvidenceRegistry
-  alias OrbitalDynamics.Artifact.{JsonSafety, PrimitiveValidation, StableIdValidation}
-  alias OrbitalDynamics.Search.Local
+  alias Orbital.Artifact.{JsonSafety, PrimitiveValidation, StableIdValidation}
+  alias Orbital.Optimization.Search.Local
   alias OrbitalDynamics.{CadenceImport, OperationalReadiness, OperatorReview}
-  alias OrbitalDynamics.Optimizer.LocalSearch
+  alias Orbital.Optimization.LocalSearch
 
   @trace_contract "campaign_plan_search_trace.v1"
   @selection_contract "v1_outer_local_search_inner_greedy"

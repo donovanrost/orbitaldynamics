@@ -9,8 +9,8 @@ defmodule OrbitalDynamics.Communications.LinkCapacity do
   module does not reserve station time or mutate schedules.
   """
 
-  alias OrbitalDynamics.Artifact.Encoding
-  alias OrbitalDynamics.ContactDirection
+  alias Orbital.Artifact.Encoding
+  alias Orbital.Foundation.ContactDirection
 
   @schema_contract "link_capacity_report.v1"
   @summary_schema_contract "link_capacity_summary.v1"

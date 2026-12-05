@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Contracts.ContactAllocationReportSpec.ReducedCapacityPackGroups do
   @moduledoc false
 
-  use OrbitalDynamics.Artifact.Spec, fragment: true
+  use Orbital.Artifact.Spec, fragment: true
 
   field :capacity_fraction, :number, min: 0.0, max: 1.0
   field :capacity_packed_contact_ids, list_of(:stable_id)

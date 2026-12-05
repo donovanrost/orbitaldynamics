@@ -1,10 +1,10 @@
 defmodule OrbitalDynamics.Contracts.ResourceProjectionReportCountContracts do
   @moduledoc false
 
-  alias OrbitalDynamics.Artifact.PrimitiveValidation
+  alias Orbital.Artifact.PrimitiveValidation
   alias OrbitalDynamics.Contracts.ResourceProjectionPressureContracts
 
-  import OrbitalDynamics.Artifact.CollectionAggregation,
+  import Orbital.Artifact.CollectionAggregation,
     only: [
       frequency_map: 2,
       integer_or_zero: 1,
@@ -13,7 +13,7 @@ defmodule OrbitalDynamics.Contracts.ResourceProjectionReportCountContracts do
       stable_values_by_key: 1
     ]
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation,
+  import Orbital.Artifact.PrimitiveValidation,
     only: [
       expect_field_equals: 6,
       validate_non_negative_integer_count_map: 3

@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Timeline.ActivityOrientationContext do
   @moduledoc false
 
-  alias OrbitalDynamics.Artifact.Encoding
+  alias Orbital.Artifact.Encoding
 
   def pointing(activity, stable_id_validation) do
     %{

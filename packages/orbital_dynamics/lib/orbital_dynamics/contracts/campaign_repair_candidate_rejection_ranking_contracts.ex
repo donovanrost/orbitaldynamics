@@ -4,7 +4,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairCandidateRejectionRankingContr
   alias OrbitalDynamics.CampaignPlanner.RepairSourceReports
   alias OrbitalDynamics.Contracts.CampaignRepairReplacementRankingVersion
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation, only: [error: 2]
+  import Orbital.Artifact.PrimitiveValidation, only: [error: 2]
 
   def validate(issues, %{} = artifact) do
     rejected_candidate_ids =

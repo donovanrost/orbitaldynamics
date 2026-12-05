@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Activity.ExecutionUncertaintyInput do
   @moduledoc false
 
-  alias OrbitalDynamics.Artifact.Encoding
+  alias Orbital.Artifact.Encoding
 
   def optional!(nil), do: nil
 

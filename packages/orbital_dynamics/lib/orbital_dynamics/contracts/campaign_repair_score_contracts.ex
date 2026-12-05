@@ -13,9 +13,9 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairScoreContracts do
 
   @churn_actions ["moved", "replaced", "canceled", "suppressed"]
 
-  import OrbitalDynamics.Artifact.CollectionValidation, only: [validate_numeric_map: 3]
+  import Orbital.Artifact.CollectionValidation, only: [validate_numeric_map: 3]
 
-  import OrbitalDynamics.Artifact.PrimitiveValidation,
+  import Orbital.Artifact.PrimitiveValidation,
     only: [error: 2, expect_number: 4, expect_type: 5]
 
   def validate(issues, artifact) when is_map(artifact) do
