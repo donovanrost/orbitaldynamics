@@ -2663,8 +2663,20 @@ defmodule OrbitalDynamics.Schema.CampaignStrategyProducedSurfaceContractsTest do
         "objective_tradeoff_report.v0"
       )
       |> put_in(["pareto_frontier_report", "schema_contract"], "pareto_frontier_report.v0")
-      |> put_in(["operational_feedback_provenance", "source_count"], 2)
       |> put_in(["cadence_import_manifest", "schema_contract"], "cadence_import_manifest.v0")
+
+    # The derived field checks (types, constants, stable IDs) report together; the replay check
+    # of the provenance source count runs only on an artifact that passes them (C5f: the spec
+    # skips `semantic_checks` after a primitive failure), so it is asserted on its own below.
+    assert {:error, semantic_report} =
+             strategy
+             |> put_in(["operational_feedback_provenance", "source_count"], 2)
+             |> Schema.validate_artifact()
+
+    assert Enum.any?(
+             semantic_report["errors"],
+             &(&1["path"] == "$.operational_feedback_provenance.source_count")
+           )
 
     assert {:error, public_validation_report} = Schema.validate_artifact(invalid)
 
@@ -2673,7 +2685,6 @@ defmodule OrbitalDynamics.Schema.CampaignStrategyProducedSurfaceContractsTest do
       "$.score_term_report.schema_contract",
       "$.objective_tradeoff_report.schema_contract",
       "$.pareto_frontier_report.schema_contract",
-      "$.operational_feedback_provenance.source_count",
       "$.cadence_import_manifest.schema_contract"
     ]
 

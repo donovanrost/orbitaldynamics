@@ -1,24 +1,7 @@
 defmodule OrbitalDynamics.Contracts.ConstraintReportContracts do
   @moduledoc false
 
-  import Orbital.Artifact.CollectionValidation, only: [validate_rows: 4]
-
-  import Orbital.Artifact.PrimitiveValidation,
-    only: [
-      error: 2,
-      expect_equal: 5,
-      expect_field_equals: 6,
-      expect_non_negative_integer: 4,
-      expect_number: 4,
-      expect_one_of: 5,
-      expect_optional_number: 4,
-      expect_optional_type: 5,
-      expect_type: 5,
-      require_fields: 4,
-      validate_string_list_items: 4
-    ]
-
-  import Orbital.Artifact.StableIdValidation, only: [validate_stable_ids: 4]
+  import Orbital.Artifact.PrimitiveValidation, only: [error: 2, expect_field_equals: 6]
 
   alias Orbital.Artifact.CollectionAggregation
 
@@ -44,21 +27,11 @@ defmodule OrbitalDynamics.Contracts.ConstraintReportContracts do
     |> Enum.sort()
   end
 
-  def validate(issues, path, report) do
+  # Cross-field checks only; types, required fields, enums and row fields are derived by
+  # `OrbitalDynamics.CampaignPlanner.ConstraintReportSpec`.
+  def validate_semantics(issues, path, report) do
     issues
-    |> expect_equal(path, report, "schema_contract", "constraint_report.v1")
-    |> expect_type(path, report, "model", :binary)
-    |> expect_one_of(path, report, "model", models())
-    |> expect_non_negative_integer(path, report, "constraint_count")
-    |> expect_non_negative_integer(path, report, "row_count")
-    |> expect_one_of(path, report, "status", ["pass", "fail", "warning"])
-    |> expect_type(path, report, "status_counts", :map)
-    |> expect_optional_type(path, report, "model_limits", :list)
-    |> validate_string_list_items(path, report, "model_limits")
     |> validate_model_limits(path, report)
-    |> expect_type(path, report, "rows", :list)
-    |> expect_type(path, report, "assumptions", :map)
-    |> validate_rows(path <> ".rows", Map.get(report, "rows", []), &validate_row/3)
     |> validate_counts(path, report)
   end
 
@@ -162,24 +135,6 @@ defmodule OrbitalDynamics.Contracts.ConstraintReportContracts do
     |> Map.put_new("pass", 0)
     |> Map.put_new("fail", 0)
     |> Map.put_new("warning", 0)
-  end
-
-  defp validate_row(issues, path, row) do
-    issues
-    |> require_fields(path, row, [
-      "constraint_id",
-      "scenario_id",
-      "metric",
-      "operator",
-      "threshold",
-      "status"
-    ])
-    |> validate_stable_ids(path, row, ["constraint_id", "scenario_id"])
-    |> expect_one_of(path, row, "operator", ["<", "<=", "==", ">=", ">"])
-    |> expect_number(path, row, "threshold")
-    |> expect_optional_number(path, row, "value")
-    |> expect_optional_number(path, row, "score")
-    |> expect_one_of(path, row, "status", ["pass", "fail", "warning"])
   end
 
   defp artifact_metric_model_limits do

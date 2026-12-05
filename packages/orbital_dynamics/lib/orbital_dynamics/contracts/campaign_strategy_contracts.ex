@@ -5,14 +5,13 @@ defmodule OrbitalDynamics.Contracts.CampaignStrategyContracts do
     only: [sanitize_list_field: 4, validate_rows: 4]
 
   import Orbital.Artifact.PrimitiveValidation,
-    only: [expect_equal: 5, expect_type: 5, require_fields: 4, require_nested: 4]
+    only: [require_nested: 4]
 
   import Orbital.Artifact.StableIdValidation, only: [validate_stable_ids: 4]
 
   def validate(
         issues,
         artifact,
-        required_fields,
         operational_feedback_validator,
         branch_validator,
         recommendation_validator,
@@ -29,19 +28,6 @@ defmodule OrbitalDynamics.Contracts.CampaignStrategyContracts do
     {issues, artifact} = sanitize_strategy_collections(issues, artifact)
 
     issues
-    |> require_fields("$", artifact, required_fields)
-    |> validate_stable_ids("$", artifact, ["source_plan_id"])
-    |> expect_equal("$", artifact, "schema_version", 3)
-    |> expect_equal(
-      "$",
-      artifact,
-      "planner",
-      "campaign_planner.v3"
-    )
-    |> expect_type("$", artifact, "mission_state_snapshot", :map)
-    |> expect_type("$", artifact, "branches", :list)
-    |> expect_type("$", artifact, "recommendation", :map)
-    |> expect_type("$", artifact, "strategy_metadata", :map)
     |> OrbitalDynamics.Contracts.StrategyRecommendationEligibilityContracts.validate(artifact)
     |> OrbitalDynamics.Contracts.AuthorityContextContracts.validate_campaign_boundary(
       "$",

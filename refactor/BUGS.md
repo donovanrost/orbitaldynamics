@@ -185,7 +185,7 @@ Append entries in the format given in AGENT_GUIDE.md. Fixed in batches after mil
 - Node: found by the orchestrator after the C5 merges (suspect C5b planned_activity spec, or C5e plan_delta spec nesting) | Tags: orbital_dynamics, spec, test
 - Symptom: CampaignRepairStrategyContractsTest "validates standalone repair and strategy decision contracts" fails. The schema_contract const check looks applied to the wrong nested contract.
 - Files: plan_delta / planned_activity specs; test/orbital_dynamics/schema/campaign_repair_strategy_contracts_test.exs
-- Status: open (BF-2)
+- Status: fixed in C5f (DEC-C5f-3): the converter copied a schema-only `const "planned_activity.v1"` on `cadence_import.schema_contract` into every spec embedding a planned activity; real contact activities carry `proposed_contact.v1` there. Constant removed from all five specs.
 
 ## BUG-INT-2: timeline model_limits error message changed
 - Node: C5b (suspected) | Tags: orbital_planning, spec, test

@@ -5,7 +5,6 @@ defmodule OrbitalDynamics.Contracts.CampaignArtifactValidation do
     CadenceImportValidation,
     CampaignDecisionSupportValidation,
     CampaignPlanContracts,
-    CampaignRegistryContracts,
     CampaignRepairContracts,
     CampaignStrategyContracts,
     CandidateDiffContracts,
@@ -42,15 +41,12 @@ defmodule OrbitalDynamics.Contracts.CampaignArtifactValidation do
   }
 
   @campaign_plan "campaign_plan.v1"
-  @campaign_repair "campaign_repair.v2"
-  @campaign_strategy "campaign_strategy.v3"
-  @strategy_branch "strategy_branch.v1"
   @strategy_recommendation "strategy_recommendation.v1"
   @plan_delta "plan_delta.v1"
   @proposed_contact "proposed_contact.v1"
 
   import Orbital.Artifact.PrimitiveValidation,
-    only: [expect_equal: 5, require_fields: 4]
+    only: [require_fields: 4]
 
   def validate_plan(issues, artifact),
     do:
@@ -62,19 +58,12 @@ defmodule OrbitalDynamics.Contracts.CampaignArtifactValidation do
       )
 
   def validate_repair(issues, artifact),
-    do:
-      CampaignRepairContracts.validate(
-        issues,
-        artifact,
-        required_fields(@campaign_repair),
-        repair_callbacks()
-      )
+    do: CampaignRepairContracts.validate(issues, artifact, repair_callbacks())
 
   def validate_strategy(issues, artifact) do
     CampaignStrategyContracts.validate(
       issues,
       artifact,
-      required_fields(@campaign_strategy),
       &OrbitalDynamics.Contracts.OperationalFeedbackContracts.validate/3,
       &validate_branch/3,
       &validate_recommendation/3,
@@ -82,13 +71,6 @@ defmodule OrbitalDynamics.Contracts.CampaignArtifactValidation do
       &DecisionSupportValidation.validate_optional_ranking_comparison_report/2,
       &OperatorReviewValidation.validate_optional_package/2
     )
-  end
-
-  def validate_branch_artifact(issues, path, branch) do
-    issues
-    |> require_fields(path, branch, required_fields(@strategy_branch))
-    |> expect_equal(path, branch, "schema_contract", @strategy_branch)
-    |> validate_branch(path, branch)
   end
 
   def validate_recommendation_artifact(issues, path, recommendation) do
@@ -412,10 +394,6 @@ defmodule OrbitalDynamics.Contracts.CampaignArtifactValidation do
       expect_field_equals_with_message:
         &Orbital.Artifact.PrimitiveValidation.expect_field_equals/6
     ]
-  end
-
-  defp required_fields(contract_name) do
-    required_fields(CampaignRegistryContracts, contract_name)
   end
 
   defp required_fields(registry_module, contract_name) do

@@ -409,14 +409,10 @@ defmodule OrbitalDynamics.Contracts.OperationalReadinessValidation do
        ),
        do: validate_operational_quality_gate_import_readiness_summary(issues, path, artifact)
 
-  defp validate_artifact_contract(issues, path, artifact, "quality_gate_report.v1"),
-    do: validate_quality_gate_report(issues, path, artifact)
-
   defp required_fields(contract_name) do
     [
       OrbitalDynamics.Contracts.OperationalReadinessRegistryContracts,
-      OrbitalDynamics.Contracts.OperationalQualityGateRegistryContracts,
-      OrbitalDynamics.Contracts.QualityGateRegistryContracts
+      OrbitalDynamics.Contracts.OperationalQualityGateRegistryContracts
     ]
     |> Enum.reduce(%{}, &Map.merge(&2, &1.contracts()))
     |> Orbital.Artifact.ContractRegistry.fetch!(contract_name)

@@ -133,7 +133,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyModelGovernancePressureTest do
     assert Enum.any?(
              stale_model_acceptance_routing_report["errors"],
              &(&1["path"] =~ ".model_ids_by_status.review_required" and
-                 &1["message"] == "must contain only strings")
+                 &1["message"] == "must be a string")
            )
   end
 

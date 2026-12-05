@@ -597,7 +597,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationEligibilityTest 
                  String.ends_with?(
                    issue["path"],
                    ".hard_feasibility.blockers[0].#{field}"
-                 ) and issue["message"] == "must be a binary"
+                 ) and issue["message"] == "must be a string"
              end)
     end
   end

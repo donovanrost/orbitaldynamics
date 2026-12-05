@@ -7,33 +7,17 @@ defmodule OrbitalDynamics.Contracts.CampaignDecisionSupportValidation do
 
   alias OrbitalDynamics.Contracts.DecisionSupportValidation
 
-  @objective_tradeoff_report "objective_tradeoff_report.v1"
-  @objective_satisfaction_report "objective_satisfaction_report.v1"
-  @branch_comparison_report "branch_comparison_report.v1"
-  @score_term_report "score_term_report.v1"
-  @constraint_report "constraint_report.v1"
+  def validate_branch_comparison_report(issues, path, report),
+    do:
+      Orbital.Artifact.Catalog.validate_embedded(
+        issues,
+        path,
+        "branch_comparison_report.v1",
+        report
+      )
 
-  def validate_branch_comparison_report(issues, path, report) do
-    issues
-    |> DecisionSupportValidation.require_registered_fields(
-      path,
-      report,
-      OrbitalDynamics.Contracts.OptimizationRegistryContracts,
-      @branch_comparison_report
-    )
-    |> OrbitalDynamics.Contracts.BranchComparisonReportContracts.validate(path, report)
-  end
-
-  def validate_constraint_report(issues, path, report) do
-    issues
-    |> DecisionSupportValidation.require_registered_fields(
-      path,
-      report,
-      OrbitalDynamics.Contracts.OptimizationRegistryContracts,
-      @constraint_report
-    )
-    |> OrbitalDynamics.Contracts.ConstraintReportContracts.validate(path, report)
-  end
+  def validate_constraint_report(issues, path, report),
+    do: Orbital.Artifact.Catalog.validate_embedded(issues, path, "constraint_report.v1", report)
 
   def validate_optional_constraint_report(issues, report),
     do:
@@ -69,47 +53,26 @@ defmodule OrbitalDynamics.Contracts.CampaignDecisionSupportValidation do
   def validate_optional_branch_comparison_report(issues, _report, _validate_contract),
     do: [error("$.branch_comparison_report", "must be an object") | issues]
 
-  def validate_objective_tradeoff_report(issues, path, report) do
-    issues
-    |> DecisionSupportValidation.require_registered_fields(
-      path,
-      report,
-      OrbitalDynamics.Contracts.ObjectiveAnalysisRegistryContracts,
-      @objective_tradeoff_report
-    )
-    |> OrbitalDynamics.Contracts.CampaignObjectiveReportContracts.validate_objective_tradeoff_report(
-      path,
-      report
-    )
-  end
+  def validate_objective_tradeoff_report(issues, path, report),
+    do:
+      Orbital.Artifact.Catalog.validate_embedded(
+        issues,
+        path,
+        "objective_tradeoff_report.v1",
+        report
+      )
 
-  def validate_objective_satisfaction_report(issues, path, report) do
-    issues
-    |> DecisionSupportValidation.require_registered_fields(
-      path,
-      report,
-      OrbitalDynamics.Contracts.ObjectiveAnalysisRegistryContracts,
-      @objective_satisfaction_report
-    )
-    |> OrbitalDynamics.Contracts.CampaignObjectiveReportContracts.validate_objective_satisfaction_report(
-      path,
-      report
-    )
-  end
+  def validate_objective_satisfaction_report(issues, path, report),
+    do:
+      Orbital.Artifact.Catalog.validate_embedded(
+        issues,
+        path,
+        "objective_satisfaction_report.v1",
+        report
+      )
 
-  def validate_score_term_report(issues, path, report) do
-    issues
-    |> DecisionSupportValidation.require_registered_fields(
-      path,
-      report,
-      OrbitalDynamics.Contracts.OptimizationRegistryContracts,
-      @score_term_report
-    )
-    |> OrbitalDynamics.Contracts.CampaignObjectiveReportContracts.validate_score_term_report(
-      path,
-      report
-    )
-  end
+  def validate_score_term_report(issues, path, report),
+    do: Orbital.Artifact.Catalog.validate_embedded(issues, path, "score_term_report.v1", report)
 
   def validate_optional_objective_tradeoff_report(issues, report),
     do:

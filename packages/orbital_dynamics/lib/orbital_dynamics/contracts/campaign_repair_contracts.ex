@@ -107,44 +107,8 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairContracts do
     "changed_executed_activity_ids"
   ]
 
-  def validate(issues, artifact, required_fields, callbacks) when is_list(callbacks) do
+  def validate(issues, artifact, callbacks) when is_list(callbacks) do
     issues
-    |> call(callbacks, :require_fields, ["$", artifact, required_fields])
-    |> call(callbacks, :validate_stable_ids, ["$", artifact, ["source_plan_id"]])
-    |> call(callbacks, :expect_equal, ["$", artifact, "schema_version", 2])
-    |> call(callbacks, :expect_equal, [
-      "$",
-      artifact,
-      "planner",
-      "campaign_planner.v2"
-    ])
-    |> call(callbacks, :expect_type, ["$", artifact, "remaining_horizon", :map])
-    |> call(callbacks, :expect_type, ["$", artifact, "activities", :list])
-    |> call(callbacks, :expect_type, ["$", artifact, "source_candidate_activities", :list])
-    |> call(callbacks, :expect_type, ["$", artifact, "deltas", :list])
-    |> call(callbacks, :expect_type, ["$", artifact, "approval_requirements", :list])
-    |> call(callbacks, :expect_one_of, [
-      "$",
-      artifact,
-      "approval_status",
-      ["auto_approvable", "operator_review_required", "blocked_by_policy"]
-    ])
-    |> call(callbacks, :expect_type, ["$", artifact, "approval_policy", :map])
-    |> call(callbacks, :expect_type, ["$", artifact, "policy_decision", :map])
-    |> call(callbacks, :expect_type, ["$", artifact, "warnings", :list])
-    |> call(callbacks, :expect_type, ["$", artifact, "repair_metadata", :map])
-    |> call(callbacks, :expect_optional_type, ["$", artifact, "source_planner", :binary])
-    |> call(callbacks, :expect_optional_type, ["$", artifact, "study_id", :binary])
-    |> call(callbacks, :validate_optional_stable_ids, ["$", artifact, ["study_id"]])
-    |> call(callbacks, :expect_optional_type, ["$", artifact, "change_summary", :map])
-    |> call(callbacks, :validate_realized_state_snapshot, [
-      "$.realized_state_snapshot",
-      Map.get(artifact, "realized_state_snapshot", %{})
-    ])
-    |> call(callbacks, :validate_optional_source_realized_state_snapshot, [
-      "$.source_realized_state_snapshot",
-      Map.get(artifact, "source_realized_state_snapshot")
-    ])
     |> call(callbacks, :validate_rows, [
       "$.activities",
       Map.get(artifact, "activities", []),

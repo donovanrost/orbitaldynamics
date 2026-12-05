@@ -1,7 +1,6 @@
 defmodule OrbitalDynamics.ActivityTemplateCatalog do
   @moduledoc false
 
-  alias Orbital.Artifact.Contract, as: ArtifactContract
   alias OrbitalDynamics.{Timeline}
 
   @activity_template_schema_contract "activity_template.v1"
@@ -442,7 +441,7 @@ defmodule OrbitalDynamics.ActivityTemplateCatalog do
     template = stringify_activity_template_keys(template)
 
     with "activity_template.v1" <- Map.get(template, "schema_contract"),
-         {:ok, _report} <- ArtifactContract.validate(template, __MODULE__.Contract) do
+         {:ok, _report} <- __MODULE__.TemplateSpec.validate(template) do
       {:ok, template}
     else
       nil ->

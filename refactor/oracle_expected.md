@@ -73,3 +73,7 @@ Every intentional change to artifact/report content, by node. tools/oracle diff 
 
 ## D2b: none expected
 - D2b moves the summary stage of the candidate refresh source reports onto `orbital_lineage` declarations; content is unchanged (`tools/oracle check` identical to the integration corpus).
+
+## C5f: exported schema corrections for the campaign artifacts (DEC-C5f-3)
+- Artifacts affected: `schemas/branch_comparison_report.v1`, `campaign_plan_search_trace.v1`, `campaign_repair.v2`, `campaign_request_lint.v1`, `campaign_strategy.v3`, `objective_satisfaction_report.v1`, `objective_tradeoff_report.v1`, `score_term_report.v1`, `strategy_branch.v1`, `quality_gate_report.v1`, `plan_delta.v1`, `planned_activity.v1`, `timeline_activity_state.v1`, `campaign_plan.v1` and `candidate_rejection_report.v1` (their `$defs`), the schema bundle.
+- Change: schema-side only (see DEC-C5f-3): removed the wrong `planned_activity.v1` constant on `cadence_import.schema_contract`, string types for `source`/`label`/`derived_source`, `model_limits` constants, `schema_contract` descriptions. Embedded reports in repair/strategy are `contract()` fields (their schema is `{"type":"object"}` plus `$defs`). No runtime or study output changes.
