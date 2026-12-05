@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CadenceImport.StrategyArtifactImport do
   @moduledoc false
 
-  alias OrbitalDynamics.CampaignPlanner.StrategyRecommendationEligibility
+  alias OrbitalDynamics.OperatorReview.StrategyRecommendationJson
 
   alias OrbitalDynamics.CadenceImport.{
     JsonNormalization,
@@ -22,7 +22,7 @@ defmodule OrbitalDynamics.CadenceImport.StrategyArtifactImport do
     recommendation =
       artifact
       |> Map.get("recommendation", %{})
-      |> StrategyRecommendationEligibility.normalize_recommendation_json_values()
+      |> StrategyRecommendationJson.recommendation()
 
     comparison_rows = get_in(artifact, ["branch_comparison_report", "rows"]) || []
 
@@ -36,7 +36,7 @@ defmodule OrbitalDynamics.CadenceImport.StrategyArtifactImport do
       |> Enum.map(fn row ->
         row
         |> JsonNormalization.stringify_keys()
-        |> StrategyRecommendationEligibility.normalize_comparison_row_json_values()
+        |> StrategyRecommendationJson.comparison_row()
       end)
       |> Enum.sort_by(&{Map.get(&1, "rank", 0), Map.get(&1, "branch_id", "")})
       |> Enum.with_index(1)

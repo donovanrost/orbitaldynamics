@@ -45,7 +45,7 @@ defmodule OrbitalDynamics.TimelineFeedback do
     @lifecycle_event_realized_statuses
   }
 
-  alias OrbitalDynamics.{CadenceImport, OperatorReview, Timeline}
+  alias OrbitalDynamics.Timeline
 
   alias OrbitalDynamics.TimelineFeedback.{
     ActivityState,
@@ -107,7 +107,7 @@ defmodule OrbitalDynamics.TimelineFeedback do
       command_contact_directions: @command_contact_directions,
       provider_result_map_value_keys: @provider_result_map_value_keys,
       feedback_helpers: [
-        :reconcile,
+        :reconciliation,
         :operational_feedback,
         :activity_state,
         :normalize_realized_activity,
@@ -222,11 +222,14 @@ defmodule OrbitalDynamics.TimelineFeedback do
   end
 
   @doc """
-  Builds a deterministic feedback reconciliation report.
+  Builds a deterministic feedback reconciliation report: planned and realized
+  rows matched, with their summaries, without the operator review package and
+  Cadence import manifest that `OrbitalDynamics.TimelineFeedbackReport.reconcile/3`
+  adds to make a complete `timeline_feedback_report.v1`.
   """
-  def reconcile(planned_activities, realized_activities, opts \\ [])
+  def reconciliation(planned_activities, realized_activities, opts \\ [])
 
-  def reconcile(planned_activities, realized_activities, opts)
+  def reconciliation(planned_activities, realized_activities, opts)
       when is_list(planned_activities) and is_list(realized_activities) and is_list(opts) do
     validate_missing_dependencies? = Keyword.get(opts, :validate_missing_dependencies?, false)
     timing_variance_threshold_s = timing_variance_threshold(opts)
@@ -324,26 +327,16 @@ defmodule OrbitalDynamics.TimelineFeedback do
         |> maybe_put("timing_variance_threshold_s", timing_variance_threshold_s)
     }
     |> maybe_put("operational_feedback_provenance", operational_feedback_provenance)
-    |> then(fn report ->
-      operator_review_package = OperatorReview.from_timeline_feedback_report(report)
-
-      report
-      |> Map.put("operator_review_package", operator_review_package)
-      |> Map.put(
-        "cadence_import_manifest",
-        CadenceImport.from_operator_review_package(operator_review_package)
-      )
-    end)
   end
 
-  def reconcile(_planned_activities, _realized_activities, _opts),
+  def reconciliation(_planned_activities, _realized_activities, _opts),
     do: raise(ArgumentError, "planned and realized activities must be lists")
 
   @doc """
   Normalizes one realized activity feedback row into the report-compatible shape.
 
   This exposes the same artifact-only realized feedback normalization used by
-  `reconcile/3` without requiring callers to build a planned-vs-realized report.
+  `reconciliation/3` without requiring callers to build a planned-vs-realized report.
   """
   def normalize_realized_activity(activity, opts \\ [])
 
@@ -372,7 +365,7 @@ defmodule OrbitalDynamics.TimelineFeedback do
   artifact-only activity state.
 
   The state is derived from the same reconciliation engine as
-  `reconcile/3`. It is useful for adapter boundaries that need normalized
+  `reconciliation/3`. It is useful for adapter boundaries that need normalized
   planned/realized state, status transition, protection, and review evidence
   without building a full timeline feedback artifact.
   """
@@ -386,7 +379,7 @@ defmodule OrbitalDynamics.TimelineFeedback do
     planned = optional_activity_state_input(planned_activity, "planned activity")
     realized = optional_activity_state_input(realized_activity, "realized activity")
 
-    report = reconcile(planned, realized, opts)
+    report = reconciliation(planned, realized, opts)
     rows = Map.get(report, "rows", [])
     lifecycle_state = Timeline.activity_lifecycle_state(planned_activity, realized_activity)
 

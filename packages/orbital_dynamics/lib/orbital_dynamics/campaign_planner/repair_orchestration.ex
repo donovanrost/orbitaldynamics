@@ -21,7 +21,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairOrchestration do
     StrategyPolicyNormalization
   }
 
-  alias OrbitalDynamics.{Policy, ResourceProjection, Timeline, TimelineFeedback}
+  alias OrbitalDynamics.{Policy, ResourceProjection, Timeline, TimelineFeedbackReport}
 
   def run(%{} = request) do
     prior_plan = request.prior_plan
@@ -291,7 +291,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairOrchestration do
 
   defp repair_timeline_feedback_report(planned_activities, %{"activities" => realized_activities})
        when is_list(realized_activities) do
-    TimelineFeedback.reconcile(planned_activities, realized_activities)
+    TimelineFeedbackReport.reconcile(planned_activities, realized_activities)
     |> Map.put("source", "campaign_repair.realized_state_snapshot.activities")
   end
 

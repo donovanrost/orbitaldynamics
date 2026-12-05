@@ -108,8 +108,8 @@ defmodule OrbitalDynamics.Validation do
   def schema_migration_report(opts \\ []) do
     OrbitalDynamics.Validation.SchemaMigrationReport.build(opts, %{
       schema_contract: @vocabulary.schema_migration_schema_contract,
-      contracts: &OrbitalDynamics.Schema.contracts/0,
-      compatibility_policy: &OrbitalDynamics.Schema.compatibility_policy/0
+      contracts: &OrbitalDynamics.Contracts.contracts/0,
+      compatibility_policy: &OrbitalDynamics.Artifact.ExportPolicy.compatibility_policy/0
     })
   end
 

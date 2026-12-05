@@ -277,7 +277,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceMarginFeedbackTest do
 
   test "strategy routes prior timeline resource feedback trust boundaries by resource field" do
     feedback_report =
-      TimelineFeedback.reconcile(
+      OrbitalDynamics.TimelineFeedbackReport.reconcile(
         [],
         [
           %{

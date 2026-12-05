@@ -4,9 +4,8 @@ defmodule Mix.Tasks.OrbitalDynamics.LayersTest do
   alias Mix.Tasks.OrbitalDynamics.Layers
 
   @layers [
-    {:core, [acyclic: true, paths: ["orbital_dynamics/vector3", "orbital_dynamics/frame"]]},
-    {:analysis,
-     [acyclic: true, paths: ["orbital_dynamics/event_search", "orbital_dynamics/events"]]},
+    {:core, [paths: ["orbital_dynamics/vector3", "orbital_dynamics/frame"]]},
+    {:analysis, [paths: ["orbital_dynamics/event_search", "orbital_dynamics/events"]]},
     {:top, [paths: ["orbital_dynamics/schema", "orbital_dynamics/contracts", "mix"]]}
   ]
 
@@ -53,7 +52,7 @@ defmodule Mix.Tasks.OrbitalDynamics.LayersTest do
            ] = Layers.violations(layers, edges)
   end
 
-  test "reports namespace cycles only in layers marked acyclic" do
+  test "reports namespace cycles within each layer" do
     analysis_cycle = [
       {"lib/orbital_dynamics/events/catalog.ex", "lib/orbital_dynamics/event_search.ex"},
       {"lib/orbital_dynamics/event_search.ex", "lib/orbital_dynamics/events/products.ex"}
@@ -64,8 +63,10 @@ defmodule Mix.Tasks.OrbitalDynamics.LayersTest do
       {"lib/orbital_dynamics/contracts/inference.ex", "lib/orbital_dynamics/schema/report.ex"}
     ]
 
-    assert ["namespace cycle in acyclic layer analysis: event_search <-> events"] =
-             Layers.violations(@layers, analysis_cycle ++ top_cycle)
+    assert [
+             "namespace cycle in layer analysis: event_search <-> events",
+             "namespace cycle in layer top: contracts <-> schema"
+           ] = Layers.violations(@layers, analysis_cycle ++ top_cycle)
   end
 
   test "layers.exs declares named layers with path lists" do

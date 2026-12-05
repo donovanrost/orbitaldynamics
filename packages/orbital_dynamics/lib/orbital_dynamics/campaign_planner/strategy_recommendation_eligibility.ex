@@ -11,12 +11,6 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationEligibility do
     "authority_and_policy_status_comes_from_branch_policy_decision",
     "rejected_counterfactual_is_review_only_and_not_importable"
   ]
-  @comparison_json_fields ~w(
-    score_delta_from_recommended
-    recommendation_eligibility_rank
-    recommendation_hard_feasibility
-    recommendation_policy_blocker
-  )
 
   def normalize_request_option(request) when is_map(request) do
     atom_value = Map.fetch(request, :recommendation_eligibility)
@@ -82,70 +76,6 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationEligibility do
     Enum.find(evaluations, &(&1["branch_id"] == branch_id))
   end
 
-  def normalize_comparison_row_json_values(
-        %{"recommendation_eligibility_status" => _status} = row
-      ) do
-    Enum.reduce(@comparison_json_fields, row, fn field, acc ->
-      case Map.fetch(acc, field) do
-        {:ok, value} ->
-          Map.put(
-            acc,
-            field,
-            JsonSafety.normalize_input!(value, "strategy comparison #{field}")
-          )
-
-        :error ->
-          acc
-      end
-    end)
-  end
-
-  def normalize_comparison_row_json_values(row), do: row
-
-  def normalize_recommendation_json_values(%{"status" => status} = recommendation)
-      when status in ["recommendable", "no_recommendable_branch"] do
-    Enum.reduce(~w(recommended_branch_id counterfactual), recommendation, fn field, acc ->
-      case Map.fetch(acc, field) do
-        {:ok, value} ->
-          Map.put(
-            acc,
-            field,
-            JsonSafety.normalize_input!(value, "strategy recommendation #{field}")
-          )
-
-        :error ->
-          acc
-      end
-    end)
-  end
-
-  def normalize_recommendation_json_values(recommendation), do: recommendation
-
-  def normalize_review_row_json_values(row) when is_map(row) do
-    row
-    |> normalize_comparison_row_json_values()
-    |> normalize_review_delta()
-    |> normalize_nested_comparison("source_tradeoff")
-    |> normalize_nested_comparison("source_branch_comparison")
-    |> normalize_nested_recommendation("source_recommendation")
-  end
-
-  defp normalize_review_delta(%{"recommendation_eligibility_status" => _status} = row) do
-    case Map.fetch(row, "delta") do
-      {:ok, value} ->
-        Map.put(
-          row,
-          "delta",
-          JsonSafety.normalize_input!(value, "strategy recommendation review delta")
-        )
-
-      :error ->
-        row
-    end
-  end
-
-  defp normalize_review_delta(row), do: row
-
   defp normalize!(value) do
     normalized = JsonSafety.normalize_input!(value, "recommendation_eligibility")
 
@@ -154,26 +84,6 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationEligibility do
     end
 
     normalized
-  end
-
-  defp normalize_nested_comparison(row, field) do
-    case Map.fetch(row, field) do
-      {:ok, %{} = source} ->
-        Map.put(row, field, normalize_comparison_row_json_values(source))
-
-      _source ->
-        row
-    end
-  end
-
-  defp normalize_nested_recommendation(row, field) do
-    case Map.fetch(row, field) do
-      {:ok, %{} = source} ->
-        Map.put(row, field, normalize_recommendation_json_values(source))
-
-      _source ->
-        row
-    end
   end
 
   defp alternative(branch) do

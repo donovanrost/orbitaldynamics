@@ -788,7 +788,7 @@ defmodule OrbitalDynamics.Study.ManifestTest do
              "error_count" => 0,
              "warning_count" => 0,
              "errors" => []
-           } = Manifest.validation_report(manifest_path)
+           } = OrbitalDynamics.StudyRunner.ManifestLint.report(manifest_path)
 
     assert "ground_track_crossings" in supported_outputs
     assert "two_body_nx_compiled" in supported_propagators
@@ -808,7 +808,7 @@ defmodule OrbitalDynamics.Study.ManifestTest do
                  "message" => "required field is missing: scenarios"
                }
              ]
-           } = Manifest.validation_report(invalid_path)
+           } = OrbitalDynamics.StudyRunner.ManifestLint.report(invalid_path)
   end
 
   test "manifest lint preflights configured Earth-rotation provider fit" do
@@ -855,7 +855,7 @@ defmodule OrbitalDynamics.Study.ManifestTest do
                  }
                }
              ]
-           } = Manifest.validation_report(manifest_path)
+           } = OrbitalDynamics.StudyRunner.ManifestLint.report(manifest_path)
 
     assert "invalid_run_option" in lint_error_codes
   end
@@ -1701,7 +1701,7 @@ defmodule OrbitalDynamics.Study.ManifestTest do
 
   test "candidate refresh manifests preserve typed source reports for refresh provenance" do
     feedback_report =
-      OrbitalDynamics.TimelineFeedback.reconcile(
+      OrbitalDynamics.TimelineFeedbackReport.reconcile(
         [
           %{
             id: :manifest_dl,
@@ -2685,7 +2685,7 @@ defmodule OrbitalDynamics.Study.ManifestTest do
              "scenario_count" => 1,
              "outputs" => ["trajectories"],
              "error_count" => 0
-           } = Manifest.validation_report("studies/two_body_drag_demo.json")
+           } = OrbitalDynamics.StudyRunner.ManifestLint.report("studies/two_body_drag_demo.json")
   end
 
   test "keeps external atmosphere providers programmatic-only in manifests" do

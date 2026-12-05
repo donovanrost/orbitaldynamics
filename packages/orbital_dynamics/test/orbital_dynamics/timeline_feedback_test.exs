@@ -89,7 +89,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
     assert "provider_outcome" in provider_result_map_value_keys
     assert "diagnostics" in provider_result_map_value_keys
 
-    assert :reconcile in feedback_helpers
+    assert :reconciliation in feedback_helpers
     assert :operational_feedback in feedback_helpers
     assert :activity_state in feedback_helpers
     assert :normalize_realized_activity in feedback_helpers
@@ -821,7 +821,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
 
   test "preserves invalid planned activity inputs for feedback review" do
     report =
-      TimelineFeedback.reconcile(
+      OrbitalDynamics.TimelineFeedbackReport.reconcile(
         [
           %{
             type: :command,
@@ -946,7 +946,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
 
   test "accepts activity_type alias for realized feedback activity kind" do
     report =
-      TimelineFeedback.reconcile([], [
+      OrbitalDynamics.TimelineFeedbackReport.reconcile([], [
         %{
           "schema_contract" => "realized_activity.v1",
           "id" => "downlink_equator",
@@ -990,7 +990,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
 
   test "preserves malformed realized feedback inputs for review" do
     report =
-      TimelineFeedback.reconcile(
+      OrbitalDynamics.TimelineFeedbackReport.reconcile(
         [],
         [
           %{status: :completed, actual_starts_at_s: 10.0, actual_ends_at_s: 20.0},
@@ -1071,7 +1071,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
 
   test "rejects unknown realized status values in feedback artifacts" do
     report =
-      TimelineFeedback.reconcile(
+      OrbitalDynamics.TimelineFeedbackReport.reconcile(
         [%{id: :dl_1, type: :downlink, starts_at_s: 10.0, ends_at_s: 20.0}],
         [%{id: :dl_1, status: :completed, type: :downlink}]
       )
@@ -1089,7 +1089,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
 
   test "preserves malformed realized feedback ids while retaining planned match context" do
     report =
-      TimelineFeedback.reconcile(
+      OrbitalDynamics.TimelineFeedbackReport.reconcile(
         [%{id: :cmd_1, type: :command, starts_at_s: 10.0, ends_at_s: 20.0}],
         [
           %{
@@ -1144,7 +1144,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
 
   test "preserves malformed provider-shaped realized identities for review" do
     report =
-      TimelineFeedback.reconcile(
+      OrbitalDynamics.TimelineFeedbackReport.reconcile(
         [
           %{
             id: :downlink_equator,
@@ -1216,7 +1216,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
 
   test "preserves malformed realized cadence import context for review" do
     report =
-      TimelineFeedback.reconcile(
+      OrbitalDynamics.TimelineFeedbackReport.reconcile(
         [],
         [
           %{
@@ -1340,7 +1340,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
       }
     ]
 
-    report = TimelineFeedback.reconcile(planned, realized)
+    report = OrbitalDynamics.TimelineFeedbackReport.reconcile(planned, realized)
 
     assert report["operational_feedback"] ==
              TimelineFeedback.operational_feedback(report)
@@ -1415,7 +1415,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
 
   test "derives resource operational feedback from realized resource telemetry" do
     report =
-      TimelineFeedback.reconcile(
+      OrbitalDynamics.TimelineFeedbackReport.reconcile(
         [],
         [
           %{
@@ -1591,7 +1591,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
 
   test "preserves command authority and safety evidence through realized feedback review and import rows" do
     report =
-      TimelineFeedback.reconcile(
+      OrbitalDynamics.TimelineFeedbackReport.reconcile(
         [
           %{
             "id" => "cmd_authority",
@@ -1717,7 +1717,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
 
   test "preserves product identity and data volume evidence through review and import rows" do
     report =
-      TimelineFeedback.reconcile(
+      OrbitalDynamics.TimelineFeedbackReport.reconcile(
         [
           Activity.observe!(:obs_product, 10.0, 20.0, :target_a,
             metadata: %{
@@ -1927,7 +1927,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
 
   test "preserves thermal evidence through realized feedback review and import rows" do
     report =
-      TimelineFeedback.reconcile(
+      OrbitalDynamics.TimelineFeedbackReport.reconcile(
         [
           %{
             id: :payload_thermal_check,
@@ -2027,7 +2027,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
 
   test "preserves lighting and eclipse evidence through realized feedback review and import rows" do
     report =
-      TimelineFeedback.reconcile(
+      OrbitalDynamics.TimelineFeedbackReport.reconcile(
         [
           %{
             id: :obs_lighting,
@@ -2148,7 +2148,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
 
   test "preserves observation quality evidence through realized feedback review and import rows" do
     report =
-      TimelineFeedback.reconcile(
+      OrbitalDynamics.TimelineFeedbackReport.reconcile(
         [
           Activity.observe!(:obs_quality, 100.0, 160.0, :target_a,
             product_id: :image_planned,
@@ -2254,7 +2254,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
 
   test "review-gates observation feedback when pointing target differs from the plan" do
     report =
-      TimelineFeedback.reconcile(
+      OrbitalDynamics.TimelineFeedbackReport.reconcile(
         [
           %{
             id: :obs_pointing,
@@ -2361,7 +2361,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
       }
     ]
 
-    report = TimelineFeedback.reconcile(planned, realized)
+    report = OrbitalDynamics.TimelineFeedbackReport.reconcile(planned, realized)
 
     assert report["operational_feedback"]["contact_success_rate"] == %{"equator_prime" => 0.25}
 
@@ -2434,7 +2434,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
 
   test "derives contact feedback throughput from actual data rate and duration" do
     report =
-      TimelineFeedback.reconcile(
+      OrbitalDynamics.TimelineFeedbackReport.reconcile(
         [
           %{
             id: :dl_actual_rate,
@@ -2549,7 +2549,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
       }
     ]
 
-    report = TimelineFeedback.reconcile(planned, realized)
+    report = OrbitalDynamics.TimelineFeedbackReport.reconcile(planned, realized)
 
     downlink_row = Enum.find(report["rows"], &(&1["activity_id"] == "dl_provider"))
     refute Map.has_key?(downlink_row, "contact_success_factor")
@@ -2663,7 +2663,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
 
   test "derives station throughput from required downlink when planned throughput is absent" do
     report =
-      TimelineFeedback.reconcile(
+      OrbitalDynamics.TimelineFeedbackReport.reconcile(
         [
           %{
             id: :dl_required,
@@ -2713,7 +2713,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
 
   test "grades partial contact and command feedback instead of binary failure" do
     report =
-      TimelineFeedback.reconcile(
+      OrbitalDynamics.TimelineFeedbackReport.reconcile(
         [
           %{
             id: :dl_partial,
@@ -2778,7 +2778,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
 
   test "uses completed-fraction factors for completed contact and command feedback" do
     report =
-      TimelineFeedback.reconcile(
+      OrbitalDynamics.TimelineFeedbackReport.reconcile(
         [
           %{
             id: :dl_completed_partial,
@@ -2916,7 +2916,9 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
     ]
 
     report =
-      TimelineFeedback.reconcile(planned, realized, validate_missing_dependencies?: true)
+      OrbitalDynamics.TimelineFeedbackReport.reconcile(planned, realized,
+        validate_missing_dependencies?: true
+      )
 
     assert OrbitalDynamics.reconcile_timeline_feedback(
              planned,
@@ -2977,7 +2979,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
 
   test "reconciles command and contact execution semantics" do
     report =
-      TimelineFeedback.reconcile(
+      OrbitalDynamics.TimelineFeedbackReport.reconcile(
         [
           %{
             "id" => "downlink_equator",
@@ -3187,7 +3189,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
 
   test "normalizes numeric string planned and realized feedback evidence" do
     report =
-      TimelineFeedback.reconcile(
+      OrbitalDynamics.TimelineFeedbackReport.reconcile(
         [
           %{
             "id" => "downlink_string_feedback",
@@ -3437,7 +3439,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
 
   test "carries locked and approved protection evidence for failed realized feedback" do
     report =
-      TimelineFeedback.reconcile(
+      OrbitalDynamics.TimelineFeedbackReport.reconcile(
         [
           Activity.command!(:cmd_repoint, 180.0, 200.0,
             ground_station_id: :equator_prime,
@@ -3509,7 +3511,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
 
   test "review-gates completed contact feedback with planned realized identity mismatch" do
     report =
-      TimelineFeedback.reconcile(
+      OrbitalDynamics.TimelineFeedbackReport.reconcile(
         [
           %{
             "id" => "downlink_equator",
@@ -3633,7 +3635,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
 
   test "normalizes megabyte-per-second link-rate aliases to megabits per second" do
     report =
-      TimelineFeedback.reconcile(
+      OrbitalDynamics.TimelineFeedbackReport.reconcile(
         [
           %{
             "id" => "downlink_link_rate_alias",
@@ -3678,7 +3680,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
 
   test "review-gates completed contact feedback with planned realized link profile mismatch" do
     report =
-      TimelineFeedback.reconcile(
+      OrbitalDynamics.TimelineFeedbackReport.reconcile(
         [
           %{
             "id" => "downlink_link_profile",
@@ -3797,7 +3799,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
 
   test "review-gates completed contact feedback with failed realized link quality" do
     report =
-      TimelineFeedback.reconcile(
+      OrbitalDynamics.TimelineFeedbackReport.reconcile(
         [
           %{
             "id" => "downlink_link_quality",
@@ -3906,7 +3908,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
 
   test "review-gates completed observation feedback with planned realized identity mismatch" do
     report =
-      TimelineFeedback.reconcile(
+      OrbitalDynamics.TimelineFeedbackReport.reconcile(
         [
           %{
             "id" => "obs_target_a",
@@ -4042,7 +4044,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
 
   test "review-gates completed observation feedback with resource availability variance" do
     report =
-      TimelineFeedback.reconcile(
+      OrbitalDynamics.TimelineFeedbackReport.reconcile(
         [
           %{
             "id" => "obs_resource_variance",
@@ -4158,7 +4160,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
 
   test "ignores malformed planned and realized product ids instead of creating phantom mismatches" do
     report =
-      TimelineFeedback.reconcile(
+      OrbitalDynamics.TimelineFeedbackReport.reconcile(
         [
           %{
             "id" => "obs_target_a",
@@ -4231,7 +4233,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
 
   test "preserves command and contact success factors through feedback review and import" do
     report =
-      TimelineFeedback.reconcile(
+      OrbitalDynamics.TimelineFeedbackReport.reconcile(
         [
           %{
             id: :downlink_feedback,
@@ -4413,7 +4415,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
 
   test "accepts executed cancelled and rejected realized provider statuses" do
     report =
-      TimelineFeedback.reconcile(
+      OrbitalDynamics.TimelineFeedbackReport.reconcile(
         [
           %{
             "id" => "downlink_executed",
@@ -4589,7 +4591,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
 
   test "matches realized feedback by planned activity id and timeline id" do
     report =
-      TimelineFeedback.reconcile(
+      OrbitalDynamics.TimelineFeedbackReport.reconcile(
         [
           %{
             "id" => "downlink_equator",
@@ -4822,7 +4824,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
 
   test "preserves provider realized activity id when feedback uses realized_activity_id" do
     report =
-      TimelineFeedback.reconcile(
+      OrbitalDynamics.TimelineFeedbackReport.reconcile(
         [
           %{
             id: :obs_1,
@@ -4979,7 +4981,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
 
   test "preserves duplicate realized feedback matches for operator review" do
     report =
-      TimelineFeedback.reconcile(
+      OrbitalDynamics.TimelineFeedbackReport.reconcile(
         [
           %{
             "id" => "downlink_equator",
@@ -5075,7 +5077,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
 
   test "routes realized timeline feedback with duplicate planned timeline ids to ambiguity review" do
     report =
-      TimelineFeedback.reconcile(
+      OrbitalDynamics.TimelineFeedbackReport.reconcile(
         [
           %{
             id: :cmd_a,
@@ -5180,7 +5182,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
 
   test "completed contact with throughput shortfall requires variance review" do
     report =
-      TimelineFeedback.reconcile(
+      OrbitalDynamics.TimelineFeedbackReport.reconcile(
         [
           %{
             "id" => "downlink_equator",
@@ -5245,7 +5247,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
 
   test "preserves explicit provider command and contact success flags over status defaults" do
     report =
-      TimelineFeedback.reconcile(
+      OrbitalDynamics.TimelineFeedbackReport.reconcile(
         [
           %{
             "id" => "downlink_equator",
@@ -5329,7 +5331,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
 
   test "derives failed contact success from provider contact result aliases" do
     report =
-      TimelineFeedback.reconcile(
+      OrbitalDynamics.TimelineFeedbackReport.reconcile(
         [
           %{
             "id" => "downlink_equator",
@@ -5379,7 +5381,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
 
   test "normalizes provider result aliases before deriving contact and command success" do
     report =
-      TimelineFeedback.reconcile(
+      OrbitalDynamics.TimelineFeedbackReport.reconcile(
         [
           %{
             "id" => "downlink_equator",
@@ -5443,7 +5445,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
 
   test "normalizes provider result maps before deriving operational feedback" do
     report =
-      TimelineFeedback.reconcile(
+      OrbitalDynamics.TimelineFeedbackReport.reconcile(
         [
           %{
             "id" => "downlink_equator",
@@ -5532,7 +5534,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
 
   test "derives failed command success from rejected provider command result" do
     report =
-      TimelineFeedback.reconcile(
+      OrbitalDynamics.TimelineFeedbackReport.reconcile(
         [
           %{
             "id" => "cmd_upload",
@@ -5594,7 +5596,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
 
   test "normalizes separator variants in realized statuses before feedback reconciliation" do
     report =
-      TimelineFeedback.reconcile(
+      OrbitalDynamics.TimelineFeedbackReport.reconcile(
         [
           %{
             "id" => "downlink_cancelled",
@@ -5628,7 +5630,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
 
   test "completed observation with partial completion requires variance review" do
     report =
-      TimelineFeedback.reconcile(
+      OrbitalDynamics.TimelineFeedbackReport.reconcile(
         [
           Activity.observe!(:obs_partial, 10.0, 30.0, :target_a, status: :approved)
         ],
@@ -5694,7 +5696,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
 
   test "preserves maneuver success factors in planned and realized feedback context" do
     report =
-      TimelineFeedback.reconcile(
+      OrbitalDynamics.TimelineFeedbackReport.reconcile(
         [
           %{
             "id" => "burn_cleanup",
@@ -5866,7 +5868,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
 
   test "derives maneuver success feedback from provider maneuver result aliases" do
     report =
-      TimelineFeedback.reconcile(
+      OrbitalDynamics.TimelineFeedbackReport.reconcile(
         [
           %{
             "id" => "burn_cleanup",
@@ -5940,7 +5942,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
 
   test "classifies realized-only command-directed contacts as command feedback" do
     report =
-      TimelineFeedback.reconcile(
+      OrbitalDynamics.TimelineFeedbackReport.reconcile(
         [],
         [
           %{
@@ -5992,7 +5994,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
 
   test "classifies realized-only command direction aliases as command feedback" do
     report =
-      TimelineFeedback.reconcile(
+      OrbitalDynamics.TimelineFeedbackReport.reconcile(
         [],
         [
           %{
@@ -6052,7 +6054,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
 
   test "classifies realized-only health-check direction aliases as health-check feedback" do
     report =
-      TimelineFeedback.reconcile(
+      OrbitalDynamics.TimelineFeedbackReport.reconcile(
         [],
         [
           %{
@@ -6120,7 +6122,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
 
   test "classifies realized-only uplink contacts as command feedback" do
     report =
-      TimelineFeedback.reconcile(
+      OrbitalDynamics.TimelineFeedbackReport.reconcile(
         [],
         [
           %{
@@ -6174,7 +6176,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
 
   test "normalizes station-id realized provider contacts into canonical feedback rows" do
     report =
-      TimelineFeedback.reconcile(
+      OrbitalDynamics.TimelineFeedbackReport.reconcile(
         [],
         [
           %{
@@ -6218,7 +6220,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
 
   test "normalizes provider-shaped realized target station and spacecraft objects into feedback rows" do
     report =
-      TimelineFeedback.reconcile(
+      OrbitalDynamics.TimelineFeedbackReport.reconcile(
         [
           %{
             "id" => "obs_target_a",
@@ -6300,7 +6302,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
 
   test "reconciles planned and realized activity rows" do
     report =
-      TimelineFeedback.reconcile(
+      OrbitalDynamics.TimelineFeedbackReport.reconcile(
         [
           Activity.observe!(:obs_1, 10.0, 20.0, :target_a, status: :approved),
           %{"id" => "dl_1", "type" => "downlink", "starts_at_s" => 30.0, "ends_at_s" => 40.0}
@@ -6405,7 +6407,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
 
   test "routes completed feedback over timing variance threshold to review" do
     report =
-      TimelineFeedback.reconcile(
+      OrbitalDynamics.TimelineFeedbackReport.reconcile(
         [
           Activity.observe!(:obs_late, 10.0, 20.0, :target_a, status: :approved)
         ],
@@ -6471,7 +6473,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
 
   test "preserves unsupported realized statuses for review" do
     report =
-      TimelineFeedback.reconcile(
+      OrbitalDynamics.TimelineFeedbackReport.reconcile(
         [%{"id" => "obs_1", "type" => "observe", "target_id" => "target_a"}],
         [%{"id" => "obs_1", "status" => " Not-Supported "}]
       )
@@ -6530,7 +6532,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
 
   test "uses provider realized_status when feedback status is a match state" do
     report =
-      TimelineFeedback.reconcile(
+      OrbitalDynamics.TimelineFeedbackReport.reconcile(
         [%{"id" => "obs_1", "type" => "observe", "target_id" => "target_a"}],
         [%{"id" => "obs_1", "status" => "matched", "realized_status" => "failed"}]
       )
@@ -6585,7 +6587,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
 
   test "derives realized status from lifecycle event feedback" do
     report =
-      TimelineFeedback.reconcile(
+      OrbitalDynamics.TimelineFeedbackReport.reconcile(
         [
           %{"id" => "obs_1", "type" => "observe", "target_id" => "target_a"},
           %{
@@ -6640,7 +6642,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
 
   test "keeps non-terminal lifecycle feedback events reviewable" do
     report =
-      TimelineFeedback.reconcile(
+      OrbitalDynamics.TimelineFeedbackReport.reconcile(
         [%{"id" => "cmd_1", "type" => "command"}],
         [%{"id" => "cmd_1", "lifecycle_event" => "start execution"}]
       )
@@ -6671,7 +6673,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
 
   test "preserves missing realized statuses separately from unsupported statuses" do
     report =
-      TimelineFeedback.reconcile(
+      OrbitalDynamics.TimelineFeedbackReport.reconcile(
         [%{"id" => "obs_1", "type" => "observe", "target_id" => "target_a"}],
         [%{"id" => "obs_1"}]
       )
@@ -6709,7 +6711,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
 
   test "normalizes atom realized statuses before feedback reconciliation" do
     report =
-      TimelineFeedback.reconcile(
+      OrbitalDynamics.TimelineFeedbackReport.reconcile(
         [%{id: :obs_1, type: :observe, target_id: :target_a}],
         [%{id: :obs_1, status: :completed, actual_starts_at_s: 11.0, actual_ends_at_s: 19.0}]
       )
@@ -6798,7 +6800,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
         )
       ]
 
-    report = TimelineFeedback.reconcile(planned, realized)
+    report = OrbitalDynamics.TimelineFeedbackReport.reconcile(planned, realized)
     row = Enum.find(report["rows"], &(&1["activity_id"] == "dl_station_calendar"))
 
     assert Map.take(row, Map.keys(station_context)) == station_context
@@ -6837,7 +6839,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
 
   test "completed contact feedback with missing Cadence import identity remains review-gated" do
     report =
-      TimelineFeedback.reconcile(
+      OrbitalDynamics.TimelineFeedbackReport.reconcile(
         [
           Activity.downlink!(:dl_missing_import, 30.0, 40.0, :equator_prime, status: :approved),
           Activity.command!(:cmd_missing_import, 50.0, 60.0,
@@ -6940,7 +6942,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
 
   test "completed feedback for blocked or rejected planned work stays review-gated" do
     report =
-      TimelineFeedback.reconcile(
+      OrbitalDynamics.TimelineFeedbackReport.reconcile(
         [
           %{
             id: :cmd_blocked,

@@ -1,7 +1,7 @@
 # Library layering, bottom to top. A file may depend only on files in its own
 # layer or a lower one. A file belongs to the layer with its longest matching
-# path prefix under lib/. Layers marked acyclic must also have no dependency
-# cycle between their top-level namespaces. Checked by:
+# path prefix under lib/. Within a layer, top-level namespaces must not depend
+# on each other in a cycle. Checked by:
 #
 #     mix orbital_dynamics.layers
 #
@@ -9,7 +9,6 @@
   # Math, time, frames, state, identifiers and generic artifact validation.
   {:foundation,
    [
-     acyclic: true,
      paths: [
        "orbital_dynamics/arguments",
        "orbital_dynamics/artifact",
@@ -35,7 +34,6 @@
   # Environment models, propagation, scenarios, orbit data and model validation records.
   {:dynamics,
    [
-     acyclic: true,
      paths: [
        "orbital_dynamics/access_geometry",
        "orbital_dynamics/batch_propagator",
@@ -53,7 +51,6 @@
   # Event search engine, detectors, event catalog, spherical geometry, search and optimization.
   {:analysis,
    [
-     acyclic: true,
      paths: [
        "orbital_dynamics/event_detector",
        "orbital_dynamics/event_detectors",
@@ -68,7 +65,6 @@
   # The MissionAnalysis engine: opportunities, attitude, paths, resources, scheduling and plan revision.
   {:mission_analysis,
    [
-     acyclic: true,
      paths: [
        "orbital_dynamics/mission_analysis"
      ]
@@ -76,7 +72,6 @@
   # Activities, timelines, communications, policy and resource planning artifacts.
   {:ops_planning,
    [
-     acyclic: true,
      paths: [
        "orbital_dynamics/activity",
        "orbital_dynamics/activity_template_catalog",
@@ -119,7 +114,8 @@
        "orbital_dynamics/operator_review",
        "orbital_dynamics/recommendation_risk_context",
        "orbital_dynamics/target_observation_objective_type",
-       "orbital_dynamics/timeline_feedback"
+       "orbital_dynamics/timeline_feedback",
+       "orbital_dynamics/timeline_feedback_report"
      ]
    ]},
   # The artifact contract catalogue. Its contracts check campaign artifacts

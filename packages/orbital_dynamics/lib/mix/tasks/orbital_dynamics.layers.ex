@@ -16,8 +16,8 @@ defmodule Mix.Tasks.OrbitalDynamics.Layers do
 
     * a file depends on a file in a higher layer
     * a `lib/` source file belongs to no layer
-    * a layer marked `acyclic: true` contains a dependency cycle between its
-      top-level namespaces
+    * a layer contains a dependency cycle between its top-level namespaces
+      (`orbital_dynamics/<namespace>`)
 
   Compile-time, export and runtime dependencies all count.
   """
@@ -69,10 +69,9 @@ defmodule Mix.Tasks.OrbitalDynamics.Layers do
       end)
 
     cycles =
-      for {{name, layer_opts}, index} <- Enum.with_index(layers),
-          Keyword.get(layer_opts, :acyclic, false),
+      for {{name, _layer_opts}, index} <- Enum.with_index(layers),
           cycle <- namespace_cycles(edges, prefixes, index) do
-        "namespace cycle in acyclic layer #{name}: #{Enum.join(cycle, " <-> ")}"
+        "namespace cycle in layer #{name}: #{Enum.join(cycle, " <-> ")}"
       end
 
     Enum.sort(unassigned) ++ Enum.sort(upward) ++ cycles

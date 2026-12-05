@@ -2,14 +2,13 @@ defmodule OrbitalDynamics.Validation.ArtifactObservations.LocalSearchOptimizatio
   @moduledoc false
 
   alias OrbitalDynamics.Optimizer.LocalSearchCertificate
-  alias OrbitalDynamics.Schema
   alias OrbitalDynamics.Optimizer.LocalSearchCertificate.ValidationEnvelope
   alias OrbitalDynamics.Artifact.{JsonSafety, PrimitiveValidation}
 
   @contract "local_search_optimization_certificate.v1"
 
   def build(artifact) do
-    case Schema.validate_artifact(artifact, schema_contract: @contract) do
+    case OrbitalDynamics.Contracts.validate(artifact, schema_contract: @contract) do
       {:ok, _report} ->
         artifact
         |> extract()

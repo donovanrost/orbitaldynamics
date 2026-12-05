@@ -16,7 +16,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportInputProvenanceTest do
 
   test "preserves candidate refresh source report input provenance" do
     timeline_feedback_report =
-      TimelineFeedback.reconcile(
+      OrbitalDynamics.TimelineFeedbackReport.reconcile(
         [
           %{
             "id" => "dl_feedback_planned",

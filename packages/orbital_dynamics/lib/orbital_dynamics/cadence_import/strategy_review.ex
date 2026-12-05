@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CadenceImport.StrategyReview do
   @moduledoc false
 
-  alias OrbitalDynamics.CampaignPlanner.StrategyRecommendationEligibility
+  alias OrbitalDynamics.OperatorReview.StrategyRecommendationJson
   alias OrbitalDynamics.CadenceImport.{JsonNormalization, ReviewTypePolicy}
   alias OrbitalDynamics.OperatorReview
 
@@ -11,7 +11,7 @@ defmodule OrbitalDynamics.CadenceImport.StrategyReview do
     |> Enum.map(fn row ->
       row
       |> JsonNormalization.stringify_keys()
-      |> StrategyRecommendationEligibility.normalize_review_row_json_values()
+      |> StrategyRecommendationJson.review_row()
     end)
     |> Enum.filter(&ReviewTypePolicy.strategy_manifest?/1)
     |> Enum.with_index(starting_rank)

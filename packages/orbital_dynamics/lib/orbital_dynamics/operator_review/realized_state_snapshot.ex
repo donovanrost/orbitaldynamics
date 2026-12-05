@@ -47,7 +47,7 @@ defmodule OrbitalDynamics.OperatorReview.RealizedStateSnapshot do
   defp review_rows(snapshot, source) do
     snapshot
     |> Map.get("activities", [])
-    |> then(&OrbitalDynamics.TimelineFeedback.reconcile([], &1))
+    |> then(&OrbitalDynamics.TimelineFeedback.reconciliation([], &1))
     |> Map.get("rows", [])
     |> TimelineFeedback.rows(source)
   end

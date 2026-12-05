@@ -703,7 +703,7 @@ defmodule OrbitalDynamics.Schema.CadenceImportContractsTest do
            )
 
     realized_feedback_manifest =
-      OrbitalDynamics.TimelineFeedback.reconcile(
+      OrbitalDynamics.TimelineFeedbackReport.reconcile(
         [
           %{
             "id" => "obs_resource_variance_schema",

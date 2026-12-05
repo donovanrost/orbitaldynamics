@@ -67,7 +67,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkDemandFeedbackTest do
 
   test "strategy derives downlink demand branch from prior repair timeline feedback" do
     feedback_report =
-      TimelineFeedback.reconcile(
+      OrbitalDynamics.TimelineFeedbackReport.reconcile(
         [
           %{
             id: :dl_feedback,
@@ -195,7 +195,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkDemandFeedbackTest do
 
   test "strategy replays completed-fraction command and contact feedback from prior timeline feedback" do
     feedback_report =
-      TimelineFeedback.reconcile(
+      OrbitalDynamics.TimelineFeedbackReport.reconcile(
         [
           %{
             id: :dl_completed_partial,
@@ -342,7 +342,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkDemandFeedbackTest do
 
   test "strategy preserves direct timeline feedback provenance trust boundaries" do
     feedback_report =
-      TimelineFeedback.reconcile(
+      OrbitalDynamics.TimelineFeedbackReport.reconcile(
         [
           %{
             id: :dl_direct_trust,
@@ -441,7 +441,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkDemandFeedbackTest do
 
   test "strategy derives refresh branches from mission-state timeline feedback report" do
     feedback_report =
-      TimelineFeedback.reconcile(
+      OrbitalDynamics.TimelineFeedbackReport.reconcile(
         [
           %{
             id: :dl_feedback,

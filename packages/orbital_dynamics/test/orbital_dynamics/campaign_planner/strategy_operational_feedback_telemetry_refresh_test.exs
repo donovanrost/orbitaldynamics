@@ -9,7 +9,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackTelemetryRe
 
   test "strategy derives resource margin branch from source timeline feedback report" do
     feedback_report =
-      TimelineFeedback.reconcile(
+      OrbitalDynamics.TimelineFeedbackReport.reconcile(
         [],
         [
           %{
@@ -86,7 +86,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackTelemetryRe
 
   test "strategy derives thermal margin branch from source timeline feedback report" do
     feedback_report =
-      TimelineFeedback.reconcile(
+      OrbitalDynamics.TimelineFeedbackReport.reconcile(
         [],
         [
           %{
@@ -1209,7 +1209,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackTelemetryRe
 
   test "strategy-derived refresh keeps mission-state timeline feedback report provenance" do
     feedback_report =
-      TimelineFeedback.reconcile(
+      OrbitalDynamics.TimelineFeedbackReport.reconcile(
         [
           %{
             id: :selected_dl,

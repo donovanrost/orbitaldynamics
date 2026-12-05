@@ -11,7 +11,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Manifest.Lint do
 
   use Mix.Task
 
-  alias OrbitalDynamics.Study.Manifest
+  alias OrbitalDynamics.StudyRunner.ManifestLint
 
   @shortdoc "Validates OrbitalDynamics study manifests"
 
@@ -20,7 +20,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Manifest.Lint do
     opts = parse_args!(args)
     manifest_path = Keyword.fetch!(opts, :manifest)
     format = Keyword.fetch!(opts, :format)
-    report = Manifest.validation_report(manifest_path)
+    report = ManifestLint.report(manifest_path)
 
     maybe_write_report(report, Keyword.get(opts, :output))
     print_report(report, format)

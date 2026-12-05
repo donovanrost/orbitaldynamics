@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.CandidateRefresh.DownlinkFeedbackTimelineFeedbackBuild
 
   test "applies station downlink demand derived from realized timeline feedback" do
     feedback =
-      TimelineFeedback.reconcile(
+      OrbitalDynamics.TimelineFeedbackReport.reconcile(
         [
           %{
             id: :dl_equator_prime,
@@ -61,7 +61,7 @@ defmodule OrbitalDynamics.CandidateRefresh.DownlinkFeedbackTimelineFeedbackBuild
 
   test "applies operational feedback directly from a source timeline feedback report" do
     feedback_report =
-      TimelineFeedback.reconcile(
+      OrbitalDynamics.TimelineFeedbackReport.reconcile(
         [
           %{
             id: :dl_equator_prime,

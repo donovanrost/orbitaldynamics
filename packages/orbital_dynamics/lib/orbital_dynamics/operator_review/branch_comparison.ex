@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.OperatorReview.BranchComparison do
   @moduledoc false
 
-  alias OrbitalDynamics.CampaignPlanner.StrategyRecommendationEligibility
+  alias OrbitalDynamics.OperatorReview.StrategyRecommendationJson
 
   alias OrbitalDynamics.OperatorReview.{Capabilities, PackageBuilder}
 
@@ -28,7 +28,7 @@ defmodule OrbitalDynamics.OperatorReview.BranchComparison do
     |> Enum.map(fn row ->
       row
       |> stringify_keys()
-      |> StrategyRecommendationEligibility.normalize_comparison_row_json_values()
+      |> StrategyRecommendationJson.comparison_row()
     end)
     |> Enum.with_index(1)
     |> Enum.map(fn {row, index} ->

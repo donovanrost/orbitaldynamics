@@ -63,7 +63,7 @@ defmodule OrbitalDynamics do
   alias OrbitalDynamics.StudyRunner
   alias OrbitalDynamics.SubsystemModel
   alias OrbitalDynamics.Timeline
-  alias OrbitalDynamics.TimelineFeedback
+  alias OrbitalDynamics.{TimelineFeedback, TimelineFeedbackReport}
   alias OrbitalDynamics.Units
   alias OrbitalDynamics.Validation
 
@@ -1461,7 +1461,7 @@ defmodule OrbitalDynamics do
   Reconciles planned activities with realized feedback rows.
   """
   def reconcile_timeline_feedback(planned_activities, realized_activities, opts \\ []) do
-    TimelineFeedback.reconcile(planned_activities, realized_activities, opts)
+    TimelineFeedbackReport.reconcile(planned_activities, realized_activities, opts)
   end
 
   @doc """

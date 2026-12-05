@@ -22,7 +22,6 @@ defmodule OrbitalDynamics.Study.Manifest do
     Spacecraft,
     StateVector,
     Study,
-    StudyRunner,
     Target,
     Search.Grid,
     Search.MonteCarlo
@@ -215,60 +214,6 @@ defmodule OrbitalDynamics.Study.Manifest do
 
   def from_map(_source), do: {:error, {:invalid_manifest, :expected_object}}
 
-  @doc """
-  Validates a study manifest file and returns a JSON-serializable lint report.
-
-  The report is intended for CLI and integration tooling that needs stable error
-  codes and paths instead of raw Elixir tuples.
-  """
-  def validation_report(path) when is_binary(path) do
-    base_report = validation_report_base()
-
-    case from_file(path) do
-      {:ok, manifest} ->
-        case StudyRunner.validate_run_inputs(manifest.study, manifest.run_opts) do
-          :ok ->
-            Map.merge(base_report, %{
-              "manifest" => manifest_report_metadata(manifest, path),
-              "status" => "pass",
-              "study_id" => to_string(manifest.study.id),
-              "scenario_count" => length(manifest.study.scenarios),
-              "outputs" => Enum.map(manifest.study.outputs, &Atom.to_string/1),
-              "error_count" => 0,
-              "warning_count" => 0,
-              "errors" => [],
-              "warnings" => []
-            })
-
-          {:error, reason} ->
-            Map.merge(base_report, %{
-              "manifest" => manifest_report_metadata(manifest, path),
-              "status" => "fail",
-              "study_id" => to_string(manifest.study.id),
-              "scenario_count" => length(manifest.study.scenarios),
-              "outputs" => Enum.map(manifest.study.outputs, &Atom.to_string/1),
-              "error_count" => 1,
-              "warning_count" => 0,
-              "errors" => [manifest_error(reason)],
-              "warnings" => []
-            })
-        end
-
-      {:error, reason} ->
-        Map.merge(base_report, %{
-          "manifest" => %{"path" => path},
-          "status" => "fail",
-          "study_id" => nil,
-          "scenario_count" => nil,
-          "outputs" => [],
-          "error_count" => 1,
-          "warning_count" => 0,
-          "errors" => [manifest_error(reason)],
-          "warnings" => []
-        })
-    end
-  end
-
   @doc false
   # Inputs for OrbitalDynamics.Schema.StudyManifest, which exports the manifest JSON Schema.
   def schema_parameters do
@@ -285,7 +230,36 @@ defmodule OrbitalDynamics.Study.Manifest do
   end
 
   @doc false
-  def supported_inputs, do: validation_report_base()["supported"]
+  def supported_inputs, do: lint_report_base()["supported"]
+
+  @doc false
+  # The fields every study_manifest_lint.v1 report shares (see
+  # OrbitalDynamics.StudyRunner.ManifestLint).
+  def lint_report_base do
+    %{
+      "schema_contract" => @lint_schema_contract,
+      "schema_version" => @schema_version,
+      "schema_id" =>
+        "https://orbital-dynamics.local/schemas/#{@lint_schema_contract}.schema.json",
+      "manifest_schema_contract" => @json_schema_contract,
+      "manifest_schema_id" =>
+        "https://orbital-dynamics.local/schemas/#{@json_schema_contract}.schema.json",
+      "validation_mode" => "study_manifest_lint",
+      "semantic_validator" => @semantic_validator,
+      "lint_task" => "mix orbital_dynamics.manifest.lint --manifest PATH",
+      "schema_export_command" =>
+        "mix orbital_dynamics.manifest.schema.export --output schemas/study_manifest.v1.schema.json",
+      "supported" => %{
+        "lint_error_codes" => @lint_error_codes,
+        "outputs" => Enum.sort(Map.keys(@outputs)),
+        "propagators" => Enum.sort(Map.keys(@propagators)),
+        "search_objectives" => Enum.sort(@search_objectives)
+      }
+    }
+  end
+
+  @doc false
+  def lint_error(reason), do: ValidationError.build(reason, @schema_version)
 
   defp decode_json(json) do
     case :json.decode(json) do
@@ -307,40 +281,6 @@ defmodule OrbitalDynamics.Study.Manifest do
   defp sha256(content) do
     :crypto.hash(:sha256, content)
     |> Base.encode16(case: :lower)
-  end
-
-  defp manifest_report_metadata(manifest, path) do
-    metadata =
-      manifest.run_opts
-      |> Keyword.get(:manifest, %{})
-
-    %{"path" => path}
-    |> maybe_put("sha256", metadata[:sha256])
-  end
-
-  defp manifest_error(reason), do: ValidationError.build(reason, @schema_version)
-
-  defp validation_report_base do
-    %{
-      "schema_contract" => @lint_schema_contract,
-      "schema_version" => @schema_version,
-      "schema_id" =>
-        "https://orbital-dynamics.local/schemas/#{@lint_schema_contract}.schema.json",
-      "manifest_schema_contract" => @json_schema_contract,
-      "manifest_schema_id" =>
-        "https://orbital-dynamics.local/schemas/#{@json_schema_contract}.schema.json",
-      "validation_mode" => "study_manifest_lint",
-      "semantic_validator" => @semantic_validator,
-      "lint_task" => "mix orbital_dynamics.manifest.lint --manifest PATH",
-      "schema_export_command" =>
-        "mix orbital_dynamics.manifest.schema.export --output schemas/study_manifest.v1.schema.json",
-      "supported" => %{
-        "lint_error_codes" => @lint_error_codes,
-        "outputs" => Enum.sort(Map.keys(@outputs)),
-        "propagators" => Enum.sort(Map.keys(@propagators)),
-        "search_objectives" => Enum.sort(@search_objectives)
-      }
-    }
   end
 
   defp central_body(source) do

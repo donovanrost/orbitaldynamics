@@ -112,7 +112,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ResultArtifactOperationalFeedbackBuil
 
   test "applies operational feedback from timeline feedback reports inside result artifact wrappers" do
     feedback_report =
-      TimelineFeedback.reconcile(
+      OrbitalDynamics.TimelineFeedbackReport.reconcile(
         [
           %{
             id: :dl_equator_prime,
@@ -175,7 +175,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ResultArtifactOperationalFeedbackBuil
 
   test "applies operational feedback from source timeline feedback reports inside result artifact wrappers" do
     feedback_report =
-      TimelineFeedback.reconcile(
+      OrbitalDynamics.TimelineFeedbackReport.reconcile(
         [
           %{
             id: :dl_equator_prime,
@@ -231,7 +231,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ResultArtifactOperationalFeedbackBuil
 
   test "applies wrapper metadata trust boundaries from listed result artifact reports" do
     feedback_report =
-      TimelineFeedback.reconcile(
+      OrbitalDynamics.TimelineFeedbackReport.reconcile(
         [
           %{
             id: :dl_equator_prime,
@@ -295,7 +295,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ResultArtifactOperationalFeedbackBuil
 
   test "explicit operational feedback overrides source timeline feedback report values" do
     feedback_report =
-      TimelineFeedback.reconcile(
+      OrbitalDynamics.TimelineFeedbackReport.reconcile(
         [
           %{
             id: :dl_equator_prime,

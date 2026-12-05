@@ -94,7 +94,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ObservationFeedbackBuildTest do
 
   test "applies target priority overrides derived from realized timeline feedback" do
     feedback =
-      TimelineFeedback.reconcile(
+      OrbitalDynamics.TimelineFeedbackReport.reconcile(
         [
           %{
             id: :obs_target_a,
@@ -145,7 +145,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ObservationFeedbackBuildTest do
 
   test "applies realized observation quality feedback through observation success handoff" do
     feedback =
-      TimelineFeedback.reconcile(
+      OrbitalDynamics.TimelineFeedbackReport.reconcile(
         [
           %{
             id: :obs_quality,
