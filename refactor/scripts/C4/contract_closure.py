@@ -195,8 +195,9 @@ def producer_check(name, cls, prods):
     return None
 
 
-def walk(seeds, graph, is_registry, is_camp):
-    """BFS from seeds; returns {campaign_file: (boundary_src, boundary_dst, chain)}"""
+def walk(seeds, graph, is_registry, is_camp, registries=None):
+    """BFS from seeds; returns {campaign_file: chain}. Registry files reached are added to
+    `registries` (data lookups, not expanded)."""
     prev, dq, hits = {}, deque(), {}
     for s in seeds:
         prev[s] = None
@@ -212,6 +213,8 @@ def walk(seeds, graph, is_registry, is_camp):
             hits[f] = chain
             continue  # do not expand beyond the first campaign file
         if is_registry(f) and f not in seeds:
+            if registries is not None:
+                registries.add(f)
             continue
         for t in sorted(graph.get(f, ())):
             if t not in prev:
@@ -249,11 +252,17 @@ def main():
     is_camp = lambda f: is_campaign_file(f, CPATHS) or is_campaign_contract_file(f) or f in campaign_entry
     kind = lambda f: ("campaign" if is_campaign_file(f, CPATHS) else "campaign_contract")
 
-    report, edges = {}, defaultdict(set)
+    campaign_registry = {registry_of[n] for n, c in cls.items() if c == "campaign" and n in registry_of} - \
+        {registry_of[n] for n, c in cls.items() if c != "campaign" and n in registry_of}
+    report, edges, reg_lookups = {}, defaultdict(set), {}
     for n in sorted(cls):
         if cls[n] not in ("core", "planning") or n not in seeds:
             continue
-        hits = walk(seeds[n], graph, is_registry, is_camp)
+        regs = set()
+        hits = walk(seeds[n], graph, is_registry, is_camp, regs)
+        campaign_regs = sorted(r for r in regs if is_campaign_contract_file(r) or r in campaign_registry)
+        if campaign_regs:
+            reg_lookups[n] = campaign_regs
         report[n] = {"subject": cls[n], "seeds": sorted(seeds[n]),
                      "campaign_reached": {f: {"kind": kind(f), "via": [c for c in ch]} for f, ch in sorted(hits.items())}}
         for f, ch in hits.items():
@@ -273,6 +282,9 @@ def main():
         "targets_reaching_campaign": len(dirty),
         "campaign_impl_files_reached": len(camp_files),
         "boundary_edges": len(edges),
+        "targets_with_empty_seeds": sorted(n for n in targets if n in seeds and not seeds[n]),
+        "campaign_registry_data_lookups": {f: sorted(a for a, fs in reg_lookups.items() if f in fs)
+                                           for f in sorted({f for fs in reg_lookups.values() for f in fs})},
         "unmapped_targets_no_clause_in_dynamics": unmapped,
     }
     if not quiet:

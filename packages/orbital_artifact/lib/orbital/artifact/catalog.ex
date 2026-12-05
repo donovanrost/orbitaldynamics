@@ -91,6 +91,31 @@ defmodule Orbital.Artifact.Catalog do
   def validate(artifact, opts \\ []), do: Contract.run(artifact, opts, &fetch/1, &infer/2)
 
   @doc """
+  Validates `value` as the artifact `name` embedded at `path` of a larger artifact, and
+  returns `issues` with the embedded contract's issues (re-rooted at `path`) prepended.
+
+  This is how a hand-written validator of one artifact checks a nested artifact owned by a
+  higher package without naming that package's modules: the contract is resolved through the
+  registered catalogues at validation time. A name no loaded catalogue registers adds no issues
+  (the same behaviour as a `contract/1` field of a spec).
+  """
+  @spec validate_embedded([map()], String.t(), String.t(), term()) :: [map()]
+  def validate_embedded(issues, path, name, value) when is_binary(path) and is_binary(name) do
+    case fetch(name) do
+      {:ok, module, spec} ->
+        module.validate_contract(name, spec, value)
+        |> Enum.map(&reroot(&1, path))
+        |> Kernel.++(issues)
+
+      :error ->
+        issues
+    end
+  end
+
+  defp reroot(%{"path" => "$" <> rest} = issue, path), do: %{issue | "path" => path <> rest}
+  defp reroot(issue, _path), do: issue
+
+  @doc """
   Chooses the contract for `artifact`: the first registered catalogue that
   recognises it, else the `:contract` / `:schema_contract` option, else the
   artifact's own `"schema_contract"`.

@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Contracts.CandidateRefreshContactIntentContracts do
   @moduledoc false
 
-  alias OrbitalDynamics.Contracts.CandidateRefreshContactIntentRoutingContracts
+  alias OrbitalDynamics.Contracts.ContactIntentRoutingContracts
 
   import Orbital.Artifact.PrimitiveValidation,
     only: [
@@ -53,7 +53,7 @@ defmodule OrbitalDynamics.Contracts.CandidateRefreshContactIntentContracts do
     )
     |> validate_stable_id_maps(path, summary)
     |> validate_string_list_items(path, summary, "directions")
-    |> CandidateRefreshContactIntentRoutingContracts.validate(
+    |> ContactIntentRoutingContracts.validate(
       path,
       Map.get(summary, "direction_routing"),
       summary

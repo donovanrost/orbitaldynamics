@@ -91,7 +91,7 @@ defmodule OrbitalDynamics.Schema.StrategyPlanningPropertyRouter do
         OrbitalDynamics.CampaignPlanner.objective_satisfaction_model_limits(),
       tradeoff_row_schema: provider(context, :objective_tradeoff_row_json_schema, []),
       tradeoff_models:
-        OrbitalDynamics.Contracts.OptimizerObjectiveContracts.objective_tradeoff_report_models(),
+        OrbitalDynamics.Contracts.CampaignObjectiveReportContracts.objective_tradeoff_report_models(),
       score_report_model_limits: OrbitalDynamics.CampaignPlanner.score_report_model_limits(),
       default_property: fn arg1, arg2, arg3 -> fallback(arg1, arg2, arg3, context) end
     )
@@ -125,7 +125,7 @@ defmodule OrbitalDynamics.Schema.StrategyPlanningPropertyRouter do
       contract_name,
       contract,
       fn arg1, arg2, arg3 -> fallback(arg1, arg2, arg3, context) end,
-      {OrbitalDynamics.Contracts.OptimizerObjectiveContracts.score_term_report_models(),
+      {OrbitalDynamics.Contracts.CampaignObjectiveReportContracts.score_term_report_models(),
        OrbitalDynamics.CampaignPlanner.score_report_model_limits(),
        provider(context, :score_term_row_json_schema, [])}
     )

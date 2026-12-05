@@ -95,7 +95,7 @@ defmodule OrbitalDynamics.Schema.PlanningAnalysisSchemaProviders do
       branch_event_trust_boundary_status_counts_schema:
         &OrbitalDynamics.Schema.OperationalReadinessContextJsonSchema.trust_boundary_status_count_map/0,
       non_negative_integer_properties: fn ->
-        OrbitalDynamics.Contracts.BranchComparisonReportContracts.row_count_fields()
+        OrbitalDynamics.Contracts.BranchComparisonRowContracts.row_count_fields()
         |> OrbitalDynamics.Contracts.CommonJsonSchema.non_negative_integer_properties()
       end,
       branch_scoped_downlink_context_properties: fn ->

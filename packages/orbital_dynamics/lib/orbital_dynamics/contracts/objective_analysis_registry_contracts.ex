@@ -3,6 +3,7 @@ defmodule OrbitalDynamics.Contracts.ObjectiveAnalysisRegistryContracts do
 
   @behaviour Orbital.Artifact.Contract
 
+  alias OrbitalDynamics.Contracts.CampaignDecisionSupportValidation
   alias OrbitalDynamics.Contracts.DecisionSupportValidation
 
   @impl true
@@ -89,11 +90,11 @@ defmodule OrbitalDynamics.Contracts.ObjectiveAnalysisRegistryContracts do
 
   @impl true
   def validate_contract("objective_tradeoff_report.v1", _contract, artifact) do
-    DecisionSupportValidation.validate_objective_tradeoff_report([], "$", artifact)
+    CampaignDecisionSupportValidation.validate_objective_tradeoff_report([], "$", artifact)
   end
 
   def validate_contract("objective_satisfaction_report.v1", _contract, artifact) do
-    DecisionSupportValidation.validate_objective_satisfaction_report([], "$", artifact)
+    CampaignDecisionSupportValidation.validate_objective_satisfaction_report([], "$", artifact)
   end
 
   def validate_contract("ranking_comparison_report.v1", _contract, artifact) do

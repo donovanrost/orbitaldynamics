@@ -668,9 +668,10 @@ defmodule OrbitalDynamics.Contracts.AuthorityContextContracts do
 
   defp validate_complete_recommendation_source(issues, path, row, recommendation) do
     if authority_strategy_source_row?(row) do
-      OrbitalDynamics.Contracts.CampaignArtifactValidation.validate_recommendation_artifact(
+      Orbital.Artifact.Catalog.validate_embedded(
         issues,
         path <> ".source_recommendation",
+        "strategy_recommendation.v1",
         recommendation
       )
     else
@@ -680,7 +681,7 @@ defmodule OrbitalDynamics.Contracts.AuthorityContextContracts do
 
   defp validate_complete_branch_comparison_source(issues, path, row, source) do
     if authority_bearing_strategy_row?(row) and cadence_strategy_row?(row) do
-      OrbitalDynamics.Contracts.BranchComparisonReportContracts.validate_row(
+      OrbitalDynamics.Contracts.BranchComparisonRowContracts.validate_row(
         issues,
         path <> ".source_branch_comparison",
         source

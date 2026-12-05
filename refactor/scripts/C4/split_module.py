@@ -56,6 +56,11 @@ assert not missing, missing
 for mv in spec["moves"]:
     body_txt = "\n\n".join(out[mv["module"]])
     doc = mv["doc"].strip()
+    if mv.get("append"):  # add the functions to an existing module (before its final `end`)
+        old = open(mv["path"]).read().rstrip()
+        assert old.endswith("\nend")
+        open(mv["path"], "w").write(old[: -len("end")].rstrip() + "\n\n" + body_txt + "\nend\n")
+        continue
     open(mv["path"], "w").write(
         f'defmodule {mv["module"]} do\n  @moduledoc """\n  {doc}\n  """\n\n{mv["header"].rstrip()}\n\n{body_txt}\nend\n'
     )
