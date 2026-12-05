@@ -2073,7 +2073,7 @@ defmodule OrbitalDynamics.Timeline do
   end
 
   defp normalize_activity_input({activity, sequence}, opts) do
-    OrbitalDynamics.Timeline.ActivityInputNormalization.normalize(
+    OrbitalDynamics.Activity.Normalize.InputNormalization.normalize(
       {activity, sequence},
       opts,
       &activity_to_map/1,
@@ -2084,7 +2084,7 @@ defmodule OrbitalDynamics.Timeline do
   end
 
   defp activity_input_to_map(activity, sequence) do
-    OrbitalDynamics.Timeline.ActivityInputNormalization.to_map(
+    OrbitalDynamics.Activity.Normalize.InputNormalization.to_map(
       activity,
       sequence,
       &activity_to_map/1,
@@ -2094,7 +2094,7 @@ defmodule OrbitalDynamics.Timeline do
   end
 
   defp activity_input_issue(activity) do
-    OrbitalDynamics.Timeline.ActivityInputPolicy.issue(
+    OrbitalDynamics.Activity.Normalize.InputPolicy.issue(
       activity,
       @activity_statuses,
       @approval_statuses,
@@ -2112,11 +2112,11 @@ defmodule OrbitalDynamics.Timeline do
   end
 
   defp invalid_activity_input_rows(rows) do
-    OrbitalDynamics.Timeline.ActivityInputPolicy.invalid_rows(rows)
+    OrbitalDynamics.Activity.Normalize.InputPolicy.invalid_rows(rows)
   end
 
   defp invalid_activity_input_row(source_activity, sequence, reason) do
-    OrbitalDynamics.Timeline.InvalidActivityRow.build(
+    OrbitalDynamics.Activity.Normalize.InvalidRow.build(
       source_activity,
       sequence,
       reason,
@@ -2440,88 +2440,99 @@ defmodule OrbitalDynamics.Timeline do
   end
 
   defp activity_template_context(activity) do
-    OrbitalDynamics.Timeline.ActivityTemplateProvenancePolicy.activity_template_context(activity)
+    OrbitalDynamics.Activity.Normalize.TemplateProvenancePolicy.activity_template_context(
+      activity
+    )
   end
 
   defp activity_template_provenance(activity) do
-    OrbitalDynamics.Timeline.ActivityTemplateProvenancePolicy.activity_template_provenance(
+    OrbitalDynamics.Activity.Normalize.TemplateProvenancePolicy.activity_template_provenance(
       activity
     )
   end
 
   defp activity_lifecycle_context(activity) do
-    OrbitalDynamics.Timeline.ActivityLifecycleContext.build(activity)
+    OrbitalDynamics.Activity.Normalize.LifecycleContext.build(activity)
   end
 
   defp activity_command_authority_context(activity) do
-    OrbitalDynamics.Timeline.ActivityCommandAuthorityContext.build(activity)
+    OrbitalDynamics.Activity.Normalize.CommandAuthorityContext.build(activity)
   end
 
   defp activity_timing_context(activity) do
-    OrbitalDynamics.Timeline.ActivitySchedulingCoordinateContext.timing(activity)
+    OrbitalDynamics.Activity.Normalize.SchedulingCoordinateContext.timing(activity)
   end
 
   defp activity_operational_hint_context(activity) do
-    OrbitalDynamics.Timeline.ActivityOperationalHintContext.build(activity)
+    OrbitalDynamics.Activity.Normalize.OperationalHintContext.build(activity)
   end
 
   defp activity_operational_hint_number(activity, key) do
-    OrbitalDynamics.Timeline.ActivityOperationalHintContext.number(activity, key)
+    OrbitalDynamics.Activity.Normalize.OperationalHintContext.number(activity, key)
   end
 
   defp activity_operational_hint_boolean(activity, keys) do
-    OrbitalDynamics.Timeline.ActivityOperationalHintContext.boolean(activity, keys)
+    OrbitalDynamics.Activity.Normalize.OperationalHintContext.boolean(activity, keys)
   end
 
   defp activity_operational_hint_string(activity, key) do
-    OrbitalDynamics.Timeline.ActivityOperationalHintContext.string(activity, key)
+    OrbitalDynamics.Activity.Normalize.OperationalHintContext.string(activity, key)
   end
 
   defp activity_source_window_context(activity) do
-    OrbitalDynamics.Timeline.ActivitySchedulingCoordinateContext.source_window(activity)
+    OrbitalDynamics.Activity.Normalize.SchedulingCoordinateContext.source_window(activity)
   end
 
   defp activity_dependency_context(activity) do
-    OrbitalDynamics.Timeline.ActivityRelationshipContext.build(activity, @stable_id_validation)
+    OrbitalDynamics.Activity.Normalize.RelationshipContext.build(activity, @stable_id_validation)
   end
 
   defp activity_feedback_context(activity) do
-    OrbitalDynamics.Timeline.ActivityFeedbackContext.build(
+    OrbitalDynamics.Activity.Normalize.FeedbackContext.build(
       activity,
       @provider_result_map_value_keys
     )
   end
 
   defp activity_product_context(activity) do
-    OrbitalDynamics.Timeline.ActivityProductDeliveryContext.build(activity, @stable_id_validation)
+    OrbitalDynamics.Activity.Normalize.ProductDeliveryContext.build(
+      activity,
+      @stable_id_validation
+    )
   end
 
   defp activity_observation_quality_context(activity) do
-    OrbitalDynamics.Timeline.ActivityObservationEvidenceContext.quality(activity)
+    OrbitalDynamics.Activity.Normalize.ObservationEvidenceContext.quality(activity)
   end
 
   defp activity_pointing_context(activity) do
-    OrbitalDynamics.Timeline.ActivityOrientationContext.pointing(activity, @stable_id_validation)
+    OrbitalDynamics.Activity.Normalize.OrientationContext.pointing(
+      activity,
+      @stable_id_validation
+    )
   end
 
   defp activity_attitude_context(activity) do
-    OrbitalDynamics.Timeline.ActivityOrientationContext.attitude(activity, @stable_id_validation)
+    OrbitalDynamics.Activity.Normalize.OrientationContext.attitude(
+      activity,
+      @stable_id_validation
+    )
   end
 
   defp activity_thermal_context(activity) do
-    OrbitalDynamics.Timeline.ActivityThermalContext.build(activity, @stable_id_validation)
+    OrbitalDynamics.Activity.Normalize.ThermalContext.build(activity, @stable_id_validation)
   end
 
   defp activity_lighting_context(activity) do
-    OrbitalDynamics.Timeline.ActivityObservationEvidenceContext.lighting(activity)
+    OrbitalDynamics.Activity.Normalize.ObservationEvidenceContext.lighting(activity)
   end
 
   defp activity_resource_context(activity) do
-    OrbitalDynamics.Timeline.ActivityResourceContext.build(activity)
+    OrbitalDynamics.Activity.Normalize.ResourceContext.build(activity)
   end
 
   defp activity_precondition_row_summary(activity) do
-    OrbitalDynamics.Timeline.ActivityPreconditionContext.build(
+    OrbitalDynamics.Activity.Normalize.PreconditionContext.build(
       activity,
       first_boolean: &first_boolean/2,
       first_value: &first_value/2,
@@ -2538,7 +2549,7 @@ defmodule OrbitalDynamics.Timeline do
   end
 
   defp activity_throughput_context(activity) do
-    OrbitalDynamics.Timeline.ThroughputContext.build(
+    OrbitalDynamics.Activity.Facet.ThroughputContext.build(
       activity,
       first_number: &first_number/2,
       first_value: &first_value/2,
@@ -2550,11 +2561,11 @@ defmodule OrbitalDynamics.Timeline do
   end
 
   defp activity_link_context(activity) do
-    OrbitalDynamics.Timeline.ActivityLinkContext.build(activity)
+    OrbitalDynamics.Activity.Normalize.LinkContext.build(activity)
   end
 
   defp activity_execution_uncertainty_context(activity) do
-    OrbitalDynamics.Timeline.ExecutionUncertaintyContext.build(
+    OrbitalDynamics.Activity.Facet.ExecutionUncertaintyContext.build(
       activity,
       stringify_keys: &Encoding.stringify_keys/1,
       numeric_value: &Encoding.numeric_value/1,
@@ -2565,7 +2576,7 @@ defmodule OrbitalDynamics.Timeline do
   end
 
   defp activity_command_window_context(activity) do
-    OrbitalDynamics.Timeline.CommandWindowContext.build(
+    OrbitalDynamics.Activity.Facet.CommandWindowContext.build(
       activity,
       activity_id: &activity_id/1,
       compact_map: &Encoding.compact_map/1
@@ -2573,15 +2584,15 @@ defmodule OrbitalDynamics.Timeline do
   end
 
   defp numeric_triplet(value) do
-    OrbitalDynamics.Timeline.ActivityNumericValuePolicy.numeric_triplet(value)
+    OrbitalDynamics.Activity.Normalize.NumericValuePolicy.numeric_triplet(value)
   end
 
   defp vector_norm(value) do
-    OrbitalDynamics.Timeline.ActivityNumericValuePolicy.vector_norm(value)
+    OrbitalDynamics.Activity.Normalize.NumericValuePolicy.vector_norm(value)
   end
 
   defp station_calendar_context(activity) do
-    OrbitalDynamics.Timeline.StationCalendarContext.build(
+    OrbitalDynamics.Activity.Facet.StationCalendarContext.build(
       activity,
       numeric_value: &Encoding.numeric_value/1,
       encode_value: &Encoding.encode_scalar/1,
@@ -2944,7 +2955,7 @@ defmodule OrbitalDynamics.Timeline do
       |> Enum.sort()
       |> Enum.with_index(1)
       |> Enum.map(fn {timeline_id, rank} ->
-        OrbitalDynamics.Timeline.LifecycleStateSummaryRowPolicy.build(
+        OrbitalDynamics.Activity.Lifecycle.StateSummaryRowPolicy.build(
           timeline_id,
           rank,
           Map.get(planned_by_timeline, timeline_id, []),
@@ -2954,7 +2965,7 @@ defmodule OrbitalDynamics.Timeline do
         )
       end)
 
-    OrbitalDynamics.Timeline.LifecycleStateSummaryPolicy.build(
+    OrbitalDynamics.Activity.Lifecycle.StateSummaryPolicy.build(
       rows,
       planned_rows,
       realized_rows,
@@ -2969,7 +2980,7 @@ defmodule OrbitalDynamics.Timeline do
     do: raise(ArgumentError, "planned and realized activities must be lists")
 
   defp lifecycle_state_input_groups(activities) do
-    OrbitalDynamics.Timeline.LifecycleStateInputPolicy.groups(
+    OrbitalDynamics.Activity.Lifecycle.StateInputPolicy.groups(
       activities,
       &activity_input_to_map/2,
       &activity_to_map/1,
@@ -3882,7 +3893,7 @@ defmodule OrbitalDynamics.Timeline do
   end
 
   defp lifecycle_event_replacement_activity!(source_activity, event) do
-    OrbitalDynamics.Timeline.LifecycleEventPolicy.replacement_activity!(
+    OrbitalDynamics.Activity.Lifecycle.EventPolicy.replacement_activity!(
       source_activity,
       event,
       &timeline_lifecycle_event!/1,
@@ -3891,7 +3902,7 @@ defmodule OrbitalDynamics.Timeline do
   end
 
   defp lifecycle_event_review_transition(status_transition, approval_transition) do
-    OrbitalDynamics.Timeline.LifecycleEventPolicy.review_transition(
+    OrbitalDynamics.Activity.Lifecycle.EventPolicy.review_transition(
       status_transition,
       approval_transition,
       &transition_requires_operator_review?/1
@@ -3899,14 +3910,14 @@ defmodule OrbitalDynamics.Timeline do
   end
 
   defp lifecycle_event_provenance_field(status_transition, approval_transition) do
-    OrbitalDynamics.Timeline.LifecycleEventPolicy.provenance_field(
+    OrbitalDynamics.Activity.Lifecycle.EventPolicy.provenance_field(
       status_transition,
       approval_transition
     )
   end
 
   defp lifecycle_event_provenance_transition(status_transition, approval_transition) do
-    OrbitalDynamics.Timeline.LifecycleEventPolicy.provenance_transition(
+    OrbitalDynamics.Activity.Lifecycle.EventPolicy.provenance_transition(
       status_transition,
       approval_transition
     )
@@ -4103,7 +4114,7 @@ defmodule OrbitalDynamics.Timeline do
   end
 
   defp provider_execution_failure_reason(activity, kind) do
-    OrbitalDynamics.Timeline.ProviderResult.execution_failure_reason(
+    OrbitalDynamics.Activity.Facet.ProviderResult.execution_failure_reason(
       activity,
       kind,
       @provider_result_map_value_keys
@@ -4111,11 +4122,14 @@ defmodule OrbitalDynamics.Timeline do
   end
 
   defp provider_result_failure?(result) do
-    OrbitalDynamics.Timeline.ProviderResult.failure?(result, @provider_result_map_value_keys)
+    OrbitalDynamics.Activity.Facet.ProviderResult.failure?(
+      result,
+      @provider_result_map_value_keys
+    )
   end
 
   defp provider_result_artifact_value(result) do
-    OrbitalDynamics.Timeline.ProviderResult.artifact_value(
+    OrbitalDynamics.Activity.Facet.ProviderResult.artifact_value(
       result,
       @provider_result_map_value_keys
     )
@@ -4184,7 +4198,7 @@ defmodule OrbitalDynamics.Timeline do
   end
 
   defp normalize_activity_row_aliases(activity) do
-    OrbitalDynamics.Timeline.ActivityRowAliasPolicy.normalize(activity)
+    OrbitalDynamics.Activity.Normalize.RowAliasPolicy.normalize(activity)
   end
 
   defp normalize_source_window(activity) do
@@ -4195,7 +4209,7 @@ defmodule OrbitalDynamics.Timeline do
   end
 
   defp put_new_present(activity, key, value) do
-    OrbitalDynamics.Timeline.ActivityRowAliasPolicy.put_new_present(activity, key, value)
+    OrbitalDynamics.Activity.Normalize.RowAliasPolicy.put_new_present(activity, key, value)
   end
 
   defp normalize_cadence_import(activity) do
@@ -4203,23 +4217,27 @@ defmodule OrbitalDynamics.Timeline do
   end
 
   defp normalize_station_calendar_status_fields(activity) do
-    OrbitalDynamics.Timeline.StationCalendarStatusNormalizationPolicy.normalize(activity)
+    OrbitalDynamics.Activity.Normalize.StationCalendarStatusNormalizationPolicy.normalize(
+      activity
+    )
   end
 
   defp normalize_spacecraft_id(activity) do
-    OrbitalDynamics.Timeline.ActivityIdentityNormalizationPolicy.normalize_spacecraft_id(activity)
+    OrbitalDynamics.Activity.Normalize.IdentityNormalizationPolicy.normalize_spacecraft_id(
+      activity
+    )
   end
 
   defp normalize_station_id(activity) do
-    OrbitalDynamics.Timeline.ActivityIdentityNormalizationPolicy.normalize_station_id(activity)
+    OrbitalDynamics.Activity.Normalize.IdentityNormalizationPolicy.normalize_station_id(activity)
   end
 
   defp normalize_target_id(activity) do
-    OrbitalDynamics.Timeline.ActivityIdentityNormalizationPolicy.normalize_target_id(activity)
+    OrbitalDynamics.Activity.Normalize.IdentityNormalizationPolicy.normalize_target_id(activity)
   end
 
   defp normalize_activity_time(activity, canonical_key, alternate_key) do
-    OrbitalDynamics.Timeline.ActivityNumericNormalizationPolicy.normalize_time(
+    OrbitalDynamics.Activity.Normalize.NumericNormalizationPolicy.normalize_time(
       activity,
       canonical_key,
       alternate_key,
@@ -4228,7 +4246,7 @@ defmodule OrbitalDynamics.Timeline do
   end
 
   defp normalize_activity_direction(activity) do
-    OrbitalDynamics.Timeline.ContactDirectionNormalizationPolicy.normalize_activity(
+    OrbitalDynamics.Activity.Normalize.ContactDirectionNormalizationPolicy.normalize_activity(
       activity,
       &Encoding.encode_scalar/1
     )
@@ -4243,55 +4261,57 @@ defmodule OrbitalDynamics.Timeline do
   contact direction.
   """
   def normalize_contact_direction(direction) when direction in [nil, ""] do
-    OrbitalDynamics.Timeline.ContactDirectionNormalizationPolicy.normalize(
+    OrbitalDynamics.Activity.Normalize.ContactDirectionNormalizationPolicy.normalize(
       direction,
       &Encoding.encode_scalar/1
     )
   end
 
   def normalize_contact_direction(direction) do
-    OrbitalDynamics.Timeline.ContactDirectionNormalizationPolicy.normalize(
+    OrbitalDynamics.Activity.Normalize.ContactDirectionNormalizationPolicy.normalize(
       direction,
       &Encoding.encode_scalar/1
     )
   end
 
   defp normalize_numeric_activity_fields(activity) do
-    OrbitalDynamics.Timeline.ActivityNumericNormalizationPolicy.normalize(
+    OrbitalDynamics.Activity.Normalize.NumericNormalizationPolicy.normalize(
       activity,
       &Encoding.numeric_value/1
     )
   end
 
   defp normalize_provider_downlink_activity(activity) do
-    OrbitalDynamics.Timeline.ProviderContactNormalizationPolicy.normalize_provider_downlink(
+    OrbitalDynamics.Activity.Normalize.ProviderContactNormalizationPolicy.normalize_provider_downlink(
       activity
     )
   end
 
   defp normalize_direction_contact_activity(activity) do
-    OrbitalDynamics.Timeline.ProviderContactNormalizationPolicy.normalize_direction_contact(
+    OrbitalDynamics.Activity.Normalize.ProviderContactNormalizationPolicy.normalize_direction_contact(
       activity
     )
   end
 
   defp normalize_activity_type_alias(activity) do
-    OrbitalDynamics.Timeline.ProviderContactNormalizationPolicy.normalize_type_alias(activity)
+    OrbitalDynamics.Activity.Normalize.ProviderContactNormalizationPolicy.normalize_type_alias(
+      activity
+    )
   end
 
   defp optional_activity_to_map(activity) do
-    OrbitalDynamics.Timeline.OptionalActivityInputPolicy.convert(
+    OrbitalDynamics.Activity.Normalize.OptionalInputPolicy.convert(
       activity,
       &activity_to_map/1
     )
   end
 
   defp provider_direction_aliases do
-    OrbitalDynamics.Timeline.ContactDirectionNormalizationPolicy.provider_direction_aliases()
+    OrbitalDynamics.Activity.Normalize.ContactDirectionNormalizationPolicy.provider_direction_aliases()
   end
 
   defp timeline_lifecycle_event!(event) do
-    OrbitalDynamics.Timeline.LifecycleStateNormalizationPolicy.lifecycle_event!(
+    OrbitalDynamics.Activity.Lifecycle.StateNormalizationPolicy.lifecycle_event!(
       event,
       @lifecycle_events,
       &Encoding.encode_scalar/1
@@ -4299,7 +4319,7 @@ defmodule OrbitalDynamics.Timeline do
   end
 
   defp maybe_put_lifecycle_status_unless_preserved(activity, status) do
-    OrbitalDynamics.Timeline.LifecycleStateNormalizationPolicy.maybe_put_status_unless_preserved(
+    OrbitalDynamics.Activity.Lifecycle.StateNormalizationPolicy.maybe_put_status_unless_preserved(
       activity,
       status,
       @executed_statuses,
@@ -4309,44 +4329,44 @@ defmodule OrbitalDynamics.Timeline do
   end
 
   defp activity_status(activity) do
-    OrbitalDynamics.Timeline.LifecycleStateNormalizationPolicy.activity_status(
+    OrbitalDynamics.Activity.Lifecycle.StateNormalizationPolicy.activity_status(
       activity,
       &Encoding.encode_scalar/1
     )
   end
 
   defp activity_approval_status(activity) do
-    OrbitalDynamics.Timeline.LifecycleStateNormalizationPolicy.activity_approval_status(
+    OrbitalDynamics.Activity.Lifecycle.StateNormalizationPolicy.activity_approval_status(
       activity,
       &Encoding.encode_scalar/1
     )
   end
 
   defp activity_status_aliases do
-    OrbitalDynamics.Timeline.LifecycleStateNormalizationPolicy.activity_status_aliases()
+    OrbitalDynamics.Activity.Lifecycle.StateNormalizationPolicy.activity_status_aliases()
   end
 
   defp approval_status_aliases do
-    OrbitalDynamics.Timeline.LifecycleStateNormalizationPolicy.approval_status_aliases()
+    OrbitalDynamics.Activity.Lifecycle.StateNormalizationPolicy.approval_status_aliases()
   end
 
   defp normalize_lifecycle_value(value) do
-    OrbitalDynamics.Timeline.LifecycleStateNormalizationPolicy.normalize_lifecycle_value(
+    OrbitalDynamics.Activity.Lifecycle.StateNormalizationPolicy.normalize_lifecycle_value(
       value,
       &Encoding.encode_scalar/1
     )
   end
 
   defp activity_locked?(activity) do
-    OrbitalDynamics.Timeline.ActivityBooleanPolicy.locked?(activity)
+    OrbitalDynamics.Activity.Normalize.BooleanPolicy.locked?(activity)
   end
 
   defp activity_allow_overlap(activity) do
-    OrbitalDynamics.Timeline.ActivityBooleanPolicy.allow_overlap(activity)
+    OrbitalDynamics.Activity.Normalize.BooleanPolicy.allow_overlap(activity)
   end
 
   defp activity_approved?(activity) do
-    OrbitalDynamics.Timeline.ActivityBooleanPolicy.approved?(
+    OrbitalDynamics.Activity.Normalize.BooleanPolicy.approved?(
       activity,
       &activity_approval_status/1,
       @protected_approval_statuses
@@ -4379,14 +4399,14 @@ defmodule OrbitalDynamics.Timeline do
   end
 
   defp executed_status?(status) do
-    OrbitalDynamics.Timeline.LifecycleStatusMembershipPolicy.executed?(
+    OrbitalDynamics.Activity.Lifecycle.StatusMembershipPolicy.executed?(
       status,
       @executed_statuses
     )
   end
 
   defp repairable_status?(status) do
-    OrbitalDynamics.Timeline.LifecycleStatusMembershipPolicy.repairable?(status)
+    OrbitalDynamics.Activity.Lifecycle.StatusMembershipPolicy.repairable?(status)
   end
 
   defp activity_schedule_conflict_status(activity) do
@@ -4558,7 +4578,7 @@ defmodule OrbitalDynamics.Timeline do
   end
 
   defp lifecycle_transition(field, from, to) do
-    OrbitalDynamics.Timeline.LifecycleTransitionPolicy.build(
+    OrbitalDynamics.Activity.Lifecycle.TransitionPolicy.build(
       field,
       from,
       to,
@@ -4624,7 +4644,7 @@ defmodule OrbitalDynamics.Timeline do
   end
 
   defp status_transition_review(from, to) do
-    OrbitalDynamics.Timeline.LifecycleTransitionReviewPolicy.status_review(
+    OrbitalDynamics.Activity.Lifecycle.TransitionReviewPolicy.status_review(
       from,
       to,
       @executed_statuses,
@@ -4635,7 +4655,7 @@ defmodule OrbitalDynamics.Timeline do
   end
 
   defp approval_transition_review(from, to) do
-    OrbitalDynamics.Timeline.LifecycleTransitionReviewPolicy.approval_review(
+    OrbitalDynamics.Activity.Lifecycle.TransitionReviewPolicy.approval_review(
       from,
       to,
       @review_approval_statuses,
@@ -4645,7 +4665,9 @@ defmodule OrbitalDynamics.Timeline do
   end
 
   defp transition_requires_operator_review?(transition) do
-    OrbitalDynamics.Timeline.LifecycleTransitionReviewPolicy.requires_operator_review?(transition)
+    OrbitalDynamics.Activity.Lifecycle.TransitionReviewPolicy.requires_operator_review?(
+      transition
+    )
   end
 
   defp status_lifecycle_category(nil), do: nil
@@ -4672,21 +4694,21 @@ defmodule OrbitalDynamics.Timeline do
   defp approval_lifecycle_category(_status), do: "other"
 
   defp unsupported_approval_status?(status) do
-    OrbitalDynamics.Timeline.LifecycleStatusMembershipPolicy.unsupported_approval?(
+    OrbitalDynamics.Activity.Lifecycle.StatusMembershipPolicy.unsupported_approval?(
       status,
       @approval_statuses
     )
   end
 
   defp unsupported_activity_status?(status) do
-    OrbitalDynamics.Timeline.LifecycleStatusMembershipPolicy.unsupported_activity?(
+    OrbitalDynamics.Activity.Lifecycle.StatusMembershipPolicy.unsupported_activity?(
       status,
       @activity_statuses
     )
   end
 
   defp optional_activity_state_input(activity, sequence) do
-    OrbitalDynamics.Timeline.InvalidLifecycleStateInputPolicy.optional_input(
+    OrbitalDynamics.Activity.Lifecycle.InvalidStateInputPolicy.optional_input(
       activity,
       sequence,
       &activity_to_map/1,
@@ -4695,25 +4717,25 @@ defmodule OrbitalDynamics.Timeline do
   end
 
   defp invalid_activity_state_row?(activity) do
-    OrbitalDynamics.Timeline.InvalidLifecycleStateInputPolicy.invalid_row?(activity)
+    OrbitalDynamics.Activity.Lifecycle.InvalidStateInputPolicy.invalid_row?(activity)
   end
 
   defp invalid_activity_state?(planned_activity, realized_activity) do
-    OrbitalDynamics.Timeline.InvalidLifecycleStateInputPolicy.invalid?(
+    OrbitalDynamics.Activity.Lifecycle.InvalidStateInputPolicy.invalid?(
       planned_activity,
       realized_activity
     )
   end
 
   defp invalid_activity_state_count(planned_activity, realized_activity) do
-    OrbitalDynamics.Timeline.InvalidLifecycleStateInputPolicy.invalid_count(
+    OrbitalDynamics.Activity.Lifecycle.InvalidStateInputPolicy.invalid_count(
       planned_activity,
       realized_activity
     )
   end
 
   defp invalid_activity_state_reasons(planned_activity, realized_activity) do
-    OrbitalDynamics.Timeline.InvalidLifecycleStateInputPolicy.invalid_reasons(
+    OrbitalDynamics.Activity.Lifecycle.InvalidStateInputPolicy.invalid_reasons(
       planned_activity,
       realized_activity,
       &sorted_uniq/1
@@ -4721,21 +4743,21 @@ defmodule OrbitalDynamics.Timeline do
   end
 
   defp state_activity_id(activity) do
-    OrbitalDynamics.Timeline.InvalidLifecycleStateInputPolicy.state_activity_id(
+    OrbitalDynamics.Activity.Lifecycle.InvalidStateInputPolicy.state_activity_id(
       activity,
       &activity_id/1
     )
   end
 
   defp state_timeline_id(activity) do
-    OrbitalDynamics.Timeline.InvalidLifecycleStateInputPolicy.state_timeline_id(
+    OrbitalDynamics.Activity.Lifecycle.InvalidStateInputPolicy.state_timeline_id(
       activity,
       &activity_timeline_id/1
     )
   end
 
   defp status_state_activity_id(planned_activity, realized_activity) do
-    OrbitalDynamics.Timeline.InvalidLifecycleStateInputPolicy.status_state_activity_id(
+    OrbitalDynamics.Activity.Lifecycle.InvalidStateInputPolicy.status_state_activity_id(
       planned_activity,
       realized_activity,
       &activity_id/1
@@ -4743,7 +4765,7 @@ defmodule OrbitalDynamics.Timeline do
   end
 
   defp status_state_timeline_id(planned_activity, realized_activity) do
-    OrbitalDynamics.Timeline.InvalidLifecycleStateInputPolicy.status_state_timeline_id(
+    OrbitalDynamics.Activity.Lifecycle.InvalidStateInputPolicy.status_state_timeline_id(
       planned_activity,
       realized_activity,
       &activity_timeline_id/1
@@ -4751,45 +4773,47 @@ defmodule OrbitalDynamics.Timeline do
   end
 
   defp status_state_transition_decision(status_transition) do
-    OrbitalDynamics.Timeline.LifecycleStatePolicy.status_state_transition_decision(
+    OrbitalDynamics.Activity.Lifecycle.StatePolicy.status_state_transition_decision(
       status_transition
     )
   end
 
   defp status_state_review_required?(status_transition) do
-    OrbitalDynamics.Timeline.LifecycleStatePolicy.status_state_review_required?(status_transition)
+    OrbitalDynamics.Activity.Lifecycle.StatePolicy.status_state_review_required?(
+      status_transition
+    )
   end
 
   defp status_state_required_operator_action(transition_decision) do
-    OrbitalDynamics.Timeline.LifecycleStatePolicy.status_state_required_operator_action(
+    OrbitalDynamics.Activity.Lifecycle.StatePolicy.status_state_required_operator_action(
       transition_decision
     )
   end
 
   defp status_state_operator_action_reason(status_transition) do
-    OrbitalDynamics.Timeline.LifecycleStatePolicy.status_state_operator_action_reason(
+    OrbitalDynamics.Activity.Lifecycle.StatePolicy.status_state_operator_action_reason(
       status_transition
     )
   end
 
   defp status_state_import_action(transition_decision) do
-    OrbitalDynamics.Timeline.LifecycleStatePolicy.status_state_import_action(transition_decision)
+    OrbitalDynamics.Activity.Lifecycle.StatePolicy.status_state_import_action(transition_decision)
   end
 
   defp approval_state_required_operator_action(transition_decision) do
-    OrbitalDynamics.Timeline.LifecycleStatePolicy.approval_state_required_operator_action(
+    OrbitalDynamics.Activity.Lifecycle.StatePolicy.approval_state_required_operator_action(
       transition_decision
     )
   end
 
   defp approval_state_operator_action_reason(approval_transition) do
-    OrbitalDynamics.Timeline.LifecycleStatePolicy.approval_state_operator_action_reason(
+    OrbitalDynamics.Activity.Lifecycle.StatePolicy.approval_state_operator_action_reason(
       approval_transition
     )
   end
 
   defp lifecycle_state_transition_decision(status_state, approval_state, protections) do
-    OrbitalDynamics.Timeline.LifecycleStatePolicy.lifecycle_state_transition_decision(
+    OrbitalDynamics.Activity.Lifecycle.StatePolicy.lifecycle_state_transition_decision(
       status_state,
       approval_state,
       protections
@@ -4802,7 +4826,7 @@ defmodule OrbitalDynamics.Timeline do
          protections,
          transition_decision
        ) do
-    OrbitalDynamics.Timeline.LifecycleStatePolicy.lifecycle_state_required_operator_actions(
+    OrbitalDynamics.Activity.Lifecycle.StatePolicy.lifecycle_state_required_operator_actions(
       status_state,
       approval_state,
       protections,
@@ -4812,14 +4836,14 @@ defmodule OrbitalDynamics.Timeline do
   end
 
   defp lifecycle_state_required_operator_action(actions, transition_decision) do
-    OrbitalDynamics.Timeline.LifecycleStatePolicy.lifecycle_state_required_operator_action(
+    OrbitalDynamics.Activity.Lifecycle.StatePolicy.lifecycle_state_required_operator_action(
       actions,
       transition_decision
     )
   end
 
   defp lifecycle_state_operator_action_reasons(status_state, approval_state, protections) do
-    OrbitalDynamics.Timeline.LifecycleStatePolicy.lifecycle_state_operator_action_reasons(
+    OrbitalDynamics.Activity.Lifecycle.StatePolicy.lifecycle_state_operator_action_reasons(
       status_state,
       approval_state,
       protections,
@@ -4828,15 +4852,18 @@ defmodule OrbitalDynamics.Timeline do
   end
 
   defp delta(replacement, source) do
-    OrbitalDynamics.Timeline.ActivityMetricCalculationPolicy.delta(replacement, source)
+    OrbitalDynamics.Activity.Normalize.MetricCalculationPolicy.delta(replacement, source)
   end
 
   defp completion_fraction(actual, planned) do
-    OrbitalDynamics.Timeline.ActivityMetricCalculationPolicy.completion_fraction(actual, planned)
+    OrbitalDynamics.Activity.Normalize.MetricCalculationPolicy.completion_fraction(
+      actual,
+      planned
+    )
   end
 
   defp activity_timeline_id(activity) do
-    OrbitalDynamics.Timeline.ActivityIdentityPolicy.timeline_id(
+    OrbitalDynamics.Activity.Normalize.IdentityPolicy.timeline_id(
       activity,
       &activity_start/1,
       &Encoding.encode_scalar/1
@@ -4844,79 +4871,79 @@ defmodule OrbitalDynamics.Timeline do
   end
 
   defp activity_subject_id(activity) do
-    OrbitalDynamics.Timeline.ActivityIdentityPolicy.subject_id(activity)
+    OrbitalDynamics.Activity.Normalize.IdentityPolicy.subject_id(activity)
   end
 
   defp activity_source_window_id(activity) do
-    OrbitalDynamics.Timeline.ActivityIdentityPolicy.source_window_id(activity)
+    OrbitalDynamics.Activity.Normalize.IdentityPolicy.source_window_id(activity)
   end
 
   defp activity_source_window_type(activity) do
-    OrbitalDynamics.Timeline.ActivityIdentityPolicy.source_window_type(activity)
+    OrbitalDynamics.Activity.Normalize.IdentityPolicy.source_window_type(activity)
   end
 
   defp dependency_activity_ids(activity) do
-    OrbitalDynamics.Timeline.ActivityRelationshipContext.dependency_activity_ids(
+    OrbitalDynamics.Activity.Normalize.RelationshipContext.dependency_activity_ids(
       activity,
       @stable_id_validation
     )
   end
 
   defp duplicate_dependency_activity_ids(activity) do
-    OrbitalDynamics.Timeline.ActivityRelationshipContext.duplicate_dependency_activity_ids(
+    OrbitalDynamics.Activity.Normalize.RelationshipContext.duplicate_dependency_activity_ids(
       activity,
       @stable_id_validation
     )
   end
 
   defp dependency_timeline_ids(activity) do
-    OrbitalDynamics.Timeline.ActivityRelationshipContext.dependency_timeline_ids(
+    OrbitalDynamics.Activity.Normalize.RelationshipContext.dependency_timeline_ids(
       activity,
       @stable_id_validation
     )
   end
 
   defp duplicate_dependency_timeline_ids(activity) do
-    OrbitalDynamics.Timeline.ActivityRelationshipContext.duplicate_dependency_timeline_ids(
+    OrbitalDynamics.Activity.Normalize.RelationshipContext.duplicate_dependency_timeline_ids(
       activity,
       @stable_id_validation
     )
   end
 
   defp exclusive_with_activity_ids(activity) do
-    OrbitalDynamics.Timeline.ActivityRelationshipContext.exclusive_with_activity_ids(
+    OrbitalDynamics.Activity.Normalize.RelationshipContext.exclusive_with_activity_ids(
       activity,
       @stable_id_validation
     )
   end
 
   defp duplicate_exclusivity_activity_ids(activity) do
-    OrbitalDynamics.Timeline.ActivityRelationshipContext.duplicate_exclusivity_activity_ids(
+    OrbitalDynamics.Activity.Normalize.RelationshipContext.duplicate_exclusivity_activity_ids(
       activity,
       @stable_id_validation
     )
   end
 
   defp exclusive_with_timeline_ids(activity) do
-    OrbitalDynamics.Timeline.ActivityRelationshipContext.exclusive_with_timeline_ids(
+    OrbitalDynamics.Activity.Normalize.RelationshipContext.exclusive_with_timeline_ids(
       activity,
       @stable_id_validation
     )
   end
 
   defp duplicate_exclusivity_timeline_ids(activity) do
-    OrbitalDynamics.Timeline.ActivityRelationshipContext.duplicate_exclusivity_timeline_ids(
+    OrbitalDynamics.Activity.Normalize.RelationshipContext.duplicate_exclusivity_timeline_ids(
       activity,
       @stable_id_validation
     )
   end
 
   defp first_value(activity, keys) do
-    OrbitalDynamics.Timeline.ActivityFieldValuePolicy.first_value(activity, keys)
+    OrbitalDynamics.Activity.Normalize.FieldValuePolicy.first_value(activity, keys)
   end
 
   defp first_number(activity, keys) do
-    OrbitalDynamics.Timeline.ActivityFieldValuePolicy.first_number(
+    OrbitalDynamics.Activity.Normalize.FieldValuePolicy.first_number(
       activity,
       keys,
       &Encoding.numeric_value/1
@@ -4924,15 +4951,15 @@ defmodule OrbitalDynamics.Timeline do
   end
 
   defp first_scalar_string(activity, keys) do
-    OrbitalDynamics.Timeline.ActivityFieldValuePolicy.first_scalar_string(activity, keys)
+    OrbitalDynamics.Activity.Normalize.FieldValuePolicy.first_scalar_string(activity, keys)
   end
 
   defp first_boolean(activity, keys) do
-    OrbitalDynamics.Timeline.ActivityBooleanPolicy.first_boolean(activity, keys)
+    OrbitalDynamics.Activity.Normalize.BooleanPolicy.first_boolean(activity, keys)
   end
 
   defp normalize_id_list(value, map_keys) do
-    OrbitalDynamics.Timeline.ActivityReferenceIdPolicy.normalize(
+    OrbitalDynamics.Activity.Normalize.ReferenceIdPolicy.normalize(
       value,
       map_keys,
       &stable_activity_id?/1
@@ -4940,22 +4967,22 @@ defmodule OrbitalDynamics.Timeline do
   end
 
   defp stable_id_value(value) do
-    OrbitalDynamics.Timeline.ActivityReferenceIdPolicy.stable_id_value(
+    OrbitalDynamics.Activity.Normalize.ReferenceIdPolicy.stable_id_value(
       value,
       &stable_activity_id?/1
     )
   end
 
   defp activity_start(activity) do
-    OrbitalDynamics.Timeline.ActivityTimingPolicy.start(activity)
+    OrbitalDynamics.Activity.Normalize.TimingPolicy.start(activity)
   end
 
   defp activity_end(activity) do
-    OrbitalDynamics.Timeline.ActivityTimingPolicy.end_time(activity)
+    OrbitalDynamics.Activity.Normalize.TimingPolicy.end_time(activity)
   end
 
   defp activity_id(activity) do
-    OrbitalDynamics.Timeline.ActivityIdentityPolicy.activity_id(
+    OrbitalDynamics.Activity.Normalize.IdentityPolicy.activity_id(
       activity,
       &Encoding.encode_scalar/1
     )
