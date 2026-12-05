@@ -510,3 +510,11 @@ The generator reads the exported schema, which was typed by the global `FieldTyp
 - Engine additions: `Branch.fragment/1` (default), `metadata_from: :event`, list of events per branch, `Rows.fill_absent/4`.
 ## DEC-D2f-1: Review/handoff row specs keep per-row preambles at the call site; Rows gained merge and via
 - The old row builders compute local values (matched policy rule, derived statuses) before the map literal. Specs read them as `bound` values (`bind:` in handoff specs, `bound:` env at the OperatorReview call site) and call public helpers of the OR module through remote captures, rather than inventing a bind language. `Rows` gained `merge:` (map expressions applied in order, including `{:update, f}` for merges that read the built row) and `via:` (keys read through one reader function) because the old builders end in `Map.merge(Map.take(...))` and `row_or_context_value(row, key)` chains.
+
+## DEC-D3c3-1: Cadence manifest router is a rule table; the import builders call each other directly
+- Context: `ManifestRouter.route/4` was 179 pattern clauses (string/atom pair per contract) with `dispatch` and `unsupported` callbacks; the 16 `*Import` builders received `&from_review_report/4`-style captures from `CadenceImport`.
+- Choice: `ManifestRouter.route/2` matches an ordered `@rules` table (`{pattern, builder, guard}`) against the artifact, then against its stringified copy (atom-keyed input). Builders call `ReviewPackageImport`, `HandoffRows`, `ManifestBuilder.build/3` and `OperationalFeedbackManifestContext` directly.
+- Consequence: an artifact carrying both a string key and an atom key for different contracts now routes by the string-key match first (before: first matching clause in source order). No fixture or test exercises this.
+
+## DEC-D3c3-2: Candidate refresh walks are data (`CandidateRefreshWalk`)
+- 12 operator review families declare `@walk` (direct key paths, result contract, result key paths); the other 16 `candidate_refresh_rows` have extra containers/groups and stay hand-written.
