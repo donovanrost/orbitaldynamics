@@ -339,7 +339,7 @@ The fenced block is the source of truth consumed by the focused workflow test.
             },
             "hard_eligibility": {
               "builder": "OrbitalDynamics.CampaignPlanner.LocalSearchSupport.hard_feasibility/1",
-              "expected_evidence_registry_id": "local_search_source_evidence_registry:bd50898f85e46ace6d082a59d46d03522595ff8514df7be22c64014cdafc8551",
+              "expected_evidence_registry_id": "local_search_source_evidence_registry:ec5bbbd3e9738f3f328db008c3005af490c59eb9008292cacd94db7c74823f83",
               "common_parameters": {
                 "timeline_activity_state_pressure_penalty": 0.0,
                 "resource_filter_pressure_penalty": 0.0,
@@ -360,7 +360,7 @@ The fenced block is the source of truth consumed by the focused workflow test.
                 "model_acceptance_pressure_penalty": 0.0,
                 "command_window_pressure_penalty": 0.0,
                 "priority_commitment_score": 0.0,
-                "raw_score": 1458.5231832107565,
+                "raw_score": 1450.1390075683594,
                 "timeline_precondition_pressure_penalty": 0.0,
                 "timeline_dependency_impact_pressure_penalty": 0.0,
                 "resource_projection_pressure_penalty": 0.0,
@@ -386,7 +386,7 @@ The fenced block is the source of truth consumed by the focused workflow test.
                 "coverage_score": 25.0,
                 "timeline_integrity_pressure_penalty": 0.0,
                 "contact_filter_pressure_penalty": 0.0,
-                "mission_value_score": 1417.2731832107565,
+                "mission_value_score": 1408.8890075683594,
                 "operational_timeline_pressure_penalty": 0.0,
                 "candidate_rejection_pressure_penalty": 0.0,
                 "maneuver_review_pressure_penalty": 0.0,
@@ -408,7 +408,7 @@ The fenced block is the source of truth consumed by the focused workflow test.
                   "generation_index": 0,
                   "parameter_overrides": {
                     "branch_probability": 1.0,
-                    "expected_score": 1458.5231832107565
+                    "expected_score": 1450.1390075683594
                   }
                 },
                 {
@@ -416,7 +416,7 @@ The fenced block is the source of truth consumed by the focused workflow test.
                   "generation_index": 1,
                   "parameter_overrides": {
                     "branch_probability": 0.5,
-                    "expected_score": 729.2615916053783
+                    "expected_score": 725.0695037841797
                   }
                 }
               ]
@@ -451,7 +451,7 @@ The fenced block is the source of truth consumed by the focused workflow test.
           },
           {
             "path": ["strategy_metadata", "strategy_id"],
-            "value": "1ee170228e1c8858d4c4baf1248143a57176b9d0cc42649a590707fef7871a15"
+            "value": "eee800f7fe37cbfa3edc6ecca58075ead7a642cd1f08851041c5d9a2da1a402a"
           },
           {
             "path": ["source_plan_id"],

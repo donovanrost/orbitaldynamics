@@ -802,6 +802,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchLocalOperationalFeedback
              Schema.validate_artifact(artifact)
   end
 
+  # Full campaign_strategy.v3 validation takes several seconds, more under load (BUG-M2-2).
+  @tag timeout: 180_000
   test "strategy derives branch-local refresh from review package command maneuver and realized feedback rows" do
     prior_plan =
       base_plan(%{

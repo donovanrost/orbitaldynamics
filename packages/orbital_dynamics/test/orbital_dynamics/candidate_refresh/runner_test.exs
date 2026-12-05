@@ -547,7 +547,13 @@ defmodule OrbitalDynamics.CandidateRefresh.RunnerTest do
                "expected #{inspect(module)} recapture to succeed, got: #{inspect(recaptured_result)}"
 
         {:ok, recaptured} = recaptured_result
-        refute ExecutionPolicy.fingerprint(recaptured) == fingerprint
+        # The fingerprint identifies declared policy data only (BUG-INT-7); code drift is carried
+        # by the captured beam digests, not by policy identity.
+        assert ExecutionPolicy.fingerprint(recaptured) == fingerprint
+
+        refute ExecutionPolicy.serialize(recaptured)["executable_beam_digests"] ==
+                 policy["executable_beam_digests"]
+
         assert :ok = ExecutionPolicy.verify_executable_modules(recaptured)
 
         if module == ExponentialAtmosphereProvider do

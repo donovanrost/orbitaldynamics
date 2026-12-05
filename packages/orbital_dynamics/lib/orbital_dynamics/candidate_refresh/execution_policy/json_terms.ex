@@ -25,10 +25,16 @@ defmodule OrbitalDynamics.CandidateRefresh.ExecutionPolicy.JsonTerms do
 
   def canonical_term(value), do: {:value, value}
 
+  # Keys excluded from the policy fingerprint. The fingerprint identifies declared policy data and
+  # versions only. `executable_beam_digests` captures compiled code identity for drift detection
+  # (`ExecutionPolicy.verify_executable_modules/1`); hashing it here made policy and refresh
+  # identity change whenever an allowlisted module was edited (BUG-INT-7).
+  @fingerprint_excluded_keys ["policy_fingerprint", "executable_beam_digests"]
+
   @doc false
   def fingerprint_normalized(document) do
     document
-    |> Map.delete("policy_fingerprint")
+    |> Map.drop(@fingerprint_excluded_keys)
     |> canonical_term()
     |> :erlang.term_to_binary()
     |> then(&:crypto.hash(:sha256, &1))

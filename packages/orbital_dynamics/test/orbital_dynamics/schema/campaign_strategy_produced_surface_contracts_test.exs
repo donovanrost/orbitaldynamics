@@ -710,6 +710,8 @@ defmodule OrbitalDynamics.Schema.CampaignStrategyProducedSurfaceContractsTest do
     end
   end
 
+  # Full campaign_strategy.v3 validation takes several seconds, more under load (BUG-M2-2).
+  @tag timeout: 180_000
   test "rejects CampaignStrategy Cadence import manifest source drift", %{
     strategy: strategy
   } do

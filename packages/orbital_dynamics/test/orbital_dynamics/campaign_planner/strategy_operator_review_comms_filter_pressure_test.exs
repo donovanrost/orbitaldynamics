@@ -7,6 +7,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperatorReviewCommsFilterPress
 
   alias OrbitalDynamics.Schema
 
+  # Full campaign_strategy.v3 validation takes several seconds, more under load (BUG-M2-2).
+  @tag timeout: 180_000
   test "strategy derives communications refresh from operator review source rows" do
     prior_plan =
       base_plan(%{

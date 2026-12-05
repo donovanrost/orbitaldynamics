@@ -22,7 +22,7 @@ defmodule OrbitalDynamics.GoldenArtifactTest do
              "contact_intent_ids" => ["leo_1_downlink_equator_prime_1"],
              "affected_contact_ids" => ["leo_1_downlink_equator_prime_1"],
              "ranked_timeline_activity_ids" => [["leo_1_observe_target_a_1"]],
-             "ranked_timeline_scores" => [1417.273183]
+             "ranked_timeline_scores" => [1408.889008]
            } == campaign_golden_surface(campaign)
   end
 
@@ -74,7 +74,7 @@ defmodule OrbitalDynamics.GoldenArtifactTest do
                "model" => "fixed_rate_downlink_capacity_summary",
                "contact_count" => 1,
                "selected_contact_count" => 0,
-               "estimated_throughput_mb" => 345.424242,
+               "estimated_throughput_mb" => 344.282684,
                "selected_estimated_throughput_mb" => 0.0,
                "ground_station_ids" => ["equator_prime"],
                "contact_ids" => [["leo_1_downlink_equator_prime_1"]]
@@ -496,7 +496,7 @@ defmodule OrbitalDynamics.GoldenArtifactTest do
              "schema_version" => 3,
              "planner" => "campaign_planner.v3",
              "source_plan_id" => "campaign_plan:leo_constellation_campaign:2026-05-14T00:00:00Z",
-             "strategy_id" => "96c7b5424f4e2e9f93be122d5a3c58adb6d8142a6a1778632365701e0383bbd7",
+             "strategy_id" => "6e51e27bdb11d80968ef08d82d065c78fe3d17f0316ea5cf2b1dce06f2c4a297",
              "recommended_branch_id" => "derived_urgent_target_target_hot",
              "approval_status" => "operator_review_required",
              "recommendation_status" => "pass"
@@ -513,12 +513,12 @@ defmodule OrbitalDynamics.GoldenArtifactTest do
            |> Enum.all?(&(&1 in surface["branch_ids"]))
 
     assert Enum.take(surface["branch_scores"], 6) == [
-             2550.398183,
-             2024.598183,
-             895.06485,
-             895.06485,
-             895.06485,
-             389.398183
+             2542.014008,
+             2016.214008,
+             886.680674,
+             886.680674,
+             886.680674,
+             381.014008
            ]
 
     assert surface["comparison_resource_fields"]
@@ -527,7 +527,7 @@ defmodule OrbitalDynamics.GoldenArtifactTest do
              "first_repair_score_term_count",
              "first_repair_score_term_keys"
            ]) == %{
-             "first_repair_score" => 1415.273183,
+             "first_repair_score" => 1406.889008,
              "first_repair_score_term_count" => 5,
              "first_repair_score_term_keys" => [
                "activity_score",

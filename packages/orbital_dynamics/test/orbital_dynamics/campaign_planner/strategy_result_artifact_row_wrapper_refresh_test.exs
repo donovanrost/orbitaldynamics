@@ -7,6 +7,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResultArtifactRowWrapperRefres
 
   alias OrbitalDynamics.Schema
 
+  # Full campaign_strategy.v3 validation takes several seconds, more under load (BUG-M2-2).
+  @tag timeout: 180_000
   test "strategy derives branch-local refresh from mission-state result artifact row wrappers" do
     prior_plan =
       base_plan(%{

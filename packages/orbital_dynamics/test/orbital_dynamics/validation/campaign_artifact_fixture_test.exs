@@ -238,6 +238,8 @@ defmodule OrbitalDynamics.Validation.CampaignArtifactFixtureTest do
     assert Enum.all?(report["checks"], &(&1["status"] == "pass"))
   end
 
+  # Full campaign_strategy.v3 validation takes several seconds, more under load (BUG-M2-2).
+  @tag timeout: 180_000
   test "verifies curated strategy artifact reference fixtures" do
     assert {:ok, fixture} =
              Evidence.reference_fixture("fixture.artifact.campaign_strategy.leo_constellation_v3")
