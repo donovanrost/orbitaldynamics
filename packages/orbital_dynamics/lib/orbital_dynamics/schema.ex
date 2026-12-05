@@ -176,7 +176,11 @@ defmodule OrbitalDynamics.Schema do
   Returns the stable identity policy for public artifact IDs.
   """
   def identity_policy,
-    do: OrbitalDynamics.Artifact.ExportPolicy.identity_policy(@stable_id_pattern)
+    do:
+      OrbitalDynamics.Artifact.ExportPolicy.identity_policy(
+        @stable_id_pattern,
+        OrbitalDynamics.Schema.IdentityScopes.all()
+      )
 
   @doc """
   Returns one known contract by name.
@@ -217,7 +221,11 @@ defmodule OrbitalDynamics.Schema do
       [
         json_schema_draft: @json_schema_draft,
         compatibility_policy: compatibility_policy(),
-        identity_policy: identity_policy()
+        identity_policy: identity_policy(),
+        bundle_id:
+          "https://orbital-dynamics.local/schemas/orbital_dynamics.schema_bundle.v1.json",
+        bundle_title: "OrbitalDynamics Artifact Schema Bundle",
+        bundle_contract: "orbital_dynamics.schema_bundle.v1"
       ],
       &json_schema/1
     )

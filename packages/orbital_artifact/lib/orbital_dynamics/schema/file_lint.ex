@@ -1,5 +1,7 @@
 defmodule OrbitalDynamics.Schema.FileLint do
-  @moduledoc false
+  @moduledoc """
+  Reads a JSON artifact file and hands it to a caller-supplied validator.
+  """
 
   def lint_file(path, opts, validate_fun)
       when is_binary(path) and is_list(opts) and is_function(validate_fun, 2) do

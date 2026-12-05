@@ -32,6 +32,7 @@ defmodule OrbitalPlanning.MixProject do
 
   defp deps do
     [
+      {:orbital_artifact, path: "../orbital_artifact"},
       {:orbital_core, path: "../orbital_core"},
       {:orbital_mission_reference, path: "../orbital_mission_reference", only: :test},
       {:orbital_mission_verification, path: "../orbital_mission_verification", only: :test},

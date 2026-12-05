@@ -1,5 +1,7 @@
 defmodule OrbitalDynamics.Contracts.RegistryCapability do
-  @moduledoc false
+  @moduledoc """
+  Capability description of an executable artifact contract registry.
+  """
 
   def build(contracts, opts) when is_map(contracts) do
     json_schema_draft = Keyword.fetch!(opts, :json_schema_draft)

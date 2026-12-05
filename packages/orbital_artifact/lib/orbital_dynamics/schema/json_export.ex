@@ -1,10 +1,18 @@
 defmodule OrbitalDynamics.Schema.JsonExport do
-  @moduledoc false
+  @moduledoc """
+  Exports contract JSON Schemas, singly, as a bundle, or as one file per contract.
+
+  The bundle identity (`:bundle_id`, `:bundle_title`, `:bundle_contract`) is supplied by the
+  caller, so the exporter carries no catalogue-specific names.
+  """
 
   def bundle(contracts, opts, schema_fun) when is_map(contracts) and is_function(schema_fun, 1) do
     json_schema_draft = Keyword.fetch!(opts, :json_schema_draft)
     compatibility_policy = Keyword.fetch!(opts, :compatibility_policy)
     identity_policy = Keyword.fetch!(opts, :identity_policy)
+    bundle_id = Keyword.fetch!(opts, :bundle_id)
+    bundle_title = Keyword.fetch!(opts, :bundle_title)
+    bundle_contract = Keyword.fetch!(opts, :bundle_contract)
 
     schemas =
       contracts
@@ -17,9 +25,9 @@ defmodule OrbitalDynamics.Schema.JsonExport do
 
     %{
       "$schema" => json_schema_draft,
-      "$id" => "https://orbital-dynamics.local/schemas/orbital_dynamics.schema_bundle.v1.json",
-      "title" => "OrbitalDynamics Artifact Schema Bundle",
-      "schema_contract" => "orbital_dynamics.schema_bundle.v1",
+      "$id" => bundle_id,
+      "title" => bundle_title,
+      "schema_contract" => bundle_contract,
       "schema_count" => map_size(schemas),
       "compatibility_policy" => compatibility_policy,
       "identity_policy" => identity_policy,

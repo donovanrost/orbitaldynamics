@@ -12,6 +12,21 @@ defmodule OrbitalDynamics.OrbitData.AcceptedStateContract do
 
   alias OrbitalDynamics.OrbitData.AcceptedStateContractChecks
 
+  @doc """
+  Generated-identifier scopes of `accepted_planning_state.v1`, published in the schema
+  identity policy.
+  """
+  @spec generated_id_scopes() :: [map()]
+  def generated_id_scopes do
+    [
+      %{
+        "scope" => "accepted_planning_state.v1.spacecraft_states",
+        "identity_fields" => ["spacecraft_id", "scenario_id", "epoch.seconds_since_j2000"],
+        "ordering" => ["spacecraft_id", "scenario_id", "epoch.seconds_since_j2000"]
+      }
+    ]
+  end
+
   @impl true
   def contracts do
     %{
