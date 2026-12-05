@@ -233,3 +233,10 @@ Append entries in the format given in AGENT_GUIDE.md. Fixed in batches after mil
 - Files: `families/provider_counteroffer/provenance.ex`, the test above
 - Status: open
 
+
+## BUG-C5f-1: activity template instantiation validated against a deleted `ActivityTemplateCatalog.Contract` (fixed)
+- Node: C5f (found), introduced by C5b | Tags: orbital_planning, [test]
+- Symptom: `capabilities_test.exs:293` ("artifact validation failed safely"); also listed in BUG-D2b-1.
+- Cause: `resolve_activity_template/1` still called `ArtifactContract.validate(template, __MODULE__.Contract)` after C5b deleted that module; the rescue in `Contract.run/4` hid the `UndefinedFunctionError`.
+- Fix: validate through `ActivityTemplateCatalog.TemplateSpec.validate/1` (`packages/orbital_planning/lib/orbital_dynamics/activity_template_catalog.ex`).
+- Status: fixed

@@ -441,7 +441,8 @@ defmodule OrbitalDynamics.ActivityTemplateCatalog do
     template = stringify_activity_template_keys(template)
 
     with "activity_template.v1" <- Map.get(template, "schema_contract"),
-         {:ok, _report} <- __MODULE__.TemplateSpec.validate(template) do
+         {:ok, _report} <-
+           Orbital.Artifact.Catalog.validate(template, contract: "activity_template.v1") do
       {:ok, template}
     else
       nil ->
