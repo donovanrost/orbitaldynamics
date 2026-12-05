@@ -169,3 +169,14 @@ Append entries in the format given in AGENT_GUIDE.md. Fixed in batches after mil
 - Suspected cause: the stage registries and family declarations call the old stage code (collect adapters, `SourceReportSummary.build`, `ScalarValues`, review-row helpers) and that code calls the registries. Inherent while only two families are migrated; the old campaign namespaces were already acyclic only because the new one did not exist.
 - Files: packages/orbital_dynamics/layers.exs (campaign layer carries `namespace_cycles: false`)
 - Status: open (remove the option in D4 when the campaign back-edges are gone)
+
+## BUG-C5d-1: orbital_planning ops_planning layer has a namespace cycle after the resource validator move
+- Node: C5d | Tags: orbital_planning, [layering]
+- Symptom: `communications <-> contracts <-> resource_filter <-> resource_projection <-> resource_summary`. The moved legacy validators (`contracts/`) read producer capabilities (`ResourceFilter.capabilities/0`, `ResourceProjection.capabilities/0`) while the specs call the validators (bridge).
+- Workaround: `namespace_cycles: false` on the layer, like mission_analysis/mission_reference. Goes away when the bridges are split into spec fragments and `semantic_checks`.
+- Status: open
+
+## BUG-C5d-2: ResourceSummaryTest expects ArgumentError for atom trust_boundary / source_quality that no longer raises
+- Node: (pre-existing at the C5d start, unverified on a clean integration checkout) | Tags: orbital_dynamics, [test]
+- Symptom: `resource_summary_test.exs:620` and `:680` (`assert_raise ArgumentError, ~r/trust_boundary must be a non-empty string/`) fail with "nothing was raised". `ResourceSummary` (orbital_planning) is untouched by C5d; the atom value is presumably stringified before the check since an encoding change.
+- Status: open

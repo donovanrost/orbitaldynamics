@@ -9,11 +9,14 @@
   # Activities, timelines, communications, policy and resource planning artifacts.
   {:ops_planning,
    [
+     # The contract helpers and the resource producers reference each other (BUG-C5d-1).
+     namespace_cycles: false,
      paths: [
        "orbital_dynamics/activity",
        "orbital_dynamics/activity_template_catalog",
        "orbital_dynamics/authority_context",
        "orbital_dynamics/communications",
+       "orbital_dynamics/contracts",
        "orbital_dynamics/maneuver_review",
        "orbital_dynamics/planning/artifact_catalog",
        "orbital_dynamics/policy",

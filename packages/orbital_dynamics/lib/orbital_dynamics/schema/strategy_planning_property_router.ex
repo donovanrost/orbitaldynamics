@@ -36,8 +36,7 @@ defmodule OrbitalDynamics.Schema.StrategyPlanningPropertyRouter do
   def property(field, contract_name, contract, context)
       when contract_name in [
              "environment_model_capability.v1",
-             "environment_provider_capability.v1",
-             "subsystem_model_capability.v1"
+             "environment_provider_capability.v1"
            ] do
     OrbitalDynamics.Schema.ModelCapabilityPropertyDispatch.property(
       field,
@@ -128,19 +127,6 @@ defmodule OrbitalDynamics.Schema.StrategyPlanningPropertyRouter do
       {OrbitalDynamics.Contracts.CampaignObjectiveReportContracts.score_term_report_models(),
        OrbitalDynamics.CampaignPlanner.score_report_model_limits(),
        provider(context, :score_term_row_json_schema, [])}
-    )
-  end
-
-  def property(field, "resource_filter_summary.v1" = contract_name, contract, context) do
-    OrbitalDynamics.Schema.PlanningAnalysisPropertyDispatch.resource_filter_summary(
-      field,
-      contract_name,
-      contract,
-      fn arg1, arg2, arg3 -> fallback(arg1, arg2, arg3, context) end,
-      {"resource_filter_summary.v1", "resource_filter_report.v1",
-       context_value(context, :stable_id_pattern),
-       fn -> provider(context, :resource_filter_report_model_limits, []) end,
-       %{"type" => "object"}, fn -> provider(context, :suppressed_candidate_json_schema, []) end}
     )
   end
 

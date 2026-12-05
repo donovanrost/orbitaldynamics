@@ -168,22 +168,6 @@ defmodule OrbitalDynamics.Schema.JsonSchemaPropertyRouter do
     )
   end
 
-  def property(field, "resource_summary.v1" = contract_name, contract, context) do
-    ResultArtifactPropertyRouter.property(
-      field,
-      contract_name,
-      contract,
-      context,
-      fn embedded_contract_name -> embedded(embedded_contract_name, context) end
-    )
-  end
-
-  def property(field, "resource_state_trace.v1", _contract, context) do
-    OrbitalDynamics.Schema.ResourceStateTraceJsonSchema.property(field,
-      stable_id_pattern: context_value(context, :stable_id_pattern)
-    )
-  end
-
   def property(field, "downlink_link_budget.v1", _contract, context) do
     OrbitalDynamics.Contracts.DownlinkLinkBudgetJsonSchema.property(field,
       stable_id_pattern: context_value(context, :stable_id_pattern)
@@ -251,8 +235,7 @@ defmodule OrbitalDynamics.Schema.JsonSchemaPropertyRouter do
   def property(field, contract_name, contract, context)
       when contract_name in [
              "environment_model_capability.v1",
-             "environment_provider_capability.v1",
-             "subsystem_model_capability.v1"
+             "environment_provider_capability.v1"
            ] do
     StrategyPlanningPropertyRouter.property(field, contract_name, contract, context)
   end
@@ -437,14 +420,6 @@ defmodule OrbitalDynamics.Schema.JsonSchemaPropertyRouter do
 
   def property(field, contract_name, contract, context)
       when contract_name in [
-             "resource_projection_report.v1",
-             "resource_projection_flow_summary.v1"
-           ] do
-    FilterResourcePropertyRouter.property(field, contract_name, contract, context)
-  end
-
-  def property(field, contract_name, contract, context)
-      when contract_name in [
              "contact_contention_report.v1",
              "contact_contention_resolution_report.v1",
              "contact_contention_resolution_summary.v1"
@@ -470,10 +445,6 @@ defmodule OrbitalDynamics.Schema.JsonSchemaPropertyRouter do
   end
 
   def property(field, "score_term_report.v1" = contract_name, contract, context) do
-    StrategyPlanningPropertyRouter.property(field, contract_name, contract, context)
-  end
-
-  def property(field, "resource_filter_summary.v1" = contract_name, contract, context) do
     StrategyPlanningPropertyRouter.property(field, contract_name, contract, context)
   end
 

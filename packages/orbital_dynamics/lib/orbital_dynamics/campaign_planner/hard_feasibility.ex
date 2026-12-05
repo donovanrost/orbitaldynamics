@@ -213,7 +213,7 @@ defmodule OrbitalDynamics.CampaignPlanner.HardFeasibility do
     expected_id = registry_entry["resource_state_trace_id"]
     binding = trace_binding(trace, expected_id)
 
-    case ArtifactContract.validate(trace, ResourceStateTrace.Contract,
+    case ArtifactContract.validate(trace, ResourceStateTrace.TraceSpec,
            schema_contract: "resource_state_trace.v1"
          ) do
       {:error, _report} ->

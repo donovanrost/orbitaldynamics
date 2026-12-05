@@ -127,7 +127,6 @@ defmodule OrbitalDynamics.Schema do
   @constraint_report "constraint_report.v1"
   @environment_model_capability "environment_model_capability.v1"
   @environment_provider_capability "environment_provider_capability.v1"
-  @subsystem_model_capability "subsystem_model_capability.v1"
   @schema_validation_report "schema_validation_report.v1"
   @schema_validation_batch_report "schema_validation_batch_report.v1"
   @schema_migration_report "schema_migration_report.v1"
@@ -337,7 +336,6 @@ defmodule OrbitalDynamics.Schema do
       planned_activity: @planned_activity,
       realized_activity: @realized_activity,
       station_calendar_provider: @station_calendar_provider,
-      subsystem_model_capability: @subsystem_model_capability,
       validation_record: @validation_record
     ]
 
