@@ -69,3 +69,10 @@ modified; only the diff ignores those paths. Floats compare with relative tolera
 `mission.assessment` over `constellation_assessment` (45 s, 280 MB of snapshots), benchmarks
 (wall-clock results), and other mission tasks that read existing snapshots (`explain`,
 `validate`, `checkpoint`, `check_baseline`, `sweep`, `scaling`, `workload`, `wheels`).
+
+## Reference corpora
+
+- `baseline/`: the S1 pre-refactor corpus. Milestones diff against it (`--against baseline`).
+- `integration/`: the corpus of the current integration tip. The orchestrator regenerates it after
+  each merge, and `tools/oracle check` uses it by default, so a node's diff contains only its own
+  changes.
