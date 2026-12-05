@@ -16,7 +16,7 @@ def literals(src):
         if not re.match(r"\s*\|> compact_map\(\)", tail): continue
         # preamble: lines back to the enclosing `fn ... ->` or `do`
         before = src[:m.start() + 1]
-        k = max(before.rfind("fn {row, index} ->"), before.rfind("fn row ->"), before.rfind("fn {row, index}"))
+        k = max([mm.start() for mm in re.finditer(r"fn \{\w+, index\} ->|fn row ->|fn \{\w+, index\}", before)] or [-1])
         out.append({"start": m.start() + 1, "open": s, "close": e,
                     "end": e + 1 + re.match(r"\s*\|> compact_map\(\)", tail).end(),
                     "entries": entries(src[s + 1:e]), "fn_at": k,

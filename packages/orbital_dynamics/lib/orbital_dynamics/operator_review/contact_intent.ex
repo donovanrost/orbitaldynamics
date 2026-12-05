@@ -1,6 +1,9 @@
 defmodule OrbitalDynamics.OperatorReview.ContactIntent do
   @moduledoc false
 
+  alias Orbital.Lineage.Rows
+  alias OrbitalDynamics.CampaignEvidence.Families.ContactIntent.ReviewRows, as: FamilyReviewRows
+
   import OrbitalDynamics.OperatorReview.RowSupport,
     only: [
       build_package: 4,
@@ -8,8 +11,6 @@ defmodule OrbitalDynamics.OperatorReview.ContactIntent do
       encode_value: 1,
       first_map: 1,
       matched_policy_escalation: 1,
-      non_empty_map: 1,
-      review_id: 1,
       stringify_keys: 1
     ]
 
@@ -51,121 +52,19 @@ defmodule OrbitalDynamics.OperatorReview.ContactIntent do
       action = requirement["action"] || "review_contact_intent"
       subject_id = intent["id"] || intent["activity_id"] || intent["contact_id"] || index
 
-      %{
-        "id" => review_id(["contact_intent_review", subject_id, index]),
-        "review_type" => "contact_intent_review",
-        "source" => source,
-        "subject_id" => subject_id,
-        "activity_id" => intent["activity_id"],
-        "contact_id" => intent["contact_id"] || intent["id"],
-        "activity_type" => intent["activity_type"],
-        "timeline_id" => intent["timeline_id"],
-        "timeline_identity" => intent["timeline_identity"],
-        "activity_context" => intent["activity_context"],
-        "scenario_id" => intent["scenario_id"],
-        "spacecraft_id" => intent["spacecraft_id"],
-        "ground_station_id" => intent["ground_station_id"],
-        "direction" => intent["direction"],
-        "starts_at_s" => intent["starts_at_s"],
-        "ends_at_s" => intent["ends_at_s"],
-        "estimated_throughput_mb" => intent["estimated_throughput_mb"],
-        "station_availability" => intent["station_availability"],
-        "capacity_fraction" => intent["capacity_fraction"],
-        "capacity_fraction_min" => intent["capacity_fraction_min"],
-        "capacity_fraction_max" => intent["capacity_fraction_max"],
-        "required_capacity_fraction" => intent["required_capacity_fraction"],
-        "required_capacity_fraction_source" => intent["required_capacity_fraction_source"],
-        "capacity_pack_required_capacity_fraction" =>
-          intent["capacity_pack_required_capacity_fraction"],
-        "capacity_pack_contact_ids" => intent["capacity_pack_contact_ids"],
-        "contact_ids" => intent["contact_ids"],
-        "source_summary_model" => intent["source_summary_model"],
-        "source_summary_schema_contract" => intent["source_summary_schema_contract"],
-        "source_summary_source" => intent["source_summary_source"],
-        "source_artifact_type" => intent["source_artifact_type"],
-        "schema_contract" => intent["schema_contract"],
-        "station_contention_status" => intent["station_contention_status"],
-        "station_calendar_entry_id" => intent["station_calendar_entry_id"],
-        "station_calendar_directions" => intent["station_calendar_directions"],
-        "station_calendar_status" => intent["station_calendar_status"],
-        "station_calendar_overlap_count" => intent["station_calendar_overlap_count"],
-        "station_calendar_overlap_entry_ids" => intent["station_calendar_overlap_entry_ids"],
-        "station_calendar_overlap_availabilities" =>
-          intent["station_calendar_overlap_availabilities"],
-        "station_calendar_entry_ambiguous" => intent["station_calendar_entry_ambiguous"],
-        "station_calendar_ambiguous_entry_count" =>
-          intent["station_calendar_ambiguous_entry_count"],
-        "station_calendar_ambiguous_entry_ids" => intent["station_calendar_ambiguous_entry_ids"],
-        "station_calendar_reservation_overlap_count" =>
-          intent["station_calendar_reservation_overlap_count"],
-        "station_calendar_reservation_ids" => intent["station_calendar_reservation_ids"],
-        "station_calendar_reserved_by" => intent["station_calendar_reserved_by"],
-        "station_calendar_reservation_statuses" =>
-          intent["station_calendar_reservation_statuses"],
-        "station_calendar_reservation_expires_at_s" =>
-          intent["station_calendar_reservation_expires_at_s"],
-        "station_calendar_trust_boundary_status" =>
-          intent["station_calendar_trust_boundary_status"],
-        "trust_boundary" => intent["trust_boundary"],
-        "provenance" => intent["provenance"],
-        "source_station_calendar_entry" => intent["source_station_calendar_entry"],
-        "source_station_calendar_overlaps" => intent["source_station_calendar_overlaps"],
-        "station_reservation_id" => intent["station_reservation_id"],
-        "station_reservation_expires_at_s" => intent["station_reservation_expires_at_s"],
-        "station_reserved_by" => intent["station_reserved_by"],
-        "station_reservation_status" => intent["station_reservation_status"],
-        "station_reservation_match_status" => intent["station_reservation_match_status"],
-        "schedule_conflict_status" => intent["schedule_conflict_status"],
-        "contact_success" => intent["contact_success"],
-        "contact_result" => provider_result_artifact_value(intent["contact_result"]),
-        "contact_success_factor" => intent["contact_success_factor"],
-        "contact_success_factor_source" => intent["contact_success_factor_source"],
-        "command_success" => intent["command_success"],
-        "command_result" => provider_result_artifact_value(intent["command_result"]),
-        "command_success_factor" => intent["command_success_factor"],
-        "command_success_factor_source" => intent["command_success_factor_source"],
-        "dependency_activity_ids" => intent["dependency_activity_ids"],
-        "dependency_timeline_ids" => intent["dependency_timeline_ids"],
-        "exclusive_with_activity_ids" => intent["exclusive_with_activity_ids"],
-        "exclusive_with_timeline_ids" => intent["exclusive_with_timeline_ids"],
-        "source_window_id" => intent["source_window_id"],
-        "invalid_activity_input" => intent["invalid_activity_input"],
-        "invalid_activity_input_reason" => intent["invalid_activity_input_reason"],
-        "source_activity" => intent["source_activity"],
-        "cadence_import_status" => cadence_import["status"] || "present",
-        "cadence_import_type" => cadence_import["type"] || cadence_import["activity_type"],
-        "cadence_import_id" => cadence_import["id"] || cadence_import["external_id"],
-        "cadence_import_contract" =>
-          cadence_import["contract"] || cadence_import["schema_contract"],
-        "has_cadence_import" => intent["cadence_import"] != nil,
-        "action" => action,
-        "required_operator_action" => action,
-        "approval_status" => intent["approval_status"] || "operator_review_required",
-        "approval_requirements" => intent["approval_requirements"],
-        "approval_rule_matches" => intent["approval_rule_matches"],
-        "policy_bundle_id" =>
-          requirement["policy_bundle_id"] || policy_decision["policy_bundle_id"],
-        "rule_id" =>
-          requirement["rule_id"] || rule_match["rule_id"] || policy_escalation["rule_id"],
-        "required_authority" =>
-          requirement["required_authority"] || rule_match["required_authority"] ||
-            policy_escalation["required_authority"],
-        "escalation_level" =>
-          rule_match["escalation_level"] || policy_escalation["escalation_level"],
-        "escalation_queue" =>
-          rule_match["escalation_queue"] || policy_escalation["escalation_queue"],
-        "escalation_role" =>
-          rule_match["escalation_role"] || policy_escalation["escalation_role"],
-        "sla_s" => rule_match["sla_s"] || policy_escalation["sla_s"],
-        "requirement_type" => requirement["requirement_type"],
-        "reason" =>
-          requirement["reason"] || "contact intent requires policy review before import",
-        "source_policy_decision" => intent["policy_decision"],
-        "source_policy_escalation" => non_empty_map(policy_escalation),
-        "source_contact_intent_summary" => intent["source_contact_intent_summary"],
-        "source_contact_intent" => intent
-      }
-      |> compact_map()
+      Rows.build(FamilyReviewRows.spec(), intent, %{
+        source: source,
+        index: index,
+        bound: %{
+          requirement: requirement,
+          rule_match: rule_match,
+          policy_decision: policy_decision,
+          policy_escalation: policy_escalation,
+          cadence_import: cadence_import,
+          action: action,
+          subject_id: subject_id
+        }
+      })
     end)
   end
 
@@ -596,42 +495,42 @@ defmodule OrbitalDynamics.OperatorReview.ContactIntent do
 
   defp stable_id_fragment(value), do: encode_value(value)
 
-  defp provider_result_artifact_value(nil), do: nil
+  def provider_result_artifact_value(nil), do: nil
 
-  defp provider_result_artifact_value(result) when is_binary(result) do
+  def provider_result_artifact_value(result) when is_binary(result) do
     case String.trim(result) do
       "" -> nil
       _value -> result
     end
   end
 
-  defp provider_result_artifact_value(results) when is_list(results) do
+  def provider_result_artifact_value(results) when is_list(results) do
     case provider_result_values(results) do
       [] -> nil
       values -> Enum.join(values, ",")
     end
   end
 
-  defp provider_result_artifact_value(%{} = result) do
+  def provider_result_artifact_value(%{} = result) do
     case provider_result_values(result) do
       [] -> nil
       values -> Enum.join(values, ",")
     end
   end
 
-  defp provider_result_artifact_value(result) when is_integer(result),
+  def provider_result_artifact_value(result) when is_integer(result),
     do: Integer.to_string(result)
 
-  defp provider_result_artifact_value(result) when is_float(result), do: Float.to_string(result)
-  defp provider_result_artifact_value(result) when is_boolean(result), do: Atom.to_string(result)
+  def provider_result_artifact_value(result) when is_float(result), do: Float.to_string(result)
+  def provider_result_artifact_value(result) when is_boolean(result), do: Atom.to_string(result)
 
-  defp provider_result_artifact_value(result) when is_atom(result) do
+  def provider_result_artifact_value(result) when is_atom(result) do
     result
     |> Atom.to_string()
     |> provider_result_artifact_value()
   end
 
-  defp provider_result_artifact_value(_result), do: nil
+  def provider_result_artifact_value(_result), do: nil
 
   defp provider_result_map_value_keys do
     ~w(result results outcome outcomes status state disposition provider_result provider_results provider_outcome provider_outcomes provider_status provider_state provider_code code reason reasons message messages error errors details metadata provider diagnostics)

@@ -1,6 +1,12 @@
 defmodule OrbitalDynamics.OperatorReview.Suppression do
   @moduledoc false
 
+  alias OrbitalDynamics.CampaignEvidence.Families.Suppression.ContactReviewRows,
+    as: FamilyContactReviewRows
+
+  alias Orbital.Lineage.Rows
+  alias OrbitalDynamics.CampaignEvidence.Families.Suppression.ReviewRows, as: FamilyReviewRows
+
   import OrbitalDynamics.OperatorReview.RowSupport,
     only: [
       compact_map: 1,
@@ -30,128 +36,39 @@ defmodule OrbitalDynamics.OperatorReview.Suppression do
       policy_decision = stringify_keys(candidate["policy_decision"] || %{})
       policy_escalation = candidate |> matched_policy_escalation() |> stringify_keys()
 
-      %{
-        "id" => review_id(["contact_suppression", candidate["id"], index]),
-        "review_type" => "contact_suppression",
-        "source" => source,
-        "subject_id" => candidate["id"],
-        "activity_id" => candidate["id"],
-        "base_candidate_id" => candidate["base_candidate_id"],
-        "activity_type" => candidate["type"],
-        "action" => contact_suppression_action(candidate),
-        "required_operator_action" => contact_suppression_action(candidate),
-        "approval_status" => candidate["approval_status"] || "operator_review_required",
-        "reason" => contact_suppression_reason(candidate),
-        "ground_station_id" => candidate["ground_station_id"],
-        "direction" => candidate["direction"],
-        "starts_at_s" => candidate["starts_at_s"],
-        "ends_at_s" => candidate["ends_at_s"],
-        "source_window_id" => candidate["source_window_id"],
-        "contact_success" => candidate["contact_success"],
-        "contact_success_factor" => candidate["contact_success_factor"],
-        "contact_success_factor_source" => candidate["contact_success_factor_source"],
-        "command_success" => candidate["command_success"],
-        "contact_result" => provider_result_artifact_value(candidate["contact_result"]),
-        "command_result" => provider_result_artifact_value(candidate["command_result"]),
-        "command_success_factor" => candidate["command_success_factor"],
-        "command_success_factor_source" => candidate["command_success_factor_source"],
-        "station_availability" => candidate["station_availability"],
-        "station_calendar_entry_id" => candidate["station_calendar_entry_id"],
-        "station_calendar_directions" => candidate["station_calendar_directions"],
-        "station_calendar_status" => candidate["station_calendar_status"],
-        "station_calendar_overlap_count" => candidate["station_calendar_overlap_count"],
-        "station_calendar_overlap_entry_ids" => candidate["station_calendar_overlap_entry_ids"],
-        "station_calendar_overlap_availabilities" =>
-          candidate["station_calendar_overlap_availabilities"],
-        "station_calendar_entry_ambiguous" => candidate["station_calendar_entry_ambiguous"],
-        "station_calendar_ambiguous_entry_count" =>
-          candidate["station_calendar_ambiguous_entry_count"],
-        "station_calendar_ambiguous_entry_ids" =>
-          candidate["station_calendar_ambiguous_entry_ids"],
-        "station_calendar_reservation_overlap_count" =>
-          candidate["station_calendar_reservation_overlap_count"],
-        "station_calendar_reservation_ids" => candidate["station_calendar_reservation_ids"],
-        "station_calendar_reserved_by" => candidate["station_calendar_reserved_by"],
-        "station_calendar_reservation_statuses" =>
-          candidate["station_calendar_reservation_statuses"],
-        "station_calendar_reservation_expires_at_s" =>
-          candidate["station_calendar_reservation_expires_at_s"],
-        "source_station_calendar_entry" => candidate["source_station_calendar_entry"],
-        "source_station_calendar_overlaps" => candidate["source_station_calendar_overlaps"],
-        "provider_counteroffer_id" => candidate["provider_counteroffer_id"],
-        "provider_counteroffer_status" => candidate["provider_counteroffer_status"],
-        "provider_counteroffer_negotiation_state" =>
-          candidate["provider_counteroffer_negotiation_state"],
-        "provider_counteroffer_reason_code" => candidate["provider_counteroffer_reason_code"],
-        "provider_counteroffer_cost_delta" => candidate["provider_counteroffer_cost_delta"],
-        "provider_counteroffer_lock_deadline_s" =>
-          candidate["provider_counteroffer_lock_deadline_s"],
-        "provider_counteroffer_starts_at_s" => candidate["provider_counteroffer_starts_at_s"],
-        "provider_counteroffer_ends_at_s" => candidate["provider_counteroffer_ends_at_s"],
-        "provider_counteroffer_start_delta_s" => candidate["provider_counteroffer_start_delta_s"],
-        "provider_counteroffer_end_delta_s" => candidate["provider_counteroffer_end_delta_s"],
-        "provider_counteroffer_duration_delta_s" =>
-          candidate["provider_counteroffer_duration_delta_s"],
-        "station_contention_status" => candidate["station_contention_status"],
-        "station_reservation_id" => candidate["station_reservation_id"],
-        "station_reservation_expires_at_s" => candidate["station_reservation_expires_at_s"],
-        "station_reserved_by" => candidate["station_reserved_by"],
-        "station_reservation_status" => candidate["station_reservation_status"],
-        "station_reservation_match_status" => candidate["station_reservation_match_status"],
-        "duplicate_suppressed_candidate_id_collision" =>
-          candidate["duplicate_suppressed_candidate_id_collision"],
-        "duplicate_suppressed_candidate_index" =>
-          candidate["duplicate_suppressed_candidate_index"],
-        "duplicate_suppressed_candidate_count" =>
-          candidate["duplicate_suppressed_candidate_count"],
-        "invalid_contact_input" => candidate["invalid_contact_input"],
-        "invalid_contact_input_reason" => candidate["invalid_contact_input_reason"],
-        "review_status" => candidate["review_status"],
-        "source_contact_candidate" => candidate["source_contact_candidate"],
-        "requirement_type" => requirement["requirement_type"],
-        "required_authority" =>
-          requirement["required_authority"] || policy_escalation["required_authority"],
-        "policy_bundle_id" =>
-          requirement["policy_bundle_id"] || policy_decision["policy_bundle_id"],
-        "rule_id" =>
-          requirement["rule_id"] || rule_match["rule_id"] || policy_escalation["rule_id"],
-        "escalation_level" =>
-          rule_match["escalation_level"] || policy_escalation["escalation_level"],
-        "escalation_queue" =>
-          rule_match["escalation_queue"] || policy_escalation["escalation_queue"],
-        "escalation_role" =>
-          rule_match["escalation_role"] || policy_escalation["escalation_role"],
-        "sla_s" => rule_match["sla_s"] || policy_escalation["sla_s"],
-        "approval_requirements" => candidate["approval_requirements"],
-        "approval_rule_matches" => candidate["approval_rule_matches"],
-        "source_policy_decision" => candidate["policy_decision"],
-        "source_policy_escalation" => non_empty_map(policy_escalation),
-        "source_contact_suppression" => candidate
-      }
-      |> compact_map()
+      Rows.build(FamilyContactReviewRows.spec(), candidate, %{
+        source: source,
+        index: index,
+        bound: %{
+          requirement: requirement,
+          rule_match: rule_match,
+          policy_decision: policy_decision,
+          policy_escalation: policy_escalation
+        }
+      })
     end)
   end
 
-  defp contact_suppression_action(%{"required_operator_action" => action}) when is_binary(action),
+  def contact_suppression_action(%{"required_operator_action" => action}) when is_binary(action),
     do: action
 
-  defp contact_suppression_action(candidate) do
+  def contact_suppression_action(candidate) do
     if downlink_candidate?(candidate),
       do: "review_suppressed_contact",
       else: "review_suppressed_candidate"
   end
 
-  defp contact_suppression_reason(%{
-         "suppressed_reason" => "invalid_contact_input",
-         "invalid_contact_input_reason" => reason
-       })
-       when is_binary(reason),
-       do: "contact filter invalid input: #{reason}"
+  def contact_suppression_reason(%{
+        "suppressed_reason" => "invalid_contact_input",
+        "invalid_contact_input_reason" => reason
+      })
+      when is_binary(reason),
+      do: "contact filter invalid input: #{reason}"
 
-  defp contact_suppression_reason(%{"suppressed_reason" => reason}) when is_binary(reason),
+  def contact_suppression_reason(%{"suppressed_reason" => reason}) when is_binary(reason),
     do: "contact filter suppressed candidate: #{reason}"
 
-  defp contact_suppression_reason(_candidate), do: "contact filter suppressed candidate"
+  def contact_suppression_reason(_candidate), do: "contact filter suppressed candidate"
 
   def resource_rows(candidates),
     do:
@@ -178,119 +95,16 @@ defmodule OrbitalDynamics.OperatorReview.Suppression do
       policy_decision = stringify_keys(candidate["policy_decision"] || %{})
       policy_escalation = candidate |> matched_policy_escalation() |> stringify_keys()
 
-      %{
-        "id" => review_id(["resource_suppression", candidate["id"], index]),
-        "review_type" => "resource_suppression",
-        "source" => source,
-        "subject_id" => candidate["id"],
-        "activity_id" => candidate["id"],
-        "base_candidate_id" => candidate["base_candidate_id"],
-        "activity_type" => candidate["type"],
-        "action" => resource_suppression_action(candidate),
-        "required_operator_action" => resource_suppression_action(candidate),
-        "approval_status" => candidate["approval_status"] || "operator_review_required",
-        "suppressed_reason" => candidate["suppressed_reason"],
-        "reason" => resource_suppression_reason(candidate),
-        "scenario_id" => candidate["scenario_id"],
-        "spacecraft_id" => candidate["spacecraft_id"],
-        "target_id" => candidate["target_id"],
-        "ground_station_id" => candidate["ground_station_id"],
-        "direction" => candidate["direction"],
-        "starts_at_s" => candidate["starts_at_s"],
-        "ends_at_s" => candidate["ends_at_s"],
-        "source_window_id" => candidate["source_window_id"],
-        "contact_success" => candidate["contact_success"],
-        "contact_success_factor" => candidate["contact_success_factor"],
-        "contact_success_factor_source" => candidate["contact_success_factor_source"],
-        "command_success" => candidate["command_success"],
-        "contact_result" => provider_result_artifact_value(candidate["contact_result"]),
-        "command_result" => provider_result_artifact_value(candidate["command_result"]),
-        "command_success_factor" => candidate["command_success_factor"],
-        "command_success_factor_source" => candidate["command_success_factor_source"],
-        "station_availability" => candidate["station_availability"],
-        "station_calendar_entry_id" => candidate["station_calendar_entry_id"],
-        "station_calendar_directions" => candidate["station_calendar_directions"],
-        "station_calendar_status" => candidate["station_calendar_status"],
-        "station_calendar_overlap_count" => candidate["station_calendar_overlap_count"],
-        "station_calendar_overlap_entry_ids" => candidate["station_calendar_overlap_entry_ids"],
-        "station_calendar_overlap_availabilities" =>
-          candidate["station_calendar_overlap_availabilities"],
-        "station_calendar_entry_ambiguous" => candidate["station_calendar_entry_ambiguous"],
-        "station_calendar_ambiguous_entry_count" =>
-          candidate["station_calendar_ambiguous_entry_count"],
-        "station_calendar_ambiguous_entry_ids" =>
-          candidate["station_calendar_ambiguous_entry_ids"],
-        "station_calendar_reservation_overlap_count" =>
-          candidate["station_calendar_reservation_overlap_count"],
-        "station_calendar_reservation_ids" => candidate["station_calendar_reservation_ids"],
-        "station_calendar_reserved_by" => candidate["station_calendar_reserved_by"],
-        "station_calendar_reservation_statuses" =>
-          candidate["station_calendar_reservation_statuses"],
-        "station_calendar_reservation_expires_at_s" =>
-          candidate["station_calendar_reservation_expires_at_s"],
-        "source_station_calendar_entry" => candidate["source_station_calendar_entry"],
-        "source_station_calendar_overlaps" => candidate["source_station_calendar_overlaps"],
-        "station_contention_status" => candidate["station_contention_status"],
-        "station_reservation_id" => candidate["station_reservation_id"],
-        "station_reservation_expires_at_s" => candidate["station_reservation_expires_at_s"],
-        "station_reserved_by" => candidate["station_reserved_by"],
-        "station_reservation_status" => candidate["station_reservation_status"],
-        "station_reservation_match_status" => candidate["station_reservation_match_status"],
-        "resource_source_quality" => candidate["resource_source_quality"],
-        "resource_trust_boundary" => candidate["resource_trust_boundary"],
-        "resource_trust_boundary_status" => candidate["resource_trust_boundary_status"],
-        "resource_provenance" => candidate["resource_provenance"],
-        "resource_blocking_dimension" => candidate["resource_blocking_dimension"],
-        "fuel_margin" => candidate["fuel_margin"],
-        "thermal_margin_c" => candidate["thermal_margin_c"],
-        "power_margin" => candidate["power_margin"],
-        "storage_margin" => candidate["storage_margin"],
-        "downlink_margin" => candidate["downlink_margin"],
-        "battery_capacity_wh" => candidate["battery_capacity_wh"],
-        "battery_energy_used_wh" => candidate["battery_energy_used_wh"],
-        "battery_energy_generated_wh" => candidate["battery_energy_generated_wh"],
-        "battery_state_of_charge" => candidate["battery_state_of_charge"],
-        "spacecraft_available" => candidate["spacecraft_available"],
-        "payload_available" => candidate["payload_available"],
-        "antenna_available" => candidate["antenna_available"],
-        "degraded" => candidate["degraded"],
-        "mode" => candidate["mode"],
-        "incompatible_activity_types" => candidate["incompatible_activity_types"],
-        "suppressed_activity_types" => candidate["suppressed_activity_types"],
-        "duplicate_suppressed_candidate_id_collision" =>
-          candidate["duplicate_suppressed_candidate_id_collision"],
-        "duplicate_suppressed_candidate_index" =>
-          candidate["duplicate_suppressed_candidate_index"],
-        "duplicate_suppressed_candidate_count" =>
-          candidate["duplicate_suppressed_candidate_count"],
-        "invalid_candidate_input" => candidate["invalid_candidate_input"],
-        "invalid_candidate_input_reason" => candidate["invalid_candidate_input_reason"],
-        "invalid_resource_summary_input" => candidate["invalid_resource_summary_input"],
-        "invalid_resource_summary_input_reason" =>
-          candidate["invalid_resource_summary_input_reason"],
-        "source_candidate" => candidate["source_candidate"],
-        "source_resource_summary" => candidate["source_resource_summary"],
-        "requirement_type" => requirement["requirement_type"],
-        "required_authority" =>
-          requirement["required_authority"] || policy_escalation["required_authority"],
-        "policy_bundle_id" =>
-          requirement["policy_bundle_id"] || policy_decision["policy_bundle_id"],
-        "rule_id" =>
-          requirement["rule_id"] || rule_match["rule_id"] || policy_escalation["rule_id"],
-        "escalation_level" =>
-          rule_match["escalation_level"] || policy_escalation["escalation_level"],
-        "escalation_queue" =>
-          rule_match["escalation_queue"] || policy_escalation["escalation_queue"],
-        "escalation_role" =>
-          rule_match["escalation_role"] || policy_escalation["escalation_role"],
-        "sla_s" => rule_match["sla_s"] || policy_escalation["sla_s"],
-        "approval_requirements" => candidate["approval_requirements"],
-        "approval_rule_matches" => candidate["approval_rule_matches"],
-        "source_policy_decision" => candidate["policy_decision"],
-        "source_policy_escalation" => non_empty_map(policy_escalation),
-        "source_resource_suppression" => candidate
-      }
-      |> compact_map()
+      Rows.build(FamilyReviewRows.spec(), candidate, %{
+        source: source,
+        index: index,
+        bound: %{
+          requirement: requirement,
+          rule_match: rule_match,
+          policy_decision: policy_decision,
+          policy_escalation: policy_escalation
+        }
+      })
     end)
   end
 
@@ -350,7 +164,7 @@ defmodule OrbitalDynamics.OperatorReview.Suppression do
     end)
   end
 
-  defp resource_suppression_action(candidate) do
+  def resource_suppression_action(candidate) do
     cond do
       resource_contact_candidate?(candidate) -> "review_suppressed_contact"
       candidate["type"] == "observe" -> "review_suppressed_observation"
@@ -388,10 +202,10 @@ defmodule OrbitalDynamics.OperatorReview.Suppression do
 
   defp downlink_candidate?(_candidate), do: false
 
-  defp resource_suppression_reason(%{"suppressed_reason" => reason}) when is_binary(reason),
+  def resource_suppression_reason(%{"suppressed_reason" => reason}) when is_binary(reason),
     do: "resource filter suppressed candidate: #{reason}"
 
-  defp resource_suppression_reason(_candidate), do: "resource filter suppressed candidate"
+  def resource_suppression_reason(_candidate), do: "resource filter suppressed candidate"
 
   defp provider_result_values(result) when is_binary(result) do
     result
@@ -431,42 +245,42 @@ defmodule OrbitalDynamics.OperatorReview.Suppression do
 
   defp provider_result_values(_result), do: []
 
-  defp provider_result_artifact_value(nil), do: nil
+  def provider_result_artifact_value(nil), do: nil
 
-  defp provider_result_artifact_value(result) when is_binary(result) do
+  def provider_result_artifact_value(result) when is_binary(result) do
     case String.trim(result) do
       "" -> nil
       _value -> result
     end
   end
 
-  defp provider_result_artifact_value(results) when is_list(results) do
+  def provider_result_artifact_value(results) when is_list(results) do
     case provider_result_values(results) do
       [] -> nil
       values -> Enum.join(values, ",")
     end
   end
 
-  defp provider_result_artifact_value(%{} = result) do
+  def provider_result_artifact_value(%{} = result) do
     case provider_result_values(result) do
       [] -> nil
       values -> Enum.join(values, ",")
     end
   end
 
-  defp provider_result_artifact_value(result) when is_integer(result),
+  def provider_result_artifact_value(result) when is_integer(result),
     do: Integer.to_string(result)
 
-  defp provider_result_artifact_value(result) when is_float(result), do: Float.to_string(result)
-  defp provider_result_artifact_value(result) when is_boolean(result), do: Atom.to_string(result)
+  def provider_result_artifact_value(result) when is_float(result), do: Float.to_string(result)
+  def provider_result_artifact_value(result) when is_boolean(result), do: Atom.to_string(result)
 
-  defp provider_result_artifact_value(result) when is_atom(result) do
+  def provider_result_artifact_value(result) when is_atom(result) do
     result
     |> Atom.to_string()
     |> provider_result_artifact_value()
   end
 
-  defp provider_result_artifact_value(_result), do: nil
+  def provider_result_artifact_value(_result), do: nil
 
   defp provider_result_map_value_keys do
     ~w(result results outcome outcomes status state disposition provider_result provider_results provider_outcome provider_outcomes provider_status provider_state provider_code code reason reasons message messages error errors details metadata provider diagnostics)
