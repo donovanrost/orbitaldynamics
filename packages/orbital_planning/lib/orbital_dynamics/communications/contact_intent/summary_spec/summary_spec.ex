@@ -9,7 +9,7 @@ defmodule OrbitalDynamics.Communications.ContactIntent.SummarySpec do
 
   alias OrbitalDynamics.Communications.ContactIntent
 
-  @model_limits {ContactIntent, :capabilities, [], :known_limits}
+  @model_limits {ContactIntent, :model_limits, []}
   @directions {ContactIntent, :capabilities, [], :directions}
 
   schema_contract_field()
@@ -66,7 +66,8 @@ defmodule OrbitalDynamics.Communications.ContactIntent.SummarySpec do
           const:
             {:source,
              {OrbitalDynamics.Contracts.ContactIntentSummaryContracts,
-              :required_capacity_fraction_source_values, []}}
+              :required_capacity_fraction_source_values, []}},
+          const_message: "must match ContactIntent required capacity fraction source values"
 
     field :required_capacity_value_paths,
           list_of(
@@ -77,7 +78,8 @@ defmodule OrbitalDynamics.Communications.ContactIntent.SummarySpec do
           const:
             {:source,
              {OrbitalDynamics.Contracts.ContactIntentSummaryContracts,
-              :required_capacity_value_path_assumptions, []}}
+              :required_capacity_value_path_assumptions, []}},
+          const_message: "must match ContactIntent required capacity value paths"
 
     field :source_artifact_type, :string, const: "contact_intent.v1"
 
@@ -90,7 +92,8 @@ defmodule OrbitalDynamics.Communications.ContactIntent.SummarySpec do
           const:
             {:source,
              {OrbitalDynamics.Contracts.ContactIntentSummaryContracts,
-              :station_capacity_value_path_assumptions, []}}
+              :station_capacity_value_path_assumptions, []}},
+          const_message: "must match ContactIntent station capacity value paths"
   end
 
   field :capacity_pack_required_capacity_fraction_by_direction, map_of(number(min: 0.0)),
@@ -114,7 +117,9 @@ defmodule OrbitalDynamics.Communications.ContactIntent.SummarySpec do
     field :ground_station_ids, list_of(:stable_id)
   end
 
-  field :model_limits, list_of(enum(@model_limits))
+  field :model_limits, list_of(enum(@model_limits)),
+    const: {:source, @model_limits},
+    const_message: "must match contact intent model limits"
 
   # Transitional bridge (SPEC_GUIDE "Bridging"): the routing and consistency checks of the old
   # validator, moved to orbital_planning with it. Primitive checks run first (derived above).

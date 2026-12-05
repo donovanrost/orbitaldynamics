@@ -30,7 +30,7 @@ defmodule OrbitalDynamics.Communications.ContactIntent.Spec do
   alias OrbitalDynamics.Contracts.StationCalendarContactCountContracts
   alias OrbitalDynamics.Timeline
 
-  @model_limits {ContactIntent, :capabilities, [], :known_limits}
+  @model_limits {ContactIntent, :model_limits, []}
   @issue_types {Timeline, :capabilities, [], :timeline_integrity_issue_types}
   @directions ["downlink", "uplink", "command", "tracking", "health_check"]
   @classifications ["auto_approvable", "operator_review_required", "blocked_by_policy"]
@@ -59,7 +59,7 @@ defmodule OrbitalDynamics.Communications.ContactIntent.Spec do
   field :timeline_integrity_issue_types, list_of(enum(@issue_types))
 
   field :timeline_integrity_issues, list_of(:object) do
-    field :issue_type, :string, required: true
+    field :issue_type, :string
   end
 
   field :cadence_import, :map
