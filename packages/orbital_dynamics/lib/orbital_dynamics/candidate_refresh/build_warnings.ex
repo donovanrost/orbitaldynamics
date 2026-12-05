@@ -20,7 +20,11 @@ defmodule OrbitalDynamics.CandidateRefresh.BuildWarnings do
   alias OrbitalDynamics.CampaignEvidence.Families.OperationalTimeline.Summary.Report,
     as: OperationalTimelineReport
 
-  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary
+  alias OrbitalDynamics.CampaignEvidence.Families.ResourceFilter.Summary.Report,
+    as: ResourceFilterReport
+
+  alias OrbitalDynamics.CampaignEvidence.Families.ResourceProjection.Summary.Report,
+    as: ResourceProjectionReport
 
   import OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common,
     only: [sum_report_count: 2]
@@ -169,7 +173,7 @@ defmodule OrbitalDynamics.CandidateRefresh.BuildWarnings do
     source_report_warning_count(
       refresh,
       :source_resource_filter_reports,
-      &SourceReportSummary.ResourceFilter.invalid_resource_summary_input_count/1
+      &ResourceFilterReport.invalid_resource_summary_input_count/1
     )
   end
 
@@ -197,12 +201,8 @@ defmodule OrbitalDynamics.CandidateRefresh.BuildWarnings do
   end
 
   defp resource_projection_report_invalid_input_count(report) do
-    SourceReportSummary.ResourceProjection.resource_projection_report_invalid_activity_input_count(
-      report
-    ) +
-      SourceReportSummary.ResourceProjection.resource_projection_report_invalid_resource_summary_input_count(
-        report
-      )
+    ResourceProjectionReport.invalid_input_count(report, :activity) +
+      ResourceProjectionReport.invalid_input_count(report, :resource_summary)
   end
 
   defp operational_feedback_trust_boundary_status(refresh) do

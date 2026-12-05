@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.ResourceFilter.Report do
+defmodule OrbitalDynamics.CampaignEvidence.Families.ResourceFilter.Summary.Report do
   @moduledoc false
 
   alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common.Direction
@@ -328,4 +328,19 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.ResourceFilter.Re
 
   def non_empty_map(map) when map_size(map) == 0, do: nil
   def non_empty_map(map), do: map
+
+  # The report shape a preserved resource filter summary stands for.
+  def report_from_summary(%{} = summary) do
+    summary = EncodedValue.stringify_keys(summary)
+
+    summary
+    |> Map.put("suppressed_candidates", Map.get(summary, "review_rows", []))
+    |> Map.put(
+      "invalid_resource_summary_inputs",
+      Map.get(summary, "invalid_resource_summary_inputs", [])
+    )
+    |> Map.put("source_summary_schema_contract", Map.get(summary, "schema_contract"))
+    |> Map.put("source_summary_model", Map.get(summary, "model"))
+    |> Map.put("source_artifact_type", Map.get(summary, "source_artifact_type"))
+  end
 end

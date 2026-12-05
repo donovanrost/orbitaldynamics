@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.StationCalendar.Report do
+defmodule OrbitalDynamics.CampaignEvidence.Families.StationCalendar.Summary.Report do
   @moduledoc false
 
   alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common.Direction

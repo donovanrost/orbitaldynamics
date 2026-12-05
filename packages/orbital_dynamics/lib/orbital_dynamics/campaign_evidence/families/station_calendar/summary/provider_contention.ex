@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.StationCalendar.ProviderContention do
+defmodule OrbitalDynamics.CampaignEvidence.Families.StationCalendar.Summary.ProviderContention do
   @moduledoc false
 
   alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common.Direction
@@ -7,7 +7,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.StationCalendar.P
   # source calendar entries and capacity fractions.
 
   alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.Counts
-  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.StationCalendar.Report
+  alias OrbitalDynamics.CampaignEvidence.Families.StationCalendar.Summary.Report
   alias OrbitalDynamics.CandidateRefresh.ValueEncoding
 
   import Report, only: [nested_station_id: 1, normalize_number_list: 1]

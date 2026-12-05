@@ -29,7 +29,21 @@ defmodule Orbital.Lineage.Summary do
       (`nil` ones dropped, a missing key giving the default); `nil` when no key is named. With
       `directions: field` the sorted names (blank ones left out) are put under `field`.
 
-  The result drops `nil` fields. `[]` sources give `nil`.
+    * `{:subset, predicate, steps, opts}` - runs `steps` on the reports `predicate` selects only
+      (a sub-summary) and lays the fields it produces over the accumulated ones; `drop: :empty`
+      first drops the `nil`, `0`, `[]` and `%{}` values, so an empty sub-summary field never
+      replaces a field of the whole;
+
+  The result drops `nil` fields. `[]` sources give `nil`. `header: false` leaves out the header
+  fields altogether.
+
+  ### Parts
+
+  A declaration `%{parts: [{predicate, declaration}], merge: declaration}` summarizes the sources
+  of each part apart (the sources `predicate.(report)` selects, a part without any gives
+  nothing) and then summarizes the part summaries, as `[{nil, summary}]` sources, with the
+  `merge` declaration: for reports of two shapes that are summarized separately and then
+  combined. `nil` without any source.
 
   Header fields: `"paths"`, `"contract"`, `"count"`, `"source_summary_model_counts"`,
   `"source_summary_schema_contract_counts"`, `"source_artifact_type_counts"`,
@@ -59,6 +73,16 @@ defmodule Orbital.Lineage.Summary do
   @spec build([{String.t(), map()}], declaration()) :: map() | nil
   def build([], _declaration), do: nil
 
+  def build(sources, %{parts: parts, merge: merge}) do
+    parts
+    |> Enum.map(fn {predicate, declaration} ->
+      sources |> Enum.filter(fn {_path, report} -> predicate.(report) end) |> build(declaration)
+    end)
+    |> Enum.reject(&is_nil/1)
+    |> Enum.map(&{nil, &1})
+    |> build(merge)
+  end
+
   def build(sources, declaration) do
     prepare = Map.get(declaration, :prepare, & &1)
     reports = Enum.map(sources, fn {_path, report} -> prepare.(report) end)
@@ -74,6 +98,22 @@ defmodule Orbital.Lineage.Summary do
   defp step({:put, field, fun}, fields, reports), do: Map.put(fields, field, fun.(reports))
   defp step({:merge, fun}, fields, _reports), do: Map.merge(fields, fun.(fields))
   defp step({:acc, fun}, fields, _reports), do: fun.(fields)
+
+  defp step({:subset, predicate, steps, opts}, fields, reports) do
+    subset = Enum.filter(reports, predicate)
+
+    sub =
+      steps
+      |> Enum.reduce(%{}, &step(&1, &2, subset))
+      |> Encoding.compact_map()
+
+    sub =
+      if opts[:drop] == :empty,
+        do: Map.reject(sub, fn {_k, v} -> v in [0, [], %{}] end),
+        else: sub
+
+    Map.merge(fields, sub)
+  end
 
   defp step({:routes, field, routes, opts}, fields, _reports) do
     sources =
@@ -116,6 +156,8 @@ defmodule Orbital.Lineage.Summary do
 
   @doc "The header fields of a summary (see the module documentation)."
   @spec header([{String.t(), map()}], [map()], map()) :: map()
+  def header(_sources, _reports, false), do: %{}
+
   def header(sources, reports, header) do
     trust_boundaries = trust_boundaries(reports, header.trust)
 

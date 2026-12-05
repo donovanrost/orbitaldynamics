@@ -66,7 +66,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.Summary do
        OrbitalDynamics.CampaignEvidence.Families.OperationalTimeline.Summary},
     provider_counteroffer:
       {"provider_counteroffer_report", :deduplicated,
-       &Legacy.ProviderCounteroffer.report_input_summary/1},
+       OrbitalDynamics.CampaignEvidence.Families.ProviderCounteroffer.Summary},
     quality_gate:
       {"quality_gate_report", :plain,
        OrbitalDynamics.CampaignEvidence.Families.QualityGate.Summary},
@@ -74,10 +74,11 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.Summary do
       {"refresh_budget_report", :plain,
        OrbitalDynamics.CampaignEvidence.Families.RefreshBudget.Summary},
     resource_filter:
-      {"resource_filter_report", :deduplicated, &Legacy.ResourceFilter.report_input_summary/1},
+      {"resource_filter_report", :deduplicated,
+       OrbitalDynamics.CampaignEvidence.Families.ResourceFilter.Summary},
     resource_projection:
       {"resource_projection_report", :deduplicated,
-       &Legacy.ResourceProjection.report_input_summary/1},
+       OrbitalDynamics.CampaignEvidence.Families.ResourceProjection.Summary},
     schema_validation:
       {"schema_validation_report", :plain,
        OrbitalDynamics.CampaignEvidence.Families.SchemaValidation.Summary},
@@ -85,9 +86,11 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.Summary do
       {"score_term_report", :deduplicated,
        OrbitalDynamics.CampaignEvidence.Families.ScoreTerm.Summary},
     station_calendar:
-      {"station_calendar_report", :deduplicated, &Legacy.StationCalendar.report_input_summary/1},
+      {"station_calendar_report", :deduplicated,
+       OrbitalDynamics.CampaignEvidence.Families.StationCalendar.Summary},
     station_reservation:
-      {"station_reservation_report", :plain, &Legacy.StationReservation.report_input_summary/1},
+      {"station_reservation_report", :plain,
+       OrbitalDynamics.CampaignEvidence.Families.StationReservation.Summary},
     timeline_activity_lifecycle_state:
       {"timeline_activity_lifecycle_state", :plain,
        OrbitalDynamics.CampaignEvidence.Families.TimelineActivityLifecycleState.Summary},
