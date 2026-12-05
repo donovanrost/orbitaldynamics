@@ -1,8 +1,8 @@
 defmodule OrbitalDynamics.Activity.Normalize.InvalidRow do
   @moduledoc false
 
-  def build(source_activity, sequence, reason, stable_activity_id?, issue, compact_map) do
-    activity_id = invalid_activity_id(source_activity, sequence, reason, stable_activity_id?)
+  def build(source_activity, sequence, reason) do
+    activity_id = invalid_activity_id(source_activity, sequence, reason)
     timeline_id = "timeline:invalid_activity_input:#{activity_id}"
 
     timeline_identity = %{
@@ -32,20 +32,24 @@ defmodule OrbitalDynamics.Activity.Normalize.InvalidRow do
       "timeline_integrity_issue_count" => 1,
       "timeline_integrity_issue_types" => ["invalid_activity_input"],
       "timeline_integrity_issues" => [
-        issue.("invalid_activity_input", %{"invalid_activity_input_reason" => reason})
+        OrbitalDynamics.Activity.Normalize.issue("invalid_activity_input", %{
+          "invalid_activity_input_reason" => reason
+        })
       ],
       "invalid_activity_input" => true,
       "invalid_activity_input_reason" => reason,
       "source_activity" => source_activity
     }
-    |> compact_map.()
+    |> Orbital.Artifact.Encoding.compact_map()
   end
 
-  defp invalid_activity_id(activity, sequence, reason, stable_activity_id?)
+  defp invalid_activity_id(activity, sequence, reason)
        when is_map(activity) do
     case activity["id"] do
       value when is_binary(value) and value != "" ->
-        if stable_activity_id?.(value), do: value, else: "#{reason}:#{sequence}"
+        if OrbitalDynamics.Activity.Normalize.stable_activity_id?(value),
+          do: value,
+          else: "#{reason}:#{sequence}"
 
       value when is_atom(value) and not is_nil(value) ->
         Atom.to_string(value)
@@ -55,6 +59,6 @@ defmodule OrbitalDynamics.Activity.Normalize.InvalidRow do
     end
   end
 
-  defp invalid_activity_id(_activity, sequence, reason, _stable_activity_id?),
+  defp invalid_activity_id(_activity, sequence, reason),
     do: "#{reason}:#{sequence}"
 end

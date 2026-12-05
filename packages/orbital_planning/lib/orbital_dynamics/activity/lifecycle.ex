@@ -111,6 +111,12 @@ defmodule OrbitalDynamics.Activity.Lifecycle do
     "under_review" => :operator_review_required
   }
 
+  @executed_statuses_s Enum.map(@executed_statuses, &Atom.to_string/1)
+  @terminal_exception_statuses_s Enum.map(@terminal_exception_statuses, &Atom.to_string/1)
+  @protected_approval_statuses_s Enum.map(@protected_approval_statuses, &Atom.to_string/1)
+  @review_approval_statuses_s Enum.map(@review_approval_statuses, &Atom.to_string/1)
+  @activity_statuses_s Enum.map(@activity_statuses, &Atom.to_string/1)
+
   @type form :: :atom | :string
 
   @doc "Approval statuses that protect an activity from automatic change."
@@ -146,6 +152,9 @@ defmodule OrbitalDynamics.Activity.Lifecycle do
 
   @doc "Approval status aliases."
   def approval_status_aliases(form \\ :atom), do: alias_form(@approval_status_aliases, form)
+
+  @doc "True when a normalized row status records execution."
+  def executed?(status), do: status in @executed_statuses_s
 
   @doc "Statuses from which a repairable replacement is expected."
   def repairable?(status),
@@ -315,6 +324,29 @@ defmodule OrbitalDynamics.Activity.Lifecycle do
     )
     |> normalize_aliased(approval_status_aliases(:string))
   end
+
+  @doc "Category of a normalized row status."
+  def row_status_category(nil), do: nil
+  def row_status_category(status) when status in @executed_statuses_s, do: "executed"
+
+  def row_status_category(status) when status in @terminal_exception_statuses_s,
+    do: "terminal_exception"
+
+  def row_status_category("blocked_by_policy"), do: "blocked"
+  def row_status_category("delayed"), do: "repairable"
+  def row_status_category(status) when status in @activity_statuses_s, do: "planned"
+  def row_status_category(_status), do: "other"
+
+  @doc "Category of a normalized row approval status."
+  def row_approval_category(nil), do: nil
+  def row_approval_category(status) when status in @protected_approval_statuses_s, do: "protected"
+
+  def row_approval_category(status) when status in @review_approval_statuses_s,
+    do: "review_required"
+
+  def row_approval_category("blocked_by_policy"), do: "blocked"
+  def row_approval_category("rejected"), do: "rejected"
+  def row_approval_category(_status), do: "other"
 
   @doc "True when a normalized status is unsupported (non-nil and not in the vocabulary)."
   def unsupported_activity_status?(nil), do: false

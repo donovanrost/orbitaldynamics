@@ -1,138 +1,44 @@
 defmodule OrbitalDynamics.Activity.Lifecycle.TransitionPolicy do
   @moduledoc false
 
-  def build(
-        _field,
-        value,
-        value,
-        _status_lifecycle_category,
-        _approval_lifecycle_category,
-        _status_transition_review,
-        _approval_transition_review,
-        _compact_map
-      ),
-      do: nil
+  alias Orbital.Artifact.Encoding
+  alias OrbitalDynamics.Activity.Lifecycle
+  alias OrbitalDynamics.Activity.Lifecycle.TransitionReviewPolicy
 
-  def build(
-        field,
-        nil,
-        to,
-        status_lifecycle_category,
-        approval_lifecycle_category,
-        status_transition_review,
-        approval_transition_review,
-        compact_map
-      ),
-      do:
-        %{"field" => field, "transition_type" => "added", "to" => to}
-        |> Map.merge(
-          transition_semantics(
-            field,
-            nil,
-            to,
-            status_lifecycle_category,
-            approval_lifecycle_category,
-            status_transition_review,
-            approval_transition_review,
-            compact_map
-          )
-        )
+  def build(_field, value, value), do: nil
 
-  def build(
-        field,
-        from,
-        nil,
-        status_lifecycle_category,
-        approval_lifecycle_category,
-        status_transition_review,
-        approval_transition_review,
-        compact_map
-      ),
-      do:
-        %{"field" => field, "transition_type" => "removed", "from" => from}
-        |> Map.merge(
-          transition_semantics(
-            field,
-            from,
-            nil,
-            status_lifecycle_category,
-            approval_lifecycle_category,
-            status_transition_review,
-            approval_transition_review,
-            compact_map
-          )
-        )
+  def build(field, nil, to),
+    do:
+      %{"field" => field, "transition_type" => "added", "to" => to}
+      |> Map.merge(transition_semantics(field, nil, to))
 
-  def build(
-        field,
-        from,
-        to,
-        status_lifecycle_category,
-        approval_lifecycle_category,
-        status_transition_review,
-        approval_transition_review,
-        compact_map
-      ),
-      do:
-        %{"field" => field, "transition_type" => "changed", "from" => from, "to" => to}
-        |> Map.merge(
-          transition_semantics(
-            field,
-            from,
-            to,
-            status_lifecycle_category,
-            approval_lifecycle_category,
-            status_transition_review,
-            approval_transition_review,
-            compact_map
-          )
-        )
+  def build(field, from, nil),
+    do:
+      %{"field" => field, "transition_type" => "removed", "from" => from}
+      |> Map.merge(transition_semantics(field, from, nil))
 
-  defp transition_semantics(
-         "status",
-         from,
-         to,
-         status_lifecycle_category,
-         _approval_lifecycle_category,
-         status_transition_review,
-         _approval_transition_review,
-         compact_map
-       ) do
+  def build(field, from, to),
+    do:
+      %{"field" => field, "transition_type" => "changed", "from" => from, "to" => to}
+      |> Map.merge(transition_semantics(field, from, to))
+
+  defp transition_semantics("status", from, to) do
     %{
-      "from_category" => status_lifecycle_category.(from),
-      "to_category" => status_lifecycle_category.(to)
+      "from_category" => Lifecycle.row_status_category(from),
+      "to_category" => Lifecycle.row_status_category(to)
     }
-    |> Map.merge(status_transition_review.(from, to))
-    |> compact_map.()
+    |> Map.merge(TransitionReviewPolicy.status_review(from, to))
+    |> Encoding.compact_map()
   end
 
-  defp transition_semantics(
-         "approval_status",
-         from,
-         to,
-         _status_lifecycle_category,
-         approval_lifecycle_category,
-         _status_transition_review,
-         approval_transition_review,
-         compact_map
-       ) do
+  defp transition_semantics("approval_status", from, to) do
     %{
-      "from_category" => approval_lifecycle_category.(from),
-      "to_category" => approval_lifecycle_category.(to)
+      "from_category" => Lifecycle.row_approval_category(from),
+      "to_category" => Lifecycle.row_approval_category(to)
     }
-    |> Map.merge(approval_transition_review.(from, to))
-    |> compact_map.()
+    |> Map.merge(TransitionReviewPolicy.approval_review(from, to))
+    |> Encoding.compact_map()
   end
 
-  defp transition_semantics(
-         _field,
-         _from,
-         _to,
-         _status_lifecycle_category,
-         _approval_lifecycle_category,
-         _status_transition_review,
-         _approval_transition_review,
-         _compact_map
-       ),
-       do: %{}
+  defp transition_semantics(_field, _from, _to), do: %{}
 end

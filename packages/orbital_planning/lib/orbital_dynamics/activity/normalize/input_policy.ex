@@ -1,54 +1,39 @@
 defmodule OrbitalDynamics.Activity.Normalize.InputPolicy do
   @moduledoc false
 
+  alias OrbitalDynamics.Activity.Lifecycle
+  alias OrbitalDynamics.Activity.Normalize
+
   def invalid_rows(rows) do
     Enum.filter(rows, &(&1["invalid_activity_input"] == true))
   end
 
-  def issue(
-        activity,
-        activity_statuses,
-        approval_statuses,
-        unit_interval_activity_field_aliases,
-        activity_stable_identity_paths,
-        activity_status,
-        activity_approval_status,
-        numeric_value,
-        stable_activity_id?
-      ) do
-    activity_id_issue(activity["id"], stable_activity_id?) ||
+  def issue(activity) do
+    activity_id_issue(activity["id"]) ||
       activity_type_issue(activity["type"]) ||
-      activity_status_issue(activity, activity_statuses, activity_status) ||
-      activity_approval_status_issue(
-        activity,
-        approval_statuses,
-        activity_approval_status
-      ) ||
+      activity_status_issue(activity) ||
+      activity_approval_status_issue(activity) ||
       activity_nested_shape_issue(activity) ||
-      activity_unit_interval_issue(
-        activity,
-        unit_interval_activity_field_aliases,
-        numeric_value
-      ) ||
-      activity_identity_issue(activity, activity_stable_identity_paths, stable_activity_id?)
+      activity_unit_interval_issue(activity) ||
+      activity_identity_issue(activity)
   end
 
   defp activity_type_issue(type) do
     if valid_activity_type?(type), do: nil, else: "missing_activity_type"
   end
 
-  defp activity_status_issue(activity, activity_statuses, activity_status) do
-    status = activity_status.(activity)
+  defp activity_status_issue(activity) do
+    status = Lifecycle.row_status(activity)
 
-    if status in activity_statuses,
+    if status in Lifecycle.activity_statuses(:string),
       do: nil,
       else: "unsupported_activity_status"
   end
 
-  defp activity_approval_status_issue(activity, approval_statuses, activity_approval_status) do
-    approval_status = activity_approval_status.(activity)
+  defp activity_approval_status_issue(activity) do
+    approval_status = Lifecycle.row_approval_status(activity)
 
-    if approval_status in approval_statuses,
+    if approval_status in Lifecycle.approval_statuses(:string),
       do: nil,
       else: "unsupported_approval_status"
   end
@@ -66,18 +51,18 @@ defmodule OrbitalDynamics.Activity.Normalize.InputPolicy do
     end
   end
 
-  defp activity_unit_interval_issue(activity, unit_interval_activity_field_aliases, numeric_value) do
-    Enum.find_value(unit_interval_activity_field_aliases, fn {field, aliases} ->
-      if invalid_unit_interval_declared?(activity, aliases, numeric_value),
+  defp activity_unit_interval_issue(activity) do
+    Enum.find_value(Normalize.unit_interval_field_aliases(), fn {field, aliases} ->
+      if invalid_unit_interval_declared?(activity, aliases),
         do: "invalid_#{field}"
     end)
   end
 
-  defp invalid_unit_interval_declared?(activity, aliases, numeric_value) do
+  defp invalid_unit_interval_declared?(activity, aliases) do
     Enum.any?(aliases, fn field_alias ->
       activity
       |> unit_interval_candidate_values(field_alias)
-      |> Enum.any?(&invalid_unit_interval_value?(&1, numeric_value))
+      |> Enum.any?(&invalid_unit_interval_value?/1)
     end)
   end
 
@@ -89,8 +74,8 @@ defmodule OrbitalDynamics.Activity.Normalize.InputPolicy do
     |> Enum.reject(&is_nil/1)
   end
 
-  defp invalid_unit_interval_value?(value, numeric_value) do
-    case numeric_value.(value) do
+  defp invalid_unit_interval_value?(value) do
+    case Orbital.Artifact.Encoding.numeric_value(value) do
       value when is_number(value) -> value < 0.0 or value > 1.0
       _value -> false
     end
@@ -104,8 +89,8 @@ defmodule OrbitalDynamics.Activity.Normalize.InputPolicy do
     end
   end
 
-  defp activity_identity_issue(activity, activity_stable_identity_paths, stable_activity_id?) do
-    Enum.find_value(activity_stable_identity_paths, fn {field, path} ->
+  defp activity_identity_issue(activity) do
+    Enum.find_value(Normalize.stable_identity_paths(), fn {field, path} ->
       case activity_path_value(activity, path) do
         :missing ->
           nil
@@ -114,7 +99,7 @@ defmodule OrbitalDynamics.Activity.Normalize.InputPolicy do
           nil
 
         value when is_binary(value) ->
-          if stable_activity_id?.(value), do: nil, else: "invalid_#{field}"
+          if Normalize.stable_activity_id?(value), do: nil, else: "invalid_#{field}"
 
         _value ->
           "invalid_#{field}"
@@ -140,13 +125,12 @@ defmodule OrbitalDynamics.Activity.Normalize.InputPolicy do
 
   defp activity_path_value(_activity, _path), do: :missing
 
-  defp activity_id_issue(id, _stable_activity_id?) when id in [nil, ""],
-    do: "missing_activity_id"
+  defp activity_id_issue(id) when id in [nil, ""], do: "missing_activity_id"
 
-  defp activity_id_issue(id, stable_activity_id?) when is_binary(id),
-    do: if(stable_activity_id?.(id), do: nil, else: "invalid_activity_id")
+  defp activity_id_issue(id) when is_binary(id),
+    do: if(Normalize.stable_activity_id?(id), do: nil, else: "invalid_activity_id")
 
-  defp activity_id_issue(_id, _stable_activity_id?), do: "invalid_activity_id"
+  defp activity_id_issue(_id), do: "invalid_activity_id"
 
   defp valid_activity_type?(type) when is_binary(type), do: type != ""
   defp valid_activity_type?(_type), do: false

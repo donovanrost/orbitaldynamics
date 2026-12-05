@@ -52,16 +52,14 @@ defmodule OrbitalDynamics.Activity.Normalize.ObservationEvidenceContext do
   defp first_number(activity, keys) do
     OrbitalDynamics.Activity.Normalize.FieldValuePolicy.first_number(
       activity,
-      keys,
-      &Encoding.numeric_value/1
+      keys
     )
   end
 
   defp first_number_or_scalar(activity, keys) do
     OrbitalDynamics.Activity.Normalize.FieldValuePolicy.first_number_or_scalar(
       activity,
-      keys,
-      &Encoding.numeric_value/1
+      keys
     )
   end
 end

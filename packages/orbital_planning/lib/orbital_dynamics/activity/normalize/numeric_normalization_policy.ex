@@ -120,9 +120,9 @@ defmodule OrbitalDynamics.Activity.Normalize.NumericNormalizationPolicy do
     yaw_deg
   )
 
-  def normalize_time(activity, canonical_key, alternate_key, numeric_value) do
-    canonical_value = numeric_value.(Map.get(activity, canonical_key))
-    alternate_value = numeric_value.(Map.get(activity, alternate_key))
+  def normalize_time(activity, canonical_key, alternate_key) do
+    canonical_value = Orbital.Artifact.Encoding.numeric_value(Map.get(activity, canonical_key))
+    alternate_value = Orbital.Artifact.Encoding.numeric_value(Map.get(activity, alternate_key))
 
     cond do
       is_number(canonical_value) -> Map.put(activity, canonical_key, canonical_value)
@@ -131,16 +131,16 @@ defmodule OrbitalDynamics.Activity.Normalize.NumericNormalizationPolicy do
     end
   end
 
-  def normalize(activity, numeric_value) do
+  def normalize(activity) do
     Enum.reduce(@numeric_activity_fields, activity, fn field, acc ->
-      normalize_optional_number_field(acc, field, numeric_value)
+      normalize_optional_number_field(acc, field)
     end)
   end
 
-  defp normalize_optional_number_field(%{} = activity, field, numeric_value) do
+  defp normalize_optional_number_field(%{} = activity, field) do
     case Map.fetch(activity, field) do
       {:ok, value} ->
-        case numeric_value.(value) do
+        case Orbital.Artifact.Encoding.numeric_value(value) do
           nil -> Map.delete(activity, field)
           number -> Map.put(activity, field, number)
         end

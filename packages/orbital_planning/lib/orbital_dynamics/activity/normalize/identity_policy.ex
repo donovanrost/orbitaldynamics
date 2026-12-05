@@ -1,14 +1,14 @@
 defmodule OrbitalDynamics.Activity.Normalize.IdentityPolicy do
   @moduledoc false
 
-  def activity_id(%{"id" => id}, encode_value), do: encode_value.(id)
+  def activity_id(%{"id" => id}), do: Orbital.Artifact.Encoding.encode_scalar(id)
 
-  def timeline_id(activity, activity_start, encode_value) do
+  def timeline_id(activity) do
     activity["timeline_id"] ||
       activity["persistent_id"] ||
       get_in(activity, ["metadata", "timeline_id"]) ||
       get_in(activity, ["metadata", "persistent_id"]) ||
-      derived_timeline_id(activity, activity_start, encode_value)
+      derived_timeline_id(activity)
   end
 
   def subject_id(activity) do
@@ -41,16 +41,16 @@ defmodule OrbitalDynamics.Activity.Normalize.IdentityPolicy do
       get_in(activity, ["metadata", "source_window", "window_type"])
   end
 
-  defp derived_timeline_id(activity, activity_start, encode_value) do
+  defp derived_timeline_id(activity) do
     [
       "timeline",
       activity["scenario_id"],
       activity["type"],
       subject_id(activity),
-      source_window_id(activity) || activity_start.(activity)
+      source_window_id(activity) || OrbitalDynamics.Activity.Normalize.activity_start(activity)
     ]
     |> Enum.reject(&is_nil/1)
-    |> Enum.map(&encode_value.(&1))
+    |> Enum.map(&Orbital.Artifact.Encoding.encode_scalar/1)
     |> Enum.join(":")
   end
 end

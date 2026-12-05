@@ -11,12 +11,12 @@ defmodule OrbitalDynamics.Activity.Normalize.BooleanPolicy do
     |> boolean_value()
   end
 
-  def approved?(activity, activity_approval_status, protected_approval_statuses) do
-    approval_status = activity_approval_status.(activity)
+  def approved?(activity) do
+    approval_status = OrbitalDynamics.Activity.Lifecycle.row_approval_status(activity)
 
     truthy?(activity["approved"]) ||
       truthy?(get_in(activity, ["metadata", "approved"])) ||
-      approval_status in protected_approval_statuses
+      approval_status in OrbitalDynamics.Activity.Lifecycle.protected_approval_statuses(:string)
   end
 
   def first_boolean(activity, keys) do

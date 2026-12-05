@@ -35,20 +35,27 @@ defmodule OrbitalDynamics.Activity.Normalize.FieldValuePolicy do
     end)
   end
 
-  def first_number(activity, keys, numeric_value) do
+  def first_number(activity, keys) do
     Enum.find_value(keys, fn key ->
       value = first_value(activity, [key])
-      numeric_value.(value)
+      Orbital.Artifact.Encoding.numeric_value(value)
     end)
   end
 
-  def first_number_or_scalar(activity, keys, numeric_value) do
+  def first_number_or_scalar(activity, keys) do
     Enum.find_value(keys, fn key ->
       case first_value(activity, [key]) do
-        value when is_number(value) -> value
-        value when is_binary(value) and value != "" -> numeric_value.(value) || value
-        value when is_atom(value) and not is_nil(value) -> Atom.to_string(value)
-        _value -> nil
+        value when is_number(value) ->
+          value
+
+        value when is_binary(value) and value != "" ->
+          Orbital.Artifact.Encoding.numeric_value(value) || value
+
+        value when is_atom(value) and not is_nil(value) ->
+          Atom.to_string(value)
+
+        _value ->
+          nil
       end
     end)
   end

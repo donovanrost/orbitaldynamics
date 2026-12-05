@@ -15,11 +15,6 @@ defmodule OrbitalDynamics.Activity.Normalize do
   @terminal_exception_statuses OrbitalDynamics.Activity.Lifecycle.terminal_exception_statuses(
                                  :string
                                )
-  @protected_approval_statuses OrbitalDynamics.Activity.Lifecycle.protected_approval_statuses(
-                                 :string
-                               )
-  @approval_statuses OrbitalDynamics.Activity.Lifecycle.approval_statuses(:string)
-  @activity_statuses OrbitalDynamics.Activity.Lifecycle.activity_statuses(:string)
   @stable_id_validation Orbital.Artifact.StableIdValidation
   @provider_result_map_value_keys ~w(result results outcome outcomes status state disposition provider_result provider_results provider_outcome provider_outcomes provider_status provider_state provider_code code reason reasons message messages error errors details metadata provider diagnostics)
   @unit_interval_activity_field_aliases [
@@ -306,57 +301,27 @@ defmodule OrbitalDynamics.Activity.Normalize do
     OrbitalDynamics.Timeline.CandidateRejectionConditionPolicy.normalized_token(value)
   end
 
-  defp normalize_activity_input({activity, sequence}, opts) do
-    OrbitalDynamics.Activity.Normalize.InputNormalization.normalize(
-      {activity, sequence},
-      opts,
-      &activity_to_map/1,
-      &activity_input_issue/1,
-      &invalid_activity_input_row/3,
-      &normalize_valid_activity/2
-    )
-  end
+  @doc false
+  def normalize_activity_input({activity, sequence}, opts),
+    do:
+      OrbitalDynamics.Activity.Normalize.InputNormalization.normalize({activity, sequence}, opts)
 
   @doc false
-  def activity_input_to_map(activity, sequence) do
-    OrbitalDynamics.Activity.Normalize.InputNormalization.to_map(
-      activity,
-      sequence,
-      &activity_to_map/1,
-      &activity_input_issue/1,
-      &invalid_activity_input_row/3
-    )
-  end
+  def activity_input_to_map(activity, sequence),
+    do: OrbitalDynamics.Activity.Normalize.InputNormalization.to_map(activity, sequence)
 
-  defp activity_input_issue(activity) do
-    OrbitalDynamics.Activity.Normalize.InputPolicy.issue(
-      activity,
-      @activity_statuses,
-      @approval_statuses,
-      @unit_interval_activity_field_aliases,
-      @activity_stable_identity_paths,
-      &activity_status/1,
-      &activity_approval_status/1,
-      &Encoding.numeric_value/1,
-      &stable_activity_id?/1
-    )
-  end
+  @doc false
+  def activity_input_issue(activity),
+    do: OrbitalDynamics.Activity.Normalize.InputPolicy.issue(activity)
 
   @doc false
   def stable_activity_id?(id) do
     OrbitalDynamics.Timeline.StableIdentifierPolicy.valid?(id, @stable_id_validation)
   end
 
-  defp invalid_activity_input_row(source_activity, sequence, reason) do
-    OrbitalDynamics.Activity.Normalize.InvalidRow.build(
-      source_activity,
-      sequence,
-      reason,
-      &stable_activity_id?/1,
-      &issue/2,
-      &Encoding.compact_map/1
-    )
-  end
+  @doc false
+  def invalid_activity_input_row(source_activity, sequence, reason),
+    do: OrbitalDynamics.Activity.Normalize.InvalidRow.build(source_activity, sequence, reason)
 
   @doc """
   Builds one deterministic timeline row.
@@ -379,8 +344,8 @@ defmodule OrbitalDynamics.Activity.Normalize do
       "timeline_id" => Map.get(timeline_identity, "timeline_id"),
       "scenario_id" => Map.get(activity, "scenario_id"),
       "activity_type" => Map.get(activity, "type"),
-      "status" => activity_status(activity),
-      "approval_status" => activity_approval_status(activity),
+      "status" => OrbitalDynamics.Activity.Lifecycle.row_status(activity),
+      "approval_status" => OrbitalDynamics.Activity.Lifecycle.row_approval_status(activity),
       "activity_template" => activity_template_provenance(activity),
       "locked" => activity_locked?(activity),
       "allow_overlap" => activity_allow_overlap(activity),
@@ -487,7 +452,8 @@ defmodule OrbitalDynamics.Activity.Normalize do
   def normalize_activity(_activity, _opts),
     do: raise(ArgumentError, "activity must be a map or an OrbitalDynamics.Activity struct")
 
-  defp normalize_valid_activity(activity, opts) do
+  @doc false
+  def normalize_valid_activity(activity, opts) do
     sequence = Keyword.get(opts, :sequence, 1)
     activity = activity_to_map(activity)
     protection_decision = valid_protection_decision(activity, opts)
@@ -789,8 +755,8 @@ defmodule OrbitalDynamics.Activity.Normalize do
 
     status =
       opts
-      |> Keyword.get(:realized_status, activity_status(activity))
-      |> normalize_lifecycle_value()
+      |> Keyword.get(:realized_status, OrbitalDynamics.Activity.Lifecycle.row_status(activity))
+      |> OrbitalDynamics.Activity.Lifecycle.normalize_token()
 
     preserve_approved? = Keyword.get(opts, :preserve_approved?, true)
     preserve_executed? = Keyword.get(opts, :preserve_executed?, true)
@@ -801,7 +767,7 @@ defmodule OrbitalDynamics.Activity.Normalize do
         "activity_id" => activity_id(activity),
         "timeline_id" => activity_timeline_id(activity),
         "status" => status,
-        "approval_status" => activity_approval_status(activity),
+        "approval_status" => OrbitalDynamics.Activity.Lifecycle.row_approval_status(activity),
         "locked" => activity_locked?(activity),
         "approved" => activity_approved?(activity),
         "timeline_identity" => timeline_identity(activity)
@@ -817,14 +783,14 @@ defmodule OrbitalDynamics.Activity.Normalize do
             "reason" => activity["invalid_activity_input_reason"] || "invalid_activity_input"
           }
 
-        unsupported_activity_status?(status) ->
+        OrbitalDynamics.Activity.Lifecycle.unsupported_activity_status?(status) ->
           %{
             "protection_decision" => "review_change",
             "protection_category" => "unsupported_status",
             "reason" => "unsupported_realized_status"
           }
 
-        preserve_executed? and executed_status?(status) ->
+        preserve_executed? and status in @executed_statuses ->
           %{
             "protection_decision" => "preserve",
             "protection_category" => "executed",
@@ -833,7 +799,7 @@ defmodule OrbitalDynamics.Activity.Normalize do
 
         protected_by_lock_or_approval?(activity) and preserve_approved? and
           not allow_locked_changes? and
-            repairable_status?(status) ->
+            OrbitalDynamics.Activity.Lifecycle.repairable?(status) ->
           %{
             "protection_decision" => "review_change",
             "protection_category" => "locked_or_approved",
@@ -889,7 +855,8 @@ defmodule OrbitalDynamics.Activity.Normalize do
     )
   end
 
-  defp issue(type, fields) do
+  @doc false
+  def issue(type, fields) do
     OrbitalDynamics.Timeline.IntegrityIssuePolicy.issue(type, fields)
   end
 
@@ -912,8 +879,8 @@ defmodule OrbitalDynamics.Activity.Normalize do
       cadence_import_status,
       @terminal_exception_statuses,
       @executed_statuses,
-      &activity_status/1,
-      &activity_approval_status/1,
+      &OrbitalDynamics.Activity.Lifecycle.row_status/1,
+      &OrbitalDynamics.Activity.Lifecycle.row_approval_status/1,
       &activity_schedule_conflict_status/1,
       &provider_execution_failure_reason/2,
       &cadence_import_issue/1,
@@ -1043,23 +1010,18 @@ defmodule OrbitalDynamics.Activity.Normalize do
     OrbitalDynamics.Activity.Normalize.NumericNormalizationPolicy.normalize_time(
       activity,
       canonical_key,
-      alternate_key,
-      &Encoding.numeric_value/1
+      alternate_key
     )
   end
 
   defp normalize_activity_direction(activity) do
     OrbitalDynamics.Activity.Normalize.ContactDirectionNormalizationPolicy.normalize_activity(
-      activity,
-      &Encoding.encode_scalar/1
+      activity
     )
   end
 
   defp normalize_numeric_activity_fields(activity) do
-    OrbitalDynamics.Activity.Normalize.NumericNormalizationPolicy.normalize(
-      activity,
-      &Encoding.numeric_value/1
-    )
+    OrbitalDynamics.Activity.Normalize.NumericNormalizationPolicy.normalize(activity)
   end
 
   defp normalize_provider_downlink_activity(activity) do
@@ -1081,16 +1043,6 @@ defmodule OrbitalDynamics.Activity.Normalize do
   end
 
   @doc false
-  def activity_status(activity), do: OrbitalDynamics.Activity.Lifecycle.row_status(activity)
-
-  @doc false
-  def activity_approval_status(activity),
-    do: OrbitalDynamics.Activity.Lifecycle.row_approval_status(activity)
-
-  defp normalize_lifecycle_value(value),
-    do: OrbitalDynamics.Activity.Lifecycle.normalize_token(value)
-
-  @doc false
   def activity_locked?(activity) do
     OrbitalDynamics.Activity.Normalize.BooleanPolicy.locked?(activity)
   end
@@ -1100,11 +1052,7 @@ defmodule OrbitalDynamics.Activity.Normalize do
   end
 
   defp activity_approved?(activity) do
-    OrbitalDynamics.Activity.Normalize.BooleanPolicy.approved?(
-      activity,
-      &activity_approval_status/1,
-      @protected_approval_statuses
-    )
+    OrbitalDynamics.Activity.Normalize.BooleanPolicy.approved?(activity)
   end
 
   defp protected_by_lock_or_approval?(activity) do
@@ -1115,12 +1063,6 @@ defmodule OrbitalDynamics.Activity.Normalize do
     )
   end
 
-  @doc false
-  def executed_status?(status), do: status in @executed_statuses
-
-  @doc false
-  def repairable_status?(status), do: OrbitalDynamics.Activity.Lifecycle.repairable?(status)
-
   defp activity_schedule_conflict_status(activity) do
     OrbitalDynamics.Timeline.ScheduleConflictPolicy.status(activity)
   end
@@ -1129,10 +1071,6 @@ defmodule OrbitalDynamics.Activity.Normalize do
   def list_value(value, key) do
     OrbitalDynamics.Timeline.CollectionValuePolicy.list_value(value, key)
   end
-
-  @doc false
-  def unsupported_activity_status?(status),
-    do: OrbitalDynamics.Activity.Lifecycle.unsupported_activity_status?(status)
 
   @doc false
   def delta(replacement, source) do
@@ -1148,11 +1086,7 @@ defmodule OrbitalDynamics.Activity.Normalize do
 
   @doc false
   def activity_timeline_id(activity) do
-    OrbitalDynamics.Activity.Normalize.IdentityPolicy.timeline_id(
-      activity,
-      &activity_start/1,
-      &Encoding.encode_scalar/1
-    )
+    OrbitalDynamics.Activity.Normalize.IdentityPolicy.timeline_id(activity)
   end
 
   defp activity_subject_id(activity) do
@@ -1231,8 +1165,7 @@ defmodule OrbitalDynamics.Activity.Normalize do
   def first_number(activity, keys) do
     OrbitalDynamics.Activity.Normalize.FieldValuePolicy.first_number(
       activity,
-      keys,
-      &Encoding.numeric_value/1
+      keys
     )
   end
 
@@ -1262,7 +1195,8 @@ defmodule OrbitalDynamics.Activity.Normalize do
     )
   end
 
-  defp activity_start(activity) do
+  @doc false
+  def activity_start(activity) do
     OrbitalDynamics.Activity.Normalize.TimingPolicy.start(activity)
   end
 
@@ -1272,9 +1206,6 @@ defmodule OrbitalDynamics.Activity.Normalize do
 
   @doc false
   def activity_id(activity) do
-    OrbitalDynamics.Activity.Normalize.IdentityPolicy.activity_id(
-      activity,
-      &Encoding.encode_scalar/1
-    )
+    OrbitalDynamics.Activity.Normalize.IdentityPolicy.activity_id(activity)
   end
 end

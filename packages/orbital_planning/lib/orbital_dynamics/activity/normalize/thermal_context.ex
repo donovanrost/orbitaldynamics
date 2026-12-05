@@ -91,8 +91,7 @@ defmodule OrbitalDynamics.Activity.Normalize.ThermalContext do
   defp first_number(activity, keys) do
     OrbitalDynamics.Activity.Normalize.FieldValuePolicy.first_number(
       activity,
-      keys,
-      &Encoding.numeric_value/1
+      keys
     )
   end
 

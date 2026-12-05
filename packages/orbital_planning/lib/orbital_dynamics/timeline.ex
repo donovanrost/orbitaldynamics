@@ -34,7 +34,6 @@ defmodule OrbitalDynamics.Timeline do
   @protected_approval_statuses OrbitalDynamics.Activity.Lifecycle.protected_approval_statuses(
                                  :string
                                )
-  @review_approval_statuses OrbitalDynamics.Activity.Lifecycle.review_approval_statuses(:string)
   @approval_statuses OrbitalDynamics.Activity.Lifecycle.approval_statuses(:string)
   @activity_statuses OrbitalDynamics.Activity.Lifecycle.activity_statuses(:string)
   @required_operator_actions ~w(
@@ -1936,11 +1935,11 @@ defmodule OrbitalDynamics.Timeline do
     source_activity = optional_activity_to_map(source_activity)
     replacement_activity = optional_activity_to_map(replacement_activity)
 
-    lifecycle_transition(
+    OrbitalDynamics.Activity.Lifecycle.TransitionPolicy.build(
       "status",
-      source_activity && OrbitalDynamics.Activity.Normalize.activity_status(source_activity),
+      source_activity && OrbitalDynamics.Activity.Lifecycle.row_status(source_activity),
       replacement_activity &&
-        OrbitalDynamics.Activity.Normalize.activity_status(replacement_activity)
+        OrbitalDynamics.Activity.Lifecycle.row_status(replacement_activity)
     )
   end
 
@@ -2012,10 +2011,10 @@ defmodule OrbitalDynamics.Timeline do
     end
 
     planned_status =
-      planned_activity && OrbitalDynamics.Activity.Normalize.activity_status(planned_activity)
+      planned_activity && OrbitalDynamics.Activity.Lifecycle.row_status(planned_activity)
 
     realized_status =
-      realized_activity && OrbitalDynamics.Activity.Normalize.activity_status(realized_activity)
+      realized_activity && OrbitalDynamics.Activity.Lifecycle.row_status(realized_activity)
 
     status_transition = activity_state_status_transition(planned_activity, realized_activity)
     transition_decision = status_state_transition_decision(status_transition)
@@ -2033,8 +2032,10 @@ defmodule OrbitalDynamics.Timeline do
       "realized_timeline_id" => realized_activity && state_timeline_id(realized_activity),
       "planned_status" => planned_status,
       "realized_status" => realized_status,
-      "planned_status_category" => status_lifecycle_category(planned_status),
-      "realized_status_category" => status_lifecycle_category(realized_status),
+      "planned_status_category" =>
+        OrbitalDynamics.Activity.Lifecycle.row_status_category(planned_status),
+      "realized_status_category" =>
+        OrbitalDynamics.Activity.Lifecycle.row_status_category(realized_status),
       "status_transition" => status_transition,
       "transition_decision" => transition_decision,
       "review_required" => status_state_review_required?(status_transition),
@@ -2079,11 +2080,11 @@ defmodule OrbitalDynamics.Timeline do
 
     planned_approval_status =
       planned_activity &&
-        OrbitalDynamics.Activity.Normalize.activity_approval_status(planned_activity)
+        OrbitalDynamics.Activity.Lifecycle.row_approval_status(planned_activity)
 
     realized_approval_status =
       realized_activity &&
-        OrbitalDynamics.Activity.Normalize.activity_approval_status(realized_activity)
+        OrbitalDynamics.Activity.Lifecycle.row_approval_status(realized_activity)
 
     approval_transition = activity_state_approval_transition(planned_activity, realized_activity)
 
@@ -2102,8 +2103,10 @@ defmodule OrbitalDynamics.Timeline do
       "realized_timeline_id" => realized_activity && state_timeline_id(realized_activity),
       "planned_approval_status" => planned_approval_status,
       "realized_approval_status" => realized_approval_status,
-      "planned_approval_category" => approval_lifecycle_category(planned_approval_status),
-      "realized_approval_category" => approval_lifecycle_category(realized_approval_status),
+      "planned_approval_category" =>
+        OrbitalDynamics.Activity.Lifecycle.row_approval_category(planned_approval_status),
+      "realized_approval_category" =>
+        OrbitalDynamics.Activity.Lifecycle.row_approval_category(realized_approval_status),
       "approval_transition" => approval_transition,
       "transition_decision" => transition_decision,
       "review_required" => status_state_review_required?(approval_transition),
@@ -2150,18 +2153,18 @@ defmodule OrbitalDynamics.Timeline do
     approval_state = activity_approval_state(planned_activity, realized_activity)
 
     planned_status =
-      planned_activity && OrbitalDynamics.Activity.Normalize.activity_status(planned_activity)
+      planned_activity && OrbitalDynamics.Activity.Lifecycle.row_status(planned_activity)
 
     realized_status =
-      realized_activity && OrbitalDynamics.Activity.Normalize.activity_status(realized_activity)
+      realized_activity && OrbitalDynamics.Activity.Lifecycle.row_status(realized_activity)
 
     planned_approval_status =
       planned_activity &&
-        OrbitalDynamics.Activity.Normalize.activity_approval_status(planned_activity)
+        OrbitalDynamics.Activity.Lifecycle.row_approval_status(planned_activity)
 
     realized_approval_status =
       realized_activity &&
-        OrbitalDynamics.Activity.Normalize.activity_approval_status(realized_activity)
+        OrbitalDynamics.Activity.Lifecycle.row_approval_status(realized_activity)
 
     planned_protection = planned_activity && protection_decision(planned_activity)
     realized_protection = realized_activity && protection_decision(realized_activity)
@@ -2193,21 +2196,25 @@ defmodule OrbitalDynamics.Timeline do
       "realized_timeline_id" => realized_activity && state_timeline_id(realized_activity),
       "planned_status" => planned_status,
       "realized_status" => realized_status,
-      "planned_status_category" => status_lifecycle_category(planned_status),
-      "realized_status_category" => status_lifecycle_category(realized_status),
+      "planned_status_category" =>
+        OrbitalDynamics.Activity.Lifecycle.row_status_category(planned_status),
+      "realized_status_category" =>
+        OrbitalDynamics.Activity.Lifecycle.row_status_category(realized_status),
       "planned_approval_status" => planned_approval_status,
       "realized_approval_status" => realized_approval_status,
-      "planned_approval_category" => approval_lifecycle_category(planned_approval_status),
-      "realized_approval_category" => approval_lifecycle_category(realized_approval_status),
+      "planned_approval_category" =>
+        OrbitalDynamics.Activity.Lifecycle.row_approval_category(planned_approval_status),
+      "realized_approval_category" =>
+        OrbitalDynamics.Activity.Lifecycle.row_approval_category(realized_approval_status),
       "planned_locked" =>
         planned_activity && OrbitalDynamics.Activity.Normalize.activity_locked?(planned_activity),
       "realized_locked" =>
         realized_activity &&
           OrbitalDynamics.Activity.Normalize.activity_locked?(realized_activity),
       "planned_executed" =>
-        planned_status && OrbitalDynamics.Activity.Normalize.executed_status?(planned_status),
+        planned_status && OrbitalDynamics.Activity.Lifecycle.executed?(planned_status),
       "realized_executed" =>
-        realized_status && OrbitalDynamics.Activity.Normalize.executed_status?(realized_status),
+        realized_status && OrbitalDynamics.Activity.Lifecycle.executed?(realized_status),
       "status_transition" => Map.get(status_state, "status_transition"),
       "approval_transition" => Map.get(approval_state, "approval_transition"),
       "status_transition_decision" => Map.get(status_state, "transition_decision"),
@@ -2310,12 +2317,12 @@ defmodule OrbitalDynamics.Timeline do
     source_activity = optional_activity_to_map(source_activity)
     replacement_activity = optional_activity_to_map(replacement_activity)
 
-    lifecycle_transition(
+    OrbitalDynamics.Activity.Lifecycle.TransitionPolicy.build(
       "approval_status",
       source_activity &&
-        OrbitalDynamics.Activity.Normalize.activity_approval_status(source_activity),
+        OrbitalDynamics.Activity.Lifecycle.row_approval_status(source_activity),
       replacement_activity &&
-        OrbitalDynamics.Activity.Normalize.activity_approval_status(replacement_activity)
+        OrbitalDynamics.Activity.Lifecycle.row_approval_status(replacement_activity)
     )
   end
 
@@ -3323,24 +3330,15 @@ defmodule OrbitalDynamics.Timeline do
   contact direction.
   """
   def normalize_contact_direction(direction) when direction in [nil, ""] do
-    OrbitalDynamics.Activity.Normalize.ContactDirectionNormalizationPolicy.normalize(
-      direction,
-      &Encoding.encode_scalar/1
-    )
+    OrbitalDynamics.Activity.Normalize.ContactDirectionNormalizationPolicy.normalize(direction)
   end
 
   def normalize_contact_direction(direction) do
-    OrbitalDynamics.Activity.Normalize.ContactDirectionNormalizationPolicy.normalize(
-      direction,
-      &Encoding.encode_scalar/1
-    )
+    OrbitalDynamics.Activity.Normalize.ContactDirectionNormalizationPolicy.normalize(direction)
   end
 
   defp optional_activity_to_map(activity) do
-    OrbitalDynamics.Activity.Normalize.OptionalInputPolicy.convert(
-      activity,
-      &OrbitalDynamics.Activity.Normalize.activity_to_map/1
-    )
+    OrbitalDynamics.Activity.Normalize.OptionalInputPolicy.convert(activity)
   end
 
   defp provider_direction_aliases do
@@ -3542,56 +3540,51 @@ defmodule OrbitalDynamics.Timeline do
     )
   end
 
-  defp lifecycle_transition(field, from, to) do
-    OrbitalDynamics.Activity.Lifecycle.TransitionPolicy.build(
-      field,
-      from,
-      to,
-      &status_lifecycle_category/1,
-      &approval_lifecycle_category/1,
-      &status_transition_review/2,
-      &approval_transition_review/2,
-      &Encoding.compact_map/1
-    )
-  end
-
   defp activity_state_status_transition(planned_activity, realized_activity) do
     planned_status =
-      planned_activity && OrbitalDynamics.Activity.Normalize.activity_status(planned_activity)
+      planned_activity && OrbitalDynamics.Activity.Lifecycle.row_status(planned_activity)
 
     realized_status =
-      realized_activity && OrbitalDynamics.Activity.Normalize.activity_status(realized_activity)
+      realized_activity && OrbitalDynamics.Activity.Lifecycle.row_status(realized_activity)
 
     if invalid_activity_state?(planned_activity, realized_activity) do
       invalid_activity_state_transition(
         "status",
         planned_status,
         realized_status,
-        &status_lifecycle_category/1
+        &OrbitalDynamics.Activity.Lifecycle.row_status_category/1
       )
     else
-      lifecycle_transition("status", planned_status, realized_status)
+      OrbitalDynamics.Activity.Lifecycle.TransitionPolicy.build(
+        "status",
+        planned_status,
+        realized_status
+      )
     end
   end
 
   defp activity_state_approval_transition(planned_activity, realized_activity) do
     planned_approval_status =
       planned_activity &&
-        OrbitalDynamics.Activity.Normalize.activity_approval_status(planned_activity)
+        OrbitalDynamics.Activity.Lifecycle.row_approval_status(planned_activity)
 
     realized_approval_status =
       realized_activity &&
-        OrbitalDynamics.Activity.Normalize.activity_approval_status(realized_activity)
+        OrbitalDynamics.Activity.Lifecycle.row_approval_status(realized_activity)
 
     if invalid_activity_state?(planned_activity, realized_activity) do
       invalid_activity_state_transition(
         "approval_status",
         planned_approval_status,
         realized_approval_status,
-        &approval_lifecycle_category/1
+        &OrbitalDynamics.Activity.Lifecycle.row_approval_category/1
       )
     else
-      lifecycle_transition("approval_status", planned_approval_status, realized_approval_status)
+      OrbitalDynamics.Activity.Lifecycle.TransitionPolicy.build(
+        "approval_status",
+        planned_approval_status,
+        realized_approval_status
+      )
     end
   end
 
@@ -3616,58 +3609,11 @@ defmodule OrbitalDynamics.Timeline do
     |> Encoding.compact_map()
   end
 
-  defp status_transition_review(from, to) do
-    OrbitalDynamics.Activity.Lifecycle.TransitionReviewPolicy.status_review(
-      from,
-      to,
-      @executed_statuses,
-      @terminal_exception_statuses,
-      &OrbitalDynamics.Activity.Normalize.unsupported_activity_status?/1,
-      &OrbitalDynamics.Activity.Normalize.repairable_status?/1
-    )
-  end
-
-  defp approval_transition_review(from, to) do
-    OrbitalDynamics.Activity.Lifecycle.TransitionReviewPolicy.approval_review(
-      from,
-      to,
-      @review_approval_statuses,
-      @protected_approval_statuses,
-      &unsupported_approval_status?/1
-    )
-  end
-
   defp transition_requires_operator_review?(transition) do
     OrbitalDynamics.Activity.Lifecycle.TransitionReviewPolicy.requires_operator_review?(
       transition
     )
   end
-
-  defp status_lifecycle_category(nil), do: nil
-  defp status_lifecycle_category(status) when status in @executed_statuses, do: "executed"
-
-  defp status_lifecycle_category(status) when status in @terminal_exception_statuses,
-    do: "terminal_exception"
-
-  defp status_lifecycle_category("blocked_by_policy"), do: "blocked"
-  defp status_lifecycle_category(status) when status in ["delayed"], do: "repairable"
-  defp status_lifecycle_category(status) when status in @activity_statuses, do: "planned"
-  defp status_lifecycle_category(_status), do: "other"
-
-  defp approval_lifecycle_category(nil), do: nil
-
-  defp approval_lifecycle_category(status) when status in @protected_approval_statuses,
-    do: "protected"
-
-  defp approval_lifecycle_category(status) when status in @review_approval_statuses,
-    do: "review_required"
-
-  defp approval_lifecycle_category("blocked_by_policy"), do: "blocked"
-  defp approval_lifecycle_category("rejected"), do: "rejected"
-  defp approval_lifecycle_category(_status), do: "other"
-
-  defp unsupported_approval_status?(status),
-    do: OrbitalDynamics.Activity.Lifecycle.unsupported_approval_status?(status)
 
   defp optional_activity_state_input(activity, sequence) do
     OrbitalDynamics.Activity.Lifecycle.InvalidStateInputPolicy.optional_input(
