@@ -52,3 +52,10 @@ Append entries in the format given in AGENT_GUIDE.md. Fixed in batches after mil
 - Suspected cause: observation literals in the test out of date against current reference fixtures (A1 regenerated validation_reference_fixtures).
 - Files: packages/orbital_dynamics/test/orbital_dynamics/schema/validation_evidence_contracts_test.exs
 - Status: open
+
+## BUG-C2-1: campaign_plan.v1 schema typed timeline_activity_precondition_summaries as object
+- Node: C2  | Tags: orbital_dynamics, [oracle]
+- Symptom: found by the equivalence harness: the real artifact failed the derived validator; exported schema said "object" for a list field (FieldTypeHints default).
+- Suspected cause: field missing from Schema.FieldTypeHints.
+- Files: packages/orbital_dynamics/schemas/campaign_plan.v1.schema.json
+- Status: fixed in C2 (schema regenerated; DEC-C2-3)

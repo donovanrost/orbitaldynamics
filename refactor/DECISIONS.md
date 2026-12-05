@@ -185,3 +185,21 @@ Append entries in the format given in AGENT_GUIDE.md.
 ## DEC-E3-4: The campaign environment table stays under `data/` (not priv) and is still addressed by `__DIR__`-relative path
 - Context: AGENT_GUIDE prefers app_dir/priv for runtime reads. The path is compile-time (`Path.expand(..., __DIR__)`), pre-existing; moving to priv would change the recorded artifact path semantics further.
 - Choice: moved `data/environment/` to orbital_astro as is; a follow-up can convert to priv + app_dir.
+
+## DEC-C2-1: Spec design (types, options, generated functions)
+- `OrbitalDynamics.Artifact.Spec` (orbital_artifact) per SPEC_GUIDE.md "Design". Specs implement `Artifact.Contract`, so the registry is unchanged; `contracts/0` adds `"spec_module"`, which `Schema.JsonDocument` uses to derive the schema. Extras beyond the brief: `required: :standalone`, `fragment: true`, `Spec.Group`, `const_message:`, `schema:`/`schema_keywords:` escape hatches (non-derivable JSON Schema keywords), lazy vocabulary sources `{M,f,args[,key]}`.
+- Semantic checks run only when primitives pass. Issues are emitted in declaration order, not reversed. Messages follow the dominant old ones (`must be a binary`, `must be a map`, ...).
+
+## DEC-C2-2: Old validators are replaced by recorded snapshots
+- Equivalence compares the spec against `test/fixtures/equivalence/<contract>.json` (old outcomes over the corpus) so old code can be deleted. Recorded with `refactor/scripts/C2/record_snapshot.exs` (restores old module from git rev 3ea5b2d89). Tightening on mutations is allowed; real artifacts must stay valid.
+
+## DEC-C2-3: Deliberate schema differences from pilot conversion
+- accepted_planning_state.v1 / spacecraft_state_estimate.v1 / maneuver_execution_delta.v1: `$defs` entries and the standalone row schemas are now the full derived row schema (were coarse top-level types); embedded row `source` is an object only (was string|object, while the validator already required a map); embedded `schema_contract` property carries its description; bare `source`/`quality` no longer say `additionalProperties: true` in maneuver delta items.
+- campaign_plan.v1: `timeline_activity_precondition_summaries` is `"type": "array"` (was `"object"`, a FieldTypeHints default contradicting the artifact and the validator). contact_allocation_report.v1: no difference.
+- Schema files regenerated.
+
+## DEC-C2-4: contact_allocation_report.v1 and campaign_plan.v1 keep a validator bridge
+- Their 1800+/2100+ line hand validators mix primitive and semantic checks and are shared with sibling contracts; `semantic_checks/2` delegates to them (SPEC_GUIDE "Bridging"). Registry, schema and harness are on the spec. Schema-side hand modules (row schemas, property routers/dispatch, providers, field hints) stay because sibling contracts share them. Their specs live in orbital_dynamics (not beside the producer in orbital_planning) because the bridge calls top-package validators; move them when the bridge is removed.
+
+## DEC-C2-5: formatter
+- orbital_artifact exports `locals_without_parens` for the DSL; packages declaring specs add `import_deps: [:orbital_artifact]` to `.formatter.exs`. Zero-arity macros keep their parentheses (`schema_contract_field()`).

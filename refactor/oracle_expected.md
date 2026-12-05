@@ -35,3 +35,7 @@ Every intentional change to artifact/report content, by node. tools/oracle diff 
 ## E3: environment data file moves to orbital_astro
 - Artifacts affected: `mission/*` reports that record `assumptions.geometry.environment.content_verification.path` (10 files: run_reference_*, run_repeated_service, run_small_constellation, attitude/resolution reports).
 - Change: the absolute path of the checked-in campaign environment table is now `.../packages/orbital_astro/data/environment/...` instead of `.../packages/orbital_core/data/environment/...`. Path only; the table content and its sha256 are unchanged. No other oracle diff.
+
+## C2: schemas of the converted pilots
+- Artifacts affected: schemas/accepted_planning_state.v1, spacecraft_state_estimate.v1, maneuver_execution_delta.v1, campaign_plan.v1 (+ schema bundle)
+- Change: see DEC-C2-3 (richer nested definitions for the three accepted-state contracts; `timeline_activity_precondition_summaries` typed array in campaign_plan.v1).
