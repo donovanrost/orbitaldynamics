@@ -10,6 +10,9 @@ defmodule OrbitalDynamics.Environment.CachedEnvironment do
   to reach it from engine code without naming this module.
   """
   @behaviour OrbitalDynamics.Environment.Provider
+
+  @impl true
+  def id, do: "cached_environment"
   alias OrbitalDynamics.{Epoch, Frame}
   alias OrbitalDynamics.Environment.SourceBoundProvider, as: Provider
   alias OrbitalDynamics.Environment.SourceBoundProvider.Dataset
