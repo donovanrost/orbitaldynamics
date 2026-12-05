@@ -673,3 +673,8 @@ The generator reads the exported schema, which was typed by the global `FieldTyp
 - Context: the brief targets nested facet JSON with a version bump of every artifact embedding activities, and allows keeping JSON flat if that proves too large.
 - Choice: kept flat. `Activity.to_map/1`, `to_artifact_map/1` and `from_map!/1` are the compatibility codec and emit the same keys as before, minus the collapsed synonym keys (DEC-F2a-2). Nested JSON would change `planned_activity.v1`, the `activity_context` fragment (copied into ~14 specs), timeline/candidate/campaign rows and all their schemas and fixtures; it needs F2b to stop reading flat rows first (`Normalize` still builds flat string-keyed rows).
 - Consequence for F2c: switch the codec to nested facets (`"contact" => %{...}` etc.), bump the artifact versions, regenerate schemas and fixtures, and declare it in oracle_expected.md.
+
+## DEC-ORCH-1: activity JSON stays flat; facets are internal
+- Context: F2a introduced the Activity core and facets, and deferred the nested-JSON switch (DEC-F2a-3). The plan was nested facets in JSON with version bumps for every embedding artifact.
+- Choice (orchestrator): keep the flat wire format through the codec. Activities are an interchange format (scheduler handoff, studies, timelines). Nesting would bump many artifact versions and regenerate most fixtures for little consumer benefit. Facets stay an internal modelling and validation structure.
+- Consequence: F2b1/F2b2/F2b3 collapse into F2c. The compatibility API (`Activity.get/put`, 20 test call sites) is removed. `to_map`/`from_map!` stay as the documented JSON boundary, not as compatibility.
