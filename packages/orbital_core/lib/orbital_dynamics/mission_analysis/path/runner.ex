@@ -1,13 +1,10 @@
 defmodule OrbitalDynamics.MissionAnalysis.Path.Runner do
   @moduledoc false
-  alias OrbitalDynamics.MissionAnalysis.Path.{Policy, Result}
+  alias OrbitalDynamics.MissionAnalysis.Path.{Check, IntervalIndex, Policy, Result}
   alias OrbitalDynamics.MissionAnalysis.Motion
   alias OrbitalDynamics.Pointing
   alias OrbitalDynamics.Quaternion
   alias OrbitalDynamics.Artifact.JsonSafety
-  alias OrbitalDynamics.{Frame, Vector3}
-  alias OrbitalDynamics.Environment.CachedEnvironment
-  alias OrbitalDynamics.MissionAnalysis.Path.Checks.Angular
   @max_shared_sun_results 8192
 
   def prepare(nil, _assets, _requests, _context), do: nil
@@ -445,21 +442,16 @@ defmodule OrbitalDynamics.MissionAnalysis.Path.Runner do
   end
 
   defp sample_rule(asset, state, point, mode, rule, %{limb_intervals: index} = cache)
-       when is_map_key(index, rule.id) and
-              (rule.module != OrbitalDynamics.MissionAnalysis.Path.Checks.ReflectedBeam or
-                 :erlang.map_get("optical_behavior", :erlang.map_get("parameters", mode)) ==
-                   "reflecting") do
-    scene = cache.path.sessions[{asset.id, rule.id}].session.scene
+       when is_map_key(index, rule.id) do
+    if Check.interval_proof_applies?(rule.module, mode) do
+      scene = cache.path.sessions[{asset.id, rule.id}].session.scene
 
-    case OrbitalDynamics.MissionAnalysis.Path.LimbIntervals.result(
-           index,
-           rule.id,
-           state,
-           point,
-           scene
-         ) do
-      nil -> evaluate_rule(asset, state, point, mode, rule, cache)
-      result -> {result, cache}
+      case IntervalIndex.result(index, rule.id, state, point, scene) do
+        nil -> evaluate_rule(asset, state, point, mode, rule, cache)
+        result -> {result, cache}
+      end
+    else
+      evaluate_rule(asset, state, point, mode, rule, cache)
     end
   end
 
@@ -479,7 +471,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Path.Runner do
 
       :error ->
         captured = runtime.sessions[{asset.id, rule.id}]
-        sun_key = sun_key(runtime.shared_sun, captured, rule.id, state, point)
+        sun_key = shared_key(runtime.shared_sun, captured, rule.id, state, point)
 
         case sun_key && Map.get(runtime.shared_sun, sun_key) do
           nil -> invoke_rule(asset, state, point, mode, rule, cache, captured, key, sun_key)
@@ -488,36 +480,12 @@ defmodule OrbitalDynamics.MissionAnalysis.Path.Runner do
     end
   end
 
-  # Only the built-in angular Sun rule ignores position after validating the
-  # spacecraft domain. The campaign provider depends exclusively on epoch and
-  # its immutable dataset, shared within this one path runtime.
-  defp sun_key(nil, _, _, _, _), do: nil
+  # A check may declare that its result depends only on a key it can compute
+  # from the spacecraft state and orientation (see `Check.shared_result_key/4`).
+  defp shared_key(nil, _, _, _, _), do: nil
 
-  defp sun_key(
-         _,
-         %{
-           module: Angular,
-           session:
-             %{
-               kind: "sun",
-               scene:
-                 %{environment_provider: CachedEnvironment} =
-                   scene
-             } = s
-         },
-         id,
-         state,
-         point
-       ) do
-    if Frame.compatible?(point.frame, state.frame) and
-         Frame.compatible?(scene.frame, state.frame) and
-         state.epoch.scale == scene.time_scale and
-         Vector3.norm(state.position_km) > scene.body.equatorial_radius_km do
-      {id, s.axis, s.low, s.high, state.epoch, point.quaternion}
-    end
-  end
-
-  defp sun_key(_, _, _, _, _), do: nil
+  defp shared_key(_, captured, id, state, point),
+    do: Check.shared_result_key(captured.module, captured.session, id, state, point)
 
   defp invoke_rule(asset, state, point, mode, rule, cache, captured, key, sun_key) do
     runtime = cache.path

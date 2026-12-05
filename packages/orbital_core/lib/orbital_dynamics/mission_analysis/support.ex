@@ -1,10 +1,16 @@
 defmodule OrbitalDynamics.MissionAnalysis.Support do
-  @moduledoc false
+  @moduledoc """
+  Small validation and evidence helpers shared by mission-analysis models, path checks,
+  resource models and scheduling policies.
+  """
   alias OrbitalDynamics.{StateVector, SurfaceSite}
   alias OrbitalDynamics.Arguments
   alias OrbitalDynamics.SphericalScene
 
   defdelegate fields!(map, fields, label), to: Arguments
+
+  @doc "Key under which requests differing only in id, value and resource costs search identically."
+  def search_key(request), do: Map.drop(request, [:id, :value, :resource_costs])
 
   def number!(map, key, low, high), do: Arguments.number!(Map.fetch!(map, key), key, low, high)
   def positive!(map, key), do: Arguments.positive!(Map.fetch!(map, key), key)

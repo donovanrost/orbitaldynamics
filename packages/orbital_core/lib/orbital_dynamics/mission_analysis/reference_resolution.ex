@@ -94,7 +94,8 @@ defmodule OrbitalDynamics.MissionAnalysis.ReferenceResolution do
            asset_separation_s: config["asset_separation_s"],
            window_refinement: %{
              policy
-             | reference_screen: screen,
+             | screening: OrbitalDynamics.MissionAnalysis.RefinedScreen,
+               reference_screen: screen,
                limb_lookup: limb_lookup,
                discovery_shard: shard
            }

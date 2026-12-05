@@ -97,7 +97,21 @@ defmodule OrbitalDynamics.Environment.Provider do
   """
   @callback with_epoch_cache(context :: map(), run :: (-> result)) :: result when result: term()
 
-  @optional_callbacks capabilities: 0, fetch: 2, at: 2, describe: 1, with_epoch_cache: 2
+  @doc """
+  True when `at/2` is a pure function of the epoch and `config`.
+
+  Engines may then share, reorder or skip evaluations without changing results.
+  Providers that read mutable state, call out to other processes or count calls
+  must not claim it.
+  """
+  @callback deterministic?(config :: term()) :: boolean()
+
+  @optional_callbacks capabilities: 0,
+                      fetch: 2,
+                      at: 2,
+                      describe: 1,
+                      with_epoch_cache: 2,
+                      deterministic?: 1
 
   @doc """
   Runs `run` inside the provider's epoch cache when the context's provider has one.
@@ -115,6 +129,19 @@ defmodule OrbitalDynamics.Environment.Provider do
   end
 
   def with_epoch_cache(_context, run) when is_function(run, 0), do: run.()
+
+  @doc """
+  True when the context's provider declares deterministic `at/2` samples.
+
+  Providers without `deterministic?/1`, and contexts that carry no provider, are not.
+  """
+  @spec deterministic?(term()) :: boolean()
+  def deterministic?(%{environment_provider: provider} = context) when is_atom(provider) do
+    Code.ensure_loaded?(provider) and function_exported?(provider, :deterministic?, 1) and
+      provider.deterministic?(Map.get(context, :environment_config)) == true
+  end
+
+  def deterministic?(_context), do: false
 
   @doc """
   Validates the minimal provider capability shape.

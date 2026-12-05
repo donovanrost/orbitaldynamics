@@ -36,9 +36,8 @@ defmodule OrbitalDynamics.MissionAnalysis.Opportunity.Runner do
         bound =
           if not include_samples?,
             do:
-              OrbitalDynamics.MissionAnalysis.RefinedScreen.exclusion(
-                refinement.reference_screen,
-                refinement.state_at,
+              OrbitalDynamics.MissionAnalysis.Screening.exclusion(
+                refinement,
                 asset,
                 session,
                 request

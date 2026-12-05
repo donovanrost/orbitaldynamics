@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.MissionAnalysis.PlanValidation.Commands do
   @moduledoc "Independent declared-contact feasibility and synthetic receipt accounting; no allocator calls."
   alias OrbitalDynamics.MissionAnalysis.PlanValidation.Checker, as: C
-  alias OrbitalDynamics.MissionAnalysis.Scheduling.CommandDelivery
+  alias OrbitalDynamics.MissionAnalysis.CommandLimits
 
   def snapshot(inputs, report, label) do
     case get_in(inputs, ["study", "scheduling", "command_delivery"]) do
@@ -19,9 +19,9 @@ defmodule OrbitalDynamics.MissionAnalysis.PlanValidation.Commands do
 
           schema =
             c["time_scale"] == inputs["study"]["horizon"]["time_scale"] and
-              length(c["contacts"]) <= CommandDelivery.max_contacts() and
-              length(c["requirements"]) <= CommandDelivery.max_requirements() and
-              length(c["station_calendar"]) <= CommandDelivery.max_calendar() and
+              length(c["contacts"]) <= CommandLimits.max_contacts() and
+              length(c["requirements"]) <= CommandLimits.max_requirements() and
+              length(c["station_calendar"]) <= CommandLimits.max_calendar() and
               length(Enum.uniq(ids)) == length(ids) and
               Enum.sort(ids) == Enum.sort(Map.keys(contacts)) and
               length(Enum.uniq_by(c["requirements"], & &1["request_id"])) ==

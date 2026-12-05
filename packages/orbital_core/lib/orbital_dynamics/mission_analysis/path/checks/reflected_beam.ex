@@ -14,6 +14,12 @@ defmodule OrbitalDynamics.MissionAnalysis.Path.Checks.ReflectedBeam do
   @doc false
   def guard_deg, do: @guard_deg
 
+  # Proved-interval evidence only covers a reflecting mirror.
+  @impl true
+  def interval_proof_applies?(mode),
+    do: get_in(mode, ["parameters", "optical_behavior"]) == "reflecting"
+
+  @impl true
   def prepare(_asset, %SphericalScene{} = scene, config) do
     S.fields!(
       config,
@@ -86,6 +92,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Path.Checks.ReflectedBeam do
 
   def prepare(_, _, _), do: {:error, :reflected_beam_requires_spherical_scene}
 
+  @impl true
   def evaluate(state, pointing, mode, s) do
     unless OrbitalDynamics.Frame.compatible?(state.frame, pointing.frame),
       do: raise(ArgumentError, "path orientation frame must match state frame")

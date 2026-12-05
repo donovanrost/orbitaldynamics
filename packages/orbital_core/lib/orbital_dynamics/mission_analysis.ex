@@ -34,7 +34,15 @@ defmodule OrbitalDynamics.MissionAnalysis do
   alias OrbitalDynamics.MissionAnalysis.{Asset, Evaluation, Request, WindowRefinement}
   alias OrbitalDynamics.Arguments
   alias OrbitalDynamics.MissionAnalysis.Attitude.Policy
-  alias OrbitalDynamics.MissionAnalysis.{Budget, DiscoveryBatch, SampledScreen, Scheduling}
+
+  alias OrbitalDynamics.MissionAnalysis.{
+    Budget,
+    DiscoveryBatch,
+    PairScreen,
+    Scheduling,
+    Screening
+  }
+
   alias OrbitalDynamics.Artifact.JsonSafety
 
   @limits [
@@ -72,14 +80,12 @@ defmodule OrbitalDynamics.MissionAnalysis do
         do: raise(ArgumentError, "discovery_nodes must contain BEAM node names")
 
       if refinement && (workers > 1 or nodes != [node()]) do
-        unless nodes == [node()] and is_function(refinement.discovery_shard, 4) and
-                 Function.info(refinement.discovery_shard, :module) ==
-                   {:module, OrbitalDynamics.MissionAnalysis.ReferenceResolution},
-               do:
-                 raise(
-                   ArgumentError,
-                   "parallel refined discovery requires a local reference sampler"
-                 )
+        unless nodes == [node()] and Screening.local_discovery?(refinement),
+          do:
+            raise(
+              ArgumentError,
+              "parallel refined discovery requires a local reference sampler"
+            )
       end
 
       screen = Keyword.get(opts, :screen_pairs, false)
@@ -93,7 +99,7 @@ defmodule OrbitalDynamics.MissionAnalysis do
       if samples * length(requests) > 3_000_000 do
         unless not include_samples? and opportunity_search != nil and refinement != nil and
                  samples <= 3_000_000 and
-                 OrbitalDynamics.MissionAnalysis.RefinedScreen.within_budget?(
+                 Screening.within_budget?(
                    assets,
                    requests,
                    context,
@@ -533,6 +539,7 @@ defmodule OrbitalDynamics.MissionAnalysis do
             time_tolerance_s: r.time_tolerance_s,
             max_extra_evaluations: r.max_extra_evaluations
           )
+          |> Map.put(:screening, r.screening)
           |> Map.put(:reference_screen, r.reference_screen)
           |> Map.put(:discovery_shard, r.discovery_shard)
           |> Map.put(:idle_battery_bounds, not include and r.idle_battery_bounds)
@@ -692,7 +699,7 @@ defmodule OrbitalDynamics.MissionAnalysis do
 
     analyze = fn chunk, policy ->
       for_asset = fn asset ->
-        geometry = if screen, do: SampledScreen.prepare(asset, context)
+        geometry = if screen, do: PairScreen.prepare_all(asset, requests, context)
 
         fn request ->
           analyze_pair(
@@ -777,33 +784,37 @@ defmodule OrbitalDynamics.MissionAnalysis do
     end
   end
 
-  # These built-in sampled models read only the physical request fields. Opaque
-  # providers, caller-owned refinement functions and activity segments keep
-  # their original evaluation order and invocation semantics.
-  defp shared_search_sources(
-         requests,
-         %OrbitalDynamics.SphericalScene{
-           environment_provider: OrbitalDynamics.Environment.CachedEnvironment
-         },
-         nil
-       ) do
-    requests
-    |> Enum.filter(fn r ->
-      is_nil(r.segment) and
-        r.model in [
-          OrbitalDynamics.MissionAnalysis.Models.Imaging,
-          OrbitalDynamics.MissionAnalysis.Models.Illumination
-        ]
-    end)
-    |> Enum.group_by(&Map.drop(&1, [:id, :value, :resource_costs]))
-    |> Enum.flat_map(fn
-      {_, [_]} -> []
-      {_, [first | _] = group} -> Enum.map(group, &{&1.id, first.id})
-    end)
-    |> Map.new()
+  # Models that declare `shared_search_key/1` read only the physical request fields,
+  # so requests with an equal key share one search. Opaque providers (whose samples
+  # are not deterministic), caller-owned refinement functions and activity segments
+  # keep their original evaluation order and invocation semantics.
+  defp shared_search_sources(requests, context, nil) do
+    if OrbitalDynamics.Environment.Provider.deterministic?(context) do
+      requests
+      |> Enum.filter(&is_nil(&1.segment))
+      |> Enum.flat_map(fn request ->
+        case shared_search_key(request) do
+          nil -> []
+          key -> [{{request.model, key}, request}]
+        end
+      end)
+      |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
+      |> Enum.flat_map(fn
+        {_, [_]} -> []
+        {_, [first | _] = group} -> Enum.map(group, &{&1.id, first.id})
+      end)
+      |> Map.new()
+    else
+      %{}
+    end
   end
 
   defp shared_search_sources(_, _, _), do: %{}
+
+  defp shared_search_key(%{model: model} = request) do
+    if Code.ensure_loaded?(model) and function_exported?(model, :shared_search_key, 1),
+      do: model.shared_search_key(request)
+  end
 
   defp analyze_asset(asset, requests, sources, analyze, {:ok, reports, sessions}, keep_sessions?) do
     Enum.reduce_while(requests, {reports, sessions, %{}}, fn request, {rows, sessions, shared} ->
@@ -899,7 +910,7 @@ defmodule OrbitalDynamics.MissionAnalysis do
 
       {:ok, config} ->
         with {:ok, session, assumptions} <- prepare_model(model, request, config, context) do
-          case SampledScreen.reject(geometry, request, gap) do
+          case PairScreen.reject(geometry, request, gap) do
             nil ->
               evaluated_pair(
                 base,

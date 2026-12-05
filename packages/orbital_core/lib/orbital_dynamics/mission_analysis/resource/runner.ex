@@ -321,7 +321,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Resource.Runner do
         proof =
           if idle?,
             do:
-              OrbitalDynamics.MissionAnalysis.Resource.IdleBattery.certify(
+              OrbitalDynamics.MissionAnalysis.Screening.reserve_certificate(
                 model,
                 asset,
                 segments,

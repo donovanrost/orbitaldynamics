@@ -1,5 +1,5 @@
 defmodule OrbitalDynamics.MissionAnalysis.Resource.IdleBattery do
-  @moduledoc false
+  @moduledoc "Zero-generation idle reserve bound: a battery that cannot dip below its reserve needs no sampled replay."
   alias OrbitalDynamics.{Frame, Vector3}
   alias OrbitalDynamics.MissionAnalysis.RefinedScreen
   alias OrbitalDynamics.Environment.CachedEnvironment

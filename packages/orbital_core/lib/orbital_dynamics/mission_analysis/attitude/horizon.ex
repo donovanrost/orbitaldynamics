@@ -325,26 +325,24 @@ defmodule OrbitalDynamics.MissionAnalysis.Attitude.Horizon do
   end
 
   defp final_check(asset, plan, policy, state_at, cache) do
-    alias OrbitalDynamics.MissionAnalysis.Path.{BeamIntervals, LimbIntervals}
-    limbs = LimbIntervals.prepare(cache, asset, plan)
-    beams = BeamIntervals.prepare(cache, asset, plan, policy.horizon.terminals[asset.id].mode)
+    proofs =
+      OrbitalDynamics.MissionAnalysis.Screening.interval_proofs(
+        cache,
+        asset,
+        plan,
+        policy.horizon.terminals[asset.id].mode
+      )
 
-    if limbs == [] and beams == [] do
+    if proofs == [] do
       check(asset, plan, policy, state_at, cache)
     else
       index =
-        Map.merge(
-          LimbIntervals.index(limbs),
-          LimbIntervals.index(beams, "beam_interval_proof_index")
-        )
+        Enum.reduce(proofs, %{}, fn {_table, field, rows}, acc ->
+          Map.merge(acc, OrbitalDynamics.MissionAnalysis.Path.IntervalIndex.index(rows, field))
+        end)
 
       cache = Map.put(cache, :limb_intervals, index)
-
-      tables =
-        for {key, rows} <- [{"limb_interval_proofs", limbs}, {"beam_interval_proofs", beams}],
-            rows != [],
-            into: %{},
-            do: {key, rows}
+      tables = Map.new(proofs, fn {table, _field, rows} -> {table, rows} end)
 
       case check(asset, plan, policy, state_at, cache) do
         {:ok, evidence, next} ->
