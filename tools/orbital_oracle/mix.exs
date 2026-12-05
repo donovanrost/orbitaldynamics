@@ -15,6 +15,9 @@ defmodule OrbitalOracle.MixProject do
 
   # The oracle drives the library only through its public mix tasks and functions.
   defp deps do
-    [{:orbital_dynamics, path: "../../packages/orbital_dynamics"}]
+    [
+      {:orbital_dynamics, path: "../../packages/orbital_dynamics"},
+      {:orbital_mission_reference, path: "../../packages/orbital_mission_reference"}
+    ]
   end
 end

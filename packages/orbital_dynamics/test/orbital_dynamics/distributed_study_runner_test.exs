@@ -90,7 +90,7 @@ defmodule OrbitalDynamics.DistributedStudyRunnerTest do
         try do
           base =
             ReferenceMission.load!(
-              "../orbital_mission_analysis/priv/studies/small_constellation.json"
+              "../orbital_mission_reference/priv/studies/small_constellation.json"
             )
 
           assets = for i <- 1..33, do: %{hd(base["assets"]) | "id" => "peer-#{i}"}

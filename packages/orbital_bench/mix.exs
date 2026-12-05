@@ -1,0 +1,45 @@
+defmodule OrbitalBench.MixProject do
+  use Mix.Project
+
+  def project do
+    [
+      app: :orbital_bench,
+      version: "0.1.0",
+      workspace: [tags: [:library, :dev_only]],
+      elixir: "~> 1.19",
+      elixirc_paths: elixirc_paths(Mix.env()),
+      aliases: [
+        "test.fast": ["test --exclude exhaustive --exclude integration"],
+        precommit: ["cmd ../../tools/gate orbital_bench"]
+      ],
+      start_permanent: Mix.env() == :prod,
+      deps: deps()
+    ]
+  end
+
+  def application do
+    [extra_applications: [:logger]]
+  end
+
+  def cli do
+    [preferred_envs: ["test.fast": :test]]
+  end
+
+  defp deps do
+    [
+      {:orbital_core, path: "../orbital_core"},
+      {:orbital_mission_analysis, path: "../orbital_mission_analysis"},
+      {:orbital_mission_reference, path: "../orbital_mission_reference"},
+      {:orbital_mission_verification, path: "../orbital_mission_verification"},
+      {:orbital_reflector, path: "../orbital_reflector"},
+      {:orbital_workspace_tools,
+       path: "../../tools/orbital_workspace_tools", only: [:dev, :test], runtime: false}
+    ]
+  end
+
+  # Cross-check tests reuse the reference app's shared plan fixture.
+  defp elixirc_paths(:test),
+    do: ["lib", "test/support", Path.expand("../orbital_mission_reference/test/support", __DIR__)]
+
+  defp elixirc_paths(_env), do: ["lib"]
+end

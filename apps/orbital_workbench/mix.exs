@@ -42,6 +42,7 @@ defmodule OrbitalWorkbench.MixProject do
     [
       {:orbital_core, path: "../../packages/orbital_core"},
       {:orbital_mission_analysis, path: "../../packages/orbital_mission_analysis"},
+      {:orbital_mission_reference, path: "../../packages/orbital_mission_reference"},
       {:phoenix, "~> 1.8.16"},
       {:phoenix_ecto, "~> 4.5"},
       {:ecto_sql, "~> 3.13"},

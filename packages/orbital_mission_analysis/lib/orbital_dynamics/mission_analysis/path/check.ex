@@ -32,13 +32,26 @@ defmodule OrbitalDynamics.MissionAnalysis.Path.Check do
               OrbitalDynamics.Pointing.t()
             ) :: term() | nil
 
-  @optional_callbacks interval_proof_applies?: 1, shared_result_key: 4
+  @doc """
+  Proved intervals over which this check's rules hold, as `{table, index_field, rows}` triples
+  (see `Screening.interval_proofs/4`). Defaults to none.
+  """
+  @callback interval_proofs(cache :: map(), asset :: struct(), plan :: map(), mode :: term()) ::
+              [{String.t(), String.t(), [map()]}]
+
+  @optional_callbacks interval_proof_applies?: 1, shared_result_key: 4, interval_proofs: 4
 
   @doc "Calls the optional `interval_proof_applies?/1` of `module`; true when it has none."
   def interval_proof_applies?(module, mode) do
     if function_exported?(module, :interval_proof_applies?, 1),
       do: module.interval_proof_applies?(mode),
       else: true
+  end
+
+  @doc "Calls the optional `interval_proofs/4` of `module`; nil when it has none."
+  def interval_proofs(module, cache, asset, plan, mode) do
+    if Code.ensure_loaded?(module) and function_exported?(module, :interval_proofs, 4),
+      do: module.interval_proofs(cache, asset, plan, mode)
   end
 
   @doc "Calls the optional `shared_result_key/4` of `module`; nil when it has none."

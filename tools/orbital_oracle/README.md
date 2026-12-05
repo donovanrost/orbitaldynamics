@@ -35,8 +35,8 @@ export (about 10-20 s) dominates.
 | `study_results/manifest_field_reference.json` | `mix orbital_dynamics.manifest.reference --output F --format json` |
 | `study_results/leo_access_demo.json` | `mix orbital_dynamics.study.demo --output F --run-id ... --generated-at ...` |
 | `validation/{checked_in,generated}/*.json` | `OrbitalDynamics.Schema.lint_file_report/1` over every checked-in `study_results/*.json` and every generated one (input path scrubbed) |
-| `mission/run_*.json` | `mix orbital_dynamics.mission.run --manifest priv/studies/X.json --output F --compact` (orbital_mission_analysis priv/studies) |
-| `mission/operations_*/`, `attitude_*/`, `resolution_*/` | `mix orbital_dynamics.mission.{operations,attitude,resolution}` (orbital_mission_analysis priv/studies) |
+| `mission/run_*.json` | `mix orbital_dynamics.mission.run --manifest priv/studies/X.json --output F --compact` (orbital_mission_reference priv/studies) |
+| `mission/operations_*/`, `attitude_*/`, `resolution_*/` | `mix orbital_dynamics.mission.{operations,attitude,resolution}` (orbital_mission_reference priv/studies) |
 | `_jobs.json` | per-job status; failures are recorded as `error: <message>` and are part of the diff |
 
 `study_mission_plan_checkout` currently errors by design of the baseline (see BUGS BUG-S1-1);
@@ -50,7 +50,7 @@ All of them are declared as data in `lib/orbital_oracle/jobs.ex`, except two fun
 - mix task names above (`orbital_dynamics.*`), including `--type`/option names;
 - `OrbitalDynamics.Schema.lint_file_report/1` (`lib/orbital_oracle.ex`, `run_job({:lint_files, _}, ...)`);
 - dependency name `:orbital_dynamics` and `package_path("orbital_dynamics")` (`lib/orbital_oracle.ex`, `lib/orbital_oracle/jobs.ex`);
-- package directory names in `Jobs.package_dir/1` (`orbital_dynamics`, `orbital_mission_analysis`);
+- package directory names in `Jobs.package_dir/1` (`orbital_dynamics`, `orbital_mission_reference`);
 - study file lists: `@non_manifests`, `@request_studies`, `@slow_studies`, `@mission_runs` in `jobs.ex`.
 
 If a node moves a task to another package or renames it, edit `jobs.ex` and regenerate nothing:

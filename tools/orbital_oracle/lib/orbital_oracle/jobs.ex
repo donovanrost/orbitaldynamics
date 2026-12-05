@@ -18,7 +18,7 @@ defmodule OrbitalOracle.Jobs do
 
   @doc "Package directory name (under packages/) a job's relative paths resolve against."
   def package_dir(:dynamics), do: "orbital_dynamics"
-  def package_dir(:mission_analysis), do: "orbital_mission_analysis"
+  def package_dir(:mission_reference), do: "orbital_mission_reference"
 
   @doc "All jobs for the given mode (`:full` or `:quick`) as `{id, package, spec}` tuples."
   def all(mode) do
@@ -130,7 +130,7 @@ defmodule OrbitalOracle.Jobs do
     ]
   end
 
-  # Mission tasks over packages/orbital_mission_analysis/priv/studies. Which studies suit which task is declared here:
+  # Mission tasks over packages/orbital_mission_reference/priv/studies. Which studies suit which task is declared here:
   # The constellation_assessment study is left out: 45 s and 280 MB of snapshots.
   # {task suffix, option name, study file base, output kind, extra args, quick?}
   @mission_runs [
@@ -159,7 +159,7 @@ defmodule OrbitalOracle.Jobs do
           :dir -> ["--output-dir", {:out_dir, "mission/#{task}_#{study}"}]
         end
 
-      {"mission_#{task}_#{study}", :mission_analysis,
+      {"mission_#{task}_#{study}", :mission_reference,
        {:task, "orbital_dynamics.mission.#{task}",
         ["--#{option}", "priv/studies/#{study}.json"] ++ out ++ extra}}
     end
