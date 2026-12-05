@@ -121,6 +121,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Resource.RunnerTest do
   end
 
   defmodule NativeFuel do
+    def id, do: "test.resource_runner.native_fuel"
     alias OrbitalDynamics.MissionAnalysis.Path.{Result, CheckResult}
     def prepare(_, _, c), do: {:ok, c, %{}}
     def initial(_), do: %NativeState{}

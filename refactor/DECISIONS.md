@@ -94,3 +94,18 @@ Append entries in the format given in AGENT_GUIDE.md.
 - Context: the plan allowed this or a recorded reason.
 - Reasons: (1) it is a pure function of (state, site, body) with rotation angle `rate * t` from J2000; `SphericalScene.at/3` needs a scene (frame, time scale, provider) and returns more fields, with different floating-point operation order, and AccessWindows/TargetVisibility results and their artifacts depend on the exact numbers; (2) `ConstantEarthRotationProvider.capabilities/0` reads `AccessGeometry.assumptions/0`, so routing AccessGeometry through that provider would invert the layer order; (3) `AccessGeometry.assumptions/0` is embedded in report assumptions.
 - Done instead: the duplicated Target and GroundStation clauses in AccessGeometry are one clause set over `SurfaceSite`.
+
+## DEC-A1-1: declared identifier = `id/0` callback on plugin behaviours, resolved by `Artifact.Identifier`
+- Context: artifacts embedded module names (module atoms encoded via `Atom.to_string`, string literals, `__MODULE__`).
+- Choice: `c:id/0` is a required callback of `Propagator`, `Environment.Provider`, `EventDetector`, `MissionAnalysis.{Model,Path.Check,Resource.Model,Resource.Generation,Scheduling.Strategy}`. `OrbitalDynamics.Artifact.Identifier` (`of/1`, `name/1`, `encode/1`, `declared?/1`) resolves it and raises for a module without one. The atom clauses of `JsonSafety.normalize`, `Artifact.Encoding.encode_scalar/canonical_json` and the study/campaign/candidate-refresh `encode_value` copies that can see modules call it. Propagator ids equal the study-manifest names (`two_body`, ...). Mission-analysis ids are prefixed `mission_analysis.<kind>.<name>`; test modules use `test.<file>.<n>`.
+- Consequence: new plugins must declare `id/0`; a renamed module keeps its id. B1's `Propagators.Registry` keys implementations by id (`ImplementationKey.normalize/1` of a module returns its id); `ImplementationKey.normalize` of a module without `id/0` is now `:error`.
+
+## DEC-A1-2: non-plugin names are literals or small declared tables
+- `ScenarioSupervisor` (a registered process name, not a plugin) maps to `scenario_supervisor` in a table in `Artifact.Identifier`. The `Events.Catalog` builder modules and the execution-policy allowlist declare their ids as data next to the module list. Function references in provenance fields became dotted ids without arity.
+- Field names such as `module`, `implementation`, `planner` keep their names; only values changed.
+
+## DEC-A1-3: residual module names (intentional)
+- `Authority.Context` term evidence (`"term_type" => "struct", "module" => Atom.to_string(module)`, orbital_planning/authority_context.ex): hashes arbitrary caller structs; no declared-id point exists. Rename of a struct module changes those evidence hashes. Follow-up for the node that rewrites AuthorityContext.
+- Profiler stack frames in `packages/orbital_core/docs/mission_planning/*_observation.json` (recorded `:eprof` function names) are tool output, not artifacts; left as is.
+- Error tuples and log/raise messages with `inspect(module)`; unchanged by design.
+- `grep` check: `refactor/scripts/A1/check_module_names.sh`.

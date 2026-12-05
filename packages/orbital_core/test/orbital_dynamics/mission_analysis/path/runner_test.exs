@@ -10,6 +10,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Path.RunnerTest do
   alias OrbitalDynamics.MissionAnalysis.Path.{Policy, Result, Runner}
 
   defmodule Model do
+    def id, do: "test.path_runner.model"
     def capabilities, do: %{"id" => "path-test"}
     def prepare(r, _, _), do: {:ok, r.parameters, %{}}
 

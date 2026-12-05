@@ -78,7 +78,7 @@ defmodule OrbitalDynamics.Validation.ReferenceFixtures.Level5ContractArtifacts d
         "infeasible_count" => 1,
         "rejected_move_count" => 0,
         "source_evidence_registry_id" =>
-          "local_search_source_evidence_registry:4f500aaf7c9b9ff5c57a02b29363fd13e0f64bd90662bc7d298ecaefe51d80bf",
+          "local_search_source_evidence_registry:20a98e90ff60354a04e7dc1a85bdeab663e6cffea4d0e9d2c1288428405424b6",
         "source_evidence_registry_entry_count" => 3,
         "source_candidate_evidence_count" => 3
       },
@@ -241,7 +241,7 @@ defmodule OrbitalDynamics.Validation.ReferenceFixtures.Level5ContractArtifacts d
       "expected" => %{
         "schema_contract" => "downlink_link_budget.v1",
         "id" =>
-          "downlink_link_budget:a1f6eacc37216700be642b47f040c7b5e70fbef9a067bf0b6156a0134980cec8",
+          "downlink_link_budget:67efd779339d12e4145a5f66bfa6025882f4c1e6f5f622c529a65b9c9902eab7",
         "model" => "deterministic_point_one_way_downlink_budget",
         "status" => "supported",
         "pass" => true,
@@ -296,7 +296,7 @@ defmodule OrbitalDynamics.Validation.ReferenceFixtures.Level5ContractArtifacts d
       "expected" => %{
         "schema_contract" => "resource_state_trace.v1",
         "id" =>
-          "resource_state_trace:5eeb3bde733763915a1c97f2ba8e86317f8243cd3a0960dbedc556ffc52ae93b",
+          "resource_state_trace:72714369d42ae7dcd6f85fcb7c61f0dde0c27078bc8a8140446d7016171e2150",
         "model" => "tier_1_declared_activity_resource_state_trace",
         "spacecraft_id" => "sc_1",
         "status" => "limit_exceeded",

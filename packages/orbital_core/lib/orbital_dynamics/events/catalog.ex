@@ -16,7 +16,8 @@ defmodule OrbitalDynamics.Events.Catalog do
     Thresholds => "thresholds",
     Geometry => "geometry",
     Extrema => "extrema",
-    Occultations => "occultations"
+    Occultations => "occultations",
+    OrbitalDynamics.EventSearch.Function => "event_search.function"
   }
 
   @entries [

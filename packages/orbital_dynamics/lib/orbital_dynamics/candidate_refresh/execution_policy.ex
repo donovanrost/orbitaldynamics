@@ -78,6 +78,12 @@ defmodule OrbitalDynamics.CandidateRefresh.ExecutionPolicy do
   @duration_envelope @propagator_capability.duration_envelope_s
   @initial_altitude_envelope @propagator_capability.initial_altitude_envelope_km
 
+  # Declared identifiers are captured at compile time: the policy must not call the executable
+  # modules (they are hot-reload checked) to name them.
+  @propagator_id J2Drag.id()
+  @atmosphere_id ExponentialAtmosphereProvider.id()
+  @earth_rotation_id ConstantEarthRotationProvider.id()
+
   # Allowlisted executable modules by declared identifier. Behaviour implementations use their own
   # `id/0`; other modules declare the identifier here. Identifiers, not module names, are hashed.
   @executable_modules [
@@ -696,7 +702,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ExecutionPolicy do
         "j2" => @central_body.j2
       },
       "propagation" => %{
-        "module" => J2Drag.id(),
+        "module" => @propagator_id,
         "source_revision" => @propagator_revision,
         "force_models" => ["point_mass_two_body", "j2", "atmospheric_drag"],
         "numerical_method" => "rk4_fixed_step",
@@ -707,13 +713,13 @@ defmodule OrbitalDynamics.CandidateRefresh.ExecutionPolicy do
       "environment" => %{
         "mode" => "built_in_offline_fixed",
         "atmosphere_provider" => %{
-          "module" => ExponentialAtmosphereProvider.id(),
+          "module" => @atmosphere_id,
           "evaluation_api" => "fetch_captured/3",
           "source_revision" => @atmosphere_revision,
           "capability" => atmosphere
         },
         "earth_rotation_provider" => %{
-          "module" => ConstantEarthRotationProvider.id(),
+          "module" => @earth_rotation_id,
           "source_revision" => @earth_rotation_revision,
           "capability" => earth_rotation
         },

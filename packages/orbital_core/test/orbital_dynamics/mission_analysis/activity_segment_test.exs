@@ -9,6 +9,7 @@ defmodule OrbitalDynamics.MissionAnalysis.ActivitySegmentTest do
   alias OrbitalDynamics.MissionAnalysis.Scheduling
 
   defmodule ClockModel do
+    def id, do: "test.activity_segment.clock_model"
     def capabilities, do: %{"id" => "original_request_clock"}
     def prepare(r, _, _), do: {:ok, %{start: r.starts_at_s, duration: r.duration_s}, %{}}
 
@@ -35,6 +36,7 @@ defmodule OrbitalDynamics.MissionAnalysis.ActivitySegmentTest do
   end
 
   defmodule Rule do
+    def id, do: "test.activity_segment.rule"
     def prepare(_, _, _), do: {:ok, nil, %{}}
 
     def evaluate(_, _, _, _),

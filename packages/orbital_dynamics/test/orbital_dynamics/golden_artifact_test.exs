@@ -496,7 +496,7 @@ defmodule OrbitalDynamics.GoldenArtifactTest do
              "schema_version" => 3,
              "planner" => "campaign_planner.v3",
              "source_plan_id" => "campaign_plan:leo_constellation_campaign:2026-05-14T00:00:00Z",
-             "strategy_id" => "7a419cd058eca38e422d70c6b0e263b8fcc65451686764856d93e362198f5550",
+             "strategy_id" => "96c7b5424f4e2e9f93be122d5a3c58adb6d8142a6a1778632365701e0383bbd7",
              "recommended_branch_id" => "derived_urgent_target_target_hot",
              "approval_status" => "operator_review_required",
              "recommendation_status" => "pass"
