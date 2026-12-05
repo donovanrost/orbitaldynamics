@@ -1,0 +1,52 @@
+{
+  "contract": "timeline_activity_precondition_summary.v1",
+  "observations": {
+    "activity_id": "activity_id",
+    "activity_type": "activity_type",
+    "blocked_precondition_count": "blocked_precondition_count",
+    "blocked_precondition_type_keys": {
+      "join": [
+        {
+          "list_values": ["$.","blocked_precondition_types"]
+        },
+        "|"
+      ]
+    },
+    "execution_boundary": "assumptions.execution_boundary",
+    "model": "model",
+    "operator_authority": "assumptions.operator_authority",
+    "precondition_count": {
+      "length": ["$rows"]
+    },
+    "precondition_status": "precondition_status",
+    "resource_authority": "assumptions.resource_authority",
+    "review_precondition_count": "review_precondition_count",
+    "review_precondition_type_keys": {
+      "join": [
+        {
+          "list_values": ["$.","review_precondition_types"]
+        },
+        "|"
+      ]
+    },
+    "row_derived_precondition_status_counts": {
+      "count_rows_by_value": ["$rows","status"]
+    },
+    "row_derived_precondition_type_counts": {
+      "count_rows_by_value": ["$rows","type"]
+    },
+    "schema_contract": "schema_contract",
+    "timeline_id": "timeline_id",
+    "timeline_identity_activity_id": "timeline_identity.activity_id",
+    "timeline_identity_timeline_id": "timeline_identity.timeline_id",
+    "validation_level": "validation_level"
+  },
+  "vars": [
+    {
+      "expr": {
+        "map_rows": ["$.","preconditions"]
+      },
+      "name": "rows"
+    }
+  ]
+}

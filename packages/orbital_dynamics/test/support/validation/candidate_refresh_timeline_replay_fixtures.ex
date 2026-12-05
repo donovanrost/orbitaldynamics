@@ -1,5 +1,6 @@
 defmodule OrbitalDynamics.Validation.CandidateRefreshTimelineReplayFixtures do
-  alias OrbitalDynamics.{CandidateRefresh, Timeline, Validation}
+  alias Orbital.Evidence
+  alias OrbitalDynamics.{CandidateRefresh, Timeline}
 
   import OrbitalDynamics.Validation.CandidateRefreshContactReplayFixtures,
     only: [result_set: 1]
@@ -12,9 +13,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshTimelineReplayFixtures do
 
   def candidate_refresh_timeline_activity_precondition_fixture_observations do
     "candidate_refresh.v1"
-    |> Validation.artifact_observations(
-      candidate_refresh_timeline_activity_precondition_fixture()
-    )
+    |> Evidence.artifact_observations(candidate_refresh_timeline_activity_precondition_fixture())
   end
 
   def candidate_refresh_timeline_activity_precondition_fixture do
@@ -78,7 +77,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshTimelineReplayFixtures do
 
   def candidate_refresh_timeline_lifecycle_state_fixture_observations do
     "candidate_refresh.v1"
-    |> Validation.artifact_observations(candidate_refresh_timeline_lifecycle_state_fixture())
+    |> Evidence.artifact_observations(candidate_refresh_timeline_lifecycle_state_fixture())
   end
 
   def candidate_refresh_timeline_lifecycle_state_fixture do
@@ -155,7 +154,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshTimelineReplayFixtures do
 
   def candidate_refresh_timeline_activity_lifecycle_fixture_observations do
     "candidate_refresh.v1"
-    |> Validation.artifact_observations(candidate_refresh_timeline_activity_lifecycle_fixture())
+    |> Evidence.artifact_observations(candidate_refresh_timeline_activity_lifecycle_fixture())
   end
 
   def candidate_refresh_timeline_activity_lifecycle_fixture do
@@ -200,9 +199,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshTimelineReplayFixtures do
 
   def candidate_refresh_timeline_transition_application_fixture_observations do
     "candidate_refresh.v1"
-    |> Validation.artifact_observations(
-      candidate_refresh_timeline_transition_application_fixture()
-    )
+    |> Evidence.artifact_observations(candidate_refresh_timeline_transition_application_fixture())
   end
 
   def candidate_refresh_timeline_transition_application_fixture do

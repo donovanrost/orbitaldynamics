@@ -40,7 +40,6 @@ defmodule OrbitalDynamics.MixProject do
   def cli do
     [
       preferred_envs: [
-        "orbital_dynamics.test.shard": :test,
         "test.fast": :test,
         precommit: :test
       ]
@@ -53,6 +52,7 @@ defmodule OrbitalDynamics.MixProject do
       {:orbital_astro, path: "../orbital_astro"},
       {:orbital_assurance, path: "../orbital_assurance"},
       {:orbital_events, path: "../orbital_events"},
+      {:orbital_evidence, path: "../orbital_evidence", only: :test},
       {:orbital_foundation, path: "../orbital_foundation"},
       {:orbital_lineage, path: "../orbital_lineage"},
       {:orbital_mission_analysis, path: "../orbital_mission_analysis"},

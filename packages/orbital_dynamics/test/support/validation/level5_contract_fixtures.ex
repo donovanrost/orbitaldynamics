@@ -1,13 +1,16 @@
 defmodule OrbitalDynamics.Validation.Level5ContractFixtures do
   @moduledoc false
 
+  alias Orbital.Evidence
+
   alias OrbitalDynamics.CampaignPlanner.LocalSearchSupport
-  alias OrbitalDynamics.{AuthorityContext, CandidateRefresh, Timeline, Validation}
+  alias OrbitalDynamics.{AuthorityContext, CandidateRefresh, Timeline}
+  alias OrbitalDynamics.Validation.RuntimeObservations
 
   @generated_at ~U[2026-05-14 00:00:00Z]
 
   def authority_context_fixture_observations do
-    Validation.artifact_observations("authority_context.v1", authority_context_fixture())
+    RuntimeObservations.build("authority_context.v1", authority_context_fixture())
   end
 
   def authority_context_fixture do
@@ -25,11 +28,11 @@ defmodule OrbitalDynamics.Validation.Level5ContractFixtures do
     "study_results/study_checkpoint_v1.json"
     |> File.read!()
     |> :json.decode()
-    |> then(&Validation.artifact_observations("study_checkpoint.v1", &1))
+    |> then(&Evidence.artifact_observations("study_checkpoint.v1", &1))
   end
 
   def campaign_plan_search_trace_fixture_observations do
-    Validation.artifact_observations(
+    Evidence.artifact_observations(
       "campaign_plan_search_trace.v1",
       campaign_plan_search_trace_fixture()
     )
@@ -46,7 +49,7 @@ defmodule OrbitalDynamics.Validation.Level5ContractFixtures do
   end
 
   def local_search_optimization_certificate_fixture_observations do
-    Validation.artifact_observations(
+    RuntimeObservations.build(
       "local_search_optimization_certificate.v1",
       local_search_optimization_certificate_fixture()
     )
@@ -97,7 +100,7 @@ defmodule OrbitalDynamics.Validation.Level5ContractFixtures do
   end
 
   def candidate_refresh_execution_fixture_observations do
-    Validation.artifact_observations(
+    Evidence.artifact_observations(
       "candidate_refresh_execution.v1",
       candidate_refresh_execution_fixture()
     )
@@ -111,7 +114,7 @@ defmodule OrbitalDynamics.Validation.Level5ContractFixtures do
   end
 
   def downlink_link_budget_fixture_observations do
-    Validation.artifact_observations("downlink_link_budget.v1", downlink_link_budget_fixture())
+    RuntimeObservations.build("downlink_link_budget.v1", downlink_link_budget_fixture())
   end
 
   def downlink_link_budget_fixture do
@@ -119,7 +122,7 @@ defmodule OrbitalDynamics.Validation.Level5ContractFixtures do
   end
 
   def resource_state_trace_fixture_observations do
-    Validation.artifact_observations("resource_state_trace.v1", resource_state_trace_fixture())
+    RuntimeObservations.build("resource_state_trace.v1", resource_state_trace_fixture())
   end
 
   def resource_state_trace_fixture do
@@ -158,7 +161,7 @@ defmodule OrbitalDynamics.Validation.Level5ContractFixtures do
   end
 
   def timeline_revision_fixture_observations do
-    Validation.artifact_observations("timeline_revision.v1", timeline_revision_fixture())
+    Evidence.artifact_observations("timeline_revision.v1", timeline_revision_fixture())
   end
 
   def timeline_revision_fixture do

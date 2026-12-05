@@ -10,7 +10,7 @@ defmodule OrbitalDynamics.ArtifactSpec.CapabilityCatalogContractTest do
   import Orbital.Artifact.TestHelpers
 
   alias Orbital.Artifact.Spec.Equivalence
-  alias OrbitalDynamics.Validation.CapabilityCatalogSpec
+  alias OrbitalDynamics.CapabilityCatalogSpec
 
   @name "capability_catalog.v1"
   @fixtures Path.expand("../../fixtures/equivalence", __DIR__)

@@ -1,11 +1,13 @@
 defmodule OrbitalDynamics.Validation.SchemaCompatibilityFixtures do
   @moduledoc false
 
+  alias Orbital.Evidence
+
   alias OrbitalDynamics.Validation
 
   def schema_validation_report_fixture_observations do
     "schema_validation_report.v1"
-    |> Validation.artifact_observations(schema_validation_report_fixture())
+    |> Evidence.artifact_observations(schema_validation_report_fixture())
   end
 
   def schema_validation_report_fixture do
@@ -14,7 +16,7 @@ defmodule OrbitalDynamics.Validation.SchemaCompatibilityFixtures do
 
   def schema_validation_batch_report_fixture_observations do
     "schema_validation_batch_report.v1"
-    |> Validation.artifact_observations(schema_validation_batch_report_fixture())
+    |> Evidence.artifact_observations(schema_validation_batch_report_fixture())
   end
 
   def schema_validation_batch_report_fixture do
@@ -23,7 +25,7 @@ defmodule OrbitalDynamics.Validation.SchemaCompatibilityFixtures do
 
   def schema_migration_report_fixture_observations do
     "schema_migration_report.v1"
-    |> Validation.artifact_observations(schema_migration_report_fixture())
+    |> Evidence.artifact_observations(schema_migration_report_fixture())
   end
 
   def schema_migration_report_fixture do
@@ -32,7 +34,7 @@ defmodule OrbitalDynamics.Validation.SchemaCompatibilityFixtures do
 
   def schema_migration_future_contract_fixture_observations do
     "schema_migration_report.v1"
-    |> Validation.artifact_observations(schema_migration_future_contract_fixture())
+    |> Evidence.artifact_observations(schema_migration_future_contract_fixture())
   end
 
   def schema_migration_future_contract_fixture do

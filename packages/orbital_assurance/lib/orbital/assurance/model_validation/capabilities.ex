@@ -64,11 +64,7 @@ defmodule Orbital.Assurance.ModelValidation.Capabilities do
         :validation_tolerance_policy,
         :backend_acceptance_policy,
         :backend_acceptance_evidence,
-        :validation_schema_migration_report,
-        :validation_reference_fixtures,
-        :validation_reference_fixture,
-        :verify_validation_reference_fixture,
-        :validation_reference_fixture_report
+        :validation_schema_migration_report
       ],
       known_limits: [
         "acceptance is evidence-based and not flight certification",

@@ -1,0 +1,102 @@
+{
+  "contract": "timeline_activity_state.v1",
+  "observations": {
+    "activity_id": "activity_id",
+    "activity_ids_by_status": {
+      "sort_grouped_values": [
+        {
+          "group_row_ids_by_value": ["$rows","status","activity_id"]
+        }
+      ]
+    },
+    "activity_keys": {
+      "join": [
+        {
+          "list_values": ["$.","activity_ids"]
+        },
+        "|"
+      ]
+    },
+    "artifact_only": "assumptions.artifact_only",
+    "cadence_import_status_counts": "cadence_import_status_counts",
+    "feedback_kind": "feedback_kind",
+    "feedback_kind_counts": "feedback_kind_counts",
+    "match_strategy": "match_strategy",
+    "match_strategy_counts": "match_strategy_counts",
+    "model": "model",
+    "model_limit_count": {
+      "count": ["$.","model_limits"]
+    },
+    "no_command_execution": "assumptions.no_command_execution",
+    "no_schedule_mutation": "assumptions.no_schedule_mutation",
+    "planned_protection_category": "planned_protection_category",
+    "planned_protection_decision": "planned_protection_decision",
+    "planned_protection_decision_counts": "planned_protection_decision_counts",
+    "planned_protection_reason": "planned_protection_reason",
+    "planned_status": "planned_status",
+    "planned_timeline_id": "planned_timeline_id",
+    "review_activity_keys": {
+      "join": [
+        {
+          "list_values": ["$.","review_activity_ids"]
+        },
+        "|"
+      ]
+    },
+    "review_required": "review_required",
+    "row_count": "row_count",
+    "row_derived_activity_ids_by_match_strategy": {
+      "sort_grouped_values": [
+        {
+          "group_row_ids_by_value": ["$rows","match_strategy","activity_id"]
+        }
+      ]
+    },
+    "row_derived_activity_ids_by_status": {
+      "sort_grouped_values": [
+        {
+          "group_row_ids_by_value": ["$rows","status","activity_id"]
+        }
+      ]
+    },
+    "row_derived_cadence_import_status_counts": {
+      "count_rows_by_value": ["$rows","cadence_import_status"]
+    },
+    "row_derived_feedback_kind_counts": {
+      "count_rows_by_value": ["$rows","feedback_kind"]
+    },
+    "row_derived_match_strategy_counts": {
+      "count_rows_by_value": ["$rows","match_strategy"]
+    },
+    "row_derived_planned_protection_decision_counts": {
+      "count_rows_by_value": ["$rows","planned_protection_decision"]
+    },
+    "row_derived_row_count": {
+      "length": ["$rows"]
+    },
+    "row_derived_status_counts": {
+      "count_rows_by_value": ["$rows","status"]
+    },
+    "row_derived_status_transition_category_counts": {
+      "nested_row_value_counts": [
+        "$rows",
+        ["status_transition","transition_category"]
+      ]
+    },
+    "schema_contract": "schema_contract",
+    "source": "assumptions.source",
+    "state_status": "state_status",
+    "status_counts": "status_counts",
+    "status_transition_category": "status_transition.transition_category",
+    "timeline_id": "timeline_id",
+    "validation_level": "validation_level"
+  },
+  "vars": [
+    {
+      "expr": {
+        "map_rows": ["$.","rows"]
+      },
+      "name": "rows"
+    }
+  ]
+}

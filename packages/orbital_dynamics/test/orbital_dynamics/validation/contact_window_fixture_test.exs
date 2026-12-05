@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.Validation.ContactWindowFixtureTest do
   use ExUnit.Case, async: true
 
+  alias Orbital.Evidence
+
   import OrbitalDynamics.Validation.ContactWindowFixtures,
     only: [
       contact_intent_fixture_observations: 0,
@@ -13,12 +15,12 @@ defmodule OrbitalDynamics.Validation.ContactWindowFixtureTest do
       source_window_lineage_fixture: 0
     ]
 
-  alias OrbitalDynamics.{Schema, Validation}
+  alias OrbitalDynamics.Schema
 
   test "verifies curated contact intent reference fixtures" do
     fixture_id = "fixture.artifact.contact_intent.v1"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.contact_intent.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -26,7 +28,7 @@ defmodule OrbitalDynamics.Validation.ContactWindowFixtureTest do
     report = contact_intent_fixture()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                contact_intent_fixture_observations()
              )
@@ -39,7 +41,7 @@ defmodule OrbitalDynamics.Validation.ContactWindowFixtureTest do
       |> Map.put("approval_status", "approved")
 
     assert {:ok, stale_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_observations)
 
     assert stale_verification["status"] == "fail"
 
@@ -63,17 +65,12 @@ defmodule OrbitalDynamics.Validation.ContactWindowFixtureTest do
              stale_policy_report["errors"],
              &(&1["path"] == "$.policy_decision.classification")
            )
-
-    assert OrbitalDynamics.validation_artifact_observations(
-             "contact_intent.v1",
-             report
-           ) == Validation.artifact_observations("contact_intent.v1", report)
   end
 
   test "verifies curated contact intent summary reference fixtures" do
     fixture_id = "fixture.artifact.contact_intent_summary.v1"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.contact_intent_summary.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -82,7 +79,7 @@ defmodule OrbitalDynamics.Validation.ContactWindowFixtureTest do
     observations = contact_intent_summary_fixture_observations()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(fixture_id, observations)
+             Evidence.verify_reference_fixture(fixture_id, observations)
 
     assert verification["status"] == "pass"
     assert Enum.all?(verification["checks"], &(&1["status"] == "pass"))
@@ -110,15 +107,10 @@ defmodule OrbitalDynamics.Validation.ContactWindowFixtureTest do
     assert observations["no_schedule_mutation"] == true
     assert observations["no_command_execution"] == true
 
-    assert OrbitalDynamics.validation_artifact_observations(
-             "contact_intent_summary.v1",
-             report
-           ) == Validation.artifact_observations("contact_intent_summary.v1", report)
-
     stale_direction_observations = put_in(observations, ["direction_counts", "downlink"], 0)
 
     assert {:ok, stale_direction_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_direction_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_direction_observations)
 
     assert stale_direction_verification["status"] == "fail"
 
@@ -131,7 +123,7 @@ defmodule OrbitalDynamics.Validation.ContactWindowFixtureTest do
       Map.put(observations, "capacity_pack_required_capacity_fraction", 0.5)
 
     assert {:ok, stale_capacity_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_capacity_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_capacity_observations)
 
     assert stale_capacity_verification["status"] == "fail"
 
@@ -145,7 +137,7 @@ defmodule OrbitalDynamics.Validation.ContactWindowFixtureTest do
       Map.put(observations, "execution_boundary", "provider_reservation_ready")
 
     assert {:ok, stale_boundary_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_boundary_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_boundary_observations)
 
     assert stale_boundary_verification["status"] == "fail"
 
@@ -161,7 +153,7 @@ defmodule OrbitalDynamics.Validation.ContactWindowFixtureTest do
   test "verifies curated refreshed window reference fixtures" do
     fixture_id = "fixture.artifact.refreshed_window.v1"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.refreshed_window.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -169,7 +161,7 @@ defmodule OrbitalDynamics.Validation.ContactWindowFixtureTest do
     report = refreshed_window_fixture()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                refreshed_window_fixture_observations()
              )
@@ -182,7 +174,7 @@ defmodule OrbitalDynamics.Validation.ContactWindowFixtureTest do
       |> Map.put("sample_count", 4)
 
     assert {:ok, stale_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_observations)
 
     assert stale_verification["status"] == "fail"
 
@@ -203,17 +195,12 @@ defmodule OrbitalDynamics.Validation.ContactWindowFixtureTest do
              stale_sample_count_report["errors"],
              &(&1["path"] == "$.sample_count")
            )
-
-    assert OrbitalDynamics.validation_artifact_observations(
-             "refreshed_window.v1",
-             report
-           ) == Validation.artifact_observations("refreshed_window.v1", report)
   end
 
   test "verifies curated source window lineage reference fixtures" do
     fixture_id = "fixture.artifact.source_window_lineage.v1"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.source_window_lineage.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -221,7 +208,7 @@ defmodule OrbitalDynamics.Validation.ContactWindowFixtureTest do
     report = source_window_lineage_fixture()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                source_window_lineage_fixture_observations()
              )
@@ -234,7 +221,7 @@ defmodule OrbitalDynamics.Validation.ContactWindowFixtureTest do
       |> Map.put("source_window_type", "target_visibility")
 
     assert {:ok, stale_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_observations)
 
     assert stale_verification["status"] == "fail"
 
@@ -257,10 +244,5 @@ defmodule OrbitalDynamics.Validation.ContactWindowFixtureTest do
              stale_source_window_type_report["errors"],
              &(&1["path"] == "$.source_window_type")
            )
-
-    assert OrbitalDynamics.validation_artifact_observations(
-             "source_window_lineage.v1",
-             report
-           ) == Validation.artifact_observations("source_window_lineage.v1", report)
   end
 end

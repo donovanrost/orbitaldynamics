@@ -1,13 +1,14 @@
 defmodule OrbitalDynamics.Schema.CommunicationsContractsTest do
   use ExUnit.Case, async: true
 
+  alias Orbital.Evidence
+
   alias OrbitalDynamics.CampaignPlanner
   alias OrbitalDynamics.Communications.ContactContention
   alias OrbitalDynamics.Communications.LinkCapacity
   alias Orbital.Foundation.Epoch
   alias Orbital.Studies.ResultSet
   alias OrbitalDynamics.Schema
-  alias OrbitalDynamics.Validation
 
   test "validates generated V1 campaign artifacts and proposed contact contracts" do
     artifact = campaign_artifact()
@@ -752,7 +753,7 @@ defmodule OrbitalDynamics.Schema.CommunicationsContractsTest do
              "required_operator_action_counts" => %{
                "review_contact_contention" => 1
              }
-           } = Validation.artifact_observations("contact_contention_report.v1", report)
+           } = Evidence.artifact_observations("contact_contention_report.v1", report)
   end
 
   test "validates checked-in contact intent summary fixture" do

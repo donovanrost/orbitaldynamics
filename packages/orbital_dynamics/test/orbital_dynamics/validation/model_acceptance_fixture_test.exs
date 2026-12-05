@@ -1,7 +1,9 @@
 defmodule OrbitalDynamics.Validation.ModelAcceptanceFixtureTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{Schema, Validation}
+  alias Orbital.Evidence
+
+  alias OrbitalDynamics.Schema
 
   import OrbitalDynamics.Validation.ModelAcceptanceFixtures,
     only: [
@@ -14,7 +16,7 @@ defmodule OrbitalDynamics.Validation.ModelAcceptanceFixtureTest do
   test "verifies curated model acceptance report reference fixtures" do
     fixture_id = "fixture.artifact.model_acceptance_report.operational_import"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.model_acceptance_report.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -22,7 +24,7 @@ defmodule OrbitalDynamics.Validation.ModelAcceptanceFixtureTest do
     report = model_acceptance_report_fixture()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                model_acceptance_report_fixture_observations()
              )
@@ -31,11 +33,6 @@ defmodule OrbitalDynamics.Validation.ModelAcceptanceFixtureTest do
     assert Enum.all?(verification["checks"], &(&1["status"] == "pass"))
 
     assert verification["status_counts"] == %{"pass" => 16}
-
-    assert OrbitalDynamics.validation_artifact_observations(
-             "model_acceptance_report.v1",
-             report
-           ) == Validation.artifact_observations("model_acceptance_report.v1", report)
 
     assert {:ok, _schema_report} =
              Schema.validate_artifact(report,
@@ -76,7 +73,7 @@ defmodule OrbitalDynamics.Validation.ModelAcceptanceFixtureTest do
       put_in(observations, ["model_ids_by_status", "blocked"], ["missing.model"])
 
     assert {:ok, stale_observed_model_ids_by_status_report} =
-             Validation.verify_reference_fixture(fixture_id, stale_observed_model_ids_by_status)
+             Evidence.verify_reference_fixture(fixture_id, stale_observed_model_ids_by_status)
 
     assert stale_observed_model_ids_by_status_report["status"] == "fail"
 
@@ -178,7 +175,7 @@ defmodule OrbitalDynamics.Validation.ModelAcceptanceFixtureTest do
   test "verifies curated validation safety-case summary reference fixtures" do
     fixture_id = "fixture.artifact.validation_safety_case_summary.v1"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.validation_safety_case_summary.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -186,18 +183,13 @@ defmodule OrbitalDynamics.Validation.ModelAcceptanceFixtureTest do
     report = validation_safety_case_summary_fixture()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                validation_safety_case_summary_fixture_observations()
              )
 
     assert verification["status"] == "pass"
     assert Enum.all?(verification["checks"], &(&1["status"] == "pass"))
-
-    assert OrbitalDynamics.validation_artifact_observations(
-             "validation_safety_case_summary.v1",
-             report
-           ) == Validation.artifact_observations("validation_safety_case_summary.v1", report)
 
     assert {:ok, %{"schema_contract" => "validation_safety_case_summary.v1"}} =
              Schema.validate_artifact(report,
@@ -264,7 +256,7 @@ defmodule OrbitalDynamics.Validation.ModelAcceptanceFixtureTest do
       put_in(observations, ["model_acceptance_evidence_status_counts", "accepted"], 0)
 
     assert {:ok, stale_model_acceptance_evidence_status_counts_report} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                stale_model_acceptance_evidence_status_counts
              )
@@ -285,7 +277,7 @@ defmodule OrbitalDynamics.Validation.ModelAcceptanceFixtureTest do
       )
 
     assert {:ok, stale_model_acceptance_validation_level_ids_report} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                stale_model_acceptance_validation_level_ids
              )
@@ -364,7 +356,7 @@ defmodule OrbitalDynamics.Validation.ModelAcceptanceFixtureTest do
       ])
 
     assert {:ok, stale_observed_refs_by_contract_report} =
-             Validation.verify_reference_fixture(fixture_id, stale_observed_refs_by_contract)
+             Evidence.verify_reference_fixture(fixture_id, stale_observed_refs_by_contract)
 
     assert stale_observed_refs_by_contract_report["status"] == "fail"
 

@@ -1,12 +1,13 @@
 defmodule OrbitalDynamics.Validation.ContactContentionFixtures do
   @moduledoc false
 
+  alias Orbital.Evidence
+
   alias OrbitalDynamics.Communications.ContactContention
-  alias OrbitalDynamics.Validation
 
   def contact_filter_report_fixture_observations do
     "contact_filter_report.v1"
-    |> Validation.artifact_observations(contact_filter_report_fixture())
+    |> Evidence.artifact_observations(contact_filter_report_fixture())
   end
 
   def contact_filter_report_fixture do
@@ -15,7 +16,7 @@ defmodule OrbitalDynamics.Validation.ContactContentionFixtures do
 
   def contact_contention_report_fixture_observations do
     "contact_contention_report.v1"
-    |> Validation.artifact_observations(contact_contention_report_fixture())
+    |> Evidence.artifact_observations(contact_contention_report_fixture())
   end
 
   def contact_contention_report_fixture do
@@ -24,7 +25,7 @@ defmodule OrbitalDynamics.Validation.ContactContentionFixtures do
 
   def contact_contention_cross_station_fixture_observations do
     "contact_contention_report.v1"
-    |> Validation.artifact_observations(contact_contention_cross_station_fixture())
+    |> Evidence.artifact_observations(contact_contention_cross_station_fixture())
   end
 
   def contact_contention_cross_station_fixture do
@@ -65,7 +66,7 @@ defmodule OrbitalDynamics.Validation.ContactContentionFixtures do
 
   def contact_contention_resolution_report_fixture_observations do
     "contact_contention_resolution_report.v1"
-    |> Validation.artifact_observations(contact_contention_resolution_report_fixture())
+    |> Evidence.artifact_observations(contact_contention_resolution_report_fixture())
   end
 
   def contact_contention_resolution_report_fixture do
@@ -74,7 +75,7 @@ defmodule OrbitalDynamics.Validation.ContactContentionFixtures do
 
   def contact_contention_resolution_summary_fixture_observations do
     "contact_contention_resolution_summary.v1"
-    |> Validation.artifact_observations(contact_contention_resolution_summary_fixture())
+    |> Evidence.artifact_observations(contact_contention_resolution_summary_fixture())
   end
 
   def contact_contention_resolution_summary_fixture do

@@ -3,9 +3,12 @@ defmodule OrbitalDynamics.Validation.LocalSearchOptimizationCertificateFixtureTe
 
   alias Orbital.Optimization.LocalSearchCertificate
   alias Orbital.Artifact.JsonSafety
-  alias OrbitalDynamics.{Schema, Validation}
+  alias OrbitalDynamics.Schema
 
-  alias OrbitalDynamics.Validation.ArtifactObservations.LocalSearchOptimizationCertificate,
+  alias Orbital.Evidence
+  alias OrbitalDynamics.Validation.RuntimeObservations
+
+  alias OrbitalDynamics.Validation.RuntimeObservations.LocalSearchOptimizationCertificate,
     as: CertificateObservations
 
   import OrbitalDynamics.Validation.Level5ContractFixtures,
@@ -18,12 +21,12 @@ defmodule OrbitalDynamics.Validation.LocalSearchOptimizationCertificateFixtureTe
   @contract "local_search_optimization_certificate.v1"
 
   test "canonical bounded certificate fixture is stable, unique, and executable" do
-    assert {:ok, fixture} = Validation.reference_fixture(@fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(@fixture_id)
     assert fixture["id"] == @fixture_id
     assert fixture["model_id"] == "artifact.#{@contract}"
 
     assert [@fixture_id] ==
-             Validation.reference_fixtures()
+             Evidence.reference_fixtures()
              |> Map.keys()
              |> Enum.filter(&(&1 == @fixture_id))
 
@@ -48,10 +51,10 @@ defmodule OrbitalDynamics.Validation.LocalSearchOptimizationCertificateFixtureTe
     observations = local_search_optimization_certificate_fixture_observations()
 
     assert {:ok, %{"status" => "pass", "fixture_id" => @fixture_id}} =
-             Validation.verify_reference_fixture(@fixture_id, observations)
+             Evidence.verify_reference_fixture(@fixture_id, observations)
 
     assert {:ok, %{"status" => "fail"}} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                @fixture_id,
                Map.put(observations, "id", "local_search_optimization_certificate:stale")
              )
@@ -87,11 +90,9 @@ defmodule OrbitalDynamics.Validation.LocalSearchOptimizationCertificateFixtureTe
 
     Enum.each(cases, fn {label, artifact, expected_path_prefix} ->
       direct = CertificateObservations.build(artifact)
-      validation_facade = Validation.artifact_observations(@contract, artifact)
-      public_facade = OrbitalDynamics.validation_artifact_observations(@contract, artifact)
+      facade = RuntimeObservations.build(@contract, artifact)
 
-      assert direct == validation_facade, label
-      assert validation_facade == public_facade, label
+      assert direct == facade, label
       assert direct["status"] == "error", label
       assert direct["reason"] == "artifact_observation_input_invalid", label
       assert direct["contract"] == @contract, label
@@ -119,8 +120,8 @@ defmodule OrbitalDynamics.Validation.LocalSearchOptimizationCertificateFixtureTe
       |> Map.put("selected_score", :infinity)
       |> Map.put("claim", %URI{scheme: "https"})
 
-    first = Validation.artifact_observations(@contract, corrupted)
-    second = Validation.artifact_observations(@contract, corrupted)
+    first = RuntimeObservations.build(@contract, corrupted)
+    second = RuntimeObservations.build(@contract, corrupted)
 
     assert first == second
     assert first["status"] == "error"

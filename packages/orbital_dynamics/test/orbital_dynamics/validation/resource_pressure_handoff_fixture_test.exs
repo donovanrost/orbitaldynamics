@@ -1,7 +1,9 @@
 defmodule OrbitalDynamics.Validation.ResourcePressureHandoffFixtureTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{Schema, Validation}
+  alias Orbital.Evidence
+
+  alias OrbitalDynamics.Schema
 
   import OrbitalDynamics.Validation.ResourcePressureHandoffFixtures,
     only: [
@@ -48,20 +50,17 @@ defmodule OrbitalDynamics.Validation.ResourcePressureHandoffFixtureTest do
     ]
 
     for {fixture_id, contract, artifact, observations} <- fixtures do
-      assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+      assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
       assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
       assert {:ok, verification} =
-               Validation.verify_reference_fixture(fixture_id, observations)
+               Evidence.verify_reference_fixture(fixture_id, observations)
 
       assert verification["status"] == "pass"
       assert Enum.all?(verification["checks"], &(&1["status"] == "pass"))
 
       assert {:ok, _schema_report} =
                Schema.validate_artifact(artifact, schema_contract: contract)
-
-      assert OrbitalDynamics.validation_artifact_observations(contract, artifact) ==
-               Validation.artifact_observations(contract, artifact)
     end
 
     quality_gate_observations = quality_gate_resource_pressure_fixture_observations()
@@ -96,7 +95,7 @@ defmodule OrbitalDynamics.Validation.ResourcePressureHandoffFixtureTest do
       |> Map.put("resource_availability_gate_count", 0)
 
     assert {:ok, stale_quality_gate_verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                "fixture.artifact.quality_gate_report.resource_pressure_v1",
                stale_quality_gate_observations
              )
@@ -113,7 +112,7 @@ defmodule OrbitalDynamics.Validation.ResourcePressureHandoffFixtureTest do
       |> Map.put("resource_availability_pressure_count", 0)
 
     assert {:ok, stale_readiness_verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                "fixture.artifact.operational_readiness_report.resource_pressure_v1",
                stale_readiness_observations
              )
@@ -131,7 +130,7 @@ defmodule OrbitalDynamics.Validation.ResourcePressureHandoffFixtureTest do
       |> Map.put("resource_availability_review_row_count", 1)
 
     assert {:ok, stale_review_verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                "fixture.artifact.operator_review_package.resource_pressure_v1",
                stale_review_observations
              )
@@ -149,7 +148,7 @@ defmodule OrbitalDynamics.Validation.ResourcePressureHandoffFixtureTest do
       |> put_in(["row_derived_resource_availability_reason_counts", "antenna_unavailable"], 1)
 
     assert {:ok, stale_import_verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                "fixture.artifact.cadence_import_manifest.resource_pressure_v1",
                stale_import_observations
              )

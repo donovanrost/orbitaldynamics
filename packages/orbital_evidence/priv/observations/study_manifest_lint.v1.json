@@ -1,0 +1,86 @@
+{
+  "contract": "study_manifest_lint.v1",
+  "observations": {
+    "error_count": "error_count",
+    "first_output": {
+      "first": ["$outputs"]
+    },
+    "last_output": {
+      "last": ["$outputs"]
+    },
+    "lint_task": "lint_task",
+    "manifest_path": "manifest.path",
+    "manifest_schema_contract": "manifest_schema_contract",
+    "output_count": {
+      "length": ["$outputs"]
+    },
+    "scenario_count": "scenario_count",
+    "schema_contract": "schema_contract",
+    "schema_version": "schema_version",
+    "semantic_validator": "semantic_validator",
+    "status": "status",
+    "study_id": "study_id",
+    "supported_lint_error_code_count": {
+      "count": [
+        {
+          "or": [
+            "$.supported",
+            {
+              "lit": {}
+            }
+          ]
+        },
+        "lint_error_codes"
+      ]
+    },
+    "supported_output_count": {
+      "count": [
+        {
+          "or": [
+            "$.supported",
+            {
+              "lit": {}
+            }
+          ]
+        },
+        "outputs"
+      ]
+    },
+    "supported_propagator_count": {
+      "count": [
+        {
+          "or": [
+            "$.supported",
+            {
+              "lit": {}
+            }
+          ]
+        },
+        "propagators"
+      ]
+    },
+    "supported_search_objective_count": {
+      "count": [
+        {
+          "or": [
+            "$.supported",
+            {
+              "lit": {}
+            }
+          ]
+        },
+        "search_objectives"
+      ]
+    },
+    "validation_mode": "validation_mode",
+    "warning_count": "warning_count"
+  },
+  "vars": [
+    {
+      "expr": {
+        "list_values": ["$.","outputs"]
+      },
+      "name": "outputs"
+    }
+  ]
+}

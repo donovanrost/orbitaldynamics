@@ -1,9 +1,9 @@
 defmodule OrbitalDynamics.Validation.CandidateStrategyFixtures do
-  alias OrbitalDynamics.Validation
+  alias Orbital.Evidence
 
   def proposed_contact_fixture_observations do
     "proposed_contact.v1"
-    |> Validation.artifact_observations(proposed_contact_fixture())
+    |> Evidence.artifact_observations(proposed_contact_fixture())
   end
 
   def proposed_contact_fixture do
@@ -12,7 +12,7 @@ defmodule OrbitalDynamics.Validation.CandidateStrategyFixtures do
 
   def branch_comparison_report_fixture_observations do
     "branch_comparison_report.v1"
-    |> Validation.artifact_observations(branch_comparison_report_fixture())
+    |> Evidence.artifact_observations(branch_comparison_report_fixture())
   end
 
   def branch_comparison_report_fixture do
@@ -21,7 +21,7 @@ defmodule OrbitalDynamics.Validation.CandidateStrategyFixtures do
 
   def optimizer_contract_fixture_observations do
     "optimizer_contract.v1"
-    |> Validation.artifact_observations(optimizer_contract_fixture())
+    |> Evidence.artifact_observations(optimizer_contract_fixture())
   end
 
   def optimizer_contract_fixture do
@@ -30,7 +30,7 @@ defmodule OrbitalDynamics.Validation.CandidateStrategyFixtures do
 
   def invalidated_candidate_fixture_observations do
     "invalidated_candidate.v1"
-    |> Validation.artifact_observations(invalidated_candidate_fixture())
+    |> Evidence.artifact_observations(invalidated_candidate_fixture())
   end
 
   def invalidated_candidate_fixture do
@@ -39,7 +39,7 @@ defmodule OrbitalDynamics.Validation.CandidateStrategyFixtures do
 
   def strategy_branch_fixture_observations do
     "strategy_branch.v1"
-    |> Validation.artifact_observations(strategy_branch_fixture())
+    |> Evidence.artifact_observations(strategy_branch_fixture())
   end
 
   def strategy_branch_fixture do
@@ -48,7 +48,7 @@ defmodule OrbitalDynamics.Validation.CandidateStrategyFixtures do
 
   def strategy_recommendation_fixture_observations do
     "strategy_recommendation.v1"
-    |> Validation.artifact_observations(strategy_recommendation_fixture())
+    |> Evidence.artifact_observations(strategy_recommendation_fixture())
   end
 
   def strategy_recommendation_fixture do

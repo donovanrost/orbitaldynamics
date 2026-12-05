@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Validation.CandidateRefreshContactReplayFixtures do
+  alias Orbital.Evidence
   alias OrbitalDynamics.CandidateRefresh
   alias Orbital.Studies.ResultSet
-  alias OrbitalDynamics.Validation
 
   import OrbitalDynamics.Validation.ContactContentionFixtures,
     only: [contact_contention_cross_station_fixture: 0]
@@ -19,7 +19,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshContactReplayFixtures do
 
   def candidate_refresh_contact_contention_challenge_fixture_observations do
     "candidate_refresh.v1"
-    |> Validation.artifact_observations(candidate_refresh_contact_contention_challenge_fixture())
+    |> Evidence.artifact_observations(candidate_refresh_contact_contention_challenge_fixture())
   end
 
   def candidate_refresh_contact_contention_challenge_fixture do
@@ -64,7 +64,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshContactReplayFixtures do
 
   def candidate_refresh_contact_intent_direction_fixture_observations do
     "candidate_refresh.v1"
-    |> Validation.artifact_observations(candidate_refresh_contact_intent_direction_fixture())
+    |> Evidence.artifact_observations(candidate_refresh_contact_intent_direction_fixture())
   end
 
   def candidate_refresh_contact_intent_direction_fixture do

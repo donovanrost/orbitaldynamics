@@ -1,0 +1,31 @@
+{
+  "contract": "realized_activity.v1",
+  "observations": {
+    "actual_data_volume_mb": "actual_data_volume_mb",
+    "adapter": "adapter",
+    "adapter_version": "adapter_version",
+    "completed_fraction": "completed_fraction",
+    "contact_result": "contact_result",
+    "contact_success": "contact_success",
+    "data_volume_shortfall_mb": {
+      "numeric_delta": ["$.planned_data_volume_mb","$.actual_data_volume_mb"]
+    },
+    "direction": "direction",
+    "execution_uncertainty_status": "execution_uncertainty_status",
+    "ground_station_id": "ground_station_id",
+    "id": "id",
+    "planned_activity_id": "planned_activity_id",
+    "planned_data_volume_mb": "planned_data_volume_mb",
+    "product_count": {
+      "count": ["$.","product_ids"]
+    },
+    "provenance_trust_boundary": "provenance.trust_boundary",
+    "resource_trust_boundary_status": "resource_trust_boundary_status",
+    "schema_contract": "schema_contract",
+    "source_window_id": "source_window_id",
+    "status": "status",
+    "timeline_id": "timeline_id",
+    "trust_boundary": "trust_boundary",
+    "type": "type"
+  }
+}

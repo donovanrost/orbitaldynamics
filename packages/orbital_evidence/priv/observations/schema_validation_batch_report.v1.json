@@ -1,0 +1,43 @@
+{
+  "contract": "schema_validation_batch_report.v1",
+  "observations": {
+    "artifact_count": "artifact_count",
+    "error_count": "error_count",
+    "fail_report_count": {
+      "schema_validation_batch_report_status_count": ["$reports","fail"]
+    },
+    "file_count": "file_count",
+    "input_dir": "input_dir",
+    "model": "model",
+    "model_limit_count": {
+      "count": ["$.","model_limits"]
+    },
+    "pass_report_count": {
+      "schema_validation_batch_report_status_count": ["$reports","pass"]
+    },
+    "remediation_count": "remediation_count",
+    "report_count": {
+      "length": ["$reports"]
+    },
+    "schema_contract": "schema_contract",
+    "skipped_artifact_count": {
+      "count": ["$.","skipped_artifacts"]
+    },
+    "skipped_count": "skipped_count",
+    "status": "status",
+    "status_counts": "status_counts",
+    "validation_mode": "validation_mode",
+    "warning_count": "warning_count"
+  },
+  "vars": [
+    {
+      "expr": {
+        "or": [
+          "$.reports",
+          []
+        ]
+      },
+      "name": "reports"
+    }
+  ]
+}

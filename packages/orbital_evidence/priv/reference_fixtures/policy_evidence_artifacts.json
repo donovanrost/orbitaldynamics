@@ -1,0 +1,149 @@
+{
+  "fixture.artifact.backend_acceptance_policy.v1": {
+    "evidence": [
+      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
+      "schema-linted by mix orbital_dynamics.schema.lint"
+    ],
+    "expected": {
+      "benchmark_case_count": 2,
+      "external_service_requires_provider_policy": true,
+      "implementation_count": 6,
+      "known_limit_count": 4,
+      "numeric_tolerance_policy": "validation_tolerance_policy.v1",
+      "reference_backend_count": 2,
+      "reference_backend_tier": "reference_default",
+      "schema_contract": "backend_acceptance_policy.v1",
+      "tier_count": 3,
+      "two_body_nx_tier": "experimental_accelerator",
+      "two_body_tier": "reference_default"
+    },
+    "fixture_type": "curated_internal_artifact_regression",
+    "id": "fixture.artifact.backend_acceptance_policy.v1",
+    "inputs": {
+      "artifact_path": "study_results/backend_acceptance_policy_v1.json",
+      "contract": "backend_acceptance_policy.v1"
+    },
+    "known_limits": [
+      "internal checked-in artifact regression, not external backend validation",
+      "checks backend tier counts, implementation routing, reference backend mapping, and tolerance-policy link only"
+    ],
+    "model_id": "artifact.backend_acceptance_policy.v1",
+    "reference_case": "checked-in backend acceptance policy artifact",
+    "tolerances": {
+      "benchmark_case_count": 0,
+      "implementation_count": 0,
+      "known_limit_count": 0,
+      "reference_backend_count": 0,
+      "tier_count": 0
+    },
+    "validation_level": "artifact_contract"
+  },
+  "fixture.artifact.validation_check.v1": {
+    "evidence": [
+      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
+      "schema-linted by mix orbital_dynamics.schema.lint"
+    ],
+    "expected": {
+      "error": 0,
+      "expected": 1,
+      "field": "activity_count",
+      "observed": 1,
+      "schema_contract": "validation_check.v1",
+      "status": "pass",
+      "tolerance": 0
+    },
+    "fixture_type": "curated_internal_artifact_regression",
+    "id": "fixture.artifact.validation_check.v1",
+    "inputs": {
+      "artifact_path": "study_results/validation_check_v1.json",
+      "contract": "validation_check.v1"
+    },
+    "known_limits": [
+      "internal checked-in artifact regression, not external validation evidence",
+      "checks validation check scalar equality fields only"
+    ],
+    "model_id": "artifact.validation_check.v1",
+    "reference_case": "checked-in validation check artifact",
+    "tolerances": {
+      "error": 0,
+      "expected": 0,
+      "observed": 0,
+      "tolerance": 0
+    },
+    "validation_level": "artifact_contract"
+  },
+  "fixture.artifact.validation_record.v1": {
+    "evidence": [
+      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
+      "schema-linted by mix orbital_dynamics.schema.lint"
+    ],
+    "expected": {
+      "energy_relative_tolerance": 1.0e-9,
+      "evidence_count": 3,
+      "id": "propagator.two_body",
+      "implementation": "two_body",
+      "known_limit_count": 3,
+      "model": "point_mass_two_body",
+      "position_tolerance_km": 1.0e-6,
+      "schema_contract": "validation_record.v1",
+      "tolerance_count": 3,
+      "validation_level": "educational",
+      "velocity_tolerance_km_s": 1.0e-9
+    },
+    "fixture_type": "curated_internal_artifact_regression",
+    "id": "fixture.artifact.validation_record.v1",
+    "inputs": {
+      "artifact_path": "study_results/validation_record_v1.json",
+      "contract": "validation_record.v1"
+    },
+    "known_limits": [
+      "internal checked-in artifact regression, not external model validation",
+      "checks validation record identity, implementation, validation level, evidence/limit counts, and tolerance values only"
+    ],
+    "model_id": "artifact.validation_record.v1",
+    "reference_case": "checked-in validation record artifact",
+    "tolerances": {
+      "energy_relative_tolerance": 0.0,
+      "evidence_count": 0,
+      "known_limit_count": 0,
+      "position_tolerance_km": 0.0,
+      "tolerance_count": 0,
+      "velocity_tolerance_km_s": 0.0
+    },
+    "validation_level": "artifact_contract"
+  },
+  "fixture.artifact.validation_tolerance_policy.v1": {
+    "evidence": [
+      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
+      "schema-linted by mix orbital_dynamics.schema.lint"
+    ],
+    "expected": {
+      "artifact_regression_limit": "not an external physics or operations truth model",
+      "artifact_regression_scope": "schema and public-surface stability checks for checked-in artifacts",
+      "comparison_model_count": 3,
+      "current_event_timing_policy": "sampled_state_linear_boundary",
+      "event_timing_key_count": 4,
+      "schema_contract": "validation_tolerance_policy.v1",
+      "validated_level_description": "external reference-tool or operational evidence within the record's exact covered regime and declared tolerances",
+      "validation_level_count": 5
+    },
+    "fixture_type": "curated_internal_artifact_regression",
+    "id": "fixture.artifact.validation_tolerance_policy.v1",
+    "inputs": {
+      "artifact_path": "study_results/validation_tolerance_policy_v1.json",
+      "contract": "validation_tolerance_policy.v1"
+    },
+    "known_limits": [
+      "internal checked-in artifact regression, not external validation policy certification",
+      "checks tolerance policy level counts, comparison model vocabulary, event-timing policy, and artifact-regression boundary only"
+    ],
+    "model_id": "artifact.validation_tolerance_policy.v1",
+    "reference_case": "checked-in validation tolerance policy artifact",
+    "tolerances": {
+      "comparison_model_count": 0,
+      "event_timing_key_count": 0,
+      "validation_level_count": 0
+    },
+    "validation_level": "artifact_contract"
+  }
+}

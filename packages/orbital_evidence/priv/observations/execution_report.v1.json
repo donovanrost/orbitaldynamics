@@ -1,0 +1,89 @@
+{
+  "contract": "execution_report.v1",
+  "observations": {
+    "adaptive_chunking_policy": "execution_plan.adaptive_chunking.policy",
+    "adaptive_chunking_reason": "execution_plan.adaptive_chunking.reason",
+    "backend": "backend",
+    "backend_acceptance_tier": "assumptions.backend_selection_policy.backend_acceptance_evidence.tier",
+    "completed_scenario_count": "completed_scenario_count",
+    "effective_task_concurrency": "effective_task_concurrency",
+    "event_result_count": "event_result_count",
+    "execution_mode": "execution_mode",
+    "execution_plan_batch_propagation": "execution_plan.batch_propagation",
+    "execution_plan_distribution_mode": "execution_plan.distribution_mode",
+    "execution_plan_supervisor_count": "execution_plan.supervisor_count",
+    "execution_plan_task_batch_count": "execution_plan.task_batch_count",
+    "execution_plan_wave_count": "execution_plan.wave_count",
+    "failed_scenario_count": "failed_scenario_count",
+    "failed_scenario_row_count": {
+      "length": ["$failed_scenarios"]
+    },
+    "failure_isolation": "assumptions.failure_isolation",
+    "first_failed_scenario_id": {
+      "first_map_value": ["$failed_scenarios","scenario_id"]
+    },
+    "first_failed_scenario_resumability": {
+      "first_map_value": ["$failed_scenarios","resumability"]
+    },
+    "first_failed_scenario_retry_recommendation": {
+      "first_map_value": ["$failed_scenarios","retry_recommendation"]
+    },
+    "first_failed_scenario_stage": {
+      "first_map_value": ["$failed_scenarios","stage"]
+    },
+    "model_limit_count": {
+      "count": ["$.","model_limits"]
+    },
+    "node_distribution_counts": "$node_distribution",
+    "node_distribution_total": {
+      "sum": [
+        {
+          "only_numbers": [
+            {
+              "values": ["$node_distribution"]
+            }
+          ]
+        }
+      ]
+    },
+    "reference_backend": "assumptions.backend_selection_policy.reference_backend",
+    "requires_benchmark_artifact": "assumptions.backend_selection_policy.requires_benchmark_artifact",
+    "requires_reference_match": "assumptions.backend_selection_policy.requires_reference_match",
+    "run_id": "run_id",
+    "scenario_count": "scenario_count",
+    "schema_contract": "schema_contract",
+    "status": "status",
+    "study_id": "study_id",
+    "task_chunk_size": "task_chunk_size",
+    "task_supervisor_node_count": {
+      "length": ["$supervisor_nodes"]
+    },
+    "timeout": "timeout"
+  },
+  "vars": [
+    {
+      "expr": {
+        "map_rows": ["$.","failed_scenarios"]
+      },
+      "name": "failed_scenarios"
+    },
+    {
+      "expr": {
+        "list_values": ["$.","task_supervisor_nodes"]
+      },
+      "name": "supervisor_nodes"
+    },
+    {
+      "expr": {
+        "get_default": [
+          "$.",
+          "node_distribution",
+          {
+            "lit": {}
+          }
+        ]
+      },
+      "name": "node_distribution"
+    }
+  ]
+}

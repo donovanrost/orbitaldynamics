@@ -1,7 +1,9 @@
 defmodule OrbitalDynamics.Validation.CandidateRefreshPlanningFeedbackReplayFixtureTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{Schema, Validation}
+  alias Orbital.Evidence
+
+  alias OrbitalDynamics.Schema
 
   import OrbitalDynamics.Validation.CandidateRefreshPlanningFeedbackReplayFixtures,
     only: [
@@ -14,7 +16,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshPlanningFeedbackReplayFixtu
   test "verifies candidate refresh objective gap replay fixtures" do
     fixture_id = "fixture.artifact.candidate_refresh.objective_gap_replay"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.candidate_refresh.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -23,7 +25,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshPlanningFeedbackReplayFixtu
     observations = candidate_refresh_objective_gap_fixture_observations()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(fixture_id, observations)
+             Evidence.verify_reference_fixture(fixture_id, observations)
 
     assert verification["status"] == "pass"
     assert Enum.all?(verification["checks"], &(&1["status"] == "pass"))
@@ -74,7 +76,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshPlanningFeedbackReplayFixtu
       |> Map.put("source_score_term_branch_local_score_term_pressure", false)
 
     assert {:ok, stale_score_term_pressure_verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                stale_score_term_pressure_observations
              )
@@ -92,7 +94,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshPlanningFeedbackReplayFixtu
       |> Map.put("source_objective_gap_branch_local_objective_gap_pressure", false)
 
     assert {:ok, stale_objective_gap_pressure_verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                stale_objective_gap_pressure_observations
              )
@@ -112,7 +114,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshPlanningFeedbackReplayFixtu
   test "verifies candidate refresh constraint replay fixtures" do
     fixture_id = "fixture.artifact.candidate_refresh.constraint_replay"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.candidate_refresh.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -121,7 +123,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshPlanningFeedbackReplayFixtu
     observations = candidate_refresh_constraint_fixture_observations()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(fixture_id, observations)
+             Evidence.verify_reference_fixture(fixture_id, observations)
 
     assert verification["status"] == "pass"
     assert Enum.all?(verification["checks"], &(&1["status"] == "pass"))
@@ -164,7 +166,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshPlanningFeedbackReplayFixtu
       |> Map.put("source_constraint_branch_local_constraint_pressure", false)
 
     assert {:ok, stale_constraint_pressure_verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                stale_constraint_pressure_observations
              )

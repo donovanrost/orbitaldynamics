@@ -1,11 +1,11 @@
 defmodule OrbitalDynamics.Validation.ResourceSummaryFixtures do
   @moduledoc false
 
-  alias OrbitalDynamics.Validation
+  alias Orbital.Evidence
 
   def resource_summary_fixture_observations do
     "resource_summary.v1"
-    |> Validation.artifact_observations(resource_summary_fixture())
+    |> Evidence.artifact_observations(resource_summary_fixture())
   end
 
   def resource_summary_fixture do
@@ -14,7 +14,7 @@ defmodule OrbitalDynamics.Validation.ResourceSummaryFixtures do
 
   def resource_filter_report_fixture_observations do
     "resource_filter_report.v1"
-    |> Validation.artifact_observations(resource_filter_report_fixture())
+    |> Evidence.artifact_observations(resource_filter_report_fixture())
   end
 
   def resource_filter_report_fixture do
@@ -23,7 +23,7 @@ defmodule OrbitalDynamics.Validation.ResourceSummaryFixtures do
 
   def resource_filter_summary_fixture_observations do
     "resource_filter_summary.v1"
-    |> Validation.artifact_observations(resource_filter_summary_fixture())
+    |> Evidence.artifact_observations(resource_filter_summary_fixture())
   end
 
   def resource_filter_summary_fixture do

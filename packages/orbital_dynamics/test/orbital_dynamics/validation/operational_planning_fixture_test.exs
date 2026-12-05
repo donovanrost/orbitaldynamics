@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.Validation.OperationalPlanningFixtureTest do
   use ExUnit.Case, async: true
 
+  alias Orbital.Evidence
+
   import OrbitalDynamics.Validation.OperationalPlanningFixtures,
     only: [
       command_window_report_fixture_observations: 0,
@@ -12,12 +14,12 @@ defmodule OrbitalDynamics.Validation.OperationalPlanningFixtureTest do
       generated_operational_timeline_report_fixture: 0
     ]
 
-  alias OrbitalDynamics.{Schema, Validation}
+  alias OrbitalDynamics.Schema
 
   test "verifies curated command window report reference fixtures" do
     fixture_id = "fixture.artifact.command_window_report.v1"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.command_window_report.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -25,7 +27,7 @@ defmodule OrbitalDynamics.Validation.OperationalPlanningFixtureTest do
     report = command_window_report_fixture()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                command_window_report_fixture_observations()
              )
@@ -38,7 +40,7 @@ defmodule OrbitalDynamics.Validation.OperationalPlanningFixtureTest do
       |> Map.put("review_required_count", 1)
 
     assert {:ok, stale_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_observations)
 
     assert stale_verification["status"] == "fail"
 
@@ -52,7 +54,7 @@ defmodule OrbitalDynamics.Validation.OperationalPlanningFixtureTest do
       |> put_in(["row_derived_required_operator_action_counts", "monitor_activity"], 1)
 
     assert {:ok, stale_row_derived_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_row_derived_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_row_derived_observations)
 
     assert stale_row_derived_verification["status"] == "fail"
 
@@ -61,11 +63,6 @@ defmodule OrbitalDynamics.Validation.OperationalPlanningFixtureTest do
              &(&1["field"] == "row_derived_required_operator_action_counts" and
                  &1["status"] == "fail")
            )
-
-    assert OrbitalDynamics.validation_artifact_observations(
-             "command_window_report.v1",
-             report
-           ) == Validation.artifact_observations("command_window_report.v1", report)
 
     assert {:ok, %{"schema_contract" => "command_window_report.v1"}} =
              Schema.validate_artifact(report,
@@ -124,7 +121,7 @@ defmodule OrbitalDynamics.Validation.OperationalPlanningFixtureTest do
   test "verifies curated constraint report reference fixtures" do
     fixture_id = "fixture.artifact.constraint_report.v1"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.constraint_report.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -132,7 +129,7 @@ defmodule OrbitalDynamics.Validation.OperationalPlanningFixtureTest do
     report = constraint_report_fixture()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                constraint_report_fixture_observations()
              )
@@ -145,7 +142,7 @@ defmodule OrbitalDynamics.Validation.OperationalPlanningFixtureTest do
       |> Map.put("status_counts", %{"fail" => 2, "pass" => 1})
 
     assert {:ok, stale_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_observations)
 
     assert stale_verification["status"] == "fail"
 
@@ -159,7 +156,7 @@ defmodule OrbitalDynamics.Validation.OperationalPlanningFixtureTest do
       |> put_in(["row_derived_status_counts", "warning"], 0)
 
     assert {:ok, stale_row_derived_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_row_derived_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_row_derived_observations)
 
     assert stale_row_derived_verification["status"] == "fail"
 
@@ -167,11 +164,6 @@ defmodule OrbitalDynamics.Validation.OperationalPlanningFixtureTest do
              stale_row_derived_verification["checks"],
              &(&1["field"] == "row_derived_status_counts" and &1["status"] == "fail")
            )
-
-    assert OrbitalDynamics.validation_artifact_observations(
-             "constraint_report.v1",
-             report
-           ) == Validation.artifact_observations("constraint_report.v1", report)
 
     assert {:ok, %{"schema_contract" => "constraint_report.v1"}} =
              Schema.validate_artifact(report,
@@ -230,7 +222,7 @@ defmodule OrbitalDynamics.Validation.OperationalPlanningFixtureTest do
   test "verifies curated operational timeline report reference fixtures" do
     fixture_id = "fixture.artifact.operational_timeline_report.v1"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.operational_timeline_report.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -240,7 +232,7 @@ defmodule OrbitalDynamics.Validation.OperationalPlanningFixtureTest do
     assert generated_operational_timeline_report_fixture() == report
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                operational_timeline_report_fixture_observations()
              )
@@ -253,7 +245,7 @@ defmodule OrbitalDynamics.Validation.OperationalPlanningFixtureTest do
       |> Map.put("timeline_integrity_review_count", 1)
 
     assert {:ok, stale_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_observations)
 
     assert stale_verification["status"] == "fail"
 
@@ -267,7 +259,7 @@ defmodule OrbitalDynamics.Validation.OperationalPlanningFixtureTest do
       |> put_in(["row_derived_required_operator_action_counts", "review_timeline_integrity"], 1)
 
     assert {:ok, stale_row_derived_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_row_derived_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_row_derived_observations)
 
     assert stale_row_derived_verification["status"] == "fail"
 
@@ -276,11 +268,6 @@ defmodule OrbitalDynamics.Validation.OperationalPlanningFixtureTest do
              &(&1["field"] == "row_derived_required_operator_action_counts" and
                  &1["status"] == "fail")
            )
-
-    assert OrbitalDynamics.validation_artifact_observations(
-             "operational_timeline_report.v1",
-             report
-           ) == Validation.artifact_observations("operational_timeline_report.v1", report)
 
     assert {:ok, %{"schema_contract" => "operational_timeline_report.v1"}} =
              Schema.validate_artifact(report,

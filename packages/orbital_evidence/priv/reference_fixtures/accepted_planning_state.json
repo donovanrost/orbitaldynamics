@@ -1,0 +1,139 @@
+{
+  "fixture.artifact.accepted_planning_state.oem": {
+    "evidence": [
+      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
+      "schema-linted by mix orbital_dynamics.schema.lint"
+    ],
+    "expected": {
+      "accepted_at": "2026-05-14T00:00:00Z",
+      "artifact_type": "accepted_planning_state",
+      "maneuver_execution_delta_count": 0,
+      "position_dimension": 3,
+      "provenance_input_format": "ccsds_oem_kvn",
+      "provenance_network_access": false,
+      "provenance_trust_boundary": "external_orbit_data_adapter",
+      "quality_level": "planning_accepted",
+      "scenario_id": "1998-067A",
+      "schema_version": 1,
+      "snapshot_id": "ops-oem-1",
+      "spacecraft_id": "1998-067A",
+      "spacecraft_state_count": 1,
+      "state_quality_level": "accepted",
+      "velocity_dimension": 3
+    },
+    "fixture_type": "curated_internal_artifact_regression",
+    "id": "fixture.artifact.accepted_planning_state.oem",
+    "inputs": {
+      "artifact_path": "study_results/accepted_planning_state_oem.json",
+      "contract": "accepted_planning_state.v1"
+    },
+    "known_limits": [
+      "internal checked-in artifact regression, not CCSDS orbit validation",
+      "checks OEM accepted state identity, provenance format, and vector dimensions only"
+    ],
+    "model_id": "artifact.accepted_planning_state.v1",
+    "reference_case": "checked-in CCSDS OEM accepted planning state artifact",
+    "tolerances": {
+      "maneuver_execution_delta_count": 0,
+      "position_dimension": 0,
+      "schema_version": 0,
+      "spacecraft_state_count": 0,
+      "velocity_dimension": 0
+    },
+    "validation_level": "artifact_contract"
+  },
+  "fixture.artifact.accepted_planning_state.opm": {
+    "evidence": [
+      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
+      "schema-linted by mix orbital_dynamics.schema.lint"
+    ],
+    "expected": {
+      "accepted_at": "2026-05-14T00:00:00Z",
+      "artifact_type": "accepted_planning_state",
+      "maneuver_execution_delta_count": 0,
+      "position_dimension": 3,
+      "provenance_input_format": "ccsds_opm_kvn",
+      "provenance_network_access": false,
+      "provenance_trust_boundary": "external_orbit_data_adapter",
+      "quality_level": "accepted",
+      "scenario_id": "1998-067A",
+      "schema_version": 1,
+      "snapshot_id": "ccsds_opm:1998-067A:120.0",
+      "spacecraft_id": "1998-067A",
+      "spacecraft_state_count": 1,
+      "state_quality_level": "accepted",
+      "velocity_dimension": 3
+    },
+    "fixture_type": "curated_internal_artifact_regression",
+    "id": "fixture.artifact.accepted_planning_state.opm",
+    "inputs": {
+      "artifact_path": "study_results/accepted_planning_state_opm.json",
+      "contract": "accepted_planning_state.v1"
+    },
+    "known_limits": [
+      "internal checked-in artifact regression, not CCSDS orbit validation",
+      "checks OPM accepted state identity, provenance format, and vector dimensions only"
+    ],
+    "model_id": "artifact.accepted_planning_state.v1",
+    "reference_case": "checked-in CCSDS OPM accepted planning state artifact",
+    "tolerances": {
+      "maneuver_execution_delta_count": 0,
+      "position_dimension": 0,
+      "schema_version": 0,
+      "spacecraft_state_count": 0,
+      "velocity_dimension": 0
+    },
+    "validation_level": "artifact_contract"
+  },
+  "fixture.artifact.accepted_planning_state.simple": {
+    "evidence": [
+      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
+      "schema-linted by mix orbital_dynamics.schema.lint"
+    ],
+    "expected": {
+      "accepted_at": "2026-05-14T00:00:00Z",
+      "artifact_type": "accepted_planning_state",
+      "maneuver_execution_delta_count": 1,
+      "maneuver_status": "completed",
+      "position_dimension": 3,
+      "position_sigma_dimension": 3,
+      "provenance_adapter": "simple_json_state_estimates.v1",
+      "provenance_network_access": false,
+      "provenance_state_estimate_count": 1,
+      "provenance_trust_boundary": "operator_supplied",
+      "quality_level": "planning_accepted",
+      "scenario_id": "leo_1",
+      "schema_version": 1,
+      "snapshot_id": "ops-state-simple-2026-05-14",
+      "source_system": "operator_json_drop",
+      "spacecraft_id": "sat_1",
+      "spacecraft_state_count": 1,
+      "state_quality_level": "accepted",
+      "velocity_dimension": 3,
+      "velocity_sigma_dimension": 3
+    },
+    "fixture_type": "curated_internal_artifact_regression",
+    "id": "fixture.artifact.accepted_planning_state.simple",
+    "inputs": {
+      "artifact_path": "study_results/accepted_planning_state_simple.json",
+      "contract": "accepted_planning_state.v1"
+    },
+    "known_limits": [
+      "internal checked-in artifact regression, not orbit-data truth validation",
+      "checks accepted state identity, provenance, vector dimensions, and quality metadata only"
+    ],
+    "model_id": "artifact.accepted_planning_state.v1",
+    "reference_case": "checked-in simple JSON accepted planning state artifact",
+    "tolerances": {
+      "maneuver_execution_delta_count": 0,
+      "position_dimension": 0,
+      "position_sigma_dimension": 0,
+      "provenance_state_estimate_count": 0,
+      "schema_version": 0,
+      "spacecraft_state_count": 0,
+      "velocity_dimension": 0,
+      "velocity_sigma_dimension": 0
+    },
+    "validation_level": "artifact_contract"
+  }
+}

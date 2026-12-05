@@ -1,0 +1,28 @@
+{
+  "contract": "refreshed_window.v1",
+  "observations": {
+    "confidence": "assumptions.confidence",
+    "duration_s": {
+      "numeric_delta": ["$.ends_at_s","$.starts_at_s"]
+    },
+    "ends_at_s": "ends_at_s",
+    "event_detector": "assumptions.event_detector",
+    "event_time_tolerance_s": "assumptions.event_time_tolerance_s",
+    "event_timing_policy": "assumptions.event_timing_policy",
+    "geometry_model": "assumptions.geometry_model",
+    "id": "id",
+    "interpolation": "assumptions.interpolation",
+    "max_elevation_deg": "max_elevation_deg",
+    "max_sample_step_s": "assumptions.max_sample_step_s",
+    "minimum_elevation_deg": "minimum_elevation_deg",
+    "refraction": "assumptions.refraction",
+    "sample_count": "sample_count",
+    "scenario_id": "scenario_id",
+    "schema_contract": "schema_contract",
+    "starts_at_s": "starts_at_s",
+    "target_id": "target_id",
+    "target_priority": "target_priority",
+    "terrain_mask": "assumptions.terrain_mask",
+    "type": "type"
+  }
+}

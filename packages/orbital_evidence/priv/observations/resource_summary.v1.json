@@ -1,0 +1,49 @@
+{
+  "contract": "resource_summary.v1",
+  "observations": {
+    "antenna_available": "antenna_available",
+    "assumption_source": "assumptions.source",
+    "battery_capacity_wh": "battery_capacity_wh",
+    "battery_energy_used_wh": "battery_energy_used_wh",
+    "battery_state_of_charge": "battery_state_of_charge",
+    "degraded": "degraded",
+    "downlink_capacity_mb": "downlink_capacity_mb",
+    "downlink_margin": "downlink_margin",
+    "fuel_margin": "fuel_margin",
+    "incompatible_activity_type_count": {
+      "count": ["$.","incompatible_activity_types"]
+    },
+    "incompatible_activity_type_order": {
+      "join": [
+        {
+          "list_values": ["$.","incompatible_activity_types"]
+        },
+        "|"
+      ]
+    },
+    "mode": "mode",
+    "payload_available": "payload_available",
+    "power_margin": "power_margin",
+    "provenance_source": "provenance.source",
+    "schema_contract": "schema_contract",
+    "source_quality": "source_quality",
+    "spacecraft_available": "spacecraft_available",
+    "spacecraft_id": "spacecraft_id",
+    "storage_capacity_mb": "storage_capacity_mb",
+    "storage_margin": "storage_margin",
+    "storage_used_mb": "storage_used_mb",
+    "suppressed_activity_type_count": {
+      "count": ["$.","suppressed_activity_types"]
+    },
+    "suppressed_activity_type_order": {
+      "join": [
+        {
+          "list_values": ["$.","suppressed_activity_types"]
+        },
+        "|"
+      ]
+    },
+    "thermal_margin_c": "thermal_margin_c",
+    "trust_boundary": "trust_boundary"
+  }
+}

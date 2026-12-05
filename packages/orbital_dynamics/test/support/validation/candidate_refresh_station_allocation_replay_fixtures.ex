@@ -1,16 +1,16 @@
 defmodule OrbitalDynamics.Validation.CandidateRefreshStationAllocationReplayFixtures do
+  alias Orbital.Evidence
   alias OrbitalDynamics.Communications.ContactAllocation
   alias OrbitalDynamics.CandidateRefresh
   alias Orbital.Foundation.Epoch
   alias Orbital.Studies.ResultSet
-  alias OrbitalDynamics.Validation
 
   import OrbitalDynamics.Validation.CandidateRefreshContactReplayFixtures,
     only: [result_set: 1]
 
   def candidate_refresh_station_calendar_fixture_observations do
     "candidate_refresh.v1"
-    |> Validation.artifact_observations(candidate_refresh_station_calendar_fixture())
+    |> Evidence.artifact_observations(candidate_refresh_station_calendar_fixture())
   end
 
   def candidate_refresh_station_calendar_fixture do
@@ -110,14 +110,14 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshStationAllocationReplayFixt
 
   def candidate_refresh_contact_allocation_contradiction_fixture_observations do
     "candidate_refresh.v1"
-    |> Validation.artifact_observations(
+    |> Evidence.artifact_observations(
       candidate_refresh_contact_allocation_contradiction_fixture()
     )
   end
 
   def candidate_refresh_contact_allocation_resource_selection_challenge_fixture_observations do
     "candidate_refresh.v1"
-    |> Validation.artifact_observations(
+    |> Evidence.artifact_observations(
       candidate_refresh_contact_allocation_resource_selection_challenge_fixture()
     )
   end

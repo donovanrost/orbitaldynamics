@@ -1,0 +1,48 @@
+{
+  "contract": "ranking_comparison_report.v1",
+  "observations": {
+    "derived_row_count": {
+      "length": ["$rows"]
+    },
+    "external_solver": "assumptions.external_solver",
+    "left_count": "left_count",
+    "left_only_count": "left_only_count",
+    "matched_count": "matched_count",
+    "model": "model",
+    "model_limit_count": {
+      "count": ["$.","model_limits"]
+    },
+    "objective": "objective",
+    "objective_direction": "objective_direction",
+    "rank_delta_total": {
+      "sum_numeric": ["$rows","rank_delta"]
+    },
+    "right_count": "right_count",
+    "right_only_count": "right_only_count",
+    "row_count": "row_count",
+    "scenario_ids_by_status": {
+      "sort_grouped_values": [
+        {
+          "group_row_ids_by_value": ["$rows","status","scenario_id"]
+        }
+      ]
+    },
+    "schema_contract": "schema_contract",
+    "source": "source",
+    "status_counts": {
+      "count_rows_by_value": ["$rows","status"]
+    },
+    "value_delta_total": {
+      "sum_numeric": ["$rows","value_delta"]
+    },
+    "winner_changed": "winner.changed"
+  },
+  "vars": [
+    {
+      "expr": {
+        "map_rows": ["$.","rows"]
+      },
+      "name": "rows"
+    }
+  ]
+}

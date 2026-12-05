@@ -1,0 +1,205 @@
+{
+  "contract": "timeline_preservation_report.v1",
+  "observations": {
+    "activity_count": "activity_count",
+    "activity_id_sets_by_protection_category": "activity_id_sets_by_protection_category",
+    "activity_id_sets_by_protection_decision": "activity_id_sets_by_protection_decision",
+    "assumption_source": "assumptions.source",
+    "execution_boundary": "assumptions.execution_boundary",
+    "invalid_activity_input_keys": {
+      "joined_row_values": [
+        "$rows",
+        "activity_id",
+        {
+          "fn": [
+            {
+              "lit": {
+                "eq": ["invalid_activity_input",true]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "model": "model",
+    "model_limit_count": {
+      "count": ["$.","model_limits"]
+    },
+    "mutable_activity_count": "mutable_activity_count",
+    "mutable_activity_keys": {
+      "join": [
+        {
+          "list_values": ["$.","mutable_activity_ids"]
+        },
+        "|"
+      ]
+    },
+    "preservation_sensitive_activity_count": "preservation_sensitive_activity_count",
+    "preservation_sensitive_activity_keys": {
+      "join": [
+        {
+          "list_values": ["$.","preservation_sensitive_activity_ids"]
+        },
+        "|"
+      ]
+    },
+    "preservation_sensitive_timeline_keys": {
+      "join": [
+        {
+          "list_values": ["$.","preservation_sensitive_timeline_ids"]
+        },
+        "|"
+      ]
+    },
+    "preserve_activity_count": "preserve_activity_count",
+    "preserve_activity_keys": {
+      "join": [
+        {
+          "list_values": ["$.","preserve_activity_ids"]
+        },
+        "|"
+      ]
+    },
+    "protection_category_counts": "protection_category_counts",
+    "protection_decision_counts": "protection_decision_counts",
+    "protection_reason_counts": "protection_reason_counts",
+    "review_change_activity_count": "review_change_activity_count",
+    "review_change_activity_keys": {
+      "join": [
+        {
+          "list_values": ["$.","review_change_activity_ids"]
+        },
+        "|"
+      ]
+    },
+    "row_count": {
+      "count_collection": ["$.","rows"]
+    },
+    "row_derived_activity_id_sets_by_protection_category": {
+      "sort_grouped_values": [
+        {
+          "group_row_ids_by_value": ["$rows","protection_category","activity_id"]
+        }
+      ]
+    },
+    "row_derived_activity_id_sets_by_protection_decision": {
+      "sort_grouped_values": [
+        {
+          "group_row_ids_by_value": ["$rows","protection_decision","activity_id"]
+        }
+      ]
+    },
+    "row_derived_invalid_activity_input_count": {
+      "count_rows_matching": ["$rows","invalid_activity_input",true]
+    },
+    "row_derived_preservation_sensitive_activity_count": {
+      "length": ["$rows"]
+    },
+    "row_derived_preservation_sensitive_activity_keys": {
+      "joined_row_values": [
+        "$rows",
+        "activity_id",
+        {
+          "fn": [
+            {
+              "lit": {
+                "always": true
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "row_derived_preservation_sensitive_timeline_keys": {
+      "joined_row_values": [
+        "$rows",
+        "timeline_id",
+        {
+          "fn": [
+            {
+              "lit": {
+                "always": true
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "row_derived_preserve_activity_count": {
+      "count_rows_matching": ["$rows","protection_decision","preserve"]
+    },
+    "row_derived_preserve_activity_keys": {
+      "joined_row_values": [
+        "$rows",
+        "activity_id",
+        {
+          "fn": [
+            {
+              "lit": {
+                "eq": ["protection_decision","preserve"]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "row_derived_protection_category_counts": {
+      "row_value_counts": ["$rows","protection_category"]
+    },
+    "row_derived_protection_decision_counts": {
+      "row_value_counts": ["$rows","protection_decision"]
+    },
+    "row_derived_protection_reason_counts": {
+      "row_value_counts": ["$rows","reason"]
+    },
+    "row_derived_review_change_activity_count": {
+      "count_rows_matching": ["$rows","protection_decision","review_change"]
+    },
+    "row_derived_review_change_activity_keys": {
+      "joined_row_values": [
+        "$rows",
+        "activity_id",
+        {
+          "fn": [
+            {
+              "lit": {
+                "eq": ["protection_decision","review_change"]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "row_derived_row_count": {
+      "length": ["$rows"]
+    },
+    "row_derived_timeline_id_sets_by_protection_decision": {
+      "sort_grouped_values": [
+        {
+          "group_row_ids_by_value": ["$rows","protection_decision","timeline_id"]
+        }
+      ]
+    },
+    "row_derived_timeline_id_sets_by_protection_reason": {
+      "sort_grouped_values": [
+        {
+          "group_row_ids_by_value": ["$rows","reason","timeline_id"]
+        }
+      ]
+    },
+    "schema_contract": "schema_contract",
+    "scope": "assumptions.scope",
+    "source": "source",
+    "timeline_id_sets_by_protection_decision": "timeline_id_sets_by_protection_decision",
+    "timeline_id_sets_by_protection_reason": "timeline_id_sets_by_protection_reason",
+    "timeline_preservation_status": "timeline_preservation_status"
+  },
+  "vars": [
+    {
+      "expr": {
+        "map_rows": ["$.","rows"]
+      },
+      "name": "rows"
+    }
+  ]
+}

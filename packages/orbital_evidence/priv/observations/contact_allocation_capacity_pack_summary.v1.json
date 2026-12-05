@@ -1,0 +1,118 @@
+{
+  "contract": "contact_allocation_capacity_pack_summary.v1",
+  "observations": {
+    "capacity_pack_contact_count": "capacity_pack_contact_count",
+    "capacity_pack_contact_ids_by_status": "capacity_pack_contact_ids_by_status",
+    "capacity_pack_status_counts": "capacity_pack_status_counts",
+    "input_contact_count": "input_contact_count",
+    "model": "model",
+    "model_limit_count": {
+      "count": ["$.","model_limits"]
+    },
+    "reduced_capacity_deferred_contact_keys": {
+      "join": [
+        {
+          "list_values": ["$.","reduced_capacity_deferred_contact_ids"]
+        },
+        "|"
+      ]
+    },
+    "reduced_capacity_pack_group_count": "reduced_capacity_pack_group_count",
+    "reduced_capacity_pack_status_counts": "reduced_capacity_pack_status_counts",
+    "reduced_capacity_packed_contact_keys": {
+      "join": [
+        {
+          "list_values": ["$.","reduced_capacity_packed_contact_ids"]
+        },
+        "|"
+      ]
+    },
+    "row_derived_capacity_pack_contact_count": {
+      "length": ["$capacity_rows"]
+    },
+    "row_derived_capacity_pack_contact_ids_by_direction_and_ground_station_id": {
+      "contact_ids_by_direction_and_ground_station_id": ["$capacity_rows"]
+    },
+    "row_derived_capacity_pack_contact_ids_by_status": {
+      "sort_grouped_values": [
+        {
+          "group_row_ids_by_value": ["$capacity_rows","capacity_pack_status","contact_id"]
+        }
+      ]
+    },
+    "row_derived_capacity_pack_status_counts": {
+      "row_value_counts": ["$capacity_rows","capacity_pack_status"]
+    },
+    "row_derived_input_contact_count": {
+      "length": ["$rows"]
+    },
+    "row_derived_reduced_capacity_deferred_contact_keys": {
+      "join": [
+        {
+          "sort": [
+            {
+              "uniq": [
+                {
+                  "flat_list_values": ["$reduced_groups","deferred_contact_ids"]
+                }
+              ]
+            }
+          ]
+        },
+        "|"
+      ]
+    },
+    "row_derived_reduced_capacity_pack_group_count": {
+      "length": ["$reduced_groups"]
+    },
+    "row_derived_reduced_capacity_pack_group_ids_by_status": {
+      "sort_grouped_values": [
+        {
+          "group_row_ids_by_value": ["$reduced_groups","pack_status","contention_group_id"]
+        }
+      ]
+    },
+    "row_derived_reduced_capacity_pack_status_counts": {
+      "row_value_counts": ["$reduced_groups","pack_status"]
+    },
+    "row_derived_reduced_capacity_packed_contact_keys": {
+      "join": [
+        {
+          "sort": [
+            {
+              "uniq": [
+                {
+                  "flat_list_values": ["$reduced_groups","capacity_packed_contact_ids"]
+                }
+              ]
+            }
+          ]
+        },
+        "|"
+      ]
+    },
+    "schema_contract": "schema_contract",
+    "source": "source",
+    "source_artifact_type": "source_artifact_type"
+  },
+  "vars": [
+    {
+      "expr": {
+        "map_rows": ["$.","rows"]
+      },
+      "name": "rows"
+    },
+    {
+      "expr": {
+        "capacity_pack_rows": ["$rows"]
+      },
+      "name": "capacity_rows"
+    },
+    {
+      "expr": {
+        "map_rows": ["$.","reduced_capacity_pack_groups"]
+      },
+      "name": "reduced_groups"
+    }
+  ]
+}

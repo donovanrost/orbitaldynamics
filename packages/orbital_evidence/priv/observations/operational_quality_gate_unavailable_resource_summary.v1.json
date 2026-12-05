@@ -1,0 +1,160 @@
+{
+  "contract": "operational_quality_gate_unavailable_resource_summary.v1",
+  "observations": {
+    "blocked_contact_ids_by_blocking_dimension": {
+      "or": [
+        "$.blocked_contact_ids_by_blocking_dimension",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "blocked_contact_ids_by_spacecraft_id": {
+      "or": [
+        "$.blocked_contact_ids_by_spacecraft_id",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "blocked_contact_ids_by_status": {
+      "or": [
+        "$.blocked_contact_ids_by_status",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "blocked_quality_gate_row_keys": {
+      "join": [
+        {
+          "list_values": ["$.","blocked_quality_gate_row_ids"]
+        },
+        "|"
+      ]
+    },
+    "cadence_write": "assumptions.cadence_write",
+    "command_execution": "assumptions.command_execution",
+    "execution_boundary": "assumptions.execution_boundary",
+    "model": "model",
+    "model_limit_count": {
+      "count": ["$.","model_limits"]
+    },
+    "operator_authority": "assumptions.operator_authority",
+    "quality_gate_ids_by_status": {
+      "or": [
+        "$.quality_gate_ids_by_status",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "quality_gate_row_ids_by_status": "$quality_gate_row_ids_by_status",
+    "resource_availability_gate_keys": {
+      "join": [
+        {
+          "list_values": ["$.","resource_availability_gate_ids"]
+        },
+        "|"
+      ]
+    },
+    "resource_availability_row_count": "resource_availability_row_count",
+    "resource_blocking_dimension_counts": {
+      "or": [
+        "$.resource_blocking_dimension_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "review_required_quality_gate_row_keys": {
+      "join": [
+        {
+          "list_values": ["$.","review_required_quality_gate_row_ids"]
+        },
+        "|"
+      ]
+    },
+    "row_derived_blocked_quality_gate_row_count": {
+      "length": [
+        {
+          "list_values": ["$.","blocked_quality_gate_row_ids"]
+        }
+      ]
+    },
+    "row_derived_resource_availability_row_count": {
+      "count_grouped_values": ["$quality_gate_row_ids_by_status"]
+    },
+    "row_derived_review_required_quality_gate_row_count": {
+      "length": [
+        {
+          "list_values": ["$.","review_required_quality_gate_row_ids"]
+        }
+      ]
+    },
+    "row_derived_unavailable_resource_pressure_count": {
+      "count_map_values": ["$unavailable_counts"]
+    },
+    "schema_contract": "schema_contract",
+    "source": "source",
+    "source_artifact_id": "source_artifact_id",
+    "source_artifact_type": "source_artifact_type",
+    "source_quality_gate_report_id": "source_quality_gate_report_id",
+    "source_readiness_report_id": "source_readiness_report_id",
+    "station_availability_reason_counts": "$station_counts",
+    "station_availability_reason_keys": {
+      "join": [
+        {
+          "list_values": ["$.","station_availability_reason_ids"]
+        },
+        "|"
+      ]
+    },
+    "unavailable_resource_pressure_count": "unavailable_resource_pressure_count",
+    "unavailable_resource_reason_counts": "$unavailable_counts",
+    "unavailable_resource_reason_keys": {
+      "join": [
+        {
+          "list_values": ["$.","unavailable_resource_reason_ids"]
+        },
+        "|"
+      ]
+    },
+    "unavailable_resource_row_count": "unavailable_resource_row_count"
+  },
+  "vars": [
+    {
+      "expr": {
+        "or": [
+          "$.unavailable_resource_reason_counts",
+          {
+            "lit": {}
+          }
+        ]
+      },
+      "name": "unavailable_counts"
+    },
+    {
+      "expr": {
+        "or": [
+          "$.station_availability_reason_counts",
+          {
+            "lit": {}
+          }
+        ]
+      },
+      "name": "station_counts"
+    },
+    {
+      "expr": {
+        "or": [
+          "$.quality_gate_row_ids_by_status",
+          {
+            "lit": {}
+          }
+        ]
+      },
+      "name": "quality_gate_row_ids_by_status"
+    }
+  ]
+}

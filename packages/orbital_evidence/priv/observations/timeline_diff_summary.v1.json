@@ -1,0 +1,84 @@
+{
+  "contract": "timeline_diff_summary.v1",
+  "observations": {
+    "added_count": "added_count",
+    "approval_transition_category_counts": "approval_transition_category_counts",
+    "changed_count": "changed_count",
+    "changed_field_counts": "changed_field_counts",
+    "diff_status_counts": "diff_status_counts",
+    "execution_boundary": "assumptions.execution_boundary",
+    "model": "model",
+    "model_limit_count": {
+      "count": ["$.","model_limits"]
+    },
+    "operator_authority": "assumptions.operator_authority",
+    "removed_count": "removed_count",
+    "replacement_activity_count": "replacement_activity_count",
+    "required_operator_action_counts": "required_operator_action_counts",
+    "review_required_count": "review_required_count",
+    "review_row_count": {
+      "length": ["$review_rows"]
+    },
+    "review_timeline_ids_by_required_operator_action": "review_timeline_ids_by_required_operator_action",
+    "review_timeline_keys": {
+      "join": [
+        {
+          "list_values": ["$.","review_timeline_ids"]
+        },
+        "|"
+      ]
+    },
+    "row_count": "row_count",
+    "row_derived_approval_transition_category_counts": {
+      "nested_row_value_counts": [
+        "$review_rows",
+        ["approval_transition","transition_category"]
+      ]
+    },
+    "row_derived_changed_field_counts": {
+      "list_value_counts": [
+        {
+          "flat_list_values": ["$review_rows","changed_fields"]
+        }
+      ]
+    },
+    "row_derived_diff_status_counts": {
+      "count_rows_by_value": ["$review_rows","diff_status"]
+    },
+    "row_derived_required_operator_action_counts": {
+      "count_rows_by_value": ["$review_rows","required_operator_action"]
+    },
+    "row_derived_review_timeline_ids_by_required_operator_action": {
+      "sort_grouped_values": [
+        {
+          "group_row_ids_by_value": ["$review_rows","required_operator_action","timeline_id"]
+        }
+      ]
+    },
+    "row_derived_status_transition_category_counts": {
+      "nested_row_value_counts": [
+        "$review_rows",
+        ["status_transition","transition_category"]
+      ]
+    },
+    "row_derived_transition_decision_counts": {
+      "count_rows_by_value": ["$review_rows","transition_decision"]
+    },
+    "schema_contract": "schema_contract",
+    "source": "source",
+    "source_activity_count": "source_activity_count",
+    "source_artifact_type": "source_artifact_type",
+    "status_transition_category_counts": "status_transition_category_counts",
+    "transition_decision_counts": "transition_decision_counts",
+    "unchanged_count": "unchanged_count",
+    "validation_level": "validation_level"
+  },
+  "vars": [
+    {
+      "expr": {
+        "map_rows": ["$.","review_rows"]
+      },
+      "name": "review_rows"
+    }
+  ]
+}

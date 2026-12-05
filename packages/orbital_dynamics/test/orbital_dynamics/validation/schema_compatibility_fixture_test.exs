@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.Validation.SchemaCompatibilityFixtureTest do
   use ExUnit.Case, async: true
 
+  alias Orbital.Evidence
+
   import OrbitalDynamics.Validation.SchemaCompatibilityFixtures,
     only: [
       schema_validation_report_fixture_observations: 0,
@@ -18,7 +20,7 @@ defmodule OrbitalDynamics.Validation.SchemaCompatibilityFixtureTest do
   test "verifies curated schema validation report reference fixtures" do
     fixture_id = "fixture.artifact.schema_validation_report.v1"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.schema_validation_report.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -26,16 +28,13 @@ defmodule OrbitalDynamics.Validation.SchemaCompatibilityFixtureTest do
     report = schema_validation_report_fixture()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                schema_validation_report_fixture_observations()
              )
 
     assert verification["status"] == "pass"
     assert Enum.all?(verification["checks"], &(&1["status"] == "pass"))
-
-    assert OrbitalDynamics.validation_artifact_observations("schema_validation_report.v1", report) ==
-             Validation.artifact_observations("schema_validation_report.v1", report)
 
     assert {:ok, _validated_report} =
              Schema.validate_artifact(report,
@@ -70,7 +69,7 @@ defmodule OrbitalDynamics.Validation.SchemaCompatibilityFixtureTest do
   test "verifies curated schema validation batch report reference fixtures" do
     fixture_id = "fixture.artifact.schema_validation_batch_report.v1"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.schema_validation_batch_report.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -78,18 +77,13 @@ defmodule OrbitalDynamics.Validation.SchemaCompatibilityFixtureTest do
     report = schema_validation_batch_report_fixture()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                schema_validation_batch_report_fixture_observations()
              )
 
     assert verification["status"] == "pass"
     assert Enum.all?(verification["checks"], &(&1["status"] == "pass"))
-
-    assert OrbitalDynamics.validation_artifact_observations(
-             "schema_validation_batch_report.v1",
-             report
-           ) == Validation.artifact_observations("schema_validation_batch_report.v1", report)
 
     assert {:ok, %{"schema_contract" => "schema_validation_batch_report.v1"}} =
              Schema.validate_artifact(report,
@@ -159,7 +153,7 @@ defmodule OrbitalDynamics.Validation.SchemaCompatibilityFixtureTest do
   test "verifies curated schema migration report reference fixtures" do
     fixture_id = "fixture.artifact.schema_migration_report.deprecated_campaign_plan"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.schema_migration_report.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -167,7 +161,7 @@ defmodule OrbitalDynamics.Validation.SchemaCompatibilityFixtureTest do
     report = schema_migration_report_fixture()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                schema_migration_report_fixture_observations()
              )
@@ -189,7 +183,7 @@ defmodule OrbitalDynamics.Validation.SchemaCompatibilityFixtureTest do
       |> Map.put("row_derived_status_counts", %{"current" => 126})
 
     assert {:ok, stale_status_counts_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_status_counts)
+             Evidence.verify_reference_fixture(fixture_id, stale_status_counts)
 
     assert stale_status_counts_verification["status"] == "fail"
 
@@ -197,9 +191,6 @@ defmodule OrbitalDynamics.Validation.SchemaCompatibilityFixtureTest do
              stale_status_counts_verification["checks"],
              &(&1["field"] == "row_derived_status_counts" and &1["status"] == "fail")
            )
-
-    assert OrbitalDynamics.validation_artifact_observations("schema_migration_report.v1", report) ==
-             Validation.artifact_observations("schema_migration_report.v1", report)
 
     assert {:ok, %{"schema_contract" => "schema_migration_report.v1"}} =
              Schema.validate_artifact(report,
@@ -244,7 +235,7 @@ defmodule OrbitalDynamics.Validation.SchemaCompatibilityFixtureTest do
   test "verifies schema migration future-contract challenge fixtures" do
     fixture_id = "fixture.artifact.schema_migration_report.future_campaign_plan"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.schema_migration_report.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -253,7 +244,7 @@ defmodule OrbitalDynamics.Validation.SchemaCompatibilityFixtureTest do
     observations = schema_migration_future_contract_fixture_observations()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(fixture_id, observations)
+             Evidence.verify_reference_fixture(fixture_id, observations)
 
     assert verification["status"] == "pass"
     assert Enum.all?(verification["checks"], &(&1["status"] == "pass"))
@@ -288,7 +279,7 @@ defmodule OrbitalDynamics.Validation.SchemaCompatibilityFixtureTest do
       })
 
     assert {:ok, stale_action_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_action_counts)
+             Evidence.verify_reference_fixture(fixture_id, stale_action_counts)
 
     assert stale_action_verification["status"] == "fail"
 

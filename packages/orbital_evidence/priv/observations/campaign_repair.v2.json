@@ -1,0 +1,85 @@
+{
+  "contract": "campaign_repair.v2",
+  "observations": {
+    "activity_count": {
+      "count": ["$.","activities"]
+    },
+    "approval_requirement_count": {
+      "count": ["$.","approval_requirements"]
+    },
+    "cadence_import_candidate_rejection_row_count": {
+      "pred_count": [
+        "$cadence_import_rows",
+        {
+          "lit": {
+            "eq": ["source_review_type","candidate_rejection_review"]
+          }
+        }
+      ]
+    },
+    "delta_count": {
+      "count": ["$.","deltas"]
+    },
+    "operator_review_candidate_rejection_review_count": "$operator_review_package.candidate_rejection_review_count",
+    "planner": "planner",
+    "policy_decision_contract": "policy_decision.schema_contract",
+    "schema_version": "schema_version",
+    "source_candidate_count": {
+      "count": ["$.","source_candidate_activities"]
+    },
+    "source_candidate_rejection_rejected_count": "$candidate_rejection_report.rejected_count",
+    "source_candidate_rejection_report_count": {
+      "if": [
+        {
+          "gt": [
+            {
+              "map_size": ["$candidate_rejection_report"]
+            },
+            0
+          ]
+        },
+        1,
+        0
+      ]
+    },
+    "source_candidate_rejection_reviewable_count": "$candidate_rejection_report.reviewable_count",
+    "source_candidate_rejection_row_count": {
+      "count": ["$candidate_rejection_report","rows"]
+    },
+    "source_contact_intent_count": {
+      "count": ["$.","source_contact_intents"]
+    },
+    "source_resource_summary_count": {
+      "count": ["$.","source_resource_summaries"]
+    },
+    "warning_count": {
+      "count": ["$.","warnings"]
+    }
+  },
+  "vars": [
+    {
+      "expr": {
+        "map_field": ["$.","source_candidate_rejection_report"]
+      },
+      "name": "candidate_rejection_report"
+    },
+    {
+      "expr": {
+        "map_field": ["$.","operator_review_package"]
+      },
+      "name": "operator_review_package"
+    },
+    {
+      "expr": {
+        "map_field": ["$.","cadence_import_manifest"]
+      },
+      "name": "cadence_import_manifest"
+    },
+    {
+      "expr": {
+        "list_values": ["$cadence_import_manifest","rows"]
+      },
+      "name": "cadence_import_rows"
+    }
+  ]
+}

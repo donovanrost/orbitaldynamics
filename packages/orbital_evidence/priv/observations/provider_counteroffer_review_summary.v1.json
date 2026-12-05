@@ -1,0 +1,88 @@
+{
+  "contract": "provider_counteroffer_review_summary.v1",
+  "observations": {
+    "active_counteroffer_lock_deadline_count": "active_counteroffer_lock_deadline_count",
+    "assumption_source": "assumptions.source",
+    "counteroffer_count": "counteroffer_count",
+    "counteroffer_ids_by_lock_deadline_status": "counteroffer_ids_by_lock_deadline_status",
+    "counteroffer_lock_deadline_count": "counteroffer_lock_deadline_count",
+    "counteroffer_lock_deadline_status_counts": "counteroffer_lock_deadline_status_counts",
+    "counteroffer_negotiation_state_counts": "counteroffer_negotiation_state_counts",
+    "counteroffer_review_status": "counteroffer_review_status",
+    "counteroffer_status_counts": "counteroffer_status_counts",
+    "deadline_evaluation": "assumptions.deadline_evaluation",
+    "earliest_counteroffer_lock_deadline_s": "earliest_counteroffer_lock_deadline_s",
+    "execution_boundary": "assumptions.execution_boundary",
+    "expired_counteroffer_lock_deadline_count": "expired_counteroffer_lock_deadline_count",
+    "missing_counteroffer_lock_deadline_count": "missing_counteroffer_lock_deadline_count",
+    "model": "model",
+    "now_s": "assumptions.now_s",
+    "operator_authority": "assumptions.operator_authority",
+    "review_counteroffer_ids": {
+      "join": [
+        {
+          "list_values": ["$.","review_counteroffer_ids"]
+        },
+        "|"
+      ]
+    },
+    "review_row_count": {
+      "length": ["$review_rows"]
+    },
+    "reviewable_count": "reviewable_count",
+    "row_count": {
+      "length": ["$rows"]
+    },
+    "row_derived_counteroffer_ids_by_lock_deadline_status": {
+      "sort_grouped_values": [
+        {
+          "group_row_ids_by_value": ["$rows","provider_counteroffer_lock_deadline_status","provider_counteroffer_id"]
+        }
+      ]
+    },
+    "row_derived_counteroffer_lock_deadline_status_counts": {
+      "count_rows_by_value": ["$rows","provider_counteroffer_lock_deadline_status"]
+    },
+    "row_derived_review_counteroffer_ids": {
+      "join": [
+        {
+          "reject_nil": [
+            {
+              "pluck": ["$review_rows","provider_counteroffer_id"]
+            }
+          ]
+        },
+        "|"
+      ]
+    },
+    "row_derived_reviewable_count": {
+      "pred_count": [
+        "$rows",
+        {
+          "lit": {
+            "eq": ["reviewable",true]
+          }
+        }
+      ]
+    },
+    "schema_contract": "schema_contract",
+    "source": "source",
+    "source_artifact_id": "source_artifact_id",
+    "source_artifact_type": "source_artifact_type",
+    "source_counteroffer_artifact_type": "source_counteroffer_artifact_type"
+  },
+  "vars": [
+    {
+      "expr": {
+        "map_rows": ["$.","rows"]
+      },
+      "name": "rows"
+    },
+    {
+      "expr": {
+        "map_rows": ["$.","review_rows"]
+      },
+      "name": "review_rows"
+    }
+  ]
+}

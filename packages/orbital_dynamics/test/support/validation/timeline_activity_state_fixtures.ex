@@ -1,11 +1,11 @@
 defmodule OrbitalDynamics.Validation.TimelineActivityStateFixtures do
   @moduledoc false
 
-  alias OrbitalDynamics.Validation
+  alias Orbital.Evidence
 
   def timeline_activity_precondition_summary_fixture_observations do
     "timeline_activity_precondition_summary.v1"
-    |> Validation.artifact_observations(timeline_activity_precondition_summary_fixture())
+    |> Evidence.artifact_observations(timeline_activity_precondition_summary_fixture())
   end
 
   def timeline_activity_precondition_summary_fixture do
@@ -27,7 +27,7 @@ defmodule OrbitalDynamics.Validation.TimelineActivityStateFixtures do
 
   def timeline_activity_state_fixture_observations do
     "timeline_activity_state.v1"
-    |> Validation.artifact_observations(timeline_activity_state_fixture())
+    |> Evidence.artifact_observations(timeline_activity_state_fixture())
   end
 
   def timeline_activity_state_fixture do
@@ -60,7 +60,7 @@ defmodule OrbitalDynamics.Validation.TimelineActivityStateFixtures do
 
   def timeline_activity_approval_state_fixture_observations do
     "timeline_activity_approval_state.v1"
-    |> Validation.artifact_observations(timeline_activity_approval_state_fixture())
+    |> Evidence.artifact_observations(timeline_activity_approval_state_fixture())
   end
 
   def timeline_activity_approval_state_fixture do
@@ -97,7 +97,7 @@ defmodule OrbitalDynamics.Validation.TimelineActivityStateFixtures do
 
   def timeline_activity_status_state_fixture_observations do
     "timeline_activity_status_state.v1"
-    |> Validation.artifact_observations(timeline_activity_status_state_fixture())
+    |> Evidence.artifact_observations(timeline_activity_status_state_fixture())
   end
 
   def timeline_activity_status_state_fixture do
@@ -130,7 +130,7 @@ defmodule OrbitalDynamics.Validation.TimelineActivityStateFixtures do
 
   def timeline_activity_lifecycle_state_fixture_observations do
     "timeline_activity_lifecycle_state.v1"
-    |> Validation.artifact_observations(timeline_activity_lifecycle_state_fixture())
+    |> Evidence.artifact_observations(timeline_activity_lifecycle_state_fixture())
   end
 
   def timeline_activity_lifecycle_state_fixture do
@@ -169,7 +169,7 @@ defmodule OrbitalDynamics.Validation.TimelineActivityStateFixtures do
 
   def timeline_lifecycle_state_summary_fixture_observations do
     "timeline_lifecycle_state_summary.v1"
-    |> Validation.artifact_observations(timeline_lifecycle_state_summary_fixture())
+    |> Evidence.artifact_observations(timeline_lifecycle_state_summary_fixture())
   end
 
   def timeline_lifecycle_state_summary_fixture do

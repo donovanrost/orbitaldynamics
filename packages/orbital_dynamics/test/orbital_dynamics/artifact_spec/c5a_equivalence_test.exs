@@ -22,11 +22,11 @@ defmodule OrbitalDynamics.ArtifactSpec.C5aEquivalenceTest do
     {"study_benchmark.v1", OrbitalDynamics.Benchmark.Study.ReportSpec},
     {"schema_validation_report.v1", OrbitalDynamics.Schema.ValidationReportSpec},
     {"schema_validation_batch_report.v1", OrbitalDynamics.Schema.ValidationBatchReportSpec},
-    {"schema_migration_report.v1", OrbitalDynamics.Validation.SchemaMigrationReportSpec},
+    {"schema_migration_report.v1", OrbitalDynamics.Schema.MigrationReportSpec},
     {"validation_reference_fixture_report.v1",
-     OrbitalDynamics.Validation.ReferenceFixtureReportSpec},
-    {"validation_reference_report.v1", OrbitalDynamics.Validation.ReferenceReportSpec},
-    {"validation_check.v1", OrbitalDynamics.Validation.ReferenceCheckSpec}
+     Orbital.Assurance.Validation.ReferenceFixtureReportSpec},
+    {"validation_reference_report.v1", Orbital.Assurance.Validation.ReferenceReportSpec},
+    {"validation_check.v1", Orbital.Assurance.Validation.ReferenceCheckSpec}
   ]
 
   defp read_json!(file), do: @study_results |> Path.join(file) |> File.read!() |> JSON.decode!()
@@ -53,7 +53,7 @@ defmodule OrbitalDynamics.ArtifactSpec.C5aEquivalenceTest do
 
   defp bases("validation_check.v1", _spec) do
     "validation_reference_report.v1"
-    |> find(OrbitalDynamics.Validation.ReferenceReportSpec)
+    |> find(Orbital.Assurance.Validation.ReferenceReportSpec)
     |> Enum.flat_map(& &1["checks"])
     |> Enum.map(&Map.put(&1, "schema_contract", "validation_check.v1"))
     |> Enum.uniq()

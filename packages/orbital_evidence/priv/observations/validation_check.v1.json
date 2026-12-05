@@ -1,0 +1,12 @@
+{
+  "contract": "validation_check.v1",
+  "observations": {
+    "error": "error",
+    "expected": "expected",
+    "field": "field",
+    "observed": "observed",
+    "schema_contract": "schema_contract",
+    "status": "status",
+    "tolerance": "tolerance"
+  }
+}

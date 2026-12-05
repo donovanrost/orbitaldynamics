@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.Validation.ObjectiveScoringFixtureTest do
   use ExUnit.Case, async: true
 
+  alias Orbital.Evidence
+
   import OrbitalDynamics.Validation.ObjectiveScoringFixtures,
     only: [
       objective_satisfaction_report_fixture_observations: 0,
@@ -14,12 +16,12 @@ defmodule OrbitalDynamics.Validation.ObjectiveScoringFixtureTest do
       ranking_comparison_report_fixture: 0
     ]
 
-  alias OrbitalDynamics.{Schema, Validation}
+  alias OrbitalDynamics.Schema
 
   test "verifies curated objective satisfaction report reference fixtures" do
     fixture_id = "fixture.artifact.objective_satisfaction_report.v1"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.objective_satisfaction_report.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -27,7 +29,7 @@ defmodule OrbitalDynamics.Validation.ObjectiveScoringFixtureTest do
     report = objective_satisfaction_report_fixture()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                objective_satisfaction_report_fixture_observations()
              )
@@ -56,7 +58,7 @@ defmodule OrbitalDynamics.Validation.ObjectiveScoringFixtureTest do
       |> Map.put("satisfied_count_total", 1)
 
     assert {:ok, stale_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_observations)
 
     assert stale_verification["status"] == "fail"
 
@@ -70,7 +72,7 @@ defmodule OrbitalDynamics.Validation.ObjectiveScoringFixtureTest do
       |> put_in(["status_counts", "partial"], 0)
 
     assert {:ok, stale_status_count_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_status_count_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_status_count_observations)
 
     assert stale_status_count_verification["status"] == "fail"
 
@@ -84,7 +86,7 @@ defmodule OrbitalDynamics.Validation.ObjectiveScoringFixtureTest do
       |> put_in(["objective_ids_by_status", "partial"], [])
 
     assert {:ok, stale_status_routing_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_status_routing_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_status_routing_observations)
 
     assert stale_status_routing_verification["status"] == "fail"
 
@@ -92,11 +94,6 @@ defmodule OrbitalDynamics.Validation.ObjectiveScoringFixtureTest do
              stale_status_routing_verification["checks"],
              &(&1["field"] == "objective_ids_by_status" and &1["status"] == "fail")
            )
-
-    assert OrbitalDynamics.validation_artifact_observations(
-             "objective_satisfaction_report.v1",
-             report
-           ) == Validation.artifact_observations("objective_satisfaction_report.v1", report)
 
     assert {:ok, %{"schema_contract" => "objective_satisfaction_report.v1"}} =
              Schema.validate_artifact(report,
@@ -157,7 +154,7 @@ defmodule OrbitalDynamics.Validation.ObjectiveScoringFixtureTest do
   test "verifies curated objective tradeoff report reference fixtures" do
     fixture_id = "fixture.artifact.objective_tradeoff_report.v1"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.objective_tradeoff_report.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -165,7 +162,7 @@ defmodule OrbitalDynamics.Validation.ObjectiveScoringFixtureTest do
     report = objective_tradeoff_report_fixture()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                objective_tradeoff_report_fixture_observations()
              )
@@ -178,7 +175,7 @@ defmodule OrbitalDynamics.Validation.ObjectiveScoringFixtureTest do
       |> Map.put("score_term_key_count", 6)
 
     assert {:ok, stale_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_observations)
 
     assert stale_verification["status"] == "fail"
 
@@ -186,11 +183,6 @@ defmodule OrbitalDynamics.Validation.ObjectiveScoringFixtureTest do
              stale_verification["checks"],
              &(&1["field"] == "score_term_key_count" and &1["status"] == "fail")
            )
-
-    assert OrbitalDynamics.validation_artifact_observations(
-             "objective_tradeoff_report.v1",
-             report
-           ) == Validation.artifact_observations("objective_tradeoff_report.v1", report)
 
     assert {:ok, %{"schema_contract" => "objective_tradeoff_report.v1"}} =
              Schema.validate_artifact(report,
@@ -249,7 +241,7 @@ defmodule OrbitalDynamics.Validation.ObjectiveScoringFixtureTest do
   test "verifies curated score term report reference fixtures" do
     fixture_id = "fixture.artifact.score_term_report.v1"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.score_term_report.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -259,7 +251,7 @@ defmodule OrbitalDynamics.Validation.ObjectiveScoringFixtureTest do
     assert campaign_plan_score_term_report_fixture() == report
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                score_term_report_fixture_observations()
              )
@@ -277,7 +269,7 @@ defmodule OrbitalDynamics.Validation.ObjectiveScoringFixtureTest do
       |> Map.put("selected_row_count", 6)
 
     assert {:ok, stale_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_observations)
 
     assert stale_verification["status"] == "fail"
 
@@ -291,7 +283,7 @@ defmodule OrbitalDynamics.Validation.ObjectiveScoringFixtureTest do
       |> put_in(["row_derived_score_term_key_counts", "activity_score"], 2)
 
     assert {:ok, stale_row_derived_key_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_row_derived_key_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_row_derived_key_observations)
 
     assert stale_row_derived_key_verification["status"] == "fail"
 
@@ -300,11 +292,6 @@ defmodule OrbitalDynamics.Validation.ObjectiveScoringFixtureTest do
              &(&1["field"] == "row_derived_score_term_key_counts" and
                  &1["status"] == "fail")
            )
-
-    assert OrbitalDynamics.validation_artifact_observations(
-             "score_term_report.v1",
-             report
-           ) == Validation.artifact_observations("score_term_report.v1", report)
 
     assert {:ok, %{"schema_contract" => "score_term_report.v1"}} =
              Schema.validate_artifact(report,
@@ -337,7 +324,7 @@ defmodule OrbitalDynamics.Validation.ObjectiveScoringFixtureTest do
   test "verifies curated ranking comparison report reference fixtures" do
     fixture_id = "fixture.artifact.ranking_comparison_report.v1"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.ranking_comparison_report.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -345,7 +332,7 @@ defmodule OrbitalDynamics.Validation.ObjectiveScoringFixtureTest do
     report = ranking_comparison_report_fixture()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                ranking_comparison_report_fixture_observations()
              )
@@ -372,7 +359,7 @@ defmodule OrbitalDynamics.Validation.ObjectiveScoringFixtureTest do
       |> Map.put("matched_count", 0)
 
     assert {:ok, stale_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_observations)
 
     assert stale_verification["status"] == "fail"
 
@@ -386,7 +373,7 @@ defmodule OrbitalDynamics.Validation.ObjectiveScoringFixtureTest do
       |> put_in(["status_counts", "matched"], 0)
 
     assert {:ok, stale_status_count_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_status_count_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_status_count_observations)
 
     assert stale_status_count_verification["status"] == "fail"
 
@@ -400,7 +387,7 @@ defmodule OrbitalDynamics.Validation.ObjectiveScoringFixtureTest do
       |> put_in(["scenario_ids_by_status", "matched"], [])
 
     assert {:ok, stale_status_routing_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_status_routing_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_status_routing_observations)
 
     assert stale_status_routing_verification["status"] == "fail"
 
@@ -408,11 +395,6 @@ defmodule OrbitalDynamics.Validation.ObjectiveScoringFixtureTest do
              stale_status_routing_verification["checks"],
              &(&1["field"] == "scenario_ids_by_status" and &1["status"] == "fail")
            )
-
-    assert OrbitalDynamics.validation_artifact_observations(
-             "ranking_comparison_report.v1",
-             report
-           ) == Validation.artifact_observations("ranking_comparison_report.v1", report)
 
     assert {:ok, %{"schema_contract" => "ranking_comparison_report.v1"}} =
              Schema.validate_artifact(report,

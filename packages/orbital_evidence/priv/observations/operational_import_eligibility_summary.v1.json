@@ -1,0 +1,57 @@
+{
+  "contract": "operational_import_eligibility_summary.v1",
+  "observations": {
+    "analysis_gate_count": "analysis_gate_count",
+    "assumption_source": "assumptions.source",
+    "blocked_gate_count": "blocked_gate_count",
+    "execution_boundary": "assumptions.execution_boundary",
+    "gate_count": "gate_count",
+    "import_classification": "import_classification",
+    "import_eligible": "import_eligible",
+    "model": "model",
+    "model_limit_count": {
+      "count": ["$.","model_limits"]
+    },
+    "non_passed_gate_count": "non_passed_gate_count",
+    "non_passed_gate_keys": {
+      "join": [
+        {
+          "sort": [
+            {
+              "uniq": [
+                {
+                  "only_binaries": [
+                    {
+                      "pluck": ["$non_passed_gates","id"]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "|"
+      ]
+    },
+    "operator_authority": "assumptions.operator_authority",
+    "passed_gate_count": "passed_gate_count",
+    "readiness_level": "readiness_level",
+    "review_gate_count": "review_gate_count",
+    "row_derived_non_passed_gate_count": {
+      "length": ["$non_passed_gates"]
+    },
+    "schema_contract": "schema_contract",
+    "source": "source",
+    "source_artifact_id": "source_artifact_id",
+    "source_artifact_type": "source_artifact_type",
+    "status": "status"
+  },
+  "vars": [
+    {
+      "expr": {
+        "map_rows": ["$.","non_passed_gates"]
+      },
+      "name": "non_passed_gates"
+    }
+  ]
+}

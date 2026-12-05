@@ -103,3 +103,7 @@ Every intentional change to artifact/report content, by node. tools/oracle diff 
 - `study_results/validation_reference_fixtures.json` (211 fixtures, contract counts 129, the study_checkpoint fixture) and `study_results/schema_validation_batch_report_v1.json` (156 files): checked-in artifacts brought up to date with C5a.
 - `link_capacity_summary.v1` gains `contact_ids: []` / `selected_contact_ids: []` where it used to omit them (DEC-BF2-3).
 - Risk kinds: integer-zero counts no longer count as pressure (BUG-D2d-1), see the node report for the oracle diff.
+
+## C7: candidate-refresh policy fingerprint and refresh id
+- Artifacts affected: `study_results/validation_reference_fixtures.json` (fixture `candidate_refresh_execution.v1`: `policy_fingerprint`, `refresh_id`), plus any study result that embeds the candidate-refresh execution policy fingerprint.
+- Change: the executable-module hash of `Orbital.Events.EventTiming` changed because its Orekit access contract moved to `Orbital.Evidence.AccessTimingContract`. Values updated in the fixture and the checked-in report; all other 211-fixture report content is byte-identical.

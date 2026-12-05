@@ -1,0 +1,44 @@
+{
+  "contract": "candidate_refresh_execution.v1",
+  "observations": {
+    "access_boundary_refinement": "policies.access.boundary_refinement",
+    "access_window_count": "$counts.access_window_count",
+    "access_windows_sha256": "$evidence.access_windows_sha256",
+    "bundle_id": "bundle_id",
+    "candidate_activity_count": "$counts.candidate_activity_count",
+    "candidate_source_windows_sha256": "$evidence.candidate_source_windows_sha256",
+    "downlink_candidate_count": "$counts.downlink_candidate_count",
+    "eclipse_interval_count": "$counts.eclipse_interval_count",
+    "eclipse_intervals_sha256": "$evidence.eclipse_intervals_sha256",
+    "execution_mode": "execution_mode",
+    "external_validation_case_id": "external_validation.case_id",
+    "external_validation_status": "external_validation.status",
+    "ground_station_id": "ground_station_id",
+    "model_limit_count": {
+      "count": ["$.","model_limits"]
+    },
+    "policy_fingerprint": "policy_fingerprint",
+    "propagation_max_step_s": "policies.propagation.max_step_s",
+    "refresh_id": "refresh_id",
+    "scenario_id": "scenario_id",
+    "schema_contract": "schema_contract",
+    "snapshot_id": "snapshot_id",
+    "spacecraft_id": "spacecraft_id",
+    "study_id": "study_id",
+    "trajectory_sample_count": "$counts.trajectory_sample_count"
+  },
+  "vars": [
+    {
+      "expr": {
+        "map_value": ["$.","counts"]
+      },
+      "name": "counts"
+    },
+    {
+      "expr": {
+        "map_value": ["$.","evidence"]
+      },
+      "name": "evidence"
+    }
+  ]
+}

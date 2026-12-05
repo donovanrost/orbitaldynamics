@@ -255,3 +255,9 @@ Append entries in the format given in AGENT_GUIDE.md. Fixed in batches after mil
 - Symptom: test/orbital_dynamics/campaign_planner/campaign_contact_intents_test.exs:9 fails on the integration tip. A plan built with contact intents carries `assumptions.downlink_rate_mb_s` as nil or non-number, and the campaign_plan spec rejects it.
 - Fix: reproduce the plan the test builds, then compare the old validator snapshot against the spec for that field (nullable, or a producer fix).
 - Status: open (BF-3)
+## BUG-C7-1: certificate observation test expects `$.claim` error path (pre-existing)
+- Node: C7  | Tags: orbital_dynamics, [test]
+- Symptom: `LocalSearchOptimizationCertificateFixtureTest` "canonical bounded certificate fixture..." fails identically on the integration tip: struct carrier yields `$.claim.__struct__`-style paths, the test wants `$.claim`. Also 3 `OptimizerLocalSearchCertificateTest` failures at the tip.
+- Suspected cause: spec-engine error paths changed by C6/C6u.
+- Files: packages/orbital_dynamics/test/orbital_dynamics/validation/local_search_optimization_certificate_fixture_test.exs
+- Status: open

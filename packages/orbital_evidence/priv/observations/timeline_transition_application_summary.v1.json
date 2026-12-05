@@ -1,0 +1,156 @@
+{
+  "contract": "timeline_transition_application_summary.v1",
+  "observations": {
+    "application_count": "application_count",
+    "application_status_counts": "application_status_counts",
+    "approval_transition_category_counts": "approval_transition_category_counts",
+    "execution_boundary": "assumptions.execution_boundary",
+    "model": "model",
+    "model_limit_count": {
+      "count": ["$.","model_limits"]
+    },
+    "operator_authority": "assumptions.operator_authority",
+    "preserved_source_count": "preserved_source_count",
+    "recorded_replacement_count": "recorded_replacement_count",
+    "replacement_activity_count": "replacement_activity_count",
+    "required_operator_action_counts": "required_operator_action_counts",
+    "review_activity_keys": {
+      "join": [
+        {
+          "list_values": ["$.","review_activity_ids"]
+        },
+        "|"
+      ]
+    },
+    "review_application_count": {
+      "length": ["$review_applications"]
+    },
+    "review_required_count": "review_required_count",
+    "review_timeline_ids_by_required_operator_action": "review_timeline_ids_by_required_operator_action",
+    "review_timeline_keys": {
+      "join": [
+        {
+          "list_values": ["$.","review_timeline_ids"]
+        },
+        "|"
+      ]
+    },
+    "row_derived_application_status_counts": {
+      "count_rows_by_value": ["$review_applications","application_status"]
+    },
+    "row_derived_approval_transition_category_counts": {
+      "nested_row_value_counts": [
+        "$review_applications",
+        ["approval_transition","transition_category"]
+      ]
+    },
+    "row_derived_required_operator_action_counts": {
+      "count_rows_by_value": ["$review_applications","required_operator_action"]
+    },
+    "row_derived_review_timeline_ids_by_required_operator_action": {
+      "sort_grouped_values": [
+        {
+          "group_row_ids_by_value": ["$review_applications","required_operator_action","timeline_id"]
+        }
+      ]
+    },
+    "row_derived_selected_missing_dependency_activity_keys": {
+      "stable_id_keys": [
+        {
+          "flat_list_values": ["$review_applications","selected_missing_dependency_activity_ids"]
+        }
+      ]
+    },
+    "row_derived_selected_required_operator_action_counts": {
+      "count_rows_by_value": ["$selected_integrity_review_applications","required_operator_action"]
+    },
+    "row_derived_selected_review_timeline_ids_by_required_operator_action": {
+      "sort_grouped_values": [
+        {
+          "group_row_ids_by_value": ["$selected_integrity_review_applications","required_operator_action","timeline_id"]
+        }
+      ]
+    },
+    "row_derived_selected_timeline_integrity_issue_type_counts": {
+      "list_value_counts": ["$selected_integrity_issue_types"]
+    },
+    "row_derived_status_transition_category_counts": {
+      "nested_row_value_counts": [
+        "$review_applications",
+        ["status_transition","transition_category"]
+      ]
+    },
+    "row_derived_transition_decision_counts": {
+      "count_rows_by_value": ["$review_applications","transition_decision"]
+    },
+    "schema_contract": "schema_contract",
+    "selected_activity_count": "selected_activity_count",
+    "selected_activity_keys": {
+      "join": [
+        {
+          "list_values": ["$.","selected_activity_ids"]
+        },
+        "|"
+      ]
+    },
+    "selected_timeline_integrity_issue_count": "selected_timeline_integrity_issue_count",
+    "selected_timeline_integrity_issue_type_counts": {
+      "list_value_counts": [
+        {
+          "list_values": ["$.","selected_timeline_integrity_issue_types"]
+        }
+      ]
+    },
+    "selected_timeline_integrity_review_count": "selected_timeline_integrity_review_count",
+    "selected_timeline_keys": {
+      "join": [
+        {
+          "list_values": ["$.","selected_timeline_ids"]
+        },
+        "|"
+      ]
+    },
+    "source": "source",
+    "source_activity_count": "source_activity_count",
+    "source_artifact_type": "source_artifact_type",
+    "status_transition_category_counts": "status_transition_category_counts",
+    "transition_decision_counts": "transition_decision_counts",
+    "validation_level": "validation_level",
+    "withheld_review_count": "withheld_review_count",
+    "withheld_review_timeline_keys": {
+      "join": [
+        {
+          "list_values": ["$.","withheld_review_timeline_ids"]
+        },
+        "|"
+      ]
+    }
+  },
+  "vars": [
+    {
+      "expr": {
+        "map_rows": ["$.","review_applications"]
+      },
+      "name": "review_applications"
+    },
+    {
+      "expr": {
+        "pred_filter": [
+          "$review_applications",
+          {
+            "lit": {
+              "eq": ["selected_timeline_integrity_status","review_required"]
+            }
+          }
+        ]
+      },
+      "name": "selected_integrity_review_applications"
+    },
+    {
+      "expr": {
+        "flat_list_values": ["$review_applications","selected_timeline_integrity_issue_types"]
+      },
+      "name": "selected_integrity_issue_types"
+    }
+  ]
+}

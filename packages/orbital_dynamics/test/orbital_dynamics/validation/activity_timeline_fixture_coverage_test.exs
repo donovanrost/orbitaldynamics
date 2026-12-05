@@ -1,7 +1,9 @@
 defmodule OrbitalDynamics.Validation.ActivityTimelineFixtureCoverageTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{Schema, Validation}
+  alias Orbital.Evidence
+
+  alias OrbitalDynamics.Schema
 
   @artifact_model_prefix "artifact."
   @family_contract_prefix "timeline_"
@@ -27,7 +29,7 @@ defmodule OrbitalDynamics.Validation.ActivityTimelineFixtureCoverageTest do
       |> Enum.sort()
 
     fixture_contracts =
-      Validation.reference_fixtures()
+      Evidence.reference_fixtures()
       |> Map.values()
       |> Enum.map(&Map.fetch!(&1, "model_id"))
       |> Enum.filter(&String.starts_with?(&1, @artifact_model_prefix))

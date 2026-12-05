@@ -1,0 +1,143 @@
+{
+  "contract": "station_calendar_provider.v1",
+  "observations": {
+    "assumption_boundary": "assumptions.boundary",
+    "entry_count": {
+      "length": ["$entries"]
+    },
+    "entry_id_order": {
+      "join": [
+        {
+          "reject_nil": [
+            {
+              "pluck": ["$entries","id"]
+            }
+          ]
+        },
+        "|"
+      ]
+    },
+    "ground_station_id_order": {
+      "join": [
+        {
+          "reject_nil": [
+            {
+              "pluck_first_of": [
+                "$entries",
+                ["ground_station_id","station_id"]
+              ]
+            }
+          ]
+        },
+        "|"
+      ]
+    },
+    "id": "id",
+    "maintenance_entry_count": {
+      "pred_count": [
+        "$entries",
+        {
+          "lit": {
+            "or": [
+              {
+                "eq": ["availability","maintenance"]
+              },
+              {
+                "eq": ["status","maintenance"]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "network_access": "assumptions.network_access",
+    "provenance_source": "provenance.source",
+    "provider_id": "provider_id",
+    "reservation_entry_count": {
+      "pred_count": [
+        "$entries",
+        {
+          "lit": {
+            "or": [
+              {
+                "has_key": "reservation_id"
+              },
+              {
+                "has_key": "hold_id"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "reservation_id_order": {
+      "join": [
+        {
+          "reject_nil": [
+            {
+              "pluck_first_of": [
+                "$entries",
+                ["reservation_id","hold_id"]
+              ]
+            }
+          ]
+        },
+        "|"
+      ]
+    },
+    "reserved_by_order": {
+      "join": [
+        {
+          "reject_nil": [
+            {
+              "pluck_first_of": [
+                "$entries",
+                ["reserved_by","held_by"]
+              ]
+            }
+          ]
+        },
+        "|"
+      ]
+    },
+    "reserved_entry_count": {
+      "pred_count": [
+        "$entries",
+        {
+          "lit": {
+            "or": [
+              {
+                "eq": ["availability","reserved"]
+              },
+              {
+                "eq": ["status","reserved"]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "schema_contract": "schema_contract",
+    "trust_boundary": {
+      "or": ["$.trust_boundary","$.provenance.trust_boundary"]
+    },
+    "zero_capacity_entry_count": {
+      "pred_count": [
+        "$entries",
+        {
+          "lit": {
+            "eq": ["capacity_fraction",0]
+          }
+        }
+      ]
+    }
+  },
+  "vars": [
+    {
+      "expr": {
+        "map_rows": ["$.","entries"]
+      },
+      "name": "entries"
+    }
+  ]
+}

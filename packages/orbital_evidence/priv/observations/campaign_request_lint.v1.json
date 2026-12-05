@@ -1,0 +1,17 @@
+{
+  "contract": "campaign_request_lint.v1",
+  "observations": {
+    "error_count": "error_count",
+    "error_row_count": {
+      "count": ["$.","errors"]
+    },
+    "lint_task": "lint_task",
+    "request_type": "type",
+    "schema_contract": "schema_contract",
+    "semantic_validator": "semantic_validator",
+    "source_plan_contract": "source_plan.schema_contract",
+    "source_plan_status": "source_plan.status",
+    "status": "status",
+    "validation_mode": "validation_mode"
+  }
+}

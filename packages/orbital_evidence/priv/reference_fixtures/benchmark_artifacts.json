@@ -1,0 +1,420 @@
+{
+  "fixture.artifact.study_benchmark.distributed_chunk_sweep": {
+    "evidence": [
+      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
+      "schema-linted by mix orbital_dynamics.schema.lint"
+    ],
+    "expected": {
+      "benchmark_mode_count": 2,
+      "distributed_result_count": 36,
+      "failure_count_total": 0,
+      "local_result_count": 36,
+      "manifest_path": "studies/leo_dispersion_monte_carlo.json",
+      "manifest_sha256_length": 64,
+      "matches_baseline_count": 72,
+      "max_duration_ms": 4000,
+      "monte_carlo_count_option_count": 2,
+      "repetition_count": 3,
+      "result_count": 72,
+      "scenario_count_total": 792000,
+      "schema_version": 1,
+      "task_chunk_size_option_count": 6
+    },
+    "fixture_type": "curated_internal_artifact_regression",
+    "id": "fixture.artifact.study_benchmark.distributed_chunk_sweep",
+    "inputs": {
+      "artifact_path": "study_results/distributed_chunk_sweep.json",
+      "contract": "study_benchmark.v1"
+    },
+    "known_limits": [
+      "internal checked-in artifact regression, not performance certification",
+      "checks distributed chunk sweep rows, option shape, and baseline-match metadata only"
+    ],
+    "model_id": "artifact.study_benchmark.v1",
+    "reference_case": "checked-in distributed chunk sweep benchmark artifact",
+    "tolerances": {
+      "benchmark_mode_count": 0,
+      "distributed_result_count": 0,
+      "failure_count_total": 0,
+      "local_result_count": 0,
+      "manifest_sha256_length": 0,
+      "matches_baseline_count": 0,
+      "max_duration_ms": 0,
+      "monte_carlo_count_option_count": 0,
+      "repetition_count": 0,
+      "result_count": 0,
+      "scenario_count_total": 0,
+      "schema_version": 0,
+      "task_chunk_size_option_count": 0
+    },
+    "validation_level": "artifact_contract"
+  },
+  "fixture.artifact.study_benchmark.distributed_concurrency_sweep": {
+    "evidence": [
+      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
+      "schema-linted by mix orbital_dynamics.schema.lint"
+    ],
+    "expected": {
+      "backend_count": 0,
+      "benchmark_mode_count": 2,
+      "distributed_result_count": 54,
+      "failure_count_total": 0,
+      "local_result_count": 54,
+      "manifest_path": "studies/leo_dispersion_monte_carlo.json",
+      "manifest_sha256_length": 64,
+      "matches_baseline_count": 108,
+      "max_concurrency_option_count": 3,
+      "max_duration_ms": 3352,
+      "monte_carlo_count_option_count": 2,
+      "propagator_option_count": 0,
+      "repetition_count": 3,
+      "result_count": 108,
+      "scenario_count_total": 1188000,
+      "schema_version": 1,
+      "task_chunk_size_option_count": 3,
+      "trajectory_count_total": 1188000
+    },
+    "fixture_type": "curated_internal_artifact_regression",
+    "id": "fixture.artifact.study_benchmark.distributed_concurrency_sweep",
+    "inputs": {
+      "artifact_path": "study_results/distributed_concurrency_sweep.json",
+      "contract": "study_benchmark.v1"
+    },
+    "known_limits": [
+      "internal checked-in artifact regression, not performance certification",
+      "checks distributed/local benchmark rows, option sweep shape, and baseline-match metadata only"
+    ],
+    "model_id": "artifact.study_benchmark.v1",
+    "reference_case": "checked-in distributed concurrency sweep benchmark artifact",
+    "tolerances": {
+      "backend_count": 0,
+      "benchmark_mode_count": 0,
+      "distributed_result_count": 0,
+      "failure_count_total": 0,
+      "local_result_count": 0,
+      "manifest_sha256_length": 0,
+      "matches_baseline_count": 0,
+      "max_concurrency_option_count": 0,
+      "max_duration_ms": 0,
+      "monte_carlo_count_option_count": 0,
+      "propagator_option_count": 0,
+      "repetition_count": 0,
+      "result_count": 0,
+      "scenario_count_total": 0,
+      "schema_version": 0,
+      "task_chunk_size_option_count": 0,
+      "trajectory_count_total": 0
+    },
+    "validation_level": "artifact_contract"
+  },
+  "fixture.artifact.study_benchmark.distributed_diagnostic_sweep": {
+    "evidence": [
+      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
+      "schema-linted by mix orbital_dynamics.schema.lint"
+    ],
+    "expected": {
+      "benchmark_mode_count": 2,
+      "distributed_result_count": 24,
+      "failure_count_total": 0,
+      "local_result_count": 12,
+      "manifest_path": "studies/leo_dispersion_monte_carlo.json",
+      "manifest_sha256_length": 64,
+      "matches_baseline_count": 36,
+      "max_concurrency_option_count": 2,
+      "max_duration_ms": 2074,
+      "monte_carlo_count_option_count": 2,
+      "repetition_count": 3,
+      "result_count": 36,
+      "scenario_count_total": 396000,
+      "schema_version": 1,
+      "task_chunk_size_option_count": 2
+    },
+    "fixture_type": "curated_internal_artifact_regression",
+    "id": "fixture.artifact.study_benchmark.distributed_diagnostic_sweep",
+    "inputs": {
+      "artifact_path": "study_results/distributed_diagnostic_sweep.json",
+      "contract": "study_benchmark.v1"
+    },
+    "known_limits": [
+      "internal checked-in artifact regression, not performance certification",
+      "checks distributed diagnostic sweep rows, option shape, and baseline-match metadata only"
+    ],
+    "model_id": "artifact.study_benchmark.v1",
+    "reference_case": "checked-in distributed diagnostic sweep benchmark artifact",
+    "tolerances": {
+      "benchmark_mode_count": 0,
+      "distributed_result_count": 0,
+      "failure_count_total": 0,
+      "local_result_count": 0,
+      "manifest_sha256_length": 0,
+      "matches_baseline_count": 0,
+      "max_concurrency_option_count": 0,
+      "max_duration_ms": 0,
+      "monte_carlo_count_option_count": 0,
+      "repetition_count": 0,
+      "result_count": 0,
+      "scenario_count_total": 0,
+      "schema_version": 0,
+      "task_chunk_size_option_count": 0
+    },
+    "validation_level": "artifact_contract"
+  },
+  "fixture.artifact.study_benchmark.distributed_monte_carlo_chunked": {
+    "evidence": [
+      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
+      "schema-linted by mix orbital_dynamics.schema.lint"
+    ],
+    "expected": {
+      "benchmark_mode_count": 2,
+      "distributed_result_count": 9,
+      "failure_count_total": 0,
+      "local_result_count": 9,
+      "manifest_path": "studies/leo_dispersion_monte_carlo.json",
+      "manifest_sha256_length": 64,
+      "matches_baseline_count": 18,
+      "max_duration_ms": 2241,
+      "monte_carlo_count_option_count": 3,
+      "repetition_count": 3,
+      "result_count": 18,
+      "scenario_count_total": 133200,
+      "schema_version": 1
+    },
+    "fixture_type": "curated_internal_artifact_regression",
+    "id": "fixture.artifact.study_benchmark.distributed_monte_carlo_chunked",
+    "inputs": {
+      "artifact_path": "study_results/distributed_monte_carlo_chunked.json",
+      "contract": "study_benchmark.v1"
+    },
+    "known_limits": [
+      "internal checked-in artifact regression, not performance certification",
+      "checks distributed Monte Carlo chunked rows, option shape, and baseline-match metadata only"
+    ],
+    "model_id": "artifact.study_benchmark.v1",
+    "reference_case": "checked-in distributed Monte Carlo chunked benchmark artifact",
+    "tolerances": {
+      "benchmark_mode_count": 0,
+      "distributed_result_count": 0,
+      "failure_count_total": 0,
+      "local_result_count": 0,
+      "manifest_sha256_length": 0,
+      "matches_baseline_count": 0,
+      "max_duration_ms": 0,
+      "monte_carlo_count_option_count": 0,
+      "repetition_count": 0,
+      "result_count": 0,
+      "scenario_count_total": 0,
+      "schema_version": 0
+    },
+    "validation_level": "artifact_contract"
+  },
+  "fixture.artifact.study_benchmark.distributed_monte_carlo_scaling": {
+    "evidence": [
+      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
+      "schema-linted by mix orbital_dynamics.schema.lint"
+    ],
+    "expected": {
+      "backend_count": 0,
+      "benchmark_mode_count": 2,
+      "distributed_result_count": 9,
+      "failure_count_total": 0,
+      "local_result_count": 9,
+      "manifest_path": "studies/leo_dispersion_monte_carlo.json",
+      "manifest_sha256_length": 64,
+      "matches_baseline_count": 18,
+      "max_concurrency_option_count": 0,
+      "max_duration_ms": 3289,
+      "monte_carlo_count_option_count": 3,
+      "propagator_option_count": 0,
+      "repetition_count": 3,
+      "result_count": 18,
+      "scenario_count_total": 133200,
+      "schema_version": 1,
+      "task_chunk_size_option_count": 0,
+      "trajectory_count_total": 133200
+    },
+    "fixture_type": "curated_internal_artifact_regression",
+    "id": "fixture.artifact.study_benchmark.distributed_monte_carlo_scaling",
+    "inputs": {
+      "artifact_path": "study_results/distributed_monte_carlo_scaling.json",
+      "contract": "study_benchmark.v1"
+    },
+    "known_limits": [
+      "internal checked-in artifact regression, not performance certification",
+      "checks distributed/local Monte Carlo benchmark rows, option sweep shape, and baseline-match metadata only"
+    ],
+    "model_id": "artifact.study_benchmark.v1",
+    "reference_case": "checked-in distributed Monte Carlo scaling benchmark artifact",
+    "tolerances": {
+      "backend_count": 0,
+      "benchmark_mode_count": 0,
+      "distributed_result_count": 0,
+      "failure_count_total": 0,
+      "local_result_count": 0,
+      "manifest_sha256_length": 0,
+      "matches_baseline_count": 0,
+      "max_concurrency_option_count": 0,
+      "max_duration_ms": 0,
+      "monte_carlo_count_option_count": 0,
+      "propagator_option_count": 0,
+      "repetition_count": 0,
+      "result_count": 0,
+      "scenario_count_total": 0,
+      "schema_version": 0,
+      "task_chunk_size_option_count": 0,
+      "trajectory_count_total": 0
+    },
+    "validation_level": "artifact_contract"
+  },
+  "fixture.artifact.study_benchmark.monte_carlo_scaling": {
+    "evidence": [
+      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
+      "schema-linted by mix orbital_dynamics.schema.lint"
+    ],
+    "expected": {
+      "benchmark_mode_count": 1,
+      "distributed_result_count": 0,
+      "failure_count_total": 0,
+      "local_result_count": 2,
+      "manifest_path": "studies/leo_dispersion_monte_carlo.json",
+      "manifest_sha256_length": 64,
+      "matches_baseline_count": 2,
+      "max_duration_ms": 16,
+      "monte_carlo_count_option_count": 2,
+      "repetition_count": 1,
+      "result_count": 2,
+      "scenario_count_total": 220,
+      "schema_version": 1
+    },
+    "fixture_type": "curated_internal_artifact_regression",
+    "id": "fixture.artifact.study_benchmark.monte_carlo_scaling",
+    "inputs": {
+      "artifact_path": "study_results/monte_carlo_scaling.json",
+      "contract": "study_benchmark.v1"
+    },
+    "known_limits": [
+      "internal checked-in artifact regression, not performance certification",
+      "checks local Monte Carlo scaling rows, option shape, and baseline-match metadata only"
+    ],
+    "model_id": "artifact.study_benchmark.v1",
+    "reference_case": "checked-in local Monte Carlo scaling benchmark artifact",
+    "tolerances": {
+      "benchmark_mode_count": 0,
+      "distributed_result_count": 0,
+      "failure_count_total": 0,
+      "local_result_count": 0,
+      "manifest_sha256_length": 0,
+      "matches_baseline_count": 0,
+      "max_duration_ms": 0,
+      "monte_carlo_count_option_count": 0,
+      "repetition_count": 0,
+      "result_count": 0,
+      "scenario_count_total": 0,
+      "schema_version": 0
+    },
+    "validation_level": "artifact_contract"
+  },
+  "fixture.artifact.study_benchmark.nx_study_benchmark": {
+    "evidence": [
+      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
+      "schema-linted by mix orbital_dynamics.schema.lint"
+    ],
+    "expected": {
+      "backend_count": 3,
+      "benchmark_mode_count": 1,
+      "distributed_result_count": 0,
+      "failure_count_total": 0,
+      "local_result_count": 12,
+      "manifest_path": "studies/leo_dispersion_monte_carlo.json",
+      "manifest_sha256_length": 64,
+      "matches_baseline_count": 12,
+      "max_concurrency_option_count": 0,
+      "max_duration_ms": 67760,
+      "monte_carlo_count_option_count": 2,
+      "propagator_option_count": 3,
+      "repetition_count": 2,
+      "result_count": 12,
+      "scenario_count_total": 13200,
+      "schema_version": 1,
+      "task_chunk_size_option_count": 0,
+      "trajectory_count_total": 13200
+    },
+    "fixture_type": "curated_internal_artifact_regression",
+    "id": "fixture.artifact.study_benchmark.nx_study_benchmark",
+    "inputs": {
+      "artifact_path": "study_results/nx_study_benchmark.json",
+      "contract": "study_benchmark.v1"
+    },
+    "known_limits": [
+      "internal checked-in artifact regression, not performance certification",
+      "checks Nx benchmark backend coverage, option shape, and baseline-match metadata only"
+    ],
+    "model_id": "artifact.study_benchmark.v1",
+    "reference_case": "checked-in Nx study benchmark artifact",
+    "tolerances": {
+      "backend_count": 0,
+      "benchmark_mode_count": 0,
+      "distributed_result_count": 0,
+      "failure_count_total": 0,
+      "local_result_count": 0,
+      "manifest_sha256_length": 0,
+      "matches_baseline_count": 0,
+      "max_concurrency_option_count": 0,
+      "max_duration_ms": 0,
+      "monte_carlo_count_option_count": 0,
+      "propagator_option_count": 0,
+      "repetition_count": 0,
+      "result_count": 0,
+      "scenario_count_total": 0,
+      "schema_version": 0,
+      "task_chunk_size_option_count": 0,
+      "trajectory_count_total": 0
+    },
+    "validation_level": "artifact_contract"
+  },
+  "fixture.artifact.study_benchmark.v1": {
+    "evidence": [
+      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
+      "schema-linted by mix orbital_dynamics.schema.lint"
+    ],
+    "expected": {
+      "benchmark_mode_count": 1,
+      "failure_count_total": 0,
+      "local_result_count": 2,
+      "manifest_path": "studies/raise_apogee_search.json",
+      "manifest_sha256_length": 64,
+      "matches_baseline_count": 2,
+      "max_duration_ms": 3,
+      "repetition_count": 2,
+      "result_count": 2,
+      "scenario_count_total": 8,
+      "schema_version": 1,
+      "trajectory_count_total": 8
+    },
+    "fixture_type": "curated_internal_artifact_regression",
+    "id": "fixture.artifact.study_benchmark.v1",
+    "inputs": {
+      "artifact_path": "study_results/study_benchmark.json",
+      "contract": "study_benchmark.v1"
+    },
+    "known_limits": [
+      "internal checked-in artifact regression, not performance certification",
+      "checks persisted benchmark shape, counts, and baseline-match metadata only"
+    ],
+    "model_id": "artifact.study_benchmark.v1",
+    "reference_case": "checked-in persisted study benchmark artifact",
+    "tolerances": {
+      "benchmark_mode_count": 0,
+      "failure_count_total": 0,
+      "local_result_count": 0,
+      "manifest_sha256_length": 0,
+      "matches_baseline_count": 0,
+      "max_duration_ms": 0,
+      "repetition_count": 0,
+      "result_count": 0,
+      "scenario_count_total": 0,
+      "schema_version": 0,
+      "trajectory_count_total": 0
+    },
+    "validation_level": "artifact_contract"
+  }
+}

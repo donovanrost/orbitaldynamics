@@ -1,7 +1,9 @@
 defmodule OrbitalDynamics.Validation.CandidateRefreshFreshnessBudgetReplayFixtureTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{Schema, Validation}
+  alias Orbital.Evidence
+
+  alias OrbitalDynamics.Schema
 
   import OrbitalDynamics.Validation.CandidateRefreshFreshnessBudgetReplayFixtures,
     only: [
@@ -14,7 +16,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshFreshnessBudgetReplayFixtur
   test "verifies candidate refresh freshness replay fixtures" do
     fixture_id = "fixture.artifact.candidate_refresh.freshness_replay"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.candidate_refresh.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -23,7 +25,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshFreshnessBudgetReplayFixtur
     observations = candidate_refresh_freshness_fixture_observations()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(fixture_id, observations)
+             Evidence.verify_reference_fixture(fixture_id, observations)
 
     assert verification["status"] == "pass"
     assert Enum.all?(verification["checks"], &(&1["status"] == "pass"))
@@ -60,7 +62,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshFreshnessBudgetReplayFixtur
       |> Map.put("source_freshness_branch_local_freshness_pressure", false)
 
     assert {:ok, stale_freshness_pressure_verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                stale_freshness_pressure_observations
              )
@@ -80,7 +82,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshFreshnessBudgetReplayFixtur
   test "verifies candidate refresh refresh-budget replay fixtures" do
     fixture_id = "fixture.artifact.candidate_refresh.refresh_budget_replay"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.candidate_refresh.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -89,7 +91,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshFreshnessBudgetReplayFixtur
     observations = candidate_refresh_refresh_budget_fixture_observations()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(fixture_id, observations)
+             Evidence.verify_reference_fixture(fixture_id, observations)
 
     assert verification["status"] == "pass"
     assert Enum.all?(verification["checks"], &(&1["status"] == "pass"))
@@ -123,7 +125,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshFreshnessBudgetReplayFixtur
       |> Map.put("source_refresh_budget_branch_local_budget_pressure", false)
 
     assert {:ok, stale_budget_pressure_verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                stale_budget_pressure_observations
              )

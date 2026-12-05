@@ -1,0 +1,12 @@
+{
+  "contract": "remaining_horizon.v1",
+  "observations": {
+    "duration_s": {
+      "numeric_delta": ["$.ends_at_s","$.starts_at_s"]
+    },
+    "ends_at_s": "ends_at_s",
+    "output_step_s": "output_step_s",
+    "schema_contract": "schema_contract",
+    "starts_at_s": "starts_at_s"
+  }
+}

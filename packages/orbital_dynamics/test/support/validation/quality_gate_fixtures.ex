@@ -1,12 +1,13 @@
 defmodule OrbitalDynamics.Validation.QualityGateFixtures do
-  alias OrbitalDynamics.{OperationalReadiness, Validation}
+  alias Orbital.Evidence
+  alias OrbitalDynamics.OperationalReadiness
 
   import OrbitalDynamics.Validation.OperationalReadinessFixtures,
     only: [operational_readiness_report_fixture: 0]
 
   def operational_quality_gate_summary_fixture_observations do
     "operational_quality_gate_summary.v1"
-    |> Validation.artifact_observations(operational_quality_gate_summary_fixture())
+    |> Evidence.artifact_observations(operational_quality_gate_summary_fixture())
   end
 
   def operational_quality_gate_summary_fixture do
@@ -15,9 +16,7 @@ defmodule OrbitalDynamics.Validation.QualityGateFixtures do
 
   def operational_quality_gate_import_readiness_summary_fixture_observations do
     "operational_quality_gate_import_readiness_summary.v1"
-    |> Validation.artifact_observations(
-      operational_quality_gate_import_readiness_summary_fixture()
-    )
+    |> Evidence.artifact_observations(operational_quality_gate_import_readiness_summary_fixture())
   end
 
   def operational_quality_gate_import_readiness_summary_fixture do
@@ -26,7 +25,7 @@ defmodule OrbitalDynamics.Validation.QualityGateFixtures do
 
   def operational_quality_gate_unavailable_resource_summary_fixture_observations do
     "operational_quality_gate_unavailable_resource_summary.v1"
-    |> Validation.artifact_observations(
+    |> Evidence.artifact_observations(
       operational_quality_gate_unavailable_resource_summary_fixture()
     )
   end
@@ -73,7 +72,7 @@ defmodule OrbitalDynamics.Validation.QualityGateFixtures do
 
   def operational_quality_gate_unavailable_resource_summary_checked_in_observations do
     "operational_quality_gate_unavailable_resource_summary.v1"
-    |> Validation.artifact_observations(
+    |> Evidence.artifact_observations(
       operational_quality_gate_unavailable_resource_summary_checked_in_fixture()
     )
   end
@@ -84,7 +83,7 @@ defmodule OrbitalDynamics.Validation.QualityGateFixtures do
 
   def operational_quality_gate_operator_training_summary_fixture_observations do
     "operational_quality_gate_operator_training_summary.v1"
-    |> Validation.artifact_observations(
+    |> Evidence.artifact_observations(
       operational_quality_gate_operator_training_summary_fixture()
     )
   end
@@ -95,7 +94,7 @@ defmodule OrbitalDynamics.Validation.QualityGateFixtures do
 
   def operational_quality_gate_schema_validation_summary_fixture_observations do
     "operational_quality_gate_schema_validation_summary.v1"
-    |> Validation.artifact_observations(
+    |> Evidence.artifact_observations(
       operational_quality_gate_schema_validation_summary_fixture()
     )
   end
@@ -106,7 +105,7 @@ defmodule OrbitalDynamics.Validation.QualityGateFixtures do
 
   def quality_gate_report_fixture_observations do
     "quality_gate_report.v1"
-    |> Validation.artifact_observations(quality_gate_report_fixture())
+    |> Evidence.artifact_observations(quality_gate_report_fixture())
   end
 
   def quality_gate_report_fixture do

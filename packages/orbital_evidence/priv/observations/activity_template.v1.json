@@ -1,0 +1,203 @@
+{
+  "contract": "activity_template.v1",
+  "observations": {
+    "activity_type": "activity_type",
+    "blocking_precondition_count": {
+      "pred_count": [
+        "$preconditions",
+        {
+          "lit": {
+            "eq": ["blocking",true]
+          }
+        }
+      ]
+    },
+    "boundary": "assumptions.boundary",
+    "cooldown_duration_s": "$operational_hints.cooldown_duration_s",
+    "default_allow_overlap": "$default_fields.allow_overlap",
+    "default_type": "$default_fields.type",
+    "display_name": "display_name",
+    "estimated_data_volume_mb": "$resource_hints.estimated_data_volume_mb",
+    "field_count": "field_count",
+    "id": "id",
+    "known_limit_count": {
+      "length": ["$known_limits"]
+    },
+    "known_limit_keys": {
+      "join": ["$known_limits","|"]
+    },
+    "lifecycle_allow_overlap": "$lifecycle_defaults.allow_overlap",
+    "lifecycle_approval_status": "$lifecycle_defaults.approval_status",
+    "lifecycle_locked": "$lifecycle_defaults.locked",
+    "lifecycle_status": "$lifecycle_defaults.status",
+    "no_resource_reservation": {
+      "member": ["no_resource_reservation","$known_limits"]
+    },
+    "optional_field_count": "optional_field_count",
+    "optional_field_keys": {
+      "join": [
+        {
+          "list_values": ["$.","optional_fields"]
+        },
+        "|"
+      ]
+    },
+    "precondition_count": {
+      "length": ["$preconditions"]
+    },
+    "precondition_status_counts": {
+      "count_rows_by_value": ["$preconditions","status"]
+    },
+    "precondition_type_keys": {
+      "join": [
+        {
+          "reject_nil": [
+            {
+              "pluck": ["$preconditions","precondition_type"]
+            }
+          ]
+        },
+        "|"
+      ]
+    },
+    "produced_state_count": {
+      "length": ["$produced_states"]
+    },
+    "produced_state_keys": {
+      "joined_subsystem_state_keys": ["$produced_states"]
+    },
+    "required_blocking_state_count": {
+      "pred_count": [
+        "$required_states",
+        {
+          "lit": {
+            "eq": ["blocking",true]
+          }
+        }
+      ]
+    },
+    "required_field_count": "required_field_count",
+    "required_field_keys": {
+      "join": [
+        {
+          "list_values": ["$.","required_fields"]
+        },
+        "|"
+      ]
+    },
+    "required_state_count": {
+      "length": ["$required_states"]
+    },
+    "required_state_keys": {
+      "joined_subsystem_state_keys": ["$required_states"]
+    },
+    "requires_payload": "$resource_hints.requires_payload",
+    "schema_contract": "schema_contract",
+    "setup_duration_s": "$operational_hints.setup_duration_s",
+    "suppressed_activity_type_keys": {
+      "join": [
+        {
+          "list_values": ["$resource_hints","suppressed_activity_types"]
+        },
+        "|"
+      ]
+    },
+    "telemetry_confirmation_required": "$operational_hints.telemetry_confirmation_required",
+    "telemetry_confirmation_status": "$operational_hints.telemetry_confirmation_status",
+    "template_only_no_schedule_mutation": {
+      "member": ["template_only_no_schedule_mutation","$known_limits"]
+    },
+    "template_version": "template_version",
+    "uses_storage": "$resource_hints.uses_storage",
+    "validation_level": "validation_level"
+  },
+  "vars": [
+    {
+      "expr": {
+        "or": [
+          "$.operational_hints",
+          {
+            "lit": {}
+          }
+        ]
+      },
+      "name": "operational_hints"
+    },
+    {
+      "expr": {
+        "or": [
+          "$.lifecycle_defaults",
+          {
+            "lit": {}
+          }
+        ]
+      },
+      "name": "lifecycle_defaults"
+    },
+    {
+      "expr": {
+        "or": [
+          "$.default_fields",
+          {
+            "lit": {}
+          }
+        ]
+      },
+      "name": "default_fields"
+    },
+    {
+      "expr": {
+        "or": [
+          "$.resource_hints",
+          {
+            "lit": {}
+          }
+        ]
+      },
+      "name": "resource_hints"
+    },
+    {
+      "expr": {
+        "or": [
+          "$.subsystem_state_hints",
+          {
+            "lit": {}
+          }
+        ]
+      },
+      "name": "subsystem_hints"
+    },
+    {
+      "expr": {
+        "get_default": [
+          "$subsystem_hints",
+          "required_states",
+          []
+        ]
+      },
+      "name": "required_states"
+    },
+    {
+      "expr": {
+        "get_default": [
+          "$subsystem_hints",
+          "produced_states",
+          []
+        ]
+      },
+      "name": "produced_states"
+    },
+    {
+      "expr": {
+        "map_rows": ["$.","precondition_hints"]
+      },
+      "name": "preconditions"
+    },
+    {
+      "expr": {
+        "list_values": ["$.","known_limits"]
+      },
+      "name": "known_limits"
+    }
+  ]
+}

@@ -1,7 +1,9 @@
 defmodule OrbitalDynamics.Validation.CandidateRefreshFilterRejectionReplayFixtureTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{Schema, Validation}
+  alias Orbital.Evidence
+
+  alias OrbitalDynamics.Schema
 
   import OrbitalDynamics.Validation.CandidateRefreshFilterRejectionReplayFixtures,
     only: [
@@ -14,7 +16,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshFilterRejectionReplayFixtur
   test "verifies candidate refresh contact filter replay fixtures" do
     fixture_id = "fixture.artifact.candidate_refresh.contact_filter_replay"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.candidate_refresh.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -23,7 +25,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshFilterRejectionReplayFixtur
     observations = candidate_refresh_contact_filter_fixture_observations()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(fixture_id, observations)
+             Evidence.verify_reference_fixture(fixture_id, observations)
 
     assert verification["status"] == "pass"
     assert Enum.all?(verification["checks"], &(&1["status"] == "pass"))
@@ -89,7 +91,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshFilterRejectionReplayFixtur
       |> Map.put("source_contact_filter_branch_local_contact_filter_pressure", false)
 
     assert {:ok, stale_contact_filter_pressure_verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                stale_contact_filter_pressure_observations
              )
@@ -109,7 +111,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshFilterRejectionReplayFixtur
   test "verifies candidate refresh candidate rejection replay fixtures" do
     fixture_id = "fixture.artifact.candidate_refresh.candidate_rejection_replay"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.candidate_refresh.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -118,7 +120,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshFilterRejectionReplayFixtur
     observations = candidate_refresh_candidate_rejection_fixture_observations()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(fixture_id, observations)
+             Evidence.verify_reference_fixture(fixture_id, observations)
 
     assert verification["status"] == "pass"
     assert Enum.all?(verification["checks"], &(&1["status"] == "pass"))
@@ -158,7 +160,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshFilterRejectionReplayFixtur
       |> Map.put("source_candidate_rejection_branch_local_rejection_pressure", false)
 
     assert {:ok, stale_rejection_pressure_verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                stale_rejection_pressure_observations
              )

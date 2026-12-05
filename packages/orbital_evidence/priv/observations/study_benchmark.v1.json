@@ -1,0 +1,144 @@
+{
+  "contract": "study_benchmark.v1",
+  "observations": {
+    "backend_count": {
+      "length": [
+        {
+          "uniq": [
+            {
+              "reject_nil": [
+                {
+                  "pluck": ["$results","backend"]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "benchmark_mode_count": {
+      "count": [
+        {
+          "or": [
+            "$.benchmark_options",
+            {
+              "lit": {}
+            }
+          ]
+        },
+        "modes"
+      ]
+    },
+    "distributed_result_count": {
+      "pred_count": [
+        "$results",
+        {
+          "lit": {
+            "eq": ["mode","distributed"]
+          }
+        }
+      ]
+    },
+    "failure_count_total": {
+      "sum_numeric": ["$results","failure_count"]
+    },
+    "local_result_count": {
+      "pred_count": [
+        "$results",
+        {
+          "lit": {
+            "eq": ["mode","local"]
+          }
+        }
+      ]
+    },
+    "manifest_path": "manifest.path",
+    "manifest_sha256_length": {
+      "string_length": ["$.manifest.sha256"]
+    },
+    "matches_baseline_count": {
+      "pred_count": [
+        "$results",
+        {
+          "lit": {
+            "eq": ["matches_baseline",true]
+          }
+        }
+      ]
+    },
+    "max_concurrency_option_count": {
+      "count": [
+        {
+          "or": [
+            "$.benchmark_options",
+            {
+              "lit": {}
+            }
+          ]
+        },
+        "max_concurrencies"
+      ]
+    },
+    "max_duration_ms": {
+      "max_number": ["$results","duration_ms"]
+    },
+    "monte_carlo_count_option_count": {
+      "count": [
+        {
+          "or": [
+            "$.benchmark_options",
+            {
+              "lit": {}
+            }
+          ]
+        },
+        "monte_carlo_counts"
+      ]
+    },
+    "propagator_option_count": {
+      "count": [
+        {
+          "or": [
+            "$.benchmark_options",
+            {
+              "lit": {}
+            }
+          ]
+        },
+        "propagators"
+      ]
+    },
+    "repetition_count": "benchmark_options.repetitions",
+    "result_count": {
+      "length": ["$results"]
+    },
+    "scenario_count_total": {
+      "sum_numeric": ["$results","scenario_count"]
+    },
+    "schema_version": "schema_version",
+    "task_chunk_size_option_count": {
+      "count": [
+        {
+          "or": [
+            "$.benchmark_options",
+            {
+              "lit": {}
+            }
+          ]
+        },
+        "task_chunk_sizes"
+      ]
+    },
+    "trajectory_count_total": {
+      "sum_numeric": ["$results","trajectory_count"]
+    }
+  },
+  "vars": [
+    {
+      "expr": {
+        "map_rows": ["$.","results"]
+      },
+      "name": "results"
+    }
+  ]
+}

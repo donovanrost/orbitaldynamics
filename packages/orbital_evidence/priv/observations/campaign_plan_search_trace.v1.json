@@ -1,0 +1,68 @@
+{
+  "contract": "campaign_plan_search_trace.v1",
+  "observations": {
+    "alternative_count": {
+      "length": ["$alternatives"]
+    },
+    "eligible_count": "$search_result.eligible_count",
+    "id": "$id",
+    "identity_matches_plan_id": {
+      "identity_matches_plan_id?": ["$id","$plan_id"]
+    },
+    "infeasible_count": "$search_result.infeasible_count",
+    "plan_id": "$plan_id",
+    "rejected_move_count": {
+      "count": ["$search_result","rejected_moves"]
+    },
+    "schema_contract": "schema_contract",
+    "search_objective": "$search_result.objective",
+    "selected_activity_count": "selected_activity_count",
+    "selected_alternative_eligible": "$selected_alternative.candidate_feasibility.eligible",
+    "selected_alternative_id": "selected_alternative_id",
+    "selected_timeline_scenario_id": "selected_timeline_scenario_id",
+    "selected_timeline_score": "selected_timeline_score",
+    "selection_contract": "selection_contract",
+    "source_candidate_evidence_count": {
+      "count": ["$search_root","source_candidate_evidence"]
+    },
+    "source_evidence_registry_entry_count": {
+      "count": ["$search_root","source_evidence_registry_entries"]
+    },
+    "source_evidence_registry_id": "$search_root.source_evidence_registry.id",
+    "status": "status"
+  },
+  "vars": [
+    {
+      "expr": "$.id",
+      "name": "id"
+    },
+    {
+      "expr": "$.plan_id",
+      "name": "plan_id"
+    },
+    {
+      "expr": {
+        "map_value": ["$.","search_result"]
+      },
+      "name": "search_result"
+    },
+    {
+      "expr": {
+        "map_value": ["$.","search_root"]
+      },
+      "name": "search_root"
+    },
+    {
+      "expr": {
+        "map_rows": ["$search_result","alternatives"]
+      },
+      "name": "alternatives"
+    },
+    {
+      "expr": {
+        "map_value": ["$.","selected_alternative"]
+      },
+      "name": "selected_alternative"
+    }
+  ]
+}

@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.Validation.CorePolicyTest do
   use ExUnit.Case, async: true
 
+  alias Orbital.Evidence
+
   alias Orbital.{
     Astro.Propagators.J2,
     Astro.Propagators.J2Drag,
@@ -224,22 +226,15 @@ defmodule OrbitalDynamics.Validation.CorePolicyTest do
              Validation.backend_acceptance_evidence(TwoBody)
 
     assert OrbitalDynamics.dependency_policy() == Validation.dependency_policy()
-    assert OrbitalDynamics.validation_reference_fixtures() == Validation.reference_fixtures()
-
     fixture_id = "fixture.two_body.circular_leo_600s"
 
-    assert OrbitalDynamics.validation_reference_fixture(fixture_id) ==
-             Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
-
-    assert OrbitalDynamics.verify_validation_reference_fixture(fixture_id, fixture["expected"]) ==
-             Validation.verify_reference_fixture(fixture_id, fixture["expected"])
+    assert {:ok, %{"status" => "pass"}} =
+             Evidence.verify_reference_fixture(fixture_id, fixture["expected"])
 
     assert %{"schema_contract" => "validation_reference_fixture_report.v1"} =
-             OrbitalDynamics.validation_reference_fixture_report(%{
-               fixture_id => fixture["expected"]
-             })
+             Evidence.reference_fixture_report(%{fixture_id => fixture["expected"]})
   end
 
   test "builds model acceptance reports for declared intended use" do
@@ -462,7 +457,7 @@ defmodule OrbitalDynamics.Validation.CorePolicyTest do
       |> MapSet.new()
 
     fixture_levels =
-      Validation.reference_fixtures()
+      Evidence.reference_fixtures()
       |> Map.values()
       |> Enum.map(& &1["validation_level"])
       |> MapSet.new()

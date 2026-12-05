@@ -1,10 +1,10 @@
 defmodule OrbitalDynamics.Validation.PlanningInputFixtures do
+  alias Orbital.Evidence
   alias Orbital.Astro.Environment
-  alias OrbitalDynamics.Validation
 
   def campaign_request_lint_fixture_observations do
     "campaign_request_lint.v1"
-    |> Validation.artifact_observations(campaign_request_lint_fixture())
+    |> Evidence.artifact_observations(campaign_request_lint_fixture())
   end
 
   def campaign_request_lint_fixture do
@@ -13,7 +13,7 @@ defmodule OrbitalDynamics.Validation.PlanningInputFixtures do
 
   def capability_catalog_fixture_observations do
     "capability_catalog.v1"
-    |> Validation.artifact_observations(capability_catalog_fixture())
+    |> Evidence.artifact_observations(capability_catalog_fixture())
   end
 
   def capability_catalog_fixture do
@@ -22,14 +22,14 @@ defmodule OrbitalDynamics.Validation.PlanningInputFixtures do
 
   def environment_model_capability_fixed_sun_fixture_observations do
     "environment_model_capability.v1"
-    |> Validation.artifact_observations(
+    |> Evidence.artifact_observations(
       environment_model_capability_fixture("environment.solar.fixed_inertial_direction")
     )
   end
 
   def environment_model_capability_constant_earth_rotation_fixture_observations do
     "environment_model_capability.v1"
-    |> Validation.artifact_observations(
+    |> Evidence.artifact_observations(
       environment_model_capability_fixture("environment.earth_rotation.constant_rate")
     )
   end
@@ -41,7 +41,7 @@ defmodule OrbitalDynamics.Validation.PlanningInputFixtures do
 
   def environment_provider_capability_fixed_sun_fixture_observations do
     "environment_provider_capability.v1"
-    |> Validation.artifact_observations(
+    |> Evidence.artifact_observations(
       environment_provider_capability_fixture(
         "environment.provider.solar.fixed_inertial_direction"
       )
@@ -50,14 +50,14 @@ defmodule OrbitalDynamics.Validation.PlanningInputFixtures do
 
   def environment_provider_capability_constant_earth_rotation_fixture_observations do
     "environment_provider_capability.v1"
-    |> Validation.artifact_observations(
+    |> Evidence.artifact_observations(
       environment_provider_capability_fixture("environment.provider.earth_rotation.constant_rate")
     )
   end
 
   def environment_provider_capability_tabular_earth_orientation_fixture_observations do
     "environment_provider_capability.v1"
-    |> Validation.artifact_observations(
+    |> Evidence.artifact_observations(
       environment_provider_capability_fixture(
         "environment.provider.earth_orientation.tabular_rotation"
       )
@@ -66,7 +66,7 @@ defmodule OrbitalDynamics.Validation.PlanningInputFixtures do
 
   def environment_provider_capability_exponential_atmosphere_fixture_observations do
     "environment_provider_capability.v1"
-    |> Validation.artifact_observations(
+    |> Evidence.artifact_observations(
       environment_provider_capability_fixture(
         "environment.provider.atmosphere.exponential_reference"
       )

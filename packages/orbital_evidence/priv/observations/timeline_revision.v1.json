@@ -1,0 +1,37 @@
+{
+  "contract": "timeline_revision.v1",
+  "observations": {
+    "canonicalization": "canonicalization",
+    "identity_scheme": "identity_scheme",
+    "prior_revision_id": "$prior_revision_id",
+    "replacement_differs_from_prior": {
+      "neq": ["$replacement_revision_id","$prior_revision_id"]
+    },
+    "replacement_revision_id": "$replacement_revision_id",
+    "schema_contract": "schema_contract",
+    "transition_batch_id": "$transition_batch_id",
+    "valid_prior_revision_id": {
+      "valid_id?": ["$prior_revision_id","timeline_revision.sha256:"]
+    },
+    "valid_replacement_revision_id": {
+      "valid_id?": ["$replacement_revision_id","timeline_revision.sha256:"]
+    },
+    "valid_transition_batch_id": {
+      "valid_id?": ["$transition_batch_id","timeline_transition_batch.sha256:"]
+    }
+  },
+  "vars": [
+    {
+      "expr": "$.prior_revision_id",
+      "name": "prior_revision_id"
+    },
+    {
+      "expr": "$.transition_batch_id",
+      "name": "transition_batch_id"
+    },
+    {
+      "expr": "$.replacement_revision_id",
+      "name": "replacement_revision_id"
+    }
+  ]
+}

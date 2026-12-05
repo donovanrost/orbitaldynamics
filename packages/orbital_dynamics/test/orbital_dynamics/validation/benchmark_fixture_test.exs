@@ -1,7 +1,9 @@
 defmodule OrbitalDynamics.Validation.BenchmarkFixtureTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{Schema, Validation}
+  alias Orbital.Evidence
+
+  alias OrbitalDynamics.Schema
 
   import OrbitalDynamics.Validation.BenchmarkFixtures,
     only: [
@@ -83,14 +85,14 @@ defmodule OrbitalDynamics.Validation.BenchmarkFixtureTest do
       }
     ]
 
-    for {fixture_id, artifact, observations, stale_field, stale_value} <- fixtures do
-      assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    for {fixture_id, _artifact, observations, stale_field, stale_value} <- fixtures do
+      assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
       assert fixture["model_id"] == "artifact.study_benchmark.v1"
       assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
       assert {:ok, verification} =
-               Validation.verify_reference_fixture(fixture_id, observations)
+               Evidence.verify_reference_fixture(fixture_id, observations)
 
       assert verification["status"] == "pass"
       assert Enum.all?(verification["checks"], &(&1["status"] == "pass"))
@@ -98,7 +100,7 @@ defmodule OrbitalDynamics.Validation.BenchmarkFixtureTest do
       stale_observations = Map.put(observations, stale_field, stale_value)
 
       assert {:ok, stale_verification} =
-               Validation.verify_reference_fixture(fixture_id, stale_observations)
+               Evidence.verify_reference_fixture(fixture_id, stale_observations)
 
       assert stale_verification["status"] == "fail"
 
@@ -106,9 +108,6 @@ defmodule OrbitalDynamics.Validation.BenchmarkFixtureTest do
                stale_verification["checks"],
                &(&1["field"] == stale_field and &1["status"] == "fail")
              )
-
-      assert OrbitalDynamics.validation_artifact_observations("study_benchmark.v1", artifact) ==
-               Validation.artifact_observations("study_benchmark.v1", artifact)
     end
 
     benchmark_report = study_benchmark_fixture()

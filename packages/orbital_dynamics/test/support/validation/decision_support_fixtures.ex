@@ -1,11 +1,11 @@
 defmodule OrbitalDynamics.Validation.DecisionSupportFixtures do
   @moduledoc false
 
-  alias OrbitalDynamics.Validation
+  alias Orbital.Evidence
 
   def maneuver_review_report_fixture_observations do
     "maneuver_review_report.v1"
-    |> Validation.artifact_observations(maneuver_review_report_fixture())
+    |> Evidence.artifact_observations(maneuver_review_report_fixture())
   end
 
   def maneuver_review_report_fixture do
@@ -14,7 +14,7 @@ defmodule OrbitalDynamics.Validation.DecisionSupportFixtures do
 
   def monte_carlo_reproducibility_report_fixture_observations do
     "monte_carlo_reproducibility_report.v1"
-    |> Validation.artifact_observations(monte_carlo_reproducibility_report_fixture())
+    |> Evidence.artifact_observations(monte_carlo_reproducibility_report_fixture())
   end
 
   def monte_carlo_reproducibility_report_fixture do
@@ -23,7 +23,7 @@ defmodule OrbitalDynamics.Validation.DecisionSupportFixtures do
 
   def pareto_frontier_report_fixture_observations do
     "pareto_frontier_report.v1"
-    |> Validation.artifact_observations(pareto_frontier_report_fixture())
+    |> Evidence.artifact_observations(pareto_frontier_report_fixture())
   end
 
   def pareto_frontier_report_fixture do

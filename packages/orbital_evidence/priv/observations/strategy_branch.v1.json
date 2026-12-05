@@ -1,0 +1,96 @@
+{
+  "contract": "strategy_branch.v1",
+  "observations": {
+    "approval_requirement_count": {
+      "count": ["$.","approval_requirements"]
+    },
+    "approval_status": "approval_status",
+    "branch_id": "branch_id",
+    "candidate_activity_count": {
+      "count": [
+        {
+          "or": [
+            "$.candidate_plan",
+            {
+              "lit": {}
+            }
+          ]
+        },
+        "activities"
+      ]
+    },
+    "capacity_adjustment_count": {
+      "count": [
+        {
+          "or": [
+            "$.candidate_plan",
+            {
+              "lit": {}
+            }
+          ]
+        },
+        "capacity_adjustments"
+      ]
+    },
+    "derived_source": "derived_source",
+    "downlink_capacity_margin": "resource_impacts.downlink_capacity_margin",
+    "event_count": {
+      "length": ["$events"]
+    },
+    "event_type_counts": {
+      "count_rows_by_value": ["$events","type"]
+    },
+    "label": "label",
+    "policy_classification": "policy_decision.classification",
+    "policy_risk_count": "policy_decision.risk_count",
+    "probability": "probability",
+    "repair_delta_count": {
+      "count": [
+        {
+          "or": [
+            "$.repair_result",
+            {
+              "lit": {}
+            }
+          ]
+        },
+        "deltas"
+      ]
+    },
+    "risk_count": {
+      "count": ["$.","risk_indicators"]
+    },
+    "schema_contract": "schema_contract",
+    "score": "score",
+    "score_term_count": {
+      "count_collection": ["$.","score_terms"]
+    },
+    "strategic_addition_count": {
+      "count": [
+        {
+          "or": [
+            "$.candidate_plan",
+            {
+              "lit": {}
+            }
+          ]
+        },
+        "strategic_additions"
+      ]
+    },
+    "tradeoff_count": {
+      "count": ["$.","tradeoffs"]
+    },
+    "warning_count": {
+      "count": ["$.","warnings"]
+    }
+  },
+  "vars": [
+    {
+      "expr": {
+        "map_rows": ["$.","events"]
+      },
+      "name": "events"
+    }
+  ]
+}

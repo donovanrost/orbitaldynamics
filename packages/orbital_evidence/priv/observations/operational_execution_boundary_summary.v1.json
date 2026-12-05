@@ -1,0 +1,57 @@
+{
+  "contract": "operational_execution_boundary_summary.v1",
+  "observations": {
+    "analysis_gate_count": "analysis_gate_count",
+    "assumption_execution_boundary": "assumptions.execution_boundary",
+    "assumption_source": "assumptions.source",
+    "blocked_gate_count": "blocked_gate_count",
+    "cadence_write": "assumptions.cadence_write",
+    "cadence_write_allowed": "cadence_write_allowed",
+    "command_execution": "assumptions.command_execution",
+    "execution_allowed": "execution_allowed",
+    "execution_boundary": "execution_boundary",
+    "gate_count": "gate_count",
+    "handoff_only": "handoff_only",
+    "import_classification": "import_classification",
+    "import_eligible": "import_eligible",
+    "model": "model",
+    "model_limit_count": {
+      "count": ["$.","model_limits"]
+    },
+    "non_passed_gate_count": "non_passed_gate_count",
+    "non_passed_gate_keys": {
+      "join": [
+        {
+          "list_values": ["$.","non_passed_gate_ids"]
+        },
+        "|"
+      ]
+    },
+    "operational_mode_gate_classification": "$operational_mode_gate.classification",
+    "operational_mode_gate_id": "$operational_mode_gate.id",
+    "operational_mode_gate_status": "$operational_mode_gate.status",
+    "operator_authority": "assumptions.operator_authority",
+    "operator_authority_granted": "operator_authority_granted",
+    "passed_gate_count": "passed_gate_count",
+    "readiness_level": "readiness_level",
+    "review_gate_count": "review_gate_count",
+    "schema_contract": "schema_contract",
+    "source": "source",
+    "source_artifact_id": "source_artifact_id",
+    "source_artifact_type": "source_artifact_type",
+    "status": "status"
+  },
+  "vars": [
+    {
+      "expr": {
+        "or": [
+          "$.operational_mode_gate",
+          {
+            "lit": {}
+          }
+        ]
+      },
+      "name": "operational_mode_gate"
+    }
+  ]
+}

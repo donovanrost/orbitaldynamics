@@ -14,11 +14,8 @@ defmodule OrbitalDynamics.SpecCatalog do
       OrbitalDynamics.Schema.StudyManifest.FieldReferenceSpec,
       OrbitalDynamics.Schema.ValidationBatchReportSpec,
       OrbitalDynamics.Schema.ValidationReportSpec,
-      OrbitalDynamics.Validation.CapabilityCatalogSpec,
-      OrbitalDynamics.Validation.ReferenceCheckSpec,
-      OrbitalDynamics.Validation.ReferenceFixtureReportSpec,
-      OrbitalDynamics.Validation.ReferenceReportSpec,
-      OrbitalDynamics.Validation.SchemaMigrationReportSpec
+      OrbitalDynamics.CapabilityCatalogSpec,
+      OrbitalDynamics.Schema.MigrationReportSpec
     ]
   end
 end

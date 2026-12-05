@@ -1,11 +1,11 @@
 defmodule OrbitalDynamics.Validation.ObjectiveScoringFixtures do
   @moduledoc false
 
-  alias OrbitalDynamics.Validation
+  alias Orbital.Evidence
 
   def objective_satisfaction_report_fixture_observations do
     "objective_satisfaction_report.v1"
-    |> Validation.artifact_observations(objective_satisfaction_report_fixture())
+    |> Evidence.artifact_observations(objective_satisfaction_report_fixture())
   end
 
   def objective_satisfaction_report_fixture do
@@ -14,7 +14,7 @@ defmodule OrbitalDynamics.Validation.ObjectiveScoringFixtures do
 
   def objective_tradeoff_report_fixture_observations do
     "objective_tradeoff_report.v1"
-    |> Validation.artifact_observations(objective_tradeoff_report_fixture())
+    |> Evidence.artifact_observations(objective_tradeoff_report_fixture())
   end
 
   def objective_tradeoff_report_fixture do
@@ -23,7 +23,7 @@ defmodule OrbitalDynamics.Validation.ObjectiveScoringFixtures do
 
   def score_term_report_fixture_observations do
     "score_term_report.v1"
-    |> Validation.artifact_observations(score_term_report_fixture())
+    |> Evidence.artifact_observations(score_term_report_fixture())
   end
 
   def score_term_report_fixture do
@@ -38,7 +38,7 @@ defmodule OrbitalDynamics.Validation.ObjectiveScoringFixtures do
 
   def ranking_comparison_report_fixture_observations do
     "ranking_comparison_report.v1"
-    |> Validation.artifact_observations(ranking_comparison_report_fixture())
+    |> Evidence.artifact_observations(ranking_comparison_report_fixture())
   end
 
   def ranking_comparison_report_fixture do

@@ -1,0 +1,45 @@
+{
+  "contract": "timeline_preservation_status.v1",
+  "observations": {
+    "activity_id": "activity_id",
+    "activity_type": "timeline_identity.activity_type",
+    "approval_status": "approval_status",
+    "approved": "approved",
+    "derived_identity_when_no_persistent_timeline_id": {
+      "member": ["derived_identity_when_no_persistent_timeline_id","$model_limits"]
+    },
+    "execution_boundary": "assumptions.execution_boundary",
+    "locked": "locked",
+    "model": "model",
+    "model_limit_count": {
+      "length": ["$model_limits"]
+    },
+    "no_command_execution": {
+      "member": ["no_command_execution","$model_limits"]
+    },
+    "no_schedule_mutation": {
+      "member": ["no_schedule_mutation","$model_limits"]
+    },
+    "protection_category": "protection_category",
+    "protection_decision": "protection_decision",
+    "protection_reason": "protection_reason",
+    "requires_operator_review": "requires_operator_review",
+    "requires_preservation": "requires_preservation",
+    "schema_contract": "schema_contract",
+    "scope": "assumptions.scope",
+    "status": "status",
+    "timeline_id": "timeline_id",
+    "timeline_identity_activity_id": "timeline_identity.activity_id",
+    "timeline_identity_activity_type": "timeline_identity.activity_type",
+    "timeline_identity_timeline_id": "timeline_identity.timeline_id",
+    "timeline_preservation_status": "timeline_preservation_status"
+  },
+  "vars": [
+    {
+      "expr": {
+        "list_values": ["$.","model_limits"]
+      },
+      "name": "model_limits"
+    }
+  ]
+}

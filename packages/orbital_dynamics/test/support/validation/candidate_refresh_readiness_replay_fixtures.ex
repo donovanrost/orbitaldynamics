@@ -1,8 +1,8 @@
 defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtures do
+  alias Orbital.Evidence
   alias OrbitalDynamics.CandidateRefresh
   alias Orbital.Foundation.Epoch
   alias Orbital.Studies.ResultSet
-  alias OrbitalDynamics.Validation
   alias OrbitalDynamics.Validation.QualityGateFixtures
 
   import OrbitalDynamics.Validation.CandidateRefreshContactReplayFixtures,
@@ -10,7 +10,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtures do
 
   def candidate_refresh_resource_projection_fixture_observations do
     "candidate_refresh.v1"
-    |> Validation.artifact_observations(candidate_refresh_resource_projection_fixture())
+    |> Evidence.artifact_observations(candidate_refresh_resource_projection_fixture())
   end
 
   def candidate_refresh_resource_projection_fixture do
@@ -88,7 +88,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtures do
 
   def candidate_refresh_quality_gate_fixture_observations do
     "candidate_refresh.v1"
-    |> Validation.artifact_observations(candidate_refresh_quality_gate_fixture())
+    |> Evidence.artifact_observations(candidate_refresh_quality_gate_fixture())
   end
 
   def candidate_refresh_quality_gate_fixture do
@@ -130,7 +130,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtures do
 
   def candidate_refresh_quality_gate_unavailable_resource_selection_challenge_fixture_observations do
     "candidate_refresh.v1"
-    |> Validation.artifact_observations(
+    |> Evidence.artifact_observations(
       candidate_refresh_quality_gate_unavailable_resource_selection_challenge_fixture()
     )
   end
@@ -225,12 +225,12 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtures do
 
   def candidate_refresh_operational_readiness_fixture_observations do
     "candidate_refresh.v1"
-    |> Validation.artifact_observations(candidate_refresh_operational_readiness_fixture())
+    |> Evidence.artifact_observations(candidate_refresh_operational_readiness_fixture())
   end
 
   def candidate_refresh_candidate_scoped_readiness_selection_challenge_fixture_observations do
     "candidate_refresh.v1"
-    |> Validation.artifact_observations(
+    |> Evidence.artifact_observations(
       candidate_refresh_candidate_scoped_readiness_selection_challenge_fixture()
     )
   end
@@ -330,7 +330,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtures do
 
   def candidate_refresh_candidate_scoped_quality_gate_selection_challenge_fixture_observations do
     "candidate_refresh.v1"
-    |> Validation.artifact_observations(
+    |> Evidence.artifact_observations(
       candidate_refresh_candidate_scoped_quality_gate_selection_challenge_fixture()
     )
   end
@@ -407,7 +407,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtures do
 
   def candidate_refresh_operational_readiness_selection_challenge_fixture_observations do
     "candidate_refresh.v1"
-    |> Validation.artifact_observations(
+    |> Evidence.artifact_observations(
       candidate_refresh_operational_readiness_selection_challenge_fixture()
     )
   end

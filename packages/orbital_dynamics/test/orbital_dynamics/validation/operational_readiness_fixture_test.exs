@@ -1,7 +1,9 @@
 defmodule OrbitalDynamics.Validation.OperationalReadinessFixtureTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{Schema, Validation}
+  alias Orbital.Evidence
+
+  alias OrbitalDynamics.Schema
 
   import OrbitalDynamics.Validation.OperationalReadinessFixtures,
     only: [
@@ -19,13 +21,13 @@ defmodule OrbitalDynamics.Validation.OperationalReadinessFixtureTest do
 
   test "verifies curated operator review package reference fixtures" do
     assert {:ok, fixture} =
-             Validation.reference_fixture("fixture.artifact.operator_review_package.v1")
+             Evidence.reference_fixture("fixture.artifact.operator_review_package.v1")
 
     assert fixture["model_id"] == "artifact.operator_review_package.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
     assert {:ok, report} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                "fixture.artifact.operator_review_package.v1",
                operator_review_package_fixture_observations()
              )
@@ -38,7 +40,7 @@ defmodule OrbitalDynamics.Validation.OperationalReadinessFixtureTest do
       |> put_in(["row_derived_review_type_counts", "timeline_diff_review"], 0)
 
     assert {:ok, stale_row_derived_report} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                "fixture.artifact.operator_review_package.v1",
                stale_row_derived_observations
              )
@@ -136,7 +138,7 @@ defmodule OrbitalDynamics.Validation.OperationalReadinessFixtureTest do
 
   test "verifies curated operational readiness report reference fixtures" do
     assert {:ok, fixture} =
-             Validation.reference_fixture("fixture.artifact.operational_readiness_report.v1")
+             Evidence.reference_fixture("fixture.artifact.operational_readiness_report.v1")
 
     assert fixture["model_id"] == "artifact.operational_readiness_report.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -144,7 +146,7 @@ defmodule OrbitalDynamics.Validation.OperationalReadinessFixtureTest do
     report = operational_readiness_report_fixture()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                "fixture.artifact.operational_readiness_report.v1",
                operational_readiness_report_fixture_observations()
              )
@@ -158,17 +160,12 @@ defmodule OrbitalDynamics.Validation.OperationalReadinessFixtureTest do
     assert observations["row_derived_import_status_counts"] == %{"ready_for_import" => 1}
     assert observations["row_derived_cadence_import_status_counts"] == %{"present" => 1}
 
-    assert OrbitalDynamics.validation_artifact_observations(
-             "operational_readiness_report.v1",
-             report
-           ) == Validation.artifact_observations("operational_readiness_report.v1", report)
-
     stale_row_derived_observations =
       operational_readiness_report_fixture_observations()
       |> put_in(["row_derived_gate_status_counts", "passed"], 4)
 
     assert {:ok, stale_row_derived_verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                "fixture.artifact.operational_readiness_report.v1",
                stale_row_derived_observations
              )
@@ -186,7 +183,7 @@ defmodule OrbitalDynamics.Validation.OperationalReadinessFixtureTest do
       |> put_in(["row_derived_import_status_counts", "ready_for_import"], 0)
 
     assert {:ok, stale_import_status_verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                "fixture.artifact.operational_readiness_report.v1",
                stale_import_status_observations
              )
@@ -324,7 +321,7 @@ defmodule OrbitalDynamics.Validation.OperationalReadinessFixtureTest do
   test "verifies curated operational execution boundary summary reference fixtures" do
     fixture_id = "fixture.artifact.operational_execution_boundary_summary.v1"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.operational_execution_boundary_summary.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -333,7 +330,7 @@ defmodule OrbitalDynamics.Validation.OperationalReadinessFixtureTest do
     observations = operational_execution_boundary_summary_fixture_observations()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(fixture_id, observations)
+             Evidence.verify_reference_fixture(fixture_id, observations)
 
     assert verification["status"] == "pass"
     assert Enum.all?(verification["checks"], &(&1["status"] == "pass"))
@@ -355,19 +352,10 @@ defmodule OrbitalDynamics.Validation.OperationalReadinessFixtureTest do
     assert observations["operational_mode_gate_status"] == "passed"
     assert observations["gate_count"] == 5
 
-    assert OrbitalDynamics.validation_artifact_observations(
-             "operational_execution_boundary_summary.v1",
-             report
-           ) ==
-             Validation.artifact_observations(
-               "operational_execution_boundary_summary.v1",
-               report
-             )
-
     stale_execution_observations = Map.put(observations, "execution_allowed", true)
 
     assert {:ok, stale_execution_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_execution_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_execution_observations)
 
     assert stale_execution_verification["status"] == "fail"
 
@@ -380,7 +368,7 @@ defmodule OrbitalDynamics.Validation.OperationalReadinessFixtureTest do
       Map.put(observations, "execution_boundary", "ready_for_command_execution")
 
     assert {:ok, stale_boundary_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_boundary_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_boundary_observations)
 
     assert stale_boundary_verification["status"] == "fail"
 
@@ -393,7 +381,7 @@ defmodule OrbitalDynamics.Validation.OperationalReadinessFixtureTest do
       Map.put(observations, "command_execution", "performed_by_summary")
 
     assert {:ok, stale_assumption_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_assumption_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_assumption_observations)
 
     assert stale_assumption_verification["status"] == "fail"
 
@@ -411,7 +399,7 @@ defmodule OrbitalDynamics.Validation.OperationalReadinessFixtureTest do
   test "verifies curated operational import eligibility summary reference fixtures" do
     fixture_id = "fixture.artifact.operational_import_eligibility_summary.v1"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.operational_import_eligibility_summary.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -420,7 +408,7 @@ defmodule OrbitalDynamics.Validation.OperationalReadinessFixtureTest do
     observations = operational_import_eligibility_summary_fixture_observations()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(fixture_id, observations)
+             Evidence.verify_reference_fixture(fixture_id, observations)
 
     assert verification["status"] == "pass"
     assert Enum.all?(verification["checks"], &(&1["status"] == "pass"))
@@ -435,19 +423,10 @@ defmodule OrbitalDynamics.Validation.OperationalReadinessFixtureTest do
     assert observations["execution_boundary"] == "artifact_only_no_cadence_write"
     assert observations["operator_authority"] == "not_granted_by_summary"
 
-    assert OrbitalDynamics.validation_artifact_observations(
-             "operational_import_eligibility_summary.v1",
-             report
-           ) ==
-             Validation.artifact_observations(
-               "operational_import_eligibility_summary.v1",
-               report
-             )
-
     stale_eligible_observations = Map.put(observations, "import_eligible", false)
 
     assert {:ok, stale_eligible_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_eligible_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_eligible_observations)
 
     assert stale_eligible_verification["status"] == "fail"
 
@@ -459,7 +438,7 @@ defmodule OrbitalDynamics.Validation.OperationalReadinessFixtureTest do
     stale_count_observations = Map.put(observations, "gate_count", 4)
 
     assert {:ok, stale_count_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_count_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_count_observations)
 
     assert stale_count_verification["status"] == "fail"
 
@@ -472,7 +451,7 @@ defmodule OrbitalDynamics.Validation.OperationalReadinessFixtureTest do
       Map.put(observations, "execution_boundary", "cadence_write_ready")
 
     assert {:ok, stale_boundary_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_boundary_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_boundary_observations)
 
     assert stale_boundary_verification["status"] == "fail"
 
@@ -490,7 +469,7 @@ defmodule OrbitalDynamics.Validation.OperationalReadinessFixtureTest do
   test "verifies curated operational readiness gate summary reference fixtures" do
     fixture_id = "fixture.artifact.operational_readiness_gate_summary.v1"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.operational_readiness_gate_summary.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -499,7 +478,7 @@ defmodule OrbitalDynamics.Validation.OperationalReadinessFixtureTest do
     observations = operational_readiness_gate_summary_fixture_observations()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(fixture_id, observations)
+             Evidence.verify_reference_fixture(fixture_id, observations)
 
     assert verification["status"] == "pass"
     assert Enum.all?(verification["checks"], &(&1["status"] == "pass"))
@@ -527,20 +506,11 @@ defmodule OrbitalDynamics.Validation.OperationalReadinessFixtureTest do
     assert observations["execution_boundary"] == "artifact_only_no_cadence_write"
     assert observations["operator_authority"] == "not_granted_by_summary"
 
-    assert OrbitalDynamics.validation_artifact_observations(
-             "operational_readiness_gate_summary.v1",
-             report
-           ) ==
-             Validation.artifact_observations(
-               "operational_readiness_gate_summary.v1",
-               report
-             )
-
     stale_status_observations =
       Map.put(observations, "row_derived_gate_status_counts", %{"passed" => 4})
 
     assert {:ok, stale_status_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_status_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_status_observations)
 
     assert stale_status_verification["status"] == "fail"
 
@@ -554,7 +524,7 @@ defmodule OrbitalDynamics.Validation.OperationalReadinessFixtureTest do
       put_in(observations, ["row_derived_gate_ids_by_status", "passed"], ["source_contract"])
 
     assert {:ok, stale_routing_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_routing_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_routing_observations)
 
     assert stale_routing_verification["status"] == "fail"
 
@@ -566,7 +536,7 @@ defmodule OrbitalDynamics.Validation.OperationalReadinessFixtureTest do
     stale_boundary_observations = Map.put(observations, "operator_authority", "granted")
 
     assert {:ok, stale_boundary_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_boundary_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_boundary_observations)
 
     assert stale_boundary_verification["status"] == "fail"
 

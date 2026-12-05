@@ -1,7 +1,9 @@
 defmodule OrbitalDynamics.Validation.StationReservationFixtureTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{Schema, Validation}
+  alias Orbital.Evidence
+
+  alias OrbitalDynamics.Schema
 
   import OrbitalDynamics.Validation.StationReservationFixtures,
     only: [
@@ -45,14 +47,14 @@ defmodule OrbitalDynamics.Validation.StationReservationFixtureTest do
       }
     ]
 
-    for {fixture_id, report, observations} <- fixtures do
-      assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    for {fixture_id, _report, observations} <- fixtures do
+      assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
       assert fixture["model_id"] == "artifact.station_calendar_report.v1"
       assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
       assert {:ok, verification} =
-               Validation.verify_reference_fixture(fixture_id, observations)
+               Evidence.verify_reference_fixture(fixture_id, observations)
 
       assert verification["status"] == "pass"
       assert Enum.all?(verification["checks"], &(&1["status"] == "pass"))
@@ -62,7 +64,7 @@ defmodule OrbitalDynamics.Validation.StationReservationFixtureTest do
         |> put_in(["row_derived_station_reservation_match_status_counts", "overlap"], 0)
 
       assert {:ok, stale_row_derived_verification} =
-               Validation.verify_reference_fixture(fixture_id, stale_row_derived_observations)
+               Evidence.verify_reference_fixture(fixture_id, stale_row_derived_observations)
 
       assert stale_row_derived_verification["status"] == "fail"
 
@@ -77,7 +79,7 @@ defmodule OrbitalDynamics.Validation.StationReservationFixtureTest do
         |> Map.put("station_calendar_status_counts", %{"stale_status" => 1})
 
       assert {:ok, stale_status_verification} =
-               Validation.verify_reference_fixture(fixture_id, stale_status_observations)
+               Evidence.verify_reference_fixture(fixture_id, stale_status_observations)
 
       assert stale_status_verification["status"] == "fail"
 
@@ -85,11 +87,6 @@ defmodule OrbitalDynamics.Validation.StationReservationFixtureTest do
                stale_status_verification["checks"],
                &(&1["field"] == "station_calendar_status_counts" and &1["status"] == "fail")
              )
-
-      assert OrbitalDynamics.validation_artifact_observations(
-               "station_calendar_report.v1",
-               report
-             ) == Validation.artifact_observations("station_calendar_report.v1", report)
     end
 
     report = station_calendar_report_fixture()
@@ -160,7 +157,7 @@ defmodule OrbitalDynamics.Validation.StationReservationFixtureTest do
   test "verifies curated station reservation report reference fixtures" do
     fixture_id = "fixture.artifact.station_reservation_report.stale_provider_reservation_hold"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.station_reservation_report.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -168,7 +165,7 @@ defmodule OrbitalDynamics.Validation.StationReservationFixtureTest do
     report = station_reservation_report_fixture()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                station_reservation_report_fixture_observations()
              )
@@ -181,7 +178,7 @@ defmodule OrbitalDynamics.Validation.StationReservationFixtureTest do
       |> put_in(["row_derived_reservation_status_counts", "tentative_hold"], 1)
 
     assert {:ok, stale_row_derived_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_row_derived_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_row_derived_observations)
 
     assert stale_row_derived_verification["status"] == "fail"
 
@@ -190,11 +187,6 @@ defmodule OrbitalDynamics.Validation.StationReservationFixtureTest do
              &(&1["field"] == "row_derived_reservation_status_counts" and
                  &1["status"] == "fail")
            )
-
-    assert OrbitalDynamics.validation_artifact_observations(
-             "station_reservation_report.v1",
-             report
-           ) == Validation.artifact_observations("station_reservation_report.v1", report)
 
     assert {:ok, %{"schema_contract" => "station_reservation_report.v1"}} =
              Schema.validate_artifact(report,
@@ -243,7 +235,7 @@ defmodule OrbitalDynamics.Validation.StationReservationFixtureTest do
   test "verifies curated station reservation review summary reference fixtures" do
     fixture_id = "fixture.artifact.station_reservation_review_summary.v1"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.station_reservation_review_summary.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -252,7 +244,7 @@ defmodule OrbitalDynamics.Validation.StationReservationFixtureTest do
     observations = station_reservation_review_summary_fixture_observations()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(fixture_id, observations)
+             Evidence.verify_reference_fixture(fixture_id, observations)
 
     assert verification["status"] == "pass"
     assert Enum.all?(verification["checks"], &(&1["status"] == "pass"))
@@ -293,7 +285,7 @@ defmodule OrbitalDynamics.Validation.StationReservationFixtureTest do
       |> put_in(["row_derived_reservation_expiration_status_counts", "active"], 0)
 
     assert {:ok, stale_expiration_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_expiration_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_expiration_observations)
 
     assert stale_expiration_verification["status"] == "fail"
 
@@ -308,7 +300,7 @@ defmodule OrbitalDynamics.Validation.StationReservationFixtureTest do
       |> put_in(["row_derived_reservation_ids_by_expiration_status", "expired"], [])
 
     assert {:ok, stale_review_ids_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_review_ids_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_review_ids_observations)
 
     assert stale_review_ids_verification["status"] == "fail"
 
@@ -323,7 +315,7 @@ defmodule OrbitalDynamics.Validation.StationReservationFixtureTest do
       |> Map.put("execution_boundary", "provider_reservation_write_performed")
 
     assert {:ok, stale_boundary_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_boundary_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_boundary_observations)
 
     assert stale_boundary_verification["status"] == "fail"
 
@@ -332,12 +324,6 @@ defmodule OrbitalDynamics.Validation.StationReservationFixtureTest do
              &(&1["field"] == "execution_boundary" and &1["status"] == "fail")
            )
 
-    assert OrbitalDynamics.validation_artifact_observations(
-             "station_reservation_review_summary.v1",
-             summary
-           ) ==
-             Validation.artifact_observations("station_reservation_review_summary.v1", summary)
-
     assert {:ok, %{"schema_contract" => "station_reservation_review_summary.v1"}} =
              Schema.validate_artifact(summary)
   end
@@ -345,7 +331,7 @@ defmodule OrbitalDynamics.Validation.StationReservationFixtureTest do
   test "verifies curated station reservation hold summary reference fixtures" do
     fixture_id = "fixture.artifact.station_reservation_hold_summary.v1"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.station_reservation_hold_summary.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -354,7 +340,7 @@ defmodule OrbitalDynamics.Validation.StationReservationFixtureTest do
     observations = station_reservation_hold_summary_fixture_observations()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(fixture_id, observations)
+             Evidence.verify_reference_fixture(fixture_id, observations)
 
     assert verification["status"] == "pass"
     assert Enum.all?(verification["checks"], &(&1["status"] == "pass"))
@@ -389,7 +375,7 @@ defmodule OrbitalDynamics.Validation.StationReservationFixtureTest do
       |> put_in(["row_derived_reservation_hold_expiration_status_counts", "expired"], 0)
 
     assert {:ok, stale_expiration_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_expiration_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_expiration_observations)
 
     assert stale_expiration_verification["status"] == "fail"
 
@@ -404,7 +390,7 @@ defmodule OrbitalDynamics.Validation.StationReservationFixtureTest do
       |> put_in(["row_derived_reservation_hold_ids_by_reserved_by", "ops_calendar"], [])
 
     assert {:ok, stale_owner_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_owner_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_owner_observations)
 
     assert stale_owner_verification["status"] == "fail"
 
@@ -419,7 +405,7 @@ defmodule OrbitalDynamics.Validation.StationReservationFixtureTest do
       |> Map.put("execution_boundary", "provider_reservation_write_performed")
 
     assert {:ok, stale_boundary_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_boundary_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_boundary_observations)
 
     assert stale_boundary_verification["status"] == "fail"
 
@@ -428,12 +414,6 @@ defmodule OrbitalDynamics.Validation.StationReservationFixtureTest do
              &(&1["field"] == "execution_boundary" and &1["status"] == "fail")
            )
 
-    assert OrbitalDynamics.validation_artifact_observations(
-             "station_reservation_hold_summary.v1",
-             summary
-           ) ==
-             Validation.artifact_observations("station_reservation_hold_summary.v1", summary)
-
     assert {:ok, %{"schema_contract" => "station_reservation_hold_summary.v1"}} =
              Schema.validate_artifact(summary)
   end
@@ -441,7 +421,7 @@ defmodule OrbitalDynamics.Validation.StationReservationFixtureTest do
   test "verifies curated station reservation hold import-readiness summary reference fixtures" do
     fixture_id = "fixture.artifact.station_reservation_hold_import_readiness_summary.v1"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] ==
              "artifact.station_reservation_hold_import_readiness_summary.v1"
@@ -452,7 +432,7 @@ defmodule OrbitalDynamics.Validation.StationReservationFixtureTest do
     observations = station_reservation_hold_import_readiness_summary_fixture_observations()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(fixture_id, observations)
+             Evidence.verify_reference_fixture(fixture_id, observations)
 
     assert verification["status"] == "pass"
     assert Enum.all?(verification["checks"], &(&1["status"] == "pass"))
@@ -484,7 +464,7 @@ defmodule OrbitalDynamics.Validation.StationReservationFixtureTest do
       |> put_in(["row_derived_reservation_hold_import_status_counts", "ready_for_import"], 1)
 
     assert {:ok, stale_import_status_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_import_status_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_import_status_observations)
 
     assert stale_import_status_verification["status"] == "fail"
 
@@ -505,7 +485,7 @@ defmodule OrbitalDynamics.Validation.StationReservationFixtureTest do
       )
 
     assert {:ok, stale_action_ids_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_action_ids_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_action_ids_observations)
 
     assert stale_action_ids_verification["status"] == "fail"
 
@@ -520,7 +500,7 @@ defmodule OrbitalDynamics.Validation.StationReservationFixtureTest do
       |> Map.put("cadence_write", "performed_by_summary")
 
     assert {:ok, stale_boundary_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_boundary_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_boundary_observations)
 
     assert stale_boundary_verification["status"] == "fail"
 
@@ -528,15 +508,6 @@ defmodule OrbitalDynamics.Validation.StationReservationFixtureTest do
              stale_boundary_verification["checks"],
              &(&1["field"] == "cadence_write" and &1["status"] == "fail")
            )
-
-    assert OrbitalDynamics.validation_artifact_observations(
-             "station_reservation_hold_import_readiness_summary.v1",
-             summary
-           ) ==
-             Validation.artifact_observations(
-               "station_reservation_hold_import_readiness_summary.v1",
-               summary
-             )
 
     assert {:ok,
             %{
@@ -547,7 +518,7 @@ defmodule OrbitalDynamics.Validation.StationReservationFixtureTest do
   test "verifies curated station calendar precedence summary reference fixtures" do
     fixture_id = "fixture.artifact.station_calendar_precedence_summary.v1"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.station_calendar_precedence_summary.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -556,7 +527,7 @@ defmodule OrbitalDynamics.Validation.StationReservationFixtureTest do
     observations = station_calendar_precedence_summary_fixture_observations()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(fixture_id, observations)
+             Evidence.verify_reference_fixture(fixture_id, observations)
 
     assert verification["status"] == "pass"
     assert Enum.all?(verification["checks"], &(&1["status"] == "pass"))
@@ -590,16 +561,11 @@ defmodule OrbitalDynamics.Validation.StationReservationFixtureTest do
              "no_conflict_resolution" => true
            } = observations
 
-    assert OrbitalDynamics.validation_artifact_observations(
-             "station_calendar_precedence_summary.v1",
-             report
-           ) == Validation.artifact_observations("station_calendar_precedence_summary.v1", report)
-
     stale_count_observations =
       Map.put(observations, "reserved_under_higher_precedence_contact_count", 0)
 
     assert {:ok, stale_count_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_count_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_count_observations)
 
     assert stale_count_verification["status"] == "fail"
 
@@ -613,7 +579,7 @@ defmodule OrbitalDynamics.Validation.StationReservationFixtureTest do
       put_in(observations, ["affected_contact_ids_by_overlap_availability", "reserved"], [])
 
     assert {:ok, stale_routing_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_routing_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_routing_observations)
 
     assert stale_routing_verification["status"] == "fail"
 
@@ -627,7 +593,7 @@ defmodule OrbitalDynamics.Validation.StationReservationFixtureTest do
       Map.put(observations, "execution_boundary", "provider_reservation_ready")
 
     assert {:ok, stale_boundary_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_boundary_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_boundary_observations)
 
     assert stale_boundary_verification["status"] == "fail"
 
@@ -645,7 +611,7 @@ defmodule OrbitalDynamics.Validation.StationReservationFixtureTest do
   test "verifies curated station calendar provider reference fixtures" do
     fixture_id = "fixture.artifact.station_calendar_provider.v1"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.station_calendar_provider.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -653,7 +619,7 @@ defmodule OrbitalDynamics.Validation.StationReservationFixtureTest do
     report = station_calendar_provider_fixture()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                station_calendar_provider_fixture_observations()
              )
@@ -666,7 +632,7 @@ defmodule OrbitalDynamics.Validation.StationReservationFixtureTest do
       |> Map.put("reserved_entry_count", 0)
 
     assert {:ok, stale_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_observations)
 
     assert stale_verification["status"] == "fail"
 
@@ -694,17 +660,12 @@ defmodule OrbitalDynamics.Validation.StationReservationFixtureTest do
              duplicate_entry_id_report["errors"],
              &(&1["path"] == "$.entries")
            )
-
-    assert OrbitalDynamics.validation_artifact_observations(
-             "station_calendar_provider.v1",
-             report
-           ) == Validation.artifact_observations("station_calendar_provider.v1", report)
   end
 
   test "verifies curated provider counteroffer report reference fixtures" do
     fixture_id = "fixture.artifact.provider_counteroffer_report.v1"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.provider_counteroffer_report.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -712,7 +673,7 @@ defmodule OrbitalDynamics.Validation.StationReservationFixtureTest do
     report = provider_counteroffer_report_fixture()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                provider_counteroffer_report_fixture_observations()
              )
@@ -725,7 +686,7 @@ defmodule OrbitalDynamics.Validation.StationReservationFixtureTest do
       |> Map.put("row_derived_counteroffer_cost_delta_total", 0.0)
 
     assert {:ok, stale_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_observations)
 
     assert stale_verification["status"] == "fail"
 
@@ -734,11 +695,6 @@ defmodule OrbitalDynamics.Validation.StationReservationFixtureTest do
              &(&1["field"] == "row_derived_counteroffer_cost_delta_total" and
                  &1["status"] == "fail")
            )
-
-    assert OrbitalDynamics.validation_artifact_observations(
-             "provider_counteroffer_report.v1",
-             report
-           ) == Validation.artifact_observations("provider_counteroffer_report.v1", report)
 
     assert {:ok, %{"schema_contract" => "provider_counteroffer_report.v1"}} =
              Schema.validate_artifact(report,
@@ -806,22 +762,19 @@ defmodule OrbitalDynamics.Validation.StationReservationFixtureTest do
     ]
 
     for {fixture_id, model_id, artifact, observations} <- fixtures do
-      assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+      assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
       assert fixture["model_id"] == model_id
       assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
       assert {:ok, verification} =
-               Validation.verify_reference_fixture(fixture_id, observations)
+               Evidence.verify_reference_fixture(fixture_id, observations)
 
       assert verification["status"] == "pass"
       assert Enum.all?(verification["checks"], &(&1["status"] == "pass"))
 
-      assert {:ok, %{"schema_contract" => schema_contract}} =
+      assert {:ok, %{"schema_contract" => _schema_contract}} =
                Schema.validate_artifact(artifact)
-
-      assert OrbitalDynamics.validation_artifact_observations(schema_contract, artifact) ==
-               Validation.artifact_observations(schema_contract, artifact)
     end
 
     stale_review_observations =
@@ -829,7 +782,7 @@ defmodule OrbitalDynamics.Validation.StationReservationFixtureTest do
       |> Map.put("counteroffer_review_status", "clear")
 
     assert {:ok, stale_review_verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                "fixture.artifact.provider_counteroffer_review_summary.v1",
                stale_review_observations
              )
@@ -849,7 +802,7 @@ defmodule OrbitalDynamics.Validation.StationReservationFixtureTest do
       )
 
     assert {:ok, stale_import_routing_verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                "fixture.artifact.provider_counteroffer_import_readiness_summary.v1",
                stale_import_routing_observations
              )
@@ -867,7 +820,7 @@ defmodule OrbitalDynamics.Validation.StationReservationFixtureTest do
       |> Map.put("cadence_write", "performed_by_summary")
 
     assert {:ok, stale_import_boundary_verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                "fixture.artifact.provider_counteroffer_import_readiness_summary.v1",
                stale_import_boundary_observations
              )
@@ -884,7 +837,7 @@ defmodule OrbitalDynamics.Validation.StationReservationFixtureTest do
       |> Map.put("row_derived_counteroffer_cost_delta_total", 0.0)
 
     assert {:ok, stale_impact_verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                "fixture.artifact.provider_counteroffer_plan_impact_summary.v1",
                stale_impact_observations
              )

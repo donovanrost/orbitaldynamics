@@ -1,0 +1,114 @@
+{
+  "contract": "accepted_planning_state.v1",
+  "observations": {
+    "accepted_at": "accepted_at",
+    "artifact_type": "artifact_type",
+    "maneuver_execution_delta_count": {
+      "length": ["$maneuver_deltas"]
+    },
+    "maneuver_status": "$first_maneuver_delta.status",
+    "position_dimension": {
+      "count": [
+        {
+          "or": [
+            "$first_state.state_vector",
+            {
+              "lit": {}
+            }
+          ]
+        },
+        "position_km"
+      ]
+    },
+    "position_sigma_dimension": {
+      "count": [
+        {
+          "or": [
+            "$first_state.quality",
+            {
+              "lit": {}
+            }
+          ]
+        },
+        "position_sigma_km"
+      ]
+    },
+    "provenance_adapter": "provenance.adapter",
+    "provenance_input_format": "provenance.input_format",
+    "provenance_network_access": "provenance.network_access",
+    "provenance_state_estimate_count": "provenance.state_estimate_count",
+    "provenance_trust_boundary": "provenance.trust_boundary",
+    "quality_level": "quality.level",
+    "scenario_id": "$first_state.scenario_id",
+    "schema_version": "schema_version",
+    "snapshot_id": "snapshot_id",
+    "source_system": "source.system",
+    "spacecraft_id": "$first_state.spacecraft_id",
+    "spacecraft_state_count": {
+      "length": ["$spacecraft_states"]
+    },
+    "state_quality_level": "$first_state.quality.level",
+    "velocity_dimension": {
+      "count": [
+        {
+          "or": [
+            "$first_state.state_vector",
+            {
+              "lit": {}
+            }
+          ]
+        },
+        "velocity_km_s"
+      ]
+    },
+    "velocity_sigma_dimension": {
+      "count": [
+        {
+          "or": [
+            "$first_state.quality",
+            {
+              "lit": {}
+            }
+          ]
+        },
+        "velocity_sigma_km_s"
+      ]
+    }
+  },
+  "vars": [
+    {
+      "expr": {
+        "map_rows": ["$.","spacecraft_states"]
+      },
+      "name": "spacecraft_states"
+    },
+    {
+      "expr": {
+        "map_rows": ["$.","maneuver_execution_deltas"]
+      },
+      "name": "maneuver_deltas"
+    },
+    {
+      "expr": {
+        "first": [
+          "$spacecraft_states",
+          {
+            "lit": {}
+          }
+        ]
+      },
+      "name": "first_state"
+    },
+    {
+      "expr": {
+        "first": [
+          "$maneuver_deltas",
+          {
+            "lit": {}
+          }
+        ]
+      },
+      "name": "first_maneuver_delta"
+    }
+  ]
+}

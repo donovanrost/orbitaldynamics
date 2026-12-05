@@ -1,0 +1,82 @@
+{
+  "fixture.artifact.refreshed_window.v1": {
+    "evidence": [
+      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
+      "schema-linted by mix orbital_dynamics.schema.lint"
+    ],
+    "expected": {
+      "confidence": "bounded_by_sample_cadence",
+      "duration_s": 282.8895569509249,
+      "ends_at_s": 282.8895569509249,
+      "event_detector": "target_visibility",
+      "event_time_tolerance_s": 60,
+      "event_timing_policy": "sampled_state_linear_boundary",
+      "geometry_model": "simplified_spherical_earth_rotation",
+      "id": "window:leo_1:target_visibility:target_a:1",
+      "interpolation": "linear_sample_crossing",
+      "max_elevation_deg": 90,
+      "max_sample_step_s": 60,
+      "minimum_elevation_deg": 10,
+      "refraction": "none",
+      "sample_count": 5,
+      "scenario_id": "leo_1",
+      "schema_contract": "refreshed_window.v1",
+      "starts_at_s": 0,
+      "target_id": "target_a",
+      "target_priority": 2,
+      "terrain_mask": "none",
+      "type": "target_visibility"
+    },
+    "fixture_type": "curated_internal_artifact_regression",
+    "id": "fixture.artifact.refreshed_window.v1",
+    "inputs": {
+      "artifact_path": "study_results/refreshed_window_v1.json",
+      "contract": "refreshed_window.v1"
+    },
+    "known_limits": [
+      "internal checked-in artifact regression, not external event validation",
+      "checks refreshed window identity, timing, elevation bounds, sample count, and event-timing assumptions only"
+    ],
+    "model_id": "artifact.refreshed_window.v1",
+    "reference_case": "checked-in refreshed window artifact",
+    "tolerances": {
+      "duration_s": 1.0e-12,
+      "ends_at_s": 1.0e-12,
+      "event_time_tolerance_s": 0,
+      "max_elevation_deg": 0,
+      "max_sample_step_s": 0,
+      "minimum_elevation_deg": 0,
+      "sample_count": 0,
+      "starts_at_s": 0,
+      "target_priority": 0
+    },
+    "validation_level": "artifact_contract"
+  },
+  "fixture.artifact.source_window_lineage.v1": {
+    "evidence": [
+      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
+      "schema-linted by mix orbital_dynamics.schema.lint"
+    ],
+    "expected": {
+      "candidate_activity_id": "leo_1_downlink_equator_prime_1",
+      "scenario_id": "leo_1",
+      "schema_contract": "source_window_lineage.v1",
+      "source_window_id": "window:leo_1:ground_station_access:equator_prime:1",
+      "source_window_type": "ground_station_access"
+    },
+    "fixture_type": "curated_internal_artifact_regression",
+    "id": "fixture.artifact.source_window_lineage.v1",
+    "inputs": {
+      "artifact_path": "study_results/source_window_lineage_v1.json",
+      "contract": "source_window_lineage.v1"
+    },
+    "known_limits": [
+      "internal checked-in artifact regression, not external lineage validation",
+      "checks source-window lineage identity only"
+    ],
+    "model_id": "artifact.source_window_lineage.v1",
+    "reference_case": "checked-in source window lineage artifact",
+    "tolerances": {},
+    "validation_level": "artifact_contract"
+  }
+}

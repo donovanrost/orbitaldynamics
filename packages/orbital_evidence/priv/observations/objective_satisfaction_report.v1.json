@@ -1,0 +1,46 @@
+{
+  "contract": "objective_satisfaction_report.v1",
+  "observations": {
+    "execution_status": "assumptions.execution_status",
+    "model": "model",
+    "model_limit_count": {
+      "count": ["$.","model_limits"]
+    },
+    "objective_count": "objective_count",
+    "objective_ids_by_status": {
+      "sort_grouped_values": [
+        {
+          "group_row_ids_by_value": ["$rows","status","id"]
+        }
+      ]
+    },
+    "objective_type_counts": {
+      "count_rows_by_value": ["$rows","objective"]
+    },
+    "required_count_total": {
+      "sum_numeric": ["$rows","required_count"]
+    },
+    "row_count": {
+      "length": ["$rows"]
+    },
+    "satisfied_count_total": {
+      "sum_numeric": ["$rows","satisfied_count"]
+    },
+    "schema_contract": "schema_contract",
+    "selected_count_total": {
+      "sum_numeric": ["$rows","selected_count"]
+    },
+    "source": "source",
+    "status_counts": {
+      "count_rows_by_value": ["$rows","status"]
+    }
+  },
+  "vars": [
+    {
+      "expr": {
+        "map_rows": ["$.","rows"]
+      },
+      "name": "rows"
+    }
+  ]
+}

@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.Validation.ResourceProjectionFixtureTest do
   use ExUnit.Case, async: true
 
+  alias Orbital.Evidence
+
   import OrbitalDynamics.Validation.ResourceProjectionFixtures,
     only: [
       resource_projection_report_fixture_observations: 0,
@@ -9,12 +11,12 @@ defmodule OrbitalDynamics.Validation.ResourceProjectionFixtureTest do
       resource_projection_flow_summary_fixture: 0
     ]
 
-  alias OrbitalDynamics.{Schema, Validation}
+  alias OrbitalDynamics.Schema
 
   test "verifies curated resource projection report reference fixtures" do
     fixture_id = "fixture.artifact.resource_projection_report.v1"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.resource_projection_report.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -22,7 +24,7 @@ defmodule OrbitalDynamics.Validation.ResourceProjectionFixtureTest do
     report = resource_projection_report_fixture()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                resource_projection_report_fixture_observations()
              )
@@ -35,7 +37,7 @@ defmodule OrbitalDynamics.Validation.ResourceProjectionFixtureTest do
       |> Map.put("downlink_shortfall_row_count", 1)
 
     assert {:ok, stale_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_observations)
 
     assert stale_verification["status"] == "fail"
 
@@ -43,11 +45,6 @@ defmodule OrbitalDynamics.Validation.ResourceProjectionFixtureTest do
              stale_verification["checks"],
              &(&1["field"] == "downlink_shortfall_row_count" and &1["status"] == "fail")
            )
-
-    assert OrbitalDynamics.validation_artifact_observations(
-             "resource_projection_report.v1",
-             report
-           ) == Validation.artifact_observations("resource_projection_report.v1", report)
 
     assert {:ok, %{"schema_contract" => "resource_projection_report.v1"}} =
              Schema.validate_artifact(report,
@@ -121,7 +118,7 @@ defmodule OrbitalDynamics.Validation.ResourceProjectionFixtureTest do
   test "verifies curated resource projection flow summary reference fixtures" do
     fixture_id = "fixture.artifact.resource_projection_flow_summary.v1"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.resource_projection_flow_summary.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -129,7 +126,7 @@ defmodule OrbitalDynamics.Validation.ResourceProjectionFixtureTest do
     summary = resource_projection_flow_summary_fixture()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                resource_projection_flow_summary_fixture_observations()
              )
@@ -142,7 +139,7 @@ defmodule OrbitalDynamics.Validation.ResourceProjectionFixtureTest do
       |> Map.put("total_battery_energy_consumed_wh", 0.0)
 
     assert {:ok, stale_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_observations)
 
     assert stale_verification["status"] == "fail"
 
@@ -150,11 +147,6 @@ defmodule OrbitalDynamics.Validation.ResourceProjectionFixtureTest do
              stale_verification["checks"],
              &(&1["field"] == "total_battery_energy_consumed_wh" and &1["status"] == "fail")
            )
-
-    assert OrbitalDynamics.validation_artifact_observations(
-             "resource_projection_flow_summary.v1",
-             summary
-           ) == Validation.artifact_observations("resource_projection_flow_summary.v1", summary)
 
     assert {:ok, %{"schema_contract" => "resource_projection_flow_summary.v1"}} =
              Schema.validate_artifact(summary,

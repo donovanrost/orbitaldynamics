@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.Schema.ValidationEvidenceContractsTest do
   use ExUnit.Case, async: true
 
+  alias Orbital.Evidence
+
   alias OrbitalDynamics.{Communications.StationCalendar, OperationalReadiness, Schema, Validation}
 
   test "exports nested validation reference fixture report schemas" do
@@ -114,14 +116,14 @@ defmodule OrbitalDynamics.Schema.ValidationEvidenceContractsTest do
     assert {:ok, %{"schema_contract" => "validation_reference_fixture_report.v1"}} =
              Schema.validate_artifact(validation_fixtures)
 
-    assert validation_fixtures["fixture_count"] == map_size(Validation.reference_fixtures())
+    assert validation_fixtures["fixture_count"] == map_size(Evidence.reference_fixtures())
 
     assert validation_fixtures["status_counts"] == %{
              "pass" => validation_fixtures["fixture_count"]
            }
 
     assert Enum.map(validation_fixtures["reports"], & &1["fixture_id"]) ==
-             Validation.reference_fixtures()
+             Evidence.reference_fixtures()
              |> Map.keys()
              |> Enum.sort()
 
@@ -187,7 +189,7 @@ defmodule OrbitalDynamics.Schema.ValidationEvidenceContractsTest do
         "fixture.artifact.timeline_lifecycle_state_summary.v1" =>
           timeline_lifecycle_state_summary_fixture_observations(),
         "fixture.artifact.model_acceptance_report.operational_import" =>
-          Validation.artifact_observations(
+          Evidence.artifact_observations(
             "model_acceptance_report.v1",
             Validation.model_acceptance_report(
               [
@@ -253,7 +255,7 @@ defmodule OrbitalDynamics.Schema.ValidationEvidenceContractsTest do
           "final_velocity_km_s" => [-4.554400191561496, 6.019254825378945, 0.0]
         },
         "fixture.propagator.j2_drag.earth_400km_24h_step_convergence" =>
-          Validation.reference_fixtures()
+          Evidence.reference_fixtures()
           |> Map.fetch!("fixture.propagator.j2_drag.earth_400km_24h_step_convergence")
           |> Map.fetch!("expected"),
         "fixture.two_body.circular_leo_600s" => %{
@@ -264,7 +266,7 @@ defmodule OrbitalDynamics.Schema.ValidationEvidenceContractsTest do
         }
       })
 
-    report = Validation.reference_fixture_report(observations_by_fixture)
+    report = Evidence.reference_fixture_report(observations_by_fixture)
 
     assert {:ok, %{"schema_contract" => "validation_reference_fixture_report.v1"}} =
              Schema.validate_artifact(report,
@@ -281,67 +283,67 @@ defmodule OrbitalDynamics.Schema.ValidationEvidenceContractsTest do
       |> read_json!()
       |> Map.fetch!("campaign_plan")
 
-    Validation.artifact_observations("campaign_plan.v1", artifact)
+    Evidence.artifact_observations("campaign_plan.v1", artifact)
   end
 
   defp campaign_repair_fixture_observations do
     "study_results/leo_constellation_campaign_repair_v2.json"
     |> read_json!()
-    |> then(&Validation.artifact_observations("campaign_repair.v2", &1))
+    |> then(&Evidence.artifact_observations("campaign_repair.v2", &1))
   end
 
   defp campaign_strategy_fixture_observations do
     "study_results/leo_constellation_campaign_strategy_v3.json"
     |> read_json!()
-    |> then(&Validation.artifact_observations("campaign_strategy.v3", &1))
+    |> then(&Evidence.artifact_observations("campaign_strategy.v3", &1))
   end
 
   defp candidate_refresh_fixture_observations do
     "study_results/candidate_refresh_v1.json"
     |> read_json!()
     |> Map.fetch!("candidate_refresh")
-    |> then(&Validation.artifact_observations("candidate_refresh.v1", &1))
+    |> then(&Evidence.artifact_observations("candidate_refresh.v1", &1))
   end
 
   defp score_term_report_fixture_observations do
     "study_results/score_term_report_v1.json"
     |> read_json!()
-    |> then(&Validation.artifact_observations("score_term_report.v1", &1))
+    |> then(&Evidence.artifact_observations("score_term_report.v1", &1))
   end
 
   defp timeline_lifecycle_state_summary_fixture_observations do
     "study_results/timeline_lifecycle_state_summary_v1.json"
     |> read_json!()
-    |> then(&Validation.artifact_observations("timeline_lifecycle_state_summary.v1", &1))
+    |> then(&Evidence.artifact_observations("timeline_lifecycle_state_summary.v1", &1))
   end
 
   defp schema_validation_report_fixture_observations do
     "study_results/schema_validation_report_v1.json"
     |> read_json!()
-    |> then(&Validation.artifact_observations("schema_validation_report.v1", &1))
+    |> then(&Evidence.artifact_observations("schema_validation_report.v1", &1))
   end
 
   defp schema_validation_batch_report_fixture_observations do
     "study_results/schema_validation_batch_report_v1.json"
     |> read_json!()
-    |> then(&Validation.artifact_observations("schema_validation_batch_report.v1", &1))
+    |> then(&Evidence.artifact_observations("schema_validation_batch_report.v1", &1))
   end
 
   defp validation_safety_case_summary_fixture_observations do
     "study_results/validation_safety_case_summary_v1.json"
     |> read_json!()
-    |> then(&Validation.artifact_observations("validation_safety_case_summary.v1", &1))
+    |> then(&Evidence.artifact_observations("validation_safety_case_summary.v1", &1))
   end
 
   defp operator_review_package_fixture_observations do
     "study_results/operator_review_package_v1.json"
     |> read_json!()
-    |> then(&Validation.artifact_observations("operator_review_package.v1", &1))
+    |> then(&Evidence.artifact_observations("operator_review_package.v1", &1))
   end
 
   defp operational_readiness_report_fixture_observations do
     "operational_readiness_report.v1"
-    |> Validation.artifact_observations(operational_readiness_report_fixture())
+    |> Evidence.artifact_observations(operational_readiness_report_fixture())
   end
 
   defp operational_readiness_report_fixture do
@@ -366,7 +368,7 @@ defmodule OrbitalDynamics.Schema.ValidationEvidenceContractsTest do
 
   defp quality_gate_report_fixture_observations do
     "quality_gate_report.v1"
-    |> Validation.artifact_observations(quality_gate_report_fixture())
+    |> Evidence.artifact_observations(quality_gate_report_fixture())
   end
 
   defp quality_gate_report_fixture do
@@ -376,7 +378,7 @@ defmodule OrbitalDynamics.Schema.ValidationEvidenceContractsTest do
 
   defp provider_counteroffer_report_fixture_observations do
     "provider_counteroffer_report.v1"
-    |> Validation.artifact_observations(provider_counteroffer_report_fixture())
+    |> Evidence.artifact_observations(provider_counteroffer_report_fixture())
   end
 
   defp provider_counteroffer_report_fixture do
@@ -419,7 +421,7 @@ defmodule OrbitalDynamics.Schema.ValidationEvidenceContractsTest do
 
   defp station_calendar_report_fixture_observations do
     "station_calendar_report.v1"
-    |> Validation.artifact_observations(station_calendar_report_fixture())
+    |> Evidence.artifact_observations(station_calendar_report_fixture())
   end
 
   defp station_calendar_report_fixture do

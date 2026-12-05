@@ -1,0 +1,53 @@
+{
+  "contract": "optimizer_contract.v1",
+  "observations": {
+    "candidate_activity_id_count": {
+      "count": ["$.","candidate_activity_ids"]
+    },
+    "candidate_activity_id_order": {
+      "join": [
+        {
+          "list_values": ["$.","candidate_activity_ids"]
+        },
+        "|"
+      ]
+    },
+    "candidate_count": "candidate_count",
+    "constraint_count": {
+      "count_collection": ["$.","constraints"]
+    },
+    "deterministic_ordering_count": {
+      "count": ["$.","deterministic_ordering"]
+    },
+    "external_solver": "assumptions.external_solver",
+    "id": "id",
+    "known_limit_count": {
+      "count": ["$.","known_limits"]
+    },
+    "objective": "objective",
+    "optimizer": "optimizer",
+    "optimizer_family": "assumptions.optimizer_family",
+    "preserved_lineage_field_count": {
+      "count": ["$.","preserved_lineage_fields"]
+    },
+    "ranked_scenario_count": {
+      "count": ["$.","ranked_scenario_ids"]
+    },
+    "ranked_timeline_count": "ranked_timeline_count",
+    "schema_contract": "schema_contract",
+    "score_term_key_count": {
+      "count": ["$.","score_term_keys"]
+    },
+    "selected_activity_count": "selected_activity_count",
+    "selected_activity_id_order": {
+      "join": [
+        {
+          "list_values": ["$.","selected_activity_ids"]
+        },
+        "|"
+      ]
+    },
+    "selection_policy": "selection_policy",
+    "selection_scope": "assumptions.selection_scope"
+  }
+}

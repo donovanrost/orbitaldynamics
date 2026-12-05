@@ -1,0 +1,20 @@
+{
+  "contract": "study_checkpoint.v1",
+  "observations": {
+    "completed_scenario_count": "completed_scenario_count",
+    "scenario_manifest_count": {
+      "length": [
+        {
+          "or": [
+            "$.identity.scenario_manifest",
+            []
+          ]
+        }
+      ]
+    },
+    "schema_contract": "schema_contract",
+    "schema_version": "schema_version",
+    "study_scenario_count": "identity.study.scenario_count",
+    "write_sequence": "write_sequence"
+  }
+}

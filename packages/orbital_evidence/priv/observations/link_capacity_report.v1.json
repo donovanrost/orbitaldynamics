@@ -1,0 +1,70 @@
+{
+  "contract": "link_capacity_report.v1",
+  "observations": {
+    "ambiguous_selected_contact_id_count": "ambiguous_selected_contact_id_count",
+    "capacity_adjusted_throughput_mb": "capacity_adjusted_throughput_mb",
+    "contact_count": "contact_count",
+    "duplicate_contact_candidate_count": "duplicate_contact_candidate_count",
+    "duplicate_contact_id_count": "duplicate_contact_id_count",
+    "effective_contact_count": "effective_contact_count",
+    "estimated_throughput_mb": "estimated_throughput_mb",
+    "ignored_contact_count": "ignored_contact_count",
+    "ignored_selected_contact_count": "ignored_selected_contact_count",
+    "model": "model",
+    "model_limit_count": {
+      "count": ["$.","model_limits"]
+    },
+    "row_count": {
+      "length": ["$rows"]
+    },
+    "row_derived_actual_completion_contact_count": {
+      "sum_list_counts": ["$rows","actual_completion_contact_ids"]
+    },
+    "row_derived_actual_throughput_contact_count": {
+      "sum_list_counts": ["$rows","actual_throughput_contact_ids"]
+    },
+    "row_derived_contact_count": {
+      "sum_numeric": ["$rows","contact_count"]
+    },
+    "row_derived_effective_contact_count": {
+      "sum_numeric": ["$rows","effective_contact_count"]
+    },
+    "row_derived_ignored_contact_count": {
+      "sum_numeric": ["$rows","ignored_contact_count"]
+    },
+    "row_derived_ignored_selected_contact_count": {
+      "sum_numeric": ["$rows","ignored_selected_contact_count"]
+    },
+    "row_derived_required_downlink_contact_count": {
+      "sum_list_counts": ["$rows","required_downlink_contact_ids"]
+    },
+    "row_derived_selected_contact_count": {
+      "sum_numeric": ["$rows","selected_contact_count"]
+    },
+    "schema_contract": "schema_contract",
+    "selected_capacity_adjusted_throughput_mb": "selected_capacity_adjusted_throughput_mb",
+    "selected_contact_count": "selected_contact_count",
+    "selected_estimated_throughput_mb": "selected_estimated_throughput_mb",
+    "selection_utilization_status": "selection_utilization_status",
+    "station_count": {
+      "link_capacity_station_count": ["$rows"]
+    },
+    "stations_by_selection_utilization_status": {
+      "sort_grouped_values": [
+        {
+          "group_row_ids_by_value": ["$rows","selection_utilization_status","ground_station_id"]
+        }
+      ]
+    },
+    "unmatched_selected_contact_count": "unmatched_selected_contact_count",
+    "unused_capacity_adjusted_throughput_mb": "unused_capacity_adjusted_throughput_mb"
+  },
+  "vars": [
+    {
+      "expr": {
+        "map_rows": ["$.","rows"]
+      },
+      "name": "rows"
+    }
+  ]
+}

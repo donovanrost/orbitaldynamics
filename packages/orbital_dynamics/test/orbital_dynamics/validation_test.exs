@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.ValidationTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.Validation
+  alias Orbital.Evidence
 
   alias OrbitalDynamics.Validation.DeterministicReferenceFixtureReport
   alias OrbitalDynamics.Validation.Level5ContractFixtures
@@ -17,7 +17,7 @@ defmodule OrbitalDynamics.ValidationTest do
       |> Map.update!("final_position_km", fn [x, y, z] -> [x + 0.01, y, z] end)
 
     assert {:ok, %{"status" => "fail", "checks" => checks}} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                "fixture.two_body.circular_leo_600s",
                observations
              )
@@ -38,10 +38,10 @@ defmodule OrbitalDynamics.ValidationTest do
     mismatched_id_observations =
       trace
       |> Map.put("id", counterfactual_id)
-      |> then(&Validation.artifact_observations("campaign_plan_search_trace.v1", &1))
+      |> then(&Evidence.artifact_observations("campaign_plan_search_trace.v1", &1))
 
     assert {:ok, %{"status" => "fail", "checks" => mismatched_id_checks}} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                @campaign_search_fixture_id,
                mismatched_id_observations
              )
@@ -69,10 +69,10 @@ defmodule OrbitalDynamics.ValidationTest do
       trace
       |> Map.put("id", counterfactual_id)
       |> Map.put("plan_id", counterfactual_plan_id)
-      |> then(&Validation.artifact_observations("campaign_plan_search_trace.v1", &1))
+      |> then(&Evidence.artifact_observations("campaign_plan_search_trace.v1", &1))
 
     assert {:ok, %{"status" => "fail", "checks" => coherently_rebound_checks}} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                @campaign_search_fixture_id,
                coherently_rebound_observations
              )
@@ -101,10 +101,10 @@ defmodule OrbitalDynamics.ValidationTest do
   end
 
   test "counts malformed observations against the current source registry" do
-    expected_fixture_count = map_size(Validation.reference_fixtures())
+    expected_fixture_count = map_size(Evidence.reference_fixtures())
 
     invalid_observation_report =
-      Validation.reference_fixture_report(%{
+      Evidence.reference_fixture_report(%{
         "fixture.two_body.circular_leo_600s" => :not_an_observation_map
       })
 
@@ -140,7 +140,7 @@ defmodule OrbitalDynamics.ValidationTest do
     report =
       DeterministicReferenceFixtureReport.build()
 
-    expected_fixture_count = map_size(Validation.reference_fixtures())
+    expected_fixture_count = map_size(Evidence.reference_fixtures())
 
     assert expected_fixture_count == 211
 
@@ -167,7 +167,7 @@ defmodule OrbitalDynamics.ValidationTest do
     refute stale_checked_in_report == report
 
     assert Enum.map(reports, & &1["fixture_id"]) ==
-             Validation.reference_fixtures()
+             Evidence.reference_fixtures()
              |> Map.keys()
              |> Enum.sort()
 

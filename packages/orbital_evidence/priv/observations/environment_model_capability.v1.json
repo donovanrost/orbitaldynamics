@@ -1,0 +1,50 @@
+{
+  "contract": "environment_model_capability.v1",
+  "observations": {
+    "category": "category",
+    "coordinate_frame": "coordinate_frame",
+    "earth_rotation_rate_rad_s": "$parameters.earth_rotation_rate_rad_s",
+    "geometry_model": "$parameters.geometry_model",
+    "id": "id",
+    "interpolation": "interpolation",
+    "known_limit_count": {
+      "count": ["$.","known_limits"]
+    },
+    "model": "model",
+    "network_access": "network_access",
+    "parameter_count": {
+      "count_collection": ["$.","parameters"]
+    },
+    "schema_contract": "schema_contract",
+    "source": "source",
+    "sun_direction_dimension": {
+      "count": ["$parameters","sun_direction"]
+    },
+    "sun_direction_order": {
+      "join": [
+        {
+          "list_values": ["$parameters","sun_direction"]
+        },
+        "|"
+      ]
+    },
+    "supported_body_count": {
+      "count": ["$.","supported_bodies"]
+    },
+    "time_span": "time_span",
+    "validation_level": "validation_level"
+  },
+  "vars": [
+    {
+      "expr": {
+        "or": [
+          "$.parameters",
+          {
+            "lit": {}
+          }
+        ]
+      },
+      "name": "parameters"
+    }
+  ]
+}

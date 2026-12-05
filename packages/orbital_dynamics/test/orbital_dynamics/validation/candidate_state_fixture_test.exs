@@ -1,7 +1,9 @@
 defmodule OrbitalDynamics.Validation.CandidateStateFixtureTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{Schema, Validation}
+  alias Orbital.Evidence
+
+  alias OrbitalDynamics.Schema
 
   import OrbitalDynamics.Validation.CandidateStateFixtures,
     only: [
@@ -20,7 +22,7 @@ defmodule OrbitalDynamics.Validation.CandidateStateFixtureTest do
   test "verifies curated candidate rejection report reference fixtures" do
     fixture_id = "fixture.artifact.candidate_rejection_report.v1"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.candidate_rejection_report.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -28,7 +30,7 @@ defmodule OrbitalDynamics.Validation.CandidateStateFixtureTest do
     report = candidate_rejection_report_fixture()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                candidate_rejection_report_fixture_observations()
              )
@@ -41,7 +43,7 @@ defmodule OrbitalDynamics.Validation.CandidateStateFixtureTest do
       |> Map.put("required_operator_review_count", 2)
 
     assert {:ok, stale_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_observations)
 
     assert stale_verification["status"] == "fail"
 
@@ -49,11 +51,6 @@ defmodule OrbitalDynamics.Validation.CandidateStateFixtureTest do
              stale_verification["checks"],
              &(&1["field"] == "required_operator_review_count" and &1["status"] == "fail")
            )
-
-    assert OrbitalDynamics.validation_artifact_observations(
-             "candidate_rejection_report.v1",
-             report
-           ) == Validation.artifact_observations("candidate_rejection_report.v1", report)
 
     assert {:ok, %{"schema_contract" => "candidate_rejection_report.v1"}} =
              Schema.validate_artifact(report,
@@ -127,7 +124,7 @@ defmodule OrbitalDynamics.Validation.CandidateStateFixtureTest do
   test "verifies curated candidate diff row reference fixtures" do
     fixture_id = "fixture.artifact.candidate_diff_row.v1"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.candidate_diff_row.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -135,7 +132,7 @@ defmodule OrbitalDynamics.Validation.CandidateStateFixtureTest do
     report = candidate_diff_row_fixture()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                candidate_diff_row_fixture_observations()
              )
@@ -148,7 +145,7 @@ defmodule OrbitalDynamics.Validation.CandidateStateFixtureTest do
       |> Map.put("candidate_diff_changed_field_count", 2)
 
     assert {:ok, stale_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_observations)
 
     assert stale_verification["status"] == "fail"
 
@@ -196,15 +193,12 @@ defmodule OrbitalDynamics.Validation.CandidateStateFixtureTest do
              stale_semantic_reasons_report["errors"],
              &(&1["path"] == "$.semantic_change_reasons")
            )
-
-    assert OrbitalDynamics.validation_artifact_observations("candidate_diff_row.v1", report) ==
-             Validation.artifact_observations("candidate_diff_row.v1", report)
   end
 
   test "verifies curated accepted planning state reference fixtures" do
     fixture_id = "fixture.artifact.accepted_planning_state.simple"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.accepted_planning_state.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -212,7 +206,7 @@ defmodule OrbitalDynamics.Validation.CandidateStateFixtureTest do
     report = accepted_planning_state_fixture()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                accepted_planning_state_fixture_observations()
              )
@@ -225,7 +219,7 @@ defmodule OrbitalDynamics.Validation.CandidateStateFixtureTest do
       |> Map.put("provenance_network_access", true)
 
     assert {:ok, stale_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_observations)
 
     assert stale_verification["status"] == "fail"
 
@@ -249,25 +243,20 @@ defmodule OrbitalDynamics.Validation.CandidateStateFixtureTest do
              stale_state_estimate_count_report["errors"],
              &(&1["path"] == "$.provenance.state_estimate_count")
            )
-
-    assert OrbitalDynamics.validation_artifact_observations(
-             "accepted_planning_state.v1",
-             report
-           ) == Validation.artifact_observations("accepted_planning_state.v1", report)
   end
 
   test "verifies curated CCSDS OPM accepted planning state reference fixtures" do
     fixture_id = "fixture.artifact.accepted_planning_state.opm"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.accepted_planning_state.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
-    report = accepted_planning_state_opm_fixture()
+    _report = accepted_planning_state_opm_fixture()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                accepted_planning_state_opm_fixture_observations()
              )
@@ -280,7 +269,7 @@ defmodule OrbitalDynamics.Validation.CandidateStateFixtureTest do
       |> Map.put("provenance_input_format", "simple_json_state_estimate_batch")
 
     assert {:ok, stale_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_observations)
 
     assert stale_verification["status"] == "fail"
 
@@ -288,25 +277,20 @@ defmodule OrbitalDynamics.Validation.CandidateStateFixtureTest do
              stale_verification["checks"],
              &(&1["field"] == "provenance_input_format" and &1["status"] == "fail")
            )
-
-    assert OrbitalDynamics.validation_artifact_observations(
-             "accepted_planning_state.v1",
-             report
-           ) == Validation.artifact_observations("accepted_planning_state.v1", report)
   end
 
   test "verifies curated CCSDS OEM accepted planning state reference fixtures" do
     fixture_id = "fixture.artifact.accepted_planning_state.oem"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.accepted_planning_state.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
-    report = accepted_planning_state_oem_fixture()
+    _report = accepted_planning_state_oem_fixture()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                accepted_planning_state_oem_fixture_observations()
              )
@@ -319,7 +303,7 @@ defmodule OrbitalDynamics.Validation.CandidateStateFixtureTest do
       |> Map.put("provenance_input_format", "ccsds_opm_kvn")
 
     assert {:ok, stale_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_observations)
 
     assert stale_verification["status"] == "fail"
 
@@ -327,10 +311,5 @@ defmodule OrbitalDynamics.Validation.CandidateStateFixtureTest do
              stale_verification["checks"],
              &(&1["field"] == "provenance_input_format" and &1["status"] == "fail")
            )
-
-    assert OrbitalDynamics.validation_artifact_observations(
-             "accepted_planning_state.v1",
-             report
-           ) == Validation.artifact_observations("accepted_planning_state.v1", report)
   end
 end

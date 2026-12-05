@@ -40,12 +40,12 @@
      paths: [
        "mix",
        "orbital_dynamics.ex",
+       "orbital_dynamics/capability_catalog_spec",
        "orbital_dynamics/spec_catalog",
        "orbital_dynamics/benchmark",
        "orbital_dynamics/operational_scale",
        "orbital_dynamics/schema",
        "orbital_dynamics/study_result_artifact",
-       "orbital_dynamics/test_suite",
        "orbital_dynamics/validation"
      ]
    ]}

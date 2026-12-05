@@ -1,11 +1,11 @@
 defmodule OrbitalDynamics.Validation.ResourceProjectionFixtures do
   @moduledoc false
 
-  alias OrbitalDynamics.Validation
+  alias Orbital.Evidence
 
   def resource_projection_report_fixture_observations do
     "resource_projection_report.v1"
-    |> Validation.artifact_observations(resource_projection_report_fixture())
+    |> Evidence.artifact_observations(resource_projection_report_fixture())
   end
 
   def resource_projection_report_fixture do
@@ -14,7 +14,7 @@ defmodule OrbitalDynamics.Validation.ResourceProjectionFixtures do
 
   def resource_projection_flow_summary_fixture_observations do
     "resource_projection_flow_summary.v1"
-    |> Validation.artifact_observations(resource_projection_flow_summary_fixture())
+    |> Evidence.artifact_observations(resource_projection_flow_summary_fixture())
   end
 
   def resource_projection_flow_summary_fixture do

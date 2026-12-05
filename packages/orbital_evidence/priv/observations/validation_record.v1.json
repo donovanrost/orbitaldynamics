@@ -1,0 +1,32 @@
+{
+  "contract": "validation_record.v1",
+  "observations": {
+    "energy_relative_tolerance": "tolerances.energy_relative",
+    "evidence_count": {
+      "count": ["$.","evidence"]
+    },
+    "id": "id",
+    "implementation": "implementation",
+    "known_limit_count": {
+      "count": ["$.","known_limits"]
+    },
+    "model": "model",
+    "position_tolerance_km": "tolerances.position_km",
+    "schema_contract": "schema_contract",
+    "tolerance_count": {
+      "map_size": [
+        {
+          "get_default": [
+            "$.",
+            "tolerances",
+            {
+              "lit": {}
+            }
+          ]
+        }
+      ]
+    },
+    "validation_level": "validation_level",
+    "velocity_tolerance_km_s": "tolerances.velocity_km_s"
+  }
+}

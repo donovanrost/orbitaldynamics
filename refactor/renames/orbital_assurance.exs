@@ -7,5 +7,8 @@
   {"OrbitalDynamics.ModelValidation.TolerancePolicy", "Orbital.Assurance.ModelValidation.TolerancePolicy"},
   {"OrbitalDynamics.Validation.DependencyPolicy", "Orbital.Assurance.Validation.DependencyPolicy"},
   {"OrbitalDynamics.Validation.ModelAcceptanceReport", "Orbital.Assurance.Validation.ModelAcceptanceReport"},
-  {"OrbitalDynamics.Validation.SafetyCaseSummary", "Orbital.Assurance.Validation.SafetyCaseSummary"}
+  {"OrbitalDynamics.Validation.SafetyCaseSummary", "Orbital.Assurance.Validation.SafetyCaseSummary"},
+  {"OrbitalDynamics.Validation.ReferenceCheckSpec", "Orbital.Assurance.Validation.ReferenceCheckSpec"},
+  {"OrbitalDynamics.Validation.ReferenceFixtureReportSpec", "Orbital.Assurance.Validation.ReferenceFixtureReportSpec"},
+  {"OrbitalDynamics.Validation.ReferenceReportSpec", "Orbital.Assurance.Validation.ReferenceReportSpec"}
 ]

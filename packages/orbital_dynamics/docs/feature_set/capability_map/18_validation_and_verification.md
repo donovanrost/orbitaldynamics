@@ -106,7 +106,7 @@ Curated fixtures that can be verified into `validation_reference_fixture_report.
 
 Status: **implemented for one exact event case and one bounded D3 state corpus**.
 
-`OrbitalDynamics.Validation.ExternalTruth` is a standalone external-truth
+`Orbital.Evidence.ExternalTruth` is a standalone external-truth
 registry, deliberately separate from the curated internal fixture rollup and
 its aggregate counts. It contains two registrations:
 

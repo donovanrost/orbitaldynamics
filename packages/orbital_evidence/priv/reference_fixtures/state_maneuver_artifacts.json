@@ -1,0 +1,216 @@
+{
+  "fixture.artifact.maneuver_execution_delta.v1": {
+    "evidence": [
+      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
+      "schema-linted by mix orbital_dynamics.schema.lint"
+    ],
+    "expected": {
+      "activity_id": "trim_burn_1",
+      "delta_v_component_count": 3,
+      "delta_v_magnitude_km_s": 0.01,
+      "delta_v_y_km_s": 0.01,
+      "epoch_s": 180,
+      "quality_level": "operator_reported",
+      "schema_contract": "maneuver_execution_delta.v1",
+      "source_id": "maneuver-log-1",
+      "source_system": "ops_log",
+      "status": "completed",
+      "trust_boundary": "operator_supplied"
+    },
+    "fixture_type": "curated_internal_artifact_regression",
+    "id": "fixture.artifact.maneuver_execution_delta.v1",
+    "inputs": {
+      "artifact_path": "study_results/maneuver_execution_delta_v1.json",
+      "contract": "maneuver_execution_delta.v1"
+    },
+    "known_limits": [
+      "internal checked-in artifact regression, not external maneuver execution validation",
+      "checks maneuver execution delta identity, status, vector shape, source/provenance, and quality metadata only"
+    ],
+    "model_id": "artifact.maneuver_execution_delta.v1",
+    "reference_case": "checked-in maneuver execution delta artifact",
+    "tolerances": {
+      "delta_v_component_count": 0,
+      "delta_v_magnitude_km_s": 0.0,
+      "delta_v_y_km_s": 0.0,
+      "epoch_s": 0
+    },
+    "validation_level": "artifact_contract"
+  },
+  "fixture.artifact.maneuver_recommendation.v1": {
+    "evidence": [
+      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
+      "schema-linted by mix orbital_dynamics.schema.lint"
+    ],
+    "expected": {
+      "assumption_source": "trajectory_assumptions",
+      "delta_v_component_count": 3,
+      "delta_v_magnitude_km_s": 0.01,
+      "delta_v_y_km_s": 0.01,
+      "epoch_s": 180,
+      "epoch_scale": "tdb",
+      "execution_boundary": "recommendation_only_no_command_execution",
+      "frame": "eci_j2000",
+      "id": "trim_burn",
+      "maneuver_model": "impulsive_burns",
+      "model_limit_count": 4,
+      "recommendation_only_no_command_execution": true,
+      "requires_operator_review_before_execution": true,
+      "scenario_id": "ops_checkout",
+      "schema_contract": "maneuver_recommendation.v1",
+      "type": "impulsive_burn",
+      "validation_level": "artifact_contract"
+    },
+    "fixture_type": "curated_internal_artifact_regression",
+    "id": "fixture.artifact.maneuver_recommendation.v1",
+    "inputs": {
+      "artifact_path": "study_results/maneuver_recommendation_v1.json",
+      "contract": "maneuver_recommendation.v1"
+    },
+    "known_limits": [
+      "internal checked-in artifact regression, not external maneuver validation",
+      "checks maneuver recommendation identity, vector shape, model limits, and no-command execution boundary only"
+    ],
+    "model_id": "artifact.maneuver_recommendation.v1",
+    "reference_case": "checked-in maneuver recommendation artifact",
+    "tolerances": {
+      "delta_v_component_count": 0,
+      "delta_v_magnitude_km_s": 0.0,
+      "delta_v_y_km_s": 0.0,
+      "epoch_s": 0,
+      "model_limit_count": 0
+    },
+    "validation_level": "artifact_contract"
+  },
+  "fixture.artifact.realized_state_snapshot.v1": {
+    "evidence": [
+      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
+      "schema-linted by mix orbital_dynamics.schema.lint"
+    ],
+    "expected": {
+      "activity_count": 2,
+      "adapter": "cadence_feedback_adapter",
+      "adapter_version": "2026.05",
+      "contact_failure_count": 1,
+      "degraded_count": 1,
+      "feedback_boundary": "artifact_only_no_schedule_mutation",
+      "model_limit_count": 4,
+      "no_schedule_mutation": true,
+      "provider": "cadence",
+      "schema_contract": "realized_state_snapshot.v1",
+      "snapshot_id": "realized-state-demo-2026-05-14T00:00:00Z",
+      "spacecraft_state_count": 1,
+      "status_counts": {
+        "completed": 1,
+        "partial": 1
+      },
+      "total_actual_data_volume_mb": 60,
+      "total_planned_data_volume_mb": 80,
+      "trust_boundary": "operator_supplied",
+      "type_counts": {
+        "command": 1,
+        "downlink": 1
+      }
+    },
+    "fixture_type": "curated_internal_artifact_regression",
+    "id": "fixture.artifact.realized_state_snapshot.v1",
+    "inputs": {
+      "artifact_path": "study_results/realized_state_snapshot_v1.json",
+      "contract": "realized_state_snapshot.v1"
+    },
+    "known_limits": [
+      "internal checked-in artifact regression, not external state reconstruction validation",
+      "checks realized snapshot activity counts, feedback status maps, provider metadata, and no-schedule-mutation boundary only"
+    ],
+    "model_id": "artifact.realized_state_snapshot.v1",
+    "reference_case": "checked-in realized state snapshot artifact",
+    "tolerances": {
+      "activity_count": 0,
+      "contact_failure_count": 0,
+      "degraded_count": 0,
+      "model_limit_count": 0,
+      "spacecraft_state_count": 0,
+      "total_actual_data_volume_mb": 0,
+      "total_planned_data_volume_mb": 0
+    },
+    "validation_level": "artifact_contract"
+  },
+  "fixture.artifact.remaining_horizon.v1": {
+    "evidence": [
+      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
+      "schema-linted by mix orbital_dynamics.schema.lint"
+    ],
+    "expected": {
+      "duration_s": 600,
+      "ends_at_s": 600,
+      "output_step_s": 60,
+      "schema_contract": "remaining_horizon.v1",
+      "starts_at_s": 0
+    },
+    "fixture_type": "curated_internal_artifact_regression",
+    "id": "fixture.artifact.remaining_horizon.v1",
+    "inputs": {
+      "artifact_path": "study_results/remaining_horizon_v1.json",
+      "contract": "remaining_horizon.v1"
+    },
+    "known_limits": [
+      "internal checked-in artifact regression, not external horizon validation",
+      "checks remaining horizon timing bounds only"
+    ],
+    "model_id": "artifact.remaining_horizon.v1",
+    "reference_case": "checked-in remaining horizon artifact",
+    "tolerances": {
+      "duration_s": 0,
+      "ends_at_s": 0,
+      "output_step_s": 0,
+      "starts_at_s": 0
+    },
+    "validation_level": "artifact_contract"
+  },
+  "fixture.artifact.spacecraft_state_estimate.v1": {
+    "evidence": [
+      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
+      "schema-linted by mix orbital_dynamics.schema.lint"
+    ],
+    "expected": {
+      "epoch_s": 0,
+      "frame": "earth_inertial_j2000",
+      "position_component_count": 3,
+      "position_sigma_component_count": 3,
+      "position_x_km": 7000,
+      "quality_level": "accepted",
+      "scenario_id": "leo_1",
+      "schema_contract": "spacecraft_state_estimate.v1",
+      "source_id": "sat_1_estimate_1",
+      "source_system": "operator_json_drop",
+      "spacecraft_id": "sat_1",
+      "time_scale": "tdb",
+      "trust_boundary": "operator_supplied",
+      "velocity_component_count": 3,
+      "velocity_sigma_component_count": 3,
+      "velocity_y_km_s": 7.546053290107542
+    },
+    "fixture_type": "curated_internal_artifact_regression",
+    "id": "fixture.artifact.spacecraft_state_estimate.v1",
+    "inputs": {
+      "artifact_path": "study_results/spacecraft_state_estimate_v1.json",
+      "contract": "spacecraft_state_estimate.v1"
+    },
+    "known_limits": [
+      "internal checked-in artifact regression, not external orbit-data validation",
+      "checks state estimate identity, source/provenance, quality metadata, and vector dimensions only"
+    ],
+    "model_id": "artifact.spacecraft_state_estimate.v1",
+    "reference_case": "checked-in spacecraft state estimate artifact",
+    "tolerances": {
+      "epoch_s": 0,
+      "position_component_count": 0,
+      "position_sigma_component_count": 0,
+      "position_x_km": 0,
+      "velocity_component_count": 0,
+      "velocity_sigma_component_count": 0,
+      "velocity_y_km_s": 1.0e-12
+    },
+    "validation_level": "artifact_contract"
+  }
+}
