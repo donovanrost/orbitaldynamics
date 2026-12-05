@@ -1,7 +1,8 @@
 defmodule OrbitalDynamics.CadenceImport.CampaignArtifactImport do
   @moduledoc false
 
-  alias OrbitalDynamics.CadenceImport.{JsonNormalization, ReviewSummaryContext}
+  alias OrbitalDynamics.CadenceImport.{JsonNormalization, ManifestBuilder, ReviewSummaryContext}
+  alias OrbitalDynamics.CampaignEvidence.Families.HandoffRows
   alias OrbitalDynamics.OperatorReview
 
   @review_types ~w(
@@ -23,7 +24,7 @@ defmodule OrbitalDynamics.CadenceImport.CampaignArtifactImport do
     constraint_review
   )
 
-  def build(artifact, opts, callbacks) do
+  def build(artifact, opts) do
     artifact = JsonNormalization.stringify_keys(artifact)
     source_id = Keyword.get(opts, :source_artifact_id, artifact["plan_id"])
     review_package = OperatorReview.from_campaign_artifact(artifact)
@@ -35,7 +36,7 @@ defmodule OrbitalDynamics.CadenceImport.CampaignArtifactImport do
       |> Enum.sort_by(&{Map.get(&1, "starts_at_s", 0.0), Map.get(&1, "id", "")})
       |> Enum.with_index(1)
       |> Enum.map(fn {contact, rank} ->
-        callback(callbacks, :proposed_contact_row).(contact, rank)
+        HandoffRows.build(:proposed_contact, contact, rank)
       end)
 
     review_rows =
@@ -43,11 +44,11 @@ defmodule OrbitalDynamics.CadenceImport.CampaignArtifactImport do
       |> Map.get("rows", [])
       |> Enum.filter(&(&1["review_type"] in @review_types))
       |> Enum.with_index(length(rows) + 1)
-      |> Enum.map(fn {row, rank} -> callback(callbacks, :review_row).(row, rank) end)
+      |> Enum.map(fn {row, rank} -> HandoffRows.row(row, rank) end)
 
     summary_context = ReviewSummaryContext.build(review_package)
 
-    callback(callbacks, :build_manifest).(
+    ManifestBuilder.build(
       rows ++ review_rows,
       %{
         "source" => "cadence_import.from_campaign_artifact",
@@ -75,6 +76,4 @@ defmodule OrbitalDynamics.CadenceImport.CampaignArtifactImport do
   defp row_source(_artifact) do
     "campaign_plan.proposed_contacts_contact_contention_groups_recommendations_operational_timeline_integrity_activity_precondition_command_window_station_calendar_link_capacity_resource_projection_objective_satisfaction_score_term_objective_tradeoff_and_contact_allocation_rows"
   end
-
-  defp callback(callbacks, key), do: Keyword.fetch!(callbacks, key)
 end

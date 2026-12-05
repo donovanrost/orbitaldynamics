@@ -2,17 +2,18 @@ defmodule OrbitalDynamics.CadenceImport.ManifestBuilder do
   @moduledoc false
 
   alias OrbitalDynamics.CadenceImport.{
+    Capability,
     ManifestMapNormalization,
     ManifestRowNormalization,
     ManifestStatistics,
     SourceIdentifierPolicy
   }
 
-  def build(rows, provenance, context, opts) do
-    schema_contract = Keyword.fetch!(opts, :schema_contract)
-    schema_version = Keyword.fetch!(opts, :schema_version)
-    accepted_statuses = Keyword.fetch!(opts, :accepted_statuses)
-    capability = Keyword.fetch!(opts, :capability)
+  def build(rows, provenance, context) do
+    schema_contract = Capability.schema_contract()
+    schema_version = Capability.schema_version()
+    accepted_statuses = Capability.accepted_statuses()
+    capability = Capability.describe()
     rows = Enum.map(rows, &ManifestRowNormalization.normalize(&1, accepted_statuses))
 
     %{

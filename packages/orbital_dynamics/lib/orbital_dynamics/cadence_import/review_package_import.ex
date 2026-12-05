@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.CadenceImport.ReviewPackageImport do
   @moduledoc false
 
+  alias OrbitalDynamics.CampaignEvidence.Families.HandoffRows
+
   alias OrbitalDynamics.CadenceImport.{
     JsonNormalization,
     ManifestBuilder,
@@ -10,7 +12,17 @@ defmodule OrbitalDynamics.CadenceImport.ReviewPackageImport do
     ReviewTypePolicy
   }
 
-  def build(package, opts, dispatch, config) do
+  def from_review_report(review_package, opts, source_artifact_type, source_artifact_id) do
+    build(
+      review_package,
+      Keyword.merge(opts,
+        source_artifact_type: source_artifact_type,
+        source_artifact_id: source_artifact_id
+      )
+    )
+  end
+
+  def build(package, opts) do
     package = JsonNormalization.stringify_keys(package)
 
     source_artifact_type =
@@ -26,7 +38,7 @@ defmodule OrbitalDynamics.CadenceImport.ReviewPackageImport do
       |> Enum.with_index(1)
       |> Enum.map(fn {row, rank} ->
         row
-        |> dispatch.(rank)
+        |> HandoffRows.row(rank)
         |> ReviewRowMetadata.put_run_input_sources(row)
         |> ReviewRowMetadata.put_queue(row)
       end)
@@ -53,6 +65,6 @@ defmodule OrbitalDynamics.CadenceImport.ReviewPackageImport do
       }
       |> Map.merge(summary_context)
 
-    ManifestBuilder.build(rows, provenance, context, config)
+    ManifestBuilder.build(rows, provenance, context)
   end
 end

@@ -1,13 +1,15 @@
 defmodule OrbitalDynamics.CadenceImport.StrategyRecommendationContext do
   @moduledoc false
 
+  alias OrbitalDynamics.CadenceImport.JsonNormalization
   alias OrbitalDynamics.CampaignEvidence.Families.RiskContext
 
-  def resource_pressure(%{"explanation" => explanation}, callbacks)
-      when is_list(explanation) and is_list(callbacks) do
+  import JsonNormalization, only: [stringify_keys: 1]
+
+  def resource_pressure(%{"explanation" => explanation}) when is_list(explanation) do
     rows =
       explanation
-      |> Enum.map(&stringify_keys(callbacks, &1))
+      |> Enum.map(&stringify_keys/1)
       |> Enum.filter(&(&1["type"] == "resource_pressure"))
 
     %{
@@ -61,11 +63,10 @@ defmodule OrbitalDynamics.CadenceImport.StrategyRecommendationContext do
     |> Map.new()
   end
 
-  def resource_pressure(_recommendation, callbacks) when is_list(callbacks), do: %{}
+  def resource_pressure(_recommendation), do: %{}
 
-  def readiness_quality_gate(%{"explanation" => explanation}, callbacks)
-      when is_list(explanation) and is_list(callbacks) do
-    rows = Enum.map(explanation, &stringify_keys(callbacks, &1))
+  def readiness_quality_gate(%{"explanation" => explanation}) when is_list(explanation) do
+    rows = Enum.map(explanation, &stringify_keys/1)
 
     readiness_rows =
       Enum.filter(rows, &(&1["type"] == "operational_readiness_pressure"))
@@ -133,12 +134,11 @@ defmodule OrbitalDynamics.CadenceImport.StrategyRecommendationContext do
     |> Map.new()
   end
 
-  def readiness_quality_gate(_recommendation, callbacks) when is_list(callbacks), do: %{}
+  def readiness_quality_gate(_recommendation), do: %{}
 
-  def risk(%{"risks_remaining" => risks} = recommendation, callbacks)
-      when is_list(risks) and is_list(callbacks) do
-    risks = Enum.map(risks, &stringify_keys(callbacks, &1))
-    resource_margin_rows = strategy_recommendation_resource_margin_rows(recommendation, callbacks)
+  def risk(%{"risks_remaining" => risks} = recommendation) when is_list(risks) do
+    risks = Enum.map(risks, &stringify_keys/1)
+    resource_margin_rows = strategy_recommendation_resource_margin_rows(recommendation)
     resource_margin_context_rows = risks ++ resource_margin_rows
 
     candidate_rejection_risks =
@@ -331,18 +331,16 @@ defmodule OrbitalDynamics.CadenceImport.StrategyRecommendationContext do
     |> Map.new()
   end
 
-  def risk(_recommendation, callbacks) when is_list(callbacks), do: %{}
+  def risk(_recommendation), do: %{}
 
-  defp strategy_recommendation_resource_margin_rows(%{"explanation" => explanation}, callbacks)
-       when is_list(explanation) and is_list(callbacks) do
+  defp strategy_recommendation_resource_margin_rows(%{"explanation" => explanation})
+       when is_list(explanation) do
     explanation
-    |> Enum.map(&stringify_keys(callbacks, &1))
+    |> Enum.map(&stringify_keys/1)
     |> Enum.filter(&(&1["type"] == "resource_margin_pressure"))
   end
 
-  defp strategy_recommendation_resource_margin_rows(_recommendation, callbacks)
-       when is_list(callbacks),
-       do: []
+  defp strategy_recommendation_resource_margin_rows(_recommendation), do: []
 
   def merge(row, context) when is_map(context) do
     Enum.reduce(context, row, fn
@@ -390,7 +388,4 @@ defmodule OrbitalDynamics.CadenceImport.StrategyRecommendationContext do
     |> Enum.reject(&is_nil/1)
     |> Enum.uniq()
   end
-
-  defp stringify_keys(callbacks, value),
-    do: apply(Keyword.fetch!(callbacks, :stringify_keys), [value])
 end

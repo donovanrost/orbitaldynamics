@@ -1,14 +1,15 @@
 defmodule OrbitalDynamics.CadenceImport.ManeuverReviewImport do
   @moduledoc false
 
+  alias OrbitalDynamics.CadenceImport.ReviewPackageImport
+
   alias OrbitalDynamics.CadenceImport.JsonNormalization
   alias OrbitalDynamics.OperatorReview
 
-  def from_maneuver_recommendation(recommendation, opts, import) do
+  def from_maneuver_recommendation(recommendation, opts) do
     from_review_report(
       recommendation,
       opts,
-      import,
       &OperatorReview.from_maneuver_recommendation/1,
       "maneuver_recommendation.v1",
       &(&1["id"] || &1["maneuver_id"]),
@@ -16,11 +17,10 @@ defmodule OrbitalDynamics.CadenceImport.ManeuverReviewImport do
     )
   end
 
-  def from_maneuver_execution_delta(delta, opts, import) do
+  def from_maneuver_execution_delta(delta, opts) do
     from_review_report(
       delta,
       opts,
-      import,
       &OperatorReview.from_maneuver_execution_delta/1,
       "maneuver_execution_delta.v1",
       &(&1["id"] || &1["activity_id"]),
@@ -28,11 +28,10 @@ defmodule OrbitalDynamics.CadenceImport.ManeuverReviewImport do
     )
   end
 
-  def from_maneuver_review_report(report, opts, import) do
+  def from_maneuver_review_report(report, opts) do
     from_review_report(
       report,
       opts,
-      import,
       &OperatorReview.from_maneuver_review_report/1,
       "maneuver_review_report.v1",
       &(&1["id"] || &1["source_artifact_id"] || &1["source"]),
@@ -43,7 +42,6 @@ defmodule OrbitalDynamics.CadenceImport.ManeuverReviewImport do
   defp from_review_report(
          artifact,
          opts,
-         import,
          review,
          source_type,
          source_id,
@@ -52,6 +50,11 @@ defmodule OrbitalDynamics.CadenceImport.ManeuverReviewImport do
     artifact = JsonNormalization.stringify_keys(artifact)
     selected_source_id = Keyword.get(opts, :source_artifact_id, source_id.(artifact))
 
-    import.(review.(artifact), opts, source_type, selected_source_id || fallback)
+    ReviewPackageImport.from_review_report(
+      review.(artifact),
+      opts,
+      source_type,
+      selected_source_id || fallback
+    )
   end
 end

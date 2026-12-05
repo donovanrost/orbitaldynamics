@@ -1,14 +1,15 @@
 defmodule OrbitalDynamics.CadenceImport.ProposedContactImport do
   @moduledoc false
 
-  alias OrbitalDynamics.CadenceImport.JsonNormalization
+  alias OrbitalDynamics.CadenceImport.{JsonNormalization, ManifestBuilder}
+  alias OrbitalDynamics.CampaignEvidence.Families.HandoffRows
 
-  def build(contact, opts, callbacks) do
+  def build(contact, opts) do
     contact = JsonNormalization.stringify_keys(contact)
     source_id = Keyword.get(opts, :source_artifact_id, contact["id"])
 
-    Keyword.fetch!(callbacks, :build_manifest).(
-      [Keyword.fetch!(callbacks, :row).(contact, 1)],
+    ManifestBuilder.build(
+      [HandoffRows.build(:proposed_contact, contact, 1)],
       %{
         "source" => "cadence_import.from_proposed_contact",
         "source_artifact_type" => "proposed_contact.v1",

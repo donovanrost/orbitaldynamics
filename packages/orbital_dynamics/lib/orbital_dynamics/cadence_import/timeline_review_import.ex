@@ -1,14 +1,15 @@
 defmodule OrbitalDynamics.CadenceImport.TimelineReviewImport do
   @moduledoc false
 
+  alias OrbitalDynamics.CadenceImport.ReviewPackageImport
+
   alias OrbitalDynamics.CadenceImport.{JsonNormalization, SourceIdentifierPolicy}
   alias OrbitalDynamics.OperatorReview
 
-  def from_timeline_diff_report(report, opts, import) do
+  def from_timeline_diff_report(report, opts) do
     from_review_report(
       report,
       opts,
-      import,
       &OperatorReview.from_timeline_diff_report/1,
       "timeline_diff_report.v1",
       &(&1["id"] || &1["source"]),
@@ -16,11 +17,10 @@ defmodule OrbitalDynamics.CadenceImport.TimelineReviewImport do
     )
   end
 
-  def from_timeline_diff_summary(summary, opts, import) do
+  def from_timeline_diff_summary(summary, opts) do
     from_review_report(
       summary,
       opts,
-      import,
       &OperatorReview.from_timeline_diff_summary/1,
       "timeline_diff_summary.v1",
       &(&1["id"] || &1["source"]),
@@ -28,11 +28,10 @@ defmodule OrbitalDynamics.CadenceImport.TimelineReviewImport do
     )
   end
 
-  def from_timeline_dependency_impact_summary(summary, opts, import) do
+  def from_timeline_dependency_impact_summary(summary, opts) do
     from_review_report(
       summary,
       opts,
-      import,
       &OperatorReview.from_timeline_dependency_impact_summary/1,
       "timeline_dependency_impact_summary.v1",
       &(&1["id"] || &1["source"]),
@@ -40,11 +39,10 @@ defmodule OrbitalDynamics.CadenceImport.TimelineReviewImport do
     )
   end
 
-  def from_timeline_publication_summary(summary, opts, import) do
+  def from_timeline_publication_summary(summary, opts) do
     from_review_report(
       summary,
       opts,
-      import,
       &OperatorReview.from_timeline_publication_summary/1,
       "timeline_publication_summary.v1",
       &(&1["publication_id"] || &1["source_artifact_id"]),
@@ -52,11 +50,10 @@ defmodule OrbitalDynamics.CadenceImport.TimelineReviewImport do
     )
   end
 
-  def from_timeline_activity_precondition_summary(summary, opts, import) do
+  def from_timeline_activity_precondition_summary(summary, opts) do
     from_review_report(
       summary,
       opts,
-      import,
       &OperatorReview.from_timeline_activity_precondition_summary/1,
       "timeline_activity_precondition_summary.v1",
       &(&1["id"] || &1["source"] || &1["timeline_id"]),
@@ -64,11 +61,10 @@ defmodule OrbitalDynamics.CadenceImport.TimelineReviewImport do
     )
   end
 
-  def from_timeline_lifecycle_state_summary(summary, opts, import) do
+  def from_timeline_lifecycle_state_summary(summary, opts) do
     from_review_report(
       summary,
       opts,
-      import,
       &OperatorReview.from_timeline_lifecycle_state_summary/1,
       "timeline_lifecycle_state_summary.v1",
       &(&1["id"] || &1["source"]),
@@ -76,55 +72,50 @@ defmodule OrbitalDynamics.CadenceImport.TimelineReviewImport do
     )
   end
 
-  def from_timeline_activity_state(state, opts, import) do
+  def from_timeline_activity_state(state, opts) do
     from_timeline_state(
       state,
       opts,
-      import,
       &OperatorReview.from_timeline_activity_state/1,
       "timeline_activity_state.v1",
       "timeline_activity_state"
     )
   end
 
-  def from_timeline_activity_status_state(state, opts, import) do
+  def from_timeline_activity_status_state(state, opts) do
     from_timeline_state(
       state,
       opts,
-      import,
       &OperatorReview.from_timeline_activity_status_state/1,
       "timeline_activity_status_state.v1",
       "timeline_activity_status_state"
     )
   end
 
-  def from_timeline_activity_approval_state(state, opts, import) do
+  def from_timeline_activity_approval_state(state, opts) do
     from_timeline_state(
       state,
       opts,
-      import,
       &OperatorReview.from_timeline_activity_approval_state/1,
       "timeline_activity_approval_state.v1",
       "timeline_activity_approval_state"
     )
   end
 
-  def from_timeline_activity_lifecycle_state(state, opts, import) do
+  def from_timeline_activity_lifecycle_state(state, opts) do
     from_timeline_state(
       state,
       opts,
-      import,
       &OperatorReview.from_timeline_activity_lifecycle_state/1,
       "timeline_activity_lifecycle_state.v1",
       "timeline_activity_lifecycle_state"
     )
   end
 
-  def from_timeline_preservation_report(report, opts, import) do
+  def from_timeline_preservation_report(report, opts) do
     from_review_report(
       report,
       opts,
-      import,
       &OperatorReview.from_timeline_preservation_report/1,
       "timeline_preservation_report.v1",
       &(&1["id"] || &1["source"]),
@@ -132,22 +123,20 @@ defmodule OrbitalDynamics.CadenceImport.TimelineReviewImport do
     )
   end
 
-  def from_timeline_preservation_status(status, opts, import) do
+  def from_timeline_preservation_status(status, opts) do
     from_timeline_state(
       status,
       opts,
-      import,
       &OperatorReview.from_timeline_preservation_status/1,
       "timeline_preservation_status.v1",
       "timeline_preservation_status"
     )
   end
 
-  def from_timeline_integrity_report(report, opts, import) do
+  def from_timeline_integrity_report(report, opts) do
     from_review_report(
       report,
       opts,
-      import,
       &OperatorReview.from_timeline_integrity_report/1,
       "timeline_integrity_report.v1",
       &(&1["id"] || &1["source"]),
@@ -155,11 +144,10 @@ defmodule OrbitalDynamics.CadenceImport.TimelineReviewImport do
     )
   end
 
-  def from_timeline_transition_application_summary(summary, opts, import) do
+  def from_timeline_transition_application_summary(summary, opts) do
     from_review_report(
       summary,
       opts,
-      import,
       &OperatorReview.from_timeline_transition_application_summary(&1,
         approval_policy: option(opts, :approval_policy)
       ),
@@ -169,11 +157,10 @@ defmodule OrbitalDynamics.CadenceImport.TimelineReviewImport do
     )
   end
 
-  def from_timeline_transition_application_report(report, opts, import) do
+  def from_timeline_transition_application_report(report, opts) do
     from_review_report(
       report,
       opts,
-      import,
       &OperatorReview.from_timeline_transition_application_report(&1,
         approval_policy: option(opts, :approval_policy)
       ),
@@ -183,7 +170,7 @@ defmodule OrbitalDynamics.CadenceImport.TimelineReviewImport do
     )
   end
 
-  defp from_timeline_state(state, opts, import, review, source_type, fallback) do
+  defp from_timeline_state(state, opts, review, source_type, fallback) do
     state = JsonNormalization.stringify_keys(state)
 
     source_id =
@@ -193,13 +180,12 @@ defmodule OrbitalDynamics.CadenceImport.TimelineReviewImport do
         fallback
       )
 
-    import.(review.(state), opts, source_type, source_id)
+    ReviewPackageImport.from_review_report(review.(state), opts, source_type, source_id)
   end
 
   defp from_review_report(
          artifact,
          opts,
-         import,
          review,
          source_type,
          source_id,
@@ -211,7 +197,12 @@ defmodule OrbitalDynamics.CadenceImport.TimelineReviewImport do
       option(opts, :source_artifact_id, source_id.(artifact)) ||
         fallback_value(fallback, artifact)
 
-    import.(review.(artifact), opts, source_type, selected_source_id)
+    ReviewPackageImport.from_review_report(
+      review.(artifact),
+      opts,
+      source_type,
+      selected_source_id
+    )
   end
 
   defp fallback_value(fallback, artifact) when is_function(fallback, 1), do: fallback.(artifact)

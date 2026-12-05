@@ -7,7 +7,6 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.StrategyBranch.HandoffRows d
 
   alias OrbitalDynamics.CadenceImport.{
     BranchEvidenceFields,
-    JsonNormalization,
     StrategyRecommendationContext
   }
 
@@ -209,10 +208,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.StrategyBranch.HandoffRows d
   defp merge_context(built, row, env, kind) do
     if selected?(row) do
       context =
-        apply(StrategyRecommendationContext, kind, [
-          env.recommendation,
-          [stringify_keys: &JsonNormalization.stringify_keys/1]
-        ])
+        apply(StrategyRecommendationContext, kind, [env.recommendation])
 
       StrategyRecommendationContext.merge(built, context)
     else
