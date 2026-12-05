@@ -25,7 +25,7 @@ defmodule OrbitalDynamics.EventDetectors.AccessWindows do
     Epoch,
     EventTiming,
     Frame,
-    GroundStation,
+    SurfaceSite,
     StateVector,
     Trajectory,
     Vector3
@@ -55,7 +55,8 @@ defmodule OrbitalDynamics.EventDetectors.AccessWindows do
     :latitude_deg,
     :longitude_deg,
     :altitude_km,
-    :minimum_elevation_deg
+    :minimum_elevation_deg,
+    :priority
   ]
   @default_model_limits [
     :sample_cadence_limited,
@@ -150,7 +151,7 @@ defmodule OrbitalDynamics.EventDetectors.AccessWindows do
   def refine_aos_los_boundary(
         %StateVector{} = before_state,
         %StateVector{} = after_state,
-        %GroundStation{} = station,
+        %SurfaceSite{} = station,
         opts
       ) do
     with :ok <- validate_opts(opts),
@@ -580,7 +581,7 @@ defmodule OrbitalDynamics.EventDetectors.AccessWindows do
     (left < 0.0 and right < 0.0) or (left > 0.0 and right > 0.0)
   end
 
-  defp validate_inputs(%GroundStation{} = station, %CentralBody{} = central_body) do
+  defp validate_inputs(%SurfaceSite{} = station, %CentralBody{} = central_body) do
     cond do
       not valid_ground_station?(station) ->
         {:error, {:invalid_option, :ground_station}}
@@ -595,7 +596,7 @@ defmodule OrbitalDynamics.EventDetectors.AccessWindows do
 
   defp validate_inputs(_station, %CentralBody{}), do: {:error, {:invalid_option, :ground_station}}
 
-  defp validate_inputs(%GroundStation{}, _central_body),
+  defp validate_inputs(%SurfaceSite{}, _central_body),
     do: {:error, {:invalid_option, :central_body}}
 
   defp validate_inputs(_station, _central_body), do: {:error, {:invalid_option, :ground_station}}
@@ -719,7 +720,7 @@ defmodule OrbitalDynamics.EventDetectors.AccessWindows do
     end
   end
 
-  defp valid_ground_station?(%GroundStation{
+  defp valid_ground_station?(%SurfaceSite{
          id: id,
          latitude_deg: latitude_deg,
          longitude_deg: longitude_deg,
@@ -780,11 +781,11 @@ defmodule OrbitalDynamics.EventDetectors.AccessWindows do
     end)
   end
 
-  defp preflight_option_value(:ground_station, %GroundStation{} = station),
+  defp preflight_option_value(:ground_station, %SurfaceSite{} = station),
     do:
       preflight_exact_struct(
         station,
-        GroundStation,
+        SurfaceSite,
         @ground_station_fields,
         :opts,
         {:invalid_option, :ground_station}
@@ -1254,9 +1255,9 @@ defmodule OrbitalDynamics.EventDetectors.AccessWindows do
   end
 
   @doc "Recommended shared search path with explicit state source, spherical scene and station."
-  def search(source, scene, %GroundStation{} = station, value_tolerance, controls) do
+  def search(source, scene, %SurfaceSite{} = station, value_tolerance, controls) do
     target =
-      OrbitalDynamics.Target.new!(station.id, station.latitude_deg, station.longitude_deg,
+      OrbitalDynamics.SurfaceSite.new!(station.id, station.latitude_deg, station.longitude_deg,
         altitude_km: station.altitude_km,
         minimum_elevation_deg: station.minimum_elevation_deg
       )

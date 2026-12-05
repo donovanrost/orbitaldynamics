@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.StudyRunnerTest do
     CentralBody,
     Epoch,
     Frame,
-    GroundStation,
+    SurfaceSite,
     Scenario,
     Spacecraft,
     StateVector,
@@ -71,7 +71,7 @@ defmodule OrbitalDynamics.StudyRunnerTest do
     study =
       Study.new!(:leo_access, [scenario(:a, earth)], outputs: [:trajectories, :access_windows])
 
-    station = GroundStation.new!(:equator, 0.0, 0.0)
+    station = SurfaceSite.new!(:equator, 0.0, 0.0)
 
     assert {:ok, result_set} =
              OrbitalDynamics.run_study(study, ground_stations: [station], central_body: earth)
@@ -209,7 +209,7 @@ defmodule OrbitalDynamics.StudyRunnerTest do
   test "supports access windows without returning trajectories" do
     earth = CentralBody.earth()
     study = Study.new!(:access_only, [scenario(:a, earth)], outputs: [:access_windows])
-    station = GroundStation.new!(:equator, 0.0, 0.0)
+    station = SurfaceSite.new!(:equator, 0.0, 0.0)
 
     assert {:ok, result_set} =
              OrbitalDynamics.run_study(study, ground_stations: [station], central_body: earth)
@@ -221,7 +221,7 @@ defmodule OrbitalDynamics.StudyRunnerTest do
   test "multiple stations produce station-tagged event results" do
     earth = CentralBody.earth()
     study = Study.new!(:multi_station, [scenario(:a, earth)], outputs: [:access_windows])
-    stations = [GroundStation.new!(:equator, 0.0, 0.0), GroundStation.new!(:opposite, 0.0, 180.0)]
+    stations = [SurfaceSite.new!(:equator, 0.0, 0.0), SurfaceSite.new!(:opposite, 0.0, 180.0)]
 
     assert {:ok, result_set} =
              OrbitalDynamics.run_study(study, ground_stations: stations, central_body: earth)
@@ -389,7 +389,7 @@ defmodule OrbitalDynamics.StudyRunnerTest do
              StudyRunner.run(study,
                campaign_environment:
                  {CampaignEnvironmentProvider, CampaignEnvironmentProvider.checked_in_options()},
-               ground_stations: [GroundStation.new!(:equator, 0.0, 0.0)],
+               ground_stations: [SurfaceSite.new!(:equator, 0.0, 0.0)],
                central_body: earth
              )
 

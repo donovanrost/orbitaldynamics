@@ -20,7 +20,7 @@ defmodule OrbitalDynamics.EventDetectors.TargetVisibility do
     EventTiming,
     Frame,
     StateVector,
-    Target,
+    SurfaceSite,
     Trajectory
   }
 
@@ -97,7 +97,7 @@ defmodule OrbitalDynamics.EventDetectors.TargetVisibility do
   def refine_visibility_boundary(
         %StateVector{} = before_state,
         %StateVector{} = after_state,
-        %Target{} = target,
+        %SurfaceSite{} = target,
         opts
       ) do
     with :ok <- validate_opts(opts),
@@ -139,7 +139,7 @@ defmodule OrbitalDynamics.EventDetectors.TargetVisibility do
     with :ok <- validate_opts(opts), do: {:error, {:invalid_option, :visibility_boundary}}
   end
 
-  defp validate_inputs(%Target{} = target, %CentralBody{} = central_body) do
+  defp validate_inputs(%SurfaceSite{} = target, %CentralBody{} = central_body) do
     cond do
       not valid_target?(target) ->
         {:error, {:invalid_option, :target}}
@@ -153,7 +153,10 @@ defmodule OrbitalDynamics.EventDetectors.TargetVisibility do
   end
 
   defp validate_inputs(_target, %CentralBody{}), do: {:error, {:invalid_option, :target}}
-  defp validate_inputs(%Target{}, _central_body), do: {:error, {:invalid_option, :central_body}}
+
+  defp validate_inputs(%SurfaceSite{}, _central_body),
+    do: {:error, {:invalid_option, :central_body}}
+
   defp validate_inputs(_target, _central_body), do: {:error, {:invalid_option, :target}}
 
   defp visibility_samples(states, target, central_body) do
@@ -299,7 +302,7 @@ defmodule OrbitalDynamics.EventDetectors.TargetVisibility do
     end
   end
 
-  defp valid_target?(%Target{
+  defp valid_target?(%SurfaceSite{
          id: id,
          latitude_deg: latitude_deg,
          longitude_deg: longitude_deg,
@@ -361,11 +364,11 @@ defmodule OrbitalDynamics.EventDetectors.TargetVisibility do
     end)
   end
 
-  defp preflight_option_value(:target, %Target{} = target),
+  defp preflight_option_value(:target, %SurfaceSite{} = target),
     do:
       preflight_exact_struct(
         target,
-        Target,
+        SurfaceSite,
         @target_fields,
         :opts,
         {:invalid_option, :target}
@@ -692,7 +695,7 @@ defmodule OrbitalDynamics.EventDetectors.TargetVisibility do
   end
 
   @doc "Recommended shared search path; returns estimated condition windows with explicit root brackets."
-  def search(source, scene, %Target{} = target, value_tolerance, controls) do
+  def search(source, scene, %SurfaceSite{} = target, value_tolerance, controls) do
     function =
       OrbitalDynamics.EventDetectors.Geometry.access(
         "target_visibility",

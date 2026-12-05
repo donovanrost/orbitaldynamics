@@ -504,7 +504,7 @@ defmodule OrbitalDynamics.CandidateRefresh.RunnerTest do
                OrbitalDynamics.Artifact.JsonSafety
                OrbitalDynamics.ForceModels.AtmosphericDrag
                OrbitalDynamics.Frame
-               OrbitalDynamics.GroundStation
+               OrbitalDynamics.SurfaceSite
                OrbitalDynamics.Propagators.J2
                OrbitalDynamics.Propagators.J2Drag
                OrbitalDynamics.Scenario

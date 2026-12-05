@@ -7,7 +7,7 @@ defmodule OrbitalDynamics.SphericalScene do
   Solar directions are treated as parallel rays; eclipse is a cylindrical
   point-Sun approximation. No terrain, refraction, ellipsoid, or penumbra model.
   """
-  alias OrbitalDynamics.{CentralBody, Frame, StateVector, Target, Vector3}
+  alias OrbitalDynamics.{CentralBody, Frame, StateVector, SurfaceSite, Vector3}
   alias OrbitalDynamics.Arguments
 
   @enforce_keys [:body, :frame, :time_scale, :environment_provider, :environment_config]
@@ -74,7 +74,7 @@ defmodule OrbitalDynamics.SphericalScene do
     end
   end
 
-  def at(%__MODULE__{} = scene, %StateVector{} = state, %Target{} = target) do
+  def at(%__MODULE__{} = scene, %StateVector{} = state, %SurfaceSite{} = target) do
     cond do
       not Frame.compatible?(state.frame, scene.frame) ->
         {:error, :scene_frame_mismatch}
@@ -136,7 +136,7 @@ defmodule OrbitalDynamics.SphericalScene do
   end
 
   def describe(scene, target) do
-    Target.new!(target.id, target.latitude_deg, target.longitude_deg,
+    SurfaceSite.new!(target.id, target.latitude_deg, target.longitude_deg,
       altitude_km: target.altitude_km,
       minimum_elevation_deg: target.minimum_elevation_deg
     )

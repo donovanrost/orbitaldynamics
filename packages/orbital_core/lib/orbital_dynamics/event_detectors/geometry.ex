@@ -1,14 +1,14 @@
 defmodule OrbitalDynamics.EventDetectors.Geometry do
   @moduledoc "Opt-in event functions for spherical ground geometry, circular FOV and relative spacecraft geometry."
   alias OrbitalDynamics.Vector3, as: V
-  alias OrbitalDynamics.{Frame, Target}
+  alias OrbitalDynamics.{Frame, SurfaceSite}
   alias OrbitalDynamics.EventSearch.{Function, Source}
   alias OrbitalDynamics.Arguments
   alias OrbitalDynamics.SphericalScene
   alias OrbitalDynamics.Pointing
   alias OrbitalDynamics.Quaternion
 
-  def access(id, %SphericalScene{} = scene, %Target{} = target, min_elevation_deg, opts) do
+  def access(id, %SphericalScene{} = scene, %SurfaceSite{} = target, min_elevation_deg, opts) do
     Arguments.number!(min_elevation_deg, "minimum elevation", -90, 90)
 
     Function.new!(
@@ -28,7 +28,13 @@ defmodule OrbitalDynamics.EventDetectors.Geometry do
     )
   end
 
-  def ground_night(id, %SphericalScene{} = scene, %Target{} = target, max_sun_elevation_deg, opts) do
+  def ground_night(
+        id,
+        %SphericalScene{} = scene,
+        %SurfaceSite{} = target,
+        max_sun_elevation_deg,
+        opts
+      ) do
     Arguments.number!(max_sun_elevation_deg, "ground lighting threshold", -90, 90)
 
     Function.new!(

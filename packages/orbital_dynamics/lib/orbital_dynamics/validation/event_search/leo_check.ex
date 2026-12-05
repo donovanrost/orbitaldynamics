@@ -4,7 +4,7 @@ defmodule OrbitalDynamics.Validation.EventSearch.LeoCheck do
     CentralBody,
     Epoch,
     Frame,
-    GroundStation,
+    SurfaceSite,
     Scenario,
     Spacecraft,
     StateVector,
@@ -48,7 +48,7 @@ defmodule OrbitalDynamics.Validation.EventSearch.LeoCheck do
         )
 
       station =
-        GroundStation.new!(
+        SurfaceSite.new!(
           "reference-station",
           number(c, "station_latitude_deg"),
           number(c, "station_longitude_deg"),

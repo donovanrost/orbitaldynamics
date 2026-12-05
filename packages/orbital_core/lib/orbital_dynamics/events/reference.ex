@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.Events.Reference do
   @moduledoc "Synthetic analytic orbit demonstration of the bounded event catalog; no command execution."
-  alias OrbitalDynamics.{Epoch, Frame, StateVector, CentralBody, Target, EventSearch}
+  alias OrbitalDynamics.{Epoch, Frame, StateVector, CentralBody, SurfaceSite, EventSearch}
   alias OrbitalDynamics.EventSearch.Source
 
   alias OrbitalDynamics.EventDetectors.{
@@ -64,7 +64,7 @@ defmodule OrbitalDynamics.Events.Reference do
         {FixedEnvironment, env}
       )
 
-    target = Target.new!("station", 0, 0, minimum_elevation_deg: 0)
+    target = SurfaceSite.new!("station", 0, 0, minimum_elevation_deg: 0)
     access = Geometry.access("access", scene, target, 0, value_tolerance: 1.0e-10)
 
     functions =

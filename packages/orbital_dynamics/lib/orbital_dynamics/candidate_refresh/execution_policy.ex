@@ -29,7 +29,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ExecutionPolicy do
     Epoch,
     EventTiming,
     Frame,
-    GroundStation,
+    SurfaceSite,
     Scenario,
     Spacecraft,
     StateVector,
@@ -102,7 +102,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ExecutionPolicy do
     {"OrbitalDynamics.Epoch", Epoch},
     {"OrbitalDynamics.Frame", Frame},
     {"OrbitalDynamics.CentralBody", CentralBody},
-    {"OrbitalDynamics.GroundStation", GroundStation},
+    {"OrbitalDynamics.SurfaceSite", SurfaceSite},
     {"OrbitalDynamics.Scenario", Scenario},
     {"OrbitalDynamics.Spacecraft", Spacecraft},
     {"OrbitalDynamics.StateVector", StateVector}

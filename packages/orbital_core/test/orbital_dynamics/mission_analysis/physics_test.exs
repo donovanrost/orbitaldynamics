@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.MissionAnalysis.PhysicsTest do
   use ExUnit.Case, async: true
-  alias OrbitalDynamics.{CentralBody, Epoch, Frame, StateVector, Target, Vector3}
+  alias OrbitalDynamics.{CentralBody, Epoch, Frame, StateVector, SurfaceSite, Vector3}
   alias OrbitalDynamics.MissionAnalysis.{Evaluation, OrbitDesign, Request}
   alias OrbitalDynamics.SphericalScene
   alias OrbitalDynamics.SphericalScene.CampaignEnvironment
@@ -33,7 +33,7 @@ defmodule OrbitalDynamics.MissionAnalysis.PhysicsTest do
         scene.frame
       )
 
-  defp target, do: Target.new!("site", 0, 0, minimum_elevation_deg: 10)
+  defp target, do: SurfaceSite.new!("site", 0, 0, minimum_elevation_deg: 10)
 
   defp payload,
     do: %{
@@ -189,7 +189,7 @@ defmodule OrbitalDynamics.MissionAnalysis.PhysicsTest do
 
     r = %{
       request(Imaging, requirements)
-      | subject: Target.new!("low", 0, 0, minimum_elevation_deg: 0)
+      | subject: SurfaceSite.new!("low", 0, 0, minimum_elevation_deg: 0)
     }
 
     {:ok, session, _} = Imaging.prepare(r, camera, s)

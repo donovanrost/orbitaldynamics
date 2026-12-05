@@ -6,7 +6,16 @@ defmodule OrbitalDynamics.MissionAnalysis.ReferenceMission do
   and the checked-in finite Earth environment. Other bodies, trajectories, and
   models use the core API directly. It is not a flight mission definition format.
   """
-  alias OrbitalDynamics.{CentralBody, Epoch, Frame, OrbitElements, Scenario, Spacecraft, Target}
+  alias OrbitalDynamics.{
+    CentralBody,
+    Epoch,
+    Frame,
+    OrbitElements,
+    Scenario,
+    Spacecraft,
+    SurfaceSite
+  }
+
   alias OrbitalDynamics.Environment.CampaignEnvironmentProvider, as: Provider
   alias OrbitalDynamics.MissionAnalysis
   alias OrbitalDynamics.MissionAnalysis.{Asset, OrbitDesign, Request}
@@ -207,7 +216,7 @@ defmodule OrbitalDynamics.MissionAnalysis.ReferenceMission do
         target = spec["target"]
         fields!(target, ~w(id latitude_deg longitude_deg altitude_km minimum_elevation_deg))
 
-        Target.new!(target["id"], target["latitude_deg"], target["longitude_deg"],
+        SurfaceSite.new!(target["id"], target["latitude_deg"], target["longitude_deg"],
           altitude_km: target["altitude_km"],
           minimum_elevation_deg: target["minimum_elevation_deg"]
         )
