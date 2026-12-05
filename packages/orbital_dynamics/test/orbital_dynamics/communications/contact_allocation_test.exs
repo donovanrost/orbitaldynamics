@@ -2918,7 +2918,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
 
     assert Enum.any?(
              stale_request_source_errors["errors"],
-             &(&1["path"] == "$.source" and &1["message"] == "must be a binary")
+             &(&1["path"] == "$.source" and &1["message"] == "must be a string")
            )
 
     stale_request_model_limits = Map.put(summary, "model_limits", ["artifact_level_only"])

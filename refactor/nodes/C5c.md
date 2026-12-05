@@ -40,3 +40,40 @@ contact_allocation_report.v1 (bridge to ContactAllocationValidation still in orb
 
 ## Bugs / decisions
 DEC-C5c-1 (const on model_limits/assumptions), DEC-C5c-2 (shared fragments), DEC-C5c-3 (counteroffer `source` string). Schema type fixes for contact_intent and proposed_contact are listed in oracle_expected.md (C5c entry).
+
+# C5c2: finish the contact / station / link spec migration
+Status: DONE (all 17 remaining artifacts are spec-backed; every one bridged, inner validators untrimmed, see DEC-C5c2-4). With C5c1 all 28 batch artifacts are converted.
+
+## What changed
+- Specs live in `packages/orbital_planning/lib/orbital_dynamics/communications/{contact_allocation,contact_contention,link_capacity,station_calendar}/` and are registered in `Planning.ArtifactCatalog`; the ten old registry modules, the per-artifact JSON-schema modules and the router/dispatch clauses were deleted (the registry entries left `CentralCatalog`).
+- Vocabularies and model limits come from the producers' `capabilities/0` (`refactor/scripts/C5c/sourceify.py` did the literal-to-source rewrite; accidental value matches such as `clear/review_required` were reverted to literals).
+- The five contact_allocation summaries share the pilot's `ReportSpec.Rows` / `ReducedCapacityPackGroups` (the pilot moved from orbital_dynamics to `Communications.ContactAllocation.ReportSpec`, C2 bridge removed from orbital_dynamics; it now bridges to the moved validator).
+- Moved to orbital_planning with the same module name/path (`contracts/`): ContactAllocation{Validation,ReportContracts,SummaryContracts,*SummaryContracts,CapabilityContext}, PriorityOverrideContracts, ContactContention{Report,ResolutionSummary}Contracts, ContactContentionCapabilityContext, ContactReportValidation, LinkCapacity{Validation,Report,Summary}Contracts, StationCalendar{Handoff,PrecedenceSummary,ProviderContention,Provider,Report}Contracts, StationCalendarCapabilityContext, StationReservation{Validation,Report,Summary}Contracts.
+- Facades (`ContactAllocationValidation`, `StationReservationValidation`, `LinkCapacityValidation`, `ContactReportValidation`) validate through `Orbital.Artifact.Catalog.validate_embedded/4`; their `semantics`/`*_semantics` functions are what the spec bridges call. `require_fields` and registry lookups are gone from all four.
+- `Spec.Types.resolve_const/1` stringifies nested atoms (DEC-C5c2-3).
+- BUG-INT-3 fixed: the `ContactAllocationReport` fragment inside `candidate_refresh_spec` required `station_calendar_report`, `contact_filter_report`, `contact_contention_report` and `contact_contention_resolution_report`; the embedded validation never required them. They are optional there. `ContactAllocationValidation.validate_optional_report/2` and `_at/3` keep the hand validator (as before). RepairCandidateRefreshSourceReportsTest: 16/16.
+
+## Per artifact (all spec modules `OrbitalDynamics.Communications.*`, orbital_planning, bridged; equivalence 0 unexpected, test `c5c_equivalence_test.exs`, snapshots `test/fixtures/equivalence/<name>.json`)
+Lines removed from the old validators: the `require_fields` + registry `required_fields` lookup in each facade (about 10 lines per facade, 4 facades) and the JSON-schema `assumptions` hooks of the capability contexts; the inner primitive pipelines were NOT trimmed (they are still called directly by the unconverted campaign validators). 0 lines removed from the inner `*Contracts` modules.
+
+| artifact | spec | bridge target |
+|---|---|---|
+| contact_allocation_report.v1 | ContactAllocation.ReportSpec | ContactAllocationValidation.semantics (moved from orbital_dynamics) |
+| contact_allocation_summary.v1 | ContactAllocation.SummarySpec | same |
+| contact_allocation_reservation_conflict_summary.v1 | ContactAllocation.ReservationConflictSummarySpec | same |
+| contact_allocation_station_pressure_summary.v1 | ContactAllocation.StationPressureSummarySpec | same |
+| contact_allocation_capacity_pack_summary.v1 | ContactAllocation.CapacityPackSummarySpec | same |
+| contact_allocation_provider_reservation_request_summary.v1 | ContactAllocation.ProviderReservationRequestSummarySpec | same |
+| contact_contention_report.v1 / resolution_report.v1 / resolution_summary.v1 | ContactContention.{ReportSpec,ResolutionReportSpec,ResolutionSummarySpec} | ContactReportValidation.*_semantics |
+| link_capacity_report.v1 / summary.v1 | LinkCapacity.{ReportSpec,SummarySpec} | LinkCapacityValidation.{report,summary}_semantics |
+| station_calendar_report / provider / precedence_summary | StationCalendar.{ReportSpec,ProviderSpec,PrecedenceSummarySpec} | StationReservationValidation.semantics |
+| station_reservation_report / review_summary / hold_summary / hold_import_readiness_summary | StationCalendar.Reservation{Report,ReviewSummary,HoldSummary,HoldImportReadinessSummary}Spec | same |
+
+## Schema changes (oracle_expected.md "C5c2")
+`model_limits` const on three reports (DEC-C5c2-1), `source` string on three station_reservation summaries (DEC-C5c2-2), optional sub-reports in the candidate_refresh embedding (BUG-INT-3); `schema_contract` descriptions kept as before (`schema_contract_field(description: nil)`).
+
+## Left for C6
+- Trim the inner primitive pipelines of the moved `*Contracts` modules and delete the bridges (needs the campaign validators that call them to go through the catalogue).
+- Schema-side modules still referenced by other artifacts' providers: `ContactAllocationReportJsonSchema`, `ContactContentionJsonSchema` + `ContactContentionPropertyDispatch` (resource_filter router), `StationReservationReportJsonSchema`, `LinkCapacityReportJsonSchema`, `StationCalendarReportJsonSchema`, `StationReservation{HoldImportReadiness,Review}SummaryJsonSchema`, `StationCalendarSchemaProviders`, `GroundNetworkSchemaProviders`, `LinkCapacityCapabilityContext` (campaign_plan, cadence/operator review row providers).
+- Duplicated fragments among the station_calendar specs (`AffectedContacts`, `ProviderCalendarContentionGroups`, `SourceStationCalendarEntries`), and the generated `link_capacity/report_spec/downlink_link_budgets.ex` copy of the downlink budget spec (should become `contract("downlink_link_budget.v1")`).
+- `StationReservationValidation` / `PriorityOverrideContracts` keep their `OrbitalDynamics.Contracts.*` names; `layers.exs` namespace-cycle opt-out still needed (DEC-C5c-4).

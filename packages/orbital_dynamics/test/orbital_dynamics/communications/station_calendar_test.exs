@@ -1170,7 +1170,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
              stale_row_report["errors"],
              &(&1["path"] ==
                  "$.import_readiness_rows[0].station_reservation_hold_import_status" and
-                 &1["message"] == "must equal \"review_required_before_import\"")
+                 &1["message"] == "must be one of [\"review_required_before_import\"]")
            )
 
     assert_summary_handoff(
@@ -2956,7 +2956,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
 
     assert Enum.any?(
              stale_precedence_source_report["errors"],
-             &(&1["path"] == "$.source" and &1["message"] == "must be a binary")
+             &(&1["path"] == "$.source" and &1["message"] == "must be a string")
            )
 
     stale_precedence_model_limits =

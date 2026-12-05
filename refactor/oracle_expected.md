@@ -77,3 +77,8 @@ Every intentional change to artifact/report content, by node. tools/oracle diff 
 
 ## D2a: none expected
 - D2a moves collection of every remaining family onto `orbital_lineage` declarations; content is unchanged (`tools/oracle check` identical to the integration corpus).
+
+## C5c2: schemas of the contact_allocation / contact_contention / link_capacity / station_calendar / station_reservation artifacts
+- Artifacts affected: `schemas/<name>.schema.json` of the 17 artifacts of node C5c2 that differ, the bundle, and the `$defs` of parents that embed them (campaign_plan, campaign_repair, candidate_refresh, contact_allocation_report, provider_counteroffer_report, ...).
+- Change: `model_limits` of `contact_contention_report`, `contact_contention_resolution_report` and `station_calendar_report` now export `"const"` (the old validators already enforced equality; DEC-C5c2-1). `station_reservation_{review_summary,hold_summary,hold_import_readiness_summary}.source` is `"type": "string"` instead of `"object"` (the artifacts hold a string; DEC-C5c2-2). `candidate_refresh.v1` `contact_allocation_report.{station_calendar_report,contact_filter_report,contact_contention_report,contact_contention_resolution_report}` are no longer `required` when embedded (BUG-INT-3). Otherwise byte-level key-order differences only. No runtime artifact output changes.
+- Also: `contact_contention_resolution_report.v1` and `contact_allocation_report.v1` `recommendations[].selected_contact_id` (source_contention_recommendation) is no longer `required` (ambiguous-identity recommendations omit it; the old validator never required it; DEC-C5c2-6).

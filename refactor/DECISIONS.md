@@ -418,3 +418,23 @@ The generator reads the exported schema, which was typed by the global `FieldTyp
 
 ## DEC-D2a-4: moved hooks
 - `Families.QualityGate.Summaries`, `Families.ProviderCounteroffer.Summaries`, `Families.StationReservation.HoldSummary` (1.1K lines) are summary-to-report conversions moved from `candidate_refresh/source_reports/`; they are hooks named by `{:fun, ...}` rules and belong with the summary readers D2b handles.
+
+## DEC-C5c2-1: `model_limits` const on three reports whose schema did not advertise it
+- `contact_contention_report`, `contact_contention_resolution_report` and `station_calendar_report` validators already required the producer's exact `model_limits`; the exported schema only listed the item enum. The specs now declare the equality (`const` from the producer's `capabilities/0`), as every other C5c spec does (DEC-C5c-1).
+
+## DEC-C5c2-2: station_reservation summary `source` is a string
+- The old exported schema typed `source` of `station_reservation_{review,hold,hold_import_readiness}_summary` as object (FieldTypeHints default); the artifacts and the old validator (`expect_type ... :binary`) use a string. The spec declares a string; the real study artifacts stay valid.
+
+## DEC-C5c2-3: spec const sources stringify nested atoms
+- `Spec.Types.resolve_const/1` now turns atoms into strings inside nested lists and maps (keys and values), so `%{unit: :fraction, path: [...]}` capability entries compare equal to decoded JSON (`required_capacity_value_paths` and friends). Previously only top-level list elements were converted.
+
+## DEC-C5c2-4: validators moved to orbital_planning stay bridged and untrimmed
+- The old contract validators of the 17 artifacts (`ContactAllocation*Contracts`, `ContactContention*Contracts`, `LinkCapacity*Contracts`, `Station*Contracts`, the `*Validation` facades, capability contexts, `PriorityOverrideContracts`) moved to `packages/orbital_planning/lib/orbital_dynamics/contracts/` with the same module names. Their inner primitive checks remain (embedded callers of the campaign validators still use them directly); what was removed is every `require_fields`/registry lookup and the facade entry points now validate through the catalogue. Trimming inner primitive pipelines is left for C6.
+
+
+## DEC-C5c2-5: tests that relied on the old cascade
+- The old validators reported cross-field errors next to missing required fields; the spec runs `semantic_checks` only after the derived checks pass (SPEC_GUIDE "Cascades"). `link_capacity_test` (stale provider summary) now builds its summary with the empty `selected_contact_ids` list the producer omits; `station_calendar_test` expects `must be a string` / `must be one of [...]` instead of `must be a binary` / `must equal "..."` (message text of the derived checks). The producer omits empty id lists from `link_capacity_summary` (`compact_map`), which the old schema and the spec both require: an artifact with no selected contacts does not validate (pre-existing; for C6 to decide whether the field becomes optional/nullable).
+
+## DEC-C5c2-6: required lists follow the old validators, not the schema
+- Where the exported schema required a row field the old hand validator never required, the spec follows the validator (the producers omit the field): `recommendations[].selected_contact_id` of the contention resolution report and of the allocation report's `source_contention_recommendation`. The schema `required` shrinks accordingly. The equivalence harness cannot see this (a dropped required field is an allowed `new_stricter` mutation); checked by comparing spec-required names against the old `require_fields` lists.
+

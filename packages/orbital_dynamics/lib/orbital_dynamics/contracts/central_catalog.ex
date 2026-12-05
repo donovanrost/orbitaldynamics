@@ -40,18 +40,7 @@ defmodule OrbitalDynamics.Contracts.CentralCatalog do
     OrbitalDynamics.Contracts.OperationalQualityGateRegistryContracts,
     OrbitalDynamics.Contracts.OperationalReadinessRegistryContracts,
     OrbitalDynamics.Contracts.CadenceImportRegistryContracts,
-    OrbitalDynamics.Contracts.StationReservationHoldRegistryContracts,
-    OrbitalDynamics.Contracts.StationReservationRegistryContracts,
-    OrbitalDynamics.Contracts.StationCalendarRegistryContracts,
-    OrbitalDynamics.Contracts.ContactContentionRegistryContracts,
-    OrbitalDynamics.CampaignPlanner.ProposedContactSpec,
-    OrbitalDynamics.Contracts.LinkCapacityRegistryContracts,
-    OrbitalDynamics.Contracts.ContactAllocationReportSpec,
-    OrbitalDynamics.Contracts.ContactAllocationSummaryRegistryContracts,
-    OrbitalDynamics.Contracts.ContactAllocationReservationConflictRegistryContracts,
-    OrbitalDynamics.Contracts.ContactAllocationStationPressureRegistryContracts,
-    OrbitalDynamics.Contracts.ContactAllocationCapacityPackRegistryContracts,
-    OrbitalDynamics.Contracts.ContactAllocationProviderReservationRegistryContracts
+    OrbitalDynamics.CampaignPlanner.ProposedContactSpec
   ]
 
   @impl true

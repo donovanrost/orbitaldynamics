@@ -117,11 +117,18 @@ defmodule Orbital.Artifact.Spec.Types do
 
   def resolve_const(value), do: value
 
-  defp stringify_list(values) when is_list(values), do: Enum.map(values, &stringify/1)
-  defp stringify_list(value), do: value
+  # Atoms become strings, also inside nested lists and maps (keys and values), so a producer's
+  # `%{unit: :fraction, path: [...]}` entries compare equal to the JSON of a decoded artifact.
+  defp stringify_list(value), do: stringify(value)
 
   defp stringify(value) when is_atom(value) and value not in [nil, true, false],
     do: Atom.to_string(value)
+
+  defp stringify(values) when is_list(values), do: Enum.map(values, &stringify/1)
+
+  defp stringify(%{__struct__: _} = value), do: value
+
+  defp stringify(%{} = value), do: Map.new(value, fn {k, v} -> {stringify(k), stringify(v)} end)
 
   defp stringify(value), do: value
 end
