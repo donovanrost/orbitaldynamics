@@ -583,6 +583,17 @@ were moved beside the producers.
 
 The orchestrator may split this node per package (planning / campaign).
 
+## C6u2: Remove the remaining spec bridges · L · deps: C6u, F2c (added by the orchestrator)
+See `refactor/nodes/C6u.md`. 12 specs remain bridged:
+- the `CampaignArtifactValidation` hub chain: campaign_plan, campaign_repair, campaign_strategy, strategy_recommendation, operator_review_package, cadence_import_manifest;
+- the `ResourceValidation` hub: the 4 resource_projection/resource_filter specs and contact_filter_report;
+- source_window_lineage.
+
+Do:
+1. Convert the hub callbacks to `contract(...)` fields using `semantic_checks: :after_own_primitives`.
+2. Prune the primitive checks that the specs derive, from the ~40 relocated `*.Checks` modules.
+3. Equivalence must hold against the recorded snapshots.
+
 ## C7: Evidence package and fixture replacement · L · deps: C6
 1. Create `orbital_evidence` (`--dev-only`) and move into it:
    - `Validation.ExternalTruth/**` and the event-search checks (including `finite_sun_check`);
