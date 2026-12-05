@@ -1,12 +1,13 @@
 defmodule OrbitalDynamics.Validation.CandidateRefreshFilterRejectionReplayFixtures do
-  alias OrbitalDynamics.{CandidateRefresh, Validation}
+  alias Orbital.Evidence
+  alias OrbitalDynamics.CandidateRefresh
 
   import OrbitalDynamics.Validation.CandidateRefreshContactReplayFixtures,
     only: [result_set: 1]
 
   def candidate_refresh_contact_filter_fixture_observations do
     "candidate_refresh.v1"
-    |> Validation.artifact_observations(candidate_refresh_contact_filter_fixture())
+    |> Evidence.artifact_observations(candidate_refresh_contact_filter_fixture())
   end
 
   def candidate_refresh_contact_filter_fixture do
@@ -94,7 +95,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshFilterRejectionReplayFixtur
 
   def candidate_refresh_candidate_rejection_fixture_observations do
     "candidate_refresh.v1"
-    |> Validation.artifact_observations(candidate_refresh_candidate_rejection_fixture())
+    |> Evidence.artifact_observations(candidate_refresh_candidate_rejection_fixture())
   end
 
   def candidate_refresh_candidate_rejection_fixture do

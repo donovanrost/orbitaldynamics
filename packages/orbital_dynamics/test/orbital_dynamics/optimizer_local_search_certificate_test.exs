@@ -1,7 +1,9 @@
 defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
   use ExUnit.Case, async: false
 
-  alias OrbitalDynamics.{Schema, Validation}
+  alias OrbitalDynamics.Validation.RuntimeObservations
+
+  alias OrbitalDynamics.Schema
   alias Orbital.Optimization.LocalSearchCertificate
 
   alias Orbital.Artifact.Contract
@@ -1235,10 +1237,8 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
         assert_json_total(report)
       end)
 
-      observation = Validation.artifact_observations(contract, artifact)
-      public_observation = OrbitalDynamics.validation_artifact_observations(contract, artifact)
+      observation = RuntimeObservations.build(contract, artifact)
 
-      assert observation == public_observation
       assert observation["status"] == "error"
       assert length(observation["errors"]) <= length(direct)
       assert_bounded_issue_envelope(observation["errors"], maximum)

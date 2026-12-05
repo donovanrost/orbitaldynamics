@@ -1,0 +1,216 @@
+{
+  "fixture.artifact.resource_filter_report.v1": {
+    "evidence": [
+      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
+      "schema-linted by mix orbital_dynamics.schema.lint"
+    ],
+    "expected": {
+      "duplicate_suppressed_candidate_id_count": 0,
+      "duplicate_suppressed_candidate_row_count": 0,
+      "input_candidate_count": 3,
+      "invalid_candidate_input_count": 0,
+      "kept_candidate_count": 1,
+      "model": "resource_summary_availability_and_margin_filter",
+      "model_limit_count": 5,
+      "resource_source_quality_counts": {
+        "operator_supplied": 1
+      },
+      "resource_trust_boundary_status_counts": {
+        "missing": 1
+      },
+      "schema_contract": "resource_filter_report.v1",
+      "suppressed_blocking_dimension_counts": {
+        "downlink": 1,
+        "storage": 1
+      },
+      "suppressed_candidate_count": 2,
+      "suppressed_candidate_ids_by_blocking_dimension": {
+        "downlink": ["leo_1_downlink_equator_prime_1"],
+        "storage": ["leo_1_observe_target_a_1"]
+      },
+      "suppressed_candidate_row_count": 2,
+      "suppressed_reason_counts": {
+        "downlink_margin_below_policy": 1,
+        "storage_margin_below_observe_policy": 1
+      },
+      "suppressed_resource_source_quality_counts": {
+        "operator_supplied": 2
+      },
+      "suppressed_resource_trust_boundary_status_counts": {
+        "missing": 2
+      }
+    },
+    "fixture_type": "curated_internal_artifact_regression",
+    "id": "fixture.artifact.resource_filter_report.v1",
+    "inputs": {
+      "artifact_path": "study_results/resource_filter_report_v1.json",
+      "contract": "resource_filter_report.v1"
+    },
+    "known_limits": [
+      "internal checked-in artifact regression, not subsystem simulation validation",
+      "checks resource filter counts, suppression routing maps, trust-boundary maps, and model-limit boundary only"
+    ],
+    "model_id": "artifact.resource_filter_report.v1",
+    "reference_case": "checked-in resource filter artifact",
+    "tolerances": {
+      "duplicate_suppressed_candidate_id_count": 0,
+      "duplicate_suppressed_candidate_row_count": 0,
+      "input_candidate_count": 0,
+      "invalid_candidate_input_count": 0,
+      "kept_candidate_count": 0,
+      "model_limit_count": 0,
+      "suppressed_candidate_count": 0,
+      "suppressed_candidate_row_count": 0
+    },
+    "validation_level": "artifact_contract"
+  },
+  "fixture.artifact.resource_filter_summary.v1": {
+    "evidence": [
+      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
+      "schema-linted by resource_filter_summary.v1 validation tests"
+    ],
+    "expected": {
+      "assumption_source": "resource_filter_report.v1",
+      "duplicate_suppressed_candidate_id_count": 0,
+      "duplicate_suppressed_candidate_row_count": 0,
+      "execution_boundary": "artifact_only_no_schedule_mutation",
+      "input_candidate_count": 3,
+      "invalid_candidate_input_count": 0,
+      "invalid_candidate_input_ids": "",
+      "invalid_resource_summary_input_count": 0,
+      "invalid_resource_summary_input_ids": "",
+      "kept_candidate_count": 1,
+      "model": "artifact_only_resource_filter_summary",
+      "model_limit_count": 5,
+      "no_resource_time_propagation": true,
+      "no_schedule_mutation": true,
+      "no_subsystem_simulation": true,
+      "operator_authority": "not_granted_by_resource_filter_summary",
+      "resource_blocking_dimension_counts": {
+        "downlink": 1,
+        "storage": 1
+      },
+      "resource_state_propagation": "not_performed",
+      "review_row_count": 2,
+      "review_row_ids": "leo_1_observe_target_a_1|leo_1_downlink_equator_prime_1",
+      "schema_contract": "resource_filter_summary.v1",
+      "source_artifact_type": "resource_filter_report.v1",
+      "suppressed_candidate_count": 2,
+      "suppressed_candidate_ids": "leo_1_downlink_equator_prime_1|leo_1_observe_target_a_1",
+      "suppressed_candidate_ids_by_reason": {
+        "downlink_margin_below_policy": ["leo_1_downlink_equator_prime_1"],
+        "storage_margin_below_observe_policy": ["leo_1_observe_target_a_1"]
+      },
+      "suppressed_candidate_ids_by_resource_blocking_dimension": {
+        "downlink": ["leo_1_downlink_equator_prime_1"],
+        "storage": ["leo_1_observe_target_a_1"]
+      },
+      "suppressed_candidate_ids_by_resource_source_quality": {
+        "operator_supplied": ["leo_1_downlink_equator_prime_1","leo_1_observe_target_a_1"]
+      },
+      "suppressed_candidate_ids_by_resource_trust_boundary_status": {
+        "missing": ["leo_1_downlink_equator_prime_1","leo_1_observe_target_a_1"]
+      },
+      "suppressed_candidate_ids_by_scenario_id": {
+        "leo_1": ["leo_1_downlink_equator_prime_1","leo_1_observe_target_a_1"]
+      },
+      "suppressed_reason_counts": {
+        "downlink_margin_below_policy": 1,
+        "storage_margin_below_observe_policy": 1
+      },
+      "suppressed_resource_source_quality_counts": {
+        "operator_supplied": 2
+      },
+      "suppressed_resource_trust_boundary_status_counts": {
+        "missing": 2
+      },
+      "suppression_review_status": "review_required"
+    },
+    "fixture_type": "curated_internal_artifact_regression",
+    "id": "fixture.artifact.resource_filter_summary.v1",
+    "inputs": {
+      "artifact_path": "study_results/resource_filter_summary_v1.json",
+      "contract": "resource_filter_summary.v1"
+    },
+    "known_limits": [
+      "internal checked-in artifact regression, not subsystem simulation validation",
+      "checks compact suppression counts, routing maps, review rows, and no-mutation/no-propagation boundaries only"
+    ],
+    "model_id": "artifact.resource_filter_summary.v1",
+    "reference_case": "checked-in resource filter summary artifact",
+    "tolerances": {
+      "duplicate_suppressed_candidate_id_count": 0,
+      "duplicate_suppressed_candidate_row_count": 0,
+      "input_candidate_count": 0,
+      "invalid_candidate_input_count": 0,
+      "invalid_resource_summary_input_count": 0,
+      "kept_candidate_count": 0,
+      "model_limit_count": 0,
+      "review_row_count": 0,
+      "suppressed_candidate_count": 0
+    },
+    "validation_level": "artifact_contract"
+  },
+  "fixture.artifact.resource_summary.v1": {
+    "evidence": [
+      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
+      "schema-linted by mix orbital_dynamics.schema.lint"
+    ],
+    "expected": {
+      "antenna_available": true,
+      "assumption_source": "campaign_manifest_demo",
+      "battery_capacity_wh": 1.2e3,
+      "battery_energy_used_wh": 312.0,
+      "battery_state_of_charge": 0.74,
+      "degraded": true,
+      "downlink_capacity_mb": 600.0,
+      "downlink_margin": 0.65,
+      "fuel_margin": 0.82,
+      "incompatible_activity_type_count": 2,
+      "incompatible_activity_type_order": "command|health_check",
+      "mode": "degraded",
+      "payload_available": false,
+      "power_margin": 0.74,
+      "provenance_source": "ops",
+      "schema_contract": "resource_summary.v1",
+      "source_quality": "operator_supplied",
+      "spacecraft_available": false,
+      "spacecraft_id": "leo_1",
+      "storage_capacity_mb": 1.0e3,
+      "storage_margin": 0.75,
+      "storage_used_mb": 250.0,
+      "suppressed_activity_type_count": 2,
+      "suppressed_activity_type_order": "observe|command",
+      "thermal_margin_c": -2.5,
+      "trust_boundary": "operator_declared_resource_summary"
+    },
+    "fixture_type": "curated_internal_artifact_regression",
+    "id": "fixture.artifact.resource_summary.v1",
+    "inputs": {
+      "artifact_path": "study_results/resource_summary_v1.json",
+      "contract": "resource_summary.v1"
+    },
+    "known_limits": [
+      "internal checked-in artifact regression, not external resource-model validation",
+      "checks resource-summary normalization, derived margins, availability flags, and provenance boundaries only"
+    ],
+    "model_id": "artifact.resource_summary.v1",
+    "reference_case": "checked-in planning resource summary artifact",
+    "tolerances": {
+      "battery_capacity_wh": 0.0,
+      "battery_energy_used_wh": 0.0,
+      "battery_state_of_charge": 0.0,
+      "downlink_capacity_mb": 0.0,
+      "downlink_margin": 0.0,
+      "fuel_margin": 0.0,
+      "incompatible_activity_type_count": 0,
+      "power_margin": 0.0,
+      "storage_capacity_mb": 0.0,
+      "storage_margin": 0.0,
+      "storage_used_mb": 0.0,
+      "suppressed_activity_type_count": 0,
+      "thermal_margin_c": 0.0
+    },
+    "validation_level": "artifact_contract"
+  }
+}

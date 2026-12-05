@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.Validation.PolicyBundleFixtureTest do
   use ExUnit.Case, async: true
 
+  alias Orbital.Evidence
+
   import OrbitalDynamics.Validation.PolicyBundleFixtures,
     only: [
       policy_bundle_fixture_observations: 0,
@@ -29,12 +31,12 @@ defmodule OrbitalDynamics.Validation.PolicyBundleFixtureTest do
       organization_adapter_policy_bundle_fixture: 0
     ]
 
-  alias OrbitalDynamics.{Schema, Validation}
+  alias OrbitalDynamics.Schema
 
   test "verifies curated policy bundle reference fixtures" do
     fixture_id = "fixture.artifact.policy_bundle.v1"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.policy_bundle.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -42,7 +44,7 @@ defmodule OrbitalDynamics.Validation.PolicyBundleFixtureTest do
     report = policy_bundle_fixture()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                policy_bundle_fixture_observations()
              )
@@ -55,7 +57,7 @@ defmodule OrbitalDynamics.Validation.PolicyBundleFixtureTest do
       |> Map.put("action_rule_count", 5)
 
     assert {:ok, stale_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_observations)
 
     assert stale_verification["status"] == "fail"
 
@@ -137,17 +139,12 @@ defmodule OrbitalDynamics.Validation.PolicyBundleFixtureTest do
              stale_model_limits_report["errors"],
              &(&1["path"] == "$.model_limits")
            )
-
-    assert OrbitalDynamics.validation_artifact_observations(
-             "policy_bundle.v1",
-             report
-           ) == Validation.artifact_observations("policy_bundle.v1", report)
   end
 
   test "verifies curated ground-network policy bundle reference fixtures" do
     fixture_id = "fixture.artifact.policy_bundle.ground_network_allocation"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.policy_bundle.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -155,7 +152,7 @@ defmodule OrbitalDynamics.Validation.PolicyBundleFixtureTest do
     report = ground_network_policy_bundle_fixture()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                ground_network_policy_bundle_fixture_observations()
              )
@@ -168,7 +165,7 @@ defmodule OrbitalDynamics.Validation.PolicyBundleFixtureTest do
       |> Map.put("reduced_capacity_rule_count", 1)
 
     assert {:ok, stale_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_observations)
 
     assert stale_verification["status"] == "fail"
 
@@ -176,11 +173,6 @@ defmodule OrbitalDynamics.Validation.PolicyBundleFixtureTest do
              stale_verification["checks"],
              &(&1["field"] == "reduced_capacity_rule_count" and &1["status"] == "fail")
            )
-
-    assert OrbitalDynamics.validation_artifact_observations(
-             "policy_bundle.v1",
-             report
-           ) == Validation.artifact_observations("policy_bundle.v1", report)
 
     assert {:ok, _validated_report} =
              Schema.validate_artifact(report, schema_contract: "policy_bundle.v1")
@@ -223,15 +215,15 @@ defmodule OrbitalDynamics.Validation.PolicyBundleFixtureTest do
   test "verifies curated operator-review queue policy bundle reference fixtures" do
     fixture_id = "fixture.artifact.policy_bundle.operator_review_queue_authority"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.policy_bundle.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
-    report = operator_review_queue_policy_bundle_fixture()
+    _report = operator_review_queue_policy_bundle_fixture()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                operator_review_queue_policy_bundle_fixture_observations()
              )
@@ -244,7 +236,7 @@ defmodule OrbitalDynamics.Validation.PolicyBundleFixtureTest do
       |> Map.put("required_authority_counts", %{"mission_operations_authority" => 5})
 
     assert {:ok, stale_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_observations)
 
     assert stale_verification["status"] == "fail"
 
@@ -252,25 +244,20 @@ defmodule OrbitalDynamics.Validation.PolicyBundleFixtureTest do
              stale_verification["checks"],
              &(&1["field"] == "required_authority_counts" and &1["status"] == "fail")
            )
-
-    assert OrbitalDynamics.validation_artifact_observations(
-             "policy_bundle.v1",
-             report
-           ) == Validation.artifact_observations("policy_bundle.v1", report)
   end
 
   test "verifies curated command/contact policy bundle reference fixtures" do
     fixture_id = "fixture.artifact.policy_bundle.command_contact_authority"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.policy_bundle.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
-    report = command_contact_policy_bundle_fixture()
+    _report = command_contact_policy_bundle_fixture()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                command_contact_policy_bundle_fixture_observations()
              )
@@ -283,7 +270,7 @@ defmodule OrbitalDynamics.Validation.PolicyBundleFixtureTest do
       |> Map.put("station_availability_rule_count", 1)
 
     assert {:ok, stale_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_observations)
 
     assert stale_verification["status"] == "fail"
 
@@ -291,11 +278,6 @@ defmodule OrbitalDynamics.Validation.PolicyBundleFixtureTest do
              stale_verification["checks"],
              &(&1["field"] == "station_availability_rule_count" and &1["status"] == "fail")
            )
-
-    assert OrbitalDynamics.validation_artifact_observations(
-             "policy_bundle.v1",
-             report
-           ) == Validation.artifact_observations("policy_bundle.v1", report)
   end
 
   test "verifies curated domain authority policy bundle reference fixtures" do
@@ -324,13 +306,13 @@ defmodule OrbitalDynamics.Validation.PolicyBundleFixtureTest do
     ]
 
     for {fixture_id, report, observations, stale_field, stale_value} <- fixtures do
-      assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+      assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
       assert fixture["model_id"] == "artifact.policy_bundle.v1"
       assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
       assert {:ok, verification} =
-               Validation.verify_reference_fixture(fixture_id, observations)
+               Evidence.verify_reference_fixture(fixture_id, observations)
 
       assert verification["status"] == "pass"
       assert Enum.all?(verification["checks"], &(&1["status"] == "pass"))
@@ -338,7 +320,7 @@ defmodule OrbitalDynamics.Validation.PolicyBundleFixtureTest do
       stale_observations = Map.put(observations, stale_field, stale_value)
 
       assert {:ok, stale_verification} =
-               Validation.verify_reference_fixture(fixture_id, stale_observations)
+               Evidence.verify_reference_fixture(fixture_id, stale_observations)
 
       assert stale_verification["status"] == "fail"
 
@@ -346,11 +328,6 @@ defmodule OrbitalDynamics.Validation.PolicyBundleFixtureTest do
                stale_verification["checks"],
                &(&1["field"] == stale_field and &1["status"] == "fail")
              )
-
-      assert OrbitalDynamics.validation_artifact_observations(
-               "policy_bundle.v1",
-               report
-             ) == Validation.artifact_observations("policy_bundle.v1", report)
 
       assert {:ok, _validated_report} =
                Schema.validate_artifact(report, schema_contract: "policy_bundle.v1")
@@ -396,14 +373,14 @@ defmodule OrbitalDynamics.Validation.PolicyBundleFixtureTest do
       }
     ]
 
-    for {fixture_id, report, observations, stale_field, stale_value} <- fixtures do
-      assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    for {fixture_id, _report, observations, stale_field, stale_value} <- fixtures do
+      assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
       assert fixture["model_id"] == "artifact.policy_bundle.v1"
       assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
       assert {:ok, verification} =
-               Validation.verify_reference_fixture(fixture_id, observations)
+               Evidence.verify_reference_fixture(fixture_id, observations)
 
       assert verification["status"] == "pass"
       assert Enum.all?(verification["checks"], &(&1["status"] == "pass"))
@@ -411,7 +388,7 @@ defmodule OrbitalDynamics.Validation.PolicyBundleFixtureTest do
       stale_observations = Map.put(observations, stale_field, stale_value)
 
       assert {:ok, stale_verification} =
-               Validation.verify_reference_fixture(fixture_id, stale_observations)
+               Evidence.verify_reference_fixture(fixture_id, stale_observations)
 
       assert stale_verification["status"] == "fail"
 
@@ -419,11 +396,6 @@ defmodule OrbitalDynamics.Validation.PolicyBundleFixtureTest do
                stale_verification["checks"],
                &(&1["field"] == stale_field and &1["status"] == "fail")
              )
-
-      assert OrbitalDynamics.validation_artifact_observations(
-               "policy_bundle.v1",
-               report
-             ) == Validation.artifact_observations("policy_bundle.v1", report)
     end
   end
 end

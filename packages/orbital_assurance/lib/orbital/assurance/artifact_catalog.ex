@@ -14,6 +14,9 @@ defmodule Orbital.Assurance.ArtifactCatalog do
       Orbital.Assurance.ModelValidation.RecordSpec,
       Orbital.Assurance.ModelValidation.TolerancePolicySpec,
       Orbital.Assurance.Validation.ModelAcceptanceReportSpec,
+      Orbital.Assurance.Validation.ReferenceCheckSpec,
+      Orbital.Assurance.Validation.ReferenceFixtureReportSpec,
+      Orbital.Assurance.Validation.ReferenceReportSpec,
       Orbital.Assurance.Validation.SafetyCaseSummarySpec
     ]
   end

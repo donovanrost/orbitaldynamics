@@ -1,0 +1,120 @@
+{
+  "contract": "resource_projection_report.v1",
+  "observations": {
+    "activity_count": "activity_count",
+    "activity_resource_flow_count": {
+      "length": ["$flow_rows"]
+    },
+    "downlink_shortfall_row_count": {
+      "pred_count": [
+        "$flow_rows",
+        {
+          "lit": {
+            "positive": "downlink_shortfall_mb"
+          }
+        }
+      ]
+    },
+    "input_resource_summary_count": "input_resource_summary_count",
+    "invalid_activity_input_count": "invalid_activity_input_count",
+    "invalid_resource_summary_input_count": "invalid_resource_summary_input_count",
+    "invalid_resource_summary_input_ids": {
+      "join": [
+        {
+          "list_values": ["$.","invalid_resource_summary_input_ids"]
+        },
+        "|"
+      ]
+    },
+    "invalid_resource_summary_input_reasons": {
+      "join": [
+        {
+          "reject_nil": [
+            {
+              "pluck": ["$invalid_summary_rows","invalid_resource_summary_input_reason"]
+            }
+          ]
+        },
+        "|"
+      ]
+    },
+    "model": "model",
+    "model_limit_count": {
+      "count": ["$.","model_limits"]
+    },
+    "net_battery_energy_delta_wh": {
+      "sum_numeric": ["$flow_rows","battery_energy_delta_wh"]
+    },
+    "peak_battery_overuse_wh": {
+      "max_numeric": ["$flow_rows","battery_overuse_wh"]
+    },
+    "projected_downlink_shortfall_mb_total": {
+      "sum_numeric": ["$projected_resources","projected_downlink_shortfall_mb"]
+    },
+    "projected_resource_count": {
+      "length": ["$projected_resources"]
+    },
+    "projected_storage_overflow_mb_total": {
+      "sum_numeric": ["$projected_resources","projected_storage_overflow_mb"]
+    },
+    "resource_pressure_row_count": {
+      "named_count": ["$projected_resources","resource_projection_pressure_row?"]
+    },
+    "resource_source_quality_counts": "resource_source_quality_counts",
+    "resource_trust_boundary_status_counts": "resource_trust_boundary_status_counts",
+    "schema_contract": "schema_contract",
+    "stale_battery_state_of_charge_count": {
+      "get_default": ["$invalid_summary_reason_counts","stale_battery_state_of_charge",0]
+    },
+    "stale_storage_margin_count": {
+      "get_default": ["$invalid_summary_reason_counts","stale_storage_margin",0]
+    },
+    "storage_overflow_row_count": {
+      "pred_count": [
+        "$flow_rows",
+        {
+          "lit": {
+            "positive": "storage_overflow_mb"
+          }
+        }
+      ]
+    },
+    "total_battery_energy_consumed_wh": {
+      "sum_numeric": ["$flow_rows","battery_energy_consumed_wh"]
+    },
+    "total_battery_energy_generated_wh": {
+      "sum_numeric": ["$flow_rows","battery_energy_generated_wh"]
+    },
+    "valid_activity_count": "valid_activity_count",
+    "valid_resource_summary_count": "valid_resource_summary_count",
+    "warning_count": {
+      "count": ["$.","warnings"]
+    }
+  },
+  "vars": [
+    {
+      "expr": {
+        "map_rows": ["$.","projected_resources"]
+      },
+      "name": "projected_resources"
+    },
+    {
+      "expr": {
+        "flat_map_rows": ["$projected_resources","activity_resource_flow"]
+      },
+      "name": "flow_rows"
+    },
+    {
+      "expr": {
+        "map_rows": ["$.","invalid_resource_summary_inputs"]
+      },
+      "name": "invalid_summary_rows"
+    },
+    {
+      "expr": {
+        "count_rows_by_value": ["$invalid_summary_rows","invalid_resource_summary_input_reason"]
+      },
+      "name": "invalid_summary_reason_counts"
+    }
+  ]
+}

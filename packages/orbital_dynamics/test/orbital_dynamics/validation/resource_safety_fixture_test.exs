@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.Validation.ResourceSafetyFixtureTest do
   use ExUnit.Case, async: true
 
+  alias Orbital.Evidence
+
   import OrbitalDynamics.Validation.ResourceSafetyFixtures,
     only: [
       resource_projection_battery_handoff_fixture_observations: 0,
@@ -15,7 +17,7 @@ defmodule OrbitalDynamics.Validation.ResourceSafetyFixtureTest do
       resource_filter_stale_margin_fixture: 0
     ]
 
-  alias OrbitalDynamics.{Schema, Validation}
+  alias OrbitalDynamics.Schema
 
   test "verifies resource projection battery handoff reference fixtures" do
     fixtures = [
@@ -40,14 +42,14 @@ defmodule OrbitalDynamics.Validation.ResourceSafetyFixtureTest do
     ]
 
     Enum.each(fixtures, fn {fixture_id, contract, artifact, observations} ->
-      assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+      assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
       assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
       assert {:ok, %{"schema_contract" => ^contract}} =
                OrbitalDynamics.Schema.validate_artifact(artifact)
 
       assert {:ok, verification} =
-               Validation.verify_reference_fixture(fixture_id, observations)
+               Evidence.verify_reference_fixture(fixture_id, observations)
 
       assert verification["status"] == "pass"
       assert Enum.all?(verification["checks"], &(&1["status"] == "pass"))
@@ -58,7 +60,7 @@ defmodule OrbitalDynamics.Validation.ResourceSafetyFixtureTest do
       |> Map.put("net_resource_projection_battery_energy_delta_wh", 16.0)
 
     assert {:ok, stale_verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                "fixture.artifact.operator_review_package.resource_projection_battery_handoff_v1",
                stale_observations
              )
@@ -89,14 +91,14 @@ defmodule OrbitalDynamics.Validation.ResourceSafetyFixtureTest do
     ]
 
     Enum.each(fixtures, fn {fixture_id, contract, artifact, observations} ->
-      assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+      assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
       assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
       assert {:ok, %{"schema_contract" => ^contract}} =
                Schema.validate_artifact(artifact)
 
       assert {:ok, verification} =
-               Validation.verify_reference_fixture(fixture_id, observations)
+               Evidence.verify_reference_fixture(fixture_id, observations)
 
       assert verification["status"] == "pass"
       assert Enum.all?(verification["checks"], &(&1["status"] == "pass"))
@@ -110,7 +112,7 @@ defmodule OrbitalDynamics.Validation.ResourceSafetyFixtureTest do
       |> Map.put("stale_storage_margin_count", 0)
 
     assert {:ok, stale_verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                "fixture.artifact.resource_projection_report.stale_resource_summary_margins",
                stale_observations
              )

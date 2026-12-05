@@ -1,0 +1,46 @@
+{
+  "contract": "maneuver_recommendation.v1",
+  "observations": {
+    "assumption_source": "assumptions.source",
+    "delta_v_component_count": {
+      "length": ["$delta_v"]
+    },
+    "delta_v_magnitude_km_s": "delta_v_magnitude_km_s",
+    "delta_v_y_km_s": {
+      "at": ["$delta_v",1]
+    },
+    "epoch_s": "epoch_s",
+    "epoch_scale": "epoch_scale",
+    "execution_boundary": "assumptions.execution_boundary",
+    "frame": "frame",
+    "id": "id",
+    "maneuver_model": "maneuver_model",
+    "model_limit_count": {
+      "length": ["$model_limits"]
+    },
+    "recommendation_only_no_command_execution": {
+      "member": ["recommendation_only_no_command_execution","$model_limits"]
+    },
+    "requires_operator_review_before_execution": {
+      "member": ["requires_operator_review_before_execution","$model_limits"]
+    },
+    "scenario_id": "scenario_id",
+    "schema_contract": "schema_contract",
+    "type": "type",
+    "validation_level": "validation_level"
+  },
+  "vars": [
+    {
+      "expr": {
+        "list_values": ["$.","delta_v_km_s"]
+      },
+      "name": "delta_v"
+    },
+    {
+      "expr": {
+        "list_values": ["$.","model_limits"]
+      },
+      "name": "model_limits"
+    }
+  ]
+}

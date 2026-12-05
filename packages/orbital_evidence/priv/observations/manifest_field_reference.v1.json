@@ -1,0 +1,160 @@
+{
+  "contract": "manifest_field_reference.v1",
+  "observations": {
+    "activation_section_count": {
+      "count": ["$.","activation_sections"]
+    },
+    "array_item_count": {
+      "pred_count": [
+        "$fields",
+        {
+          "lit": {
+            "eq": ["array_item",true]
+          }
+        }
+      ]
+    },
+    "compatibility_policy_version": "compatibility_policy_version",
+    "field_count": "field_count",
+    "field_row_count": {
+      "length": ["$fields"]
+    },
+    "first_field_path": {
+      "first_map_value": ["$fields","path"]
+    },
+    "generated_id_scope_count": {
+      "count": [
+        {
+          "or": [
+            "$.identity_policy",
+            {
+              "lit": {}
+            }
+          ]
+        },
+        "generated_id_scopes"
+      ]
+    },
+    "identity_policy_version": "identity_policy_version",
+    "last_field_path": {
+      "get": [
+        {
+          "last": [
+            "$fields",
+            {
+              "lit": {}
+            }
+          ]
+        },
+        "path"
+      ]
+    },
+    "reference_mode": "reference_mode",
+    "required_field_count": {
+      "pred_count": [
+        "$fields",
+        {
+          "lit": {
+            "eq": ["required",true]
+          }
+        }
+      ]
+    },
+    "schema_contract": "schema_contract",
+    "schema_version": "schema_version",
+    "section_count": {
+      "length": [
+        {
+          "uniq": ["$sections"]
+        }
+      ]
+    },
+    "semantic_invariant_count": {
+      "count": [
+        {
+          "or": [
+            "$.identity_policy",
+            {
+              "lit": {}
+            }
+          ]
+        },
+        "semantic_invariants"
+      ]
+    },
+    "stable_id_pattern": "identity_policy.stable_id_pattern",
+    "supported_lint_error_code_count": {
+      "count": [
+        {
+          "or": [
+            "$.supported",
+            {
+              "lit": {}
+            }
+          ]
+        },
+        "lint_error_codes"
+      ]
+    },
+    "supported_output_count": {
+      "count": [
+        {
+          "or": [
+            "$.supported",
+            {
+              "lit": {}
+            }
+          ]
+        },
+        "outputs"
+      ]
+    },
+    "supported_propagator_count": {
+      "count": [
+        {
+          "or": [
+            "$.supported",
+            {
+              "lit": {}
+            }
+          ]
+        },
+        "propagators"
+      ]
+    },
+    "supported_search_objective_count": {
+      "count": [
+        {
+          "or": [
+            "$.supported",
+            {
+              "lit": {}
+            }
+          ]
+        },
+        "search_objectives"
+      ]
+    },
+    "top_level_required_count": {
+      "count": ["$.","top_level_required"]
+    }
+  },
+  "vars": [
+    {
+      "expr": {
+        "map_rows": ["$.","fields"]
+      },
+      "name": "fields"
+    },
+    {
+      "expr": {
+        "reject_nil": [
+          {
+            "pluck": ["$fields","section"]
+          }
+        ]
+      },
+      "name": "sections"
+    }
+  ]
+}

@@ -1,7 +1,9 @@
 defmodule OrbitalDynamics.Schema.CandidateRefreshResourceProvenanceContractsTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{Schema, Validation}
+  alias Orbital.Evidence
+
+  alias OrbitalDynamics.Schema
 
   test "validates checked-in candidate refresh resource provenance fixture" do
     artifact = read_json!("study_results/candidate_refresh_resource_provenance_v1.json")
@@ -178,7 +180,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshResourceProvenanceContractsTest
     assert quality_gate_summary["trust_boundary_status"] == "missing"
     assert quality_gate_summary["trust_boundaries"] == []
 
-    assert Validation.artifact_observations("candidate_refresh.v1", artifact) ==
+    assert Evidence.artifact_observations("candidate_refresh.v1", artifact) ==
              %{
                "schema_contract" => "candidate_refresh.v1",
                "schema_version" => 1,

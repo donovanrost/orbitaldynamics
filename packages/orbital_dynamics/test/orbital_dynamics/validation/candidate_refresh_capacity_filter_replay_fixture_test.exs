@@ -1,7 +1,9 @@
 defmodule OrbitalDynamics.Validation.CandidateRefreshCapacityFilterReplayFixtureTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{Schema, Validation}
+  alias Orbital.Evidence
+
+  alias OrbitalDynamics.Schema
 
   import OrbitalDynamics.Validation.CandidateRefreshCapacityFilterReplayFixtures,
     only: [
@@ -14,7 +16,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshCapacityFilterReplayFixture
   test "verifies candidate refresh link capacity replay fixtures" do
     fixture_id = "fixture.artifact.candidate_refresh.link_capacity_replay"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.candidate_refresh.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -23,7 +25,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshCapacityFilterReplayFixture
     observations = candidate_refresh_link_capacity_fixture_observations()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(fixture_id, observations)
+             Evidence.verify_reference_fixture(fixture_id, observations)
 
     assert verification["status"] == "pass"
     assert Enum.all?(verification["checks"], &(&1["status"] == "pass"))
@@ -87,7 +89,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshCapacityFilterReplayFixture
       |> Map.put("source_link_capacity_branch_local_link_capacity_pressure", false)
 
     assert {:ok, stale_link_capacity_pressure_verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                stale_link_capacity_pressure_observations
              )
@@ -107,7 +109,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshCapacityFilterReplayFixture
   test "verifies candidate refresh resource filter replay fixtures" do
     fixture_id = "fixture.artifact.candidate_refresh.resource_filter_replay"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.candidate_refresh.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -116,7 +118,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshCapacityFilterReplayFixture
     observations = candidate_refresh_resource_filter_fixture_observations()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(fixture_id, observations)
+             Evidence.verify_reference_fixture(fixture_id, observations)
 
     assert verification["status"] == "pass"
     assert Enum.all?(verification["checks"], &(&1["status"] == "pass"))
@@ -195,7 +197,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshCapacityFilterReplayFixture
       |> Map.put("source_resource_filter_branch_local_resource_filter_pressure", false)
 
     assert {:ok, stale_resource_filter_pressure_verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                stale_resource_filter_pressure_observations
              )

@@ -1,0 +1,46 @@
+{
+  "contract": "pareto_frontier_report.v1",
+  "observations": {
+    "alternative_count": "alternative_count",
+    "alternative_ids_by_frontier_status": {
+      "pareto_ids_by_frontier_status": ["$rows"]
+    },
+    "dominated_count": "dominated_count",
+    "frontier_count": "frontier_count",
+    "frontier_status_counts": {
+      "list_value_counts": [
+        {
+          "pluck_eq": ["$rows","frontier",true]
+        }
+      ]
+    },
+    "missing_objective_policy": "assumptions.missing_objective_policy",
+    "model": "model",
+    "model_limit_count": {
+      "count": ["$.","model_limits"]
+    },
+    "objective_count": "objective_count",
+    "objective_directions": "objective_directions",
+    "objective_key_count_counts": {
+      "list_value_counts": [
+        {
+          "pluck_count": ["$rows","objective_keys"]
+        }
+      ]
+    },
+    "row_count": {
+      "length": ["$rows"]
+    },
+    "schema_contract": "schema_contract",
+    "search_performed": "assumptions.search_performed",
+    "source": "source"
+  },
+  "vars": [
+    {
+      "expr": {
+        "map_rows": ["$.","rows"]
+      },
+      "name": "rows"
+    }
+  ]
+}

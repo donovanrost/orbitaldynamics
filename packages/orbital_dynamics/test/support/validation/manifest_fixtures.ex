@@ -1,9 +1,9 @@
 defmodule OrbitalDynamics.Validation.ManifestFixtures do
-  alias OrbitalDynamics.Validation
+  alias Orbital.Evidence
 
   def manifest_field_reference_fixture_observations do
     "manifest_field_reference.v1"
-    |> Validation.artifact_observations(manifest_field_reference_fixture())
+    |> Evidence.artifact_observations(manifest_field_reference_fixture())
   end
 
   def manifest_field_reference_fixture do
@@ -12,7 +12,7 @@ defmodule OrbitalDynamics.Validation.ManifestFixtures do
 
   def study_manifest_lint_fixture_observations do
     "study_manifest_lint.v1"
-    |> Validation.artifact_observations(study_manifest_lint_fixture())
+    |> Evidence.artifact_observations(study_manifest_lint_fixture())
   end
 
   def study_manifest_lint_fixture do

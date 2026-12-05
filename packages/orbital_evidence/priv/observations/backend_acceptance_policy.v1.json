@@ -1,0 +1,56 @@
+{
+  "contract": "backend_acceptance_policy.v1",
+  "observations": {
+    "benchmark_case_count": {
+      "count": ["$.","benchmark_reference_cases"]
+    },
+    "external_service_requires_provider_policy": "acceptance_tiers.external_service_adapter.requires_provider_policy",
+    "implementation_count": {
+      "map_size": [
+        {
+          "get_default": [
+            "$.",
+            "implementation_tiers",
+            {
+              "lit": {}
+            }
+          ]
+        }
+      ]
+    },
+    "known_limit_count": {
+      "count": ["$.","known_limits"]
+    },
+    "numeric_tolerance_policy": "comparison_requirements.numeric_tolerance_policy",
+    "reference_backend_count": {
+      "count": [
+        {
+          "or": [
+            "$.reference_backend",
+            {
+              "lit": {}
+            }
+          ]
+        },
+        "implementations"
+      ]
+    },
+    "reference_backend_tier": "reference_backend.tier",
+    "schema_contract": "schema_contract",
+    "tier_count": {
+      "map_size": [
+        {
+          "get_default": [
+            "$.",
+            "acceptance_tiers",
+            {
+              "lit": {}
+            }
+          ]
+        }
+      ]
+    },
+    "two_body_nx_tier": "implementation_tiers.two_body_nx",
+    "two_body_tier": "implementation_tiers.two_body"
+  }
+}

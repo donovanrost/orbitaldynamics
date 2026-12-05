@@ -1,7 +1,9 @@
 defmodule OrbitalDynamics.Validation.ContactAllocationFixtureTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{Schema, Validation}
+  alias Orbital.Evidence
+
+  alias OrbitalDynamics.Schema
 
   import OrbitalDynamics.Validation.ContactAllocationFixtures,
     only: [
@@ -12,7 +14,7 @@ defmodule OrbitalDynamics.Validation.ContactAllocationFixtureTest do
   test "verifies curated contact allocation report reference fixtures" do
     fixture_id = "fixture.artifact.contact_allocation_report.v1"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.contact_allocation_report.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -20,7 +22,7 @@ defmodule OrbitalDynamics.Validation.ContactAllocationFixtureTest do
     report = contact_allocation_report_fixture()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                contact_allocation_report_fixture_observations()
              )
@@ -33,7 +35,7 @@ defmodule OrbitalDynamics.Validation.ContactAllocationFixtureTest do
       |> Map.put("blocked_contact_count", 2)
 
     assert {:ok, stale_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_observations)
 
     assert stale_verification["status"] == "fail"
 
@@ -47,7 +49,7 @@ defmodule OrbitalDynamics.Validation.ContactAllocationFixtureTest do
       |> Map.put("row_derived_blocked_contact_count", 2)
 
     assert {:ok, stale_row_derived_count_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_row_derived_count_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_row_derived_count_observations)
 
     assert stale_row_derived_count_verification["status"] == "fail"
 
@@ -62,7 +64,7 @@ defmodule OrbitalDynamics.Validation.ContactAllocationFixtureTest do
       |> put_in(["row_derived_allocation_reason_counts", "ground_station_reserved"], 0)
 
     assert {:ok, stale_row_derived_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_row_derived_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_row_derived_observations)
 
     assert stale_row_derived_verification["status"] == "fail"
 
@@ -77,7 +79,7 @@ defmodule OrbitalDynamics.Validation.ContactAllocationFixtureTest do
       |> Map.put("row_derived_station_reservation_id_counts", %{})
 
     assert {:ok, stale_reservation_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_reservation_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_reservation_observations)
 
     assert stale_reservation_verification["status"] == "fail"
 
@@ -86,12 +88,6 @@ defmodule OrbitalDynamics.Validation.ContactAllocationFixtureTest do
              &(&1["field"] == "row_derived_station_reservation_id_counts" and
                  &1["status"] == "fail")
            )
-
-    assert OrbitalDynamics.validation_artifact_observations(
-             "contact_allocation_report.v1",
-             report
-           ) ==
-             Validation.artifact_observations("contact_allocation_report.v1", report)
 
     assert {:ok, %{"schema_contract" => "contact_allocation_report.v1"}} =
              Schema.validate_artifact(report,
@@ -153,7 +149,7 @@ defmodule OrbitalDynamics.Validation.ContactAllocationFixtureTest do
   test "verifies curated reservation conflict summary reference fixtures" do
     fixture_id = "fixture.artifact.contact_allocation_reservation_conflict_summary.v1"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] ==
              "artifact.contact_allocation_reservation_conflict_summary.v1"
@@ -163,13 +159,13 @@ defmodule OrbitalDynamics.Validation.ContactAllocationFixtureTest do
     summary = read_json!("study_results/contact_allocation_reservation_conflict_summary_v1.json")
 
     observations =
-      Validation.artifact_observations(
+      Evidence.artifact_observations(
         "contact_allocation_reservation_conflict_summary.v1",
         summary
       )
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                observations
              )
@@ -189,7 +185,7 @@ defmodule OrbitalDynamics.Validation.ContactAllocationFixtureTest do
       )
 
     assert {:ok, stale_conflict_direction_station_verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                stale_conflict_direction_station_observations
              )
@@ -203,11 +199,6 @@ defmodule OrbitalDynamics.Validation.ContactAllocationFixtureTest do
                  &1["status"] == "fail")
            )
 
-    assert OrbitalDynamics.validation_artifact_observations(
-             "contact_allocation_reservation_conflict_summary.v1",
-             summary
-           ) == observations
-
     assert {:ok, %{"schema_contract" => "contact_allocation_reservation_conflict_summary.v1"}} =
              Schema.validate_artifact(summary)
   end
@@ -215,7 +206,7 @@ defmodule OrbitalDynamics.Validation.ContactAllocationFixtureTest do
   test "verifies curated station pressure summary reference fixtures" do
     fixture_id = "fixture.artifact.contact_allocation_station_pressure_summary.v1"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.contact_allocation_station_pressure_summary.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -223,13 +214,13 @@ defmodule OrbitalDynamics.Validation.ContactAllocationFixtureTest do
     summary = read_json!("study_results/contact_allocation_station_pressure_summary_v1.json")
 
     observations =
-      Validation.artifact_observations(
+      Evidence.artifact_observations(
         "contact_allocation_station_pressure_summary.v1",
         summary
       )
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                observations
              )
@@ -249,7 +240,7 @@ defmodule OrbitalDynamics.Validation.ContactAllocationFixtureTest do
       )
 
     assert {:ok, stale_station_direction_verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                stale_station_direction_observations
              )
@@ -271,7 +262,7 @@ defmodule OrbitalDynamics.Validation.ContactAllocationFixtureTest do
       )
 
     assert {:ok, stale_station_status_verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                stale_station_status_observations
              )
@@ -284,11 +275,6 @@ defmodule OrbitalDynamics.Validation.ContactAllocationFixtureTest do
                  &1["status"] == "fail")
            )
 
-    assert OrbitalDynamics.validation_artifact_observations(
-             "contact_allocation_station_pressure_summary.v1",
-             summary
-           ) == observations
-
     assert {:ok, %{"schema_contract" => "contact_allocation_station_pressure_summary.v1"}} =
              Schema.validate_artifact(summary)
   end
@@ -296,7 +282,7 @@ defmodule OrbitalDynamics.Validation.ContactAllocationFixtureTest do
   test "verifies curated capacity pack summary reference fixtures" do
     fixture_id = "fixture.artifact.contact_allocation_capacity_pack_summary.v1"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.contact_allocation_capacity_pack_summary.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -304,13 +290,13 @@ defmodule OrbitalDynamics.Validation.ContactAllocationFixtureTest do
     summary = read_json!("study_results/contact_allocation_capacity_pack_summary_v1.json")
 
     observations =
-      Validation.artifact_observations(
+      Evidence.artifact_observations(
         "contact_allocation_capacity_pack_summary.v1",
         summary
       )
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                observations
              )
@@ -329,7 +315,7 @@ defmodule OrbitalDynamics.Validation.ContactAllocationFixtureTest do
       )
 
     assert {:ok, stale_capacity_status_verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                stale_capacity_status_observations
              )
@@ -353,7 +339,7 @@ defmodule OrbitalDynamics.Validation.ContactAllocationFixtureTest do
       )
 
     assert {:ok, stale_group_status_verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                stale_group_status_observations
              )
@@ -366,11 +352,6 @@ defmodule OrbitalDynamics.Validation.ContactAllocationFixtureTest do
                  &1["status"] == "fail")
            )
 
-    assert OrbitalDynamics.validation_artifact_observations(
-             "contact_allocation_capacity_pack_summary.v1",
-             summary
-           ) == observations
-
     assert {:ok, %{"schema_contract" => "contact_allocation_capacity_pack_summary.v1"}} =
              Schema.validate_artifact(summary)
   end
@@ -378,7 +359,7 @@ defmodule OrbitalDynamics.Validation.ContactAllocationFixtureTest do
   test "verifies curated contact allocation summary reference fixtures" do
     fixture_id = "fixture.artifact.contact_allocation_summary.v1"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.contact_allocation_summary.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -386,13 +367,13 @@ defmodule OrbitalDynamics.Validation.ContactAllocationFixtureTest do
     summary = read_json!("study_results/contact_allocation_summary_v1.json")
 
     observations =
-      Validation.artifact_observations(
+      Evidence.artifact_observations(
         "contact_allocation_summary.v1",
         summary
       )
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                observations
              )
@@ -411,7 +392,7 @@ defmodule OrbitalDynamics.Validation.ContactAllocationFixtureTest do
       )
 
     assert {:ok, stale_allocation_status_verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                stale_allocation_status_observations
              )
@@ -435,7 +416,7 @@ defmodule OrbitalDynamics.Validation.ContactAllocationFixtureTest do
       )
 
     assert {:ok, stale_station_pressure_verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                stale_station_pressure_observations
              )
@@ -456,7 +437,7 @@ defmodule OrbitalDynamics.Validation.ContactAllocationFixtureTest do
       )
 
     assert {:ok, stale_station_pressure_status_verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                stale_station_pressure_status_observations
              )
@@ -468,11 +449,6 @@ defmodule OrbitalDynamics.Validation.ContactAllocationFixtureTest do
              &(&1["field"] == "row_derived_station_pressure_contact_ids_by_status" and
                  &1["status"] == "fail")
            )
-
-    assert OrbitalDynamics.validation_artifact_observations(
-             "contact_allocation_summary.v1",
-             summary
-           ) == observations
 
     assert {:ok, %{"schema_contract" => "contact_allocation_summary.v1"}} =
              Schema.validate_artifact(summary)

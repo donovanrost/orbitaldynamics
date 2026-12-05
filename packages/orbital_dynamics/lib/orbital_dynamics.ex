@@ -1038,41 +1038,6 @@ defmodule OrbitalDynamics do
   end
 
   @doc """
-  Returns curated validation reference fixtures by stable ID.
-  """
-  def validation_reference_fixtures do
-    Validation.reference_fixtures()
-  end
-
-  @doc """
-  Fetches one curated validation reference fixture by stable ID.
-  """
-  def validation_reference_fixture(id) do
-    Validation.reference_fixture(id)
-  end
-
-  @doc """
-  Verifies observations against one curated validation reference fixture.
-  """
-  def verify_validation_reference_fixture(id, observations) do
-    Validation.verify_reference_fixture(id, observations)
-  end
-
-  @doc """
-  Builds flat observations for product-level artifact contract fixtures.
-  """
-  def validation_artifact_observations(contract, artifact) do
-    Validation.artifact_observations(contract, artifact)
-  end
-
-  @doc """
-  Builds a deterministic validation reference fixture report.
-  """
-  def validation_reference_fixture_report(observations_by_fixture) do
-    Validation.reference_fixture_report(observations_by_fixture)
-  end
-
-  @doc """
   Normalizes external Cartesian state estimates into `accepted_planning_state.v1`.
   """
   def accepted_planning_state(estimates, opts \\ []) do

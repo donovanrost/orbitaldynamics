@@ -1,0 +1,54 @@
+{
+  "contract": "candidate_diff_row.v1",
+  "observations": {
+    "candidate_diff_changed_field_count": "candidate_diff_changed_field_count",
+    "candidate_diff_changed_field_order": {
+      "join": [
+        {
+          "list_values": ["$.","candidate_diff_changed_fields"]
+        },
+        "|"
+      ]
+    },
+    "changed_field_count": {
+      "count": ["$.","changed_fields"]
+    },
+    "changed_field_order": {
+      "join": [
+        {
+          "list_values": ["$.","changed_fields"]
+        },
+        "|"
+      ]
+    },
+    "diff_reason": "diff_reason",
+    "id": "id",
+    "matched_prior_candidate_id": "matched_prior_candidate_id",
+    "scenario_id": "scenario_id",
+    "schema_contract": "schema_contract",
+    "semantic_change_detail_count": {
+      "count": ["$.","semantic_change_details"]
+    },
+    "semantic_change_reason_count": {
+      "count": ["$.","semantic_change_reasons"]
+    },
+    "semantic_change_reason_order": {
+      "join": [
+        {
+          "list_values": ["$.","semantic_change_reasons"]
+        },
+        "|"
+      ]
+    },
+    "source_target_id": "source_target_id",
+    "source_window_id": "source_window_id",
+    "target_id": "target_id",
+    "target_priority": "target_priority",
+    "target_priority_objective_count": {
+      "count": ["$.","target_priority_objective_ids"]
+    },
+    "target_priority_objective_type": "target_priority_objective_type",
+    "target_priority_source": "target_priority_source",
+    "type": "type"
+  }
+}

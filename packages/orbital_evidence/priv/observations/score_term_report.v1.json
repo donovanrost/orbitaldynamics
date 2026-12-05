@@ -1,0 +1,49 @@
+{
+  "contract": "score_term_report.v1",
+  "observations": {
+    "derived_row_count": {
+      "length": ["$rows"]
+    },
+    "model": "model",
+    "model_limit_count": {
+      "count": ["$.","model_limits"]
+    },
+    "row_count": "row_count",
+    "row_derived_score_term_key_counts": {
+      "row_value_counts": ["$rows","term_key"]
+    },
+    "schema_contract": "schema_contract",
+    "score_term_key_count": {
+      "count": ["$.","score_term_keys"]
+    },
+    "score_term_key_counts": {
+      "list_value_counts": ["$.score_term_keys"]
+    },
+    "score_term_source": "assumptions.score_term_source",
+    "selected_row_count": {
+      "pred_count": [
+        "$rows",
+        {
+          "lit": {
+            "eq": ["selected",true]
+          }
+        }
+      ]
+    },
+    "source": "source",
+    "term_value_total": {
+      "sum_numeric": ["$rows","value"]
+    },
+    "timeline_score_total": {
+      "sum_numeric": ["$rows","timeline_score"]
+    }
+  },
+  "vars": [
+    {
+      "expr": {
+        "map_rows": ["$.","rows"]
+      },
+      "name": "rows"
+    }
+  ]
+}

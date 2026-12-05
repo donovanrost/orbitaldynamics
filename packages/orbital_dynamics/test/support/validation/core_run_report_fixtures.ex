@@ -1,9 +1,9 @@
 defmodule OrbitalDynamics.Validation.CoreRunReportFixtures do
-  alias OrbitalDynamics.Validation
+  alias Orbital.Evidence
 
   def validation_reference_report_fixture_observations do
     "validation_reference_report.v1"
-    |> Validation.artifact_observations(validation_reference_report_fixture())
+    |> Evidence.artifact_observations(validation_reference_report_fixture())
   end
 
   def validation_reference_report_fixture do
@@ -12,7 +12,7 @@ defmodule OrbitalDynamics.Validation.CoreRunReportFixtures do
 
   def candidate_diff_report_fixture_observations do
     "candidate_diff_report.v1"
-    |> Validation.artifact_observations(candidate_diff_report_fixture())
+    |> Evidence.artifact_observations(candidate_diff_report_fixture())
   end
 
   def candidate_diff_report_fixture do
@@ -21,7 +21,7 @@ defmodule OrbitalDynamics.Validation.CoreRunReportFixtures do
 
   def refresh_budget_report_fixture_observations do
     "refresh_budget_report.v1"
-    |> Validation.artifact_observations(refresh_budget_report_fixture())
+    |> Evidence.artifact_observations(refresh_budget_report_fixture())
   end
 
   def refresh_budget_report_fixture do
@@ -30,7 +30,7 @@ defmodule OrbitalDynamics.Validation.CoreRunReportFixtures do
 
   def execution_report_fixture_observations do
     "execution_report.v1"
-    |> Validation.artifact_observations(execution_report_fixture())
+    |> Evidence.artifact_observations(execution_report_fixture())
   end
 
   def execution_report_fixture do
@@ -39,7 +39,7 @@ defmodule OrbitalDynamics.Validation.CoreRunReportFixtures do
 
   def freshness_report_fixture_observations do
     "freshness_report.v1"
-    |> Validation.artifact_observations(freshness_report_fixture())
+    |> Evidence.artifact_observations(freshness_report_fixture())
   end
 
   def freshness_report_fixture do

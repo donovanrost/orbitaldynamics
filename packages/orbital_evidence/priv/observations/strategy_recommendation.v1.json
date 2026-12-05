@@ -1,0 +1,89 @@
+{
+  "contract": "strategy_recommendation.v1",
+  "observations": {
+    "approval_requirement_count": {
+      "count": ["$.","requires_approval"]
+    },
+    "approval_status": "approval_status",
+    "branch_event_summary_count": {
+      "length": ["$branch_summary_rows"]
+    },
+    "branch_event_type_counts": {
+      "list_value_counts": [
+        {
+          "flat_list_values": ["$branch_summary_rows","branch_event_types"]
+        }
+      ]
+    },
+    "branch_requires_operator_review": {
+      "get": [
+        {
+          "first": [
+            "$branch_summary_rows",
+            {
+              "lit": {}
+            }
+          ]
+        },
+        "branch_requires_operator_review"
+      ]
+    },
+    "explanation_count": {
+      "length": ["$explanation_rows"]
+    },
+    "ranked_branch_count": {
+      "count": ["$.","ranked_branch_ids"]
+    },
+    "ranked_branch_id_order": {
+      "join": [
+        {
+          "list_values": ["$.","ranked_branch_ids"]
+        },
+        "|"
+      ]
+    },
+    "reason": "reason",
+    "recommended_branch_id": "recommended_branch_id",
+    "requires_operator_review_count": {
+      "pred_count": [
+        {
+          "map_rows": ["$.","requires_approval"]
+        },
+        {
+          "lit": {
+            "eq": ["policy_classification","operator_review_required"]
+          }
+        }
+      ]
+    },
+    "risk_count": {
+      "count": ["$.","risks_remaining"]
+    },
+    "schema_contract": "schema_contract",
+    "status": "status",
+    "tradeoff_count": {
+      "count": ["$.","tradeoffs"]
+    }
+  },
+  "vars": [
+    {
+      "expr": {
+        "map_rows": ["$.","explanation"]
+      },
+      "name": "explanation_rows"
+    },
+    {
+      "expr": {
+        "pred_filter": [
+          "$explanation_rows",
+          {
+            "lit": {
+              "eq": ["type","branch_event_summary"]
+            }
+          }
+        ]
+      },
+      "name": "branch_summary_rows"
+    }
+  ]
+}

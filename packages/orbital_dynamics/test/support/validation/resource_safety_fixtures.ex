@@ -1,11 +1,13 @@
 defmodule OrbitalDynamics.Validation.ResourceSafetyFixtures do
   @moduledoc false
 
-  alias OrbitalDynamics.{ResourceFilter, ResourceProjection, Validation}
+  alias Orbital.Evidence
+
+  alias OrbitalDynamics.{ResourceFilter, ResourceProjection}
 
   def resource_projection_battery_handoff_fixture_observations do
     "resource_projection_report.v1"
-    |> Validation.artifact_observations(resource_projection_battery_handoff_fixture())
+    |> Evidence.artifact_observations(resource_projection_battery_handoff_fixture())
   end
 
   def resource_projection_battery_handoff_fixture do
@@ -15,7 +17,7 @@ defmodule OrbitalDynamics.Validation.ResourceSafetyFixtures do
   def operator_review_resource_projection_battery_handoff_fixture_observations do
     "study_results/operator_review_resource_projection_battery_handoff_v1.json"
     |> read_json!()
-    |> then(&Validation.artifact_observations("operator_review_package.v1", &1))
+    |> then(&Evidence.artifact_observations("operator_review_package.v1", &1))
   end
 
   def operator_review_resource_projection_battery_handoff_fixture do
@@ -24,7 +26,7 @@ defmodule OrbitalDynamics.Validation.ResourceSafetyFixtures do
 
   def cadence_import_resource_projection_battery_handoff_fixture_observations do
     "cadence_import_manifest.v1"
-    |> Validation.artifact_observations(
+    |> Evidence.artifact_observations(
       cadence_import_resource_projection_battery_handoff_fixture()
     )
   end
@@ -35,7 +37,7 @@ defmodule OrbitalDynamics.Validation.ResourceSafetyFixtures do
 
   def resource_projection_stale_margin_fixture_observations do
     "resource_projection_report.v1"
-    |> Validation.artifact_observations(resource_projection_stale_margin_fixture())
+    |> Evidence.artifact_observations(resource_projection_stale_margin_fixture())
   end
 
   def resource_projection_stale_margin_fixture do
@@ -78,7 +80,7 @@ defmodule OrbitalDynamics.Validation.ResourceSafetyFixtures do
 
   def resource_filter_stale_margin_fixture_observations do
     "resource_filter_report.v1"
-    |> Validation.artifact_observations(resource_filter_stale_margin_fixture())
+    |> Evidence.artifact_observations(resource_filter_stale_margin_fixture())
   end
 
   def resource_filter_stale_margin_fixture do

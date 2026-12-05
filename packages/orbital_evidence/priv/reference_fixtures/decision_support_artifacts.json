@@ -1,0 +1,168 @@
+{
+  "fixture.artifact.maneuver_review_report.v1": {
+    "evidence": [
+      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
+      "schema-linted by mix orbital_dynamics.schema.lint"
+    ],
+    "expected": {
+      "approval_status_counts": {
+        "operator_review_required": 1
+      },
+      "execution_boundary": "recommendation_only_no_command_execution",
+      "execution_uncertainty_declared_count": 0,
+      "execution_uncertainty_missing_count": 1,
+      "execution_uncertainty_status_counts": {
+        "missing": 1
+      },
+      "invalid_maneuver_recommendation_count": 0,
+      "invalid_maneuver_recommendation_id_count": 0,
+      "maneuver_count": 1,
+      "maneuver_review_ids_by_required_operator_action": {
+        "review_maneuver_recommendation": ["maneuver_review:ops_checkout:trim_burn"]
+      },
+      "model": "artifact_only_maneuver_review_report",
+      "model_limit_count": 5,
+      "required_operator_action_counts": {
+        "review_maneuver_recommendation": 1
+      },
+      "review_boundary": "review_only_no_command_execution",
+      "review_required_count": 1,
+      "row_count": 1,
+      "schema_contract": "maneuver_review_report.v1",
+      "source": "study_results/mission_plan_checkout.json.maneuver_recommendations",
+      "source_artifact_id": "mission_plan_checkout",
+      "total_delta_v_km_s": 0.01
+    },
+    "fixture_type": "curated_internal_artifact_regression",
+    "id": "fixture.artifact.maneuver_review_report.v1",
+    "inputs": {
+      "artifact_path": "study_results/maneuver_review_report_v1.json",
+      "contract": "maneuver_review_report.v1"
+    },
+    "known_limits": [
+      "internal checked-in artifact regression, not maneuver execution validation",
+      "checks maneuver review counts, operator-action routing, and no-command boundary only"
+    ],
+    "model_id": "artifact.maneuver_review_report.v1",
+    "reference_case": "checked-in maneuver review artifact",
+    "tolerances": {
+      "execution_uncertainty_declared_count": 0,
+      "execution_uncertainty_missing_count": 0,
+      "invalid_maneuver_recommendation_count": 0,
+      "invalid_maneuver_recommendation_id_count": 0,
+      "maneuver_count": 0,
+      "model_limit_count": 0,
+      "review_required_count": 0,
+      "row_count": 0,
+      "total_delta_v_km_s": 0.0
+    },
+    "validation_level": "artifact_contract"
+  },
+  "fixture.artifact.monte_carlo_reproducibility_report.v1": {
+    "evidence": [
+      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
+      "schema-linted by mix orbital_dynamics.schema.lint"
+    ],
+    "expected": {
+      "covariance_model": "none",
+      "deterministic_seed": true,
+      "distribution": "independent normal per Cartesian component",
+      "first_generated_scenario_id": "dispersion_1",
+      "generated_scenario_count": 20,
+      "generated_scenario_id_count": 20,
+      "generator": "state_vector_dispersion",
+      "id_prefix": "dispersion",
+      "known_limit_count": 4,
+      "last_generated_scenario_id": "dispersion_20",
+      "model": "seeded_independent_normal_cartesian_dispersion",
+      "model_limit_count": 4,
+      "position_sigma_km": [0.1,0.1,0.05],
+      "requested_count": 20,
+      "rng": "rand_exsss",
+      "sampling_method": "box_muller_transform",
+      "schema_contract": "monte_carlo_reproducibility_report.v1",
+      "seed": 12345,
+      "source": "study_metadata.monte_carlo",
+      "velocity_sigma_km_s": [0.0001,0.0001,5.0e-5]
+    },
+    "fixture_type": "curated_internal_artifact_regression",
+    "id": "fixture.artifact.monte_carlo_reproducibility_report.v1",
+    "inputs": {
+      "artifact_path": "study_results/monte_carlo_reproducibility_report_v1.json",
+      "contract": "monte_carlo_reproducibility_report.v1"
+    },
+    "known_limits": [
+      "internal checked-in artifact regression, not statistical validation",
+      "checks seeded reproducibility counts, RNG metadata, dispersion sigmas, and model-limit boundary only"
+    ],
+    "model_id": "artifact.monte_carlo_reproducibility_report.v1",
+    "reference_case": "checked-in Monte Carlo reproducibility artifact",
+    "tolerances": {
+      "generated_scenario_count": 0,
+      "generated_scenario_id_count": 0,
+      "known_limit_count": 0,
+      "model_limit_count": 0,
+      "position_sigma_km": 0.0,
+      "requested_count": 0,
+      "seed": 0,
+      "velocity_sigma_km_s": 0.0
+    },
+    "validation_level": "artifact_contract"
+  },
+  "fixture.artifact.pareto_frontier_report.v1": {
+    "evidence": [
+      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
+      "schema-linted by mix orbital_dynamics.schema.lint"
+    ],
+    "expected": {
+      "alternative_count": 4,
+      "alternative_ids_by_frontier_status": {
+        "false": ["dominated"],
+        "true": ["balanced","coverage_leader","ignored_no_numeric"]
+      },
+      "dominated_count": 1,
+      "frontier_count": 3,
+      "frontier_status_counts": {
+        "false": 1,
+        "true": 3
+      },
+      "missing_objective_policy": "alternative_with_missing_objective_cannot_dominate",
+      "model": "objective_vector_pareto_frontier",
+      "model_limit_count": 4,
+      "objective_count": 2,
+      "objective_directions": {
+        "coverage": "maximize",
+        "risk": "minimize"
+      },
+      "objective_key_count_counts": {
+        "0": 1,
+        "2": 3
+      },
+      "row_count": 4,
+      "schema_contract": "pareto_frontier_report.v1",
+      "search_performed": false,
+      "source": "strategy.branch_objectives"
+    },
+    "fixture_type": "curated_internal_artifact_regression",
+    "id": "fixture.artifact.pareto_frontier_report.v1",
+    "inputs": {
+      "artifact_path": "study_results/pareto_frontier_report_v1.json",
+      "contract": "pareto_frontier_report.v1"
+    },
+    "known_limits": [
+      "internal checked-in artifact regression, not external optimizer validation",
+      "checks deterministic frontier counts, dominance routing, and no-solver boundary only"
+    ],
+    "model_id": "artifact.pareto_frontier_report.v1",
+    "reference_case": "checked-in Pareto frontier artifact",
+    "tolerances": {
+      "alternative_count": 0,
+      "dominated_count": 0,
+      "frontier_count": 0,
+      "model_limit_count": 0,
+      "objective_count": 0,
+      "row_count": 0
+    },
+    "validation_level": "artifact_contract"
+  }
+}

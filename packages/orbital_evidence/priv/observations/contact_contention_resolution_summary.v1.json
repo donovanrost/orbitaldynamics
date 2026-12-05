@@ -1,0 +1,190 @@
+{
+  "contract": "contact_contention_resolution_summary.v1",
+  "observations": {
+    "action_counts": {
+      "or": [
+        "$.action_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "ambiguous_duplicate_contact_ids": {
+      "join": [
+        {
+          "list_values": ["$.","ambiguous_duplicate_contact_ids"]
+        },
+        "|"
+      ]
+    },
+    "ambiguous_duplicate_contact_ids_by_group_id": {
+      "or": [
+        "$.ambiguous_duplicate_contact_ids_by_group_id",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "ambiguous_group_ids": {
+      "join": [
+        {
+          "list_values": ["$.","ambiguous_group_ids"]
+        },
+        "|"
+      ]
+    },
+    "assumption_source": "assumptions.source",
+    "candidate_mutation": "assumptions.candidate_mutation",
+    "conflict_group_count": "conflict_group_count",
+    "deferred_contact_ids": {
+      "join": [
+        {
+          "list_values": ["$.","deferred_contact_ids"]
+        },
+        "|"
+      ]
+    },
+    "deferred_contact_ids_by_group_id": {
+      "or": [
+        "$.deferred_contact_ids_by_group_id",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "deferred_contact_ids_by_resource_scope": {
+      "or": [
+        "$.deferred_contact_ids_by_resource_scope",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "execution_boundary": "assumptions.execution_boundary",
+    "model": "model",
+    "model_limit_count": {
+      "length": ["$model_limits"]
+    },
+    "no_candidate_suppression": {
+      "member": ["no_candidate_suppression","$model_limits"]
+    },
+    "no_link_budget_model": {
+      "member": ["no_link_budget_model","$model_limits"]
+    },
+    "no_provider_reservation": {
+      "member": ["no_provider_reservation","$model_limits"]
+    },
+    "no_schedule_mutation": {
+      "member": ["no_schedule_mutation","$model_limits"]
+    },
+    "operator_authority": "assumptions.operator_authority",
+    "recommendation_count": "recommendation_count",
+    "recommendation_group_ids": {
+      "join": [
+        {
+          "list_values": ["$.","recommendation_group_ids"]
+        },
+        "|"
+      ]
+    },
+    "resource_scope_counts": {
+      "or": [
+        "$.resource_scope_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "review_contact_ids": {
+      "join": [
+        {
+          "list_values": ["$.","review_contact_ids"]
+        },
+        "|"
+      ]
+    },
+    "review_contact_ids_by_action": {
+      "or": [
+        "$.review_contact_ids_by_action",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "review_contact_ids_by_group_id": {
+      "or": [
+        "$.review_contact_ids_by_group_id",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "review_contact_ids_by_resource_scope": {
+      "or": [
+        "$.review_contact_ids_by_resource_scope",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "review_group_ids": {
+      "join": [
+        {
+          "list_values": ["$.","review_group_ids"]
+        },
+        "|"
+      ]
+    },
+    "review_recommendation_count": "review_recommendation_count",
+    "schema_contract": "schema_contract",
+    "selected_contact_ids": {
+      "join": [
+        {
+          "list_values": ["$.","selected_contact_ids"]
+        },
+        "|"
+      ]
+    },
+    "selected_contact_ids_by_group_id": {
+      "or": [
+        "$.selected_contact_ids_by_group_id",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "selected_contact_ids_by_resource_scope": {
+      "or": [
+        "$.selected_contact_ids_by_resource_scope",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "selected_contact_ids_by_selection_reason": {
+      "or": [
+        "$.selected_contact_ids_by_selection_reason",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "selection_reason_counts": {
+      "or": [
+        "$.selection_reason_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_artifact_type": "source_artifact_type"
+  },
+  "vars": [
+    {
+      "expr": {
+        "list_values": ["$.","model_limits"]
+      },
+      "name": "model_limits"
+    }
+  ]
+}

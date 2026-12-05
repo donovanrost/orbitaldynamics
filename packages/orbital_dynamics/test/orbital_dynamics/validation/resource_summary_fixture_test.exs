@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.Validation.ResourceSummaryFixtureTest do
   use ExUnit.Case, async: true
 
+  alias Orbital.Evidence
+
   import OrbitalDynamics.Validation.ResourceSummaryFixtures,
     only: [
       resource_summary_fixture_observations: 0,
@@ -11,12 +13,12 @@ defmodule OrbitalDynamics.Validation.ResourceSummaryFixtureTest do
       resource_filter_summary_fixture: 0
     ]
 
-  alias OrbitalDynamics.{Schema, Validation}
+  alias OrbitalDynamics.Schema
 
   test "verifies curated resource summary reference fixtures" do
     fixture_id = "fixture.artifact.resource_summary.v1"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.resource_summary.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -24,7 +26,7 @@ defmodule OrbitalDynamics.Validation.ResourceSummaryFixtureTest do
     report = resource_summary_fixture()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                resource_summary_fixture_observations()
              )
@@ -37,7 +39,7 @@ defmodule OrbitalDynamics.Validation.ResourceSummaryFixtureTest do
       |> Map.put("spacecraft_available", true)
 
     assert {:ok, stale_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_observations)
 
     assert stale_verification["status"] == "fail"
 
@@ -45,9 +47,6 @@ defmodule OrbitalDynamics.Validation.ResourceSummaryFixtureTest do
              stale_verification["checks"],
              &(&1["field"] == "spacecraft_available" and &1["status"] == "fail")
            )
-
-    assert OrbitalDynamics.validation_artifact_observations("resource_summary.v1", report) ==
-             Validation.artifact_observations("resource_summary.v1", report)
 
     assert {:ok, _validated_report} =
              Schema.validate_artifact(report, schema_contract: "resource_summary.v1")
@@ -68,7 +67,7 @@ defmodule OrbitalDynamics.Validation.ResourceSummaryFixtureTest do
   test "verifies curated resource filter report reference fixtures" do
     fixture_id = "fixture.artifact.resource_filter_report.v1"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.resource_filter_report.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -76,7 +75,7 @@ defmodule OrbitalDynamics.Validation.ResourceSummaryFixtureTest do
     report = resource_filter_report_fixture()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                resource_filter_report_fixture_observations()
              )
@@ -89,7 +88,7 @@ defmodule OrbitalDynamics.Validation.ResourceSummaryFixtureTest do
       |> Map.put("suppressed_candidate_count", 1)
 
     assert {:ok, stale_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_observations)
 
     assert stale_verification["status"] == "fail"
 
@@ -137,17 +136,12 @@ defmodule OrbitalDynamics.Validation.ResourceSummaryFixtureTest do
              stale_suppressed_trust_counts_report["errors"],
              &(&1["path"] == "$.suppressed_resource_trust_boundary_status_counts")
            )
-
-    assert OrbitalDynamics.validation_artifact_observations(
-             "resource_filter_report.v1",
-             report
-           ) == Validation.artifact_observations("resource_filter_report.v1", report)
   end
 
   test "verifies curated resource filter summary reference fixtures" do
     fixture_id = "fixture.artifact.resource_filter_summary.v1"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.resource_filter_summary.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -156,7 +150,7 @@ defmodule OrbitalDynamics.Validation.ResourceSummaryFixtureTest do
     observations = resource_filter_summary_fixture_observations()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(fixture_id, observations)
+             Evidence.verify_reference_fixture(fixture_id, observations)
 
     assert verification["status"] == "pass"
     assert Enum.all?(verification["checks"], &(&1["status"] == "pass"))
@@ -186,15 +180,10 @@ defmodule OrbitalDynamics.Validation.ResourceSummaryFixtureTest do
              "no_subsystem_simulation" => true
            } = observations
 
-    assert OrbitalDynamics.validation_artifact_observations(
-             "resource_filter_summary.v1",
-             report
-           ) == Validation.artifact_observations("resource_filter_summary.v1", report)
-
     stale_count_observations = Map.put(observations, "suppressed_candidate_count", 1)
 
     assert {:ok, stale_count_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_count_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_count_observations)
 
     assert stale_count_verification["status"] == "fail"
 
@@ -211,7 +200,7 @@ defmodule OrbitalDynamics.Validation.ResourceSummaryFixtureTest do
       )
 
     assert {:ok, stale_routing_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_routing_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_routing_observations)
 
     assert stale_routing_verification["status"] == "fail"
 
@@ -225,7 +214,7 @@ defmodule OrbitalDynamics.Validation.ResourceSummaryFixtureTest do
       Map.put(observations, "execution_boundary", "resource_state_propagated")
 
     assert {:ok, stale_boundary_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_boundary_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_boundary_observations)
 
     assert stale_boundary_verification["status"] == "fail"
 

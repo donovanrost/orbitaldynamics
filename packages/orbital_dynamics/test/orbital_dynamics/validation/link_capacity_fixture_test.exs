@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.Validation.LinkCapacityFixtureTest do
   use ExUnit.Case, async: true
 
+  alias Orbital.Evidence
+
   import OrbitalDynamics.Validation.LinkCapacityFixtures,
     only: [
       link_capacity_report_fixture_observations: 0,
@@ -11,12 +13,12 @@ defmodule OrbitalDynamics.Validation.LinkCapacityFixtureTest do
       relay_data_path_summary_fixture: 0
     ]
 
-  alias OrbitalDynamics.{Schema, Validation}
+  alias OrbitalDynamics.Schema
 
   test "verifies curated link capacity report reference fixtures" do
     fixture_id = "fixture.artifact.link_capacity_report.v1"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.link_capacity_report.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -24,7 +26,7 @@ defmodule OrbitalDynamics.Validation.LinkCapacityFixtureTest do
     report = link_capacity_report_fixture()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                link_capacity_report_fixture_observations()
              )
@@ -37,7 +39,7 @@ defmodule OrbitalDynamics.Validation.LinkCapacityFixtureTest do
       |> Map.put("selected_contact_count", 1)
 
     assert {:ok, stale_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_observations)
 
     assert stale_verification["status"] == "fail"
 
@@ -51,7 +53,7 @@ defmodule OrbitalDynamics.Validation.LinkCapacityFixtureTest do
       |> Map.put("row_derived_contact_count", 2)
 
     assert {:ok, stale_row_derived_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_row_derived_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_row_derived_observations)
 
     assert stale_row_derived_verification["status"] == "fail"
 
@@ -59,11 +61,6 @@ defmodule OrbitalDynamics.Validation.LinkCapacityFixtureTest do
              stale_row_derived_verification["checks"],
              &(&1["field"] == "row_derived_contact_count" and &1["status"] == "fail")
            )
-
-    assert OrbitalDynamics.validation_artifact_observations(
-             "link_capacity_report.v1",
-             report
-           ) == Validation.artifact_observations("link_capacity_report.v1", report)
 
     assert {:ok, %{"schema_contract" => "link_capacity_report.v1"}} =
              Schema.validate_artifact(report,
@@ -122,7 +119,7 @@ defmodule OrbitalDynamics.Validation.LinkCapacityFixtureTest do
   test "verifies curated link capacity summary reference fixtures" do
     fixture_id = "fixture.artifact.link_capacity_summary.v1"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.link_capacity_summary.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -131,7 +128,7 @@ defmodule OrbitalDynamics.Validation.LinkCapacityFixtureTest do
     observations = link_capacity_summary_fixture_observations()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(fixture_id, observations)
+             Evidence.verify_reference_fixture(fixture_id, observations)
 
     assert verification["status"] == "pass"
     assert Enum.all?(verification["checks"], &(&1["status"] == "pass"))
@@ -163,15 +160,10 @@ defmodule OrbitalDynamics.Validation.LinkCapacityFixtureTest do
              "no_link_budget_model" => true
            } = observations
 
-    assert OrbitalDynamics.validation_artifact_observations(
-             "link_capacity_summary.v1",
-             report
-           ) == Validation.artifact_observations("link_capacity_summary.v1", report)
-
     stale_count_observations = Map.put(observations, "actual_throughput_contact_count", 0)
 
     assert {:ok, stale_count_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_count_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_count_observations)
 
     assert stale_count_verification["status"] == "fail"
 
@@ -184,7 +176,7 @@ defmodule OrbitalDynamics.Validation.LinkCapacityFixtureTest do
       put_in(observations, ["selected_contact_ids_by_ground_station_id", "equator_prime"], [])
 
     assert {:ok, stale_routing_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_routing_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_routing_observations)
 
     assert stale_routing_verification["status"] == "fail"
 
@@ -198,7 +190,7 @@ defmodule OrbitalDynamics.Validation.LinkCapacityFixtureTest do
       Map.put(observations, "execution_boundary", "provider_reservation_ready")
 
     assert {:ok, stale_boundary_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_boundary_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_boundary_observations)
 
     assert stale_boundary_verification["status"] == "fail"
 
@@ -214,7 +206,7 @@ defmodule OrbitalDynamics.Validation.LinkCapacityFixtureTest do
   test "verifies curated relay data-path summary reference fixtures" do
     fixture_id = "fixture.artifact.relay_data_path_summary.v1"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.relay_data_path_summary.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -222,7 +214,7 @@ defmodule OrbitalDynamics.Validation.LinkCapacityFixtureTest do
     report = relay_data_path_summary_fixture()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                relay_data_path_summary_fixture_observations()
              )
@@ -235,7 +227,7 @@ defmodule OrbitalDynamics.Validation.LinkCapacityFixtureTest do
       |> Map.put("relay_route_count", 2)
 
     assert {:ok, stale_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_observations)
 
     assert stale_verification["status"] == "fail"
 
@@ -249,7 +241,7 @@ defmodule OrbitalDynamics.Validation.LinkCapacityFixtureTest do
       |> put_in(["row_derived_route_ids_by_latency_status", "within_limit"], ["route_direct"])
 
     assert {:ok, stale_row_derived_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_row_derived_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_row_derived_observations)
 
     assert stale_row_derived_verification["status"] == "fail"
 
@@ -257,11 +249,6 @@ defmodule OrbitalDynamics.Validation.LinkCapacityFixtureTest do
              stale_row_derived_verification["checks"],
              &(&1["field"] == "row_derived_route_ids_by_latency_status" and &1["status"] == "fail")
            )
-
-    assert OrbitalDynamics.validation_artifact_observations(
-             "relay_data_path_summary.v1",
-             report
-           ) == Validation.artifact_observations("relay_data_path_summary.v1", report)
 
     assert {:ok, %{"schema_contract" => "relay_data_path_summary.v1"}} =
              Schema.validate_artifact(report,

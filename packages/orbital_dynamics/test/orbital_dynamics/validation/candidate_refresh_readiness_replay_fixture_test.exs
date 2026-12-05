@@ -1,7 +1,9 @@
 defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtureTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{CadenceImport, OperatorReview, Schema, Validation}
+  alias Orbital.Evidence
+
+  alias OrbitalDynamics.{CadenceImport, OperatorReview, Schema}
 
   import OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtures,
     only: [
@@ -31,7 +33,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtureTest 
   test "verifies candidate refresh resource projection replay fixtures" do
     fixture_id = "fixture.artifact.candidate_refresh.resource_projection_replay"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.candidate_refresh.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -40,7 +42,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtureTest 
     observations = candidate_refresh_resource_projection_fixture_observations()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(fixture_id, observations)
+             Evidence.verify_reference_fixture(fixture_id, observations)
 
     assert verification["status"] == "pass"
     assert Enum.all?(verification["checks"], &(&1["status"] == "pass"))
@@ -89,7 +91,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtureTest 
       })
 
     assert {:ok, stale_status_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_status_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_status_observations)
 
     assert stale_status_verification["status"] == "fail"
 
@@ -106,7 +108,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtureTest 
   test "verifies candidate refresh quality gate replay fixtures" do
     fixture_id = "fixture.artifact.candidate_refresh.quality_gate_replay"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.candidate_refresh.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -115,7 +117,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtureTest 
     observations = candidate_refresh_quality_gate_fixture_observations()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(fixture_id, observations)
+             Evidence.verify_reference_fixture(fixture_id, observations)
 
     assert verification["status"] == "pass"
     assert Enum.all?(verification["checks"], &(&1["status"] == "pass"))
@@ -160,7 +162,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtureTest 
       |> Map.put("source_quality_gate_branch_local_resource_pressure", false)
 
     assert {:ok, stale_resource_pressure_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_resource_pressure_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_resource_pressure_observations)
 
     assert stale_resource_pressure_verification["status"] == "fail"
 
@@ -178,7 +180,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtureTest 
     fixture_id =
       "fixture.artifact.candidate_refresh.quality_gate_unavailable_resource_selection_challenge"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
     assert fixture["fixture_type"] == "curated_internal_artifact_challenge"
 
     artifact = candidate_refresh_quality_gate_unavailable_resource_selection_challenge_fixture()
@@ -187,7 +189,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtureTest 
       candidate_refresh_quality_gate_unavailable_resource_selection_challenge_fixture_observations()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(fixture_id, observations)
+             Evidence.verify_reference_fixture(fixture_id, observations)
 
     assert verification["status"] == "pass"
     assert Enum.all?(verification["checks"], &(&1["status"] == "pass"))
@@ -269,7 +271,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtureTest 
       )
 
     assert {:ok, stale_scope_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_scope_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_scope_observations)
 
     assert stale_scope_verification["status"] == "fail"
 
@@ -298,7 +300,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtureTest 
   test "verifies candidate refresh operational readiness replay fixtures" do
     fixture_id = "fixture.artifact.candidate_refresh.operational_readiness_replay"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.candidate_refresh.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -307,7 +309,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtureTest 
     observations = candidate_refresh_operational_readiness_fixture_observations()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(fixture_id, observations)
+             Evidence.verify_reference_fixture(fixture_id, observations)
 
     assert verification["status"] == "pass"
     assert Enum.all?(verification["checks"], &(&1["status"] == "pass"))
@@ -347,7 +349,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtureTest 
       |> Map.put("source_operational_readiness_status_counts", %{"stale_status" => 1})
 
     assert {:ok, stale_status_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_status_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_status_observations)
 
     assert stale_status_verification["status"] == "fail"
 
@@ -362,7 +364,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtureTest 
       |> Map.put("source_operational_readiness_branch_local_resource_pressure", false)
 
     assert {:ok, stale_resource_pressure_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_resource_pressure_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_resource_pressure_observations)
 
     assert stale_resource_pressure_verification["status"] == "fail"
 
@@ -380,7 +382,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtureTest 
     fixture_id =
       "fixture.artifact.candidate_refresh.operational_readiness_selection_challenge"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
     assert fixture["fixture_type"] == "curated_internal_artifact_challenge"
 
     artifact = candidate_refresh_operational_readiness_selection_challenge_fixture()
@@ -389,7 +391,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtureTest 
       candidate_refresh_operational_readiness_selection_challenge_fixture_observations()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(fixture_id, observations)
+             Evidence.verify_reference_fixture(fixture_id, observations)
 
     assert verification["status"] == "pass"
     assert Enum.all?(verification["checks"], &(&1["status"] == "pass"))
@@ -443,7 +445,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtureTest 
       )
 
     assert {:ok, stale_scope_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_scope_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_scope_observations)
 
     assert stale_scope_verification["status"] == "fail"
 
@@ -472,7 +474,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtureTest 
     fixture_id =
       "fixture.artifact.candidate_refresh.candidate_scoped_operational_readiness_selection_challenge"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
     assert fixture["fixture_type"] == "curated_internal_artifact_challenge"
 
     artifact = candidate_refresh_candidate_scoped_readiness_selection_challenge_fixture()
@@ -481,7 +483,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtureTest 
       candidate_refresh_candidate_scoped_readiness_selection_challenge_fixture_observations()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(fixture_id, observations)
+             Evidence.verify_reference_fixture(fixture_id, observations)
 
     assert verification["status"] == "pass"
     assert Enum.all?(verification["checks"], &(&1["status"] == "pass"))
@@ -550,7 +552,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtureTest 
       )
 
     assert {:ok, %{"status" => "fail", "checks" => stale_identity_checks}} =
-             Validation.verify_reference_fixture(fixture_id, stale_identity_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_identity_observations)
 
     assert Enum.any?(
              stale_identity_checks,
@@ -566,7 +568,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtureTest 
       )
 
     assert {:ok, %{"status" => "fail", "checks" => stale_reason_checks}} =
-             Validation.verify_reference_fixture(fixture_id, stale_reason_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_reason_observations)
 
     assert Enum.any?(
              stale_reason_checks,
@@ -596,7 +598,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtureTest 
       "fixture.artifact.candidate_refresh.candidate_scoped_quality_gate_selection_challenge"
 
     assert {:ok, %{"fixture_type" => "curated_internal_artifact_challenge"}} =
-             Validation.reference_fixture(fixture_id)
+             Evidence.reference_fixture(fixture_id)
 
     artifact = candidate_refresh_candidate_scoped_quality_gate_selection_challenge_fixture()
 
@@ -604,7 +606,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtureTest 
       candidate_refresh_candidate_scoped_quality_gate_selection_challenge_fixture_observations()
 
     assert {:ok, %{"status" => "pass", "checks" => checks}} =
-             Validation.verify_reference_fixture(fixture_id, observations)
+             Evidence.verify_reference_fixture(fixture_id, observations)
 
     assert Enum.all?(checks, &(&1["status"] == "pass"))
 
@@ -669,7 +671,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtureTest 
       )
 
     assert {:ok, %{"status" => "fail", "checks" => stale_identity_checks}} =
-             Validation.verify_reference_fixture(fixture_id, stale_identity_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_identity_observations)
 
     assert Enum.any?(
              stale_identity_checks,
@@ -686,7 +688,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtureTest 
       )
 
     assert {:ok, %{"status" => "fail", "checks" => stale_reason_checks}} =
-             Validation.verify_reference_fixture(fixture_id, stale_reason_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_reason_observations)
 
     assert Enum.any?(
              stale_reason_checks,

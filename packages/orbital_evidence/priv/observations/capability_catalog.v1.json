@@ -1,0 +1,108 @@
+{
+  "contract": "capability_catalog.v1",
+  "observations": {
+    "artifact_contract_count": "validation.schema.artifact_contract_count",
+    "artifact_contract_list_count": {
+      "count": [
+        {
+          "or": [
+            "$.validation.schema",
+            {
+              "lit": {}
+            }
+          ]
+        },
+        "artifact_contracts"
+      ]
+    },
+    "cadence_import_contract": "operations.cadence_import.artifact_contract",
+    "candidate_refresh_input_count": {
+      "count": ["$candidate_refresh","inputs"]
+    },
+    "candidate_refresh_source_report_helper_count": {
+      "count": ["$candidate_refresh","source_report_helpers"]
+    },
+    "candidate_refresh_source_report_input_count": {
+      "length": ["$candidate_refresh_source_report_inputs"]
+    },
+    "candidate_refresh_source_report_input_order": {
+      "join": ["$candidate_refresh_source_report_inputs","|"]
+    },
+    "compatibility_policy_version": "validation.schema.compatibility_policy_version",
+    "identity_policy_version": "validation.schema.identity_policy_version",
+    "local_search_optimization_certificate_contract": "planning.optimizer.local_search_optimization_certificate.artifact_contract",
+    "local_search_optimization_certificate_global_optimality_claimed": "planning.optimizer.local_search_optimization_certificate.global_optimality_claimed",
+    "model": "model",
+    "operational_readiness_contract": "operations.operational_readiness.artifact_contract",
+    "operations_capability_count": {
+      "count_collection": ["$.","operations"]
+    },
+    "optimizer_contract": "planning.optimizer.artifact_contract",
+    "optimizer_model": {
+      "first": [
+        {
+          "wrap": ["$.planning.optimizer.models"]
+        }
+      ]
+    },
+    "optimizer_public_facades": {
+      "join": [
+        {
+          "wrap": ["$.planning.optimizer.public_facades"]
+        },
+        "|"
+      ]
+    },
+    "planning_capability_count": {
+      "count_collection": ["$.","planning"]
+    },
+    "public_validation_facade_count": {
+      "count": [
+        {
+          "or": [
+            "$.validation.models",
+            {
+              "lit": {}
+            }
+          ]
+        },
+        "public_facades"
+      ]
+    },
+    "schema_contract": "schema_contract",
+    "schema_version": "schema_version",
+    "station_calendar_reservation_contract": "operations.station_calendar.reservation_artifact_contract",
+    "top_level_family_count": {
+      "map_size": [
+        {
+          "drop": [
+            "$.",
+            ["schema_contract","schema_version","model"]
+          ]
+        }
+      ]
+    },
+    "validation_family_count": {
+      "count_collection": ["$.","validation"]
+    }
+  },
+  "vars": [
+    {
+      "expr": {
+        "or": [
+          "$.planning.candidate_refresh",
+          {
+            "lit": {}
+          }
+        ]
+      },
+      "name": "candidate_refresh"
+    },
+    {
+      "expr": {
+        "candidate_refresh_source_report_inputs": ["$."]
+      },
+      "name": "candidate_refresh_source_report_inputs"
+    }
+  ]
+}

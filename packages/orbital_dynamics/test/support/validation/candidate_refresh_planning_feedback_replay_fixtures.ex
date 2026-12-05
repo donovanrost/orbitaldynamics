@@ -1,12 +1,13 @@
 defmodule OrbitalDynamics.Validation.CandidateRefreshPlanningFeedbackReplayFixtures do
-  alias OrbitalDynamics.{CandidateRefresh, Validation}
+  alias Orbital.Evidence
+  alias OrbitalDynamics.CandidateRefresh
 
   import OrbitalDynamics.Validation.CandidateRefreshContactReplayFixtures,
     only: [result_set: 1]
 
   def candidate_refresh_objective_gap_fixture_observations do
     "candidate_refresh.v1"
-    |> Validation.artifact_observations(candidate_refresh_objective_gap_fixture())
+    |> Evidence.artifact_observations(candidate_refresh_objective_gap_fixture())
   end
 
   def candidate_refresh_objective_gap_fixture do
@@ -132,7 +133,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshPlanningFeedbackReplayFixtu
 
   def candidate_refresh_constraint_fixture_observations do
     "candidate_refresh.v1"
-    |> Validation.artifact_observations(candidate_refresh_constraint_fixture())
+    |> Evidence.artifact_observations(candidate_refresh_constraint_fixture())
   end
 
   def candidate_refresh_constraint_fixture do

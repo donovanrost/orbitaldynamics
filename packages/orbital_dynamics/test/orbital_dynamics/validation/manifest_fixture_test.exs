@@ -1,7 +1,9 @@
 defmodule OrbitalDynamics.Validation.ManifestFixtureTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{Schema, Validation}
+  alias Orbital.Evidence
+
+  alias OrbitalDynamics.Schema
 
   import OrbitalDynamics.Validation.ManifestFixtures,
     only: [
@@ -14,7 +16,7 @@ defmodule OrbitalDynamics.Validation.ManifestFixtureTest do
   test "verifies curated manifest field reference fixtures" do
     fixture_id = "fixture.artifact.manifest_field_reference.v1"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.manifest_field_reference.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -22,7 +24,7 @@ defmodule OrbitalDynamics.Validation.ManifestFixtureTest do
     report = manifest_field_reference_fixture()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                manifest_field_reference_fixture_observations()
              )
@@ -35,7 +37,7 @@ defmodule OrbitalDynamics.Validation.ManifestFixtureTest do
       |> Map.put("field_row_count", 3719)
 
     assert {:ok, stale_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_observations)
 
     assert stale_verification["status"] == "fail"
 
@@ -43,11 +45,6 @@ defmodule OrbitalDynamics.Validation.ManifestFixtureTest do
              stale_verification["checks"],
              &(&1["field"] == "field_row_count" and &1["status"] == "fail")
            )
-
-    assert OrbitalDynamics.validation_artifact_observations(
-             "manifest_field_reference.v1",
-             report
-           ) == Validation.artifact_observations("manifest_field_reference.v1", report)
 
     assert {:ok, %{"schema_contract" => "manifest_field_reference.v1"}} =
              Schema.validate_artifact(report,
@@ -130,7 +127,7 @@ defmodule OrbitalDynamics.Validation.ManifestFixtureTest do
   test "verifies curated study manifest lint reference fixtures" do
     fixture_id = "fixture.artifact.study_manifest_lint.v1"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.study_manifest_lint.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -138,7 +135,7 @@ defmodule OrbitalDynamics.Validation.ManifestFixtureTest do
     report = study_manifest_lint_fixture()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                study_manifest_lint_fixture_observations()
              )
@@ -151,7 +148,7 @@ defmodule OrbitalDynamics.Validation.ManifestFixtureTest do
       |> Map.put("error_count", 1)
 
     assert {:ok, stale_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_observations)
 
     assert stale_verification["status"] == "fail"
 
@@ -159,11 +156,6 @@ defmodule OrbitalDynamics.Validation.ManifestFixtureTest do
              stale_verification["checks"],
              &(&1["field"] == "error_count" and &1["status"] == "fail")
            )
-
-    assert OrbitalDynamics.validation_artifact_observations(
-             "study_manifest_lint.v1",
-             report
-           ) == Validation.artifact_observations("study_manifest_lint.v1", report)
 
     assert {:ok, %{"schema_contract" => "study_manifest_lint.v1"}} =
              Schema.validate_artifact(report,

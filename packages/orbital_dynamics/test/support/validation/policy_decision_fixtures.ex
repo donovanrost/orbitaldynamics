@@ -1,9 +1,9 @@
 defmodule OrbitalDynamics.Validation.PolicyDecisionFixtures do
-  alias OrbitalDynamics.Validation
+  alias Orbital.Evidence
 
   def approval_requirement_fixture_observations do
     "approval_requirement.v1"
-    |> Validation.artifact_observations(approval_requirement_fixture())
+    |> Evidence.artifact_observations(approval_requirement_fixture())
   end
 
   def approval_requirement_fixture do
@@ -12,7 +12,7 @@ defmodule OrbitalDynamics.Validation.PolicyDecisionFixtures do
 
   def policy_decision_fixture_observations do
     "policy_decision.v1"
-    |> Validation.artifact_observations(policy_decision_fixture())
+    |> Evidence.artifact_observations(policy_decision_fixture())
   end
 
   def policy_decision_fixture do

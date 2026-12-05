@@ -1,0 +1,139 @@
+{
+  "contract": "link_capacity_summary.v1",
+  "observations": {
+    "actual_completion_contact_count": "actual_completion_contact_count",
+    "actual_completion_contact_ids": {
+      "join": [
+        {
+          "list_values": ["$.","actual_completion_contact_ids"]
+        },
+        "|"
+      ]
+    },
+    "actual_completion_contact_ids_by_ground_station_id": {
+      "or": [
+        "$.actual_completion_contact_ids_by_ground_station_id",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "actual_downlink_requirement_status": "actual_downlink_requirement_status",
+    "actual_downlink_shortfall_mb": "actual_downlink_shortfall_mb",
+    "actual_throughput_contact_count": "actual_throughput_contact_count",
+    "actual_throughput_contact_ids": {
+      "join": [
+        {
+          "list_values": ["$.","actual_throughput_contact_ids"]
+        },
+        "|"
+      ]
+    },
+    "actual_throughput_contact_ids_by_ground_station_id": {
+      "or": [
+        "$.actual_throughput_contact_ids_by_ground_station_id",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "assumption_source": "assumptions.source",
+    "capacity_adjusted_throughput_mb": "capacity_adjusted_throughput_mb",
+    "capacity_adjusted_throughput_mb_by_ground_station_id": {
+      "or": [
+        "$.capacity_adjusted_throughput_mb_by_ground_station_id",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "contact_count": "contact_count",
+    "contact_ids": {
+      "join": [
+        {
+          "list_values": ["$.","contact_ids"]
+        },
+        "|"
+      ]
+    },
+    "downlink_requirement_status": "downlink_requirement_status",
+    "effective_contact_count": "effective_contact_count",
+    "execution_boundary": "assumptions.execution_boundary",
+    "ground_station_ids": {
+      "join": [
+        {
+          "list_values": ["$.","ground_station_ids"]
+        },
+        "|"
+      ]
+    },
+    "ignored_contact_count": "ignored_contact_count",
+    "ignored_selected_contact_count": "ignored_selected_contact_count",
+    "invalid_contact_input_count": "invalid_contact_input_count",
+    "invalid_policy_required_downlink_station_count": "invalid_policy_required_downlink_station_count",
+    "invalid_selected_contact_input_count": "invalid_selected_contact_input_count",
+    "model": "model",
+    "model_limit_count": {
+      "length": ["$model_limits"]
+    },
+    "no_link_budget_model": {
+      "member": ["no_link_budget_model","$model_limits"]
+    },
+    "no_provider_reservation": {
+      "member": ["no_provider_reservation","$model_limits"]
+    },
+    "no_schedule_mutation": {
+      "member": ["no_schedule_mutation","$model_limits"]
+    },
+    "operator_authority": "assumptions.operator_authority",
+    "required_downlink_contact_count": "required_downlink_contact_count",
+    "schema_contract": "schema_contract",
+    "selected_capacity_adjusted_throughput_mb": "selected_capacity_adjusted_throughput_mb",
+    "selected_capacity_adjusted_throughput_mb_by_ground_station_id": {
+      "or": [
+        "$.selected_capacity_adjusted_throughput_mb_by_ground_station_id",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "selected_contact_count": "selected_contact_count",
+    "selected_contact_ids": {
+      "join": [
+        {
+          "list_values": ["$.","selected_contact_ids"]
+        },
+        "|"
+      ]
+    },
+    "selected_contact_ids_by_ground_station_id": {
+      "or": [
+        "$.selected_contact_ids_by_ground_station_id",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "selected_downlink_shortfall_mb": "selected_downlink_shortfall_mb",
+    "selection_utilization_status": "selection_utilization_status",
+    "source_artifact_type": "source_artifact_type",
+    "station_count": "station_count",
+    "unused_capacity_adjusted_throughput_mb": "unused_capacity_adjusted_throughput_mb",
+    "unused_capacity_adjusted_throughput_mb_by_ground_station_id": {
+      "or": [
+        "$.unused_capacity_adjusted_throughput_mb_by_ground_station_id",
+        {
+          "lit": {}
+        }
+      ]
+    }
+  },
+  "vars": [
+    {
+      "expr": {
+        "list_values": ["$.","model_limits"]
+      },
+      "name": "model_limits"
+    }
+  ]
+}

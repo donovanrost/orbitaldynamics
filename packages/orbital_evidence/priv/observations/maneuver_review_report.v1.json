@@ -1,0 +1,50 @@
+{
+  "contract": "maneuver_review_report.v1",
+  "observations": {
+    "approval_status_counts": {
+      "count_rows_by_value": ["$rows","approval_status"]
+    },
+    "execution_boundary": "assumptions.execution_boundary",
+    "execution_uncertainty_declared_count": "execution_uncertainty_declared_count",
+    "execution_uncertainty_missing_count": "execution_uncertainty_missing_count",
+    "execution_uncertainty_status_counts": {
+      "count_rows_by_value": ["$rows","execution_uncertainty_status"]
+    },
+    "invalid_maneuver_recommendation_count": "invalid_maneuver_recommendation_count",
+    "invalid_maneuver_recommendation_id_count": {
+      "count": ["$.","invalid_maneuver_recommendation_ids"]
+    },
+    "maneuver_count": "maneuver_count",
+    "maneuver_review_ids_by_required_operator_action": {
+      "sort_grouped_values": [
+        {
+          "group_row_ids_by_value": ["$rows","required_operator_action","id"]
+        }
+      ]
+    },
+    "model": "model",
+    "model_limit_count": {
+      "count": ["$.","model_limits"]
+    },
+    "required_operator_action_counts": {
+      "count_rows_by_value": ["$rows","required_operator_action"]
+    },
+    "review_boundary": "assumptions.boundary",
+    "review_required_count": "review_required_count",
+    "row_count": {
+      "length": ["$rows"]
+    },
+    "schema_contract": "schema_contract",
+    "source": "source",
+    "source_artifact_id": "source_artifact_id",
+    "total_delta_v_km_s": "total_delta_v_km_s"
+  },
+  "vars": [
+    {
+      "expr": {
+        "map_rows": ["$.","rows"]
+      },
+      "name": "rows"
+    }
+  ]
+}

@@ -55,11 +55,6 @@ defmodule OrbitalDynamics.Validation do
     })
   end
 
-  @doc """
-  Returns curated reference fixtures by stable ID.
-  """
-  def reference_fixtures, do: OrbitalDynamics.Validation.ReferenceFixtures.all()
-
   defp implementation_name(implementation) do
     case Orbital.Astro.Propagators.ImplementationKey.normalize(implementation) do
       {:ok, name} -> name
@@ -111,51 +106,10 @@ defmodule OrbitalDynamics.Validation do
   rewrite artifacts or grant backward-compatibility guarantees by itself.
   """
   def schema_migration_report(opts \\ []) do
-    OrbitalDynamics.Validation.SchemaMigrationReport.build(opts, %{
+    OrbitalDynamics.Schema.MigrationReport.build(opts, %{
       schema_contract: @vocabulary.schema_migration_schema_contract,
       contracts: &Orbital.Artifact.Catalog.contracts/0,
       compatibility_policy: &Orbital.Artifact.ExportPolicy.compatibility_policy/0
     })
-  end
-
-  @doc """
-  Fetches one curated reference fixture by stable ID.
-  """
-  def reference_fixture(id) when is_binary(id),
-    do: OrbitalDynamics.Validation.ReferenceFixtures.fetch(id)
-
-  @doc """
-  Verifies observed fixture values against a curated reference fixture.
-
-  Observations are simple maps keyed by the fixture's expected fields. Numeric
-  scalar and 3-vector values are compared with the fixture's declared tolerance.
-  """
-  def verify_reference_fixture(id, observations) when is_binary(id) and is_map(observations) do
-    OrbitalDynamics.Validation.ReferenceFixtureVerification.verify(
-      id,
-      observations,
-      reference_fixtures()
-    )
-  end
-
-  def verify_reference_fixture(_id, _observations),
-    do: {:error, {:invalid_field, "observations"}}
-
-  @doc """
-  Builds flat observations for product-level artifact contract fixtures.
-  """
-  def artifact_observations(contract, artifact) do
-    OrbitalDynamics.Validation.ArtifactObservations.build(contract, artifact)
-  end
-
-  @doc """
-  Builds a deterministic report for all curated reference fixtures.
-  """
-  def reference_fixture_report(observations_by_fixture) when is_map(observations_by_fixture) do
-    OrbitalDynamics.Validation.ReferenceFixtureReport.build(
-      observations_by_fixture,
-      reference_fixtures(),
-      &verify_reference_fixture/2
-    )
   end
 end

@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.Validation.CampaignArtifactFixtureTest do
   use ExUnit.Case, async: true
 
+  alias Orbital.Evidence
+
   import OrbitalDynamics.Validation.CampaignArtifactFixtures,
     only: [
       campaign_plan_fixture_observations: 0,
@@ -27,36 +29,33 @@ defmodule OrbitalDynamics.Validation.CampaignArtifactFixtureTest do
       read_json!: 1
     ]
 
-  alias OrbitalDynamics.{Schema, Validation}
+  alias OrbitalDynamics.Schema
 
   test "verifies curated campaign artifact reference fixtures" do
-    artifact =
+    _artifact =
       "study_results/leo_constellation_campaign.json"
       |> read_json!()
       |> Map.fetch!("campaign_plan")
 
     assert {:ok, fixture} =
-             Validation.reference_fixture("fixture.artifact.campaign_plan.leo_constellation_v1")
+             Evidence.reference_fixture("fixture.artifact.campaign_plan.leo_constellation_v1")
 
     assert fixture["model_id"] == "artifact.campaign_plan.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
     assert {:ok, report} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                "fixture.artifact.campaign_plan.leo_constellation_v1",
                campaign_plan_fixture_observations()
              )
 
     assert report["status"] == "pass"
     assert Enum.all?(report["checks"], &(&1["status"] == "pass"))
-
-    assert OrbitalDynamics.validation_artifact_observations("campaign_plan.v1", artifact) ==
-             Validation.artifact_observations("campaign_plan.v1", artifact)
   end
 
   test "verifies curated result artifact reference fixtures" do
     assert {:ok, fixture} =
-             Validation.reference_fixture(
+             Evidence.reference_fixture(
                "fixture.artifact.result_artifact.leo_constellation_campaign"
              )
 
@@ -64,7 +63,7 @@ defmodule OrbitalDynamics.Validation.CampaignArtifactFixtureTest do
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
     assert {:ok, report} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                "fixture.artifact.result_artifact.leo_constellation_campaign",
                result_artifact_fixture_observations()
              )
@@ -77,7 +76,7 @@ defmodule OrbitalDynamics.Validation.CampaignArtifactFixtureTest do
       |> Map.put("payload_metrics_section_count", 14)
 
     assert {:ok, stale_report} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                "fixture.artifact.result_artifact.leo_constellation_campaign",
                stale_observations
              )
@@ -90,9 +89,6 @@ defmodule OrbitalDynamics.Validation.CampaignArtifactFixtureTest do
            )
 
     artifact = result_artifact_fixture()
-
-    assert OrbitalDynamics.validation_artifact_observations("result_artifact.v1", artifact) ==
-             Validation.artifact_observations("result_artifact.v1", artifact)
 
     assert {:ok, %{"schema_contract" => "result_artifact.v1"}} =
              Schema.validate_artifact(artifact,
@@ -199,14 +195,14 @@ defmodule OrbitalDynamics.Validation.CampaignArtifactFixtureTest do
       }
     ]
 
-    for {fixture_id, artifact, observations, stale_field, stale_value} <- fixtures do
-      assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    for {fixture_id, _artifact, observations, stale_field, stale_value} <- fixtures do
+      assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
       assert fixture["model_id"] == "artifact.result_artifact.v1"
       assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
       assert {:ok, verification} =
-               Validation.verify_reference_fixture(fixture_id, observations)
+               Evidence.verify_reference_fixture(fixture_id, observations)
 
       assert verification["status"] == "pass"
       assert Enum.all?(verification["checks"], &(&1["status"] == "pass"))
@@ -214,7 +210,7 @@ defmodule OrbitalDynamics.Validation.CampaignArtifactFixtureTest do
       stale_observations = Map.put(observations, stale_field, stale_value)
 
       assert {:ok, stale_verification} =
-               Validation.verify_reference_fixture(fixture_id, stale_observations)
+               Evidence.verify_reference_fixture(fixture_id, stale_observations)
 
       assert stale_verification["status"] == "fail"
 
@@ -222,21 +218,18 @@ defmodule OrbitalDynamics.Validation.CampaignArtifactFixtureTest do
                stale_verification["checks"],
                &(&1["field"] == stale_field and &1["status"] == "fail")
              )
-
-      assert OrbitalDynamics.validation_artifact_observations("result_artifact.v1", artifact) ==
-               Validation.artifact_observations("result_artifact.v1", artifact)
     end
   end
 
   test "verifies curated repair artifact reference fixtures" do
     assert {:ok, fixture} =
-             Validation.reference_fixture("fixture.artifact.campaign_repair.leo_constellation_v2")
+             Evidence.reference_fixture("fixture.artifact.campaign_repair.leo_constellation_v2")
 
     assert fixture["model_id"] == "artifact.campaign_repair.v2"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
     assert {:ok, report} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                "fixture.artifact.campaign_repair.leo_constellation_v2",
                campaign_repair_fixture_observations()
              )
@@ -247,9 +240,7 @@ defmodule OrbitalDynamics.Validation.CampaignArtifactFixtureTest do
 
   test "verifies curated strategy artifact reference fixtures" do
     assert {:ok, fixture} =
-             Validation.reference_fixture(
-               "fixture.artifact.campaign_strategy.leo_constellation_v3"
-             )
+             Evidence.reference_fixture("fixture.artifact.campaign_strategy.leo_constellation_v3")
 
     assert fixture["model_id"] == "artifact.campaign_strategy.v3"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -257,7 +248,7 @@ defmodule OrbitalDynamics.Validation.CampaignArtifactFixtureTest do
     artifact = read_json!("study_results/leo_constellation_campaign_strategy_v3.json")
 
     assert {:ok, report} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                "fixture.artifact.campaign_strategy.leo_constellation_v3",
                campaign_strategy_fixture_observations()
              )
@@ -296,7 +287,7 @@ defmodule OrbitalDynamics.Validation.CampaignArtifactFixtureTest do
       )
 
     assert {:ok, stale_score_term_key_report} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                "fixture.artifact.campaign_strategy.leo_constellation_v3",
                stale_score_term_key_observations
              )
@@ -313,7 +304,7 @@ defmodule OrbitalDynamics.Validation.CampaignArtifactFixtureTest do
       Map.put(observations, "score_term_report_validation_refresh_pressure_row_count", 0)
 
     assert {:ok, stale_validation_refresh_pressure_report} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                "fixture.artifact.campaign_strategy.leo_constellation_v3",
                stale_validation_refresh_pressure_observations
              )
@@ -325,11 +316,6 @@ defmodule OrbitalDynamics.Validation.CampaignArtifactFixtureTest do
              &(&1["field"] == "score_term_report_validation_refresh_pressure_row_count" and
                  &1["status"] == "fail")
            )
-
-    assert OrbitalDynamics.validation_artifact_observations(
-             "campaign_strategy.v3",
-             artifact
-           ) == Validation.artifact_observations("campaign_strategy.v3", artifact)
 
     assert {:ok, _valid_report} =
              Schema.validate_artifact(artifact, schema_contract: "campaign_strategy.v3")

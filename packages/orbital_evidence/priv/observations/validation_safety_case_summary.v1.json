@@ -1,0 +1,103 @@
+{
+  "contract": "validation_safety_case_summary.v1",
+  "observations": {
+    "accepted_evidence_count": "accepted_evidence_count",
+    "blocked_evidence_count": "blocked_evidence_count",
+    "case_id": "case_id",
+    "certification_authority": "assumptions.certification_authority",
+    "evidence_count": "evidence_count",
+    "evidence_refs_by_contract": {
+      "or": [
+        "$.evidence_refs_by_contract",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "evidence_refs_by_status": {
+      "or": [
+        "$.evidence_refs_by_status",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "evidence_status_counts": {
+      "or": [
+        "$.evidence_status_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "execution_boundary": "assumptions.execution_boundary",
+    "fixture_failed_count": "fixture_failed_count",
+    "fixture_passed_count": "fixture_passed_count",
+    "input_contract_count": {
+      "count": ["$.","input_contracts"]
+    },
+    "model": "model",
+    "model_acceptance_evidence_model_ids_by_intended_use": {
+      "or": [
+        "$model_acceptance_evidence.model_ids_by_intended_use",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "model_acceptance_evidence_model_ids_by_status": {
+      "or": [
+        "$model_acceptance_evidence.model_ids_by_status",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "model_acceptance_evidence_model_ids_by_validation_level": {
+      "or": [
+        "$model_acceptance_evidence.model_ids_by_validation_level",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "model_acceptance_evidence_status_counts": {
+      "or": [
+        "$model_acceptance_evidence.status_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "model_accepted_count": "model_accepted_count",
+    "model_blocked_count": "model_blocked_count",
+    "model_limit_count": {
+      "count": ["$.","model_limits"]
+    },
+    "model_review_required_count": "model_review_required_count",
+    "operator_authority": "assumptions.operator_authority",
+    "quality_gate_blocked_count": "quality_gate_blocked_count",
+    "quality_gate_review_count": "quality_gate_review_count",
+    "readiness_blocked_count": "readiness_blocked_count",
+    "readiness_review_required_count": "readiness_review_required_count",
+    "ready_for_import_count": "ready_for_import_count",
+    "review_required_evidence_count": "review_required_evidence_count",
+    "schema_contract": "schema_contract",
+    "schema_error_count": "schema_error_count",
+    "schema_validation_failed_report_count": "schema_validation_failed_report_count",
+    "schema_validation_report_count": "schema_validation_report_count",
+    "schema_warning_count": "schema_warning_count",
+    "source": "source",
+    "status": "status",
+    "summary_id": "summary_id",
+    "unknown_model_count": "unknown_model_count"
+  },
+  "vars": [
+    {
+      "expr": {
+        "safety_case_evidence_by_contract": ["$.","model_acceptance_report.v1"]
+      },
+      "name": "model_acceptance_evidence"
+    }
+  ]
+}

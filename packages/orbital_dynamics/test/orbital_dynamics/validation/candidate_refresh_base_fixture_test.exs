@@ -1,7 +1,9 @@
 defmodule OrbitalDynamics.Validation.CandidateRefreshBaseFixtureTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{Schema, Validation}
+  alias Orbital.Evidence
+
+  alias OrbitalDynamics.Schema
 
   import OrbitalDynamics.Validation.CandidateRefreshBaseFixtures,
     only: [
@@ -14,7 +16,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshBaseFixtureTest do
   test "verifies curated candidate refresh artifact reference fixtures" do
     fixture_id = "fixture.artifact.candidate_refresh.v1"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.candidate_refresh.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -22,16 +24,13 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshBaseFixtureTest do
     artifact = candidate_refresh_fixture()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                candidate_refresh_fixture_observations()
              )
 
     assert verification["status"] == "pass"
     assert Enum.all?(verification["checks"], &(&1["status"] == "pass"))
-
-    assert OrbitalDynamics.validation_artifact_observations("candidate_refresh.v1", artifact) ==
-             Validation.artifact_observations("candidate_refresh.v1", artifact)
 
     assert {:ok, _validated_artifact} =
              Schema.validate_artifact(artifact, schema_contract: "candidate_refresh.v1")
@@ -57,7 +56,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshBaseFixtureTest do
   test "verifies curated candidate refresh resource provenance reference fixtures" do
     fixture_id = "fixture.artifact.candidate_refresh.resource_provenance_v1"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.candidate_refresh.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -65,7 +64,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshBaseFixtureTest do
     artifact = candidate_refresh_resource_provenance_fixture()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                candidate_refresh_resource_provenance_fixture_observations()
              )

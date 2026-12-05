@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.Validation.ContactContentionFixtureTest do
   use ExUnit.Case, async: true
 
+  alias Orbital.Evidence
+
   import OrbitalDynamics.Validation.ContactContentionFixtures,
     only: [
       contact_filter_report_fixture_observations: 0,
@@ -16,12 +18,12 @@ defmodule OrbitalDynamics.Validation.ContactContentionFixtureTest do
       read_json!: 1
     ]
 
-  alias OrbitalDynamics.{Schema, Validation}
+  alias OrbitalDynamics.Schema
 
   test "verifies curated contact filter report reference fixtures" do
     fixture_id = "fixture.artifact.contact_filter_report.v1"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.contact_filter_report.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -29,7 +31,7 @@ defmodule OrbitalDynamics.Validation.ContactContentionFixtureTest do
     report = contact_filter_report_fixture()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                contact_filter_report_fixture_observations()
              )
@@ -42,7 +44,7 @@ defmodule OrbitalDynamics.Validation.ContactContentionFixtureTest do
       |> Map.put("suppressed_candidate_count", 1)
 
     assert {:ok, stale_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_observations)
 
     assert stale_verification["status"] == "fail"
 
@@ -56,7 +58,7 @@ defmodule OrbitalDynamics.Validation.ContactContentionFixtureTest do
       |> Map.put("row_derived_suppressed_candidate_count", 1)
 
     assert {:ok, stale_row_derived_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_row_derived_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_row_derived_observations)
 
     assert stale_row_derived_verification["status"] == "fail"
 
@@ -65,11 +67,6 @@ defmodule OrbitalDynamics.Validation.ContactContentionFixtureTest do
              &(&1["field"] == "row_derived_suppressed_candidate_count" and
                  &1["status"] == "fail")
            )
-
-    assert OrbitalDynamics.validation_artifact_observations(
-             "contact_filter_report.v1",
-             report
-           ) == Validation.artifact_observations("contact_filter_report.v1", report)
 
     assert {:ok, %{"schema_contract" => "contact_filter_report.v1"}} =
              Schema.validate_artifact(report,
@@ -130,7 +127,7 @@ defmodule OrbitalDynamics.Validation.ContactContentionFixtureTest do
   test "verifies curated contact contention report reference fixtures" do
     fixture_id = "fixture.artifact.contact_contention_report.v1"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.contact_contention_report.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -138,7 +135,7 @@ defmodule OrbitalDynamics.Validation.ContactContentionFixtureTest do
     report = contact_contention_report_fixture()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                contact_contention_report_fixture_observations()
              )
@@ -151,7 +148,7 @@ defmodule OrbitalDynamics.Validation.ContactContentionFixtureTest do
       |> Map.put("conflicted_contact_count", 3)
 
     assert {:ok, stale_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_observations)
 
     assert stale_verification["status"] == "fail"
 
@@ -165,7 +162,7 @@ defmodule OrbitalDynamics.Validation.ContactContentionFixtureTest do
       |> Map.put("row_derived_conflicted_contact_count", 3)
 
     assert {:ok, stale_row_derived_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_row_derived_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_row_derived_observations)
 
     assert stale_row_derived_verification["status"] == "fail"
 
@@ -174,11 +171,6 @@ defmodule OrbitalDynamics.Validation.ContactContentionFixtureTest do
              &(&1["field"] == "row_derived_conflicted_contact_count" and
                  &1["status"] == "fail")
            )
-
-    assert OrbitalDynamics.validation_artifact_observations(
-             "contact_contention_report.v1",
-             report
-           ) == Validation.artifact_observations("contact_contention_report.v1", report)
 
     assert {:ok, %{"schema_contract" => "contact_contention_report.v1"}} =
              Schema.validate_artifact(report,
@@ -213,7 +205,7 @@ defmodule OrbitalDynamics.Validation.ContactContentionFixtureTest do
   test "verifies cross-station contact contention challenge fixture" do
     fixture_id = "fixture.artifact.contact_contention_report.cross_station_spacecraft"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.contact_contention_report.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -231,7 +223,7 @@ defmodule OrbitalDynamics.Validation.ContactContentionFixtureTest do
              )
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                contact_contention_cross_station_fixture_observations()
              )
@@ -251,7 +243,7 @@ defmodule OrbitalDynamics.Validation.ContactContentionFixtureTest do
       |> Map.put("resource_scope_counts", %{"ground_station" => 1})
 
     assert {:ok, stale_scope_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_scope_counts)
+             Evidence.verify_reference_fixture(fixture_id, stale_scope_counts)
 
     assert stale_scope_verification["status"] == "fail"
 
@@ -276,7 +268,7 @@ defmodule OrbitalDynamics.Validation.ContactContentionFixtureTest do
   test "verifies curated contact contention resolution report reference fixtures" do
     fixture_id = "fixture.artifact.contact_contention_resolution_report.v1"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.contact_contention_resolution_report.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -284,7 +276,7 @@ defmodule OrbitalDynamics.Validation.ContactContentionFixtureTest do
     report = contact_contention_resolution_report_fixture()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                contact_contention_resolution_report_fixture_observations()
              )
@@ -297,7 +289,7 @@ defmodule OrbitalDynamics.Validation.ContactContentionFixtureTest do
       |> Map.put("selected_contact_count", 1)
 
     assert {:ok, stale_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_observations)
 
     assert stale_verification["status"] == "fail"
 
@@ -311,7 +303,7 @@ defmodule OrbitalDynamics.Validation.ContactContentionFixtureTest do
       |> Map.put("row_derived_recommendation_count", 1)
 
     assert {:ok, stale_row_derived_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_row_derived_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_row_derived_observations)
 
     assert stale_row_derived_verification["status"] == "fail"
 
@@ -320,12 +312,6 @@ defmodule OrbitalDynamics.Validation.ContactContentionFixtureTest do
              &(&1["field"] == "row_derived_recommendation_count" and
                  &1["status"] == "fail")
            )
-
-    assert OrbitalDynamics.validation_artifact_observations(
-             "contact_contention_resolution_report.v1",
-             report
-           ) ==
-             Validation.artifact_observations("contact_contention_resolution_report.v1", report)
 
     assert {:ok, %{"schema_contract" => "contact_contention_resolution_report.v1"}} =
              Schema.validate_artifact(report,
@@ -360,7 +346,7 @@ defmodule OrbitalDynamics.Validation.ContactContentionFixtureTest do
   test "verifies curated contact contention resolution summary reference fixtures" do
     fixture_id = "fixture.artifact.contact_contention_resolution_summary.v1"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.contact_contention_resolution_summary.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -369,7 +355,7 @@ defmodule OrbitalDynamics.Validation.ContactContentionFixtureTest do
     observations = contact_contention_resolution_summary_fixture_observations()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(fixture_id, observations)
+             Evidence.verify_reference_fixture(fixture_id, observations)
 
     assert verification["status"] == "pass"
     assert Enum.all?(verification["checks"], &(&1["status"] == "pass"))
@@ -404,19 +390,10 @@ defmodule OrbitalDynamics.Validation.ContactContentionFixtureTest do
              "no_schedule_mutation" => true
            } = observations
 
-    assert OrbitalDynamics.validation_artifact_observations(
-             "contact_contention_resolution_summary.v1",
-             report
-           ) ==
-             Validation.artifact_observations(
-               "contact_contention_resolution_summary.v1",
-               report
-             )
-
     stale_count_observations = Map.put(observations, "recommendation_count", 1)
 
     assert {:ok, stale_count_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_count_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_count_observations)
 
     assert stale_count_verification["status"] == "fail"
 
@@ -429,7 +406,7 @@ defmodule OrbitalDynamics.Validation.ContactContentionFixtureTest do
       put_in(observations, ["selected_contact_ids_by_resource_scope", "spacecraft"], [])
 
     assert {:ok, stale_routing_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_routing_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_routing_observations)
 
     assert stale_routing_verification["status"] == "fail"
 
@@ -443,7 +420,7 @@ defmodule OrbitalDynamics.Validation.ContactContentionFixtureTest do
       Map.put(observations, "execution_boundary", "provider_reservation_ready")
 
     assert {:ok, stale_boundary_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_boundary_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_boundary_observations)
 
     assert stale_boundary_verification["status"] == "fail"
 

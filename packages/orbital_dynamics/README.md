@@ -337,14 +337,14 @@ After profiling every built-in partition, build a deterministic shard manifest
 or run one duration-weighted shard. Repeat `--profile` for every profile artifact:
 
 ```bash
-mix orbital_dynamics.test.shard \
+mix orbital.test.shard \
   --profile tmp/test-suite-profile/partition-1.json \
   --profile tmp/test-suite-profile/partition-2.json \
   --profile tmp/test-suite-profile/partition-3.json \
   --profile tmp/test-suite-profile/partition-4.json \
   --shards 4 --manifest tmp/test-suite-profile/shards.json
 
-mix orbital_dynamics.test.shard \
+mix orbital.test.shard \
   --profile tmp/test-suite-profile/partition-1.json \
   --profile tmp/test-suite-profile/partition-2.json \
   --profile tmp/test-suite-profile/partition-3.json \

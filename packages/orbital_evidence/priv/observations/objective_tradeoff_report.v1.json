@@ -1,0 +1,52 @@
+{
+  "contract": "objective_tradeoff_report.v1",
+  "observations": {
+    "activity_count_total": {
+      "sum_numeric": ["$tradeoffs","activity_count"]
+    },
+    "model": "model",
+    "model_limit_count": {
+      "count": ["$.","model_limits"]
+    },
+    "objective": "objective",
+    "ranking_count": "ranking_count",
+    "scenario_ids_by_rank": {
+      "sort_grouped_values": [
+        {
+          "group_row_ids_by_value": ["$tradeoffs","rank","scenario_id"]
+        }
+      ]
+    },
+    "schema_contract": "schema_contract",
+    "score_delta_from_selected_total": {
+      "sum_numeric": ["$tradeoffs","score_delta_from_selected"]
+    },
+    "score_term_key_count": {
+      "count": ["$.","score_term_keys"]
+    },
+    "score_term_key_counts": {
+      "list_value_counts": ["$.score_term_keys"]
+    },
+    "score_total": {
+      "sum_numeric": ["$tradeoffs","score"]
+    },
+    "selected_contact_count_total": {
+      "sum_numeric": ["$tradeoffs","selected_contact_count"]
+    },
+    "selected_observation_count_total": {
+      "sum_numeric": ["$tradeoffs","selected_observation_count"]
+    },
+    "selection_assumption": "assumptions.selection",
+    "tradeoff_row_count": {
+      "length": ["$tradeoffs"]
+    }
+  },
+  "vars": [
+    {
+      "expr": {
+        "map_rows": ["$.","tradeoffs"]
+      },
+      "name": "tradeoffs"
+    }
+  ]
+}

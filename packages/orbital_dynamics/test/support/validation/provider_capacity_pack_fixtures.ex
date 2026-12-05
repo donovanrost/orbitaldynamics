@@ -1,11 +1,11 @@
 defmodule OrbitalDynamics.Validation.ProviderCapacityPackFixtures do
   @moduledoc false
 
-  alias OrbitalDynamics.Validation
+  alias Orbital.Evidence
 
   def contact_allocation_provider_reservation_request_summary_fixture_observations do
     "contact_allocation_provider_reservation_request_summary.v1"
-    |> Validation.artifact_observations(
+    |> Evidence.artifact_observations(
       contact_allocation_provider_reservation_request_summary_fixture()
     )
   end
@@ -16,7 +16,7 @@ defmodule OrbitalDynamics.Validation.ProviderCapacityPackFixtures do
 
   def contact_allocation_capacity_pack_report_fixture_observations do
     "contact_allocation_report.v1"
-    |> Validation.artifact_observations(contact_allocation_capacity_pack_report_fixture())
+    |> Evidence.artifact_observations(contact_allocation_capacity_pack_report_fixture())
   end
 
   def contact_allocation_capacity_pack_report_fixture do

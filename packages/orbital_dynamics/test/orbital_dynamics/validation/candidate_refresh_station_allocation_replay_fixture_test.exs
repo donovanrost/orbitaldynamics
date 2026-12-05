@@ -1,8 +1,10 @@
 defmodule OrbitalDynamics.Validation.CandidateRefreshStationAllocationReplayFixtureTest do
   use ExUnit.Case, async: true
 
+  alias Orbital.Evidence
+
   alias OrbitalDynamics.CandidateRefresh.AcceptedStateEvidenceAuthority
-  alias OrbitalDynamics.{Schema, Validation}
+  alias OrbitalDynamics.Schema
 
   import OrbitalDynamics.Validation.CandidateRefreshStationAllocationReplayFixtures,
     only: [
@@ -114,7 +116,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshStationAllocationReplayFixt
   test "verifies candidate refresh station-calendar replay fixtures" do
     fixture_id = "fixture.artifact.candidate_refresh.station_calendar_replay"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.candidate_refresh.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -123,7 +125,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshStationAllocationReplayFixt
     observations = candidate_refresh_station_calendar_fixture_observations()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(fixture_id, observations)
+             Evidence.verify_reference_fixture(fixture_id, observations)
 
     assert verification["status"] == "pass"
     assert Enum.all?(verification["checks"], &(&1["status"] == "pass"))
@@ -186,7 +188,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshStationAllocationReplayFixt
       |> Map.put("source_station_calendar_branch_local_station_calendar_pressure", false)
 
     assert {:ok, stale_station_calendar_pressure_verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                stale_station_calendar_pressure_observations
              )
@@ -206,7 +208,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshStationAllocationReplayFixt
   test "verifies candidate refresh contact allocation contradiction replay fixtures" do
     fixture_id = "fixture.artifact.candidate_refresh.contact_allocation_contradiction_replay"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.candidate_refresh.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -215,7 +217,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshStationAllocationReplayFixt
     observations = candidate_refresh_contact_allocation_contradiction_fixture_observations()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(fixture_id, observations)
+             Evidence.verify_reference_fixture(fixture_id, observations)
 
     assert verification["status"] == "pass"
     assert Enum.all?(verification["checks"], &(&1["status"] == "pass"))
@@ -250,7 +252,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshStationAllocationReplayFixt
       |> Map.put("source_contact_allocation_reservation_conflict_contact_count", 1)
 
     assert {:ok, stale_conflict_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_conflict_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_conflict_observations)
 
     assert stale_conflict_verification["status"] == "fail"
 
@@ -269,7 +271,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshStationAllocationReplayFixt
       )
 
     assert {:ok, stale_provider_request_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_provider_request_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_provider_request_observations)
 
     assert stale_provider_request_verification["status"] == "fail"
 
@@ -288,7 +290,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshStationAllocationReplayFixt
     fixture_id =
       "fixture.artifact.candidate_refresh.contact_allocation_resource_selection_challenge"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
     assert fixture["fixture_type"] == "curated_internal_artifact_challenge"
 
     artifact = candidate_refresh_contact_allocation_resource_selection_challenge_fixture()
@@ -297,7 +299,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshStationAllocationReplayFixt
       candidate_refresh_contact_allocation_resource_selection_challenge_fixture_observations()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(fixture_id, observations)
+             Evidence.verify_reference_fixture(fixture_id, observations)
 
     assert verification["status"] == "pass"
     assert Enum.all?(verification["checks"], &(&1["status"] == "pass"))
@@ -391,7 +393,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshStationAllocationReplayFixt
       )
 
     assert {:ok, stale_scope_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_scope_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_scope_observations)
 
     assert stale_scope_verification["status"] == "fail"
 

@@ -1,11 +1,11 @@
 defmodule OrbitalDynamics.Validation.PolicyEvidenceFixtures do
   @moduledoc false
 
-  alias OrbitalDynamics.Validation
+  alias Orbital.Evidence
 
   def backend_acceptance_policy_fixture_observations do
     "backend_acceptance_policy.v1"
-    |> Validation.artifact_observations(backend_acceptance_policy_fixture())
+    |> Evidence.artifact_observations(backend_acceptance_policy_fixture())
   end
 
   def backend_acceptance_policy_fixture do
@@ -14,7 +14,7 @@ defmodule OrbitalDynamics.Validation.PolicyEvidenceFixtures do
 
   def validation_tolerance_policy_fixture_observations do
     "validation_tolerance_policy.v1"
-    |> Validation.artifact_observations(validation_tolerance_policy_fixture())
+    |> Evidence.artifact_observations(validation_tolerance_policy_fixture())
   end
 
   def validation_tolerance_policy_fixture do
@@ -23,7 +23,7 @@ defmodule OrbitalDynamics.Validation.PolicyEvidenceFixtures do
 
   def validation_record_fixture_observations do
     "validation_record.v1"
-    |> Validation.artifact_observations(validation_record_fixture())
+    |> Evidence.artifact_observations(validation_record_fixture())
   end
 
   def validation_record_fixture do
@@ -32,7 +32,7 @@ defmodule OrbitalDynamics.Validation.PolicyEvidenceFixtures do
 
   def validation_check_fixture_observations do
     "validation_check.v1"
-    |> Validation.artifact_observations(validation_check_fixture())
+    |> Evidence.artifact_observations(validation_check_fixture())
   end
 
   def validation_check_fixture do

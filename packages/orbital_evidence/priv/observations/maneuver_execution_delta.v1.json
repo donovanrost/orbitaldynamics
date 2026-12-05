@@ -1,0 +1,30 @@
+{
+  "contract": "maneuver_execution_delta.v1",
+  "observations": {
+    "activity_id": "activity_id",
+    "delta_v_component_count": {
+      "length": ["$delta_v"]
+    },
+    "delta_v_magnitude_km_s": {
+      "vector_magnitude": ["$delta_v"]
+    },
+    "delta_v_y_km_s": {
+      "at": ["$delta_v",1]
+    },
+    "epoch_s": "epoch_s",
+    "quality_level": "quality.level",
+    "schema_contract": "schema_contract",
+    "source_id": "source.source_id",
+    "source_system": "source.system",
+    "status": "status",
+    "trust_boundary": "provenance.trust_boundary"
+  },
+  "vars": [
+    {
+      "expr": {
+        "list_values": ["$.","delta_v_km_s"]
+      },
+      "name": "delta_v"
+    }
+  ]
+}

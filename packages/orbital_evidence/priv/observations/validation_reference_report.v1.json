@@ -1,0 +1,61 @@
+{
+  "contract": "validation_reference_report.v1",
+  "observations": {
+    "check_count": {
+      "length": ["$checks"]
+    },
+    "check_field_order": {
+      "join": [
+        {
+          "reject_nil": [
+            {
+              "pluck": ["$checks","field"]
+            }
+          ]
+        },
+        "|"
+      ]
+    },
+    "fail_check_count": {
+      "pred_count": [
+        "$checks",
+        {
+          "lit": {
+            "eq": ["status","fail"]
+          }
+        }
+      ]
+    },
+    "fixture_id": "fixture_id",
+    "model_id": "model_id",
+    "pass_check_count": {
+      "pred_count": [
+        "$checks",
+        {
+          "lit": {
+            "eq": ["status","pass"]
+          }
+        }
+      ]
+    },
+    "schema_contract": "schema_contract",
+    "status": "status",
+    "status_counts": {
+      "or": [
+        "$.status_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "validation_level": "validation_level"
+  },
+  "vars": [
+    {
+      "expr": {
+        "map_rows": ["$.","checks"]
+      },
+      "name": "checks"
+    }
+  ]
+}

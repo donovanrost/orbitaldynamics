@@ -1,0 +1,196 @@
+{
+  "contract": "operational_quality_gate_import_readiness_summary.v1",
+  "observations": {
+    "analysis_only_quality_gate_row_keys": {
+      "join": [
+        {
+          "list_values": ["$.","analysis_only_quality_gate_row_ids"]
+        },
+        "|"
+      ]
+    },
+    "blocked_import_count": "blocked_import_count",
+    "blocked_import_quality_gate_row_keys": {
+      "join": [
+        {
+          "list_values": ["$.","blocked_import_quality_gate_row_ids"]
+        },
+        "|"
+      ]
+    },
+    "blocked_quality_gate_row_keys": {
+      "join": [
+        {
+          "list_values": ["$.","blocked_quality_gate_row_ids"]
+        },
+        "|"
+      ]
+    },
+    "cadence_import_status_counts": "$cadence_import_status_counts",
+    "cadence_import_status_keys": {
+      "join": [
+        {
+          "list_values": ["$.","cadence_import_status_ids"]
+        },
+        "|"
+      ]
+    },
+    "cadence_write": "assumptions.cadence_write",
+    "command_execution": "assumptions.command_execution",
+    "current_freshness_count": "current_freshness_count",
+    "execution_boundary": "assumptions.execution_boundary",
+    "freshness_review_required": "freshness_review_required",
+    "freshness_status_counts": "$freshness_status_counts",
+    "freshness_status_keys": {
+      "join": [
+        {
+          "list_values": ["$.","freshness_status_ids"]
+        },
+        "|"
+      ]
+    },
+    "import_blocked": "import_blocked",
+    "import_preparation_quality_gate_row_keys": {
+      "join": [
+        {
+          "list_values": ["$.","import_preparation_quality_gate_row_ids"]
+        },
+        "|"
+      ]
+    },
+    "import_preparation_required": "import_preparation_required",
+    "import_readiness_gate_keys": {
+      "join": [
+        {
+          "list_values": ["$.","import_readiness_gate_ids"]
+        },
+        "|"
+      ]
+    },
+    "import_readiness_row_count": "import_readiness_row_count",
+    "import_status_counts": "$import_status_counts",
+    "import_status_keys": {
+      "join": [
+        {
+          "list_values": ["$.","import_status_ids"]
+        },
+        "|"
+      ]
+    },
+    "invalid_cadence_import_count": "invalid_cadence_import_count",
+    "manifest_review_required_count": "manifest_review_required_count",
+    "missing_import_count": "missing_import_count",
+    "model": "model",
+    "model_limit_count": {
+      "count": ["$.","model_limits"]
+    },
+    "operator_authority": "assumptions.operator_authority",
+    "quality_gate_ids_by_status": {
+      "or": [
+        "$.quality_gate_ids_by_status",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "quality_gate_row_ids_by_status": {
+      "or": [
+        "$.quality_gate_row_ids_by_status",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "ready_for_import_count": "ready_for_import_count",
+    "ready_quality_gate_row_keys": {
+      "join": [
+        {
+          "list_values": ["$.","ready_quality_gate_row_ids"]
+        },
+        "|"
+      ]
+    },
+    "review_required_quality_gate_row_keys": {
+      "join": [
+        {
+          "list_values": ["$.","review_required_quality_gate_row_ids"]
+        },
+        "|"
+      ]
+    },
+    "row_derived_cadence_import_present_count": {
+      "get_default": ["$cadence_import_status_counts","present",0]
+    },
+    "row_derived_ready_for_import_count": {
+      "get_default": ["$import_status_counts","ready_for_import",0]
+    },
+    "row_derived_review_required_quality_gate_row_count": {
+      "length": [
+        {
+          "list_values": ["$.","review_required_quality_gate_row_ids"]
+        }
+      ]
+    },
+    "row_derived_stale_freshness_count": {
+      "get_default": ["$freshness_status_counts","stale",0]
+    },
+    "row_derived_stale_or_unknown_freshness_quality_gate_row_count": {
+      "length": [
+        {
+          "list_values": ["$.","stale_or_unknown_freshness_quality_gate_row_ids"]
+        }
+      ]
+    },
+    "schema_contract": "schema_contract",
+    "source": "source",
+    "source_artifact_id": "source_artifact_id",
+    "source_artifact_type": "source_artifact_type",
+    "source_quality_gate_report_id": "source_quality_gate_report_id",
+    "source_readiness_report_id": "source_readiness_report_id",
+    "stale_freshness_count": "stale_freshness_count",
+    "stale_or_unknown_freshness_quality_gate_row_keys": {
+      "join": [
+        {
+          "list_values": ["$.","stale_or_unknown_freshness_quality_gate_row_ids"]
+        },
+        "|"
+      ]
+    },
+    "unknown_freshness_count": "unknown_freshness_count"
+  },
+  "vars": [
+    {
+      "expr": {
+        "or": [
+          "$.freshness_status_counts",
+          {
+            "lit": {}
+          }
+        ]
+      },
+      "name": "freshness_status_counts"
+    },
+    {
+      "expr": {
+        "or": [
+          "$.import_status_counts",
+          {
+            "lit": {}
+          }
+        ]
+      },
+      "name": "import_status_counts"
+    },
+    {
+      "expr": {
+        "or": [
+          "$.cadence_import_status_counts",
+          {
+            "lit": {}
+          }
+        ]
+      },
+      "name": "cadence_import_status_counts"
+    }
+  ]
+}

@@ -1,9 +1,9 @@
 defmodule OrbitalDynamics.Validation.BenchmarkFixtures do
-  alias OrbitalDynamics.Validation
+  alias Orbital.Evidence
 
   def study_benchmark_fixture_observations do
     "study_benchmark.v1"
-    |> Validation.artifact_observations(study_benchmark_fixture())
+    |> Evidence.artifact_observations(study_benchmark_fixture())
   end
 
   def study_benchmark_fixture do
@@ -12,7 +12,7 @@ defmodule OrbitalDynamics.Validation.BenchmarkFixtures do
 
   def distributed_concurrency_benchmark_fixture_observations do
     "study_benchmark.v1"
-    |> Validation.artifact_observations(distributed_concurrency_benchmark_fixture())
+    |> Evidence.artifact_observations(distributed_concurrency_benchmark_fixture())
   end
 
   def distributed_concurrency_benchmark_fixture do
@@ -21,7 +21,7 @@ defmodule OrbitalDynamics.Validation.BenchmarkFixtures do
 
   def distributed_chunk_benchmark_fixture_observations do
     "study_benchmark.v1"
-    |> Validation.artifact_observations(distributed_chunk_benchmark_fixture())
+    |> Evidence.artifact_observations(distributed_chunk_benchmark_fixture())
   end
 
   def distributed_chunk_benchmark_fixture do
@@ -30,7 +30,7 @@ defmodule OrbitalDynamics.Validation.BenchmarkFixtures do
 
   def distributed_monte_carlo_scaling_benchmark_fixture_observations do
     "study_benchmark.v1"
-    |> Validation.artifact_observations(distributed_monte_carlo_scaling_benchmark_fixture())
+    |> Evidence.artifact_observations(distributed_monte_carlo_scaling_benchmark_fixture())
   end
 
   def distributed_monte_carlo_scaling_benchmark_fixture do
@@ -39,7 +39,7 @@ defmodule OrbitalDynamics.Validation.BenchmarkFixtures do
 
   def distributed_diagnostic_benchmark_fixture_observations do
     "study_benchmark.v1"
-    |> Validation.artifact_observations(distributed_diagnostic_benchmark_fixture())
+    |> Evidence.artifact_observations(distributed_diagnostic_benchmark_fixture())
   end
 
   def distributed_diagnostic_benchmark_fixture do
@@ -48,7 +48,7 @@ defmodule OrbitalDynamics.Validation.BenchmarkFixtures do
 
   def distributed_monte_carlo_chunked_benchmark_fixture_observations do
     "study_benchmark.v1"
-    |> Validation.artifact_observations(distributed_monte_carlo_chunked_benchmark_fixture())
+    |> Evidence.artifact_observations(distributed_monte_carlo_chunked_benchmark_fixture())
   end
 
   def distributed_monte_carlo_chunked_benchmark_fixture do
@@ -57,7 +57,7 @@ defmodule OrbitalDynamics.Validation.BenchmarkFixtures do
 
   def monte_carlo_scaling_benchmark_fixture_observations do
     "study_benchmark.v1"
-    |> Validation.artifact_observations(monte_carlo_scaling_benchmark_fixture())
+    |> Evidence.artifact_observations(monte_carlo_scaling_benchmark_fixture())
   end
 
   def monte_carlo_scaling_benchmark_fixture do
@@ -66,7 +66,7 @@ defmodule OrbitalDynamics.Validation.BenchmarkFixtures do
 
   def nx_study_benchmark_fixture_observations do
     "study_benchmark.v1"
-    |> Validation.artifact_observations(nx_study_benchmark_fixture())
+    |> Evidence.artifact_observations(nx_study_benchmark_fixture())
   end
 
   def nx_study_benchmark_fixture do

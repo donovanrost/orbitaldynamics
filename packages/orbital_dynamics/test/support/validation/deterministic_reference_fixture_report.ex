@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Validation.DeterministicReferenceFixtureReport do
   @moduledoc false
 
-  alias OrbitalDynamics.Validation
+  alias Orbital.Evidence
 
   import OrbitalDynamics.Validation.OrbitalReferenceFixtures,
     only: [
@@ -392,7 +392,7 @@ defmodule OrbitalDynamics.Validation.DeterministicReferenceFixtureReport do
     ]
 
   def build do
-    Validation.reference_fixture_report(%{
+    Evidence.reference_fixture_report(%{
       "fixture.event.access.equator_overhead_120s" => access_fixture_observations(),
       "fixture.event.eclipse.cylindrical_shadow_120s" => eclipse_fixture_observations(),
       "fixture.event.target_visibility.equator_overhead_120s" =>

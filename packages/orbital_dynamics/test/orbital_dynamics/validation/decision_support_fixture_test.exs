@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.Validation.DecisionSupportFixtureTest do
   use ExUnit.Case, async: true
 
+  alias Orbital.Evidence
+
   import OrbitalDynamics.Validation.DecisionSupportFixtures,
     only: [
       maneuver_review_report_fixture_observations: 0,
@@ -11,12 +13,12 @@ defmodule OrbitalDynamics.Validation.DecisionSupportFixtureTest do
       pareto_frontier_report_fixture: 0
     ]
 
-  alias OrbitalDynamics.{Schema, Validation}
+  alias OrbitalDynamics.Schema
 
   test "verifies curated maneuver review report reference fixtures" do
     fixture_id = "fixture.artifact.maneuver_review_report.v1"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.maneuver_review_report.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -24,7 +26,7 @@ defmodule OrbitalDynamics.Validation.DecisionSupportFixtureTest do
     report = maneuver_review_report_fixture()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                maneuver_review_report_fixture_observations()
              )
@@ -37,7 +39,7 @@ defmodule OrbitalDynamics.Validation.DecisionSupportFixtureTest do
       |> Map.put("execution_uncertainty_missing_count", 0)
 
     assert {:ok, stale_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_observations)
 
     assert stale_verification["status"] == "fail"
 
@@ -98,17 +100,12 @@ defmodule OrbitalDynamics.Validation.DecisionSupportFixtureTest do
              stale_operator_action_counts_report["errors"],
              &(&1["path"] == "$.required_operator_action_counts")
            )
-
-    assert OrbitalDynamics.validation_artifact_observations(
-             "maneuver_review_report.v1",
-             report
-           ) == Validation.artifact_observations("maneuver_review_report.v1", report)
   end
 
   test "verifies curated Monte Carlo reproducibility report reference fixtures" do
     fixture_id = "fixture.artifact.monte_carlo_reproducibility_report.v1"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.monte_carlo_reproducibility_report.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -116,7 +113,7 @@ defmodule OrbitalDynamics.Validation.DecisionSupportFixtureTest do
     report = monte_carlo_reproducibility_report_fixture()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                monte_carlo_reproducibility_report_fixture_observations()
              )
@@ -129,7 +126,7 @@ defmodule OrbitalDynamics.Validation.DecisionSupportFixtureTest do
       |> Map.put("generated_scenario_count", 19)
 
     assert {:ok, stale_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_observations)
 
     assert stale_verification["status"] == "fail"
 
@@ -137,12 +134,6 @@ defmodule OrbitalDynamics.Validation.DecisionSupportFixtureTest do
              stale_verification["checks"],
              &(&1["field"] == "generated_scenario_count" and &1["status"] == "fail")
            )
-
-    assert OrbitalDynamics.validation_artifact_observations(
-             "monte_carlo_reproducibility_report.v1",
-             report
-           ) ==
-             Validation.artifact_observations("monte_carlo_reproducibility_report.v1", report)
 
     assert {:ok, %{"schema_contract" => "monte_carlo_reproducibility_report.v1"}} =
              Schema.validate_artifact(report,
@@ -210,7 +201,7 @@ defmodule OrbitalDynamics.Validation.DecisionSupportFixtureTest do
   test "verifies curated Pareto frontier report reference fixtures" do
     fixture_id = "fixture.artifact.pareto_frontier_report.v1"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.pareto_frontier_report.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -218,7 +209,7 @@ defmodule OrbitalDynamics.Validation.DecisionSupportFixtureTest do
     report = pareto_frontier_report_fixture()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                pareto_frontier_report_fixture_observations()
              )
@@ -231,7 +222,7 @@ defmodule OrbitalDynamics.Validation.DecisionSupportFixtureTest do
       |> Map.put("frontier_count", 2)
 
     assert {:ok, stale_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_observations)
 
     assert stale_verification["status"] == "fail"
 
@@ -239,11 +230,6 @@ defmodule OrbitalDynamics.Validation.DecisionSupportFixtureTest do
              stale_verification["checks"],
              &(&1["field"] == "frontier_count" and &1["status"] == "fail")
            )
-
-    assert OrbitalDynamics.validation_artifact_observations(
-             "pareto_frontier_report.v1",
-             report
-           ) == Validation.artifact_observations("pareto_frontier_report.v1", report)
 
     assert {:ok, %{"schema_contract" => "pareto_frontier_report.v1"}} =
              Schema.validate_artifact(report,

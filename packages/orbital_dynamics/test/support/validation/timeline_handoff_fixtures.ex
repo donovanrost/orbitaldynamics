@@ -1,11 +1,11 @@
 defmodule OrbitalDynamics.Validation.TimelineHandoffFixtures do
   @moduledoc false
 
-  alias OrbitalDynamics.Validation
+  alias Orbital.Evidence
 
   def timeline_diff_report_fixture_observations do
     "timeline_diff_report.v1"
-    |> Validation.artifact_observations(timeline_diff_report_fixture())
+    |> Evidence.artifact_observations(timeline_diff_report_fixture())
   end
 
   def timeline_diff_report_fixture do
@@ -14,7 +14,7 @@ defmodule OrbitalDynamics.Validation.TimelineHandoffFixtures do
 
   def timeline_feedback_report_fixture_observations do
     "timeline_feedback_report.v1"
-    |> Validation.artifact_observations(timeline_feedback_report_fixture())
+    |> Evidence.artifact_observations(timeline_feedback_report_fixture())
   end
 
   def timeline_feedback_report_fixture do
@@ -23,7 +23,7 @@ defmodule OrbitalDynamics.Validation.TimelineHandoffFixtures do
 
   def cadence_import_manifest_fixture_observations do
     "cadence_import_manifest.v1"
-    |> Validation.artifact_observations(cadence_import_manifest_fixture())
+    |> Evidence.artifact_observations(cadence_import_manifest_fixture())
   end
 
   def cadence_import_manifest_fixture do

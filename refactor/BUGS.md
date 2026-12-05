@@ -249,3 +249,10 @@ Append entries in the format given in AGENT_GUIDE.md. Fixed in batches after mil
 - Cause: `resolve_activity_template/1` still called `ArtifactContract.validate(template, __MODULE__.Contract)` after C5b deleted that module; the rescue in `Contract.run/4` hid the `UndefinedFunctionError`.
 - Fix: validate through `ActivityTemplateCatalog.TemplateSpec.validate/1` (`packages/orbital_planning/lib/orbital_dynamics/activity_template_catalog.ex`).
 - Status: fixed
+
+## BUG-C7-1: certificate observation test expects `$.claim` error path (pre-existing)
+- Node: C7  | Tags: orbital_dynamics, [test]
+- Symptom: `LocalSearchOptimizationCertificateFixtureTest` "canonical bounded certificate fixture..." fails identically on the integration tip: struct carrier yields `$.claim.__struct__`-style paths, the test wants `$.claim`. Also 3 `OptimizerLocalSearchCertificateTest` failures at the tip.
+- Suspected cause: spec-engine error paths changed by C6/C6u.
+- Files: packages/orbital_dynamics/test/orbital_dynamics/validation/local_search_optimization_certificate_fixture_test.exs
+- Status: open

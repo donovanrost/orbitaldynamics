@@ -1,0 +1,354 @@
+{
+  "fixture.artifact.authority_context.v1": {
+    "evidence": [
+      "generated through OrbitalDynamics.AuthorityContext.new!/1",
+      "content identity and deterministic effective-time validation are re-evaluated by the observation builder",
+      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2"
+    ],
+    "expected": {
+      "authority_context_id": "authority_context:b558e497b2879009d0b400b04173519ccff07f599bb4c8646f6daa485ac4d70a",
+      "authority_source": "mission-operations-authority-registry",
+      "effective_from": "2026-05-14T00:00:00.000000Z",
+      "evaluation_time": "2026-05-14T12:00:00.000000Z",
+      "identity_matches_content": true,
+      "schema_contract": "authority_context.v1",
+      "source_revision": "authority-revision-17",
+      "valid_until": "2026-05-15T00:00:00.000000Z",
+      "validation_status": "valid"
+    },
+    "fixture_type": "curated_internal_artifact_regression",
+    "id": "fixture.artifact.authority_context.v1",
+    "inputs": {
+      "authority_source": "mission-operations-authority-registry",
+      "evaluation_time": "2026-05-14T12:00:00Z",
+      "producer": "authority_context.new",
+      "source_revision": "authority-revision-17"
+    },
+    "known_limits": [
+      "internal authority-boundary regression, not authorization or approval",
+      "uses caller-supplied immutable evidence and evaluation time only"
+    ],
+    "model_id": "artifact.authority_context.v1",
+    "reference_case": "effective immutable mission-operations authority context",
+    "tolerances": {},
+    "validation_level": "artifact_contract"
+  },
+  "fixture.artifact.campaign_plan_search_trace.v1": {
+    "evidence": [
+      "generated through OrbitalDynamics.campaign_plan_with_local_search/2",
+      "pins the exact trace identity, enclosing plan identity, and their required binding",
+      "pins feasibility-aware selection and content-addressed source-evidence registry identity",
+      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2"
+    ],
+    "expected": {
+      "alternative_count": 3,
+      "eligible_count": 2,
+      "id": "campaign_plan_search_trace:campaign_plan:campaign_local_search:2026-08-20T12:00:00Z",
+      "identity_matches_plan_id": true,
+      "infeasible_count": 1,
+      "plan_id": "campaign_plan:campaign_local_search:2026-08-20T12:00:00Z",
+      "rejected_move_count": 0,
+      "schema_contract": "campaign_plan_search_trace.v1",
+      "search_objective": "maximize first ranked timeline aggregate score",
+      "selected_activity_count": 1,
+      "selected_alternative_eligible": true,
+      "selected_alternative_id": "campaign_policy:seed",
+      "selected_timeline_scenario_id": "leo_1",
+      "selected_timeline_score": 100.0,
+      "selection_contract": "v1_outer_local_search_inner_greedy",
+      "source_candidate_evidence_count": 3,
+      "source_evidence_registry_entry_count": 3,
+      "source_evidence_registry_id": "local_search_source_evidence_registry:20a98e90ff60354a04e7dc1a85bdeab663e6cffea4d0e9d2c1288428405424b6",
+      "status": "selected_plan"
+    },
+    "fixture_type": "curated_internal_artifact_regression",
+    "id": "fixture.artifact.campaign_plan_search_trace.v1",
+    "inputs": {
+      "alternative_count": 3,
+      "hard_feasibility": true,
+      "producer": "campaign_plan_with_local_search",
+      "selection_contract": "v1_outer_local_search_inner_greedy"
+    },
+    "known_limits": [
+      "internal deterministic local-search regression, not global optimality evidence",
+      "covers one bounded three-alternative planning neighborhood"
+    ],
+    "model_id": "artifact.campaign_plan_search_trace.v1",
+    "reference_case": "bounded local search selects the feasible seed over a higher-scoring infeasible alternative",
+    "tolerances": {
+      "alternative_count": 0,
+      "eligible_count": 0,
+      "infeasible_count": 0,
+      "rejected_move_count": 0,
+      "selected_activity_count": 0,
+      "selected_timeline_score": 0.0,
+      "source_candidate_evidence_count": 0,
+      "source_evidence_registry_entry_count": 0
+    },
+    "validation_level": "artifact_contract"
+  },
+  "fixture.artifact.candidate_refresh_execution.v1": {
+    "evidence": [
+      "generated through OrbitalDynamics.CandidateRefresh.run/2",
+      "pins executable policy identity and access, eclipse, and source-window evidence digests",
+      "external validation is referenced but explicitly not evaluated by the runner",
+      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2"
+    ],
+    "expected": {
+      "access_boundary_refinement": "shared_scalar_bisection",
+      "access_window_count": 1,
+      "access_windows_sha256": "6156bce4158fb37fdb25787be1b2f86be73a37b2073e7af5f7cb2df92a280942",
+      "bundle_id": "candidate_refresh.earth_j2_drag_access_eclipse.v1",
+      "candidate_activity_count": 1,
+      "candidate_source_windows_sha256": "97047d2995617b782845ced54d320f43e6a87c42634da31e053e2b1687d4d47f",
+      "downlink_candidate_count": 1,
+      "eclipse_interval_count": 0,
+      "eclipse_intervals_sha256": "df071894cd939bc2281c5ca0325b880152b9717dd0fc0a3ce971847e02fb76e2",
+      "execution_mode": "offline_deterministic",
+      "external_validation_case_id": "orekit_13_1_7_leo_j2_drag_access_eclipse",
+      "external_validation_status": "referenced_not_evaluated_by_runner",
+      "ground_station_id": "station_a",
+      "model_limit_count": 14,
+      "policy_fingerprint": "6a72e10761cdcff9f42e9a0b996112c9289a674402812a7544c4f45f58443a5f",
+      "propagation_max_step_s": 10.0,
+      "refresh_id": "candidate_refresh:scenario_a:7c174af0ac41c730",
+      "scenario_id": "scenario_a",
+      "schema_contract": "candidate_refresh_execution.v1",
+      "snapshot_id": "snapshot_a",
+      "spacecraft_id": "sat_a",
+      "study_id": "scenario_a",
+      "trajectory_sample_count": 61
+    },
+    "fixture_type": "curated_internal_artifact_regression",
+    "id": "fixture.artifact.candidate_refresh_execution.v1",
+    "inputs": {
+      "generated_at": "2026-05-14T00:00:00Z",
+      "producer": "candidate_refresh.run",
+      "scenario_id": "scenario_a",
+      "snapshot_id": "snapshot_a"
+    },
+    "known_limits": [
+      "internal exact-case execution regression, not generalized external validation",
+      "offline deterministic policy bundle only"
+    ],
+    "model_id": "artifact.candidate_refresh_execution.v1",
+    "reference_case": "offline deterministic Earth J2-drag access and eclipse candidate refresh execution",
+    "tolerances": {
+      "access_window_count": 0,
+      "candidate_activity_count": 0,
+      "downlink_candidate_count": 0,
+      "eclipse_interval_count": 0,
+      "model_limit_count": 0,
+      "propagation_max_step_s": 0.0,
+      "trajectory_sample_count": 0
+    },
+    "validation_level": "artifact_contract"
+  },
+  "fixture.artifact.downlink_link_budget.v1": {
+    "evidence": [
+      "generated through OrbitalDynamics.downlink_link_budget/2",
+      "pins contact and access-window identity plus derived FSPL-based link evidence",
+      "content identity is recomputed by the observation builder",
+      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2"
+    ],
+    "expected": {
+      "c_n0_db_hz": 92.32353024816979,
+      "contact_id": "dl_1",
+      "eb_n0_db": 35.3338302048096,
+      "geometry_margin_deg": 20.0,
+      "id": "downlink_link_budget:67efd779339d12e4145a5f66bfa6025882f4c1e6f5f622c529a65b9c9902eab7",
+      "identity_matches_content": true,
+      "model": "deterministic_point_one_way_downlink_budget",
+      "model_limit_count": 10,
+      "pass": true,
+      "pass_fail_margin_db": 30.3338302048096,
+      "received_power_dbw": -109.28593688168769,
+      "schema_contract": "downlink_link_budget.v1",
+      "source_revision": "rf-config-r4",
+      "source_window_id": "access_1",
+      "source_window_revision": "window-r7",
+      "status": "supported",
+      "supported_data_rate_bps": 5.0e5,
+      "supported_volume_mb": 7.5
+    },
+    "fixture_type": "curated_internal_artifact_regression",
+    "id": "fixture.artifact.downlink_link_budget.v1",
+    "inputs": {
+      "contact_id": "dl_1",
+      "producer": "downlink_link_budget",
+      "rf_source_revision": "rf-config-r4",
+      "source_window_revision": "window-r7"
+    },
+    "known_limits": [
+      "internal bounded engineering-screen regression, not calibrated network truth",
+      "single supplied point geometry and fixed carrier mode only"
+    ],
+    "model_id": "artifact.downlink_link_budget.v1",
+    "reference_case": "fixed single-carrier S-band downlink with positive geometry and RF margin",
+    "tolerances": {
+      "c_n0_db_hz": 1.0e-12,
+      "eb_n0_db": 1.0e-12,
+      "geometry_margin_deg": 1.0e-12,
+      "model_limit_count": 0,
+      "pass_fail_margin_db": 1.0e-12,
+      "received_power_dbw": 1.0e-12,
+      "supported_data_rate_bps": 1.0e-9,
+      "supported_volume_mb": 1.0e-12
+    },
+    "validation_level": "artifact_contract"
+  },
+  "fixture.artifact.local_search_optimization_certificate.v1": {
+    "evidence": [
+      "generated through OrbitalDynamics.certified_local_search/4",
+      "content identity is recomputed by the observation builder",
+      "executable schema validation checks the complete certificate",
+      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2"
+    ],
+    "expected": {
+      "budget_limited": false,
+      "candidate_count": 4,
+      "claim_scope": "enumerated_search_space_only",
+      "claim_status": "supported",
+      "claim_type": "best_eligible_alternative_in_enumerated_finite_neighborhood",
+      "eligible_count": 3,
+      "evaluated_count": 4,
+      "evaluator_policy_version": 1,
+      "evaluator_timeout_ms": 1000,
+      "global_optimality_claimed": false,
+      "id": "local_search_optimization_certificate:757a0827bb2f7bbe2cc9d77d253fcc53c1f6378ebcf62d5d97a561261bc093aa",
+      "identity_matches_content": true,
+      "model": "exact_enumeration_of_deterministic_bounded_axis_step_neighborhood",
+      "model_limit_count": 16,
+      "objective_direction": "maximize",
+      "rejected_count": 1,
+      "schema_contract": "local_search_optimization_certificate.v1",
+      "search_space_exhausted": true,
+      "selected_alternative_id": "fixture_certificate:x:increase",
+      "selected_score": 2,
+      "source_evidence_registry_entry_count": 4,
+      "source_evidence_registry_sha256": "24c4952aa831023f41cf133d4b48469e0abf7a3613e844e7da6e741ed895996a",
+      "termination_reason": "search_space_exhausted"
+    },
+    "fixture_type": "curated_internal_artifact_regression",
+    "id": "fixture.artifact.local_search_optimization_certificate.v1",
+    "inputs": {
+      "candidate_count": 4,
+      "evaluation_budget": 65,
+      "objective_direction": "maximize",
+      "producer": "certified_local_search",
+      "seed_parameter_count": 2
+    },
+    "known_limits": [
+      "internal deterministic bounded-neighborhood regression, not global optimality evidence",
+      "covers four generated candidates with caller-supplied content-addressed evidence"
+    ],
+    "model_id": "artifact.local_search_optimization_certificate.v1",
+    "reference_case": "exact exhaustion selects the best eligible alternative in one bounded finite neighborhood",
+    "tolerances": {
+      "candidate_count": 0,
+      "eligible_count": 0,
+      "evaluated_count": 0,
+      "evaluator_policy_version": 0,
+      "evaluator_timeout_ms": 0,
+      "model_limit_count": 0,
+      "rejected_count": 0,
+      "selected_score": 0,
+      "source_evidence_registry_entry_count": 0
+    },
+    "validation_level": "artifact_contract"
+  },
+  "fixture.artifact.resource_state_trace.v1": {
+    "evidence": [
+      "generated through OrbitalDynamics.resource_state_trace/3",
+      "pins bounded state plus retained depletion and overflow evidence",
+      "content identity is recomputed by the observation builder",
+      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2"
+    ],
+    "expected": {
+      "applied_activity_count": 1,
+      "battery_depletion_wh": 15.0,
+      "final_battery_energy_remaining_wh": 0.0,
+      "final_recorder_used_mb": 100.0,
+      "first_activity_id": "limit_crossing",
+      "first_state_status": "overflow_and_depletion",
+      "id": "resource_state_trace:72714369d42ae7dcd6f85fcb7c61f0dde0c27078bc8a8140446d7016171e2150",
+      "identity_matches_content": true,
+      "ignored_activity_count": 0,
+      "input_activity_count": 1,
+      "invalid_activity_count": 0,
+      "model": "tier_1_declared_activity_resource_state_trace",
+      "model_limit_count": 10,
+      "recorder_overflow_mb": 20.0,
+      "schema_contract": "resource_state_trace.v1",
+      "source": "selected_timeline_revision:7",
+      "spacecraft_id": "sc_1",
+      "status": "limit_exceeded",
+      "trace_row_count": 1,
+      "violation_count": 1,
+      "violation_type_order": "battery_depletion|recorder_overflow"
+    },
+    "fixture_type": "curated_internal_artifact_regression",
+    "id": "fixture.artifact.resource_state_trace.v1",
+    "inputs": {
+      "initial_battery_energy_remaining_wh": 10.0,
+      "initial_recorder_used_mb": 90.0,
+      "producer": "resource_state_trace",
+      "spacecraft_id": "sc_1"
+    },
+    "known_limits": [
+      "internal declared-effect regression, not continuous resource dynamics",
+      "one activity and battery plus recorder dimensions only"
+    ],
+    "model_id": "artifact.resource_state_trace.v1",
+    "reference_case": "declared activity crosses battery depletion and recorder overflow bounds with retained evidence",
+    "tolerances": {
+      "applied_activity_count": 0,
+      "battery_depletion_wh": 0.0,
+      "final_battery_energy_remaining_wh": 0.0,
+      "final_recorder_used_mb": 0.0,
+      "ignored_activity_count": 0,
+      "input_activity_count": 0,
+      "invalid_activity_count": 0,
+      "model_limit_count": 0,
+      "recorder_overflow_mb": 0.0,
+      "trace_row_count": 0,
+      "violation_count": 0
+    },
+    "validation_level": "artifact_contract"
+  },
+  "fixture.artifact.timeline_revision.v1": {
+    "evidence": [
+      "generated through OrbitalDynamics.Timeline.transition_application_report/3",
+      "pins canonical prior, transition-batch, and replacement content identities",
+      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2"
+    ],
+    "expected": {
+      "canonicalization": "timeline_revision_content.v1",
+      "identity_scheme": "sha256_canonical_json",
+      "prior_revision_id": "timeline_revision.sha256:dffaa44b60b3cea3bc84fe66b23c4a76bc0c0ad75456c79ea8e5d1845cc57564",
+      "replacement_differs_from_prior": true,
+      "replacement_revision_id": "timeline_revision.sha256:618664e4dd48fb75607d00f3efc81264e81e92369e5141078355dd93a4c07464",
+      "schema_contract": "timeline_revision.v1",
+      "transition_batch_id": "timeline_transition_batch.sha256:44edfa804fb45922d8fbb11a6d9bab4a857e348b477f35c73eead04f4be725b8",
+      "valid_prior_revision_id": true,
+      "valid_replacement_revision_id": true,
+      "valid_transition_batch_id": true
+    },
+    "fixture_type": "curated_internal_artifact_regression",
+    "id": "fixture.artifact.timeline_revision.v1",
+    "inputs": {
+      "producer": "timeline.transition_application_report",
+      "replacement_activity_count": 3,
+      "source_activity_count": 2,
+      "timeline_revision": true
+    },
+    "known_limits": [
+      "internal pure artifact replay evidence without revision store or locking",
+      "does not mutate or publish a schedule"
+    ],
+    "model_id": "artifact.timeline_revision.v1",
+    "reference_case": "content-addressed timeline revision for one changed and one added activity",
+    "tolerances": {},
+    "validation_level": "artifact_contract"
+  }
+}

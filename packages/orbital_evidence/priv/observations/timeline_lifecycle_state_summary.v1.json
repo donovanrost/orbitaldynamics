@@ -1,0 +1,233 @@
+{
+  "contract": "timeline_lifecycle_state_summary.v1",
+  "observations": {
+    "approval_transition_category_counts": "approval_transition_category_counts",
+    "cadence_import": "assumptions.cadence_import",
+    "command_execution": "assumptions.command_execution",
+    "duplicate_timeline_identity_count": "duplicate_timeline_identity_count",
+    "execution_boundary": "assumptions.execution_boundary",
+    "identity_match": "assumptions.identity_match",
+    "import_action_counts": "import_action_counts",
+    "invalid_activity_input_count": "invalid_activity_input_count",
+    "invalid_activity_input_keys": {
+      "join": [
+        {
+          "list_values": ["$.","invalid_activity_input_ids"]
+        },
+        "|"
+      ]
+    },
+    "model": "model",
+    "operator_action_reason_counts": "operator_action_reason_counts",
+    "operator_authority": "assumptions.operator_authority",
+    "planned_activity_count": "planned_activity_count",
+    "planned_approval_category_counts": "planned_approval_category_counts",
+    "planned_status_category_counts": "planned_status_category_counts",
+    "preserved_count": "preserved_count",
+    "preserved_timeline_keys": {
+      "join": [
+        {
+          "list_values": ["$.","preserved_timeline_ids"]
+        },
+        "|"
+      ]
+    },
+    "realized_activity_count": "realized_activity_count",
+    "realized_approval_category_counts": "realized_approval_category_counts",
+    "realized_status_category_counts": "realized_status_category_counts",
+    "recordable_count": "recordable_count",
+    "recordable_timeline_keys": {
+      "join": [
+        {
+          "list_values": ["$.","recordable_timeline_ids"]
+        },
+        "|"
+      ]
+    },
+    "required_operator_action_counts": "required_operator_action_counts",
+    "review_activity_keys": {
+      "join": [
+        {
+          "list_values": ["$.","review_activity_ids"]
+        },
+        "|"
+      ]
+    },
+    "review_required_count": "review_required_count",
+    "review_row_count": {
+      "count_collection": ["$.","review_rows"]
+    },
+    "review_timeline_ids_by_approval_transition_category": "review_timeline_ids_by_approval_transition_category",
+    "review_timeline_ids_by_operator_action_reason": "review_timeline_ids_by_operator_action_reason",
+    "review_timeline_ids_by_required_operator_action": "review_timeline_ids_by_required_operator_action",
+    "review_timeline_keys": {
+      "join": [
+        {
+          "list_values": ["$.","review_timeline_ids"]
+        },
+        "|"
+      ]
+    },
+    "row_count": "row_count",
+    "row_derived_approval_transition_category_counts": {
+      "nested_row_value_counts": [
+        "$rows",
+        ["approval_transition","transition_category"]
+      ]
+    },
+    "row_derived_duplicate_timeline_identity_count": {
+      "count_rows_matching": ["$rows","timeline_identity_collision",true]
+    },
+    "row_derived_import_action_counts": {
+      "row_value_counts": ["$rows","import_action"]
+    },
+    "row_derived_invalid_activity_input_count": {
+      "count_rows_matching": ["$rows","invalid_activity_input",true]
+    },
+    "row_derived_operator_action_reason_counts": {
+      "frequencies": [
+        {
+          "flat_list_values": ["$rows","operator_action_reasons"]
+        }
+      ]
+    },
+    "row_derived_planned_approval_category_counts": {
+      "row_value_counts": ["$rows","planned_approval_category"]
+    },
+    "row_derived_planned_status_category_counts": {
+      "row_value_counts": ["$rows","planned_status_category"]
+    },
+    "row_derived_preserved_count": {
+      "count_rows_matching": ["$rows","transition_decision","none"]
+    },
+    "row_derived_preserved_timeline_keys": {
+      "lifecycle_summary_timeline_keys": [
+        "$rows",
+        {
+          "fn": [
+            {
+              "lit": {
+                "eq": ["transition_decision","none"]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "row_derived_realized_approval_category_counts": {
+      "row_value_counts": ["$rows","realized_approval_category"]
+    },
+    "row_derived_realized_status_category_counts": {
+      "row_value_counts": ["$rows","realized_status_category"]
+    },
+    "row_derived_recordable_count": {
+      "count_rows_matching": ["$rows","transition_decision","record"]
+    },
+    "row_derived_recordable_timeline_keys": {
+      "lifecycle_summary_timeline_keys": [
+        "$rows",
+        {
+          "fn": [
+            {
+              "lit": {
+                "eq": ["transition_decision","record"]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "row_derived_required_operator_action_counts": {
+      "row_value_counts": ["$rows","required_operator_action"]
+    },
+    "row_derived_review_activity_keys": {
+      "lifecycle_summary_review_activity_keys": ["$review_rows"]
+    },
+    "row_derived_review_required_count": {
+      "pred_count": [
+        "$rows",
+        {
+          "lit": {
+            "eq": ["review_required",true]
+          }
+        }
+      ]
+    },
+    "row_derived_review_row_count": {
+      "pred_count": [
+        "$rows",
+        {
+          "lit": {
+            "eq": ["review_required",true]
+          }
+        }
+      ]
+    },
+    "row_derived_review_timeline_ids_by_approval_transition_category": {
+      "group_row_ids_by_nested_value": [
+        "$review_rows",
+        ["approval_transition","transition_category"],
+        "timeline_id"
+      ]
+    },
+    "row_derived_review_timeline_ids_by_operator_action_reason": {
+      "sort_grouped_values": [
+        {
+          "lifecycle_summary_timeline_ids_by_list_value": ["$review_rows","operator_action_reasons"]
+        }
+      ]
+    },
+    "row_derived_review_timeline_ids_by_required_operator_action": {
+      "sort_grouped_values": [
+        {
+          "group_row_ids_by_value": ["$review_rows","required_operator_action","timeline_id"]
+        }
+      ]
+    },
+    "row_derived_review_timeline_keys": {
+      "lifecycle_summary_timeline_keys": [
+        "$rows",
+        {
+          "fn": [
+            {
+              "lit": {
+                "eq": ["review_required",true]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "row_derived_row_count": {
+      "length": ["$rows"]
+    },
+    "row_derived_status_transition_category_counts": {
+      "nested_row_value_counts": [
+        "$rows",
+        ["status_transition","transition_category"]
+      ]
+    },
+    "row_derived_transition_decision_counts": {
+      "row_value_counts": ["$rows","transition_decision"]
+    },
+    "schema_contract": "schema_contract",
+    "source": "source",
+    "status_transition_category_counts": "status_transition_category_counts",
+    "transition_decision_counts": "transition_decision_counts",
+    "validation_level": "validation_level"
+  },
+  "vars": [
+    {
+      "expr": {
+        "map_rows": ["$.","rows"]
+      },
+      "name": "rows"
+    },
+    {
+      "expr": {
+        "map_rows": ["$.","review_rows"]
+      },
+      "name": "review_rows"
+    }
+  ]
+}

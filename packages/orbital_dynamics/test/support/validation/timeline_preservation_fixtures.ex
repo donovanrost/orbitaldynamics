@@ -1,11 +1,11 @@
 defmodule OrbitalDynamics.Validation.TimelinePreservationFixtures do
   @moduledoc false
 
-  alias OrbitalDynamics.Validation
+  alias Orbital.Evidence
 
   def timeline_preservation_report_fixture_observations do
     "timeline_preservation_report.v1"
-    |> Validation.artifact_observations(timeline_preservation_report_fixture())
+    |> Evidence.artifact_observations(timeline_preservation_report_fixture())
   end
 
   def timeline_preservation_report_fixture do
@@ -14,7 +14,7 @@ defmodule OrbitalDynamics.Validation.TimelinePreservationFixtures do
 
   def timeline_preservation_status_fixture_observations do
     "timeline_preservation_status.v1"
-    |> Validation.artifact_observations(timeline_preservation_status_fixture())
+    |> Evidence.artifact_observations(timeline_preservation_status_fixture())
   end
 
   def timeline_preservation_status_fixture do
@@ -23,7 +23,7 @@ defmodule OrbitalDynamics.Validation.TimelinePreservationFixtures do
 
   def timeline_integrity_report_fixture_observations do
     "timeline_integrity_report.v1"
-    |> Validation.artifact_observations(timeline_integrity_report_fixture())
+    |> Evidence.artifact_observations(timeline_integrity_report_fixture())
   end
 
   def timeline_integrity_report_fixture do
@@ -64,7 +64,7 @@ defmodule OrbitalDynamics.Validation.TimelinePreservationFixtures do
 
   def timeline_dependency_impact_summary_fixture_observations do
     "timeline_dependency_impact_summary.v1"
-    |> Validation.artifact_observations(timeline_dependency_impact_summary_fixture())
+    |> Evidence.artifact_observations(timeline_dependency_impact_summary_fixture())
   end
 
   def timeline_dependency_impact_summary_fixture do
@@ -73,7 +73,7 @@ defmodule OrbitalDynamics.Validation.TimelinePreservationFixtures do
 
   def timeline_diff_summary_fixture_observations do
     "timeline_diff_summary.v1"
-    |> Validation.artifact_observations(timeline_diff_summary_fixture())
+    |> Evidence.artifact_observations(timeline_diff_summary_fixture())
   end
 
   def timeline_diff_summary_fixture do
@@ -82,7 +82,7 @@ defmodule OrbitalDynamics.Validation.TimelinePreservationFixtures do
 
   def timeline_publication_summary_fixture_observations do
     "timeline_publication_summary.v1"
-    |> Validation.artifact_observations(timeline_publication_summary_fixture())
+    |> Evidence.artifact_observations(timeline_publication_summary_fixture())
   end
 
   def timeline_publication_summary_fixture do

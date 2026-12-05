@@ -1,0 +1,151 @@
+{
+  "contract": "subsystem_model_capability.v1",
+  "observations": {
+    "activity_effect_field_count": {
+      "count": ["$applicability","activity_effect_fields"]
+    },
+    "activity_effect_fields": {
+      "join": [
+        {
+          "list_values": ["$applicability","activity_effect_fields"]
+        },
+        "|"
+      ]
+    },
+    "activity_effect_type_count": {
+      "map_size": ["$activity_effects"]
+    },
+    "activity_effect_types": {
+      "join": [
+        {
+          "sort": [
+            {
+              "keys": ["$activity_effects"]
+            }
+          ]
+        },
+        "|"
+      ]
+    },
+    "capacity_wh": "$parameters.capacity_wh",
+    "declared_data_volume_hints_only": {
+      "member": ["declared_data_volume_hints_only","$known_limits"]
+    },
+    "declared_energy_hints_only": {
+      "member": ["declared_energy_hints_only","$known_limits"]
+    },
+    "downlink_completion_policy": "$parameters.downlink_completion_policy",
+    "fidelity_tier": "fidelity_tier",
+    "id": "id",
+    "known_limit_count": {
+      "length": ["$known_limits"]
+    },
+    "known_limit_keys": {
+      "join": ["$known_limits","|"]
+    },
+    "max_state_of_charge_fraction": "$parameters.max_state_of_charge_fraction",
+    "min_state_of_charge_fraction": "$parameters.min_state_of_charge_fraction",
+    "min_storage_margin": "$parameters.min_storage_margin",
+    "model": "model",
+    "no_battery_degradation_or_charge_dynamics": {
+      "member": ["no_battery_degradation_or_charge_dynamics","$known_limits"]
+    },
+    "no_continuous_power_bus_or_thermal_coupling": {
+      "member": ["no_continuous_power_bus_or_thermal_coupling","$known_limits"]
+    },
+    "no_partition_priority_deletion_or_latency_model": {
+      "member": ["no_partition_priority_deletion_or_latency_model","$known_limits"]
+    },
+    "parameter_count": {
+      "map_size": ["$parameters"]
+    },
+    "parameter_keys": {
+      "join": [
+        {
+          "sort": [
+            {
+              "keys": ["$parameters"]
+            }
+          ]
+        },
+        "|"
+      ]
+    },
+    "resource_dimension_count": {
+      "count": ["$applicability","resource_dimensions"]
+    },
+    "resource_dimensions": {
+      "join": [
+        {
+          "list_values": ["$applicability","resource_dimensions"]
+        },
+        "|"
+      ]
+    },
+    "round_trip_efficiency": "$parameters.round_trip_efficiency",
+    "schema_contract": "schema_contract",
+    "selected_activity_sequence_only": {
+      "member": ["selected_activity_sequence_only","$known_limits"]
+    },
+    "source": "source",
+    "state_variable_count": {
+      "count": ["$.","state_variables"]
+    },
+    "state_variables": {
+      "join": [
+        {
+          "list_values": ["$.","state_variables"]
+        },
+        "|"
+      ]
+    },
+    "storage_capacity_mb": "$parameters.storage_capacity_mb",
+    "storage_limited_downlink_arithmetic_only": {
+      "member": ["storage_limited_downlink_arithmetic_only","$known_limits"]
+    },
+    "subsystem": "subsystem",
+    "time_span": "$applicability.time_span",
+    "validation_level": "validation_level"
+  },
+  "vars": [
+    {
+      "expr": {
+        "or": [
+          "$.applicability",
+          {
+            "lit": {}
+          }
+        ]
+      },
+      "name": "applicability"
+    },
+    {
+      "expr": {
+        "or": [
+          "$.activity_effects",
+          {
+            "lit": {}
+          }
+        ]
+      },
+      "name": "activity_effects"
+    },
+    {
+      "expr": {
+        "or": [
+          "$.parameters",
+          {
+            "lit": {}
+          }
+        ]
+      },
+      "name": "parameters"
+    },
+    {
+      "expr": {
+        "list_values": ["$.","known_limits"]
+      },
+      "name": "known_limits"
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 defmodule OrbitalDynamics.Validation.ResourcePressureHandoffFixtures do
-  alias OrbitalDynamics.Validation
+  alias Orbital.Evidence
 
   import OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtures,
     only: [
@@ -9,7 +9,7 @@ defmodule OrbitalDynamics.Validation.ResourcePressureHandoffFixtures do
 
   def cadence_import_resource_pressure_fixture_observations do
     "cadence_import_manifest.v1"
-    |> Validation.artifact_observations(cadence_import_resource_pressure_fixture())
+    |> Evidence.artifact_observations(cadence_import_resource_pressure_fixture())
   end
 
   def cadence_import_resource_pressure_fixture do
@@ -18,7 +18,7 @@ defmodule OrbitalDynamics.Validation.ResourcePressureHandoffFixtures do
 
   def operator_review_resource_pressure_fixture_observations do
     "operator_review_package.v1"
-    |> Validation.artifact_observations(operator_review_resource_pressure_fixture())
+    |> Evidence.artifact_observations(operator_review_resource_pressure_fixture())
   end
 
   def operator_review_resource_pressure_fixture do
@@ -27,12 +27,12 @@ defmodule OrbitalDynamics.Validation.ResourcePressureHandoffFixtures do
 
   def operational_readiness_resource_pressure_fixture_observations do
     "operational_readiness_report.v1"
-    |> Validation.artifact_observations(operational_readiness_resource_pressure_fixture())
+    |> Evidence.artifact_observations(operational_readiness_resource_pressure_fixture())
   end
 
   def quality_gate_resource_pressure_fixture_observations do
     "quality_gate_report.v1"
-    |> Validation.artifact_observations(quality_gate_resource_pressure_fixture())
+    |> Evidence.artifact_observations(quality_gate_resource_pressure_fixture())
   end
 
   defp read_json!(path) do

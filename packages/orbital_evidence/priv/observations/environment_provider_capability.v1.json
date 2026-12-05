@@ -1,0 +1,27 @@
+{
+  "contract": "environment_provider_capability.v1",
+  "observations": {
+    "category": "category",
+    "coverage_policy": "coverage.coverage_policy",
+    "coverage_time_scale": "coverage.time_scale",
+    "id": "id",
+    "interpolation": "interpolation",
+    "known_limit_count": {
+      "count": ["$.","known_limits"]
+    },
+    "model": "model",
+    "network_access": "network_access",
+    "output_count": {
+      "count": ["$.","outputs"]
+    },
+    "parameter_count": {
+      "count_collection": ["$.","parameters"]
+    },
+    "schema_contract": "schema_contract",
+    "source": "source",
+    "supported_body_count": {
+      "count": ["$.","supported_bodies"]
+    },
+    "validation_level": "validation_level"
+  }
+}

@@ -1,15 +1,15 @@
 defmodule OrbitalDynamics.Validation.StationReservationFixtures do
+  alias Orbital.Evidence
   alias OrbitalDynamics.Communications.StationCalendar
-  alias OrbitalDynamics.Validation
 
   def station_calendar_report_fixture_observations do
     "station_calendar_report.v1"
-    |> Validation.artifact_observations(station_calendar_report_fixture())
+    |> Evidence.artifact_observations(station_calendar_report_fixture())
   end
 
   def station_reservation_report_fixture_observations do
     "station_reservation_report.v1"
-    |> Validation.artifact_observations(station_reservation_report_fixture())
+    |> Evidence.artifact_observations(station_reservation_report_fixture())
   end
 
   def station_reservation_report_fixture do
@@ -19,7 +19,7 @@ defmodule OrbitalDynamics.Validation.StationReservationFixtures do
 
   def station_reservation_review_summary_fixture_observations do
     "station_reservation_review_summary.v1"
-    |> Validation.artifact_observations(station_reservation_review_summary_fixture())
+    |> Evidence.artifact_observations(station_reservation_review_summary_fixture())
   end
 
   def station_reservation_review_summary_fixture do
@@ -28,7 +28,7 @@ defmodule OrbitalDynamics.Validation.StationReservationFixtures do
 
   def station_reservation_hold_summary_fixture_observations do
     "station_reservation_hold_summary.v1"
-    |> Validation.artifact_observations(station_reservation_hold_summary_fixture())
+    |> Evidence.artifact_observations(station_reservation_hold_summary_fixture())
   end
 
   def station_reservation_hold_summary_fixture do
@@ -37,9 +37,7 @@ defmodule OrbitalDynamics.Validation.StationReservationFixtures do
 
   def station_reservation_hold_import_readiness_summary_fixture_observations do
     "station_reservation_hold_import_readiness_summary.v1"
-    |> Validation.artifact_observations(
-      station_reservation_hold_import_readiness_summary_fixture()
-    )
+    |> Evidence.artifact_observations(station_reservation_hold_import_readiness_summary_fixture())
   end
 
   def station_reservation_hold_import_readiness_summary_fixture do
@@ -48,7 +46,7 @@ defmodule OrbitalDynamics.Validation.StationReservationFixtures do
 
   def station_calendar_precedence_summary_fixture_observations do
     "station_calendar_precedence_summary.v1"
-    |> Validation.artifact_observations(station_calendar_precedence_summary_fixture())
+    |> Evidence.artifact_observations(station_calendar_precedence_summary_fixture())
   end
 
   def station_calendar_precedence_summary_fixture do
@@ -57,7 +55,7 @@ defmodule OrbitalDynamics.Validation.StationReservationFixtures do
 
   def station_calendar_provider_fixture_observations do
     "station_calendar_provider.v1"
-    |> Validation.artifact_observations(station_calendar_provider_fixture())
+    |> Evidence.artifact_observations(station_calendar_provider_fixture())
   end
 
   def station_calendar_provider_fixture do
@@ -66,7 +64,7 @@ defmodule OrbitalDynamics.Validation.StationReservationFixtures do
 
   def checked_in_station_calendar_report_fixture_observations do
     "station_calendar_report.v1"
-    |> Validation.artifact_observations(checked_in_station_calendar_report_fixture())
+    |> Evidence.artifact_observations(checked_in_station_calendar_report_fixture())
   end
 
   def checked_in_station_calendar_report_fixture do
@@ -110,7 +108,7 @@ defmodule OrbitalDynamics.Validation.StationReservationFixtures do
 
   def provider_counteroffer_report_fixture_observations do
     "provider_counteroffer_report.v1"
-    |> Validation.artifact_observations(provider_counteroffer_report_fixture())
+    |> Evidence.artifact_observations(provider_counteroffer_report_fixture())
   end
 
   def provider_counteroffer_report_fixture do
@@ -155,7 +153,7 @@ defmodule OrbitalDynamics.Validation.StationReservationFixtures do
 
   def provider_counteroffer_review_summary_fixture_observations do
     "provider_counteroffer_review_summary.v1"
-    |> Validation.artifact_observations(provider_counteroffer_review_summary_fixture())
+    |> Evidence.artifact_observations(provider_counteroffer_review_summary_fixture())
   end
 
   def provider_counteroffer_review_summary_fixture do
@@ -164,7 +162,7 @@ defmodule OrbitalDynamics.Validation.StationReservationFixtures do
 
   def provider_counteroffer_import_readiness_summary_fixture_observations do
     "provider_counteroffer_import_readiness_summary.v1"
-    |> Validation.artifact_observations(provider_counteroffer_import_readiness_summary_fixture())
+    |> Evidence.artifact_observations(provider_counteroffer_import_readiness_summary_fixture())
   end
 
   def provider_counteroffer_import_readiness_summary_fixture do
@@ -173,7 +171,7 @@ defmodule OrbitalDynamics.Validation.StationReservationFixtures do
 
   def provider_counteroffer_plan_impact_summary_fixture_observations do
     "provider_counteroffer_plan_impact_summary.v1"
-    |> Validation.artifact_observations(provider_counteroffer_plan_impact_summary_fixture())
+    |> Evidence.artifact_observations(provider_counteroffer_plan_impact_summary_fixture())
   end
 
   def provider_counteroffer_plan_impact_summary_fixture do

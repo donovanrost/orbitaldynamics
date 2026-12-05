@@ -1,0 +1,301 @@
+{
+  "fixture.artifact.activity_template.v1": {
+    "evidence": [
+      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
+      "schema-linted by mix orbital_dynamics.schema.lint"
+    ],
+    "expected": {
+      "activity_type": "observe",
+      "blocking_precondition_count": 1,
+      "boundary": "template_only_no_schedule_mutation",
+      "cooldown_duration_s": 60,
+      "default_allow_overlap": false,
+      "default_type": "observe",
+      "display_name": "Basic observe activity",
+      "estimated_data_volume_mb": 48,
+      "field_count": 12,
+      "id": "template:observe:basic",
+      "known_limit_count": 2,
+      "known_limit_keys": "template_only_no_schedule_mutation|no_resource_reservation",
+      "lifecycle_allow_overlap": false,
+      "lifecycle_approval_status": "not_evaluated",
+      "lifecycle_locked": false,
+      "lifecycle_status": "planned",
+      "no_resource_reservation": true,
+      "optional_field_count": 7,
+      "optional_field_keys": "payload_id|instrument_id|allow_overlap|setup_duration_s|cooldown_duration_s|telemetry_confirmation_required|telemetry_confirmation_status",
+      "precondition_count": 1,
+      "precondition_status_counts": {
+        "review_required": 1
+      },
+      "precondition_type_keys": "payload_unavailable",
+      "produced_state_count": 1,
+      "produced_state_keys": "payload:observation_collected",
+      "required_blocking_state_count": 2,
+      "required_field_count": 5,
+      "required_field_keys": "id|type|target_id|starts_at_s|ends_at_s",
+      "required_state_count": 2,
+      "required_state_keys": "spacecraft:standby|payload:ready",
+      "requires_payload": true,
+      "schema_contract": "activity_template.v1",
+      "setup_duration_s": 120,
+      "suppressed_activity_type_keys": "downlink",
+      "telemetry_confirmation_required": true,
+      "telemetry_confirmation_status": "required",
+      "template_only_no_schedule_mutation": true,
+      "template_version": 1,
+      "uses_storage": true,
+      "validation_level": "artifact_contract"
+    },
+    "fixture_type": "curated_internal_artifact_regression",
+    "id": "fixture.artifact.activity_template.v1",
+    "inputs": {
+      "artifact_path": "study_results/activity_template_v1.json",
+      "contract": "activity_template.v1"
+    },
+    "known_limits": [
+      "internal checked-in artifact regression, not external activity validation",
+      "checks typed template fields, advisory operational/subsystem hints, and no-mutation/no-reservation limits only"
+    ],
+    "model_id": "artifact.activity_template.v1",
+    "reference_case": "checked-in observe activity template artifact",
+    "tolerances": {
+      "blocking_precondition_count": 0,
+      "cooldown_duration_s": 0,
+      "estimated_data_volume_mb": 0,
+      "field_count": 0,
+      "known_limit_count": 0,
+      "optional_field_count": 0,
+      "precondition_count": 0,
+      "produced_state_count": 0,
+      "required_blocking_state_count": 0,
+      "required_field_count": 0,
+      "required_state_count": 0,
+      "setup_duration_s": 0,
+      "template_version": 0
+    },
+    "validation_level": "artifact_contract"
+  },
+  "fixture.artifact.candidate_activity.v1": {
+    "evidence": [
+      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
+      "schema-linted by mix orbital_dynamics.schema.lint"
+    ],
+    "expected": {
+      "collection_latency_objective_count": 1,
+      "duration_s": 282.8895569509249,
+      "eclipse_overlap_s": 0,
+      "ends_at_s": 282.8895569509249,
+      "event_time_tolerance_s": 60,
+      "event_timing_policy": "sampled_state_linear_boundary",
+      "id": "leo_1_observe_target_a_1",
+      "lighting_condition": "sunlit",
+      "lighting_condition_model": "sampled_eclipse_overlap_tag",
+      "max_sample_step_s": 60,
+      "observation_objective_count": 1,
+      "product_count": 2,
+      "required_downlink_mb": 180,
+      "required_observations": 1,
+      "scenario_id": "leo_1",
+      "schema_contract": "candidate_activity.v1",
+      "score": 3469.6746834110986,
+      "score_term_count": 4,
+      "source_window_id": "window:leo_1:target_visibility:target_a:1",
+      "source_window_type": "target_visibility",
+      "spacecraft_id": "sat_1",
+      "starts_at_s": 0,
+      "target_id": "target_a",
+      "target_priority": 12,
+      "target_priority_objective_count": 1,
+      "type": "observe"
+    },
+    "fixture_type": "curated_internal_artifact_regression",
+    "id": "fixture.artifact.candidate_activity.v1",
+    "inputs": {
+      "artifact_path": "study_results/candidate_activity_v1.json",
+      "contract": "candidate_activity.v1"
+    },
+    "known_limits": [
+      "internal checked-in artifact regression, not external opportunity validation",
+      "checks candidate activity identity, score/objective counts, sampled-window provenance, and lighting tags only"
+    ],
+    "model_id": "artifact.candidate_activity.v1",
+    "reference_case": "checked-in candidate activity artifact",
+    "tolerances": {
+      "collection_latency_objective_count": 0,
+      "duration_s": 1.0e-12,
+      "eclipse_overlap_s": 0,
+      "ends_at_s": 1.0e-12,
+      "event_time_tolerance_s": 0,
+      "max_sample_step_s": 0,
+      "observation_objective_count": 0,
+      "product_count": 0,
+      "required_downlink_mb": 0,
+      "required_observations": 0,
+      "score": 1.0e-9,
+      "score_term_count": 0,
+      "starts_at_s": 0,
+      "target_priority": 0,
+      "target_priority_objective_count": 0
+    },
+    "validation_level": "artifact_contract"
+  },
+  "fixture.artifact.plan_delta.v1": {
+    "evidence": [
+      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
+      "schema-linted by mix orbital_dynamics.schema.lint"
+    ],
+    "expected": {
+      "activity_id": "leo_1_observe_target_a_1",
+      "activity_type": "observe",
+      "planned_ends_at_s": 283.4546366421513,
+      "planned_scenario_id": "leo_1",
+      "planned_source_window_id": "window:leo_1:target_visibility:target_a:1",
+      "planned_starts_at_s": 0,
+      "planned_type": "observe",
+      "realized_reason": "payload timeout",
+      "realized_status": "failed",
+      "reason": "failed_observation_no_viable_replacement_window",
+      "repair_action": "canceled",
+      "requires_approval": true,
+      "schema_contract": "plan_delta.v1",
+      "source_context_window_id": "window:leo_1:target_visibility:target_a:1",
+      "source_timeline_id": "timeline:leo_1:observe:target_a:window:leo_1:target_visibility:target_a:1",
+      "status": "failed",
+      "timeline_identity_activity_id": "leo_1_observe_target_a_1",
+      "timeline_identity_field_count": 6
+    },
+    "fixture_type": "curated_internal_artifact_regression",
+    "id": "fixture.artifact.plan_delta.v1",
+    "inputs": {
+      "artifact_path": "study_results/plan_delta_v1.json",
+      "contract": "plan_delta.v1"
+    },
+    "known_limits": [
+      "internal checked-in artifact regression, not external repair validation",
+      "checks plan-delta identity, failed realized status, repair action, approval requirement, and source timeline identity only"
+    ],
+    "model_id": "artifact.plan_delta.v1",
+    "reference_case": "checked-in plan delta artifact",
+    "tolerances": {
+      "planned_ends_at_s": 1.0e-12,
+      "planned_starts_at_s": 0,
+      "timeline_identity_field_count": 0
+    },
+    "validation_level": "artifact_contract"
+  },
+  "fixture.artifact.planned_activity.v1": {
+    "evidence": [
+      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
+      "schema-linted by mix orbital_dynamics.schema.lint"
+    ],
+    "expected": {
+      "cadence_import_external_id": "cadence_cmd_repoint",
+      "command_success_factor": 0.92,
+      "degraded": false,
+      "delta_v_3sigma_component_count": 3,
+      "dependency_activity_count": 1,
+      "direction": "command",
+      "duration_s": 20,
+      "ends_at_s": 200,
+      "exclusive_timeline_count": 1,
+      "ground_station_id": "equator_prime",
+      "id": "cmd_repoint",
+      "maneuver_success_factor": 0.9,
+      "mode": "payload_safe",
+      "payload_available": true,
+      "product_count": 1,
+      "resource_blocking_dimension": "power",
+      "resource_trust_boundary": "operator_supplied_resource_summary",
+      "resource_trust_boundary_status": "declared",
+      "scenario_id": "leo_1",
+      "schema_contract": "planned_activity.v1",
+      "source_window_id": "window:leo_1:command:equator_prime:1",
+      "spacecraft_available": true,
+      "spacecraft_id": "leo_1",
+      "starts_at_s": 180,
+      "suppressed_activity_type_count": 1,
+      "timeline_identity_field_count": 6,
+      "timeline_identity_id": "timeline:leo_1:command:equator_prime:window:leo_1:command:equator_prime:1",
+      "timing_3sigma_s": 1.5,
+      "type": "command"
+    },
+    "fixture_type": "curated_internal_artifact_regression",
+    "id": "fixture.artifact.planned_activity.v1",
+    "inputs": {
+      "artifact_path": "study_results/planned_activity_v1.json",
+      "contract": "planned_activity.v1"
+    },
+    "known_limits": [
+      "internal checked-in artifact regression, not external timeline validation",
+      "checks planned activity identity, timing, dependency/exclusivity counts, resource trust, and execution-uncertainty metadata only"
+    ],
+    "model_id": "artifact.planned_activity.v1",
+    "reference_case": "checked-in planned activity artifact",
+    "tolerances": {
+      "command_success_factor": 0.0,
+      "delta_v_3sigma_component_count": 0,
+      "dependency_activity_count": 0,
+      "duration_s": 0,
+      "ends_at_s": 0,
+      "exclusive_timeline_count": 0,
+      "maneuver_success_factor": 0.0,
+      "product_count": 0,
+      "starts_at_s": 0,
+      "suppressed_activity_type_count": 0,
+      "timeline_identity_field_count": 0,
+      "timing_3sigma_s": 0.0
+    },
+    "validation_level": "artifact_contract"
+  },
+  "fixture.artifact.realized_activity.v1": {
+    "evidence": [
+      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
+      "schema-linted by mix orbital_dynamics.schema.lint"
+    ],
+    "expected": {
+      "actual_data_volume_mb": 60,
+      "adapter": "cadence_feedback_adapter",
+      "adapter_version": "2026.05",
+      "completed_fraction": 0.6,
+      "contact_result": "dropped",
+      "contact_success": false,
+      "data_volume_shortfall_mb": 20,
+      "direction": "downlink",
+      "execution_uncertainty_status": "declared",
+      "ground_station_id": "equator_prime",
+      "id": "downlink_equator",
+      "planned_activity_id": "downlink_equator",
+      "planned_data_volume_mb": 80,
+      "product_count": 2,
+      "provenance_trust_boundary": "operator_supplied",
+      "resource_trust_boundary_status": "declared",
+      "schema_contract": "realized_activity.v1",
+      "source_window_id": "window:leo_1:ground_station_access:equator_prime:1",
+      "status": "partial",
+      "timeline_id": "timeline:downlink:equator_prime:access:leo_1:equator_prime:1",
+      "trust_boundary": "operator_supplied",
+      "type": "downlink"
+    },
+    "fixture_type": "curated_internal_artifact_regression",
+    "id": "fixture.artifact.realized_activity.v1",
+    "inputs": {
+      "artifact_path": "study_results/realized_activity_v1.json",
+      "contract": "realized_activity.v1"
+    },
+    "known_limits": [
+      "internal checked-in artifact regression, not external execution validation",
+      "checks realized activity status, planned-vs-actual data volume, contact feedback, provenance, and adapter identity only"
+    ],
+    "model_id": "artifact.realized_activity.v1",
+    "reference_case": "checked-in realized activity artifact",
+    "tolerances": {
+      "actual_data_volume_mb": 0,
+      "completed_fraction": 0.0,
+      "data_volume_shortfall_mb": 0,
+      "planned_data_volume_mb": 0,
+      "product_count": 0
+    },
+    "validation_level": "artifact_contract"
+  }
+}

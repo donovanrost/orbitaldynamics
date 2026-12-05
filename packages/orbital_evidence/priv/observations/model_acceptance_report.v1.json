@@ -1,0 +1,60 @@
+{
+  "contract": "model_acceptance_report.v1",
+  "observations": {
+    "accepted_count": "accepted_count",
+    "blocked_count": "blocked_count",
+    "intended_use": "intended_use",
+    "model": "model",
+    "model_count": "model_count",
+    "model_ids_by_intended_use": {
+      "or": [
+        "$.model_ids_by_intended_use",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "model_ids_by_status": {
+      "or": [
+        "$.model_ids_by_status",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "model_ids_by_validation_level": {
+      "or": [
+        "$.model_ids_by_validation_level",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "record_count": {
+      "count": ["$.","records"]
+    },
+    "review_required_count": "review_required_count",
+    "row_count": {
+      "count": ["$.","rows"]
+    },
+    "schema_contract": "schema_contract",
+    "status": "status",
+    "status_counts": {
+      "or": [
+        "$.status_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "unknown_model_count": "unknown_model_count",
+    "validation_level_counts": {
+      "or": [
+        "$.validation_level_counts",
+        {
+          "lit": {}
+        }
+      ]
+    }
+  }
+}

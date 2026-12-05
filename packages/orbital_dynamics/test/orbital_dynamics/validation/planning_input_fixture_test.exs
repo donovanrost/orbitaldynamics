@@ -1,7 +1,9 @@
 defmodule OrbitalDynamics.Validation.PlanningInputFixtureTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{Schema, Validation}
+  alias Orbital.Evidence
+
+  alias OrbitalDynamics.Schema
 
   import OrbitalDynamics.Validation.PlanningInputFixtures,
     only: [
@@ -16,7 +18,7 @@ defmodule OrbitalDynamics.Validation.PlanningInputFixtureTest do
   test "verifies curated campaign request lint reference fixtures" do
     fixture_id = "fixture.artifact.campaign_request_lint.v1"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.campaign_request_lint.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -24,7 +26,7 @@ defmodule OrbitalDynamics.Validation.PlanningInputFixtureTest do
     report = campaign_request_lint_fixture()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                campaign_request_lint_fixture_observations()
              )
@@ -37,7 +39,7 @@ defmodule OrbitalDynamics.Validation.PlanningInputFixtureTest do
       |> Map.put("status", "fail")
 
     assert {:ok, stale_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_observations)
 
     assert stale_verification["status"] == "fail"
 
@@ -84,15 +86,12 @@ defmodule OrbitalDynamics.Validation.PlanningInputFixtureTest do
              stale_source_plan_sha_report["errors"],
              &(&1["path"] == "$.source_plan.sha256")
            )
-
-    assert OrbitalDynamics.validation_artifact_observations("campaign_request_lint.v1", report) ==
-             Validation.artifact_observations("campaign_request_lint.v1", report)
   end
 
   test "verifies curated capability catalog reference fixtures" do
     fixture_id = "fixture.artifact.capability_catalog.v1"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.capability_catalog.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -100,7 +99,7 @@ defmodule OrbitalDynamics.Validation.PlanningInputFixtureTest do
     report = capability_catalog_fixture()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                capability_catalog_fixture_observations()
              )
@@ -168,7 +167,7 @@ defmodule OrbitalDynamics.Validation.PlanningInputFixtureTest do
       |> Map.put("artifact_contract_count", 78)
 
     assert {:ok, stale_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_observations)
 
     assert stale_verification["status"] == "fail"
 
@@ -182,7 +181,7 @@ defmodule OrbitalDynamics.Validation.PlanningInputFixtureTest do
       |> Map.put("candidate_refresh_source_report_input_count", 33)
 
     assert {:ok, stale_candidate_refresh_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_candidate_refresh_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_candidate_refresh_observations)
 
     assert stale_candidate_refresh_verification["status"] == "fail"
 
@@ -191,9 +190,6 @@ defmodule OrbitalDynamics.Validation.PlanningInputFixtureTest do
              &(&1["field"] == "candidate_refresh_source_report_input_count" and
                  &1["status"] == "fail")
            )
-
-    assert OrbitalDynamics.validation_artifact_observations("capability_catalog.v1", report) ==
-             Validation.artifact_observations("capability_catalog.v1", report)
 
     assert {:ok, _valid_report} =
              Schema.validate_artifact(report, schema_contract: "capability_catalog.v1")
@@ -261,7 +257,7 @@ defmodule OrbitalDynamics.Validation.PlanningInputFixtureTest do
     ]
 
     assert {:ok, tabular_earth_orientation_fixture} =
-             Validation.reference_fixture(tabular_earth_orientation_fixture_id)
+             Evidence.reference_fixture(tabular_earth_orientation_fixture_id)
 
     assert tabular_earth_orientation_capability["parameters"]
            |> Map.keys()
@@ -271,25 +267,23 @@ defmodule OrbitalDynamics.Validation.PlanningInputFixtureTest do
              map_size(tabular_earth_orientation_capability["parameters"])
 
     for {fixture_id, contract, artifact} <- fixtures do
-      assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+      assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
       assert fixture["model_id"] == "artifact.#{contract}"
       assert fixture["fixture_type"] == "curated_runtime_capability_regression"
 
-      observations = Validation.artifact_observations(contract, artifact)
+      observations = Evidence.artifact_observations(contract, artifact)
 
       assert {:ok, verification} =
-               Validation.verify_reference_fixture(fixture_id, observations)
+               Evidence.verify_reference_fixture(fixture_id, observations)
 
       assert verification["status"] == "pass"
       assert Enum.all?(verification["checks"], &(&1["status"] == "pass"))
-
-      assert OrbitalDynamics.validation_artifact_observations(contract, artifact) == observations
     end
 
     stale_observations =
       "environment_provider_capability.v1"
-      |> Validation.artifact_observations(
+      |> Evidence.artifact_observations(
         environment_provider_capability_fixture(
           "environment.provider.solar.fixed_inertial_direction"
         )
@@ -297,7 +291,7 @@ defmodule OrbitalDynamics.Validation.PlanningInputFixtureTest do
       |> Map.put("network_access", true)
 
     assert {:ok, stale_verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                "fixture.artifact.environment_provider_capability.fixed_sun",
                stale_observations
              )

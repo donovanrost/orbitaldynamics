@@ -1,11 +1,11 @@
 defmodule OrbitalDynamics.Validation.OperationalPlanningFixtures do
   @moduledoc false
 
-  alias OrbitalDynamics.Validation
+  alias Orbital.Evidence
 
   def command_window_report_fixture_observations do
     "command_window_report.v1"
-    |> Validation.artifact_observations(command_window_report_fixture())
+    |> Evidence.artifact_observations(command_window_report_fixture())
   end
 
   def command_window_report_fixture do
@@ -14,7 +14,7 @@ defmodule OrbitalDynamics.Validation.OperationalPlanningFixtures do
 
   def constraint_report_fixture_observations do
     "constraint_report.v1"
-    |> Validation.artifact_observations(constraint_report_fixture())
+    |> Evidence.artifact_observations(constraint_report_fixture())
   end
 
   def constraint_report_fixture do
@@ -23,7 +23,7 @@ defmodule OrbitalDynamics.Validation.OperationalPlanningFixtures do
 
   def operational_timeline_report_fixture_observations do
     "operational_timeline_report.v1"
-    |> Validation.artifact_observations(operational_timeline_report_fixture())
+    |> Evidence.artifact_observations(operational_timeline_report_fixture())
   end
 
   def operational_timeline_report_fixture do

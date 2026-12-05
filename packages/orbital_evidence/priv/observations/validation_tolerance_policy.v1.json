@@ -1,0 +1,49 @@
+{
+  "contract": "validation_tolerance_policy.v1",
+  "observations": {
+    "artifact_regression_limit": "artifact_regressions.limit",
+    "artifact_regression_scope": "artifact_regressions.scope",
+    "comparison_model_count": {
+      "map_size": [
+        {
+          "get_default": [
+            "$.",
+            "comparison_model",
+            {
+              "lit": {}
+            }
+          ]
+        }
+      ]
+    },
+    "current_event_timing_policy": "event_timing.current_policy",
+    "event_timing_key_count": {
+      "map_size": [
+        {
+          "get_default": [
+            "$.",
+            "event_timing",
+            {
+              "lit": {}
+            }
+          ]
+        }
+      ]
+    },
+    "schema_contract": "schema_contract",
+    "validated_level_description": "validation_levels.validated",
+    "validation_level_count": {
+      "map_size": [
+        {
+          "get_default": [
+            "$.",
+            "validation_levels",
+            {
+              "lit": {}
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

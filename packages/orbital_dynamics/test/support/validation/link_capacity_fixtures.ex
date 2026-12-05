@@ -1,11 +1,11 @@
 defmodule OrbitalDynamics.Validation.LinkCapacityFixtures do
   @moduledoc false
 
-  alias OrbitalDynamics.Validation
+  alias Orbital.Evidence
 
   def link_capacity_report_fixture_observations do
     "link_capacity_report.v1"
-    |> Validation.artifact_observations(link_capacity_report_fixture())
+    |> Evidence.artifact_observations(link_capacity_report_fixture())
   end
 
   def link_capacity_report_fixture do
@@ -14,7 +14,7 @@ defmodule OrbitalDynamics.Validation.LinkCapacityFixtures do
 
   def link_capacity_summary_fixture_observations do
     "link_capacity_summary.v1"
-    |> Validation.artifact_observations(link_capacity_summary_fixture())
+    |> Evidence.artifact_observations(link_capacity_summary_fixture())
   end
 
   def link_capacity_summary_fixture do
@@ -23,7 +23,7 @@ defmodule OrbitalDynamics.Validation.LinkCapacityFixtures do
 
   def relay_data_path_summary_fixture_observations do
     "relay_data_path_summary.v1"
-    |> Validation.artifact_observations(relay_data_path_summary_fixture())
+    |> Evidence.artifact_observations(relay_data_path_summary_fixture())
   end
 
   def relay_data_path_summary_fixture do

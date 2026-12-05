@@ -1,0 +1,173 @@
+{
+  "contract": "relay_data_path_summary.v1",
+  "observations": {
+    "custody_acknowledgement_delivery": "assumptions.custody_acknowledgement_delivery",
+    "custody_status_counts": "custody_status_counts",
+    "direct_downlink_route_count": "direct_downlink_route_count",
+    "execution_boundary": "assumptions.execution_boundary",
+    "ground_downlink_contact_ids": {
+      "stable_id_keys": [
+        {
+          "list_values": ["$.","ground_downlink_contact_ids"]
+        }
+      ]
+    },
+    "ground_station_ids": {
+      "stable_id_keys": [
+        {
+          "list_values": ["$.","ground_station_ids"]
+        }
+      ]
+    },
+    "latency_status_counts": "latency_status_counts",
+    "maximum_latency_limit_s": "maximum_latency_limit_s",
+    "maximum_latency_s": "maximum_latency_s",
+    "model": "model",
+    "model_limit_count": {
+      "count": ["$.","model_limits"]
+    },
+    "relay_route_count": "relay_route_count",
+    "relay_spacecraft_ids": {
+      "stable_id_keys": [
+        {
+          "list_values": ["$.","relay_spacecraft_ids"]
+        }
+      ]
+    },
+    "risk_status_counts": "risk_status_counts",
+    "route_count": "route_count",
+    "route_ids": {
+      "stable_id_keys": [
+        {
+          "list_values": ["$.","route_ids"]
+        }
+      ]
+    },
+    "route_ids_by_custody_status": {
+      "sort_grouped_values": [
+        {
+          "map_field": ["$.","route_ids_by_custody_status"]
+        }
+      ]
+    },
+    "route_ids_by_ground_station_id": {
+      "sort_grouped_values": [
+        {
+          "map_field": ["$.","route_ids_by_ground_station_id"]
+        }
+      ]
+    },
+    "route_ids_by_latency_status": {
+      "sort_grouped_values": [
+        {
+          "map_field": ["$.","route_ids_by_latency_status"]
+        }
+      ]
+    },
+    "route_ids_by_risk_status": {
+      "sort_grouped_values": [
+        {
+          "map_field": ["$.","route_ids_by_risk_status"]
+        }
+      ]
+    },
+    "row_derived_custody_status_counts": {
+      "count_rows_by_value": ["$rows","custody_status"]
+    },
+    "row_derived_direct_downlink_route_count": {
+      "pred_count": [
+        "$rows",
+        {
+          "lit": {
+            "eq": ["relay_hop_count",0]
+          }
+        }
+      ]
+    },
+    "row_derived_ground_downlink_contact_ids": {
+      "stable_row_id_keys": ["$rows","ground_downlink_contact_id"]
+    },
+    "row_derived_ground_station_ids": {
+      "stable_row_id_keys": ["$rows","ground_station_id"]
+    },
+    "row_derived_latency_status_counts": {
+      "count_rows_by_value": ["$rows","latency_status"]
+    },
+    "row_derived_maximum_latency_limit_s": {
+      "max_numeric": ["$rows","latency_limit_s"]
+    },
+    "row_derived_maximum_latency_s": {
+      "max_numeric": ["$rows","latency_s"]
+    },
+    "row_derived_relay_route_count": {
+      "pred_count": [
+        "$rows",
+        {
+          "lit": {
+            "gt": ["relay_hop_count",0,0]
+          }
+        }
+      ]
+    },
+    "row_derived_relay_spacecraft_ids": {
+      "stable_row_list_id_keys": ["$rows","relay_chain_spacecraft_ids"]
+    },
+    "row_derived_risk_status_counts": {
+      "count_rows_by_value": ["$rows","risk_status"]
+    },
+    "row_derived_route_count": {
+      "length": ["$rows"]
+    },
+    "row_derived_route_ids": {
+      "stable_row_id_keys": ["$rows","route_id"]
+    },
+    "row_derived_route_ids_by_custody_status": {
+      "sort_grouped_values": [
+        {
+          "group_row_ids_by_value": ["$rows","custody_status","route_id"]
+        }
+      ]
+    },
+    "row_derived_route_ids_by_ground_station_id": {
+      "sort_grouped_values": [
+        {
+          "group_row_ids_by_value": ["$rows","ground_station_id","route_id"]
+        }
+      ]
+    },
+    "row_derived_route_ids_by_latency_status": {
+      "sort_grouped_values": [
+        {
+          "group_row_ids_by_value": ["$rows","latency_status","route_id"]
+        }
+      ]
+    },
+    "row_derived_route_ids_by_risk_status": {
+      "sort_grouped_values": [
+        {
+          "group_row_ids_by_value": ["$rows","risk_status","route_id"]
+        }
+      ]
+    },
+    "row_derived_source_spacecraft_ids": {
+      "stable_row_id_keys": ["$rows","source_spacecraft_id"]
+    },
+    "schema_contract": "schema_contract",
+    "source": "source",
+    "source_spacecraft_ids": {
+      "stable_id_keys": [
+        {
+          "list_values": ["$.","source_spacecraft_ids"]
+        }
+      ]
+    }
+  },
+  "vars": [
+    {
+      "expr": {
+        "map_rows": ["$.","rows"]
+      },
+      "name": "rows"
+    }
+  ]
+}

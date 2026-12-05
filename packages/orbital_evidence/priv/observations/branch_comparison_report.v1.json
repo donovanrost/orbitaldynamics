@@ -1,0 +1,121 @@
+{
+  "contract": "branch_comparison_report.v1",
+  "observations": {
+    "approval_requirement_count_total": {
+      "sum_numeric": ["$rows","approval_requirement_count"]
+    },
+    "approval_status_counts": {
+      "count_rows_by_value": ["$rows","approval_status"]
+    },
+    "branch_count": "branch_count",
+    "branch_ids_by_approval_status": {
+      "sort_grouped_values": [
+        {
+          "group_row_ids_by_value": ["$rows","approval_status","branch_id"]
+        }
+      ]
+    },
+    "branch_order": "assumptions.branch_order",
+    "candidate_activity_count_total": {
+      "sum_numeric": ["$rows","candidate_activity_count"]
+    },
+    "max_rank": {
+      "max_number": ["$rows","rank"]
+    },
+    "model": "model",
+    "model_limit_count": {
+      "count": ["$.","model_limits"]
+    },
+    "recommended_branch_id": "recommended_branch_id",
+    "resource_risk_type_counts": {
+      "list_value_counts": [
+        {
+          "flat_list_values": ["$rows","resource_risk_types"]
+        }
+      ]
+    },
+    "risk_count_total": {
+      "sum_numeric": ["$rows","risk_count"]
+    },
+    "row_count": {
+      "length": ["$rows"]
+    },
+    "row_derived_approval_requirement_count_total": {
+      "sum_numeric": ["$rows","approval_requirement_count"]
+    },
+    "row_derived_approval_status_counts": {
+      "count_rows_by_value": ["$rows","approval_status"]
+    },
+    "row_derived_branch_count": {
+      "length": ["$rows"]
+    },
+    "row_derived_branch_ids_by_approval_status": {
+      "sort_grouped_values": [
+        {
+          "group_row_ids_by_value": ["$rows","approval_status","branch_id"]
+        }
+      ]
+    },
+    "row_derived_candidate_activity_count_total": {
+      "sum_numeric": ["$rows","candidate_activity_count"]
+    },
+    "row_derived_resource_risk_type_counts": {
+      "list_value_counts": [
+        {
+          "flat_list_values": ["$rows","resource_risk_types"]
+        }
+      ]
+    },
+    "row_derived_risk_count_total": {
+      "sum_numeric": ["$rows","risk_count"]
+    },
+    "row_derived_selected_count": {
+      "pred_count": [
+        "$rows",
+        {
+          "lit": {
+            "eq": ["selected",true]
+          }
+        }
+      ]
+    },
+    "schema_contract": "schema_contract",
+    "selected_branch_ids_by_status": {
+      "branch_ids_by_selected_status": ["$rows"]
+    },
+    "selected_branch_score": {
+      "field_of": [
+        {
+          "pred_find": [
+            "$rows",
+            {
+              "lit": {
+                "eq": ["selected",true]
+              }
+            }
+          ]
+        },
+        "score"
+      ]
+    },
+    "selected_count": {
+      "pred_count": [
+        "$rows",
+        {
+          "lit": {
+            "eq": ["selected",true]
+          }
+        }
+      ]
+    },
+    "source": "source"
+  },
+  "vars": [
+    {
+      "expr": {
+        "map_rows": ["$.","rows"]
+      },
+      "name": "rows"
+    }
+  ]
+}

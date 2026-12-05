@@ -1,0 +1,90 @@
+{
+  "contract": "candidate_diff_report.v1",
+  "observations": {
+    "changed_field_counts": {
+      "list_value_counts": [
+        {
+          "flat_list_values": ["$invalidated_candidates","changed_fields"]
+        }
+      ]
+    },
+    "invalidated_candidate_count": "invalidated_candidate_count",
+    "invalidated_candidate_ids_by_reason": {
+      "sort_grouped_values": [
+        {
+          "group_row_ids_by_value": ["$invalidated_candidates","invalidated_reason","id"]
+        }
+      ]
+    },
+    "invalidated_candidate_row_count": {
+      "length": ["$invalidated_candidates"]
+    },
+    "invalidated_reason_counts": {
+      "count_rows_by_value": ["$invalidated_candidates","invalidated_reason"]
+    },
+    "model": "model",
+    "model_limit_count": {
+      "count": ["$.","model_limits"]
+    },
+    "new_candidate_count": "new_candidate_count",
+    "new_candidate_ids_by_reason": {
+      "sort_grouped_values": [
+        {
+          "group_row_ids_by_value": ["$new_candidates","diff_reason","id"]
+        }
+      ]
+    },
+    "new_candidate_row_count": {
+      "length": ["$new_candidates"]
+    },
+    "new_reason_counts": {
+      "count_rows_by_value": ["$new_candidates","diff_reason"]
+    },
+    "prior_candidate_count": "prior_candidate_count",
+    "refreshed_candidate_count": "refreshed_candidate_count",
+    "replacement_candidate_ids_by_invalidated_reason": {
+      "sort_grouped_values": [
+        {
+          "group_row_ids_by_value": ["$invalidated_candidates","invalidated_reason","replacement_candidate_id"]
+        }
+      ]
+    },
+    "retained_candidate_count": "retained_candidate_count",
+    "retained_candidate_row_count": {
+      "length": ["$retained_candidates"]
+    },
+    "schema_contract": "schema_contract",
+    "semantic_change_reason_counts": {
+      "list_value_counts": ["$semantic_change_reasons"]
+    },
+    "source_window_lineage_count": {
+      "count": ["$.","source_window_lineage"]
+    }
+  },
+  "vars": [
+    {
+      "expr": {
+        "map_rows": ["$.","retained_candidates"]
+      },
+      "name": "retained_candidates"
+    },
+    {
+      "expr": {
+        "map_rows": ["$.","new_candidates"]
+      },
+      "name": "new_candidates"
+    },
+    {
+      "expr": {
+        "map_rows": ["$.","invalidated_candidates"]
+      },
+      "name": "invalidated_candidates"
+    },
+    {
+      "expr": {
+        "semantic_change_reasons": ["$new_candidates","$invalidated_candidates"]
+      },
+      "name": "semantic_change_reasons"
+    }
+  ]
+}

@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.Validation.ProviderCapacityPackFixtureTest do
   use ExUnit.Case, async: true
 
+  alias Orbital.Evidence
+
   import OrbitalDynamics.Validation.ProviderCapacityPackFixtures,
     only: [
       contact_allocation_provider_reservation_request_summary_fixture_observations: 0,
@@ -9,12 +11,12 @@ defmodule OrbitalDynamics.Validation.ProviderCapacityPackFixtureTest do
       contact_allocation_capacity_pack_report_fixture: 0
     ]
 
-  alias OrbitalDynamics.{Schema, Validation}
+  alias OrbitalDynamics.Schema
 
   test "verifies curated provider reservation request summary reference fixtures" do
     fixture_id = "fixture.artifact.contact_allocation_provider_reservation_request_summary.v1"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] ==
              "artifact.contact_allocation_provider_reservation_request_summary.v1"
@@ -25,7 +27,7 @@ defmodule OrbitalDynamics.Validation.ProviderCapacityPackFixtureTest do
     observations = contact_allocation_provider_reservation_request_summary_fixture_observations()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                observations
              )
@@ -41,9 +43,9 @@ defmodule OrbitalDynamics.Validation.ProviderCapacityPackFixtureTest do
       )
 
     assert {:ok, stale_checked_in_summary_verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
-               Validation.artifact_observations(
+               Evidence.artifact_observations(
                  "contact_allocation_provider_reservation_request_summary.v1",
                  stale_checked_in_summary
                )
@@ -65,7 +67,7 @@ defmodule OrbitalDynamics.Validation.ProviderCapacityPackFixtureTest do
       )
 
     assert {:ok, stale_request_direction_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_request_direction_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_request_direction_observations)
 
     assert stale_request_direction_verification["status"] == "fail"
 
@@ -88,7 +90,7 @@ defmodule OrbitalDynamics.Validation.ProviderCapacityPackFixtureTest do
       )
 
     assert {:ok, stale_request_direction_station_verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                stale_request_direction_station_observations
              )
@@ -114,7 +116,7 @@ defmodule OrbitalDynamics.Validation.ProviderCapacityPackFixtureTest do
       )
 
     assert {:ok, stale_review_direction_station_verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                stale_review_direction_station_observations
              )
@@ -136,7 +138,7 @@ defmodule OrbitalDynamics.Validation.ProviderCapacityPackFixtureTest do
       )
 
     assert {:ok, stale_no_request_direction_verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                stale_no_request_direction_observations
              )
@@ -162,7 +164,7 @@ defmodule OrbitalDynamics.Validation.ProviderCapacityPackFixtureTest do
       )
 
     assert {:ok, stale_no_request_direction_station_verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                stale_no_request_direction_station_observations
              )
@@ -175,15 +177,6 @@ defmodule OrbitalDynamics.Validation.ProviderCapacityPackFixtureTest do
                  "row_derived_provider_reservation_no_request_contact_ids_by_direction_and_ground_station_id" and
                  &1["status"] == "fail")
            )
-
-    assert OrbitalDynamics.validation_artifact_observations(
-             "contact_allocation_provider_reservation_request_summary.v1",
-             summary
-           ) ==
-             Validation.artifact_observations(
-               "contact_allocation_provider_reservation_request_summary.v1",
-               summary
-             )
 
     assert {:ok,
             %{"schema_contract" => "contact_allocation_provider_reservation_request_summary.v1"}} =
@@ -206,7 +199,7 @@ defmodule OrbitalDynamics.Validation.ProviderCapacityPackFixtureTest do
   test "verifies curated reduced-capacity contact allocation pack reference fixtures" do
     fixture_id = "fixture.artifact.contact_allocation_report.reduced_capacity_pack"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.contact_allocation_report.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -214,7 +207,7 @@ defmodule OrbitalDynamics.Validation.ProviderCapacityPackFixtureTest do
     report = contact_allocation_capacity_pack_report_fixture()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                contact_allocation_capacity_pack_report_fixture_observations()
              )
@@ -227,7 +220,7 @@ defmodule OrbitalDynamics.Validation.ProviderCapacityPackFixtureTest do
       |> Map.put("reduced_capacity_pack_capacity_packed_contact_count", 0)
 
     assert {:ok, stale_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_observations)
 
     assert stale_verification["status"] == "fail"
 
@@ -248,7 +241,7 @@ defmodule OrbitalDynamics.Validation.ProviderCapacityPackFixtureTest do
       )
 
     assert {:ok, stale_reported_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_reported_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_reported_observations)
 
     assert stale_reported_verification["status"] == "fail"
 
@@ -269,7 +262,7 @@ defmodule OrbitalDynamics.Validation.ProviderCapacityPackFixtureTest do
       )
 
     assert {:ok, stale_station_pressure_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_station_pressure_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_station_pressure_observations)
 
     assert stale_station_pressure_verification["status"] == "fail"
 
@@ -278,12 +271,6 @@ defmodule OrbitalDynamics.Validation.ProviderCapacityPackFixtureTest do
              &(&1["field"] == "reported_station_pressure_contact_ids_by_availability" and
                  &1["status"] == "fail")
            )
-
-    assert OrbitalDynamics.validation_artifact_observations(
-             "contact_allocation_report.v1",
-             report
-           ) ==
-             Validation.artifact_observations("contact_allocation_report.v1", report)
 
     assert {:ok, %{"schema_contract" => "contact_allocation_report.v1"}} =
              Schema.validate_artifact(report,

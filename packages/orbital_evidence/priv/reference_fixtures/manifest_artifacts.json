@@ -1,0 +1,113 @@
+{
+  "fixture.artifact.manifest_field_reference.v1": {
+    "evidence": [
+      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
+      "schema-linted by mix orbital_dynamics.schema.lint"
+    ],
+    "expected": {
+      "activation_section_count": 6,
+      "array_item_count": 370,
+      "compatibility_policy_version": 1,
+      "field_count": 4121,
+      "field_row_count": 4121,
+      "first_field_path": "$.campaign",
+      "generated_id_scope_count": 7,
+      "identity_policy_version": 1,
+      "last_field_path": "$.sun_direction.[]",
+      "reference_mode": "study_manifest_schema_field_reference",
+      "required_field_count": 162,
+      "schema_contract": "study_manifest.v1",
+      "schema_version": 1,
+      "section_count": 19,
+      "semantic_invariant_count": 3,
+      "stable_id_pattern": "^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\\s\\S])",
+      "supported_lint_error_code_count": 15,
+      "supported_output_count": 5,
+      "supported_propagator_count": 7,
+      "supported_search_objective_count": 15,
+      "top_level_required_count": 3
+    },
+    "fixture_type": "curated_internal_artifact_regression",
+    "id": "fixture.artifact.manifest_field_reference.v1",
+    "inputs": {
+      "artifact_path": "study_results/manifest_field_reference.json",
+      "contract": "manifest_field_reference.v1"
+    },
+    "known_limits": [
+      "internal checked-in artifact regression, not external manifest validation",
+      "checks manifest field catalog counts, supported vocabularies, policy versions, and identity-policy bounds only"
+    ],
+    "model_id": "artifact.manifest_field_reference.v1",
+    "reference_case": "checked-in study manifest field reference artifact",
+    "tolerances": {
+      "activation_section_count": 0,
+      "array_item_count": 0,
+      "compatibility_policy_version": 0,
+      "field_count": 0,
+      "field_row_count": 0,
+      "generated_id_scope_count": 0,
+      "identity_policy_version": 0,
+      "required_field_count": 0,
+      "schema_version": 0,
+      "section_count": 0,
+      "semantic_invariant_count": 0,
+      "supported_lint_error_code_count": 0,
+      "supported_output_count": 0,
+      "supported_propagator_count": 0,
+      "supported_search_objective_count": 0,
+      "top_level_required_count": 0
+    },
+    "validation_level": "artifact_contract"
+  },
+  "fixture.artifact.study_manifest_lint.v1": {
+    "evidence": [
+      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
+      "schema-linted by mix orbital_dynamics.schema.lint"
+    ],
+    "expected": {
+      "error_count": 0,
+      "first_output": "trajectories",
+      "last_output": "target_visibility",
+      "lint_task": "mix orbital.study.lint --manifest PATH",
+      "manifest_path": "studies/leo_constellation_campaign.json",
+      "manifest_schema_contract": "study_manifest.v1",
+      "output_count": 4,
+      "scenario_count": 2,
+      "schema_contract": "study_manifest_lint.v1",
+      "schema_version": 1,
+      "semantic_validator": "study_manifest.from_map + study_runner.validate_run_inputs",
+      "status": "pass",
+      "study_id": "leo_constellation_campaign",
+      "supported_lint_error_code_count": 15,
+      "supported_output_count": 5,
+      "supported_propagator_count": 7,
+      "supported_search_objective_count": 15,
+      "validation_mode": "study_manifest_lint",
+      "warning_count": 0
+    },
+    "fixture_type": "curated_internal_artifact_regression",
+    "id": "fixture.artifact.study_manifest_lint.v1",
+    "inputs": {
+      "artifact_path": "study_results/study_manifest_lint_v1.json",
+      "contract": "study_manifest_lint.v1"
+    },
+    "known_limits": [
+      "internal checked-in artifact regression, not external study-manifest certification",
+      "checks manifest lint counts, supported vocabularies, output bounds, and semantic-validator identity only"
+    ],
+    "model_id": "artifact.study_manifest_lint.v1",
+    "reference_case": "checked-in study manifest lint artifact",
+    "tolerances": {
+      "error_count": 0,
+      "output_count": 0,
+      "scenario_count": 0,
+      "schema_version": 0,
+      "supported_lint_error_code_count": 0,
+      "supported_output_count": 0,
+      "supported_propagator_count": 0,
+      "supported_search_objective_count": 0,
+      "warning_count": 0
+    },
+    "validation_level": "artifact_contract"
+  }
+}

@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.Validation.StateManeuverFixtureTest do
   use ExUnit.Case, async: true
 
+  alias Orbital.Evidence
+
   import OrbitalDynamics.Validation.StateManeuverFixtures,
     only: [
       spacecraft_state_estimate_fixture_observations: 0,
@@ -15,12 +17,12 @@ defmodule OrbitalDynamics.Validation.StateManeuverFixtureTest do
       maneuver_recommendation_fixture: 0
     ]
 
-  alias OrbitalDynamics.{Schema, Validation}
+  alias OrbitalDynamics.Schema
 
   test "verifies curated spacecraft state estimate reference fixtures" do
     fixture_id = "fixture.artifact.spacecraft_state_estimate.v1"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.spacecraft_state_estimate.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -28,7 +30,7 @@ defmodule OrbitalDynamics.Validation.StateManeuverFixtureTest do
     report = spacecraft_state_estimate_fixture()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                spacecraft_state_estimate_fixture_observations()
              )
@@ -41,7 +43,7 @@ defmodule OrbitalDynamics.Validation.StateManeuverFixtureTest do
       |> Map.put("quality_level", "planning_accepted")
 
     assert {:ok, stale_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_observations)
 
     assert stale_verification["status"] == "fail"
 
@@ -65,17 +67,12 @@ defmodule OrbitalDynamics.Validation.StateManeuverFixtureTest do
              stale_quality_sigma_report["errors"],
              &(&1["path"] == "$.quality.position_sigma_km")
            )
-
-    assert OrbitalDynamics.validation_artifact_observations(
-             "spacecraft_state_estimate.v1",
-             report
-           ) == Validation.artifact_observations("spacecraft_state_estimate.v1", report)
   end
 
   test "verifies curated realized state snapshot reference fixtures" do
     fixture_id = "fixture.artifact.realized_state_snapshot.v1"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.realized_state_snapshot.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -83,7 +80,7 @@ defmodule OrbitalDynamics.Validation.StateManeuverFixtureTest do
     report = realized_state_snapshot_fixture()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                realized_state_snapshot_fixture_observations()
              )
@@ -96,7 +93,7 @@ defmodule OrbitalDynamics.Validation.StateManeuverFixtureTest do
       |> Map.put("degraded_count", 0)
 
     assert {:ok, stale_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_observations)
 
     assert stale_verification["status"] == "fail"
 
@@ -119,17 +116,12 @@ defmodule OrbitalDynamics.Validation.StateManeuverFixtureTest do
              stale_degraded_count_report["errors"],
              &(&1["path"] == "$.degraded_count")
            )
-
-    assert OrbitalDynamics.validation_artifact_observations(
-             "realized_state_snapshot.v1",
-             report
-           ) == Validation.artifact_observations("realized_state_snapshot.v1", report)
   end
 
   test "verifies curated remaining horizon reference fixtures" do
     fixture_id = "fixture.artifact.remaining_horizon.v1"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.remaining_horizon.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -137,7 +129,7 @@ defmodule OrbitalDynamics.Validation.StateManeuverFixtureTest do
     report = remaining_horizon_fixture()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                remaining_horizon_fixture_observations()
              )
@@ -150,7 +142,7 @@ defmodule OrbitalDynamics.Validation.StateManeuverFixtureTest do
       |> Map.put("duration_s", 540)
 
     assert {:ok, stale_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_observations)
 
     assert stale_verification["status"] == "fail"
 
@@ -171,17 +163,12 @@ defmodule OrbitalDynamics.Validation.StateManeuverFixtureTest do
              stale_duration_report["errors"],
              &(&1["path"] == "$.duration_s")
            )
-
-    assert OrbitalDynamics.validation_artifact_observations(
-             "remaining_horizon.v1",
-             report
-           ) == Validation.artifact_observations("remaining_horizon.v1", report)
   end
 
   test "verifies curated maneuver execution delta reference fixtures" do
     fixture_id = "fixture.artifact.maneuver_execution_delta.v1"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.maneuver_execution_delta.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -189,7 +176,7 @@ defmodule OrbitalDynamics.Validation.StateManeuverFixtureTest do
     report = maneuver_execution_delta_fixture()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                maneuver_execution_delta_fixture_observations()
              )
@@ -202,7 +189,7 @@ defmodule OrbitalDynamics.Validation.StateManeuverFixtureTest do
       |> Map.put("status", "partial")
 
     assert {:ok, stale_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_observations)
 
     assert stale_verification["status"] == "fail"
 
@@ -225,17 +212,12 @@ defmodule OrbitalDynamics.Validation.StateManeuverFixtureTest do
              stale_delta_v_report["errors"],
              &(&1["path"] == "$.delta_v_km_s")
            )
-
-    assert OrbitalDynamics.validation_artifact_observations(
-             "maneuver_execution_delta.v1",
-             report
-           ) == Validation.artifact_observations("maneuver_execution_delta.v1", report)
   end
 
   test "verifies curated maneuver recommendation reference fixtures" do
     fixture_id = "fixture.artifact.maneuver_recommendation.v1"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.maneuver_recommendation.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -243,7 +225,7 @@ defmodule OrbitalDynamics.Validation.StateManeuverFixtureTest do
     report = maneuver_recommendation_fixture()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                maneuver_recommendation_fixture_observations()
              )
@@ -256,7 +238,7 @@ defmodule OrbitalDynamics.Validation.StateManeuverFixtureTest do
       |> Map.put("recommendation_only_no_command_execution", false)
 
     assert {:ok, stale_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_observations)
 
     assert stale_verification["status"] == "fail"
 
@@ -280,10 +262,5 @@ defmodule OrbitalDynamics.Validation.StateManeuverFixtureTest do
              stale_delta_v_magnitude_report["errors"],
              &(&1["path"] == "$.delta_v_magnitude_km_s")
            )
-
-    assert OrbitalDynamics.validation_artifact_observations(
-             "maneuver_recommendation.v1",
-             report
-           ) == Validation.artifact_observations("maneuver_recommendation.v1", report)
   end
 end

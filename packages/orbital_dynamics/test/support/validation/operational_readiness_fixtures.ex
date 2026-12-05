@@ -1,9 +1,9 @@
 defmodule OrbitalDynamics.Validation.OperationalReadinessFixtures do
-  alias OrbitalDynamics.Validation
+  alias Orbital.Evidence
 
   def operator_review_package_fixture_observations do
     operator_review_package_fixture()
-    |> then(&Validation.artifact_observations("operator_review_package.v1", &1))
+    |> then(&Evidence.artifact_observations("operator_review_package.v1", &1))
   end
 
   def operator_review_package_fixture do
@@ -12,7 +12,7 @@ defmodule OrbitalDynamics.Validation.OperationalReadinessFixtures do
 
   def operational_readiness_report_fixture_observations do
     "operational_readiness_report.v1"
-    |> Validation.artifact_observations(operational_readiness_report_fixture())
+    |> Evidence.artifact_observations(operational_readiness_report_fixture())
   end
 
   def operational_readiness_report_fixture do
@@ -21,7 +21,7 @@ defmodule OrbitalDynamics.Validation.OperationalReadinessFixtures do
 
   def operational_execution_boundary_summary_fixture_observations do
     "operational_execution_boundary_summary.v1"
-    |> Validation.artifact_observations(operational_execution_boundary_summary_fixture())
+    |> Evidence.artifact_observations(operational_execution_boundary_summary_fixture())
   end
 
   def operational_execution_boundary_summary_fixture do
@@ -30,7 +30,7 @@ defmodule OrbitalDynamics.Validation.OperationalReadinessFixtures do
 
   def operational_import_eligibility_summary_fixture_observations do
     "operational_import_eligibility_summary.v1"
-    |> Validation.artifact_observations(operational_import_eligibility_summary_fixture())
+    |> Evidence.artifact_observations(operational_import_eligibility_summary_fixture())
   end
 
   def operational_import_eligibility_summary_fixture do
@@ -39,7 +39,7 @@ defmodule OrbitalDynamics.Validation.OperationalReadinessFixtures do
 
   def operational_readiness_gate_summary_fixture_observations do
     "operational_readiness_gate_summary.v1"
-    |> Validation.artifact_observations(operational_readiness_gate_summary_fixture())
+    |> Evidence.artifact_observations(operational_readiness_gate_summary_fixture())
   end
 
   def operational_readiness_gate_summary_fixture do

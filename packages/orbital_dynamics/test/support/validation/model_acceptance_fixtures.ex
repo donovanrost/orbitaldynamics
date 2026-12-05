@@ -1,9 +1,10 @@
 defmodule OrbitalDynamics.Validation.ModelAcceptanceFixtures do
+  alias Orbital.Evidence
   alias OrbitalDynamics.Validation
 
   def model_acceptance_report_fixture_observations do
     "model_acceptance_report.v1"
-    |> Validation.artifact_observations(model_acceptance_report_fixture())
+    |> Evidence.artifact_observations(model_acceptance_report_fixture())
   end
 
   def model_acceptance_report_fixture do
@@ -20,7 +21,7 @@ defmodule OrbitalDynamics.Validation.ModelAcceptanceFixtures do
 
   def validation_safety_case_summary_fixture_observations do
     "validation_safety_case_summary.v1"
-    |> Validation.artifact_observations(validation_safety_case_summary_fixture())
+    |> Evidence.artifact_observations(validation_safety_case_summary_fixture())
   end
 
   def validation_safety_case_summary_fixture do

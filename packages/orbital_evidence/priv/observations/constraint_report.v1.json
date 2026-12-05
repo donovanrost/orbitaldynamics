@@ -1,0 +1,62 @@
+{
+  "contract": "constraint_report.v1",
+  "observations": {
+    "constraint_count": "constraint_count",
+    "constraint_ids_by_status": {
+      "sort_grouped_values": [
+        {
+          "group_row_ids_by_value": ["$rows","status","constraint_id"]
+        }
+      ]
+    },
+    "constraint_model": "assumptions.constraint_model",
+    "constraint_row_count": {
+      "length": ["$rows"]
+    },
+    "metric_counts": {
+      "count_rows_by_value": ["$rows","metric"]
+    },
+    "model": "model",
+    "model_limit_count": {
+      "count": ["$.","model_limits"]
+    },
+    "operator_counts": {
+      "count_rows_by_value": ["$rows","operator"]
+    },
+    "row_count": "row_count",
+    "row_derived_constraint_ids_by_status": {
+      "sort_grouped_values": [
+        {
+          "group_row_ids_by_value": ["$rows","status","constraint_id"]
+        }
+      ]
+    },
+    "row_derived_metric_counts": {
+      "count_rows_by_value": ["$rows","metric"]
+    },
+    "row_derived_operator_counts": {
+      "count_rows_by_value": ["$rows","operator"]
+    },
+    "row_derived_status_counts": {
+      "count_rows_by_value": ["$rows","status"]
+    },
+    "schema_contract": "schema_contract",
+    "status": "status",
+    "status_counts": {
+      "or": [
+        "$.status_counts",
+        {
+          "count_rows_by_value": ["$rows","status"]
+        }
+      ]
+    }
+  },
+  "vars": [
+    {
+      "expr": {
+        "map_rows": ["$.","rows"]
+      },
+      "name": "rows"
+    }
+  ]
+}

@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.Validation.ActivityArtifactFixtureTest do
   use ExUnit.Case, async: true
 
+  alias Orbital.Evidence
+
   import OrbitalDynamics.Validation.ActivityArtifactFixtures,
     only: [
       planned_activity_fixture_observations: 0,
@@ -19,12 +21,12 @@ defmodule OrbitalDynamics.Validation.ActivityArtifactFixtureTest do
       candidate_activity_fixture: 0
     ]
 
-  alias OrbitalDynamics.{Schema, Validation}
+  alias OrbitalDynamics.Schema
 
   test "verifies curated planned activity reference fixtures" do
     fixture_id = "fixture.artifact.planned_activity.v1"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.planned_activity.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -32,7 +34,7 @@ defmodule OrbitalDynamics.Validation.ActivityArtifactFixtureTest do
     report = planned_activity_fixture()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                planned_activity_fixture_observations()
              )
@@ -45,7 +47,7 @@ defmodule OrbitalDynamics.Validation.ActivityArtifactFixtureTest do
       |> Map.put("timeline_identity_field_count", 5)
 
     assert {:ok, stale_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_observations)
 
     assert stale_verification["status"] == "fail"
 
@@ -69,17 +71,12 @@ defmodule OrbitalDynamics.Validation.ActivityArtifactFixtureTest do
              stale_timeline_identity_report["errors"],
              &(&1["path"] == "$.timeline_identity.activity_id")
            )
-
-    assert OrbitalDynamics.validation_artifact_observations(
-             "planned_activity.v1",
-             report
-           ) == Validation.artifact_observations("planned_activity.v1", report)
   end
 
   test "verifies curated activity template reference fixtures" do
     fixture_id = "fixture.artifact.activity_template.v1"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.activity_template.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -88,7 +85,7 @@ defmodule OrbitalDynamics.Validation.ActivityArtifactFixtureTest do
     observations = activity_template_fixture_observations()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(fixture_id, observations)
+             Evidence.verify_reference_fixture(fixture_id, observations)
 
     assert verification["status"] == "pass"
     assert Enum.all?(verification["checks"], &(&1["status"] == "pass"))
@@ -109,7 +106,7 @@ defmodule OrbitalDynamics.Validation.ActivityArtifactFixtureTest do
       |> Map.put("setup_duration_s", 30)
 
     assert {:ok, stale_hint_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_hint_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_hint_observations)
 
     assert stale_hint_verification["status"] == "fail"
 
@@ -123,7 +120,7 @@ defmodule OrbitalDynamics.Validation.ActivityArtifactFixtureTest do
       |> Map.put("required_state_keys", "payload:ready")
 
     assert {:ok, stale_state_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_state_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_state_observations)
 
     assert stale_state_verification["status"] == "fail"
 
@@ -137,7 +134,7 @@ defmodule OrbitalDynamics.Validation.ActivityArtifactFixtureTest do
       |> Map.put("no_resource_reservation", false)
 
     assert {:ok, stale_limit_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_limit_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_limit_observations)
 
     assert stale_limit_verification["status"] == "fail"
 
@@ -148,19 +145,14 @@ defmodule OrbitalDynamics.Validation.ActivityArtifactFixtureTest do
 
     assert {:ok, _valid_template} =
              Schema.validate_artifact(template, schema_contract: "activity_template.v1")
-
-    assert OrbitalDynamics.validation_artifact_observations(
-             "activity_template.v1",
-             template
-           ) == Validation.artifact_observations("activity_template.v1", template)
   end
 
   test "verifies curated subsystem model capability reference fixtures" do
     battery_fixture_id = "fixture.artifact.subsystem_model_capability.battery"
     storage_fixture_id = "fixture.artifact.subsystem_model_capability.storage"
 
-    assert {:ok, battery_fixture} = Validation.reference_fixture(battery_fixture_id)
-    assert {:ok, storage_fixture} = Validation.reference_fixture(storage_fixture_id)
+    assert {:ok, battery_fixture} = Evidence.reference_fixture(battery_fixture_id)
+    assert {:ok, storage_fixture} = Evidence.reference_fixture(storage_fixture_id)
 
     assert battery_fixture["model_id"] == "artifact.subsystem_model_capability.v1"
     assert storage_fixture["model_id"] == "artifact.subsystem_model_capability.v1"
@@ -171,10 +163,10 @@ defmodule OrbitalDynamics.Validation.ActivityArtifactFixtureTest do
     storage_observations = subsystem_model_capability_storage_fixture_observations()
 
     assert {:ok, battery_verification} =
-             Validation.verify_reference_fixture(battery_fixture_id, battery_observations)
+             Evidence.verify_reference_fixture(battery_fixture_id, battery_observations)
 
     assert {:ok, storage_verification} =
-             Validation.verify_reference_fixture(storage_fixture_id, storage_observations)
+             Evidence.verify_reference_fixture(storage_fixture_id, storage_observations)
 
     assert battery_verification["status"] == "pass"
     assert storage_verification["status"] == "pass"
@@ -204,7 +196,7 @@ defmodule OrbitalDynamics.Validation.ActivityArtifactFixtureTest do
       |> Map.put("resource_dimensions", "power")
 
     assert {:ok, stale_battery_verification} =
-             Validation.verify_reference_fixture(battery_fixture_id, stale_battery_observations)
+             Evidence.verify_reference_fixture(battery_fixture_id, stale_battery_observations)
 
     assert stale_battery_verification["status"] == "fail"
 
@@ -218,7 +210,7 @@ defmodule OrbitalDynamics.Validation.ActivityArtifactFixtureTest do
       |> Map.put("storage_limited_downlink_arithmetic_only", false)
 
     assert {:ok, stale_storage_verification} =
-             Validation.verify_reference_fixture(storage_fixture_id, stale_storage_observations)
+             Evidence.verify_reference_fixture(storage_fixture_id, stale_storage_observations)
 
     assert stale_storage_verification["status"] == "fail"
 
@@ -237,24 +229,12 @@ defmodule OrbitalDynamics.Validation.ActivityArtifactFixtureTest do
              Schema.validate_artifact(storage_capability,
                schema_contract: "subsystem_model_capability.v1"
              )
-
-    assert OrbitalDynamics.validation_artifact_observations(
-             "subsystem_model_capability.v1",
-             battery_capability
-           ) ==
-             Validation.artifact_observations("subsystem_model_capability.v1", battery_capability)
-
-    assert OrbitalDynamics.validation_artifact_observations(
-             "subsystem_model_capability.v1",
-             storage_capability
-           ) ==
-             Validation.artifact_observations("subsystem_model_capability.v1", storage_capability)
   end
 
   test "verifies curated realized activity reference fixtures" do
     fixture_id = "fixture.artifact.realized_activity.v1"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.realized_activity.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -262,7 +242,7 @@ defmodule OrbitalDynamics.Validation.ActivityArtifactFixtureTest do
     report = realized_activity_fixture()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                realized_activity_fixture_observations()
              )
@@ -275,7 +255,7 @@ defmodule OrbitalDynamics.Validation.ActivityArtifactFixtureTest do
       |> Map.put("status", "completed")
 
     assert {:ok, stale_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_observations)
 
     assert stale_verification["status"] == "fail"
 
@@ -297,17 +277,12 @@ defmodule OrbitalDynamics.Validation.ActivityArtifactFixtureTest do
              stale_metadata_report["errors"],
              &(&1["path"] == "$.metadata.planned_activity_id")
            )
-
-    assert OrbitalDynamics.validation_artifact_observations(
-             "realized_activity.v1",
-             report
-           ) == Validation.artifact_observations("realized_activity.v1", report)
   end
 
   test "verifies curated plan delta reference fixtures" do
     fixture_id = "fixture.artifact.plan_delta.v1"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.plan_delta.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -315,7 +290,7 @@ defmodule OrbitalDynamics.Validation.ActivityArtifactFixtureTest do
     report = plan_delta_fixture()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                plan_delta_fixture_observations()
              )
@@ -328,7 +303,7 @@ defmodule OrbitalDynamics.Validation.ActivityArtifactFixtureTest do
       |> Map.put("requires_approval", false)
 
     assert {:ok, stale_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_observations)
 
     assert stale_verification["status"] == "fail"
 
@@ -471,17 +446,12 @@ defmodule OrbitalDynamics.Validation.ActivityArtifactFixtureTest do
                &(&1["path"] == "$.timeline_link.#{field}")
              )
     end
-
-    assert OrbitalDynamics.validation_artifact_observations(
-             "plan_delta.v1",
-             report
-           ) == Validation.artifact_observations("plan_delta.v1", report)
   end
 
   test "verifies curated candidate activity reference fixtures" do
     fixture_id = "fixture.artifact.candidate_activity.v1"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.candidate_activity.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -489,7 +459,7 @@ defmodule OrbitalDynamics.Validation.ActivityArtifactFixtureTest do
     report = candidate_activity_fixture()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                candidate_activity_fixture_observations()
              )
@@ -502,7 +472,7 @@ defmodule OrbitalDynamics.Validation.ActivityArtifactFixtureTest do
       |> Map.put("score_term_count", 3)
 
     assert {:ok, stale_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_observations)
 
     assert stale_verification["status"] == "fail"
 
@@ -523,10 +493,5 @@ defmodule OrbitalDynamics.Validation.ActivityArtifactFixtureTest do
              stale_score_report["errors"],
              &(&1["path"] == "$.score")
            )
-
-    assert OrbitalDynamics.validation_artifact_observations(
-             "candidate_activity.v1",
-             report
-           ) == Validation.artifact_observations("candidate_activity.v1", report)
   end
 end

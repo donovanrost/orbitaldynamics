@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.Validation.TimelineActivityStateFixtureTest do
   use ExUnit.Case, async: true
 
+  alias Orbital.Evidence
+
   import OrbitalDynamics.Validation.TimelineActivityStateFixtures,
     only: [
       timeline_activity_precondition_summary_fixture_observations: 0,
@@ -23,12 +25,12 @@ defmodule OrbitalDynamics.Validation.TimelineActivityStateFixtureTest do
       generated_timeline_lifecycle_state_summary_fixture: 0
     ]
 
-  alias OrbitalDynamics.{Schema, Validation}
+  alias OrbitalDynamics.Schema
 
   test "verifies curated timeline activity precondition summary reference fixtures" do
     fixture_id = "fixture.artifact.timeline_activity_precondition_summary.v1"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.timeline_activity_precondition_summary.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -38,7 +40,7 @@ defmodule OrbitalDynamics.Validation.TimelineActivityStateFixtureTest do
     assert generated_timeline_activity_precondition_summary_fixture() == report
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                timeline_activity_precondition_summary_fixture_observations()
              )
@@ -51,7 +53,7 @@ defmodule OrbitalDynamics.Validation.TimelineActivityStateFixtureTest do
       |> Map.put("blocked_precondition_count", 1)
 
     assert {:ok, stale_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_observations)
 
     assert stale_verification["status"] == "fail"
 
@@ -65,7 +67,7 @@ defmodule OrbitalDynamics.Validation.TimelineActivityStateFixtureTest do
       |> put_in(["row_derived_precondition_type_counts", "payload_unavailable"], 0)
 
     assert {:ok, stale_row_derived_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_row_derived_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_row_derived_observations)
 
     assert stale_row_derived_verification["status"] == "fail"
 
@@ -78,21 +80,12 @@ defmodule OrbitalDynamics.Validation.TimelineActivityStateFixtureTest do
              Schema.validate_artifact(report,
                schema_contract: "timeline_activity_precondition_summary.v1"
              )
-
-    assert OrbitalDynamics.validation_artifact_observations(
-             "timeline_activity_precondition_summary.v1",
-             report
-           ) ==
-             Validation.artifact_observations(
-               "timeline_activity_precondition_summary.v1",
-               report
-             )
   end
 
   test "verifies curated timeline activity state reference fixtures" do
     fixture_id = "fixture.artifact.timeline_activity_state.v1"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.timeline_activity_state.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -102,7 +95,7 @@ defmodule OrbitalDynamics.Validation.TimelineActivityStateFixtureTest do
     assert generated_timeline_activity_state_fixture() == report
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                timeline_activity_state_fixture_observations()
              )
@@ -115,7 +108,7 @@ defmodule OrbitalDynamics.Validation.TimelineActivityStateFixtureTest do
       |> Map.put("row_count", 1)
 
     assert {:ok, stale_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_observations)
 
     assert stale_verification["status"] == "fail"
 
@@ -129,7 +122,7 @@ defmodule OrbitalDynamics.Validation.TimelineActivityStateFixtureTest do
       |> put_in(["row_derived_match_strategy_counts", "unmatched_realized"], 0)
 
     assert {:ok, stale_row_derived_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_row_derived_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_row_derived_observations)
 
     assert stale_row_derived_verification["status"] == "fail"
 
@@ -141,17 +134,12 @@ defmodule OrbitalDynamics.Validation.TimelineActivityStateFixtureTest do
 
     assert {:ok, _valid_report} =
              Schema.validate_artifact(report, schema_contract: "timeline_activity_state.v1")
-
-    assert OrbitalDynamics.validation_artifact_observations(
-             "timeline_activity_state.v1",
-             report
-           ) == Validation.artifact_observations("timeline_activity_state.v1", report)
   end
 
   test "verifies curated timeline activity approval state reference fixtures" do
     fixture_id = "fixture.artifact.timeline_activity_approval_state.v1"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.timeline_activity_approval_state.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -162,7 +150,7 @@ defmodule OrbitalDynamics.Validation.TimelineActivityStateFixtureTest do
     assert generated_timeline_activity_approval_state_fixture() == report
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(fixture_id, observations)
+             Evidence.verify_reference_fixture(fixture_id, observations)
 
     assert verification["status"] == "pass"
     assert Enum.all?(verification["checks"], &(&1["status"] == "pass"))
@@ -182,7 +170,7 @@ defmodule OrbitalDynamics.Validation.TimelineActivityStateFixtureTest do
       |> Map.put("required_operator_action", "none")
 
     assert {:ok, stale_action_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_action_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_action_observations)
 
     assert stale_action_verification["status"] == "fail"
 
@@ -196,7 +184,7 @@ defmodule OrbitalDynamics.Validation.TimelineActivityStateFixtureTest do
       |> Map.put("no_operator_authority_grant", false)
 
     assert {:ok, stale_authority_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_authority_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_authority_observations)
 
     assert stale_authority_verification["status"] == "fail"
 
@@ -209,18 +197,12 @@ defmodule OrbitalDynamics.Validation.TimelineActivityStateFixtureTest do
              Schema.validate_artifact(report,
                schema_contract: "timeline_activity_approval_state.v1"
              )
-
-    assert OrbitalDynamics.validation_artifact_observations(
-             "timeline_activity_approval_state.v1",
-             report
-           ) ==
-             Validation.artifact_observations("timeline_activity_approval_state.v1", report)
   end
 
   test "verifies curated timeline activity status state reference fixtures" do
     fixture_id = "fixture.artifact.timeline_activity_status_state.v1"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.timeline_activity_status_state.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -231,7 +213,7 @@ defmodule OrbitalDynamics.Validation.TimelineActivityStateFixtureTest do
     assert generated_timeline_activity_status_state_fixture() == report
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(fixture_id, observations)
+             Evidence.verify_reference_fixture(fixture_id, observations)
 
     assert verification["status"] == "pass"
     assert Enum.all?(verification["checks"], &(&1["status"] == "pass"))
@@ -251,7 +233,7 @@ defmodule OrbitalDynamics.Validation.TimelineActivityStateFixtureTest do
       |> Map.put("transition_decision", "none")
 
     assert {:ok, stale_transition_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_transition_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_transition_observations)
 
     assert stale_transition_verification["status"] == "fail"
 
@@ -265,7 +247,7 @@ defmodule OrbitalDynamics.Validation.TimelineActivityStateFixtureTest do
       |> Map.put("no_command_execution", false)
 
     assert {:ok, stale_execution_boundary_verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                stale_execution_boundary_observations
              )
@@ -281,18 +263,12 @@ defmodule OrbitalDynamics.Validation.TimelineActivityStateFixtureTest do
              Schema.validate_artifact(report,
                schema_contract: "timeline_activity_status_state.v1"
              )
-
-    assert OrbitalDynamics.validation_artifact_observations(
-             "timeline_activity_status_state.v1",
-             report
-           ) ==
-             Validation.artifact_observations("timeline_activity_status_state.v1", report)
   end
 
   test "verifies curated timeline activity lifecycle state reference fixtures" do
     fixture_id = "fixture.artifact.timeline_activity_lifecycle_state.v1"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.timeline_activity_lifecycle_state.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -303,7 +279,7 @@ defmodule OrbitalDynamics.Validation.TimelineActivityStateFixtureTest do
     assert generated_timeline_activity_lifecycle_state_fixture() == report
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(fixture_id, observations)
+             Evidence.verify_reference_fixture(fixture_id, observations)
 
     assert verification["status"] == "pass"
     assert Enum.all?(verification["checks"], &(&1["status"] == "pass"))
@@ -322,7 +298,7 @@ defmodule OrbitalDynamics.Validation.TimelineActivityStateFixtureTest do
       |> Map.put("required_operator_action_keys", "record_timeline_change")
 
     assert {:ok, stale_action_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_action_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_action_observations)
 
     assert stale_action_verification["status"] == "fail"
 
@@ -336,7 +312,7 @@ defmodule OrbitalDynamics.Validation.TimelineActivityStateFixtureTest do
       |> Map.put("no_operator_authority_grant", false)
 
     assert {:ok, stale_authority_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_authority_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_authority_observations)
 
     assert stale_authority_verification["status"] == "fail"
 
@@ -349,18 +325,12 @@ defmodule OrbitalDynamics.Validation.TimelineActivityStateFixtureTest do
              Schema.validate_artifact(report,
                schema_contract: "timeline_activity_lifecycle_state.v1"
              )
-
-    assert OrbitalDynamics.validation_artifact_observations(
-             "timeline_activity_lifecycle_state.v1",
-             report
-           ) ==
-             Validation.artifact_observations("timeline_activity_lifecycle_state.v1", report)
   end
 
   test "verifies curated timeline lifecycle state summary reference fixtures" do
     fixture_id = "fixture.artifact.timeline_lifecycle_state_summary.v1"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.timeline_lifecycle_state_summary.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -371,7 +341,7 @@ defmodule OrbitalDynamics.Validation.TimelineActivityStateFixtureTest do
     assert generated_timeline_lifecycle_state_summary_fixture() == report
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(fixture_id, observations)
+             Evidence.verify_reference_fixture(fixture_id, observations)
 
     assert verification["status"] == "pass"
     assert Enum.all?(verification["checks"], &(&1["status"] == "pass"))
@@ -413,7 +383,7 @@ defmodule OrbitalDynamics.Validation.TimelineActivityStateFixtureTest do
       |> Map.put("row_derived_review_required_count", 1)
 
     assert {:ok, stale_review_count_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_review_count_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_review_count_observations)
 
     assert stale_review_count_verification["status"] == "fail"
 
@@ -427,7 +397,7 @@ defmodule OrbitalDynamics.Validation.TimelineActivityStateFixtureTest do
       |> Map.put("row_derived_review_timeline_ids_by_required_operator_action", %{})
 
     assert {:ok, stale_review_routing_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_review_routing_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_review_routing_observations)
 
     assert stale_review_routing_verification["status"] == "fail"
 
@@ -442,7 +412,7 @@ defmodule OrbitalDynamics.Validation.TimelineActivityStateFixtureTest do
       |> put_in(["row_derived_operator_action_reason_counts", "activity_execution_recorded"], 1)
 
     assert {:ok, stale_operator_reason_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_operator_reason_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_operator_reason_observations)
 
     assert stale_operator_reason_verification["status"] == "fail"
 
@@ -457,7 +427,7 @@ defmodule OrbitalDynamics.Validation.TimelineActivityStateFixtureTest do
       |> put_in(["row_derived_review_timeline_ids_by_operator_action_reason"], %{})
 
     assert {:ok, stale_operator_routing_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_operator_routing_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_operator_routing_observations)
 
     assert stale_operator_routing_verification["status"] == "fail"
 
@@ -471,11 +441,5 @@ defmodule OrbitalDynamics.Validation.TimelineActivityStateFixtureTest do
              Schema.validate_artifact(report,
                schema_contract: "timeline_lifecycle_state_summary.v1"
              )
-
-    assert OrbitalDynamics.validation_artifact_observations(
-             "timeline_lifecycle_state_summary.v1",
-             report
-           ) ==
-             Validation.artifact_observations("timeline_lifecycle_state_summary.v1", report)
   end
 end

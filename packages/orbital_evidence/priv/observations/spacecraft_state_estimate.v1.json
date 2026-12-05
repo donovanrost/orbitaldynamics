@@ -1,0 +1,103 @@
+{
+  "contract": "spacecraft_state_estimate.v1",
+  "observations": {
+    "epoch_s": "epoch.seconds_since_j2000",
+    "frame": "frame",
+    "position_component_count": {
+      "length": ["$position"]
+    },
+    "position_sigma_component_count": {
+      "length": ["$position_sigma"]
+    },
+    "position_x_km": {
+      "first": ["$position"]
+    },
+    "quality_level": "quality.level",
+    "scenario_id": "scenario_id",
+    "schema_contract": "schema_contract",
+    "source_id": "source.source_id",
+    "source_system": "source.system",
+    "spacecraft_id": "spacecraft_id",
+    "time_scale": "epoch.time_scale",
+    "trust_boundary": "provenance.trust_boundary",
+    "velocity_component_count": {
+      "length": ["$velocity"]
+    },
+    "velocity_sigma_component_count": {
+      "length": ["$velocity_sigma"]
+    },
+    "velocity_y_km_s": {
+      "at": ["$velocity",1]
+    }
+  },
+  "vars": [
+    {
+      "expr": {
+        "list_values": [
+          {
+            "get_default": [
+              "$.",
+              "state_vector",
+              {
+                "lit": {}
+              }
+            ]
+          },
+          "position_km"
+        ]
+      },
+      "name": "position"
+    },
+    {
+      "expr": {
+        "list_values": [
+          {
+            "get_default": [
+              "$.",
+              "state_vector",
+              {
+                "lit": {}
+              }
+            ]
+          },
+          "velocity_km_s"
+        ]
+      },
+      "name": "velocity"
+    },
+    {
+      "expr": {
+        "list_values": [
+          {
+            "get_default": [
+              "$.",
+              "quality",
+              {
+                "lit": {}
+              }
+            ]
+          },
+          "position_sigma_km"
+        ]
+      },
+      "name": "position_sigma"
+    },
+    {
+      "expr": {
+        "list_values": [
+          {
+            "get_default": [
+              "$.",
+              "quality",
+              {
+                "lit": {}
+              }
+            ]
+          },
+          "velocity_sigma_km_s"
+        ]
+      },
+      "name": "velocity_sigma"
+    }
+  ]
+}

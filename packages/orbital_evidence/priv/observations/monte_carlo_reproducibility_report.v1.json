@@ -1,0 +1,43 @@
+{
+  "contract": "monte_carlo_reproducibility_report.v1",
+  "observations": {
+    "covariance_model": "assumptions.covariance_model",
+    "deterministic_seed": "deterministic_seed",
+    "distribution": "assumptions.distribution",
+    "first_generated_scenario_id": {
+      "first": ["$generated_scenario_ids"]
+    },
+    "generated_scenario_count": "generated_scenario_count",
+    "generated_scenario_id_count": {
+      "length": ["$generated_scenario_ids"]
+    },
+    "generator": "generator",
+    "id_prefix": "id_prefix",
+    "known_limit_count": {
+      "count": ["$.","known_limits"]
+    },
+    "last_generated_scenario_id": {
+      "last": ["$generated_scenario_ids"]
+    },
+    "model": "model",
+    "model_limit_count": {
+      "count": ["$.","model_limits"]
+    },
+    "position_sigma_km": "position_sigma_km",
+    "requested_count": "requested_count",
+    "rng": "rng",
+    "sampling_method": "sampling_method",
+    "schema_contract": "schema_contract",
+    "seed": "seed",
+    "source": "source",
+    "velocity_sigma_km_s": "velocity_sigma_km_s"
+  },
+  "vars": [
+    {
+      "expr": {
+        "list_values": ["$.","generated_scenario_ids"]
+      },
+      "name": "generated_scenario_ids"
+    }
+  ]
+}

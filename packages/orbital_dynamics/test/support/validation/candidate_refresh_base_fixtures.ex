@@ -1,9 +1,9 @@
 defmodule OrbitalDynamics.Validation.CandidateRefreshBaseFixtures do
-  alias OrbitalDynamics.Validation
+  alias Orbital.Evidence
 
   def candidate_refresh_fixture_observations do
     "candidate_refresh.v1"
-    |> Validation.artifact_observations(candidate_refresh_fixture())
+    |> Evidence.artifact_observations(candidate_refresh_fixture())
   end
 
   def candidate_refresh_fixture do
@@ -14,7 +14,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshBaseFixtures do
 
   def candidate_refresh_resource_provenance_fixture_observations do
     "candidate_refresh.v1"
-    |> Validation.artifact_observations(candidate_refresh_resource_provenance_fixture())
+    |> Evidence.artifact_observations(candidate_refresh_resource_provenance_fixture())
   end
 
   def candidate_refresh_resource_provenance_fixture do

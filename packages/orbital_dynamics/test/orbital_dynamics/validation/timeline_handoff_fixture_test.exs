@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.Validation.TimelineHandoffFixtureTest do
   use ExUnit.Case, async: true
 
+  alias Orbital.Evidence
+
   import OrbitalDynamics.Validation.TimelineHandoffFixtures,
     only: [
       timeline_diff_report_fixture_observations: 0,
@@ -11,12 +13,12 @@ defmodule OrbitalDynamics.Validation.TimelineHandoffFixtureTest do
       cadence_import_manifest_fixture: 0
     ]
 
-  alias OrbitalDynamics.{Schema, Validation}
+  alias OrbitalDynamics.Schema
 
   test "verifies curated timeline diff report reference fixtures" do
     fixture_id = "fixture.artifact.timeline_diff_report.v1"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.timeline_diff_report.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -24,7 +26,7 @@ defmodule OrbitalDynamics.Validation.TimelineHandoffFixtureTest do
     report = timeline_diff_report_fixture()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                timeline_diff_report_fixture_observations()
              )
@@ -37,7 +39,7 @@ defmodule OrbitalDynamics.Validation.TimelineHandoffFixtureTest do
       |> Map.put("review_required_count", 3)
 
     assert {:ok, stale_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_observations)
 
     assert stale_verification["status"] == "fail"
 
@@ -51,7 +53,7 @@ defmodule OrbitalDynamics.Validation.TimelineHandoffFixtureTest do
       |> put_in(["row_derived_diff_status_counts", "changed"], 1)
 
     assert {:ok, stale_row_derived_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_row_derived_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_row_derived_observations)
 
     assert stale_row_derived_verification["status"] == "fail"
 
@@ -98,17 +100,12 @@ defmodule OrbitalDynamics.Validation.TimelineHandoffFixtureTest do
              stale_model_limits_report["errors"],
              &(&1["path"] == "$.model_limits")
            )
-
-    assert OrbitalDynamics.validation_artifact_observations(
-             "timeline_diff_report.v1",
-             report
-           ) == Validation.artifact_observations("timeline_diff_report.v1", report)
   end
 
   test "verifies curated timeline feedback report reference fixtures" do
     fixture_id = "fixture.artifact.timeline_feedback_report.v1"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.timeline_feedback_report.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -116,7 +113,7 @@ defmodule OrbitalDynamics.Validation.TimelineHandoffFixtureTest do
     report = timeline_feedback_report_fixture()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                timeline_feedback_report_fixture_observations()
              )
@@ -129,7 +126,7 @@ defmodule OrbitalDynamics.Validation.TimelineHandoffFixtureTest do
       |> Map.put("execution_uncertainty_missing_count", 0)
 
     assert {:ok, stale_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_observations)
 
     assert stale_verification["status"] == "fail"
 
@@ -143,7 +140,7 @@ defmodule OrbitalDynamics.Validation.TimelineHandoffFixtureTest do
       |> put_in(["row_derived_feedback_kind_counts", "maneuver"], 0)
 
     assert {:ok, stale_row_derived_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_row_derived_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_row_derived_observations)
 
     assert stale_row_derived_verification["status"] == "fail"
 
@@ -179,17 +176,12 @@ defmodule OrbitalDynamics.Validation.TimelineHandoffFixtureTest do
              stale_model_limits_report["errors"],
              &(&1["path"] == "$.model_limits")
            )
-
-    assert OrbitalDynamics.validation_artifact_observations(
-             "timeline_feedback_report.v1",
-             report
-           ) == Validation.artifact_observations("timeline_feedback_report.v1", report)
   end
 
   test "verifies curated Cadence import manifest reference fixtures" do
     fixture_id = "fixture.artifact.cadence_import_manifest.v1"
 
-    assert {:ok, fixture} = Validation.reference_fixture(fixture_id)
+    assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] == "artifact.cadence_import_manifest.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
@@ -197,7 +189,7 @@ defmodule OrbitalDynamics.Validation.TimelineHandoffFixtureTest do
     artifact = cadence_import_manifest_fixture()
 
     assert {:ok, verification} =
-             Validation.verify_reference_fixture(
+             Evidence.verify_reference_fixture(
                fixture_id,
                cadence_import_manifest_fixture_observations()
              )
@@ -210,7 +202,7 @@ defmodule OrbitalDynamics.Validation.TimelineHandoffFixtureTest do
       |> Map.put("blocked_count", 0)
 
     assert {:ok, stale_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_observations)
 
     assert stale_verification["status"] == "fail"
 
@@ -224,7 +216,7 @@ defmodule OrbitalDynamics.Validation.TimelineHandoffFixtureTest do
       |> put_in(["row_derived_import_status_counts", "blocked_missing_cadence_import"], 0)
 
     assert {:ok, stale_row_derived_verification} =
-             Validation.verify_reference_fixture(fixture_id, stale_row_derived_observations)
+             Evidence.verify_reference_fixture(fixture_id, stale_row_derived_observations)
 
     assert stale_row_derived_verification["status"] == "fail"
 
@@ -325,10 +317,5 @@ defmodule OrbitalDynamics.Validation.TimelineHandoffFixtureTest do
              stale_authorization_boundary_report["errors"],
              &(&1["path"] == "$.assumptions.authorization_boundary")
            )
-
-    assert OrbitalDynamics.validation_artifact_observations(
-             "cadence_import_manifest.v1",
-             artifact
-           ) == Validation.artifact_observations("cadence_import_manifest.v1", artifact)
   end
 end
