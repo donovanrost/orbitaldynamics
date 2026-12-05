@@ -58,8 +58,10 @@ defmodule OrbitalDynamics.Communications.ContactIntent.Spec do
   field :timeline_integrity_issue_count, :integer, min: 0
   field :timeline_integrity_issue_types, list_of(enum(@issue_types))
 
+  # Rows copied from the timeline row: the issue kind is `type` (BUG-C5c-1; the old schema
+  # declared a required `issue_type` that no producer emitted and no validator checked).
   field :timeline_integrity_issues, list_of(:object) do
-    field :issue_type, :string
+    field :type, enum(@issue_types), required: true
   end
 
   field :cadence_import, :map

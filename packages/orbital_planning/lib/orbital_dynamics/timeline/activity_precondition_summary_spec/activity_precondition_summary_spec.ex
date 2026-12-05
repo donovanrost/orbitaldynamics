@@ -38,7 +38,7 @@ defmodule OrbitalDynamics.Timeline.ActivityPreconditionSummarySpec do
   field :blocked_precondition_types, list_of(:string), required: true
   field :review_precondition_types, list_of(:string), required: true
 
-  field :preconditions, list_of(:object), required: true do
+  field :preconditions, list_of(:object), required: true, nullable: true do
     field :type,
           enum({OrbitalDynamics.Timeline, :capabilities, [], :activity_precondition_types}),
           required: true
@@ -52,7 +52,11 @@ defmodule OrbitalDynamics.Timeline.ActivityPreconditionSummarySpec do
     field :value, :json_term, schema: %{"type" => ["string", "number", "boolean", "object"]}
   end
 
-  field :assumptions, :map, required: true, schema: %{"additionalProperties" => true}
+  field :assumptions, :map,
+    required: true,
+    nullable: true,
+    schema: %{"additionalProperties" => true}
+
   field :activity_id, :stable_id
   field :timeline_id, :stable_id
   field :activity_type, :string

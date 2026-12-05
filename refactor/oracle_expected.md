@@ -97,3 +97,9 @@ Every intentional change to artifact/report content, by node. tools/oracle diff 
 
 ## D2d: none
 - The risk stage migration is behaviour-preserving: `tools/oracle check` is identical to the integration corpus.
+
+## BF-2: spec nullability / fragment corrections and the link capacity summary id lists
+- Artifacts affected: `schemas/{cadence_import_manifest,campaign_plan,campaign_repair.v2,campaign_strategy.v3,candidate_refresh,contact_allocation_*,contact_intent,contact_contention_resolution_summary,freshness_report,operational_*,operator_review_package,quality_gate_report,station_calendar_*,strategy_recommendation,timeline_activity_precondition_summary,...}` (field `type` gains `"null"` for the 25 declarations of DEC-BF2-1; `contact_intents[].approval_status` loses its three-value enum; `contact_intent` `timeline_integrity_issues[]` declares `type` instead of `issue_type`), the schema bundle and `schemas/study_manifest.v1.schema.json`.
+- `study_results/validation_reference_fixtures.json` (211 fixtures, contract counts 129, the study_checkpoint fixture) and `study_results/schema_validation_batch_report_v1.json` (156 files): checked-in artifacts brought up to date with C5a.
+- `link_capacity_summary.v1` gains `contact_ids: []` / `selected_contact_ids: []` where it used to omit them (DEC-BF2-3).
+- Risk kinds: integer-zero counts no longer count as pressure (BUG-D2d-1), see the node report for the oracle diff.

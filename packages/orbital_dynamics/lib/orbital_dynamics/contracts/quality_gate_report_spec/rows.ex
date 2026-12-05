@@ -114,14 +114,18 @@ defmodule OrbitalDynamics.CampaignPlanner.QualityGateReportSpec.Rows do
             "operator_review",
             "cadence_import"
           ]),
-          required: true
+          required: true,
+          nullable: true
 
-    field :status, enum(["passed", "review_required", "analysis_only", "blocked"]), required: true
+    field :status, enum(["passed", "review_required", "analysis_only", "blocked"]),
+      required: true,
+      nullable: true
 
     field :classification, enum(["importable", "review_only", "analysis_only", "blocked"]),
-      required: true
+      required: true,
+      nullable: true
 
-    field :reason, :string, required: true
+    field :reason, :string, required: true, nullable: true
 
     field :analysis_mode,
           enum([

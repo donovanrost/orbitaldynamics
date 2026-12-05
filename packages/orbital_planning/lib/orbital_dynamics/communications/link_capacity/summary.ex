@@ -76,8 +76,8 @@ defmodule OrbitalDynamics.Communications.LinkCapacity.Summary do
       "station_reservation_expires_at_s" => row_station_reservation_expires_at_s(rows) || [],
       "station_reserved_bys" => row_station_reserved_bys(rows) || [],
       "station_reservation_statuses" => row_station_reservation_statuses(rows) || [],
-      "contact_ids" => row_list_values(rows, "contact_ids", :stable_id),
-      "selected_contact_ids" => row_list_values(rows, "selected_contact_ids", :stable_id),
+      "contact_ids" => row_list_values(rows, "contact_ids", :stable_id) || [],
+      "selected_contact_ids" => row_list_values(rows, "selected_contact_ids", :stable_id) || [],
       "ignored_contact_ids" => row_list_values(rows, "ignored_contact_ids", :stable_id) || [],
       "ignored_selected_contact_ids" =>
         row_list_values(rows, "ignored_selected_contact_ids", :stable_id) || [],

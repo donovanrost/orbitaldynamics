@@ -11,10 +11,10 @@ defmodule OrbitalDynamics.CandidateRefresh.FreshnessReportSpec do
   field :model, :string, required: true, const: "accepted_snapshot_horizon_and_quality_freshness"
   field :generated_at, :string, required: true
   field :accepted_at, :string, required: true
-  field :current_epoch_s, :number, required: true
-  field :horizon_starts_at_s, :number, required: true
-  field :accepted_snapshot_age_s, :number, required: true
-  field :horizon_start_offset_s, :number, required: true
+  field :current_epoch_s, :number, required: true, nullable: true
+  field :horizon_starts_at_s, :number, required: true, nullable: true
+  field :accepted_snapshot_age_s, :number, required: true, nullable: true
+  field :horizon_start_offset_s, :number, required: true, nullable: true
   field :max_snapshot_age_s, :number, required: true
   field :max_horizon_start_offset_s, :number, required: true
   field :status, enum(["current", "stale", "unknown"]), required: true

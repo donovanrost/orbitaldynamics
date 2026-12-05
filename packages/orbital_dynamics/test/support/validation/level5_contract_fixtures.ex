@@ -21,6 +21,13 @@ defmodule OrbitalDynamics.Validation.Level5ContractFixtures do
     })
   end
 
+  def study_checkpoint_fixture_observations do
+    "study_results/study_checkpoint_v1.json"
+    |> File.read!()
+    |> :json.decode()
+    |> then(&Validation.artifact_observations("study_checkpoint.v1", &1))
+  end
+
   def campaign_plan_search_trace_fixture_observations do
     Validation.artifact_observations(
       "campaign_plan_search_trace.v1",
