@@ -1,6 +1,6 @@
-defmodule OrbitalDynamics.MissionAnalysis.Scheduling.WorkTest do
+defmodule OrbitalDynamics.MissionAnalysis.BudgetTest do
   use ExUnit.Case, async: true
-  alias OrbitalDynamics.MissionAnalysis.{ReferenceMission, Scheduling.Work}
+  alias OrbitalDynamics.MissionAnalysis.{ReferenceMission, Budget}
   alias OrbitalDynamics.MissionAnalysis.Attitude.Reference
   alias OrbitalDynamics.MissionAnalysis.PlanRevision.Reference, as: Revision
 
@@ -39,7 +39,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Scheduling.WorkTest do
     failed = Enum.filter(work["trials"], &(&1["outcome"] == "failed"))
     assert failed != []
     assert Enum.all?(failed, &(Enum.sum(Map.values(&1["counts"])) > 0))
-    assert not Work.active?()
+    assert not Budget.active?()
   end
 
   test "shared cap stops midway through a later candidate and keeps only a fully verified incumbent",
@@ -83,24 +83,24 @@ defmodule OrbitalDynamics.MissionAnalysis.Scheduling.WorkTest do
              Reference.run_profiled(ctx.mission, s)
 
     assert work["total_evaluations"] == 1 and work["budget_exhausted"]
-    assert not Work.active?()
+    assert not Budget.active?()
 
     assert Reference.run!(ctx.mission, ctx.study)["scheduling_search"]["work_accounting"] ==
              ctx.report["scheduling_search"]["work_accounting"]
   end
 
   test "context restores after callback exceptions and rejected nested scopes" do
-    assert_raise RuntimeError, fn -> Work.run(true, nil, fn -> raise "provider error" end) end
-    refute Work.active?()
+    assert_raise RuntimeError, fn -> Budget.run(true, nil, fn -> raise "provider error" end) end
+    refute Budget.active?()
 
     assert_raise ArgumentError, fn ->
-      Work.run(true, nil, fn -> Work.run(true, nil, fn -> :never end) end)
+      Budget.run(true, nil, fn -> Budget.run(true, nil, fn -> :never end) end)
     end
 
-    refute Work.active?()
+    refute Budget.active?()
 
     for invalid <- [%{}, %{"max_evaluations" => 0}, %{"max_evaluations" => 1, "extra" => 2}] do
-      assert_raise ArgumentError, fn -> Work.validate!(invalid) end
+      assert_raise ArgumentError, fn -> Budget.validate!(invalid) end
     end
   end
 end

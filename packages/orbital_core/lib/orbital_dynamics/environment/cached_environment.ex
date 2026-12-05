@@ -34,6 +34,10 @@ defmodule OrbitalDynamics.Environment.CachedEnvironment do
   def with_epoch_cache(_context, run), do: run.()
 
   @impl true
+  def deterministic?(%Dataset{}), do: true
+  def deterministic?(_config), do: false
+
+  @impl true
   def at(%Epoch{scale: :utc} = epoch, %Dataset{body: "earth", time_scale: "utc"} = dataset) do
     case Process.get(@cache_key) do
       {^dataset, epochs} ->

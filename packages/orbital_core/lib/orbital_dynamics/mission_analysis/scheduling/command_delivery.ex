@@ -5,19 +5,16 @@ defmodule OrbitalDynamics.MissionAnalysis.Scheduling.CommandDelivery do
   only; nothing is reserved or transmitted.
   """
   alias OrbitalDynamics.Arguments
-  alias OrbitalDynamics.MissionAnalysis.Models.SurfaceSupport, as: S
+  alias OrbitalDynamics.MissionAnalysis.CommandLimits
+  alias OrbitalDynamics.MissionAnalysis.Support, as: S
 
-  # Computed station contacts for a day-long, multi-spacecraft mission run to hundreds.
-  @max_contacts 1000
-  @max_calendar 1000
-  @max_requirements 100
+  @max_contacts CommandLimits.max_contacts()
+  @max_calendar CommandLimits.max_calendar()
+  @max_requirements CommandLimits.max_requirements()
 
-  @doc "Largest accepted number of declared contacts."
-  def max_contacts, do: @max_contacts
-  @doc "Largest accepted number of station-calendar intervals."
-  def max_calendar, do: @max_calendar
-  @doc "Largest accepted number of command prerequisites."
-  def max_requirements, do: @max_requirements
+  defdelegate max_contacts, to: CommandLimits
+  defdelegate max_calendar, to: CommandLimits
+  defdelegate max_requirements, to: CommandLimits
 
   def validate!(nil), do: nil
 

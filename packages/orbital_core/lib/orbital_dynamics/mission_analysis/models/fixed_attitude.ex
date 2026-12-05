@@ -4,7 +4,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Models.FixedAttitude do
   alias OrbitalDynamics.MissionAnalysis.Path.CheckResult
   alias OrbitalDynamics.MissionAnalysis.Evaluation
   alias OrbitalDynamics.Arguments
-  alias OrbitalDynamics.MissionAnalysis.Models.SurfaceSupport, as: S
+  alias OrbitalDynamics.MissionAnalysis.Support, as: S
   alias OrbitalDynamics.Quaternion
   alias OrbitalDynamics.Pointing
   alias OrbitalDynamics.MissionAnalysis.Path.Result

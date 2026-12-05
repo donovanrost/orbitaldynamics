@@ -6,11 +6,17 @@ defmodule OrbitalDynamics.MissionAnalysis.WindowRefinement do
   Bisection retains an eligible endpoint and an ineligible endpoint. Window endpoints
   use the eligible side. This narrows observed transition brackets; it does not
   certify continuity, discover every crossing, or bound spacecraft/model error.
+
+  `screening` optionally names an `OrbitalDynamics.MissionAnalysis.Screening` module that
+  supplies proofs (exclusion bounds, proved intervals, reserve certificates) which let the
+  engine skip evaluations. `reference_screen`, `limb_lookup` and `discovery_shard` are the
+  data that module reads; without a `screening` module the engine ignores them.
   """
   alias OrbitalDynamics.Arguments
   @enforce_keys [:state_at, :tracking_lookback_s, :time_tolerance_s, :max_extra_evaluations]
   defstruct @enforce_keys ++
               [
+                screening: nil,
                 reference_screen: nil,
                 discovery_shard: nil,
                 limb_lookup: nil,

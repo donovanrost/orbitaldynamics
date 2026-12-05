@@ -10,7 +10,14 @@ defmodule OrbitalDynamics.MissionAnalysis.Models.Imaging do
   alias OrbitalDynamics.MissionAnalysis.Path.CheckResult
   alias OrbitalDynamics.MissionAnalysis.Evaluation
   alias OrbitalDynamics.SphericalScene
-  alias OrbitalDynamics.MissionAnalysis.Models.SurfaceSupport, as: Support
+  alias OrbitalDynamics.MissionAnalysis.Support
+
+  # Requests that differ only in id, value and resource costs search identically.
+  @impl true
+  def shared_search_key(request), do: Support.search_key(request)
+
+  @impl true
+  def pair_screen, do: OrbitalDynamics.MissionAnalysis.SampledScreen
 
   @impl true
   def capabilities do

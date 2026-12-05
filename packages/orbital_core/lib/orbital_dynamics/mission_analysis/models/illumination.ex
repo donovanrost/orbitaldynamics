@@ -15,11 +15,18 @@ defmodule OrbitalDynamics.MissionAnalysis.Models.Illumination do
   alias OrbitalDynamics.Vector3
   alias OrbitalDynamics.MissionAnalysis.Evaluation
   alias OrbitalDynamics.SphericalScene
-  alias OrbitalDynamics.MissionAnalysis.Models.SurfaceSupport, as: Support
+  alias OrbitalDynamics.MissionAnalysis.Support
 
   @payload_fields ~w(mirror_area_m2 mirror_max_dimension_m reflectivity atmospheric_transmission
     solar_irradiance_w_m2 solar_angular_diameter_deg max_mirror_incidence_deg max_tracking_rate_deg_s)
   @request_fields ~w(minimum_elevation_deg maximum_target_sun_elevation_deg minimum_irradiance_w_m2 target_radius_km)
+
+  # Requests that differ only in id, value and resource costs search identically.
+  @impl true
+  def shared_search_key(request), do: Support.search_key(request)
+
+  @impl true
+  def pair_screen, do: OrbitalDynamics.MissionAnalysis.SampledScreen
 
   @impl true
   def capabilities do

@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.MissionAnalysis.Path.Reference do
   @moduledoc false
   alias OrbitalDynamics.MissionAnalysis.Path.{Policy, Checks.Angular, Checks.ReflectedBeam}
-  alias OrbitalDynamics.MissionAnalysis.Models.SurfaceSupport, as: S
+  alias OrbitalDynamics.MissionAnalysis.Support, as: S
 
   def policy!(config) do
     S.fields!(

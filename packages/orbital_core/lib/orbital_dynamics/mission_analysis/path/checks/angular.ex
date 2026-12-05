@@ -4,11 +4,14 @@ defmodule OrbitalDynamics.MissionAnalysis.Path.Checks.Angular do
   alias OrbitalDynamics.MissionAnalysis.Path.CheckResult
   alias OrbitalDynamics.Vector3, as: V
   alias OrbitalDynamics.Arguments
+  alias OrbitalDynamics.Environment.Provider
+  alias OrbitalDynamics.Frame
   alias OrbitalDynamics.SphericalScene
-  alias OrbitalDynamics.MissionAnalysis.Models.SurfaceSupport, as: S
+  alias OrbitalDynamics.MissionAnalysis.Support, as: S
   alias OrbitalDynamics.Quaternion, as: Q
   alias OrbitalDynamics.MissionAnalysis.Path.Result
 
+  @impl true
   def prepare(asset, context, config) do
     S.fields!(
       config,
@@ -58,6 +61,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Path.Checks.Angular do
      }}
   end
 
+  @impl true
   def evaluate(state, pointing, _mode, s) do
     unless OrbitalDynamics.Frame.compatible?(state.frame, pointing.frame),
       do: raise(ArgumentError, "path orientation frame must match state frame")
@@ -98,6 +102,21 @@ defmodule OrbitalDynamics.MissionAnalysis.Path.Checks.Angular do
       {:ok, Result.build(checks, %{"angle_deg" => angle, "reference" => s.kind})}
     end
   end
+
+  # The Sun reference depends only on the epoch (for a deterministic environment
+  # provider) once the spacecraft domain is validated, so equal keys share results.
+  @impl true
+  def shared_result_key(%{kind: "sun", scene: scene} = s, id, state, point) do
+    if Provider.deterministic?(scene) and
+         Frame.compatible?(point.frame, state.frame) and
+         Frame.compatible?(scene.frame, state.frame) and
+         state.epoch.scale == scene.time_scale and
+         V.norm(state.position_km) > scene.body.equatorial_radius_km do
+      {id, s.axis, s.low, s.high, state.epoch, point.quaternion}
+    end
+  end
+
+  def shared_result_key(_session, _id, _state, _point), do: nil
 
   defp reference(_state, %{kind: "inertial"} = s), do: {:ok, s.direction, 0.0}
 

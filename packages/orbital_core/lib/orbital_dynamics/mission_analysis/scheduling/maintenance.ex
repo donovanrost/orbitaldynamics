@@ -1,6 +1,7 @@
 defmodule OrbitalDynamics.MissionAnalysis.Scheduling.Maintenance do
   @moduledoc "Bounded joint service/maintenance trials over declared zero-value requests. No subsystem-specific synthesis."
   alias OrbitalDynamics.MissionAnalysis.Scheduling
+  alias OrbitalDynamics.MissionAnalysis.Budget
   alias OrbitalDynamics.Arguments
   alias Scheduling.Commitments
 
@@ -60,7 +61,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Scheduling.Maintenance do
       |> Enum.take(c["max_trials"])
       |> Enum.with_index(1)
       |> Enum.reduce_while({nil, [], nil}, fn {pins, index}, {best, trials, fallback} ->
-        before_work = Scheduling.Work.counts()
+        before_work = Budget.counts()
 
         result =
           trial(
@@ -88,13 +89,12 @@ defmodule OrbitalDynamics.MissionAnalysis.Scheduling.Maintenance do
             "failure" => failure(result),
             "request_outcomes" => outcomes(result, requests),
             "enabled_service_request_ids" => difference(result, best, ids),
-            "work_counts" =>
-              Map.new(Scheduling.Work.counts(), fn {k, v} -> {k, v - before_work[k]} end)
+            "work_counts" => Map.new(Budget.counts(), fn {k, v} -> {k, v - before_work[k]} end)
           })
 
         best = if accepted, do: {result, pins}, else: best
         next = {best, trials ++ [entry], fallback || result}
-        if Scheduling.Work.exhausted?(), do: {:halt, next}, else: {:cont, next}
+        if Budget.exhausted?(), do: {:halt, next}, else: {:cont, next}
       end)
 
     evidence = %{
@@ -106,7 +106,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Scheduling.Maintenance do
       "trials" => trials,
       "status" =>
         cond do
-          Scheduling.Work.exhausted?() -> "work_budget_exhausted"
+          Budget.exhausted?() -> "work_budget_exhausted"
           exhausted -> "candidate_sets_exhausted"
           true -> "trial_limit_reached"
         end,

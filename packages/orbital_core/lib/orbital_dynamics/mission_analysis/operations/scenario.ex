@@ -2,7 +2,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Operations.Scenario do
   @moduledoc "Bounded deterministic scenario driver over the reference revision and execution replay APIs."
   alias OrbitalDynamics.MissionAnalysis.Scheduling
   alias OrbitalDynamics.Arguments
-  alias OrbitalDynamics.MissionAnalysis.Models.SurfaceSupport, as: S
+  alias OrbitalDynamics.MissionAnalysis.Support, as: S
   alias OrbitalDynamics.MissionAnalysis.PlanRevision.{Reference, Advance}
   alias OrbitalDynamics.MissionAnalysis.Operations.Execution
 

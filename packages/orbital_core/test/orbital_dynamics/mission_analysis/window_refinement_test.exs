@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.MissionAnalysis.WindowRefinementTest do
   alias OrbitalDynamics.{Epoch, Frame, StateVector, Trajectory}
   alias OrbitalDynamics.MissionAnalysis
   alias OrbitalDynamics.MissionAnalysis.{Asset, Evaluation, Request, WindowRefinement}
-  alias OrbitalDynamics.MissionAnalysis.Models.SurfaceSupport
+  alias OrbitalDynamics.MissionAnalysis.Support
 
   defmodule Model do
     def capabilities, do: %{"id" => "analytic-time-window"}
@@ -22,8 +22,8 @@ defmodule OrbitalDynamics.MissionAnalysis.WindowRefinementTest do
       t = state.epoch.seconds_since_j2000
 
       checks = [
-        SurfaceSupport.check("after_start", t >= p["start"], t, p["start"], :min, "s"),
-        SurfaceSupport.check("before_end", t <= p["end"], t, p["end"], :max, "s")
+        Support.check("after_start", t >= p["start"], t, p["start"], :min, "s"),
+        Support.check("before_end", t <= p["end"], t, p["end"], :max, "s")
       ]
 
       checks =

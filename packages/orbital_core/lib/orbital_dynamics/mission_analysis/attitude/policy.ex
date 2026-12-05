@@ -126,7 +126,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Attitude.Policy do
               Map.put(
                 normalized,
                 :rigid_body,
-                OrbitalDynamics.MissionAnalysis.Attitude.RigidBody.new!(a.rigid_body)
+                OrbitalDynamics.MissionAnalysis.Motion.RigidBody.new!(a.rigid_body)
               ),
             else: normalized
 
@@ -146,7 +146,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Attitude.Policy do
               Map.put(
                 normalized,
                 :saved_motion,
-                OrbitalDynamics.MissionAnalysis.Attitude.SavedMotion.validate!(a.saved_motion)
+                OrbitalDynamics.MissionAnalysis.Motion.SavedMotion.validate!(a.saved_motion)
               ),
             else: normalized
 
@@ -239,7 +239,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Attitude.Policy do
                 Map.put(
                   described,
                   "rigid_body",
-                  OrbitalDynamics.MissionAnalysis.Attitude.RigidBody.describe(a.rigid_body)
+                  OrbitalDynamics.MissionAnalysis.Motion.RigidBody.describe(a.rigid_body)
                 ),
               else: described
 

@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.MissionAnalysis.PlanRevision.StateQuality do
   @moduledoc "Declared observation/prediction provenance, freshness and error-bound policy for common-epoch state updates. No estimation or robust propagation."
   alias OrbitalDynamics.Arguments
-  alias OrbitalDynamics.MissionAnalysis.Models.SurfaceSupport, as: S
+  alias OrbitalDynamics.MissionAnalysis.Support, as: S
   @kinds ~w(observed synthetic_prediction synthetic_execution)
   @limits ~w(attitude_error_deg rate_error_deg_s battery_error_wh wheel_error_nms)
 

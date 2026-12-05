@@ -8,7 +8,7 @@ defmodule OrbitalDynamics.MissionAnalysis.TradeStudy do
   report or a tagged error. The sweep has no mission-specific parameter names.
   """
   alias OrbitalDynamics.Arguments
-  alias OrbitalDynamics.MissionAnalysis.Models.SurfaceSupport
+  alias OrbitalDynamics.MissionAnalysis.Support
   alias OrbitalDynamics.Artifact.JsonSafety
 
   def run!(base, axes, evaluator, opts) when is_function(evaluator, 1) do
@@ -69,7 +69,7 @@ defmodule OrbitalDynamics.MissionAnalysis.TradeStudy do
 
     ids =
       Enum.map(axes, fn axis ->
-        SurfaceSupport.fields!(axis, ~w(id cases), "axis")
+        Support.fields!(axis, ~w(id cases), "axis")
         Arguments.id!(axis["id"])
       end)
 
@@ -86,7 +86,7 @@ defmodule OrbitalDynamics.MissionAnalysis.TradeStudy do
 
       case_ids =
         Enum.map(cases, fn c ->
-          SurfaceSupport.fields!(c, ~w(id updates), "axis case")
+          Support.fields!(c, ~w(id updates), "axis case")
           Arguments.id!(c["id"])
         end)
 
@@ -99,7 +99,7 @@ defmodule OrbitalDynamics.MissionAnalysis.TradeStudy do
           do: raise(ArgumentError, "each case needs 1..32 updates")
 
         Enum.each(updates, fn u ->
-          SurfaceSupport.fields!(u, ~w(path value), "update")
+          Support.fields!(u, ~w(path value), "update")
           path = u["path"]
 
           unless is_list(path) and length(path) in 1..16 and

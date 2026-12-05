@@ -1,7 +1,19 @@
 defmodule OrbitalDynamics.MissionAnalysis.RefinedScreen do
-  @moduledoc false
+  @moduledoc """
+  The reference `Screening` for J2-sampled Earth missions over a source-bound environment.
+
+  Builds one J2 sampler plus conservative block bounds from the original integration
+  anchors, then uses them to exclude surface requests whose horizon the spacecraft
+  provably never clears, to prove limb and reflected-beam intervals, and to certify
+  idle battery reserves. Set as `screening` on the `WindowRefinement` by
+  `ReferenceResolution`.
+  """
+  @behaviour OrbitalDynamics.MissionAnalysis.Screening
   alias OrbitalDynamics.{CentralBody, Vector3}
   alias OrbitalDynamics.MissionAnalysis.J2Sampler
+  alias OrbitalDynamics.MissionAnalysis.Path.{BeamIntervals, LimbIntervals}
+  alias OrbitalDynamics.MissionAnalysis.ReferenceResolution
+  alias OrbitalDynamics.MissionAnalysis.Resource.IdleBattery
   alias OrbitalDynamics.SphericalScene
   alias OrbitalDynamics.MissionAnalysis.Models.{Imaging, Illumination}
   alias OrbitalDynamics.Environment.CachedEnvironment
@@ -92,6 +104,31 @@ defmodule OrbitalDynamics.MissionAnalysis.RefinedScreen do
     end
   end
 
+  @impl true
+  def exclusion(refinement, asset, session, request),
+    do: exclusion(refinement.reference_screen, refinement.state_at, asset, session, request)
+
+  @impl true
+  def interval_proofs(cache, asset, plan, mode) do
+    for {_table, _field, rows} = proofs <- [
+          {"limb_interval_proofs", "interval_proof_index",
+           LimbIntervals.prepare(cache, asset, plan)},
+          {"beam_interval_proofs", "beam_interval_proof_index",
+           BeamIntervals.prepare(cache, asset, plan, mode)}
+        ],
+        rows != [],
+        do: proofs
+  end
+
+  @impl true
+  defdelegate reserve_certificate(model, asset, segments, grids, policy, state_at, cache),
+    to: IdleBattery,
+    as: :certify
+
+  @impl true
+  def local_discovery?(%{discovery_shard: shard}),
+    do: is_function(shard, 4) and Function.info(shard, :module) == {:module, ReferenceResolution}
+
   def exclusion(
         lookup,
         sampler,
@@ -106,6 +143,7 @@ defmodule OrbitalDynamics.MissionAnalysis.RefinedScreen do
 
   def exclusion(_, _, _, _, _), do: nil
 
+  @impl true
   def within_budget?(_, _, _, %{reference_screen: nil}, _), do: false
 
   def within_budget?(assets, requests, context, refinement, limit) do

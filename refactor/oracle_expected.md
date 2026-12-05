@@ -12,3 +12,6 @@ Every intentional change to artifact/report content, by node. tools/oracle diff 
 ## E1: candidate-refresh execution policy names SurfaceSite
 - Artifacts affected: candidate-refresh execution policy documents (`module_allowlist`, `executable_beam_digests` keys) when generated; not present in the oracle corpus (oracle shows no diff).
 - Change: entry `"OrbitalDynamics.GroundStation"` becomes `"OrbitalDynamics.SurfaceSite"` (A1 later replaces module names with declared ids). BEAM digests change with any code edit.
+## B2: attitude/path validation bundle hash
+- Artifacts affected: `AttitudePathCheck` reports (`source_manifest_sha256`, `verified_file_sha256["export_phases.exs"]`); not in the oracle corpus (oracle shows no diff).
+- Change: `priv/validation/attitude_path_orekit/export_phases.exs` aliases `MissionAnalysis.Motion` instead of `Attitude.Motion`, so its pinned SHA256 and the manifest digest changed.

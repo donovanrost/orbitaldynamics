@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Path.LimbIntervals do
   alias OrbitalDynamics.Vector3, as: V
   alias OrbitalDynamics.MissionAnalysis.RefinedScreen
   alias OrbitalDynamics.SphericalScene
-  alias OrbitalDynamics.MissionAnalysis.Attitude.Motion
+  alias OrbitalDynamics.MissionAnalysis.Motion
   alias OrbitalDynamics.Quaternion
   alias OrbitalDynamics.MissionAnalysis.Path.Checks.Angular
 
@@ -84,32 +84,6 @@ defmodule OrbitalDynamics.MissionAnalysis.Path.LimbIntervals do
 
       {SphericalScene.degrees(angle - spread - :math.asin(radius / (r - d))) - 1.0e-8,
        SphericalScene.degrees(angle + spread - :math.asin(radius / (r + d))) + 1.0e-8}
-    end
-  end
-
-  def index(proofs, reference_field \\ "interval_proof_index") do
-    proofs
-    |> Enum.with_index()
-    |> Enum.group_by(fn {p, _} -> p["rule_id"] end, fn {p, i} ->
-      {p["starts_at_s"], p["ends_at_s"], List.to_tuple(p["quaternion_wxyz"]),
-       List.to_tuple(p["center_inertial_km"]), p["reach_km"],
-       %{"rule_id" => p["rule_id"], "status" => "supported", reference_field => i}}
-    end)
-  end
-
-  def result(index, rule, state, point, scene) do
-    t = state.epoch.seconds_since_j2000
-
-    with intervals when is_list(intervals) <- index[rule],
-         {_, _, _, _, _, result} <-
-           Enum.find(intervals, fn {a, b, q, center, reach, _} ->
-             a <= t and t <= b and q === point.quaternion and
-               V.norm(V.subtract(state.position_km, center)) <= reach
-           end),
-         {:ok, _} <- SphericalScene.environment_at(scene, state) do
-      result
-    else
-      _ -> nil
     end
   end
 end

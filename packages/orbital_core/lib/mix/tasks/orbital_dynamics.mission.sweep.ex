@@ -2,7 +2,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Mission.Sweep do
   use Mix.Task
   @shortdoc "Compare a bounded grid of configurable reference missions"
   alias OrbitalDynamics.MissionAnalysis.{ReferenceMission, TradeStudy}
-  alias OrbitalDynamics.MissionAnalysis.Models.SurfaceSupport
+  alias OrbitalDynamics.MissionAnalysis.Support
 
   @impl true
   def run(args) do
@@ -14,7 +14,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Mission.Sweep do
 
     Mix.Task.run("app.start")
     study = ReferenceMission.load!(opts[:study])
-    SurfaceSupport.fields!(study, ~w(study_id baseline_manifest max_cases axes), "trade study")
+    Support.fields!(study, ~w(study_id baseline_manifest max_cases axes), "trade study")
 
     unless is_binary(study["baseline_manifest"]),
       do: Mix.raise("baseline_manifest must be a path")

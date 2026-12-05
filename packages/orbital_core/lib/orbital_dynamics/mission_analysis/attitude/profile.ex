@@ -44,7 +44,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Attitude.Profile do
               Map.put(
                 point,
                 "rigid_body_torque",
-                OrbitalDynamics.MissionAnalysis.Attitude.RigidBody.at(
+                OrbitalDynamics.MissionAnalysis.Motion.RigidBody.at(
                   point,
                   policy.assets[asset.id].rigid_body
                 )
@@ -195,7 +195,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Attitude.Profile do
         if cache.evaluations >= policy.max_evaluations do
           {:error, :attitude_evaluation_budget_exhausted, cache}
         else
-          OrbitalDynamics.MissionAnalysis.Scheduling.Work.charge!("attitude")
+          OrbitalDynamics.MissionAnalysis.Budget.charge!("attitude")
           {status, value} = evaluate.()
 
           cache = %{

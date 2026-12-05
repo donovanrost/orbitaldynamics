@@ -26,7 +26,25 @@ defmodule OrbitalDynamics.MissionAnalysis.Model do
               {:ok, OrbitalDynamics.MissionAnalysis.Path.Result.t()} | {:error, term()}
   @doc "Optional complete named scalar conditions for conservative opportunity search on the supplied source."
   @callback opportunity_functions(term(), term(), number()) :: {:ok, [term()]} | {:error, term()}
-  @optional_callbacks pointing: 3, activity_mode: 2, opportunity_functions: 3
+
+  @doc """
+  Optional key under which requests share one opportunity search.
+
+  Requests whose models return an equal non-nil key (and carry no activity segment)
+  have identical opportunities, so only the first is searched. Return nil when the
+  request's search depends on anything the key omits. Honoured only for a
+  deterministic environment provider and without window refinement.
+  """
+  @callback shared_search_key(Request.t()) :: term() | nil
+
+  @doc "Optional `OrbitalDynamics.MissionAnalysis.PairScreen` implementation for this model."
+  @callback pair_screen() :: module()
+
+  @optional_callbacks pointing: 3,
+                      activity_mode: 2,
+                      opportunity_functions: 3,
+                      shared_search_key: 1,
+                      pair_screen: 0
 
   @callback evaluate(StateVector.t(), StateVector.t() | nil, term()) ::
               {:ok, Evaluation.t()} | {:error, term()}

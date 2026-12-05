@@ -2,7 +2,8 @@ defmodule OrbitalDynamics.MissionAnalysis.Resource.Runner do
   @moduledoc false
   alias OrbitalDynamics.MissionAnalysis.Resource.Policy
   alias OrbitalDynamics.Arguments
-  alias OrbitalDynamics.MissionAnalysis.Attitude.{Horizon, Motion, Profile}
+  alias OrbitalDynamics.MissionAnalysis.Attitude.{Horizon, Profile}
+  alias OrbitalDynamics.MissionAnalysis.Motion
   alias OrbitalDynamics.Pointing
   alias OrbitalDynamics.MissionAnalysis.Path.Result
   alias OrbitalDynamics.Artifact.JsonSafety
@@ -320,7 +321,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Resource.Runner do
         proof =
           if idle?,
             do:
-              OrbitalDynamics.MissionAnalysis.Resource.IdleBattery.certify(
+              OrbitalDynamics.MissionAnalysis.Screening.reserve_certificate(
                 model,
                 asset,
                 segments,
@@ -717,7 +718,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Resource.Runner do
     if cache.resource.evaluations >= cache.resource.policy.max_evaluations,
       do: throw({:resource_evaluation_failed, :resource_evaluation_budget_exhausted, cache})
 
-    OrbitalDynamics.MissionAnalysis.Scheduling.Work.charge!("resource")
+    OrbitalDynamics.MissionAnalysis.Budget.charge!("resource")
     update_in(cache.resource.evaluations, &(&1 + 1))
   end
 

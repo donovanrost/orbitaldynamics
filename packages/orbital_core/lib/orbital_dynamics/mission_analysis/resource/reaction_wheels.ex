@@ -2,7 +2,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Resource.ReactionWheels do
   @moduledoc "Three orthogonal ideal wheels with signed rotor momentum, motor torque and declared external unloading torque. Prescribed attitude and sampled capacity checks, not closed-loop control."
   @behaviour OrbitalDynamics.MissionAnalysis.Resource.Model
   alias OrbitalDynamics.MissionAnalysis.Path.CheckResult
-  alias OrbitalDynamics.MissionAnalysis.Models.SurfaceSupport
+  alias OrbitalDynamics.MissionAnalysis.Support
   alias OrbitalDynamics.Arguments
   alias OrbitalDynamics.Quaternion, as: Q
   alias OrbitalDynamics.MissionAnalysis.Path.Result
@@ -11,7 +11,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Resource.ReactionWheels do
   @keys ~w(wheel_1_momentum_nms wheel_2_momentum_nms wheel_3_momentum_nms)
 
   def prepare(_, _, c) do
-    SurfaceSupport.fields!(
+    Support.fields!(
       c,
       ~w(frame wheel_axes_body principal_moments_kg_m2 initial_momentum_nms momentum_capacity_nms max_motor_torque_nm disturbance_torque_body_nm max_unload_torque_body_nm unload_modes),
       "reaction wheels"
@@ -63,7 +63,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Resource.ReactionWheels do
     modes =
       Map.new(c["unload_modes"], fn {name, mode} ->
         Arguments.id!(name)
-        SurfaceSupport.fields!(mode, ~w(external_torque_body_nm), "unload mode")
+        Support.fields!(mode, ~w(external_torque_body_nm), "unload mode")
         torque = Arguments.vector!(mode["external_torque_body_nm"], "external unload torque")
 
         unless Enum.zip(Tuple.to_list(torque), Tuple.to_list(unload_cap))

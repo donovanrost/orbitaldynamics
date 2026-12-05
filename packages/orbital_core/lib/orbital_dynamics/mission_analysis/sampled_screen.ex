@@ -1,13 +1,26 @@
 defmodule OrbitalDynamics.MissionAnalysis.SampledScreen do
-  @moduledoc false
+  @moduledoc """
+  The `PairScreen` for built-in surface visibility models (imaging, illumination).
+
+  Rejects a pair when the spacecraft is never above the target's horizon for as long
+  as the request lasts at the sampled cadence.
+  """
+  @behaviour OrbitalDynamics.MissionAnalysis.PairScreen
+  alias OrbitalDynamics.Environment.Provider
   alias OrbitalDynamics.SphericalScene
-  alias OrbitalDynamics.Environment.CachedEnvironment
   alias OrbitalDynamics.MissionAnalysis.Models.{Imaging, Illumination}
   alias OrbitalDynamics.Vector3
 
   # Validate the same environment and state domain used by the full evaluator.
   # On unavailable coverage, fall back so ordinary model errors keep their scope.
-  def prepare(asset, %SphericalScene{environment_provider: CachedEnvironment} = scene) do
+  @impl true
+  def prepare(asset, %SphericalScene{} = scene) do
+    if Provider.deterministic?(scene), do: geometry(asset, scene)
+  end
+
+  def prepare(_, _), do: nil
+
+  defp geometry(asset, scene) do
     radius = scene.body.equatorial_radius_km
 
     Enum.reduce_while(asset.trajectory.states, [], fn state, acc ->
@@ -29,8 +42,7 @@ defmodule OrbitalDynamics.MissionAnalysis.SampledScreen do
     end
   end
 
-  def prepare(_, _), do: nil
-
+  @impl true
   def reject({radius, rows}, %{model: model, segment: nil, subject: target} = request, gap)
       when model in [Imaging, Illumination] and target.altitude_km == 0 do
     phi = SphericalScene.radians(target.latitude_deg)

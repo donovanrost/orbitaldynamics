@@ -8,7 +8,8 @@ defmodule OrbitalDynamics.MissionAnalysis.Attitude.Evaluator do
   alias OrbitalDynamics.Frame
   alias OrbitalDynamics.MissionAnalysis.Scheduling.Commitments
   alias OrbitalDynamics.MissionAnalysis.Path.Runner, as: PathRunner
-  alias OrbitalDynamics.MissionAnalysis.Attitude.{Motion, Profile, Horizon}
+  alias OrbitalDynamics.MissionAnalysis.Attitude.{Profile, Horizon}
+  alias OrbitalDynamics.MissionAnalysis.Motion
 
   def prepare(assets, requests, sessions, policy, context) do
     assets = Map.new(assets, &{&1.id, &1})

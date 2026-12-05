@@ -2,14 +2,14 @@ defmodule OrbitalDynamics.MissionAnalysis.Resource.Thermal do
   @moduledoc "One isothermal node with declared heat input and linear effective rejection to a fixed sink. Analytic interval evolution; no radiation/view-factor solver."
   @behaviour OrbitalDynamics.MissionAnalysis.Resource.Model
   alias OrbitalDynamics.MissionAnalysis.Path.CheckResult
-  alias OrbitalDynamics.MissionAnalysis.Models.SurfaceSupport
+  alias OrbitalDynamics.MissionAnalysis.Support
   alias OrbitalDynamics.Arguments
   alias OrbitalDynamics.MissionAnalysis.Path.Result
 
   @phases ~w(activity brake hold continuation slew_accelerate slew_cruise slew_decelerate settle ramp_to_tracking)
 
   def prepare(_asset, _context, c) do
-    SurfaceSupport.fields!(
+    Support.fields!(
       c,
       ~w(initial_temperature_k heat_capacity_j_k sink_temperature_k conductance_w_k minimum_temperature_k maximum_temperature_k phase_heat_w),
       "thermal node"

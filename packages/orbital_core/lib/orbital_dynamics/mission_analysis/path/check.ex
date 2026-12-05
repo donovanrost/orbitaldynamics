@@ -9,6 +9,42 @@ defmodule OrbitalDynamics.MissionAnalysis.Path.Check do
               term()
             ) ::
               {:ok, OrbitalDynamics.MissionAnalysis.Path.Result.t()} | {:error, term()}
+
+  @doc """
+  Whether proved-interval evidence (see `Path.IntervalIndex`) may replace this
+  check's evaluation under the given path mode. Defaults to true.
+  """
+  @callback interval_proof_applies?(mode :: map()) :: boolean()
+
+  @doc """
+  A key identifying this sample's result across rules and assets, or nil.
+
+  Only checks whose result depends on nothing but the key may return one: the
+  runner reuses a result already computed for an equal key within one horizon.
+  Defaults to nil (never shared).
+  """
+  @callback shared_result_key(
+              session :: term(),
+              rule_id :: String.t(),
+              OrbitalDynamics.StateVector.t(),
+              OrbitalDynamics.Pointing.t()
+            ) :: term() | nil
+
+  @optional_callbacks interval_proof_applies?: 1, shared_result_key: 4
+
+  @doc "Calls the optional `interval_proof_applies?/1` of `module`; true when it has none."
+  def interval_proof_applies?(module, mode) do
+    if function_exported?(module, :interval_proof_applies?, 1),
+      do: module.interval_proof_applies?(mode),
+      else: true
+  end
+
+  @doc "Calls the optional `shared_result_key/4` of `module`; nil when it has none."
+  def shared_result_key(module, session, rule_id, state, point) do
+    if function_exported?(module, :shared_result_key, 4),
+      do: module.shared_result_key(session, rule_id, state, point),
+      else: nil
+  end
 end
 
 defmodule OrbitalDynamics.MissionAnalysis.Path.Result do

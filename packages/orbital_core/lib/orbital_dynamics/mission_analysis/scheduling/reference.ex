@@ -1,10 +1,10 @@
 defmodule OrbitalDynamics.MissionAnalysis.Scheduling.Reference do
   @moduledoc "JSON adapter with trusted named strategies for reference studies."
-  alias OrbitalDynamics.MissionAnalysis.Models.SurfaceSupport
+  alias OrbitalDynamics.MissionAnalysis.Support
   alias OrbitalDynamics.MissionAnalysis.Scheduling.{Policy, Greedy, Reassignment, Replacement}
 
   def policy!(config) do
-    SurfaceSupport.fields!(
+    Support.fields!(
       config,
       ~w(strategy max_trials) ++
         Enum.filter(

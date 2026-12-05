@@ -2,7 +2,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Mission.Resolution do
   use Mix.Task
   @shortdoc "Compare sampling and integration resolution with refined service windows"
   alias OrbitalDynamics.MissionAnalysis.{ReferenceMission, ReferenceResolution, ResolutionStudy}
-  alias OrbitalDynamics.MissionAnalysis.Models.SurfaceSupport
+  alias OrbitalDynamics.MissionAnalysis.Support
 
   @impl true
   def run(args) do
@@ -15,13 +15,13 @@ defmodule Mix.Tasks.OrbitalDynamics.Mission.Resolution do
     Mix.Task.run("app.start")
     study = ReferenceMission.load!(opts[:study])
 
-    SurfaceSupport.fields!(
+    Support.fields!(
       study,
       ~w(study_id baseline_manifest levels reference_level_id refinement window_time_tolerance_s schedule_time_tolerance_s margin_thresholds),
       "resolution study"
     )
 
-    SurfaceSupport.fields!(
+    Support.fields!(
       study["refinement"],
       ~w(tracking_lookback_s time_tolerance_s max_extra_evaluations),
       "refinement settings"

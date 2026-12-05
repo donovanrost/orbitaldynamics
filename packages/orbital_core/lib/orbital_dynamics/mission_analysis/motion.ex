@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.MissionAnalysis.Attitude.Motion do
+defmodule OrbitalDynamics.MissionAnalysis.Motion do
   @moduledoc "Constructive rate/acceleration-bounded SO(3) transitions with explicit endpoint angular velocities."
   alias OrbitalDynamics.Vector3, as: V
   alias OrbitalDynamics.Quaternion, as: Q
@@ -129,7 +129,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Attitude.Motion do
 
         if limits[:rigid_body] do
           torque =
-            OrbitalDynamics.MissionAnalysis.Attitude.RigidBody.transition(plan, limits.rigid_body)
+            OrbitalDynamics.MissionAnalysis.Motion.RigidBody.transition(plan, limits.rigid_body)
 
           plan = Map.put(plan, "rigid_body_torque", torque)
 
@@ -148,7 +148,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Attitude.Motion do
 
   @doc "Join an already running activity without reacquiring it at the same epoch."
   def acquire(source, destination, limits, request_id) do
-    OrbitalDynamics.MissionAnalysis.Attitude.SavedMotion.acquire(
+    OrbitalDynamics.MissionAnalysis.Motion.SavedMotion.acquire(
       source,
       destination,
       limits,
