@@ -337,7 +337,8 @@ defmodule OrbitalDynamics.ResourceFilter do
     |> Map.new()
   end
 
-  defp model_limits do
+  @doc "Known model limits as strings."
+  def model_limits do
     capabilities()
     |> Map.fetch!(:known_limits)
     |> Enum.map(&Atom.to_string/1)

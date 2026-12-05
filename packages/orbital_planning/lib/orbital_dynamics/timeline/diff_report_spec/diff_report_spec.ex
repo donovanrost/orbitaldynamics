@@ -25,16 +25,8 @@ defmodule OrbitalDynamics.Timeline.DiffReportSpec do
   field :assumptions, :map, required: true
 
   field :model_limits,
-        list_of(
-          enum(
-            {OrbitalDynamics.Contracts.TimelineCapabilityContext, :timeline_report_model_limits,
-             []}
-          )
-        ),
-        const:
-          {:source,
-           {OrbitalDynamics.Contracts.TimelineCapabilityContext, :timeline_report_model_limits,
-            []}},
+        list_of(enum({OrbitalDynamics.Timeline, :capabilities, [], :known_limits})),
+        const: {:source, {OrbitalDynamics.Timeline, :capabilities, [], :known_limits}},
         const_message: "must match timeline report model limits"
 
   field :diff_status_counts, map_of(integer(min: 0)),
@@ -79,6 +71,6 @@ defmodule OrbitalDynamics.Timeline.DiffReportSpec do
         [],
         path,
         artifact,
-        OrbitalDynamics.Contracts.TimelineCapabilityContext.timeline_report_model_limits()
+        OrbitalDynamics.Timeline.model_limits()
       )
 end

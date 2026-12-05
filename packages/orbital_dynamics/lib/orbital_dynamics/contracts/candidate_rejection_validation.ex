@@ -55,8 +55,14 @@ defmodule OrbitalDynamics.Contracts.CandidateRejectionValidation do
   def validate_optional_report(issues, path, _report, _required_fields, _model_limits),
     do: [error(path, "must be an object") | issues]
 
-  defp model_limits,
-    do: OrbitalDynamics.Contracts.CandidateRejectionReportJsonSchema.model_limits()
+  defp model_limits do
+    [
+      "artifact_only",
+      "does_not_select_candidates",
+      "does_not_mutate_schedules",
+      "derived_reasons_use_declared_candidate_fields"
+    ]
+  end
 
   defp required_fields do
     OrbitalDynamics.CandidateRefresh.CandidateRejectionReportSpec.contracts()

@@ -1060,4 +1060,7 @@ defmodule OrbitalDynamics.OperatorReview do
     do: Enum.map(values, &stringify_operator_review_keys/1)
 
   defp stringify_operator_review_keys(value), do: value
+
+  @doc "Known model limits as strings."
+  def model_limits, do: capabilities() |> Map.fetch!(:known_limits) |> Enum.map(&Atom.to_string/1)
 end

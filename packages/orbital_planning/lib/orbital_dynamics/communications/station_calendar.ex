@@ -988,7 +988,8 @@ defmodule OrbitalDynamics.Communications.StationCalendar do
     |> sorted_values()
   end
 
-  defp model_limits do
+  @doc "Known model limits as strings."
+  def model_limits do
     capabilities()
     |> Map.fetch!(:known_limits)
     |> Enum.map(&Atom.to_string/1)
@@ -1387,4 +1388,7 @@ defmodule OrbitalDynamics.Communications.StationCalendar do
       values -> Map.put(map, key, values)
     end
   end
+
+  @doc "Model identifier of station calendar reports."
+  def report_model, do: "campaign_ground_network_interval_overlay"
 end

@@ -67,17 +67,9 @@ defmodule OrbitalDynamics.Timeline.DependencyImpactSummarySpec do
   field :assumptions, :map, required: true, schema: %{"additionalProperties" => true}
 
   field :model_limits,
-        list_of(
-          enum(
-            {OrbitalDynamics.Contracts.TimelineCapabilityContext, :timeline_report_model_limits,
-             []}
-          )
-        ),
+        list_of(enum({OrbitalDynamics.Timeline, :capabilities, [], :known_limits})),
         required: true,
-        const:
-          {:source,
-           {OrbitalDynamics.Contracts.TimelineCapabilityContext, :timeline_report_model_limits,
-            []}},
+        const: {:source, {OrbitalDynamics.Timeline, :capabilities, [], :known_limits}},
         const_message: "must match timeline report model limits"
 
   # Transitional bridge (SPEC_GUIDE, "Bridging"): the cross-field, replay and nested-contract
@@ -89,6 +81,6 @@ defmodule OrbitalDynamics.Timeline.DependencyImpactSummarySpec do
         [],
         path,
         artifact,
-        OrbitalDynamics.Contracts.TimelineCapabilityContext.timeline_report_model_limits()
+        OrbitalDynamics.Timeline.model_limits()
       )
 end

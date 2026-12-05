@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.CadenceImport.ConsumerConformance do
 
   alias OrbitalDynamics.CadenceImport.ConsumerConformance.Lifecycle
   alias OrbitalDynamics.CadenceImport.{OuterAdmission, SourceIdentifierPolicy}
-  alias OrbitalDynamics.ContractRegistry
+  alias Orbital.Artifact.Catalog
   alias Orbital.Artifact.JsonSafety
 
   @adapter_capabilities %{
@@ -249,7 +249,7 @@ defmodule OrbitalDynamics.CadenceImport.ConsumerConformance do
   end
 
   defp validate_schema(artifact, contract) do
-    case ContractRegistry.validate(artifact, contract: contract) do
+    case Catalog.validate(artifact, contract: contract) do
       {:ok, report} ->
         {:ok, report}
 

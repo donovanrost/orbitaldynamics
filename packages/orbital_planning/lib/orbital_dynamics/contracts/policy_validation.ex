@@ -140,5 +140,5 @@ defmodule OrbitalDynamics.Contracts.PolicyValidation do
   end
 
   defp policy_model_limits,
-    do: OrbitalDynamics.Contracts.PolicyCapabilityContext.policy_model_limits()
+    do: OrbitalDynamics.Policy.model_limits()
 end

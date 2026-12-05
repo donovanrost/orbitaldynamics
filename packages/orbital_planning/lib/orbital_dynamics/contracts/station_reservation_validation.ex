@@ -195,10 +195,10 @@ defmodule OrbitalDynamics.Contracts.StationReservationValidation do
   end
 
   defp model_limits do
-    OrbitalDynamics.Contracts.StationCalendarCapabilityContext.station_calendar_report_model_limits()
+    OrbitalDynamics.Communications.StationCalendar.model_limits()
   end
 
   defp model do
-    OrbitalDynamics.Contracts.StationCalendarCapabilityContext.station_calendar_report_model()
+    OrbitalDynamics.Communications.StationCalendar.report_model()
   end
 end

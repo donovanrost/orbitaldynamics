@@ -1,7 +1,6 @@
 defmodule OrbitalDynamics.Contracts.ContactAllocationHandoffContracts do
   @moduledoc false
 
-  alias OrbitalDynamics.Contracts.ContactAllocationCapabilityContext
   alias OrbitalDynamics.Contracts.PriorityOverrideContracts
 
   import Orbital.Artifact.PrimitiveValidation,
@@ -1298,7 +1297,7 @@ defmodule OrbitalDynamics.Contracts.ContactAllocationHandoffContracts do
     case Map.get(artifact, "provider_reservation_request_status_counts") do
       %{} = counts ->
         allowed =
-          ContactAllocationCapabilityContext.contact_allocation_provider_reservation_request_statuses()
+          OrbitalDynamics.Communications.ContactAllocation.capabilities().provider_reservation_request_statuses
 
         if Enum.all?(Map.keys(counts), &(&1 in allowed)) do
           issues
@@ -1679,7 +1678,7 @@ defmodule OrbitalDynamics.Contracts.ContactAllocationHandoffContracts do
 
   defp validate_provider_reservation_match_status_route_keys(issues, path, artifact) do
     all_match_statuses =
-      ContactAllocationCapabilityContext.contact_allocation_capabilities()
+      OrbitalDynamics.Communications.ContactAllocation.capabilities()
       |> Map.fetch!(:station_reservation_match_statuses)
 
     fields =

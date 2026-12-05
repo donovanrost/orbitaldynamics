@@ -23,16 +23,8 @@ defmodule OrbitalDynamics.ManeuverReview.ReportSpec do
   field :invalid_maneuver_recommendation_ids, list_of(:stable_id)
 
   field :model_limits,
-        list_of(
-          enum(
-            {OrbitalDynamics.Contracts.ManeuverReviewCapabilityContext,
-             :maneuver_review_report_model_limits, []}
-          )
-        ),
-        const:
-          {:source,
-           {OrbitalDynamics.Contracts.ManeuverReviewCapabilityContext,
-            :maneuver_review_report_model_limits, []}},
+        list_of(enum({OrbitalDynamics.ManeuverReview, :capabilities, [], :known_limits})),
+        const: {:source, {OrbitalDynamics.ManeuverReview, :capabilities, [], :known_limits}},
         const_message: "must match maneuver review report model limits"
 
   field :required_operator_action_counts, :map
@@ -47,6 +39,6 @@ defmodule OrbitalDynamics.ManeuverReview.ReportSpec do
         [],
         path,
         artifact,
-        OrbitalDynamics.Contracts.ManeuverReviewCapabilityContext.maneuver_review_report_model_limits()
+        OrbitalDynamics.ManeuverReview.report_model_limits()
       )
 end

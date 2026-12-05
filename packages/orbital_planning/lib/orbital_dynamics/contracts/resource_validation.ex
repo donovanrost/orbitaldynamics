@@ -164,7 +164,7 @@ defmodule OrbitalDynamics.Contracts.ResourceValidation do
       issues,
       path,
       artifact,
-      OrbitalDynamics.Contracts.ResourceFilterCapabilityContext.resource_filter_report_model_limits(),
+      OrbitalDynamics.ResourceFilter.model_limits(),
       &validate_suppressed_candidate/3,
       &validate_invalid_resource_summary_input/3
     )

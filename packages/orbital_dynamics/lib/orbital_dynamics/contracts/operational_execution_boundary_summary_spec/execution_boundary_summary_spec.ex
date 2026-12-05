@@ -149,14 +149,14 @@ defmodule OrbitalDynamics.OperationalReadiness.ExecutionBoundarySummarySpec do
   field :model_limits,
         list_of(
           enum(
-            {OrbitalDynamics.Contracts.OperationalReadinessCapabilityContext,
-             :operational_execution_boundary_summary_model_limits, []}
+            {OrbitalDynamics.OperationalReadiness, :artifact_model_limits,
+             [:execution_boundary_summary]}
           )
         ),
         const:
           {:source,
-           {OrbitalDynamics.Contracts.OperationalReadinessCapabilityContext,
-            :operational_execution_boundary_summary_model_limits, []}},
+           {OrbitalDynamics.OperationalReadiness, :artifact_model_limits,
+            [:execution_boundary_summary]}},
         const_message: "must match operational execution boundary summary model limits"
 
   # Transitional bridge (SPEC_GUIDE, "Bridging"): the cross-field and replay checks still live in

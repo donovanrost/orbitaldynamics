@@ -72,5 +72,5 @@ defmodule OrbitalDynamics.Contracts.OperationalTimelineValidation do
   end
 
   defp timeline_report_model_limits,
-    do: OrbitalDynamics.Contracts.TimelineCapabilityContext.timeline_report_model_limits()
+    do: OrbitalDynamics.Timeline.model_limits()
 end

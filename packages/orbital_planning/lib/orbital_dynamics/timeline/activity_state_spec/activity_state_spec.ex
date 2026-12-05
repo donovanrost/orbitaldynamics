@@ -55,17 +55,9 @@ defmodule OrbitalDynamics.Timeline.ActivityStateSpec do
   end
 
   field :model_limits,
-        list_of(
-          enum(
-            {OrbitalDynamics.Contracts.TimelineCapabilityContext,
-             :timeline_feedback_report_model_limits, []}
-          )
-        ),
+        list_of(enum({OrbitalDynamics.Timeline.FeedbackVocabulary, :model_limits, []})),
         required: true,
-        const:
-          {:source,
-           {OrbitalDynamics.Contracts.TimelineCapabilityContext,
-            :timeline_feedback_report_model_limits, []}},
+        const: {:source, {OrbitalDynamics.Timeline.FeedbackVocabulary, :model_limits, []}},
         const_message: "must match timeline activity state model limits"
 
   field :activity_id, :stable_id
@@ -140,6 +132,6 @@ defmodule OrbitalDynamics.Timeline.ActivityStateSpec do
         [],
         path,
         artifact,
-        OrbitalDynamics.Contracts.TimelineCapabilityContext.timeline_feedback_report_model_limits()
+        OrbitalDynamics.Timeline.FeedbackVocabulary.model_limits()
       )
 end

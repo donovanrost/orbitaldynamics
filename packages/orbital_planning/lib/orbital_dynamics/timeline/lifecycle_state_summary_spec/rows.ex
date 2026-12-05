@@ -25,16 +25,8 @@ defmodule OrbitalDynamics.Timeline.LifecycleStateSummarySpec.Rows do
   field :model, :string, const: "artifact_only_timeline_activity_lifecycle_state"
 
   field :model_limits,
-        list_of(
-          enum(
-            {OrbitalDynamics.Contracts.TimelineCapabilityContext, :timeline_report_model_limits,
-             []}
-          )
-        ),
-        const:
-          {:source,
-           {OrbitalDynamics.Contracts.TimelineCapabilityContext, :timeline_report_model_limits,
-            []}},
+        list_of(enum({OrbitalDynamics.Timeline, :capabilities, [], :known_limits})),
+        const: {:source, {OrbitalDynamics.Timeline, :capabilities, [], :known_limits}},
         const_message: "must match timeline report model limits"
 
   field :operator_action_reasons, list_of(:string)

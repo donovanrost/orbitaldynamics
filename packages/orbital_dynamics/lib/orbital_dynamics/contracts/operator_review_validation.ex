@@ -51,8 +51,8 @@ defmodule OrbitalDynamics.Contracts.OperatorReviewValidation do
     |> validate_package(
       path,
       package,
-      OrbitalDynamics.Contracts.OperatorReviewCapabilityContext.operator_review_source_artifact_types(),
-      OrbitalDynamics.Contracts.OperatorReviewCapabilityContext.operator_review_package_model_limits(),
+      OrbitalDynamics.OperatorReview.capabilities().source_artifact_types,
+      OrbitalDynamics.OperatorReview.model_limits(),
       package_callbacks()
     )
   end
@@ -80,8 +80,8 @@ defmodule OrbitalDynamics.Contracts.OperatorReviewValidation do
       issues,
       path,
       row,
-      OrbitalDynamics.Contracts.OperatorReviewCapabilityContext.operator_review_types(),
-      OrbitalDynamics.Contracts.StationCalendarCapabilityContext.station_calendar_provider_counteroffer_negotiation_states(),
+      OrbitalDynamics.OperatorReview.capabilities().review_types,
+      OrbitalDynamics.Communications.StationCalendar.capabilities().provider_counteroffer_negotiation_states,
       row_callbacks()
     )
   end

@@ -49,16 +49,8 @@ defmodule OrbitalDynamics.Timeline.PreservationStatusSpec do
   field :invalid_activity_input_reason, :map
 
   field :model_limits,
-        list_of(
-          enum(
-            {OrbitalDynamics.Contracts.TimelineCapabilityContext, :timeline_report_model_limits,
-             []}
-          )
-        ),
-        const:
-          {:source,
-           {OrbitalDynamics.Contracts.TimelineCapabilityContext, :timeline_report_model_limits,
-            []}},
+        list_of(enum({OrbitalDynamics.Timeline, :capabilities, [], :known_limits})),
+        const: {:source, {OrbitalDynamics.Timeline, :capabilities, [], :known_limits}},
         const_message: "must match timeline report model limits"
 
   # Transitional bridge (SPEC_GUIDE, "Bridging"): the cross-field, replay and nested-contract
@@ -70,6 +62,6 @@ defmodule OrbitalDynamics.Timeline.PreservationStatusSpec do
         [],
         path,
         artifact,
-        OrbitalDynamics.Contracts.TimelineCapabilityContext.timeline_report_model_limits()
+        OrbitalDynamics.Timeline.model_limits()
       )
 end

@@ -50,15 +50,15 @@ defmodule OrbitalDynamics.OperationalReadiness.QualityGateImportReadinessSummary
   field :model_limits,
         list_of(
           enum(
-            {OrbitalDynamics.Contracts.OperationalReadinessCapabilityContext,
-             :quality_gate_import_readiness_summary_model_limits, []}
+            {OrbitalDynamics.OperationalReadiness, :artifact_model_limits,
+             [:quality_gate_import_readiness_summary]}
           )
         ),
         required: true,
         const:
           {:source,
-           {OrbitalDynamics.Contracts.OperationalReadinessCapabilityContext,
-            :quality_gate_import_readiness_summary_model_limits, []}},
+           {OrbitalDynamics.OperationalReadiness, :artifact_model_limits,
+            [:quality_gate_import_readiness_summary]}},
         const_message: "must match quality gate import-readiness summary model limits"
 
   field :analysis_only_quality_gate_row_ids, list_of(:stable_id)

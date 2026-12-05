@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CampaignPlanner.RequestIO do
   @moduledoc false
 
-  alias OrbitalDynamics.ContractRegistry
+  alias Orbital.Artifact.Catalog
 
   def validation_report(type, path, opts)
       when type in ["repair", "strategy"] and is_binary(path) do
@@ -327,7 +327,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RequestIO do
   end
 
   defp validate_linted_source_plan(source_plan, source_metadata) do
-    case ContractRegistry.validate(source_plan, contract: "campaign_plan.v1") do
+    case Catalog.validate(source_plan, contract: "campaign_plan.v1") do
       {:ok, _report} ->
         {source_metadata
          |> Map.put("status", "pass")

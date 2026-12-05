@@ -40,6 +40,6 @@ defmodule OrbitalDynamics.ManeuverReview.RecommendationSpec do
         [],
         path,
         artifact,
-        OrbitalDynamics.Contracts.ManeuverReviewCapabilityContext.maneuver_recommendation_model_limits()
+        OrbitalDynamics.ManeuverReview.recommendation_model_limits()
       )
 end

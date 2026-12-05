@@ -343,4 +343,49 @@ defmodule OrbitalDynamics.OperationalReadiness do
   defp encode_value(:null), do: nil
   defp encode_value(value) when is_atom(value), do: Atom.to_string(value)
   defp encode_value(value), do: value
+
+  @doc "Known model limits as strings."
+  def model_limits, do: capabilities() |> Map.fetch!(:known_limits) |> Enum.map(&Atom.to_string/1)
+
+  @artifact_model_limits %{
+    gate_summary: [
+      "operational_readiness_gate_summary_routes_only",
+      "operational_readiness_gate_summary_does_not_approve_or_import"
+    ],
+    execution_boundary_summary: [
+      "operational_execution_boundary_summary_routes_only",
+      "operational_execution_boundary_summary_does_not_execute_or_import"
+    ],
+    import_eligibility_summary: [
+      "operational_import_eligibility_summary_routes_only",
+      "operational_import_eligibility_summary_does_not_approve_or_import"
+    ],
+    quality_gate_report: [
+      "quality_gate_report_derives_classification_from_gate_rows",
+      "quality_gate_report_does_not_approve_or_import"
+    ],
+    quality_gate_summary: [
+      "quality_gate_summary_derives_classification_from_gate_rows",
+      "quality_gate_summary_does_not_approve_or_import"
+    ],
+    quality_gate_unavailable_resource_summary: [
+      "quality_gate_unavailable_resource_summary_routes_only",
+      "quality_gate_unavailable_resource_summary_does_not_approve_or_import"
+    ],
+    quality_gate_operator_training_summary: [
+      "quality_gate_operator_training_summary_routes_only",
+      "quality_gate_operator_training_summary_does_not_approve_or_import"
+    ],
+    quality_gate_schema_validation_summary: [
+      "quality_gate_schema_validation_summary_routes_only",
+      "quality_gate_schema_validation_summary_does_not_approve_or_import"
+    ],
+    quality_gate_import_readiness_summary: [
+      "quality_gate_import_readiness_summary_routes_only",
+      "quality_gate_import_readiness_summary_does_not_approve_or_import"
+    ]
+  }
+
+  @doc "Fixed model limits of one operational-readiness artifact kind."
+  def artifact_model_limits(kind), do: Map.fetch!(@artifact_model_limits, kind)
 end

@@ -38,15 +38,15 @@ defmodule OrbitalDynamics.OperationalReadiness.QualityGateSchemaValidationSummar
   field :model_limits,
         list_of(
           enum(
-            {OrbitalDynamics.Contracts.OperationalReadinessCapabilityContext,
-             :quality_gate_schema_validation_summary_model_limits, []}
+            {OrbitalDynamics.OperationalReadiness, :artifact_model_limits,
+             [:quality_gate_schema_validation_summary]}
           )
         ),
         required: true,
         const:
           {:source,
-           {OrbitalDynamics.Contracts.OperationalReadinessCapabilityContext,
-            :quality_gate_schema_validation_summary_model_limits, []}},
+           {OrbitalDynamics.OperationalReadiness, :artifact_model_limits,
+            [:quality_gate_schema_validation_summary]}},
         const_message: "must match quality gate schema-validation summary model limits"
 
   # Transitional bridge (SPEC_GUIDE, "Bridging"): the cross-field and replay checks still live in

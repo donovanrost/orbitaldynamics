@@ -695,4 +695,8 @@ defmodule OrbitalDynamics.ManeuverReview do
   defp execution_uncertainty_count(rows, status) do
     Enum.count(rows, &(Map.get(&1, "execution_uncertainty_status") == status))
   end
+
+  @doc "Known model limits of `maneuver_review_report.v1` as strings."
+  def report_model_limits,
+    do: capabilities() |> Map.fetch!(:known_limits) |> Enum.map(&Atom.to_string/1)
 end

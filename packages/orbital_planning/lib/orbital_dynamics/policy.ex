@@ -1477,7 +1477,8 @@ defmodule OrbitalDynamics.Policy do
     OrbitalDynamics.Timeline.capabilities().cadence_import_statuses
   end
 
-  defp model_limits do
+  @doc "Known model limits as strings."
+  def model_limits do
     __MODULE__.capabilities()
     |> Map.fetch!(:known_limits)
     |> Enum.map(&to_string/1)

@@ -134,16 +134,8 @@ defmodule OrbitalDynamics.OperatorReview.PackageSpec do
   field :quality_gate_review_count, :integer, min: 0
 
   field :model_limits,
-        list_of(
-          enum(
-            {OrbitalDynamics.Contracts.OperatorReviewCapabilityContext,
-             :operator_review_package_model_limits, []}
-          )
-        ),
-        const:
-          {:source,
-           {OrbitalDynamics.Contracts.OperatorReviewCapabilityContext,
-            :operator_review_package_model_limits, []}},
+        list_of(enum({OrbitalDynamics.OperatorReview, :capabilities, [], :known_limits})),
+        const: {:source, {OrbitalDynamics.OperatorReview, :capabilities, [], :known_limits}},
         const_message: "must match operator review package model limits"
 
   field :review_type_counts, map_of(integer(min: 0)),

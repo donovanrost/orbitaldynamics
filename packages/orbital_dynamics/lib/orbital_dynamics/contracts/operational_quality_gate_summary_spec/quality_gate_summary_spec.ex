@@ -76,15 +76,14 @@ defmodule OrbitalDynamics.OperationalReadiness.QualityGateSummarySpec do
   field :model_limits,
         list_of(
           enum(
-            {OrbitalDynamics.Contracts.OperationalReadinessCapabilityContext,
-             :quality_gate_summary_model_limits, []}
+            {OrbitalDynamics.OperationalReadiness, :artifact_model_limits,
+             [:quality_gate_summary]}
           )
         ),
         required: true,
         const:
           {:source,
-           {OrbitalDynamics.Contracts.OperationalReadinessCapabilityContext,
-            :quality_gate_summary_model_limits, []}},
+           {OrbitalDynamics.OperationalReadiness, :artifact_model_limits, [:quality_gate_summary]}},
         const_message: "must match quality gate summary model limits"
 
   # Transitional bridge (SPEC_GUIDE, "Bridging"): the cross-field and replay checks still live in

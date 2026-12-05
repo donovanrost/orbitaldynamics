@@ -9,7 +9,6 @@ defmodule OrbitalDynamics.Contracts.TimelineFeedbackReportValidation do
 
   alias OrbitalDynamics.Contracts.{
     OperatorReviewValidation,
-    TimelineCapabilityContext,
     TimelineFeedbackReportContracts
   }
 
@@ -41,7 +40,7 @@ defmodule OrbitalDynamics.Contracts.TimelineFeedbackReportValidation do
       issues,
       path,
       artifact,
-      TimelineCapabilityContext.timeline_feedback_report_model_limits(),
+      OrbitalDynamics.Timeline.FeedbackVocabulary.model_limits(),
       fn acc, _package -> acc end
     )
   end

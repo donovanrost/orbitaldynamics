@@ -4,7 +4,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CandidateRefreshNormalization do
   alias OrbitalDynamics.CampaignPlanner.ValueEncoding
   alias OrbitalDynamics.CandidateRefresh
 
-  alias OrbitalDynamics.ContractRegistry
+  alias Orbital.Artifact.Catalog
 
   def artifact(nil), do: nil
 
@@ -18,7 +18,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CandidateRefreshNormalization do
       end
       |> normalize_freshness_report()
 
-    case ContractRegistry.validate(candidate_refresh,
+    case Catalog.validate(candidate_refresh,
            schema_contract: "candidate_refresh.v1"
          ) do
       {:ok, _report} ->
