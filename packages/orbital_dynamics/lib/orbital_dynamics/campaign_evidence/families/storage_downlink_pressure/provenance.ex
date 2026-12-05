@@ -1,7 +1,13 @@
-defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.StorageDownlinkPressure.Summary do
-  @moduledoc false
+defmodule OrbitalDynamics.CampaignEvidence.Families.StorageDownlinkPressure.Provenance do
+  @moduledoc """
+  The provenance stage of the storage and downlink pressure family: a view over the summaries of
+  contact allocation, link capacity and resource projection together, so it declares its own
+  `replay_fun` and `fields_fun` (see `OrbitalDynamics.CampaignEvidence.Families.Provenance`).
+  """
 
+  alias Orbital.Lineage.Project
   alias OrbitalDynamics.CandidateRefresh.ValueEncoding
+  alias OrbitalDynamics.CampaignEvidence.Families.Provenance
 
   @families ~w(contact_allocation_report link_capacity_report resource_projection_report)
 
@@ -103,7 +109,35 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.StorageDownlinkPressure
                                    ~w(reduced_capacity_pack_status_counts
                                       capacity_pack_group_ids_by_status)
 
-  def summary(source_reports) do
+  @prefix "source_report_storage_downlink_pressure_"
+  # Replay summary fields re-exposed as `@prefix <> field`.
+  @projected ~w(
+    branch_local_storage_downlink_pressure branch_local_storage_pressure
+    branch_local_downlink_pressure branch_local_capacity_pack_pressure
+    branch_local_downlink_shortfall_pressure branch_local_capacity_adjusted_throughput_pressure
+    branch_local_actual_throughput_pressure branch_local_resource_activity_pressure
+    capacity_adjusted_throughput_row_count capacity_adjusted_throughput_mb_by_ground_station
+    capacity_adjusted_throughput_mb_by_direction
+    selected_capacity_adjusted_throughput_mb_by_ground_station
+    unused_capacity_adjusted_throughput_mb_by_ground_station
+    resource_pressure_station_calendar_provider_ids_by_type
+    resource_pressure_station_calendar_provider_entry_ids_by_type
+  )
+
+  @doc "The provenance declaration."
+  def declaration do
+    %{
+      key: "storage_downlink_pressure",
+      name: "storage_downlink_pressure",
+      replay_fun: fn refresh -> refresh |> Provenance.source_reports() |> summary() end,
+      fields_fun: fn _refresh, source_reports ->
+        summary = summary(source_reports)
+        Map.new(@projected, &{@prefix <> &1, Map.get(summary, &1)})
+      end
+    }
+  end
+
+  defp summary(source_reports) do
     reports = Map.take(source_reports, @families)
     allocation = Map.get(reports, "contact_allocation_report", %{})
     link = Map.get(reports, "link_capacity_report", %{})
@@ -144,7 +178,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.StorageDownlinkPressure
       )
       |> Map.merge(Map.new(@link_map_fields, &{&1, Map.get(link, &1, %{})}))
       |> Map.merge(Map.new(@actual_throughput_list_fields, &{&1, Map.get(link, &1, [])}))
-      |> Map.merge(Map.new(@link_count_fields, &{&1, summary_integer(link, &1)}))
+      |> Map.merge(Map.new(@link_count_fields, &{&1, Project.integer(link, &1)}))
       |> Map.merge(Map.new(@link_total_fields, &{&1, numeric_or_zero(link, &1)}))
       |> Map.merge(Map.new(@projection_map_fields, &{&1, Map.get(projection, &1, %{})}))
 
@@ -267,7 +301,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.StorageDownlinkPressure
   end
 
   defp integer_sum(summaries, field),
-    do: summaries |> Enum.map(&summary_integer(&1, field)) |> Enum.sum()
+    do: summaries |> Enum.map(&Project.integer(&1, field)) |> Enum.sum()
 
   defp counts_by_family(reports, field) do
     reports
@@ -277,7 +311,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.StorageDownlinkPressure
   end
 
   defp present_count(summary, field) when is_map(summary) do
-    if not is_nil(Map.get(summary, field)), do: summary_integer(summary, field)
+    if not is_nil(Map.get(summary, field)), do: Project.integer(summary, field)
   end
 
   defp present_count(_summary, _field), do: nil
@@ -320,7 +354,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.StorageDownlinkPressure
   end
 
   defp count_or_nil(summary, field) do
-    case summary_integer(summary, field) do
+    case Project.integer(summary, field) do
       0 -> nil
       count -> count
     end
@@ -353,27 +387,6 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.StorageDownlinkPressure
 
   defp numeric_or_zero(summary, field),
     do: ValueEncoding.numeric_value(Map.get(summary, field)) || 0.0
-
-  defp summary_integer(%{} = summary, field) do
-    case Map.get(summary, field) do
-      value when is_integer(value) ->
-        value
-
-      value when is_float(value) ->
-        trunc(value)
-
-      value when is_binary(value) ->
-        case Integer.parse(String.trim(value)) do
-          {integer, ""} -> integer
-          _parse -> 0
-        end
-
-      _value ->
-        0
-    end
-  end
-
-  defp summary_integer(_summary, _field), do: 0
 
   defp present?(value) when is_map(value), do: map_size(value) > 0
   defp present?(value) when is_list(value), do: value != []

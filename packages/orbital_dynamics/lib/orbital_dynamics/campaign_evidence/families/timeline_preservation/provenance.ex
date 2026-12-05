@@ -1,7 +1,15 @@
-defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.TimelinePreservation.Summary do
-  @moduledoc false
+defmodule OrbitalDynamics.CampaignEvidence.Families.TimelinePreservation.Provenance do
+  @moduledoc """
+  The provenance stage of the timeline preservation review rows.
 
-  alias OrbitalDynamics.CandidateRefresh.ReplaySummary.TimelinePreservation.ReplayInput
+  Unlike the other families this stage reads review rows, not a report summary, and it reads
+  them as data: the input is `%{"package" => review package, "branch_package" => review package
+  or nil}` (`operator_review_package.v1` maps; the branch package is the one built from the
+  candidate source of a refresh). Building the packages is the caller's job
+  (`OrbitalDynamics.CandidateRefresh.TimelinePreservationInput`), so this module has no code
+  dependency on operator review.
+  """
+
   alias OrbitalDynamics.CandidateRefresh.ValueEncoding
 
   # {output field, row field}: normalized token counts over the review rows
@@ -29,8 +37,9 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.TimelinePreservation.Su
     {"protection_categories", "timeline_preservation_protection_category"}
   ]
 
-  def summary(refresh_or_artifact) do
-    {rows, branch_rows?} = ReplayInput.rows_with_source(refresh_or_artifact)
+  @doc "The provenance projection of the timeline preservation rows of `input`."
+  def replay(input) do
+    {rows, branch_rows?} = rows_with_source(input)
 
     {summary_source, replay_scope} =
       if branch_rows? do
@@ -104,6 +113,65 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.TimelinePreservation.Su
     }
     |> Map.merge(counts)
     |> Map.merge(group_ids)
+  end
+
+  @prefix "source_report_timeline_preservation_"
+  # {output suffix, replay summary field}
+  @pressure_fields [
+    {"branch_local_timeline_preservation_pressure",
+     "branch_local_timeline_preservation_pressure"},
+    {"branch_local_review_pressure", "branch_local_timeline_preservation_review_pressure"},
+    {"branch_local_record_pressure", "branch_local_timeline_preservation_record_pressure"},
+    {"branch_local_action_pressure", "branch_local_timeline_preservation_action_pressure"},
+    {"branch_local_routing_pressure", "branch_local_timeline_preservation_routing_pressure"}
+  ]
+
+  @doc "The pressure flags of `replay(input)` under the source report prefix."
+  def source_report_fields(input) do
+    summary = replay(input)
+
+    Map.new(@pressure_fields, fn {suffix, field} ->
+      {@prefix <> suffix, Map.get(summary, field)}
+    end)
+  end
+
+  @doc "The pressure flags when the refresh carries no timeline preservation input."
+  def absent_fields,
+    do: Map.new(@pressure_fields, fn {suffix, _field} -> {@prefix <> suffix, false} end)
+
+  # The review rows of the candidate source's own package when it has any (relabelled to the
+  # candidate source), else those of the refresh's package.
+  defp rows_with_source(input) do
+    branch_rows =
+      input |> Map.get("branch_package") |> rows() |> Enum.map(&branch_replay_row/1)
+
+    case branch_rows do
+      [] -> {rows(Map.get(input, "package")), false}
+      rows -> {rows, true}
+    end
+  end
+
+  defp rows(%{} = package) do
+    package
+    |> Map.get("rows", [])
+    |> Enum.map(&ValueEncoding.stringify_keys/1)
+    |> Enum.filter(&(&1["review_type"] == "timeline_preservation_review"))
+  end
+
+  defp rows(_package), do: []
+
+  defp branch_replay_row(%{} = row) do
+    Map.update(row, "source", nil, fn
+      source when is_binary(source) ->
+        String.replace_prefix(
+          source,
+          "candidate_refresh.",
+          "candidate_source.candidate_refresh_request."
+        )
+
+      source ->
+        source
+    end)
   end
 
   defp action_routing(rows) do

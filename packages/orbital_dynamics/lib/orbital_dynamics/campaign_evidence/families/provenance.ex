@@ -14,6 +14,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.Provenance do
       write, candidate generation) plus `assumptions: [...]` of the declaration: `:import_approval`
       adds the import approval entry, a string adds `"<string>" => "not_performed_by_summary"` and
       `{key, value}` adds a pair.
+    * `input_fun: fn refresh -> {summary, source, scope} end` selects the summary to replay itself.
     * `plain_name` names the scope of a summary read from the source reports when it differs
       from `name`.
     * `projection` is the engine's projection declaration; with `branch: true` its flags are read
@@ -44,6 +45,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.Provenance do
     link_capacity: OrbitalDynamics.CampaignEvidence.Families.LinkCapacity.Provenance,
     maneuver_review: OrbitalDynamics.CampaignEvidence.Families.ManeuverReview.Provenance,
     model_acceptance: OrbitalDynamics.CampaignEvidence.Families.ModelAcceptance.Provenance,
+    objective_gap: OrbitalDynamics.CampaignEvidence.Families.ObjectiveGap.Provenance,
     operational_readiness:
       OrbitalDynamics.CampaignEvidence.Families.OperationalReadiness.Provenance,
     operational_timeline:
@@ -57,12 +59,18 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.Provenance do
     schema_validation: OrbitalDynamics.CampaignEvidence.Families.SchemaValidation.Provenance,
     station_calendar: OrbitalDynamics.CampaignEvidence.Families.StationCalendar.Provenance,
     station_reservation: OrbitalDynamics.CampaignEvidence.Families.StationReservation.Provenance,
+    storage_downlink_pressure:
+      OrbitalDynamics.CampaignEvidence.Families.StorageDownlinkPressure.Provenance,
+    timeline_activity_approval_state:
+      OrbitalDynamics.CampaignEvidence.Families.TimelineActivityApprovalState.Provenance,
     timeline_activity_lifecycle_state:
       OrbitalDynamics.CampaignEvidence.Families.TimelineActivityLifecycleState.Provenance,
     timeline_activity_precondition:
       OrbitalDynamics.CampaignEvidence.Families.TimelineActivityPrecondition.Provenance,
     timeline_activity_state:
       OrbitalDynamics.CampaignEvidence.Families.TimelineActivityState.Provenance,
+    timeline_activity_status_state:
+      OrbitalDynamics.CampaignEvidence.Families.TimelineActivityStatusState.Provenance,
     timeline_dependency_impact:
       OrbitalDynamics.CampaignEvidence.Families.TimelineDependencyImpact.Provenance,
     timeline_diff: OrbitalDynamics.CampaignEvidence.Families.TimelineDiff.Provenance,
@@ -98,6 +106,9 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.Provenance do
   """
   def replay_input(family, refresh_or_artifact) when is_atom(family),
     do: family |> declaration() |> replay_input(refresh_or_artifact)
+
+  def replay_input(%{input_fun: input_fun}, refresh_or_artifact),
+    do: input_fun.(refresh_or_artifact)
 
   def replay_input(%{key: key, name: name} = declaration, refresh_or_artifact) do
     case branch_summary(refresh_or_artifact, key) do
