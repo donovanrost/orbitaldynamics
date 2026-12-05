@@ -1,0 +1,128 @@
+accepted_planning_state.v1: core planning campaign harness
+activity_template.v1: planning harness
+approval_requirement.v1: planning campaign harness
+authority_context.v1: planning harness
+backend_acceptance_policy.v1: core harness
+branch_comparison_report.v1: campaign harness
+cadence_import_manifest.v1: planning campaign harness
+campaign_plan_search_trace.v1: campaign harness
+campaign_plan.v1: campaign harness
+campaign_repair.v2: campaign harness
+campaign_request_lint.v1: campaign harness
+campaign_strategy.v3: campaign harness
+candidate_activity.v1: harness
+candidate_diff_report.v1: campaign harness
+candidate_diff_row.v1: harness
+candidate_refresh_execution.v1: campaign harness
+candidate_refresh.v1: campaign harness
+candidate_rejection_report.v1: planning campaign harness
+capability_catalog.v1: harness
+command_window_report.v1: planning campaign harness
+constraint_report.v1: campaign harness
+contact_allocation_capacity_pack_summary.v1: planning campaign harness
+contact_allocation_provider_reservation_request_summary.v1: planning campaign harness
+contact_allocation_report.v1: planning campaign harness
+contact_allocation_reservation_conflict_summary.v1: planning campaign harness
+contact_allocation_station_pressure_summary.v1: planning campaign harness
+contact_allocation_summary.v1: planning campaign harness
+contact_contention_report.v1: planning campaign harness
+contact_contention_resolution_report.v1: planning campaign harness
+contact_contention_resolution_summary.v1: planning campaign harness
+contact_filter_report.v1: planning campaign harness
+contact_intent_summary.v1: planning campaign harness
+contact_intent.v1: planning campaign harness
+downlink_link_budget.v1: planning campaign harness
+environment_model_capability.v1: core harness
+environment_provider_capability.v1: core harness
+execution_report.v1: planning campaign harness
+freshness_report.v1: campaign harness
+invalidated_candidate.v1: campaign harness
+link_capacity_report.v1: planning campaign harness
+link_capacity_summary.v1: planning campaign harness
+local_search_optimization_certificate.v1: core harness
+maneuver_execution_delta.v1: core campaign harness
+maneuver_recommendation.v1: planning campaign harness
+maneuver_review_report.v1: planning campaign harness
+manifest_field_reference.v1: harness
+model_acceptance_report.v1: core campaign harness
+monte_carlo_reproducibility_report.v1: harness
+objective_satisfaction_report.v1: campaign harness
+objective_tradeoff_report.v1: campaign harness
+operational_execution_boundary_summary.v1: campaign harness
+operational_import_eligibility_summary.v1: campaign harness
+operational_quality_gate_import_readiness_summary.v1: campaign harness
+operational_quality_gate_operator_training_summary.v1: campaign harness
+operational_quality_gate_schema_validation_summary.v1: campaign harness
+operational_quality_gate_summary.v1: campaign harness
+operational_quality_gate_unavailable_resource_summary.v1: campaign harness
+operational_readiness_gate_summary.v1: campaign harness
+operational_readiness_report.v1: campaign harness
+operational_timeline_report.v1: planning campaign harness
+operator_review_package.v1: planning campaign harness
+optimizer_contract.v1: campaign harness
+pareto_frontier_report.v1: core campaign harness
+plan_delta.v1: campaign harness
+planned_activity.v1: campaign harness
+policy_decision.v1: planning campaign harness
+proposed_contact.v1: campaign harness
+provider_counteroffer_import_readiness_summary.v1: planning campaign harness
+provider_counteroffer_plan_impact_summary.v1: planning campaign harness
+provider_counteroffer_report.v1: planning campaign harness
+provider_counteroffer_review_summary.v1: planning campaign harness
+quality_gate_report.v1: campaign harness
+ranking_comparison_report.v1: core campaign harness
+realized_activity.v1: planning campaign harness
+realized_state_snapshot.v1: campaign harness
+refresh_budget_report.v1: campaign harness
+refreshed_window.v1: harness
+relay_data_path_summary.v1: planning campaign harness
+remaining_horizon.v1: harness
+resource_filter_report.v1: planning campaign harness
+resource_filter_summary.v1: planning campaign harness
+resource_projection_flow_summary.v1: planning campaign harness
+resource_projection_report.v1: planning campaign harness
+resource_state_trace.v1: planning campaign harness
+resource_summary.v1: planning campaign harness
+result_artifact.v1: campaign harness
+schema_migration_report.v1: core harness
+schema_validation_batch_report.v1: campaign harness
+schema_validation_report.v1: campaign harness
+score_term_report.v1: campaign harness
+source_window_lineage.v1: campaign harness
+spacecraft_state_estimate.v1: core harness
+station_calendar_precedence_summary.v1: planning campaign harness
+station_calendar_provider.v1: planning campaign harness
+station_calendar_report.v1: planning campaign harness
+station_reservation_hold_import_readiness_summary.v1: planning campaign harness
+station_reservation_hold_summary.v1: planning campaign harness
+station_reservation_report.v1: planning campaign harness
+station_reservation_review_summary.v1: planning campaign harness
+strategy_branch.v1: harness
+strategy_recommendation.v1: campaign harness
+study_benchmark.v1: harness
+study_manifest_lint.v1: planning harness
+study_manifest.v1: planning harness
+subsystem_model_capability.v1: planning harness
+timeline_activity_approval_state.v1: planning campaign harness
+timeline_activity_lifecycle_state.v1: planning campaign harness
+timeline_activity_precondition_summary.v1: planning campaign harness
+timeline_activity_state.v1: planning campaign harness
+timeline_activity_status_state.v1: planning campaign harness
+timeline_dependency_impact_summary.v1: planning campaign harness
+timeline_diff_report.v1: planning campaign harness
+timeline_diff_summary.v1: planning campaign harness
+timeline_feedback_report.v1: campaign harness
+timeline_integrity_report.v1: planning campaign harness
+timeline_lifecycle_state_summary.v1: planning campaign harness
+timeline_preservation_report.v1: planning campaign harness
+timeline_preservation_status.v1: planning campaign harness
+timeline_publication_summary.v1: planning campaign harness
+timeline_revision.v1: planning harness
+timeline_transition_application_report.v1: planning campaign harness
+timeline_transition_application_summary.v1: planning campaign harness
+validation_check.v1: core harness
+validation_record.v1: core harness
+validation_reference_fixture_report.v1: core harness
+validation_reference_report.v1: core harness
+validation_safety_case_summary.v1: core campaign harness
+validation_tolerance_policy.v1: core harness
