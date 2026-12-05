@@ -27,7 +27,11 @@ defmodule OrbitalDynamics.MixProject do
     [
       extra_applications: [:logger],
       # The contract catalogue behind OrbitalDynamics.ContractRegistry.
-      env: [artifact_contract_registry: OrbitalDynamics.Contracts]
+      env: [
+        artifact_contract_registry: OrbitalDynamics.Contracts,
+        study_manifest_sections: [OrbitalDynamics.CandidateRefresh.ManifestSection],
+        study_result_artifact_extensions: [OrbitalDynamics.StudyResultArtifact.DynamicsExtension]
+      ]
     ]
   end
 
@@ -54,6 +58,7 @@ defmodule OrbitalDynamics.MixProject do
       {:orbital_orbit_data, path: "../orbital_orbit_data"},
       {:orbital_planning, path: "../orbital_planning"},
       {:orbital_propagators_nx, path: "../orbital_propagators_nx"},
+      {:orbital_studies, path: "../orbital_studies"},
       # Optional dependencies of a path dependency are not built unless the top project lists them.
       {:exla, "~> 0.11", optional: true},
       {:orbital_workspace_tools,

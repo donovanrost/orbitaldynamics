@@ -59,3 +59,10 @@ Append entries in the format given in AGENT_GUIDE.md. Fixed in batches after mil
 - Suspected cause: the external-truth bundle manifest is stale since A1 rewrote identifiers in priv (8093d7e55); the checked-in fixture report follows from it. Not re-verified on the integration tip itself.
 - Files: packages/orbital_dynamics/priv/validation/external_truth/, packages/orbital_dynamics/study_results/validation_reference_fixtures.json
 - Status: open
+
+## BUG-E5-1: golden_artifact_test "checked-in campaign plan matches the deterministic study run path" fails
+- Node: E5  | Tags: orbital_dynamics, [test]
+- Symptom: `test/orbital_dynamics/golden_artifact_test.exs:277` fails (campaign artifact differs from `study_results/leo_constellation_campaign.json` after normalisation). The oracle job `study_leo_constellation_campaign` is identical to integration, so the generated artifact did not change in E5; believed pre-existing (not re-run on the integration tip).
+- Suspected cause: checked-in golden file stale since earlier identifier rewrites (compare BUG-E4c-1).
+- Files: packages/orbital_dynamics/test/orbital_dynamics/golden_artifact_test.exs, packages/orbital_dynamics/study_results/leo_constellation_campaign.json
+- Status: open

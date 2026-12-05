@@ -9,7 +9,8 @@ packages/orbital_reflector/    Specular-reflection payload plugin (illumination 
 packages/orbital_mission_reference/  Reference application: manifests, studies, mission mix tasks, plan revision, operations; depends on the engine and the reflector
 packages/orbital_mission_verification/  Independent plan checker; depends on orbital_foundation only
 packages/orbital_bench/        Dev/test-only benchmarks and cross-check tests
-packages/orbital_planning/     Operations planning and the study pipeline (activities, timelines, policy, resources, study runs)
+packages/orbital_planning/     Operations planning (activities, timelines, policy, resources)
+packages/orbital_studies/      The study pipeline (manifests, study runs, checkpoints, result sets, mission plans)
 packages/orbital_dynamics/     Campaign planning, artifact contracts, validation evidence and the public OrbitalDynamics facade; depends on both
 apps/orbital_workbench/        Phoenix LiveView application and SQLite persistence; depends on the astrodynamics packages, orbital_mission_analysis and orbital_mission_reference
 ```

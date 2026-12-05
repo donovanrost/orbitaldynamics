@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.Study.Manifest.CandidateRefreshPlanningState do
+defmodule OrbitalDynamics.CandidateRefresh.ManifestSection.PlanningState do
   @moduledoc false
 
   alias OrbitalDynamics.OrbitData

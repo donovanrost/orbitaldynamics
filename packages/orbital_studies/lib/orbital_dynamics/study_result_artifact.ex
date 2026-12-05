@@ -8,16 +8,8 @@ defmodule OrbitalDynamics.StudyResultArtifact do
 
   alias OrbitalDynamics.ResultSet.ExecutionReport
 
-  alias OrbitalDynamics.{
-    CampaignPlanner,
-    CandidateRefresh,
-    Environment,
-    ManeuverReview,
-    OrbitElements,
-    Schema
-  }
-
-  alias OrbitalDynamics.Constraints.ArtifactMetric
+  alias OrbitalDynamics.{Environment, ManeuverReview, ModelValidation, OrbitElements}
+  alias OrbitalDynamics.StudyResultArtifact.Extension
 
   alias OrbitalDynamics.EventDetectors.{
     AccessWindows,
@@ -29,7 +21,6 @@ defmodule OrbitalDynamics.StudyResultArtifact do
   alias OrbitalDynamics.ResultSet
   alias OrbitalDynamics.ResultSet.Report
   alias OrbitalDynamics.Search.MonteCarlo
-  alias OrbitalDynamics.Validation
 
   @schema_version 1
   @event_detector_modules %{
@@ -91,13 +82,12 @@ defmodule OrbitalDynamics.StudyResultArtifact do
       ground_track_crossings: ground_track_crossings(result_set.event_results),
       errors: Enum.map(result_set.errors, &encode_value/1)
     }
-    |> maybe_add_candidate_refresh(result_set, generated_at)
-    |> maybe_add_campaign_plan(result_set, generated_at)
+    |> Extension.contribute(:primary, result_set, generated_at: generated_at)
     |> maybe_add_run(result_set.metadata)
     |> add_execution_report(result_set, run, fallback_node)
     |> maybe_add_monte_carlo_reproducibility_report()
     |> maybe_add_scenario_rankings()
-    |> maybe_add_constraint_results()
+    |> Extension.contribute(:evaluation, result_set, generated_at: generated_at)
     |> maybe_add_maneuver_review_report()
     |> add_payload_metrics()
   end
@@ -155,7 +145,7 @@ defmodule OrbitalDynamics.StudyResultArtifact do
   end
 
   defp validate_result_artifact_for_resume(%{} = artifact) do
-    case Schema.validate_artifact(artifact, contract: "result_artifact.v1") do
+    case Extension.validate_artifact(artifact, contract: "result_artifact.v1") do
       {:ok, _report} -> :ok
       {:error, report} -> {:error, %{reason: :invalid_artifact, errors: report["errors"]}}
     end
@@ -675,40 +665,6 @@ defmodule OrbitalDynamics.StudyResultArtifact do
     )
   end
 
-  defp maybe_add_campaign_plan(
-         %{assumptions: %{"study_metadata" => %{"campaign" => campaign}}} = artifact,
-         result_set,
-         generated_at
-       )
-       when is_map(campaign) do
-    Map.put(
-      artifact,
-      :campaign_plan,
-      CampaignPlanner.build(result_set, campaign: campaign, generated_at: generated_at)
-    )
-  end
-
-  defp maybe_add_campaign_plan(artifact, _result_set, _generated_at), do: artifact
-
-  defp maybe_add_candidate_refresh(
-         %{assumptions: %{"study_metadata" => %{"candidate_refresh" => candidate_refresh}}} =
-           artifact,
-         result_set,
-         generated_at
-       )
-       when is_map(candidate_refresh) do
-    Map.put(
-      artifact,
-      :candidate_refresh,
-      CandidateRefresh.build(result_set,
-        candidate_refresh: candidate_refresh,
-        generated_at: generated_at
-      )
-    )
-  end
-
-  defp maybe_add_candidate_refresh(artifact, _result_set, _generated_at), do: artifact
-
   defp maybe_add_run(artifact, %{run: run}), do: Map.put(artifact, :run, encode_value(run))
   defp maybe_add_run(artifact, %{"run" => run}), do: Map.put(artifact, :run, encode_value(run))
   defp maybe_add_run(artifact, _metadata), do: artifact
@@ -976,27 +932,6 @@ defmodule OrbitalDynamics.StudyResultArtifact do
 
   defp ranking_metadata_source(_study_metadata), do: "study_metadata"
 
-  defp maybe_add_constraint_results(
-         %{assumptions: %{"study_metadata" => %{"constraints" => constraints}}} = artifact
-       )
-       when is_list(constraints) do
-    {:ok, rows} =
-      artifact
-      |> encode_value()
-      |> ArtifactMetric.evaluate_all(constraints)
-
-    {:ok, report} =
-      artifact
-      |> encode_value()
-      |> ArtifactMetric.report(constraints)
-
-    artifact
-    |> Map.put(:constraint_results, rows)
-    |> Map.put(:constraint_report, report)
-  end
-
-  defp maybe_add_constraint_results(artifact), do: artifact
-
   defp add_payload_metrics(artifact) do
     encoded_artifact = json_bytes(artifact)
 
@@ -1039,7 +974,7 @@ defmodule OrbitalDynamics.StudyResultArtifact do
   defp payload_row_count(_value), do: :null
 
   defp artifact_assumptions(%ResultSet{} = result_set) do
-    validations = Validation.records_for_result_set(result_set)
+    validations = ModelValidation.records_for_result_set(result_set)
     environment_models = Environment.records_for_result_set(result_set)
 
     result_set.assumptions
@@ -1110,7 +1045,8 @@ defmodule OrbitalDynamics.StudyResultArtifact do
 
   defp get_key(_map, _key), do: nil
 
-  defp encode_value(values) when is_list(values) do
+  @doc false
+  def encode_value(values) when is_list(values) do
     if values != [] and Keyword.keyword?(values) do
       Map.new(values, fn {key, value} -> {encode_key(key), encode_value(value)} end)
     else
@@ -1118,19 +1054,19 @@ defmodule OrbitalDynamics.StudyResultArtifact do
     end
   end
 
-  defp encode_value(value) when is_map(value) do
+  def encode_value(value) when is_map(value) do
     Map.new(value, fn {key, value} -> {encode_key(key), encode_value(value)} end)
   end
 
-  defp encode_value(nil), do: :null
-  defp encode_value(:null), do: :null
-  defp encode_value(value) when is_boolean(value), do: value
+  def encode_value(nil), do: :null
+  def encode_value(:null), do: :null
+  def encode_value(value) when is_boolean(value), do: value
 
-  defp encode_value(value) when is_atom(value),
+  def encode_value(value) when is_atom(value),
     do: OrbitalDynamics.Artifact.Identifier.encode(value)
 
-  defp encode_value(value) when is_tuple(value), do: value |> Tuple.to_list() |> encode_value()
-  defp encode_value(value), do: value
+  def encode_value(value) when is_tuple(value), do: value |> Tuple.to_list() |> encode_value()
+  def encode_value(value), do: value
 
   defp encode_key(key) when is_atom(key), do: Atom.to_string(key)
   defp encode_key(key) when is_binary(key), do: key

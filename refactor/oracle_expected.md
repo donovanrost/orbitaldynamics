@@ -35,3 +35,6 @@ Every intentional change to artifact/report content, by node. tools/oracle diff 
 ## E3: environment data file moves to orbital_astro
 - Artifacts affected: `mission/*` reports that record `assumptions.geometry.environment.content_verification.path` (10 files: run_reference_*, run_repeated_service, run_small_constellation, attitude/resolution reports).
 - Change: the absolute path of the checked-in campaign environment table is now `.../packages/orbital_astro/data/environment/...` instead of `.../packages/orbital_core/data/environment/...`. Path only; the table content and its sha256 are unchanged. No other oracle diff.
+
+## E5: none (note on corpus drift)
+- E5 changes no artifact. `tools/oracle check` differs from the integration corpus only in C2's schema changes (accepted_planning_state, campaign_plan, maneuver_execution_delta, spacecraft_state_estimate, schema bundle, study_manifest schema, manifest_field_reference), because the corpus was regenerated after C2 merged and the E5 branch does not contain C2.
