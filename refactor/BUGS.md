@@ -72,3 +72,10 @@ Append entries in the format given in AGENT_GUIDE.md. Fixed in batches after mil
 - Suspected cause: checked-in golden file stale since earlier identifier rewrites (compare BUG-E4c-1).
 - Files: packages/orbital_dynamics/test/orbital_dynamics/golden_artifact_test.exs, packages/orbital_dynamics/study_results/leo_constellation_campaign.json
 - Status: duplicate of BUG-PRE-2 (fails at the S1 baseline)
+
+## BUG-R1-1: namespace-cycle check was blind to the mission packages' sub-namespaces
+- Node: R1  | Tags: orbital_mission_analysis, orbital_mission_reference
+- Symptom: after the rename `mix orbital.layers` derives namespaces from `lib/orbital/<pkg>/<namespace>`. Before R1 every mission module sat under `lib/orbital_dynamics/mission_analysis/`, so the whole tree was one namespace and cycles were never checked. Now real cycles show: mission_analysis layer `mission_foundation` (mission_analysis <-> native_data <-> path) and `mission_parts` (attitude <-> resource); mission_reference layer `reference_adapters` (reference_resolution <-> refined_screen <-> resource) and `revision` (attitude <-> plan_revision).
+- Suspected cause: pre-existing structure, previously unchecked.
+- Files: packages/orbital_mission_analysis/layers.exs, packages/orbital_mission_reference/layers.exs
+- Status: open (those four layers carry `namespace_cycles: false`; remove the option when the cycles are broken)

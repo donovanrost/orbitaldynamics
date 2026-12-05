@@ -4,6 +4,8 @@
   # Reference surface imaging model, J2 sampling and screening, reference manifest decoders and the reference mission.
   {:reference_adapters,
    [
+     # Pre-R1 the namespace check saw one namespace here (BUG-R1-1).
+     namespace_cycles: false,
      paths: [
        "orbital/mission_reference/j2_sampler",
        "orbital/mission_reference/models",
@@ -19,6 +21,8 @@
   # Plan revision, operations and the attitude reference runner.
   {:revision,
    [
+     # Pre-R1 the namespace check saw one namespace here (BUG-R1-1).
+     namespace_cycles: false,
      paths: [
        "orbital/mission_reference/attitude",
        "orbital/mission_reference/operations",

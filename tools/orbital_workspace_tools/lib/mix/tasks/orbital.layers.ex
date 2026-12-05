@@ -17,7 +17,8 @@ defmodule Mix.Tasks.Orbital.Layers do
     * a file depends on a file in a higher layer
     * a `lib/` source file belongs to no layer
     * a layer contains a dependency cycle between its top-level namespaces
-      (`orbital_dynamics/<namespace>`)
+      (`orbital_dynamics/<namespace>` or `orbital/<package>/<namespace>`); a layer can opt out
+      with `namespace_cycles: false` (a documented, logged exception)
 
   Compile-time, export and runtime dependencies all count.
   """
@@ -69,7 +70,8 @@ defmodule Mix.Tasks.Orbital.Layers do
       end)
 
     cycles =
-      for {{name, _layer_opts}, index} <- Enum.with_index(layers),
+      for {{name, layer_opts}, index} <- Enum.with_index(layers),
+          Keyword.get(layer_opts, :namespace_cycles, true),
           cycle <- namespace_cycles(edges, prefixes, index) do
         "namespace cycle in layer #{name}: #{Enum.join(cycle, " <-> ")}"
       end

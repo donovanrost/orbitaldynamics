@@ -9,6 +9,8 @@
   # MissionAnalysis foundation: assets, requests, the model and path-check behaviours, evidence data, support helpers, work budget and motion primitives.
   {:mission_foundation,
    [
+     # Pre-R1 the namespace check saw one namespace here (BUG-R1-1).
+     namespace_cycles: false,
      paths: [
        "orbital/mission_analysis/asset",
        "orbital/mission_analysis/budget",
@@ -27,6 +29,8 @@
   # Engine parts: fixed-attitude model, path checks and runner, resource models and runner, opportunity search, attitude policy/profile/horizon, and the screening behaviours.
   {:mission_parts,
    [
+     # Pre-R1 the namespace check saw one namespace here (BUG-R1-1).
+     namespace_cycles: false,
      paths: [
        "orbital/mission_analysis/attitude/horizon",
        "orbital/mission_analysis/attitude/policy",

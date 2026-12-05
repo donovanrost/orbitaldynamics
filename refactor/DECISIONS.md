@@ -255,3 +255,24 @@ Append entries in the format given in AGENT_GUIDE.md.
 - Optimizer (orbital_optimization) and planning (orbital_planning) contract modules moved from the central list to their own catalogues; `AcceptedStateContract` to `OrbitData.ArtifactCatalog`.
 - `Artifact.TestHelpers` lives in orbital_artifact's lib (no ExUnit dependency; raises `InvalidArtifact`) so every package can import it without sharing test/support.
 - A nested contract name no registered catalogue knows still validates as no issues (as before).
+
+## DEC-R1-1: mix task names after the rename barrier
+- Tasks defined in the R1 packages dropped the `orbital_dynamics.` prefix (module `Mix.Tasks.OrbitalDynamics.X` -> `Mix.Tasks.Orbital.X`, files `orbital.<area>.<task>.ex`); the area/task part is unchanged except `manifest.lint`, which joins the study tasks. Tasks that stay in orbital_dynamics (schema.*, study.run/demo/benchmark, campaign.*, manifest.reference/schema.export, benchmark, capabilities, events.verify, test.shard, policy.export) keep their names until R3.
+  | old | new |
+  |---|---|
+  | orbital_dynamics.events.demo | orbital.events.demo |
+  | orbital_dynamics.manifest.lint | orbital.study.lint |
+  | orbital_dynamics.study.report | orbital.study.report |
+  | orbital_dynamics.mission.{assessment, attitude, benchmark, check_baseline, checkpoint, explain, maintenance_benchmark, operations, predict_state, resolution, revision, run, scaling, sweep, validate, verify, verify_wheels, wheels, workload} | orbital.mission.<same> |
+- Script: refactor/scripts/R1/rename_tasks.py. The `orbital_dynamics.manifest.lint` test stays in orbital_dynamics (file renamed to `orbital.study.lint_test.exs`, module name unchanged).
+
+## DEC-R1-2: identity "keep" mappings for dynamics/planning modules under renamed prefixes
+- Four modules in orbital_dynamics/orbital_planning sit under renamed prefixes (`StudyResultArtifact.DynamicsExtension`, `Study.ManifestTest`, `ResultSet.ReportTest`, `MissionAnalysis.Scheduling.CommandDeliveryTest`). `refactor/renames/keep.exs` maps them to themselves (longest prefix wins) so R1 leaves them alone. Their `OrbitalDynamics.*` names go in R2/R3 or when they move.
+- New map entries for test modules, mix tasks and `IndependentPlanFixture`; the plan's rule `OrbitalDynamics.X -> Orbital.<Pkg>.X` where the existing entries of a package drop a leading `Optimizer.` / `Propagators.` (PropagatorsNx, Optimization) keeps their test modules consistent.
+
+## DEC-R1-3: module names in prose strings are left alone
+- `mix orbital.rename` flags 461 strings. Error messages in lib (scenario.ex, study.ex, planning activity.ex) are not renamed by the tool either; artifact/evidence prose and checked-in JSON (reference_fixtures "evidence", external_truth, study_results/*.json `ScenarioSupervisor` and `created_by`, mission_analysis docs observation JSON) are left unchanged so artifact content, hashes and the oracle corpus do not change. They are stale text, not behaviour. Listed by `refactor/scripts/R1/check_old_names.py --strings`.
+- Exception: task names inside artifact text (`orbital_dynamics.manifest.lint` in the study manifest schema/field reference, validation reference fixtures) were rewritten consistently with their lib sources; declared in oracle_expected.md.
+
+## DEC-R1-4: layers.exs rewritten from file moves
+- The tool does not rename layer path prefixes. `refactor/scripts/R1/rewrite_layers.py` assigns each old file its layer and writes the highest new directories whose whole subtree belongs to that layer; the bare `"orbital"` catch-all entries (placeholder root modules) are dropped. `orbital.layers` namespace detection now also understands `lib/orbital/<pkg>/<namespace>`; a layer may set `namespace_cycles: false` (BUG-R1-1).
