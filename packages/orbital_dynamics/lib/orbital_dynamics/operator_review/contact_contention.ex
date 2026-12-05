@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.OperatorReview.ContactContention do
   @moduledoc false
 
+  alias OrbitalDynamics.OperatorReview.CandidateRefreshWalk
+
   import OrbitalDynamics.OperatorReview.RowSupport,
     only: [
       build_package: 4,
@@ -325,21 +327,19 @@ defmodule OrbitalDynamics.OperatorReview.ContactContention do
     end)
   end
 
-  def candidate_refresh_rows(artifact) do
-    artifact = stringify_keys(artifact)
+  @walk %{
+    stringify: true,
+    direct: [["source_contact_contention_report"], ["contact_contention_report"]],
+    result_contract: "contact_contention_report.v1",
+    result_keys: [
+      ["source_contact_contention_report"],
+      ["contact_contention_report"],
+      ["contact_allocation_report", "contact_contention_report"]
+    ]
+  }
 
-    direct_rows =
-      [
-        {"candidate_refresh.source_contact_contention_report",
-         artifact["source_contact_contention_report"]},
-        {"candidate_refresh.contact_contention_report", artifact["contact_contention_report"]}
-      ]
-      |> Enum.flat_map(fn {source, report_or_reports} ->
-        source_contact_contention_report_rows(report_or_reports, source)
-      end)
-
-    direct_rows ++ candidate_refresh_result_artifact_rows(artifact)
-  end
+  def candidate_refresh_rows(artifact),
+    do: CandidateRefreshWalk.rows(artifact, @walk, &source_contact_contention_report_rows/2)
 
   defp source_contact_contention_report_rows(reports, source) when is_list(reports) do
     reports
@@ -363,48 +363,6 @@ defmodule OrbitalDynamics.OperatorReview.ContactContention do
   end
 
   defp source_contact_contention_report_rows(_report, _source), do: []
-
-  defp candidate_refresh_result_artifact_rows(artifact) do
-    [
-      {"candidate_refresh.source_result_artifact", artifact["source_result_artifact"]},
-      {"candidate_refresh.result_artifact", artifact["result_artifact"]}
-    ]
-    |> Enum.flat_map(fn {source, artifact_or_artifacts} ->
-      result_artifact_rows(artifact_or_artifacts, source)
-    end)
-  end
-
-  defp result_artifact_rows(artifacts, source) when is_list(artifacts) do
-    artifacts
-    |> Enum.with_index()
-    |> Enum.flat_map(fn {artifact, index} ->
-      result_artifact_rows(artifact, "#{source}[#{index}]")
-    end)
-  end
-
-  defp result_artifact_rows(
-         %{"schema_contract" => "contact_contention_report.v1"} = report,
-         source
-       ) do
-    source_contact_contention_report_rows(report, source)
-  end
-
-  defp result_artifact_rows(%{} = artifact, source) do
-    artifact = stringify_keys(artifact)
-
-    [
-      {"#{source}.source_contact_contention_report",
-       artifact["source_contact_contention_report"]},
-      {"#{source}.contact_contention_report", artifact["contact_contention_report"]},
-      {"#{source}.contact_allocation_report.contact_contention_report",
-       get_in(artifact, ["contact_allocation_report", "contact_contention_report"])}
-    ]
-    |> Enum.flat_map(fn {report_source, report_or_reports} ->
-      source_contact_contention_report_rows(report_or_reports, report_source)
-    end)
-  end
-
-  defp result_artifact_rows(_artifact, _source), do: []
 
   def candidate_refresh_resolution_rows(artifact) do
     artifact = stringify_keys(artifact)

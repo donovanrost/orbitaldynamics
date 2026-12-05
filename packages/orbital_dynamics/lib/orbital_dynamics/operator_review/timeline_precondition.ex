@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.OperatorReview.TimelinePrecondition do
   @moduledoc false
 
+  alias OrbitalDynamics.OperatorReview.CandidateRefreshWalk
+
   import OrbitalDynamics.OperatorReview.RowSupport,
     only: [build_package: 4, compact_map: 1, review_id: 1, stringify_keys: 1]
 
@@ -27,31 +29,25 @@ defmodule OrbitalDynamics.OperatorReview.TimelinePrecondition do
     }
   end
 
-  def candidate_refresh_rows(artifact) do
-    direct_rows =
-      [
-        {"candidate_refresh.accepted_planning_state.source_timeline_activity_precondition_summary",
-         get_in(artifact, [
-           "accepted_planning_state",
-           "source_timeline_activity_precondition_summary"
-         ])},
-        {"candidate_refresh.accepted_planning_state.timeline_activity_precondition_summary",
-         get_in(artifact, ["accepted_planning_state", "timeline_activity_precondition_summary"])},
-        {"candidate_refresh.mission_state.source_timeline_activity_precondition_summary",
-         get_in(artifact, ["mission_state", "source_timeline_activity_precondition_summary"])},
-        {"candidate_refresh.mission_state.timeline_activity_precondition_summary",
-         get_in(artifact, ["mission_state", "timeline_activity_precondition_summary"])},
-        {"candidate_refresh.source_timeline_activity_precondition_summary",
-         artifact["source_timeline_activity_precondition_summary"]},
-        {"candidate_refresh.timeline_activity_precondition_summary",
-         artifact["timeline_activity_precondition_summary"]}
-      ]
-      |> Enum.flat_map(fn {source, summary_or_summaries} ->
-        source_summary_rows(summary_or_summaries, source)
-      end)
+  @walk %{
+    stringify: false,
+    direct: [
+      ["accepted_planning_state", "source_timeline_activity_precondition_summary"],
+      ["accepted_planning_state", "timeline_activity_precondition_summary"],
+      ["mission_state", "source_timeline_activity_precondition_summary"],
+      ["mission_state", "timeline_activity_precondition_summary"],
+      ["source_timeline_activity_precondition_summary"],
+      ["timeline_activity_precondition_summary"]
+    ],
+    result_contract: "timeline_activity_precondition_summary.v1",
+    result_keys: [
+      ["source_timeline_activity_precondition_summary"],
+      ["timeline_activity_precondition_summary"]
+    ]
+  }
 
-    direct_rows ++ candidate_refresh_result_artifact_rows(artifact)
-  end
+  def candidate_refresh_rows(artifact),
+    do: CandidateRefreshWalk.rows(artifact, @walk, &source_summary_rows/2)
 
   def source_summary_rows(summaries, source) when is_list(summaries) do
     summaries
@@ -68,47 +64,6 @@ defmodule OrbitalDynamics.OperatorReview.TimelinePrecondition do
   end
 
   def source_summary_rows(_summary, _source), do: []
-
-  defp candidate_refresh_result_artifact_rows(artifact) do
-    [
-      {"candidate_refresh.source_result_artifact", artifact["source_result_artifact"]},
-      {"candidate_refresh.result_artifact", artifact["result_artifact"]}
-    ]
-    |> Enum.flat_map(fn {source, artifact_or_artifacts} ->
-      result_artifact_rows(artifact_or_artifacts, source)
-    end)
-  end
-
-  defp result_artifact_rows(artifacts, source) when is_list(artifacts) do
-    artifacts
-    |> Enum.with_index()
-    |> Enum.flat_map(fn {artifact, index} ->
-      result_artifact_rows(artifact, "#{source}[#{index}]")
-    end)
-  end
-
-  defp result_artifact_rows(
-         %{"schema_contract" => "timeline_activity_precondition_summary.v1"} = summary,
-         source
-       ) do
-    source_summary_rows(summary, source)
-  end
-
-  defp result_artifact_rows(%{} = artifact, source) do
-    artifact = stringify_keys(artifact)
-
-    [
-      {"#{source}.source_timeline_activity_precondition_summary",
-       artifact["source_timeline_activity_precondition_summary"]},
-      {"#{source}.timeline_activity_precondition_summary",
-       artifact["timeline_activity_precondition_summary"]}
-    ]
-    |> Enum.flat_map(fn {summary_source, summary_or_summaries} ->
-      source_summary_rows(summary_or_summaries, summary_source)
-    end)
-  end
-
-  defp result_artifact_rows(_artifact, _source), do: []
 
   def rows(%{} = summary, source \\ "timeline_activity_precondition_summary.summary") do
     summary = stringify_keys(summary)

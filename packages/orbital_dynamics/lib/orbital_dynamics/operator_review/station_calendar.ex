@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.OperatorReview.StationCalendar do
   @moduledoc false
 
+  alias OrbitalDynamics.OperatorReview.CandidateRefreshWalk
+
   alias OrbitalDynamics.CampaignEvidence.Families.StationCalendar.ProviderContentionReviewRows,
     as: FamilyProviderContentionReviewRows
 
@@ -280,43 +282,29 @@ defmodule OrbitalDynamics.OperatorReview.StationCalendar do
 
   defp normalize_station_calendar_status_value(value), do: value
 
-  def candidate_refresh_rows(artifact) do
-    direct_rows =
-      [
-        {"candidate_refresh.source_station_calendar_report",
-         artifact["source_station_calendar_report"]},
-        {"candidate_refresh.station_calendar_report", artifact["station_calendar_report"]},
-        {"candidate_refresh.accepted_planning_state.source_station_calendar_precedence_summary",
-         get_in(artifact, [
-           "accepted_planning_state",
-           "source_station_calendar_precedence_summary"
-         ])},
-        {"candidate_refresh.accepted_planning_state.station_calendar_precedence_summary",
-         get_in(artifact, [
-           "accepted_planning_state",
-           "station_calendar_precedence_summary"
-         ])},
-        {"candidate_refresh.mission_state.source_station_calendar_precedence_summary",
-         get_in(artifact, [
-           "mission_state",
-           "source_station_calendar_precedence_summary"
-         ])},
-        {"candidate_refresh.mission_state.station_calendar_precedence_summary",
-         get_in(artifact, [
-           "mission_state",
-           "station_calendar_precedence_summary"
-         ])},
-        {"candidate_refresh.source_station_calendar_precedence_summary",
-         artifact["source_station_calendar_precedence_summary"]},
-        {"candidate_refresh.station_calendar_precedence_summary",
-         artifact["station_calendar_precedence_summary"]}
-      ]
-      |> Enum.flat_map(fn {source, report_or_reports} ->
-        source_report_rows(report_or_reports, source)
-      end)
+  @walk %{
+    stringify: false,
+    direct: [
+      ["source_station_calendar_report"],
+      ["station_calendar_report"],
+      ["accepted_planning_state", "source_station_calendar_precedence_summary"],
+      ["accepted_planning_state", "station_calendar_precedence_summary"],
+      ["mission_state", "source_station_calendar_precedence_summary"],
+      ["mission_state", "station_calendar_precedence_summary"],
+      ["source_station_calendar_precedence_summary"],
+      ["station_calendar_precedence_summary"]
+    ],
+    result_contract: "station_calendar_report.v1",
+    result_keys: [
+      ["source_station_calendar_report"],
+      ["station_calendar_report"],
+      ["source_station_calendar_precedence_summary"],
+      ["station_calendar_precedence_summary"]
+    ]
+  }
 
-    direct_rows ++ candidate_refresh_result_artifact_rows(artifact)
-  end
+  def candidate_refresh_rows(artifact),
+    do: CandidateRefreshWalk.rows(artifact, @walk, &source_report_rows/2)
 
   def source_report_rows(reports, source) when is_list(reports) do
     reports
@@ -344,49 +332,6 @@ defmodule OrbitalDynamics.OperatorReview.StationCalendar do
   end
 
   def source_report_rows(_report, _source), do: []
-
-  defp candidate_refresh_result_artifact_rows(artifact) do
-    [
-      {"candidate_refresh.source_result_artifact", artifact["source_result_artifact"]},
-      {"candidate_refresh.result_artifact", artifact["result_artifact"]}
-    ]
-    |> Enum.flat_map(fn {source, artifact_or_artifacts} ->
-      result_artifact_rows(artifact_or_artifacts, source)
-    end)
-  end
-
-  defp result_artifact_rows(artifacts, source) when is_list(artifacts) do
-    artifacts
-    |> Enum.with_index()
-    |> Enum.flat_map(fn {artifact, index} ->
-      result_artifact_rows(artifact, "#{source}[#{index}]")
-    end)
-  end
-
-  defp result_artifact_rows(
-         %{"schema_contract" => "station_calendar_report.v1"} = report,
-         source
-       ) do
-    source_report_rows(report, source)
-  end
-
-  defp result_artifact_rows(%{} = artifact, source) do
-    artifact = stringify_keys(artifact)
-
-    [
-      {"#{source}.source_station_calendar_report", artifact["source_station_calendar_report"]},
-      {"#{source}.station_calendar_report", artifact["station_calendar_report"]},
-      {"#{source}.source_station_calendar_precedence_summary",
-       artifact["source_station_calendar_precedence_summary"]},
-      {"#{source}.station_calendar_precedence_summary",
-       artifact["station_calendar_precedence_summary"]}
-    ]
-    |> Enum.flat_map(fn {report_source, report_or_reports} ->
-      source_report_rows(report_or_reports, report_source)
-    end)
-  end
-
-  defp result_artifact_rows(_artifact, _source), do: []
 
   defp stable_id_fragment(nil), do: nil
 

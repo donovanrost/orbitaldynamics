@@ -1,6 +1,7 @@
 defmodule OrbitalDynamics.OperatorReview.CommandWindow do
   @moduledoc false
 
+  alias OrbitalDynamics.OperatorReview.CandidateRefreshWalk
   alias Orbital.Lineage.Rows
   alias OrbitalDynamics.CampaignEvidence.Families.CommandWindow.ReviewRows, as: FamilyReviewRows
 
@@ -13,19 +14,15 @@ defmodule OrbitalDynamics.OperatorReview.CommandWindow do
     build_package(rows, "command_window_report.v1", source_artifact_id, provenance)
   end
 
-  def candidate_refresh_rows(artifact) do
-    direct_rows =
-      [
-        {"candidate_refresh.source_command_window_report",
-         artifact["source_command_window_report"]},
-        {"candidate_refresh.command_window_report", artifact["command_window_report"]}
-      ]
-      |> Enum.flat_map(fn {source, report_or_reports} ->
-        source_report_rows(report_or_reports, source)
-      end)
+  @walk %{
+    stringify: false,
+    direct: [["source_command_window_report"], ["command_window_report"]],
+    result_contract: "command_window_report.v1",
+    result_keys: [["source_command_window_report"], ["command_window_report"]]
+  }
 
-    direct_rows ++ candidate_refresh_result_artifact_rows(artifact)
-  end
+  def candidate_refresh_rows(artifact),
+    do: CandidateRefreshWalk.rows(artifact, @walk, &source_report_rows/2)
 
   def package_input(report) do
     report = stringify_keys(report || %{})
@@ -53,45 +50,6 @@ defmodule OrbitalDynamics.OperatorReview.CommandWindow do
   end
 
   def source_report_rows(_report, _source), do: []
-
-  defp candidate_refresh_result_artifact_rows(artifact) do
-    [
-      {"candidate_refresh.source_result_artifact", artifact["source_result_artifact"]},
-      {"candidate_refresh.result_artifact", artifact["result_artifact"]}
-    ]
-    |> Enum.flat_map(fn {source, artifact_or_artifacts} ->
-      result_artifact_rows(artifact_or_artifacts, source)
-    end)
-  end
-
-  defp result_artifact_rows(artifacts, source) when is_list(artifacts) do
-    artifacts
-    |> Enum.with_index()
-    |> Enum.flat_map(fn {artifact, index} ->
-      result_artifact_rows(artifact, "#{source}[#{index}]")
-    end)
-  end
-
-  defp result_artifact_rows(
-         %{"schema_contract" => "command_window_report.v1"} = report,
-         source
-       ) do
-    source_report_rows(report, source)
-  end
-
-  defp result_artifact_rows(%{} = artifact, source) do
-    artifact = stringify_keys(artifact)
-
-    [
-      {"#{source}.source_command_window_report", artifact["source_command_window_report"]},
-      {"#{source}.command_window_report", artifact["command_window_report"]}
-    ]
-    |> Enum.flat_map(fn {report_source, report_or_reports} ->
-      source_report_rows(report_or_reports, report_source)
-    end)
-  end
-
-  defp result_artifact_rows(_artifact, _source), do: []
 
   def rows(rows, source \\ "command_window_report.rows") do
     rows

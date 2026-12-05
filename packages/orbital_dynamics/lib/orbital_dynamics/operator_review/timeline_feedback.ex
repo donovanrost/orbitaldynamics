@@ -1,6 +1,7 @@
 defmodule OrbitalDynamics.OperatorReview.TimelineFeedback do
   @moduledoc false
 
+  alias OrbitalDynamics.OperatorReview.CandidateRefreshWalk
   alias Orbital.Lineage.Rows
 
   alias OrbitalDynamics.CampaignEvidence.Families.TimelineFeedback.ReviewRows,
@@ -29,21 +30,15 @@ defmodule OrbitalDynamics.OperatorReview.TimelineFeedback do
     }
   end
 
-  def candidate_refresh_rows(artifact) do
-    artifact = stringify_keys(artifact)
+  @walk %{
+    stringify: true,
+    direct: [["source_timeline_feedback_report"], ["timeline_feedback_report"]],
+    result_contract: "timeline_feedback_report.v1",
+    result_keys: [["source_timeline_feedback_report"], ["timeline_feedback_report"]]
+  }
 
-    direct_rows =
-      [
-        {"candidate_refresh.source_timeline_feedback_report",
-         artifact["source_timeline_feedback_report"]},
-        {"candidate_refresh.timeline_feedback_report", artifact["timeline_feedback_report"]}
-      ]
-      |> Enum.flat_map(fn {source, report_or_reports} ->
-        source_report_rows(report_or_reports, source)
-      end)
-
-    direct_rows ++ candidate_refresh_result_artifact_rows(artifact)
-  end
+  def candidate_refresh_rows(artifact),
+    do: CandidateRefreshWalk.rows(artifact, @walk, &source_report_rows/2)
 
   def source_report_rows(reports, source) when is_list(reports) do
     reports
@@ -87,45 +82,6 @@ defmodule OrbitalDynamics.OperatorReview.TimelineFeedback do
       end)
     end)
   end
-
-  defp candidate_refresh_result_artifact_rows(artifact) do
-    [
-      {"candidate_refresh.source_result_artifact", artifact["source_result_artifact"]},
-      {"candidate_refresh.result_artifact", artifact["result_artifact"]}
-    ]
-    |> Enum.flat_map(fn {source, artifact_or_artifacts} ->
-      result_artifact_rows(artifact_or_artifacts, source)
-    end)
-  end
-
-  defp result_artifact_rows(artifacts, source) when is_list(artifacts) do
-    artifacts
-    |> Enum.with_index()
-    |> Enum.flat_map(fn {artifact, index} ->
-      result_artifact_rows(artifact, "#{source}[#{index}]")
-    end)
-  end
-
-  defp result_artifact_rows(
-         %{"schema_contract" => "timeline_feedback_report.v1"} = report,
-         source
-       ) do
-    source_report_rows(report, source)
-  end
-
-  defp result_artifact_rows(%{} = artifact, source) do
-    artifact = stringify_keys(artifact)
-
-    [
-      {"#{source}.source_timeline_feedback_report", artifact["source_timeline_feedback_report"]},
-      {"#{source}.timeline_feedback_report", artifact["timeline_feedback_report"]}
-    ]
-    |> Enum.flat_map(fn {report_source, report_or_reports} ->
-      source_report_rows(report_or_reports, report_source)
-    end)
-  end
-
-  defp result_artifact_rows(_artifact, _source), do: []
 
   def rows(rows, source \\ "timeline_feedback_report.rows") do
     rows

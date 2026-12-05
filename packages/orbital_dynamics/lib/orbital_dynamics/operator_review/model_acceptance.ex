@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.OperatorReview.ModelAcceptance do
   @moduledoc false
 
+  alias OrbitalDynamics.OperatorReview.CandidateRefreshWalk
+
   import OrbitalDynamics.OperatorReview.RowSupport,
     only: [build_package: 4, compact_map: 1, encode_value: 1, review_id: 1, stringify_keys: 1]
 
@@ -75,29 +77,22 @@ defmodule OrbitalDynamics.OperatorReview.ModelAcceptance do
     ])
   end
 
-  def candidate_refresh_rows(artifact) do
-    artifact = stringify_keys(artifact)
+  @walk %{
+    stringify: true,
+    direct: [
+      ["accepted_planning_state", "source_model_acceptance_report"],
+      ["accepted_planning_state", "model_acceptance_report"],
+      ["mission_state", "source_model_acceptance_report"],
+      ["mission_state", "model_acceptance_report"],
+      ["source_model_acceptance_report"],
+      ["model_acceptance_report"]
+    ],
+    result_contract: "model_acceptance_report.v1",
+    result_keys: [["source_model_acceptance_report"], ["model_acceptance_report"]]
+  }
 
-    direct_rows =
-      [
-        {"candidate_refresh.accepted_planning_state.source_model_acceptance_report",
-         get_in(artifact, ["accepted_planning_state", "source_model_acceptance_report"])},
-        {"candidate_refresh.accepted_planning_state.model_acceptance_report",
-         get_in(artifact, ["accepted_planning_state", "model_acceptance_report"])},
-        {"candidate_refresh.mission_state.source_model_acceptance_report",
-         get_in(artifact, ["mission_state", "source_model_acceptance_report"])},
-        {"candidate_refresh.mission_state.model_acceptance_report",
-         get_in(artifact, ["mission_state", "model_acceptance_report"])},
-        {"candidate_refresh.source_model_acceptance_report",
-         artifact["source_model_acceptance_report"]},
-        {"candidate_refresh.model_acceptance_report", artifact["model_acceptance_report"]}
-      ]
-      |> Enum.flat_map(fn {source, report_or_reports} ->
-        source_report_rows(report_or_reports, source)
-      end)
-
-    direct_rows ++ candidate_refresh_result_artifact_rows(artifact)
-  end
+  def candidate_refresh_rows(artifact),
+    do: CandidateRefreshWalk.rows(artifact, @walk, &source_report_rows/2)
 
   defp source_report_rows(reports, source) when is_list(reports) do
     reports
@@ -109,45 +104,6 @@ defmodule OrbitalDynamics.OperatorReview.ModelAcceptance do
 
   defp source_report_rows(%{} = report, source), do: rows(report, "#{source}.rows")
   defp source_report_rows(_report, _source), do: []
-
-  defp candidate_refresh_result_artifact_rows(artifact) do
-    [
-      {"candidate_refresh.source_result_artifact", artifact["source_result_artifact"]},
-      {"candidate_refresh.result_artifact", artifact["result_artifact"]}
-    ]
-    |> Enum.flat_map(fn {source, artifact_or_artifacts} ->
-      result_artifact_rows(artifact_or_artifacts, source)
-    end)
-  end
-
-  defp result_artifact_rows(artifacts, source) when is_list(artifacts) do
-    artifacts
-    |> Enum.with_index()
-    |> Enum.flat_map(fn {artifact, index} ->
-      result_artifact_rows(artifact, "#{source}[#{index}]")
-    end)
-  end
-
-  defp result_artifact_rows(
-         %{"schema_contract" => "model_acceptance_report.v1"} = report,
-         source
-       ) do
-    source_report_rows(report, source)
-  end
-
-  defp result_artifact_rows(%{} = artifact, source) do
-    artifact = stringify_keys(artifact)
-
-    [
-      {"#{source}.source_model_acceptance_report", artifact["source_model_acceptance_report"]},
-      {"#{source}.model_acceptance_report", artifact["model_acceptance_report"]}
-    ]
-    |> Enum.flat_map(fn {report_source, report_or_reports} ->
-      source_report_rows(report_or_reports, report_source)
-    end)
-  end
-
-  defp result_artifact_rows(_artifact, _source), do: []
 
   defp reviewable_row?(%{} = row),
     do: row["status"] not in [nil, "accepted", "accepted_for_use"]
