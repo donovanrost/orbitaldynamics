@@ -261,3 +261,9 @@ Append entries in the format given in AGENT_GUIDE.md. Fixed in batches after mil
 - Suspected cause: spec-engine error paths changed by C6/C6u.
 - Files: packages/orbital_dynamics/test/orbital_dynamics/validation/local_search_optimization_certificate_fixture_test.exs
 - Status: open
+
+## BUG-INT-7: candidate-refresh policy fingerprint hashes module code (EventTiming)
+- Node: found by C7 (behaviour predates the refactor) | Tags: design, fingerprint
+- Symptom: removing code from `Orbital.Events.EventTiming` changed the candidate-refresh `policy_fingerprint` and `refresh_id`. The fingerprint hashes a module's compiled code or source rather than declared policy data, so any edit to that module changes artifact identity.
+- Fix: base the fingerprint on declared policy data and versions only.
+- Status: open (BF-3 or later)
