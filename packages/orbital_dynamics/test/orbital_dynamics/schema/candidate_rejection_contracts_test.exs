@@ -84,7 +84,7 @@ defmodule OrbitalDynamics.Schema.CandidateRejectionContractsTest do
 
     assert Enum.any?(
              source_report["errors"],
-             &(&1["path"] == "$.source" and &1["message"] == "must be a binary")
+             &(&1["path"] == "$.source" and &1["message"] == "must be a string")
            )
 
     invalid_negative_count = Map.put(report, "candidate_count", -1)
@@ -140,7 +140,7 @@ defmodule OrbitalDynamics.Schema.CandidateRejectionContractsTest do
     assert Enum.any?(
              invalid_action_ids_report["errors"],
              &(&1["path"] == "$.candidate_ids_by_required_operator_action.unsupported_action" and
-                 &1["message"] == "must use a supported candidate rejection action")
+                 String.starts_with?(&1["message"], "must be one of"))
            )
 
     assert {:ok, schema} = Schema.json_schema("candidate_rejection_report.v1")

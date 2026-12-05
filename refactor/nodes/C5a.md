@@ -61,3 +61,15 @@ DEC-C5a-1 .. DEC-C5a-9.
 - C6: delete the stubs listed in DEC-C5a-9 once campaign/candidate_refresh no longer call them; `ManifestFieldReferenceContracts` and `LocalSearchCertificate.ContractChecks` are the two bridges to split; `FieldTypeHints` entries only these artifacts used (e.g. `benchmark_reference_cases`, `implementation`, `covered_regime`, `top_level_required`) can go once no unconverted artifact uses the field name.
 - `study_manifest.v1`: needs the manifest-section extension to carry its own schema (F-nodes), then a spec can compose it.
 - The old per-contract tests that assert exact old messages for malformed leaves (`result_artifact_contracts_test`, `optimizer_local_search_certificate_test`) document the cascade difference; do not re-add the cascade.
+
+## Integration
+
+Merged `decomp/integration` (through D2a, including C5b, C5d, C5e, D2e, D3b) into this branch.
+
+- `central_catalog.ex`: union of the C5e spec list with C5a's removals; dropped the planned-activity, validation, validation-acceptance/policy and model-capability registries.
+- `model_capability_{contracts,registry_contracts,validation}.ex`: deleted. C5a converted the environment capabilities and C5d converted `subsystem_model_capability`, so each artifact is now validated only by its spec.
+- `schema.ex`, `schema/json_document.ex`: removed the subsystem and environment capability known-limit conditions, the validation-record registry conditions, and the now-unused `stable_id_const_json_schema`.
+- `schema/json_schema_property_router.ex`: dropped the clauses for `result_artifact`, `resource_summary`, `resource_state_trace`, the capability group, `manifest_field_reference` and the C5e candidate-refresh group.
+- `schemas/*.json`: regenerated with `schema.export --all` after taking the C5a side.
+
+Checks: `tools/gate orbital_artifact` passes (69 steps). The orbital_dynamics `artifact_spec` tests (104) and the orbital_planning tests (78) pass. `tools/oracle check` differs only on schema files and `study_checkpoint_v1.json` / `ground_track_crossings.json` already declared for C5a. `study_mission_plan_checkout` errors as before. `refactor/scripts/C4/contract_closure.py` crashes on integration as well: its `layers.exs` regex no longer matches the layout D1 introduced.

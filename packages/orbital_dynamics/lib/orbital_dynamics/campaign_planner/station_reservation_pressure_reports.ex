@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CampaignPlanner.StationReservationPressureReports do
   @moduledoc false
 
-  alias OrbitalDynamics.CampaignPlanner.SourceReports.Collection
+  alias OrbitalDynamics.CampaignPlanner.SourceEntries
 
   @review_summary_contract "station_reservation_review_summary.v1"
   @hold_summary_contract "station_reservation_hold_summary.v1"
@@ -17,38 +17,22 @@ defmodule OrbitalDynamics.CampaignPlanner.StationReservationPressureReports do
   }
 
   def review_summary_reports(mission_state) do
-    mission_state = ValueEncoding.stringify_keys(mission_state || %{})
+    keys = ["source_station_reservation_review_summary", "station_reservation_review_summary"]
 
-    [
-      {"source_station_reservation_review_summary",
-       "mission_state.source_station_reservation_review_summary"},
-      {"station_reservation_review_summary", "mission_state.station_reservation_review_summary"}
-    ]
-    |> Enum.flat_map(fn {field, source_path} ->
-      mission_state
-      |> Map.get(field)
-      |> Collection.entries(source_path)
-    end)
-    |> Kernel.++(
-      Collection.embedded(mission_state, "mission_state", [
-        "source_station_reservation_review_summary"
-      ])
-    )
-    |> Kernel.++(
-      Collection.embedded(mission_state, "mission_state", ["station_reservation_review_summary"])
-    )
+    (SourceEntries.direct(mission_state, "mission_state", keys) ++
+       Enum.flat_map(keys, &SourceEntries.embedded(mission_state, "mission_state", [&1])))
     |> Enum.map(fn {summary, source_path} ->
       {review_summary(summary), source_path}
     end)
   end
 
   def hold_pressure_reports(mission_state) do
-    StationSourceReports.station_reservation_hold_summaries(
+    StationSourceReports.station_reservation_summaries(
       mission_state,
       "source_station_reservation_hold_summary"
     )
     |> Kernel.++(
-      StationSourceReports.station_reservation_hold_summaries(
+      StationSourceReports.station_reservation_summaries(
         mission_state,
         "station_reservation_hold_summary"
       )
@@ -57,12 +41,12 @@ defmodule OrbitalDynamics.CampaignPlanner.StationReservationPressureReports do
       {hold_summary(summary), source_path}
     end)
     |> Kernel.++(
-      StationSourceReports.station_reservation_hold_import_readiness_summaries(
+      StationSourceReports.station_reservation_summaries(
         mission_state,
         "source_station_reservation_hold_import_readiness_summary"
       )
       |> Kernel.++(
-        StationSourceReports.station_reservation_hold_import_readiness_summaries(
+        StationSourceReports.station_reservation_summaries(
           mission_state,
           "station_reservation_hold_import_readiness_summary"
         )

@@ -22,7 +22,8 @@ defmodule Orbital.Lineage.Collect do
 
   `reports/3` takes a declaration map:
 
-    * `:direct` - the keys looked up per scope (`["link_capacity_report", ...]`), or
+    * `:direct` - the keys looked up per scope (`["link_capacity_report", ...]`),
+      `{:groups, [keys, ...]}` (each group looked up per scope in turn), or
       `{:paths, [dotted path]}` for explicit paths;
     * `:artifact_fields` - what each wrapping artifact contributes, in order: `:artifact` (the
       artifact itself), `:artifact_as_is` (the artifact itself without inheriting), a key, or a
@@ -33,6 +34,11 @@ defmodule Orbital.Lineage.Collect do
     * `:review` - the review declaration (see `review/0`), default none;
     * `:build_order` - `:artifacts_first` (default) or `:direct_first`: which review source is
       evaluated first, which decides the error raised when both fail on malformed input;
+    * `:inherit` - a trust-boundary policy replacing `Profile.inherit` for the reports found in
+      wrapping artifacts (not for review containers);
+    * `:also` - more sources (maps with the same `:direct`, `:artifact_fields`, `:entries` or
+      `:rules`, `:inherit` and `:scope_copies` keys) collected after the declaration's own, before
+      the review containers;
     * `:scope_copies` - `:keep` (default) or `{:drop, scopes}`: drop the entries of those scopes
       that equal the container's entry of the same key.
 
@@ -54,11 +60,16 @@ defmodule Orbital.Lineage.Collect do
       numeric and `model` or `schema_contract` matches) kept as a report with its provenance
       fields `source_summary_schema_contract`, `source_summary_model` and
       `source_artifact_type` set;
+    * `{:as_summary, predicate}` / `{:as_summary, predicate, prepare}` - a value accepted by
+      `predicate` is a summary kept as a report (`prepare` first maps it, default identity), with
+      the same provenance fields as `:summary`;
     * `{:fun, (map -> map | nil)}` - a function building the report or declining.
   """
   @type rule ::
           {:report, term()}
           | {:summary, %{count: String.t(), model: String.t(), contract: String.t()}}
+          | {:as_summary, term()}
+          | {:as_summary, term(), (map() -> map())}
           | {:fun, (map() -> map() | nil)}
 
   @typedoc """
@@ -67,10 +78,15 @@ defmodule Orbital.Lineage.Collect do
     * `:type` and `:action` - what the profile's row matchers compare a row against;
     * `:rows_key` - names the rebuilt report's source (`<kind>.rows.<rows_key>`);
     * `:embedded` - the row keys whose map is the family row a review row embeds;
-    * `:defaults` - `{key, [row keys]}`: the first non-nil row value fills a missing key;
-    * `:report` - `%{fields: %{...constant fields}, counts: [{field, row key}]}`: the report
-      built from the rows (`schema_contract`, `model`, `source`, `rows`, `row_count`, and one
-      token-frequency map per `counts` entry) plus the container's provenance and trust boundary.
+    * `:defaults` - `{key, [row key | {:fun, (row -> value)}]}`: the first truthy value (else the last)
+      fills a missing key;
+    * `:row` - a function from the rebuilt row to the row, or `nil` to drop it;
+    * `:report` - the report built from the rows: `fields` (constant fields), `source`, the rows
+      under `rows: {rows key, count key}` (default `{"rows", "row_count"}`, `nil` for none), one
+      frequency map per `counts` entry (`{field, row key}` counts tokens, `{field, row key,
+      :values}` the values as they are, `{field, row key, fun}` the values `fun` maps) and
+      `extra: (rows, source -> map)` for the fields that need code; then the container's
+      provenance and trust boundary.
   """
   @type review :: map()
 
@@ -79,18 +95,10 @@ defmodule Orbital.Lineage.Collect do
   @doc "A family's reports as `{path, report}` entries, in collection order (see the module doc)."
   @spec reports(Profile.t(), map(), map()) :: [entry()]
   def reports(%Profile{} = profile, container, declaration) do
-    entries = entries_fun(declaration)
+    sources = [declaration | Map.get(declaration, :also, [])]
 
-    container
-    |> direct_entries(
-      profile,
-      direct_paths(profile, Map.fetch!(declaration, :direct)),
-      entries,
-      Map.get(declaration, :scope_copies, :keep)
-    )
-    |> Kernel.++(
-      artifact_entries(profile, container, Map.fetch!(declaration, :artifact_fields), entries)
-    )
+    sources
+    |> Enum.flat_map(&source_entries(profile, container, &1))
     |> Kernel.++(
       review_entries(
         profile,
@@ -102,6 +110,20 @@ defmodule Orbital.Lineage.Collect do
     |> keep(final_predicate(declaration))
   end
 
+  # The direct entries of a source, then those of its wrapping artifacts.
+  defp source_entries(profile, container, source) do
+    profile = with_inherit(profile, source)
+    entries = entries_fun(source)
+
+    direct_entries(
+      container,
+      profile,
+      direct_paths(profile, Map.get(source, :direct, [])),
+      entries,
+      Map.get(source, :scope_copies, :keep)
+    ) ++ artifact_entries(profile, container, Map.get(source, :artifact_fields, []), entries)
+  end
+
   @doc "The entries whose report passes `predicate`, encoded."
   @spec keep([entry()], (map() -> as_boolean(term()))) :: [entry()]
   def keep(entries, predicate) do
@@ -110,24 +132,30 @@ defmodule Orbital.Lineage.Collect do
     |> Enum.map(fn {path, report} -> {path, Encoding.encode_value(report)} end)
   end
 
+  defp with_inherit(profile, %{inherit: inherit}), do: %{profile | inherit: inherit}
+  defp with_inherit(profile, _declaration), do: profile
+
   defp entries_fun(%{entries: entries}) when is_function(entries, 2), do: entries
 
   defp entries_fun(%{rules: rules}) do
     fn path, value -> entries(path, value, &rule_entry(rules, &1, &2)) end
   end
 
+  defp final_predicate(%{report?: predicate}), do: report_predicate(predicate)
+
   defp final_predicate(%{rules: rules}) do
     predicates = for {:report, predicate} <- rules, do: report_predicate(predicate)
     fn report -> Enum.any?(predicates, & &1.(report)) end
   end
-
-  defp final_predicate(%{report?: predicate}), do: report_predicate(predicate)
 
   ## Direct paths
 
   @doc "Each key below each scope of the profile, then the container: `scope.key`, ..., `key`."
   @spec direct_paths(Profile.t(), [String.t()] | {:paths, [String.t()]}) :: [String.t()]
   def direct_paths(_profile, {:paths, paths}), do: paths
+
+  def direct_paths(%Profile{} = profile, {:groups, groups}),
+    do: Enum.flat_map(groups, &direct_paths(profile, &1))
 
   def direct_paths(%Profile{scopes: scopes}, keys) do
     for prefix <- Enum.map(scopes, &(&1 <> ".")) ++ [""], key <- keys, do: prefix <> key
@@ -233,15 +261,24 @@ defmodule Orbital.Lineage.Collect do
   end
 
   defp apply_rule({:summary, spec}, report) do
-    if summary?(report, spec) do
-      report
-      |> Map.put("source_summary_schema_contract", Map.get(report, "schema_contract"))
-      |> Map.put("source_summary_model", Map.get(report, "model"))
-      |> Map.put("source_artifact_type", Map.get(report, "source_artifact_type"))
-    end
+    if summary?(report, spec), do: summary_source(report, report)
+  end
+
+  defp apply_rule({:as_summary, predicate}, report),
+    do: apply_rule({:as_summary, predicate, & &1}, report)
+
+  defp apply_rule({:as_summary, predicate, prepare}, report) do
+    if report_predicate(predicate).(report), do: report |> prepare.() |> summary_source(report)
   end
 
   defp apply_rule({:fun, fun}, report), do: fun.(report)
+
+  defp summary_source(built, summary) do
+    built
+    |> Map.put("source_summary_schema_contract", Map.get(summary, "schema_contract"))
+    |> Map.put("source_summary_model", Map.get(summary, "model"))
+    |> Map.put("source_artifact_type", Map.get(summary, "source_artifact_type"))
+  end
 
   # A summary counts something (stations, routes, ...) and names its model or contract.
   defp summary?(summary, %{count: count_field, model: model, contract: contract}) do
@@ -253,11 +290,21 @@ defmodule Orbital.Lineage.Collect do
 
   @doc """
   A report predicate from a declaration. A predicate is a function, or a list of alternatives
-  (any may hold): `{:rows, contracts}` (the report has a `"rows"` list and its `schema_contract`
-  is one of `contracts`, `nil` allowed) or `{:field_in, field, values}`.
+  (any may hold), each one of:
+
+    * `{:rows, contracts}` - the report has a `"rows"` list and its `schema_contract` is one of
+      `contracts` (`nil` allowed);
+    * `{:list, fields}` - one of the fields is a list;
+    * `{:contract, contracts}` - the `schema_contract` is one of `contracts`;
+    * `{:present, fields}` - one of the fields is neither `nil` nor `""`;
+    * `{:keys, fields}` - one of the fields is a key of the report;
+    * `{:field_in, field, values}` - the field is one of `values`;
+    * `{:all, [alternative]}` - every alternative holds (any alternative may itself be a list);
+    * a function.
   """
   @spec report_predicate(term()) :: (term() -> boolean())
   def report_predicate(predicate) when is_function(predicate, 1), do: predicate
+  def report_predicate(predicate) when is_tuple(predicate), do: report_predicate([predicate])
 
   def report_predicate(predicates) when is_list(predicates) do
     fn
@@ -269,7 +316,23 @@ defmodule Orbital.Lineage.Collect do
   defp alternative?({:rows, contracts}, report),
     do: is_list(Map.get(report, "rows")) and Map.get(report, "schema_contract") in contracts
 
+  defp alternative?({:list, fields}, report), do: Enum.any?(fields, &is_list(Map.get(report, &1)))
+
+  defp alternative?({:contract, contracts}, report),
+    do: Map.get(report, "schema_contract") in contracts
+
+  defp alternative?({:present, fields}, report),
+    do: Enum.any?(fields, &(Map.get(report, &1) not in [nil, ""]))
+
+  defp alternative?({:keys, fields}, report), do: Enum.any?(fields, &Map.has_key?(report, &1))
   defp alternative?({:field_in, field, values}, report), do: Map.get(report, field) in values
+
+  defp alternative?({:all, alternatives}, report),
+    do: Enum.all?(alternatives, &alternative?(&1, report))
+
+  defp alternative?(alternatives, report) when is_list(alternatives),
+    do: Enum.any?(alternatives, &alternative?(&1, report))
+
   defp alternative?(fun, report) when is_function(fun, 1), do: fun.(report)
 
   ## Wrapping artifacts
@@ -382,19 +445,58 @@ defmodule Orbital.Lineage.Collect do
     end
   end
 
-  @doc "The rows of a review container matching the declaration, rebuilt (nils dropped)."
-  @spec review_rows(map(), function(), review()) :: [map()]
-  def review_rows(container, matcher, review) do
+  @doc "The rows of a review container matching the declaration, encoded as they are."
+  @spec matching_rows(map(), function(), review()) :: [map()]
+  def matching_rows(container, matcher, review) do
     container
     |> Map.get("rows", [])
     |> Enum.map(&Encoding.encode_value/1)
     |> Enum.filter(&matcher.(&1, review))
+  end
+
+  @doc "The rows of a review container matching the declaration, rebuilt (nils dropped)."
+  @spec review_rows(map(), function(), review()) :: [map()]
+  def review_rows(container, matcher, review) do
+    container
+    |> matching_rows(matcher, review)
     |> Enum.map(&review_row(&1, review))
+    |> Enum.reject(&is_nil/1)
+  end
+
+  @doc """
+  The whole reports review rows embed under `key`, in row order: a row's `source_review_row`
+  one before the row's own.
+  """
+  @spec embedded_reports([map()], String.t()) :: [map()]
+  def embedded_reports(rows, key) do
+    Enum.flat_map(rows, fn row ->
+      cond do
+        is_map(get_in(row, ["source_review_row", key])) ->
+          [get_in(row, ["source_review_row", key])]
+
+        is_map(row[key]) ->
+          [row[key]]
+
+        true ->
+          []
+      end
+    end)
+  end
+
+  @doc "The report with the review container's provenance and trust boundary, `nil`s dropped."
+  @spec with_provenance(map(), map()) :: map()
+  def with_provenance(report, container) do
+    report
+    |> maybe_put("provenance", Map.get(container, "provenance"))
+    |> maybe_put("trust_boundary", Profile.trust_boundary(container))
+    |> Encoding.compact_map()
   end
 
   @doc """
   A review row with the family row it embeds merged in (`:embedded`, first map found on the row
-  or its `source_review_row`) and the `:defaults` filled, `nil`s dropped.
+  or its `source_review_row`) and the `:defaults` filled (`{key, sources}`: the first truthy value, as `||`, of
+  the row's keys, or of `{:fun, (row -> value)}`), `nil`s dropped. A `:row` function then keeps
+  or drops (`nil`) or changes the row.
   """
   @spec review_row(map(), review()) :: map()
   def review_row(%{} = row, review) do
@@ -405,11 +507,20 @@ defmodule Orbital.Lineage.Collect do
     |> Map.merge(embedded)
     |> then(fn merged ->
       Enum.reduce(Map.get(review, :defaults, []), merged, fn {key, sources}, acc ->
-        Map.put_new(acc, key, Enum.find_value(sources, &row[&1]))
+        Map.put_new(acc, key, Enum.reduce(sources, nil, &(&2 || default_source(row, &1))))
       end)
     end)
     |> Encoding.compact_map()
+    |> then(fn built ->
+      case Map.get(review, :row) do
+        nil -> built
+        fun -> fun.(built)
+      end
+    end)
   end
+
+  defp default_source(row, {:fun, fun}), do: fun.(row)
+  defp default_source(row, key), do: row[key]
 
   defp embedded_row(_row, []), do: %{}
 
@@ -422,20 +533,36 @@ defmodule Orbital.Lineage.Collect do
   end
 
   defp review_report_fields(review, source, rows, container) do
-    %{fields: fields, counts: counts} = Map.merge(%{counts: []}, review.report)
+    spec = Map.merge(%{counts: [], rows: {"rows", "row_count"}}, review.report)
 
-    fields
-    |> Map.merge(%{"source" => source, "rows" => rows, "row_count" => length(rows)})
-    |> Map.merge(
-      Map.new(counts, fn {field, row_key} ->
-        {field,
-         rows |> Enum.map(&Map.get(&1, row_key)) |> Orbital.Lineage.Aggregate.token_frequencies()}
-      end)
-    )
-    |> maybe_put("provenance", Map.get(container, "provenance"))
-    |> maybe_put("trust_boundary", Profile.trust_boundary(container))
-    |> Encoding.compact_map()
+    spec.fields
+    |> Map.put("source", source)
+    |> Map.merge(rows_fields(spec.rows, rows))
+    |> Map.merge(Map.new(spec.counts, &count_field(&1, rows)))
+    |> Map.merge(extra_fields(spec, rows, source))
+    |> with_provenance(container)
   end
+
+  defp rows_fields(nil, _rows), do: %{}
+
+  defp rows_fields({rows_key, count_key}, rows),
+    do: %{rows_key => rows, count_key => length(rows)}
+
+  defp count_field({field, row_key}, rows), do: count_field({field, row_key, :tokens}, rows)
+
+  defp count_field({field, row_key, how}, rows) do
+    values = Enum.map(rows, &Map.get(&1, row_key))
+
+    {field,
+     case how do
+       :tokens -> Orbital.Lineage.Aggregate.token_frequencies(values)
+       :values -> Orbital.Lineage.Aggregate.frequencies(values)
+       normalize -> values |> Enum.map(normalize) |> Orbital.Lineage.Aggregate.frequencies()
+     end}
+  end
+
+  defp extra_fields(%{extra: extra}, rows, source), do: extra.(rows, source)
+  defp extra_fields(_spec, _rows, _source), do: %{}
 
   defp maybe_put(map, _key, nil), do: map
   defp maybe_put(map, key, value), do: Map.put(map, key, value)
@@ -446,62 +573,120 @@ defmodule Orbital.Lineage.Collect do
   Reports found in one container under one path prefix, as `{path, report}` entries. Options:
 
     * `:direct` - keys looked up in the container (default `[]`), lists expanded at `[index]`
-      paths, or `:maps` for single maps only;
+      paths;
+    * `:lists` - `false` to take single maps only (default `true`);
     * `:embedded` - keys looked up in each wrapping artifact (see `Profile.artifact_keys`; the
       container itself counts as an artifact when it has `Profile.artifact_contract`), each
       report inheriting the artifact's trust boundary;
-    * `:order` - `:artifact_major` (default) or `:key_major` for the embedded lookups.
+    * `:order` - `:artifact_major` (default) or `:key_major` for the embedded lookups;
+    * `:self` - `{contract, :inherit | :as_is}`: an artifact whose `schema_contract` is
+      `contract` is itself the report (inheriting its own trust boundary with `:inherit`)
+      instead of being searched for `:embedded` keys;
+    * `:suffix` - appended to the path of every report;
+    * `:list_paths` - `:indexed` (default) or `:flat`: whether the reports of a list share the
+      list's path instead of getting `[index]` paths;
+    * `:keep` - a predicate; the reports failing it are dropped (before `:transform`);
+    * `:transform` - a function applied to every report;
+    * `:inherit` - a trust-boundary policy replacing `Profile.inherit`.
 
   The container is encoded first; `nil` is an empty container.
   """
   @spec planner_entries(Profile.t(), map() | nil, String.t(), keyword()) :: [entry()]
   def planner_entries(%Profile{} = profile, container, prefix, opts) do
     container = Encoding.encode_value(container || %{})
-    direct_keys = Keyword.get(opts, :direct, [])
-    embedded_keys = Keyword.get(opts, :embedded, [])
+    profile = with_inherit(profile, Map.new(Keyword.take(opts, [:inherit])))
+    suffix = Keyword.get(opts, :suffix, "")
+    transform = Keyword.get(opts, :transform, & &1)
+    keep = Keyword.get(opts, :keep, fn _report -> true end)
+    entries = list_entries(Keyword.get(opts, :list_paths, :indexed))
 
-    direct(container, prefix, direct_keys, Keyword.get(opts, :lists, true)) ++
-      embedded(
-        profile,
-        container,
-        prefix,
-        embedded_keys,
-        Keyword.get(opts, :order, :artifact_major)
-      )
+    (direct(
+       container,
+       prefix,
+       Keyword.get(opts, :direct, []),
+       Keyword.get(opts, :lists, true),
+       suffix,
+       entries
+     ) ++
+       embedded(
+         profile,
+         container,
+         prefix,
+         Keyword.get(opts, :embedded, []),
+         Keyword.get(opts, :order, :artifact_major),
+         Keyword.get(opts, :self),
+         suffix,
+         entries
+       ))
+    |> Enum.filter(fn {_path, report} -> keep.(report) end)
+    |> Enum.map(fn {path, report} -> {path, transform.(report)} end)
   end
 
-  defp direct(container, prefix, keys, lists?) do
+  defp list_entries(:indexed), do: &entries/3
+  defp list_entries(:flat), do: &flat_entries/3
+
+  # The maps of a (nested) list, all at the list's own path.
+  defp flat_entries(path, values, builder) when is_list(values),
+    do: Enum.flat_map(values, &flat_entries(path, &1, builder))
+
+  defp flat_entries(path, %{} = value, builder), do: map_entries(path, value, builder)
+  defp flat_entries(_path, _value, _builder), do: []
+
+  defp direct(container, prefix, keys, lists?, suffix, entries) do
     Enum.flat_map(keys, fn key ->
-      path = "#{prefix}.#{key}"
+      path = "#{prefix}.#{key}#{suffix}"
 
       case {lists?, Map.get(container, key)} do
-        {true, value} -> entries(path, value, fn p, v -> {p, Encoding.encode_value(v)} end)
+        {true, value} -> entries.(path, value, fn p, v -> {p, Encoding.encode_value(v)} end)
         {false, %{} = report} -> [{path, Encoding.encode_value(report)}]
         {false, _other} -> []
       end
     end)
   end
 
-  defp embedded(_profile, _container, _prefix, [], _order), do: []
+  defp embedded(_profile, _container, _prefix, [], _order, _self, _suffix, _entries), do: []
 
-  defp embedded(profile, container, prefix, keys, :key_major),
-    do: Enum.flat_map(keys, &embedded(profile, container, prefix, [&1], :artifact_major))
+  defp embedded(profile, container, prefix, keys, :key_major, self, suffix, entries),
+    do:
+      Enum.flat_map(
+        keys,
+        &embedded(profile, container, prefix, [&1], :artifact_major, self, suffix, entries)
+      )
 
-  defp embedded(profile, container, prefix, keys, :artifact_major) do
+  defp embedded(profile, container, prefix, keys, :artifact_major, self, suffix, entries) do
     profile
     |> planner_artifacts(container, prefix)
     |> Enum.flat_map(fn {path, artifact} ->
-      Enum.flat_map(keys, fn key ->
-        entries("#{path}.#{key}", Map.get(artifact, key), fn entry_path, report ->
-          {entry_path, profile.inherit.(Encoding.encode_value(report), artifact)}
-        end)
+      case self do
+        {contract, how} when is_map_key(artifact, "schema_contract") ->
+          if artifact["schema_contract"] == contract,
+            do: [{path, self_report(profile, artifact, how)}],
+            else: embedded_in(profile, artifact, path, keys, suffix, entries)
+
+        _ ->
+          embedded_in(profile, artifact, path, keys, suffix, entries)
+      end
+    end)
+  end
+
+  defp self_report(profile, artifact, :inherit), do: profile.inherit.(artifact, artifact)
+  defp self_report(_profile, artifact, :as_is), do: artifact
+
+  defp embedded_in(profile, artifact, path, keys, suffix, entries) do
+    Enum.flat_map(keys, fn key ->
+      entries.("#{path}.#{key}#{suffix}", Map.get(artifact, key), fn entry_path, report ->
+        {entry_path, profile.inherit.(Encoding.encode_value(report), artifact)}
       end)
     end)
   end
 
-  # The container's wrapping artifacts (maps or lists of maps), then the container itself when
-  # it is one.
-  defp planner_artifacts(%Profile{} = profile, container, prefix) do
+  @doc """
+  The wrapping artifacts of a container as `{path, artifact}`: the maps (or lists of maps) under
+  `Profile.artifact_keys`, then the container itself when it has `Profile.artifact_contract`.
+  `container` must be encoded.
+  """
+  @spec planner_artifacts(Profile.t(), map(), String.t()) :: [entry()]
+  def planner_artifacts(%Profile{} = profile, container, prefix) do
     self_artifact =
       if profile.artifact_contract &&
            Map.get(container, "schema_contract") == profile.artifact_contract,

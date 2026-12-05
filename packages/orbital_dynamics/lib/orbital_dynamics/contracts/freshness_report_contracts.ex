@@ -64,6 +64,10 @@ defmodule OrbitalDynamics.Contracts.FreshnessReportContracts do
   def validate_optional(issues, path, _report),
     do: [error(path, "must be an object") | issues]
 
+  # Cross-field checks of a freshness report whose field shapes are derived by
+  # FreshnessReportSpec (the full validate_optional/3 stays for unconverted embedders).
+  def validate_semantics(issues, path, report), do: validate_counts(issues, path, report)
+
   defp validate_counts(issues, path, report) do
     stale_reasons = stale_reasons(report)
     unknown_reasons = unknown_reasons(report)

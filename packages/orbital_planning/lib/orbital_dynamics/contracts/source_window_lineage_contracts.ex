@@ -54,6 +54,46 @@ defmodule OrbitalDynamics.Contracts.SourceWindowLineageContracts do
     |> validate_source_window_lineage_source_window_context(path, lineage)
   end
 
+  # Cross-field checks of one lineage row for callers that derive field shapes from a spec
+  # (SourceWindowLineageSpec): source-window type identity and agreement of the embedded
+  # source_window with the lineage.
+  def validate_source_window_lineage_semantics(issues, path, lineage) do
+    issues
+    |> validate_source_window_lineage_identity(path, lineage)
+    |> validate_source_window_lineage_context_agreement(path, lineage)
+  end
+
+  defp validate_source_window_lineage_context_agreement(
+         issues,
+         path,
+         %{"source_window" => %{} = source_window} = lineage
+       ) do
+    issues
+    |> expect_field_equals(
+      path <> ".source_window",
+      source_window,
+      "id",
+      Map.get(lineage, "source_window_id"),
+      "must match lineage source_window_id"
+    )
+    |> expect_field_equals(
+      path <> ".source_window",
+      source_window,
+      "type",
+      Map.get(lineage, "source_window_type"),
+      "must match lineage source_window_type"
+    )
+    |> expect_field_equals(
+      path <> ".source_window",
+      source_window,
+      "scenario_id",
+      Map.get(lineage, "scenario_id"),
+      "must match lineage scenario_id"
+    )
+  end
+
+  defp validate_source_window_lineage_context_agreement(issues, _path, _lineage), do: issues
+
   def validate_optional_source_window(issues, path, row, field) do
     case Map.get(row, field) do
       nil ->

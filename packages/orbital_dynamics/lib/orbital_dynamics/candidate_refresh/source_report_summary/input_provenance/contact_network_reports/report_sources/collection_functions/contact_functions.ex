@@ -3,33 +3,21 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.InputProvenance.C
 
   alias OrbitalDynamics.CampaignEvidence.Families.Collect
 
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.ContactFilter,
-    as: ContactFilterSourceReports
-
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.ContactContention,
-    as: ContactContentionSourceReports
-
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.ContactContentionResolution,
-    as: ContactContentionResolutionSourceReports
-
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.ContactIntent,
-    as: ContactIntentSourceReports
-
   def function_for(:source_contact_intents),
-    do: &ContactIntentSourceReports.reports/2
+    do: &Collect.refresh_reports(:contact_intent, &1)
 
   def function_for(:source_contact_filter_reports),
-    do: &ContactFilterSourceReports.reports/2
+    do: &Collect.refresh_reports(:contact_filter, &1)
 
   def function_for(:source_link_capacity_reports),
-    do: Collect.reports_fun(:link_capacity)
+    do: &Collect.refresh_reports(:link_capacity, &1)
 
   def function_for(:source_contact_allocation_reports),
-    do: Collect.reports_fun(:contact_allocation)
+    do: &Collect.refresh_reports(:contact_allocation, &1)
 
   def function_for(:source_contact_contention_reports),
-    do: &ContactContentionSourceReports.reports/2
+    do: &Collect.refresh_reports(:contact_contention, &1)
 
   def function_for(:source_contact_contention_resolution_reports),
-    do: &ContactContentionResolutionSourceReports.reports/2
+    do: &Collect.refresh_reports(:contact_contention_resolution, &1)
 end
