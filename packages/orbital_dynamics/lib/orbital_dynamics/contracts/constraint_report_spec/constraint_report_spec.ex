@@ -96,7 +96,25 @@ defmodule OrbitalDynamics.CampaignPlanner.ConstraintReportSpec do
 
   field :assumptions, :map, required: true
 
-  field :model_limits, list_of(:string)
+  field :model_limits, list_of(:string),
+    schema: %{
+      "items" => %{
+        "enum" => [
+          "artifact_level_only",
+          "evaluated_after_candidate_generation_filters",
+          "link_capacity_constraints_are_fixed_rate_summaries",
+          "missing_or_nil_values_fail",
+          "no_rerun_propagation",
+          "not_a_general_constraint_solver",
+          "numeric_threshold_violations_can_be_warnings",
+          "planner_local_constraints_only",
+          "resource_projection_constraints_are_planning_grade",
+          "uses_report_metric_rows"
+        ],
+        "type" => "string"
+      }
+    }
+
   # Transitional bridge (SPEC_GUIDE, "Bridging"): cross-field and replay checks stay in the
   # hand-written validator; primitive field checks are derived above and run first.
   def semantic_checks(artifact, path),

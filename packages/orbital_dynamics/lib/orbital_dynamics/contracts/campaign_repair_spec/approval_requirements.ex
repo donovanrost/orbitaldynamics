@@ -27,8 +27,20 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignRepairSpec.ApprovalRequirement
 
   field :required_authority, :string
 
-  field :requirement_type,
-        :string
+  field :requirement_type, :string,
+    schema: %{
+      "enum" => [
+        "contact_schedule_change",
+        "observation_reassignment",
+        "maneuver_timing_change",
+        "downstream_window_review",
+        "strategic_addition",
+        "cancellation",
+        "command_review",
+        "health_check_review",
+        "operator_review"
+      ]
+    }
 
   field :rule_id, :stable_id
   field :schema_contract, :string, const: "approval_requirement.v1"

@@ -21,7 +21,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignStrategySpec do
 
   schema_version_field()
   field :generated_at, :string, required: true
-  field :planner, :string, required: true
+  field :planner, :string, required: true, const: "campaign_planner.v3"
   field :source_plan_id, :stable_id, required: true
   field :mission_state_snapshot, :map, required: true
 

@@ -891,7 +891,9 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignStrategySpec.Rows do
   field :required_operator_roles, list_of(:string)
   field :required_qualification_ids, list_of(:string)
   field :required_training_ids, list_of(:string)
+
   field :requirement_type, :string
+
   field :resolution_priority_fields, list_of(:string)
   field :resource_availability_pressure_count, :integer, min: 0
   field :resource_availability_reason_counts, map_of(integer(min: 0))
@@ -1302,13 +1304,13 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignStrategySpec.Rows do
   field :station_calendar_overlap_entry_ids, list_of(:stable_id)
   field :station_calendar_pressure_capacity_fraction_values, list_of(number(min: 0.0, max: 1.0))
   field :station_calendar_pressure_derivation_reasons, list_of(:string)
-  field :station_calendar_pressure_end_values_s, list_of(:number)
+  field :station_calendar_pressure_end_values_s, :list
   field :station_calendar_pressure_feedback_scopes, list_of(:string)
   field :station_calendar_pressure_feedback_sources, list_of(:string)
   field :station_calendar_pressure_ground_station_ids, list_of(:stable_id)
   field :station_calendar_pressure_provider_calendar_contention_availabilities, list_of(:string)
   field :station_calendar_pressure_provider_calendar_contention_directions, list_of(:string)
-  field :station_calendar_pressure_provider_calendar_contention_entry_ids, list_of(:stable_id)
+  field :station_calendar_pressure_provider_calendar_contention_entry_ids, :list
   field :station_calendar_pressure_provider_calendar_contention_group_ids, list_of(:stable_id)
 
   field :station_calendar_pressure_provider_calendar_contention_overlap_pairs, list_of(:object) do
@@ -1319,8 +1321,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignStrategySpec.Rows do
     field :overlap_duration_s, :number, required: true
   end
 
-  field :station_calendar_pressure_provider_calendar_contention_provider_entry_ids,
-        list_of(:string)
+  field :station_calendar_pressure_provider_calendar_contention_provider_entry_ids, :list
 
   field :station_calendar_pressure_provider_calendar_contention_provider_ids, list_of(:stable_id)
 
@@ -1338,20 +1339,20 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignStrategySpec.Rows do
 
   field :station_calendar_pressure_required_operator_actions, list_of(:string)
   field :station_calendar_pressure_risk_types, list_of(:string)
-  field :station_calendar_pressure_start_values_s, list_of(:number)
+  field :station_calendar_pressure_start_values_s, :list
   field :station_calendar_pressure_station_availabilities, list_of(:string)
 
   field :station_calendar_pressure_station_calendar_ambiguous_entry_count_values,
         list_of(integer(min: 0))
 
-  field :station_calendar_pressure_station_calendar_ambiguous_entry_ids, list_of(:stable_id)
+  field :station_calendar_pressure_station_calendar_ambiguous_entry_ids, :list
   field :station_calendar_pressure_station_calendar_directions, list_of(:string)
   field :station_calendar_pressure_station_calendar_entry_ambiguous_values, list_of(:boolean)
-  field :station_calendar_pressure_station_calendar_entry_ids, list_of(:stable_id)
+  field :station_calendar_pressure_station_calendar_entry_ids, :list
   field :station_calendar_pressure_station_calendar_overlap_availabilities, list_of(:string)
   field :station_calendar_pressure_station_calendar_overlap_count_values, list_of(integer(min: 0))
-  field :station_calendar_pressure_station_calendar_overlap_entry_ids, list_of(:stable_id)
-  field :station_calendar_pressure_station_calendar_provider_entry_ids, list_of(:stable_id)
+  field :station_calendar_pressure_station_calendar_overlap_entry_ids, :list
+  field :station_calendar_pressure_station_calendar_provider_entry_ids, :list
   field :station_calendar_pressure_station_calendar_provider_ids, list_of(:stable_id)
   field :station_calendar_pressure_station_calendar_reservation_ids, list_of(:stable_id)
 
@@ -1364,7 +1365,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignStrategySpec.Rows do
   field :station_calendar_pressure_station_calendar_trust_boundary_statuses, list_of(:string)
   field :station_calendar_pressure_station_contention_statuses, list_of(:string)
   field :station_calendar_pressure_station_reservation_expiration_statuses, list_of(:string)
-  field :station_calendar_pressure_station_reservation_expires_at_values_s, list_of(:number)
+  field :station_calendar_pressure_station_reservation_expires_at_values_s, :list
   field :station_calendar_pressure_station_reservation_ids, list_of(:stable_id)
   field :station_calendar_pressure_station_reservation_match_statuses, list_of(:string)
   field :station_calendar_pressure_station_reservation_statuses, list_of(:string)

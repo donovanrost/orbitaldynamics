@@ -81,8 +81,10 @@ defmodule OrbitalDynamics.CampaignPlanner.SpecFragments.Events do
   field :provider_counteroffer_id, :stable_id
   field :provider_counteroffer_lock_deadline_s, :number
 
-  field :provider_counteroffer_negotiation_state,
-        :string
+  field :provider_counteroffer_negotiation_state, :string,
+    schema: %{
+      "enum" => ["proposed", "pending", "accepted", "rejected", "expired", "canceled", "unknown"]
+    }
 
   field :provider_counteroffer_reason_code, :string
   field :provider_counteroffer_start_delta_s, :number

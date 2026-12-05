@@ -121,15 +121,20 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignRepairSpec.Activities do
         field :contact_contention_resolution_pressure_penalty, :number
         field :contact_intent_pressure_penalty, :number
 
-        field :contact_intent_pressure_statuses,
-              list_of(
-                enum([
-                  "blocked_by_policy",
-                  "cadence_import_invalid",
-                  "cadence_import_missing",
-                  "invalid_activity_input"
-                ])
-              ), min: 1, schema: %{"uniqueItems" => true}
+        field :contact_intent_pressure_statuses, list_of(:string),
+          min: 1,
+          schema: %{
+            "items" => %{
+              "enum" => [
+                "blocked_by_policy",
+                "cadence_import_invalid",
+                "cadence_import_missing",
+                "invalid_activity_input"
+              ],
+              "type" => "string"
+            },
+            "uniqueItems" => true
+          }
 
         field :link_capacity_pressure_required_downlink_mb, :number, min: 0
         field :link_capacity_pressure_selected_capacity_adjusted_throughput_mb, :number, min: 0

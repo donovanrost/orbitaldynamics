@@ -118,7 +118,9 @@ defmodule OrbitalDynamics.CampaignPlanner.SpecFragments.ActionRules do
   field :required_capacity_fraction, :number
   field :required_operator_action, :string
   field :required_operator_actions, list_of(:string)
+
   field :requirement_type, :string
+
   field :requirement_types, list_of(:string)
   field :resolution_issue, :string
   field :resolution_issues, list_of(:string)
