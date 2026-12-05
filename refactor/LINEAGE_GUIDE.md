@@ -82,11 +82,25 @@ def declaration do
 end
 ```
 
-The last matching `:report` rule is also the final filter. API of the registry: `Families.Collect.refresh_reports/2`,
-`mission_state_reports/2,3`, `prior_plan_reports/2`, `summaries/3`, `mission_state_summaries/2`, `prior_plan_summaries/2`,
-`candidate_refresh_source_inputs/1` (iterates every declared family; it is itself one of the planner source-input modules),
-and `reports_fun/1`, a temporary `(refresh, inherit_fun)` adapter for call sites of families still on old code (delete it
-when D2a is done).
+Every `:report` rule's predicate is also the final filter (a report built by any rule must pass one of them).
+More declaration options (D2a): `direct: {:groups, [keys, ...]}` (each group per scope in turn); predicates
+`{:rows, contracts}`, `{:list, fields}`, `{:contract, cs}`, `{:present, fields}`, `{:keys, fields}`, `{:field_in, f, vs}`,
+`{:all, [alt]}` and plain functions (see `Collect.report_predicate/1`); rules `{:as_summary, pred[, prepare]}` (a summary kept
+as a report), `{:fun, f}`; `entries: fn path, value -> [entry] end` + `report?:` instead of rules; `inherit:` (a family's own
+trust-boundary policy for reports inside artifacts); `also: [source, ...]` (more `direct`/`artifact_fields`/`entries`/`inherit`
+sources collected after the first, before review containers); `review:` either the declaration below or a function
+`(kind, matcher, path, container) -> entry | [entry] | nil` that rebuilds a report its own way (use `Collect.matching_rows/3`,
+`review_rows/3`, `embedded_reports/2`, `with_provenance/2`). Review declarations take `defaults: {key, [row key | {:fun, f}]}`,
+`row:` (keep/drop/change a rebuilt row) and `report: %{fields, rows: {key, count_key} | nil, counts: [{field, row key[, :values | fun]}], extra: fn rows, source -> map end}`.
+The planner part takes `keys` (default `report_keys`), `report_keys`, `summary_keys`, `summary_embedded`, `order`, `fallback`
+(keys also searched in artifacts when stored nowhere directly), `prior_direct`, `prior_self`, `prior_lists` (prior plans only) and the
+`Collect.planner_entries/4` options `self: {contract, :inherit | :as_is}`, `suffix`, `transform`, `keep`, `inherit`. A family may
+have only a `planner` or only a `refresh` part, and one report kind is one family (`candidate_diff`, `candidate_rejection`, ...).
+API of the registry: `Families.Collect.refresh_reports/2`, `mission_state_reports/2,3`, `prior_plan_reports/2`,
+`prior_plan_direct_reports/2`, `summaries/3`, `mission_state_summaries/2`, `prior_plan_summaries/2`, `keys/1`,
+`candidate_refresh_source_inputs/1` (iterates every declared family; it is itself one of the planner source-input modules).
+The planner source-report modules (`CampaignPlanner.*SourceReports`) keep their `pressure_rows` / metadata functions and call the
+registry through `CampaignPlanner.SourceEntries`, which only swaps the tuple order to `{report, path}` for their consumers.
 
 ### Stage 2: summary (`Orbital.Lineage.Summary`, `Aggregate`)
 
@@ -184,13 +198,10 @@ For every stage, for **every** family in your stage's old directory:
 
 Stage specifics:
 
-- **D2a collect**: translate `Collection.reports(refresh, inherit_fun, ...)` options 1:1 (`direct`, `result_artifact` ->
-  `artifact_fields`, `entries`/`report?` -> `rules`, `review`, `review_build_order` -> `build_order`,
-  `mission_state_copies: :drop` -> `scope_copies`). Families with custom entry code use `{:fun, f}` rules or `entries:`.
-  `keyword_lists:` / `:string_keys` encodings are gone (DEC-D1-2); if a family really needs one, declare it in
-  BUGS.md rather than re-adding it. Fill in the planner part from `CampaignPlanner.*SourceReports`. Then delete both
-  `Collection` modules and `Families.Collect.reports_fun/1`. Callers of the two engines that destructured `{report, path}`
-  must switch to `{path, report}`.
+- **D2a collect (done)**: all 40+ report kinds are declared (`families/<family>/collect.ex`); both `Collection` modules and
+  `Families.Collect.reports_fun/1` are gone. Remaining: the `{report, path}` swap in `CampaignPlanner.SourceEntries` (D3c1 removes
+  it when the pressure rows take `{path, report}`), and the hook-only summary-to-report modules (`Families.QualityGate.Summaries`,
+  `Families.ProviderCounteroffer.Summaries`, `Families.StationReservation.HoldSummary`), which D2b treats like the summary readers.
 - **D2b summary**: field lists of `{field, kind, reader}` are already the declaration; move the readers (`git mv`) into
   `families/<family>/summary/`. `Common.merge_*` become `Orbital.Lineage.Aggregate`; delete `Common.AggregateMaps` & co.
   Correlation modules stay hooks (`{:acc, &Corr.fields/1}`) unless several families share one: then generalise it into the

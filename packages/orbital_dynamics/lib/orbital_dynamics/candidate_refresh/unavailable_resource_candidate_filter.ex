@@ -1,15 +1,11 @@
 defmodule OrbitalDynamics.CandidateRefresh.UnavailableResourceCandidateFilter do
   @moduledoc false
 
-  alias OrbitalDynamics.CandidateRefresh.{
-    ObjectiveMatching,
-    ResultArtifactTrustBoundary
-  }
+  alias OrbitalDynamics.CandidateRefresh.ObjectiveMatching
 
   alias OrbitalDynamics.ContractRegistry
 
   alias OrbitalDynamics.CampaignEvidence.Families.Collect
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.ReadinessQualityGate
 
   alias OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.Summary.Report,
     as: ContactAllocationReport
@@ -145,10 +141,7 @@ defmodule OrbitalDynamics.CandidateRefresh.UnavailableResourceCandidateFilter do
 
   defp quality_gate_sources(refresh) do
     reports =
-      ReadinessQualityGate.quality_gate_reports(
-        refresh,
-        &ResultArtifactTrustBoundary.inherit_quality_gate/2
-      )
+      Collect.refresh_reports(:quality_gate, refresh)
 
     unavailable_resource_quality_gate_sources(reports) ++
       candidate_scoped_quality_gate_sources(reports)
@@ -206,10 +199,7 @@ defmodule OrbitalDynamics.CandidateRefresh.UnavailableResourceCandidateFilter do
 
   defp operational_readiness_sources(refresh) do
     reports =
-      ReadinessQualityGate.operational_readiness_reports(
-        refresh,
-        &ResultArtifactTrustBoundary.inherit/2
-      )
+      Collect.refresh_reports(:operational_readiness, refresh)
 
     unavailable_resource_operational_readiness_sources(reports) ++
       candidate_scoped_operational_readiness_sources(reports)

@@ -11,29 +11,14 @@ defmodule OrbitalDynamics.CampaignPlanner.CadenceImportSourceReports do
     OperationalFeedbackSourceMetadata
   }
 
-  alias OrbitalDynamics.CampaignPlanner.SourceReports.Collection
+  alias OrbitalDynamics.CampaignPlanner.SourceEntries
   alias __MODULE__.Rows
 
-  @keys ["source_cadence_import_manifest", "cadence_import_manifest"]
+  def cadence_import_manifests(mission_state),
+    do: SourceEntries.mission_state(:cadence_import_manifest, mission_state)
 
-  def cadence_import_manifests(mission_state) do
-    direct(mission_state, @keys) ++
-      Collection.embedded_by_key(mission_state, "mission_state", @keys)
-  end
-
-  def prior_plan_cadence_import_manifests(prior_plan) do
-    prior_plan = Collection.stringified(prior_plan)
-
-    Collection.direct_artifacts(prior_plan, "prior_plan", ["cadence_import_manifest"]) ++
-      Collection.embedded(prior_plan, "prior_plan", @keys)
-  end
-
-  def candidate_refresh_source_inputs(mission_state) do
-    Collection.candidate_refresh_inputs(
-      mission_state,
-      for(key <- @keys, do: {key, &direct(&1, [key])})
-    )
-  end
+  def prior_plan_cadence_import_manifests(prior_plan),
+    do: SourceEntries.prior_plan(:cadence_import_manifest, prior_plan)
 
   defdelegate pressure_rows_with_source(manifests_with_sources), to: Rows
 
@@ -68,9 +53,6 @@ defmodule OrbitalDynamics.CampaignPlanner.CadenceImportSourceReports do
     |> all_operational_feedback_rows()
     |> CadenceImportFeedbackRows.source_operational_feedback_metadata()
   end
-
-  defp direct(mission_state, keys),
-    do: Collection.direct_artifacts(Collection.stringified(mission_state), "mission_state", keys)
 
   defp operational_feedback_data_keys(feedback) do
     OperationalFeedbackSourceMetadata.data_keys(feedback)
