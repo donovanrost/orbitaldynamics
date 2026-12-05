@@ -116,4 +116,43 @@ defmodule Orbital.Lineage.SummaryTest do
 
     assert Summary.build([{"a", %{}}], declaration)["routing"] == nil
   end
+
+  test "subsets and parts" do
+    declaration = %{
+      header: %{contract: {:constant, "z.v1"}, trust: :report, counts: false},
+      steps: [
+        {:fields, [{"n", :sum_count, "n"}, {"tags", :strings, "tags"}]},
+        {:subset, &(&1["kind"] == "summary"),
+         [
+           {:put, "summary_count", &length/1},
+           {:fields, [{"n", :sum_count, "n"}, {"tags", :strings, "tags"}]}
+         ], drop: :empty}
+      ]
+    }
+
+    sources = [
+      {"a", %{"kind" => "row", "n" => 1, "tags" => ["x"]}},
+      {"b", %{"kind" => "summary", "n" => 0, "tags" => []}},
+      {"c", %{"kind" => "summary", "n" => 5}}
+    ]
+
+    summary = Summary.build(sources, declaration)
+    assert summary["summary_count"] == 2
+    assert summary["n"] == 5
+    assert summary["tags"] == ["x"]
+
+    parts = %{
+      parts: [
+        {&(&1["kind"] == "row"), declaration},
+        {&(&1["kind"] == "summary"), declaration}
+      ],
+      merge: %{
+        header: false,
+        steps: [{:fields, [{"count", :sum_count, "count"}, {"n", :sum_count, "n"}]}]
+      }
+    }
+
+    assert Summary.build(sources, parts) == %{"count" => 3, "n" => 6}
+    assert Summary.build([{"a", %{"kind" => "other"}}], parts) == nil
+  end
 end

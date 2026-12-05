@@ -9,73 +9,6 @@ defmodule OrbitalDynamics.Contracts.OperationalReadinessValidation do
     |> validate_artifact_contract(path, artifact, contract_name)
   end
 
-  def operational_readiness_model_limits do
-    OrbitalDynamics.Contracts.OperationalReadinessCapabilityContext.operational_readiness_model_limits()
-  end
-
-  def operational_readiness_gate_summary_model_limits do
-    [
-      "operational_readiness_gate_summary_routes_only",
-      "operational_readiness_gate_summary_does_not_approve_or_import"
-    ]
-  end
-
-  def operational_execution_boundary_summary_model_limits do
-    [
-      "operational_execution_boundary_summary_routes_only",
-      "operational_execution_boundary_summary_does_not_execute_or_import"
-    ]
-  end
-
-  def operational_import_eligibility_summary_model_limits do
-    [
-      "operational_import_eligibility_summary_routes_only",
-      "operational_import_eligibility_summary_does_not_approve_or_import"
-    ]
-  end
-
-  def quality_gate_report_model_limits do
-    [
-      "quality_gate_report_derives_classification_from_gate_rows",
-      "quality_gate_report_does_not_approve_or_import"
-    ]
-  end
-
-  def quality_gate_summary_model_limits do
-    [
-      "quality_gate_summary_derives_classification_from_gate_rows",
-      "quality_gate_summary_does_not_approve_or_import"
-    ]
-  end
-
-  def quality_gate_unavailable_resource_summary_model_limits do
-    [
-      "quality_gate_unavailable_resource_summary_routes_only",
-      "quality_gate_unavailable_resource_summary_does_not_approve_or_import"
-    ]
-  end
-
-  def quality_gate_operator_training_summary_model_limits do
-    [
-      "quality_gate_operator_training_summary_routes_only",
-      "quality_gate_operator_training_summary_does_not_approve_or_import"
-    ]
-  end
-
-  def quality_gate_schema_validation_summary_model_limits do
-    [
-      "quality_gate_schema_validation_summary_routes_only",
-      "quality_gate_schema_validation_summary_does_not_approve_or_import"
-    ]
-  end
-
-  def quality_gate_import_readiness_summary_model_limits do
-    [
-      "quality_gate_import_readiness_summary_routes_only",
-      "quality_gate_import_readiness_summary_does_not_approve_or_import"
-    ]
-  end
-
   def validate_optional_operational_readiness_report(issues, _path, nil), do: issues
 
   def validate_optional_operational_readiness_report(issues, path, %{} = report),
@@ -203,7 +136,7 @@ defmodule OrbitalDynamics.Contracts.OperationalReadinessValidation do
       issues,
       path,
       report,
-      operational_readiness_model_limits(),
+      OrbitalDynamics.Contracts.OperationalReadinessCapabilityContext.operational_readiness_model_limits(),
       &validate_operational_readiness_gate/3,
       &validate_operational_readiness_evidence/3
     )
@@ -214,7 +147,7 @@ defmodule OrbitalDynamics.Contracts.OperationalReadinessValidation do
       issues,
       path,
       summary,
-      operational_import_eligibility_summary_model_limits(),
+      OrbitalDynamics.Contracts.OperationalReadinessCapabilityContext.operational_import_eligibility_summary_model_limits(),
       &validate_operational_readiness_gate/3
     )
   end
@@ -224,7 +157,7 @@ defmodule OrbitalDynamics.Contracts.OperationalReadinessValidation do
       issues,
       path,
       summary,
-      operational_readiness_gate_summary_model_limits(),
+      OrbitalDynamics.Contracts.OperationalReadinessCapabilityContext.operational_readiness_gate_summary_model_limits(),
       &validate_operational_readiness_gate/3
     )
   end
@@ -234,7 +167,7 @@ defmodule OrbitalDynamics.Contracts.OperationalReadinessValidation do
       issues,
       path,
       summary,
-      operational_execution_boundary_summary_model_limits(),
+      OrbitalDynamics.Contracts.OperationalReadinessCapabilityContext.operational_execution_boundary_summary_model_limits(),
       &validate_operational_readiness_gate/3
     )
   end
@@ -263,7 +196,7 @@ defmodule OrbitalDynamics.Contracts.OperationalReadinessValidation do
       issues,
       path,
       summary,
-      quality_gate_summary_model_limits(),
+      OrbitalDynamics.Contracts.OperationalReadinessCapabilityContext.quality_gate_summary_model_limits(),
       &validate_quality_gate_row/3
     )
   end
@@ -273,7 +206,7 @@ defmodule OrbitalDynamics.Contracts.OperationalReadinessValidation do
       issues,
       path,
       summary,
-      quality_gate_unavailable_resource_summary_model_limits()
+      OrbitalDynamics.Contracts.OperationalReadinessCapabilityContext.quality_gate_unavailable_resource_summary_model_limits()
     )
   end
 
@@ -282,7 +215,7 @@ defmodule OrbitalDynamics.Contracts.OperationalReadinessValidation do
       issues,
       path,
       summary,
-      quality_gate_operator_training_summary_model_limits()
+      OrbitalDynamics.Contracts.OperationalReadinessCapabilityContext.quality_gate_operator_training_summary_model_limits()
     )
   end
 
@@ -291,7 +224,7 @@ defmodule OrbitalDynamics.Contracts.OperationalReadinessValidation do
       issues,
       path,
       summary,
-      quality_gate_schema_validation_summary_model_limits()
+      OrbitalDynamics.Contracts.OperationalReadinessCapabilityContext.quality_gate_schema_validation_summary_model_limits()
     )
   end
 
@@ -300,7 +233,7 @@ defmodule OrbitalDynamics.Contracts.OperationalReadinessValidation do
       issues,
       path,
       summary,
-      quality_gate_import_readiness_summary_model_limits(),
+      OrbitalDynamics.Contracts.OperationalReadinessCapabilityContext.quality_gate_import_readiness_summary_model_limits(),
       &OrbitalDynamics.Contracts.CandidateRefreshReportContracts.validate_timeline_publication_context/3
     )
   end
@@ -310,7 +243,7 @@ defmodule OrbitalDynamics.Contracts.OperationalReadinessValidation do
       issues,
       path,
       report,
-      quality_gate_report_model_limits(),
+      OrbitalDynamics.Contracts.OperationalReadinessCapabilityContext.quality_gate_report_model_limits(),
       &validate_quality_gate_row/3
     )
   end
@@ -410,12 +343,7 @@ defmodule OrbitalDynamics.Contracts.OperationalReadinessValidation do
        do: validate_operational_quality_gate_import_readiness_summary(issues, path, artifact)
 
   defp required_fields(contract_name) do
-    [
-      OrbitalDynamics.Contracts.OperationalReadinessRegistryContracts,
-      OrbitalDynamics.Contracts.OperationalQualityGateRegistryContracts
-    ]
-    |> Enum.reduce(%{}, &Map.merge(&2, &1.contracts()))
-    |> Orbital.Artifact.ContractRegistry.fetch!(contract_name)
-    |> Map.fetch!("required_fields")
+    {:ok, _module, contract} = Orbital.Artifact.Catalog.fetch(contract_name)
+    Map.fetch!(contract, "required_fields")
   end
 end

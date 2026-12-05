@@ -482,7 +482,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.Provenance
       key: @family,
       name: "contact_allocation",
       replay: %{
-        model: "artifact_only_candidate_refresh_contact_allocation_replay_summary",
+        assumptions: ["contact_allocation", "candidate_selection", :import_approval],
         contract: "contact_allocation_report.v1",
         steps: [
           {:fun, &source_counts/2},

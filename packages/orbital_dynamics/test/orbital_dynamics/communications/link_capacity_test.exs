@@ -3045,6 +3045,10 @@ defmodule OrbitalDynamics.Communications.LinkCapacityTest do
              }
            } = summary = LinkCapacity.summary(report)
 
+    # The producer omits empty id lists; the spec checks required fields before cross-field
+    # checks (no cascade), so the stale summary carries the empty list explicitly.
+    summary = Map.put_new(summary, "selected_contact_ids", [])
+
     stale_provider_summary =
       Map.put(summary, "station_calendar_provider_ids", ["stale_provider"])
 

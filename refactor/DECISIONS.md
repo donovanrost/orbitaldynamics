@@ -290,6 +290,19 @@ Append entries in the format given in AGENT_GUIDE.md.
 - Embedded campaign artifact: authority_context's `source_recommendation` is validated through the catalogue (`Orbital.Artifact.Catalog.validate_embedded/4`, new in orbital_artifact; resolves `"strategy_recommendation.v1"` at validation time) instead of `CampaignArtifactValidation`. The embedded `operator_review_package` of timeline_feedback_report is now reached only from the campaign half.
 - Not done as catalogue references: the `PolicyValidation -> AuthorityContextContracts`, `HandoffFieldContracts`, `ActivityContextContracts`, `BranchEventContracts`, `QualityGateHandoffContracts` chains turned out to reach campaign only through the helpers above; after the splits the script proves they do not, so they were left whole.
 
+## DEC-C5c-1: spec `model_limits` export `const`, producer-referenced assumptions
+- Context: the old exported schemas listed `model_limits` as an array of enum items only. A spec that declares `model_limits` equal to the producer's list (`const: {:source, ...}`, the SPEC_GUIDE way) also exports `"const": [...]`.
+- Choice: accept the added `const` (it states what the validator already enforced: the field must equal the producer's `known_limits`) rather than hide it. Same for per-field `const` on `assumptions` entries that the old validator compared with the producer (resolved from the producer, not copied). Schema files are regenerated and every such diff is listed in oracle_expected.md (C5c entry).
+- Consequence: `Spec.Types.resolve_const/1` accepts `{:source, {m, f, a, key}}` (the form `model_limits/1` builds). Producers expose a public function for values that were private (`ContactFilter.capability_assumptions/0`, `CommandWindow.no_review_actions/0`).
+
+## DEC-C5c-2: shared policy/activity fragments live in orbital_planning
+- The policy/activity fragments of the contact_allocation_report pilot (`ActivityContext`, `PolicyDecision`, `ApprovalRequirements`, `ApprovalRuleMatches`, `AuthorityContext`, `AuthorityContextEvaluation`, `Escalations`, `Provenance`) moved to `OrbitalDynamics.Communications.SpecFragments.*` (packages/orbital_planning/lib/orbital_dynamics/communications/spec_fragments/) and every C5c spec nests them. C5b (policy/activity) may replace them with its own fragments; C6 should dedupe.
+
+## DEC-C5c-3: `source` of the provider-counteroffer artifacts is a string
+- The exported schemas typed `source` as `"object"` (a global `FieldTypeHints` default) while the old validator required a binary and every artifact holds a string (`"station_calendar_report.affected_contacts"`). The spec types it `:string`; the schema files of the four provider_counteroffer artifacts now say `"type": "string"` (listed in oracle_expected.md C5c entry).
+
+## DEC-C5c-4: orbital_planning layer opts out of namespace cycles
+- Contract helpers moved down from orbital_dynamics (`OrbitalDynamics.Contracts.*`) and the specs (`OrbitalDynamics.Communications.*`) reference each other, so `communications <-> contracts` forms a namespace cycle in the `ops_planning` layer. Used the existing `namespace_cycles: false` option (as orbital_mission_analysis does; BUG-R1-1). Resolves when R3 renames the namespaces and C6 folds helpers into the specs' packages.
 ## DEC-C5a-1: lazy `schema_keywords` for conditions that depend on a runtime registry
 - `Orbital.Artifact.Spec` accepts `schema_keywords: {Module, :fun, args}` besides a static list; the function is called each time the schema is built (`Spec.JsonSchema`). Used where the old exporter added `allOf` conditions from code: `validation_record.v1` (`Orbital.Assurance.ModelValidation.RecordConditions`, filled by the model-validation providers of every loaded package) and the two environment capabilities (`Orbital.Astro.Environment.KnownLimitConditions`). The `JsonDocument` branches for them are deleted. Static keywords stay compile-time data.
 - Also fixed: `vector(n)` raised on an improper list (reported as a whole-artifact failure); it now reports the field.
@@ -428,3 +441,59 @@ The generator reads the exported schema, which was typed by the global `FieldTyp
 
 ## DEC-C5f-4: strategy corpus is smaller
 - `campaign_strategy.v3` is validated at ~1 s per call by the old validator; its snapshot uses `max_artifacts: 1, max_mutations: 800` (the equivalence test passes the same options). `campaign_repair.v2` uses the defaults (16,872 entries, 4.7 MB fixture).
+## DEC-C5c2-1: `model_limits` const on three reports whose schema did not advertise it
+- `contact_contention_report`, `contact_contention_resolution_report` and `station_calendar_report` validators already required the producer's exact `model_limits`; the exported schema only listed the item enum. The specs now declare the equality (`const` from the producer's `capabilities/0`), as every other C5c spec does (DEC-C5c-1).
+
+## DEC-C5c2-2: station_reservation summary `source` is a string
+- The old exported schema typed `source` of `station_reservation_{review,hold,hold_import_readiness}_summary` as object (FieldTypeHints default); the artifacts and the old validator (`expect_type ... :binary`) use a string. The spec declares a string; the real study artifacts stay valid.
+
+## DEC-C5c2-3: spec const sources stringify nested atoms
+- `Spec.Types.resolve_const/1` now turns atoms into strings inside nested lists and maps (keys and values), so `%{unit: :fraction, path: [...]}` capability entries compare equal to decoded JSON (`required_capacity_value_paths` and friends). Previously only top-level list elements were converted.
+
+## DEC-C5c2-4: validators moved to orbital_planning stay bridged and untrimmed
+- The old contract validators of the 17 artifacts (`ContactAllocation*Contracts`, `ContactContention*Contracts`, `LinkCapacity*Contracts`, `Station*Contracts`, the `*Validation` facades, capability contexts, `PriorityOverrideContracts`) moved to `packages/orbital_planning/lib/orbital_dynamics/contracts/` with the same module names. Their inner primitive checks remain (embedded callers of the campaign validators still use them directly); what was removed is every `require_fields`/registry lookup and the facade entry points now validate through the catalogue. Trimming inner primitive pipelines is left for C6.
+
+
+## DEC-C5c2-5: tests that relied on the old cascade
+- The old validators reported cross-field errors next to missing required fields; the spec runs `semantic_checks` only after the derived checks pass (SPEC_GUIDE "Cascades"). `link_capacity_test` (stale provider summary) now builds its summary with the empty `selected_contact_ids` list the producer omits; `station_calendar_test` expects `must be a string` / `must be one of [...]` instead of `must be a binary` / `must equal "..."` (message text of the derived checks). The producer omits empty id lists from `link_capacity_summary` (`compact_map`), which the old schema and the spec both require: an artifact with no selected contacts does not validate (pre-existing; for C6 to decide whether the field becomes optional/nullable).
+
+## DEC-C5c2-6: required lists follow the old validators, not the schema
+- Where the exported schema required a row field the old hand validator never required, the spec follows the validator (the producers omit the field): `recommendations[].selected_contact_id` of the contention resolution report and of the allocation report's `source_contention_recommendation`. The schema `required` shrinks accordingly. The equivalence harness cannot see this (a dropped required field is an allowed `new_stricter` mutation); checked by comparing spec-required names against the old `require_fields` lists.
+
+## DEC-C5g-1: C5g schema fixes found by the equivalence harness
+- `operational_readiness_report.v1.assumptions` is an array of strings (the exported schema said `object`, a FieldTypeHints default; real artifacts and the validator hold a list). Parents that embed it (`$defs` of campaign_plan, campaign_repair, quality_gate_report, validation_safety_case_summary, ...) follow.
+- `timeline_feedback_report.v1` `operational_feedback_provenance.sources[].feedback_trust_boundaries` is `{metric => {key => [source]}}` (schema said `{metric => [source]}`).
+- `execution_report.v1.status` is exported as an enum of the validator's statuses (old schema `string`; the validator already enforced them).
+- All 13 generated schemas gain the `schema_contract` description (DEC-C5b-2).
+
+## DEC-C5g-2: embedded evidence is carried as schema data, not derived checks
+- Product code embeds copies of source rows in review artifacts (a feedback row's `planned_activity` / `realized_activity` keep malformed provider inputs "for review"; package and manifest rows embed `source_*` rows, approval requirements, hold id maps, ...). The exported schemas advertise detailed shapes for them that the hand-written validators never enforced, and ~100 product-built artifacts in the existing tests violate them (missing `scenario_id`, non-string results, maps typed as lists, ...). Deriving those checks would reject them.
+- So `operator_review_package.v1` and `cadence_import_manifest.v1` declare `rows` as `:list` with the old `rows` schema as exported data (`rows.schema.json`, same precedent as C5e `source_reports.schema.json`), and `timeline_feedback_report.v1` declares a row's `planned_activity` / `realized_activity` as `:map` with their old schema (`*.schema.json`). The exported schema files are unchanged by this; the row validators (reached through the bridge) remain the enforcement. Splitting the row validators and turning this data back into declarations is C6 work (it needs the products fixed first or the schema weakened deliberately).
+
+## DEC-C5g-3: bridges, and entry points that skip derived checks
+- Specs for the 14 artifacts live in `contracts/<name>_spec/` (contracts layer, upward bridges like C5e), registered in `CentralCatalog`; the one fragment shared by two specs is `OrbitalDynamics.Contracts.OperationalFragments.NonPassedGates`.
+- The remaining checks are reached through new "semantics" entry points that skip the `require_fields` step the spec derives (`CadenceImportValidation.validate_manifest_semantics`, `OperatorReviewValidation.validate_package_semantics`, `TimelineFeedbackReportValidation.validate_semantics`); the full entry points are unchanged because unconverted campaign validators embed them (C5e precedent). `execution_report.v1` is not bridged: its validator was reduced to `ExecutionReportContracts.validate_semantics/3` (model limits, resumability/checkpoint plan, count identities).
+- `timeline_feedback_report.operator_review_package` is a `contract("operator_review_package.v1")` field; the bridge no longer calls `OperatorReviewValidation`. The full `TimelineFeedbackReportValidation.validate/3` (used by campaign validators) still does.
+- The model-limit functions of `OperationalReadinessValidation` moved to `OperationalReadinessCapabilityContext` (they are the spec's limit sources).
+
+## DEC-D2b2-1: two engine steps for the remaining summaries: `:subset` and `parts`/`merge`
+- `{:subset, predicate, steps, opts}` runs steps on the reports a predicate selects and lays the result over the fields so far (`drop: :empty` first drops `nil/0/[]/%{}`): the provider counteroffer sub-summaries (import readiness, plan impact, review) replace row fields only where present. `%{parts: [{predicate, declaration}], merge: declaration}` summarizes report kinds apart and merges the part summaries (`header: false` for the merge): contact intent (raw intents plus compact summaries). Both are domain-free and unit tested (`summary_test.exs`).
+- A "correlation engine step" was not needed: the correlation families (`contact_contention`, `station_calendar`, `station_reservation`) differ in the correlations, not in the shape. Per-report derived values are computed once in the declaration's `prepare` (contact contention stores a `"__view"` in the prepared report) or by per-report reader hooks; the correlations stay hooks. Station calendar and station reservation share the row trust boundary function.
+- Registry: every entry is now `family => {summary key, mode, declaration module}`; the transitional function (legacy summarizer) clause is gone.
+
+## DEC-D2b2-2: legacy modules that outlive their summaries
+- `SourceReportSummary.{CommandManeuverReview, OperationalTimeline, TimelineFeedback}` keep only their operational feedback `*_report_source/1` functions (D2e territory). The helpers other callers used moved to the family `Summary.Report` modules (`build_warnings`, `resource_report_sources` now call them). `report_from_summary` conversions live in the family summary module (`ContactContentionResolution.Summary`) or its report module (`ResourceFilter.Summary.Report`).
+- `ContactIntent`: a compact summary without `contact_ids_by_direction` no longer raises (`string_list_map_counts(nil)` is `nil`): the old crash was an accident, not behaviour.
+
+## DEC-D2c-1: the provenance registry is the only entry point; the facade and the assembly are gone
+- `Families.Provenance` (`replay/2`, `source_report_fields/2,3`, `summary/4`, `source_reports/1`, `branch_summary/2`) replaces `CandidateRefresh.ReplaySummary` (35 delegating functions), the 105 `replay_summary/` modules and the 19-module `SourceReportSummary.Assembly` tree. `CandidateRefresh.*_replay_summary/1` call `Provenance.replay(family, refresh)`. A family's replay no longer builds the whole source report summary (`SourceReportSummary.build`) to read one entry: it reads the refresh's source reports (`Families.Provenance.source_reports/1`), which is what `build` did first, so the output is the same.
+- Declaration options added beyond D1: `plain_name` (the scope name of a summary read from the source reports, `timeline_activity_precondition_summary`), `input_fun`, `replay_fun`, `fields_fun`, `also`, `projection.branch`, `projection.identity`.
+
+## DEC-D2c-2: timeline preservation reads review packages as data
+- The preservation stage (`Families.TimelinePreservation.Provenance`) is the one family not computable from the refresh alone: it reads operator review rows. Its input is `%{"package" => review package, "branch_package" => review package | nil}`; the stage has no `OperatorReview` reference. The back-edge moved to the orchestration module `CandidateRefresh.TimelinePreservationInput`, the only place that builds packages from a refresh (`OperatorReview.from_*`), used by `CandidateRefresh.timeline_preservation_replay_summary/1` and `SourceReportSummary.Assembly`. Removing that last call would need the collect stage to rebuild preservation reports from the refresh and the preservation row builder (352 lines of `OperatorReview.TimelinePreservation`) to move below both stages: a D2f/D3 follow-up. The family is therefore not in the registry's `@families`.
+
+## DEC-D2c-3: engine additions (`orbital_lineage`, domain-free, unit-tested)
+- `Provenance`: `identity: true` projections, `{suffix, replay_field}` flag names, `contract_mode: :any`. `Project.copy`: `{output, how, field}`, `:strict_map`, `:nonempty_map`; ops `:all_families_count`, `:counts_by_family`, `:merge_numeric_list_maps`. `Flags`: `:positive_at :any_present :any_nonempty_list :member :map_except :map_key_prefix`. `Aggregate.integer/2` (`Project.integer/2` delegates; breaks the `Flags`/`Project` namespace cycle).
+
+## DEC-D2c-4: provider counteroffer's candidate-source `source` keeps its old value
+- The old provider counteroffer replay put `...request_source_report_summary.timeline_activity_state` as the `source` of a summary read from the candidate source (a copy-paste from the timeline activity state module). `strategy_provider_counteroffer_source_report_test.exs:151` asserts it, so the declaration keeps it through `branch_source_key` and BUG-D2c-1 logs it; fixing it changes an artifact value and belongs to a node that declares it.

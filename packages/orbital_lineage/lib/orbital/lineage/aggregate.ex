@@ -130,6 +130,29 @@ defmodule Orbital.Lineage.Aggregate do
     end
   end
 
+  @doc "The integer a summary field holds (floats truncated, integer strings parsed), `0` otherwise."
+  @spec integer(term(), String.t()) :: integer()
+  def integer(%{} = summary, field) do
+    case Map.get(summary, field) do
+      value when is_integer(value) ->
+        value
+
+      value when is_float(value) ->
+        trunc(value)
+
+      value when is_binary(value) ->
+        case Integer.parse(String.trim(value)) do
+          {integer, ""} -> integer
+          _parse -> 0
+        end
+
+      _value ->
+        0
+    end
+  end
+
+  def integer(_summary, _field), do: 0
+
   @doc "Counts per key added across the maps (non-integer collisions keep the first value)."
   @spec count_maps([map() | nil]) :: map() | nil
   def count_maps(maps) do

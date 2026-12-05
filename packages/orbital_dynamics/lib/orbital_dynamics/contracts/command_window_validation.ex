@@ -1,25 +1,17 @@
 defmodule OrbitalDynamics.Contracts.CommandWindowValidation do
   @moduledoc false
 
-  alias OrbitalDynamics.Contracts.{
-    CommandWindowCapabilityContext,
-    CommandWindowRegistryContracts,
-    CommandWindowReportContracts
-  }
+  # The report contract is the spec `OrbitalDynamics.Communications.CommandWindow.ReportSpec`;
+  # these helpers let other artifacts' hand validators check an embedded report through the
+  # catalogue. (Shared with the campaign validators until C5b/C5f/C6 convert them.)
 
+  alias Orbital.Artifact.Catalog
   alias Orbital.Artifact.PrimitiveValidation
 
   @command_window_report "command_window_report.v1"
 
-  def validate_report(issues, path, report) do
-    issues
-    |> PrimitiveValidation.require_fields(path, report, required_fields())
-    |> CommandWindowReportContracts.validate(
-      path,
-      report,
-      CommandWindowCapabilityContext.command_window_report_model_limits()
-    )
-  end
+  def validate_report(issues, path, report),
+    do: Catalog.validate_embedded(issues, path, @command_window_report, report)
 
   def validate_optional_report(issues, nil), do: issues
 
@@ -38,10 +30,4 @@ defmodule OrbitalDynamics.Contracts.CommandWindowValidation do
 
   def validate_optional_report_at_path(issues, path, _report),
     do: [PrimitiveValidation.error(path, "must be an object") | issues]
-
-  defp required_fields do
-    CommandWindowRegistryContracts.contracts()
-    |> Map.fetch!(@command_window_report)
-    |> Map.fetch!("required_fields")
-  end
 end

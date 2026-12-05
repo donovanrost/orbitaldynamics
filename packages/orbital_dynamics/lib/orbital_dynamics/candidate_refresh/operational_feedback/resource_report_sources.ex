@@ -4,7 +4,12 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedback.ResourceReportSou
   alias OrbitalDynamics.CampaignEvidence.Families
   alias OrbitalDynamics.CandidateRefresh.OperationalFeedback
   alias OrbitalDynamics.CandidateRefresh.OperationalFeedback.RowValues
-  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary
+
+  alias OrbitalDynamics.CampaignEvidence.Families.ResourceFilter.Summary.Report,
+    as: ResourceFilterReport
+
+  alias OrbitalDynamics.CampaignEvidence.Families.ResourceProjection.Summary.Report,
+    as: ResourceProjectionReport
 
   def resource_projection_feedback(reports) when is_list(reports) do
     reports
@@ -19,7 +24,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedback.ResourceReportSou
               row,
               row
               |> RowValues.stringify_keys_with_keyword_maps()
-              |> SourceReportSummary.ResourceProjection.resource_projection_spacecraft_id()
+              |> ResourceProjectionReport.spacecraft_id()
             )
           )
         end)
@@ -29,7 +34,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedback.ResourceReportSou
     end)
     |> put_single_trust_boundary(
       reports,
-      &SourceReportSummary.ResourceProjection.source_resource_projection_report_trust_boundaries/1
+      &ResourceProjectionReport.trust_boundaries/1
     )
     |> OperationalFeedback.compact()
   end
@@ -54,7 +59,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedback.ResourceReportSou
     end)
     |> put_single_trust_boundary(
       reports,
-      &SourceReportSummary.ResourceFilter.source_resource_filter_report_trust_boundaries/1
+      &ResourceFilterReport.trust_boundaries/1
     )
     |> OperationalFeedback.compact()
   end

@@ -130,8 +130,8 @@ defmodule OrbitalDynamics.Schema.ContactAllocationProviderReservationContractsTe
         ] do
       assert Enum.any?(
                invalid_match_status_routes_report["errors"],
-               &(&1["path"] == "$.#{field}" and
-                   String.starts_with?(&1["message"], "keys must be one of"))
+               &(&1["path"] == "$.#{field}.overlap" and
+                   String.starts_with?(&1["message"], "must be one of"))
              )
     end
 

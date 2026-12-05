@@ -6,7 +6,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ResourceFilter.Collect do
 
   alias Orbital.Lineage.Aggregate
   alias OrbitalDynamics.CampaignEvidence.Families.Collect
-  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.ResourceFilter
+  alias OrbitalDynamics.CampaignEvidence.Families.ResourceFilter.Summary.Report, as: SummaryReport
 
   @doc "The collect declaration of the family (see `OrbitalDynamics.CampaignEvidence.Families.Collect`)."
   def declaration do
@@ -58,7 +58,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ResourceFilter.Collect do
     if is_list(summary["review_rows"]) and
          (summary["model"] == "artifact_only_resource_filter_summary" or
             summary["schema_contract"] == "resource_filter_summary.v1"),
-       do: ResourceFilter.report_from_summary(summary)
+       do: SummaryReport.report_from_summary(summary)
   end
 
   defp split_rows(rows, _source) do

@@ -22,10 +22,13 @@ defmodule Orbital.Lineage.Project do
     * `:merge_numeric_maps` - numeric values added per key; non-numeric values skipped
     * `:merge_string_key_count_maps` - like `:merge_count_maps`, with keys stringified
     * `:merge_numeric_lists` - numbers merged into a sorted, de-duplicated list
+    * `:merge_numeric_list_maps` - number lists per key merged into sorted, de-duplicated lists
     * `:merge_string_list_map_fields` / `:merge_nested_string_list_map_fields` - the
       `:merge_string_list_maps` / `:merge_nested_string_list_maps` merge over a list of fields
     * `{:fun, fun}` / `{:mfa, module, function, args}` - `fun.(family_summaries)`, the list of
       the family's summaries (the MFA form can be kept in a module attribute)
+    * `:all_families_count` / `:counts_by_family` - the field as a count summed over every family's
+      summary / as a `%{family => count}` map without the zero counts (`nil` when empty)
     * `:merge_nested_numeric_maps` / `:merge_nested_string_list_maps` - per outer key, inner
       maps merged as `:merge_numeric_maps` / `:merge_string_list_maps`
 
@@ -52,8 +55,11 @@ defmodule Orbital.Lineage.Project do
           | :merge_nested_string_list_maps
           | :merge_string_key_count_maps
           | :merge_numeric_lists
+          | :merge_numeric_list_maps
           | :merge_string_list_map_fields
           | :merge_nested_string_list_map_fields
+          | :all_families_count
+          | :counts_by_family
           | {:fun, ([map()] -> term())}
           | {:mfa, module(), atom(), [term()]}
 
@@ -99,6 +105,19 @@ defmodule Orbital.Lineage.Project do
     |> merged(:min_number)
   end
 
+  def value(:all_families_count, summaries, _family, field),
+    do: summaries |> Map.values() |> Enum.map(&Map.get(&1, field)) |> merged(:sum_count)
+
+  def value(:counts_by_family, summaries, _family, field) do
+    summaries
+    |> Map.new(fn {family, summary} -> {family, Aggregate.count(Map.get(summary, field))} end)
+    |> Map.reject(fn {_family, count} -> count == 0 end)
+    |> case do
+      counts when map_size(counts) == 0 -> nil
+      counts -> counts
+    end
+  end
+
   def value(:merge_count_maps, summaries, family, field),
     do: summaries |> field_values(family, field) |> merged(:count_maps)
 
@@ -124,6 +143,9 @@ defmodule Orbital.Lineage.Project do
     end)
     |> merged(:count_maps)
   end
+
+  def value(:merge_numeric_list_maps, summaries, family, field),
+    do: summaries |> field_values(family, field) |> merged(:numeric_lists)
 
   def value(:merge_numeric_lists, summaries, family, field),
     do: summaries |> field_values(family, field) |> merged(:numbers)
@@ -172,10 +194,13 @@ defmodule Orbital.Lineage.Project do
   end
 
   @doc """
-  Copies fields out of one `summary`, each declared as `{field, how}`:
+  Copies fields out of one `summary`, each declared as `{field, how}` (or `{output, how, field}`
+  when the output name differs from the summary field):
 
     * `:value` - as-is
     * `:map` / `:list` - as-is, `%{}` / `[]` when missing
+    * `:strict_map` - the map, `%{}` when missing or not a map
+    * `:nonempty_map` - the map, `nil` when missing or empty
     * `:number` - a float, `nil` when not numeric
     * `:fraction` - a float, `0.0` when not numeric
     * `:integer` - the summary integer (see `integer/2`), `0` when not numeric
@@ -183,11 +208,30 @@ defmodule Orbital.Lineage.Project do
   """
   @spec copy(map(), [{String.t(), atom()}]) :: map()
   def copy(summary, specs),
-    do: Map.new(specs, fn {field, how} -> {field, copy_value(how, summary, field)} end)
+    do:
+      Map.new(specs, fn
+        {field, how} -> {field, copy_value(how, summary, field)}
+        {output, how, field} -> {output, copy_value(how, summary, field)}
+      end)
 
   defp copy_value(:value, summary, field), do: Map.get(summary, field)
   defp copy_value(:map, summary, field), do: Map.get(summary, field, %{})
   defp copy_value(:list, summary, field), do: Map.get(summary, field, [])
+
+  defp copy_value(:strict_map, summary, field) do
+    case Map.get(summary, field) do
+      %{} = map -> map
+      _value -> %{}
+    end
+  end
+
+  defp copy_value(:nonempty_map, summary, field) do
+    case Map.get(summary, field) do
+      %{} = map when map_size(map) > 0 -> map
+      _value -> nil
+    end
+  end
+
   defp copy_value(:number, summary, field), do: Encoding.numeric_or_nil(Map.get(summary, field))
   defp copy_value(:fraction, summary, field), do: copy_value(:number, summary, field) || 0.0
   defp copy_value(:integer, summary, field), do: integer(summary, field)
@@ -201,26 +245,7 @@ defmodule Orbital.Lineage.Project do
 
   @doc "The integer a summary field holds (floats truncated, integer strings parsed), `0` otherwise."
   @spec integer(term(), String.t()) :: integer()
-  def integer(%{} = summary, field) do
-    case Map.get(summary, field) do
-      value when is_integer(value) ->
-        value
-
-      value when is_float(value) ->
-        trunc(value)
-
-      value when is_binary(value) ->
-        case Integer.parse(String.trim(value)) do
-          {integer, ""} -> integer
-          _parse -> 0
-        end
-
-      _value ->
-        0
-    end
-  end
-
-  def integer(_summary, _field), do: 0
+  defdelegate integer(summary, field), to: Aggregate
 
   defp merged(values, kind), do: Aggregate.merge(kind, values)
 

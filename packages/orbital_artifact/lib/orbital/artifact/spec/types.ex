@@ -110,16 +110,25 @@ defmodule Orbital.Artifact.Spec.Types do
   @doc "Resolves a constant (`const:`) that may be a lazy source `{:source, mfa}` or `{:source, mfa, key}`."
   def resolve_const({:source, {m, f, a}}), do: m |> apply(f, a) |> stringify_list()
 
+  def resolve_const({:source, {m, f, a, key}}), do: resolve_const({:source, {m, f, a}, key})
+
   def resolve_const({:source, {m, f, a}, key}),
     do: m |> apply(f, a) |> Map.fetch!(key) |> stringify_list()
 
   def resolve_const(value), do: value
 
-  defp stringify_list(values) when is_list(values), do: Enum.map(values, &stringify/1)
-  defp stringify_list(value), do: value
+  # Atoms become strings, also inside nested lists and maps (keys and values), so a producer's
+  # `%{unit: :fraction, path: [...]}` entries compare equal to the JSON of a decoded artifact.
+  defp stringify_list(value), do: stringify(value)
 
   defp stringify(value) when is_atom(value) and value not in [nil, true, false],
     do: Atom.to_string(value)
+
+  defp stringify(values) when is_list(values), do: Enum.map(values, &stringify/1)
+
+  defp stringify(%{__struct__: _} = value), do: value
+
+  defp stringify(%{} = value), do: Map.new(value, fn {k, v} -> {stringify(k), stringify(v)} end)
 
   defp stringify(value), do: value
 end

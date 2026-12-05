@@ -10,8 +10,7 @@ defmodule OrbitalDynamics.Contracts.TimelineFeedbackReportValidation do
   alias OrbitalDynamics.Contracts.{
     OperatorReviewValidation,
     TimelineCapabilityContext,
-    TimelineFeedbackReportContracts,
-    TimelineFeedbackStateRegistryContracts
+    TimelineFeedbackReportContracts
   }
 
   @contract "timeline_feedback_report.v1"
@@ -26,22 +25,29 @@ defmodule OrbitalDynamics.Contracts.TimelineFeedbackReportValidation do
   def validate(issues, path, artifact) do
     issues
     |> require_fields(path, artifact, required_fields())
-    |> TimelineFeedbackReportContracts.validate(
+    |> validate_semantics(path, artifact)
+    |> OperatorReviewValidation.validate_optional_package_at(
+      path <> ".operator_review_package",
+      Map.get(artifact, "operator_review_package")
+    )
+  end
+
+  @doc """
+  The checks of `timeline_feedback_report.v1` that `TimelineFeedback.ReportSpec` does not derive.
+  The embedded operator review package is a `contract/1` field of the spec, validated there.
+  """
+  def validate_semantics(issues, path, artifact) do
+    TimelineFeedbackReportContracts.validate(
+      issues,
       path,
       artifact,
       TimelineCapabilityContext.timeline_feedback_report_model_limits(),
-      fn acc, package ->
-        OperatorReviewValidation.validate_optional_package_at(
-          acc,
-          path <> ".operator_review_package",
-          package
-        )
-      end
+      fn acc, _package -> acc end
     )
   end
 
   defp required_fields do
-    TimelineFeedbackStateRegistryContracts.contracts()
+    OrbitalDynamics.TimelineFeedback.ReportSpec.contracts()
     |> Orbital.Artifact.ContractRegistry.fetch!(@contract)
     |> Map.fetch!("required_fields")
   end
