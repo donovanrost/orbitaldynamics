@@ -1,19 +1,11 @@
 defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.InputProvenance.ReadinessValidationReports.ReportSources.InheritedReports do
   @moduledoc false
 
-  alias OrbitalDynamics.CandidateRefresh.ResultArtifactTrustBoundary
-
   def reports(refresh, reports_fun) do
-    reports_fun.(
-      refresh,
-      &ResultArtifactTrustBoundary.inherit/2
-    )
+    reports_fun.(refresh)
   end
 
   def quality_gate_reports(refresh, reports_fun) do
-    reports_fun.(
-      refresh,
-      &ResultArtifactTrustBoundary.inherit_quality_gate/2
-    )
+    reports_fun.(refresh)
   end
 end

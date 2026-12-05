@@ -1,21 +1,14 @@
 defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.InputProvenance.TimelineReports.ReportSources.InheritedSources.CollectionFunctions.ActivityCollections do
   @moduledoc false
 
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.TimelineActivityLifecycleState,
-    as: TimelineActivityLifecycleStateSourceReports
-
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.TimelineActivityPrecondition,
-    as: TimelineActivityPreconditionSourceReports
-
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.TimelineActivityState,
-    as: TimelineActivityStateSourceReports
+  alias OrbitalDynamics.CampaignEvidence.Families.Collect
 
   def function_for(:source_timeline_activity_states),
-    do: &TimelineActivityStateSourceReports.reports/2
+    do: &Collect.refresh_reports(:timeline_activity_state, &1)
 
   def function_for(:source_timeline_activity_lifecycle_states),
-    do: &TimelineActivityLifecycleStateSourceReports.reports/2
+    do: &Collect.refresh_reports(:timeline_activity_lifecycle_state, &1)
 
   def function_for(:source_timeline_activity_precondition_summaries),
-    do: &TimelineActivityPreconditionSourceReports.reports/2
+    do: &Collect.refresh_reports(:timeline_activity_precondition, &1)
 end

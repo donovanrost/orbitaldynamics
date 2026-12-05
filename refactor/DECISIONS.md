@@ -313,3 +313,17 @@ Append entries in the format given in AGENT_GUIDE.md.
 
 ## DEC-D1-4: unification of flag evaluation
 - The replay-summary pressure checks were chains of `or` over fields. They are `Orbital.Lineage.Flags` rules now (`Enum.any?` over conditions). For well-formed summaries the result is identical; a malformed value used to raise at the first check reached and now yields a flag value without raising. No test relies on the raise.
+
+## DEC-D2a-1: one family per report kind; planner-only families
+- A report kind (candidate diff, candidate rejection, freshness, refresh budget, resource projection, resource filter, ...) is one family with its own `Families.<Family>.Collect`, even where the old module held two kinds. A family may declare only a `planner` part (`operator_review_package`, `cadence_import_manifest`, `quality_gate_summary`, `operational_readiness_gate_summary`, `contact_intent_summary`, `provider_counteroffer_{plan_impact,import_readiness}`, `timeline_preservation_{report,status}`) or only a `refresh` part. This keeps the planner's per-kind key lists and orderings data instead of per-module code.
+
+## DEC-D2a-2: collect engine extensions
+- `Orbital.Lineage.Collect` gained, generically: direct key groups, a predicate language (`:list :contract :present :keys :all`), `:as_summary` rules, `:also` sources with their own inherit policy, review `row:` / `defaults {:fun}` / `report.rows|counts|extra`, `matching_rows/3`, `embedded_reports/2`, `with_provenance/2`, public `planner_artifacts/3`, and planner `self / suffix / transform / keep / inherit` options. Unit tests in `collect_test.exs`.
+- Review defaults follow `||` (first truthy value, else the last), as the old row builders did, so `false` survives a single-source default.
+
+## DEC-D2a-3: `CampaignPlanner.SourceEntries` keeps the `{report, path}` order for planner consumers
+- The registry returns `{path, report}` (DEC-D1-2). The planner's pressure rows, branch sources and the operational feedback sources (D2e's files) still destructure `{report, source_path}`; flipping them would edit the pressure-row modules (D2d / D3a) and the feedback files (D2e) in parallel. `SourceEntries` (about 80 lines) is the one place that swaps the order; the `*SourceReports` modules keep their public functions as one-line calls into the registry. D3c1 removes `SourceEntries` when its consumers take `{path, report}`; the top-level `trust_boundary` helper `SourceEntries.inherit/2` is used by the feedback files only.
+- Feedback files (`prior_activity_context`, `strategy_prior_plan_candidates`, `operational_feedback_sources`, `activity_source_rows*`, `direct_operational_feedback`, `maneuver_review_result_artifact_rows`, `branch_refresh_source_inputs`) changed only their alias and the calls of the deleted `Collection` (`Collection.` -> `SourceEntries.`).
+
+## DEC-D2a-4: moved hooks
+- `Families.QualityGate.Summaries`, `Families.ProviderCounteroffer.Summaries`, `Families.StationReservation.HoldSummary` (1.1K lines) are summary-to-report conversions moved from `candidate_refresh/source_reports/`; they are hooks named by `{:fun, ...}` rules and belong with the summary readers D2b handles.

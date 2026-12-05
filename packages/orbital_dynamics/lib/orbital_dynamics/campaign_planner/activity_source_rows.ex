@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CampaignPlanner.ActivitySourceRows do
   @moduledoc false
 
-  alias OrbitalDynamics.CampaignPlanner.SourceReports.Collection
+  alias OrbitalDynamics.CampaignPlanner.SourceEntries
 
   alias OrbitalDynamics.CampaignPlanner.{
     PriorActivityContext,
@@ -213,7 +213,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ActivitySourceRows do
   end
 
   defp mission_state_result_artifacts_with_source(mission_state) do
-    Collection.result_artifacts(mission_state, "mission_state")
+    SourceEntries.result_artifacts(mission_state, "mission_state")
   end
 
   defp prior_plan_callbacks do
@@ -224,7 +224,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ActivitySourceRows do
   end
 
   defp prior_plan_result_artifacts_with_source(prior_plan) do
-    Collection.result_artifacts(prior_plan, "prior_plan")
+    SourceEntries.result_artifacts(prior_plan, "prior_plan")
   end
 
   defp stringify_keys(%_struct{} = struct), do: struct |> Map.from_struct() |> stringify_keys()

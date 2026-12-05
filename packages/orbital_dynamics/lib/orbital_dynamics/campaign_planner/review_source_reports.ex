@@ -7,46 +7,34 @@ defmodule OrbitalDynamics.CampaignPlanner.ReviewSourceReports do
   # are not found).
 
   alias __MODULE__.SourceMetadata
-  alias OrbitalDynamics.CampaignPlanner.SourceReports.Collection
+  alias OrbitalDynamics.CampaignPlanner.SourceEntries
 
-  @command_window_keys ["source_command_window_report", "command_window_report"]
-  @maneuver_review_keys ["source_maneuver_review_report", "maneuver_review_report"]
-  @operational_timeline_keys [
-    "source_operational_timeline_report",
-    "operational_timeline_report"
-  ]
-  @timeline_feedback_keys ["source_timeline_feedback_report", "timeline_feedback_report"]
+  def command_window_reports(mission_state),
+    do: SourceEntries.mission_state(:command_window, mission_state)
 
-  def command_window_reports(mission_state), do: reports(mission_state, @command_window_keys)
-  def maneuver_review_reports(mission_state), do: reports(mission_state, @maneuver_review_keys)
+  def maneuver_review_reports(mission_state),
+    do: SourceEntries.mission_state(:maneuver_review, mission_state)
 
   def operational_timeline_reports(mission_state),
-    do: reports(mission_state, @operational_timeline_keys)
+    do: SourceEntries.mission_state(:operational_timeline, mission_state)
 
   def timeline_feedback_reports(mission_state),
-    do: reports(mission_state, @timeline_feedback_keys)
+    do: SourceEntries.mission_state(:timeline_feedback, mission_state)
 
   def prior_plan_command_window_reports(prior_plan),
-    do: prior_plan_reports(prior_plan, @command_window_keys)
+    do: SourceEntries.prior_plan(:command_window, prior_plan)
 
   def prior_plan_maneuver_review_reports(prior_plan),
-    do: prior_plan_reports(prior_plan, @maneuver_review_keys)
+    do: SourceEntries.prior_plan(:maneuver_review, prior_plan)
 
   def prior_plan_maneuver_review_direct_reports(prior_plan),
-    do: Collection.direct_maps(prior_plan, "prior_plan", @maneuver_review_keys)
+    do: SourceEntries.prior_plan_direct(:maneuver_review, prior_plan)
 
   def prior_plan_timeline_feedback_reports(prior_plan),
-    do: prior_plan_reports(prior_plan, @timeline_feedback_keys)
+    do: SourceEntries.prior_plan(:timeline_feedback, prior_plan)
 
   def prior_plan_operational_timeline_reports(prior_plan),
-    do: prior_plan_reports(prior_plan, @operational_timeline_keys)
-
-  def candidate_refresh_source_inputs(mission_state) do
-    Collection.candidate_refresh_inputs(
-      mission_state,
-      for(key <- @command_window_keys ++ @maneuver_review_keys, do: {key, &direct(&1, key)})
-    )
-  end
+    do: SourceEntries.prior_plan(:operational_timeline, prior_plan)
 
   defdelegate command_window_source_metadata(reports_with_sources, feedback_rows, opts),
     to: SourceMetadata
@@ -65,17 +53,4 @@ defmodule OrbitalDynamics.CampaignPlanner.ReviewSourceReports do
 
   defdelegate timeline_feedback_source_metadata(reports_with_sources, opts), to: SourceMetadata
   defdelegate timeline_feedback_report_row_count(report), to: SourceMetadata
-
-  defp reports(mission_state, keys) do
-    Collection.direct(Collection.stringified(mission_state), "mission_state", keys) ++
-      Collection.embedded_by_key(mission_state, "mission_state", keys)
-  end
-
-  defp prior_plan_reports(prior_plan, keys) do
-    Collection.direct_maps(prior_plan, "prior_plan", keys) ++
-      Collection.embedded(prior_plan, "prior_plan", keys)
-  end
-
-  defp direct(mission_state, key),
-    do: Collection.direct(Collection.stringified(mission_state), "mission_state", [key])
 end

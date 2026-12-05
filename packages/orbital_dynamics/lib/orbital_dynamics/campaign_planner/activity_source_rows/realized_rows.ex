@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CampaignPlanner.ActivitySourceRows.RealizedRows do
   @moduledoc false
 
-  alias OrbitalDynamics.CampaignPlanner.SourceReports.Collection
+  alias OrbitalDynamics.CampaignPlanner.SourceEntries
 
   @realized_activity_source_keys [
     "source_realized_activity",
@@ -161,7 +161,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ActivitySourceRows.RealizedRows do
   end
 
   defp result_artifact_realized_activity_rows_with_source(container, opts, stringify_keys) do
-    Collection.inherited_entries(
+    SourceEntries.inherited_entries(
       Keyword.fetch!(opts, :result_artifacts_with_source).(container),
       stringify_keys,
       fn artifact, source_path ->

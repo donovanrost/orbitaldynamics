@@ -5,25 +5,7 @@ defmodule OrbitalDynamics.CampaignPlanner.MissionStateCandidateRefreshSourceRepo
 
   alias OrbitalDynamics.CampaignPlanner.{
     BranchRefreshSourceInputs,
-    CadenceImportSourceReports,
-    CandidateReviewSourceReports,
-    ContactContentionSourceReports,
-    ContactFilterSourceReports,
-    ContactIntentSourceReports,
-    ModelAcceptanceSourceReports,
-    ObjectiveConstraintSourceReports,
-    OperationalReadinessSourceReports,
-    OperatorReviewSourceReports,
-    ProviderCounterofferSourceReports,
-    QualityGateSourceReports,
-    RefreshSourceReports,
-    ResourceFilterSourceReports,
     ResourceProjectionSourceReports,
-    ReviewSourceReports,
-    SchemaValidationSourceReports,
-    StationSourceReports,
-    TimelineSourceReports,
-    ValidationSafetyCaseSourceReports,
     ValueEncoding
   }
 
@@ -55,28 +37,5 @@ defmodule OrbitalDynamics.CampaignPlanner.MissionStateCandidateRefreshSourceRepo
     end)
   end
 
-  defp candidate_refresh_source_input_modules do
-    [
-      ResourceProjectionSourceReports,
-      Collect,
-      ContactContentionSourceReports,
-      TimelineSourceReports,
-      OperatorReviewSourceReports,
-      CadenceImportSourceReports,
-      ValidationSafetyCaseSourceReports,
-      SchemaValidationSourceReports,
-      ObjectiveConstraintSourceReports,
-      ModelAcceptanceSourceReports,
-      ProviderCounterofferSourceReports,
-      RefreshSourceReports,
-      CandidateReviewSourceReports,
-      ResourceFilterSourceReports,
-      ContactFilterSourceReports,
-      ContactIntentSourceReports,
-      QualityGateSourceReports,
-      OperationalReadinessSourceReports,
-      StationSourceReports,
-      ReviewSourceReports
-    ]
-  end
+  defp candidate_refresh_source_input_modules, do: [ResourceProjectionSourceReports, Collect]
 end

@@ -7,7 +7,7 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchRefreshSourceInputs do
   # inputs no family found.
 
   alias OrbitalDynamics.CampaignPlanner.{ReviewSourceReports, StrategyCandidateSource}
-  alias OrbitalDynamics.CampaignPlanner.SourceReports.Collection
+  alias OrbitalDynamics.CampaignPlanner.SourceEntries
 
   def timeline_feedback_source_report(mission_state),
     do: merged_report(mission_state, "source_timeline_feedback_report")
@@ -50,8 +50,8 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchRefreshSourceInputs do
         acc
       else
         [source_key, canonical_key]
-        |> Enum.flat_map(&Collection.embedded(mission_state, "mission_state", [&1]))
-        |> Collection.report_or_reports()
+        |> Enum.flat_map(&SourceEntries.embedded(mission_state, "mission_state", [&1]))
+        |> SourceEntries.report_or_reports()
         |> case do
           nil -> acc
           value -> Map.put(acc, source_key, value)
@@ -65,8 +65,7 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchRefreshSourceInputs do
 
   defp merged_report(mission_state, key) do
     mission_state
-    |> Collection.stringified()
-    |> Collection.direct("mission_state", [key])
+    |> SourceEntries.direct("mission_state", [key])
     |> case do
       [{report, _source_path}] -> report
       [_ | _] = reports -> merge_reports(reports)

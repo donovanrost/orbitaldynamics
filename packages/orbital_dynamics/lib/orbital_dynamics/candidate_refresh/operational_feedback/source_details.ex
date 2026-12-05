@@ -1,10 +1,9 @@
 defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedback.SourceDetails do
   @moduledoc false
 
-  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary
+  alias OrbitalDynamics.CampaignEvidence.Families.Collect
 
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.TimelineFeedback,
-    as: TimelineFeedbackSourceReports
+  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary
 
   def timeline_feedback_report_paths(refresh) do
     timeline_feedback_report_paths(
@@ -112,6 +111,6 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedback.SourceDetails do
   end
 
   defp source_timeline_feedback_reports(refresh) do
-    TimelineFeedbackSourceReports.reports(refresh)
+    Collect.refresh_reports(:timeline_feedback, refresh)
   end
 end

@@ -1,15 +1,14 @@
 defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedback.ResultArtifactSources do
   @moduledoc false
 
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.Collection,
-    as: SourceReportCollection
+  alias OrbitalDynamics.CampaignEvidence.Families.Collect
 
   alias OrbitalDynamics.CandidateRefresh.OperationalFeedback.RowValues
 
   def sources_for_refresh(refresh, result_artifact_trust_boundary_fun)
       when is_function(result_artifact_trust_boundary_fun, 1) do
     refresh
-    |> SourceReportCollection.result_artifacts()
+    |> then(&Orbital.Lineage.Collect.artifacts(Collect.profile(), &1))
     |> sources(result_artifact_trust_boundary_fun)
   end
 

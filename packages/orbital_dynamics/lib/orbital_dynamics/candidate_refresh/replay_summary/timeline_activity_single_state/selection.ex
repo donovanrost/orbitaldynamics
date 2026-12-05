@@ -7,10 +7,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.TimelineActivitySingleS
   alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.TimelineActivityState,
     as: SourceTimelineActivityState
 
-  alias OrbitalDynamics.CandidateRefresh.{
-    ResultArtifactTrustBoundary,
-    SourceReports
-  }
+  alias OrbitalDynamics.CampaignEvidence.Families.Collect
 
   def summary_for_replay(
         refresh_or_artifact,
@@ -120,10 +117,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.TimelineActivitySingleS
   end
 
   defp source_timeline_activity_states(refresh) do
-    SourceReports.TimelineActivityState.reports(
-      refresh,
-      &ResultArtifactTrustBoundary.inherit/2
-    )
+    Collect.refresh_reports(:timeline_activity_state, refresh)
   end
 
   defp summary_matching_contract(state_summary, contract) do
