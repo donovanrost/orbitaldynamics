@@ -1,7 +1,9 @@
 defmodule OrbitalDynamics.CampaignPlanner.TargetPriorityFeedbackEvents do
   @moduledoc false
 
-  alias OrbitalDynamics.CampaignPlanner.{OperationalFeedbackSourceMetadata, ValueEncoding}
+  alias OrbitalDynamics.CampaignEvidence.Feedback.TrustBoundaries
+
+  alias OrbitalDynamics.CampaignPlanner.{ValueEncoding}
 
   def events(priorities, target_ids, threshold, horizon_end_s, trust_boundary)
       when is_map(priorities) do
@@ -73,12 +75,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TargetPriorityFeedbackEvents do
   end
 
   defp feedback_event_trust_boundary(trust_boundary, field, key) do
-    OperationalFeedbackSourceMetadata.feedback_event_trust_boundary(
-      trust_boundary,
-      field,
-      key,
-      []
-    )
+    TrustBoundaries.event_boundary(trust_boundary, field, key)
   end
 
   defp callbacks do

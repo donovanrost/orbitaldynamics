@@ -1,8 +1,9 @@
 defmodule OrbitalDynamics.CampaignPlanner.DownlinkDemandFeedbackEvents do
   @moduledoc false
 
+  alias OrbitalDynamics.CampaignEvidence.Feedback.TrustBoundaries
+
   alias OrbitalDynamics.CampaignPlanner.{
-    OperationalFeedbackSourceMetadata,
     ValueEncoding
   }
 
@@ -155,12 +156,7 @@ defmodule OrbitalDynamics.CampaignPlanner.DownlinkDemandFeedbackEvents do
   end
 
   defp feedback_event_trust_boundary(trust_boundary, field, key) do
-    OperationalFeedbackSourceMetadata.feedback_event_trust_boundary(
-      trust_boundary,
-      field,
-      key,
-      []
-    )
+    TrustBoundaries.event_boundary(trust_boundary, field, key)
   end
 
   defp callbacks do

@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.CampaignPlanner.CommandWindowOperationalFeedback do
   @moduledoc false
 
+  alias OrbitalDynamics.CampaignEvidence.Feedback.TrustBoundaries
+
   alias OrbitalDynamics.CampaignPlanner.{
     ActivityTiming,
     CommandActivityClassification,
@@ -9,7 +11,6 @@ defmodule OrbitalDynamics.CampaignPlanner.CommandWindowOperationalFeedback do
     RealizedActivitySuccessValues,
     RealizedFeedbackAggregation,
     RealizedFeedbackContext,
-    RealizedFeedbackTrustBoundaries,
     ValueEncoding
   }
 
@@ -320,7 +321,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CommandWindowOperationalFeedback do
   end
 
   defp put_feedback_trust_boundary(boundaries, field, key, trust_boundaries) do
-    RealizedFeedbackTrustBoundaries.put_boundary(boundaries, field, key, trust_boundaries, [])
+    TrustBoundaries.put_boundary(boundaries, field, key, trust_boundaries)
   end
 
   defp default_pressure_callbacks do

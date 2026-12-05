@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.CampaignPlanner.ActivitySourceMetadata do
   @moduledoc false
 
+  alias OrbitalDynamics.CampaignEvidence.Feedback.TrustBoundaries
+
   alias OrbitalDynamics.CampaignPlanner.{
     OperationalTimelineFeedbackTrustBoundaries,
     RealizedFeedbackTrustBoundaries,
@@ -115,7 +117,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ActivitySourceMetadata do
 
   defp realized_activity_source_trust_boundaries(rows) do
     rows
-    |> Enum.flat_map(&RealizedFeedbackTrustBoundaries.activity_boundaries/1)
+    |> Enum.flat_map(&TrustBoundaries.activity_boundaries/1)
     |> Enum.uniq()
     |> Enum.sort()
   end

@@ -1,28 +1,15 @@
 defmodule OrbitalDynamics.CampaignPlanner.OperationalFeedbackSourceMetadata do
   @moduledoc false
 
-  alias OrbitalDynamics.CampaignPlanner.{
-    FeedbackNumericValues,
-    OperationalFeedbackInputValidation,
-    RealizedFeedbackTrustBoundaries,
-    ScalarValues,
-    ValueEncoding
-  }
-
-  alias OrbitalDynamics.CampaignEvidence.Feedback.{Normalization, Validation}
+  alias Orbital.Artifact.Encoding
+  alias OrbitalDynamics.CampaignEvidence.Feedback.{Normalization, TrustBoundaries, Validation}
+  alias OrbitalDynamics.CampaignPlanner.OperationalFeedbackInputValidation
 
   def source(source, feedback), do: source(source, feedback, %{})
 
-  def source(source, feedback, extra), do: source(source, feedback, extra, default_callbacks())
+  def source(_source, nil, _extra), do: nil
 
-  def source(source, feedback, extra, callbacks)
-
-  def source(_source, nil, _extra, _callbacks), do: nil
-
-  def source(source, feedback, extra, callbacks) when not is_map(feedback) do
-    stringify_keys = Keyword.fetch!(callbacks, :stringify_keys)
-    compact_map = Keyword.fetch!(callbacks, :compact_map)
-
+  def source(source, feedback, extra) when not is_map(feedback) do
     extra
     |> Map.merge(%{
       "source" => source,
@@ -30,20 +17,19 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalFeedbackSourceMetadata do
       "invalid_operational_feedback_input" => true,
       "invalid_operational_feedback_input_reason" =>
         "strategy_operational_feedback_must_be_object",
-      "source_operational_feedback" => %{"invalid_feedback_shape" => stringify_keys.(feedback)}
+      "source_operational_feedback" => %{
+        "invalid_feedback_shape" => Encoding.stringify_keys(feedback)
+      }
     })
-    |> compact_map.()
+    |> Encoding.compact_map()
   end
 
-  def source(source, feedback, extra, callbacks) do
-    stringify_keys = Keyword.fetch!(callbacks, :stringify_keys)
-    compact_map = Keyword.fetch!(callbacks, :compact_map)
-
-    feedback = stringify_keys.(feedback)
+  def source(source, feedback, extra) do
+    feedback = Encoding.stringify_keys(feedback)
     input_keys = data_keys(feedback)
 
     invalid_feedback_sections =
-      (invalid_sections(feedback, callbacks) ++
+      (invalid_sections(feedback) ++
          Map.get(extra, "invalid_operational_feedback_sections", []))
       |> Enum.uniq()
 
@@ -51,22 +37,21 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalFeedbackSourceMetadata do
       nil
     else
       feedback
-      |> trust_boundary_summary(callbacks)
+      |> TrustBoundaries.source_summary()
       |> Map.merge(extra)
       |> Map.merge(%{
         "source" => source,
         "input_keys" => input_keys
       })
       |> maybe_put_invalid_sections(invalid_feedback_sections)
-      |> compact_map.()
+      |> Encoding.compact_map()
     end
   end
 
-  def replay_source(source, feedback, extra, rows, callbacks) do
-    compact_map = Keyword.fetch!(callbacks, :compact_map)
-    invalid_sections = replay_invalid_sections(rows, callbacks)
+  def replay_source(source, feedback, extra, rows) do
+    invalid_sections = OperationalFeedbackInputValidation.replay_sections(rows)
 
-    source(source, feedback, extra, callbacks)
+    source(source, feedback, extra)
     |> case do
       nil when invalid_sections == [] ->
         nil
@@ -75,7 +60,7 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalFeedbackSourceMetadata do
         extra
         |> Map.merge(%{"source" => source, "input_keys" => []})
         |> put_invalid_sections(invalid_sections)
-        |> compact_map.()
+        |> Encoding.compact_map()
 
       source_map when invalid_sections == [] ->
         source_map
@@ -83,12 +68,8 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalFeedbackSourceMetadata do
       source_map ->
         source_map
         |> put_invalid_sections(invalid_sections)
-        |> compact_map.()
+        |> Encoding.compact_map()
     end
-  end
-
-  def replay_source(source, feedback, extra, rows) do
-    replay_source(source, feedback, extra, rows, default_callbacks())
   end
 
   def resolution(sources, input_keys) do
@@ -121,63 +102,21 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalFeedbackSourceMetadata do
     end)
   end
 
-  def replay_invalid_sections(rows, callbacks) do
-    OperationalFeedbackInputValidation.replay_sections(rows, callbacks)
-  end
-
-  def trust_boundary_context(provenance) do
-    RealizedFeedbackTrustBoundaries.provenance_context(provenance)
-  end
-
-  def trust_boundary_context(%{} = provenance, callbacks) do
-    RealizedFeedbackTrustBoundaries.provenance_context(provenance, callbacks)
-  end
-
-  def trust_boundary_context(_provenance, _callbacks), do: %{}
-
-  def feedback_event_trust_boundary(trust_boundary, field, key) do
-    RealizedFeedbackTrustBoundaries.event_boundary(trust_boundary, field, key)
-  end
-
-  def feedback_event_trust_boundary(trust_boundary, field, key, callbacks) do
-    RealizedFeedbackTrustBoundaries.event_boundary(trust_boundary, field, key, callbacks)
-  end
-
   def field_from_source("operational_feedback." <> field), do: field
   def field_from_source(field), do: field
 
-  def override?(feedback), do: override?(feedback, default_callbacks())
-
-  def override?(nil, _callbacks), do: false
-  def override?(feedback, _callbacks) when not is_map(feedback), do: true
-
-  def override?(feedback, callbacks) do
-    data_keys(feedback) != [] or invalid_sections(feedback, callbacks) != []
-  end
+  def override?(nil), do: false
+  def override?(feedback) when not is_map(feedback), do: true
+  def override?(feedback), do: data_keys(feedback) != [] or invalid_sections(feedback) != []
 
   def put_invalid_sections(source, invalid_sections) do
     OperationalFeedbackInputValidation.put_sections(source, invalid_sections)
   end
 
-  def invalid_sections(feedback, _callbacks) when is_map(feedback) do
-    Validation.feedback_sections(feedback, :planner)
-  end
+  def invalid_sections(feedback) when is_map(feedback),
+    do: Validation.feedback_sections(feedback, :planner)
 
-  def invalid_sections(_feedback, _callbacks), do: []
-
-  def put_feedback_trust_boundary(boundaries, field, key, trust_boundaries) do
-    RealizedFeedbackTrustBoundaries.put_boundary(boundaries, field, key, trust_boundaries)
-  end
-
-  def put_feedback_trust_boundary(boundaries, field, key, trust_boundaries, callbacks) do
-    RealizedFeedbackTrustBoundaries.put_boundary(
-      boundaries,
-      field,
-      key,
-      trust_boundaries,
-      callbacks
-    )
-  end
+  def invalid_sections(_feedback), do: []
 
   def data_keys(feedback) do
     feedback
@@ -190,49 +129,9 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalFeedbackSourceMetadata do
   def value_present?(%{} = value), do: map_size(value) > 0
   def value_present?(_value), do: false
 
-  def trust_boundary_summary(%{} = source) do
-    RealizedFeedbackTrustBoundaries.source_summary(source)
-  end
-
-  def trust_boundary_summary(%{} = source, callbacks) do
-    RealizedFeedbackTrustBoundaries.source_summary(source, callbacks)
-  end
-
-  def inferred_feedback_trust_boundaries(feedback) do
-    RealizedFeedbackTrustBoundaries.inferred_boundaries(feedback)
-  end
-
-  def inferred_feedback_trust_boundaries(%{} = feedback, callbacks) do
-    RealizedFeedbackTrustBoundaries.inferred_boundaries(feedback, callbacks)
-  end
-
-  def inferred_feedback_trust_boundaries(_feedback, _callbacks), do: %{}
-
-  def merge_feedback_trust_boundary_maps(boundary_maps) do
-    RealizedFeedbackTrustBoundaries.merge_maps(boundary_maps)
-  end
-
-  def merge_feedback_trust_boundary_maps(boundary_maps, callbacks) do
-    RealizedFeedbackTrustBoundaries.merge_maps(boundary_maps, callbacks)
-  end
-
   defp maybe_put_invalid_sections(source, []), do: source
 
   defp maybe_put_invalid_sections(source, invalid_sections) do
     put_invalid_sections(source, invalid_sections)
   end
-
-  defp default_callbacks do
-    [
-      stringify_keys: &ValueEncoding.stringify_keys/1,
-      compact_map: &ValueEncoding.compact_map/1,
-      numeric_or_nil: &ScalarValues.numeric_or_nil/1,
-      unit_interval_number_status: &FeedbackNumericValues.unit_interval_number_status/1,
-      feedback_value_missing?: &feedback_value_missing?/1
-    ]
-  end
-
-  defp feedback_value_missing?(nil), do: true
-  defp feedback_value_missing?(""), do: true
-  defp feedback_value_missing?(_value), do: false
 end

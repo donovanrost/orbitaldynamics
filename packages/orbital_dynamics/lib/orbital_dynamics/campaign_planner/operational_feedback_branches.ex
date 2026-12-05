@@ -1,13 +1,14 @@
 defmodule OrbitalDynamics.CampaignPlanner.OperationalFeedbackBranches do
   @moduledoc false
 
+  alias OrbitalDynamics.CampaignEvidence.Feedback.TrustBoundaries
+
   alias OrbitalDynamics.CampaignPlanner.{
     ActivitySuccessFeedbackEvents,
     DownlinkDemandFeedbackEvents,
     ManeuverExecutionUncertaintyFeedbackEvents,
     ObservationFeedbackEvents,
     OperationalFeedbackPlanningContext,
-    OperationalFeedbackSourceMetadata,
     SpacecraftResourceFeedbackEvents,
     StationFeedbackEvents,
     TargetPriorityFeedbackEvents
@@ -437,8 +438,7 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalFeedbackBranches do
       low_station_throughput_feedback_events: &low_station_throughput_feedback_events/5,
       maneuver_execution_uncertainty_feedback_events:
         &maneuver_execution_uncertainty_feedback_events/5,
-      operational_feedback_trust_boundary_context:
-        &OperationalFeedbackSourceMetadata.trust_boundary_context/1,
+      operational_feedback_trust_boundary_context: &TrustBoundaries.provenance_context/1,
       planning_command_activities: &OperationalFeedbackPlanningContext.command_activities/1,
       planning_ground_station_ids: &OperationalFeedbackPlanningContext.ground_station_ids/2,
       planning_maneuver_activities: &OperationalFeedbackPlanningContext.maneuver_activities/1,

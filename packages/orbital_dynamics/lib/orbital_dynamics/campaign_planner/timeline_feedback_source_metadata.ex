@@ -1,9 +1,10 @@
 defmodule OrbitalDynamics.CampaignPlanner.TimelineFeedbackSourceMetadata do
   @moduledoc false
 
+  alias OrbitalDynamics.CampaignEvidence.Feedback.TrustBoundaries
+
   alias OrbitalDynamics.CampaignPlanner.{
     OperationalFeedbackSourceMetadata,
-    RealizedFeedbackTrustBoundaries,
     ReviewSourceReports,
     ScalarValues
   }
@@ -28,14 +29,11 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineFeedbackSourceMetadata do
 
   defp default_source_metadata_callbacks do
     [
-      operational_feedback_provenance_trust_boundaries:
-        &RealizedFeedbackTrustBoundaries.provenance_boundaries/1,
+      operational_feedback_provenance_trust_boundaries: &TrustBoundaries.provenance_boundaries/1,
       numeric_or_nil: &ScalarValues.numeric_or_nil/1,
-      merge_feedback_trust_boundary_maps:
-        &OperationalFeedbackSourceMetadata.merge_feedback_trust_boundary_maps/1,
+      merge_feedback_trust_boundary_maps: &TrustBoundaries.merge_maps/1,
       operational_feedback_value_present: &OperationalFeedbackSourceMetadata.value_present?/1,
-      put_feedback_trust_boundary:
-        &OperationalFeedbackSourceMetadata.put_feedback_trust_boundary/4
+      put_feedback_trust_boundary: &TrustBoundaries.put_boundary/4
     ]
   end
 
