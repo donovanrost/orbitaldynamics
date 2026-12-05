@@ -226,3 +226,10 @@ Append entries in the format given in AGENT_GUIDE.md. Fixed in batches after mil
   - `ValidationEvidenceContractsTest` "validates reference fixture reports" and "validates standalone validation evidence fixtures": checked-in `study_results/validation_reference_fixtures.json` has 210 fixtures, the code has 211 (BUG-C1-1 family).
   - `CampaignRepairStrategyContractsTest` "validates standalone repair and strategy decision contracts": `plan_delta.v1` rejects `$.planned.cadence_import.schema_contract` ("must equal planned_activity.v1"); `CampaignRepairSourceContactIntentHandoffContractsTest` (setup_all): `candidate_refresh.v1` rejects `$.contact_intents[1].approval_status` (enum). Both are C5e specs (`PlanDeltaSpec`, `CandidateRefreshSpec`), not touched by C5g.
 - Status: open; not caused by C5g (none involves a C5g contract). Not skipped or weakened.
+## BUG-D2c-1: provider counteroffer replay names the wrong `source` for a candidate source summary
+- Node: D2c | Tags: orbital_dynamics, [oracle]
+- Symptom: `candidate_refresh.provider_counteroffer_replay_summary` of a refresh with a candidate source summary has `source` `...request_source_report_summary.timeline_activity_state` instead of `...provider_counteroffer_report`; asserted by `campaign_planner/strategy_provider_counteroffer_source_report_test.exs:151`.
+- Suspected cause: copy-paste in the old `ReplaySummary.ProviderCounteroffer`; kept as `branch_source_key` in `Families.ProviderCounteroffer.Provenance`.
+- Files: `families/provider_counteroffer/provenance.ex`, the test above
+- Status: open
+

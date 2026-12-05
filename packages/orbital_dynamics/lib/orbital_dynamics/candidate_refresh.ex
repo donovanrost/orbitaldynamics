@@ -12,10 +12,12 @@ defmodule OrbitalDynamics.CandidateRefresh do
     Build,
     Capabilities,
     ModelLimits,
-    ReplaySummary,
     Runner,
-    SourceReportSummary
+    SourceReportSummary,
+    TimelinePreservationInput
   }
+
+  alias OrbitalDynamics.CampaignEvidence.Families.Provenance
 
   alias Orbital.Studies.ResultSet
 
@@ -59,7 +61,7 @@ defmodule OrbitalDynamics.CandidateRefresh do
   candidates, select candidates, or write to Cadence.
   """
   def candidate_diff_replay_summary(refresh_or_artifact) do
-    ReplaySummary.candidate_diff(refresh_or_artifact)
+    Provenance.replay(:candidate_diff, refresh_or_artifact)
   end
 
   @doc """
@@ -72,7 +74,7 @@ defmodule OrbitalDynamics.CandidateRefresh do
   Cadence.
   """
   def candidate_rejection_replay_summary(refresh_or_artifact) do
-    ReplaySummary.candidate_rejection(refresh_or_artifact)
+    Provenance.replay(:candidate_rejection, refresh_or_artifact)
   end
 
   @doc """
@@ -83,7 +85,7 @@ defmodule OrbitalDynamics.CandidateRefresh do
   approve imports, or write to Cadence.
   """
   def provider_counteroffer_replay_summary(refresh_or_artifact) do
-    ReplaySummary.provider_counteroffer(refresh_or_artifact)
+    Provenance.replay(:provider_counteroffer, refresh_or_artifact)
   end
 
   @doc """
@@ -95,7 +97,7 @@ defmodule OrbitalDynamics.CandidateRefresh do
   contact allocation, select candidates, approve imports, or write to Cadence.
   """
   def contact_contention_replay_summary(refresh_or_artifact) do
-    ReplaySummary.contact_contention(refresh_or_artifact)
+    Provenance.replay(:contact_contention, refresh_or_artifact)
   end
 
   @doc """
@@ -107,7 +109,7 @@ defmodule OrbitalDynamics.CandidateRefresh do
   contact allocation, select candidates, approve imports, or write to Cadence.
   """
   def contact_contention_resolution_replay_summary(refresh_or_artifact) do
-    ReplaySummary.contact_contention_resolution(refresh_or_artifact)
+    Provenance.replay(:contact_contention_resolution, refresh_or_artifact)
   end
 
   @doc """
@@ -119,7 +121,7 @@ defmodule OrbitalDynamics.CandidateRefresh do
   contact allocation, select candidates, approve imports, or write to Cadence.
   """
   def contact_allocation_replay_summary(refresh_or_artifact) do
-    ReplaySummary.contact_allocation(refresh_or_artifact)
+    Provenance.replay(:contact_allocation, refresh_or_artifact)
   end
 
   @doc """
@@ -131,7 +133,7 @@ defmodule OrbitalDynamics.CandidateRefresh do
   contact allocation, select candidates, approve imports, or write to Cadence.
   """
   def link_capacity_replay_summary(refresh_or_artifact) do
-    ReplaySummary.link_capacity(refresh_or_artifact)
+    Provenance.replay(:link_capacity, refresh_or_artifact)
   end
 
   @doc """
@@ -143,7 +145,7 @@ defmodule OrbitalDynamics.CandidateRefresh do
   contact allocation, select candidates, approve imports, or write to Cadence.
   """
   def contact_filter_replay_summary(refresh_or_artifact) do
-    ReplaySummary.contact_filter(refresh_or_artifact)
+    Provenance.replay(:contact_filter, refresh_or_artifact)
   end
 
   @doc """
@@ -155,7 +157,7 @@ defmodule OrbitalDynamics.CandidateRefresh do
   resource filtering, select candidates, approve imports, or write to Cadence.
   """
   def resource_filter_replay_summary(refresh_or_artifact) do
-    ReplaySummary.resource_filter(refresh_or_artifact)
+    Provenance.replay(:resource_filter, refresh_or_artifact)
   end
 
   @doc """
@@ -167,7 +169,7 @@ defmodule OrbitalDynamics.CandidateRefresh do
   resource projection, select candidates, approve imports, or write to Cadence.
   """
   def resource_projection_replay_summary(refresh_or_artifact) do
-    ReplaySummary.resource_projection(refresh_or_artifact)
+    Provenance.replay(:resource_projection, refresh_or_artifact)
   end
 
   @doc """
@@ -179,7 +181,7 @@ defmodule OrbitalDynamics.CandidateRefresh do
   imports, or write to Cadence.
   """
   def storage_downlink_pressure_replay_summary(refresh_or_artifact) do
-    ReplaySummary.storage_downlink_pressure(refresh_or_artifact)
+    Provenance.replay(:storage_downlink_pressure, refresh_or_artifact)
   end
 
   @doc """
@@ -192,7 +194,7 @@ defmodule OrbitalDynamics.CandidateRefresh do
   to Cadence.
   """
   def station_calendar_replay_summary(refresh_or_artifact) do
-    ReplaySummary.station_calendar(refresh_or_artifact)
+    Provenance.replay(:station_calendar, refresh_or_artifact)
   end
 
   @doc """
@@ -205,7 +207,7 @@ defmodule OrbitalDynamics.CandidateRefresh do
   or regenerate candidates.
   """
   def station_reservation_replay_summary(refresh_or_artifact) do
-    ReplaySummary.station_reservation(refresh_or_artifact)
+    Provenance.replay(:station_reservation, refresh_or_artifact)
   end
 
   @doc """
@@ -217,7 +219,7 @@ defmodule OrbitalDynamics.CandidateRefresh do
   commands, select candidates, approve imports, or write to Cadence.
   """
   def command_window_replay_summary(refresh_or_artifact) do
-    ReplaySummary.command_window(refresh_or_artifact)
+    Provenance.replay(:command_window, refresh_or_artifact)
   end
 
   @doc """
@@ -229,7 +231,7 @@ defmodule OrbitalDynamics.CandidateRefresh do
   maneuvers, select candidates, approve imports, or write to Cadence.
   """
   def maneuver_review_replay_summary(refresh_or_artifact) do
-    ReplaySummary.maneuver_review(refresh_or_artifact)
+    Provenance.replay(:maneuver_review, refresh_or_artifact)
   end
 
   @doc """
@@ -241,7 +243,7 @@ defmodule OrbitalDynamics.CandidateRefresh do
   contacts, select candidates, approve imports, or write to Cadence.
   """
   def contact_intent_replay_summary(refresh_or_artifact) do
-    ReplaySummary.contact_intent(refresh_or_artifact)
+    Provenance.replay(:contact_intent, refresh_or_artifact)
   end
 
   @doc """
@@ -254,7 +256,7 @@ defmodule OrbitalDynamics.CandidateRefresh do
   Cadence.
   """
   def timeline_activity_state_replay_summary(refresh_or_artifact) do
-    ReplaySummary.timeline_activity_state(refresh_or_artifact)
+    Provenance.replay(:timeline_activity_state, refresh_or_artifact)
   end
 
   @doc """
@@ -267,7 +269,7 @@ defmodule OrbitalDynamics.CandidateRefresh do
   Cadence.
   """
   def timeline_activity_status_state_replay_summary(refresh_or_artifact) do
-    ReplaySummary.timeline_activity_status_state(refresh_or_artifact)
+    Provenance.replay(:timeline_activity_status_state, refresh_or_artifact)
   end
 
   @doc """
@@ -280,7 +282,7 @@ defmodule OrbitalDynamics.CandidateRefresh do
   Cadence.
   """
   def timeline_activity_approval_state_replay_summary(refresh_or_artifact) do
-    ReplaySummary.timeline_activity_approval_state(refresh_or_artifact)
+    Provenance.replay(:timeline_activity_approval_state, refresh_or_artifact)
   end
 
   @doc """
@@ -293,7 +295,7 @@ defmodule OrbitalDynamics.CandidateRefresh do
   Cadence.
   """
   def timeline_activity_lifecycle_state_replay_summary(refresh_or_artifact) do
-    ReplaySummary.timeline_activity_lifecycle_state(refresh_or_artifact)
+    Provenance.replay(:timeline_activity_lifecycle_state, refresh_or_artifact)
   end
 
   @doc """
@@ -306,7 +308,7 @@ defmodule OrbitalDynamics.CandidateRefresh do
   resources, or write to Cadence.
   """
   def timeline_activity_precondition_replay_summary(refresh_or_artifact) do
-    ReplaySummary.timeline_activity_precondition(refresh_or_artifact)
+    Provenance.replay(:timeline_activity_precondition, refresh_or_artifact)
   end
 
   @doc """
@@ -319,7 +321,7 @@ defmodule OrbitalDynamics.CandidateRefresh do
   imports, execute commands, or write to Cadence.
   """
   def timeline_preservation_replay_summary(refresh_or_artifact) do
-    ReplaySummary.timeline_preservation(refresh_or_artifact)
+    TimelinePreservationInput.replay(refresh_or_artifact)
   end
 
   @doc """
@@ -331,7 +333,7 @@ defmodule OrbitalDynamics.CandidateRefresh do
   timelines, select candidates, approve imports, or write to Cadence.
   """
   def timeline_diff_replay_summary(refresh_or_artifact) do
-    ReplaySummary.timeline_diff(refresh_or_artifact)
+    Provenance.replay(:timeline_diff, refresh_or_artifact)
   end
 
   @doc """
@@ -343,7 +345,7 @@ defmodule OrbitalDynamics.CandidateRefresh do
   timelines, select candidates, approve imports, or write to Cadence.
   """
   def timeline_integrity_replay_summary(refresh_or_artifact) do
-    ReplaySummary.timeline_integrity(refresh_or_artifact)
+    Provenance.replay(:timeline_integrity, refresh_or_artifact)
   end
 
   @doc """
@@ -356,7 +358,7 @@ defmodule OrbitalDynamics.CandidateRefresh do
   candidates.
   """
   def timeline_lifecycle_state_replay_summary(refresh_or_artifact) do
-    ReplaySummary.timeline_lifecycle_state(refresh_or_artifact)
+    Provenance.replay(:timeline_lifecycle_state, refresh_or_artifact)
   end
 
   @doc """
@@ -368,7 +370,7 @@ defmodule OrbitalDynamics.CandidateRefresh do
   timelines, select candidates, approve imports, or write to Cadence.
   """
   def timeline_dependency_impact_replay_summary(refresh_or_artifact) do
-    ReplaySummary.timeline_dependency_impact(refresh_or_artifact)
+    Provenance.replay(:timeline_dependency_impact, refresh_or_artifact)
   end
 
   @doc """
@@ -380,7 +382,7 @@ defmodule OrbitalDynamics.CandidateRefresh do
   select candidates, approve imports, or write to Cadence.
   """
   def timeline_publication_replay_summary(refresh_or_artifact) do
-    ReplaySummary.timeline_publication(refresh_or_artifact)
+    Provenance.replay(:timeline_publication, refresh_or_artifact)
   end
 
   @doc """
@@ -392,7 +394,7 @@ defmodule OrbitalDynamics.CandidateRefresh do
   timeline transitions, select candidates, approve imports, or write to Cadence.
   """
   def timeline_transition_application_replay_summary(refresh_or_artifact) do
-    ReplaySummary.timeline_transition_application(refresh_or_artifact)
+    Provenance.replay(:timeline_transition_application, refresh_or_artifact)
   end
 
   @doc """
@@ -403,7 +405,7 @@ defmodule OrbitalDynamics.CandidateRefresh do
   select candidates, approve imports, or write to Cadence.
   """
   def objective_gap_replay_summary(refresh_or_artifact) do
-    ReplaySummary.objective_gap(refresh_or_artifact)
+    Provenance.replay(:objective_gap, refresh_or_artifact)
   end
 
   @doc """
@@ -414,7 +416,7 @@ defmodule OrbitalDynamics.CandidateRefresh do
   select candidates, approve imports, or write to Cadence.
   """
   def constraint_replay_summary(refresh_or_artifact) do
-    ReplaySummary.constraint(refresh_or_artifact)
+    Provenance.replay(:constraint, refresh_or_artifact)
   end
 
   @doc """
@@ -427,7 +429,7 @@ defmodule OrbitalDynamics.CandidateRefresh do
   or write to Cadence.
   """
   def timeline_feedback_replay_summary(refresh_or_artifact) do
-    ReplaySummary.timeline_feedback(refresh_or_artifact)
+    Provenance.replay(:timeline_feedback, refresh_or_artifact)
   end
 
   @doc """
@@ -440,7 +442,7 @@ defmodule OrbitalDynamics.CandidateRefresh do
   or write to Cadence.
   """
   def operational_timeline_replay_summary(refresh_or_artifact) do
-    ReplaySummary.operational_timeline(refresh_or_artifact)
+    Provenance.replay(:operational_timeline, refresh_or_artifact)
   end
 
   @doc """
@@ -452,7 +454,7 @@ defmodule OrbitalDynamics.CandidateRefresh do
   candidates, approve operator actions, or write to Cadence.
   """
   def operational_readiness_replay_summary(refresh_or_artifact) do
-    ReplaySummary.operational_readiness(refresh_or_artifact)
+    Provenance.replay(:operational_readiness, refresh_or_artifact)
   end
 
   @doc """
@@ -464,7 +466,7 @@ defmodule OrbitalDynamics.CandidateRefresh do
   candidates, approve operator actions, or write to Cadence.
   """
   def quality_gate_replay_summary(refresh_or_artifact) do
-    ReplaySummary.quality_gate(refresh_or_artifact)
+    Provenance.replay(:quality_gate, refresh_or_artifact)
   end
 
   @doc """
@@ -476,7 +478,7 @@ defmodule OrbitalDynamics.CandidateRefresh do
   candidates, certify models, approve imports, or write to Cadence.
   """
   def model_acceptance_replay_summary(refresh_or_artifact) do
-    ReplaySummary.model_acceptance(refresh_or_artifact)
+    Provenance.replay(:model_acceptance, refresh_or_artifact)
   end
 
   @doc """
@@ -488,7 +490,7 @@ defmodule OrbitalDynamics.CandidateRefresh do
   candidates, certify safety cases, approve imports, or write to Cadence.
   """
   def validation_safety_case_replay_summary(refresh_or_artifact) do
-    ReplaySummary.validation_safety_case(refresh_or_artifact)
+    Provenance.replay(:validation_safety_case, refresh_or_artifact)
   end
 
   @doc """
@@ -500,7 +502,7 @@ defmodule OrbitalDynamics.CandidateRefresh do
   candidates, approve imports, or write to Cadence.
   """
   def freshness_replay_summary(refresh_or_artifact) do
-    ReplaySummary.freshness(refresh_or_artifact)
+    Provenance.replay(:freshness, refresh_or_artifact)
   end
 
   @doc """
@@ -512,7 +514,7 @@ defmodule OrbitalDynamics.CandidateRefresh do
   candidates, approve imports, or write to Cadence.
   """
   def refresh_budget_replay_summary(refresh_or_artifact) do
-    ReplaySummary.refresh_budget(refresh_or_artifact)
+    Provenance.replay(:refresh_budget, refresh_or_artifact)
   end
 
   @doc """
@@ -524,7 +526,7 @@ defmodule OrbitalDynamics.CandidateRefresh do
   candidates, approve imports, or write to Cadence.
   """
   def schema_validation_replay_summary(refresh_or_artifact) do
-    ReplaySummary.schema_validation(refresh_or_artifact)
+    Provenance.replay(:schema_validation, refresh_or_artifact)
   end
 
   @doc """

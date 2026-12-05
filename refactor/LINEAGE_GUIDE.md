@@ -125,26 +125,35 @@ Row-based reports share `Families.SourceRows` (`trust_boundaries/3`, `identity_f
 
 ### Stage 3: provenance (`Provenance`, `Project`, `Flags`)
 
-Two views of one summary. Replay summary (`Families.Provenance.replay/2`, `summary/4`):
+Two views of one family summary, both declared in `families/<family>/provenance.ex` and dispatched by the
+registry `Families.Provenance` (`replay/2`, `source_report_fields/2,3`, `summary/4`). The concept is called the
+*provenance projection*; the artifact fields keep their old names (`..._replay_summary` models and assumptions).
 
 ```elixir
-replay: %{model: "...", contract: "x_report.v1",
-          steps: [{:copy, [{"field", :integer | :count | :fraction | :number | :map | :list | :value}]},
-                  {:fun, fn summary, fields -> map end}, {:merge, fn summary -> map end}],
-          flags: [{"branch_local_x_pressure", [{:positive, "n"}, {:nonempty_map, "m"}, {:flag, :helper}]}, ...]}
+%{key: "x_report", name: "x",                      # summary key; token of the model, scope and assumptions
+  replay: %{contract: "x_report.v1",               # contract_mode: :any keeps any non-nil contract
+            assumptions: ["extra", :import_approval],   # common template + these (see the registry moduledoc)
+            steps: [{:copy, [{"field", :integer | :count | :fraction | :number | :map | :strict_map | :nonempty_map | :list | :value}
+                             | {"out", how, "field"}]},
+                    {:fun, fn summary, fields -> map end}, {:merge, fn summary -> map end}],
+            flags: [{:helper, [{:positive, "n"}, ...]}, {"branch_local_x_pressure", [{:flag, :helper}, ...]}]},
+  projection: %{prefix: "source_report_x_", identity: true, branch: true,
+                flags: ["branch_local_x_pressure", {"suffix", "replay_field"}],
+                fields: [{"suffix", op}, {"suffix", op, "summary_field"}]},   # or groups: [...] for correlations
+  also: fn source_reports -> map end}                # fields that are not a projection of the summary
 ```
-Flag conditions: `:positive :positive_sum :nonempty_list :nonempty_map :any_nonempty_map :present :true :flag :fun`;
-`{name, conditions, :true_or_nil}` flags are `true` or `nil`; atom-named flags are helpers and not emitted. The
-header (model, source, contract, counts, paths, trust boundaries, assumptions) is built by the engine; the common
-assumptions template is the private `assumptions/1` of `Families.Provenance`.
 
-Projection (`Families.Provenance.source_report_fields/1,2`): either `fields: [{suffix, op}] | [{suffix, op, source_field}]`
-with the 13 projection ops (`:field :count :identity_count :identity_field :numeric_sum :numeric_min :merge_count_maps
-:merge_string_list_maps :merge_string_lists :merge_nonblank_string_lists :merge_numeric_maps :merge_nested_numeric_maps
-:merge_nested_string_list_maps`) plus `:merge_string_key_count_maps`, `:merge_numeric_lists`,
-`:merge_string_list_map_fields`, `:merge_nested_string_list_map_fields`, `{:fun, f}` and `{:mfa, m, f, args}`; or
-`groups: [%{steps: [{:project, specs}, {:acc, correlate_fun}, {:fun, fn family_summary, fields -> map end}], select: [keys]}]`
-when fields must be correlated before they are prefixed. `flags:` lists the replay flags copied under the prefix.
+The header (model, source, contract, counts, paths, trust boundaries, assumptions) is built by the engine. Flag
+conditions: `:positive :positive_sum :positive_at :nonempty_list :any_nonempty_list :nonempty_map :any_nonempty_map
+:map_except :map_key_prefix :member :present :any_present :true :flag :fun`; atom-named flags are helpers and not
+emitted; `{name, conditions, :true_or_nil}` flags are `true` or `nil`. Flags read the header too
+(`"source_report_row_count"`). Projection operations: see `Orbital.Lineage.Project` (the summary ops plus
+`:all_families_count`, `:counts_by_family`, `:merge_numeric_list_maps`); `branch: true` reads the flags from the candidate
+source's own summary when the refresh carries one. A family that does not follow the one-summary shape names its own
+`input_fun` (which summary to replay), `replay_fun` (`fn refresh -> map`) and/or `fields_fun` (`fn refresh, source_reports -> map`):
+`objective_gap`, `storage_downlink_pressure` (several families at once) and the single-state activity families.
+`Families.TimelinePreservation.Provenance` reads operator review *packages as data*; the callers that have an artifact
+build them (`CandidateRefresh.TimelinePreservationInput`), so the stage has no operator review dependency.
 
 ### Stage 4: risk (`Orbital.Lineage.Risk`)
 
@@ -212,9 +221,11 @@ Stage specifics:
   `families/<family>/summary/`. `Common.merge_*` become `Orbital.Lineage.Aggregate`; delete `Common.AggregateMaps` & co.
   Correlation modules stay hooks (`{:acc, &Corr.fields/1}`) unless several families share one: then generalise it into the
   engine. `report_from_summary` (summary artifact -> report) is a `{:fun, ...}` collect rule.
-- **D2c provenance**: rename the concept to *provenance projection* in code and docs; artifact field names do not change.
-  The `SourceReportFields` modules become `projection:` declarations, the `Summary` modules `replay:` declarations (flags
-  are data). Fix the `timeline_preservation/replay_input.ex` back-edge: read review packages as data.
+- **D2c provenance (done)**: every family declares `families/<family>/provenance.ex`; `CandidateRefresh.ReplaySummary` and the
+  `SourceReportSummary.Assembly` tree are gone (`CandidateRefresh.*_replay_summary` call `Families.Provenance.replay/2`;
+  `SourceReportSummary.build` merges `Families.Provenance.source_report_fields/2`). Hooks that remain are the genuine
+  correlations and row-or-compact fallbacks (station calendar/reservation, contact contention and resolution, validation
+  safety case, storage/downlink, objective gap, model acceptance, contact intent).
 - **D2d risk**: `*_replay_risk` -> `Risk` declarations; `strategy_pressure_risk` becomes a lookup table;
   RecommendationRiskContext -> `RiskContext` declarations (copy `Families.LinkCapacity.RiskContext`).
 - **D2e feedback**: not an engine stage; one normalization shared by CP and CR (see DAG).
