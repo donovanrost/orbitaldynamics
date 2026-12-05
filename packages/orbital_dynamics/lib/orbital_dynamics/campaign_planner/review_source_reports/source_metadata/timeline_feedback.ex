@@ -58,8 +58,8 @@ defmodule OrbitalDynamics.CampaignPlanner.ReviewSourceReports.SourceMetadata.Tim
   end
 
   defp reports_and_source_paths(reports_with_sources) do
-    reports = Enum.map(reports_with_sources, fn {report, _source_path} -> report end)
-    source_paths = Enum.map(reports_with_sources, fn {_report, source_path} -> source_path end)
+    reports = Enum.map(reports_with_sources, fn {_source_path, report} -> report end)
+    source_paths = Enum.map(reports_with_sources, fn {source_path, _report} -> source_path end)
 
     {reports, source_paths}
   end

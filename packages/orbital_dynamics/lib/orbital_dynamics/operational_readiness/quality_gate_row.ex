@@ -2,13 +2,13 @@ defmodule OrbitalDynamics.OperationalReadiness.QualityGateRow do
   @moduledoc false
 
   alias Orbital.Artifact.Encoding
-  alias OrbitalDynamics.OperationalReadiness.AvailabilityReasons
+  alias OrbitalDynamics.CampaignEvidence.AvailabilityReasons
 
   alias OrbitalDynamics.OperationalReadiness.AdapterBoundaryGate
   alias OrbitalDynamics.OperationalReadiness.CadenceImportGate
   alias OrbitalDynamics.OperationalReadiness.OperatorTrainingGate
   alias OrbitalDynamics.OperationalReadiness.ResourceAvailabilityEvidence
-  alias OrbitalDynamics.OperationalReadiness.SourceIdentity
+  alias OrbitalDynamics.CampaignEvidence.SourceIdentity
 
   @unavailable_resource_reasons AvailabilityReasons.unavailable_resource()
 

@@ -298,7 +298,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairSourceReports do
       request
       |> Map.get(:mission_state)
       |> CandidateReviewSourceReports.candidate_rejection_reports()
-      |> Enum.map(fn {report, _source_path} -> report end)
+      |> Enum.map(fn {_source_path, report} -> report end)
 
     mission_state_reports ++
       candidate_refresh_rejection_reports(Map.get(request, :candidate_refresh))

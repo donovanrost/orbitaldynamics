@@ -10,7 +10,7 @@ defmodule OrbitalDynamics.CampaignPlanner.OperatorReviewSourceReports.Rows do
 
   def rows_with_source(packages_with_sources) do
     packages_with_sources
-    |> Enum.flat_map(fn {package, source_path} ->
+    |> Enum.flat_map(fn {source_path, package} ->
       trust_boundary =
         Map.get(package, "trust_boundary") || get_in(package, ["provenance", "trust_boundary"])
 

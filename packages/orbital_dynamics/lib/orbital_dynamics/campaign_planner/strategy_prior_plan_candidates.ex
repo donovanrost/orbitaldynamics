@@ -52,7 +52,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyPriorPlanCandidates do
   defp result_artifact_candidate_activity_rows(prior_plan, fields) do
     prior_plan
     |> result_artifacts_with_source()
-    |> Enum.flat_map(fn {artifact, _source_path} ->
+    |> Enum.flat_map(fn {_source_path, artifact} ->
       artifact
       |> first_candidate_activity_rows(fields)
       |> normalize_candidate_activity_rows()

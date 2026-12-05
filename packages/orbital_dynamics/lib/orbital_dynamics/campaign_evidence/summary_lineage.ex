@@ -1,11 +1,11 @@
-defmodule OrbitalDynamics.OperationalReadiness.SummaryLineage do
+defmodule OrbitalDynamics.CampaignEvidence.SummaryLineage do
   @moduledoc false
 
   # An operational quality gate summary names the quality gate and readiness
   # reports it came from; both ids must be the ones SourceIdentity derives from
   # its source artifact.
 
-  alias OrbitalDynamics.OperationalReadiness.SourceIdentity
+  alias OrbitalDynamics.CampaignEvidence.SourceIdentity
 
   import Orbital.Artifact.PrimitiveValidation, only: [expect_field_equals: 6]
 

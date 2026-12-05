@@ -19,9 +19,9 @@ defmodule OrbitalDynamics.CampaignPlanner.StationCalendarPressureBranches do
   def reduced_capacity_pressure?(row),
     do: match?(%{"type" => "reduced_downlink_capacity"}, event(row, "station_calendar.pressure"))
 
-  @doc "The branches of `{report, source_path}` entries; `:provider_contention_source_path` overrides the path of groups."
+  @doc "The branches of `{source_path, report}` entries; `:provider_contention_source_path` overrides the path of groups."
   def from_reports(reports, opts \\ []) do
-    Enum.flat_map(reports, fn {report, source_path} ->
+    Enum.flat_map(reports, fn {source_path, report} ->
       trust_boundary =
         Map.get(report, "trust_boundary") || get_in(report, ["provenance", "trust_boundary"])
 

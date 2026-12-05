@@ -53,9 +53,9 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ResourceProjection.Branches 
     }
   end
 
-  @doc "The branches of the collected reports (`[{report, path}]`)."
+  @doc "The branches of the collected reports (`[{path, report}]`)."
   def from_reports(entries, policy) do
-    Enum.flat_map(entries, fn {report, source_path} ->
+    Enum.flat_map(entries, fn {source_path, report} ->
       marks = %{"_source_report_trust_boundary" => BranchRows.report_trust_boundary(report)}
 
       report

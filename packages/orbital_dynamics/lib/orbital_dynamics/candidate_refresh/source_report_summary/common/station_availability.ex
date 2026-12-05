@@ -4,7 +4,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common.StationAva
   """
 
   alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common.NormalizedToken
-  alias OrbitalDynamics.OperationalReadiness.AvailabilityReasons
+  alias OrbitalDynamics.CampaignEvidence.AvailabilityReasons
 
   @station_availability_reasons AvailabilityReasons.station_availability()
 

@@ -32,7 +32,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CandidateReviewSourceReports.PressureR
 
   defp report_pressure_rows(reports, rows_fun, source_path_fun) do
     reports
-    |> Enum.flat_map(fn {report, source_path} ->
+    |> Enum.flat_map(fn {source_path, report} ->
       trust_boundary =
         Map.get(report, "trust_boundary") || get_in(report, ["provenance", "trust_boundary"])
 

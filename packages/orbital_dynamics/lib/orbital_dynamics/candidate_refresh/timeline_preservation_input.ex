@@ -1,13 +1,13 @@
 defmodule OrbitalDynamics.CandidateRefresh.TimelinePreservationInput do
   @moduledoc """
   The timeline preservation provenance of a candidate refresh (or a preservation report or status
-  artifact): the one place that turns such an artifact into operator review packages, which
+  artifact): the one place that turns such an artifact into its preservation review rows (no operator review code), which
   `Families.TimelinePreservation.Provenance` then reads as data.
   """
 
   alias OrbitalDynamics.CampaignEvidence.Families.TimelinePreservation.Provenance
+  alias OrbitalDynamics.CampaignEvidence.Families.TimelinePreservation.Rows
   alias OrbitalDynamics.CandidateRefresh.ValueEncoding
-  alias OrbitalDynamics.OperatorReview
 
   @doc "The provenance projection of the timeline preservation rows of `refresh_or_artifact`."
   def replay(refresh_or_artifact), do: refresh_or_artifact |> packages() |> Provenance.replay()
@@ -82,18 +82,22 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelinePreservationInput do
 
   defp package(nil), do: nil
 
+  # The review rows of the artifact, as a package-shaped map the stage reads as data.
   defp package(refresh_or_artifact) do
     artifact = ValueEncoding.stringify_keys(refresh_or_artifact)
 
-    case Map.get(artifact, "schema_contract") do
-      "timeline_preservation_report.v1" ->
-        OperatorReview.from_timeline_preservation_report(artifact)
+    rows =
+      case Map.get(artifact, "schema_contract") do
+        "timeline_preservation_report.v1" ->
+          Rows.report_rows(artifact)
 
-      "timeline_preservation_status.v1" ->
-        OperatorReview.from_timeline_preservation_status(artifact)
+        "timeline_preservation_status.v1" ->
+          Rows.status_rows(artifact, "timeline_preservation_status.status")
 
-      _schema_contract ->
-        OperatorReview.from_candidate_refresh_artifact(artifact)
-    end
+        _schema_contract ->
+          Rows.candidate_refresh_rows(artifact)
+      end
+
+    %{"rows" => rows}
   end
 end

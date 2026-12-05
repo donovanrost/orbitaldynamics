@@ -14,7 +14,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ContactIntentPressureBranches do
   }
 
   def from_rows_with_source(rows_with_source) do
-    Enum.flat_map(rows_with_source, fn {row, source_path} ->
+    Enum.flat_map(rows_with_source, fn {source_path, row} ->
       row
       |> normalize_pressure_row()
       |> build(source_path)
@@ -23,7 +23,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ContactIntentPressureBranches do
 
   def identity_set(rows_with_source) do
     rows_with_source
-    |> Enum.map(fn {row, _source_path} ->
+    |> Enum.map(fn {_source_path, row} ->
       row
       |> normalize_pressure_row()
       |> identity()
@@ -50,7 +50,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ContactIntentPressureBranches do
       {seen, summary_branches} =
         summary_with_source
         |> summary_pressure_rows()
-        |> Enum.reduce({seen, []}, fn {row, source_path}, {seen, kept} ->
+        |> Enum.reduce({seen, []}, fn {source_path, row}, {seen, kept} ->
           row_identity = identity(row)
 
           cond do
@@ -70,7 +70,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ContactIntentPressureBranches do
     |> elem(1)
   end
 
-  defp summary_pressure_rows({summary, source_path}) do
+  defp summary_pressure_rows({source_path, summary}) do
     summary = Encoding.stringify_keys(summary)
 
     trust_boundary =
@@ -88,7 +88,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ContactIntentPressureBranches do
     |> Enum.map(fn row ->
       row
       |> normalize_pressure_row()
-      |> then(&{&1, source_path})
+      |> then(&{source_path, &1})
     end)
   end
 

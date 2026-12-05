@@ -7,12 +7,12 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineSourceReports.PressureRows do
   def pressure_entries(entries) do
     entries
     |> Enum.with_index(1)
-    |> Enum.map(fn {{entry, source_path}, index} -> {entry, source_path, index} end)
+    |> Enum.map(fn {{source_path, entry}, index} -> {entry, source_path, index} end)
   end
 
   def timeline_preservation_report_pressure_rows(reports) do
     reports
-    |> Enum.flat_map(fn {report, source_path} ->
+    |> Enum.flat_map(fn {source_path, report} ->
       report = Encoding.stringify_keys(report)
 
       trust_boundary =
@@ -39,7 +39,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineSourceReports.PressureRows do
   def timeline_preservation_status_pressure_rows(statuses) do
     statuses
     |> Enum.with_index(1)
-    |> Enum.map(fn {{status, source_path}, index} ->
+    |> Enum.map(fn {{source_path, status}, index} ->
       {Encoding.stringify_keys(status), source_path, index}
     end)
   end
@@ -68,7 +68,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineSourceReports.PressureRows do
 
   def timeline_integrity_pressure_rows(reports) do
     reports
-    |> Enum.flat_map(fn {report, source_path} ->
+    |> Enum.flat_map(fn {source_path, report} ->
       trust_boundary =
         Map.get(report, "trust_boundary") || get_in(report, ["provenance", "trust_boundary"])
 
@@ -88,7 +88,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineSourceReports.PressureRows do
 
   def timeline_dependency_impact_pressure_rows(summaries) do
     summaries
-    |> Enum.flat_map(fn {summary, source_path} ->
+    |> Enum.flat_map(fn {source_path, summary} ->
       trust_boundary =
         Map.get(summary, "trust_boundary") || get_in(summary, ["provenance", "trust_boundary"])
 
@@ -108,7 +108,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineSourceReports.PressureRows do
 
   defp report_pressure_rows(reports, row_key, transform \\ & &1) do
     reports
-    |> Enum.flat_map(fn {report, source_path} ->
+    |> Enum.flat_map(fn {source_path, report} ->
       trust_boundary =
         Map.get(report, "trust_boundary") || get_in(report, ["provenance", "trust_boundary"])
 

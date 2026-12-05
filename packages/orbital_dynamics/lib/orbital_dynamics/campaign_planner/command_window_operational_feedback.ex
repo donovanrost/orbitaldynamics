@@ -25,7 +25,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CommandWindowOperationalFeedback do
 
   def rows(reports_with_sources) do
     reports_with_sources
-    |> Enum.flat_map(fn {report, _source_path} ->
+    |> Enum.flat_map(fn {_source_path, report} ->
       trust_boundary =
         Map.get(report, "trust_boundary") || get_in(report, ["provenance", "trust_boundary"])
 

@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.OperationalReadiness.SourceIdentity do
+defmodule OrbitalDynamics.CampaignEvidence.SourceIdentity do
   @moduledoc false
 
   alias Orbital.Artifact.Encoding

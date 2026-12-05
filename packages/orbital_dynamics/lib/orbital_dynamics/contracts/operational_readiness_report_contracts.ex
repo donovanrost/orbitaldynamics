@@ -18,7 +18,7 @@ defmodule OrbitalDynamics.Contracts.OperationalReadinessReportContracts do
 
   alias OrbitalDynamics.Contracts.OperationalReadinessClassificationContracts
   alias OrbitalDynamics.Contracts.OperationalReadinessEvidenceContracts
-  alias OrbitalDynamics.OperationalReadiness.SourceIdentity
+  alias OrbitalDynamics.CampaignEvidence.SourceIdentity
 
   def validate(issues, path, report, model_limits, gate_validator, evidence_validator) do
     gates = Map.get(report, "gates", [])

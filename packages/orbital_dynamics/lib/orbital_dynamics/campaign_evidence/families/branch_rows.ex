@@ -47,12 +47,12 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.BranchRows do
   end
 
   @doc """
-  The branches of `{report, source_path}` entries whose reports list suppressed candidates:
+  The branches of `{source_path, report}` entries whose reports list suppressed candidates:
   every candidate row is marked with the report's trust boundary (and the `extra` fields of the
   report) and given to `build.(row, source_path)`.
   """
   def suppressed_candidates(entries, build, extra \\ fn _report -> %{} end) do
-    Enum.flat_map(entries, fn {report, source_path} ->
+    Enum.flat_map(entries, fn {source_path, report} ->
       marks =
         Map.put(extra.(report), "_source_report_trust_boundary", report_trust_boundary(report))
 

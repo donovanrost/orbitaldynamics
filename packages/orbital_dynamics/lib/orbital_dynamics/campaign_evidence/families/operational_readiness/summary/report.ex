@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.OperationalReadiness.Summary.Report do
   @moduledoc false
 
-  alias OrbitalDynamics.OperationalReadiness.AvailabilityReasons
+  alias OrbitalDynamics.CampaignEvidence.AvailabilityReasons
   alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common.StationAvailability
   # Values read from one `operational_readiness_report.v1`: its readiness flags, the
   # counts and ids its `evidence` map carries, its gates' analysis modes and

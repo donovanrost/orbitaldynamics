@@ -6,7 +6,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CadenceImportSourceReports.Rows do
 
   def rows_with_source(manifests_with_sources) do
     manifests_with_sources
-    |> Enum.flat_map(fn {manifest, source_path} ->
+    |> Enum.flat_map(fn {source_path, manifest} ->
       manifest_trust_boundary =
         Map.get(manifest, "trust_boundary") || get_in(manifest, ["provenance", "trust_boundary"])
 

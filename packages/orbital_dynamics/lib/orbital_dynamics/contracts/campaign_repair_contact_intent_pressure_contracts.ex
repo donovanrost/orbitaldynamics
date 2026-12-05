@@ -35,7 +35,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairContactIntentPressureContracts
   defp pressure_statuses_by_candidate_id(rows) when is_list(rows) do
     rows
     |> Enum.filter(&is_map/1)
-    |> Enum.map(&{&1, "campaign_repair.source_contact_intents"})
+    |> Enum.map(&{"campaign_repair.source_contact_intents", &1})
     |> ContactIntentPressureBranches.pressure_statuses_by_contact_id()
   end
 

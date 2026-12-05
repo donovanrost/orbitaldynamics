@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessQualityGatePressureTe
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
 
-  alias OrbitalDynamics.OperationalReadiness.SourceIdentity
+  alias OrbitalDynamics.CampaignEvidence.SourceIdentity
   alias OrbitalDynamics.Schema
 
   test "strategy derives branch refresh from mission-state operational readiness reports" do
