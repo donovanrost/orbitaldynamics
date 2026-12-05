@@ -23,28 +23,6 @@ defmodule OrbitalDynamics.Schema.JsonDocument do
     build(name, contract, options(attrs))
   end
 
-  def candidate_activity(schema, contract_name, opts)
-      when is_map(schema) and is_binary(contract_name) do
-    schema
-    |> Map.put("$schema", Keyword.fetch!(opts, :json_schema_draft))
-    |> Map.put("$id", "https://orbital-dynamics.local/schemas/#{contract_name}.schema.json")
-    |> Map.put("title", "OrbitalDynamics #{contract_name}")
-    |> Map.put("x-orbital-dynamics", %{
-      "schema_contract" => contract_name,
-      "artifact_family" => "candidate_activity",
-      "schema_version" => 1,
-      "nested_contracts" => [],
-      "validation_mode" => "top_level_compatibility_export",
-      "nested_contract_definition_scope" => "direct_declared_contracts",
-      "compatibility_policy" => Keyword.fetch!(opts, :compatibility_policy),
-      "identity_policy" => Keyword.fetch!(opts, :identity_policy),
-      "compatibility_policy_version" =>
-        Keyword.fetch!(opts, :compatibility_policy)["policy_version"],
-      "identity_policy_version" => Keyword.fetch!(opts, :identity_policy)["policy_version"],
-      "executable_contract" => true
-    })
-  end
-
   def build(_name, %{"spec_module" => module}, opts) do
     Orbital.Artifact.Spec.JsonSchema.document(module.__spec__(), spec_options(opts))
   end

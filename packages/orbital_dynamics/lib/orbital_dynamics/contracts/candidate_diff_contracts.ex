@@ -109,6 +109,52 @@ defmodule OrbitalDynamics.Contracts.CandidateDiffContracts do
   def validate_optional_report(issues, path, _report),
     do: [error(path, "must be an object") | issues]
 
+  # Semantic-only entry points for the specs (CandidateDiffReportSpec, CandidateDiffRowSpec,
+  # InvalidatedCandidateSpec): required fields, types, enums and ranges are derived there. The
+  # full validators below stay for unconverted embedders (campaign repair).
+  def validate_report_semantics(issues, path, report) do
+    issues
+    |> validate_rows(
+      path <> ".retained_candidates",
+      Map.get(report, "retained_candidates", []),
+      fn acc, row_path, row -> validate_row_semantics(acc, row_path, row) end
+    )
+    |> validate_rows(
+      path <> ".new_candidates",
+      Map.get(report, "new_candidates", []),
+      fn acc, row_path, row -> validate_row_semantics(acc, row_path, row) end
+    )
+    |> validate_rows(
+      path <> ".invalidated_candidates",
+      Map.get(report, "invalidated_candidates", []),
+      fn acc, row_path, row -> validate_invalidated_candidate_semantics(acc, row_path, row) end
+    )
+    |> validate_report_model_limits(path, report)
+    |> validate_optional_rows(
+      path <> ".source_window_lineage",
+      Map.get(report, "source_window_lineage"),
+      fn acc, row_path, row ->
+        SourceWindowLineageContracts.validate_source_window_lineage_semantics(acc, row_path, row)
+      end
+    )
+    |> validate_report_counts(path, report)
+    |> validate_report_lineage(path, report)
+  end
+
+  def validate_row_semantics(issues, path, candidate) do
+    issues
+    |> validate_candidate_refresh_scoped_context_fields(path, candidate)
+    |> ChangeFieldContracts.validate_semantic_change_details(path, candidate)
+    |> ChangeFieldContracts.validate_changed_fields(path, candidate)
+  end
+
+  def validate_invalidated_candidate_semantics(issues, path, candidate) do
+    issues
+    |> validate_interval(path, candidate)
+    |> validate_invalidated_candidate_source_target(path, candidate)
+    |> validate_row_semantics(path, candidate)
+  end
+
   def validate_row(issues, path, candidate) do
     issues
     |> require_fields(path, candidate, ["id", "type", "scenario_id", "diff_reason"])

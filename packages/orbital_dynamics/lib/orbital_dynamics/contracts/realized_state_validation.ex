@@ -29,8 +29,22 @@ defmodule OrbitalDynamics.Contracts.RealizedStateValidation do
   defp validate_artifact(issues, path, artifact, "realized_state_snapshot.v1"),
     do: OrbitalDynamics.Contracts.RealizedStateSnapshotContracts.validate(issues, path, artifact)
 
-  defp required_fields(contract_name) do
-    OrbitalDynamics.Contracts.RealizedStateRegistryContracts.contracts()
+  defp required_fields("realized_activity.v1"),
+    do:
+      required_fields(
+        OrbitalDynamics.CampaignPlanner.RealizedActivitySpec,
+        "realized_activity.v1"
+      )
+
+  defp required_fields("realized_state_snapshot.v1"),
+    do:
+      required_fields(
+        OrbitalDynamics.CampaignPlanner.RealizedStateSnapshotSpec,
+        "realized_state_snapshot.v1"
+      )
+
+  defp required_fields(spec, contract_name) do
+    spec.contracts()
     |> Orbital.Artifact.ContractRegistry.fetch!(contract_name)
     |> Map.fetch!("required_fields")
   end

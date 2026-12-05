@@ -120,20 +120,6 @@ defmodule OrbitalDynamics.Schema.TimelineReportPropertyRouter do
     )
   end
 
-  def property(field, "candidate_rejection_report.v1" = contract_name, contract, context) do
-    OrbitalDynamics.Schema.TimelineReportPropertyDispatch.candidate_rejection(
-      field,
-      contract_name,
-      contract,
-      fn arg1, arg2, arg3 -> fallback(arg1, arg2, arg3, context) end,
-      {&OrbitalDynamics.Contracts.CandidateRejectionReportJsonSchema.model_limits/0,
-       fn -> provider(context, :candidate_rejection_row_json_schema, []) end,
-       fn -> provider(context, :timeline_candidate_rejection_reasons, []) end,
-       fn -> provider(context, :timeline_candidate_rejection_actions, []) end,
-       context_value(context, :stable_id_pattern)}
-    )
-  end
-
   def property(field, contract_name, contract, context)
       when contract_name in [
              "operational_timeline_report.v1",

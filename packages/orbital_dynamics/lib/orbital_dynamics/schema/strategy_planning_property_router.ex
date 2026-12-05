@@ -201,24 +201,6 @@ defmodule OrbitalDynamics.Schema.StrategyPlanningPropertyRouter do
     )
   end
 
-  def property(field, "plan_delta.v1", contract, context) do
-    OrbitalDynamics.Schema.PlanDeltaJsonSchema.dispatch_property(field, contract,
-      focused_property:
-        OrbitalDynamics.Schema.PlanDeltaJsonSchema.property_fun_from_context(
-          activity_context_schema: provider(context, :activity_context_json_schema, []),
-          planned_activity_schema: provider(context, :planned_activity_json_schema, []),
-          realized_activity_schema: provider(context, :realized_activity_json_schema, [])
-        ),
-      execution_uncertainty_schema: fn ->
-        provider(context, :execution_uncertainty_json_schema, [])
-      end,
-      number_or_string_schema: &OrbitalDynamics.Contracts.CommonJsonSchema.number_or_string/0,
-      default_property: fn field, contract ->
-        fallback(field, "plan_delta.v1", contract, context)
-      end
-    )
-  end
-
   def property(
         field,
         "campaign_strategy.v3" = contract_name,

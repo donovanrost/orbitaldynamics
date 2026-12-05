@@ -2,7 +2,6 @@ defmodule OrbitalDynamics.Schema.JsonSchemaPropertyRouter do
   @moduledoc false
   alias OrbitalDynamics.Schema.{
     CampaignArtifactPropertyRouter,
-    CandidateRefreshReportJsonSchema,
     CandidateRefreshPropertyRouter,
     ContactPlanningPropertyRouter,
     ExecutionArtifactPropertyRouter,
@@ -59,29 +58,6 @@ defmodule OrbitalDynamics.Schema.JsonSchemaPropertyRouter do
     ReferencePolicyPropertyRouter.property(field, contract_name, contract, context)
   end
 
-  def property(field, "candidate_diff_report.v1" = contract_name, contract, context) do
-    CandidateRefreshPropertyRouter.property(field, contract_name, contract, context)
-  end
-
-  def property(field, contract_name, contract, context)
-      when contract_name in [
-             "candidate_diff_row.v1",
-             "invalidated_candidate.v1",
-             "source_window_lineage.v1"
-           ] do
-    CandidateRefreshPropertyRouter.property(field, contract_name, contract, context)
-  end
-
-  def property(field, contract_name, contract, context)
-      when contract_name in [
-             "freshness_report.v1",
-             "refresh_budget_report.v1",
-             "refreshed_window.v1",
-             "remaining_horizon.v1"
-           ] do
-    CandidateRefreshPropertyRouter.property(field, contract_name, contract, context)
-  end
-
   def property(field, "campaign_plan.v1" = contract_name, contract, context) do
     CampaignArtifactPropertyRouter.property(
       field,
@@ -108,10 +84,6 @@ defmodule OrbitalDynamics.Schema.JsonSchemaPropertyRouter do
         property(property_field, property_contract_name, property_contract, context)
       end
     )
-  end
-
-  def property(field, "realized_state_snapshot.v1" = contract_name, contract, context) do
-    ExecutionArtifactPropertyRouter.property(field, contract_name, contract, context)
   end
 
   def property(field, "timeline_feedback_report.v1" = contract_name, contract, context) do
@@ -265,10 +237,6 @@ defmodule OrbitalDynamics.Schema.JsonSchemaPropertyRouter do
     StrategyPlanningPropertyRouter.property(field, contract_name, contract, context)
   end
 
-  def property(field, "realized_activity.v1", contract, context) do
-    ExecutionArtifactPropertyRouter.property(field, "realized_activity.v1", contract, context)
-  end
-
   def property(field, "maneuver_recommendation.v1" = contract_name, contract, context) do
     ExecutionArtifactPropertyRouter.property(field, contract_name, contract, context)
   end
@@ -286,10 +254,6 @@ defmodule OrbitalDynamics.Schema.JsonSchemaPropertyRouter do
       contract,
       context
     )
-  end
-
-  def property(field, "candidate_rejection_report.v1" = contract_name, contract, context) do
-    TimelineReportPropertyRouter.property(field, contract_name, contract, context)
   end
 
   def property(field, contract_name, contract, context)
@@ -569,10 +533,6 @@ defmodule OrbitalDynamics.Schema.JsonSchemaPropertyRouter do
     StrategyPlanningPropertyRouter.property(field, "planned_activity.v1", contract, context)
   end
 
-  def property(field, "plan_delta.v1", contract, context) do
-    StrategyPlanningPropertyRouter.property(field, "plan_delta.v1", contract, context)
-  end
-
   def property("lighting_confidence", _name, _contract, _context) do
     OrbitalDynamics.Contracts.CommonJsonSchema.number_or_string()
   end
@@ -589,14 +549,6 @@ defmodule OrbitalDynamics.Schema.JsonSchemaPropertyRouter do
       context,
       fn embedded_contract_name -> embedded(embedded_contract_name, context) end
     )
-  end
-
-  def property(field, "candidate_refresh_execution.v1", _contract, context) do
-    context
-    |> context_value(:stable_id_pattern)
-    |> CandidateRefreshReportJsonSchema.candidate_refresh_execution_schema()
-    |> Map.fetch!("properties")
-    |> Map.fetch!(field)
   end
 
   def property(field, name, contract, context) do

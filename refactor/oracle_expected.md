@@ -52,3 +52,7 @@ Every intentional change to artifact/report content, by node. tools/oracle diff 
 - `ManeuverReview` reports and `ResourceSummary` input handling: behaviour restored to pre-A2 (null pass-through; atom trust_boundary rejected); no content change for valid input.
 ## D1: none expected
 - D1 moves the link_capacity and contact_allocation lineage stages onto `orbital_lineage` without changing artifact content; `tools/oracle check` is expected to show no diff against the integration corpus beyond git_revision / path noise. (See refactor/nodes/D1.md for the run.)
+
+## C5e: candidate-refresh / candidate / realized-feedback specs
+- Artifacts affected: `schemas/candidate_refresh.v1`, `schemas/freshness_report.v1`, `schemas/invalidated_candidate.v1`, `schemas/campaign_repair.v2` (its `$defs/freshness_report.v1`), the schema bundle. No runtime or study output changes.
+- Change (DEC-C5e-1): `freshness_report.v1` `accepted_state_quality_level` and `state_quality_status` are typed `string` (were `object`, a FieldTypeHints default; the artifact holds strings); `invalidated_candidate.v1` `invalidated_reason` typed `string` (was `object`). In `candidate_refresh.v1`: `$defs/candidate_activity.v1` now equals the standalone `candidate_activity.v1` schema (was a reduced legacy build), the embedded freshness fields above are strings, and `resource_filter_report.invalid_resource_summary_inputs` is an array (was `object`).

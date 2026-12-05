@@ -92,6 +92,20 @@ defmodule OrbitalDynamics.Contracts.CandidateRefreshWindowContracts do
     |> validate_refreshed_window_sample_coverage(path, window)
   end
 
+  # Cross-field checks of standalone remaining_horizon.v1 / refreshed_window.v1; field shapes
+  # are derived by their specs.
+  def validate_remaining_horizon_semantics(issues, path, horizon) do
+    issues
+    |> validate_interval(path, horizon)
+    |> validate_remaining_horizon_timing(path, horizon)
+  end
+
+  def validate_refreshed_window_semantics(issues, path, window) do
+    issues
+    |> validate_interval(path, window)
+    |> validate_refreshed_window_sample_coverage(path, window)
+  end
+
   def validate_remaining_horizon(issues, path, horizon) do
     issues
     |> expect_equal(path, horizon, "schema_contract", "remaining_horizon.v1")

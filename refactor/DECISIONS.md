@@ -313,3 +313,12 @@ Append entries in the format given in AGENT_GUIDE.md.
 
 ## DEC-D1-4: unification of flag evaluation
 - The replay-summary pressure checks were chains of `or` over fields. They are `Orbital.Lineage.Flags` rules now (`Enum.any?` over conditions). For well-formed summaries the result is identical; a malformed value used to raise at the first check reached and now yields a flag value without raising. No test relies on the raise.
+
+## DEC-C5e-1: schema type corrections found by the equivalence harness
+- The exported schemas typed `accepted_state_quality_level`, `state_quality_status` (freshness_report.v1), `invalidated_reason` (invalidated_candidate.v1) and `invalid_resource_summary_inputs` (embedded resource_filter_report in candidate_refresh.v1) as `object` through global `FieldTypeHints` defaults, while the artifacts hold strings / a list. The spec types follow the data; schemas regenerated. `resource_filter_report.v1`'s own schema still carries the wrong `object` type for `invalid_resource_summary_inputs` (not in C5e; its owner converts it).
+- `candidate_refresh.v1` `$defs/candidate_activity.v1` is now the real candidate_activity schema instead of a reduced legacy rebuild (consequence of spec-backed nested contracts).
+
+## DEC-C5e-2: catalogue and spec placement
+- The 15 specs are registered in `Contracts.CentralCatalog` (no new campaign catalogue: C6/D4 decide when the campaign package splits). Modules live beside their producers: `OrbitalDynamics.CandidateRefresh.*Spec` (12) and `OrbitalDynamics.CampaignPlanner.{PlanDelta,RealizedActivity,RealizedStateSnapshot}Spec`.
+- `candidate_refresh.v1`'s per-report `provenance.source_reports` schema (1.2 MB) is data in `candidate_refresh_spec/source_reports.schema.json`, loaded at compile time; D2a replaces it with a derived declaration when it rewrites those producers.
+- Old validators shared with unconverted embedders (campaign repair) keep their full entry points; the specs call new semantic-only entry points (`*_semantics`) that hold only cross-field checks.
