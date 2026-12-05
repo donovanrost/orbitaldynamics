@@ -41,3 +41,7 @@ Every intentional change to artifact/report content, by node. tools/oracle diff 
 - Change: see DEC-C2-3 (richer nested definitions for the three accepted-state contracts; `timeline_activity_precondition_summaries` typed array in campaign_plan.v1).
 ## E5: none (note on corpus drift)
 - E5 changes no artifact. `tools/oracle check` differs from the integration corpus only in C2's schema changes (accepted_planning_state, campaign_plan, maneuver_execution_delta, spacecraft_state_estimate, schema bundle, study_manifest schema, manifest_field_reference), because the corpus was regenerated after C2 merged and the E5 branch does not contain C2.
+
+## R1: mix task names in artifact metadata
+- Artifacts affected: `study_results/study_manifest_lint_v1.json`, `study_results/manifest_field_reference.json`, `study_results/validation_reference_fixtures.json`, `schemas/study_manifest.v1.schema.json` (and the oracle corpus copies).
+- Change: `lint_command` / `lint_task` now `"mix orbital.study.lint --manifest PATH"` instead of `"mix orbital_dynamics.manifest.lint --manifest PATH"` (task renamed, DEC-R1-1). Hashes derived from these files (if any) follow. Nothing else changes.

@@ -79,3 +79,10 @@ Append entries in the format given in AGENT_GUIDE.md. Fixed in batches after mil
 - Suspected cause: pre-existing structure, previously unchecked.
 - Files: packages/orbital_mission_analysis/layers.exs, packages/orbital_mission_reference/layers.exs
 - Status: open (those four layers carry `namespace_cycles: false`; remove the option when the cycles are broken)
+
+## BUG-R1-2: pinned Orekit export scripts still name the old modules
+- Node: R1  | Tags: orbital_mission_reference
+- Symptom: `priv/validation/mission_analysis_orekit/export_inputs.exs` (`alias OrbitalDynamics.MissionAnalysis.ReferenceMission`, `OrbitalDynamics.Artifact.JsonSafety`) and `priv/validation/attitude_path_orekit/export_phases.exs` (`alias OrbitalDynamics.MissionAnalysis.Motion`) would no longer run. They are listed in SHA256SUMS, whose digest is pinned in `BaselineCheck`/`AttitudePathCheck` (`@manifest_sha256`) and echoed as `source_manifest_sha256` in verification reports, so rewriting them changes report content.
+- Suspected cause: report content depends on the hash of generator scripts (module names are in those scripts).
+- Files: packages/orbital_mission_reference/priv/validation/{mission_analysis_orekit/export_inputs.exs,attitude_path_orekit/export_phases.exs}
+- Status: open (left byte-identical so reports and the oracle are unchanged; fix = rewrite the scripts, regenerate SHA256SUMS, update the two pins, declare the `source_manifest_sha256` change)

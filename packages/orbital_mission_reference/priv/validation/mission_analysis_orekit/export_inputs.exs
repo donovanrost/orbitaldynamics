@@ -1,5 +1,5 @@
 # Export physical inputs only; no Elixir-computed states or geometry are sent to Orekit.
-alias Orbital.MissionReference.ReferenceMission
+alias OrbitalDynamics.MissionAnalysis.ReferenceMission
 [directory] = System.argv()
 config = ReferenceMission.load!("priv/studies/reference_illumination.json")
 p = ReferenceMission.prepare!(config)
@@ -47,7 +47,7 @@ File.write!(Path.join(directory, "inputs.json"), [
     "baseline_configuration" => config,
     "environment" =>
       p.context.environment_provider.describe(p.context.environment_config)
-      |> Orbital.Artifact.JsonSafety.normalize_input!("baseline environment")
+      |> OrbitalDynamics.Artifact.JsonSafety.normalize_input!("baseline environment")
       |> Map.update!("content_verification", &Map.delete(&1, "path")),
     "orbit_estimates" => p.metadata["orbit_estimates"],
     "epoch_policy" =>
