@@ -1,6 +1,7 @@
 defmodule OrbitalDynamics.ResourceFilter.ApprovalPolicy do
   @moduledoc false
 
+  alias OrbitalDynamics.Artifact.Encoding
   alias OrbitalDynamics.Policy
 
   def apply_suppressed_candidate(row, nil), do: row
@@ -114,9 +115,9 @@ defmodule OrbitalDynamics.ResourceFilter.ApprovalPolicy do
           "incompatible_activity_types" => row["incompatible_activity_types"],
           "suppressed_activity_types" => row["suppressed_activity_types"]
         }
-        |> compact_map()
+        |> Encoding.compact_map()
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp approval_action(%{"invalid_candidate_input" => true}),
@@ -140,9 +141,9 @@ defmodule OrbitalDynamics.ResourceFilter.ApprovalPolicy do
           "invalid_resource_summary_input_reason" => row["invalid_resource_summary_input_reason"],
           "source_resource_summary" => row["source_resource_summary"]
         }
-        |> compact_map()
+        |> Encoding.compact_map()
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp invalid_summary_risks(row) do
@@ -156,7 +157,7 @@ defmodule OrbitalDynamics.ResourceFilter.ApprovalPolicy do
         "activity_type" => "resource_filter_invalid_summary",
         "spacecraft_id" => row["spacecraft_id"]
       }
-      |> compact_map()
+      |> Encoding.compact_map()
     ]
   end
 
@@ -238,7 +239,7 @@ defmodule OrbitalDynamics.ResourceFilter.ApprovalPolicy do
             "target_id" => row["target_id"],
             "direction" => row["direction"]
           }
-          |> compact_map()
+          |> Encoding.compact_map()
         ]
     end
   end
@@ -262,10 +263,4 @@ defmodule OrbitalDynamics.ResourceFilter.ApprovalPolicy do
   defp risk_type("power_margin_below_downlink_policy"), do: "power_margin_low"
   defp risk_type("invalid_candidate_input"), do: "invalid_resource_candidate_input"
   defp risk_type(_reason), do: nil
-
-  defp compact_map(map) do
-    map
-    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
-    |> Map.new()
-  end
 end

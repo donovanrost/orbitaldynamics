@@ -7,6 +7,7 @@ defmodule OrbitalDynamics.StudyRun do
   or scheduling infrastructure.
   """
 
+  alias OrbitalDynamics.Artifact.Encoding
   alias OrbitalDynamics.Study
 
   @statuses [:created, :running, :completed, :failed]
@@ -136,20 +137,20 @@ defmodule OrbitalDynamics.StudyRun do
   """
   def to_map(%__MODULE__{} = run) do
     %{
-      "id" => encode_value(run.id),
-      "study_id" => encode_value(run.study_id),
-      "status" => encode_value(run.status),
-      "backend" => encode_value(run.backend),
-      "node" => encode_value(run.node),
-      "options" => encode_value(run.options),
-      "seed_manifest" => encode_value(run.seed_manifest),
+      "id" => Encoding.encode_value(run.id),
+      "study_id" => Encoding.encode_value(run.study_id),
+      "status" => Encoding.encode_value(run.status),
+      "backend" => Encoding.encode_value(run.backend),
+      "node" => Encoding.encode_value(run.node),
+      "options" => Encoding.encode_value(run.options),
+      "seed_manifest" => Encoding.encode_value(run.seed_manifest),
       "started_at" => encode_datetime(run.started_at),
       "completed_at" => encode_datetime(run.completed_at),
       "duration_ms" => run.duration_ms,
-      "assumptions" => encode_value(run.assumptions),
-      "results" => encode_value(run.results),
-      "errors" => encode_value(run.errors),
-      "metadata" => encode_value(run.metadata)
+      "assumptions" => Encoding.encode_value(run.assumptions),
+      "results" => Encoding.encode_value(run.results),
+      "errors" => Encoding.encode_value(run.errors),
+      "metadata" => Encoding.encode_value(run.metadata)
     }
   end
 
@@ -162,26 +163,4 @@ defmodule OrbitalDynamics.StudyRun do
 
   defp encode_datetime(%DateTime{} = datetime), do: DateTime.to_iso8601(datetime)
   defp encode_datetime(nil), do: nil
-
-  defp encode_value(values) when is_list(values) do
-    if values != [] and Keyword.keyword?(values) do
-      Map.new(values, fn {key, value} -> {encode_key(key), encode_value(value)} end)
-    else
-      Enum.map(values, &encode_value/1)
-    end
-  end
-
-  defp encode_value(value) when is_map(value) do
-    Map.new(value, fn {key, value} -> {encode_key(key), encode_value(value)} end)
-  end
-
-  defp encode_value(nil), do: nil
-  defp encode_value(value) when is_boolean(value), do: value
-  defp encode_value(value) when is_atom(value), do: Atom.to_string(value)
-  defp encode_value(value) when is_tuple(value), do: value |> Tuple.to_list() |> encode_value()
-  defp encode_value(value), do: value
-
-  defp encode_key(key) when is_atom(key), do: Atom.to_string(key)
-  defp encode_key(key) when is_binary(key), do: key
-  defp encode_key(key), do: inspect(key)
 end

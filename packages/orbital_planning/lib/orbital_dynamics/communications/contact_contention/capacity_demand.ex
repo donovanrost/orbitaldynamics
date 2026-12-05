@@ -1,7 +1,8 @@
 defmodule OrbitalDynamics.Communications.ContactContention.CapacityDemand do
   @moduledoc false
 
-  alias OrbitalDynamics.Communications.ContactContention.{ContactIdentity, ContactNormalization}
+  alias OrbitalDynamics.Artifact.Encoding
+  alias OrbitalDynamics.Communications.ContactContention.ContactIdentity
 
   @required_capacity_fraction_paths [
     ["required_capacity_fraction"],
@@ -96,7 +97,7 @@ defmodule OrbitalDynamics.Communications.ContactContention.CapacityDemand do
     deferred_contact_ids = MapSet.new(List.wrap(recommendation["deferred_contact_ids"]))
 
     candidates
-    |> Enum.map(&stringify_keys/1)
+    |> Enum.map(&Encoding.stringify_keys/1)
     |> Enum.flat_map(fn contact ->
       contact_id = contact_id(contact)
       required_capacity_fraction = required_capacity_fraction(contact)
@@ -121,7 +122,7 @@ defmodule OrbitalDynamics.Communications.ContactContention.CapacityDemand do
     %{
       status: status,
       contact_id: contact_id(contact),
-      ground_station_id: stable_id_or_nil(contact["ground_station_id"]),
+      ground_station_id: Encoding.stable_id_or_nil(contact["ground_station_id"]),
       required_capacity_fraction: required_capacity_fraction,
       required_capacity_fraction_source: required_capacity_fraction_source(contact)
     }
@@ -263,14 +264,14 @@ defmodule OrbitalDynamics.Communications.ContactContention.CapacityDemand do
   end
 
   defp valid_capacity_value_declared?(value) do
-    case numeric_or_nil(value) do
+    case Encoding.numeric_or_nil(value) do
       value when is_number(value) -> value >= 0.0 and value <= 1.0
       _value -> false
     end
   end
 
   defp valid_capacity_percent_declared?(value) do
-    case numeric_or_nil(value) do
+    case Encoding.numeric_or_nil(value) do
       value when is_number(value) -> value >= 0.0 and value <= 100.0
       _value -> false
     end
@@ -290,23 +291,20 @@ defmodule OrbitalDynamics.Communications.ContactContention.CapacityDemand do
   defp path_value(value, path), do: get_in(value, path)
 
   defp capacity_percent_fraction(value) do
-    case numeric_or_nil(value) do
+    case Encoding.numeric_or_nil(value) do
       value when is_number(value) and value >= 0.0 and value <= 100.0 -> value / 100.0
       _value -> nil
     end
   end
 
   defp unit_interval_number(value) do
-    case numeric_or_nil(value) do
+    case Encoding.numeric_or_nil(value) do
       value when is_number(value) and value >= 0.0 and value <= 1.0 -> value
       _value -> nil
     end
   end
 
   defp contact_id(contact), do: ContactIdentity.contact_id(contact)
-  defp stable_id_or_nil(value), do: ContactIdentity.stable_id_or_nil(value)
-  defp numeric_or_nil(value), do: ContactNormalization.numeric_or_nil(value)
-  defp stringify_keys(value), do: ContactNormalization.stringify_keys(value)
 
   defp compact_sorted_unique_list(values) do
     values

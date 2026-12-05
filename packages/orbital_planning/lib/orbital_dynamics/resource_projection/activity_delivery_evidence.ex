@@ -1,9 +1,11 @@
 defmodule OrbitalDynamics.ResourceProjection.ActivityDeliveryEvidence do
   @moduledoc false
 
+  alias OrbitalDynamics.Artifact.Encoding
+
   def context(activity) do
     collection_ends_at_s =
-      first_number([
+      Encoding.first_number([
         activity["collection_ends_at_s"],
         activity["collection_end_s"],
         get_in(activity, ["metadata", "collection_ends_at_s"]),
@@ -11,7 +13,7 @@ defmodule OrbitalDynamics.ResourceProjection.ActivityDeliveryEvidence do
       ])
 
     planned_delivery_at_s =
-      first_number([
+      Encoding.first_number([
         activity["planned_delivery_at_s"],
         activity["expected_delivery_at_s"],
         activity["delivery_at_s"],
@@ -21,7 +23,7 @@ defmodule OrbitalDynamics.ResourceProjection.ActivityDeliveryEvidence do
       ])
 
     actual_delivery_at_s =
-      first_number([
+      Encoding.first_number([
         activity["actual_delivery_at_s"],
         activity["delivered_at_s"],
         get_in(activity, ["metadata", "actual_delivery_at_s"]),
@@ -29,7 +31,7 @@ defmodule OrbitalDynamics.ResourceProjection.ActivityDeliveryEvidence do
       ])
 
     max_latency_s =
-      first_number([
+      Encoding.first_number([
         activity["max_latency_s"],
         activity["latency_requirement_s"],
         get_in(activity, ["metadata", "max_latency_s"]),
@@ -37,13 +39,13 @@ defmodule OrbitalDynamics.ResourceProjection.ActivityDeliveryEvidence do
       ])
 
     planned_latency_s =
-      first_number([
+      Encoding.first_number([
         activity["planned_latency_s"],
         get_in(activity, ["metadata", "planned_latency_s"])
       ]) || latency_between(collection_ends_at_s, planned_delivery_at_s)
 
     actual_latency_s =
-      first_number([
+      Encoding.first_number([
         activity["actual_latency_s"],
         get_in(activity, ["metadata", "actual_latency_s"])
       ]) || latency_between(collection_ends_at_s, actual_delivery_at_s)
@@ -89,7 +91,7 @@ defmodule OrbitalDynamics.ResourceProjection.ActivityDeliveryEvidence do
   defp latency_status(_max_latency_s, _selected_latency_s), do: nil
 
   defp completed_fraction(activity) do
-    case first_number([
+    case Encoding.first_number([
            activity["completed_fraction"],
            activity["completion_fraction"],
            get_in(activity, ["metadata", "completed_fraction"]),
@@ -99,19 +101,4 @@ defmodule OrbitalDynamics.ResourceProjection.ActivityDeliveryEvidence do
       _value -> nil
     end
   end
-
-  defp first_number(values), do: Enum.find_value(values, &numeric_or_nil/1)
-
-  defp numeric_or_nil(value) when is_integer(value) or is_float(value), do: value * 1.0
-
-  defp numeric_or_nil(value) when is_binary(value) do
-    value = String.trim(value)
-
-    case Float.parse(value) do
-      {number, ""} -> number
-      _result -> nil
-    end
-  end
-
-  defp numeric_or_nil(_value), do: nil
 end

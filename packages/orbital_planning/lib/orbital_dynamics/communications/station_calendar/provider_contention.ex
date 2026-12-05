@@ -1,9 +1,8 @@
 defmodule OrbitalDynamics.Communications.StationCalendar.ProviderContention do
   @moduledoc false
 
+  alias OrbitalDynamics.Artifact.Encoding
   alias OrbitalDynamics.ContactDirection
-
-  alias OrbitalDynamics.Communications.StationCalendar.Availability
 
   @command_contact_directions ~w(command uplink)
   @provider_direction_aliases ContactDirection.lookup_table()
@@ -114,7 +113,7 @@ defmodule OrbitalDynamics.Communications.StationCalendar.ProviderContention do
       "overlap_pairs" => provider_calendar_contention_overlap_pairs(left, right, overlap),
       "source_station_calendar_entries" => entries
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp provider_calendar_contention_overlap_pairs(left, right, %{
@@ -149,7 +148,7 @@ defmodule OrbitalDynamics.Communications.StationCalendar.ProviderContention do
   defp compact_sorted_numbers(values) do
     values
     |> List.wrap()
-    |> Enum.map(&numeric_or_nil/1)
+    |> Enum.map(&Encoding.numeric_or_nil/1)
     |> Enum.reject(&is_nil/1)
     |> Enum.uniq()
     |> Enum.sort()
@@ -190,7 +189,7 @@ defmodule OrbitalDynamics.Communications.StationCalendar.ProviderContention do
 
   defp normalize_direction(direction) do
     direction
-    |> encode_value()
+    |> Encoding.identity_text()
     |> String.trim()
     |> String.downcase()
     |> String.replace(~r/[\s-]+/, "_")
@@ -236,15 +235,4 @@ defmodule OrbitalDynamics.Communications.StationCalendar.ProviderContention do
   defp min_present(value, nil), do: value
   defp min_present(left, right) when is_number(left) and is_number(right), do: min(left, right)
   defp min_present(_left, _right), do: nil
-
-  defp numeric_or_nil(value), do: Availability.numeric_or_nil(value)
-
-  defp compact_map(map) do
-    map
-    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
-    |> Map.new()
-  end
-
-  defp encode_value(value) when is_float(value), do: :erlang.float_to_binary(value, decimals: 6)
-  defp encode_value(value), do: to_string(value)
 end

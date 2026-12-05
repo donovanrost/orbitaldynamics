@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.ResourceProjection.PressureClassification do
   @moduledoc false
 
+  alias OrbitalDynamics.Artifact.Encoding
+
   @activity_availability_risk_types ~w(
     payload_unavailable
     spacecraft_degraded_payload_unavailable
@@ -101,7 +103,7 @@ defmodule OrbitalDynamics.ResourceProjection.PressureClassification do
           "source_window_type" => row["source_window_type"],
           "source_window" => row["source_window"]
         }
-        |> compact_map()
+        |> Encoding.compact_map()
     end
   end
 
@@ -183,10 +185,4 @@ defmodule OrbitalDynamics.ResourceProjection.PressureClassification do
   defp maybe_add_availability_kind(types, _row), do: types
 
   defp positive_number?(value), do: is_number(value) and value > 0.0
-
-  defp compact_map(map) do
-    map
-    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
-    |> Map.new()
-  end
 end

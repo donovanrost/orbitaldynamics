@@ -1,12 +1,13 @@
 defmodule OrbitalDynamics.ResourceProjection.FlowSummary do
   @moduledoc false
 
+  alias OrbitalDynamics.Artifact.Encoding
   alias OrbitalDynamics.ResourceProjection.PressureClassification
 
   @flow_summary_schema_contract "resource_projection_flow_summary.v1"
 
   def build(report, model_limits, subsystem_model_capability_assumptions) do
-    report = stringify_keys(report)
+    report = Encoding.stringify_keys(report)
     projected_resources = Map.get(report, "projected_resources", [])
     flow_rows = resource_flow_rows(projected_resources)
     ignored_flow_rows = ignored_activity_flow_rows(flow_rows)
@@ -154,7 +155,7 @@ defmodule OrbitalDynamics.ResourceProjection.FlowSummary do
         }
         |> Map.merge(subsystem_model_capability_assumptions)
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp resource_flow_projection_summary(row) do
@@ -538,25 +539,4 @@ defmodule OrbitalDynamics.ResourceProjection.FlowSummary do
   end
 
   defp resource_pressure_kinds(row), do: PressureClassification.kinds(row)
-
-  defp stringify_keys(%_struct{} = struct), do: struct |> Map.from_struct() |> stringify_keys()
-
-  defp stringify_keys(%{} = map) do
-    Map.new(map, fn {key, value} -> {encode_key(key), stringify_keys(value)} end)
-  end
-
-  defp stringify_keys(values) when is_list(values), do: Enum.map(values, &stringify_keys/1)
-  defp stringify_keys(value) when is_boolean(value), do: value
-  defp stringify_keys(nil), do: nil
-  defp stringify_keys(value) when is_atom(value), do: Atom.to_string(value)
-  defp stringify_keys(value), do: value
-
-  defp compact_map(map) do
-    map
-    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
-    |> Map.new()
-  end
-
-  defp encode_key(key) when is_atom(key), do: Atom.to_string(key)
-  defp encode_key(key), do: key
 end

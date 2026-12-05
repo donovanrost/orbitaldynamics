@@ -1,6 +1,7 @@
 defmodule OrbitalDynamics.Policy.DecisionBuilder do
   @moduledoc false
 
+  alias OrbitalDynamics.Artifact.Encoding
   alias OrbitalDynamics.Policy.BlockedRiskMatcher
 
   def build(
@@ -106,11 +107,11 @@ defmodule OrbitalDynamics.Policy.DecisionBuilder do
 
   defp add_policy_bundle_provenance_fields(match, provenance) when is_map(provenance) do
     match
-    |> maybe_put("policy_bundle_provenance_source", provenance["source"])
-    |> maybe_put("policy_bundle_adapter", provenance["adapter"])
-    |> maybe_put("policy_bundle_organization_id", provenance["organization_id"])
-    |> maybe_put("policy_bundle_policy_source", provenance["policy_source"])
-    |> maybe_put("policy_bundle_trust_boundary", provenance["trust_boundary"])
+    |> Encoding.maybe_put("policy_bundle_provenance_source", provenance["source"])
+    |> Encoding.maybe_put("policy_bundle_adapter", provenance["adapter"])
+    |> Encoding.maybe_put("policy_bundle_organization_id", provenance["organization_id"])
+    |> Encoding.maybe_put("policy_bundle_policy_source", provenance["policy_source"])
+    |> Encoding.maybe_put("policy_bundle_trust_boundary", provenance["trust_boundary"])
   end
 
   defp add_policy_bundle_provenance_fields(match, _provenance), do: match
@@ -227,7 +228,4 @@ defmodule OrbitalDynamics.Policy.DecisionBuilder do
 
   defp non_empty_list([]), do: nil
   defp non_empty_list(values), do: values
-
-  defp maybe_put(map, _key, nil), do: map
-  defp maybe_put(map, key, value), do: Map.put(map, key, value)
 end

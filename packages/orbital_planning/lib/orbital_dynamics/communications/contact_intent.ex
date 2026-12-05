@@ -6,6 +6,7 @@ defmodule OrbitalDynamics.Communications.ContactIntent do
   reserve provider assets, or execute commands.
   """
 
+  alias OrbitalDynamics.Artifact.Encoding
   alias OrbitalDynamics.ContactDirection
 
   alias OrbitalDynamics.{Policy, Timeline}
@@ -51,7 +52,6 @@ defmodule OrbitalDynamics.Communications.ContactIntent do
     "healthcheck" => "health_check",
     "health_check_window" => "health_check"
   }
-  @stable_id_pattern ~r/^[A-Za-z0-9][A-Za-z0-9._:@-]*$/
   @unavailable_aliases ["outage", "down", "offline"]
   @station_availability_severity %{
     "unavailable" => 5,
@@ -239,13 +239,13 @@ defmodule OrbitalDynamics.Communications.ContactIntent do
   def summary(%{"schema_contract" => @summary_schema_contract} = summary), do: summary
 
   def summary(%{schema_contract: @summary_schema_contract} = summary) do
-    stringify_keys(summary)
+    Encoding.stringify_keys(summary)
   end
 
   def summary(contact_intents) when is_list(contact_intents) do
     contact_intents
     |> Enum.filter(&is_map/1)
-    |> Enum.map(&stringify_keys/1)
+    |> Enum.map(&Encoding.stringify_keys/1)
     |> Summary.build(%{
       schema_contract: @schema_contract,
       summary_schema_contract: @summary_schema_contract,
@@ -272,7 +272,7 @@ defmodule OrbitalDynamics.Communications.ContactIntent do
   """
   def with_policy_decisions(intents, approval_policy) when is_list(intents) do
     intents
-    |> Enum.map(&stringify_keys/1)
+    |> Enum.map(&Encoding.stringify_keys/1)
     |> Enum.map(&with_policy_decision(&1, approval_policy))
   end
 
@@ -360,7 +360,8 @@ defmodule OrbitalDynamics.Communications.ContactIntent do
       "provenance" => Map.get(activity, "provenance"),
       "source_station_calendar_entry" => Map.get(activity, "source_station_calendar_entry"),
       "source_station_calendar_overlaps" => Map.get(activity, "source_station_calendar_overlaps"),
-      "station_reservation_id" => stable_id_or_nil(Map.get(activity, "station_reservation_id")),
+      "station_reservation_id" =>
+        Encoding.stable_id_or_nil(Map.get(activity, "station_reservation_id")),
       "station_reservation_expires_at_s" =>
         reservation_expiration_context["station_reservation_expires_at_s"],
       "station_reserved_by" => Map.get(activity, "station_reserved_by"),
@@ -402,8 +403,8 @@ defmodule OrbitalDynamics.Communications.ContactIntent do
         Map.get(timeline_row, "exclusivity_violation_timeline_ids"),
       "exclusivity_violation_group" => Map.get(timeline_row, "exclusivity_violation_group"),
       "source_window_id" =>
-        stable_id_or_nil(Map.get(activity, "source_window_id")) ||
-          stable_id_or_nil(get_in(activity, ["source_window", "id"])),
+        Encoding.stable_id_or_nil(Map.get(activity, "source_window_id")) ||
+          Encoding.stable_id_or_nil(get_in(activity, ["source_window", "id"])),
       "activity_context" =>
         contact_intent_activity_context(
           timeline_row,
@@ -430,7 +431,7 @@ defmodule OrbitalDynamics.Communications.ContactIntent do
       intent
       |> Map.get("approval_requirements", [])
       |> List.wrap()
-      |> Enum.map(&stringify_keys/1)
+      |> Enum.map(&Encoding.stringify_keys/1)
 
     classify_intent_requirements(intent, requirements, approval_policy)
   end
@@ -451,12 +452,14 @@ defmodule OrbitalDynamics.Communications.ContactIntent do
   end
 
   defp contact_intent_station_calendar_entry_id(activity, timeline_row) do
-    stable_id_or_nil(Map.get(activity, "station_calendar_entry_id")) ||
-      stable_id_or_nil(get_in(timeline_row, ["activity_context", "station_calendar_entry_id"])) ||
-      stable_id_or_nil(
+    Encoding.stable_id_or_nil(Map.get(activity, "station_calendar_entry_id")) ||
+      Encoding.stable_id_or_nil(
+        get_in(timeline_row, ["activity_context", "station_calendar_entry_id"])
+      ) ||
+      Encoding.stable_id_or_nil(
         get_in(activity, ["source_station_calendar_entry", "station_calendar_entry_id"])
       ) ||
-      stable_id_or_nil(get_in(activity, ["source_station_calendar_entry", "id"]))
+      Encoding.stable_id_or_nil(get_in(activity, ["source_station_calendar_entry", "id"]))
   end
 
   defp contact_intent_station_calendar_directions(activity, timeline_row) do
@@ -482,7 +485,7 @@ defmodule OrbitalDynamics.Communications.ContactIntent do
 
   defp normalize_station_calendar_direction(direction) do
     direction
-    |> stringify_keys()
+    |> Encoding.stringify_keys()
     |> to_string()
     |> String.trim()
     |> String.downcase()
@@ -500,22 +503,28 @@ defmodule OrbitalDynamics.Communications.ContactIntent do
   end
 
   defp contact_intent_station_calendar_provider_id(activity, timeline_row) do
-    stable_id_or_nil(Map.get(activity, "station_calendar_provider_id")) ||
-      stable_id_or_nil(get_in(timeline_row, ["activity_context", "station_calendar_provider_id"])) ||
-      stable_id_or_nil(get_in(activity, ["source_station_calendar_entry", "provider_id"])) ||
-      stable_id_or_nil(
+    Encoding.stable_id_or_nil(Map.get(activity, "station_calendar_provider_id")) ||
+      Encoding.stable_id_or_nil(
+        get_in(timeline_row, ["activity_context", "station_calendar_provider_id"])
+      ) ||
+      Encoding.stable_id_or_nil(
+        get_in(activity, ["source_station_calendar_entry", "provider_id"])
+      ) ||
+      Encoding.stable_id_or_nil(
         get_in(activity, ["source_station_calendar_entry", "provenance", "provider_id"])
       ) ||
-      stable_id_or_nil(get_in(activity, ["provenance", "provider_id"]))
+      Encoding.stable_id_or_nil(get_in(activity, ["provenance", "provider_id"]))
   end
 
   defp contact_intent_station_calendar_provider_entry_id(activity, timeline_row) do
-    stable_id_or_nil(Map.get(activity, "station_calendar_provider_entry_id")) ||
-      stable_id_or_nil(
+    Encoding.stable_id_or_nil(Map.get(activity, "station_calendar_provider_entry_id")) ||
+      Encoding.stable_id_or_nil(
         get_in(timeline_row, ["activity_context", "station_calendar_provider_entry_id"])
       ) ||
-      stable_id_or_nil(get_in(activity, ["source_station_calendar_entry", "provider_entry_id"])) ||
-      stable_id_or_nil(get_in(activity, ["source_station_calendar_entry", "id"]))
+      Encoding.stable_id_or_nil(
+        get_in(activity, ["source_station_calendar_entry", "provider_entry_id"])
+      ) ||
+      Encoding.stable_id_or_nil(get_in(activity, ["source_station_calendar_entry", "id"]))
   end
 
   defp approval_requirement(intent) do
@@ -600,7 +609,7 @@ defmodule OrbitalDynamics.Communications.ContactIntent do
           "exclusivity_violation_group" => intent["exclusivity_violation_group"],
           "timeline_identity" => intent["timeline_identity"]
         }
-        |> compact_map()
+        |> Encoding.compact_map()
     }
   end
 
@@ -666,7 +675,7 @@ defmodule OrbitalDynamics.Communications.ContactIntent do
 
   defp normalize_activity(activity) do
     activity
-    |> stringify_keys()
+    |> Encoding.stringify_keys()
     |> normalize_station_id()
     |> normalize_activity_time("starts_at_s", "start_s")
     |> normalize_activity_time("ends_at_s", "end_s")
@@ -688,8 +697,8 @@ defmodule OrbitalDynamics.Communications.ContactIntent do
        do: activity
 
   defp normalize_activity_time(activity, canonical_key, alternate_key) do
-    canonical_value = numeric_value(Map.get(activity, canonical_key))
-    alternate_value = numeric_value(Map.get(activity, alternate_key))
+    canonical_value = Encoding.numeric_value(Map.get(activity, canonical_key))
+    alternate_value = Encoding.numeric_value(Map.get(activity, alternate_key))
 
     cond do
       is_number(canonical_value) -> Map.put(activity, canonical_key, canonical_value)
@@ -701,7 +710,7 @@ defmodule OrbitalDynamics.Communications.ContactIntent do
   defp normalize_number_field(activity, _field) when not is_map(activity), do: activity
 
   defp normalize_number_field(%{} = activity, field) do
-    case numeric_value(Map.get(activity, field)) do
+    case Encoding.numeric_value(Map.get(activity, field)) do
       nil -> activity
       number -> Map.put(activity, field, number)
     end
@@ -859,7 +868,7 @@ defmodule OrbitalDynamics.Communications.ContactIntent do
          "expires_at_s",
          "expires_at"
        ]))
-    |> Enum.find_value(&numeric_value/1)
+    |> Enum.find_value(&Encoding.numeric_value/1)
   end
 
   defp station_calendar_reservation_expires_at_s(activity) do
@@ -922,7 +931,7 @@ defmodule OrbitalDynamics.Communications.ContactIntent do
   defp normalized_number_values(values) do
     values
     |> List.flatten()
-    |> Enum.map(&numeric_value/1)
+    |> Enum.map(&Encoding.numeric_value/1)
     |> Enum.reject(&is_nil/1)
     |> Enum.uniq()
     |> Enum.sort()
@@ -1018,9 +1027,9 @@ defmodule OrbitalDynamics.Communications.ContactIntent do
               "source_activity" => source_activity,
               "timeline_identity" => Map.get(timeline_row, "timeline_identity")
             }
-            |> compact_map()
+            |> Encoding.compact_map()
         }
-        |> compact_map()
+        |> Encoding.compact_map()
       ]
     }
   end
@@ -1063,9 +1072,9 @@ defmodule OrbitalDynamics.Communications.ContactIntent do
                   "source_activity" => activity,
                   "timeline_identity" => Map.get(timeline_row, "timeline_identity")
                 }
-                |> compact_map()
+                |> Encoding.compact_map()
             }
-            |> compact_map()
+            |> Encoding.compact_map()
           ]
         }
     end
@@ -1078,7 +1087,7 @@ defmodule OrbitalDynamics.Communications.ContactIntent do
           nil
 
         value ->
-          case numeric_value(value) do
+          case Encoding.numeric_value(value) do
             number when is_number(number) ->
               if number >= 0.0 and number <= 1.0, do: nil, else: "invalid_#{field}"
 
@@ -1094,12 +1103,12 @@ defmodule OrbitalDynamics.Communications.ContactIntent do
   end
 
   defp contact_intent_id(activity, timeline_row) do
-    stable_id_or_nil(Map.get(activity, "id")) || Map.fetch!(timeline_row, "activity_id")
+    Encoding.stable_id_or_nil(Map.get(activity, "id")) || Map.fetch!(timeline_row, "activity_id")
   end
 
   defp contact_intent_scenario_id(activity, timeline_row, id) do
-    stable_id_or_nil(Map.get(activity, "scenario_id")) ||
-      stable_id_or_nil(get_in(timeline_row, ["timeline_identity", "scenario_id"])) ||
+    Encoding.stable_id_or_nil(Map.get(activity, "scenario_id")) ||
+      Encoding.stable_id_or_nil(get_in(timeline_row, ["timeline_identity", "scenario_id"])) ||
       "missing_scenario_id:#{id}"
   end
 
@@ -1108,8 +1117,8 @@ defmodule OrbitalDynamics.Communications.ContactIntent do
       spacecraft_identity_value(Map.get(activity, "satellite_id")) ||
       spacecraft_identity_value(Map.get(activity, "spacecraft")) ||
       spacecraft_identity_value(Map.get(activity, "satellite")) ||
-      stable_id_or_nil(Map.get(timeline_row, "spacecraft_id")) ||
-      stable_id_or_nil(get_in(timeline_row, ["activity_context", "spacecraft_id"]))
+      Encoding.stable_id_or_nil(Map.get(timeline_row, "spacecraft_id")) ||
+      Encoding.stable_id_or_nil(get_in(timeline_row, ["activity_context", "spacecraft_id"]))
   end
 
   defp spacecraft_identity_value(%{} = spacecraft) do
@@ -1118,11 +1127,11 @@ defmodule OrbitalDynamics.Communications.ContactIntent do
     end)
   end
 
-  defp spacecraft_identity_value(value), do: stable_id_or_nil(value)
+  defp spacecraft_identity_value(value), do: Encoding.stable_id_or_nil(value)
 
   defp contact_intent_ground_station_id(activity, timeline_row, id) do
-    stable_id_or_nil(Map.get(activity, "ground_station_id")) ||
-      stable_id_or_nil(Map.get(timeline_row, "ground_station_id")) ||
+    Encoding.stable_id_or_nil(Map.get(activity, "ground_station_id")) ||
+      Encoding.stable_id_or_nil(Map.get(timeline_row, "ground_station_id")) ||
       "missing_ground_station_id:#{id}"
   end
 
@@ -1196,35 +1205,12 @@ defmodule OrbitalDynamics.Communications.ContactIntent do
   defp stable_id_value("nil"), do: []
 
   defp stable_id_value(value) when is_binary(value),
-    do: if(stable_id?(value), do: [value], else: [])
+    do: if(Encoding.stable_id?(value), do: [value], else: [])
 
   defp stable_id_value(value) when is_integer(value),
     do: value |> Integer.to_string() |> stable_id_value()
 
   defp stable_id_value(_value), do: []
-
-  defp stable_id_or_nil(nil), do: nil
-  defp stable_id_or_nil("nil"), do: nil
-  defp stable_id_or_nil(value) when is_binary(value), do: if(stable_id?(value), do: value)
-
-  defp stable_id_or_nil(value) when is_atom(value),
-    do: value |> Atom.to_string() |> stable_id_or_nil()
-
-  defp stable_id_or_nil(value) when is_integer(value),
-    do: value |> Integer.to_string() |> stable_id_or_nil()
-
-  defp stable_id_or_nil(_value), do: nil
-
-  defp stable_id?(value) when is_atom(value) and not is_nil(value) do
-    value
-    |> Atom.to_string()
-    |> stable_id?()
-  end
-
-  defp stable_id?("nil"), do: false
-  defp stable_id?(value) when is_binary(value), do: Regex.match?(@stable_id_pattern, value)
-  defp stable_id?(value) when is_integer(value), do: value |> Integer.to_string() |> stable_id?()
-  defp stable_id?(_value), do: false
 
   defp cadence_activity_type("command", _direction), do: "command"
   defp cadence_activity_type("tracking", _direction), do: "tracking"
@@ -1239,12 +1225,12 @@ defmodule OrbitalDynamics.Communications.ContactIntent do
   end
 
   defp present?(value), do: value not in [nil, ""]
-  defp number?(value), do: is_number(numeric_value(value))
+  defp number?(value), do: is_number(Encoding.numeric_value(value))
 
   defp unit_interval_factor(activity, field) do
     value = activity_value(activity, field)
 
-    case numeric_value(value) do
+    case Encoding.numeric_value(value) do
       value when is_number(value) and value >= 0.0 and value <= 1.0 -> value
       nil -> nil
       _value -> nil
@@ -1288,21 +1274,10 @@ defmodule OrbitalDynamics.Communications.ContactIntent do
 
   defp boolean_value(_value), do: nil
 
-  defp numeric_value(value) when is_integer(value) or is_float(value), do: value
-
-  defp numeric_value(value) when is_binary(value) do
-    case Float.parse(String.trim(value)) do
-      {number, ""} -> number
-      _other -> nil
-    end
-  end
-
-  defp numeric_value(_value), do: nil
-
   defp integer_value(value) when is_integer(value), do: value
 
   defp integer_value(value) do
-    case numeric_value(value) do
+    case Encoding.numeric_value(value) do
       number when is_number(number) and number >= 0 and trunc(number) == number -> trunc(number)
       _value -> nil
     end
@@ -1392,7 +1367,7 @@ defmodule OrbitalDynamics.Communications.ContactIntent do
 
   defp normalize_contact_direction(direction) do
     direction
-    |> stringify_keys()
+    |> Encoding.stringify_keys()
     |> to_string()
     |> String.trim()
     |> String.downcase()
@@ -1491,23 +1466,4 @@ defmodule OrbitalDynamics.Communications.ContactIntent do
       nil -> context
     end
   end
-
-  defp compact_map(map) do
-    map
-    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
-    |> Map.new()
-  end
-
-  defp stringify_keys(%{} = map) do
-    Map.new(map, fn {key, value} -> {encode_key(key), stringify_keys(value)} end)
-  end
-
-  defp stringify_keys(values) when is_list(values), do: Enum.map(values, &stringify_keys/1)
-  defp stringify_keys(value) when is_boolean(value), do: value
-  defp stringify_keys(nil), do: nil
-  defp stringify_keys(value) when is_atom(value), do: Atom.to_string(value)
-  defp stringify_keys(value), do: value
-
-  defp encode_key(key) when is_atom(key), do: Atom.to_string(key)
-  defp encode_key(key), do: key
 end

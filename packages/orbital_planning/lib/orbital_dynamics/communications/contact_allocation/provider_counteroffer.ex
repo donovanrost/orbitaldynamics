@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.Communications.ContactAllocation.ProviderCounteroffer do
   @moduledoc false
 
+  alias OrbitalDynamics.Artifact.Encoding
+
   @fields ~w(
     provider_counteroffer_id
     provider_counteroffer_status
@@ -26,7 +28,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.ProviderCounteroffer 
       |> put_value("provider_counteroffer_start_delta_s", start_delta(row))
       |> put_value("provider_counteroffer_end_delta_s", end_delta(row))
       |> put_value("provider_counteroffer_duration_delta_s", duration_delta(row))
-      |> compact_map()
+      |> Encoding.compact_map()
     else
       %{}
     end
@@ -86,12 +88,12 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.ProviderCounteroffer 
   end
 
   defp derived_duration_delta(row) do
-    with start when is_number(start) <- numeric_or_nil(row["starts_at_s"]),
-         finish when is_number(finish) <- numeric_or_nil(row["ends_at_s"]),
+    with start when is_number(start) <- Encoding.numeric_or_nil(row["starts_at_s"]),
+         finish when is_number(finish) <- Encoding.numeric_or_nil(row["ends_at_s"]),
          counter_start when is_number(counter_start) <-
-           numeric_or_nil(value(row, "provider_counteroffer_starts_at_s")),
+           Encoding.numeric_or_nil(value(row, "provider_counteroffer_starts_at_s")),
          counter_finish when is_number(counter_finish) <-
-           numeric_or_nil(value(row, "provider_counteroffer_ends_at_s")) do
+           Encoding.numeric_or_nil(value(row, "provider_counteroffer_ends_at_s")) do
       counter_finish - counter_start - (finish - start)
     else
       _value -> nil
@@ -99,8 +101,8 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.ProviderCounteroffer 
   end
 
   defp numeric_delta(value, base_value) do
-    with value when is_number(value) <- numeric_or_nil(value),
-         base_value when is_number(base_value) <- numeric_or_nil(base_value) do
+    with value when is_number(value) <- Encoding.numeric_or_nil(value),
+         base_value when is_number(base_value) <- Encoding.numeric_or_nil(base_value) do
       value - base_value
     else
       _value -> nil
@@ -117,25 +119,6 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.ProviderCounteroffer 
 
   defp context_value_present?(_field, value), do: value_present?(value)
 
-  defp numeric_or_nil(value) when is_integer(value) or is_float(value), do: value * 1.0
-
-  defp numeric_or_nil(value) when is_binary(value) do
-    value = String.trim(value)
-
-    case Float.parse(value) do
-      {number, ""} -> number
-      _result -> nil
-    end
-  end
-
-  defp numeric_or_nil(_value), do: nil
-
   defp stringify(value) when is_atom(value), do: Atom.to_string(value)
   defp stringify(value), do: value
-
-  defp compact_map(map) do
-    map
-    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
-    |> Map.new()
-  end
 end

@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Communications.ContactContention.PriorityOverrides do
   @moduledoc false
 
-  alias OrbitalDynamics.Communications.ContactContention.ContactNormalization
+  alias OrbitalDynamics.Artifact.Encoding
 
   @aliases ~w(
     priority_overrides
@@ -9,7 +9,6 @@ defmodule OrbitalDynamics.Communications.ContactContention.PriorityOverrides do
     contact_priorities
     priority_by_contact_id
   )
-  @stable_id_pattern ~r/^[A-Za-z0-9][A-Za-z0-9._:@-]*$/
 
   def aliases, do: @aliases
 
@@ -65,13 +64,13 @@ defmodule OrbitalDynamics.Communications.ContactContention.PriorityOverrides do
       Enum.reduce(overrides, {%{}, [], []}, fn {raw_id, raw_priority},
                                                {priority_overrides, ignored_keys,
                                                 ignored_contact_ids} ->
-        contact_id = stable_id_or_nil(raw_id)
-        priority = ContactNormalization.numeric_or_nil(raw_priority)
+        contact_id = Encoding.stable_id_or_nil(raw_id)
+        priority = Encoding.numeric_or_nil(raw_priority)
 
         if is_binary(contact_id) and is_number(priority) do
           {Map.put(priority_overrides, contact_id, priority), ignored_keys, ignored_contact_ids}
         else
-          ignored_key = ContactNormalization.encode_value(raw_id) || inspect(raw_id, limit: 20)
+          ignored_key = Encoding.identity_text(raw_id) || inspect(raw_id, limit: 20)
 
           ignored_contact_ids =
             if is_binary(contact_id),
@@ -95,7 +94,7 @@ defmodule OrbitalDynamics.Communications.ContactContention.PriorityOverrides do
   defp ignored_context(ignored_keys, ignored_contact_ids, ignored_input) do
     ignored_keys =
       ignored_keys
-      |> Enum.map(&ContactNormalization.encode_value/1)
+      |> Enum.map(&Encoding.identity_text/1)
       |> Enum.reject(&(&1 in [nil, ""]))
       |> Enum.uniq()
       |> Enum.sort()
@@ -114,21 +113,6 @@ defmodule OrbitalDynamics.Communications.ContactContention.PriorityOverrides do
         if(ignored_contact_ids == [], do: nil, else: ignored_contact_ids),
       "ignored_priority_override_input" => ignored_input
     }
-    |> ContactNormalization.compact_map()
+    |> Encoding.compact_map()
   end
-
-  defp stable_id_or_nil(nil), do: nil
-  defp stable_id_or_nil("nil"), do: nil
-
-  defp stable_id_or_nil(value) when is_binary(value) do
-    if Regex.match?(@stable_id_pattern, value), do: value
-  end
-
-  defp stable_id_or_nil(value) when is_atom(value),
-    do: value |> Atom.to_string() |> stable_id_or_nil()
-
-  defp stable_id_or_nil(value) when is_integer(value),
-    do: value |> Integer.to_string() |> stable_id_or_nil()
-
-  defp stable_id_or_nil(_value), do: nil
 end

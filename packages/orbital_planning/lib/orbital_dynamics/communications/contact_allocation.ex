@@ -8,6 +8,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocation do
   approve contacts.
   """
 
+  alias OrbitalDynamics.Artifact.Encoding
   alias OrbitalDynamics.ContactDirection
 
   alias OrbitalDynamics.ResourceFilter
@@ -596,7 +597,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocation do
         }
       }
       |> Map.merge(AllocationSummary.report_fields(allocation_rows, reduced_capacity_pack_groups))
-      |> compact_map()
+      |> Encoding.compact_map()
 
     {allocated_contacts, report}
   end
@@ -614,7 +615,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocation do
   end
 
   def report(%{schema_contract: @schema_contract} = report) do
-    stringify_keys(report)
+    Encoding.stringify_keys(report)
   end
 
   def report(contacts) when is_list(contacts) do
@@ -647,12 +648,12 @@ defmodule OrbitalDynamics.Communications.ContactAllocation do
   end
 
   def summary(%{schema_contract: @summary_schema_contract} = summary) do
-    stringify_keys(summary)
+    Encoding.stringify_keys(summary)
   end
 
   def summary(%{schema_contract: @schema_contract} = report) do
     report
-    |> stringify_keys()
+    |> Encoding.stringify_keys()
     |> summary()
   end
 
@@ -670,12 +671,12 @@ defmodule OrbitalDynamics.Communications.ContactAllocation do
   end
 
   def summary(%{schema_contract: @summary_schema_contract} = summary, opts) when is_list(opts) do
-    stringify_keys(summary)
+    Encoding.stringify_keys(summary)
   end
 
   def summary(%{schema_contract: @schema_contract} = report, opts) when is_list(opts) do
     report
-    |> stringify_keys()
+    |> Encoding.stringify_keys()
     |> summary(opts)
   end
 
@@ -713,12 +714,12 @@ defmodule OrbitalDynamics.Communications.ContactAllocation do
   def station_pressure_summary(
         %{schema_contract: @station_pressure_summary_schema_contract} = summary
       ) do
-    stringify_keys(summary)
+    Encoding.stringify_keys(summary)
   end
 
   def station_pressure_summary(%{schema_contract: @schema_contract} = report) do
     report
-    |> stringify_keys()
+    |> Encoding.stringify_keys()
     |> station_pressure_summary()
   end
 
@@ -748,13 +749,13 @@ defmodule OrbitalDynamics.Communications.ContactAllocation do
         opts
       )
       when is_list(opts) do
-    stringify_keys(summary)
+    Encoding.stringify_keys(summary)
   end
 
   def station_pressure_summary(%{schema_contract: @schema_contract} = report, opts)
       when is_list(opts) do
     report
-    |> stringify_keys()
+    |> Encoding.stringify_keys()
     |> station_pressure_summary(opts)
   end
 
@@ -790,12 +791,12 @@ defmodule OrbitalDynamics.Communications.ContactAllocation do
   end
 
   def capacity_pack_summary(%{schema_contract: @capacity_pack_summary_schema_contract} = summary) do
-    stringify_keys(summary)
+    Encoding.stringify_keys(summary)
   end
 
   def capacity_pack_summary(%{schema_contract: @schema_contract} = report) do
     report
-    |> stringify_keys()
+    |> Encoding.stringify_keys()
     |> capacity_pack_summary()
   end
 
@@ -825,13 +826,13 @@ defmodule OrbitalDynamics.Communications.ContactAllocation do
         opts
       )
       when is_list(opts) do
-    stringify_keys(summary)
+    Encoding.stringify_keys(summary)
   end
 
   def capacity_pack_summary(%{schema_contract: @schema_contract} = report, opts)
       when is_list(opts) do
     report
-    |> stringify_keys()
+    |> Encoding.stringify_keys()
     |> capacity_pack_summary(opts)
   end
 
@@ -869,12 +870,12 @@ defmodule OrbitalDynamics.Communications.ContactAllocation do
   def reservation_conflict_summary(
         %{schema_contract: @reservation_conflict_summary_schema_contract} = summary
       ) do
-    stringify_keys(summary)
+    Encoding.stringify_keys(summary)
   end
 
   def reservation_conflict_summary(%{schema_contract: @schema_contract} = report) do
     report
-    |> stringify_keys()
+    |> Encoding.stringify_keys()
     |> reservation_conflict_summary()
   end
 
@@ -905,13 +906,13 @@ defmodule OrbitalDynamics.Communications.ContactAllocation do
         opts
       )
       when is_list(opts) do
-    stringify_keys(summary)
+    Encoding.stringify_keys(summary)
   end
 
   def reservation_conflict_summary(%{schema_contract: @schema_contract} = report, opts)
       when is_list(opts) do
     report
-    |> stringify_keys()
+    |> Encoding.stringify_keys()
     |> reservation_conflict_summary(opts)
   end
 
@@ -950,12 +951,12 @@ defmodule OrbitalDynamics.Communications.ContactAllocation do
   def provider_reservation_request_summary(
         %{schema_contract: @provider_reservation_request_summary_schema_contract} = summary
       ) do
-    stringify_keys(summary)
+    Encoding.stringify_keys(summary)
   end
 
   def provider_reservation_request_summary(%{schema_contract: @schema_contract} = report) do
     report
-    |> stringify_keys()
+    |> Encoding.stringify_keys()
     |> provider_reservation_request_summary()
   end
 
@@ -988,13 +989,13 @@ defmodule OrbitalDynamics.Communications.ContactAllocation do
         opts
       )
       when is_list(opts) do
-    stringify_keys(summary)
+    Encoding.stringify_keys(summary)
   end
 
   def provider_reservation_request_summary(%{schema_contract: @schema_contract} = report, opts)
       when is_list(opts) do
     report
-    |> stringify_keys()
+    |> Encoding.stringify_keys()
     |> provider_reservation_request_summary(opts)
   end
 
@@ -1042,7 +1043,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocation do
     do: raise(ArgumentError, "ground network must be a list or station calendar provider")
 
   defp normalize_ground_network_entry_or_provider(%{} = entry) do
-    entry = stringify_keys(entry)
+    entry = Encoding.stringify_keys(entry)
 
     if station_calendar_provider_artifact?(entry) do
       StationCalendar.to_ground_network(entry)
@@ -1097,7 +1098,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocation do
       |> Map.put("suppressed_reason", candidate["suppressed_reason"])
       |> Map.put("review_status", "operator_review_required")
       |> Map.put("source_contact_suppression", candidate)
-      |> compact_map()
+      |> Encoding.compact_map()
     end)
   end
 
@@ -1115,7 +1116,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocation do
       |> Map.put("suppressed_reason", candidate["suppressed_reason"])
       |> Map.put("review_status", "operator_review_required")
       |> Map.put("source_resource_suppression", candidate)
-      |> compact_map()
+      |> Encoding.compact_map()
     end)
   end
 
@@ -1128,7 +1129,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocation do
       |> Map.put("suppressed_reason", station_allocation_blocked_reason(contact))
       |> Map.put("review_status", "operator_review_required")
       |> Map.put("source_station_calendar_contact", contact)
-      |> compact_map()
+      |> Encoding.compact_map()
     end)
   end
 
@@ -1155,7 +1156,9 @@ defmodule OrbitalDynamics.Communications.ContactAllocation do
     Enum.map(invalid_contact_inputs, fn {contact, index} ->
       reason = invalid_contact_input_reason(contact)
       contact_id = contact_id_or_nil(contact) || invalid_contact_row_id(reason, index)
-      scenario_id = stable_id_or_nil(contact["scenario_id"]) || "missing_scenario_id:#{index}"
+
+      scenario_id =
+        Encoding.stable_id_or_nil(contact["scenario_id"]) || "missing_scenario_id:#{index}"
 
       %{
         "id" => "contact_allocation:invalid_contact_input:#{contact_id}",
@@ -1163,11 +1166,11 @@ defmodule OrbitalDynamics.Communications.ContactAllocation do
         "type" => contact["type"] || contact_type_from_direction(contact),
         "scenario_id" => scenario_id,
         "spacecraft_id" => contact_spacecraft_id(contact),
-        "ground_station_id" => stable_id_or_nil(contact["ground_station_id"]),
+        "ground_station_id" => Encoding.stable_id_or_nil(contact["ground_station_id"]),
         "direction" => contact_direction(contact),
         "starts_at_s" => contact["starts_at_s"],
         "ends_at_s" => contact["ends_at_s"],
-        "source_window_id" => stable_id_or_nil(contact["source_window_id"]),
+        "source_window_id" => Encoding.stable_id_or_nil(contact["source_window_id"]),
         "source_window_type" => contact["source_window_type"],
         "source_window" => contact["source_window"],
         "actual_throughput_mb" => actual_throughput_value(contact),
@@ -1185,7 +1188,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocation do
         "source_contact_candidate" => contact
       }
       |> Map.merge(downlink_completion_context(contact))
-      |> compact_map()
+      |> Encoding.compact_map()
     end)
   end
 
@@ -1213,7 +1216,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocation do
           "duplicate_contact_candidates" => grouped_contacts,
           "source_contact_candidate" => contact
         })
-        |> compact_map()
+        |> Encoding.compact_map()
       end)
     end)
   end
@@ -1233,7 +1236,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocation do
         "review_status" => "operator_review_required",
         "source_contact_candidate" => contact
       })
-      |> compact_map()
+      |> Encoding.compact_map()
     end)
   end
 
@@ -1304,8 +1307,6 @@ defmodule OrbitalDynamics.Communications.ContactAllocation do
   defp required_capacity_fraction_source(contact),
     do: StationCapacityEvidence.required_capacity_fraction_source(contact)
 
-  defp numeric_or_nil(value), do: StationCapacityEvidence.numeric_or_nil(value)
-
   defp invalid_contact_input?(contact), do: not contact_candidate?(contact)
 
   defp invalid_contact_input_reason(contact),
@@ -1366,15 +1367,12 @@ defmodule OrbitalDynamics.Communications.ContactAllocation do
     )
   end
 
-  defp stable_id_or_nil(value),
-    do: OrbitalDynamics.Communications.ContactAllocation.ContactIdentity.stable_id_or_nil(value)
-
   defp normalize_contact(contact) do
     OrbitalDynamics.Communications.ContactAllocation.ContactNormalization.normalize(
       contact,
       {@unavailable_aliases, @provider_direction_aliases},
-      &stringify_keys/1,
-      &numeric_or_nil/1
+      &Encoding.stringify_keys/1,
+      &Encoding.numeric_or_nil/1
     )
   end
 
@@ -1384,25 +1382,4 @@ defmodule OrbitalDynamics.Communications.ContactAllocation do
       @unavailable_aliases
     )
   end
-
-  defp stringify_keys(%_struct{} = struct), do: struct |> Map.from_struct() |> stringify_keys()
-
-  defp stringify_keys(%{} = map) do
-    Map.new(map, fn {key, value} -> {encode_key(key), stringify_keys(value)} end)
-  end
-
-  defp stringify_keys(values) when is_list(values), do: Enum.map(values, &stringify_keys/1)
-  defp stringify_keys(value) when is_boolean(value), do: value
-  defp stringify_keys(nil), do: nil
-  defp stringify_keys(value) when is_atom(value), do: Atom.to_string(value)
-  defp stringify_keys(value), do: value
-
-  defp compact_map(map) do
-    map
-    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
-    |> Map.new()
-  end
-
-  defp encode_key(key) when is_atom(key), do: Atom.to_string(key)
-  defp encode_key(key), do: key
 end

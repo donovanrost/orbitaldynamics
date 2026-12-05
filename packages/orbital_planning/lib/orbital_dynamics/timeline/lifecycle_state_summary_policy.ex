@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.Timeline.LifecycleStateSummaryPolicy do
   @moduledoc false
 
+  alias OrbitalDynamics.Artifact.Encoding
+
   def build(
         rows,
         planned_rows,
@@ -97,7 +99,7 @@ defmodule OrbitalDynamics.Timeline.LifecycleStateSummaryPolicy do
         "identity_match" => "planned and realized rows are paired by timeline identity"
       }
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp count_by(rows, field) do
@@ -152,9 +154,5 @@ defmodule OrbitalDynamics.Timeline.LifecycleStateSummaryPolicy do
 
   defp list_value(value, key) do
     OrbitalDynamics.Timeline.CollectionValuePolicy.list_value(value, key)
-  end
-
-  defp compact_map(map) do
-    OrbitalDynamics.Timeline.ArtifactValueEncodingPolicy.compact(map)
   end
 end

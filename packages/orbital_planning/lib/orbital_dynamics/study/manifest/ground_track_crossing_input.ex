@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.Study.Manifest.GroundTrackCrossingInput do
   @moduledoc false
 
+  alias OrbitalDynamics.Artifact.Encoding
+
   alias OrbitalDynamics.Environment.{
     ConstantEarthRotationProvider,
     TabularEarthOrientationProvider
@@ -78,10 +80,10 @@ defmodule OrbitalDynamics.Study.Manifest.GroundTrackCrossingInput do
          {:ok, earth_rotation_provider} <- earth_rotation_provider(spec) do
       {:ok,
        %{}
-       |> maybe_put(:rotation_rate_rad_s, rotation_rate_rad_s)
-       |> maybe_put(:rotation_epoch_s, rotation_epoch_s)
-       |> maybe_put(:rotation_angle_offset_rad, rotation_angle_offset_rad)
-       |> maybe_put(:earth_rotation_provider, earth_rotation_provider)}
+       |> Encoding.maybe_put(:rotation_rate_rad_s, rotation_rate_rad_s)
+       |> Encoding.maybe_put(:rotation_epoch_s, rotation_epoch_s)
+       |> Encoding.maybe_put(:rotation_angle_offset_rad, rotation_angle_offset_rad)
+       |> Encoding.maybe_put(:earth_rotation_provider, earth_rotation_provider)}
     end
   end
 
@@ -168,7 +170,7 @@ defmodule OrbitalDynamics.Study.Manifest.GroundTrackCrossingInput do
          seconds_since_j2000: seconds_since_j2000 * 1.0,
          earth_rotation_angle_rad: angle_rad * 1.0
        }
-       |> maybe_put(:earth_rotation_rate_rad_s, rate_rad_s)}
+       |> Encoding.maybe_put(:earth_rotation_rate_rad_s, rate_rad_s)}
     end
   end
 
@@ -206,9 +208,6 @@ defmodule OrbitalDynamics.Study.Manifest.GroundTrackCrossingInput do
       nil -> {:ok, nil}
     end
   end
-
-  defp maybe_put(map, _key, nil), do: map
-  defp maybe_put(map, key, value), do: Map.put(map, key, value)
 
   defp maybe_keyword_put(keyword, _key, nil), do: keyword
   defp maybe_keyword_put(keyword, key, value), do: Keyword.put(keyword, key, value)

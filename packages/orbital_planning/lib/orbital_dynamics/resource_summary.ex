@@ -7,6 +7,8 @@ defmodule OrbitalDynamics.ResourceSummary do
   inspect without implying higher fidelity than the source supports.
   """
 
+  alias OrbitalDynamics.Artifact.Encoding
+
   @enforce_keys [:spacecraft_id]
   @derived_margin_tolerance 1.0e-9
   @stable_id_pattern ~r/^[A-Za-z0-9][A-Za-z0-9._:@-]*$/
@@ -239,7 +241,7 @@ defmodule OrbitalDynamics.ResourceSummary do
   def from_map!(source) when is_map(source) do
     source =
       source
-      |> stringify_keys()
+      |> Encoding.stringify_keys()
       |> put_spacecraft_alias()
 
     spacecraft_id =
@@ -378,17 +380,13 @@ defmodule OrbitalDynamics.ResourceSummary do
   defp spacecraft_identity_value(value), do: value
 
   defp normalize_spacecraft_id!(spacecraft_id) do
-    if stable_id?(spacecraft_id) do
+    if Encoding.stable_id_string?(spacecraft_id) do
       spacecraft_id
     else
       raise ArgumentError,
             "spacecraft_id must be a stable ID matching #{@stable_id_pattern.source}"
     end
   end
-
-  defp stable_id?("nil"), do: false
-  defp stable_id?(value) when is_binary(value), do: Regex.match?(@stable_id_pattern, value)
-  defp stable_id?(_value), do: false
 
   @doc """
   Converts one or more summaries to JSON-serializable maps.
@@ -484,7 +482,7 @@ defmodule OrbitalDynamics.ResourceSummary do
   defp margin_or_nil(nil, _field), do: nil
 
   defp margin_or_nil(value, field) do
-    case numeric_or_nil(value) do
+    case Encoding.numeric_or_nil(value) do
       value when is_number(value) and value >= 0.0 and value <= 1.0 ->
         value
 
@@ -495,19 +493,6 @@ defmodule OrbitalDynamics.ResourceSummary do
         raise ArgumentError, "#{field} must be numeric"
     end
   end
-
-  defp numeric_or_nil(value) when is_integer(value) or is_float(value), do: value * 1.0
-
-  defp numeric_or_nil(value) when is_binary(value) do
-    value = String.trim(value)
-
-    case Float.parse(value) do
-      {number, ""} -> number
-      _result -> nil
-    end
-  end
-
-  defp numeric_or_nil(_value), do: nil
 
   defp field_or_alias_value(source, key, aliases) do
     if Map.has_key?(source, key) do
@@ -555,7 +540,7 @@ defmodule OrbitalDynamics.ResourceSummary do
   defp non_negative_number_or_nil(nil, _field), do: nil
 
   defp non_negative_number_or_nil(value, field) do
-    case numeric_or_nil(value) do
+    case Encoding.numeric_or_nil(value) do
       value when is_number(value) and value >= 0.0 ->
         value
 
@@ -570,7 +555,7 @@ defmodule OrbitalDynamics.ResourceSummary do
   defp number_or_nil(nil, _field), do: nil
 
   defp number_or_nil(value, field) do
-    case numeric_or_nil(value) do
+    case Encoding.numeric_or_nil(value) do
       value when is_number(value) ->
         value
 
@@ -666,7 +651,7 @@ defmodule OrbitalDynamics.ResourceSummary do
   end
 
   defp activity_type_list_entry(%{} = value, field) do
-    value = stringify_keys(value)
+    value = Encoding.stringify_keys(value)
 
     entry = value["type"] || value["activity_type"] || value["direction"]
 
@@ -750,16 +735,6 @@ defmodule OrbitalDynamics.ResourceSummary do
   end
 
   defp map_or_empty(nil, _field), do: %{}
-  defp map_or_empty(%{} = value, _field), do: stringify_keys(value)
+  defp map_or_empty(%{} = value, _field), do: Encoding.stringify_keys(value)
   defp map_or_empty(_value, field), do: raise(ArgumentError, "#{field} must be a map")
-
-  defp stringify_keys(%{} = map) do
-    Map.new(map, fn {key, value} -> {encode_key(key), stringify_keys(value)} end)
-  end
-
-  defp stringify_keys(values) when is_list(values), do: Enum.map(values, &stringify_keys/1)
-  defp stringify_keys(value), do: value
-
-  defp encode_key(key) when is_atom(key), do: Atom.to_string(key)
-  defp encode_key(key), do: key
 end

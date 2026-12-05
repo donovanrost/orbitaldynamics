@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.Communications.ContactAllocation.StationCapacityEvidence do
   @moduledoc false
 
+  alias OrbitalDynamics.Artifact.Encoding
+
   def invalid_station_capacity_declared?(contact, policy) do
     invalid_unit_interval_declared?(station_capacity_fraction_candidates(contact, policy)) or
       invalid_percent_declared?(station_capacity_percent_candidates(contact, policy))
@@ -167,14 +169,14 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.StationCapacityEviden
   end
 
   defp valid_capacity_value_declared?(value) do
-    case numeric_or_nil(value) do
+    case Encoding.numeric_or_nil(value) do
       value when is_number(value) -> unit_interval?(value)
       _value -> false
     end
   end
 
   defp valid_capacity_percent_declared?(value) do
-    case numeric_or_nil(value) do
+    case Encoding.numeric_or_nil(value) do
       value when is_number(value) -> value >= 0.0 and value <= 100.0
       _value -> false
     end
@@ -182,25 +184,12 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.StationCapacityEviden
 
   def first_unit_interval(values) do
     Enum.find_value(values, fn value ->
-      case numeric_or_nil(value) do
+      case Encoding.numeric_or_nil(value) do
         value when is_number(value) -> if(unit_interval?(value), do: value)
         _value -> nil
       end
     end)
   end
-
-  def numeric_or_nil(value) when is_integer(value) or is_float(value), do: value * 1.0
-
-  def numeric_or_nil(value) when is_binary(value) do
-    value = String.trim(value)
-
-    case Float.parse(value) do
-      {number, ""} -> number
-      _result -> nil
-    end
-  end
-
-  def numeric_or_nil(_value), do: nil
 
   defp station_capacity_fraction_candidates(contact, policy) do
     capacity_value_candidates(contact, policy.station_capacity_value_paths) ++
@@ -287,7 +276,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.StationCapacityEviden
   defp path_value(value, path), do: get_in(value, path)
 
   defp capacity_percent_fraction(value) do
-    case numeric_or_nil(value) do
+    case Encoding.numeric_or_nil(value) do
       value when is_number(value) and value >= 0.0 and value <= 100.0 -> value / 100.0
       _value -> nil
     end
@@ -295,7 +284,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.StationCapacityEviden
 
   def invalid_unit_interval_declared?(values) do
     Enum.any?(values, fn value ->
-      case numeric_or_nil(value) do
+      case Encoding.numeric_or_nil(value) do
         value when is_number(value) -> not unit_interval?(value)
         _value -> false
       end
@@ -304,7 +293,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.StationCapacityEviden
 
   defp invalid_percent_declared?(values) do
     Enum.any?(values, fn value ->
-      case numeric_or_nil(value) do
+      case Encoding.numeric_or_nil(value) do
         value when is_number(value) -> value < 0.0 or value > 100.0
         _value -> false
       end

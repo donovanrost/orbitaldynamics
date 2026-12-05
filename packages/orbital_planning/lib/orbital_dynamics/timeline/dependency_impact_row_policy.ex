@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.Timeline.DependencyImpactRowPolicy do
   @moduledoc false
 
+  alias OrbitalDynamics.Artifact.Encoding
+
   def build(scope, rows, impacted, sorted_uniq) do
     rows
     |> Enum.flat_map(fn row ->
@@ -67,7 +69,7 @@ defmodule OrbitalDynamics.Timeline.DependencyImpactRowPolicy do
             "impacted_exclusive_with_activity_ids" => exclusive_activity_impacts,
             "impacted_exclusive_with_timeline_ids" => exclusive_timeline_impacts
           }
-          |> compact_map()
+          |> Encoding.compact_map()
         ]
       else
         []
@@ -121,9 +123,5 @@ defmodule OrbitalDynamics.Timeline.DependencyImpactRowPolicy do
 
   defp list_value(value, key) do
     OrbitalDynamics.Timeline.CollectionValuePolicy.list_value(value, key)
-  end
-
-  defp compact_map(map) do
-    OrbitalDynamics.Timeline.ArtifactValueEncodingPolicy.compact(map)
   end
 end

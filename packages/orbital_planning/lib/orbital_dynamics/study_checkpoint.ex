@@ -16,6 +16,7 @@ defmodule OrbitalDynamics.StudyCheckpoint do
   retry policy, or a within-scenario integrator checkpoint.
   """
 
+  alias OrbitalDynamics.Artifact.Encoding
   alias OrbitalDynamics.{ScenarioRunner, Study}
 
   @schema_contract "study_checkpoint.v1"
@@ -156,7 +157,7 @@ defmodule OrbitalDynamics.StudyCheckpoint do
           %{
             "scenario_index" => scenario_index,
             "scenario_id" => identity(scenario.id),
-            "scenario_sha256" => term_sha256(scenario)
+            "scenario_sha256" => Encoding.term_digest(scenario)
           }
         end)
 
@@ -166,13 +167,13 @@ defmodule OrbitalDynamics.StudyCheckpoint do
          "study" => %{
            "id" => identity(study.id),
            "scenario_count" => length(study.scenarios),
-           "sha256" => term_sha256(study)
+           "sha256" => Encoding.term_digest(study)
          },
          "model" => %{
            "propagator" => identity(study.propagator),
-           "sha256" => term_sha256(model)
+           "sha256" => Encoding.term_digest(model)
          },
-         "run_options" => %{"sha256" => term_sha256(run_options)},
+         "run_options" => %{"sha256" => Encoding.term_digest(run_options)},
          "scenario_manifest" => scenario_manifest
        }}
     end
@@ -353,7 +354,7 @@ defmodule OrbitalDynamics.StudyCheckpoint do
       "scenario_index" => result.scenario_index,
       "scenario_id" => identity(result.scenario_id),
       "payload_encoding" => @payload_encoding,
-      "payload_sha256" => sha256(payload),
+      "payload_sha256" => Encoding.sha256_hex(payload),
       "payload" => Base.encode64(payload)
     }
   end
@@ -431,7 +432,7 @@ defmodule OrbitalDynamics.StudyCheckpoint do
   end
 
   defp validate_checkpoint_content_hash(checkpoint) do
-    expected = checkpoint |> Map.delete("content_sha256") |> term_sha256()
+    expected = checkpoint |> Map.delete("content_sha256") |> Encoding.term_digest()
     actual = Map.fetch!(checkpoint, "content_sha256")
 
     if actual == expected do
@@ -565,7 +566,7 @@ defmodule OrbitalDynamics.StudyCheckpoint do
   end
 
   defp validate_payload_hash(payload, actual, row_index) do
-    expected = sha256(payload)
+    expected = Encoding.sha256_hex(payload)
 
     if actual == expected do
       :ok
@@ -614,7 +615,7 @@ defmodule OrbitalDynamics.StudyCheckpoint do
 
   defp seal_checkpoint(checkpoint) do
     body = Map.delete(checkpoint, "content_sha256")
-    Map.put(body, "content_sha256", term_sha256(body))
+    Map.put(body, "content_sha256", Encoding.term_digest(body))
   end
 
   defp atomic_write(
@@ -726,7 +727,7 @@ defmodule OrbitalDynamics.StudyCheckpoint do
 
   defp file_sha256(path) do
     case File.read(path) do
-      {:ok, contents} -> {:ok, sha256(contents)}
+      {:ok, contents} -> {:ok, Encoding.sha256_hex(contents)}
       {:error, reason} -> {:error, %{reason: :checkpoint_read_error, path: path, error: reason}}
     end
   end
@@ -734,17 +735,6 @@ defmodule OrbitalDynamics.StudyCheckpoint do
   defp file_sha256!(path) do
     {:ok, digest} = file_sha256(path)
     digest
-  end
-
-  defp term_sha256(term) do
-    term
-    |> :erlang.term_to_binary([:deterministic])
-    |> sha256()
-  end
-
-  defp sha256(content) do
-    :crypto.hash(:sha256, content)
-    |> Base.encode16(case: :lower)
   end
 
   defp valid_sha256?(value), do: is_binary(value) and Regex.match?(@hash_pattern, value)

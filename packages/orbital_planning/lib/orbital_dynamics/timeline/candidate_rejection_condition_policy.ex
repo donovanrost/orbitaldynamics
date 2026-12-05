@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.Timeline.CandidateRejectionConditionPolicy do
   @moduledoc false
 
+  alias OrbitalDynamics.Artifact.Encoding
+
   def locked_overlap?(activity) do
     status =
       activity
@@ -70,7 +72,7 @@ defmodule OrbitalDynamics.Timeline.CandidateRejectionConditionPolicy do
     OrbitalDynamics.Timeline.ActivityFieldValuePolicy.first_number(
       activity,
       fields,
-      &OrbitalDynamics.Timeline.ActivityNumericValuePolicy.numeric_value/1
+      &Encoding.numeric_value/1
     )
   end
 
@@ -81,14 +83,14 @@ defmodule OrbitalDynamics.Timeline.CandidateRejectionConditionPolicy do
   defp activity_status(activity) do
     OrbitalDynamics.Timeline.LifecycleStateNormalizationPolicy.activity_status(
       activity,
-      &OrbitalDynamics.Timeline.ArtifactValueEncodingPolicy.encode/1
+      &OrbitalDynamics.Artifact.Encoding.encode_scalar/1
     )
   end
 
   defp activity_approval_status(activity) do
     OrbitalDynamics.Timeline.LifecycleStateNormalizationPolicy.activity_approval_status(
       activity,
-      &OrbitalDynamics.Timeline.ArtifactValueEncodingPolicy.encode/1
+      &OrbitalDynamics.Artifact.Encoding.encode_scalar/1
     )
   end
 

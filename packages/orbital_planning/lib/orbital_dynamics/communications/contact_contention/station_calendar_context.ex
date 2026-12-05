@@ -1,10 +1,7 @@
 defmodule OrbitalDynamics.Communications.ContactContention.StationCalendarContext do
   @moduledoc false
 
-  alias OrbitalDynamics.Communications.ContactContention.{
-    ContactIdentity,
-    ContactNormalization
-  }
+  alias OrbitalDynamics.Artifact.Encoding
 
   @unavailable_aliases ["outage", "down", "offline"]
   @station_availability_severity %{
@@ -209,14 +206,14 @@ defmodule OrbitalDynamics.Communications.ContactContention.StationCalendarContex
   defp path_value(value, path), do: get_in(value, path)
 
   defp capacity_percent_fraction(value) do
-    case numeric_or_nil(value) do
+    case Encoding.numeric_or_nil(value) do
       value when is_number(value) and value >= 0.0 and value <= 100.0 -> value / 100.0
       _value -> nil
     end
   end
 
   defp unit_interval_number(value) do
-    case numeric_or_nil(value) do
+    case Encoding.numeric_or_nil(value) do
       value when is_number(value) and value >= 0.0 and value <= 1.0 -> value
       _value -> nil
     end
@@ -295,7 +292,7 @@ defmodule OrbitalDynamics.Communications.ContactContention.StationCalendarContex
   defp stable_context_values(contacts, fields) do
     contacts
     |> context_values(fields)
-    |> Enum.map(&ContactIdentity.stable_id_or_nil/1)
+    |> Enum.map(&Encoding.stable_id_or_nil/1)
     |> Enum.reject(&is_nil/1)
     |> Enum.uniq()
     |> Enum.sort()
@@ -304,7 +301,7 @@ defmodule OrbitalDynamics.Communications.ContactContention.StationCalendarContex
   defp string_context_values(contacts, fields) do
     contacts
     |> context_values(fields)
-    |> Enum.map(&ContactNormalization.encode_value/1)
+    |> Enum.map(&Encoding.identity_text/1)
     |> Enum.filter(&(is_binary(&1) and &1 != ""))
     |> Enum.uniq()
     |> Enum.sort()
@@ -313,7 +310,7 @@ defmodule OrbitalDynamics.Communications.ContactContention.StationCalendarContex
   defp numeric_context_values(contacts, fields) do
     contacts
     |> context_values(fields)
-    |> Enum.map(&numeric_or_nil/1)
+    |> Enum.map(&Encoding.numeric_or_nil/1)
     |> Enum.reject(&is_nil/1)
     |> Enum.uniq()
     |> Enum.sort()
@@ -328,6 +325,4 @@ defmodule OrbitalDynamics.Communications.ContactContention.StationCalendarContex
       end)
     end)
   end
-
-  defp numeric_or_nil(value), do: ContactNormalization.numeric_or_nil(value)
 end

@@ -7,6 +7,7 @@ defmodule OrbitalDynamics.Timeline do
   without mutating schedules or executing operational work.
   """
 
+  alias OrbitalDynamics.Artifact.Encoding
   alias OrbitalDynamics.Timeline.RevisionReplay
 
   @schema_contract "operational_timeline_report.v1"
@@ -1101,7 +1102,7 @@ defmodule OrbitalDynamics.Timeline do
 
   def operational_report(%{schema_contract: @schema_contract} = report, opts) do
     report
-    |> stringify_keys()
+    |> Encoding.stringify_keys()
     |> operational_report(opts)
   end
 
@@ -1209,7 +1210,7 @@ defmodule OrbitalDynamics.Timeline do
         opts
       ) do
     integrity_report
-    |> stringify_keys()
+    |> Encoding.stringify_keys()
     |> integrity_report(opts)
   end
 
@@ -1331,7 +1332,7 @@ defmodule OrbitalDynamics.Timeline do
         opts
       ) do
     report
-    |> stringify_keys()
+    |> Encoding.stringify_keys()
     |> candidate_rejection_report(opts)
   end
 
@@ -1400,7 +1401,7 @@ defmodule OrbitalDynamics.Timeline do
   end
 
   def diff_report(%{schema_contract: @diff_schema_contract} = timeline_diff_report) do
-    stringify_keys(timeline_diff_report)
+    Encoding.stringify_keys(timeline_diff_report)
   end
 
   def diff_report(_timeline_diff_report) do
@@ -1521,12 +1522,12 @@ defmodule OrbitalDynamics.Timeline do
 
   def diff_summary(%{schema_contract: @diff_summary_schema_contract} = timeline_diff_summary) do
     timeline_diff_summary
-    |> stringify_keys()
+    |> Encoding.stringify_keys()
     |> diff_summary()
   end
 
   def diff_summary(%{} = timeline_diff_report) do
-    report = stringify_keys(timeline_diff_report)
+    report = Encoding.stringify_keys(timeline_diff_report)
     rows = report |> Map.get("rows", []) |> Enum.filter(&is_map/1)
     review_rows = Enum.filter(rows, &(&1["requires_operator_review"] == true))
 
@@ -1599,7 +1600,7 @@ defmodule OrbitalDynamics.Timeline do
       },
       "model_limits" => model_limits()
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   def diff_summary(source_activities, replacement_activities, opts \\ [])
@@ -1653,7 +1654,7 @@ defmodule OrbitalDynamics.Timeline do
   def publication_summary(source_artifact, opts \\ [])
 
   def publication_summary(%{} = source_artifact, opts) when is_list(opts) do
-    source_artifact = stringify_keys(source_artifact)
+    source_artifact = Encoding.stringify_keys(source_artifact)
     source_artifact_id = publication_source_artifact_id(source_artifact, opts)
     source_artifact_type = publication_source_artifact_type(source_artifact)
     supersedes_artifact_ids = publication_stable_id_list(opts, :supersedes_artifact_ids)
@@ -1695,7 +1696,7 @@ defmodule OrbitalDynamics.Timeline do
     publication_authority =
       opts
       |> Keyword.get(:publication_authority, "not_granted_by_summary")
-      |> encode_value()
+      |> Encoding.encode_scalar()
 
     %{
       "schema_contract" => @publication_summary_schema_contract,
@@ -1772,7 +1773,7 @@ defmodule OrbitalDynamics.Timeline do
       },
       "model_limits" => model_limits()
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   def publication_summary(_source_artifact, _opts),
@@ -1789,7 +1790,7 @@ defmodule OrbitalDynamics.Timeline do
   defp publication_source_artifact_type(source_artifact) do
     OrbitalDynamics.Timeline.PublicationScalarInputPolicy.publication_source_artifact_type(
       source_artifact,
-      &encode_value/1
+      &Encoding.encode_scalar/1
     )
   end
 
@@ -1809,7 +1810,7 @@ defmodule OrbitalDynamics.Timeline do
   defp publication_dependency_impact_summary(summary) do
     OrbitalDynamics.Timeline.PublicationSourceSummaryPolicy.publication_dependency_impact_summary(
       summary,
-      &stringify_keys/1,
+      &Encoding.stringify_keys/1,
       @dependency_impact_summary_schema_contract
     )
   end
@@ -1823,7 +1824,7 @@ defmodule OrbitalDynamics.Timeline do
   defp publication_timeline_diff_summary(summary) do
     OrbitalDynamics.Timeline.PublicationSourceSummaryPolicy.publication_timeline_diff_summary(
       summary,
-      &stringify_keys/1,
+      &Encoding.stringify_keys/1,
       @diff_summary_schema_contract
     )
   end
@@ -1998,7 +1999,7 @@ defmodule OrbitalDynamics.Timeline do
       "declared_rejection_reasons" => declared_rejection_reason_values(activity),
       "activity_context" => timeline_row["activity_context"]
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp candidate_id(activity, timeline_row, sequence) do
@@ -2101,7 +2102,7 @@ defmodule OrbitalDynamics.Timeline do
       @activity_stable_identity_paths,
       &activity_status/1,
       &activity_approval_status/1,
-      &numeric_value/1,
+      &Encoding.numeric_value/1,
       &stable_activity_id?/1
     )
   end
@@ -2121,7 +2122,7 @@ defmodule OrbitalDynamics.Timeline do
       reason,
       &stable_activity_id?/1,
       &issue/2,
-      &compact_map/1
+      &Encoding.compact_map/1
     )
   end
 
@@ -2222,7 +2223,7 @@ defmodule OrbitalDynamics.Timeline do
     |> Map.merge(activity_execution_uncertainty_context(activity))
     |> Map.merge(activity_command_window_context(activity))
     |> Map.merge(station_calendar_context(activity))
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   @doc """
@@ -2260,7 +2261,7 @@ defmodule OrbitalDynamics.Timeline do
       "protection_category" => protection_decision["protection_category"],
       "protection_reason" => protection_decision["reason"]
     })
-    |> compact_map()
+    |> Encoding.compact_map()
     |> maybe_preserve_transition_application_provenance(activity)
   end
 
@@ -2319,7 +2320,7 @@ defmodule OrbitalDynamics.Timeline do
           "invalid_activity_input_reason",
           "source_activity"
         ])
-        |> compact_map()
+        |> Encoding.compact_map()
     end
   end
 
@@ -2354,7 +2355,7 @@ defmodule OrbitalDynamics.Timeline do
           }
         })
         |> Map.merge(activity_dependency_context(activity))
-        |> compact_map()
+        |> Encoding.compact_map()
 
       {:error, row} ->
         %{
@@ -2382,7 +2383,7 @@ defmodule OrbitalDynamics.Timeline do
             "input_review" => "invalid_activity_input_requires_timeline_integrity_review"
           }
         }
-        |> compact_map()
+        |> Encoding.compact_map()
     end
   end
 
@@ -2524,14 +2525,14 @@ defmodule OrbitalDynamics.Timeline do
       activity,
       first_boolean: &first_boolean/2,
       first_value: &first_value/2,
-      encode_value: &encode_value/1,
+      encode_value: &Encoding.encode_scalar/1,
       first_number: &first_number/2,
       first_scalar_string: &first_scalar_string/2,
       normalized_token: &normalized_token/1,
       activity_template_provenance: &activity_template_provenance/1,
-      stringify_keys: &stringify_keys/1,
+      stringify_keys: &Encoding.stringify_keys/1,
       normalize_id_list: &normalize_id_list/2,
-      compact_map: &compact_map/1,
+      compact_map: &Encoding.compact_map/1,
       unit_interval_activity_field_aliases: @unit_interval_activity_field_aliases
     )
   end
@@ -2541,10 +2542,10 @@ defmodule OrbitalDynamics.Timeline do
       activity,
       first_number: &first_number/2,
       first_value: &first_value/2,
-      stringify_keys: &stringify_keys/1,
+      stringify_keys: &Encoding.stringify_keys/1,
       delta: &delta/2,
       completion_fraction: &completion_fraction/2,
-      compact_map: &compact_map/1
+      compact_map: &Encoding.compact_map/1
     )
   end
 
@@ -2555,11 +2556,11 @@ defmodule OrbitalDynamics.Timeline do
   defp activity_execution_uncertainty_context(activity) do
     OrbitalDynamics.Timeline.ExecutionUncertaintyContext.build(
       activity,
-      stringify_keys: &stringify_keys/1,
-      numeric_value: &numeric_value/1,
+      stringify_keys: &Encoding.stringify_keys/1,
+      numeric_value: &Encoding.numeric_value/1,
       numeric_triplet: &numeric_triplet/1,
       vector_norm: &vector_norm/1,
-      compact_map: &compact_map/1
+      compact_map: &Encoding.compact_map/1
     )
   end
 
@@ -2567,16 +2568,12 @@ defmodule OrbitalDynamics.Timeline do
     OrbitalDynamics.Timeline.CommandWindowContext.build(
       activity,
       activity_id: &activity_id/1,
-      compact_map: &compact_map/1
+      compact_map: &Encoding.compact_map/1
     )
   end
 
   defp numeric_triplet(value) do
     OrbitalDynamics.Timeline.ActivityNumericValuePolicy.numeric_triplet(value)
-  end
-
-  defp numeric_value(value) do
-    OrbitalDynamics.Timeline.ActivityNumericValuePolicy.numeric_value(value)
   end
 
   defp vector_norm(value) do
@@ -2586,11 +2583,11 @@ defmodule OrbitalDynamics.Timeline do
   defp station_calendar_context(activity) do
     OrbitalDynamics.Timeline.StationCalendarContext.build(
       activity,
-      numeric_value: &numeric_value/1,
-      encode_value: &encode_value/1,
+      numeric_value: &Encoding.numeric_value/1,
+      encode_value: &Encoding.encode_scalar/1,
       stable_id_value: &stable_id_value/1,
       normalize_id_list: &normalize_id_list/2,
-      compact_map: &compact_map/1
+      compact_map: &Encoding.compact_map/1
     )
   end
 
@@ -2623,7 +2620,7 @@ defmodule OrbitalDynamics.Timeline do
           "#{prefix}_activity" => row["source_activity"],
           "#{prefix}_timeline_identity" => row["timeline_identity"]
         }
-        |> compact_map()
+        |> Encoding.compact_map()
     end
   end
 
@@ -2638,7 +2635,7 @@ defmodule OrbitalDynamics.Timeline do
       "status_transition" => status_transition(source_activity, replacement_activity),
       "approval_transition" => approval_transition(source_activity, replacement_activity)
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   @doc """
@@ -2762,7 +2759,7 @@ defmodule OrbitalDynamics.Timeline do
         "no_command_execution" => true
       }
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   @doc """
@@ -2823,7 +2820,7 @@ defmodule OrbitalDynamics.Timeline do
         "no_command_execution" => true
       }
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   @doc """
@@ -2921,7 +2918,7 @@ defmodule OrbitalDynamics.Timeline do
         "no_command_execution" => true
       }
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   @doc """
@@ -3124,7 +3121,7 @@ defmodule OrbitalDynamics.Timeline do
       replacement_activity,
       opts,
       &diff_report/3,
-      &compact_map/1
+      &Encoding.compact_map/1
     )
   end
 
@@ -3150,7 +3147,7 @@ defmodule OrbitalDynamics.Timeline do
       )
     )
     |> maybe_gate_single_transition_selected_activity(opts)
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   @doc """
@@ -3175,7 +3172,7 @@ defmodule OrbitalDynamics.Timeline do
         %{schema_contract: @transition_application_schema_contract} =
           transition_application_report
       ) do
-    stringify_keys(transition_application_report)
+    Encoding.stringify_keys(transition_application_report)
   end
 
   def transition_application_report(_transition_application_report) do
@@ -3259,7 +3256,7 @@ defmodule OrbitalDynamics.Timeline do
           )
       }
     }
-    |> compact_map()
+    |> Encoding.compact_map()
     |> RevisionReplay.put_revision_evidence(
       source_activities,
       opts,
@@ -3318,12 +3315,12 @@ defmodule OrbitalDynamics.Timeline do
           transition_application_summary
       ) do
     transition_application_summary
-    |> stringify_keys()
+    |> Encoding.stringify_keys()
     |> transition_application_summary()
   end
 
   def transition_application_summary(%{} = transition_application_report) do
-    report = stringify_keys(transition_application_report)
+    report = Encoding.stringify_keys(transition_application_report)
     applications = report |> Map.get("applications", []) |> Enum.filter(&is_map/1)
     review_applications = Enum.filter(applications, &(&1["requires_operator_review"] == true))
     selected_activities = report |> Map.get("selected_activities", []) |> Enum.filter(&is_map/1)
@@ -3410,7 +3407,7 @@ defmodule OrbitalDynamics.Timeline do
       },
       "model_limits" => model_limits()
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   def transition_application_summary(source_activities, replacement_activities, opts \\ [])
@@ -3434,7 +3431,7 @@ defmodule OrbitalDynamics.Timeline do
   """
   def transition_selected_activities(%{} = transition_application_report) do
     transition_application_report
-    |> stringify_keys()
+    |> Encoding.stringify_keys()
     |> Map.get("selected_activities", [])
     |> case do
       activities when is_list(activities) -> activities
@@ -3476,7 +3473,7 @@ defmodule OrbitalDynamics.Timeline do
         opts
       ) do
     preservation_report
-    |> stringify_keys()
+    |> Encoding.stringify_keys()
     |> preservation_report(opts)
   end
 
@@ -3567,7 +3564,7 @@ defmodule OrbitalDynamics.Timeline do
         opts
       ) do
     preservation_status
-    |> stringify_keys()
+    |> Encoding.stringify_keys()
     |> preservation_status(opts)
   end
 
@@ -3605,7 +3602,7 @@ defmodule OrbitalDynamics.Timeline do
         "scope" => "single_activity_lifecycle_preservation_preflight"
       }
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp protection_decision_ids(rows, decision, field) do
@@ -3678,7 +3675,7 @@ defmodule OrbitalDynamics.Timeline do
         "approved" => activity_approved?(activity),
         "timeline_identity" => timeline_identity(activity)
       }
-      |> compact_map()
+      |> Encoding.compact_map()
 
     decision =
       cond do
@@ -3753,7 +3750,7 @@ defmodule OrbitalDynamics.Timeline do
       "protection_category" => "invalid_activity_input",
       "reason" => row["invalid_activity_input_reason"]
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp preservation_status_from_counts(preserve_count, review_count) do
@@ -3792,7 +3789,7 @@ defmodule OrbitalDynamics.Timeline do
       &selected_integrity_reason/1,
       &list_value/2,
       &selected_integrity_context/1,
-      &compact_map/1
+      &Encoding.compact_map/1
     )
   end
 
@@ -3830,7 +3827,7 @@ defmodule OrbitalDynamics.Timeline do
       &list_value/2,
       &selected_integrity_reason/1,
       &selected_integrity_context/1,
-      &compact_map/1
+      &Encoding.compact_map/1
     )
   end
 
@@ -3854,7 +3851,7 @@ defmodule OrbitalDynamics.Timeline do
       selected_activity,
       &timeline_integrity_review?/1,
       &list_value/2,
-      &compact_map/1
+      &Encoding.compact_map/1
     )
   end
 
@@ -3880,7 +3877,7 @@ defmodule OrbitalDynamics.Timeline do
       helper,
       field,
       transition,
-      &compact_map/1
+      &Encoding.compact_map/1
     )
   end
 
@@ -3972,7 +3969,7 @@ defmodule OrbitalDynamics.Timeline do
       )
     )
     |> Map.put("source_timeline_diff", row)
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp unique_timeline_activity(groups, timeline_id) do
@@ -4021,7 +4018,7 @@ defmodule OrbitalDynamics.Timeline do
       validate_missing_dependencies?,
       issue: &issue/2,
       list_value: &list_value/2,
-      compact_map: &compact_map/1
+      compact_map: &Encoding.compact_map/1
     )
   end
 
@@ -4049,7 +4046,7 @@ defmodule OrbitalDynamics.Timeline do
       approval_protected?: &approval_protected?/1,
       approval_transition: &approval_transition/2,
       changed_fields: &changed_fields/2,
-      compact_map: &compact_map/1,
+      compact_map: &Encoding.compact_map/1,
       delta: &delta/2,
       diff_dependency_context: &diff_dependency_context/2,
       diff_invalid_activity_input_context: &diff_invalid_activity_input_context/2,
@@ -4142,7 +4139,7 @@ defmodule OrbitalDynamics.Timeline do
     OrbitalDynamics.Timeline.CadenceImportPolicy.invalid_cadence_import_context(
       activity,
       &stable_activity_id?/1,
-      &encode_value/1
+      &Encoding.encode_scalar/1
     )
   end
 
@@ -4169,7 +4166,7 @@ defmodule OrbitalDynamics.Timeline do
 
   defp activity_to_map(%{} = activity) do
     activity
-    |> stringify_keys()
+    |> Encoding.stringify_keys()
     |> normalize_activity_row_aliases()
     |> normalize_spacecraft_id()
     |> normalize_target_id()
@@ -4226,14 +4223,14 @@ defmodule OrbitalDynamics.Timeline do
       activity,
       canonical_key,
       alternate_key,
-      &numeric_value/1
+      &Encoding.numeric_value/1
     )
   end
 
   defp normalize_activity_direction(activity) do
     OrbitalDynamics.Timeline.ContactDirectionNormalizationPolicy.normalize_activity(
       activity,
-      &encode_value/1
+      &Encoding.encode_scalar/1
     )
   end
 
@@ -4248,21 +4245,21 @@ defmodule OrbitalDynamics.Timeline do
   def normalize_contact_direction(direction) when direction in [nil, ""] do
     OrbitalDynamics.Timeline.ContactDirectionNormalizationPolicy.normalize(
       direction,
-      &encode_value/1
+      &Encoding.encode_scalar/1
     )
   end
 
   def normalize_contact_direction(direction) do
     OrbitalDynamics.Timeline.ContactDirectionNormalizationPolicy.normalize(
       direction,
-      &encode_value/1
+      &Encoding.encode_scalar/1
     )
   end
 
   defp normalize_numeric_activity_fields(activity) do
     OrbitalDynamics.Timeline.ActivityNumericNormalizationPolicy.normalize(
       activity,
-      &numeric_value/1
+      &Encoding.numeric_value/1
     )
   end
 
@@ -4297,7 +4294,7 @@ defmodule OrbitalDynamics.Timeline do
     OrbitalDynamics.Timeline.LifecycleStateNormalizationPolicy.lifecycle_event!(
       event,
       @lifecycle_events,
-      &encode_value/1
+      &Encoding.encode_scalar/1
     )
   end
 
@@ -4307,21 +4304,21 @@ defmodule OrbitalDynamics.Timeline do
       status,
       @executed_statuses,
       @terminal_exception_statuses,
-      &encode_value/1
+      &Encoding.encode_scalar/1
     )
   end
 
   defp activity_status(activity) do
     OrbitalDynamics.Timeline.LifecycleStateNormalizationPolicy.activity_status(
       activity,
-      &encode_value/1
+      &Encoding.encode_scalar/1
     )
   end
 
   defp activity_approval_status(activity) do
     OrbitalDynamics.Timeline.LifecycleStateNormalizationPolicy.activity_approval_status(
       activity,
-      &encode_value/1
+      &Encoding.encode_scalar/1
     )
   end
 
@@ -4336,7 +4333,7 @@ defmodule OrbitalDynamics.Timeline do
   defp normalize_lifecycle_value(value) do
     OrbitalDynamics.Timeline.LifecycleStateNormalizationPolicy.normalize_lifecycle_value(
       value,
-      &encode_value/1
+      &Encoding.encode_scalar/1
     )
   end
 
@@ -4569,7 +4566,7 @@ defmodule OrbitalDynamics.Timeline do
       &approval_lifecycle_category/1,
       &status_transition_review/2,
       &approval_transition_review/2,
-      &compact_map/1
+      &Encoding.compact_map/1
     )
   end
 
@@ -4623,7 +4620,7 @@ defmodule OrbitalDynamics.Timeline do
       "operator_action_reason" => "invalid_activity_input"
     }
     |> Map.merge(values)
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp status_transition_review(from, to) do
@@ -4842,7 +4839,7 @@ defmodule OrbitalDynamics.Timeline do
     OrbitalDynamics.Timeline.ActivityIdentityPolicy.timeline_id(
       activity,
       &activity_start/1,
-      &encode_value/1
+      &Encoding.encode_scalar/1
     )
   end
 
@@ -4922,7 +4919,7 @@ defmodule OrbitalDynamics.Timeline do
     OrbitalDynamics.Timeline.ActivityFieldValuePolicy.first_number(
       activity,
       keys,
-      &numeric_value/1
+      &Encoding.numeric_value/1
     )
   end
 
@@ -4958,18 +4955,9 @@ defmodule OrbitalDynamics.Timeline do
   end
 
   defp activity_id(activity) do
-    OrbitalDynamics.Timeline.ActivityIdentityPolicy.activity_id(activity, &encode_value/1)
-  end
-
-  defp stringify_keys(value) do
-    OrbitalDynamics.Timeline.ArtifactValueEncodingPolicy.stringify_keys(value)
-  end
-
-  defp encode_value(value) do
-    OrbitalDynamics.Timeline.ArtifactValueEncodingPolicy.encode(value)
-  end
-
-  defp compact_map(map) do
-    OrbitalDynamics.Timeline.ArtifactValueEncodingPolicy.compact(map)
+    OrbitalDynamics.Timeline.ActivityIdentityPolicy.activity_id(
+      activity,
+      &Encoding.encode_scalar/1
+    )
   end
 end

@@ -1,7 +1,8 @@
 defmodule OrbitalDynamics.Communications.LinkCapacity.StationReservationEvidence do
   @moduledoc false
 
-  alias OrbitalDynamics.Communications.LinkCapacity.{ContactIdentity, ContactNormalization}
+  alias OrbitalDynamics.Artifact.Encoding
+  alias OrbitalDynamics.Communications.LinkCapacity.ContactNormalization
 
   @unavailable_aliases ["outage", "down", "offline"]
 
@@ -74,7 +75,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacity.StationReservationEvidence
         source_reservation_ids(contact["source_station_calendar_entry"]) ++
         source_reservation_ids(contact["source_station_calendar_overlaps"])
     end)
-    |> Enum.map(&ContactIdentity.stable_id_or_nil/1)
+    |> Enum.map(&Encoding.stable_id_or_nil/1)
     |> Enum.reject(&is_nil/1)
     |> Enum.uniq()
     |> Enum.sort()
@@ -193,7 +194,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacity.StationReservationEvidence
   def normalized_number_values(values) do
     values
     |> List.flatten()
-    |> Enum.map(&ContactNormalization.numeric_value/1)
+    |> Enum.map(&Encoding.numeric_or_nil/1)
     |> Enum.reject(&is_nil/1)
     |> Enum.uniq()
     |> Enum.sort()
@@ -214,7 +215,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacity.StationReservationEvidence
   defp row_list_values(rows, field, :stable_id) do
     rows
     |> Enum.flat_map(&List.wrap(Map.get(&1, field)))
-    |> Enum.map(&ContactIdentity.stable_id_or_nil/1)
+    |> Enum.map(&Encoding.stable_id_or_nil/1)
     |> Enum.reject(&is_nil/1)
     |> Enum.uniq()
     |> Enum.sort()
@@ -307,7 +308,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacity.StationReservationEvidence
 
   defp sorted_stable_ids(values) do
     values
-    |> Enum.map(&ContactIdentity.stable_id_or_nil/1)
+    |> Enum.map(&Encoding.stable_id_or_nil/1)
     |> Enum.reject(&is_nil/1)
     |> Enum.uniq()
     |> Enum.sort()

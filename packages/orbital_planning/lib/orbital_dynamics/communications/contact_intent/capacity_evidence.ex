@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.Communications.ContactIntent.CapacityEvidence do
   @moduledoc false
 
+  alias OrbitalDynamics.Artifact.Encoding
+
   @station_capacity_fraction_paths [
     ["availability"],
     ["capacity_pack_capacity_fraction"],
@@ -162,7 +164,7 @@ defmodule OrbitalDynamics.Communications.ContactIntent.CapacityEvidence do
         %{}
 
       required_capacity_fraction ->
-        compact_map(%{
+        Encoding.compact_map(%{
           "required_capacity_fraction" => required_capacity_fraction,
           "required_capacity_fraction_source" => required_capacity_fraction_source(activity)
         })
@@ -241,14 +243,14 @@ defmodule OrbitalDynamics.Communications.ContactIntent.CapacityEvidence do
   defp path_value(value, path), do: get_in(value, path)
 
   defp capacity_percent_fraction(value) do
-    case numeric_value(value) do
+    case Encoding.numeric_value(value) do
       value when is_number(value) and value >= 0.0 and value <= 100.0 -> value / 100.0
       _value -> nil
     end
   end
 
   defp unit_interval_number(value) do
-    case numeric_value(value) do
+    case Encoding.numeric_value(value) do
       value when is_number(value) and value >= 0.0 and value <= 1.0 -> value
       _value -> nil
     end
@@ -260,22 +262,5 @@ defmodule OrbitalDynamics.Communications.ContactIntent.CapacityEvidence do
 
   defp path_assumptions(paths) do
     Enum.map(paths, fn {unit, path} -> %{"unit" => Atom.to_string(unit), "path" => path} end)
-  end
-
-  defp numeric_value(value) when is_integer(value) or is_float(value), do: value
-
-  defp numeric_value(value) when is_binary(value) do
-    case Float.parse(String.trim(value)) do
-      {number, ""} -> number
-      _other -> nil
-    end
-  end
-
-  defp numeric_value(_value), do: nil
-
-  defp compact_map(map) do
-    map
-    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
-    |> Map.new()
   end
 end

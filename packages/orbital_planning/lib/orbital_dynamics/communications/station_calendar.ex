@@ -102,6 +102,7 @@ defmodule OrbitalDynamics.Communications.StationCalendar do
   @provider_counteroffer_import_readiness_statuses ~w(clear review_required)
   @provider_counteroffer_import_classifications ~w(not_applicable review_only)
   @provider_counteroffer_plan_impact_statuses ~w(clear review_required)
+  alias OrbitalDynamics.Artifact.Encoding
   alias OrbitalDynamics.Communications.StationCalendar.ApprovalPolicy
   alias OrbitalDynamics.Communications.StationCalendar.AffectedContact
   alias OrbitalDynamics.Communications.StationCalendar.Availability
@@ -359,7 +360,7 @@ defmodule OrbitalDynamics.Communications.StationCalendar do
   end
 
   def report(%{schema_contract: @schema_contract} = report) do
-    stringify_keys(report)
+    Encoding.stringify_keys(report)
   end
 
   def report(_station_calendar_report),
@@ -392,12 +393,12 @@ defmodule OrbitalDynamics.Communications.StationCalendar do
   end
 
   def precedence_summary(%{schema_contract: @precedence_summary_schema_contract} = summary) do
-    stringify_keys(summary)
+    Encoding.stringify_keys(summary)
   end
 
   def precedence_summary(%{schema_contract: @schema_contract} = report) do
     report
-    |> stringify_keys()
+    |> Encoding.stringify_keys()
     |> precedence_summary()
   end
 
@@ -429,7 +430,7 @@ defmodule OrbitalDynamics.Communications.StationCalendar do
 
   def reservation_report(%{schema_contract: @reservation_schema_contract} = report, opts) do
     report
-    |> stringify_keys()
+    |> Encoding.stringify_keys()
     |> reservation_report(opts)
   end
 
@@ -442,7 +443,7 @@ defmodule OrbitalDynamics.Communications.StationCalendar do
 
   def reservation_report(%{schema_contract: "station_calendar_report.v1"} = report, opts) do
     report
-    |> stringify_keys()
+    |> Encoding.stringify_keys()
     |> reservation_report(opts)
   end
 
@@ -481,7 +482,7 @@ defmodule OrbitalDynamics.Communications.StationCalendar do
         opts
       ) do
     report
-    |> stringify_keys()
+    |> Encoding.stringify_keys()
     |> reservation_review_summary_from_report(opts)
   end
 
@@ -490,7 +491,7 @@ defmodule OrbitalDynamics.Communications.StationCalendar do
         opts
       ) do
     summary
-    |> stringify_keys()
+    |> Encoding.stringify_keys()
     |> reservation_review_summary(opts)
   end
 
@@ -499,7 +500,7 @@ defmodule OrbitalDynamics.Communications.StationCalendar do
         opts
       ) do
     report
-    |> stringify_keys()
+    |> Encoding.stringify_keys()
     |> reservation_review_summary(opts)
   end
 
@@ -538,7 +539,7 @@ defmodule OrbitalDynamics.Communications.StationCalendar do
         opts
       ) do
     summary
-    |> stringify_keys()
+    |> Encoding.stringify_keys()
     |> reservation_hold_summary(opts)
   end
 
@@ -578,7 +579,7 @@ defmodule OrbitalDynamics.Communications.StationCalendar do
         opts
       ) do
     summary
-    |> stringify_keys()
+    |> Encoding.stringify_keys()
     |> reservation_hold_import_readiness_summary(opts)
   end
 
@@ -619,7 +620,7 @@ defmodule OrbitalDynamics.Communications.StationCalendar do
         opts
       ) do
     report
-    |> stringify_keys()
+    |> Encoding.stringify_keys()
     |> provider_counteroffer_report(opts)
   end
 
@@ -647,7 +648,7 @@ defmodule OrbitalDynamics.Communications.StationCalendar do
         opts
       ) do
     report
-    |> stringify_keys()
+    |> Encoding.stringify_keys()
     |> provider_counteroffer_report(opts)
   end
 
@@ -689,7 +690,7 @@ defmodule OrbitalDynamics.Communications.StationCalendar do
         opts
       ) do
     summary
-    |> stringify_keys()
+    |> Encoding.stringify_keys()
     |> provider_counteroffer_review_summary(opts)
   end
 
@@ -720,7 +721,7 @@ defmodule OrbitalDynamics.Communications.StationCalendar do
         opts
       ) do
     summary
-    |> stringify_keys()
+    |> Encoding.stringify_keys()
     |> provider_counteroffer_import_readiness_summary(opts)
   end
 
@@ -749,7 +750,7 @@ defmodule OrbitalDynamics.Communications.StationCalendar do
         opts
       ) do
     summary
-    |> stringify_keys()
+    |> Encoding.stringify_keys()
     |> provider_counteroffer_plan_impact_summary(opts)
   end
 
@@ -811,7 +812,7 @@ defmodule OrbitalDynamics.Communications.StationCalendar do
   end
 
   defp reservation_hold_summary_from_review_summary(summary, _opts) do
-    summary = stringify_keys(summary)
+    summary = Encoding.stringify_keys(summary)
 
     hold_rows =
       summary
@@ -862,9 +863,9 @@ defmodule OrbitalDynamics.Communications.StationCalendar do
           "deadline_evaluation" =>
             get_in(summary, ["assumptions", "deadline_evaluation"]) || "not_evaluated"
         }
-        |> maybe_put("now_s", get_in(summary, ["assumptions", "now_s"]))
+        |> Encoding.maybe_put_present("now_s", get_in(summary, ["assumptions", "now_s"]))
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp reservation_hold_import_readiness_summary_from_hold_summary(summary) do
@@ -1013,10 +1014,16 @@ defmodule OrbitalDynamics.Communications.StationCalendar do
     |> Map.put("station_calendar_entry_id", entry["id"])
     |> Map.put("station_calendar_precedence_rank", station_calendar_priority(entry))
     |> Map.put("station_calendar_precedence_availability", entry["availability"])
-    |> maybe_put("station_calendar_provider_id", station_calendar_provider_id(entry))
-    |> maybe_put("station_calendar_provider_entry_id", station_calendar_provider_entry_id(entry))
+    |> Encoding.maybe_put_present(
+      "station_calendar_provider_id",
+      station_calendar_provider_id(entry)
+    )
+    |> Encoding.maybe_put_present(
+      "station_calendar_provider_entry_id",
+      station_calendar_provider_entry_id(entry)
+    )
     |> Map.put("station_calendar_status", entry["status"])
-    |> maybe_put("station_calendar_directions", entry["directions"])
+    |> Encoding.maybe_put_present("station_calendar_directions", entry["directions"])
     |> put_station_calendar_overlap(matches)
     |> put_station_calendar_ambiguity(entry)
     |> put_provider_counteroffer(entry)
@@ -1031,11 +1038,11 @@ defmodule OrbitalDynamics.Communications.StationCalendar do
       "station_calendar_trust_boundary_status",
       station_calendar_trust_boundary_status(entry)
     )
-    |> maybe_put(
+    |> Encoding.maybe_put_present(
       "trust_boundary",
       Map.get(entry, "trust_boundary") || get_in(entry, ["provenance", "trust_boundary"])
     )
-    |> maybe_put("provenance", entry["provenance"])
+    |> Encoding.maybe_put_present("provenance", entry["provenance"])
     |> Map.put("source_station_calendar_entry", entry)
     |> Map.put("source_station_calendar_overlaps", matches)
   end
@@ -1069,37 +1076,46 @@ defmodule OrbitalDynamics.Communications.StationCalendar do
   defp put_provider_counteroffer(contact, entry) do
     contact =
       contact
-      |> maybe_put("provider_counteroffer_id", entry["provider_counteroffer_id"])
-      |> maybe_put("provider_counteroffer_status", entry["provider_counteroffer_status"])
-      |> maybe_put(
+      |> Encoding.maybe_put_present("provider_counteroffer_id", entry["provider_counteroffer_id"])
+      |> Encoding.maybe_put_present(
+        "provider_counteroffer_status",
+        entry["provider_counteroffer_status"]
+      )
+      |> Encoding.maybe_put_present(
         "provider_counteroffer_negotiation_state",
         entry["provider_counteroffer_negotiation_state"]
       )
-      |> maybe_put(
+      |> Encoding.maybe_put_present(
         "provider_counteroffer_reason_code",
         entry["provider_counteroffer_reason_code"]
       )
-      |> maybe_put("provider_counteroffer_cost_delta", entry["provider_counteroffer_cost_delta"])
-      |> maybe_put(
+      |> Encoding.maybe_put_present(
+        "provider_counteroffer_cost_delta",
+        entry["provider_counteroffer_cost_delta"]
+      )
+      |> Encoding.maybe_put_present(
         "provider_counteroffer_lock_deadline_s",
         entry["provider_counteroffer_lock_deadline_s"]
       )
-      |> maybe_put(
+      |> Encoding.maybe_put_present(
         "provider_counteroffer_starts_at_s",
         entry["provider_counteroffer_starts_at_s"]
       )
-      |> maybe_put("provider_counteroffer_ends_at_s", entry["provider_counteroffer_ends_at_s"])
+      |> Encoding.maybe_put_present(
+        "provider_counteroffer_ends_at_s",
+        entry["provider_counteroffer_ends_at_s"]
+      )
 
     contact
-    |> maybe_put(
+    |> Encoding.maybe_put_present(
       "provider_counteroffer_start_delta_s",
       numeric_delta(contact["provider_counteroffer_starts_at_s"], contact["starts_at_s"])
     )
-    |> maybe_put(
+    |> Encoding.maybe_put_present(
       "provider_counteroffer_end_delta_s",
       numeric_delta(contact["provider_counteroffer_ends_at_s"], contact["ends_at_s"])
     )
-    |> maybe_put(
+    |> Encoding.maybe_put_present(
       "provider_counteroffer_duration_delta_s",
       provider_counteroffer_duration_delta(contact)
     )
@@ -1132,9 +1148,15 @@ defmodule OrbitalDynamics.Communications.StationCalendar do
         contact["station_reservation_match_status"] || reservation_match_status(contact, [entry])
       )
       |> Map.put("station_reservation_id", entry["reservation_id"] || entry["id"])
-      |> maybe_put("station_reservation_expires_at_s", entry["reservation_expires_at_s"])
-      |> maybe_put("station_reserved_by", entry["reserved_by"])
-      |> maybe_put("station_reservation_status", entry["reservation_status"] || "reserved")
+      |> Encoding.maybe_put_present(
+        "station_reservation_expires_at_s",
+        entry["reservation_expires_at_s"]
+      )
+      |> Encoding.maybe_put_present("station_reserved_by", entry["reserved_by"])
+      |> Encoding.maybe_put_present(
+        "station_reservation_status",
+        entry["reservation_status"] || "reserved"
+      )
       |> put_station_reservation_overlap(matches)
     end
   end
@@ -1160,15 +1182,15 @@ defmodule OrbitalDynamics.Communications.StationCalendar do
           "station_reservation_id",
           contact["station_reservation_id"] || reservation_id(first)
         )
-        |> maybe_put(
+        |> Encoding.maybe_put_present(
           "station_reservation_expires_at_s",
           contact["station_reservation_expires_at_s"] || first["reservation_expires_at_s"]
         )
-        |> maybe_put(
+        |> Encoding.maybe_put_present(
           "station_reserved_by",
           contact["station_reserved_by"] || first["reserved_by"]
         )
-        |> maybe_put(
+        |> Encoding.maybe_put_present(
           "station_reservation_status",
           contact["station_reservation_status"] || first["reservation_status"] || "reserved"
         )
@@ -1354,26 +1376,6 @@ defmodule OrbitalDynamics.Communications.StationCalendar do
 
   defp value_present?(value), do: value not in [nil, ""]
 
-  defp stringify_keys(%{} = map) do
-    Map.new(map, fn {key, value} -> {encode_key(key), stringify_keys(value)} end)
-  end
-
-  defp stringify_keys(values) when is_list(values), do: Enum.map(values, &stringify_keys/1)
-  defp stringify_keys(value) when is_boolean(value), do: value
-  defp stringify_keys(nil), do: nil
-  defp stringify_keys(value) when is_atom(value), do: Atom.to_string(value)
-  defp stringify_keys(value), do: value
-
-  defp compact_map(map) do
-    map
-    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
-    |> Map.new()
-  end
-
-  defp maybe_put(map, _key, nil), do: map
-  defp maybe_put(map, _key, ""), do: map
-  defp maybe_put(map, key, value), do: Map.put(map, key, value)
-
   defp maybe_put_list(map, key, values) do
     values =
       values
@@ -1385,7 +1387,4 @@ defmodule OrbitalDynamics.Communications.StationCalendar do
       values -> Map.put(map, key, values)
     end
   end
-
-  defp encode_key(key) when is_atom(key), do: Atom.to_string(key)
-  defp encode_key(key), do: key
 end

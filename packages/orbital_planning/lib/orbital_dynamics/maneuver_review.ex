@@ -8,6 +8,7 @@ defmodule OrbitalDynamics.ManeuverReview do
   """
 
   @schema_contract "maneuver_review_report.v1"
+  alias OrbitalDynamics.Artifact.Encoding
   alias OrbitalDynamics.Policy
   alias OrbitalDynamics.Artifact.{JsonSafety, StableIdValidation}
 
@@ -83,7 +84,7 @@ defmodule OrbitalDynamics.ManeuverReview do
       "schema_contract" => @schema_contract,
       "model" => "artifact_only_maneuver_review_report",
       "source" => source,
-      "source_artifact_id" => encode_value(source_artifact_id),
+      "source_artifact_id" => Encoding.encode_scalar(source_artifact_id),
       "maneuver_count" => length(rows),
       "review_required_count" => length(rows),
       "invalid_maneuver_recommendation_count" => length(invalid_rows),
@@ -100,7 +101,7 @@ defmodule OrbitalDynamics.ManeuverReview do
       }
     }
     |> Map.merge(execution_uncertainty_summary_fields(rows))
-    |> compact_map()
+    |> Encoding.compact_map()
     |> JsonSafety.validate_artifact!("maneuver review report")
   end
 
@@ -162,7 +163,7 @@ defmodule OrbitalDynamics.ManeuverReview do
     do: "maneuver_review:#{scenario_id}:#{maneuver_id}"
 
   defp normalize_recommendation_input(recommendation, index) when is_map(recommendation) do
-    recommendation = stringify_keys(recommendation)
+    recommendation = Encoding.stringify_keys(recommendation)
     invalid_reasons = invalid_recommendation_reasons(recommendation)
 
     if invalid_reasons == [] do
@@ -174,7 +175,7 @@ defmodule OrbitalDynamics.ManeuverReview do
 
   defp normalize_recommendation_input(recommendation, index) do
     invalid_recommendation_input(
-      %{"invalid_recommendation_shape" => encode_value(recommendation)},
+      %{"invalid_recommendation_shape" => Encoding.encode_scalar(recommendation)},
       index,
       ["invalid_recommendation_shape"]
     )
@@ -198,7 +199,7 @@ defmodule OrbitalDynamics.ManeuverReview do
   end
 
   defp invalid_stable_field_reason(recommendation, field, missing_reason) do
-    case Map.get(recommendation, field) |> encode_value() do
+    case Map.get(recommendation, field) |> Encoding.encode_scalar() do
       value when is_binary(value) ->
         if StableIdValidation.valid?(value), do: nil, else: "invalid_#{field}"
 
@@ -208,21 +209,21 @@ defmodule OrbitalDynamics.ManeuverReview do
   end
 
   defp invalid_string_field_reason(recommendation, field, missing_reason) do
-    case Map.get(recommendation, field) |> encode_value() do
+    case Map.get(recommendation, field) |> Encoding.encode_scalar() do
       value when is_binary(value) and value != "" -> nil
       _value -> missing_reason
     end
   end
 
   defp invalid_number_field_reason(recommendation, field, missing_reason) do
-    case numeric_value(Map.get(recommendation, field)) do
+    case Encoding.numeric_value(Map.get(recommendation, field)) do
       value when is_number(value) -> nil
       _value -> missing_reason
     end
   end
 
   defp invalid_unit_interval_reason(recommendation, field) do
-    case numeric_value(Map.get(recommendation, field)) do
+    case Encoding.numeric_value(Map.get(recommendation, field)) do
       nil -> nil
       value when is_number(value) and value >= 0.0 and value <= 1.0 -> nil
       _value -> "invalid_#{field}"
@@ -268,7 +269,7 @@ defmodule OrbitalDynamics.ManeuverReview do
         nil
 
       %{} = uncertainty ->
-        uncertainty = stringify_keys(uncertainty)
+        uncertainty = Encoding.stringify_keys(uncertainty)
 
         cond do
           invalid_optional_number?(uncertainty["timing_3sigma_s"]) ->
@@ -293,7 +294,7 @@ defmodule OrbitalDynamics.ManeuverReview do
   end
 
   defp invalid_optional_number?(value) when value in [nil, :null], do: false
-  defp invalid_optional_number?(value), do: is_nil(numeric_value(value))
+  defp invalid_optional_number?(value), do: is_nil(Encoding.numeric_value(value))
 
   defp invalid_optional_numeric_triplet?(value) when value in [nil, :null], do: false
   defp invalid_optional_numeric_triplet?(value), do: is_nil(numeric_triplet(value))
@@ -328,7 +329,7 @@ defmodule OrbitalDynamics.ManeuverReview do
       "invalid_maneuver_recommendation_reasons" => reasons,
       "source_recommendation" => source_recommendation
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp valid_stable_id_or_default(value, default) do
@@ -349,7 +350,7 @@ defmodule OrbitalDynamics.ManeuverReview do
   end
 
   defp valid_number_or_default(value, default) do
-    case numeric_value(value) do
+    case Encoding.numeric_value(value) do
       value when is_number(value) -> value
       _value -> default
     end
@@ -359,12 +360,13 @@ defmodule OrbitalDynamics.ManeuverReview do
     delta_v = numeric_triplet(Map.get(recommendation, "delta_v_km_s"))
 
     magnitude =
-      numeric_value(Map.get(recommendation, "delta_v_magnitude_km_s")) || vector_norm(delta_v)
+      Encoding.numeric_value(Map.get(recommendation, "delta_v_magnitude_km_s")) ||
+        vector_norm(delta_v)
 
     recommendation
-    |> Map.put("epoch_s", numeric_value(Map.get(recommendation, "epoch_s")))
+    |> Map.put("epoch_s", Encoding.numeric_value(Map.get(recommendation, "epoch_s")))
     |> Map.put("delta_v_km_s", delta_v)
-    |> maybe_put("delta_v_magnitude_km_s", magnitude)
+    |> Encoding.maybe_put("delta_v_magnitude_km_s", magnitude)
     |> normalize_optional_unit_interval("maneuver_success_factor")
     |> normalize_recommendation_execution_uncertainty("execution_uncertainty")
     |> normalize_recommendation_execution_uncertainty("maneuver_execution_uncertainty")
@@ -375,7 +377,7 @@ defmodule OrbitalDynamics.ManeuverReview do
   defp normalize_optional_unit_interval(recommendation, field) do
     case Map.get(recommendation, field) do
       value when value in [nil, :null] -> recommendation
-      value -> Map.put(recommendation, field, numeric_value(value))
+      value -> Map.put(recommendation, field, Encoding.numeric_value(value))
     end
   end
 
@@ -409,7 +411,7 @@ defmodule OrbitalDynamics.ManeuverReview do
   defp normalize_assumption_execution_uncertainty(recommendation, _field), do: recommendation
 
   defp normalize_execution_uncertainty(%{} = uncertainty) do
-    uncertainty = stringify_keys(uncertainty)
+    uncertainty = Encoding.stringify_keys(uncertainty)
 
     uncertainty
     |> normalize_uncertainty_number("timing_3sigma_s")
@@ -419,7 +421,7 @@ defmodule OrbitalDynamics.ManeuverReview do
   defp normalize_uncertainty_number(%{} = uncertainty, key) do
     case Map.fetch(uncertainty, key) do
       {:ok, value} ->
-        case numeric_value(value) do
+        case Encoding.numeric_value(value) do
           nil -> uncertainty
           number -> Map.put(uncertainty, key, number)
         end
@@ -443,7 +445,7 @@ defmodule OrbitalDynamics.ManeuverReview do
   end
 
   defp encode_optional_value(value) when value in [nil, :null], do: value
-  defp encode_optional_value(value), do: encode_value(value)
+  defp encode_optional_value(value), do: Encoding.encode_scalar(value)
 
   defp maneuver_sort_key(%{"invalid_maneuver_recommendation" => true} = recommendation) do
     {"~invalid", recommendation["scenario_id"], recommendation["id"]}
@@ -490,7 +492,7 @@ defmodule OrbitalDynamics.ManeuverReview do
         "source_recommendation" => source_recommendation(recommendation)
       }
       |> Map.merge(execution_uncertainty_fields(execution_uncertainty))
-      |> compact_map()
+      |> Encoding.compact_map()
 
     maybe_apply_approval_policy(row, approval_policy)
   end
@@ -569,9 +571,9 @@ defmodule OrbitalDynamics.ManeuverReview do
             row["invalid_maneuver_recommendation_reasons"],
           "source_recommendation" => row["source_recommendation"]
         }
-        |> compact_map()
+        |> Encoding.compact_map()
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp review_reason(recommendation) do
@@ -636,33 +638,22 @@ defmodule OrbitalDynamics.ManeuverReview do
     delta_v_3sigma_km_s = numeric_triplet(Map.get(uncertainty, "delta_v_3sigma_km_s"))
 
     %{
-      "timing_3sigma_s" => numeric_value(Map.get(uncertainty, "timing_3sigma_s")),
+      "timing_3sigma_s" => Encoding.numeric_value(Map.get(uncertainty, "timing_3sigma_s")),
       "delta_v_3sigma_km_s" => delta_v_3sigma_km_s,
       "delta_v_3sigma_magnitude_km_s" => vector_norm(delta_v_3sigma_km_s),
       "execution_uncertainty_source" =>
         Map.get(uncertainty, "source") || Map.get(uncertainty, "model")
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp numeric_triplet([x, y, z]) do
-    triplet = Enum.map([x, y, z], &numeric_value/1)
+    triplet = Enum.map([x, y, z], &Encoding.numeric_value/1)
 
     if Enum.all?(triplet, &is_number/1), do: triplet, else: nil
   end
 
   defp numeric_triplet(_value), do: nil
-
-  defp numeric_value(value) when is_number(value), do: value
-
-  defp numeric_value(value) when is_binary(value) do
-    case Float.parse(String.trim(value)) do
-      {number, ""} -> number
-      _other -> nil
-    end
-  end
-
-  defp numeric_value(_value), do: nil
 
   defp vector_norm(nil), do: nil
 
@@ -704,28 +695,4 @@ defmodule OrbitalDynamics.ManeuverReview do
   defp execution_uncertainty_count(rows, status) do
     Enum.count(rows, &(Map.get(&1, "execution_uncertainty_status") == status))
   end
-
-  defp stringify_keys(%{} = map) do
-    Map.new(map, fn {key, value} -> {encode_key(key), stringify_keys(value)} end)
-  end
-
-  defp stringify_keys(values) when is_list(values), do: Enum.map(values, &stringify_keys/1)
-  defp stringify_keys(value), do: encode_value(value)
-
-  defp encode_key(key) when is_atom(key), do: Atom.to_string(key)
-  defp encode_key(key), do: key
-
-  defp encode_value(value) when value in [nil, :null], do: value
-  defp encode_value(value) when is_boolean(value), do: value
-  defp encode_value(value) when is_atom(value), do: Atom.to_string(value)
-  defp encode_value(value), do: value
-
-  defp compact_map(map) do
-    map
-    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
-    |> Map.new()
-  end
-
-  defp maybe_put(map, _key, nil), do: map
-  defp maybe_put(map, key, value), do: Map.put(map, key, value)
 end

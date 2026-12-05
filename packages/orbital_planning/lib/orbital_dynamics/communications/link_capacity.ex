@@ -9,6 +9,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacity do
   module does not reserve station time or mutate schedules.
   """
 
+  alias OrbitalDynamics.Artifact.Encoding
   alias OrbitalDynamics.ContactDirection
 
   @schema_contract "link_capacity_report.v1"
@@ -217,7 +218,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacity do
   end
 
   def report(%{schema_contract: @schema_contract} = report) do
-    stringify_keys(report)
+    Encoding.stringify_keys(report)
   end
 
   def report(candidates) when is_list(candidates) do
@@ -298,7 +299,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacity do
       Map.fetch!(actual_completion_resolution, :ambiguous_contact_ids)
 
     source = opts |> Keyword.get(:source, "contact_candidates") |> to_string()
-    policy = opts |> Keyword.get(:policy, %{}) |> stringify_keys()
+    policy = opts |> Keyword.get(:policy, %{}) |> Encoding.stringify_keys()
     approval_policy = Keyword.get(opts, :approval_policy)
 
     selected_capacity_contacts =
@@ -541,7 +542,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacity do
         }
         |> Map.merge(contact_feedback_context(station_contacts))
         |> Map.merge(link_budget_station_context(station_contacts))
-        |> compact_map()
+        |> Encoding.compact_map()
         |> maybe_apply_approval_policy(approval_policy)
       end)
       |> Enum.sort_by(& &1["ground_station_id"])
@@ -706,7 +707,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacity do
         |> Map.merge(link_budget_assumptions(downlink_link_budgets))
     }
     |> Map.merge(link_budget_report_context(downlink_link_budgets))
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   def report(_candidates, _selected_contacts, _opts),
@@ -730,12 +731,12 @@ defmodule OrbitalDynamics.Communications.LinkCapacity do
   end
 
   def summary(%{schema_contract: @summary_schema_contract} = summary) do
-    stringify_keys(summary)
+    Encoding.stringify_keys(summary)
   end
 
   def summary(%{schema_contract: @schema_contract} = report) do
     report
-    |> stringify_keys()
+    |> Encoding.stringify_keys()
     |> summary()
   end
 
@@ -919,7 +920,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacity do
       Enum.map(paths, &get_in(contact, &1))
     end)
     |> List.flatten()
-    |> Enum.map(&stable_id_or_nil/1)
+    |> Enum.map(&Encoding.stable_id_or_nil/1)
     |> Enum.reject(&is_nil/1)
     |> Enum.uniq()
     |> Enum.sort()
@@ -929,7 +930,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacity do
   defp row_list_values(rows, field, :stable_id) do
     rows
     |> Enum.flat_map(&List.wrap(Map.get(&1, field)))
-    |> Enum.map(&stable_id_or_nil/1)
+    |> Enum.map(&Encoding.stable_id_or_nil/1)
     |> Enum.reject(&is_nil/1)
     |> Enum.uniq()
     |> Enum.sort()
@@ -1079,7 +1080,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacity do
           nil
 
         value ->
-          case numeric_value(value) do
+          case Encoding.numeric_or_nil(value) do
             number when is_number(number) ->
               if number >= 0.0 and number <= 1.0, do: nil, else: "invalid_#{field}"
 
@@ -1092,7 +1093,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacity do
 
   defp completed_fraction_issue(contact) do
     Enum.find_value(completed_fraction_values(contact), fn {field, value} ->
-      case numeric_value(value) do
+      case Encoding.numeric_or_nil(value) do
         number when is_number(number) ->
           if number >= 0.0 and number <= 1.0, do: nil, else: "invalid_#{field}"
 
@@ -1124,7 +1125,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacity do
         "contact_ids" => [contact_id],
         "input_role" => input_role,
         "type" => contact["type"],
-        "scenario_id" => stable_id_or_nil(contact["scenario_id"]),
+        "scenario_id" => Encoding.stable_id_or_nil(contact["scenario_id"]),
         "spacecraft_id" => contact_spacecraft_id(contact),
         "ground_station_id" => contact_ground_station_id(contact),
         "direction" => contact["direction"] || "downlink",
@@ -1137,7 +1138,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacity do
         "invalid_contact_input_reason" => reason,
         "source_contact_candidate" => contact
       }
-      |> compact_map()
+      |> Encoding.compact_map()
       |> maybe_apply_invalid_input_approval_policy(approval_policy)
     end)
     |> Enum.sort_by(&{&1["input_role"], &1["contact_id"]})
@@ -1292,8 +1293,6 @@ defmodule OrbitalDynamics.Communications.LinkCapacity do
   defp actual_downlink_requirement_status(required_downlink_mb, actual_throughput_mb),
     do: DownlinkRequirement.actual_status(required_downlink_mb, actual_throughput_mb)
 
-  defp numeric_value(value), do: ContactNormalization.numeric_value(value)
-
   defp maybe_apply_approval_policy(row, nil), do: row
 
   defp maybe_apply_approval_policy(row, approval_policy) do
@@ -1358,9 +1357,9 @@ defmodule OrbitalDynamics.Communications.LinkCapacity do
           "invalid_contact_input_reason" => row["invalid_contact_input_reason"],
           "source_contact_candidate" => row["source_contact_candidate"]
         }
-        |> compact_map()
+        |> Encoding.compact_map()
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp link_capacity_approval_requirement(row) do
@@ -1433,9 +1432,9 @@ defmodule OrbitalDynamics.Communications.LinkCapacity do
           "command_success_factor" => row["command_success_factor"],
           "command_success_factor_source" => row["command_success_factor_source"]
         }
-        |> compact_map()
+        |> Encoding.compact_map()
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp station_availability(value), do: StationAvailability.value(value)
@@ -1459,8 +1458,6 @@ defmodule OrbitalDynamics.Communications.LinkCapacity do
 
   defp contact_spacecraft_id(contact), do: ContactIdentity.spacecraft_id(contact)
 
-  defp stable_id_or_nil(value), do: ContactIdentity.stable_id_or_nil(value)
-
   defp normalize_contact(contact) do
     ContactNormalization.normalize(
       contact,
@@ -1472,7 +1469,4 @@ defmodule OrbitalDynamics.Communications.LinkCapacity do
   defp normalized_direction_token(value) do
     ContactNormalization.normalized_direction_token(value, @provider_direction_aliases)
   end
-
-  defp stringify_keys(value), do: ContactNormalization.stringify_keys(value)
-  defp compact_map(map), do: ContactNormalization.compact_map(map)
 end

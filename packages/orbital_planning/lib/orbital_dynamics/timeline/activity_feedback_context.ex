@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.Timeline.ActivityFeedbackContext do
   @moduledoc false
 
+  alias OrbitalDynamics.Artifact.Encoding
+
   def build(activity, provider_result_map_value_keys) do
     %{
       "contact_success" => first_boolean(activity, ["contact_success"]),
@@ -38,7 +40,7 @@ defmodule OrbitalDynamics.Timeline.ActivityFeedbackContext do
       "feedback_weight" => first_number(activity, ["feedback_weight"]),
       "feedback_weight_source" => first_scalar_string(activity, ["feedback_weight_source"])
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp first_boolean(activity, keys) do
@@ -62,15 +64,11 @@ defmodule OrbitalDynamics.Timeline.ActivityFeedbackContext do
     OrbitalDynamics.Timeline.ActivityFieldValuePolicy.first_number(
       activity,
       keys,
-      &OrbitalDynamics.Timeline.ActivityNumericValuePolicy.numeric_value/1
+      &Encoding.numeric_value/1
     )
   end
 
   defp first_scalar_string(activity, keys) do
     OrbitalDynamics.Timeline.ActivityFieldValuePolicy.first_scalar_string(activity, keys)
-  end
-
-  defp compact_map(map) do
-    OrbitalDynamics.Timeline.ArtifactValueEncodingPolicy.compact(map)
   end
 end

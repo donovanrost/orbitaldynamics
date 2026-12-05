@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Communications.ContactAllocation.ContactIdentity do
   @moduledoc false
 
-  @stable_id_pattern ~r/^[A-Za-z0-9][A-Za-z0-9._:@-]*$/
+  alias OrbitalDynamics.Artifact.Encoding
 
   def contact_id(contact) do
     case contact_id_or_nil(contact) do
@@ -13,9 +13,9 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.ContactIdentity do
   def contact_id_or_nil(contact) do
     case Map.get(contact, "id") || Map.get(contact, "contact_id") ||
            Map.get(contact, "activity_id") do
-      value when is_binary(value) and value != "" -> stable_id_or_nil(value)
-      value when is_atom(value) and not is_nil(value) -> stable_id_or_nil(value)
-      value when is_integer(value) -> stable_id_or_nil(value)
+      value when is_binary(value) and value != "" -> Encoding.stable_id_or_nil(value)
+      value when is_atom(value) and not is_nil(value) -> Encoding.stable_id_or_nil(value)
+      value when is_integer(value) -> Encoding.stable_id_or_nil(value)
       _value -> nil
     end
   end
@@ -27,7 +27,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.ContactIdentity do
 
     cond do
       raw_id in [nil, ""] -> "missing_contact_id"
-      stable_id?(raw_id) -> nil
+      Encoding.stable_id?(raw_id) -> nil
       true -> "invalid_contact_id"
     end
   end
@@ -37,7 +37,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.ContactIdentity do
       spacecraft_identity_value(contact["satellite_id"]) ||
       spacecraft_identity_value(contact["spacecraft"]) ||
       spacecraft_identity_value(contact["satellite"]) ||
-      stable_id_or_nil(contact["scenario_id"])
+      Encoding.stable_id_or_nil(contact["scenario_id"])
   end
 
   def contact_identity_issue(contact, stable_identity_fields) do
@@ -46,34 +46,11 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.ContactIdentity do
 
       cond do
         value in [nil, ""] -> nil
-        stable_id?(value) -> nil
+        Encoding.stable_id?(value) -> nil
         true -> "invalid_#{field}"
       end
     end)
   end
-
-  def stable_id?(value) when is_atom(value) and not is_nil(value) do
-    value
-    |> Atom.to_string()
-    |> stable_id?()
-  end
-
-  def stable_id?("nil"), do: false
-  def stable_id?(value) when is_binary(value), do: Regex.match?(@stable_id_pattern, value)
-  def stable_id?(value) when is_integer(value), do: value |> Integer.to_string() |> stable_id?()
-  def stable_id?(_value), do: false
-
-  def stable_id_or_nil(nil), do: nil
-  def stable_id_or_nil("nil"), do: nil
-  def stable_id_or_nil(value) when is_binary(value), do: if(stable_id?(value), do: value)
-
-  def stable_id_or_nil(value) when is_atom(value),
-    do: value |> Atom.to_string() |> stable_id_or_nil()
-
-  def stable_id_or_nil(value) when is_integer(value),
-    do: value |> Integer.to_string() |> stable_id_or_nil()
-
-  def stable_id_or_nil(_value), do: nil
 
   def normalize_station_calendar_id_lists(context) do
     Enum.reduce(
@@ -106,29 +83,31 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.ContactIdentity do
   end
 
   def contact_station_calendar_entry_id(contact) do
-    stable_id_or_nil(contact["station_calendar_entry_id"]) ||
-      stable_id_or_nil(
+    Encoding.stable_id_or_nil(contact["station_calendar_entry_id"]) ||
+      Encoding.stable_id_or_nil(
         get_in(contact, ["source_station_calendar_entry", "station_calendar_entry_id"])
       ) ||
-      stable_id_or_nil(get_in(contact, ["source_station_calendar_entry", "id"]))
+      Encoding.stable_id_or_nil(get_in(contact, ["source_station_calendar_entry", "id"]))
   end
 
   def contact_station_calendar_provider_id(contact) do
-    stable_id_or_nil(contact["station_calendar_provider_id"]) ||
-      stable_id_or_nil(
+    Encoding.stable_id_or_nil(contact["station_calendar_provider_id"]) ||
+      Encoding.stable_id_or_nil(
         get_in(contact, ["source_station_calendar_entry", "station_calendar_provider_id"])
       ) ||
-      stable_id_or_nil(get_in(contact, ["source_station_calendar_entry", "provider_id"])) ||
-      stable_id_or_nil(get_in(contact, ["provenance", "provider_id"]))
+      Encoding.stable_id_or_nil(get_in(contact, ["source_station_calendar_entry", "provider_id"])) ||
+      Encoding.stable_id_or_nil(get_in(contact, ["provenance", "provider_id"]))
   end
 
   def contact_station_calendar_provider_entry_id(contact) do
-    stable_id_or_nil(contact["station_calendar_provider_entry_id"]) ||
-      stable_id_or_nil(
+    Encoding.stable_id_or_nil(contact["station_calendar_provider_entry_id"]) ||
+      Encoding.stable_id_or_nil(
         get_in(contact, ["source_station_calendar_entry", "station_calendar_provider_entry_id"])
       ) ||
-      stable_id_or_nil(get_in(contact, ["source_station_calendar_entry", "provider_entry_id"])) ||
-      stable_id_or_nil(get_in(contact, ["source_station_calendar_entry", "id"]))
+      Encoding.stable_id_or_nil(
+        get_in(contact, ["source_station_calendar_entry", "provider_entry_id"])
+      ) ||
+      Encoding.stable_id_or_nil(get_in(contact, ["source_station_calendar_entry", "id"]))
   end
 
   def reservation_expires_at_s(contact, numeric) do
@@ -170,7 +149,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.ContactIdentity do
     end)
   end
 
-  defp spacecraft_identity_value(value), do: stable_id_or_nil(value)
+  defp spacecraft_identity_value(value), do: Encoding.stable_id_or_nil(value)
 
   defp normalize_id_list(nil), do: nil
 
@@ -234,7 +213,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.ContactIdentity do
   defp stable_id_value("nil"), do: []
 
   defp stable_id_value(value) when is_binary(value),
-    do: if(stable_id?(value), do: [value], else: [])
+    do: if(Encoding.stable_id?(value), do: [value], else: [])
 
   defp stable_id_value(value) when is_integer(value),
     do: value |> Integer.to_string() |> stable_id_value()

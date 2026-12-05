@@ -1,7 +1,8 @@
 defmodule OrbitalDynamics.ResourceProjection.ResourceSummaryInput do
   @moduledoc false
 
-  @stable_id_pattern ~r/^[A-Za-z0-9][A-Za-z0-9._:@-]*$/
+  alias OrbitalDynamics.Artifact.Encoding
+
   @resource_availability_value_aliases %{
     "payload_available" => ["payload_available?"],
     "antenna_available" => ["antenna_available?"],
@@ -69,7 +70,7 @@ defmodule OrbitalDynamics.ResourceProjection.ResourceSummaryInput do
 
   def projection_scope_ids(activity, summaries)
       when is_map(activity) and is_list(summaries) do
-    activity = stringify_keys(activity)
+    activity = Encoding.stringify_keys(activity)
     {_invalid_summaries, summaries} = normalize(summaries)
     summary_count = length(summaries)
 
@@ -112,7 +113,7 @@ defmodule OrbitalDynamics.ResourceProjection.ResourceSummaryInput do
   defp normalize_summary_input({summary, index}) when is_map(summary) do
     summary =
       summary
-      |> stringify_keys()
+      |> Encoding.stringify_keys()
       |> normalize_resource_provenance_aliases()
       |> normalize_resource_availability_aliases()
       |> normalize_resource_margin_aliases()
@@ -180,7 +181,7 @@ defmodule OrbitalDynamics.ResourceProjection.ResourceSummaryInput do
 
   defp resource_summary_spacecraft_id_issue(%{"spacecraft_id" => spacecraft_id})
        when spacecraft_id not in [nil, ""] do
-    if stable_id?(spacecraft_id), do: nil, else: "invalid_spacecraft_id"
+    if Encoding.stable_id?(spacecraft_id), do: nil, else: "invalid_spacecraft_id"
   end
 
   defp resource_summary_spacecraft_id_issue(_summary), do: nil
@@ -271,7 +272,7 @@ defmodule OrbitalDynamics.ResourceProjection.ResourceSummaryInput do
     %{
       "id" => "resource_projection:invalid_resource_summary:#{resource_summary_id}",
       "resource_summary_id" => resource_summary_id,
-      "spacecraft_id" => stable_id_or_nil(summary["spacecraft_id"]),
+      "spacecraft_id" => Encoding.stable_id_or_nil(summary["spacecraft_id"]),
       "required_operator_action" => "review_invalid_resource_projection_summary",
       "approval_status" => "operator_review_required",
       "review_status" => "operator_review_required",
@@ -279,12 +280,12 @@ defmodule OrbitalDynamics.ResourceProjection.ResourceSummaryInput do
       "invalid_resource_summary_input_reason" => reason,
       "source_resource_summary" => summary
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp invalid_resource_summary_id(%{"spacecraft_id" => spacecraft_id}, index)
        when spacecraft_id not in [nil, ""] do
-    stable_id_or_nil(spacecraft_id) || "resource_summary:#{index}"
+    Encoding.stable_id_or_nil(spacecraft_id) || "resource_summary:#{index}"
   end
 
   defp invalid_resource_summary_id(_summary, index), do: "resource_summary:#{index}"
@@ -334,7 +335,7 @@ defmodule OrbitalDynamics.ResourceProjection.ResourceSummaryInput do
     %{
       "id" => "resource_projection:invalid_resource_summary:#{resource_summary_id}",
       "resource_summary_id" => resource_summary_id,
-      "spacecraft_id" => stable_id_or_nil(summary["spacecraft_id"]),
+      "spacecraft_id" => Encoding.stable_id_or_nil(summary["spacecraft_id"]),
       "required_operator_action" => "review_invalid_resource_projection_summary",
       "approval_status" => "operator_review_required",
       "review_status" => "operator_review_required",
@@ -346,7 +347,7 @@ defmodule OrbitalDynamics.ResourceProjection.ResourceSummaryInput do
       "duplicate_resource_summary_count" => count,
       "source_resource_summary" => summary
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp duplicate_resource_summary_id("*", index), do: "all_spacecraft:duplicate:#{index}"
@@ -373,7 +374,7 @@ defmodule OrbitalDynamics.ResourceProjection.ResourceSummaryInput do
       "resource_summary_key" => "all_spacecraft",
       "source_resource_summary" => summary
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp normalize_summary_battery_fields(summary) do
@@ -397,8 +398,11 @@ defmodule OrbitalDynamics.ResourceProjection.ResourceSummaryInput do
       end
 
     summary
-    |> maybe_put("battery_state_of_charge", derived_state_of_charge)
-    |> maybe_put("power_margin", Map.get(summary, "power_margin") || derived_state_of_charge)
+    |> Encoding.maybe_put("battery_state_of_charge", derived_state_of_charge)
+    |> Encoding.maybe_put(
+      "power_margin",
+      Map.get(summary, "power_margin") || derived_state_of_charge
+    )
   end
 
   defp normalize_resource_summary_numbers(summary) do
@@ -581,7 +585,7 @@ defmodule OrbitalDynamics.ResourceProjection.ResourceSummaryInput do
   defp normalize_number_fields(map, fields) do
     Enum.reduce(fields, map, fn field, acc ->
       if Map.has_key?(acc, field) do
-        case numeric_or_nil(Map.get(acc, field)) do
+        case Encoding.numeric_or_nil(Map.get(acc, field)) do
           value when is_number(value) -> Map.put(acc, field, value)
           _value -> acc
         end
@@ -590,64 +594,4 @@ defmodule OrbitalDynamics.ResourceProjection.ResourceSummaryInput do
       end
     end)
   end
-
-  defp stable_id?(value) when is_atom(value) and not is_nil(value) do
-    value
-    |> Atom.to_string()
-    |> stable_id?()
-  end
-
-  defp stable_id?("nil"), do: false
-  defp stable_id?(value) when is_binary(value), do: Regex.match?(@stable_id_pattern, value)
-  defp stable_id?(value) when is_integer(value), do: value |> Integer.to_string() |> stable_id?()
-  defp stable_id?(_value), do: false
-
-  defp stable_id_or_nil(nil), do: nil
-  defp stable_id_or_nil("nil"), do: nil
-  defp stable_id_or_nil(value) when is_binary(value), do: if(stable_id?(value), do: value)
-
-  defp stable_id_or_nil(value) when is_atom(value),
-    do: value |> Atom.to_string() |> stable_id_or_nil()
-
-  defp stable_id_or_nil(value) when is_integer(value),
-    do: value |> Integer.to_string() |> stable_id_or_nil()
-
-  defp stable_id_or_nil(_value), do: nil
-
-  defp numeric_or_nil(value) when is_integer(value) or is_float(value), do: value * 1.0
-
-  defp numeric_or_nil(value) when is_binary(value) do
-    value = String.trim(value)
-
-    case Float.parse(value) do
-      {number, ""} -> number
-      _result -> nil
-    end
-  end
-
-  defp numeric_or_nil(_value), do: nil
-
-  defp stringify_keys(%_struct{} = struct), do: struct |> Map.from_struct() |> stringify_keys()
-
-  defp stringify_keys(%{} = map) do
-    Map.new(map, fn {key, value} -> {encode_key(key), stringify_keys(value)} end)
-  end
-
-  defp stringify_keys(values) when is_list(values), do: Enum.map(values, &stringify_keys/1)
-  defp stringify_keys(value) when is_boolean(value), do: value
-  defp stringify_keys(nil), do: nil
-  defp stringify_keys(value) when is_atom(value), do: Atom.to_string(value)
-  defp stringify_keys(value), do: value
-
-  defp compact_map(map) do
-    map
-    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
-    |> Map.new()
-  end
-
-  defp maybe_put(map, _key, nil), do: map
-  defp maybe_put(map, key, value), do: Map.put(map, key, value)
-
-  defp encode_key(key) when is_atom(key), do: Atom.to_string(key)
-  defp encode_key(key), do: key
 end

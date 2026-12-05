@@ -3,6 +3,7 @@ defmodule OrbitalDynamics.ResultSet.Report do
   Summary and comparison helpers for persisted study result artifacts.
   """
 
+  alias OrbitalDynamics.Artifact.Encoding
   alias OrbitalDynamics.Optimizer.Comparison
 
   @doc """
@@ -153,19 +154,20 @@ defmodule OrbitalDynamics.ResultSet.Report do
 
       %{
         scenario_id: scenario_id,
-        total_delta_v_km_s: numeric_value(Map.get(assumptions, "total_delta_v_km_s")) || 0.0,
-        final_radius_km: numeric_value(trajectory["final_radius_km"]),
-        final_speed_km_s: numeric_value(trajectory["final_speed_km_s"]),
-        min_radius_km: numeric_value(trajectory["min_radius_km"]),
-        max_radius_km: numeric_value(trajectory["max_radius_km"]),
-        min_altitude_km: numeric_value(trajectory["min_altitude_km"]),
-        max_altitude_km: numeric_value(trajectory["max_altitude_km"]),
-        semi_major_axis_km: numeric_value(trajectory["semi_major_axis_km"]),
-        eccentricity: numeric_value(trajectory["eccentricity"]),
-        perigee_radius_km: numeric_value(trajectory["perigee_radius_km"]),
-        apogee_radius_km: numeric_value(trajectory["apogee_radius_km"]),
-        perigee_altitude_km: numeric_value(trajectory["perigee_altitude_km"]),
-        apogee_altitude_km: numeric_value(trajectory["apogee_altitude_km"]),
+        total_delta_v_km_s:
+          Encoding.numeric_value(Map.get(assumptions, "total_delta_v_km_s")) || 0.0,
+        final_radius_km: Encoding.numeric_value(trajectory["final_radius_km"]),
+        final_speed_km_s: Encoding.numeric_value(trajectory["final_speed_km_s"]),
+        min_radius_km: Encoding.numeric_value(trajectory["min_radius_km"]),
+        max_radius_km: Encoding.numeric_value(trajectory["max_radius_km"]),
+        min_altitude_km: Encoding.numeric_value(trajectory["min_altitude_km"]),
+        max_altitude_km: Encoding.numeric_value(trajectory["max_altitude_km"]),
+        semi_major_axis_km: Encoding.numeric_value(trajectory["semi_major_axis_km"]),
+        eccentricity: Encoding.numeric_value(trajectory["eccentricity"]),
+        perigee_radius_km: Encoding.numeric_value(trajectory["perigee_radius_km"]),
+        apogee_radius_km: Encoding.numeric_value(trajectory["apogee_radius_km"]),
+        perigee_altitude_km: Encoding.numeric_value(trajectory["perigee_altitude_km"]),
+        apogee_altitude_km: Encoding.numeric_value(trajectory["apogee_altitude_km"]),
         access_duration_s: Map.get(access_durations, scenario_id, 0.0),
         eclipse_duration_s: Map.get(eclipse_durations, scenario_id, 0.0)
       }
@@ -304,7 +306,7 @@ defmodule OrbitalDynamics.ResultSet.Report do
         end),
       total_delta_v_km_s:
         Enum.reduce(trajectory_assumptions, 0.0, fn assumptions, total ->
-          total + (numeric_value(Map.get(assumptions, "total_delta_v_km_s")) || 0.0)
+          total + (Encoding.numeric_value(Map.get(assumptions, "total_delta_v_km_s")) || 0.0)
         end)
     }
   end
@@ -330,8 +332,8 @@ defmodule OrbitalDynamics.ResultSet.Report do
   end
 
   defp duration_s(%{"starts_at_s" => starts_at_s, "ends_at_s" => ends_at_s}) do
-    starts_at_s = numeric_value(starts_at_s)
-    ends_at_s = numeric_value(ends_at_s)
+    starts_at_s = Encoding.numeric_value(starts_at_s)
+    ends_at_s = Encoding.numeric_value(ends_at_s)
 
     if is_number(starts_at_s) and is_number(ends_at_s) do
       (ends_at_s - starts_at_s) * 1.0
@@ -577,15 +579,15 @@ defmodule OrbitalDynamics.ResultSet.Report do
   end
 
   defp event_sort_key(row) do
-    case numeric_value(row["starts_at_s"]) do
+    case Encoding.numeric_value(row["starts_at_s"]) do
       number when is_number(number) -> {0, number}
       nil -> {1, inspect(row["starts_at_s"])}
     end
   end
 
   defp delta(right, left) do
-    right = numeric_value(right)
-    left = numeric_value(left)
+    right = Encoding.numeric_value(right)
+    left = Encoding.numeric_value(left)
 
     if is_number(right) and is_number(left) do
       (right - left) * 1.0
@@ -593,20 +595,9 @@ defmodule OrbitalDynamics.ResultSet.Report do
   end
 
   defp integer_count(value) do
-    case numeric_value(value) do
+    case Encoding.numeric_value(value) do
       number when is_number(number) and number >= 0 and trunc(number) == number -> trunc(number)
       _value -> 0
     end
   end
-
-  defp numeric_value(value) when is_number(value), do: value
-
-  defp numeric_value(value) when is_binary(value) do
-    case Float.parse(String.trim(value)) do
-      {number, ""} -> number
-      _error -> nil
-    end
-  end
-
-  defp numeric_value(_value), do: nil
 end

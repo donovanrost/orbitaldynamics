@@ -7,6 +7,7 @@ defmodule OrbitalDynamics.Study.Manifest do
   `circular_leo` scenario generator used by benchmark/demo studies.
   """
 
+  alias OrbitalDynamics.Artifact.Encoding
   alias OrbitalDynamics.Scenario.Fixture
   alias OrbitalDynamics.Maneuver.ImpulsiveBurn
   alias OrbitalDynamics.MissionPlan
@@ -108,7 +109,7 @@ defmodule OrbitalDynamics.Study.Manifest do
          {:ok, manifest} <- from_map(source) do
       manifest_metadata = %{
         path: path,
-        sha256: sha256(content)
+        sha256: Encoding.sha256_hex(content)
       }
 
       {:ok,
@@ -157,12 +158,12 @@ defmodule OrbitalDynamics.Study.Manifest do
       metadata =
         metadata
         |> Map.put("manifest_schema_version", @schema_version)
-        |> maybe_put("campaign", campaign_metadata)
-        |> maybe_put("candidate_refresh", candidate_refresh_metadata)
-        |> maybe_put("search", search_metadata)
-        |> maybe_put("monte_carlo", monte_carlo_metadata)
-        |> maybe_put("mission_plans", mission_plan_metadata)
-        |> maybe_put("constraints", constraints)
+        |> Encoding.maybe_put("campaign", campaign_metadata)
+        |> Encoding.maybe_put("candidate_refresh", candidate_refresh_metadata)
+        |> Encoding.maybe_put("search", search_metadata)
+        |> Encoding.maybe_put("monte_carlo", monte_carlo_metadata)
+        |> Encoding.maybe_put("mission_plans", mission_plan_metadata)
+        |> Encoding.maybe_put("constraints", constraints)
 
       study =
         Study.new!(study_id, scenarios,
@@ -260,11 +261,6 @@ defmodule OrbitalDynamics.Study.Manifest do
       nil -> {:error, {:missing_field, "schema_version"}}
       other -> {:error, {:unsupported_schema_version, other}}
     end
-  end
-
-  defp sha256(content) do
-    :crypto.hash(:sha256, content)
-    |> Base.encode16(case: :lower)
   end
 
   defp central_body(source) do
@@ -582,10 +578,10 @@ defmodule OrbitalDynamics.Study.Manifest do
          "burn_epoch_s" => burn_epoch_s_values,
          "delta_v_km_s" => delta_v_values
        }
-       |> maybe_put("id_prefix", id_prefix)
-       |> maybe_put("objective", objective)
-       |> maybe_put("objective_direction", objective_direction)
-       |> maybe_put("rank_limit", rank_limit)}
+       |> Encoding.maybe_put("id_prefix", id_prefix)
+       |> Encoding.maybe_put("objective", objective)
+       |> Encoding.maybe_put("objective_direction", objective_direction)
+       |> Encoding.maybe_put("rank_limit", rank_limit)}
     end
   end
 
@@ -618,10 +614,10 @@ defmodule OrbitalDynamics.Study.Manifest do
          "position_sigma_km" => Tuple.to_list(position_sigma_km),
          "velocity_sigma_km_s" => Tuple.to_list(velocity_sigma_km_s)
        }
-       |> maybe_put("id_prefix", id_prefix)
-       |> maybe_put("objective", objective)
-       |> maybe_put("objective_direction", objective_direction)
-       |> maybe_put("rank_limit", rank_limit)}
+       |> Encoding.maybe_put("id_prefix", id_prefix)
+       |> Encoding.maybe_put("objective", objective)
+       |> Encoding.maybe_put("objective_direction", objective_direction)
+       |> Encoding.maybe_put("rank_limit", rank_limit)}
     end
   end
 
@@ -722,10 +718,13 @@ defmodule OrbitalDynamics.Study.Manifest do
           "prior_candidate_activities" => prior_candidate_activities,
           "run_input_sources" => CandidateRefreshRunInputSources.build(source)
         }
-        |> maybe_put("source_timeline_feedback_report", source_timeline_feedback_report)
-        |> maybe_put("timeline_feedback_report", timeline_feedback_report)
-        |> maybe_put("source_operational_timeline_report", source_operational_timeline_report)
-        |> maybe_put("operational_timeline_report", operational_timeline_report)
+        |> Encoding.maybe_put("source_timeline_feedback_report", source_timeline_feedback_report)
+        |> Encoding.maybe_put("timeline_feedback_report", timeline_feedback_report)
+        |> Encoding.maybe_put(
+          "source_operational_timeline_report",
+          source_operational_timeline_report
+        )
+        |> Encoding.maybe_put("operational_timeline_report", operational_timeline_report)
 
       {:ok, refresh_metadata}
     end
@@ -758,8 +757,8 @@ defmodule OrbitalDynamics.Study.Manifest do
              {:ok, avoid_eclipse?} <- optional_boolean(constraints, "avoid_eclipse", true) do
           {:ok,
            %{}
-           |> maybe_put("min_activity_duration_s", min_activity_duration_s || 0.0)
-           |> maybe_put("max_timeline_activities", max_timeline_activities)
+           |> Encoding.maybe_put("min_activity_duration_s", min_activity_duration_s || 0.0)
+           |> Encoding.maybe_put("max_timeline_activities", max_timeline_activities)
            |> Map.put("avoid_eclipse", avoid_eclipse?)}
         end
 
@@ -1539,7 +1538,4 @@ defmodule OrbitalDynamics.Study.Manifest do
   defp compact_keyword(keyword) do
     Enum.reject(keyword, fn {_key, value} -> is_nil(value) end)
   end
-
-  defp maybe_put(map, _key, nil), do: map
-  defp maybe_put(map, key, value), do: Map.put(map, key, value)
 end

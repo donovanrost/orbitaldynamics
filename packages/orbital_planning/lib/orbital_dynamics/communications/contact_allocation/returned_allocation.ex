@@ -1,6 +1,7 @@
 defmodule OrbitalDynamics.Communications.ContactAllocation.ReturnedAllocation do
   @moduledoc false
 
+  alias OrbitalDynamics.Artifact.Encoding
   alias OrbitalDynamics.Communications.ContactAllocation.ContactIdentity
   alias OrbitalDynamics.Communications.ContactAllocation.ProviderCounteroffer
 
@@ -40,7 +41,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.ReturnedAllocation do
     contention_contacts
     |> Enum.find(&(ContactIdentity.contact_id(&1) == row["contact_id"]))
     |> Map.merge(returned_allocation_context(row))
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp returned_allocation_context(row) do
@@ -101,10 +102,4 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.ReturnedAllocation do
 
   def put_effective_allocation_status(%{"allocation_status" => status} = row),
     do: Map.put(row, "effective_allocation_status", status)
-
-  defp compact_map(map) do
-    map
-    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
-    |> Map.new()
-  end
 end

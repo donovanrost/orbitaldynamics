@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.Communications.ContactAllocation.CapacityPacking do
   @moduledoc false
 
+  alias OrbitalDynamics.Artifact.Encoding
+
   def default_required_fraction(opts) do
     value =
       Keyword.get(opts, :default_required_capacity_fraction) ||
@@ -9,7 +11,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.CapacityPacking do
         get_in(Keyword.get(opts, :policy, %{}), ["default_required_capacity_fraction"]) ||
         get_in(Keyword.get(opts, :policy, %{}), [:default_required_capacity_fraction])
 
-    case numeric_or_nil(value) do
+    case Encoding.numeric_or_nil(value) do
       nil ->
         nil
 
@@ -155,7 +157,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.CapacityPacking do
       "source_contention_recommendation" => recommendation,
       "row_decisions" => row_decisions
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp decision(
@@ -175,7 +177,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.CapacityPacking do
       "selected_contact_id" => selected_contact_id
     }
     |> Map.merge(requirement_context(row, default_capacity_requirement))
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp requirement_rows(group_rows, row_decisions, default_capacity_requirement) do
@@ -194,7 +196,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.CapacityPacking do
         "required_capacity_fraction_source" =>
           requirement_source(row, default_capacity_requirement)
       }
-      |> compact_map()
+      |> Encoding.compact_map()
     end)
   end
 
@@ -281,24 +283,5 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.CapacityPacking do
     Map.merge(row, decision)
   end
 
-  defp numeric_or_nil(value) when is_integer(value) or is_float(value), do: value * 1.0
-
-  defp numeric_or_nil(value) when is_binary(value) do
-    value = String.trim(value)
-
-    case Float.parse(value) do
-      {number, ""} -> number
-      _result -> nil
-    end
-  end
-
-  defp numeric_or_nil(_value), do: nil
-
   defp first_present(rows, field), do: Enum.find_value(rows, &Map.get(&1, field))
-
-  defp compact_map(map) do
-    map
-    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
-    |> Map.new()
-  end
 end

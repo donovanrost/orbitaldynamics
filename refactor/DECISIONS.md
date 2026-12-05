@@ -46,3 +46,31 @@ Append entries in the format given in AGENT_GUIDE.md.
 
 ## DEC-B1-2: orbital_dynamics keeps a direct optional exla dep
 - Optional deps of a path dependency are not built unless the top project lists them, so `orbital_dynamics/mix.exs` lists `{:exla, optional: true}` alongside `orbital_propagators_nx`. nx comes in through orbital_propagators_nx. `packages.exs` carries `orbital_propagators_nx -> orbital_core` as transitional ("removed by E3", when orbital_astro exists).
+## DEC-A2-1: survey of private encoding helpers in orbital_planning (before A2)
+- About 300 private copies across 106 files. Variants found (clause sets) per helper:
+  - `stringify_keys/1`: map+list+boolean+nil+atom+other (x24, with or without a leading struct clause); resource_summary variant had no atom clause (atoms kept); maneuver_review/revision_replay variants end in `encode_value/1`; Timeline copy delegated to `ArtifactValueEncodingPolicy`; downlink_link_budget variant sorts by key precedence and uses `to_string` keys (kept, see DEC-A2-5). No variant handled DateTime, keyword lists or tuples.
+  - `encode_value`: five different functions sharing a name: study_run's recursive encoder (keyword lists, maps, tuples), scalar encoders (nil/:null/boolean/atom; maneuver_review kept `:null` as `:null`, revision_replay mapped it to `nil`), and the station-calendar/contact-contention fragment formatter (float to six decimals, else `to_string`).
+  - `encode_key`: atom-to-string else unchanged (x28); study_run uses `inspect/1` for other keys; revision_replay uses `to_string/1`.
+  - `compact_map`: nil-removal (x38) or delegation (Timeline policy, ContactNormalization).
+  - `numeric_or_nil` / `numeric_value`: integers and floats coerced to float, binaries trimmed and parsed with `Float.parse` (x~27); approval_policy_normalizer, maneuver_review and ActivityNumericValuePolicy keep integers as integers.
+  - `maybe_put`: nil-skipping for maps (x18), nil-and-empty-string-skipping for maps (x7, station_calendar), keyword-list version (x2).
+  - `stable_id_or_nil`: atoms/integers converted to strings then pattern-checked (x10); provider_counteroffer raises instead. `stable_id?` has a full variant (atoms, integers, "nil") and four binary-only variants.
+  - `first_number`: list variants (x4), map+keys variant (x1), activity-field variants over `ActivityFieldValuePolicy` (x11).
+  - canonical JSON (revision_replay only), SHA-256 hex (8 inline `:crypto.hash |> Base.encode16` sites).
+- Choice: `Artifact.Encoding` implements the superset: `encode_key/1` (atoms only), `key_string/1` (always a string), `encode_scalar/1` (nil/:null to nil, booleans, atoms to strings), `identity_text/1`, `stringify_keys/1` (adds struct and temporal-struct clauses), `encode_value/1` (study_run's semantics plus structs), `compact_map/1`, `maybe_put/3` (maps and keyword lists), `maybe_put_present/3`, `numeric_or_nil/1` (floats), `numeric_value/1` (keeps numbers), `first_number/1`, `first_number_in/2`, `stable_id?/1`, `stable_id_string?/1`, `stable_id_or_nil/1`, `canonical_json/1`, `sha256_hex/1`, `content_digest/1`, `term_digest/1`.
+- Delegating wrappers (`def f(x), do: Mod.f(x)`) were removed and their call sites, including external qualified calls, now call Encoding directly. Script: `refactor/scripts/A2/replace_helpers.py`.
+
+## DEC-A2-2: deliberate semantic widenings when copies were merged
+- `stringify_keys` now converts atom values everywhere (resource_summary's copy left atoms unchanged) and maps `:null` to `nil` (previously `"null"`); structs previously crashed in the copies without a struct clause and now become maps, temporal structs ISO 8601 strings.
+- maneuver_review's scalar encoder kept `:null`; it now returns `nil`.
+- Binary-only `stable_id?` copies (approval_policy_normalizer, subsystem_model, resource_summary, calendar_input, provider_counteroffer_report) now use `stable_id_string?/1`; approval_policy_normalizer and subsystem_model previously accepted the string `"nil"`, which is now rejected.
+- Copies whose numeric parsing returned floats for integers map to `numeric_or_nil/1`; copies that preserved integers map to `numeric_value/1`; no output type changes.
+
+## DEC-A2-3: canonical JSON encodes nil as null
+- revision_replay's `canonical_json(nil)` called `:json.encode(nil)`, which emits the string `"nil"` (atoms encode as strings), so `nil` and `"nil"` hashed the same. `Encoding.canonical_json/1` emits JSON `null` for `nil` and `:null`. Content ids of timeline revisions that contain nil values change (see oracle_expected.md if the oracle shows it).
+
+## DEC-A2-4: Timeline callback wrappers kept
+- The arity-2/3 wrappers that thread `callbacks` (`compact_map(value, callbacks)`, `first_number(value, fields, callbacks)`, ...) and the Timeline `first_number/2` over `ActivityFieldValuePolicy` are callback injection, not copies; the node that removes callback threading owns them. The callback maps now capture `&Encoding.*/1` instead of private wrappers. `ArtifactValueEncodingPolicy` is deleted (its job is `Encoding.encode_scalar/1`); `ActivityNumericValuePolicy.numeric_value/1` is deleted in favour of `Encoding.numeric_value/1`.
+
+## DEC-A2-5: private functions left in orbital_planning that are not copies
+- `DownlinkLinkBudget.stringify_keys/1` (resolves atom/string key collisions by `key_precedence/1`, affecting the budget id), `ProviderCounteroffer.stable_id_or_nil/1` (raises on invalid ids), `ContractChecks.numeric_value/2` (map+field, default 0.0), `Timeline.first_number/2` and `ActivityLifecycleContext.maybe_put/4` (activity/metadata lookups). Different semantics, kept.

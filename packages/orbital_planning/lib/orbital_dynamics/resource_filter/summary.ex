@@ -1,8 +1,10 @@
 defmodule OrbitalDynamics.ResourceFilter.Summary do
   @moduledoc false
 
+  alias OrbitalDynamics.Artifact.Encoding
+
   def build(report, opts) do
-    report = stringify_keys(report)
+    report = Encoding.stringify_keys(report)
     schema_contract = Keyword.fetch!(opts, :schema_contract)
     source_artifact_type = Keyword.fetch!(opts, :source_artifact_type)
     model_limits = Keyword.fetch!(opts, :model_limits)
@@ -11,13 +13,13 @@ defmodule OrbitalDynamics.ResourceFilter.Summary do
       report
       |> Map.get("suppressed_candidates", [])
       |> Enum.filter(&is_map/1)
-      |> Enum.map(&stringify_keys/1)
+      |> Enum.map(&Encoding.stringify_keys/1)
 
     invalid_summary_inputs =
       report
       |> Map.get("invalid_resource_summary_inputs", [])
       |> Enum.filter(&is_map/1)
-      |> Enum.map(&stringify_keys/1)
+      |> Enum.map(&Encoding.stringify_keys/1)
 
     %{
       "schema_contract" => schema_contract,
@@ -68,7 +70,7 @@ defmodule OrbitalDynamics.ResourceFilter.Summary do
         "resource_state_propagation" => "not_performed"
       }
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp count_by_field(rows, field) do
@@ -137,25 +139,4 @@ defmodule OrbitalDynamics.ResourceFilter.Summary do
     |> Enum.uniq()
     |> Enum.sort()
   end
-
-  defp stringify_keys(%_struct{} = struct), do: struct |> Map.from_struct() |> stringify_keys()
-
-  defp stringify_keys(%{} = map) do
-    Map.new(map, fn {key, value} -> {encode_key(key), stringify_keys(value)} end)
-  end
-
-  defp stringify_keys(values) when is_list(values), do: Enum.map(values, &stringify_keys/1)
-  defp stringify_keys(value) when is_boolean(value), do: value
-  defp stringify_keys(nil), do: nil
-  defp stringify_keys(value) when is_atom(value), do: Atom.to_string(value)
-  defp stringify_keys(value), do: value
-
-  defp compact_map(map) do
-    map
-    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
-    |> Map.new()
-  end
-
-  defp encode_key(key) when is_atom(key), do: Atom.to_string(key)
-  defp encode_key(key), do: key
 end

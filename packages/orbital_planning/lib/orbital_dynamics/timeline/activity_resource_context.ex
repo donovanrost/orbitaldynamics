@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.Timeline.ActivityResourceContext do
   @moduledoc false
 
+  alias OrbitalDynamics.Artifact.Encoding
+
   def build(activity) do
     %{
       "resource_id" => activity["resource_id"],
@@ -40,7 +42,7 @@ defmodule OrbitalDynamics.Timeline.ActivityResourceContext do
       "incompatible_activity_types" => first_value(activity, ["incompatible_activity_types"]),
       "suppressed_activity_types" => first_value(activity, ["suppressed_activity_types"])
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp first_value(activity, keys) do
@@ -51,15 +53,11 @@ defmodule OrbitalDynamics.Timeline.ActivityResourceContext do
     OrbitalDynamics.Timeline.ActivityFieldValuePolicy.first_number(
       activity,
       keys,
-      &OrbitalDynamics.Timeline.ActivityNumericValuePolicy.numeric_value/1
+      &Encoding.numeric_value/1
     )
   end
 
   defp first_boolean(activity, keys) do
     OrbitalDynamics.Timeline.ActivityBooleanPolicy.first_boolean(activity, keys)
-  end
-
-  defp compact_map(map) do
-    OrbitalDynamics.Timeline.ArtifactValueEncodingPolicy.compact(map)
   end
 end
