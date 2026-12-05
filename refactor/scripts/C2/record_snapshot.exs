@@ -9,7 +9,7 @@
 # spec, and driven through `Artifact.Contract.validate/3`. Base artifacts are every map under
 # study_results/ for which `Equivalence.matches?/2` (or the matcher registered below) is true.
 # Writes test/fixtures/equivalence/<contract>.json. See refactor/SPEC_GUIDE.md.
-alias OrbitalDynamics.Artifact.Spec.Equivalence
+alias Orbital.Artifact.Spec.Equivalence
 
 [name, spec_name, rev, path, old_name] = System.argv()
 spec = Module.concat([spec_name])
@@ -17,7 +17,7 @@ root = Path.expand("../../..", __DIR__)
 
 {source, 0} = System.cmd("git", ["show", "#{rev}:#{path}"], cd: root)
 legacy = "Legacy." <> List.last(String.split(old_name, "."))
-source |> String.replace(old_name, legacy) |> Code.compile_string()
+source |> then(&Regex.replace(~r/#{Regex.escape(old_name)}\b/, &1, legacy)) |> Code.compile_string()
 
 matchers = %{
   "campaign_plan.v1" =>
