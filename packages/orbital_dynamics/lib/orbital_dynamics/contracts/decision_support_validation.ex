@@ -20,7 +20,7 @@ defmodule OrbitalDynamics.Contracts.DecisionSupportValidation do
     |> require_registered_fields(
       path,
       maneuver,
-      OrbitalDynamics.Contracts.StrategyManeuverRegistryContracts,
+      nil,
       @maneuver_recommendation
     )
     |> validate_maneuver_recommendation(path, maneuver)
@@ -31,7 +31,7 @@ defmodule OrbitalDynamics.Contracts.DecisionSupportValidation do
     |> require_registered_fields(
       path,
       report,
-      OrbitalDynamics.Contracts.StrategyManeuverRegistryContracts,
+      nil,
       @maneuver_review_report
     )
     |> validate_maneuver_review_report(path, report)

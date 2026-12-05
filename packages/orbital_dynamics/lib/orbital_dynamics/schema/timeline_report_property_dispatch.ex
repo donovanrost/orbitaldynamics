@@ -6,7 +6,6 @@ defmodule OrbitalDynamics.Schema.TimelineReportPropertyDispatch do
     TimelineDependencyImpactSummaryJsonSchema,
     TimelineDiffReportJsonSchema,
     TimelineDiffSummaryJsonSchema,
-    TimelineFeedbackReportJsonSchema,
     TimelineIntegrityReportJsonSchema,
     TimelinePublicationSummaryJsonSchema
   }
@@ -30,35 +29,6 @@ defmodule OrbitalDynamics.Schema.TimelineReportPropertyDispatch do
           fallback_contract
         )
       end
-    )
-  end
-
-  def feedback(
-        field,
-        contract_name,
-        contract,
-        default_property,
-        {
-          row_schema,
-          model_limits,
-          capability,
-          operational_feedback_schema,
-          operational_feedback_provenance_schema
-        }
-      ) do
-    dispatch(
-      field,
-      contract_name,
-      contract,
-      &TimelineFeedbackReportJsonSchema.property_field?/1,
-      TimelineFeedbackReportJsonSchema.property_fun_from_context(
-        row_schema: row_schema,
-        model_limits: model_limits,
-        capability: capability,
-        operational_feedback_schema: operational_feedback_schema,
-        operational_feedback_provenance_schema: operational_feedback_provenance_schema
-      ),
-      default_property
     )
   end
 

@@ -35,6 +35,15 @@ defmodule OrbitalDynamics.Contracts.OperatorReviewValidation do
 
     issues
     |> require_fields(path, package, required_fields())
+    |> validate_package_semantics(path, package)
+  end
+
+  @doc """
+  The checks of `operator_review_package.v1` that `OperatorReview.PackageSpec` does not derive
+  (required fields and the field types are declared by the spec).
+  """
+  def validate_package_semantics(issues, path, package) do
+    issues
     |> OrbitalDynamics.Contracts.AuthorityContextContracts.validate_operator_review_boundary(
       path,
       package
@@ -169,7 +178,7 @@ defmodule OrbitalDynamics.Contracts.OperatorReviewValidation do
   end
 
   defp required_fields do
-    OrbitalDynamics.Contracts.OperatorReviewRegistryContracts.contracts()
+    OrbitalDynamics.OperatorReview.PackageSpec.contracts()
     |> Map.fetch!(@operator_review_package)
     |> Map.fetch!("required_fields")
   end

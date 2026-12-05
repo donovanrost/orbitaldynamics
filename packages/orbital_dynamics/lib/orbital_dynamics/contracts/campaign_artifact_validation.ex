@@ -30,7 +30,6 @@ defmodule OrbitalDynamics.Contracts.CampaignArtifactValidation do
     SchemaOperationsValidation,
     SourceWindowLineageContracts,
     StationReservationValidation,
-    StrategyManeuverRegistryContracts,
     TimelineArtifactValidation,
     TimelineContextValidation,
     TimelineFeedbackReportValidation,
@@ -93,7 +92,10 @@ defmodule OrbitalDynamics.Contracts.CampaignArtifactValidation do
     |> require_fields(
       path,
       recommendation,
-      required_fields(StrategyManeuverRegistryContracts, @strategy_recommendation)
+      required_fields(
+        OrbitalDynamics.CampaignPlanner.StrategyRecommendationSpec,
+        @strategy_recommendation
+      )
     )
     |> validate_recommendation(path, recommendation)
   end

@@ -53,20 +53,6 @@ defmodule OrbitalDynamics.Schema.StrategyPlanningPropertyRouter do
     )
   end
 
-  def property(field, "strategy_recommendation.v1" = contract_name, contract, context) do
-    OrbitalDynamics.Schema.StrategyArtifactPropertyDispatch.recommendation(
-      field,
-      contract_name,
-      contract,
-      fn arg1, arg2, arg3 -> fallback(arg1, arg2, arg3, context) end,
-      {"strategy_recommendation.v1", context_value(context, :stable_id_pattern),
-       fn -> provider(context, :strategy_branch_tradeoff_json_schema, []) end,
-       fn -> provider(context, :strategy_explanation_json_schema, []) end,
-       fn -> provider(context, :strategy_branch_risk_json_schema, []) end,
-       fn -> provider(context, :approval_requirement_json_schema, []) end}
-    )
-  end
-
   def property(field, contract_name, contract, context)
       when contract_name in ["objective_satisfaction_report.v1", "objective_tradeoff_report.v1"] do
     OrbitalDynamics.Schema.ObjectiveReportPropertyDispatch.property(

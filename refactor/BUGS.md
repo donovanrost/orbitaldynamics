@@ -219,3 +219,10 @@ Append entries in the format given in AGENT_GUIDE.md. Fixed in batches after mil
 - Symptom: a link_capacity_summary with no selected contacts fails validation, because the producer omits the empty list and the spec marks it required.
 - Fix: make the producer emit `[]`, or make the field optional to match the old validator. Audit the other summaries for the same pattern.
 - Status: open (BF-2)
+## BUG-C5g-1: orbital_dynamics tests that fail for reasons outside C5g
+- Observed while running the C5g test set (`artifact_spec`, `schema`, `schema_export`, cadence import, operator review, operational readiness, timeline feedback, golden, study result tests): 
+  - `GoldenArtifactTest` "checked-in campaign plan matches the deterministic study run path" (known: BUG-E5-1 / BUG-PRE-2).
+  - `Mix.Tasks.OrbitalDynamics.Schema.LintTest` "checked-in study_results schema validation batch report is fresh": `study_results/study_checkpoint_v1.json` is missing from the checked-in `schema_validation_batch_report_v1.json` (155 vs 156 files).
+  - `ValidationEvidenceContractsTest` "validates reference fixture reports" and "validates standalone validation evidence fixtures": checked-in `study_results/validation_reference_fixtures.json` has 210 fixtures, the code has 211 (BUG-C1-1 family).
+  - `CampaignRepairStrategyContractsTest` "validates standalone repair and strategy decision contracts": `plan_delta.v1` rejects `$.planned.cadence_import.schema_contract` ("must equal planned_activity.v1"); `CampaignRepairSourceContactIntentHandoffContractsTest` (setup_all): `candidate_refresh.v1` rejects `$.contact_intents[1].approval_status` (enum). Both are C5e specs (`PlanDeltaSpec`, `CandidateRefreshSpec`), not touched by C5g.
+- Status: open; not caused by C5g (none involves a C5g contract). Not skipped or weakened.

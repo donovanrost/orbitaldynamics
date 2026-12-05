@@ -1,70 +1,39 @@
 defmodule OrbitalDynamics.Contracts.ExecutionReportContracts do
   @moduledoc false
 
-  import Orbital.Artifact.CollectionValidation, only: [validate_rows: 4]
-
   import Orbital.Artifact.PrimitiveValidation,
     only: [
       error: 2,
-      expect_equal: 5,
       expect_field_equals: 6,
       expect_non_negative_integer: 4,
       expect_one_of: 5,
-      expect_optional_integer: 4,
-      expect_optional_type: 5,
       expect_type: 5,
-      require_fields: 4,
-      validate_string_list_items: 4
+      require_fields: 4
     ]
-
-  import Orbital.Artifact.StableIdValidation, only: [validate_stable_ids: 4]
 
   alias Orbital.Artifact.CollectionAggregation
 
   def statuses,
     do: ["completed", "completed_with_errors", "failed", "running", "created"]
 
-  def validate(issues, path, artifact) do
+  @doc """
+  The checks of `execution_report.v1` that `OperatorReview.ExecutionReportSpec` does not derive:
+  the exact model limits, resumability assumptions and checkpoint plan, and the count identities.
+  """
+  def validate_semantics(issues, path, artifact) do
     issues
-    |> validate_stable_ids(path, artifact, ["study_id", "run_id"])
-    |> expect_equal(path, artifact, "schema_contract", "execution_report.v1")
-    |> expect_one_of(path, artifact, "status", statuses())
-    |> expect_type(path, artifact, "execution_mode", :binary)
-    |> expect_non_negative_integer(path, artifact, "scenario_count")
-    |> expect_non_negative_integer(path, artifact, "completed_scenario_count")
-    |> expect_non_negative_integer(path, artifact, "failed_scenario_count")
-    |> expect_non_negative_integer(path, artifact, "event_result_count")
-    |> expect_type(path, artifact, "failed_scenarios", :list)
-    |> expect_type(path, artifact, "assumptions", :map)
-    |> expect_optional_type(path, artifact, "run_id", :binary)
-    |> expect_optional_type(path, artifact, "backend", :binary)
-    |> expect_optional_type(path, artifact, "node", :binary)
-    |> expect_optional_type(path, artifact, "model_limits", :list)
-    |> validate_string_list_items(path, artifact, "model_limits")
     |> validate_model_limits(path, artifact)
     |> validate_resumability(path, artifact)
-    |> expect_optional_type(path, artifact, "batch_propagation", :boolean)
-    |> expect_optional_integer(path, artifact, "task_chunk_size")
     |> validate_optional_timeout(path, artifact)
-    |> expect_optional_integer(path, artifact, "effective_task_concurrency")
-    |> expect_optional_type(path, artifact, "task_supervisor_node", :binary)
-    |> expect_optional_type(path, artifact, "task_supervisor_nodes", :list)
-    |> expect_optional_type(path, artifact, "execution_plan", :map)
-    |> expect_optional_type(path, artifact, "phase_timings_ms", :map)
-    |> expect_optional_type(path, artifact, "node_distribution", :map)
-    |> validate_rows(
-      "#{path}.failed_scenarios",
-      Map.get(artifact, "failed_scenarios", []),
-      &validate_failure/3
-    )
+    |> validate_task_supervisor_nodes(path, artifact)
     |> validate_counts(path, artifact)
   end
 
-  defp validate_failure(issues, path, failure) do
-    issues
-    |> require_fields(path, failure, ["scenario_id", "stage", "error"])
-    |> validate_stable_ids(path, failure, ["scenario_id"])
-    |> expect_type(path, failure, "stage", :binary)
+  defp validate_task_supervisor_nodes(issues, path, artifact) do
+    case Map.get(artifact, "task_supervisor_nodes") do
+      value when is_nil(value) or value == :null or is_list(value) -> issues
+      _value -> [error("#{path}.task_supervisor_nodes", "must be a list") | issues]
+    end
   end
 
   defp validate_optional_timeout(issues, path, artifact) do
