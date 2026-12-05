@@ -1,5 +1,5 @@
 # C5d Spec migration: resource / subsystem-model artifacts
-Status: see final report (gate/test results recorded below).
+Status: DONE (7 of 7 converted; 6 bridged to the legacy validators, 1 fully converted).
 
 ## What changed
 - Seven artifacts declared once as `Orbital.Artifact.Spec` modules in orbital_planning; registered in `OrbitalDynamics.Planning.ArtifactCatalog`; removed from `Contracts.CentralCatalog` (registry modules deleted).
@@ -20,7 +20,11 @@ Status: see final report (gate/test results recorded below).
 Differences seen (all informational or mutation-only `new_stricter`): see DEC-C5d-1/2.
 
 ## Gate / tests / oracle
-Recorded in the final report.
+- `tools/gate orbital_planning` (planning, studies, dynamics, workspace): PASS, 13 steps. The ops_planning layer needs `namespace_cycles: false` (BUG-C5d-1).
+- orbital_planning: `mix test` 30/30 (16 are the moved equivalence tests).
+- orbital_dynamics `test/orbital_dynamics/schema test/orbital_dynamics/artifact_spec`: 1211/1213 on the first run; failures BUG-C1-1 (known) and a `must be a binary` expectation, fixed (`$.source` now `must be a string`). Targeted resource/capability/schema-export/mix tests: failures are BUG-M1-1 (Level5Workflow), BUG-C5d-2 (ResourceSummaryTest, untouched producer) after the fixes below.
+- `tools/oracle check`: 8 schema files differ, all declared (`oracle_expected.md` C5d: filter report/summary, projection report/flow summary, campaign_plan, campaign_repair, candidate_refresh, bundle). No runtime output change.
+- `python3 -I refactor/scripts/C4/contract_closure.py`: passes.
 
 ## Out-of-scope edits
 - `campaign_planner/hard_feasibility.ex` validates the trace through `ResourceStateTrace.TraceSpec`.
