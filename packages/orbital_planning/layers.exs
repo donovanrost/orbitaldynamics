@@ -9,7 +9,7 @@
   # Activities, timelines, communications, policy and resource planning artifacts.
   {:ops_planning,
    [
-     # The contract helpers and the resource producers reference each other (BUG-C5d-1).
+      # Moved contract helpers, specs and resource producers reference each other (BUG-R1-1, BUG-C5d-1, DEC-C5c-4).
      namespace_cycles: false,
      paths: [
        "orbital_dynamics/activity",

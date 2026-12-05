@@ -36,27 +36,11 @@ defmodule OrbitalDynamics.Contracts.CentralCatalog do
     OrbitalDynamics.Contracts.ApprovalPolicyRegistryContracts,
     OrbitalDynamics.Contracts.OperatorReviewRegistryContracts,
     OrbitalDynamics.Contracts.TimelineFeedbackStateRegistryContracts,
-    OrbitalDynamics.Contracts.ContactFilterRegistryContracts,
     OrbitalDynamics.Contracts.QualityGateRegistryContracts,
     OrbitalDynamics.Contracts.OperationalQualityGateRegistryContracts,
     OrbitalDynamics.Contracts.OperationalReadinessRegistryContracts,
     OrbitalDynamics.Contracts.CadenceImportRegistryContracts,
-    OrbitalDynamics.Contracts.ProviderCounterofferRegistryContracts,
-    OrbitalDynamics.Contracts.StationReservationHoldRegistryContracts,
-    OrbitalDynamics.Contracts.StationReservationRegistryContracts,
-    OrbitalDynamics.Contracts.StationCalendarRegistryContracts,
-    OrbitalDynamics.Contracts.ContactContentionRegistryContracts,
-    OrbitalDynamics.Contracts.ProposedContactRegistryContracts,
-    OrbitalDynamics.Contracts.ContactIntentRegistryContracts,
-    OrbitalDynamics.Contracts.CommandWindowRegistryContracts,
-    OrbitalDynamics.Contracts.LinkCapacityRegistryContracts,
-    OrbitalDynamics.Contracts.RelayDataPathRegistryContracts,
-    OrbitalDynamics.Contracts.ContactAllocationReportSpec,
-    OrbitalDynamics.Contracts.ContactAllocationSummaryRegistryContracts,
-    OrbitalDynamics.Contracts.ContactAllocationReservationConflictRegistryContracts,
-    OrbitalDynamics.Contracts.ContactAllocationStationPressureRegistryContracts,
-    OrbitalDynamics.Contracts.ContactAllocationCapacityPackRegistryContracts,
-    OrbitalDynamics.Contracts.ContactAllocationProviderReservationRegistryContracts
+    OrbitalDynamics.CampaignPlanner.ProposedContactSpec
   ]
 
   @impl true

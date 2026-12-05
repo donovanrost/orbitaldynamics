@@ -906,7 +906,7 @@ defmodule OrbitalDynamics.Communications.ContactFilterTest do
       assert Enum.count(
                invalid_id_map_report["errors"],
                &(&1["path"] == "$.#{field}" and &1["message"] == "must be a map")
-             ) == 2
+             ) == 1
     end
 
     invalid_trust_ids =

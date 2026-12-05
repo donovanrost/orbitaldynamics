@@ -3,7 +3,6 @@ defmodule OrbitalDynamics.Schema.JsonSchemaPropertyRouter do
   alias OrbitalDynamics.Schema.{
     CampaignArtifactPropertyRouter,
     CandidateRefreshPropertyRouter,
-    ContactPlanningPropertyRouter,
     ExecutionArtifactPropertyRouter,
     FilterResourcePropertyRouter,
     ReferencePolicyPropertyRouter,
@@ -128,14 +127,6 @@ defmodule OrbitalDynamics.Schema.JsonSchemaPropertyRouter do
     )
   end
 
-  def property(field, "contact_intent.v1" = contract_name, contract, context) do
-    ContactPlanningPropertyRouter.property(field, contract_name, contract, context)
-  end
-
-  def property(field, "contact_intent_summary.v1" = contract_name, contract, context) do
-    ContactPlanningPropertyRouter.property(field, contract_name, contract, context)
-  end
-
   def property(field, "approval_requirement.v1" = contract_name, contract, context) do
     ReferencePolicyPropertyRouter.property(field, contract_name, contract, context)
   end
@@ -159,21 +150,6 @@ defmodule OrbitalDynamics.Schema.JsonSchemaPropertyRouter do
 
   def property(field, "maneuver_recommendation.v1" = contract_name, contract, context) do
     ExecutionArtifactPropertyRouter.property(field, contract_name, contract, context)
-  end
-
-  def property(field, contract_name, contract, context)
-      when contract_name in [
-             "provider_counteroffer_report.v1",
-             "provider_counteroffer_review_summary.v1",
-             "provider_counteroffer_import_readiness_summary.v1",
-             "provider_counteroffer_plan_impact_summary.v1"
-           ] do
-    OrbitalDynamics.Schema.GroundNetworkPropertyRouter.property(
-      field,
-      contract_name,
-      contract,
-      context
-    )
   end
 
   def property(field, contract_name, contract, context)
@@ -211,120 +187,8 @@ defmodule OrbitalDynamics.Schema.JsonSchemaPropertyRouter do
     TimelineReportPropertyRouter.property(field, contract_name, contract, context)
   end
 
-  def property(field, "command_window_report.v1" = contract_name, contract, context) do
-    OrbitalDynamics.Schema.GroundNetworkPropertyRouter.property(
-      field,
-      contract_name,
-      contract,
-      context
-    )
-  end
-
-  def property(field, "station_calendar_precedence_summary.v1" = contract_name, contract, context) do
-    OrbitalDynamics.Schema.GroundNetworkPropertyRouter.property(
-      field,
-      contract_name,
-      contract,
-      context
-    )
-  end
-
-  def property(field, "station_reservation_report.v1" = contract_name, contract, context) do
-    OrbitalDynamics.Schema.GroundNetworkPropertyRouter.property(
-      field,
-      contract_name,
-      contract,
-      context
-    )
-  end
-
-  def property(field, "station_calendar_report.v1" = contract_name, contract, context) do
-    OrbitalDynamics.Schema.GroundNetworkPropertyRouter.property(
-      field,
-      contract_name,
-      contract,
-      context
-    )
-  end
-
-  def property(field, contract_name, contract, context)
-      when contract_name in [
-             "station_reservation_review_summary.v1",
-             "station_reservation_hold_summary.v1",
-             "station_reservation_hold_import_readiness_summary.v1"
-           ] do
-    OrbitalDynamics.Schema.GroundNetworkPropertyRouter.property(
-      field,
-      contract_name,
-      contract,
-      context
-    )
-  end
-
-  def property(field, "station_calendar_provider.v1" = contract_name, contract, context) do
-    OrbitalDynamics.Schema.GroundNetworkPropertyRouter.property(
-      field,
-      contract_name,
-      contract,
-      context
-    )
-  end
-
-  def property(field, contract_name, contract, context)
-      when contract_name in ["link_capacity_report.v1", "link_capacity_summary.v1"] do
-    OrbitalDynamics.Schema.GroundNetworkPropertyRouter.property(
-      field,
-      contract_name,
-      contract,
-      context
-    )
-  end
-
-  def property(field, "relay_data_path_summary.v1" = contract_name, contract, context) do
-    OrbitalDynamics.Schema.GroundNetworkPropertyRouter.property(
-      field,
-      contract_name,
-      contract,
-      context
-    )
-  end
-
-  def property(field, "contact_allocation_report.v1" = contract_name, contract, context) do
-    OrbitalDynamics.Schema.GroundNetworkPropertyRouter.property(
-      field,
-      contract_name,
-      contract,
-      context
-    )
-  end
-
-  def property(field, contract_name, contract, context)
-      when contract_name in [
-             "contact_allocation_summary.v1",
-             "contact_allocation_reservation_conflict_summary.v1",
-             "contact_allocation_station_pressure_summary.v1",
-             "contact_allocation_capacity_pack_summary.v1",
-             "contact_allocation_provider_reservation_request_summary.v1"
-           ] do
-    OrbitalDynamics.Schema.GroundNetworkPropertyRouter.property(
-      field,
-      contract_name,
-      contract,
-      context
-    )
-  end
-
   def property(field, contract_name, contract, context)
       when contract_name in ["contact_filter_report.v1", "resource_filter_report.v1"] do
-    FilterResourcePropertyRouter.property(field, contract_name, contract, context)
-  end
-
-  def property(field, contract_name, contract, context)
-      when contract_name in [
-             "contact_contention_report.v1",
-             "contact_contention_resolution_report.v1",
-             "contact_contention_resolution_summary.v1"
-           ] do
     FilterResourcePropertyRouter.property(field, contract_name, contract, context)
   end
 
@@ -431,10 +295,6 @@ defmodule OrbitalDynamics.Schema.JsonSchemaPropertyRouter do
 
   def property("lighting_confidence", _name, _contract, _context) do
     OrbitalDynamics.Contracts.CommonJsonSchema.number_or_string()
-  end
-
-  def property(field, "proposed_contact.v1" = contract_name, contract, context) do
-    ContactPlanningPropertyRouter.property(field, contract_name, contract, context)
   end
 
   def property(field, "candidate_refresh.v1" = contract_name, contract, context) do

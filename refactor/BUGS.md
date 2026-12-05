@@ -161,6 +161,12 @@ Append entries in the format given in AGENT_GUIDE.md. Fixed in batches after mil
 - Node: R1 | Tags: orbital_dynamics, [test]
 - Symptom: File.Error on `packages/orbital_astro/lib/orbital_dynamics/environment/source_bound_provider.ex` (the module moved to `lib/orbital/astro/environment/`).
 - Status: fixed in M1 (test path updated; 5 tests pass)
+
+## BUG-C5c-1: contact_intent timeline_integrity_issues rows lack the schema-required `issue_type`
+- Node: C5c  | Tags: orbital_planning, [schema]
+- Symptom: the old schema required `issue_type` on `timeline_integrity_issues[]` but producers (ContactIntent via Timeline rows) emit other keys and the old validator never checked it; the spec exposed it in ContactIntentTest.
+- Suspected cause: schema/producer drift. Spec makes `issue_type` optional to keep behaviour; producer or schema should be reconciled.
+- Files: packages/orbital_planning/lib/orbital_dynamics/communications/contact_intent/spec.ex
 - Status: open (unverified at integration; M1 to confirm)
 
 ## BUG-D1-1: campaign layer namespace cycle through campaign_evidence

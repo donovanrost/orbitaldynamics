@@ -1,23 +1,18 @@
 defmodule OrbitalDynamics.Communications.DownlinkLinkBudget.ContractChecks do
-  @moduledoc false
+  @moduledoc """
+  Validates an embedded `downlink_link_budget.v1` through the artifact catalogue.
 
-  import Orbital.Artifact.PrimitiveValidation, only: [error: 2, require_fields: 4]
+  The contract is the spec `OrbitalDynamics.Communications.DownlinkLinkBudget.Spec`; this
+  helper lets other artifacts' hand validators check a budget they embed
+  (`link_capacity_report`, `contact_allocation_report`, `resource_state_trace`, ...).
+  """
 
-  alias OrbitalDynamics.Communications.DownlinkLinkBudget
-
-  def validate(issues, path, artifact) when is_map(artifact) do
-    required_fields =
-      OrbitalDynamics.Communications.DownlinkLinkBudget.Contract.contracts()
-      |> Map.fetch!(DownlinkLinkBudget.schema_contract())
-      |> Map.fetch!("required_fields")
-
-    issues = require_fields(issues, path, artifact, required_fields)
-
-    case DownlinkLinkBudget.validate_artifact(artifact) do
-      :ok -> issues
-      {:error, reason} -> [error(path, reason) | issues]
-    end
-  end
-
-  def validate(issues, path, _artifact), do: [error(path, "must be an object") | issues]
+  def validate(issues, path, artifact),
+    do:
+      Orbital.Artifact.Catalog.validate_embedded(
+        issues,
+        path,
+        "downlink_link_budget.v1",
+        artifact
+      )
 end

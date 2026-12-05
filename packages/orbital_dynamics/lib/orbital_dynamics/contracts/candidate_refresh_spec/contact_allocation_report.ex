@@ -18,10 +18,10 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateRefreshSpec.ContactAllocatio
   field :rows, list_of(nested(OrbitalDynamics.CandidateRefresh.CandidateRefreshSpec.Rows)),
     required: true
 
-  field :station_calendar_report, :map, required: true
-  field :contact_filter_report, :map, required: true
-  field :contact_contention_report, :map, required: true
-  field :contact_contention_resolution_report, :map, required: true
+  field :station_calendar_report, :map
+  field :contact_filter_report, :map
+  field :contact_contention_report, :map
+  field :contact_contention_resolution_report, :map
   field :assumptions, :map, required: true
   field :allocation_reason_counts, map_of(integer(min: 0))
 

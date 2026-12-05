@@ -1218,7 +1218,8 @@ defmodule OrbitalDynamics.Communications.ContactIntent do
   defp cadence_activity_type("planned_contact", direction), do: "#{direction}_contact"
   defp cadence_activity_type(_type, _direction), do: "contact"
 
-  defp model_limits do
+  @doc "The declared model limits as report strings, sorted (the order reports and schema use)."
+  def model_limits do
     capabilities().known_limits
     |> Enum.map(&Atom.to_string/1)
     |> Enum.sort()
