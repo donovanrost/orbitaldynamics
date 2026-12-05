@@ -114,8 +114,14 @@ registry through `CampaignPlanner.SourceEntries`, which only swaps the tuple ord
 ```
 
 Merge kinds (`Aggregate`): `:sum_count :sum_count_or_nil :sum_number :min_number :count_maps :numeric_maps
-:nested_numeric_maps :strings :string_lists :nested_string_lists :numeric_lists :numbers`. The header adds `paths`,
-`contract`, `count`, the three `*_counts`, `trust_boundary_status`, `trust_boundaries`. API: `Families.Summary.report_input_summary/2`.
+:nested_numeric_maps :strings :string_lists :nested_string_lists :numeric_lists :numbers`, and `{:or_empty, kind}` for the
+old "present but empty" `[]` / `%{}`. Readers are functions or shorthands (`"key"`, `{:token, key}`, `{:rows, key}`,
+`{:rows_token, key}`, `{:tokens, key | fun}`); `Aggregate.table/2` expands `{kind, field}` tables (evidence families).
+The header adds `paths`, `contract`, `count`, the three `*_counts` (`counts: false` leaves them out), `trust_boundary_status`,
+`trust_boundaries` (`trust: :report | {:report, [{:fun, f}]} | %{row:, report:}`). The `{:routes, field, [{key, source, default}],
+directions: field}` step builds per-direction route maps. API: `Families.Summary.input_provenance/1` (the whole refresh),
+`Families.Summary.report_input_summary/2`; registry entries are `family => {summary key, :plain | :deduplicated, module}`.
+Row-based reports share `Families.SourceRows` (`trust_boundaries/3`, `identity_fields/3`).
 
 ### Stage 3: provenance (`Provenance`, `Project`, `Flags`)
 
@@ -202,7 +208,7 @@ Stage specifics:
   `Families.Collect.reports_fun/1` are gone. Remaining: the `{report, path}` swap in `CampaignPlanner.SourceEntries` (D3c1 removes
   it when the pressure rows take `{path, report}`), and the hook-only summary-to-report modules (`Families.QualityGate.Summaries`,
   `Families.ProviderCounteroffer.Summaries`, `Families.StationReservation.HoldSummary`), which D2b treats like the summary readers.
-- **D2b summary**: field lists of `{field, kind, reader}` are already the declaration; move the readers (`git mv`) into
+- **D2b summary (partial, see `refactor/nodes/D2b.md`)**: field lists of `{field, kind, reader}` are already the declaration; move the readers (`git mv`) into
   `families/<family>/summary/`. `Common.merge_*` become `Orbital.Lineage.Aggregate`; delete `Common.AggregateMaps` & co.
   Correlation modules stay hooks (`{:acc, &Corr.fields/1}`) unless several families share one: then generalise it into the
   engine. `report_from_summary` (summary artifact -> report) is a `{:fun, ...}` collect rule.
