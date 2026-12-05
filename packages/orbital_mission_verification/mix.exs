@@ -27,7 +27,7 @@ defmodule OrbitalMissionVerification.MixProject do
 
   defp deps do
     [
-      {:orbital_core, path: "../orbital_core"},
+      {:orbital_foundation, path: "../orbital_foundation"},
       {:orbital_workspace_tools,
        path: "../../tools/orbital_workspace_tools", only: [:dev, :test], runtime: false}
     ]

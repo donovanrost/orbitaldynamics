@@ -64,7 +64,7 @@ defmodule OrbitalPropagatorsNx.MixProject do
     [
       {:exla, "~> 0.11", optional: true},
       {:nx, "~> 0.11"},
-      {:orbital_core, path: "../orbital_core"},
+      {:orbital_astro, path: "../orbital_astro"},
       {:orbital_workspace_tools,
        path: "../../tools/orbital_workspace_tools", only: [:dev, :test], runtime: false}
     ]

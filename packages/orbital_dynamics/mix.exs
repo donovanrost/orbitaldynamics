@@ -44,7 +44,10 @@ defmodule OrbitalDynamics.MixProject do
   defp deps do
     [
       {:orbital_artifact, path: "../orbital_artifact"},
+      {:orbital_astro, path: "../orbital_astro"},
       {:orbital_core, path: "../orbital_core"},
+      {:orbital_events, path: "../orbital_events"},
+      {:orbital_foundation, path: "../orbital_foundation"},
       {:orbital_mission_analysis, path: "../orbital_mission_analysis"},
       {:orbital_mission_reference, path: "../orbital_mission_reference", only: :test},
       {:orbital_planning, path: "../orbital_planning"},

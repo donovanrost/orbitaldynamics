@@ -27,7 +27,6 @@ defmodule OrbitalMissionReference.MixProject do
 
   defp deps do
     [
-      {:orbital_core, path: "../orbital_core"},
       {:orbital_mission_analysis, path: "../orbital_mission_analysis"},
       {:orbital_reflector, path: "../orbital_reflector"},
       {:orbital_workspace_tools,

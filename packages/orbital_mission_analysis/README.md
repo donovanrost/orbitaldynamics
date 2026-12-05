@@ -7,7 +7,7 @@ payload model, reference mission, study or validator. Moved out of `orbital_core
 split by B3b; modules keep the `OrbitalDynamics.*` namespace until the rename barrier
 (`refactor/renames/orbital_mission_analysis.exs`).
 
-Depends on: orbital_core (transitional, removed by E3).
+Depends on: orbital_artifact, orbital_events.
 
 Other packages built on it:
 
