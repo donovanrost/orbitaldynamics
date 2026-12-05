@@ -1,6 +1,9 @@
 defmodule OrbitalDynamics.OperatorReview.StrategyRecommendation do
   @moduledoc false
 
+  import OrbitalDynamics.OperatorReview.RowSupport,
+    only: [compact_map: 1, encode_value: 1, review_id: 1, stringify_keys: 1]
+
   alias OrbitalDynamics.CampaignEvidence.Families.RiskContext
 
   def rows(%{} = recommendation, operational_feedback_provenance) do
@@ -717,31 +720,5 @@ defmodule OrbitalDynamics.OperatorReview.StrategyRecommendation do
     delta = Map.get(tradeoff, "delta")
 
     "#{dimension} recommendation tradeoff delta #{encode_value(delta)}"
-  end
-
-  defp review_id(parts) do
-    parts
-    |> Enum.reject(&(&1 in [nil, ""]))
-    |> Enum.map(&encode_value/1)
-    |> Enum.join(":")
-  end
-
-  defp stringify_keys(%{} = map) do
-    Map.new(map, fn {key, value} -> {encode_value(key), stringify_keys(value)} end)
-  end
-
-  defp stringify_keys(values) when is_list(values), do: Enum.map(values, &stringify_keys/1)
-  defp stringify_keys(value), do: encode_value(value)
-
-  defp encode_value(nil), do: nil
-  defp encode_value(:null), do: nil
-  defp encode_value(value) when is_boolean(value), do: value
-  defp encode_value(value) when is_atom(value), do: Atom.to_string(value)
-  defp encode_value(value), do: value
-
-  defp compact_map(map) do
-    map
-    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
-    |> Map.new()
   end
 end

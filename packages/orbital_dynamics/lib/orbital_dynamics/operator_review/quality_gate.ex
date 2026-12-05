@@ -1,10 +1,8 @@
 defmodule OrbitalDynamics.OperatorReview.QualityGate do
   @moduledoc false
 
-  alias OrbitalDynamics.OperatorReview.Capabilities
-  alias OrbitalDynamics.OperatorReview.PackageBuilder
-
-  @schema_contract "operator_review_package.v1"
+  import OrbitalDynamics.OperatorReview.RowSupport,
+    only: [build_package: 4, compact_map: 1, non_empty_map: 1, review_id: 1, stringify_keys: 1]
 
   def package(report) do
     {rows, source_artifact_id, provenance} = package_input(report)
@@ -1245,45 +1243,8 @@ defmodule OrbitalDynamics.OperatorReview.QualityGate do
 
   defp result_artifact_rows(_artifact, _source), do: []
 
-  defp review_id(parts) do
-    parts
-    |> Enum.reject(&(&1 in [nil, ""]))
-    |> Enum.map(&encode_value/1)
-    |> Enum.join(":")
-  end
-
-  defp stringify_keys(%{} = map) do
-    Map.new(map, fn {key, value} -> {encode_value(key), stringify_keys(value)} end)
-  end
-
-  defp stringify_keys(values) when is_list(values), do: Enum.map(values, &stringify_keys/1)
-  defp stringify_keys(value), do: encode_value(value)
-
-  defp encode_value(nil), do: nil
-  defp encode_value(:null), do: nil
-  defp encode_value(value) when is_boolean(value), do: value
-  defp encode_value(value) when is_atom(value), do: Atom.to_string(value)
-  defp encode_value(value), do: value
-
   defp maybe_put(map, _key, nil), do: map
   defp maybe_put(map, key, value), do: Map.put(map, key, value)
-
-  defp compact_map(map) do
-    map
-    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
-    |> Map.new()
-  end
-
-  defp build_package(rows, source_artifact_type, source_artifact_id, provenance) do
-    PackageBuilder.build(
-      rows,
-      source_artifact_type,
-      source_artifact_id,
-      provenance,
-      @schema_contract,
-      Capabilities.model_limits()
-    )
-  end
 
   defp numeric_or_nil(value) when is_integer(value) or is_float(value), do: value * 1.0
 
@@ -1295,9 +1256,6 @@ defmodule OrbitalDynamics.OperatorReview.QualityGate do
   end
 
   defp numeric_or_nil(_value), do: nil
-
-  defp non_empty_map(%{} = map) when map_size(map) > 0, do: map
-  defp non_empty_map(_map), do: nil
 
   defp operational_readiness_non_empty_list([_ | _] = values), do: values
   defp operational_readiness_non_empty_list(_values), do: nil
