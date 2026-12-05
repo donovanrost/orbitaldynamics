@@ -4,6 +4,7 @@ defmodule OrbitalDynamics.Benchmark.Study.Report do
   """
 
   alias OrbitalDynamics.OperationalScale
+  alias OrbitalDynamics.Propagators.Registry, as: PropagatorRegistry
 
   @doc """
   Declares the study benchmark report model and known limits.
@@ -524,26 +525,16 @@ defmodule OrbitalDynamics.Benchmark.Study.Report do
     })
   end
 
-  defp backend_implementation(%{propagator: "two_body"}),
-    do: "OrbitalDynamics.Propagators.TwoBody"
-
-  defp backend_implementation(%{propagator: "j2"}),
-    do: "OrbitalDynamics.Propagators.J2"
-
-  defp backend_implementation(%{propagator: "two_body_nx"}),
-    do: "OrbitalDynamics.Propagators.TwoBodyNx"
-
-  defp backend_implementation(%{propagator: "two_body_nx_compiled"}),
-    do: "OrbitalDynamics.Propagators.TwoBodyNxCompiled"
-
-  defp backend_implementation(%{propagator: "two_body_exla_cpu"}),
-    do: "OrbitalDynamics.Propagators.TwoBodyExlaCpu"
-
-  defp backend_implementation(%{propagator: "j2_exla_cpu"}),
-    do: "OrbitalDynamics.Propagators.J2ExlaCpu"
-
-  defp backend_implementation(%{propagator: propagator}) when is_binary(propagator),
-    do: propagator
+  # Only backends with an acceptance tier have acceptance evidence to look up.
+  defp backend_implementation(%{propagator: propagator}) when is_binary(propagator) do
+    case Enum.find(
+           PropagatorRegistry.selectable(),
+           &(&1.name == propagator and &1.acceptance_tier)
+         ) do
+      %{module: module} -> Atom.to_string(module) |> String.trim_leading("Elixir.")
+      nil -> propagator
+    end
+  end
 
   defp backend_implementation(_group), do: nil
 

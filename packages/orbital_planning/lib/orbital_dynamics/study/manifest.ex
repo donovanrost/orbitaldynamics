@@ -40,26 +40,10 @@ defmodule OrbitalDynamics.Study.Manifest do
     ValidationError
   }
 
-  alias OrbitalDynamics.Propagators.{
-    J2,
-    J2ExlaCpu,
-    TwoBody,
-    TwoBodyDrag,
-    TwoBodyExlaCpu,
-    TwoBodyNx,
-    TwoBodyNxCompiled
-  }
+  alias OrbitalDynamics.Propagators.Registry, as: PropagatorRegistry
+  alias OrbitalDynamics.Propagators.TwoBodyDrag
 
   @schema_version 1
-  @propagators %{
-    "two_body" => TwoBody,
-    "two_body_drag" => TwoBodyDrag,
-    "two_body_nx" => TwoBodyNx,
-    "two_body_nx_compiled" => TwoBodyNxCompiled,
-    "two_body_exla_cpu" => TwoBodyExlaCpu,
-    "j2" => J2,
-    "j2_exla_cpu" => J2ExlaCpu
-  }
   @propagator_opts %{
     "atmosphere_provider" => :atmosphere_provider,
     "max_step_s" => :max_step_s,
@@ -219,7 +203,7 @@ defmodule OrbitalDynamics.Study.Manifest do
   def schema_parameters do
     %{
       schema_version: @schema_version,
-      propagators: Map.keys(@propagators),
+      propagators: PropagatorRegistry.names(),
       outputs: Map.keys(@outputs),
       search_objectives: @search_objectives,
       json_schema_draft: @json_schema_draft,
@@ -252,7 +236,7 @@ defmodule OrbitalDynamics.Study.Manifest do
       "supported" => %{
         "lint_error_codes" => @lint_error_codes,
         "outputs" => Enum.sort(Map.keys(@outputs)),
-        "propagators" => Enum.sort(Map.keys(@propagators)),
+        "propagators" => PropagatorRegistry.names(),
         "search_objectives" => Enum.sort(@search_objectives)
       }
     }
@@ -1084,7 +1068,7 @@ defmodule OrbitalDynamics.Study.Manifest do
   defp propagator(source) do
     case Map.get(source, "propagator", "two_body") do
       key when is_binary(key) ->
-        case Map.fetch(@propagators, key) do
+        case PropagatorRegistry.fetch(key) do
           {:ok, module} -> {:ok, module}
           :error -> {:error, {:unsupported_propagator, key}}
         end

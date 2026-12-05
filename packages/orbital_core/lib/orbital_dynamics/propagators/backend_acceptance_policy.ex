@@ -7,6 +7,8 @@ defmodule OrbitalDynamics.Propagators.BackendAcceptancePolicy do
   evidence for the workload being claimed.
   """
 
+  alias OrbitalDynamics.Propagators.Registry
+
   def build do
     %{
       "schema_contract" => "backend_acceptance_policy.v1",
@@ -42,14 +44,7 @@ defmodule OrbitalDynamics.Propagators.BackendAcceptancePolicy do
           "requires_provider_policy" => true
         }
       },
-      "implementation_tiers" => %{
-        "OrbitalDynamics.Propagators.TwoBody" => "reference_default",
-        "OrbitalDynamics.Propagators.J2" => "reference_default",
-        "OrbitalDynamics.Propagators.TwoBodyNx" => "experimental_accelerator",
-        "OrbitalDynamics.Propagators.TwoBodyNxCompiled" => "experimental_accelerator",
-        "OrbitalDynamics.Propagators.TwoBodyExlaCpu" => "experimental_accelerator",
-        "OrbitalDynamics.Propagators.J2ExlaCpu" => "experimental_accelerator"
-      },
+      "implementation_tiers" => Registry.acceptance_tiers(),
       "comparison_requirements" => %{
         "same_manifest_or_scenario_set" => true,
         "same_outputs" => true,

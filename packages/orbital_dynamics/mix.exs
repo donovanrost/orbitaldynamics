@@ -45,7 +45,8 @@ defmodule OrbitalDynamics.MixProject do
     [
       {:orbital_core, path: "../orbital_core"},
       {:orbital_planning, path: "../orbital_planning"},
-      {:nx, "~> 0.11"},
+      {:orbital_propagators_nx, path: "../orbital_propagators_nx"},
+      # Optional dependencies of a path dependency are not built unless the top project lists them.
       {:exla, "~> 0.11", optional: true},
       {:orbital_workspace_tools,
        path: "../../tools/orbital_workspace_tools", only: [:dev, :test], runtime: false}
