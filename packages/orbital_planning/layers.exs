@@ -14,6 +14,7 @@
        "orbital_dynamics/activity_template_catalog",
        "orbital_dynamics/authority_context",
        "orbital_dynamics/communications",
+       "orbital_dynamics/contracts",
        "orbital_dynamics/maneuver_review",
        "orbital_dynamics/planning/artifact_catalog",
        "orbital_dynamics/policy",
