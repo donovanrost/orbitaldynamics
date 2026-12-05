@@ -4,9 +4,12 @@ defmodule OrbitalDynamics.OperatorReview.StrategyBranch do
   alias OrbitalDynamics.OperatorReview.CandidateDiff
   alias OrbitalDynamics.OperatorReview.CommandWindow
   alias OrbitalDynamics.OperatorReview.ConstraintObjective
-  alias OrbitalDynamics.OperatorReview.ContactAllocation
+
+  alias OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.ReviewRows,
+    as: ContactAllocation
+
   alias OrbitalDynamics.OperatorReview.ContactIntent
-  alias OrbitalDynamics.OperatorReview.LinkCapacity
+  alias OrbitalDynamics.CampaignEvidence.Families.LinkCapacity.ReviewRows, as: LinkCapacity
   alias OrbitalDynamics.OperatorReview.OperationalTimeline
   alias OrbitalDynamics.OperatorReview.OptimizationReview
   alias OrbitalDynamics.OperatorReview.RefreshState

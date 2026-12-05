@@ -339,7 +339,7 @@ The fenced block is the source of truth consumed by the focused workflow test.
             },
             "hard_eligibility": {
               "builder": "OrbitalDynamics.CampaignPlanner.LocalSearchSupport.hard_feasibility/1",
-              "expected_evidence_registry_id": "local_search_source_evidence_registry:af928bd29ed16452ad05177aa8a350962dfd0f994410a94d8f629bacabb248d5",
+              "expected_evidence_registry_id": "local_search_source_evidence_registry:bd50898f85e46ace6d082a59d46d03522595ff8514df7be22c64014cdafc8551",
               "common_parameters": {
                 "timeline_activity_state_pressure_penalty": 0.0,
                 "resource_filter_pressure_penalty": 0.0,
@@ -451,7 +451,7 @@ The fenced block is the source of truth consumed by the focused workflow test.
           },
           {
             "path": ["strategy_metadata", "strategy_id"],
-            "value": "ed642b8886e45a6d4adf41eeefd21f4b129337daff5198fb80fee26cf08cb4a3"
+            "value": "1ee170228e1c8858d4c4baf1248143a57176b9d0cc42649a590707fef7871a15"
           },
           {
             "path": ["source_plan_id"],

@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationPressureMapReplaySum
 
   alias OrbitalDynamics.CandidateRefresh
 
-  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.ContactAllocation.{
+  alias OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.Summary.{
     BlockedInputIdentityCorrelation,
     CountMapCorrelation,
     OutcomeIdentityCorrelation,

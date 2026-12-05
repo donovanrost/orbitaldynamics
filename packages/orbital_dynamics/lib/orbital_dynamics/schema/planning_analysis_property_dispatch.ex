@@ -4,7 +4,6 @@ defmodule OrbitalDynamics.Schema.PlanningAnalysisPropertyDispatch do
   alias OrbitalDynamics.Schema.{
     ConstraintReportJsonSchema,
     OptimizerContractJsonSchema,
-    ResourceFilterSummaryJsonSchema,
     ScoreTermReportJsonSchema
   }
 
@@ -24,37 +23,6 @@ defmodule OrbitalDynamics.Schema.PlanningAnalysisPropertyDispatch do
         models: models,
         model_limits: model_limits,
         row_schema: row_schema
-      ),
-      default_property
-    )
-  end
-
-  def resource_filter_summary(
-        field,
-        contract_name,
-        contract,
-        default_property,
-        {
-          schema_contract,
-          source_artifact_type,
-          stable_id_pattern,
-          model_limits,
-          assumptions_schema,
-          suppressed_candidate_schema
-        }
-      ) do
-    dispatch(
-      field,
-      contract_name,
-      contract,
-      &ResourceFilterSummaryJsonSchema.property_field?/1,
-      ResourceFilterSummaryJsonSchema.property_fun_from_context(
-        schema_contract: schema_contract,
-        source_artifact_type: source_artifact_type,
-        stable_id_pattern: stable_id_pattern,
-        model_limits: model_limits,
-        assumptions_schema: assumptions_schema,
-        suppressed_candidate_schema: suppressed_candidate_schema
       ),
       default_property
     )

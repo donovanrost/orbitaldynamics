@@ -923,10 +923,11 @@ defmodule OrbitalDynamics.ResourceFilterTest do
 
       assert {:error, invalid_id_map_report} = Schema.validate_artifact(invalid_id_map)
 
+      # The old validator reported the type error twice (once per check); the spec reports one.
       assert Enum.count(
                invalid_id_map_report["errors"],
                &(&1["path"] == "$.#{field}" and &1["message"] == "must be a map")
-             ) == 2
+             ) == 1
     end
 
     invalid_trust_counts =

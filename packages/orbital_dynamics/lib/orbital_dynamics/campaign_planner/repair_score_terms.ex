@@ -1,11 +1,12 @@
 defmodule OrbitalDynamics.CampaignPlanner.RepairScoreTerms do
   @moduledoc false
 
+  alias OrbitalDynamics.CampaignEvidence.Families.LinkCapacity.Branches, as: LinkCapacityBranches
+
   alias OrbitalDynamics.CampaignPlanner.{
     ActivityIdentity,
     ContactIntentPressureBranches,
     DownlinkActivityNormalization,
-    LinkCapacityPressureBranches,
     OperationalReadinessPressureEvents,
     QualityGatePressureEvents,
     RepairContactAllocationPressure,
@@ -322,7 +323,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairScoreTerms do
   defp repair_contact_intent_pressure_count(_contact_intents, _activities), do: 0
 
   defp repair_link_capacity_pressure_count(%{} = report),
-    do: if(LinkCapacityPressureBranches.selected_shortfall_pressure?(report), do: 1, else: 0)
+    do: if(LinkCapacityBranches.selected_shortfall_pressure?(report), do: 1, else: 0)
 
   defp repair_link_capacity_pressure_count(_report), do: 0
 

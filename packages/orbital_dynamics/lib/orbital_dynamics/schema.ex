@@ -124,7 +124,6 @@ defmodule OrbitalDynamics.Schema do
   @timeline_preservation_status "timeline_preservation_status.v1"
   @timeline_transition_application_summary "timeline_transition_application_summary.v1"
   @constraint_report "constraint_report.v1"
-  @subsystem_model_capability "subsystem_model_capability.v1"
   @schema_validation_report "schema_validation_report.v1"
   @schema_validation_batch_report "schema_validation_batch_report.v1"
   @schema_migration_report "schema_migration_report.v1"
@@ -330,8 +329,7 @@ defmodule OrbitalDynamics.Schema do
       constraint_report: @constraint_report,
       planned_activity: @planned_activity,
       realized_activity: @realized_activity,
-      station_calendar_provider: @station_calendar_provider,
-      subsystem_model_capability: @subsystem_model_capability
+      station_calendar_provider: @station_calendar_provider
     ]
 
     OrbitalDynamics.Schema.JsonDocument.build_from_attrs(name, contract, attrs)

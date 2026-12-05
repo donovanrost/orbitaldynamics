@@ -1,10 +1,8 @@
 defmodule OrbitalDynamics.CampaignPlanner.RealizedResourceFeedback do
   @moduledoc false
 
-  alias OrbitalDynamics.CampaignPlanner.OperationalFeedbackNormalization
-
-  @resource_availability_true_tokens ~w(true 1 yes y available nominal operational enabled)
-  @resource_availability_false_tokens ~w(false 0 no n unavailable offline down outage maintenance disabled)
+  alias Orbital.Artifact.Encoding
+  alias OrbitalDynamics.CampaignEvidence.Feedback.Normalization
 
   def margin_feedback(realized_activities) do
     realized_activities
@@ -116,14 +114,17 @@ defmodule OrbitalDynamics.CampaignPlanner.RealizedResourceFeedback do
   defp merge_string_lists(current, candidate) do
     [current, candidate]
     |> List.flatten()
-    |> Enum.map(&encode_value/1)
+    |> Enum.map(&Encoding.encode_value/1)
     |> Enum.reject(&(&1 in [nil, ""]))
     |> Enum.uniq()
     |> Enum.sort()
   end
 
   defp degraded_mode_preference(current, candidate) do
-    Enum.find([current, candidate], &(encode_value(&1) in ["safe", "degraded", "degraded_mode"])) ||
+    Enum.find(
+      [current, candidate],
+      &(Encoding.encode_value(&1) in ["safe", "degraded", "degraded_mode"])
+    ) ||
       candidate ||
       current
   end
@@ -136,70 +137,18 @@ defmodule OrbitalDynamics.CampaignPlanner.RealizedResourceFeedback do
       get_in(activity, ["metadata", "spacecraft_id"]),
       get_in(activity, ["provenance", "spacecraft_id"])
     ]
-    |> Enum.map(&encode_value/1)
+    |> Enum.map(&Encoding.encode_value/1)
     |> Enum.find(&(&1 not in [nil, ""]))
   end
 
   defp normalize_resource_margin_aliases(value) do
-    OperationalFeedbackNormalization.normalize_resource_margin_aliases(
-      value,
-      operational_feedback_normalization_callbacks()
-    )
+    Normalization.normalize_resource_margin_aliases(value)
   end
 
   defp normalize_resource_availability_aliases(value) do
-    OperationalFeedbackNormalization.normalize_resource_availability_aliases(
-      value,
-      operational_feedback_normalization_callbacks()
-    )
+    Normalization.normalize_resource_availability_aliases(value)
   end
-
-  defp operational_feedback_normalization_callbacks,
-    do: [
-      stringify_keys: &stringify_keys/1,
-      numeric_or_nil: &numeric_or_nil/1,
-      resource_availability_true_tokens: @resource_availability_true_tokens,
-      resource_availability_false_tokens: @resource_availability_false_tokens
-    ]
-
-  defp stringify_keys(%{} = map) do
-    Map.new(map, fn {key, value} ->
-      {encode_value(key), stringify_keys(value)}
-    end)
-  end
-
-  defp stringify_keys(values) when is_list(values), do: Enum.map(values, &stringify_keys/1)
-  defp stringify_keys(value), do: value
 
   defp truthy?(value),
-    do:
-      OperationalFeedbackNormalization.resource_availability_boolean_value(
-        value,
-        operational_feedback_normalization_callbacks()
-      ) == true
-
-  defp numeric_or_nil(nil), do: nil
-  defp numeric_or_nil(value) when is_integer(value) or is_float(value), do: value
-
-  defp numeric_or_nil(value) when is_binary(value) do
-    case Float.parse(value) do
-      {number, ""} -> number
-      _error -> nil
-    end
-  end
-
-  defp numeric_or_nil(_value), do: nil
-
-  defp encode_value(%_{} = struct), do: struct |> Map.from_struct() |> encode_value()
-
-  defp encode_value(%{} = map) do
-    Map.new(map, fn {key, value} -> {encode_value(key), encode_value(value)} end)
-  end
-
-  defp encode_value(values) when is_list(values), do: Enum.map(values, &encode_value/1)
-  defp encode_value(value) when is_tuple(value), do: value |> Tuple.to_list() |> encode_value()
-  defp encode_value(nil), do: nil
-  defp encode_value(value) when is_boolean(value), do: value
-  defp encode_value(value) when is_atom(value), do: Atom.to_string(value)
-  defp encode_value(value), do: value
+    do: Normalization.resource_availability_boolean_value(value) == true
 end

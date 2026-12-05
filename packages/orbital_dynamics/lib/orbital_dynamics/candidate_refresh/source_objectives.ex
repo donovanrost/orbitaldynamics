@@ -1,6 +1,9 @@
 defmodule OrbitalDynamics.CandidateRefresh.SourceObjectives do
   @moduledoc false
 
+  alias OrbitalDynamics.CampaignEvidence.Families.Collect
+  alias OrbitalDynamics.CandidateRefresh.{ResultArtifactTrustBoundary, ValueEncoding}
+
   alias __MODULE__.{
     Constraint,
     ContactAllocation,
@@ -13,22 +16,11 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceObjectives do
     TimelineDiff
   }
 
-  alias OrbitalDynamics.CandidateRefresh.{
-    ResultArtifactTrustBoundary,
-    ValueEncoding
-  }
-
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.ContactAllocation,
-    as: ContactAllocationSourceReports
-
   alias OrbitalDynamics.CandidateRefresh.SourceReports.ContactContentionResolution,
     as: ContactContentionResolutionSourceReports
 
   alias OrbitalDynamics.CandidateRefresh.SourceReports.Constraint,
     as: ConstraintSourceReports
-
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.LinkCapacity,
-    as: LinkCapacitySourceReports
 
   alias OrbitalDynamics.CandidateRefresh.SourceReports.Objective,
     as: ObjectiveSourceReports
@@ -72,8 +64,8 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceObjectives do
       {&ResourceSourceReports.resource_projection_reports/2, &ResourceProjection.objectives/1},
       {&ContactContentionResolutionSourceReports.reports/2,
        &ContactContentionResolution.objectives/1},
-      {&ContactAllocationSourceReports.reports/2, &ContactAllocation.objectives/1},
-      {&LinkCapacitySourceReports.reports/2, &LinkCapacity.objectives/1}
+      {Collect.reports_fun(:contact_allocation), &ContactAllocation.objectives/1},
+      {Collect.reports_fun(:link_capacity), &LinkCapacity.objectives/1}
     ]
   end
 

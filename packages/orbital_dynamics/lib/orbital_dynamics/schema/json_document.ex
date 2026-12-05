@@ -110,7 +110,6 @@ defmodule OrbitalDynamics.Schema.JsonDocument do
     |> maybe_add_realized_activity_provider_requirement(name, opts)
     |> maybe_add_planned_activity_type_requirement(name, opts)
     |> maybe_add_constraint_report_model_limit_conditions(name, opts)
-    |> maybe_add_subsystem_model_capability_known_limit_conditions(name, opts)
   end
 
   defp property_schema(field, name, contract, opts) do
@@ -215,23 +214,6 @@ defmodule OrbitalDynamics.Schema.JsonDocument do
     end
   end
 
-  defp maybe_add_subsystem_model_capability_known_limit_conditions(schema, name, opts) do
-    if name == contract_name(opts, :subsystem_model_capability) do
-      conditions =
-        for %{"id" => id, "known_limits" => limits} <-
-              OrbitalDynamics.SubsystemModel.capabilities() do
-          %{
-            "if" => %{"properties" => %{"id" => stable_id_const_json_schema(id, opts)}},
-            "then" => %{"properties" => %{"known_limits" => %{"const" => limits}}}
-          }
-        end
-
-      Map.update(schema, "allOf", conditions, &(List.wrap(&1) ++ conditions))
-    else
-      schema
-    end
-  end
-
   defp nested_schema_definitions(contracts, opts) do
     contracts
     |> Enum.uniq()
@@ -294,12 +276,7 @@ defmodule OrbitalDynamics.Schema.JsonDocument do
       constraint_report: Keyword.fetch!(attrs, :constraint_report),
       planned_activity: Keyword.fetch!(attrs, :planned_activity),
       realized_activity: Keyword.fetch!(attrs, :realized_activity),
-      station_calendar_provider: Keyword.fetch!(attrs, :station_calendar_provider),
-      subsystem_model_capability: Keyword.fetch!(attrs, :subsystem_model_capability)
+      station_calendar_provider: Keyword.fetch!(attrs, :station_calendar_provider)
     }
-  end
-
-  defp stable_id_const_json_schema(id, opts) do
-    %{"type" => "string", "pattern" => Keyword.fetch!(opts, :stable_id_pattern), "const" => id}
   end
 end

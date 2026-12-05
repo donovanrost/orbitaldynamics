@@ -3,7 +3,10 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceContactAllocationCapacityPa
 
   alias OrbitalDynamics.CadenceImport
   alias OrbitalDynamics.OperatorReview
-  alias OrbitalDynamics.OperatorReview.ContactAllocation
+
+  alias OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.ReviewRows,
+    as: ContactAllocation
+
   alias OrbitalDynamics.Schema
 
   @source "campaign_repair.source_contact_allocation_report.reduced_capacity_pack_groups"

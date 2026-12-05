@@ -31,6 +31,9 @@ defmodule Orbital.Artifact.Spec do
       `fetch(name) -> {:ok, module, spec} | :error`. By default `contract/1` fields
       resolve through `Orbital.Artifact.Catalog`, the aggregate of every
       registered package catalogue, at validation time. Do not set it in production specs.
+    * `:json_boundary`: check the artifact against the JSON safety limits
+      (`Orbital.Artifact.JsonSafety`) before any field check; oversized or too deep input
+      reports only those errors.
     * `:closed`: reject undeclared keys. `:additional_properties` is `true` unless closed.
     * `:schema_keywords`: extra JSON Schema keywords merged into the object schema
       (e.g. `allOf`/`anyOf` conditions that cannot be derived). Either a keyword list or map
@@ -70,6 +73,7 @@ defmodule Orbital.Artifact.Spec do
     :nested_contracts,
     fields: [],
     closed: false,
+    json_boundary: false,
     fragment: false,
     schema_keywords: %{}
   ]
@@ -137,6 +141,7 @@ defmodule Orbital.Artifact.Spec do
         catalog: Keyword.get(options, :catalog),
         nested_contracts: Keyword.get(options, :nested_contracts),
         closed: Keyword.get(options, :closed, false),
+        json_boundary: Keyword.get(options, :json_boundary, false),
         fragment: fragment?,
         fields: Enum.reverse(fields),
         schema_keywords: normalize_keywords(Keyword.get(options, :schema_keywords, []))

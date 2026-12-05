@@ -25,8 +25,8 @@ defmodule OrbitalDynamics.Validation.ExternalTruth.OrekitJ2DragEnvelope do
   @model_id "earth_j2_drag_bounded_sample_envelope_v1"
   @bundle_relative_path "priv/validation/external_truth/orekit_13_1_7_j2_drag_envelope"
 
-  @manifest_sha256 "cc086ad9429291abd257b9907cb84b9d71ac0e05accd7cd4dda5c4206e030400"
-  @manifest_byte_count 10_407
+  @manifest_sha256 "7397a8b365d1db80916104fac7829ab05e505a52b35e92df4c7bb5fb4c070774"
+  @manifest_byte_count 10_329
   @source_manifest_sha256 "d84b2c94435f61fe0bce7a0f32bd8dcec11c14337ffe02ccb72de4fa32e0cb66"
   @source_manifest_byte_count 464
   @result_sha256 "5398bf4f44ace3b9928d069b768690aa14fd75a91b7560d22b845689afcddc38"

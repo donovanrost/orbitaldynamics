@@ -11,7 +11,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationEligibilityTest 
   alias OrbitalDynamics.Schema
   alias Orbital.Artifact.JsonSafety
 
-  @legacy_digest "430fdc4f9045c83c32d7d5f153868b945f00b67ae66985d33ce290a8bfce326f"
+  @legacy_digest "bcf6c727e94d7932df1ba4bd0cada2b1e4f27bcedf7d4e54d68911bb15150f6c"
 
   test "hard mode ranks only eligible branches by score descending then branch_id" do
     branches = [

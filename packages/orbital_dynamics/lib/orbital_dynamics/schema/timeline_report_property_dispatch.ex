@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.Schema.TimelineReportPropertyDispatch do
   @moduledoc false
 
+  alias OrbitalDynamics.Contracts.CandidateRejectionReportJsonSchema
+
   alias OrbitalDynamics.Schema.{
     OperationalTimelineReportJsonSchema,
     TimelineDependencyImpactSummaryJsonSchema,
@@ -10,8 +12,6 @@ defmodule OrbitalDynamics.Schema.TimelineReportPropertyDispatch do
     TimelineIntegrityReportJsonSchema,
     TimelinePublicationSummaryJsonSchema
   }
-
-  alias OrbitalDynamics.Contracts.CandidateRejectionReportJsonSchema
 
   def property(field, contract_name, contract, deps) do
     contracts = Keyword.fetch!(deps, :contracts)

@@ -2,7 +2,6 @@ defmodule OrbitalDynamics.CampaignPlanner.OperatorReviewSourceReports.Rows do
   @moduledoc false
 
   alias OrbitalDynamics.CampaignPlanner.{
-    OperationalFeedbackNormalization,
     OperationalFeedbackSourceMetadata,
     SourceRowTuples,
     ValueEncoding
@@ -110,10 +109,7 @@ defmodule OrbitalDynamics.CampaignPlanner.OperatorReviewSourceReports.Rows do
   end
 
   defp operational_feedback_data_keys(feedback) do
-    OperationalFeedbackSourceMetadata.data_keys(
-      feedback,
-      normalize_operational_feedback: &OperationalFeedbackNormalization.normalize/1
-    )
+    OperationalFeedbackSourceMetadata.data_keys(feedback)
   end
 
   defp put_if_absent(map, _key, value) when value in [nil, "", [], %{}], do: map

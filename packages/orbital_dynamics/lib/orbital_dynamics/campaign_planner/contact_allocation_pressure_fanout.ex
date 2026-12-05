@@ -1,8 +1,10 @@
 defmodule OrbitalDynamics.CampaignPlanner.ContactAllocationPressureFanout do
   @moduledoc false
 
+  alias OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.Branches,
+    as: ContactAllocationBranches
+
   alias OrbitalDynamics.CampaignPlanner.{
-    ContactAllocationPressureBranches,
     ContactAllocationSuppressionPressureBranches,
     ProviderReservationPressureBranches,
     ScalarValues,
@@ -12,15 +14,9 @@ defmodule OrbitalDynamics.CampaignPlanner.ContactAllocationPressureFanout do
   def branches(row, source_path, callbacks \\ []) do
     row = normalize_contact_allocation_row(row)
 
-    contact_allocation_callbacks = Keyword.get(callbacks, :contact_allocation)
     provider_reservation_callbacks = Keyword.get(callbacks, :provider_reservation)
 
-    contact_allocation_branches =
-      if is_list(contact_allocation_callbacks) do
-        ContactAllocationPressureBranches.build(row, source_path, contact_allocation_callbacks)
-      else
-        ContactAllocationPressureBranches.build(row, source_path)
-      end
+    contact_allocation_branches = ContactAllocationBranches.build(row, source_path)
 
     provider_reservation_branches =
       if is_list(provider_reservation_callbacks) do

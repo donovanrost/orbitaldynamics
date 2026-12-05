@@ -1,8 +1,9 @@
 defmodule OrbitalDynamics.Contracts.CampaignRepairScoreContracts do
   @moduledoc false
 
+  alias OrbitalDynamics.CampaignEvidence.Families.LinkCapacity.Branches, as: LinkCapacityBranches
+
   alias OrbitalDynamics.CampaignPlanner.{
-    LinkCapacityPressureBranches,
     RepairContactAllocationPressure,
     RepairReadinessPressure,
     RepairRefreshPressure,
@@ -120,7 +121,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairScoreContracts do
     link_capacity_pressure_count =
       case Map.get(artifact, "link_capacity_report") do
         %{} = report ->
-          if LinkCapacityPressureBranches.selected_shortfall_pressure?(report), do: 1, else: 0
+          if LinkCapacityBranches.selected_shortfall_pressure?(report), do: 1, else: 0
 
         _report ->
           0

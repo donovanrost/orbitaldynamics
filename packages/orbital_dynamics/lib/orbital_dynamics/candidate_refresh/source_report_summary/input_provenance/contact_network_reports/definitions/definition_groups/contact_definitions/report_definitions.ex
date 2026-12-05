@@ -1,6 +1,7 @@
 defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.InputProvenance.ContactNetworkReports.Definitions.DefinitionGroups.ContactDefinitions.ReportDefinitions do
   @moduledoc false
 
+  alias OrbitalDynamics.CampaignEvidence.Families
   alias OrbitalDynamics.CandidateRefresh.SourceReportSummary
 
   def definitions do
@@ -9,13 +10,13 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.InputProvenance.C
         key: "link_capacity_report",
         mode: :deduplicated,
         source: :source_link_capacity_reports,
-        summary: &SourceReportSummary.LinkCapacity.report_input_summary/1
+        summary: &Families.Summary.report_input_summary(:link_capacity, &1)
       },
       %{
         key: "contact_allocation_report",
         mode: :deduplicated,
         source: :source_contact_allocation_reports,
-        summary: &SourceReportSummary.ContactAllocation.report_input_summary/1
+        summary: &Families.Summary.report_input_summary(:contact_allocation, &1)
       },
       %{
         key: "contact_contention_report",

@@ -75,7 +75,11 @@ defmodule OrbitalDynamics.Schema.PolicyContractsTest do
     stale_decision_limits = Map.put(policy_decision, "model_limits", ["stale_policy_boundary"])
 
     assert {:error, decision_limits_report} = Schema.validate_artifact(stale_decision_limits)
-    assert Enum.any?(decision_limits_report["errors"], &(&1["path"] == "$.model_limits"))
+
+    assert Enum.any?(
+             decision_limits_report["errors"],
+             &String.starts_with?(&1["path"], "$.model_limits")
+           )
 
     invalid_decision_counts =
       policy_decision

@@ -5,8 +5,10 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.TimelineDiffInteg
   # and group ids those issues name. Explicit report fields are used when the report
   # has no rows (or its rows record no issues).
 
-  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common.EncodedValue
-  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common.NormalizedToken
+  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common.{
+    EncodedValue,
+    NormalizedToken
+  }
 
   import OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common,
     only: [

@@ -1,6 +1,7 @@
 defmodule OrbitalDynamics.CampaignPlanner.ReviewSourceReports.SourceMetadata.TimelineFeedback do
   @moduledoc false
 
+  alias OrbitalDynamics.CampaignEvidence.Feedback.Normalization
   alias OrbitalDynamics.CampaignPlanner.ValueEncoding
 
   def source_metadata(reports_with_sources, opts) do
@@ -63,7 +64,6 @@ defmodule OrbitalDynamics.CampaignPlanner.ReviewSourceReports.SourceMetadata.Tim
       numeric_or_nil: Keyword.fetch!(opts, :numeric_or_nil),
       merge_feedback_trust_boundary_maps:
         Keyword.fetch!(opts, :merge_feedback_trust_boundary_maps),
-      normalize_operational_feedback: Keyword.fetch!(opts, :normalize_operational_feedback),
       operational_feedback_value_present:
         Keyword.fetch!(opts, :operational_feedback_value_present),
       put_feedback_trust_boundary: Keyword.fetch!(opts, :put_feedback_trust_boundary)
@@ -209,7 +209,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ReviewSourceReports.SourceMetadata.Tim
     else
       report
       |> Map.get("operational_feedback", %{})
-      |> callbacks.normalize_operational_feedback.()
+      |> Normalization.normalize()
       |> Enum.reduce(%{}, fn {field, values}, boundaries ->
         values
         |> Enum.reduce(boundaries, fn {key, value}, boundaries ->

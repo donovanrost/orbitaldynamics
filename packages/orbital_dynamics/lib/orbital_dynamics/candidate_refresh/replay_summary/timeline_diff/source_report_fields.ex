@@ -1,8 +1,8 @@
 defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.TimelineDiff.SourceReportFields do
   @moduledoc false
 
-  alias OrbitalDynamics.CandidateRefresh.ReplaySummary.TimelineDiff.Summary
   alias OrbitalDynamics.CandidateRefresh.SourceReportProjection
+  alias OrbitalDynamics.CandidateRefresh.ReplaySummary.TimelineDiff.Summary
 
   @family "timeline_diff_report"
   @prefix "source_report_timeline_diff_"

@@ -1,13 +1,11 @@
 defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedback.SourceReports do
   @moduledoc false
 
+  alias OrbitalDynamics.CampaignEvidence.Families.Collect
   alias OrbitalDynamics.CandidateRefresh.ResultArtifactTrustBoundary
 
   alias OrbitalDynamics.CandidateRefresh.SourceReports.ContactFilter,
     as: ContactFilterSourceReports
-
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.LinkCapacity,
-    as: LinkCapacitySourceReports
 
   alias OrbitalDynamics.CandidateRefresh.SourceReports.CommandWindow,
     as: CommandWindowSourceReports
@@ -76,7 +74,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedback.SourceReports do
   def reports(refresh, :source_link_capacity_reports) do
     inherited_result_artifact_source_reports(
       refresh,
-      &LinkCapacitySourceReports.reports/2
+      Collect.reports_fun(:link_capacity)
     )
   end
 

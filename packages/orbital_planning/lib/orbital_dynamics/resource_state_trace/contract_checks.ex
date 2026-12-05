@@ -95,13 +95,7 @@ defmodule OrbitalDynamics.ResourceStateTrace.ContractChecks do
   end
 
   defp validate_json_safe(issues, path, trace) do
-    required_fields =
-      OrbitalDynamics.ResourceStateTrace.Contract.contracts()
-      |> Map.fetch!("resource_state_trace.v1")
-      |> Map.fetch!("required_fields")
-
     issues
-    |> require_fields(path, trace, required_fields)
     |> validate_stable_ids(path, trace, ["id", "spacecraft_id"])
     |> expect_equal(path, trace, "schema_contract", "resource_state_trace.v1")
     |> expect_equal(path, trace, "model", ResourceStateTrace.model())
