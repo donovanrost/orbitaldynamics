@@ -16,7 +16,6 @@ defmodule OrbitalDynamics.CampaignPlanner.ReviewRowSources do
     RefreshFreshnessPressureEvents,
     ResourceProjectionReviewRows,
     ScoreTermReviewRows,
-    StationCalendarReviewRows,
     SuppressionReviewRows
   }
 
@@ -72,15 +71,6 @@ defmodule OrbitalDynamics.CampaignPlanner.ReviewRowSources do
   def contact_intent_row(source, row), do: ContactIntentReviewRows.row(source, row)
 
   def contact_intent_row(source, row, _callbacks), do: contact_intent_row(source, row)
-
-  def station_calendar_pressure_branches(row, trust_boundary, source_prefix, callbacks) do
-    StationCalendarReviewRows.pressure_branches(
-      row,
-      trust_boundary,
-      source_prefix,
-      callbacks
-    )
-  end
 
   def contact_suppression(row), do: SuppressionReviewRows.contact_source(row)
 

@@ -1,14 +1,12 @@
 defmodule OrbitalDynamics.CampaignPlanner.ConstraintPressureContext do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias OrbitalDynamics.CampaignPlanner.ScalarValues
   alias OrbitalDynamics.CampaignPlanner.ScoreTermIdentifiers
-  alias OrbitalDynamics.CampaignPlanner.ValueEncoding
 
-  def contact_downlink_field_values(row, fields),
-    do: contact_downlink_field_values(row, fields, callbacks())
-
-  def contact_downlink_field_values(row, fields, callbacks) do
+  def contact_downlink_field_values(row, fields) do
     [
       row["selected_contact"],
       row["selected_contacts"],
@@ -17,12 +15,10 @@ defmodule OrbitalDynamics.CampaignPlanner.ConstraintPressureContext do
       row["contact"],
       row["contacts"]
     ]
-    |> Enum.flat_map(&contact_downlink_values(&1, fields, callbacks))
+    |> Enum.flat_map(&contact_downlink_values(&1, fields))
   end
 
-  def source_activity_ids(row), do: source_activity_ids(row, callbacks())
-
-  def source_activity_ids(row, callbacks) do
+  def source_activity_ids(row) do
     [
       row["activity_id"],
       row["activity_ids"],
@@ -41,8 +37,8 @@ defmodule OrbitalDynamics.CampaignPlanner.ConstraintPressureContext do
       row["contact"],
       row["contacts"]
     ]
-    |> Enum.flat_map(&source_activity_id_values(&1, callbacks))
-    |> Enum.filter(&stable_id_string?(&1, callbacks))
+    |> Enum.flat_map(&source_activity_id_values(&1))
+    |> Enum.filter(&ScalarValues.stable_id_string?(&1))
     |> Enum.uniq()
     |> Enum.sort()
     |> case do
@@ -51,9 +47,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ConstraintPressureContext do
     end
   end
 
-  def scenario_id(row), do: scenario_id(row, callbacks())
-
-  def scenario_id(row, callbacks) do
+  def scenario_id(row) do
     [
       row["scenario_id"],
       row["spacecraft_id"],
@@ -63,18 +57,14 @@ defmodule OrbitalDynamics.CampaignPlanner.ConstraintPressureContext do
           "scenario_id",
           "spacecraft_id",
           "satellite_id"
-        ],
-        callbacks
+        ]
       )
     ]
     |> List.flatten()
-    |> Enum.find(&stable_id_string?(&1, callbacks))
+    |> Enum.find(&ScalarValues.stable_id_string?(&1))
   end
 
-  def contact_entity_ids(row, fields, entity_keys),
-    do: contact_entity_ids(row, fields, entity_keys, callbacks())
-
-  def contact_entity_ids(row, fields, entity_keys, callbacks) do
+  def contact_entity_ids(row, fields, entity_keys) do
     [
       row["selected_contact"],
       row["selected_contacts"],
@@ -83,7 +73,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ConstraintPressureContext do
       row["contact"],
       row["contacts"]
     ]
-    |> Enum.flat_map(&contact_entity_id_values(&1, fields, entity_keys, callbacks))
+    |> Enum.flat_map(&contact_entity_id_values(&1, fields, entity_keys))
   end
 
   def trust_boundary(row) do
@@ -92,12 +82,12 @@ defmodule OrbitalDynamics.CampaignPlanner.ConstraintPressureContext do
       row["_source_report_trust_boundary"]
   end
 
-  defp contact_downlink_values(values, fields, callbacks) when is_list(values) do
-    Enum.flat_map(values, &contact_downlink_values(&1, fields, callbacks))
+  defp contact_downlink_values(values, fields) when is_list(values) do
+    Enum.flat_map(values, &contact_downlink_values(&1, fields))
   end
 
-  defp contact_downlink_values(%{} = contact, fields, callbacks) do
-    contact = stringify_keys(contact, callbacks)
+  defp contact_downlink_values(%{} = contact, fields) do
+    contact = Encoding.stringify_keys(contact)
 
     fields
     |> Enum.flat_map(fn field ->
@@ -109,14 +99,14 @@ defmodule OrbitalDynamics.CampaignPlanner.ConstraintPressureContext do
     end)
   end
 
-  defp contact_downlink_values(_contact, _fields, _callbacks), do: []
+  defp contact_downlink_values(_contact, _fields), do: []
 
-  defp source_activity_id_values(values, callbacks) when is_list(values) do
-    Enum.flat_map(values, &source_activity_id_values(&1, callbacks))
+  defp source_activity_id_values(values) when is_list(values) do
+    Enum.flat_map(values, &source_activity_id_values(&1))
   end
 
-  defp source_activity_id_values(%{} = entity, callbacks) do
-    entity = stringify_keys(entity, callbacks)
+  defp source_activity_id_values(%{} = entity) do
+    entity = Encoding.stringify_keys(entity)
 
     [
       entity["activity_id"],
@@ -126,14 +116,14 @@ defmodule OrbitalDynamics.CampaignPlanner.ConstraintPressureContext do
     ]
   end
 
-  defp source_activity_id_values(value, _callbacks), do: [value]
+  defp source_activity_id_values(value), do: [value]
 
-  defp contact_entity_id_values(values, fields, entity_keys, callbacks) when is_list(values) do
-    Enum.flat_map(values, &contact_entity_id_values(&1, fields, entity_keys, callbacks))
+  defp contact_entity_id_values(values, fields, entity_keys) when is_list(values) do
+    Enum.flat_map(values, &contact_entity_id_values(&1, fields, entity_keys))
   end
 
-  defp contact_entity_id_values(%{} = contact, fields, entity_keys, callbacks) do
-    contact = stringify_keys(contact, callbacks)
+  defp contact_entity_id_values(%{} = contact, fields, entity_keys) do
+    contact = Encoding.stringify_keys(contact)
 
     fields
     |> Enum.flat_map(fn field ->
@@ -142,30 +132,8 @@ defmodule OrbitalDynamics.CampaignPlanner.ConstraintPressureContext do
         get_in(contact, ["activity_context", field])
       ]
     end)
-    |> Enum.map(&score_term_entity_id(&1, entity_keys, callbacks))
+    |> Enum.map(&ScoreTermIdentifiers.entity_id(&1, entity_keys))
   end
 
-  defp contact_entity_id_values(_contact, _fields, _entity_keys, _callbacks), do: []
-
-  defp callbacks do
-    [
-      stringify_keys: &ValueEncoding.stringify_keys/1,
-      stable_id_string?: &ScalarValues.stable_id_string?/1,
-      score_term_entity_id: &ScoreTermIdentifiers.entity_id/2
-    ]
-  end
-
-  defp callback(callbacks, name, args) do
-    callbacks
-    |> Keyword.fetch!(name)
-    |> then(&apply(&1, args))
-  end
-
-  defp stringify_keys(value, callbacks), do: callback(callbacks, :stringify_keys, [value])
-
-  defp stable_id_string?(value, callbacks),
-    do: callback(callbacks, :stable_id_string?, [value])
-
-  defp score_term_entity_id(value, fields, callbacks),
-    do: callback(callbacks, :score_term_entity_id, [value, fields])
+  defp contact_entity_id_values(_contact, _fields, _entity_keys), do: []
 end

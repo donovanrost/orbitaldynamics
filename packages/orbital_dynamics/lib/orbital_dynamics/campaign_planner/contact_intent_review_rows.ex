@@ -1,7 +1,9 @@
 defmodule OrbitalDynamics.CampaignPlanner.ContactIntentReviewRows do
   @moduledoc false
 
-  alias OrbitalDynamics.CampaignPlanner.{ContactIntentPressureBranches, ValueEncoding}
+  alias Orbital.Artifact.Encoding
+
+  alias OrbitalDynamics.CampaignPlanner.ContactIntentPressureBranches
 
   @fields [
     "id",
@@ -53,47 +55,25 @@ defmodule OrbitalDynamics.CampaignPlanner.ContactIntentReviewRows do
     "source_station_calendar_overlaps"
   ]
 
-  def source(row), do: source(row, callbacks())
-
-  def source(%{"source_contact_intent" => %{} = source} = row, callbacks)
+  def source(%{"source_contact_intent" => %{} = source} = row)
       when map_size(source) > 0,
-      do: {row(source, row, callbacks), "source_contact_intent"}
+      do: {row(source, row), "source_contact_intent"}
 
-  def source(row, callbacks), do: {row(row, row, callbacks), "contact_intent_review"}
+  def source(row), do: {row(row, row), "contact_intent_review"}
 
-  def row(source, row), do: row(source, row, callbacks())
-
-  def row(source, row, callbacks) do
-    stringify_keys = Keyword.fetch!(callbacks, :stringify_keys)
-    put_default_if_present = Keyword.fetch!(callbacks, :put_default_if_present)
-
+  def row(source, row) do
     @fields
-    |> Enum.reduce(stringify_keys.(source), fn field, acc ->
-      put_default_if_present.(acc, field, row[field])
+    |> Enum.reduce(Encoding.stringify_keys(source), fn field, acc ->
+      put_default_if_present(acc, field, row[field])
     end)
-    |> put_default_if_present.("type", row["activity_type"])
+    |> put_default_if_present("type", row["activity_type"])
   end
 
-  def review_row?(row, callbacks \\ review_callbacks()) do
-    pressure_event = Keyword.fetch!(callbacks, :pressure_event)
-
+  def review_row?(row) do
     (row["source_review_type"] == "contact_intent_review" or
        row["review_type"] == "contact_intent_review" or
        row["import_action"] == "review_contact_intent") and
-      pressure_event.(row, "candidate") != nil
-  end
-
-  defp callbacks do
-    [
-      stringify_keys: &ValueEncoding.stringify_keys/1,
-      put_default_if_present: &put_default_if_present/3
-    ]
-  end
-
-  defp review_callbacks do
-    [
-      pressure_event: &ContactIntentPressureBranches.event/2
-    ]
+      ContactIntentPressureBranches.event(row, "candidate") != nil
   end
 
   defp put_default_if_present(map, _field, value) when value in [nil, "", [], %{}], do: map

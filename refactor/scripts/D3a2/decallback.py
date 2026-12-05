@@ -160,7 +160,7 @@ def fix_aliases(t, targets, path):
     for tg in targets:
         head = tg.split(".")[0]
         if head in used and head not in names and not re.search(r"alias [\w.]*\b%s\b" % head, body) \
-           and os.path.exists(os.path.join(here, snake(head) + ".ex")):
+           and (os.path.exists(os.path.join(here, snake(head) + ".ex")) or os.path.exists(os.path.join(here, "..", snake(head) + ".ex"))):
             names.append(head)
     names = sorted(n for n in set(names) if n in used)
     if group:
@@ -347,6 +347,10 @@ def process(path):
                 break
             s, o, c, a = hit
             t = t[:s] + tgt + "(" + ", ".join(a[:-1]) + ")" + t[c + 1:]
+    t = re.sub(r"\n\s+callbacks = callbacks!\(opts\)\n", "\n", t)
+    t = re.sub(r"\n  defp callbacks!\(opts\) do\n.*?\n  end\n", "\n", t, flags=re.S)
+    t = re.sub(r",\s*callbacks!\(opts\)", "", t)
+    t = re.sub(r",\s*opts \\\\ default_callbacks\(\)", "", t)
     # strip remaining callbacks args
     CB = r"(?:\w+_)?(?:default_)?callbacks(?:\(\))?"
     D = r"(?:\s*\\\\\s*\w*callbacks\(\))?"

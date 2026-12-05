@@ -1,13 +1,18 @@
 defmodule OrbitalDynamics.CampaignPlanner.TimelinePressureBranches.ActivityPrecondition do
   @moduledoc false
 
-  def pressure_branch(summary, source_path, index, callbacks) do
+  alias Orbital.Lineage.Branch
+  alias OrbitalDynamics.CampaignPlanner.{ScalarValues, TimelinePressureBranches, ValueEncoding}
+
+  alias Orbital.Artifact.Encoding
+
+  def pressure_branch(summary, source_path, index) do
     summary =
       summary
-      |> callbacks.stringify_keys.()
-      |> put_row_derived_timeline_activity_precondition_pressure(callbacks)
+      |> Encoding.stringify_keys()
+      |> put_row_derived_timeline_activity_precondition_pressure()
 
-    case timeline_activity_precondition_pressure_event(summary, source_path, callbacks) do
+    case timeline_activity_precondition_pressure_event(summary, source_path) do
       nil ->
         []
 
@@ -18,7 +23,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelinePressureBranches.ActivityPreco
         [
           %{
             "id" =>
-              "derived_timeline_activity_precondition_pressure_#{callbacks.branch_id_fragment.(identity)}",
+              "derived_timeline_activity_precondition_pressure_#{Branch.fragment(identity)}",
             "label" => "Derived timeline activity precondition pressure #{identity}",
             "events" => [event],
             "metadata" =>
@@ -30,23 +35,23 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelinePressureBranches.ActivityPreco
                 "blocked_precondition_count" => summary["blocked_precondition_count"],
                 "review_precondition_count" => summary["review_precondition_count"]
               }
-              |> callbacks.compact_map.()
+              |> Encoding.compact_map()
           }
         ]
     end
   end
 
-  defp timeline_activity_precondition_pressure_event(summary, source_path, callbacks) do
+  defp timeline_activity_precondition_pressure_event(summary, source_path) do
     summary =
       summary
-      |> callbacks.stringify_keys.()
-      |> put_row_derived_timeline_activity_precondition_pressure(callbacks)
+      |> Encoding.stringify_keys()
+      |> put_row_derived_timeline_activity_precondition_pressure()
 
-    context = timeline_activity_precondition_pressure_context(summary, callbacks)
+    context = timeline_activity_precondition_pressure_context(summary)
     activity_id = summary["activity_id"] || get_in(summary, ["timeline_identity", "activity_id"])
     timeline_id = summary["timeline_id"] || get_in(summary, ["timeline_identity", "timeline_id"])
 
-    if context == %{} or not timeline_activity_precondition_pressure?(summary, callbacks) do
+    if context == %{} or not timeline_activity_precondition_pressure?(summary) do
       nil
     else
       %{
@@ -74,7 +79,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelinePressureBranches.ActivityPreco
         "feedback_source" => source_path,
         "feedback_scope" => "timeline_activity_precondition",
         "feedback_key" => activity_id || timeline_id,
-        "trust_boundary" => callbacks.operator_review_trust_boundary.(summary),
+        "trust_boundary" => TimelinePressureBranches.operator_review_trust_boundary(summary),
         "requires_operator_review" =>
           summary["precondition_status"] in ["blocked", "review_required"] or
             summary["invalid_activity_input"] == true,
@@ -90,12 +95,12 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelinePressureBranches.ActivityPreco
         }
       }
       |> Map.merge(context)
-      |> callbacks.compact_map.()
+      |> Encoding.compact_map()
     end
   end
 
-  defp put_row_derived_timeline_activity_precondition_pressure(summary, callbacks) do
-    rows = timeline_activity_precondition_summary_rows(summary, callbacks)
+  defp put_row_derived_timeline_activity_precondition_pressure(summary) do
+    rows = timeline_activity_precondition_summary_rows(summary)
 
     if rows == [] do
       summary
@@ -121,38 +126,38 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelinePressureBranches.ActivityPreco
       |> Map.put("review_precondition_count", review_count)
       |> Map.put(
         "blocked_precondition_types",
-        timeline_activity_precondition_rows_pressure_types(rows, "blocked", callbacks)
+        timeline_activity_precondition_rows_pressure_types(rows, "blocked")
       )
       |> Map.put(
         "review_precondition_types",
-        timeline_activity_precondition_rows_pressure_types(rows, "review_required", callbacks)
+        timeline_activity_precondition_rows_pressure_types(rows, "review_required")
       )
     end
   end
 
-  defp timeline_activity_precondition_summary_rows(%{"preconditions" => rows}, callbacks)
+  defp timeline_activity_precondition_summary_rows(%{"preconditions" => rows})
        when is_list(rows) do
-    timeline_activity_precondition_rows(rows, callbacks)
+    timeline_activity_precondition_rows(rows)
   end
 
-  defp timeline_activity_precondition_summary_rows(%{"rows" => rows}, callbacks)
+  defp timeline_activity_precondition_summary_rows(%{"rows" => rows})
        when is_list(rows) do
-    rows = timeline_activity_precondition_rows(rows, callbacks)
+    rows = timeline_activity_precondition_rows(rows)
 
     precondition_rows =
       rows
       |> Enum.flat_map(&List.wrap(&1["preconditions"]))
-      |> timeline_activity_precondition_rows(callbacks)
+      |> timeline_activity_precondition_rows()
 
     if precondition_rows == [], do: rows, else: precondition_rows
   end
 
-  defp timeline_activity_precondition_summary_rows(_summary, _callbacks), do: []
+  defp timeline_activity_precondition_summary_rows(_summary), do: []
 
-  defp timeline_activity_precondition_rows(rows, callbacks) do
+  defp timeline_activity_precondition_rows(rows) do
     rows
     |> Enum.filter(&is_map/1)
-    |> Enum.map(&callbacks.stringify_keys.(&1))
+    |> Enum.map(&Encoding.stringify_keys(&1))
   end
 
   defp timeline_activity_precondition_rows_pressure_count(rows, status) do
@@ -160,11 +165,11 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelinePressureBranches.ActivityPreco
     |> Enum.count(&(timeline_activity_precondition_row_status(&1) == status))
   end
 
-  defp timeline_activity_precondition_rows_pressure_types(rows, status, callbacks) do
+  defp timeline_activity_precondition_rows_pressure_types(rows, status) do
     rows
     |> Enum.filter(&(timeline_activity_precondition_row_status(&1) == status))
     |> Enum.map(& &1["type"])
-    |> Enum.map(&callbacks.encode_value.(&1))
+    |> Enum.map(&Encoding.encode_value(&1))
     |> Enum.reject(&(&1 in [nil, ""]))
     |> Enum.uniq()
     |> Enum.sort()
@@ -181,10 +186,10 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelinePressureBranches.ActivityPreco
     end
   end
 
-  defp timeline_activity_precondition_pressure?(summary, callbacks) do
+  defp timeline_activity_precondition_pressure?(summary) do
     summary["precondition_status"] in ["blocked", "review_required"] or
-      positive_count?(summary["blocked_precondition_count"], callbacks) or
-      positive_count?(summary["review_precondition_count"], callbacks) or
+      positive_count?(summary["blocked_precondition_count"]) or
+      positive_count?(summary["review_precondition_count"]) or
       summary["invalid_activity_input"] == true or
       nonempty_pressure_value?(summary["blocked_precondition_types"]) or
       nonempty_pressure_value?(summary["review_precondition_types"]) or
@@ -215,7 +220,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelinePressureBranches.ActivityPreco
   defp timeline_activity_precondition_required_action(_summary),
     do: "record_activity_precondition"
 
-  defp timeline_activity_precondition_pressure_context(summary, callbacks) do
+  defp timeline_activity_precondition_pressure_context(summary) do
     %{
       "timeline_identity" => summary["timeline_identity"],
       "activity_context" => summary["activity_context"],
@@ -231,11 +236,11 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelinePressureBranches.ActivityPreco
       "allow_overlap" => summary["allow_overlap"],
       "source_activity" => summary["source_activity"]
     }
-    |> callbacks.reject_empty_values.()
+    |> ValueEncoding.reject_empty_values()
   end
 
-  defp positive_count?(value, callbacks) do
-    case callbacks.numeric_or_nil.(value) do
+  defp positive_count?(value) do
+    case ScalarValues.numeric_or_nil(value) do
       count when is_number(count) -> count > 0
       _count -> false
     end

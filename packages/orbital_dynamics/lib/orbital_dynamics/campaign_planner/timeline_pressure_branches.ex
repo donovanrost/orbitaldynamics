@@ -1,6 +1,10 @@
 defmodule OrbitalDynamics.CampaignPlanner.TimelinePressureBranches do
   @moduledoc false
 
+  alias Orbital.Lineage.Branch
+
+  alias Orbital.Artifact.Encoding
+
   alias __MODULE__.ActivityPrecondition
   alias __MODULE__.LifecycleState
   alias __MODULE__.Preservation
@@ -12,10 +16,8 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelinePressureBranches do
     ValueEncoding
   }
 
-  def timeline_integrity_pressure_branch(row, source_path, index, opts \\ default_callbacks()) do
-    callbacks = callbacks!(opts)
-
-    case timeline_integrity_pressure_event(row, source_path, callbacks) do
+  def timeline_integrity_pressure_branch(row, source_path, index) do
+    case timeline_integrity_pressure_event(row, source_path) do
       nil ->
         []
 
@@ -24,8 +26,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelinePressureBranches do
 
         [
           %{
-            "id" =>
-              "derived_timeline_integrity_pressure_#{callbacks.branch_id_fragment.(identity)}",
+            "id" => "derived_timeline_integrity_pressure_#{Branch.fragment(identity)}",
             "label" => "Derived timeline integrity pressure #{identity}",
             "events" => [event],
             "metadata" =>
@@ -35,7 +36,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelinePressureBranches do
                 "timeline_integrity_status" => row["timeline_integrity_status"],
                 "timeline_integrity_issue_types" => row["timeline_integrity_issue_types"]
               }
-              |> callbacks.compact_map.()
+              |> Encoding.compact_map()
           }
         ]
     end
@@ -44,12 +45,9 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelinePressureBranches do
   def timeline_dependency_impact_pressure_branch(
         row,
         source_path,
-        index,
-        opts \\ default_callbacks()
+        index
       ) do
-    callbacks = callbacks!(opts)
-
-    case timeline_dependency_impact_pressure_event(row, source_path, callbacks) do
+    case timeline_dependency_impact_pressure_event(row, source_path) do
       nil ->
         []
 
@@ -58,8 +56,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelinePressureBranches do
 
         [
           %{
-            "id" =>
-              "derived_timeline_dependency_impact_pressure_#{callbacks.branch_id_fragment.(identity)}",
+            "id" => "derived_timeline_dependency_impact_pressure_#{Branch.fragment(identity)}",
             "label" => "Derived timeline dependency impact pressure #{identity}",
             "events" => [event],
             "metadata" =>
@@ -69,7 +66,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelinePressureBranches do
                 "dependency_impact_scope" => row["scope"] || row["dependency_impact_scope"],
                 "dependency_impact_status" => row["dependency_impact_status"]
               }
-              |> callbacks.compact_map.()
+              |> Encoding.compact_map()
           }
         ]
     end
@@ -78,12 +75,9 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelinePressureBranches do
   def timeline_publication_pressure_branch(
         summary,
         source_path,
-        index,
-        opts \\ default_callbacks()
+        index
       ) do
-    callbacks = callbacks!(opts)
-
-    case timeline_publication_pressure_event(summary, source_path, callbacks) do
+    case timeline_publication_pressure_event(summary, source_path) do
       nil ->
         []
 
@@ -94,8 +88,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelinePressureBranches do
 
         [
           %{
-            "id" =>
-              "derived_timeline_publication_pressure_#{callbacks.branch_id_fragment.(identity)}",
+            "id" => "derived_timeline_publication_pressure_#{Branch.fragment(identity)}",
             "label" => "Derived timeline publication pressure #{identity}",
             "events" => [event],
             "metadata" =>
@@ -106,7 +99,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelinePressureBranches do
                 "downstream_invalidation_status" => summary["downstream_invalidation_status"],
                 "dependency_impact_status" => summary["dependency_impact_status"]
               }
-              |> callbacks.compact_map.()
+              |> Encoding.compact_map()
           }
         ]
     end
@@ -115,21 +108,17 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelinePressureBranches do
   def timeline_lifecycle_state_pressure_branch(
         summary,
         source_path,
-        index,
-        opts \\ default_callbacks()
+        index
       ) do
-    LifecycleState.pressure_branch(summary, source_path, index, callbacks!(opts))
+    LifecycleState.pressure_branch(summary, source_path, index)
   end
 
   def timeline_activity_lifecycle_state_pressure_branch(
         state,
         source_path,
-        index,
-        opts \\ default_callbacks()
+        index
       ) do
-    callbacks = callbacks!(opts)
-
-    case timeline_activity_lifecycle_state_pressure_event(state, source_path, callbacks) do
+    case timeline_activity_lifecycle_state_pressure_event(state, source_path) do
       nil ->
         []
 
@@ -139,7 +128,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelinePressureBranches do
         [
           %{
             "id" =>
-              "derived_timeline_activity_lifecycle_state_pressure_#{callbacks.branch_id_fragment.(identity)}",
+              "derived_timeline_activity_lifecycle_state_pressure_#{Branch.fragment(identity)}",
             "label" => "Derived timeline activity lifecycle-state pressure #{identity}",
             "events" => [event],
             "metadata" =>
@@ -150,7 +139,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelinePressureBranches do
                 "transition_decision" => state["transition_decision"],
                 "required_operator_action" => state["required_operator_action"]
               }
-              |> callbacks.compact_map.()
+              |> Encoding.compact_map()
           }
         ]
     end
@@ -159,21 +148,20 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelinePressureBranches do
   def timeline_activity_precondition_pressure_branch(
         summary,
         source_path,
-        index,
-        opts \\ default_callbacks()
+        index
       ) do
-    ActivityPrecondition.pressure_branch(summary, source_path, index, callbacks!(opts))
+    ActivityPrecondition.pressure_branch(summary, source_path, index)
   end
 
-  def timeline_preservation_pressure_branch(row, source_path, index, opts \\ default_callbacks()) do
-    Preservation.pressure_branch(row, source_path, index, callbacks!(opts))
+  def timeline_preservation_pressure_branch(row, source_path, index) do
+    Preservation.pressure_branch(row, source_path, index)
   end
 
-  defp timeline_integrity_pressure_event(row, source_path, callbacks) do
-    row = callbacks.stringify_keys.(row)
-    issue_context = callbacks.operational_timeline_integrity_issue_context.(row)
-    activity_id = callbacks.realized_feedback_activity_id.(row)
-    timeline_id = callbacks.explicit_timeline_id.(row)
+  defp timeline_integrity_pressure_event(row, source_path) do
+    row = Encoding.stringify_keys(row)
+    issue_context = OperationalTimelinePressureEvents.integrity_issue_context(row)
+    activity_id = RealizedFeedbackContext.activity_id(row)
+    timeline_id = RealizedFeedbackContext.explicit_timeline_id(row)
 
     if issue_context == %{} or (activity_id in [nil, ""] and timeline_id in [nil, ""]) do
       nil
@@ -190,19 +178,19 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelinePressureBranches do
         "feedback_source" => source_path,
         "feedback_scope" => "timeline_integrity",
         "feedback_key" => activity_id || timeline_id,
-        "trust_boundary" => callbacks.operator_review_trust_boundary.(row),
+        "trust_boundary" => operator_review_trust_boundary(row),
         "derivation_reasons" => ["timeline_integrity_report_pressure"]
       }
-      |> Map.merge(callbacks.operational_timeline_activity_integrity_context.(row))
-      |> callbacks.compact_map.()
+      |> Map.merge(OperationalTimelinePressureEvents.activity_integrity_context(row))
+      |> Encoding.compact_map()
     end
   end
 
-  defp timeline_dependency_impact_pressure_event(row, source_path, callbacks) do
-    row = callbacks.stringify_keys.(row)
-    issue_context = timeline_dependency_impact_context(row, callbacks)
-    activity_id = callbacks.realized_feedback_activity_id.(row)
-    timeline_id = callbacks.explicit_timeline_id.(row)
+  defp timeline_dependency_impact_pressure_event(row, source_path) do
+    row = Encoding.stringify_keys(row)
+    issue_context = timeline_dependency_impact_context(row)
+    activity_id = RealizedFeedbackContext.activity_id(row)
+    timeline_id = RealizedFeedbackContext.explicit_timeline_id(row)
 
     if issue_context == %{} or (activity_id in [nil, ""] and timeline_id in [nil, ""]) do
       nil
@@ -219,15 +207,15 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelinePressureBranches do
         "feedback_source" => source_path,
         "feedback_scope" => "timeline_dependency_impact",
         "feedback_key" => activity_id || timeline_id,
-        "trust_boundary" => callbacks.operator_review_trust_boundary.(row),
+        "trust_boundary" => operator_review_trust_boundary(row),
         "derivation_reasons" => ["timeline_dependency_impact_summary_pressure"]
       }
       |> Map.merge(issue_context)
-      |> callbacks.compact_map.()
+      |> Encoding.compact_map()
     end
   end
 
-  defp timeline_dependency_impact_context(row, callbacks) do
+  defp timeline_dependency_impact_context(row) do
     %{
       "dependency_activity_ids" => row["dependency_activity_ids"],
       "dependency_timeline_ids" => row["dependency_timeline_ids"],
@@ -238,12 +226,12 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelinePressureBranches do
       "impacted_exclusive_with_activity_ids" => row["impacted_exclusive_with_activity_ids"],
       "impacted_exclusive_with_timeline_ids" => row["impacted_exclusive_with_timeline_ids"]
     }
-    |> callbacks.reject_empty_values.()
+    |> ValueEncoding.reject_empty_values()
   end
 
-  defp timeline_activity_lifecycle_state_pressure_event(state, source_path, callbacks) do
-    state = callbacks.stringify_keys.(state)
-    context = timeline_activity_lifecycle_state_pressure_context(state, callbacks)
+  defp timeline_activity_lifecycle_state_pressure_event(state, source_path) do
+    state = Encoding.stringify_keys(state)
+    context = timeline_activity_lifecycle_state_pressure_context(state)
 
     activity_id =
       state["activity_id"] || state["planned_activity_id"] || state["realized_activity_id"]
@@ -251,7 +239,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelinePressureBranches do
     timeline_id =
       state["timeline_id"] || state["planned_timeline_id"] || state["realized_timeline_id"]
 
-    if context == %{} or not timeline_activity_lifecycle_state_pressure?(state, callbacks) do
+    if context == %{} or not timeline_activity_lifecycle_state_pressure?(state) do
       nil
     else
       %{
@@ -277,7 +265,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelinePressureBranches do
         "feedback_source" => source_path,
         "feedback_scope" => "timeline_activity_lifecycle_state",
         "feedback_key" => activity_id || timeline_id,
-        "trust_boundary" => callbacks.operator_review_trust_boundary.(state),
+        "trust_boundary" => operator_review_trust_boundary(state),
         "derivation_reasons" => ["timeline_activity_lifecycle_state_pressure"],
         "assumptions" => %{
           "activity_lifecycle_application" => "not_performed_by_strategy_branch",
@@ -288,20 +276,20 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelinePressureBranches do
         }
       }
       |> Map.merge(context)
-      |> callbacks.compact_map.()
+      |> Encoding.compact_map()
     end
   end
 
-  defp timeline_activity_lifecycle_state_pressure?(state, callbacks) do
+  defp timeline_activity_lifecycle_state_pressure?(state) do
     state["review_required"] == true or
       state["transition_decision"] not in [nil, "", "none"] or
-      positive_count?(state["invalid_activity_input_count"], callbacks) or
-      nonempty_pressure_actions?(state["required_operator_actions"], ["none"], callbacks) or
+      positive_count?(state["invalid_activity_input_count"]) or
+      nonempty_pressure_actions?(state["required_operator_actions"], ["none"]) or
       state["required_operator_action"] not in [nil, "", "none"] or
       state["import_action"] not in [nil, "", "record_preserved_activity"]
   end
 
-  defp timeline_activity_lifecycle_state_pressure_context(state, callbacks) do
+  defp timeline_activity_lifecycle_state_pressure_context(state) do
     %{
       "planned_status" => state["planned_status"],
       "realized_status" => state["realized_status"],
@@ -320,16 +308,16 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelinePressureBranches do
       "planned_protection_decision" => state["planned_protection_decision"],
       "realized_protection_decision" => state["realized_protection_decision"]
     }
-    |> callbacks.reject_empty_values.()
+    |> ValueEncoding.reject_empty_values()
   end
 
-  defp timeline_publication_pressure_event(summary, source_path, callbacks) do
-    summary = callbacks.stringify_keys.(summary)
-    context = timeline_publication_pressure_context(summary, callbacks)
+  defp timeline_publication_pressure_event(summary, source_path) do
+    summary = Encoding.stringify_keys(summary)
+    context = timeline_publication_pressure_context(summary)
     publication_id = summary["publication_id"]
     source_artifact_id = summary["source_artifact_id"]
 
-    if context == %{} or not timeline_publication_pressure?(summary, callbacks) do
+    if context == %{} or not timeline_publication_pressure?(summary) do
       nil
     else
       %{
@@ -345,7 +333,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelinePressureBranches do
         "feedback_source" => source_path,
         "feedback_scope" => "timeline_publication",
         "feedback_key" => publication_id || source_artifact_id,
-        "trust_boundary" => callbacks.operator_review_trust_boundary.(summary),
+        "trust_boundary" => operator_review_trust_boundary(summary),
         "derivation_reasons" => ["timeline_publication_summary_pressure"],
         "assumptions" => %{
           "publication_execution" => "not_performed_by_strategy_branch",
@@ -355,19 +343,19 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelinePressureBranches do
         }
       }
       |> Map.merge(context)
-      |> callbacks.compact_map.()
+      |> Encoding.compact_map()
     end
   end
 
-  defp timeline_publication_pressure?(summary, callbacks) do
+  defp timeline_publication_pressure?(summary) do
     summary["publication_status"] in [
       "review_required",
       "published_with_downstream_invalidations"
     ] or
       summary["downstream_invalidation_status"] == "invalidated" or
       summary["dependency_impact_status"] == "review_required" or
-      positive_count?(summary["dependency_impact_row_count"], callbacks) or
-      positive_count?(summary["timeline_diff_review_required_count"], callbacks) or
+      positive_count?(summary["dependency_impact_row_count"]) or
+      positive_count?(summary["timeline_diff_review_required_count"]) or
       nonempty_pressure_value?(summary["invalidated_downstream_product_ids"]) or
       nonempty_pressure_value?(summary["downstream_invalidation_reason_counts"]) or
       nonempty_pressure_value?(summary["changed_field_counts"]) or
@@ -375,12 +363,12 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelinePressureBranches do
       nonempty_pressure_value?(summary["review_timeline_ids"])
   end
 
-  defp timeline_publication_pressure_context(summary, callbacks) do
+  defp timeline_publication_pressure_context(summary) do
     downstream_invalidation_reason_counts =
-      callbacks.stringify_keys.(Map.get(summary, "downstream_invalidation_reason_counts", %{}))
+      Encoding.stringify_keys(Map.get(summary, "downstream_invalidation_reason_counts", %{}))
 
     changed_field_counts =
-      callbacks.stringify_keys.(Map.get(summary, "changed_field_counts", %{}))
+      Encoding.stringify_keys(Map.get(summary, "changed_field_counts", %{}))
 
     %{
       "supersedes_artifact_ids" => summary["supersedes_artifact_ids"],
@@ -412,20 +400,20 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelinePressureBranches do
       "review_timeline_ids" => summary["review_timeline_ids"],
       "timeline_ids_by_changed_field" => summary["timeline_ids_by_changed_field"]
     }
-    |> callbacks.reject_empty_values.()
+    |> ValueEncoding.reject_empty_values()
   end
 
-  defp positive_count?(value, callbacks) do
-    case callbacks.numeric_or_nil.(value) do
+  defp positive_count?(value) do
+    case ScalarValues.numeric_or_nil(value) do
       count when is_number(count) -> count > 0
       _count -> false
     end
   end
 
-  defp nonempty_pressure_actions?(actions, ignored_actions, callbacks) do
+  defp nonempty_pressure_actions?(actions, ignored_actions) do
     actions
     |> List.wrap()
-    |> Enum.map(&callbacks.encode_value.(&1))
+    |> Enum.map(&Encoding.encode_value(&1))
     |> Enum.any?(&(is_binary(&1) and &1 != "" and &1 not in ignored_actions))
   end
 
@@ -433,45 +421,10 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelinePressureBranches do
   defp nonempty_pressure_value?(%{} = value), do: map_size(value) > 0
   defp nonempty_pressure_value?(_value), do: false
 
-  defp default_callbacks do
-    [
-      branch_id_fragment: &ValueEncoding.branch_id_fragment/1,
-      compact_map: &ValueEncoding.compact_map/1,
-      stringify_keys: &ValueEncoding.stringify_keys/1,
-      reject_empty_values: &ValueEncoding.reject_empty_values/1,
-      operational_timeline_integrity_issue_context:
-        &OperationalTimelinePressureEvents.integrity_issue_context/1,
-      operational_timeline_activity_integrity_context:
-        &OperationalTimelinePressureEvents.activity_integrity_context/1,
-      realized_feedback_activity_id: &RealizedFeedbackContext.activity_id/1,
-      explicit_timeline_id: &RealizedFeedbackContext.explicit_timeline_id/1,
-      operator_review_trust_boundary: &operator_review_trust_boundary/1,
-      numeric_or_nil: &ScalarValues.numeric_or_nil/1,
-      encode_value: &ValueEncoding.encode_value/1
-    ]
-  end
-
-  defp operator_review_trust_boundary(row) do
+  @doc false
+  def operator_review_trust_boundary(row) do
     Map.get(row, "trust_boundary") ||
       get_in(row, ["provenance", "trust_boundary"]) ||
       row["_source_report_trust_boundary"]
-  end
-
-  defp callbacks!(opts) do
-    %{
-      branch_id_fragment: Keyword.fetch!(opts, :branch_id_fragment),
-      compact_map: Keyword.fetch!(opts, :compact_map),
-      stringify_keys: Keyword.fetch!(opts, :stringify_keys),
-      reject_empty_values: Keyword.fetch!(opts, :reject_empty_values),
-      operational_timeline_integrity_issue_context:
-        Keyword.fetch!(opts, :operational_timeline_integrity_issue_context),
-      operational_timeline_activity_integrity_context:
-        Keyword.fetch!(opts, :operational_timeline_activity_integrity_context),
-      realized_feedback_activity_id: Keyword.fetch!(opts, :realized_feedback_activity_id),
-      explicit_timeline_id: Keyword.fetch!(opts, :explicit_timeline_id),
-      operator_review_trust_boundary: Keyword.fetch!(opts, :operator_review_trust_boundary),
-      numeric_or_nil: Keyword.fetch!(opts, :numeric_or_nil),
-      encode_value: Keyword.fetch!(opts, :encode_value)
-    }
   end
 end
