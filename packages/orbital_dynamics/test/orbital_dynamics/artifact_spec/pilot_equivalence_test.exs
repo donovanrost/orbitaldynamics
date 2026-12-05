@@ -14,7 +14,10 @@ defmodule OrbitalDynamics.ArtifactSpec.PilotEquivalenceTest do
   use ExUnit.Case, async: true
 
   alias Orbital.Artifact.Spec.Equivalence
-  alias OrbitalDynamics.Communications.ContactAllocation.ReportSpec, as: ContactAllocationReportSpec
+
+  alias OrbitalDynamics.Communications.ContactAllocation.ReportSpec,
+    as: ContactAllocationReportSpec
+
   alias OrbitalDynamics.Contracts.CampaignPlanSpec
 
   import Orbital.Artifact.TestHelpers
