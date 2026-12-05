@@ -1,11 +1,12 @@
 defmodule OrbitalDynamics.CampaignPlanner.OperationalTimelineFeedbackTrustBoundaries do
   @moduledoc false
 
+  alias OrbitalDynamics.CampaignEvidence.Feedback.TrustBoundaries
+
   alias OrbitalDynamics.CampaignPlanner.{
     ContactThroughputFields,
     RealizedFeedbackContext,
-    RealizedFeedbackRows,
-    RealizedFeedbackTrustBoundaries
+    RealizedFeedbackRows
   }
 
   def feedback_boundaries(rows) do
@@ -17,32 +18,32 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalTimelineFeedbackTrustBounda
         boundaries
       else
         boundaries
-        |> RealizedFeedbackTrustBoundaries.put_timeline_boundary(
+        |> TrustBoundaries.put_timeline_boundary(
           "command_success_rate",
           RealizedFeedbackContext.activity_id(row),
           trust_boundary,
           RealizedFeedbackRows.operator_review_command?(row)
         )
-        |> RealizedFeedbackTrustBoundaries.put_timeline_boundary(
+        |> TrustBoundaries.put_timeline_boundary(
           "maneuver_success_rate",
           RealizedFeedbackContext.activity_id(row),
           trust_boundary,
           RealizedFeedbackRows.operator_review_maneuver?(row)
         )
-        |> RealizedFeedbackTrustBoundaries.put_timeline_boundary(
+        |> TrustBoundaries.put_timeline_boundary(
           "contact_success_rate",
           station_id(row),
           trust_boundary,
           RealizedFeedbackRows.operator_review_contact?(row)
         )
-        |> RealizedFeedbackTrustBoundaries.put_timeline_boundary(
+        |> TrustBoundaries.put_timeline_boundary(
           "station_throughput_factor",
           station_id(row),
           trust_boundary,
           RealizedFeedbackRows.operator_review_contact?(row) and
             not is_nil(ContactThroughputFields.station_throughput_value(row))
         )
-        |> RealizedFeedbackTrustBoundaries.put_timeline_boundary(
+        |> TrustBoundaries.put_timeline_boundary(
           "observation_success_rate",
           Map.get(row, "target_id"),
           trust_boundary,

@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedback do
   @moduledoc false
 
-  alias OrbitalDynamics.CampaignEvidence.Feedback.{Normalization, Validation}
+  alias OrbitalDynamics.CampaignEvidence.Feedback.{Normalization, TrustBoundaries, Validation}
   alias __MODULE__.Aggregation
   alias __MODULE__.CommandWindowRows
   alias __MODULE__.ManeuverReviewRows
@@ -9,7 +9,6 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedback do
   alias __MODULE__.RealizedActivityRows
   alias __MODULE__.ResourceRows
   alias __MODULE__.SourceProvenance
-  alias __MODULE__.SourceTrustBoundaries
   alias __MODULE__.TimelineDiffRows
 
   def data_keys(feedback) when is_map(feedback), do: Aggregation.data_keys(feedback)
@@ -21,15 +20,6 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedback do
   def merge(derived, explicit), do: Aggregation.merge(derived, explicit)
 
   def compact(feedback), do: Aggregation.compact(feedback)
-
-  def sanitize_realized_activity_rows(rows),
-    do: RealizedActivityRows.sanitize_realized_activity_rows(rows)
-
-  def sanitize_realized_activity_row(%{} = row),
-    do: RealizedActivityRows.sanitize_realized_activity_row(row)
-
-  def sanitize_realized_activity_row(row),
-    do: RealizedActivityRows.sanitize_realized_activity_row(row)
 
   def realized_activity_feedback(feedback, prior_candidates) when is_map(feedback),
     do: RealizedActivityRows.realized_activity_feedback(feedback, prior_candidates)
@@ -64,31 +54,11 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedback do
   def source_report_feedback(reports, feedback_fun),
     do: Aggregation.source_report_feedback(reports, feedback_fun)
 
-  def source_result_artifact_input_keys(sources),
-    do: Aggregation.source_result_artifact_input_keys(sources)
-
-  def source_result_artifact_trust_boundaries(sources),
-    do: SourceTrustBoundaries.source_result_artifact_trust_boundaries(sources)
-
-  def source_result_artifact_field_trust_boundaries(sources) when is_list(sources) do
-    SourceProvenance.source_result_artifact_field_trust_boundaries(sources)
-  end
-
-  def source_result_artifact_field_trust_boundaries(sources),
-    do: SourceProvenance.source_result_artifact_field_trust_boundaries(sources)
-
   def put_source_result_artifact_provenance(provenance, []),
     do: SourceProvenance.put_source_result_artifact_provenance(provenance, [])
 
   def put_source_result_artifact_provenance(provenance, sources) when is_list(sources) do
     SourceProvenance.put_source_result_artifact_provenance(provenance, sources)
-  end
-
-  def put_source_report_provenance(provenance, [], source_data_fun),
-    do: SourceProvenance.put_source_report_provenance(provenance, [], source_data_fun)
-
-  def put_source_report_provenance(provenance, sources, source_data_fun) do
-    SourceProvenance.put_source_report_provenance(provenance, sources, source_data_fun)
   end
 
   def put_invalid_sections_provenance(provenance, []),
@@ -120,34 +90,19 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedback do
     do: SourceProvenance.put_maneuver_review_source_provenance(provenance, sources, paths)
 
   def source_timeline_feedback_trust_boundaries(reports),
-    do: SourceTrustBoundaries.source_timeline_feedback_trust_boundaries(reports)
+    do: TrustBoundaries.report_boundaries(reports, :timeline_feedback)
 
   def source_operational_timeline_trust_boundaries(reports),
-    do: SourceTrustBoundaries.source_operational_timeline_trust_boundaries(reports)
-
-  def put_source_operational_timeline_trust_boundary(feedback, reports),
-    do: SourceTrustBoundaries.put_source_operational_timeline_trust_boundary(feedback, reports)
-
-  def put_source_timeline_feedback_trust_boundary(feedback, reports),
-    do: SourceTrustBoundaries.put_source_timeline_feedback_trust_boundary(feedback, reports)
+    do: TrustBoundaries.report_boundaries(reports, :operational_timeline)
 
   def source_timeline_diff_trust_boundaries(reports),
-    do: SourceTrustBoundaries.source_timeline_diff_trust_boundaries(reports)
-
-  def put_source_timeline_diff_trust_boundary(feedback, reports),
-    do: SourceTrustBoundaries.put_source_timeline_diff_trust_boundary(feedback, reports)
+    do: TrustBoundaries.report_boundaries(reports, :timeline_diff)
 
   def source_command_window_trust_boundaries(reports),
-    do: SourceTrustBoundaries.source_command_window_trust_boundaries(reports)
-
-  def put_source_command_window_trust_boundary(feedback, reports),
-    do: SourceTrustBoundaries.put_source_command_window_trust_boundary(feedback, reports)
+    do: TrustBoundaries.report_boundaries(reports, :command_window)
 
   def source_maneuver_review_trust_boundaries(reports),
-    do: SourceTrustBoundaries.source_maneuver_review_trust_boundaries(reports)
-
-  def put_source_maneuver_review_trust_boundary(feedback, reports),
-    do: SourceTrustBoundaries.put_source_maneuver_review_trust_boundary(feedback, reports)
+    do: TrustBoundaries.report_boundaries(reports, :maneuver_review)
 
   def command_window_report_feedback(report),
     do: CommandWindowRows.command_window_report_feedback(report)
@@ -217,36 +172,22 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedback do
 
   def command_window_feedback_key(row), do: CommandWindowRows.command_window_feedback_key(row)
 
-  def command_window_success_factor(row), do: CommandWindowRows.command_window_success_factor(row)
-
   def merge_command_window_feedback(row, feedback),
     do: CommandWindowRows.merge_command_window_feedback(row, feedback)
 
-  def maneuver_review_feedback_row?(row),
-    do: ManeuverReviewRows.maneuver_review_feedback_row?(row)
-
   def maneuver_review_success_feedback_row?(row),
     do: ManeuverReviewRows.maneuver_review_success_feedback_row?(row)
-
-  def maneuver_review_execution_uncertainty_feedback_row?(row),
-    do: ManeuverReviewRows.maneuver_review_execution_uncertainty_feedback_row?(row)
 
   def maneuver_review_feedback_key(row), do: ManeuverReviewRows.maneuver_review_feedback_key(row)
 
   def maneuver_review_success_factor(row),
     do: ManeuverReviewRows.maneuver_review_success_factor(row)
 
-  def merge_maneuver_review_feedback(row, feedback),
-    do: ManeuverReviewRows.merge_maneuver_review_feedback(row, feedback)
-
   def maneuver_review_execution_uncertainty_status(row),
     do: ManeuverReviewRows.maneuver_review_execution_uncertainty_status(row)
 
   def put_source_realized_activity_summary(provenance, rows),
     do: RealizedActivityRows.put_source_realized_activity_summary(provenance, rows)
-
-  def link_capacity_station_throughput_factor(row),
-    do: ResourceRows.link_capacity_station_throughput_factor(row)
 
   def link_capacity_feedback_rows(report), do: ResourceRows.link_capacity_feedback_rows(report)
 

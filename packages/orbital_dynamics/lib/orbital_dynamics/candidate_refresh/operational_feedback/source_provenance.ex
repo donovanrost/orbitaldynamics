@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedback.SourceProvenance 
 
   alias OrbitalDynamics.CampaignEvidence.Feedback.Normalization
   alias OrbitalDynamics.CandidateRefresh.OperationalFeedback.RowValues
-  alias OrbitalDynamics.CandidateRefresh.OperationalFeedback.SourceTrustBoundaries
+  alias OrbitalDynamics.CampaignEvidence.Feedback.TrustBoundaries
 
   def source_result_artifact_field_trust_boundaries(sources) when is_list(sources) do
     sources
@@ -39,7 +39,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedback.SourceProvenance 
 
   def put_source_result_artifact_provenance(provenance, sources) when is_list(sources) do
     input_keys = source_result_artifact_input_keys(sources)
-    trust_boundaries = SourceTrustBoundaries.source_result_artifact_trust_boundaries(sources)
+    trust_boundaries = TrustBoundaries.source_boundaries(sources)
     field_trust_boundaries = source_result_artifact_field_trust_boundaries(sources)
 
     provenance

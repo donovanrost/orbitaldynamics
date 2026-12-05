@@ -1,8 +1,7 @@
 defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedback.Aggregation do
   @moduledoc false
 
-  alias OrbitalDynamics.CampaignEvidence.Feedback.Normalization
-  alias OrbitalDynamics.CandidateRefresh.OperationalFeedback.SourceTrustBoundaries
+  alias OrbitalDynamics.CampaignEvidence.Feedback.{Normalization, TrustBoundaries}
 
   def data_keys(feedback) when is_map(feedback) do
     feedback
@@ -38,7 +37,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedback.Aggregation do
 
       merge(merged, feedback)
     end)
-    |> put_source_result_artifact_trust_boundary(sources)
+    |> TrustBoundaries.put_source_boundary(sources)
     |> compact()
   end
 
@@ -64,9 +63,5 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedback.Aggregation do
     sources
     |> source_result_artifact_feedback()
     |> data_keys()
-  end
-
-  defp put_source_result_artifact_trust_boundary(feedback, sources) do
-    SourceTrustBoundaries.put_source_result_artifact_trust_boundary(feedback, sources)
   end
 end

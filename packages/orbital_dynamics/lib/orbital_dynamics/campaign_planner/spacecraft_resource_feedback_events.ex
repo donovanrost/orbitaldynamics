@@ -1,9 +1,10 @@
 defmodule OrbitalDynamics.CampaignPlanner.SpacecraftResourceFeedbackEvents do
   @moduledoc false
 
+  alias OrbitalDynamics.CampaignEvidence.Feedback.TrustBoundaries
+
   alias OrbitalDynamics.CampaignPlanner.{
     BranchOperationalFeedback,
-    OperationalFeedbackSourceMetadata,
     ScalarValues,
     ValueEncoding
   }
@@ -334,12 +335,7 @@ defmodule OrbitalDynamics.CampaignPlanner.SpacecraftResourceFeedbackEvents do
   end
 
   defp feedback_event_trust_boundary(trust_boundary, field, key) do
-    OperationalFeedbackSourceMetadata.feedback_event_trust_boundary(
-      trust_boundary,
-      field,
-      key,
-      []
-    )
+    TrustBoundaries.event_boundary(trust_boundary, field, key)
   end
 
   defp degradation_incompatible_activity_types(state) do
