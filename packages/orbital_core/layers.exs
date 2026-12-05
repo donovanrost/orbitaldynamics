@@ -8,14 +8,8 @@
 [
   # Runtime telemetry.
   {:foundation, [paths: ["orbital_dynamics/runtime_telemetry"]]},
-  # Orbit data and model validation records.
-  {:dynamics,
-   [
-     paths: [
-       "orbital_dynamics/model_validation",
-       "orbital_dynamics/orbit_data"
-     ]
-   ]},
+  # Model validation records.
+  {:dynamics, [paths: ["orbital_dynamics/model_validation"]]},
   # Search and optimization.
   {:analysis,
    [
