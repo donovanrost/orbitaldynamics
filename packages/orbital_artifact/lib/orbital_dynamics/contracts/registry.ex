@@ -1,5 +1,7 @@
 defmodule OrbitalDynamics.Contracts.Registry do
-  @moduledoc false
+  @moduledoc """
+  Lookups over a map of named artifact contracts.
+  """
 
   def all(contracts) when is_map(contracts), do: contracts
 

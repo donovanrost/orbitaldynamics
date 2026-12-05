@@ -5,12 +5,9 @@ defmodule OrbitalDynamics.Artifact.Contract do
   A contract module owns one or more named contracts. It declares each
   contract's specification with `c:contracts/0` and checks artifacts with
   `c:validate_contract/3`. The module that produces an artifact validates it with
-  `validate/3` against its own contract module, so validation never needs the
-  full `OrbitalDynamics.Schema` catalogue.
-
-  `OrbitalDynamics.Schema` composes every contract module into the public
-  catalogue and adds contract inference for loosely identified artifacts through
-  `run/4`.
+  `validate/3` against its own contract module, so validation never needs a
+  full catalogue. A catalogue composes contract modules and adds contract
+  inference for loosely identified artifacts through `run/4`.
   """
 
   alias OrbitalDynamics.Artifact.{JsonSafety, PrimitiveValidation}
@@ -18,7 +15,7 @@ defmodule OrbitalDynamics.Artifact.Contract do
   @typedoc "A validation issue row: severity, JSONPath-like path and message."
   @type issue :: %{String.t() => String.t()}
 
-  @typedoc "A contract specification as published by `OrbitalDynamics.Schema`."
+  @typedoc "A contract specification as published by a catalogue."
   @type spec :: %{String.t() => term()}
 
   @type report :: %{String.t() => term()}
@@ -54,7 +51,7 @@ defmodule OrbitalDynamics.Artifact.Contract do
   end
 
   @doc """
-  Validation engine shared by `validate/3` and the `OrbitalDynamics.Schema` catalogue.
+  Validation engine shared by `validate/3` and catalogues.
 
   `fetch` maps a contract name to `{:ok, module, spec}` or `:error`. `resolve`
   receives the artifact and options and returns `{:ok, contract_name, artifact}`,

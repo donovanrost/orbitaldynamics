@@ -13,9 +13,6 @@ defmodule OrbitalDynamics.Artifact.Identifier do
   atoms their string name.
   """
 
-  # Registered process names that are not plugin modules and so cannot declare `id/0`.
-  @process_ids %{OrbitalDynamics.ScenarioSupervisor => "scenario_supervisor"}
-
   @id_pattern ~r/\A[a-z][a-z0-9_]*(\.[a-z0-9][a-z0-9_]*)*\z/
 
   @doc "Returns the declared identifier of `module`; raises if it declares none."
@@ -27,9 +24,6 @@ defmodule OrbitalDynamics.Artifact.Identifier do
       cond do
         function_exported?(module, :id, 0) ->
           module.id()
-
-        Map.has_key?(@process_ids, module) ->
-          Map.fetch!(@process_ids, module)
 
         true ->
           raise ArgumentError, "module #{inspect(module)} does not declare an artifact identifier"

@@ -6,12 +6,11 @@
 #     mix orbital.layers
 #
 [
-  # Math, time, frames, state, identifiers and generic artifact validation.
+  # Math, time, frames, state, and identifiers.
   {:foundation,
    [
      paths: [
        "orbital_dynamics/arguments",
-       "orbital_dynamics/artifact",
        "orbital_dynamics/central_body",
        "orbital_dynamics/contact_direction",
        "orbital_dynamics/epoch",
@@ -22,6 +21,7 @@
        "orbital_dynamics/pointing",
        "orbital_dynamics/quaternion",
        "orbital_dynamics/runtime_telemetry",
+       "orbital_dynamics/scenario_supervisor",
        "orbital_dynamics/spacecraft",
        "orbital_dynamics/state_vector",
        "orbital_dynamics/surface_site",
