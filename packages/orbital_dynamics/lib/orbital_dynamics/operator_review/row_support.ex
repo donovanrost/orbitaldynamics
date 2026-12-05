@@ -91,15 +91,16 @@ defmodule OrbitalDynamics.OperatorReview.RowSupport do
     escalation || %{}
   end
 
-  defp preferred_approval_rule_match(%{} = row) do
+  @doc "The rule match of a row that fits its approval status (or the first one)."
+  def preferred_approval_rule_match(%{} = row) do
     preferred_classification =
       row["approval_status"] || get_in(row, ["policy_decision", "classification"])
 
     preferred_approval_rule_match(row["approval_rule_matches"], preferred_classification)
   end
 
-  defp preferred_approval_rule_match(rule_matches, preferred_classification)
-       when is_list(rule_matches) do
+  def preferred_approval_rule_match(rule_matches, preferred_classification)
+      when is_list(rule_matches) do
     rule_matches =
       rule_matches
       |> Enum.filter(&is_map/1)
@@ -110,7 +111,7 @@ defmodule OrbitalDynamics.OperatorReview.RowSupport do
       %{}
   end
 
-  defp preferred_approval_rule_match(_rule_matches, _preferred_classification), do: %{}
+  def preferred_approval_rule_match(_rule_matches, _preferred_classification), do: %{}
 
   defp policy_escalation_context?(%{} = row) do
     Enum.any?(

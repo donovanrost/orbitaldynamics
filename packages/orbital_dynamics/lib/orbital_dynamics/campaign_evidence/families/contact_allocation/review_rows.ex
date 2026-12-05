@@ -6,7 +6,9 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.ReviewRows
       build_package: 4,
       compact_map: 1,
       encode_value: 1,
-      policy_bound: 1,
+      first_map: 1,
+      matched_policy_escalation: 1,
+      preferred_approval_rule_match: 1,
       review_id: 1,
       stringify_keys: 1
     ]
@@ -256,6 +258,15 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.ReviewRows
     |> Enum.map(fn {row, index} ->
       Rows.build(spec(), row, %{source: source, index: index, bound: policy_bound(row)})
     end)
+  end
+
+  defp policy_bound(row) do
+    %{
+      requirement: row["approval_requirements"] |> first_map() |> stringify_keys(),
+      rule_match: preferred_approval_rule_match(row),
+      policy_decision: stringify_keys(row["policy_decision"] || %{}),
+      policy_escalation: row |> matched_policy_escalation() |> stringify_keys()
+    }
   end
 
   # The review row of one report row (see Orbital.Lineage.Rows).
