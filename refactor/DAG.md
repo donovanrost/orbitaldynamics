@@ -571,6 +571,18 @@ package, equivalence is proven or declared, and the gate is green.
 **Done when** `top/contracts` and `top/schema` hold only aggregation, export, lint and inference
 (under ~3K lines), `schemas/` are fully derived, and the gate is green.
 
+## C6u: Remove spec bridges · L · deps: C6 (added by the orchestrator after C5d)
+Many C5 specs are **bridged**: their `semantic_checks/2` delegate to the old hand-written validators, which
+were moved beside the producers.
+1. For every bridged spec, inline the genuine cross-field and replay checks into `semantic_checks/2` (or a
+   sibling `Spec.Checks` module).
+2. Delete the old validator modules and the shared helpers nothing else uses.
+3. Prove equivalence with the recorded snapshots.
+4. Run each package's catalogue tests.
+5. List the number of bridges before and after; the target is zero.
+
+The orchestrator may split this node per package (planning / campaign).
+
 ## C7: Evidence package and fixture replacement · L · deps: C6
 1. Create `orbital_evidence` (`--dev-only`) and move into it:
    - `Validation.ExternalTruth/**` and the event-search checks (including `finite_sun_check`);
@@ -618,6 +630,12 @@ old per-family modules, and runs the oracle diff (empty or declared).
 | **D2d** | risk | CP `*_replay_risk` (2.8K), `event_risk_indicator` (1.9K), `strategy_pressure_risk` (1.1K, becomes a lookup table), `pressure_risk_fields`, RecommendationRiskContext (4.3K) |
 | **D2e** | feedback | One operational-feedback normalization across CP `*feedback*` / `realized_*` (10.1K) and CR `operational_feedback/` (5.9K). Their availability token lists are identical. |
 | **D2f** | review / handoff rows | OR `PackageBuilder` counts become `Enum.frequencies`-style declarations. The OR and CI passthrough row builders (~5.7K passthrough lines) become declared row specs. The 8 CR source_reports files that parse OR/CI rows (`review_rows/5`) use declared row schemas. |
+
+## D2e2: Feedback provenance follow-up · M · deps: D2e (added by the orchestrator)
+D2e unified feedback normalization and validation. Still duplicated between the planner's
+`*feedback*` / `realized_*` modules and candidate_refresh's `OperationalFeedback`: trust-boundary
+handling, provenance, sources and aggregation. Unify them in `campaign_evidence/feedback/`, the same way
+D2e did. Oracle identical.
 
 ## D3a: Pressure branches and events · L · deps: D2d
 For CP `*_pressure_branches` (37 files, 10.9K) and `*_pressure_events` (3.4K): keep the genuine
