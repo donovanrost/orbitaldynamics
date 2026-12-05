@@ -2,7 +2,7 @@
 
 Namespace `Orbital.PropagatorsNx`.
 
-Depends on: orbital_core.
+Depends on: orbital_astro.
 
 ```sh
 tools/gate orbital_propagators_nx

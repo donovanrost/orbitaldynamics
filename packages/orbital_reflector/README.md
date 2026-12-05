@@ -6,7 +6,7 @@ names these modules; the reference app selects them in its manifests, and the ch
 its proofs through the optional `Path.Check.interval_proofs/4` callback.
 
 Namespace after the rename barrier: `Orbital.Reflector`. Depends on: orbital_mission_analysis,
-orbital_core (transitional, removed by E3).
+nothing else directly (foundation, astro and events arrive transitively).
 
 ```sh
 tools/gate orbital_reflector

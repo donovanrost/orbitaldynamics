@@ -6,61 +6,22 @@
 #     mix orbital.layers
 #
 [
-  # Math, time, frames, state, and identifiers.
-  {:foundation,
-   [
-     paths: [
-       "orbital_dynamics/arguments",
-       "orbital_dynamics/central_body",
-       "orbital_dynamics/contact_direction",
-       "orbital_dynamics/epoch",
-       "orbital_dynamics/frame",
-       "orbital_dynamics/input_integrity",
-       "orbital_dynamics/maneuver",
-       "orbital_dynamics/orbit_elements",
-       "orbital_dynamics/pointing",
-       "orbital_dynamics/quaternion",
-       "orbital_dynamics/runtime_telemetry",
-       "orbital_dynamics/scenario_supervisor",
-       "orbital_dynamics/spacecraft",
-       "orbital_dynamics/state_vector",
-       "orbital_dynamics/surface_site",
-       "orbital_dynamics/trajectory",
-       "orbital_dynamics/units",
-       "orbital_dynamics/vector3"
-     ]
-   ]},
-  # Environment models, propagation, scenarios, orbit data and model validation records.
+  # Runtime telemetry.
+  {:foundation, [paths: ["orbital_dynamics/runtime_telemetry"]]},
+  # Orbit data and model validation records.
   {:dynamics,
    [
      paths: [
-       "orbital_dynamics/access_geometry",
-       "orbital_dynamics/batch_propagator",
-       "orbital_dynamics/environment",
-       "orbital_dynamics/force_models",
-       "orbital_dynamics/frame_transform",
        "orbital_dynamics/model_validation",
-       "orbital_dynamics/orbit_data",
-       "orbital_dynamics/propagator",
-       "orbital_dynamics/propagators",
-       "orbital_dynamics/scenario",
-       "orbital_dynamics/scenario_runner"
+       "orbital_dynamics/orbit_data"
      ]
    ]},
-  # Event search engine, detectors, event catalog, spherical geometry, search and optimization.
+  # Search and optimization.
   {:analysis,
    [
      paths: [
-       "orbital_dynamics/event_detector",
-       "orbital_dynamics/event_detectors",
-       "orbital_dynamics/event_search",
-       "orbital_dynamics/event_timing",
-       "orbital_dynamics/events",
        "orbital_dynamics/optimizer",
-       "orbital_dynamics/search",
-       "orbital_dynamics/spherical_scene"
+       "orbital_dynamics/search"
      ]
-   ]},
-  # The application (scenario task supervisor) and the event demo mix task.
-  {:tasks, [paths: ["mix", "orbital_dynamics/application"]]}
+   ]}
 ]
