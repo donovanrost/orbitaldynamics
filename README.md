@@ -3,13 +3,14 @@
 A standalone Elixir mission-analysis library and a Phoenix application for configuring spacecraft, running studies, and exploring their results.
 
 ```text
-packages/orbital_core/         Orbital mechanics and mission analysis: foundation, dynamics, event analysis and the MissionAnalysis engine, with its CLI tasks and studies
+packages/orbital_core/         Orbital mechanics: foundation, dynamics and event analysis
+packages/orbital_mission_analysis/  The MissionAnalysis engine with its CLI tasks, studies and verification baselines; depends on orbital_core
 packages/orbital_planning/     Operations planning and the study pipeline (activities, timelines, policy, resources, study runs); depends on orbital_core
 packages/orbital_dynamics/     Campaign planning, artifact contracts, validation evidence and the public OrbitalDynamics facade; depends on both
-apps/orbital_workbench/        Phoenix LiveView application and SQLite persistence; depends on orbital_core
+apps/orbital_workbench/        Phoenix LiveView application and SQLite persistence; depends on orbital_core and orbital_mission_analysis
 ```
 
-The app depends on `orbital_core` through a path dependency. The libraries have no Phoenix or Ecto dependency, and each depends only on the packages below it. Workspace checks enforce the library/application direction. Each project has its own dependencies, lockfile and build directory.
+The app depends on `orbital_core` and `orbital_mission_analysis` through path dependencies. The libraries have no Phoenix or Ecto dependency, and each depends only on the packages below it. Workspace checks enforce the library/application direction. Each project has its own dependencies, lockfile and build directory.
 
 ## Start the workbench
 
@@ -39,17 +40,17 @@ Results arrive automatically. Browser navigation and refresh do not cancel work.
 
 ## Library workflows
 
-Each library's relative fixture paths and command-line interfaces are preserved inside its package. The mission analysis commands and studies live in `orbital_core`:
+Each library's relative fixture paths and command-line interfaces are preserved inside its package. The mission analysis commands and studies live in `orbital_mission_analysis`:
 
 ```sh
-cd packages/orbital_core
+cd packages/orbital_mission_analysis
 mix deps.get
-mix orbital_dynamics.mission.run --manifest studies/reference_illumination.json --output tmp/illumination.json
+mix orbital_dynamics.mission.run --manifest priv/studies/reference_illumination.json --output tmp/illumination.json
 mix orbital_dynamics.mission.verify --output-dir tmp/verification_baseline
 mix test.fast
 ```
 
-Study runs, campaign planning, schema export and the other library commands run from `packages/orbital_dynamics`. See the [orbital_core README](packages/orbital_core/README.md), the [mission-planning documentation](packages/orbital_core/docs/mission_planning/README.md), the [orbital_planning README](packages/orbital_planning/README.md) and the [orbital_dynamics README](packages/orbital_dynamics/README.md).
+Study runs, campaign planning, schema export and the other library commands run from `packages/orbital_dynamics`. See the [orbital_core README](packages/orbital_core/README.md), the [orbital_mission_analysis README](packages/orbital_mission_analysis/README.md), the [mission-planning documentation](packages/orbital_mission_analysis/docs/mission_planning/README.md), the [orbital_planning README](packages/orbital_planning/README.md) and the [orbital_dynamics README](packages/orbital_dynamics/README.md).
 
 ## Workspace checks
 

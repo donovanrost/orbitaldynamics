@@ -44,6 +44,7 @@ defmodule OrbitalDynamics.MixProject do
   defp deps do
     [
       {:orbital_core, path: "../orbital_core"},
+      {:orbital_mission_analysis, path: "../orbital_mission_analysis"},
       {:orbital_planning, path: "../orbital_planning"},
       {:orbital_propagators_nx, path: "../orbital_propagators_nx"},
       # Optional dependencies of a path dependency are not built unless the top project lists them.
@@ -53,9 +54,7 @@ defmodule OrbitalDynamics.MixProject do
     ]
   end
 
-  # Tests may also use the fixtures orbital_core's tests share.
-  defp elixirc_paths(:test),
-    do: ["lib", "test/support", Path.expand("../orbital_core/test/support", __DIR__)]
+  defp elixirc_paths(:test), do: ["lib", "test/support"]
 
   defp elixirc_paths(_env), do: ["lib"]
 end

@@ -198,7 +198,7 @@ defmodule OrbitalWorkbench.WorkbenchTest do
   end
 
   test "bundled example copies remain identical to the standalone library studies" do
-    root = Path.expand("../../../../packages/orbital_core/studies", __DIR__)
+    root = Path.expand("../../../../packages/orbital_mission_analysis/priv/studies", __DIR__)
 
     for name <-
           ~w(reference_illumination reflect_like_assessment_reference reflect_like_assessment_planning reflect_like_assessment_operations) do

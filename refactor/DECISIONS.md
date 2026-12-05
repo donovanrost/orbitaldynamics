@@ -109,3 +109,16 @@ Append entries in the format given in AGENT_GUIDE.md.
 - Reason: `Attitude.Evaluator` calls `Scheduling.Commitments` and `Explanation` (scheduling is below it), while `Resource.Runner` calls `Attitude.Horizon`/`Profile` (so those sit with the parts). `Attitude.Reference` calls plan revision, so it belongs with revision. The runner layer is the catch-all prefix (`mission_analysis.ex` can only be matched that way): an unlisted file defaults to a layer that may not depend on adapters, revision or studies.
 - `plan_validation` sits directly above the foundation: its only former engine dependency was `CommandDelivery.max_*`, now `MissionAnalysis.CommandLimits` (foundation; `CommandDelivery` delegates).
 - Attitude motion primitives became `MissionAnalysis.Motion`, `Motion.RigidBody`, `Motion.SavedMotion`.
+
+## DEC-B3a-1: Everything MA-only leaves orbital_core, including dev scripts and all three validation bundles
+- Moved to `packages/orbital_mission_analysis`: `lib/orbital_dynamics/mission_analysis{,.ex}`, the 20 `mission.*` mix tasks, their tests, `test/support/independent_plan_fixture.ex`, `studies/` (now `priv/studies/`), `docs/mission_planning/`, all of `priv/validation/` (attitude_path_orekit, mission_analysis_orekit, reaction_wheels are all MA), and `dev/*.exs` (benchmarks and verifiers of MA).
+- Stays in orbital_core: `data/environment/campaign_environment_*.json` (read by `Environment.SourceBoundProvider`, not by MA), the `events.demo` task and its test (no MA reference), the application/supervisor. The `docs/mission_planning/*` event docs (orbital_events.md, event_verification.md) moved with the directory; E3/E-nodes can split them out.
+
+## DEC-B3a-2: Study paths and the oracle
+- lib and task defaults read `Application.app_dir(:orbital_mission_analysis, "priv/studies/...")` (inlined, no helper module: B3b redistributes studies across packages, so a helper would only be rewritten). Tests, dev scripts and docs use the package-relative `priv/studies/...`; tests of other packages use `../orbital_mission_analysis/priv/studies/...`.
+- Oracle: `Jobs.package_dir(:mission_analysis)` replaces `:core`; mission jobs run with cwd `packages/orbital_mission_analysis` and `priv/studies/X.json`. Corpus layout unchanged.
+- `export_inputs.exs` content changed (path), so the `BaselineCheck` pinned manifest digest was updated (oracle_expected).
+
+## DEC-B3a-3: Transitional edges and the stub module
+- packages.exs: `orbital_mission_analysis` gets `transitional: [{:orbital_core, "removed by E3"}]`; `orbital_planning` gets `transitional: [{:orbital_mission_analysis, "removed by B3b"}]` because its remaining `command_delivery_test` (needs `Communications` and MA) and the test fixture now come from MA (`only: :test` dep, elixirc_paths of its test env). orbital_dynamics (runtime) and the workbench depend on MA directly.
+- `mix orbital.new_package` generated a stub `Orbital.MissionAnalysis` module; deleted because it would collide with the R1 rename of `OrbitalDynamics.MissionAnalysis` to `Orbital.MissionAnalysis`.

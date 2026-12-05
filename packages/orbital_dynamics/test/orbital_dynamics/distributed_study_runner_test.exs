@@ -88,7 +88,11 @@ defmodule OrbitalDynamics.DistributedStudyRunnerTest do
     case start_peer() do
       {:ok, peer, peer_node, cleanup} ->
         try do
-          base = ReferenceMission.load!("../orbital_core/studies/small_constellation.json")
+          base =
+            ReferenceMission.load!(
+              "../orbital_mission_analysis/priv/studies/small_constellation.json"
+            )
+
           assets = for i <- 1..33, do: %{hd(base["assets"]) | "id" => "peer-#{i}"}
           mission = %{base | "assets" => assets}
           expected = ReferenceMission.run!(mission, include_samples: false)

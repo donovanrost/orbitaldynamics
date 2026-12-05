@@ -41,6 +41,7 @@ defmodule OrbitalWorkbench.MixProject do
   defp deps do
     [
       {:orbital_core, path: "../../packages/orbital_core"},
+      {:orbital_mission_analysis, path: "../../packages/orbital_mission_analysis"},
       {:phoenix, "~> 1.8.16"},
       {:phoenix_ecto, "~> 4.5"},
       {:ecto_sql, "~> 3.13"},

@@ -38,10 +38,15 @@ defmodule OrbitalDynamics.MissionAnalysis.Scheduling.CommandDeliveryTest do
   end
 
   defp inputs(c \\ config()) do
-    m = ReferenceMission.load!("../orbital_core/studies/automatic_wheel_maintenance.json")
+    m =
+      ReferenceMission.load!(
+        "../orbital_mission_analysis/priv/studies/automatic_wheel_maintenance.json"
+      )
 
     s =
-      ReferenceMission.load!("../orbital_core/studies/automatic_wheel_maintenance_planning.json")
+      ReferenceMission.load!(
+        "../orbital_mission_analysis/priv/studies/automatic_wheel_maintenance_planning.json"
+      )
 
     {m, put_in(s, ["scheduling", "command_delivery"], c)}
   end
@@ -116,7 +121,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Scheduling.CommandDeliveryTest do
   end
 
   test "a sampled plan without an attitude study gates services on command contacts" do
-    m = ReferenceMission.load!("../orbital_core/studies/reference_energy.json")
+    m = ReferenceMission.load!("../orbital_mission_analysis/priv/studies/reference_energy.json")
     t0 = m["epoch_s"]
 
     contact = %{
