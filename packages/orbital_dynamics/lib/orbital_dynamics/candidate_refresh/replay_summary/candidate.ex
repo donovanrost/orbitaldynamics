@@ -2,7 +2,6 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.Candidate do
   @moduledoc false
 
   alias OrbitalDynamics.CandidateRefresh.SourceReportSummary
-  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.InputProvenance
 
   @diff_count_fields ~w(retained_candidate_count new_candidate_count invalidated_candidate_count)
 
@@ -83,7 +82,11 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.Candidate do
 
   defp replay(refresh_or_artifact, family, name, summary) do
     branch_summary =
-      SourceReportSummary.branch_family(refresh_or_artifact, family, &InputProvenance.build/1)
+      SourceReportSummary.branch_family(
+        refresh_or_artifact,
+        family,
+        &OrbitalDynamics.CampaignEvidence.Families.Summary.input_provenance/1
+      )
 
     report_summary =
       branch_summary ||

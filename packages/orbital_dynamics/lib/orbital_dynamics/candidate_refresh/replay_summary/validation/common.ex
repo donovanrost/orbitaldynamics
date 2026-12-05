@@ -8,7 +8,6 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.Validation.Common do
 
   alias OrbitalDynamics.CandidateRefresh.SourceReportProjection
   alias OrbitalDynamics.CandidateRefresh.SourceReportSummary
-  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.InputProvenance
   alias OrbitalDynamics.CandidateRefresh.ValueEncoding
 
   @identity_fields [
@@ -134,6 +133,10 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.Validation.Common do
   end
 
   defp branch_summary(refresh_or_artifact, family) do
-    SourceReportSummary.branch_family(refresh_or_artifact, family, &InputProvenance.build/1)
+    SourceReportSummary.branch_family(
+      refresh_or_artifact,
+      family,
+      &OrbitalDynamics.CampaignEvidence.Families.Summary.input_provenance/1
+    )
   end
 end

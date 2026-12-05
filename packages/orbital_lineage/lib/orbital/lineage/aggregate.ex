@@ -21,7 +21,13 @@ defmodule Orbital.Lineage.Aggregate do
   | `:numeric_lists` | `%{key => list}` | sorted, de-duplicated numbers per key |
   | `:numbers` | list of numbers | sorted, de-duplicated numbers |
 
-  `fields/2` applies a declared list of `{field, kind, reader}` entries to a list of items.
+  `fields/2` applies a declared list of `{field, kind, reader}` entries to a list of items. A
+  `reader` is a function of the item, or one of the shorthands for a report map:
+
+    * `"key"`: the item's value under `key`;
+    * `{:token, key}`: the token counts (`token_frequencies/1`) of the item's `key` value;
+    * `{:rows, key}`: the `key` values of the item's rows (maps under `"rows"`);
+    * `{:rows_token, key}`: the token counts of the `key` values of the item's rows.
   """
 
   alias Orbital.Artifact.Encoding
@@ -44,11 +50,24 @@ defmodule Orbital.Lineage.Aggregate do
   Applies each `{field, kind, reader}` to `items`: `reader` is called for every item and the
   results are merged by `kind`. Fields that merge to `nil` are dropped.
   """
-  @spec fields([term()], [{String.t(), kind(), (term() -> term())}]) :: map()
+  @spec fields([term()], [{String.t(), kind(), (term() -> term()) | String.t() | tuple()}]) ::
+          map()
   def fields(items, specs) do
     specs
-    |> Map.new(fn {field, kind, reader} -> {field, merge(kind, Enum.map(items, reader))} end)
+    |> Map.new(fn {field, kind, reader} ->
+      {field, merge(kind, Enum.map(items, &read(&1, reader)))}
+    end)
     |> Encoding.compact_map()
+  end
+
+  defp read(item, reader) when is_function(reader, 1), do: reader.(item)
+  defp read(item, key) when is_binary(key), do: Map.get(item, key)
+  defp read(item, {:token, key}), do: token_frequencies([Map.get(item, key)])
+  defp read(item, {:rows, key}), do: item |> rows() |> Enum.map(&Map.get(&1, key))
+  defp read(item, {:rows_token, key}), do: item |> read({:rows, key}) |> token_frequencies()
+
+  defp rows(item) do
+    item |> Map.get("rows", []) |> List.wrap() |> Enum.filter(&is_map/1)
   end
 
   @doc "Merges `values` by `kind` (see the module documentation)."

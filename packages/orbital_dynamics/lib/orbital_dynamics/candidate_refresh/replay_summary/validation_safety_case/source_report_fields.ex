@@ -4,7 +4,6 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.ValidationSafetyCase.So
   alias OrbitalDynamics.CandidateRefresh.ReplaySummary.ValidationSafetyCase.Summary
   alias OrbitalDynamics.CandidateRefresh.SourceReportProjection
   alias OrbitalDynamics.CandidateRefresh.SourceReportSummary
-  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.InputProvenance
 
   @family "validation_safety_case_summary"
   @prefix "source_report_validation_safety_case_"
@@ -51,7 +50,11 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.ValidationSafetyCase.So
 
   def source_report_summary_fields(refresh_or_artifact, source_reports) do
     safety_case_summary =
-      SourceReportSummary.branch_family(refresh_or_artifact, @family, &InputProvenance.build/1) ||
+      SourceReportSummary.branch_family(
+        refresh_or_artifact,
+        @family,
+        &OrbitalDynamics.CampaignEvidence.Families.Summary.input_provenance/1
+      ) ||
         Map.get(source_reports, @family, %{})
 
     pressure = Summary.pressure_fields(safety_case_summary)

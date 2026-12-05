@@ -64,4 +64,21 @@ defmodule Orbital.Lineage.SummaryTest do
     assert summary["trust_boundary_status"] == "missing"
     refute Map.has_key?(summary, "contract")
   end
+
+  test "report-level trust and no source counts" do
+    declaration = %{
+      header: %{contract: {:constant, "y.v1"}, trust: :report, counts: false},
+      steps: []
+    }
+
+    sources = [
+      {"a", %{"metadata" => %{"trust_boundary" => "m"}, "source_artifact_type" => "t"}},
+      {"b", %{"rows" => [%{"trust_boundary" => "row"}], "trust_boundaries" => ["z"]}}
+    ]
+
+    summary = Summary.build(sources, declaration)
+    assert summary["trust_boundaries"] == ["m", "z"]
+    assert summary["contract"] == "y.v1"
+    refute Map.has_key?(summary, "source_artifact_type_counts")
+  end
 end

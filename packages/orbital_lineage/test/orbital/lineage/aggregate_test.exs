@@ -56,4 +56,23 @@ defmodule Orbital.Lineage.AggregateTest do
 
     assert Aggregate.token_frequencies([nil]) == nil
   end
+
+  test "fields reader shorthands" do
+    items = [
+      %{"n" => 1, "status" => "Ok", "rows" => [%{"k" => "A b", "id" => "x"}, %{"k" => "a_b"}]},
+      %{"n" => "2", "status" => "ok", "rows" => []}
+    ]
+
+    assert Aggregate.fields(items, [
+             {"n", :sum_count, "n"},
+             {"status_counts", :count_maps, {:token, "status"}},
+             {"k_counts", :count_maps, {:rows_token, "k"}},
+             {"ids", :strings, {:rows, "id"}}
+           ]) == %{
+             "n" => 3,
+             "status_counts" => %{"ok" => 2},
+             "k_counts" => %{"a_b" => 2},
+             "ids" => ["x"]
+           }
+  end
 end

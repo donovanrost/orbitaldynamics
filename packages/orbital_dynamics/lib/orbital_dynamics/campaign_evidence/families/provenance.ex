@@ -7,7 +7,6 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.Provenance do
 
   alias Orbital.Lineage.Provenance
   alias OrbitalDynamics.CandidateRefresh.SourceReportSummary
-  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.InputProvenance
 
   @families %{
     contact_allocation: OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.Provenance,
@@ -20,7 +19,11 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.Provenance do
     key = declaration.key
 
     branch_summary =
-      SourceReportSummary.branch_family(refresh_or_artifact, key, &InputProvenance.build/1)
+      SourceReportSummary.branch_family(
+        refresh_or_artifact,
+        key,
+        &OrbitalDynamics.CampaignEvidence.Families.Summary.input_provenance/1
+      )
 
     summary =
       branch_summary ||

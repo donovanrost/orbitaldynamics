@@ -5,7 +5,6 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.QualityGate.SourceRepor
   alias OrbitalDynamics.CandidateRefresh.ReplaySummary.TimelinePublicationContext
   alias OrbitalDynamics.CandidateRefresh.SourceReportProjection
   alias OrbitalDynamics.CandidateRefresh.SourceReportSummary
-  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.InputProvenance
 
   @family "quality_gate_report"
   @prefix "source_report_quality_gate_"
@@ -86,7 +85,11 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.QualityGate.SourceRepor
 
   def source_report_summary_fields(refresh_or_artifact, source_reports) do
     quality_gate_summary =
-      SourceReportSummary.branch_family(refresh_or_artifact, @family, &InputProvenance.build/1) ||
+      SourceReportSummary.branch_family(
+        refresh_or_artifact,
+        @family,
+        &OrbitalDynamics.CampaignEvidence.Families.Summary.input_provenance/1
+      ) ||
         Map.get(source_reports, @family, %{})
 
     pressure =

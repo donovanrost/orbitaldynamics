@@ -8,7 +8,8 @@ defmodule Orbital.Lineage.Summary do
         prepare: fn report -> report end,            # optional per-report normalisation
         header: %{
           contract: {:constant, "x_report.v1"} | {:derived, "x_report.v1"},
-          trust: %{row: [path], report: [path | {:list, path}]},
+          trust: %{row: [path], report: [path | {:list, path}]} | :report,
+          counts: false,                             # optional: leave out the three token counts
           source_contracts: [{field, contract}]      # optional
         },
         steps: [step]
@@ -29,13 +30,25 @@ defmodule Orbital.Lineage.Summary do
   `"source_summary_schema_contract_counts"`, `"source_artifact_type_counts"`,
   `"trust_boundary_status"` (`"declared"` or `"missing"`), `"trust_boundaries"`, and one field
   per `:source_contracts` entry holding the contract when all the reports that name one agree
-  on it.
+  on it. `trust: :report` reads only the report's own `trust_boundary`,
+  `provenance.trust_boundary`, `metadata.trust_boundary` and `trust_boundaries` list. `counts:
+  false` leaves out the three `source_*_counts` fields.
   """
 
   alias Orbital.Artifact.Encoding
   alias Orbital.Lineage.Aggregate
 
   @type declaration :: map()
+
+  @report_trust %{
+    row: [],
+    report: [
+      ["trust_boundary"],
+      ["provenance", "trust_boundary"],
+      ["metadata", "trust_boundary"],
+      {:list, ["trust_boundaries"]}
+    ]
+  }
 
   @doc "The summary of `sources` (`[{path, report}]`), or `nil` without sources."
   @spec build([{String.t(), map()}], declaration()) :: map() | nil
@@ -66,18 +79,26 @@ defmodule Orbital.Lineage.Summary do
       "paths" => Enum.map(sources, fn {path, _report} -> path end),
       "contract" => contract(reports, header.contract),
       "count" => length(sources),
-      "source_summary_model_counts" => token_counts(reports, "source_summary_model"),
-      "source_summary_schema_contract_counts" =>
-        token_counts(reports, "source_summary_schema_contract"),
-      "source_artifact_type_counts" => token_counts(reports, "source_artifact_type"),
       "trust_boundary_status" => if(trust_boundaries == [], do: "missing", else: "declared"),
       "trust_boundaries" => trust_boundaries
     }
+    |> Map.merge(source_counts(reports, header))
     |> Map.merge(
       Map.new(Map.get(header, :source_contracts, []), fn {field, contract} ->
         {field, agreed_contract(reports, contract)}
       end)
     )
+  end
+
+  defp source_counts(_reports, %{counts: false}), do: %{}
+
+  defp source_counts(reports, _header) do
+    %{
+      "source_summary_model_counts" => token_counts(reports, "source_summary_model"),
+      "source_summary_schema_contract_counts" =>
+        token_counts(reports, "source_summary_schema_contract"),
+      "source_artifact_type_counts" => token_counts(reports, "source_artifact_type")
+    }
   end
 
   defp token_counts(reports, field),
@@ -117,7 +138,9 @@ defmodule Orbital.Lineage.Summary do
   every row of a report that has rows (else from the report itself); `trust.report` paths from
   the report. A `{:list, path}` entry contributes every element of a list.
   """
-  @spec trust_boundaries([map()], %{row: [term()], report: [term()]}) :: [term()]
+  @spec trust_boundaries([map()], %{row: [term()], report: [term()]} | :report) :: [term()]
+  def trust_boundaries(reports, :report), do: trust_boundaries(reports, @report_trust)
+
   def trust_boundaries(reports, %{row: row_paths, report: report_paths}) do
     reports
     |> Enum.flat_map(fn report ->

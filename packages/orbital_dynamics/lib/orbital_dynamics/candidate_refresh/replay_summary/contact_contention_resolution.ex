@@ -3,7 +3,6 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.ContactContentionResolu
 
   alias __MODULE__.Summary
   alias OrbitalDynamics.CandidateRefresh.SourceReportSummary
-  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.InputProvenance
 
   @family "contact_contention_resolution_report"
 
@@ -31,7 +30,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.ContactContentionResolu
          SourceReportSummary.branch_family(
            refresh_or_artifact,
            @family,
-           &InputProvenance.build/1
+           &OrbitalDynamics.CampaignEvidence.Families.Summary.input_provenance/1
          ) do
       {branch_summary,
        "candidate_refresh.candidate_source.candidate_refresh_request_source_report_summary.contact_contention_resolution_report",
