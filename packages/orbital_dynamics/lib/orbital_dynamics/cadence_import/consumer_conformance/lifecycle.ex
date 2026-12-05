@@ -4,6 +4,8 @@ defmodule OrbitalDynamics.CadenceImport.ConsumerConformance.Lifecycle do
   # controller process, enforcing a single monotonic deadline and draining
   # every lifecycle message before returning.
 
+  # Lifecycle processes keep their role under the public conformance module's key.
+  @role_key_owner OrbitalDynamics.CadenceImport.ConsumerConformance
   @max_receive_interval_ms 60_000
 
   def monotonic_deadline(timeout) do
@@ -120,7 +122,7 @@ defmodule OrbitalDynamics.CadenceImport.ConsumerConformance.Lifecycle do
   end
 
   defp lifecycle_guardian(caller, message_tag, deadline, callback) do
-    Process.put({__MODULE__, :bounded_lifecycle_role}, :guardian)
+    Process.put({@role_key_owner, :bounded_lifecycle_role}, :guardian)
     caller_ref = Process.monitor(caller)
     guardian = self()
 
@@ -280,7 +282,7 @@ defmodule OrbitalDynamics.CadenceImport.ConsumerConformance.Lifecycle do
   end
 
   defp lifecycle_controller(caller, guardian, message_tag, deadline) do
-    Process.put({__MODULE__, :bounded_lifecycle_role}, :controller)
+    Process.put({@role_key_owner, :bounded_lifecycle_role}, :controller)
     caller_ref = Process.monitor(caller)
     guardian_ref = Process.monitor(guardian)
     send(guardian, {message_tag, :controller_ready, self()})
