@@ -1,53 +1,38 @@
 defmodule OrbitalDynamics.CampaignPlanner.ObjectivePressureContexts do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias OrbitalDynamics.CampaignPlanner.ScalarValues
   alias OrbitalDynamics.CampaignPlanner.ScoreTermIdentifiers
-  alias OrbitalDynamics.CampaignPlanner.ValueEncoding
 
-  def observation_context_value(row, fields),
-    do: observation_context_value(row, fields, callbacks())
-
-  def observation_context_value(row, fields, callbacks) do
+  def observation_context_value(row, fields) do
     row
-    |> observation_contexts(callbacks)
+    |> observation_contexts()
     |> Enum.find_value(fn context ->
       Enum.find_value(fields, fn field -> Map.get(context, field) end)
     end)
   end
 
   def observation_context_entity_id(row, fields, entity_keys) do
-    observation_context_entity_id(row, fields, entity_keys, callbacks())
-  end
-
-  def observation_context_entity_id(row, fields, entity_keys, callbacks) do
-    entity_id = Keyword.fetch!(callbacks, :entity_id)
-
     row
-    |> observation_contexts(callbacks)
+    |> observation_contexts()
     |> Enum.find_value(fn context ->
       Enum.find_value(fields, fn field ->
         context
         |> Map.get(field)
-        |> entity_id.(entity_keys)
+        |> ScoreTermIdentifiers.entity_id(entity_keys)
       end)
     end)
   end
 
-  def observation_context_number(row, fields),
-    do: observation_context_number(row, fields, callbacks())
-
-  def observation_context_number(row, fields, callbacks) do
-    numeric_or_nil = Keyword.fetch!(callbacks, :numeric_or_nil)
-
+  def observation_context_number(row, fields) do
     row
-    |> observation_context_value(fields, callbacks)
-    |> numeric_or_nil.()
+    |> observation_context_value(fields)
+    |> ScalarValues.numeric_or_nil()
   end
 
-  def observation_contexts(row), do: observation_contexts(row, callbacks())
-
-  def observation_contexts(row, callbacks) do
+  def observation_contexts(row) do
     [
       row["source_observation"],
       row["source_observations"],
@@ -64,30 +49,22 @@ defmodule OrbitalDynamics.CampaignPlanner.ObjectivePressureContexts do
       row["activity"],
       row["activities"]
     ]
-    |> Enum.flat_map(&observation_context_maps(&1, callbacks))
+    |> Enum.flat_map(&observation_context_maps(&1))
   end
 
-  def observation_context_maps(values), do: observation_context_maps(values, callbacks())
-
-  def observation_context_maps(values, callbacks) when is_list(values) do
-    Enum.flat_map(values, &observation_context_maps(&1, callbacks))
+  def observation_context_maps(values) when is_list(values) do
+    Enum.flat_map(values, &observation_context_maps(&1))
   end
 
-  def observation_context_maps(%{} = context, callbacks) do
-    stringify_keys = Keyword.fetch!(callbacks, :stringify_keys)
-    [stringify_keys.(context)]
+  def observation_context_maps(%{} = context) do
+    [Encoding.stringify_keys(context)]
   end
 
-  def observation_context_maps(_context, _callbacks), do: []
+  def observation_context_maps(_context), do: []
 
-  def gap_context_target_ids(row), do: gap_context_target_ids(row, callbacks())
-
-  def gap_context_target_ids(row, callbacks) do
-    target_ids = Keyword.fetch!(callbacks, :target_ids)
-    stable_id_string? = Keyword.fetch!(callbacks, :stable_id_string?)
-
+  def gap_context_target_ids(row) do
     row
-    |> gap_contexts(callbacks)
+    |> gap_contexts()
     |> Enum.flat_map(fn context ->
       [
         context["target_id"],
@@ -97,18 +74,15 @@ defmodule OrbitalDynamics.CampaignPlanner.ObjectivePressureContexts do
         context["target_spec"],
         context["target_specs"]
       ]
-      |> Enum.flat_map(&target_ids.(&1))
+      |> Enum.flat_map(&ScoreTermIdentifiers.target_ids(&1))
     end)
-    |> Enum.filter(&stable_id_string?.(&1))
+    |> Enum.filter(&ScalarValues.stable_id_string?(&1))
     |> Enum.uniq()
   end
 
-  def gap_context_target_spec(row, target_id),
-    do: gap_context_target_spec(row, target_id, callbacks())
-
-  def gap_context_target_spec(row, target_id, callbacks) do
+  def gap_context_target_spec(row, target_id) do
     row
-    |> gap_contexts(callbacks)
+    |> gap_contexts()
     |> Enum.find_value(fn context ->
       cond do
         context["target_id"] == target_id ->
@@ -116,7 +90,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ObjectivePressureContexts do
 
         true ->
           context
-          |> gap_context_target_specs(callbacks)
+          |> gap_context_target_specs()
           |> Enum.find(fn target ->
             (Map.get(target, "target_id") || Map.get(target, "id")) == target_id
           end)
@@ -124,11 +98,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ObjectivePressureContexts do
     end)
   end
 
-  def gap_context_target_specs(context), do: gap_context_target_specs(context, callbacks())
-
-  def gap_context_target_specs(context, callbacks) do
-    stringify_keys = Keyword.fetch!(callbacks, :stringify_keys)
-
+  def gap_context_target_specs(context) do
     [
       context["target"],
       context["targets"],
@@ -137,15 +107,13 @@ defmodule OrbitalDynamics.CampaignPlanner.ObjectivePressureContexts do
     ]
     |> List.flatten()
     |> Enum.map(fn
-      %{} = target -> stringify_keys.(target)
+      %{} = target -> Encoding.stringify_keys(target)
       _target -> nil
     end)
     |> Enum.reject(&is_nil/1)
   end
 
-  def gap_contexts(row), do: gap_contexts(row, callbacks())
-
-  def gap_contexts(row, callbacks) do
+  def gap_contexts(row) do
     [
       row["source_observation"],
       row["source_observations"],
@@ -160,16 +128,6 @@ defmodule OrbitalDynamics.CampaignPlanner.ObjectivePressureContexts do
       row["candidate_activity"],
       row["candidate_activities"]
     ]
-    |> Enum.flat_map(&observation_context_maps(&1, callbacks))
-  end
-
-  defp callbacks do
-    [
-      stringify_keys: &ValueEncoding.stringify_keys/1,
-      numeric_or_nil: &ScalarValues.numeric_or_nil/1,
-      stable_id_string?: &ScalarValues.stable_id_string?/1,
-      entity_id: &ScoreTermIdentifiers.entity_id/2,
-      target_ids: &ScoreTermIdentifiers.target_ids/1
-    ]
+    |> Enum.flat_map(&observation_context_maps(&1))
   end
 end

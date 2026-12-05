@@ -1,8 +1,13 @@
 defmodule OrbitalDynamics.CampaignPlanner.TimelinePressureBranches.LifecycleState do
   @moduledoc false
 
-  def pressure_branch(summary, source_path, index, callbacks) do
-    case timeline_lifecycle_state_pressure_event(summary, source_path, callbacks) do
+  alias Orbital.Lineage.Branch
+  alias OrbitalDynamics.CampaignPlanner.{ScalarValues, TimelinePressureBranches, ValueEncoding}
+
+  alias Orbital.Artifact.Encoding
+
+  def pressure_branch(summary, source_path, index) do
+    case timeline_lifecycle_state_pressure_event(summary, source_path) do
       nil ->
         []
 
@@ -13,8 +18,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelinePressureBranches.LifecycleStat
 
         [
           %{
-            "id" =>
-              "derived_timeline_lifecycle_state_pressure_#{callbacks.branch_id_fragment.(identity)}",
+            "id" => "derived_timeline_lifecycle_state_pressure_#{Branch.fragment(identity)}",
             "label" => "Derived timeline lifecycle-state pressure #{identity}",
             "events" => [event],
             "metadata" =>
@@ -26,23 +30,23 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelinePressureBranches.LifecycleStat
                   summary["duplicate_timeline_identity_count"],
                 "invalid_activity_input_count" => summary["invalid_activity_input_count"]
               }
-              |> callbacks.compact_map.()
+              |> Encoding.compact_map()
           }
         ]
     end
   end
 
-  defp timeline_lifecycle_state_pressure_event(summary, source_path, callbacks) do
-    summary = callbacks.stringify_keys.(summary)
-    summary = put_row_derived_timeline_lifecycle_state_pressure(summary, callbacks)
-    context = timeline_lifecycle_state_pressure_context(summary, callbacks)
+  defp timeline_lifecycle_state_pressure_event(summary, source_path) do
+    summary = Encoding.stringify_keys(summary)
+    summary = put_row_derived_timeline_lifecycle_state_pressure(summary)
+    context = timeline_lifecycle_state_pressure_context(summary)
 
-    if context == %{} or not timeline_lifecycle_state_pressure?(summary, callbacks) do
+    if context == %{} or not timeline_lifecycle_state_pressure?(summary) do
       nil
     else
       %{
         "type" => "timeline_lifecycle_state_pressure",
-        "timeline_lifecycle_state_status" => timeline_lifecycle_state_status(summary, callbacks),
+        "timeline_lifecycle_state_status" => timeline_lifecycle_state_status(summary),
         "planned_activity_count" => summary["planned_activity_count"],
         "realized_activity_count" => summary["realized_activity_count"],
         "row_count" => summary["row_count"],
@@ -55,9 +59,8 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelinePressureBranches.LifecycleStat
         "feedback_scope" => "timeline_lifecycle_state",
         "feedback_key" =>
           summary["source"] || List.first(List.wrap(summary["review_timeline_ids"])),
-        "trust_boundary" => callbacks.operator_review_trust_boundary.(summary),
-        "requires_operator_review" =>
-          positive_count?(summary["review_required_count"], callbacks),
+        "trust_boundary" => TimelinePressureBranches.operator_review_trust_boundary(summary),
+        "requires_operator_review" => positive_count?(summary["review_required_count"]),
         "required_operator_action" => "review_timeline_lifecycle_state",
         "derivation_reasons" => ["timeline_lifecycle_state_summary_pressure"],
         "assumptions" => %{
@@ -69,38 +72,37 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelinePressureBranches.LifecycleStat
         }
       }
       |> Map.merge(context)
-      |> callbacks.compact_map.()
+      |> Encoding.compact_map()
     end
   end
 
-  defp timeline_lifecycle_state_pressure?(summary, callbacks) do
-    positive_count?(summary["review_required_count"], callbacks) or
-      positive_count?(summary["recordable_count"], callbacks) or
-      positive_count?(summary["duplicate_timeline_identity_count"], callbacks) or
-      positive_count?(summary["invalid_activity_input_count"], callbacks) or
-      pressure_count_map?(summary["required_operator_action_counts"], ["none"], callbacks) or
+  defp timeline_lifecycle_state_pressure?(summary) do
+    positive_count?(summary["review_required_count"]) or
+      positive_count?(summary["recordable_count"]) or
+      positive_count?(summary["duplicate_timeline_identity_count"]) or
+      positive_count?(summary["invalid_activity_input_count"]) or
+      pressure_count_map?(summary["required_operator_action_counts"], ["none"]) or
       pressure_count_map?(
         summary["import_action_counts"],
-        ["record_preserved_activity"],
-        callbacks
+        ["record_preserved_activity"]
       )
   end
 
-  defp timeline_lifecycle_state_status(summary, callbacks) do
+  defp timeline_lifecycle_state_status(summary) do
     cond do
-      positive_count?(summary["review_required_count"], callbacks) ->
+      positive_count?(summary["review_required_count"]) ->
         "review_required"
 
-      positive_count?(summary["invalid_activity_input_count"], callbacks) ->
+      positive_count?(summary["invalid_activity_input_count"]) ->
         "invalid_activity_input"
 
-      positive_count?(summary["duplicate_timeline_identity_count"], callbacks) ->
+      positive_count?(summary["duplicate_timeline_identity_count"]) ->
         "duplicate_identity"
 
-      positive_count?(summary["recordable_count"], callbacks) ->
+      positive_count?(summary["recordable_count"]) ->
         "recordable"
 
-      positive_count?(summary["preserved_count"], callbacks) ->
+      positive_count?(summary["preserved_count"]) ->
         "preserved"
 
       true ->
@@ -108,8 +110,8 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelinePressureBranches.LifecycleStat
     end
   end
 
-  defp put_row_derived_timeline_lifecycle_state_pressure(summary, callbacks) do
-    rows = timeline_lifecycle_state_summary_rows(summary, callbacks)
+  defp put_row_derived_timeline_lifecycle_state_pressure(summary) do
+    rows = timeline_lifecycle_state_summary_rows(summary)
 
     if rows == [] do
       summary
@@ -180,13 +182,13 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelinePressureBranches.LifecycleStat
     end
   end
 
-  defp timeline_lifecycle_state_summary_rows(%{"rows" => rows}, callbacks) when is_list(rows) do
+  defp timeline_lifecycle_state_summary_rows(%{"rows" => rows}) when is_list(rows) do
     rows
     |> Enum.filter(&is_map/1)
-    |> Enum.map(&callbacks.stringify_keys.(&1))
+    |> Enum.map(&Encoding.stringify_keys(&1))
   end
 
-  defp timeline_lifecycle_state_summary_rows(_summary, _callbacks), do: []
+  defp timeline_lifecycle_state_summary_rows(_summary), do: []
 
   defp timeline_lifecycle_count_by(rows, field) do
     rows
@@ -229,23 +231,23 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelinePressureBranches.LifecycleStat
     |> Enum.sort()
   end
 
-  defp timeline_lifecycle_state_pressure_context(summary, callbacks) do
+  defp timeline_lifecycle_state_pressure_context(summary) do
     %{
       "transition_decision_counts" =>
-        callbacks.stringify_keys.(summary["transition_decision_counts"] || %{}),
+        Encoding.stringify_keys(summary["transition_decision_counts"] || %{}),
       "required_operator_action_counts" =>
-        callbacks.stringify_keys.(summary["required_operator_action_counts"] || %{}),
+        Encoding.stringify_keys(summary["required_operator_action_counts"] || %{}),
       "operator_action_reason_counts" =>
-        callbacks.stringify_keys.(summary["operator_action_reason_counts"] || %{}),
-      "import_action_counts" => callbacks.stringify_keys.(summary["import_action_counts"] || %{}),
+        Encoding.stringify_keys(summary["operator_action_reason_counts"] || %{}),
+      "import_action_counts" => Encoding.stringify_keys(summary["import_action_counts"] || %{}),
       "planned_status_category_counts" =>
-        callbacks.stringify_keys.(summary["planned_status_category_counts"] || %{}),
+        Encoding.stringify_keys(summary["planned_status_category_counts"] || %{}),
       "realized_status_category_counts" =>
-        callbacks.stringify_keys.(summary["realized_status_category_counts"] || %{}),
+        Encoding.stringify_keys(summary["realized_status_category_counts"] || %{}),
       "status_transition_category_counts" =>
-        callbacks.stringify_keys.(summary["status_transition_category_counts"] || %{}),
+        Encoding.stringify_keys(summary["status_transition_category_counts"] || %{}),
       "approval_transition_category_counts" =>
-        callbacks.stringify_keys.(summary["approval_transition_category_counts"] || %{}),
+        Encoding.stringify_keys(summary["approval_transition_category_counts"] || %{}),
       "recordable_timeline_ids" => summary["recordable_timeline_ids"],
       "preserved_timeline_ids" => summary["preserved_timeline_ids"],
       "review_timeline_ids" => summary["review_timeline_ids"],
@@ -260,21 +262,21 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelinePressureBranches.LifecycleStat
       "review_timeline_ids_by_approval_transition_category" =>
         summary["review_timeline_ids_by_approval_transition_category"]
     }
-    |> callbacks.reject_empty_values.()
+    |> ValueEncoding.reject_empty_values()
   end
 
-  defp positive_count?(value, callbacks) do
-    case callbacks.numeric_or_nil.(value) do
+  defp positive_count?(value) do
+    case ScalarValues.numeric_or_nil(value) do
       count when is_number(count) -> count > 0
       _count -> false
     end
   end
 
-  defp pressure_count_map?(counts, ignored_keys, callbacks) do
+  defp pressure_count_map?(counts, ignored_keys) do
     (counts || %{})
-    |> callbacks.stringify_keys.()
+    |> Encoding.stringify_keys()
     |> Enum.any?(fn {key, value} ->
-      key not in ignored_keys and positive_count?(value, callbacks)
+      key not in ignored_keys and positive_count?(value)
     end)
   end
 end

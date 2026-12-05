@@ -1,12 +1,13 @@
 defmodule OrbitalDynamics.CampaignPlanner.ObjectiveSatisfactionTargets do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias OrbitalDynamics.CampaignPlanner.ObjectivePressureContexts
   alias OrbitalDynamics.CampaignPlanner.ObjectiveSatisfactionMetrics
   alias OrbitalDynamics.CampaignPlanner.ObjectiveTargetIdentifiers
   alias OrbitalDynamics.CampaignPlanner.ScalarValues
   alias OrbitalDynamics.CampaignPlanner.ScoreTermValues
-  alias OrbitalDynamics.CampaignPlanner.ValueEncoding
   alias OrbitalDynamics.TargetObservationObjectiveType
 
   @selected_target_fields [
@@ -109,22 +110,18 @@ defmodule OrbitalDynamics.CampaignPlanner.ObjectiveSatisfactionTargets do
   def target_objective_type(objective),
     do: TargetObservationObjectiveType.canonical(objective) || objective
 
-  def target_reasons(row), do: target_reasons(row, callbacks())
-
-  def target_reasons(row, callbacks) do
+  def target_reasons(row) do
     []
     |> maybe_append_reason(true, "objective_satisfaction_target_gap")
     |> maybe_append_reason(
-      score_term_target_gap?(row, callbacks),
+      score_term_target_gap?(row),
       "objective_satisfaction_score_term_target_gap"
     )
     |> maybe_append_reason(row["status"] not in [nil, ""], "objective_status_#{row["status"]}")
     |> Enum.reverse()
   end
 
-  def target_priority(row, target_spec), do: target_priority(row, target_spec, callbacks())
-
-  def target_priority(row, target_spec, callbacks) do
+  def target_priority(row, target_spec) do
     [
       target_spec["priority"],
       target_spec["target_priority"],
@@ -132,23 +129,18 @@ defmodule OrbitalDynamics.CampaignPlanner.ObjectiveSatisfactionTargets do
       row["target_priority"],
       row["objective_priority"]
     ]
-    |> Enum.map(&numeric_or_nil(&1, callbacks))
+    |> Enum.map(&ScalarValues.numeric_or_nil(&1))
     |> Enum.find(&is_number/1)
   end
 
-  def target_number(row, target_spec, field),
-    do: target_number(row, target_spec, field, callbacks())
-
-  def target_number(row, target_spec, field, callbacks) do
-    numeric_or_nil(Map.get(target_spec, field) || Map.get(row, field), callbacks)
+  def target_number(row, target_spec, field) do
+    ScalarValues.numeric_or_nil(Map.get(target_spec, field) || Map.get(row, field))
   end
 
-  def required_target_observations(row), do: required_target_observations(row, callbacks())
-
-  def required_target_observations(row, callbacks) do
-    explicit = required_observations(row, callbacks)
-    score_term_requirement = required_observations_from_score_terms(row, callbacks)
-    target_count_requirement = required_target_count(row, callbacks)
+  def required_target_observations(row) do
+    explicit = required_observations(row)
+    score_term_requirement = required_observations_from_score_terms(row)
+    target_count_requirement = required_target_count(row)
 
     cond do
       is_number(explicit) ->
@@ -165,7 +157,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ObjectiveSatisfactionTargets do
 
       true ->
         row
-        |> required_contacts(callbacks)
+        |> ObjectiveSatisfactionMetrics.required_contacts()
         |> case do
           value when is_number(value) -> max(ceil_count(value), 1)
           _value -> 1
@@ -173,27 +165,24 @@ defmodule OrbitalDynamics.CampaignPlanner.ObjectiveSatisfactionTargets do
     end
   end
 
-  def planned_target_observations(row, target_id),
-    do: planned_target_observations(row, target_id, callbacks())
-
-  def planned_target_observations(row, target_id, callbacks) do
-    explicit = planned_observations(row, callbacks)
-    selected_target_count = selected_target_count(row, callbacks)
-    universe_targets = requirement_universe_target_ids(row, callbacks)
+  def planned_target_observations(row, target_id) do
+    explicit = planned_observations(row)
+    selected_target_count = selected_target_count(row)
+    universe_targets = requirement_universe_target_ids(row)
 
     selected_targets =
       row
-      |> target_id_values(@selected_target_fields, callbacks)
+      |> ObjectiveTargetIdentifiers.target_id_values(@selected_target_fields)
       |> MapSet.new()
 
     cond do
-      is_number(explicit) and target_id in gap_target_ids(row, callbacks) ->
+      is_number(explicit) and target_id in gap_target_ids(row) ->
         explicit
 
       is_number(explicit) and row["target_id"] == target_id ->
         explicit
 
-      is_number(selected_target_count) and target_id in gap_target_ids(row, callbacks) and
+      is_number(selected_target_count) and target_id in gap_target_ids(row) and
           universe_targets != [] ->
         selected_target_count
 
@@ -202,7 +191,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ObjectiveSatisfactionTargets do
 
       row["target_id"] == target_id ->
         row
-        |> planned_contacts(callbacks)
+        |> ObjectiveSatisfactionMetrics.planned_contacts()
         |> ceil_count()
 
       true ->
@@ -210,9 +199,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ObjectiveSatisfactionTargets do
     end
   end
 
-  def required_observations(row), do: required_observations(row, callbacks())
-
-  def required_observations(row, callbacks) do
+  def required_observations(row) do
     explicit =
       [
         row["required_observations"],
@@ -226,15 +213,13 @@ defmodule OrbitalDynamics.CampaignPlanner.ObjectiveSatisfactionTargets do
         row["required_coverage_count"],
         row["target_required_coverage_count"]
       ]
-      |> Enum.map(&numeric_or_nil(&1, callbacks))
+      |> Enum.map(&ScalarValues.numeric_or_nil(&1))
       |> Enum.find(&is_number/1)
 
-    explicit || required_observations_from_direct_gap(row, callbacks)
+    explicit || required_observations_from_direct_gap(row)
   end
 
-  def planned_observations(row), do: planned_observations(row, callbacks())
-
-  def planned_observations(row, callbacks) do
+  def planned_observations(row) do
     [
       row["planned_observations"],
       row["selected_observations"],
@@ -255,30 +240,24 @@ defmodule OrbitalDynamics.CampaignPlanner.ObjectiveSatisfactionTargets do
       row["satisfied_coverage_count"],
       row["target_planned_coverage_count"]
     ]
-    |> Enum.map(&numeric_or_nil(&1, callbacks))
+    |> Enum.map(&ScalarValues.numeric_or_nil(&1))
     |> Enum.find(&is_number/1)
   end
 
-  def required_target_count(row), do: required_target_count(row, callbacks())
-
-  def required_target_count(row, callbacks) do
+  def required_target_count(row) do
     row
-    |> target_id_values(@required_target_fields, callbacks)
-    |> target_count_or_nil(callbacks)
+    |> ObjectiveTargetIdentifiers.target_id_values(@required_target_fields)
+    |> ObjectiveTargetIdentifiers.target_count_or_nil()
   end
 
-  def selected_target_count(row), do: selected_target_count(row, callbacks())
-
-  def selected_target_count(row, callbacks) do
+  def selected_target_count(row) do
     row
-    |> target_id_values(@selected_target_fields, callbacks)
-    |> target_count_or_nil(callbacks)
+    |> ObjectiveTargetIdentifiers.target_id_values(@selected_target_fields)
+    |> ObjectiveTargetIdentifiers.target_count_or_nil()
   end
 
-  def requirement_universe_target_ids(row), do: requirement_universe_target_ids(row, callbacks())
-
-  def requirement_universe_target_ids(row, callbacks) do
-    target_id_values(row, @requirement_universe_target_fields, callbacks)
+  def requirement_universe_target_ids(row) do
+    ObjectiveTargetIdentifiers.target_id_values(row, @requirement_universe_target_fields)
   end
 
   def candidate_windows(row) do
@@ -288,16 +267,14 @@ defmodule OrbitalDynamics.CampaignPlanner.ObjectiveSatisfactionTargets do
     end
   end
 
-  def allowed_scenario_ids(row), do: allowed_scenario_ids(row, callbacks())
-
-  def allowed_scenario_ids(row, callbacks) do
+  def allowed_scenario_ids(row) do
     [
       row["allowed_scenario_ids"],
       row["allowed_spacecraft_ids"],
       row["spacecraft_constraints"]
     ]
     |> List.flatten()
-    |> Enum.map(&encode_value(&1, callbacks))
+    |> Enum.map(&Encoding.encode_value(&1))
     |> Enum.reject(&(&1 in [nil, ""]))
     |> Enum.uniq()
     |> case do
@@ -313,21 +290,18 @@ defmodule OrbitalDynamics.CampaignPlanner.ObjectiveSatisfactionTargets do
 
   def coverage_objective_id(_row), do: nil
 
-  def gap_target_ids(row), do: gap_target_ids(row, callbacks())
-
-  def gap_target_ids(row, callbacks) do
+  def gap_target_ids(row) do
     selected_targets =
       row
-      |> target_id_values(@selected_target_fields, callbacks)
+      |> ObjectiveTargetIdentifiers.target_id_values(@selected_target_fields)
       |> MapSet.new()
 
     explicit_targets =
-      target_id_values(
+      ObjectiveTargetIdentifiers.target_id_values(
         row,
-        ["target_id", "target", "target_spec"] ++ @required_target_fields,
-        callbacks
+        ["target_id", "target", "target_spec"] ++ @required_target_fields
       ) ++
-        gap_context_target_ids(row, callbacks)
+        ObjectivePressureContexts.gap_context_target_ids(row)
 
     explicit_targets
     |> Enum.reject(&MapSet.member?(selected_targets, &1))
@@ -342,38 +316,28 @@ defmodule OrbitalDynamics.CampaignPlanner.ObjectiveSatisfactionTargets do
     |> Enum.sort()
   end
 
-  def score_term_target_gap?(row), do: score_term_target_gap?(row, callbacks())
+  def score_term_target_gap?(row),
+    do: positive_number?(score_term_target_gap(row))
 
-  def score_term_target_gap?(row, callbacks),
-    do: positive_number?(score_term_target_gap(row, callbacks))
-
-  def score_term_target_gap(row), do: score_term_target_gap(row, callbacks())
-
-  def score_term_target_gap(row, callbacks) do
-    score_term_number(
-      row,
-      [
-        "observation_count_gap",
-        "missing_observation_count",
-        "target_observation_gap_count",
-        "missed_target_count",
-        "target_gap_count",
-        "target_coverage_gap_count",
-        "coverage_gap_count",
-        "observation_shortfall_count",
-        "revisit_gap_count",
-        "missing_revisit_count",
-        "target_revisit_gap_count",
-        "revisit_shortfall_count",
-        "coverage_shortfall_count"
-      ],
-      callbacks
-    )
+  def score_term_target_gap(row) do
+    ScoreTermValues.number(row, [
+      "observation_count_gap",
+      "missing_observation_count",
+      "target_observation_gap_count",
+      "missed_target_count",
+      "target_gap_count",
+      "target_coverage_gap_count",
+      "coverage_gap_count",
+      "observation_shortfall_count",
+      "revisit_gap_count",
+      "missing_revisit_count",
+      "target_revisit_gap_count",
+      "revisit_shortfall_count",
+      "coverage_shortfall_count"
+    ])
   end
 
-  def direct_target_gap(row), do: direct_target_gap(row, callbacks())
-
-  def direct_target_gap(row, callbacks) do
+  def direct_target_gap(row) do
     [
       row["observation_count_gap"],
       row["missing_observation_count"],
@@ -387,15 +351,15 @@ defmodule OrbitalDynamics.CampaignPlanner.ObjectiveSatisfactionTargets do
       row["target_coverage_gap_count"],
       row["coverage_gap_count"]
     ]
-    |> Enum.map(&numeric_or_nil(&1, callbacks))
+    |> Enum.map(&ScalarValues.numeric_or_nil(&1))
     |> Enum.find(&is_number/1)
   end
 
-  defp required_observations_from_score_terms(row, callbacks) do
-    case score_term_target_gap(row, callbacks) do
+  defp required_observations_from_score_terms(row) do
+    case score_term_target_gap(row) do
       gap when is_number(gap) and gap > 0.0 ->
-        planned_observations = planned_observations(row, callbacks)
-        planned_count = planned_observations || planned_contacts(row, callbacks)
+        planned_observations = planned_observations(row)
+        planned_count = planned_observations || ObjectiveSatisfactionMetrics.planned_contacts(row)
 
         planned_count + gap
 
@@ -404,11 +368,11 @@ defmodule OrbitalDynamics.CampaignPlanner.ObjectiveSatisfactionTargets do
     end
   end
 
-  defp required_observations_from_direct_gap(row, callbacks) do
-    case direct_target_gap(row, callbacks) do
+  defp required_observations_from_direct_gap(row) do
+    case direct_target_gap(row) do
       gap when is_number(gap) and gap > 0.0 ->
-        planned_observations = planned_observations(row, callbacks)
-        planned_count = planned_observations || planned_contacts(row, callbacks)
+        planned_observations = planned_observations(row)
+        planned_count = planned_observations || ObjectiveSatisfactionMetrics.planned_contacts(row)
 
         planned_count + gap
 
@@ -416,42 +380,6 @@ defmodule OrbitalDynamics.CampaignPlanner.ObjectiveSatisfactionTargets do
         nil
     end
   end
-
-  defp callbacks do
-    [
-      numeric_or_nil: &ScalarValues.numeric_or_nil/1,
-      encode_value: &ValueEncoding.encode_value/1,
-      required_contacts: &ObjectiveSatisfactionMetrics.required_contacts/1,
-      planned_contacts: &ObjectiveSatisfactionMetrics.planned_contacts/1,
-      score_term_number: &ScoreTermValues.number/2,
-      target_count_or_nil: &ObjectiveTargetIdentifiers.target_count_or_nil/1,
-      target_id_values: &ObjectiveTargetIdentifiers.target_id_values/2,
-      gap_context_target_ids: &ObjectivePressureContexts.gap_context_target_ids/1
-    ]
-  end
-
-  defp callback(callbacks, name, args) do
-    callbacks
-    |> Keyword.fetch!(name)
-    |> then(&apply(&1, args))
-  end
-
-  defp numeric_or_nil(value, callbacks), do: callback(callbacks, :numeric_or_nil, [value])
-  defp encode_value(value, callbacks), do: callback(callbacks, :encode_value, [value])
-  defp required_contacts(row, callbacks), do: callback(callbacks, :required_contacts, [row])
-  defp planned_contacts(row, callbacks), do: callback(callbacks, :planned_contacts, [row])
-
-  defp score_term_number(row, keys, callbacks),
-    do: callback(callbacks, :score_term_number, [row, keys])
-
-  defp target_count_or_nil(target_ids, callbacks),
-    do: callback(callbacks, :target_count_or_nil, [target_ids])
-
-  defp target_id_values(row, fields, callbacks),
-    do: callback(callbacks, :target_id_values, [row, fields])
-
-  defp gap_context_target_ids(row, callbacks),
-    do: callback(callbacks, :gap_context_target_ids, [row])
 
   defp positive_number?(value), do: is_number(value) and value > 0.0
 

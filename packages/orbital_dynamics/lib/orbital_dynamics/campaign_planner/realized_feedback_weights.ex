@@ -129,14 +129,8 @@ defmodule OrbitalDynamics.CampaignPlanner.RealizedFeedbackWeights do
   end
 
   defp nonnegative_number_status(value) do
-    FeedbackNumericValues.nonnegative_number_status(value, feedback_numeric_callbacks())
+    FeedbackNumericValues.nonnegative_number_status(value)
   end
-
-  defp feedback_numeric_callbacks,
-    do: [
-      numeric_or_nil: &numeric_or_nil/1,
-      feedback_value_missing?: &feedback_value_missing?/1
-    ]
 
   defp source(%{} = activity) do
     Enum.find_value(@weight_source_fields, fn key ->
@@ -183,8 +177,4 @@ defmodule OrbitalDynamics.CampaignPlanner.RealizedFeedbackWeights do
   end
 
   defp numeric_or_nil(_value), do: nil
-
-  defp feedback_value_missing?(nil), do: true
-  defp feedback_value_missing?(""), do: true
-  defp feedback_value_missing?(_value), do: false
 end

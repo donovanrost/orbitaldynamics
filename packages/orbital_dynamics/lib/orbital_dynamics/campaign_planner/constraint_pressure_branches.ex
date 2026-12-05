@@ -1,23 +1,24 @@
 defmodule OrbitalDynamics.CampaignPlanner.ConstraintPressureBranches do
   @moduledoc false
 
+  alias Orbital.Lineage.Branch
+
+  alias Orbital.Artifact.Encoding
+
   alias OrbitalDynamics.CampaignPlanner.ConstraintDownlinkShortfallPressureEvents
   alias OrbitalDynamics.CampaignPlanner.ConstraintResourceMarginPressureEvents
   alias OrbitalDynamics.CampaignPlanner.ScalarValues
-  alias OrbitalDynamics.CampaignPlanner.ValueEncoding
 
-  def branch(row, source_path, index), do: branch(row, source_path, index, callbacks())
-
-  def branch(row, source_path, index, callbacks) do
-    row = normalize(row, callbacks)
+  def branch(row, source_path, index) do
+    row = normalize(row)
 
     row
-    |> pressure_events(source_path, callbacks)
+    |> pressure_events(source_path)
     |> Enum.map(fn event ->
       identity = row["constraint_id"] || event["resource_field"] || event["type"] || index
 
       %{
-        "id" => "derived_constraint_pressure_#{branch_id_fragment(identity, callbacks)}",
+        "id" => "derived_constraint_pressure_#{Branch.fragment(identity)}",
         "label" => "Derived constraint pressure #{identity}",
         "events" => [event],
         "metadata" =>
@@ -26,32 +27,23 @@ defmodule OrbitalDynamics.CampaignPlanner.ConstraintPressureBranches do
             "constraint_id" => row["constraint_id"],
             "constraint_status" => row["status"]
           }
-          |> compact_map(callbacks)
+          |> Encoding.compact_map()
       }
     end)
   end
 
-  defp normalize(row, callbacks) do
+  defp normalize(row) do
     row
-    |> normalize_field("status", callbacks)
-    |> normalize_field("violation_severity", callbacks)
-    |> normalize_field("metric", callbacks)
+    |> normalize_field("status")
+    |> normalize_field("violation_severity")
+    |> normalize_field("metric")
   end
 
-  defp normalize_field(row, field, callbacks) do
+  defp normalize_field(row, field) do
     case Map.get(row, field) do
       value when value in [nil, ""] -> row
-      value -> Map.put(row, field, normalized_status_token(value, callbacks))
+      value -> Map.put(row, field, ScalarValues.normalized_status_token(value))
     end
-  end
-
-  defp callbacks do
-    [
-      pressure_events: &pressure_events/2,
-      compact_map: &ValueEncoding.compact_map/1,
-      branch_id_fragment: &ValueEncoding.branch_id_fragment/1,
-      normalized_status_token: &ScalarValues.normalized_status_token/1
-    ]
   end
 
   defp pressure_events(row, source_path) do
@@ -68,19 +60,4 @@ defmodule OrbitalDynamics.CampaignPlanner.ConstraintPressureBranches do
         ConstraintDownlinkShortfallPressureEvents.events(row, source_path)
     end
   end
-
-  defp callback(callbacks, name, args) do
-    callbacks
-    |> Keyword.fetch!(name)
-    |> then(&apply(&1, args))
-  end
-
-  defp pressure_events(row, source_path, callbacks),
-    do: callback(callbacks, :pressure_events, [row, source_path])
-
-  defp compact_map(map, callbacks), do: callback(callbacks, :compact_map, [map])
-  defp branch_id_fragment(value, callbacks), do: callback(callbacks, :branch_id_fragment, [value])
-
-  defp normalized_status_token(value, callbacks),
-    do: callback(callbacks, :normalized_status_token, [value])
 end

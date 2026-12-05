@@ -282,16 +282,9 @@ defmodule OrbitalDynamics.CampaignPlanner.CollectionLatencyGaps do
   defp completed_fraction_success_value(activity, default) do
     FeedbackNumericValues.completed_fraction_success_value(
       activity,
-      default,
-      observation_feedback_numeric_callbacks()
+      default
     )
   end
-
-  defp observation_feedback_numeric_callbacks,
-    do: [
-      feedback_value_missing?: &feedback_value_missing?/1,
-      numeric_or_nil: &numeric_or_nil/1
-    ]
 
   defp json_boolean_value(value) when is_boolean(value), do: value
 

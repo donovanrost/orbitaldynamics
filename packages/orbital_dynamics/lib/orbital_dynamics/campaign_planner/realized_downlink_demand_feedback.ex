@@ -280,33 +280,20 @@ defmodule OrbitalDynamics.CampaignPlanner.RealizedDownlinkDemandFeedback do
   defp usable_weight(activity, callbacks),
     do: Keyword.fetch!(callbacks, :usable_feedback_weight).(activity)
 
-  defp first_numeric_activity_value(activity, keys, callbacks) do
+  defp first_numeric_activity_value(activity, keys, _callbacks) do
     FeedbackNumericValues.first_numeric_activity_value(
       activity,
-      keys,
-      feedback_numeric_callbacks(callbacks)
+      keys
     )
   end
 
-  defp unit_interval_number_or_nil(value, callbacks) do
-    FeedbackNumericValues.unit_interval_number_or_nil(
-      value,
-      feedback_numeric_callbacks(callbacks)
-    )
+  defp unit_interval_number_or_nil(value, _callbacks) do
+    FeedbackNumericValues.unit_interval_number_or_nil(value)
   end
 
-  defp actual_contact_throughput_mb(activity, callbacks) do
-    ContactThroughputFields.actual_contact_throughput_mb(
-      activity,
-      feedback_numeric_callbacks(callbacks)
-    )
+  defp actual_contact_throughput_mb(activity, _callbacks) do
+    ContactThroughputFields.actual_contact_throughput_mb(activity)
   end
-
-  defp feedback_numeric_callbacks(callbacks),
-    do: [
-      numeric_or_nil: Keyword.fetch!(callbacks, :numeric_or_nil),
-      feedback_value_missing?: Keyword.fetch!(callbacks, :feedback_value_missing?)
-    ]
 
   defp provider_downlink_failure_result?(%{"contact_result" => result}, callbacks),
     do: Keyword.fetch!(callbacks, :provider_result_success_value).(result) == :failure

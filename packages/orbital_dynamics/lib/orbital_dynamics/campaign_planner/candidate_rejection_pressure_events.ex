@@ -1,18 +1,19 @@
 defmodule OrbitalDynamics.CampaignPlanner.CandidateRejectionPressureEvents do
   @moduledoc false
 
-  alias OrbitalDynamics.CampaignPlanner.{ScalarValues, ValueEncoding}
+  alias Orbital.Lineage.Branch
 
-  def pressure_branch(row, source_path, index),
-    do: pressure_branch(row, source_path, index, default_callbacks())
+  alias Orbital.Artifact.Encoding
 
-  def pressure_branch(row, source_path, index, opts) when is_list(opts) do
-    case pressure_event(row, source_path, opts) do
+  alias OrbitalDynamics.CampaignPlanner.ScalarValues
+
+  def pressure_branch(row, source_path, index) do
+    case pressure_event(row, source_path) do
       nil ->
         []
 
       event ->
-        identity = pressure_identity(row, index, opts)
+        identity = pressure_identity(row, index)
 
         [
           %{
@@ -25,16 +26,10 @@ defmodule OrbitalDynamics.CampaignPlanner.CandidateRejectionPressureEvents do
     end
   end
 
-  def pressure_event(row, source_path), do: pressure_event(row, source_path, default_callbacks())
-
-  def pressure_event(row, source_path, opts) when is_list(opts) do
-    stable_id_string? = Keyword.fetch!(opts, :stable_id_string?)
+  def pressure_event(row, source_path) do
     candidate_id = candidate_id(row)
 
-    if stable_id_string?.(candidate_id) and reviewable?(row) do
-      compact_map = Keyword.fetch!(opts, :compact_map)
-      operator_review_trust_boundary = Keyword.fetch!(opts, :operator_review_trust_boundary)
-
+    if ScalarValues.stable_id_string?(candidate_id) and reviewable?(row) do
       %{
         "type" => "candidate_rejection_pressure",
         "candidate_id" => candidate_id,
@@ -59,10 +54,10 @@ defmodule OrbitalDynamics.CampaignPlanner.CandidateRejectionPressureEvents do
         "feedback_source" => source_path,
         "feedback_scope" => "candidate_rejection",
         "feedback_key" => candidate_id,
-        "trust_boundary" => operator_review_trust_boundary.(row),
+        "trust_boundary" => operator_review_trust_boundary(row),
         "source_candidate_rejection" => Map.get(row, "source_candidate_rejection", row)
       }
-      |> compact_map.()
+      |> Encoding.compact_map()
     end
   end
 
@@ -79,9 +74,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CandidateRejectionPressureEvents do
       row["required_operator_action"] == "review_candidate_rejection"
   end
 
-  defp pressure_identity(row, index, opts) do
-    branch_id_fragment = Keyword.fetch!(opts, :branch_id_fragment)
-
+  defp pressure_identity(row, index) do
     [
       candidate_id(row),
       row["activity_id"],
@@ -89,16 +82,8 @@ defmodule OrbitalDynamics.CampaignPlanner.CandidateRejectionPressureEvents do
       index
     ]
     |> Enum.find(&(&1 not in [nil, ""]))
-    |> branch_id_fragment.()
+    |> Branch.fragment()
   end
-
-  defp default_callbacks,
-    do: [
-      stable_id_string?: &ScalarValues.stable_id_string?/1,
-      operator_review_trust_boundary: &operator_review_trust_boundary/1,
-      compact_map: &ValueEncoding.compact_map/1,
-      branch_id_fragment: &ValueEncoding.branch_id_fragment/1
-    ]
 
   defp operator_review_trust_boundary(row) do
     Map.get(row, "trust_boundary") ||

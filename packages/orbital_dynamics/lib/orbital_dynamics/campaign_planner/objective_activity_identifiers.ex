@@ -4,9 +4,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ObjectiveActivityIdentifiers do
   alias OrbitalDynamics.CampaignPlanner.ScalarValues
   alias OrbitalDynamics.CampaignPlanner.ScoreTermIdentifiers
 
-  def source_observation_ids(row), do: source_observation_ids(row, callbacks())
-
-  def source_observation_ids(row, callbacks) do
+  def source_observation_ids(row) do
     [
       row["source_activity_ids"],
       row["source_activity_id"],
@@ -43,23 +41,18 @@ defmodule OrbitalDynamics.CampaignPlanner.ObjectiveActivityIdentifiers do
       row["candidate_observation"],
       row["candidate_observations"]
     ]
-    |> stable_activity_ids(callbacks)
+    |> stable_activity_ids()
   end
 
-  def source_activity_id(row), do: source_activity_id(row, callbacks())
-
-  def source_activity_id(row, callbacks) do
-    stable_id_string? = Keyword.fetch!(callbacks, :stable_id_string?)
-    first_stable_activity_id = Keyword.fetch!(callbacks, :first_stable_activity_id)
-
+  def source_activity_id(row) do
     [
       row["source_activity_id"],
       row["observation_activity_id"],
       row["selected_observation_id"],
       row["activity_id"]
     ]
-    |> Enum.find(&stable_id_string?.(&1)) ||
-      first_stable_activity_id.([
+    |> Enum.find(&ScalarValues.stable_id_string?(&1)) ||
+      ScoreTermIdentifiers.first_stable_activity_id([
         row["source_observation"],
         row["selected_observation"],
         row["satisfied_observation"],
@@ -78,9 +71,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ObjectiveActivityIdentifiers do
       ])
   end
 
-  def source_activity_ids(row), do: source_activity_ids(row, callbacks())
-
-  def source_activity_ids(row, callbacks) do
+  def source_activity_ids(row) do
     [
       row["source_activity_ids"],
       row["source_activity_id"],
@@ -113,15 +104,10 @@ defmodule OrbitalDynamics.CampaignPlanner.ObjectiveActivityIdentifiers do
       row["activities"],
       row["activity_id"]
     ]
-    |> stable_activity_ids(callbacks)
+    |> stable_activity_ids()
   end
 
-  def missed_downlink_activity_id(row), do: missed_downlink_activity_id(row, callbacks())
-
-  def missed_downlink_activity_id(row, callbacks) do
-    stable_id_string? = Keyword.fetch!(callbacks, :stable_id_string?)
-    first_stable_activity_id = Keyword.fetch!(callbacks, :first_stable_activity_id)
-
+  def missed_downlink_activity_id(row) do
     [
       row["missed_downlink_activity_id"],
       row["missed_contact_id"],
@@ -129,8 +115,8 @@ defmodule OrbitalDynamics.CampaignPlanner.ObjectiveActivityIdentifiers do
       row["source_contact_id"],
       row["downlink_activity_id"]
     ]
-    |> Enum.find(&stable_id_string?.(&1)) ||
-      first_stable_activity_id.([
+    |> Enum.find(&ScalarValues.stable_id_string?(&1)) ||
+      ScoreTermIdentifiers.first_stable_activity_id([
         row["missed_downlink"],
         row["missed_downlinks"],
         row["missed_contact"],
@@ -144,9 +130,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ObjectiveActivityIdentifiers do
       ])
   end
 
-  def missed_downlink_activity_ids(row), do: missed_downlink_activity_ids(row, callbacks())
-
-  def missed_downlink_activity_ids(row, callbacks) do
+  def missed_downlink_activity_ids(row) do
     [
       row["missed_downlink_activity_ids"],
       row["missed_downlink_activity_id"],
@@ -169,12 +153,10 @@ defmodule OrbitalDynamics.CampaignPlanner.ObjectiveActivityIdentifiers do
       row["downlink_activities"],
       row["downlink_activity"]
     ]
-    |> stable_activity_ids(callbacks)
+    |> stable_activity_ids()
   end
 
-  def tradeoff_source_activity_ids(row), do: tradeoff_source_activity_ids(row, callbacks())
-
-  def tradeoff_source_activity_ids(row, callbacks) do
+  def tradeoff_source_activity_ids(row) do
     [
       row["activity_ids"],
       row["activity_id"],
@@ -238,15 +220,10 @@ defmodule OrbitalDynamics.CampaignPlanner.ObjectiveActivityIdentifiers do
       row["missed_downlinks"],
       row["missed_downlink"]
     ]
-    |> stable_activity_ids(callbacks)
+    |> stable_activity_ids()
   end
 
-  def tradeoff_source_activity_id(row), do: tradeoff_source_activity_id(row, callbacks())
-
-  def tradeoff_source_activity_id(row, callbacks) do
-    stable_id_string? = Keyword.fetch!(callbacks, :stable_id_string?)
-    first_stable_activity_id = Keyword.fetch!(callbacks, :first_stable_activity_id)
-
+  def tradeoff_source_activity_id(row) do
     [
       row["source_activity_id"],
       row["observation_activity_id"],
@@ -256,8 +233,8 @@ defmodule OrbitalDynamics.CampaignPlanner.ObjectiveActivityIdentifiers do
       row["candidate_observation_id"],
       row["activity_id"]
     ]
-    |> Enum.find(&stable_id_string?.(&1)) ||
-      first_stable_activity_id.([
+    |> Enum.find(&ScalarValues.stable_id_string?(&1)) ||
+      ScoreTermIdentifiers.first_stable_activity_id([
         row["source_activity"],
         row["source_activities"],
         row["source_observation"],
@@ -281,21 +258,10 @@ defmodule OrbitalDynamics.CampaignPlanner.ObjectiveActivityIdentifiers do
       ])
   end
 
-  defp callbacks do
-    [
-      activity_id_values: &ScoreTermIdentifiers.activity_id_values/1,
-      first_stable_activity_id: &ScoreTermIdentifiers.first_stable_activity_id/1,
-      stable_id_string?: &ScalarValues.stable_id_string?/1
-    ]
-  end
-
-  defp stable_activity_ids(values, callbacks) do
-    activity_id_values = Keyword.fetch!(callbacks, :activity_id_values)
-    stable_id_string? = Keyword.fetch!(callbacks, :stable_id_string?)
-
+  defp stable_activity_ids(values) do
     values
-    |> Enum.flat_map(&activity_id_values.(&1))
-    |> Enum.filter(&stable_id_string?.(&1))
+    |> Enum.flat_map(&ScoreTermIdentifiers.activity_id_values(&1))
+    |> Enum.filter(&ScalarValues.stable_id_string?(&1))
     |> Enum.uniq()
     |> Enum.sort()
     |> case do

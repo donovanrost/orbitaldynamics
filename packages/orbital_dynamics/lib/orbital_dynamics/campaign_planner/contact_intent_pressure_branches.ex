@@ -1,6 +1,10 @@
 defmodule OrbitalDynamics.CampaignPlanner.ContactIntentPressureBranches do
   @moduledoc false
 
+  alias Orbital.Lineage.Branch
+
+  alias Orbital.Artifact.Encoding
+
   alias OrbitalDynamics.CampaignPlanner.{
     ActivityTiming,
     DownlinkActivityNormalization,
@@ -10,32 +14,28 @@ defmodule OrbitalDynamics.CampaignPlanner.ContactIntentPressureBranches do
     ValueEncoding
   }
 
-  def from_rows_with_source(rows_with_source, callbacks \\ default_callbacks()) do
-    normalize_pressure_row = Keyword.fetch!(callbacks, :normalize_pressure_row)
-
+  def from_rows_with_source(rows_with_source) do
     Enum.flat_map(rows_with_source, fn {row, source_path} ->
       row
-      |> normalize_pressure_row.()
-      |> build(source_path, callbacks)
+      |> normalize_pressure_row()
+      |> build(source_path)
     end)
   end
 
-  def identity_set(rows_with_source, callbacks \\ default_callbacks()) do
-    normalize_pressure_row = Keyword.fetch!(callbacks, :normalize_pressure_row)
-
+  def identity_set(rows_with_source) do
     rows_with_source
     |> Enum.map(fn {row, _source_path} ->
       row
-      |> normalize_pressure_row.()
-      |> identity(callbacks)
+      |> normalize_pressure_row()
+      |> identity()
     end)
     |> Enum.reject(&is_nil/1)
     |> MapSet.new()
   end
 
-  def pressure_statuses_by_contact_id(rows_with_source, callbacks \\ default_callbacks()) do
+  def pressure_statuses_by_contact_id(rows_with_source) do
     rows_with_source
-    |> identity_set(callbacks)
+    |> identity_set()
     |> Enum.group_by(&elem(&1, 1), &elem(&1, 0))
     |> Map.new(fn {contact_id, statuses} ->
       {contact_id, statuses |> Enum.uniq() |> Enum.sort()}
@@ -44,16 +44,15 @@ defmodule OrbitalDynamics.CampaignPlanner.ContactIntentPressureBranches do
 
   def summaries_from_sources(
         summaries_with_source,
-        excluded_identities,
-        callbacks \\ default_callbacks()
+        excluded_identities
       ) do
     summaries_with_source
     |> Enum.reduce({excluded_identities, []}, fn summary_with_source, {seen, branches} ->
       {seen, summary_branches} =
         summary_with_source
-        |> summary_pressure_rows(callbacks)
+        |> summary_pressure_rows()
         |> Enum.reduce({seen, []}, fn {row, source_path}, {seen, kept} ->
-          row_identity = identity(row, callbacks)
+          row_identity = identity(row)
 
           cond do
             is_nil(row_identity) ->
@@ -63,7 +62,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ContactIntentPressureBranches do
               {seen, kept}
 
             true ->
-              {MapSet.put(seen, row_identity), kept ++ build(row, source_path, callbacks)}
+              {MapSet.put(seen, row_identity), kept ++ build(row, source_path)}
           end
         end)
 
@@ -72,11 +71,8 @@ defmodule OrbitalDynamics.CampaignPlanner.ContactIntentPressureBranches do
     |> elem(1)
   end
 
-  defp summary_pressure_rows({summary, source_path}, callbacks) do
-    normalize_pressure_row = Keyword.fetch!(callbacks, :normalize_pressure_row)
-    stringify_keys = Keyword.fetch!(callbacks, :stringify_keys)
-
-    summary = stringify_keys.(summary)
+  defp summary_pressure_rows({summary, source_path}) do
+    summary = Encoding.stringify_keys(summary)
 
     trust_boundary =
       Map.get(summary, "trust_boundary") || get_in(summary, ["provenance", "trust_boundary"])
@@ -87,21 +83,18 @@ defmodule OrbitalDynamics.CampaignPlanner.ContactIntentPressureBranches do
     |> Enum.filter(&is_map/1)
     |> Enum.map(fn row ->
       row
-      |> stringify_keys.()
+      |> Encoding.stringify_keys()
       |> put_default_if_present("_source_report_trust_boundary", trust_boundary)
     end)
     |> Enum.map(fn row ->
       row
-      |> normalize_pressure_row.()
+      |> normalize_pressure_row()
       |> then(&{&1, source_path})
     end)
   end
 
-  def build(row, source_path, callbacks \\ default_callbacks()) do
-    branch_id_fragment = Keyword.fetch!(callbacks, :branch_id_fragment)
-    compact_map = Keyword.fetch!(callbacks, :compact_map)
-
-    event = event(row, source_path, callbacks)
+  def build(row, source_path) do
+    event = event(row, source_path)
     contact_id = contact_id(row)
 
     if is_nil(event) or contact_id in [nil, ""] do
@@ -110,27 +103,25 @@ defmodule OrbitalDynamics.CampaignPlanner.ContactIntentPressureBranches do
       [
         %{
           "id" =>
-            "derived_contact_intent_pressure_#{branch_id_fragment.(status(row, callbacks))}_#{branch_id_fragment.(contact_id)}",
+            "derived_contact_intent_pressure_#{Branch.fragment(status(row))}_#{Branch.fragment(contact_id)}",
           "label" => "Derived contact-intent pressure #{contact_id}",
           "events" => [event],
           "metadata" =>
             %{
               "derived_source" => source_path,
-              "contact_intent_gate_status" => status(row, callbacks),
+              "contact_intent_gate_status" => status(row),
               "cadence_import_status" => row["cadence_import_status"],
               "contact_approval_status" => row["approval_status"]
             }
-            |> compact_map.()
+            |> Encoding.compact_map()
         }
       ]
     end
   end
 
-  def status(row, callbacks \\ default_callbacks()) do
-    normalized_optional_status = Keyword.fetch!(callbacks, :normalized_optional_status)
-
-    approval_status = normalized_optional_status.(row["approval_status"])
-    cadence_import_status = normalized_optional_status.(row["cadence_import_status"])
+  def status(row) do
+    approval_status = ScalarValues.normalized_optional_status(row["approval_status"])
+    cadence_import_status = ScalarValues.normalized_optional_status(row["cadence_import_status"])
 
     cond do
       approval_status == "blocked_by_policy" ->
@@ -147,65 +138,56 @@ defmodule OrbitalDynamics.CampaignPlanner.ContactIntentPressureBranches do
     end
   end
 
-  def event(row, source_path, callbacks \\ default_callbacks()) do
-    pressure_event(row, source_path, callbacks)
+  def event(row, source_path) do
+    pressure_event(row, source_path)
   end
 
-  def identity(row, callbacks \\ default_callbacks()) do
-    stringify_keys = Keyword.fetch!(callbacks, :stringify_keys)
-    downlink_activity? = Keyword.fetch!(callbacks, :downlink_activity?)
-
-    row = stringify_keys.(row)
+  def identity(row) do
+    row = Encoding.stringify_keys(row)
     contact_id = contact_id(row)
-    pressure_status = status(row, callbacks)
+    pressure_status = status(row)
 
     cond do
       contact_id in [nil, ""] -> nil
       pressure_status in [nil, ""] -> nil
-      not downlink_activity?.(row) -> nil
+      not DownlinkActivityNormalization.downlink?(row) -> nil
       true -> {pressure_status, contact_id}
     end
   end
 
-  defp pressure_event(row, source_path, callbacks) do
-    downlink_activity? = Keyword.fetch!(callbacks, :downlink_activity?)
-
-    pressure_status = status(row, callbacks)
+  defp pressure_event(row, source_path) do
+    pressure_status = status(row)
 
     cond do
       is_nil(pressure_status) ->
         nil
 
-      not downlink_activity?.(row) ->
+      not DownlinkActivityNormalization.downlink?(row) ->
         nil
 
       true ->
         contact_id = contact_id(row)
-        compact_map = Keyword.fetch!(callbacks, :compact_map)
-        activity_raw_start = Keyword.fetch!(callbacks, :activity_raw_start)
-        activity_raw_end = Keyword.fetch!(callbacks, :activity_raw_end)
-        explicit_timeline_id = Keyword.fetch!(callbacks, :explicit_timeline_id)
-        normalized_optional_status = Keyword.fetch!(callbacks, :normalized_optional_status)
 
         %{
           "type" => "downlink_completion_gap",
           "scenario_id" => row["scenario_id"] || row["spacecraft_id"],
           "spacecraft_id" => row["spacecraft_id"] || row["scenario_id"],
-          "ground_station_id" => ground_station_id(row, callbacks),
+          "ground_station_id" => ground_station_id(row),
           "required_contacts" => 1,
           "planned_contacts" => 0,
-          "required_downlink_mb" => required_downlink_mb(row, callbacks),
+          "required_downlink_mb" => required_downlink_mb(row),
           "planned_downlink_mb" => 0.0,
-          "starts_at_s" => activity_raw_start.(row),
-          "ends_at_s" => activity_raw_end.(row),
+          "starts_at_s" => ActivityTiming.activity_raw_start(row),
+          "ends_at_s" => ActivityTiming.activity_raw_end(row),
           "contact_id" => contact_id,
           "source_activity_id" => contact_id,
           "source_activity_ids" => List.wrap(contact_id),
           "source_window_id" => row["source_window_id"] || get_in(row, ["source_window", "id"]),
-          "timeline_id" => explicit_timeline_id.(row),
-          "approval_status" => normalized_optional_status.(row["approval_status"]),
+          "timeline_id" => RealizedFeedbackContext.explicit_timeline_id(row),
+          "approval_status" => ScalarValues.normalized_optional_status(row["approval_status"]),
           "required_operator_action" => row["required_operator_action"],
-          "cadence_import_status" => normalized_optional_status.(row["cadence_import_status"]),
+          "cadence_import_status" =>
+            ScalarValues.normalized_optional_status(row["cadence_import_status"]),
           "invalid_cadence_import" => row["invalid_cadence_import"],
           "invalid_cadence_import_reason" => row["invalid_cadence_import_reason"],
           "invalid_activity_input" => row["invalid_activity_input"],
@@ -231,7 +213,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ContactIntentPressureBranches do
           "feedback_scope" => "contact_intent",
           "trust_boundary" => trust_boundary(row)
         }
-        |> compact_map.()
+        |> Encoding.compact_map()
     end
   end
 
@@ -239,21 +221,16 @@ defmodule OrbitalDynamics.CampaignPlanner.ContactIntentPressureBranches do
     row["contact_id"] || row["activity_id"] || row["id"]
   end
 
-  defp ground_station_id(row, callbacks) do
-    nested_ground_station_id = Keyword.fetch!(callbacks, :nested_ground_station_id)
-    stable_id_string? = Keyword.fetch!(callbacks, :stable_id_string?)
-
+  defp ground_station_id(row) do
     [
       row["ground_station_id"],
       row["station_id"],
-      nested_ground_station_id.(row)
+      DownlinkActivityNormalization.nested_ground_station_id(row)
     ]
-    |> Enum.find(&stable_id_string?.(&1))
+    |> Enum.find(&ScalarValues.stable_id_string?(&1))
   end
 
-  defp required_downlink_mb(row, callbacks) do
-    numeric_or_nil = Keyword.fetch!(callbacks, :numeric_or_nil)
-
+  defp required_downlink_mb(row) do
     [
       row["required_downlink_mb"],
       row["estimated_throughput_mb"],
@@ -264,7 +241,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ContactIntentPressureBranches do
       get_in(row, ["throughput_model", "required_downlink_mb"]),
       get_in(row, ["throughput_model", "estimated_throughput_mb"])
     ]
-    |> Enum.map(fn value -> numeric_or_nil.(value) end)
+    |> Enum.map(fn value -> ScalarValues.numeric_or_nil(value) end)
     |> Enum.find(fn value -> is_number(value) and value > 0.0 end)
   end
 
@@ -298,23 +275,6 @@ defmodule OrbitalDynamics.CampaignPlanner.ContactIntentPressureBranches do
       existing when existing in [nil, "", [], %{}] -> Map.put(map, field, value)
       _existing -> map
     end
-  end
-
-  defp default_callbacks do
-    [
-      activity_raw_end: &ActivityTiming.activity_raw_end/1,
-      activity_raw_start: &ActivityTiming.activity_raw_start/1,
-      branch_id_fragment: &ValueEncoding.branch_id_fragment/1,
-      compact_map: &ValueEncoding.compact_map/1,
-      downlink_activity?: &DownlinkActivityNormalization.downlink?/1,
-      explicit_timeline_id: &RealizedFeedbackContext.explicit_timeline_id/1,
-      nested_ground_station_id: &DownlinkActivityNormalization.nested_ground_station_id/1,
-      normalize_pressure_row: &normalize_pressure_row/1,
-      normalized_optional_status: &ScalarValues.normalized_optional_status/1,
-      numeric_or_nil: &ScalarValues.numeric_or_nil/1,
-      stable_id_string?: &ScalarValues.stable_id_string?/1,
-      stringify_keys: &ValueEncoding.stringify_keys/1
-    ]
   end
 
   defp normalize_pressure_row(row) do
