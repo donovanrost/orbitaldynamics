@@ -29,7 +29,8 @@ defmodule OrbitalDynamics.Communications.ContactFilter.ReportSpec.SuppressedCand
           "spacecraft_unavailable",
           "storage_margin_below_observe_policy",
           "thermal_margin_below_policy"
-        ]), required: true
+        ]),
+        required: true
 
   field :capacity_fraction, :number, min: 0.0, max: 1.0
   field :direction, :string
