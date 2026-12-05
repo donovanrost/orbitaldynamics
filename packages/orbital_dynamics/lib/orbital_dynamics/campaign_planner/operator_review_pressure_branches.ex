@@ -25,7 +25,6 @@ defmodule OrbitalDynamics.CampaignPlanner.OperatorReviewPressureBranches do
     ReviewRowSources,
     ScoreTermPressureBranches,
     StationCalendarReviewRows,
-    TimelineDiffPressureEventCallbacks,
     TimelineDiffPressureEvents,
     TimelineDiffReviewRows,
     ValueEncoding
@@ -398,8 +397,7 @@ defmodule OrbitalDynamics.CampaignPlanner.OperatorReviewPressureBranches do
       row,
       source_path,
       index,
-      %{},
-      TimelineDiffPressureEventCallbacks.callbacks()
+      %{}
     )
   end
 

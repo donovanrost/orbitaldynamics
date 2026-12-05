@@ -1,8 +1,7 @@
 defmodule OrbitalDynamics.CandidateRefresh.SourceObjectives.TimelineDiff do
   @moduledoc false
 
-  alias OrbitalDynamics.CandidateRefresh.OperationalFeedback
-  alias OrbitalDynamics.CandidateRefresh.ValueEncoding
+  alias OrbitalDynamics.CandidateRefresh.{OperationalFeedback, ValueEncoding}
 
   def objectives(source_reports) when is_list(source_reports) do
     Enum.flat_map(source_reports, fn {path, report} ->

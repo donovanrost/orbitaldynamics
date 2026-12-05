@@ -10,10 +10,9 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReports.TimelineDiff do
   import OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common,
     only: [compact_map: 1]
 
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.Collection
+  alias OrbitalDynamics.CandidateRefresh.SourceReports.{Collection, TimelineTransitionApplication}
 
   import Collection, only: [field: 2]
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.TimelineTransitionApplication
 
   @direct_keys [
     "source_timeline_diff_report",

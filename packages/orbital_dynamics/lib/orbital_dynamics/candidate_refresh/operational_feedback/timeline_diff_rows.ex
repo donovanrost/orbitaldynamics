@@ -1,12 +1,14 @@
 defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedback.TimelineDiffRows do
   @moduledoc false
 
-  alias OrbitalDynamics.CandidateRefresh.OperationalFeedback.RowValues
-  alias OrbitalDynamics.CandidateRefresh.OperationalFeedback.TimelineDiffCommandRows
-  alias OrbitalDynamics.CandidateRefresh.OperationalFeedback.TimelineDiffContactRows
-  alias OrbitalDynamics.CandidateRefresh.OperationalFeedback.TimelineDiffDownlinkRows
-  alias OrbitalDynamics.CandidateRefresh.OperationalFeedback.TimelineDiffManeuverRows
-  alias OrbitalDynamics.CandidateRefresh.OperationalFeedback.TimelineDiffObservationRows
+  alias OrbitalDynamics.CandidateRefresh.OperationalFeedback.{
+    RowValues,
+    TimelineDiffCommandRows,
+    TimelineDiffContactRows,
+    TimelineDiffDownlinkRows,
+    TimelineDiffManeuverRows,
+    TimelineDiffObservationRows
+  }
 
   def report_feedback(%{} = report) do
     report

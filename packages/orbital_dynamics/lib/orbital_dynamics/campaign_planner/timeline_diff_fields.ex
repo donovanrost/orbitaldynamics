@@ -1,15 +1,60 @@
-defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffActivityFields do
-  @moduledoc false
+defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffFields do
+  @moduledoc """
+  Shared field readers for timeline-diff rows: first-present value lookups, activity identity, and status-transition fields.
+  """
 
-  alias OrbitalDynamics.CampaignPlanner.{ScalarValues, ScoreTermIdentifiers, ValueEncoding}
+  alias Orbital.Artifact.Encoding
+  alias OrbitalDynamics.CampaignPlanner.{RepairRealizedState, ScalarValues, ScoreTermIdentifiers}
 
-  def replacement_evidence(row), do: replacement_evidence(row, default_callbacks())
+  def match_status(planned, realized)
+      when planned in [nil, ""] and realized in [nil, ""],
+      do: nil
 
-  def replacement_evidence(row, callbacks) do
-    row_context = callback!(callbacks, :stringify_keys).(row)
+  def match_status(planned, _realized) when planned in [nil, ""],
+    do: "realized_only"
+
+  def match_status(_planned, realized) when realized in [nil, ""],
+    do: "planned_only"
+
+  def match_status(value, value), do: "matched"
+  def match_status(_planned, _realized), do: "mismatch"
+
+  def first_boolean(row, fields) do
+    fields
+    |> Enum.map(&field_value(row, &1))
+    |> Enum.map(&ScalarValues.json_boolean_value(&1))
+    |> Enum.find(&is_boolean/1)
+  end
+
+  def first_number(row, fields) do
+    fields
+    |> Enum.map(&field_value(row, &1))
+    |> Enum.map(&ScalarValues.numeric_or_nil(&1))
+    |> Enum.find(&is_number/1)
+  end
+
+  def first_string(row, fields) do
+    fields
+    |> Enum.map(&field_value(row, &1))
+    |> Enum.map(&Encoding.encode_value(&1))
+    |> Enum.find(&(is_binary(&1) and &1 != ""))
+  end
+
+  def first_stable_id(row, fields) do
+    fields
+    |> Enum.map(&field_value(row, &1))
+    |> Enum.map(&Encoding.encode_value(&1))
+    |> Enum.find(&ScalarValues.stable_id_string?(&1))
+  end
+
+  def field_value(row, path) when is_list(path), do: get_in(row, path)
+  def field_value(row, field), do: row[field]
+
+  def replacement_evidence(row) do
+    row_context = Encoding.stringify_keys(row)
 
     replacement_context =
-      callback!(callbacks, :stringify_keys).(row["replacement_activity_context"] || %{})
+      Encoding.stringify_keys(row["replacement_activity_context"] || %{})
 
     Map.merge(row_context, replacement_context)
     |> put_replacement_status(row_context)
@@ -21,21 +66,19 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffActivityFields do
       get_in(row, ["source_activity_context", "scenario_id"])
   end
 
-  def ground_station_id(row), do: ground_station_id(row, default_callbacks())
-
-  def ground_station_id(row, callbacks) do
+  def ground_station_id(row) do
     replacement_context = Map.get(row, "replacement_activity_context", %{})
     source_context = Map.get(row, "source_activity_context", %{})
 
     [
       row["replacement_ground_station_id"],
       row["source_ground_station_id"],
-      callback!(callbacks, :score_term_entity_id).(row["replacement_ground_station"], [
+      ScoreTermIdentifiers.entity_id(row["replacement_ground_station"], [
         "ground_station_id",
         "station_id",
         "id"
       ]),
-      callback!(callbacks, :score_term_entity_id).(row["source_ground_station"], [
+      ScoreTermIdentifiers.entity_id(row["source_ground_station"], [
         "ground_station_id",
         "station_id",
         "id"
@@ -44,33 +87,31 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffActivityFields do
       get_in(row, ["replacement_activity_context", "station_id"]),
       get_in(row, ["source_activity_context", "ground_station_id"]),
       get_in(row, ["source_activity_context", "station_id"]),
-      callback!(callbacks, :score_term_entity_id).(replacement_context["ground_station"], [
+      ScoreTermIdentifiers.entity_id(replacement_context["ground_station"], [
         "ground_station_id",
         "station_id",
         "id"
       ]),
-      callback!(callbacks, :score_term_entity_id).(replacement_context["station"], [
+      ScoreTermIdentifiers.entity_id(replacement_context["station"], [
         "ground_station_id",
         "station_id",
         "id"
       ]),
-      callback!(callbacks, :score_term_entity_id).(source_context["ground_station"], [
+      ScoreTermIdentifiers.entity_id(source_context["ground_station"], [
         "ground_station_id",
         "station_id",
         "id"
       ]),
-      callback!(callbacks, :score_term_entity_id).(source_context["station"], [
+      ScoreTermIdentifiers.entity_id(source_context["station"], [
         "ground_station_id",
         "station_id",
         "id"
       ])
     ]
-    |> Enum.find(&callback!(callbacks, :stable_id_string?).(&1))
+    |> Enum.find(&ScalarValues.stable_id_string?(&1))
   end
 
-  def window_start_s(row), do: window_start_s(row, default_callbacks())
-
-  def window_start_s(row, callbacks) do
+  def window_start_s(row) do
     [
       row["replacement_starts_at_s"],
       row["starts_at_s"],
@@ -80,13 +121,11 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffActivityFields do
       get_in(row, ["source_activity_context", "starts_at_s"]),
       get_in(row, ["source_activity_context", "start_s"])
     ]
-    |> Enum.map(&callback!(callbacks, :numeric_or_nil).(&1))
+    |> Enum.map(&ScalarValues.numeric_or_nil(&1))
     |> Enum.find(&is_number/1)
   end
 
-  def window_end_s(row), do: window_end_s(row, default_callbacks())
-
-  def window_end_s(row, callbacks) do
+  def window_end_s(row) do
     [
       row["replacement_ends_at_s"],
       row["ends_at_s"],
@@ -96,20 +135,18 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffActivityFields do
       get_in(row, ["source_activity_context", "ends_at_s"]),
       get_in(row, ["source_activity_context", "end_s"])
     ]
-    |> Enum.map(&callback!(callbacks, :numeric_or_nil).(&1))
+    |> Enum.map(&ScalarValues.numeric_or_nil(&1))
     |> Enum.find(&is_number/1)
   end
 
-  def required_contacts(row), do: required_contacts(row, default_callbacks())
-
-  def required_contacts(row, callbacks) do
+  def required_contacts(row) do
     [
       row["required_contacts"],
       row["replacement_required_contacts"],
       get_in(row, ["replacement_activity_context", "required_contacts"]),
       get_in(row, ["replacement_activity_context", "required_contact_count"])
     ]
-    |> Enum.map(&callback!(callbacks, :numeric_or_nil).(&1))
+    |> Enum.map(&ScalarValues.numeric_or_nil(&1))
     |> Enum.find(&is_number/1)
     |> case do
       value when is_number(value) -> value
@@ -117,16 +154,14 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffActivityFields do
     end
   end
 
-  def planned_contacts(row), do: planned_contacts(row, default_callbacks())
-
-  def planned_contacts(row, callbacks) do
+  def planned_contacts(row) do
     [
       row["planned_contacts"],
       row["replacement_planned_contacts"],
       get_in(row, ["replacement_activity_context", "planned_contacts"]),
       get_in(row, ["replacement_activity_context", "planned_contact_count"])
     ]
-    |> Enum.map(&callback!(callbacks, :numeric_or_nil).(&1))
+    |> Enum.map(&ScalarValues.numeric_or_nil(&1))
     |> Enum.find(&is_number/1)
     |> case do
       value when is_number(value) -> value
@@ -134,28 +169,23 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffActivityFields do
     end
   end
 
-  def changed_source_activity_ids(row),
-    do: changed_source_activity_ids(row, default_callbacks())
-
-  def changed_source_activity_ids(row, callbacks) do
+  def changed_source_activity_ids(row) do
     [
       row["source_activity_id"],
       row["replacement_activity_id"],
       get_in(row, ["source_activity_context", "activity_id"]),
       get_in(row, ["replacement_activity_context", "activity_id"])
     ]
-    |> stable_ids(callbacks)
+    |> stable_ids()
   end
 
-  def source_activity_ids(row), do: source_activity_ids(row, default_callbacks())
-
-  def source_activity_ids(row, callbacks) do
+  def source_activity_ids(row) do
     [
       row["source_activity_id"],
       get_in(row, ["source_activity_context", "activity_id"]),
       get_in(row, ["source_timeline_identity", "activity_id"])
     ]
-    |> stable_ids(callbacks)
+    |> stable_ids()
   end
 
   def trust_boundary(row) do
@@ -164,9 +194,9 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffActivityFields do
       row["_source_report_trust_boundary"]
   end
 
-  defp stable_ids(values, callbacks) do
+  defp stable_ids(values) do
     values
-    |> Enum.filter(&callback!(callbacks, :stable_id_string?).(&1))
+    |> Enum.filter(&ScalarValues.stable_id_string?(&1))
     |> Enum.uniq()
     |> Enum.sort()
     |> case do
@@ -192,14 +222,35 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffActivityFields do
     end
   end
 
-  defp callback!(callbacks, key), do: Keyword.fetch!(callbacks, key)
+  @realized_statuses ~w(completed executed partial missed failed canceled cancelled rejected delayed)
 
-  defp default_callbacks do
+  def realized_status(row) do
     [
-      numeric_or_nil: &ScalarValues.numeric_or_nil/1,
-      score_term_entity_id: &ScoreTermIdentifiers.entity_id/2,
-      stable_id_string?: &ScalarValues.stable_id_string?/1,
-      stringify_keys: &ValueEncoding.stringify_keys/1
+      row["replacement_realized_status"],
+      get_in(row, ["replacement_activity_context", "realized_status"]),
+      row["realized_status"],
+      row["replacement_status"],
+      get_in(row, ["replacement_activity_context", "status"]),
+      get_in(row, ["status_transition", "to"]),
+      row["status"]
     ]
+    |> Enum.map(&RepairRealizedState.normalize_status_value(&1))
+    |> Enum.find(&(&1 in @realized_statuses))
+  end
+
+  def status_transition(row) do
+    case row["status_transition"] do
+      %{} = transition -> Encoding.stringify_keys(transition)
+      _transition -> nil
+    end
+  end
+
+  def transition_field(row, field) do
+    row[field] || get_in(row, ["status_transition", field])
+  end
+
+  def transition_reason(row) do
+    transition_field(row, "transition_reason") ||
+      transition_field(row, "reason")
   end
 end

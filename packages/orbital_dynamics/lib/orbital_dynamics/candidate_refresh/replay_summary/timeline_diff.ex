@@ -3,7 +3,6 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.TimelineDiff do
 
   alias OrbitalDynamics.CandidateRefresh.SourceReportSummary
   alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.InputProvenance
-
   alias __MODULE__.Summary
 
   def replay(refresh_or_artifact) do
