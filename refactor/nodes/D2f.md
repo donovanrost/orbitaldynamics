@@ -21,7 +21,7 @@ Scripts: `refactor/scripts/D2f/` (`gen_handoff.py` generates the manifest row sp
 Net about -4.8K lib lines. Passthrough key lists are `~w` sigils.
 
 ## Gate
-`tools/gate orbital_artifact orbital_lineage`: see the final report of the node run.
+`tools/gate orbital_artifact`: PASS (69 steps).
 ## Targeted tests
 `test/orbital_dynamics/{operator_review,cadence_import,campaign_evidence}` and every test mentioning CadenceImport / link capacity / contact allocation / operator review / operational timeline / command window: only the known failures (BUG-INT-1/4, timeline_test:825, capabilities_test:293, Level5Workflow contract count). `cd packages/orbital_lineage && mix test`: 51 pass.
 ## Oracle
