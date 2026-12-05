@@ -176,11 +176,9 @@ defmodule OrbitalDynamics.Contracts.DecisionSupportValidation do
     do: [error(path, "must be an object") | issues]
 
   @doc false
-  def require_registered_fields(issues, path, artifact, registry_module, contract_name) do
-    required_fields =
-      registry_module.contracts()
-      |> Orbital.Artifact.ContractRegistry.fetch!(contract_name)
-      |> Map.fetch!("required_fields")
+  def require_registered_fields(issues, path, artifact, _registry_module, contract_name) do
+    {:ok, _module, contract} = Orbital.Artifact.Catalog.fetch(contract_name)
+    required_fields = Map.fetch!(contract, "required_fields")
 
     require_fields(issues, path, artifact, required_fields)
   end

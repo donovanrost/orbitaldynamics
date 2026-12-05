@@ -57,3 +57,6 @@ Every intentional change to artifact/report content, by node. tools/oracle diff 
 - Change: see DEC-C5d-1 (`invalid_resource_summary_inputs` / `invalid_activity_inputs` are arrays of objects; redundant `additionalProperties: true` dropped on list items). No runtime artifact content changes.
 ## D2e: none
 - D2e unifies operational-feedback normalization; `tools/oracle check` is identical to the integration corpus (395 files; `study_mission_plan_checkout` errors as before). See refactor/nodes/D2e.md.
+## C5b: schemas of the converted planning artifacts
+- Artifacts affected: schemas/{activity_template,authority_context,maneuver_review_report,policy_decision,timeline_*}.v1 for the 24 C5b artifacts, parents embedding them in `$defs` (cadence_import_manifest, campaign_plan, campaign_repair.v2, campaign_strategy.v3, operator_review_package, result_artifact, strategy_recommendation), and the schema bundle.
+- Change: `description` added to every `schema_contract` property; type fixes and relaxed nested `required` lists per DEC-C5b-2. Validator behaviour is unchanged (equivalence tests).

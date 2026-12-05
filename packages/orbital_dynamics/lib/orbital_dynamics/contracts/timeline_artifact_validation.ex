@@ -185,22 +185,7 @@ defmodule OrbitalDynamics.Contracts.TimelineArtifactValidation do
       )
 
   defp required_fields(contract_name) do
-    registry_contracts()
-    |> Orbital.Artifact.ContractRegistry.fetch!(contract_name)
-    |> Map.fetch!("required_fields")
-  end
-
-  defp registry_contracts do
-    [
-      OrbitalDynamics.Contracts.TimelineActivityStateRegistryContracts,
-      OrbitalDynamics.Contracts.TimelineDiffRegistryContracts,
-      OrbitalDynamics.Contracts.TimelineFeedbackStateRegistryContracts,
-      OrbitalDynamics.Contracts.TimelineIntegrityRegistryContracts,
-      OrbitalDynamics.Contracts.TimelinePreservationRegistryContracts,
-      OrbitalDynamics.Contracts.TimelinePublicationRegistryContracts,
-      OrbitalDynamics.Contracts.TimelineTransitionRegistryContracts,
-      OrbitalDynamics.Contracts.OperationalTimelineRegistryContracts
-    ]
-    |> Enum.reduce(%{}, &Map.merge(&2, &1.contracts()))
+    {:ok, _module, contract} = Orbital.Artifact.Catalog.fetch(contract_name)
+    Map.fetch!(contract, "required_fields")
   end
 end

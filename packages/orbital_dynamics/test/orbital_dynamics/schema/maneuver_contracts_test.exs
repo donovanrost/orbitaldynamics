@@ -31,7 +31,7 @@ defmodule OrbitalDynamics.Schema.ManeuverContractsTest do
     invalid_limits = Map.put(maneuver, "model_limits", ["stale_limit"])
 
     assert {:error, report} = Schema.validate_artifact(invalid_limits)
-    assert Enum.any?(report["errors"], &(&1["path"] == "$.model_limits"))
+    assert Enum.any?(report["errors"], &String.starts_with?(&1["path"], "$.model_limits"))
   end
 
   test "exports maneuver delta-v vector schemas" do

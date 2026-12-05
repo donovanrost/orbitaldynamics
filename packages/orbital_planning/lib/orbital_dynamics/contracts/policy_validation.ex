@@ -135,9 +135,8 @@ defmodule OrbitalDynamics.Contracts.PolicyValidation do
     do: validate_bundle(issues, path, artifact)
 
   defp required_fields(contract_name) do
-    OrbitalDynamics.Contracts.ApprovalPolicyRegistryContracts.contracts()
-    |> Orbital.Artifact.ContractRegistry.fetch!(contract_name)
-    |> Map.fetch!("required_fields")
+    {:ok, _module, contract} = Orbital.Artifact.Catalog.fetch(contract_name)
+    Map.fetch!(contract, "required_fields")
   end
 
   defp policy_model_limits,

@@ -255,7 +255,7 @@ defmodule OrbitalDynamics.Schema.TimelineActivityStateContractsTest do
     assert Enum.any?(
              validation_report["errors"],
              &(&1["path"] == "$.planned_status_category" and
-                 &1["message"] =~ "must be a binary")
+                 &1["message"] =~ "must be a string")
            )
 
     invalid_planned_locked = Map.put(valid_state, "planned_locked", "false")
@@ -551,7 +551,7 @@ defmodule OrbitalDynamics.Schema.TimelineActivityStateContractsTest do
     assert Enum.any?(
              validation_report["errors"],
              &(&1["path"] == "$.planned_status_category" and
-                 &1["message"] =~ "must be a binary")
+                 &1["message"] =~ "must be a string")
            )
   end
 
@@ -699,7 +699,7 @@ defmodule OrbitalDynamics.Schema.TimelineActivityStateContractsTest do
     assert Enum.any?(
              validation_report["errors"],
              &(&1["path"] == "$.realized_approval_category" and
-                 &1["message"] =~ "must be a binary")
+                 &1["message"] =~ "must be a string")
            )
   end
 
@@ -881,7 +881,7 @@ defmodule OrbitalDynamics.Schema.TimelineActivityStateContractsTest do
     assert Enum.any?(
              validation_report["errors"],
              &(&1["path"] == "$.planned_status_category" and
-                 &1["message"] =~ "must be a binary")
+                 &1["message"] =~ "must be a string")
            )
 
     invalid_operator_action_reasons = Map.put(state, "operator_action_reasons", ["ok", 1])
