@@ -204,16 +204,11 @@ defmodule OrbitalDynamics.MissionAnalysis.Models.Imaging do
   @impl true
   def pointing(state, session, configuration) do
     with {:ok, scene} <- SphericalScene.at(session.scene, state, session.target) do
-      direction = scene.target_direction
-
-      if direction == nil,
-        do: {:unknown, :pointing_direction_undefined},
-        else:
-          OrbitalDynamics.Pointing.from_direction(
-            direction,
-            state.frame,
-            configuration
-          )
+      OrbitalDynamics.Pointing.from_direction(
+        scene.target_direction,
+        state.frame,
+        configuration
+      )
     end
   end
 

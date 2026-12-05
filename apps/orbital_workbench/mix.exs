@@ -40,7 +40,10 @@ defmodule OrbitalWorkbench.MixProject do
   # Type `mix help deps` for examples and options.
   defp deps do
     [
+      {:orbital_astro, path: "../../packages/orbital_astro"},
       {:orbital_core, path: "../../packages/orbital_core"},
+      {:orbital_events, path: "../../packages/orbital_events"},
+      {:orbital_foundation, path: "../../packages/orbital_foundation"},
       {:orbital_mission_analysis, path: "../../packages/orbital_mission_analysis"},
       {:orbital_mission_reference, path: "../../packages/orbital_mission_reference"},
       {:phoenix, "~> 1.8.16"},

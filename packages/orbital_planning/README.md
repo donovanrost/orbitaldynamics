@@ -1,7 +1,7 @@
 # OrbitalPlanning
 
 Operations planning and the study pipeline of the Orbital Dynamics libraries.
-It depends on `orbital_core` and is used by `orbital_dynamics`.
+It depends on `orbital_core`, `orbital_astro`, `orbital_events` and `orbital_foundation` and is used by `orbital_dynamics`.
 
 | Layer | What it holds |
 |---|---|

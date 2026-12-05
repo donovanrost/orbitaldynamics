@@ -5,8 +5,7 @@ task. It depends on no engine or reference module, so the package graph enforces
 it carries its own `PlanValidation.CommandLimits` and `OutputDirectory` instead of sharing the
 engine's. Cross-check tests that run the engine and the checker together live in `orbital_bench`.
 
-Namespace after the rename barrier: `Orbital.MissionVerification`. Depends on: orbital_core
-(transitional; the foundation package replaces it at E3).
+Namespace after the rename barrier: `Orbital.MissionVerification`. Depends on: orbital_foundation.
 
 ```sh
 tools/gate orbital_mission_verification

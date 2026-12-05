@@ -6,7 +6,7 @@ verification baselines, the `orbital_dynamics.mission.*` mix tasks and all study
 `priv/studies/` (plus `priv/validation/`). **It is not the official mission format** and may change
 freely. Modules keep the `OrbitalDynamics.*` namespace until the rename barrier.
 
-Depends on: orbital_mission_analysis, orbital_reflector, orbital_core (transitional, removed by E3).
+Depends on: orbital_mission_analysis, orbital_reflector, nothing else directly (foundation, astro and events arrive transitively).
 Library code reads data with `Application.app_dir/2`; the commands below run from
 `packages/orbital_mission_reference`.
 
