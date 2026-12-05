@@ -180,3 +180,19 @@ Append entries in the format given in AGENT_GUIDE.md. Fixed in batches after mil
 - Node: (pre-existing at the C5d start, unverified on a clean integration checkout) | Tags: orbital_dynamics, [test]
 - Symptom: `resource_summary_test.exs:620` and `:680` (`assert_raise ArgumentError, ~r/trust_boundary must be a non-empty string/`) fail with "nothing was raised". `ResourceSummary` (orbital_planning) is untouched by C5d; the atom value is presumably stringified before the check since an encoding change.
 - Status: open
+
+## BUG-INT-1: plan_delta.v1 validation now fails with "must equal planned_activity.v1"
+- Node: found by the orchestrator after the C5 merges (suspect C5b planned_activity spec, or C5e plan_delta spec nesting) | Tags: orbital_dynamics, spec, test
+- Symptom: CampaignRepairStrategyContractsTest "validates standalone repair and strategy decision contracts" fails. The schema_contract const check looks applied to the wrong nested contract.
+- Files: plan_delta / planned_activity specs; test/orbital_dynamics/schema/campaign_repair_strategy_contracts_test.exs
+- Status: open (BF-2)
+
+## BUG-INT-2: timeline model_limits error message changed
+- Node: C5b (suspected) | Tags: orbital_planning, spec, test
+- Symptom: TimelineTest "preserves out-of-range unit interval activity context..." expects "must match timeline model limits" but gets "must match timeline report model limits". Decide which wording is right, then align the spec and test.
+- Status: open (BF-2)
+
+## BUG-INT-3: embedded contact_allocation_report now requires station_calendar_report
+- Node: C5c / C2 contact_allocation pilot (suspected) | Tags: spec, regression
+- Symptom: RepairCandidateRefreshSourceReportsTest raises invalid candidate_refresh.v1: "$.contact_allocation_report.station_calendar_report is required". Probably a field that should be required only standalone (`required: :standalone`) is now required when embedded too.
+- Status: open (BF-2)
