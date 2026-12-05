@@ -1,15 +1,18 @@
 defmodule OrbitalDynamics.CadenceImport.StrategyArtifactImport do
   @moduledoc false
 
+  alias OrbitalDynamics.CampaignEvidence.Families.HandoffRows
   alias OrbitalDynamics.OperatorReview.StrategyRecommendationJson
 
   alias OrbitalDynamics.CadenceImport.{
     JsonNormalization,
+    ManifestBuilder,
+    OperationalFeedbackManifestContext,
     ReviewSummaryContext,
     StrategyReview
   }
 
-  def build(artifact, opts, callbacks) do
+  def build(artifact, opts) do
     artifact = JsonNormalization.stringify_keys(artifact)
 
     source_id =
@@ -29,7 +32,7 @@ defmodule OrbitalDynamics.CadenceImport.StrategyArtifactImport do
     review_package = StrategyReview.package(artifact)
 
     feedback_context =
-      callback(callbacks, :feedback_context).(artifact["operational_feedback_provenance"])
+      OperationalFeedbackManifestContext.build(artifact["operational_feedback_provenance"])
 
     rows =
       comparison_rows
@@ -41,19 +44,18 @@ defmodule OrbitalDynamics.CadenceImport.StrategyArtifactImport do
       |> Enum.sort_by(&{Map.get(&1, "rank", 0), Map.get(&1, "branch_id", "")})
       |> Enum.with_index(1)
       |> Enum.map(fn {row, rank} ->
-        callback(callbacks, :strategy_row).(row, recommendation, rank, feedback_context)
+        HandoffRows.build(:strategy_branch, row, rank, %{
+          recommendation: recommendation,
+          operational_feedback_context: feedback_context
+        })
       end)
 
     review_rows =
-      StrategyReview.manifest_rows(
-        review_package,
-        length(rows) + 1,
-        callback(callbacks, :review_row)
-      )
+      StrategyReview.manifest_rows(review_package, length(rows) + 1)
 
     summary_context = ReviewSummaryContext.build(review_package)
 
-    callback(callbacks, :build_manifest).(
+    ManifestBuilder.build(
       rows ++ review_rows,
       %{
         "source" => "cadence_import.from_strategy_artifact",
@@ -84,6 +86,4 @@ defmodule OrbitalDynamics.CadenceImport.StrategyArtifactImport do
       |> Map.merge(summary_context)
     )
   end
-
-  defp callback(callbacks, key), do: Keyword.fetch!(callbacks, key)
 end

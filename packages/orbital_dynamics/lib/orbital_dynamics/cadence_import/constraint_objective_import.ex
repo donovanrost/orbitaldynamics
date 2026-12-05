@@ -1,14 +1,15 @@
 defmodule OrbitalDynamics.CadenceImport.ConstraintObjectiveImport do
   @moduledoc false
 
+  alias OrbitalDynamics.CadenceImport.ReviewPackageImport
+
   alias OrbitalDynamics.CadenceImport.JsonNormalization
   alias OrbitalDynamics.OperatorReview
 
-  def from_constraint_report(report, opts, import) do
+  def from_constraint_report(report, opts) do
     from_review_report(
       report,
       opts,
-      import,
       &OperatorReview.from_constraint_report/1,
       "constraint_report.v1",
       &(&1["id"] || get_in(&1, ["assumptions", "source"])),
@@ -16,11 +17,10 @@ defmodule OrbitalDynamics.CadenceImport.ConstraintObjectiveImport do
     )
   end
 
-  def from_objective_satisfaction_report(report, opts, import) do
+  def from_objective_satisfaction_report(report, opts) do
     from_review_report(
       report,
       opts,
-      import,
       &OperatorReview.from_objective_satisfaction_report/1,
       "objective_satisfaction_report.v1",
       &(&1["id"] || &1["source"]),
@@ -31,7 +31,6 @@ defmodule OrbitalDynamics.CadenceImport.ConstraintObjectiveImport do
   defp from_review_report(
          artifact,
          opts,
-         import,
          review,
          source_type,
          source_id,
@@ -40,6 +39,11 @@ defmodule OrbitalDynamics.CadenceImport.ConstraintObjectiveImport do
     artifact = JsonNormalization.stringify_keys(artifact)
     selected_source_id = Keyword.get(opts, :source_artifact_id, source_id.(artifact))
 
-    import.(review.(artifact), opts, source_type, selected_source_id || fallback)
+    ReviewPackageImport.from_review_report(
+      review.(artifact),
+      opts,
+      source_type,
+      selected_source_id || fallback
+    )
   end
 end

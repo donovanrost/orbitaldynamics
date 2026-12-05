@@ -1,30 +1,33 @@
 defmodule OrbitalDynamics.CadenceImport.OperationalFeedbackManifestContext do
   @moduledoc false
 
-  def build(%{} = provenance, callbacks) when is_list(callbacks) do
+  alias Orbital.Artifact.Encoding
+  alias OrbitalDynamics.CadenceImport.JsonNormalization
+  import JsonNormalization, only: [stringify_keys: 1, encode_json_value: 1]
+
+  def build(%{} = provenance) do
     %{
       "operational_feedback_trust_boundary_status" =>
-        operational_feedback_trust_boundary_status(provenance, callbacks),
-      "operational_feedback_trust_boundary" =>
-        operational_feedback_trust_boundary(provenance, callbacks),
+        operational_feedback_trust_boundary_status(provenance),
+      "operational_feedback_trust_boundary" => operational_feedback_trust_boundary(provenance),
       "operational_feedback_trust_boundaries" =>
-        operational_feedback_trust_boundaries(provenance, callbacks),
+        operational_feedback_trust_boundaries(provenance),
       "operational_feedback_field_trust_boundaries" =>
-        operational_feedback_field_trust_boundaries(provenance, callbacks),
+        operational_feedback_field_trust_boundaries(provenance),
       "operational_feedback_input_keys" => provenance["input_keys"],
       "source_operational_feedback" => provenance["source_operational_feedback"],
       "source_operational_feedback_provenance" => provenance
     }
-    |> compact_map(callbacks)
+    |> Encoding.compact_map()
   end
 
-  def build(_provenance, callbacks) when is_list(callbacks), do: %{}
+  def build(_provenance), do: %{}
 
-  defp operational_feedback_trust_boundary_status(%{"sources" => sources}, callbacks)
-       when is_list(sources) and is_list(callbacks) do
+  defp operational_feedback_trust_boundary_status(%{"sources" => sources})
+       when is_list(sources) do
     statuses =
       sources
-      |> Enum.map(&stringify_keys(&1, callbacks))
+      |> Enum.map(&stringify_keys/1)
       |> Enum.map(& &1["trust_boundary_status"])
       |> Enum.reject(&is_nil/1)
 
@@ -32,7 +35,7 @@ defmodule OrbitalDynamics.CadenceImport.OperationalFeedbackManifestContext do
       "missing" in statuses ->
         "missing"
 
-      operational_feedback_trust_boundaries(%{"sources" => sources}, callbacks) != [] ->
+      operational_feedback_trust_boundaries(%{"sources" => sources}) != [] ->
         "declared"
 
       "declared" in statuses ->
@@ -43,21 +46,19 @@ defmodule OrbitalDynamics.CadenceImport.OperationalFeedbackManifestContext do
     end
   end
 
-  defp operational_feedback_trust_boundary_status(_provenance, callbacks)
-       when is_list(callbacks),
-       do: nil
+  defp operational_feedback_trust_boundary_status(_provenance), do: nil
 
-  defp operational_feedback_trust_boundary(%{} = provenance, callbacks) do
+  defp operational_feedback_trust_boundary(%{} = provenance) do
     provenance
-    |> operational_feedback_trust_boundaries(callbacks)
+    |> operational_feedback_trust_boundaries()
     |> case do
       [boundary] -> boundary
       _boundaries -> nil
     end
   end
 
-  defp operational_feedback_trust_boundaries(%{} = provenance, callbacks) do
-    provenance = stringify_keys(provenance, callbacks)
+  defp operational_feedback_trust_boundaries(%{} = provenance) do
+    provenance = stringify_keys(provenance)
 
     direct_boundaries = [
       provenance["trust_boundary"],
@@ -70,7 +71,7 @@ defmodule OrbitalDynamics.CadenceImport.OperationalFeedbackManifestContext do
       |> List.wrap()
       |> Enum.flat_map(fn
         %{} = source ->
-          source = stringify_keys(source, callbacks)
+          source = stringify_keys(source)
 
           [
             source["trust_boundary"],
@@ -88,23 +89,19 @@ defmodule OrbitalDynamics.CadenceImport.OperationalFeedbackManifestContext do
     |> Enum.sort()
   end
 
-  defp operational_feedback_field_trust_boundaries(%{} = provenance, callbacks) do
+  defp operational_feedback_field_trust_boundaries(%{} = provenance) do
     provenance
-    |> stringify_keys(callbacks)
+    |> stringify_keys()
     |> Map.get("sources", [])
     |> List.wrap()
     |> Enum.reduce(%{}, fn
       %{} = source, field_boundaries ->
-        source = stringify_keys(source, callbacks)
+        source = stringify_keys(source)
 
         field_boundaries
+        |> merge_feedback_field_trust_boundaries(source["feedback_trust_boundaries"])
         |> merge_feedback_field_trust_boundaries(
-          source["feedback_trust_boundaries"],
-          callbacks
-        )
-        |> merge_feedback_field_trust_boundaries(
-          get_in(source, ["source_operational_feedback_provenance", "feedback_trust_boundaries"]),
-          callbacks
+          get_in(source, ["source_operational_feedback_provenance", "feedback_trust_boundaries"])
         )
 
       _source, field_boundaries ->
@@ -116,19 +113,19 @@ defmodule OrbitalDynamics.CadenceImport.OperationalFeedbackManifestContext do
     end
   end
 
-  defp merge_feedback_field_trust_boundaries(field_boundaries, %{} = incoming, callbacks) do
+  defp merge_feedback_field_trust_boundaries(field_boundaries, %{} = incoming) do
     incoming
-    |> stringify_keys(callbacks)
+    |> stringify_keys()
     |> Enum.reduce(field_boundaries, fn {field, key_boundaries}, field_boundaries ->
       if is_map(key_boundaries) do
         normalized =
           key_boundaries
-          |> stringify_keys(callbacks)
+          |> stringify_keys()
           |> Enum.reduce(%{}, fn {key, trust_boundaries}, normalized ->
             trust_boundaries =
               trust_boundaries
               |> List.wrap()
-              |> Enum.map(&encode_json_value(&1, callbacks))
+              |> Enum.map(&encode_json_value/1)
               |> Enum.reject(&(&1 in [nil, ""]))
               |> Enum.uniq()
               |> Enum.sort()
@@ -151,16 +148,6 @@ defmodule OrbitalDynamics.CadenceImport.OperationalFeedbackManifestContext do
     end)
   end
 
-  defp merge_feedback_field_trust_boundaries(field_boundaries, _incoming, callbacks)
-       when is_list(callbacks),
-       do: field_boundaries
-
-  defp stringify_keys(value, callbacks),
-    do: apply(Keyword.fetch!(callbacks, :stringify_keys), [value])
-
-  defp encode_json_value(value, callbacks),
-    do: apply(Keyword.fetch!(callbacks, :encode_json_value), [value])
-
-  defp compact_map(value, callbacks),
-    do: apply(Keyword.fetch!(callbacks, :compact_map), [value])
+  defp merge_feedback_field_trust_boundaries(field_boundaries, _incoming),
+    do: field_boundaries
 end

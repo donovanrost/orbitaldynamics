@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.OperatorReview.PackageBuilder do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   @cadence_import_statuses ~w(invalid missing not_applicable present)
 
   # Counter field => review type of the rows it counts.
@@ -111,14 +113,14 @@ defmodule OrbitalDynamics.OperatorReview.PackageBuilder do
   defp normalize_cadence_import_status_field(row, field) do
     case Map.fetch(row, field) do
       {:ok, status} ->
-        normalized_status = encode_value(status)
+        normalized_status = Encoding.encode_scalar(status)
 
         if normalized_status in @cadence_import_statuses do
           Map.put(row, field, normalized_status)
         else
           row
           |> Map.put(field, "invalid")
-          |> Map.put("unsupported_#{field}", encode_value(status))
+          |> Map.put("unsupported_#{field}", Encoding.encode_scalar(status))
           |> maybe_mark_invalid_cadence_import(field)
         end
 
@@ -168,10 +170,4 @@ defmodule OrbitalDynamics.OperatorReview.PackageBuilder do
     |> Enum.sort_by(fn {key, _count} -> key end)
     |> Map.new()
   end
-
-  defp encode_value(nil), do: nil
-  defp encode_value(:null), do: nil
-  defp encode_value(value) when is_boolean(value), do: value
-  defp encode_value(value) when is_atom(value), do: Atom.to_string(value)
-  defp encode_value(value), do: value
 end

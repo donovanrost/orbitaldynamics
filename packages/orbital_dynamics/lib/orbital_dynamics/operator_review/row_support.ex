@@ -121,4 +121,25 @@ defmodule OrbitalDynamics.OperatorReview.RowSupport do
   end
 
   defp policy_escalation_context?(_row), do: false
+
+  def stable_id_fragment(nil), do: nil
+
+  def stable_id_fragment(value) when is_binary(value) do
+    value
+    |> String.replace(~r/[^A-Za-z0-9._:@-]/, "_")
+    |> String.trim("_")
+    |> case do
+      "" ->
+        "root"
+
+      fragment ->
+        if Regex.match?(~r/^[A-Za-z0-9]/, fragment) do
+          fragment
+        else
+          "path:#{fragment}"
+        end
+    end
+  end
+
+  def stable_id_fragment(value), do: encode_value(value)
 end

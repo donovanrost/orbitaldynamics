@@ -1,6 +1,7 @@
 defmodule OrbitalDynamics.OperatorReview.CompositeArtifact do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
   import OrbitalDynamics.OperatorReview.RowSupport, only: [stringify_keys: 1]
 
   alias OrbitalDynamics.OperatorReview.{
@@ -690,14 +691,11 @@ defmodule OrbitalDynamics.OperatorReview.CompositeArtifact do
 
   defp put_authority_context(package, artifact) do
     package
-    |> maybe_put("eligibility_status", Map.get(artifact, "eligibility_status"))
-    |> maybe_put("authority_context", Map.get(artifact, "authority_context"))
-    |> maybe_put(
+    |> Encoding.maybe_put("eligibility_status", Map.get(artifact, "eligibility_status"))
+    |> Encoding.maybe_put("authority_context", Map.get(artifact, "authority_context"))
+    |> Encoding.maybe_put(
       "authority_context_evaluation",
       Map.get(artifact, "authority_context_evaluation")
     )
   end
-
-  defp maybe_put(map, _key, nil), do: map
-  defp maybe_put(map, key, value), do: Map.put(map, key, value)
 end

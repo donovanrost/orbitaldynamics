@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.OperationalReadiness.SourceIdentity do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   def artifact_type(artifact, review_package, import_manifest) do
     cond do
       artifact["schema_contract"] == "cadence_import_manifest.v1" ->
@@ -62,7 +64,7 @@ defmodule OrbitalDynamics.OperationalReadiness.SourceIdentity do
 
   defp stable_id_fragment(value) do
     value
-    |> encode_value()
+    |> Encoding.encode_scalar()
     |> to_string()
     |> String.replace(~r/[^A-Za-z0-9._:@-]/, "_")
     |> String.trim("_")
@@ -71,10 +73,4 @@ defmodule OrbitalDynamics.OperationalReadiness.SourceIdentity do
       fragment -> fragment
     end
   end
-
-  defp encode_value(nil), do: nil
-  defp encode_value(value) when is_boolean(value), do: value
-  defp encode_value(:null), do: nil
-  defp encode_value(value) when is_atom(value), do: Atom.to_string(value)
-  defp encode_value(value), do: value
 end

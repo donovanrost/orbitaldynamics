@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.OperationalReadiness.QualityGateImportReadinessSummary do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias OrbitalDynamics.OperationalReadiness.{
     EvidenceNormalization,
     TimelinePublicationContext
@@ -105,7 +107,7 @@ defmodule OrbitalDynamics.OperationalReadiness.QualityGateImportReadinessSummary
       ]
     }
     |> Map.merge(publication_context)
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp rows(%{"rows" => rows}) when is_list(rows), do: Enum.filter(rows, &is_map/1)
@@ -218,10 +220,4 @@ defmodule OrbitalDynamics.OperationalReadiness.QualityGateImportReadinessSummary
 
   defp map_value_count(counts), do: EvidenceNormalization.map_value_count(counts)
   defp integer_value(value), do: EvidenceNormalization.integer_value(value)
-
-  defp compact_map(map) do
-    map
-    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
-    |> Map.new()
-  end
 end

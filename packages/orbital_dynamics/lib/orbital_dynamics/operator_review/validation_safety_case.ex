@@ -1,8 +1,16 @@
 defmodule OrbitalDynamics.OperatorReview.ValidationSafetyCase do
   @moduledoc false
 
+  alias OrbitalDynamics.OperatorReview.CandidateRefreshWalk
+
   import OrbitalDynamics.OperatorReview.RowSupport,
-    only: [build_package: 4, compact_map: 1, encode_value: 1, review_id: 1, stringify_keys: 1]
+    only: [
+      stable_id_fragment: 1,
+      build_package: 4,
+      compact_map: 1,
+      review_id: 1,
+      stringify_keys: 1
+    ]
 
   def package(summary) do
     {rows, source_artifact_id, provenance} = package_input(summary)
@@ -81,33 +89,22 @@ defmodule OrbitalDynamics.OperatorReview.ValidationSafetyCase do
     ])
   end
 
-  def candidate_refresh_rows(artifact) do
-    artifact = stringify_keys(artifact)
+  @walk %{
+    stringify: true,
+    direct: [
+      ["accepted_planning_state", "source_validation_safety_case_summary"],
+      ["accepted_planning_state", "validation_safety_case_summary"],
+      ["mission_state", "source_validation_safety_case_summary"],
+      ["mission_state", "validation_safety_case_summary"],
+      ["source_validation_safety_case_summary"],
+      ["validation_safety_case_summary"]
+    ],
+    result_contract: "validation_safety_case_summary.v1",
+    result_keys: [["source_validation_safety_case_summary"], ["validation_safety_case_summary"]]
+  }
 
-    direct_rows =
-      [
-        {"candidate_refresh.accepted_planning_state.source_validation_safety_case_summary",
-         get_in(artifact, [
-           "accepted_planning_state",
-           "source_validation_safety_case_summary"
-         ])},
-        {"candidate_refresh.accepted_planning_state.validation_safety_case_summary",
-         get_in(artifact, ["accepted_planning_state", "validation_safety_case_summary"])},
-        {"candidate_refresh.mission_state.source_validation_safety_case_summary",
-         get_in(artifact, ["mission_state", "source_validation_safety_case_summary"])},
-        {"candidate_refresh.mission_state.validation_safety_case_summary",
-         get_in(artifact, ["mission_state", "validation_safety_case_summary"])},
-        {"candidate_refresh.source_validation_safety_case_summary",
-         artifact["source_validation_safety_case_summary"]},
-        {"candidate_refresh.validation_safety_case_summary",
-         artifact["validation_safety_case_summary"]}
-      ]
-      |> Enum.flat_map(fn {source, summary_or_summaries} ->
-        source_summary_rows(summary_or_summaries, source)
-      end)
-
-    direct_rows ++ candidate_refresh_result_artifact_rows(artifact)
-  end
+  def candidate_refresh_rows(artifact),
+    do: CandidateRefreshWalk.rows(artifact, @walk, &source_summary_rows/2)
 
   defp source_summary_rows(summaries, source) when is_list(summaries) do
     summaries
@@ -119,46 +116,6 @@ defmodule OrbitalDynamics.OperatorReview.ValidationSafetyCase do
 
   defp source_summary_rows(%{} = summary, source), do: rows(summary, "#{source}.evidence")
   defp source_summary_rows(_summary, _source), do: []
-
-  defp candidate_refresh_result_artifact_rows(artifact) do
-    [
-      {"candidate_refresh.source_result_artifact", artifact["source_result_artifact"]},
-      {"candidate_refresh.result_artifact", artifact["result_artifact"]}
-    ]
-    |> Enum.flat_map(fn {source, artifact_or_artifacts} ->
-      result_artifact_rows(artifact_or_artifacts, source)
-    end)
-  end
-
-  defp result_artifact_rows(artifacts, source) when is_list(artifacts) do
-    artifacts
-    |> Enum.with_index()
-    |> Enum.flat_map(fn {artifact, index} ->
-      result_artifact_rows(artifact, "#{source}[#{index}]")
-    end)
-  end
-
-  defp result_artifact_rows(
-         %{"schema_contract" => "validation_safety_case_summary.v1"} = summary,
-         source
-       ) do
-    source_summary_rows(summary, source)
-  end
-
-  defp result_artifact_rows(%{} = artifact, source) do
-    artifact = stringify_keys(artifact)
-
-    [
-      {"#{source}.source_validation_safety_case_summary",
-       artifact["source_validation_safety_case_summary"]},
-      {"#{source}.validation_safety_case_summary", artifact["validation_safety_case_summary"]}
-    ]
-    |> Enum.flat_map(fn {summary_source, summary_or_summaries} ->
-      source_summary_rows(summary_or_summaries, summary_source)
-    end)
-  end
-
-  defp result_artifact_rows(_artifact, _source), do: []
 
   defp reviewable_evidence?(%{} = evidence),
     do: evidence["status"] in ["blocked", "review_required"]
@@ -214,25 +171,4 @@ defmodule OrbitalDynamics.OperatorReview.ValidationSafetyCase do
       "model_limits"
     ])
   end
-
-  defp stable_id_fragment(nil), do: nil
-
-  defp stable_id_fragment(value) when is_binary(value) do
-    value
-    |> String.replace(~r/[^A-Za-z0-9._:@-]/, "_")
-    |> String.trim("_")
-    |> case do
-      "" ->
-        "root"
-
-      fragment ->
-        if Regex.match?(~r/^[A-Za-z0-9]/, fragment) do
-          fragment
-        else
-          "path:#{fragment}"
-        end
-    end
-  end
-
-  defp stable_id_fragment(value), do: encode_value(value)
 end

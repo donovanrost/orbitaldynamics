@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.OperationalReadiness.OperationalModeDecision do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   @analysis_modes ~w(analysis_only simulation rehearsal trade_study training not_for_execution)
   @analysis_mode_aliases %{
     "analysis" => "analysis_only",
@@ -73,7 +75,7 @@ defmodule OrbitalDynamics.OperationalReadiness.OperationalModeDecision do
 
   defp normalized_mode(value) do
     value
-    |> encode_value()
+    |> Encoding.encode_scalar()
     |> to_string()
     |> String.trim()
     |> String.downcase()
@@ -95,9 +97,4 @@ defmodule OrbitalDynamics.OperationalReadiness.OperationalModeDecision do
     |> Enum.map(&get_in(map, &1))
     |> Enum.find(fn value -> value not in [nil, ""] end)
   end
-
-  defp encode_value(value) when is_boolean(value), do: value
-  defp encode_value(:null), do: nil
-  defp encode_value(value) when is_atom(value), do: Atom.to_string(value)
-  defp encode_value(value), do: value
 end

@@ -1,10 +1,12 @@
 defmodule OrbitalDynamics.CadenceImport.CampaignReviewPackageImport do
   @moduledoc false
 
+  alias OrbitalDynamics.CadenceImport.ReviewPackageImport
+
   alias OrbitalDynamics.CadenceImport.JsonNormalization
   alias OrbitalDynamics.OperatorReview
 
-  def from_candidate_refresh_artifact(artifact, opts, import) do
+  def from_candidate_refresh_artifact(artifact, opts) do
     artifact = JsonNormalization.stringify_keys(artifact)
 
     review_package =
@@ -13,7 +15,7 @@ defmodule OrbitalDynamics.CadenceImport.CampaignReviewPackageImport do
 
     source_id = Keyword.get(opts, :source_artifact_id, artifact["refresh_id"])
 
-    import.(
+    ReviewPackageImport.build(
       review_package,
       Keyword.merge(opts,
         source_artifact_type: "candidate_refresh.v1",
@@ -22,7 +24,7 @@ defmodule OrbitalDynamics.CadenceImport.CampaignReviewPackageImport do
     )
   end
 
-  def from_repair_artifact(artifact, opts, import) do
+  def from_repair_artifact(artifact, opts) do
     artifact = JsonNormalization.stringify_keys(artifact)
 
     review_package =
@@ -33,7 +35,7 @@ defmodule OrbitalDynamics.CadenceImport.CampaignReviewPackageImport do
       get_in(artifact, ["repair_metadata", "repair_id"]) ||
         Map.get(artifact, "source_plan_id", "campaign_repair")
 
-    import.(
+    ReviewPackageImport.build(
       review_package,
       Keyword.merge(opts,
         source_artifact_type: "campaign_repair.v2",

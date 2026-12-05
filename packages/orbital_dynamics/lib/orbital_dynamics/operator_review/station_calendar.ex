@@ -1,13 +1,21 @@
 defmodule OrbitalDynamics.OperatorReview.StationCalendar do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+  alias OrbitalDynamics.OperatorReview.CandidateRefreshWalk
+
+  alias OrbitalDynamics.CampaignEvidence.Families.StationCalendar.ProviderContentionReviewRows,
+    as: FamilyProviderContentionReviewRows
+
+  alias Orbital.Lineage.Rows
+  alias OrbitalDynamics.CampaignEvidence.Families.StationCalendar.ReviewRows, as: FamilyReviewRows
+
   import OrbitalDynamics.OperatorReview.RowSupport,
     only: [
+      stable_id_fragment: 1,
       build_package: 4,
       compact_map: 1,
-      encode_value: 1,
       matched_policy_escalation: 1,
-      provider_result_artifact_value: 1,
       review_id: 1,
       stringify_keys: 1
     ]
@@ -50,148 +58,16 @@ defmodule OrbitalDynamics.OperatorReview.StationCalendar do
       reason = row["operator_action_reason"] || station_calendar_reason(row)
       escalation = matched_policy_escalation(row)
 
-      %{
-        "id" =>
-          review_id([
-            "station_calendar",
-            row["contact_id"],
-            row["station_calendar_entry_id"],
-            index
-          ]),
-        "review_type" => "station_calendar_review",
-        "source" => source,
-        "subject_id" => row["contact_id"],
-        "contact_id" => row["contact_id"],
-        "scenario_id" => row["scenario_id"],
-        "activity_type" => row["contact_type"],
-        "direction" => row["direction"],
-        "ground_station_id" => row["ground_station_id"],
-        "starts_at_s" => row["starts_at_s"],
-        "ends_at_s" => row["ends_at_s"],
-        "contact_success" => row["contact_success"],
-        "contact_success_factor" => row["contact_success_factor"],
-        "contact_success_factor_source" => row["contact_success_factor_source"],
-        "command_success" => row["command_success"],
-        "contact_result" => provider_result_artifact_value(row["contact_result"]),
-        "command_result" => provider_result_artifact_value(row["command_result"]),
-        "command_success_factor" => row["command_success_factor"],
-        "command_success_factor_source" => row["command_success_factor_source"],
-        "station_calendar_entry_id" => row["station_calendar_entry_id"],
-        "station_calendar_provider_id" => row["station_calendar_provider_id"],
-        "station_calendar_provider_entry_id" => row["station_calendar_provider_entry_id"],
-        "station_calendar_directions" => row["station_calendar_directions"],
-        "station_calendar_overlap_count" => row["station_calendar_overlap_count"],
-        "station_calendar_overlap_entry_ids" => row["station_calendar_overlap_entry_ids"],
-        "station_calendar_overlap_availabilities" =>
-          row["station_calendar_overlap_availabilities"],
-        "station_calendar_entry_ambiguous" => row["station_calendar_entry_ambiguous"],
-        "station_calendar_ambiguous_entry_count" => row["station_calendar_ambiguous_entry_count"],
-        "station_calendar_ambiguous_entry_ids" => row["station_calendar_ambiguous_entry_ids"],
-        "station_calendar_reservation_overlap_count" =>
-          row["station_calendar_reservation_overlap_count"],
-        "station_calendar_reservation_ids" => row["station_calendar_reservation_ids"],
-        "station_calendar_reserved_by" => row["station_calendar_reserved_by"],
-        "station_calendar_reservation_statuses" => row["station_calendar_reservation_statuses"],
-        "station_calendar_reservation_expires_at_s" =>
-          row["station_calendar_reservation_expires_at_s"],
-        "provider_counteroffer_id" => row["provider_counteroffer_id"],
-        "provider_counteroffer_status" => row["provider_counteroffer_status"],
-        "provider_counteroffer_negotiation_state" =>
-          row["provider_counteroffer_negotiation_state"],
-        "provider_counteroffer_reason_code" => row["provider_counteroffer_reason_code"],
-        "provider_counteroffer_cost_delta" => row["provider_counteroffer_cost_delta"],
-        "provider_counteroffer_lock_deadline_s" => row["provider_counteroffer_lock_deadline_s"],
-        "provider_counteroffer_starts_at_s" => row["provider_counteroffer_starts_at_s"],
-        "provider_counteroffer_ends_at_s" => row["provider_counteroffer_ends_at_s"],
-        "provider_counteroffer_start_delta_s" =>
-          row["provider_counteroffer_start_delta_s"] ||
-            numeric_delta(row["provider_counteroffer_starts_at_s"], row["starts_at_s"]),
-        "provider_counteroffer_end_delta_s" =>
-          row["provider_counteroffer_end_delta_s"] ||
-            numeric_delta(row["provider_counteroffer_ends_at_s"], row["ends_at_s"]),
-        "provider_counteroffer_duration_delta_s" =>
-          row["provider_counteroffer_duration_delta_s"] ||
-            provider_counteroffer_duration_delta(row),
-        "station_calendar_trust_boundary_status" => row["station_calendar_trust_boundary_status"],
-        "trust_boundary" => row["trust_boundary"],
-        "status" => row["status"],
-        "station_availability" => row["station_availability"],
-        "capacity_fraction" => row["capacity_fraction"],
-        "station_contention_status" => row["station_contention_status"],
-        "station_reservation_id" => row["station_reservation_id"],
-        "station_reservation_expires_at_s" => row["station_reservation_expires_at_s"],
-        "station_reserved_by" => row["station_reserved_by"],
-        "station_reservation_status" => row["station_reservation_status"],
-        "station_reservation_match_status" => row["station_reservation_match_status"],
-        "station_reservation_hold_import_status" => row["station_reservation_hold_import_status"],
-        "station_reservation_hold_import_readiness_summary_model" =>
-          row["station_reservation_hold_import_readiness_summary_model"],
-        "station_reservation_hold_import_readiness_source" =>
-          row["station_reservation_hold_import_readiness_source"],
-        "station_reservation_hold_import_readiness_source_artifact_type" =>
-          row["station_reservation_hold_import_readiness_source_artifact_type"],
-        "station_reservation_hold_import_readiness_status" =>
-          row["station_reservation_hold_import_readiness_status"],
-        "station_reservation_hold_import_classification" =>
-          row["station_reservation_hold_import_classification"],
-        "station_reservation_hold_count" => row["station_reservation_hold_count"],
-        "station_reservation_hold_ids" => row["station_reservation_hold_ids"],
-        "station_reservation_hold_ids_by_import_status" =>
-          row["station_reservation_hold_ids_by_import_status"],
-        "station_reservation_hold_ids_by_required_import_action" =>
-          row["station_reservation_hold_ids_by_required_import_action"],
-        "station_reservation_hold_ids_by_direction" =>
-          row["station_reservation_hold_ids_by_direction"],
-        "station_reservation_hold_ids_by_direction_and_ground_station_id" =>
-          row["station_reservation_hold_ids_by_direction_and_ground_station_id"],
-        "station_reservation_hold_contact_ids_by_import_status" =>
-          row["station_reservation_hold_contact_ids_by_import_status"],
-        "station_reservation_hold_contact_ids_by_expiration_status" =>
-          row["station_reservation_hold_contact_ids_by_expiration_status"],
-        "station_reservation_hold_contact_ids_by_direction" =>
-          row["station_reservation_hold_contact_ids_by_direction"],
-        "station_reservation_hold_contact_ids_by_direction_and_ground_station_id" =>
-          row["station_reservation_hold_contact_ids_by_direction_and_ground_station_id"],
-        "station_reservation_hold_import_status_counts" =>
-          row["station_reservation_hold_import_status_counts"],
-        "station_reservation_hold_required_import_action_counts" =>
-          row["station_reservation_hold_required_import_action_counts"],
-        "station_reservation_hold_import_execution_boundary" =>
-          row["station_reservation_hold_import_execution_boundary"],
-        "station_reservation_hold_provider_write" =>
-          row["station_reservation_hold_provider_write"],
-        "station_reservation_hold_cadence_write" => row["station_reservation_hold_cadence_write"],
-        "station_reservation_hold_reservation_acceptance" =>
-          row["station_reservation_hold_reservation_acceptance"],
-        "source_station_reservation_hold_import_readiness_summary" =>
-          row["source_station_reservation_hold_import_readiness_summary"],
-        "base_station_calendar_row_id" => row["base_station_calendar_row_id"],
-        "duplicate_station_calendar_row_id_collision" =>
-          row["duplicate_station_calendar_row_id_collision"],
-        "duplicate_station_calendar_row_index" => row["duplicate_station_calendar_row_index"],
-        "duplicate_station_calendar_row_count" => row["duplicate_station_calendar_row_count"],
-        "invalid_feedback_confidence" => row["invalid_feedback_confidence"],
-        "invalid_feedback_confidence_reason" => row["invalid_feedback_confidence_reason"],
-        "source_contact_candidate" => row["source_contact_candidate"],
-        "action" => action,
-        "required_operator_action" => action,
-        "approval_status" => approval_status,
-        "reason" => reason,
-        "operator_action_reason" => row["operator_action_reason"],
-        "approval_requirements" => row["approval_requirements"],
-        "approval_rule_matches" => row["approval_rule_matches"],
-        "source_policy_decision" => row["policy_decision"],
-        "escalation_level" => escalation["escalation_level"],
-        "escalation_queue" => escalation["escalation_queue"],
-        "escalation_role" => escalation["escalation_role"],
-        "required_authority" => escalation["required_authority"],
-        "sla_s" => escalation["sla_s"],
-        "source_policy_escalation" => escalation,
-        "source_station_calendar_entry" => row["source_station_calendar_entry"],
-        "source_station_calendar_overlaps" => row["source_station_calendar_overlaps"],
-        "source_station_calendar_review" => row
-      }
-      |> compact_map()
+      Rows.build(FamilyReviewRows.spec(), row, %{
+        source: source,
+        index: index,
+        bound: %{
+          action: action,
+          approval_status: approval_status,
+          reason: reason,
+          escalation: escalation
+        }
+      })
     end)
   end
 
@@ -205,105 +81,22 @@ defmodule OrbitalDynamics.OperatorReview.StationCalendar do
     |> Enum.map(fn {group, index} ->
       escalation = matched_policy_escalation(group)
 
-      %{
-        "id" => review_id(["station_provider_contention", group["id"], index]),
-        "review_type" => "station_calendar_review",
-        "source" => source,
-        "subject_id" => group["id"],
-        "ground_station_id" => group["ground_station_id"],
-        "starts_at_s" => group["starts_at_s"],
-        "ends_at_s" => group["ends_at_s"],
-        "overlap_duration_s" => group["overlap_duration_s"],
-        "action" =>
-          Map.get(group, "required_operator_action", "review_station_provider_contention"),
-        "required_operator_action" =>
-          Map.get(group, "required_operator_action", "review_station_provider_contention"),
-        "approval_status" => Map.get(group, "approval_status", "operator_review_required"),
-        "reason" => station_provider_contention_reason(group),
-        "operator_action_reason" => group["operator_action_reason"],
-        "approval_requirements" => group["approval_requirements"],
-        "approval_rule_matches" => group["approval_rule_matches"],
-        "source_policy_decision" => group["policy_decision"],
-        "escalation_level" => escalation["escalation_level"],
-        "escalation_queue" => escalation["escalation_queue"],
-        "escalation_role" => escalation["escalation_role"],
-        "required_authority" => escalation["required_authority"],
-        "sla_s" => escalation["sla_s"],
-        "source_policy_escalation" => escalation,
-        "provider_calendar_contention_status" => group["provider_calendar_contention_status"],
-        "provider_calendar_contention_group_id" => group["id"],
-        "provider_calendar_contention_entry_count" => group["entry_count"],
-        "provider_calendar_contention_entry_ids" => group["entry_ids"],
-        "provider_calendar_contention_provider_ids" => group["provider_ids"],
-        "provider_calendar_contention_provider_entry_ids" => group["provider_entry_ids"],
-        "provider_calendar_contention_availabilities" => group["availabilities"],
-        "provider_calendar_contention_directions" => group["directions"],
-        "provider_calendar_contention_reservation_ids" => group["reservation_ids"],
-        "provider_calendar_contention_reserved_by" => group["reserved_by"],
-        "provider_calendar_contention_reservation_statuses" => group["reservation_statuses"],
-        "provider_calendar_contention_reservation_expires_at_s" =>
-          group["reservation_expires_at_s"],
-        "station_reservation_hold_import_status" =>
-          group["station_reservation_hold_import_status"],
-        "station_reservation_hold_import_readiness_summary_model" =>
-          group["station_reservation_hold_import_readiness_summary_model"],
-        "station_reservation_hold_import_readiness_source" =>
-          group["station_reservation_hold_import_readiness_source"],
-        "station_reservation_hold_import_readiness_source_artifact_type" =>
-          group["station_reservation_hold_import_readiness_source_artifact_type"],
-        "station_reservation_hold_import_readiness_status" =>
-          group["station_reservation_hold_import_readiness_status"],
-        "station_reservation_hold_import_classification" =>
-          group["station_reservation_hold_import_classification"],
-        "station_reservation_hold_count" => group["station_reservation_hold_count"],
-        "station_reservation_hold_ids" => group["station_reservation_hold_ids"],
-        "station_reservation_hold_ids_by_import_status" =>
-          group["station_reservation_hold_ids_by_import_status"],
-        "station_reservation_hold_ids_by_required_import_action" =>
-          group["station_reservation_hold_ids_by_required_import_action"],
-        "station_reservation_hold_ids_by_direction" =>
-          group["station_reservation_hold_ids_by_direction"],
-        "station_reservation_hold_ids_by_direction_and_ground_station_id" =>
-          group["station_reservation_hold_ids_by_direction_and_ground_station_id"],
-        "station_reservation_hold_contact_ids_by_import_status" =>
-          group["station_reservation_hold_contact_ids_by_import_status"],
-        "station_reservation_hold_contact_ids_by_expiration_status" =>
-          group["station_reservation_hold_contact_ids_by_expiration_status"],
-        "station_reservation_hold_contact_ids_by_direction" =>
-          group["station_reservation_hold_contact_ids_by_direction"],
-        "station_reservation_hold_contact_ids_by_direction_and_ground_station_id" =>
-          group["station_reservation_hold_contact_ids_by_direction_and_ground_station_id"],
-        "station_reservation_hold_import_status_counts" =>
-          group["station_reservation_hold_import_status_counts"],
-        "station_reservation_hold_required_import_action_counts" =>
-          group["station_reservation_hold_required_import_action_counts"],
-        "station_reservation_hold_import_execution_boundary" =>
-          group["station_reservation_hold_import_execution_boundary"],
-        "station_reservation_hold_provider_write" =>
-          group["station_reservation_hold_provider_write"],
-        "station_reservation_hold_cadence_write" =>
-          group["station_reservation_hold_cadence_write"],
-        "station_reservation_hold_reservation_acceptance" =>
-          group["station_reservation_hold_reservation_acceptance"],
-        "source_station_reservation_hold_import_readiness_summary" =>
-          group["source_station_reservation_hold_import_readiness_summary"],
-        "provider_calendar_contention_trust_boundary_statuses" =>
-          group["trust_boundary_statuses"],
-        "provider_calendar_contention_overlap_pairs" => group["overlap_pairs"],
-        "source_station_calendar_provider_contention" => group
-      }
-      |> compact_map()
+      Rows.build(FamilyProviderContentionReviewRows.spec(), group, %{
+        source: source,
+        index: index,
+        bound: %{escalation: escalation}
+      })
     end)
   end
 
-  defp station_provider_contention_reason(%{
-         "ground_station_id" => station_id,
-         "entry_count" => entry_count
-       }) do
+  def station_provider_contention_reason(%{
+        "ground_station_id" => station_id,
+        "entry_count" => entry_count
+      }) do
     "review #{entry_count} overlapping provider calendar entries at #{station_id}"
   end
 
-  defp station_provider_contention_reason(_group) do
+  def station_provider_contention_reason(_group) do
     "review overlapping provider calendar entries"
   end
 
@@ -490,43 +283,29 @@ defmodule OrbitalDynamics.OperatorReview.StationCalendar do
 
   defp normalize_station_calendar_status_value(value), do: value
 
-  def candidate_refresh_rows(artifact) do
-    direct_rows =
-      [
-        {"candidate_refresh.source_station_calendar_report",
-         artifact["source_station_calendar_report"]},
-        {"candidate_refresh.station_calendar_report", artifact["station_calendar_report"]},
-        {"candidate_refresh.accepted_planning_state.source_station_calendar_precedence_summary",
-         get_in(artifact, [
-           "accepted_planning_state",
-           "source_station_calendar_precedence_summary"
-         ])},
-        {"candidate_refresh.accepted_planning_state.station_calendar_precedence_summary",
-         get_in(artifact, [
-           "accepted_planning_state",
-           "station_calendar_precedence_summary"
-         ])},
-        {"candidate_refresh.mission_state.source_station_calendar_precedence_summary",
-         get_in(artifact, [
-           "mission_state",
-           "source_station_calendar_precedence_summary"
-         ])},
-        {"candidate_refresh.mission_state.station_calendar_precedence_summary",
-         get_in(artifact, [
-           "mission_state",
-           "station_calendar_precedence_summary"
-         ])},
-        {"candidate_refresh.source_station_calendar_precedence_summary",
-         artifact["source_station_calendar_precedence_summary"]},
-        {"candidate_refresh.station_calendar_precedence_summary",
-         artifact["station_calendar_precedence_summary"]}
-      ]
-      |> Enum.flat_map(fn {source, report_or_reports} ->
-        source_report_rows(report_or_reports, source)
-      end)
+  @walk %{
+    stringify: false,
+    direct: [
+      ["source_station_calendar_report"],
+      ["station_calendar_report"],
+      ["accepted_planning_state", "source_station_calendar_precedence_summary"],
+      ["accepted_planning_state", "station_calendar_precedence_summary"],
+      ["mission_state", "source_station_calendar_precedence_summary"],
+      ["mission_state", "station_calendar_precedence_summary"],
+      ["source_station_calendar_precedence_summary"],
+      ["station_calendar_precedence_summary"]
+    ],
+    result_contract: "station_calendar_report.v1",
+    result_keys: [
+      ["source_station_calendar_report"],
+      ["station_calendar_report"],
+      ["source_station_calendar_precedence_summary"],
+      ["station_calendar_precedence_summary"]
+    ]
+  }
 
-    direct_rows ++ candidate_refresh_result_artifact_rows(artifact)
-  end
+  def candidate_refresh_rows(artifact),
+    do: CandidateRefreshWalk.rows(artifact, @walk, &source_report_rows/2)
 
   def source_report_rows(reports, source) when is_list(reports) do
     reports
@@ -555,105 +334,30 @@ defmodule OrbitalDynamics.OperatorReview.StationCalendar do
 
   def source_report_rows(_report, _source), do: []
 
-  defp candidate_refresh_result_artifact_rows(artifact) do
-    [
-      {"candidate_refresh.source_result_artifact", artifact["source_result_artifact"]},
-      {"candidate_refresh.result_artifact", artifact["result_artifact"]}
-    ]
-    |> Enum.flat_map(fn {source, artifact_or_artifacts} ->
-      result_artifact_rows(artifact_or_artifacts, source)
-    end)
-  end
-
-  defp result_artifact_rows(artifacts, source) when is_list(artifacts) do
-    artifacts
-    |> Enum.with_index()
-    |> Enum.flat_map(fn {artifact, index} ->
-      result_artifact_rows(artifact, "#{source}[#{index}]")
-    end)
-  end
-
-  defp result_artifact_rows(
-         %{"schema_contract" => "station_calendar_report.v1"} = report,
-         source
-       ) do
-    source_report_rows(report, source)
-  end
-
-  defp result_artifact_rows(%{} = artifact, source) do
-    artifact = stringify_keys(artifact)
-
-    [
-      {"#{source}.source_station_calendar_report", artifact["source_station_calendar_report"]},
-      {"#{source}.station_calendar_report", artifact["station_calendar_report"]},
-      {"#{source}.source_station_calendar_precedence_summary",
-       artifact["source_station_calendar_precedence_summary"]},
-      {"#{source}.station_calendar_precedence_summary",
-       artifact["station_calendar_precedence_summary"]}
-    ]
-    |> Enum.flat_map(fn {report_source, report_or_reports} ->
-      source_report_rows(report_or_reports, report_source)
-    end)
-  end
-
-  defp result_artifact_rows(_artifact, _source), do: []
-
-  defp stable_id_fragment(nil), do: nil
-
-  defp stable_id_fragment(value) when is_binary(value) do
-    value
-    |> String.replace(~r/[^A-Za-z0-9._:@-]/, "_")
-    |> String.trim("_")
-    |> case do
-      "" ->
-        "root"
-
-      fragment ->
-        if Regex.match?(~r/^[A-Za-z0-9]/, fragment) do
-          fragment
-        else
-          "path:#{fragment}"
-        end
-    end
-  end
-
-  defp stable_id_fragment(value), do: encode_value(value)
-
-  defp provider_counteroffer_duration_delta(row) do
-    with start when is_number(start) <- numeric_or_nil(row["starts_at_s"]),
-         finish when is_number(finish) <- numeric_or_nil(row["ends_at_s"]),
+  def provider_counteroffer_duration_delta(row) do
+    with start when is_number(start) <- Encoding.numeric_or_nil(row["starts_at_s"]),
+         finish when is_number(finish) <- Encoding.numeric_or_nil(row["ends_at_s"]),
          counter_start when is_number(counter_start) <-
-           numeric_or_nil(row["provider_counteroffer_starts_at_s"]),
+           Encoding.numeric_or_nil(row["provider_counteroffer_starts_at_s"]),
          counter_finish when is_number(counter_finish) <-
-           numeric_or_nil(row["provider_counteroffer_ends_at_s"]) do
+           Encoding.numeric_or_nil(row["provider_counteroffer_ends_at_s"]) do
       counter_finish - counter_start - (finish - start)
     else
       _value -> nil
     end
   end
 
-  defp numeric_delta(left, right) do
-    with left when is_number(left) <- numeric_or_nil(left),
-         right when is_number(right) <- numeric_or_nil(right) do
+  def numeric_delta(left, right) do
+    with left when is_number(left) <- Encoding.numeric_or_nil(left),
+         right when is_number(right) <- Encoding.numeric_or_nil(right) do
       left - right
     else
       _value -> nil
     end
   end
 
-  defp numeric_or_nil(value) when is_integer(value) or is_float(value), do: value * 1.0
-
-  defp numeric_or_nil(value) when is_binary(value) do
-    case Float.parse(String.trim(value)) do
-      {number, ""} -> number
-      _other -> nil
-    end
-  end
-
-  defp numeric_or_nil(_value), do: nil
-
   defp positive_report_count?(summary, field) do
-    case numeric_or_nil(summary[field]) do
+    case Encoding.numeric_or_nil(summary[field]) do
       nil -> false
       value -> value > 0
     end

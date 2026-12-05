@@ -1,6 +1,7 @@
 defmodule OrbitalDynamics.OperationalReadiness.QualityGateUnavailableResourceSummary do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
   alias OrbitalDynamics.OperationalReadiness.AvailabilityReasons
 
   alias OrbitalDynamics.OperationalReadiness.EvidenceNormalization
@@ -69,7 +70,7 @@ defmodule OrbitalDynamics.OperationalReadiness.QualityGateUnavailableResourceSum
         "quality_gate_unavailable_resource_summary_does_not_approve_or_import"
       ]
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp rows(artifact), do: EvidenceNormalization.rows(artifact)
@@ -195,11 +196,5 @@ defmodule OrbitalDynamics.OperationalReadiness.QualityGateUnavailableResourceSum
     |> Enum.reject(&is_nil/1)
     |> Enum.uniq()
     |> Enum.sort()
-  end
-
-  defp compact_map(map) do
-    map
-    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
-    |> Map.new()
   end
 end

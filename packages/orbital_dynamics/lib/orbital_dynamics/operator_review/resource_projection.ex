@@ -1,6 +1,11 @@
 defmodule OrbitalDynamics.OperatorReview.ResourceProjection do
   @moduledoc false
 
+  alias Orbital.Lineage.Rows
+
+  alias OrbitalDynamics.CampaignEvidence.Families.ResourceProjection.ReviewRows,
+    as: FamilyReviewRows
+
   import OrbitalDynamics.OperatorReview.RowSupport,
     only: [
       build_package: 4,
@@ -77,116 +82,19 @@ defmodule OrbitalDynamics.OperatorReview.ResourceProjection do
       policy_decision = stringify_keys(row["policy_decision"] || %{})
       policy_escalation = row |> matched_policy_escalation() |> stringify_keys()
 
-      %{
-        "id" => review_id(["resource_projection", spacecraft_id, index]),
-        "review_type" => "resource_projection_review",
-        "source" => source,
-        "subject_id" => spacecraft_id,
-        "spacecraft_id" => spacecraft_id,
-        "action" => "review_resource_projection",
-        "required_operator_action" => "review_resource_projection",
-        "approval_status" => row["approval_status"] || "operator_review_required",
-        "reason" => resource_projection_reason(row),
-        "activity_count" => row["activity_count"],
-        "effective_activity_count" => row["effective_activity_count"],
-        "ignored_activity_count" => row["ignored_activity_count"],
-        "ignored_activity_ids" => row["ignored_activity_ids"],
-        "observation_count" => row["observation_count"],
-        "downlink_count" => row["downlink_count"],
-        "estimated_storage_produced_mb" => row["estimated_storage_produced_mb"],
-        "estimated_downlink_mb" => row["estimated_downlink_mb"],
-        "storage_limited_downlinked_mb" => row["storage_limited_downlinked_mb"],
-        "unused_downlink_capacity_mb" => row["unused_downlink_capacity_mb"],
-        "starting_storage_used_mb" => row["starting_storage_used_mb"],
-        "projected_storage_used_mb" => row["projected_storage_used_mb"],
-        "storage_capacity_mb" => row["storage_capacity_mb"],
-        "starting_storage_margin" => row["starting_storage_margin"],
-        "projected_storage_margin" => row["projected_storage_margin"],
-        "projected_storage_remaining_mb" => row["projected_storage_remaining_mb"],
-        "projected_storage_overflow_mb" => row["projected_storage_overflow_mb"],
-        "downlink_capacity_mb" => row["downlink_capacity_mb"],
-        "starting_downlink_margin" => row["starting_downlink_margin"],
-        "projected_downlink_margin" => row["projected_downlink_margin"],
-        "projected_downlink_remaining_mb" => row["projected_downlink_remaining_mb"],
-        "projected_downlink_shortfall_mb" => row["projected_downlink_shortfall_mb"],
-        "projected_power_margin" => row["projected_power_margin"],
-        "projected_battery_energy_used_wh" => row["projected_battery_energy_used_wh"],
-        "projected_battery_state_of_charge" => row["projected_battery_state_of_charge"],
-        "projected_battery_overuse_wh" => row["projected_battery_overuse_wh"],
-        "resource_pressure_status" => row["resource_pressure_status"],
-        "resource_pressure_types" => row["resource_pressure_types"],
-        "resource_flow_count" => length(flow_rows),
-        "total_battery_energy_consumed_wh" =>
-          sum_resource_flow_number(flow_rows, "battery_energy_consumed_wh"),
-        "total_battery_energy_generated_wh" =>
-          sum_resource_flow_number(flow_rows, "battery_energy_generated_wh"),
-        "net_battery_energy_delta_wh" =>
-          sum_resource_flow_number(flow_rows, "battery_energy_delta_wh"),
-        "peak_storage_overflow_mb" => peak_resource_flow_number(flow_rows, "storage_overflow_mb"),
-        "peak_downlink_shortfall_mb" =>
-          peak_resource_flow_number(flow_rows, "downlink_shortfall_mb"),
-        "peak_battery_overuse_wh" => peak_resource_flow_number(flow_rows, "battery_overuse_wh"),
-        "peak_unused_downlink_capacity_mb" =>
-          peak_resource_flow_number(flow_rows, "unused_downlink_capacity_mb"),
-        "first_resource_pressure_activity_id" => first_pressure["activity_id"],
-        "first_resource_pressure_activity_type" => first_pressure["activity_type"],
-        "first_resource_pressure_kind" => first_pressure["kind"],
-        "first_resource_pressure_starts_at_s" => first_pressure["starts_at_s"],
-        "first_resource_pressure_direction" => first_pressure["direction"],
-        "first_resource_pressure_ground_station_id" => first_pressure["ground_station_id"],
-        "first_resource_pressure_station_calendar_entry_id" =>
-          first_pressure["station_calendar_entry_id"],
-        "first_resource_pressure_station_calendar_provider_id" =>
-          first_pressure["station_calendar_provider_id"],
-        "first_resource_pressure_station_calendar_provider_entry_id" =>
-          first_pressure["station_calendar_provider_entry_id"],
-        "first_resource_pressure_station_calendar_directions" =>
-          first_pressure["station_calendar_directions"],
-        "first_resource_pressure_capacity_fraction" => first_pressure["capacity_fraction"],
-        "first_resource_pressure_source_window_id" => first_pressure["source_window_id"],
-        "first_resource_pressure_source_window_type" => first_pressure["source_window_type"],
-        "first_resource_pressure_source_window" => first_pressure["source_window"],
-        "source_window_id" => first_pressure["source_window_id"],
-        "source_window_type" => first_pressure["source_window_type"],
-        "source_window" => first_pressure["source_window"],
-        "resource_source_quality" => row["resource_source_quality"],
-        "resource_trust_boundary" => row["resource_trust_boundary"],
-        "resource_trust_boundary_status" => row["resource_trust_boundary_status"],
-        "resource_provenance" => row["resource_provenance"],
-        "fuel_margin" => row["fuel_margin"],
-        "power_margin" => row["power_margin"],
-        "thermal_margin_c" => row["thermal_margin_c"],
-        "spacecraft_available" => row["spacecraft_available"],
-        "payload_available" => row["payload_available"],
-        "antenna_available" => row["antenna_available"],
-        "mode" => row["mode"],
-        "incompatible_activity_types" => row["incompatible_activity_types"],
-        "suppressed_activity_types" => row["suppressed_activity_types"],
-        "warnings" => Map.get(row, "warnings", []),
-        "requirement_type" => requirement["requirement_type"],
-        "required_authority" =>
-          requirement["required_authority"] || rule_match["required_authority"] ||
-            policy_escalation["required_authority"],
-        "policy_bundle_id" =>
-          requirement["policy_bundle_id"] || policy_decision["policy_bundle_id"],
-        "rule_id" =>
-          requirement["rule_id"] || rule_match["rule_id"] || policy_escalation["rule_id"],
-        "escalation_level" =>
-          rule_match["escalation_level"] || policy_escalation["escalation_level"],
-        "escalation_queue" =>
-          rule_match["escalation_queue"] || policy_escalation["escalation_queue"],
-        "escalation_role" =>
-          rule_match["escalation_role"] || policy_escalation["escalation_role"],
-        "sla_s" => rule_match["sla_s"] || policy_escalation["sla_s"],
-        "approval_requirements" => row["approval_requirements"],
-        "approval_rule_matches" => row["approval_rule_matches"],
-        "source_policy_decision" => row["policy_decision"],
-        "source_policy_escalation" => non_empty_map(policy_escalation),
-        "source_resource_projection_flow_summary" =>
-          row["source_resource_projection_flow_summary"],
-        "source_resource_projection" => row
-      }
-      |> compact_map()
+      Rows.build(FamilyReviewRows.spec(), row, %{
+        source: source,
+        index: index,
+        bound: %{
+          spacecraft_id: spacecraft_id,
+          flow_rows: flow_rows,
+          first_pressure: first_pressure,
+          requirement: requirement,
+          rule_match: rule_match,
+          policy_decision: policy_decision,
+          policy_escalation: policy_escalation
+        }
+      })
     end)
   end
 
@@ -374,7 +282,7 @@ defmodule OrbitalDynamics.OperatorReview.ResourceProjection do
     end)
   end
 
-  defp peak_resource_flow_number(rows, field) when is_list(rows) do
+  def peak_resource_flow_number(rows, field) when is_list(rows) do
     rows
     |> Enum.map(&Map.get(&1, field))
     |> Enum.filter(&is_number/1)
@@ -384,7 +292,7 @@ defmodule OrbitalDynamics.OperatorReview.ResourceProjection do
     end
   end
 
-  defp sum_resource_flow_number(rows, field) when is_list(rows) do
+  def sum_resource_flow_number(rows, field) when is_list(rows) do
     rows
     |> Enum.map(&Map.get(&1, field))
     |> Enum.filter(&is_number/1)
@@ -467,7 +375,7 @@ defmodule OrbitalDynamics.OperatorReview.ResourceProjection do
 
   defp resource_pressure_kind(_row), do: nil
 
-  defp resource_projection_reason(%{"spacecraft_id" => spacecraft_id} = row) do
+  def resource_projection_reason(%{"spacecraft_id" => spacecraft_id} = row) do
     flow_rows = resource_flow_rows(Map.get(row, "activity_resource_flow", []))
 
     case first_resource_pressure(row, flow_rows) do
@@ -479,7 +387,7 @@ defmodule OrbitalDynamics.OperatorReview.ResourceProjection do
     end
   end
 
-  defp resource_projection_reason(_row), do: "review resource projection"
+  def resource_projection_reason(_row), do: "review resource projection"
 
   defp positive_number?(value), do: is_number(value) and value > 0.0
 

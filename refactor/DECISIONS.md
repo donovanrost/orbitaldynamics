@@ -521,3 +521,10 @@ The generator reads the exported schema, which was typed by the global `FieldTyp
 - Choice: `Orbital.Artifact.JsonSafety.PublicFields.fetch/3` matches atom keys by name and, for oversize maps, probes `String.to_existing_atom` (an atom that does not exist cannot be a key). Known-field membership is a `MapSet` (`ProjectionSpec.encoding_projection_field_set/0`). Behaviour is identical for queried known fields.
 ## DEC-D3c2-2: CandidateRefresh.ValueEncoding kept
 - It is still used by `campaign_evidence/**` (outside D3c2 scope). Duplicated functions inside candidate_refresh now call `Artifact.Encoding` (`stable_id_or_nil`, `numeric_or_nil`, `compact_map`, `encode_value`); the remaining `*_preserving_lists`, `stringify_keys`, `normalized_token` stay in ValueEncoding. Delete after D4 once campaign_evidence is moved off it.
+## DEC-D3c3-1: Cadence manifest router is a rule table; the import builders call each other directly
+- Context: `ManifestRouter.route/4` was 179 pattern clauses (string/atom pair per contract) with `dispatch` and `unsupported` callbacks; the 16 `*Import` builders received `&from_review_report/4`-style captures from `CadenceImport`.
+- Choice: `ManifestRouter.route/2` matches an ordered `@rules` table (`{pattern, builder, guard}`) against the artifact, then against its stringified copy (atom-keyed input). Builders call `ReviewPackageImport`, `HandoffRows`, `ManifestBuilder.build/3` and `OperationalFeedbackManifestContext` directly.
+- Consequence: an artifact carrying both a string key and an atom key for different contracts now routes by the string-key match first (before: first matching clause in source order). No fixture or test exercises this.
+
+## DEC-D3c3-2: Candidate refresh walks are data (`CandidateRefreshWalk`)
+- 12 operator review families declare `@walk` (direct key paths, result contract, result key paths); the other 16 `candidate_refresh_rows` have extra containers/groups and stay hand-written.

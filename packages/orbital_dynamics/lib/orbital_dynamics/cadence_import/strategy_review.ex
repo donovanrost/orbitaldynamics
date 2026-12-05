@@ -3,9 +3,10 @@ defmodule OrbitalDynamics.CadenceImport.StrategyReview do
 
   alias OrbitalDynamics.OperatorReview.StrategyRecommendationJson
   alias OrbitalDynamics.CadenceImport.{JsonNormalization, ReviewTypePolicy}
+  alias OrbitalDynamics.CampaignEvidence.Families.HandoffRows
   alias OrbitalDynamics.OperatorReview
 
-  def manifest_rows(review_package, starting_rank, dispatch) do
+  def manifest_rows(review_package, starting_rank) do
     review_package
     |> Map.get("rows", [])
     |> Enum.map(fn row ->
@@ -15,7 +16,7 @@ defmodule OrbitalDynamics.CadenceImport.StrategyReview do
     end)
     |> Enum.filter(&ReviewTypePolicy.strategy_manifest?/1)
     |> Enum.with_index(starting_rank)
-    |> Enum.map(fn {row, rank} -> dispatch.(row, rank) end)
+    |> Enum.map(fn {row, rank} -> HandoffRows.row(row, rank) end)
   end
 
   def package(artifact) do

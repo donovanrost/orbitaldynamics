@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.OperationalReadiness.TimelinePublicationContext do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   def build(artifact, review_rows, import_rows) do
     [artifact | review_rows ++ import_rows]
     |> Enum.flat_map(&timeline_publication_sources/1)
@@ -85,7 +87,7 @@ defmodule OrbitalDynamics.OperationalReadiness.TimelinePublicationContext do
       "timeline_ids_by_changed_field" =>
         stable_id_array_map(source["timeline_ids_by_changed_field"])
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp timeline_publication_source_context(_source), do: %{}
@@ -182,7 +184,7 @@ defmodule OrbitalDynamics.OperationalReadiness.TimelinePublicationContext do
           right["timeline_ids_by_changed_field"]
         ])
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp summarize_timeline_publication_contexts(contexts) do
@@ -466,11 +468,5 @@ defmodule OrbitalDynamics.OperationalReadiness.TimelinePublicationContext do
       _map, acc ->
         acc
     end)
-  end
-
-  defp compact_map(map) do
-    map
-    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
-    |> Map.new()
   end
 end

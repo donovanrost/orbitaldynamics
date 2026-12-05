@@ -4,7 +4,7 @@ defmodule OrbitalDynamics.OperatorReview.ManeuverExecutionDelta do
   import OrbitalDynamics.OperatorReview.RowSupport, only: [build_package: 4]
 
   alias OrbitalDynamics.OperatorReview.TimelineFeedback
-  alias OrbitalDynamics.OperatorReview.ValueEncoding
+  alias Orbital.Artifact.Encoding
 
   def package(delta) do
     {rows, source_artifact_id, provenance} = package_input(delta)
@@ -13,7 +13,7 @@ defmodule OrbitalDynamics.OperatorReview.ManeuverExecutionDelta do
   end
 
   def package_input(delta) do
-    delta = ValueEncoding.stringify_keys(delta || %{})
+    delta = Encoding.stringify_keys(delta || %{})
 
     realized_activity =
       delta

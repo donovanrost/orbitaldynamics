@@ -1,8 +1,11 @@
 defmodule OrbitalDynamics.OperatorReview.TimelineDiff do
   @moduledoc false
 
+  alias Orbital.Lineage.Rows
+  alias OrbitalDynamics.CampaignEvidence.Families.TimelineDiff.ReviewRows, as: FamilyReviewRows
+
   import OrbitalDynamics.OperatorReview.RowSupport,
-    only: [build_package: 4, compact_map: 1, review_id: 1, stringify_keys: 1]
+    only: [build_package: 4, compact_map: 1, stringify_keys: 1]
 
   def report_package(report) do
     {rows, source_artifact_id, provenance} = report_package_input(report)
@@ -244,138 +247,6 @@ defmodule OrbitalDynamics.OperatorReview.TimelineDiff do
   end
 
   def review_row(row, index, source) do
-    %{
-      "id" => review_id(["timeline_diff", row["timeline_id"], index]),
-      "review_type" => "timeline_diff_review",
-      "source" => source,
-      "subject_id" => row["timeline_id"],
-      "timeline_id" => row["timeline_id"],
-      "diff_status" => row["diff_status"],
-      "activity_id" => row["replacement_activity_id"] || row["source_activity_id"],
-      "activity_type" => row["replacement_activity_type"] || row["source_activity_type"],
-      "source_activity_id" => row["source_activity_id"],
-      "replacement_activity_id" => row["replacement_activity_id"],
-      "source_activity_type" => row["source_activity_type"],
-      "replacement_activity_type" => row["replacement_activity_type"],
-      "source_spacecraft_id" => row["source_spacecraft_id"],
-      "replacement_spacecraft_id" => row["replacement_spacecraft_id"],
-      "source_ground_station_id" => row["source_ground_station_id"],
-      "replacement_ground_station_id" => row["replacement_ground_station_id"],
-      "source_target_id" => row["source_target_id"],
-      "replacement_target_id" => row["replacement_target_id"],
-      "source_source_window_id" => row["source_source_window_id"],
-      "replacement_source_window_id" => row["replacement_source_window_id"],
-      "action" => row["required_operator_action"],
-      "required_operator_action" => row["required_operator_action"],
-      "approval_status" => "operator_review_required",
-      "reason" => row["reason"],
-      "operator_action_reason" => row["operator_action_reason"] || row["reason"],
-      "scenario_id" => row["scenario_id"],
-      "source_starts_at_s" => row["source_starts_at_s"],
-      "source_ends_at_s" => row["source_ends_at_s"],
-      "replacement_starts_at_s" => row["replacement_starts_at_s"],
-      "replacement_ends_at_s" => row["replacement_ends_at_s"],
-      "start_delta_s" => row["start_delta_s"],
-      "end_delta_s" => row["end_delta_s"],
-      "source_status" => row["source_status"],
-      "replacement_status" => row["replacement_status"],
-      "source_approval_status" => row["source_approval_status"],
-      "replacement_approval_status" => row["replacement_approval_status"],
-      "source_locked" => row["source_locked"],
-      "replacement_locked" => row["replacement_locked"],
-      "source_protection_decision" => row["source_protection_decision"],
-      "source_protection_category" => row["source_protection_category"],
-      "source_protection_reason" => row["source_protection_reason"],
-      "replacement_protection_decision" => row["replacement_protection_decision"],
-      "replacement_protection_category" => row["replacement_protection_category"],
-      "replacement_protection_reason" => row["replacement_protection_reason"],
-      "source_timeline_integrity_status" => row["source_timeline_integrity_status"],
-      "source_timeline_integrity_issue_count" => row["source_timeline_integrity_issue_count"],
-      "source_timeline_integrity_issue_types" => row["source_timeline_integrity_issue_types"],
-      "source_timeline_integrity_issues" => row["source_timeline_integrity_issues"],
-      "source_missing_dependency_activity_ids" => row["source_missing_dependency_activity_ids"],
-      "source_missing_dependency_timeline_ids" => row["source_missing_dependency_timeline_ids"],
-      "source_self_dependency_activity_ids" => row["source_self_dependency_activity_ids"],
-      "source_self_dependency_timeline_ids" => row["source_self_dependency_timeline_ids"],
-      "source_dependency_cycle_activity_ids" => row["source_dependency_cycle_activity_ids"],
-      "source_dependency_cycle_timeline_ids" => row["source_dependency_cycle_timeline_ids"],
-      "replacement_timeline_integrity_status" => row["replacement_timeline_integrity_status"],
-      "replacement_timeline_integrity_issue_count" =>
-        row["replacement_timeline_integrity_issue_count"],
-      "replacement_timeline_integrity_issue_types" =>
-        row["replacement_timeline_integrity_issue_types"],
-      "replacement_timeline_integrity_issues" => row["replacement_timeline_integrity_issues"],
-      "replacement_missing_dependency_activity_ids" =>
-        row["replacement_missing_dependency_activity_ids"],
-      "replacement_missing_dependency_timeline_ids" =>
-        row["replacement_missing_dependency_timeline_ids"],
-      "replacement_self_dependency_activity_ids" =>
-        row["replacement_self_dependency_activity_ids"],
-      "replacement_self_dependency_timeline_ids" =>
-        row["replacement_self_dependency_timeline_ids"],
-      "replacement_dependency_cycle_activity_ids" =>
-        row["replacement_dependency_cycle_activity_ids"],
-      "replacement_dependency_cycle_timeline_ids" =>
-        row["replacement_dependency_cycle_timeline_ids"],
-      "status_transition" => row["status_transition"],
-      "approval_transition" => row["approval_transition"],
-      "changed_fields" => Map.get(row, "changed_fields", []),
-      "timeline_identity_collision" => row["timeline_identity_collision"],
-      "duplicate_timeline_identity_scope" => row["duplicate_timeline_identity_scope"],
-      "source_duplicate_activity_count" => row["source_duplicate_activity_count"],
-      "replacement_duplicate_activity_count" => row["replacement_duplicate_activity_count"],
-      "source_duplicate_activity_ids" => row["source_duplicate_activity_ids"],
-      "replacement_duplicate_activity_ids" => row["replacement_duplicate_activity_ids"],
-      "source_duplicate_activities" => row["source_duplicate_activities"],
-      "replacement_duplicate_activities" => row["replacement_duplicate_activities"],
-      "source_invalid_activity_input" => row["source_invalid_activity_input"],
-      "source_invalid_activity_input_reason" => row["source_invalid_activity_input_reason"],
-      "source_activity" => row["source_activity"],
-      "replacement_invalid_activity_input" => row["replacement_invalid_activity_input"],
-      "replacement_invalid_activity_input_reason" =>
-        row["replacement_invalid_activity_input_reason"],
-      "replacement_activity" => row["replacement_activity"],
-      "transition_decision" => row["transition_decision"],
-      "transition_decision_reason" => row["transition_decision_reason"],
-      "requires_operator_review" => row["requires_operator_review"],
-      "source_timeline_identity" => row["source_timeline_identity"],
-      "replacement_timeline_identity" => row["replacement_timeline_identity"],
-      "source_activity_context" => row["source_activity_context"],
-      "replacement_activity_context" => row["replacement_activity_context"],
-      "application_status" => row["application_status"],
-      "selected_activity_source" => row["selected_activity_source"],
-      "selected_activity" => row["selected_activity"],
-      "selected_timeline_integrity_status" => row["selected_timeline_integrity_status"],
-      "selected_timeline_integrity_issue_count" => row["selected_timeline_integrity_issue_count"],
-      "selected_timeline_integrity_issue_types" => row["selected_timeline_integrity_issue_types"],
-      "selected_timeline_integrity_issues" => row["selected_timeline_integrity_issues"],
-      "selected_missing_dependency_activity_ids" =>
-        row["selected_missing_dependency_activity_ids"],
-      "selected_missing_dependency_timeline_ids" =>
-        row["selected_missing_dependency_timeline_ids"],
-      "selected_self_dependency_activity_ids" => row["selected_self_dependency_activity_ids"],
-      "selected_self_dependency_timeline_ids" => row["selected_self_dependency_timeline_ids"],
-      "selected_duplicate_dependency_activity_ids" =>
-        row["selected_duplicate_dependency_activity_ids"],
-      "selected_duplicate_dependency_timeline_ids" =>
-        row["selected_duplicate_dependency_timeline_ids"],
-      "selected_duplicate_exclusivity_activity_ids" =>
-        row["selected_duplicate_exclusivity_activity_ids"],
-      "selected_duplicate_exclusivity_timeline_ids" =>
-        row["selected_duplicate_exclusivity_timeline_ids"],
-      "selected_dependency_cycle_activity_ids" => row["selected_dependency_cycle_activity_ids"],
-      "selected_dependency_cycle_timeline_ids" => row["selected_dependency_cycle_timeline_ids"],
-      "selected_dependency_order_violation_activity_ids" =>
-        row["selected_dependency_order_violation_activity_ids"],
-      "selected_dependency_order_violation_timeline_ids" =>
-        row["selected_dependency_order_violation_timeline_ids"],
-      "selected_exclusivity_violation_activity_ids" =>
-        row["selected_exclusivity_violation_activity_ids"],
-      "selected_exclusivity_violation_timeline_ids" =>
-        row["selected_exclusivity_violation_timeline_ids"],
-      "selected_exclusivity_violation_group" => row["selected_exclusivity_violation_group"],
-      "source_timeline_diff" => row
-    }
-    |> compact_map()
+    Rows.build(FamilyReviewRows.spec(), row, %{source: source, index: index, bound: %{}})
   end
 end

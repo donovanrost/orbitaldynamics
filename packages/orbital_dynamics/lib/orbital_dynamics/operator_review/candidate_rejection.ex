@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.OperatorReview.CandidateRejection do
   @moduledoc false
 
+  alias OrbitalDynamics.OperatorReview.CandidateRefreshWalk
+
   import OrbitalDynamics.OperatorReview.RowSupport,
     only: [build_package: 4, compact_map: 1, review_id: 1, stringify_keys: 1]
 
@@ -74,19 +76,15 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRejection do
     |> rows(source <> ".rows")
   end
 
-  def candidate_refresh_rows(artifact) do
-    direct_rows =
-      [
-        {"candidate_refresh.source_candidate_rejection_report",
-         artifact["source_candidate_rejection_report"]},
-        {"candidate_refresh.candidate_rejection_report", artifact["candidate_rejection_report"]}
-      ]
-      |> Enum.flat_map(fn {source, report_or_reports} ->
-        source_report_rows(report_or_reports, source)
-      end)
+  @walk %{
+    stringify: false,
+    direct: [["source_candidate_rejection_report"], ["candidate_rejection_report"]],
+    result_contract: "candidate_rejection_report.v1",
+    result_keys: [["source_candidate_rejection_report"], ["candidate_rejection_report"]]
+  }
 
-    direct_rows ++ candidate_refresh_result_artifact_rows(artifact)
-  end
+  def candidate_refresh_rows(artifact),
+    do: CandidateRefreshWalk.rows(artifact, @walk, &source_report_rows/2)
 
   def source_report_rows(reports, source) when is_list(reports) do
     reports
@@ -100,44 +98,4 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRejection do
     do: report_rows(report, source)
 
   def source_report_rows(_report, _source), do: []
-
-  defp candidate_refresh_result_artifact_rows(artifact) do
-    [
-      {"candidate_refresh.source_result_artifact", artifact["source_result_artifact"]},
-      {"candidate_refresh.result_artifact", artifact["result_artifact"]}
-    ]
-    |> Enum.flat_map(fn {source, artifact_or_artifacts} ->
-      result_artifact_rows(artifact_or_artifacts, source)
-    end)
-  end
-
-  defp result_artifact_rows(artifacts, source) when is_list(artifacts) do
-    artifacts
-    |> Enum.with_index()
-    |> Enum.flat_map(fn {artifact, index} ->
-      result_artifact_rows(artifact, "#{source}[#{index}]")
-    end)
-  end
-
-  defp result_artifact_rows(
-         %{"schema_contract" => "candidate_rejection_report.v1"} = report,
-         source
-       ) do
-    source_report_rows(report, source)
-  end
-
-  defp result_artifact_rows(%{} = artifact, source) do
-    artifact = stringify_keys(artifact)
-
-    [
-      {"#{source}.source_candidate_rejection_report",
-       artifact["source_candidate_rejection_report"]},
-      {"#{source}.candidate_rejection_report", artifact["candidate_rejection_report"]}
-    ]
-    |> Enum.flat_map(fn {report_source, report_or_reports} ->
-      source_report_rows(report_or_reports, report_source)
-    end)
-  end
-
-  defp result_artifact_rows(_artifact, _source), do: []
 end

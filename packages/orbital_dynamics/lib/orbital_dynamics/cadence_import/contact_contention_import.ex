@@ -1,14 +1,15 @@
 defmodule OrbitalDynamics.CadenceImport.ContactContentionImport do
   @moduledoc false
 
+  alias OrbitalDynamics.CadenceImport.ReviewPackageImport
+
   alias OrbitalDynamics.CadenceImport.JsonNormalization
   alias OrbitalDynamics.OperatorReview
 
-  def from_contact_contention_report(report, opts, import) do
+  def from_contact_contention_report(report, opts) do
     from_review_report(
       report,
       opts,
-      import,
       &(Map.get(&1, "operator_review_package") ||
           OperatorReview.from_contact_contention_report(&1)),
       "contact_contention_report.v1",
@@ -16,11 +17,10 @@ defmodule OrbitalDynamics.CadenceImport.ContactContentionImport do
     )
   end
 
-  def from_contact_contention_resolution_report(report, opts, import) do
+  def from_contact_contention_resolution_report(report, opts) do
     from_review_report(
       report,
       opts,
-      import,
       &(Map.get(&1, "operator_review_package") ||
           OperatorReview.from_contact_contention_resolution_report(&1)),
       "contact_contention_resolution_report.v1",
@@ -28,10 +28,10 @@ defmodule OrbitalDynamics.CadenceImport.ContactContentionImport do
     )
   end
 
-  defp from_review_report(report, opts, import, review_package, source_type, fallback) do
+  defp from_review_report(report, opts, review_package, source_type, fallback) do
     report = JsonNormalization.stringify_keys(report)
     source_id = Keyword.get(opts, :source_artifact_id, report["id"] || fallback)
 
-    import.(review_package.(report), opts, source_type, source_id)
+    ReviewPackageImport.from_review_report(review_package.(report), opts, source_type, source_id)
   end
 end

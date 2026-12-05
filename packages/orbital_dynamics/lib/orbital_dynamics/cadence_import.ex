@@ -8,13 +8,10 @@ defmodule OrbitalDynamics.CadenceImport do
   Cadence APIs or mutate schedules.
   """
 
-  alias OrbitalDynamics.CampaignEvidence.Families.HandoffRows
-
   alias OrbitalDynamics.CadenceImport.{
     ActivityResultImport,
     CampaignArtifactImport,
     CampaignReviewPackageImport,
-    CampaignRowBuilder,
     Capability,
     CandidateEvaluationImport,
     ContactContentionImport,
@@ -22,8 +19,6 @@ defmodule OrbitalDynamics.CadenceImport do
     ConsumerConformance,
     ConstraintObjectiveImport,
     ManeuverReviewImport,
-    ManifestContractDiagnostics,
-    ManifestBuilder,
     ManifestRouter,
     OperationalTimelineImport,
     ProposedContactImport,
@@ -50,7 +45,7 @@ defmodule OrbitalDynamics.CadenceImport do
   Builds a `cadence_import_manifest.v1` from a supported artifact.
   """
   def manifest(artifact, opts \\ []) do
-    ManifestRouter.route(artifact, opts, &dispatch_manifest/3, &manifest_diagnostic/2)
+    ManifestRouter.route(artifact, opts)
   end
 
   @doc """
@@ -103,39 +98,28 @@ defmodule OrbitalDynamics.CadenceImport do
   Builds an import manifest from a V1 campaign plan artifact.
   """
   def from_campaign_artifact(%{} = artifact, opts \\ []) do
-    CampaignArtifactImport.build(
-      artifact,
-      opts,
-      proposed_contact_row: &proposed_contact_manifest_row/2,
-      review_row: &review_manifest_row/2,
-      build_manifest: &build_manifest/3
-    )
+    CampaignArtifactImport.build(artifact, opts)
   end
 
   @doc """
   Builds an import manifest from a standalone proposed-contact row.
   """
   def from_proposed_contact(%{} = contact, opts \\ []) do
-    ProposedContactImport.build(
-      contact,
-      opts,
-      row: &proposed_contact_manifest_row/2,
-      build_manifest: &build_manifest/3
-    )
+    ProposedContactImport.build(contact, opts)
   end
 
   @doc """
   Builds an import manifest from a standalone planned-activity row.
   """
   def from_planned_activity(%{} = activity, opts \\ []) do
-    ActivityResultImport.from_planned_activity(activity, opts, &from_review_report/4)
+    ActivityResultImport.from_planned_activity(activity, opts)
   end
 
   @doc """
   Builds an import manifest from a standalone realized-activity row.
   """
   def from_realized_activity(%{} = activity, opts \\ []) do
-    ActivityResultImport.from_realized_activity(activity, opts, &from_review_report/4)
+    ActivityResultImport.from_realized_activity(activity, opts)
   end
 
   @doc """
@@ -144,8 +128,7 @@ defmodule OrbitalDynamics.CadenceImport do
   def from_realized_state_snapshot(%{} = snapshot, opts \\ []) do
     ActivityResultImport.from_realized_state_snapshot(
       snapshot,
-      opts,
-      &from_review_report/4
+      opts
     )
   end
 
@@ -153,7 +136,7 @@ defmodule OrbitalDynamics.CadenceImport do
   Builds an import manifest from a top-level study result artifact.
   """
   def from_result_artifact(%{} = artifact, opts \\ []) do
-    ActivityResultImport.from_result_artifact(artifact, opts, &from_review_report/4)
+    ActivityResultImport.from_result_artifact(artifact, opts)
   end
 
   @doc """
@@ -162,8 +145,7 @@ defmodule OrbitalDynamics.CadenceImport do
   def from_candidate_refresh_artifact(%{} = artifact, opts \\ []) do
     CampaignReviewPackageImport.from_candidate_refresh_artifact(
       artifact,
-      opts,
-      &from_operator_review_package/2
+      opts
     )
   end
 
@@ -171,14 +153,7 @@ defmodule OrbitalDynamics.CadenceImport do
   Builds an import manifest from a V3 strategy artifact.
   """
   def from_strategy_artifact(%{} = artifact, opts \\ []) do
-    StrategyArtifactImport.build(
-      artifact,
-      opts,
-      strategy_row: &strategy_manifest_row/4,
-      review_row: &review_manifest_row/2,
-      feedback_context: &operational_feedback_manifest_context/1,
-      build_manifest: &build_manifest/3
-    )
+    StrategyArtifactImport.build(artifact, opts)
   end
 
   @doc """
@@ -187,8 +162,7 @@ defmodule OrbitalDynamics.CadenceImport do
   def from_repair_artifact(%{} = artifact, opts \\ []) do
     CampaignReviewPackageImport.from_repair_artifact(
       artifact,
-      opts,
-      &from_operator_review_package/2
+      opts
     )
   end
 
@@ -196,7 +170,7 @@ defmodule OrbitalDynamics.CadenceImport do
   Builds an import manifest from a realized timeline feedback report.
   """
   def from_timeline_feedback_report(%{} = report, opts \\ []) do
-    OperationalTimelineImport.from_timeline_feedback_report(report, opts, &from_review_report/4)
+    OperationalTimelineImport.from_timeline_feedback_report(report, opts)
   end
 
   @doc """
@@ -205,8 +179,7 @@ defmodule OrbitalDynamics.CadenceImport do
   def from_operational_timeline_report(%{} = report, opts \\ []) do
     OperationalTimelineImport.from_operational_timeline_report(
       report,
-      opts,
-      &from_review_report/4
+      opts
     )
   end
 
@@ -214,7 +187,7 @@ defmodule OrbitalDynamics.CadenceImport do
   Builds an import manifest from a contact-contention report.
   """
   def from_contact_contention_report(%{} = report, opts \\ []) do
-    ContactContentionImport.from_contact_contention_report(report, opts, &from_review_report/4)
+    ContactContentionImport.from_contact_contention_report(report, opts)
   end
 
   @doc """
@@ -223,8 +196,7 @@ defmodule OrbitalDynamics.CadenceImport do
   def from_contact_contention_resolution_report(%{} = report, opts \\ []) do
     ContactContentionImport.from_contact_contention_resolution_report(
       report,
-      opts,
-      &from_review_report/4
+      opts
     )
   end
 
@@ -232,14 +204,14 @@ defmodule OrbitalDynamics.CadenceImport do
   Builds an import manifest from a command-window report.
   """
   def from_command_window_report(%{} = report, opts \\ []) do
-    StationOperationsImport.from_command_window_report(report, opts, &from_review_report/4)
+    StationOperationsImport.from_command_window_report(report, opts)
   end
 
   @doc """
   Builds an import manifest from a station-calendar report.
   """
   def from_station_calendar_report(%{} = report, opts \\ []) do
-    StationOperationsImport.from_station_calendar_report(report, opts, &from_review_report/4)
+    StationOperationsImport.from_station_calendar_report(report, opts)
   end
 
   @doc """
@@ -248,8 +220,7 @@ defmodule OrbitalDynamics.CadenceImport do
   def from_station_reservation_report(%{} = report, opts \\ []) do
     StationOperationsImport.from_station_reservation_report(
       report,
-      opts,
-      &from_review_report/4
+      opts
     )
   end
 
@@ -257,14 +228,14 @@ defmodule OrbitalDynamics.CadenceImport do
   Builds an import manifest from a link-capacity report.
   """
   def from_link_capacity_report(%{} = report, opts \\ []) do
-    ContactPlanningImport.from_link_capacity_report(report, opts, &from_review_report/4)
+    ContactPlanningImport.from_link_capacity_report(report, opts)
   end
 
   @doc """
   Builds an import manifest from a contact-allocation report.
   """
   def from_contact_allocation_report(%{} = report, opts \\ []) do
-    ContactPlanningImport.from_contact_allocation_report(report, opts, &from_review_report/4)
+    ContactPlanningImport.from_contact_allocation_report(report, opts)
   end
 
   @doc """
@@ -273,8 +244,7 @@ defmodule OrbitalDynamics.CadenceImport do
   def from_contact_allocation_capacity_pack_summary(%{} = summary, opts \\ []) do
     ContactPlanningImport.from_contact_allocation_capacity_pack_summary(
       summary,
-      opts,
-      &from_review_report/4
+      opts
     )
   end
 
@@ -284,8 +254,7 @@ defmodule OrbitalDynamics.CadenceImport do
   def from_contact_allocation_reservation_conflict_summary(%{} = summary, opts \\ []) do
     ContactPlanningImport.from_contact_allocation_reservation_conflict_summary(
       summary,
-      opts,
-      &from_review_report/4
+      opts
     )
   end
 
@@ -293,14 +262,14 @@ defmodule OrbitalDynamics.CadenceImport do
   Builds an import manifest from a standalone contact-intent row.
   """
   def from_contact_intent(%{} = intent, opts \\ []) do
-    ContactPlanningImport.from_contact_intent(intent, opts, &from_review_report/4)
+    ContactPlanningImport.from_contact_intent(intent, opts)
   end
 
   @doc """
   Builds an import manifest from a resource-projection report.
   """
   def from_resource_projection_report(%{} = report, opts \\ []) do
-    ResourceProjectionImport.from_resource_projection_report(report, opts, &from_review_report/4)
+    ResourceProjectionImport.from_resource_projection_report(report, opts)
   end
 
   @doc """
@@ -309,8 +278,7 @@ defmodule OrbitalDynamics.CadenceImport do
   def from_resource_projection_flow_summary(%{} = summary, opts \\ []) do
     ResourceProjectionImport.from_resource_projection_flow_summary(
       summary,
-      opts,
-      &from_review_report/4
+      opts
     )
   end
 
@@ -318,21 +286,21 @@ defmodule OrbitalDynamics.CadenceImport do
   Builds an import manifest from a contact-filter report.
   """
   def from_contact_filter_report(%{} = report, opts \\ []) do
-    CandidateEvaluationImport.from_contact_filter_report(report, opts, &from_review_report/4)
+    CandidateEvaluationImport.from_contact_filter_report(report, opts)
   end
 
   @doc """
   Builds an import manifest from a candidate-diff report.
   """
   def from_candidate_diff_report(%{} = report, opts \\ []) do
-    CandidateEvaluationImport.from_candidate_diff_report(report, opts, &from_review_report/4)
+    CandidateEvaluationImport.from_candidate_diff_report(report, opts)
   end
 
   @doc """
   Builds an import manifest from a candidate-rejection report.
   """
   def from_candidate_rejection_report(%{} = report, opts \\ []) do
-    CandidateEvaluationImport.from_candidate_rejection_report(report, opts, &from_review_report/4)
+    CandidateEvaluationImport.from_candidate_rejection_report(report, opts)
   end
 
   @doc """
@@ -341,8 +309,7 @@ defmodule OrbitalDynamics.CadenceImport do
   def from_provider_counteroffer_report(%{} = report, opts \\ []) do
     CandidateEvaluationImport.from_provider_counteroffer_report(
       report,
-      opts,
-      &from_review_report/4
+      opts
     )
   end
 
@@ -350,35 +317,35 @@ defmodule OrbitalDynamics.CadenceImport do
   Builds an import manifest from a standalone invalidated-candidate row.
   """
   def from_invalidated_candidate(%{} = candidate, opts \\ []) do
-    CandidateEvaluationImport.from_invalidated_candidate(candidate, opts, &from_review_report/4)
+    CandidateEvaluationImport.from_invalidated_candidate(candidate, opts)
   end
 
   @doc """
   Builds an import manifest from a resource-filter report.
   """
   def from_resource_filter_report(%{} = report, opts \\ []) do
-    CandidateEvaluationImport.from_resource_filter_report(report, opts, &from_review_report/4)
+    CandidateEvaluationImport.from_resource_filter_report(report, opts)
   end
 
   @doc """
   Builds an import manifest from a freshness report.
   """
   def from_freshness_report(%{} = report, opts \\ []) do
-    CandidateEvaluationImport.from_freshness_report(report, opts, &from_review_report/4)
+    CandidateEvaluationImport.from_freshness_report(report, opts)
   end
 
   @doc """
   Builds an import manifest from a refresh-budget report.
   """
   def from_refresh_budget_report(%{} = report, opts \\ []) do
-    CandidateEvaluationImport.from_refresh_budget_report(report, opts, &from_review_report/4)
+    CandidateEvaluationImport.from_refresh_budget_report(report, opts)
   end
 
   @doc """
   Builds an import manifest from a constraint report.
   """
   def from_constraint_report(%{} = report, opts \\ []) do
-    ConstraintObjectiveImport.from_constraint_report(report, opts, &from_review_report/4)
+    ConstraintObjectiveImport.from_constraint_report(report, opts)
   end
 
   @doc """
@@ -387,8 +354,7 @@ defmodule OrbitalDynamics.CadenceImport do
   def from_objective_satisfaction_report(%{} = report, opts \\ []) do
     ConstraintObjectiveImport.from_objective_satisfaction_report(
       report,
-      opts,
-      &from_review_report/4
+      opts
     )
   end
 
@@ -398,8 +364,7 @@ defmodule OrbitalDynamics.CadenceImport do
   def from_maneuver_recommendation(%{} = recommendation, opts \\ []) do
     ManeuverReviewImport.from_maneuver_recommendation(
       recommendation,
-      opts,
-      &from_review_report/4
+      opts
     )
   end
 
@@ -407,28 +372,28 @@ defmodule OrbitalDynamics.CadenceImport do
   Builds an import manifest from a standalone maneuver execution delta.
   """
   def from_maneuver_execution_delta(%{} = delta, opts \\ []) do
-    ManeuverReviewImport.from_maneuver_execution_delta(delta, opts, &from_review_report/4)
+    ManeuverReviewImport.from_maneuver_execution_delta(delta, opts)
   end
 
   @doc """
   Builds an import manifest from a maneuver-review report.
   """
   def from_maneuver_review_report(%{} = report, opts \\ []) do
-    ManeuverReviewImport.from_maneuver_review_report(report, opts, &from_review_report/4)
+    ManeuverReviewImport.from_maneuver_review_report(report, opts)
   end
 
   @doc """
   Builds an import manifest from a timeline-diff report.
   """
   def from_timeline_diff_report(%{} = report, opts \\ []) do
-    TimelineReviewImport.from_timeline_diff_report(report, opts, &from_review_report/4)
+    TimelineReviewImport.from_timeline_diff_report(report, opts)
   end
 
   @doc """
   Builds an import manifest from a model-only timeline diff summary.
   """
   def from_timeline_diff_summary(%{} = summary, opts \\ []) do
-    TimelineReviewImport.from_timeline_diff_summary(summary, opts, &from_review_report/4)
+    TimelineReviewImport.from_timeline_diff_summary(summary, opts)
   end
 
   @doc """
@@ -437,8 +402,7 @@ defmodule OrbitalDynamics.CadenceImport do
   def from_timeline_dependency_impact_summary(%{} = summary, opts \\ []) do
     TimelineReviewImport.from_timeline_dependency_impact_summary(
       summary,
-      opts,
-      &from_review_report/4
+      opts
     )
   end
 
@@ -446,7 +410,7 @@ defmodule OrbitalDynamics.CadenceImport do
   Builds an import manifest from a timeline publication summary.
   """
   def from_timeline_publication_summary(%{} = summary, opts \\ []) do
-    TimelineReviewImport.from_timeline_publication_summary(summary, opts, &from_review_report/4)
+    TimelineReviewImport.from_timeline_publication_summary(summary, opts)
   end
 
   @doc """
@@ -455,8 +419,7 @@ defmodule OrbitalDynamics.CadenceImport do
   def from_timeline_activity_precondition_summary(%{} = summary, opts \\ []) do
     TimelineReviewImport.from_timeline_activity_precondition_summary(
       summary,
-      opts,
-      &from_review_report/4
+      opts
     )
   end
 
@@ -466,8 +429,7 @@ defmodule OrbitalDynamics.CadenceImport do
   def from_timeline_lifecycle_state_summary(%{} = summary, opts \\ []) do
     TimelineReviewImport.from_timeline_lifecycle_state_summary(
       summary,
-      opts,
-      &from_review_report/4
+      opts
     )
   end
 
@@ -475,21 +437,21 @@ defmodule OrbitalDynamics.CadenceImport do
   Builds an import manifest from a compact activity-state artifact.
   """
   def from_timeline_activity_state(%{} = state, opts \\ []) do
-    TimelineReviewImport.from_timeline_activity_state(state, opts, &from_review_report/4)
+    TimelineReviewImport.from_timeline_activity_state(state, opts)
   end
 
   @doc """
   Builds an import manifest from a single activity status-state artifact.
   """
   def from_timeline_activity_status_state(%{} = state, opts \\ []) do
-    TimelineReviewImport.from_timeline_activity_status_state(state, opts, &from_review_report/4)
+    TimelineReviewImport.from_timeline_activity_status_state(state, opts)
   end
 
   @doc """
   Builds an import manifest from a single activity approval-state artifact.
   """
   def from_timeline_activity_approval_state(%{} = state, opts \\ []) do
-    TimelineReviewImport.from_timeline_activity_approval_state(state, opts, &from_review_report/4)
+    TimelineReviewImport.from_timeline_activity_approval_state(state, opts)
   end
 
   @doc """
@@ -498,8 +460,7 @@ defmodule OrbitalDynamics.CadenceImport do
   def from_timeline_activity_lifecycle_state(%{} = state, opts \\ []) do
     TimelineReviewImport.from_timeline_activity_lifecycle_state(
       state,
-      opts,
-      &from_review_report/4
+      opts
     )
   end
 
@@ -507,21 +468,21 @@ defmodule OrbitalDynamics.CadenceImport do
   Builds an import manifest from a timeline preservation report.
   """
   def from_timeline_preservation_report(%{} = report, opts \\ []) do
-    TimelineReviewImport.from_timeline_preservation_report(report, opts, &from_review_report/4)
+    TimelineReviewImport.from_timeline_preservation_report(report, opts)
   end
 
   @doc """
   Builds an import manifest from a single timeline preservation status artifact.
   """
   def from_timeline_preservation_status(%{} = status, opts \\ []) do
-    TimelineReviewImport.from_timeline_preservation_status(status, opts, &from_review_report/4)
+    TimelineReviewImport.from_timeline_preservation_status(status, opts)
   end
 
   @doc """
   Builds an import manifest from a model-only timeline integrity report.
   """
   def from_timeline_integrity_report(%{} = report, opts \\ []) do
-    TimelineReviewImport.from_timeline_integrity_report(report, opts, &from_review_report/4)
+    TimelineReviewImport.from_timeline_integrity_report(report, opts)
   end
 
   @doc """
@@ -530,8 +491,7 @@ defmodule OrbitalDynamics.CadenceImport do
   def from_timeline_transition_application_summary(%{} = summary, opts \\ []) do
     TimelineReviewImport.from_timeline_transition_application_summary(
       summary,
-      opts,
-      &from_review_report/4
+      opts
     )
   end
 
@@ -541,8 +501,7 @@ defmodule OrbitalDynamics.CadenceImport do
   def from_timeline_transition_application_report(%{} = report, opts \\ []) do
     TimelineReviewImport.from_timeline_transition_application_report(
       report,
-      opts,
-      &from_review_report/4
+      opts
     )
   end
 
@@ -550,14 +509,14 @@ defmodule OrbitalDynamics.CadenceImport do
   Builds an import manifest from a standalone approval requirement.
   """
   def from_approval_requirement(%{} = requirement, opts \\ []) do
-    StrategyDecisionImport.from_approval_requirement(requirement, opts, &from_review_report/4)
+    StrategyDecisionImport.from_approval_requirement(requirement, opts)
   end
 
   @doc """
   Builds an import manifest from a policy-decision artifact.
   """
   def from_policy_decision(%{} = decision, opts \\ []) do
-    StrategyDecisionImport.from_policy_decision(decision, opts, &from_review_report/4)
+    StrategyDecisionImport.from_policy_decision(decision, opts)
   end
 
   @doc """
@@ -566,8 +525,7 @@ defmodule OrbitalDynamics.CadenceImport do
   def from_branch_comparison_report(%{} = report, opts \\ []) do
     StrategyDecisionImport.from_branch_comparison_report(
       report,
-      opts,
-      &from_review_report/4
+      opts
     )
   end
 
@@ -577,8 +535,7 @@ defmodule OrbitalDynamics.CadenceImport do
   def from_ranking_comparison_report(%{} = report, opts \\ []) do
     StrategyDecisionImport.from_ranking_comparison_report(
       report,
-      opts,
-      &from_review_report/4
+      opts
     )
   end
 
@@ -586,28 +543,28 @@ defmodule OrbitalDynamics.CadenceImport do
   Builds an import manifest from a score-term report.
   """
   def from_score_term_report(%{} = report, opts \\ []) do
-    StrategyDecisionImport.from_score_term_report(report, opts, &from_review_report/4)
+    StrategyDecisionImport.from_score_term_report(report, opts)
   end
 
   @doc """
   Builds an import manifest from an objective-tradeoff report.
   """
   def from_objective_tradeoff_report(%{} = report, opts \\ []) do
-    StrategyDecisionImport.from_objective_tradeoff_report(report, opts, &from_review_report/4)
+    StrategyDecisionImport.from_objective_tradeoff_report(report, opts)
   end
 
   @doc """
   Builds an import manifest from a Pareto-frontier report.
   """
   def from_pareto_frontier_report(%{} = report, opts \\ []) do
-    StrategyDecisionImport.from_pareto_frontier_report(report, opts, &from_review_report/4)
+    StrategyDecisionImport.from_pareto_frontier_report(report, opts)
   end
 
   @doc """
   Builds an import manifest from a schema-validation report.
   """
   def from_schema_validation_report(%{} = report, opts \\ []) do
-    ValidationReadinessImport.from_schema_validation_report(report, opts, &from_review_report/4)
+    ValidationReadinessImport.from_schema_validation_report(report, opts)
   end
 
   @doc """
@@ -616,8 +573,7 @@ defmodule OrbitalDynamics.CadenceImport do
   def from_schema_validation_batch_report(%{} = report, opts \\ []) do
     ValidationReadinessImport.from_schema_validation_batch_report(
       report,
-      opts,
-      &from_review_report/4
+      opts
     )
   end
 
@@ -625,7 +581,7 @@ defmodule OrbitalDynamics.CadenceImport do
   Builds an import manifest from an execution report.
   """
   def from_execution_report(%{} = report, opts \\ []) do
-    ValidationReadinessImport.from_execution_report(report, opts, &from_review_report/4)
+    ValidationReadinessImport.from_execution_report(report, opts)
   end
 
   @doc """
@@ -634,8 +590,7 @@ defmodule OrbitalDynamics.CadenceImport do
   def from_operational_readiness_report(%{} = report, opts \\ []) do
     ValidationReadinessImport.from_operational_readiness_report(
       report,
-      opts,
-      &from_review_report/4
+      opts
     )
   end
 
@@ -643,72 +598,13 @@ defmodule OrbitalDynamics.CadenceImport do
   Builds an import manifest from a quality-gate report.
   """
   def from_quality_gate_report(%{} = report, opts \\ []) do
-    ValidationReadinessImport.from_quality_gate_report(report, opts, &from_review_report/4)
+    ValidationReadinessImport.from_quality_gate_report(report, opts)
   end
 
   @doc """
   Builds an import manifest from an operator-review package.
   """
   def from_operator_review_package(%{} = package, opts \\ []) do
-    ReviewPackageImport.build(
-      package,
-      opts,
-      &review_manifest_row/2,
-      schema_contract: Capability.schema_contract(),
-      schema_version: Capability.schema_version(),
-      accepted_statuses: Capability.accepted_statuses(),
-      capability: capability()
-    )
+    ReviewPackageImport.build(package, opts)
   end
-
-  defp from_review_report(review_package, opts, source_artifact_type, source_artifact_id) do
-    from_operator_review_package(
-      review_package,
-      Keyword.merge(opts,
-        source_artifact_type: source_artifact_type,
-        source_artifact_id: source_artifact_id
-      )
-    )
-  end
-
-  defp dispatch_manifest(function, artifact, opts),
-    do: apply(__MODULE__, function, [artifact, opts])
-
-  defp manifest_diagnostic(:contract, artifact),
-    do: unsupported_manifest_contract(artifact)
-
-  defp manifest_diagnostic(:supported, _artifact),
-    do: supported_manifest_contracts()
-
-  defp build_manifest(rows, provenance, context) do
-    ManifestBuilder.build(rows, provenance, context,
-      schema_contract: Capability.schema_contract(),
-      schema_version: Capability.schema_version(),
-      accepted_statuses: Capability.accepted_statuses(),
-      capability: capability()
-    )
-  end
-
-  defp proposed_contact_manifest_row(contact, rank) do
-    HandoffRows.build(:proposed_contact, contact, rank)
-  end
-
-  defp strategy_manifest_row(row, recommendation, rank, operational_feedback_context) do
-    HandoffRows.build(:strategy_branch, row, rank, %{
-      recommendation: recommendation,
-      operational_feedback_context: operational_feedback_context
-    })
-  end
-
-  defp operational_feedback_manifest_context(provenance) do
-    CampaignRowBuilder.operational_feedback_context(provenance)
-  end
-
-  defp review_manifest_row(row, rank), do: HandoffRows.row(row, rank)
-
-  defp unsupported_manifest_contract(artifact),
-    do: ManifestContractDiagnostics.unsupported_contract(artifact)
-
-  defp supported_manifest_contracts,
-    do: capability() |> ManifestContractDiagnostics.supported_contracts()
 end

@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.OperatorReview.StationReservation do
   @moduledoc false
 
+  alias OrbitalDynamics.OperatorReview.CandidateRefreshWalk
+
   import OrbitalDynamics.OperatorReview.RowSupport,
     only: [build_package: 4, compact_map: 1, review_id: 1, stringify_keys: 1]
 
@@ -76,31 +78,33 @@ defmodule OrbitalDynamics.OperatorReview.StationReservation do
     end)
   end
 
-  def candidate_refresh_rows(artifact) do
-    direct_rows =
-      [
-        {"candidate_refresh.source_station_reservation_report",
-         artifact["source_station_reservation_report"]},
-        {"candidate_refresh.station_reservation_report", artifact["station_reservation_report"]},
-        {"candidate_refresh.source_station_reservation_review_summary",
-         artifact["source_station_reservation_review_summary"]},
-        {"candidate_refresh.station_reservation_review_summary",
-         artifact["station_reservation_review_summary"]},
-        {"candidate_refresh.source_station_reservation_hold_summary",
-         artifact["source_station_reservation_hold_summary"]},
-        {"candidate_refresh.station_reservation_hold_summary",
-         artifact["station_reservation_hold_summary"]},
-        {"candidate_refresh.source_station_reservation_hold_import_readiness_summary",
-         artifact["source_station_reservation_hold_import_readiness_summary"]},
-        {"candidate_refresh.station_reservation_hold_import_readiness_summary",
-         artifact["station_reservation_hold_import_readiness_summary"]}
-      ]
-      |> Enum.flat_map(fn {source, report_or_reports} ->
-        source_station_reservation_report_rows(report_or_reports, source)
-      end)
+  @walk %{
+    stringify: false,
+    direct: [
+      ["source_station_reservation_report"],
+      ["station_reservation_report"],
+      ["source_station_reservation_review_summary"],
+      ["station_reservation_review_summary"],
+      ["source_station_reservation_hold_summary"],
+      ["station_reservation_hold_summary"],
+      ["source_station_reservation_hold_import_readiness_summary"],
+      ["station_reservation_hold_import_readiness_summary"]
+    ],
+    result_contract: "station_reservation_report.v1",
+    result_keys: [
+      ["source_station_reservation_report"],
+      ["station_reservation_report"],
+      ["source_station_reservation_review_summary"],
+      ["station_reservation_review_summary"],
+      ["source_station_reservation_hold_summary"],
+      ["station_reservation_hold_summary"],
+      ["source_station_reservation_hold_import_readiness_summary"],
+      ["station_reservation_hold_import_readiness_summary"]
+    ]
+  }
 
-    direct_rows ++ candidate_refresh_result_artifact_rows(artifact)
-  end
+  def candidate_refresh_rows(artifact),
+    do: CandidateRefreshWalk.rows(artifact, @walk, &source_station_reservation_report_rows/2)
 
   def source_report_rows(reports, source),
     do: source_station_reservation_report_rows(reports, source)
@@ -443,56 +447,4 @@ defmodule OrbitalDynamics.OperatorReview.StationReservation do
   end
 
   defp station_reservation_hold_summary?(_summary), do: false
-
-  defp candidate_refresh_result_artifact_rows(artifact) do
-    [
-      {"candidate_refresh.source_result_artifact", artifact["source_result_artifact"]},
-      {"candidate_refresh.result_artifact", artifact["result_artifact"]}
-    ]
-    |> Enum.flat_map(fn {source, artifact_or_artifacts} ->
-      result_artifact_rows(artifact_or_artifacts, source)
-    end)
-  end
-
-  defp result_artifact_rows(artifacts, source) when is_list(artifacts) do
-    artifacts
-    |> Enum.with_index()
-    |> Enum.flat_map(fn {artifact, index} ->
-      result_artifact_rows(artifact, "#{source}[#{index}]")
-    end)
-  end
-
-  defp result_artifact_rows(
-         %{"schema_contract" => "station_reservation_report.v1"} = report,
-         source
-       ) do
-    source_station_reservation_report_rows(report, source)
-  end
-
-  defp result_artifact_rows(%{} = artifact, source) do
-    artifact = stringify_keys(artifact)
-
-    [
-      {"#{source}.source_station_reservation_report",
-       artifact["source_station_reservation_report"]},
-      {"#{source}.station_reservation_report", artifact["station_reservation_report"]},
-      {"#{source}.source_station_reservation_review_summary",
-       artifact["source_station_reservation_review_summary"]},
-      {"#{source}.station_reservation_review_summary",
-       artifact["station_reservation_review_summary"]},
-      {"#{source}.source_station_reservation_hold_summary",
-       artifact["source_station_reservation_hold_summary"]},
-      {"#{source}.station_reservation_hold_summary",
-       artifact["station_reservation_hold_summary"]},
-      {"#{source}.source_station_reservation_hold_import_readiness_summary",
-       artifact["source_station_reservation_hold_import_readiness_summary"]},
-      {"#{source}.station_reservation_hold_import_readiness_summary",
-       artifact["station_reservation_hold_import_readiness_summary"]}
-    ]
-    |> Enum.flat_map(fn {report_source, report_or_reports} ->
-      source_station_reservation_report_rows(report_or_reports, report_source)
-    end)
-  end
-
-  defp result_artifact_rows(_artifact, _source), do: []
 end
