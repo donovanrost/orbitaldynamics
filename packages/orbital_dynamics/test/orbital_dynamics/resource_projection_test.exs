@@ -5239,7 +5239,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
 
     assert Enum.any?(
              stale_source_report["errors"],
-             &(&1["path"] == "$.source" and &1["message"] == "must be a binary")
+             &(&1["path"] == "$.source" and &1["message"] == "must be a string")
            )
 
     Enum.each(

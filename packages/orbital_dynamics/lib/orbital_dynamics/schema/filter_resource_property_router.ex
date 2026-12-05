@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.Schema.FilterResourcePropertyRouter do
     only: [context_value: 2, fallback: 4, provider: 3]
 
   def property(field, contract_name, contract, context)
-      when contract_name == "contact_filter_report.v1" do
+      when contract_name in ["contact_filter_report.v1", "resource_filter_report.v1"] do
     OrbitalDynamics.Schema.FilterReportPropertyDispatch.property(
       field,
       contract_name,

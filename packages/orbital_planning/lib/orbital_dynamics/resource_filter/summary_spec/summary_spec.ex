@@ -49,22 +49,9 @@ defmodule OrbitalDynamics.ResourceFilter.SummarySpec do
   field :assumptions, :map, required: true
 
   field :model_limits,
-        list_of(
-          enum([
-            "artifact_level_only",
-            "externally_supplied_resource_summary",
-            "no_subsystem_simulation",
-            "no_resource_time_propagation",
-            "no_schedule_mutation"
-          ])
-        ),
-        const: [
-          "artifact_level_only",
-          "externally_supplied_resource_summary",
-          "no_subsystem_simulation",
-          "no_resource_time_propagation",
-          "no_schedule_mutation"
-        ]
+        list_of(enum({OrbitalDynamics.ResourceFilter, :capabilities, [], :known_limits})),
+        const: {:source, {OrbitalDynamics.ResourceFilter, :capabilities, []}, :known_limits},
+        const_message: "must match resource filter report model limits"
 
   # Bridge (SPEC_GUIDE "Bridging"): the cross-field checks still live in the hand-written
   # validator. Primitive field checks are derived above and run first, so this only runs on

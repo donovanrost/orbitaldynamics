@@ -67,18 +67,7 @@ defmodule OrbitalDynamics.ResourceStateTrace.TraceSpec do
 
   field :model_limits, :list,
     required: true,
-    const: [
-      "activity_end_lumped_effects_only",
-      "declared_activity_effects_only",
-      "no_battery_degradation_or_charge_dynamics",
-      "no_continuous_resource_dynamics",
-      "no_fuel_model",
-      "no_mission_calibration",
-      "no_overlap_concurrency_model",
-      "no_schedule_mutation",
-      "no_thermal_model",
-      "not_digital_twin_state"
-    ]
+    const: {:source, {OrbitalDynamics.ResourceStateTrace, :model_limits, []}}
 
   # Bridge (SPEC_GUIDE "Bridging"): the cross-field checks still live in the hand-written
   # validator. Primitive field checks are derived above and run first, so this only runs on

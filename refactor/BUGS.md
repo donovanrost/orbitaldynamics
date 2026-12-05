@@ -153,3 +153,8 @@ Append entries in the format given in AGENT_GUIDE.md. Fixed in batches after mil
 - Symptom: `communications <-> contracts <-> resource_filter <-> resource_projection <-> resource_summary`. The moved legacy validators (`contracts/`) read producer capabilities (`ResourceFilter.capabilities/0`, `ResourceProjection.capabilities/0`) while the specs call the validators (bridge).
 - Workaround: `namespace_cycles: false` on the layer, like mission_analysis/mission_reference. Goes away when the bridges are split into spec fragments and `semantic_checks`.
 - Status: open
+
+## BUG-C5d-2: ResourceSummaryTest expects ArgumentError for atom trust_boundary / source_quality that no longer raises
+- Node: (pre-existing at the C5d start, unverified on a clean integration checkout) | Tags: orbital_dynamics, [test]
+- Symptom: `resource_summary_test.exs:620` and `:680` (`assert_raise ArgumentError, ~r/trust_boundary must be a non-empty string/`) fail with "nothing was raised". `ResourceSummary` (orbital_planning) is untouched by C5d; the atom value is presumably stringified before the check since an encoding change.
+- Status: open

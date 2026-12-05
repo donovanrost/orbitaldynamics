@@ -55,52 +55,32 @@ defmodule OrbitalDynamics.ResourceProjection.FlowSummarySpec do
         required: true
 
   field :model_limits,
-        list_of(
-          enum([
-            "artifact_level_only",
-            "externally_supplied_resource_summary",
-            "no_subsystem_simulation",
-            "thin_time_ordered_resource_roll_forward",
-            "battery_projection_uses_declared_activity_energy_only",
-            "realized_data_volume_is_evidence_not_state_reconciliation",
-            "no_realized_state_resource_reconciliation",
-            "no_link_budget_model",
-            "no_schedule_mutation"
-          ])
-        ),
+        list_of(enum({OrbitalDynamics.ResourceProjection, :capabilities, [], :known_limits})),
         required: true,
-        const: [
-          "artifact_level_only",
-          "externally_supplied_resource_summary",
-          "no_subsystem_simulation",
-          "thin_time_ordered_resource_roll_forward",
-          "battery_projection_uses_declared_activity_energy_only",
-          "realized_data_volume_is_evidence_not_state_reconciliation",
-          "no_realized_state_resource_reconciliation",
-          "no_link_budget_model",
-          "no_schedule_mutation"
-        ]
+        const: {:source, {OrbitalDynamics.ResourceProjection, :capabilities, []}, :known_limits},
+        const_message: "must match resource projection model limits"
 
   field :assumptions, :object, required: true do
     field :subsystem_model_capability_contract, :string, const: "subsystem_model_capability.v1"
 
     field :subsystem_model_capability_ids,
           list_of(
-            enum([
-              "subsystem.power.battery.energy_storage.planning_grade",
-              "subsystem.data_recorder.storage_buffer.planning_grade"
-            ])
+            enum(
+              {OrbitalDynamics.ResourceProjection, :capabilities, [],
+               :subsystem_model_capability_ids}
+            )
           ),
-          const: [
-            "subsystem.power.battery.energy_storage.planning_grade",
-            "subsystem.data_recorder.storage_buffer.planning_grade"
-          ]
+          const:
+            {:source, {OrbitalDynamics.ResourceProjection, :capabilities, []},
+             :subsystem_model_capability_ids},
+          const_message: "must match ResourceProjection subsystem model capability IDs"
 
     field :subsystem_model_capability_ids_by_resource, map_of(:string),
-      const: %{
-        "battery" => "subsystem.power.battery.energy_storage.planning_grade",
-        "storage" => "subsystem.data_recorder.storage_buffer.planning_grade"
-      }
+      const:
+        {:source,
+         {OrbitalDynamics.Contracts.ResourceProjectionAssumptionsContracts,
+          :subsystem_model_capability_ids_by_resource, []}},
+      const_message: "must match ResourceProjection subsystem model capability IDs by resource"
   end
 
   field :source, :string
