@@ -6,13 +6,22 @@ defmodule OrbitalDynamics.MissionAnalysis.ReferenceMission do
   and the checked-in finite Earth environment. Other bodies, trajectories, and
   models use the core API directly. It is not a flight mission definition format.
   """
-  alias OrbitalDynamics.{CentralBody, Epoch, Frame, OrbitElements, Scenario, Spacecraft, Target}
-  alias OrbitalDynamics.Environment.CampaignEnvironmentProvider, as: Provider
+  alias OrbitalDynamics.{
+    CentralBody,
+    Epoch,
+    Frame,
+    OrbitElements,
+    Scenario,
+    Spacecraft,
+    SurfaceSite
+  }
+
+  alias OrbitalDynamics.Environment.SourceBoundProvider, as: Provider
   alias OrbitalDynamics.MissionAnalysis
   alias OrbitalDynamics.MissionAnalysis.{Asset, OrbitDesign, Request}
   alias OrbitalDynamics.Arguments
   alias OrbitalDynamics.SphericalScene
-  alias OrbitalDynamics.SphericalScene.CampaignEnvironment
+  alias OrbitalDynamics.Environment.CachedEnvironment
   alias OrbitalDynamics.MissionAnalysis.Models.{Illumination, Imaging, SurfaceSupport}
   alias OrbitalDynamics.Propagators.J2
 
@@ -90,10 +99,10 @@ defmodule OrbitalDynamics.MissionAnalysis.ReferenceMission do
     body = CentralBody.earth()
     frame = Frame.earth_inertial_j2000()
     {:ok, dataset} = Provider.load(Provider.checked_in_options())
-    {:ok, environment} = CampaignEnvironment.at(epoch, dataset)
+    {:ok, environment} = CachedEnvironment.at(epoch, dataset)
     # Check the full propagation interval, not just each eventual opportunity.
-    {:ok, _} = CampaignEnvironment.at(Epoch.shift(epoch, duration), dataset)
-    scene = SphericalScene.new!(body, frame, :utc, {CampaignEnvironment, dataset})
+    {:ok, _} = CachedEnvironment.at(Epoch.shift(epoch, duration), dataset)
+    scene = SphericalScene.new!(body, frame, :utc, {CachedEnvironment, dataset})
 
     pairs =
       Enum.map(config["assets"], fn spec ->
@@ -207,7 +216,7 @@ defmodule OrbitalDynamics.MissionAnalysis.ReferenceMission do
         target = spec["target"]
         fields!(target, ~w(id latitude_deg longitude_deg altitude_km minimum_elevation_deg))
 
-        Target.new!(target["id"], target["latitude_deg"], target["longitude_deg"],
+        SurfaceSite.new!(target["id"], target["latitude_deg"], target["longitude_deg"],
           altitude_km: target["altitude_km"],
           minimum_elevation_deg: target["minimum_elevation_deg"]
         )

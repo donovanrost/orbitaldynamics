@@ -16,11 +16,10 @@ defmodule OrbitalDynamics.Validation.OrbitalReferenceFixtures do
     CentralBody,
     Epoch,
     Frame,
-    GroundStation,
+    SurfaceSite,
     Scenario,
     Spacecraft,
     StateVector,
-    Target,
     Trajectory,
     Vector3
   }
@@ -247,7 +246,7 @@ defmodule OrbitalDynamics.Validation.OrbitalReferenceFixtures do
 
   def access_fixture_observations do
     earth = CentralBody.earth()
-    station = GroundStation.new!(:equator, 0.0, 0.0, minimum_elevation_deg: 0.0)
+    station = SurfaceSite.new!(:equator, 0.0, 0.0, minimum_elevation_deg: 0.0)
 
     trajectory = %Trajectory{
       scenario_id: :fixture_access_equator,
@@ -310,7 +309,7 @@ defmodule OrbitalDynamics.Validation.OrbitalReferenceFixtures do
   def target_visibility_fixture_observations do
     earth = CentralBody.earth()
     radius_km = earth.equatorial_radius_km + 500.0
-    target = Target.new!(:target_a, 0.0, 0.0, minimum_elevation_deg: 0.0, priority: 4.0)
+    target = SurfaceSite.new!(:target_a, 0.0, 0.0, minimum_elevation_deg: 0.0, priority: 4.0)
 
     trajectory = %Trajectory{
       scenario_id: :fixture_target_visibility_equator,

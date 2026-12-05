@@ -17,13 +17,12 @@ defmodule OrbitalDynamics.Study.Manifest do
     CentralBody,
     Epoch,
     Frame,
-    GroundStation,
+    SurfaceSite,
     Scenario,
     ResourceSummary,
     Spacecraft,
     StateVector,
     Study,
-    Target,
     Search.Grid,
     Search.MonteCarlo
   }
@@ -95,8 +94,8 @@ defmodule OrbitalDynamics.Study.Manifest do
           study: Study.t(),
           run_opts: keyword(),
           central_body: CentralBody.t(),
-          ground_stations: [GroundStation.t()],
-          targets: [Target.t()],
+          ground_stations: [SurfaceSite.t()],
+          targets: [SurfaceSite.t()],
           source: map()
         }
 

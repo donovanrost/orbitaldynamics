@@ -9,3 +9,6 @@ Every intentional change to artifact/report content, by node. tools/oracle diff 
 ## A2: JSON null decoded as :null is encoded as null, not the string "null"
 - Artifacts affected: study_results/ground_track_crossings.json (`$.run.errors.0.error.1.results.0.scan_samples.*.rate`)
 - Change: `Artifact.Encoding.stringify_keys/1` maps `:null` to `nil` (JSON null); the private copies turned it into the string "null". See DEC-A2-2.
+## E1: candidate-refresh execution policy names SurfaceSite
+- Artifacts affected: candidate-refresh execution policy documents (`module_allowlist`, `executable_beam_digests` keys) when generated; not present in the oracle corpus (oracle shows no diff).
+- Change: entry `"OrbitalDynamics.GroundStation"` becomes `"OrbitalDynamics.SurfaceSite"` (A1 later replaces module names with declared ids). BEAM digests change with any code edit.

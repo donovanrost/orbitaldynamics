@@ -8,6 +8,36 @@ defmodule OrbitalDynamics.Arguments do
 
   alias OrbitalDynamics.Artifact.StableIdValidation
 
+  @safe_number_limit 1.0e15
+  @max_float 1.7976931348623157e308
+
+  @doc """
+  True for integers and finite floats whose magnitude is at most `1.0e15`.
+
+  NaN, infinities and the non-number terms are rejected.
+  """
+  @spec finite_number?(term()) :: boolean()
+  def finite_number?(value) when is_integer(value), do: abs(value) <= @safe_number_limit
+
+  def finite_number?(value) when is_float(value) do
+    value == value and value - value == 0.0 and abs(value) <= @safe_number_limit
+  end
+
+  def finite_number?(_value), do: false
+
+  @doc """
+  True for every integer and every float representable as a finite double.
+
+  Wider than `finite_number?/1`: no `1.0e15` magnitude cap on floats.
+  """
+  @spec representable_number?(term()) :: boolean()
+  def representable_number?(value) when is_integer(value), do: true
+
+  def representable_number?(value) when is_float(value),
+    do: value == value and value <= @max_float and value >= -@max_float
+
+  def representable_number?(_value), do: false
+
   def number!(value, label, lower, upper) do
     unless is_number(value) and value >= lower and value <= upper do
       raise ArgumentError, "#{label} must be a finite number in [#{lower}, #{upper}]"

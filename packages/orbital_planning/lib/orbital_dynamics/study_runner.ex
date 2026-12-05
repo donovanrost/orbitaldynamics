@@ -11,19 +11,18 @@ defmodule OrbitalDynamics.StudyRunner do
   alias OrbitalDynamics.Artifact.Encoding
   alias OrbitalDynamics.EventDetectors.GroundTrackCrossings
 
-  alias OrbitalDynamics.Environment.CampaignEnvironmentProvider
+  alias OrbitalDynamics.Environment.SourceBoundProvider
   alias OrbitalDynamics.Artifact.CollectionValidation
 
   alias OrbitalDynamics.{
     CentralBody,
     Environment,
-    GroundStation,
+    SurfaceSite,
     ResultSet,
     ScenarioRunner,
     Study,
     StudyCheckpoint,
-    StudyRun,
-    Target
+    StudyRun
   }
 
   @supported_outputs [
@@ -329,10 +328,10 @@ defmodule OrbitalDynamics.StudyRunner do
       nil ->
         {:ok, nil}
 
-      {CampaignEnvironmentProvider, provider_opts} when is_list(provider_opts) ->
+      {SourceBoundProvider, provider_opts} when is_list(provider_opts) ->
         prepare_campaign_environment_provider(
           study,
-          CampaignEnvironmentProvider,
+          SourceBoundProvider,
           provider_opts
         )
 
@@ -347,7 +346,7 @@ defmodule OrbitalDynamics.StudyRunner do
   defp prepare_campaign_environment_provider(study, provider, provider_opts) do
     request = campaign_environment_request(study)
 
-    with true <- provider == CampaignEnvironmentProvider,
+    with true <- provider == SourceBoundProvider,
          {:ok, configuration} <- provider.trusted_configuration(provider_opts),
          :ok <- validate_campaign_environment_request(configuration.capability, request) do
       {:ok,
@@ -630,7 +629,7 @@ defmodule OrbitalDynamics.StudyRunner do
         {:error, {:missing_option, :ground_stations}}
 
       not is_list(ground_stations) or
-          not Enum.all?(ground_stations, &match?(%GroundStation{}, &1)) ->
+          not Enum.all?(ground_stations, &match?(%SurfaceSite{}, &1)) ->
         {:error, {:invalid_option, :ground_stations}}
 
       true ->
@@ -646,7 +645,7 @@ defmodule OrbitalDynamics.StudyRunner do
       targets == [] ->
         {:error, {:missing_option, :targets}}
 
-      not is_list(targets) or not Enum.all?(targets, &match?(%Target{}, &1)) ->
+      not is_list(targets) or not Enum.all?(targets, &match?(%SurfaceSite{}, &1)) ->
         {:error, {:invalid_option, :targets}}
 
       true ->

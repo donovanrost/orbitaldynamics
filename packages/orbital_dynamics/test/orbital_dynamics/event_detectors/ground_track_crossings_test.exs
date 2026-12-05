@@ -11,9 +11,9 @@ defmodule OrbitalDynamics.EventDetectors.GroundTrackCrossingsTest do
   end
 
   defmodule CounterfeitCampaignCapabilityProvider do
-    alias OrbitalDynamics.Environment.CampaignEnvironmentProvider
+    alias OrbitalDynamics.Environment.SourceBoundProvider
 
-    def capabilities, do: CampaignEnvironmentProvider.capabilities()
+    def capabilities, do: SourceBoundProvider.capabilities()
     def fetch(_kind, _opts), do: raise("counterfeit provider must be rejected before fetch")
   end
 

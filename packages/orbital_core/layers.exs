@@ -16,7 +16,6 @@
        "orbital_dynamics/contact_direction",
        "orbital_dynamics/epoch",
        "orbital_dynamics/frame",
-       "orbital_dynamics/ground_station",
        "orbital_dynamics/input_integrity",
        "orbital_dynamics/maneuver",
        "orbital_dynamics/orbit_elements",
@@ -25,7 +24,7 @@
        "orbital_dynamics/runtime_telemetry",
        "orbital_dynamics/spacecraft",
        "orbital_dynamics/state_vector",
-       "orbital_dynamics/target",
+       "orbital_dynamics/surface_site",
        "orbital_dynamics/trajectory",
        "orbital_dynamics/units",
        "orbital_dynamics/vector3"

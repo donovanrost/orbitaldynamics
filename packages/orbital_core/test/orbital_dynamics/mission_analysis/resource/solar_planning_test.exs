@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Resource.SolarPlanningTest do
 
   alias OrbitalDynamics.MissionAnalysis.{Asset, Request, WindowRefinement}
   alias OrbitalDynamics.SphericalScene
-  alias OrbitalDynamics.SphericalScene.FixedEnvironment
+  alias OrbitalDynamics.Environment.FixedEnvironment
 
   alias OrbitalDynamics.Pointing
   alias OrbitalDynamics.Quaternion

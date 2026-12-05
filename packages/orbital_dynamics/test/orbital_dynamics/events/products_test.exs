@@ -1,15 +1,7 @@
 defmodule OrbitalDynamics.Events.ProductsTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{
-    CentralBody,
-    Epoch,
-    Frame,
-    GroundStation,
-    StateVector,
-    Target,
-    Trajectory
-  }
+  alias OrbitalDynamics.{CentralBody, Epoch, Frame, SurfaceSite, StateVector, Trajectory}
 
   alias OrbitalDynamics.Events.Products
   alias OrbitalDynamics.AccessEventResultAdmission
@@ -26,8 +18,8 @@ defmodule OrbitalDynamics.Events.ProductsTest do
   end
 
   test "study access/visibility products retain accounted timing evidence and survive strict admission" do
-    station = GroundStation.new!("station", 0, 0)
-    target = Target.new!("target", 0, 0)
+    station = SurfaceSite.new!("station", 0, 0)
+    target = SurfaceSite.new!("target", 0, 0)
 
     for {kind, source, result} <- [
           {:ground_station_access, %{ground_station_id: "station"},
@@ -52,7 +44,7 @@ defmodule OrbitalDynamics.Events.ProductsTest do
   end
 
   test "invalid frame, body and angular inputs fail before producing event products" do
-    station = GroundStation.new!("station", 0, 0)
+    station = SurfaceSite.new!("station", 0, 0)
     assert {:error, _} = Products.access(trajectory(Frame.earth_fixed()), ground_station: station)
     body = CentralBody.new!(:other, 1, equatorial_radius_km: 1)
     assert {:error, _} = Products.eclipse(trajectory(), central_body: body)

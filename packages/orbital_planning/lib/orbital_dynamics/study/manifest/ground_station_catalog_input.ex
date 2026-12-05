@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Study.Manifest.GroundStationCatalogInput do
   @moduledoc false
 
-  alias OrbitalDynamics.GroundStation
+  alias OrbitalDynamics.SurfaceSite
   alias OrbitalDynamics.Study.Manifest.InputField
 
   def parse(%{"ground_stations" => [], "candidate_refresh" => %{} = refresh}) do
@@ -51,7 +51,7 @@ defmodule OrbitalDynamics.Study.Manifest.GroundStationCatalogInput do
          {:ok, minimum_elevation_deg} <-
            InputField.optional_number(spec, "minimum_elevation_deg") do
       {:ok,
-       GroundStation.new!(
+       SurfaceSite.new!(
          id,
          latitude_deg,
          longitude_deg,

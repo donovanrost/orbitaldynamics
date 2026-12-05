@@ -4,7 +4,7 @@ defmodule OrbitalDynamics.Validation.EventSearch.FiniteSunCheck do
   alias OrbitalDynamics.EventSearch.Source
   alias OrbitalDynamics.EventDetectors.Occultations
   alias OrbitalDynamics.SphericalScene
-  alias OrbitalDynamics.SphericalScene.FixedEnvironment
+  alias OrbitalDynamics.Environment.FixedEnvironment
   alias OrbitalDynamics.Pointing
   alias OrbitalDynamics.MissionAnalysis.Resource.Generation.SolarArray
   alias OrbitalDynamics.Validation.EventSearch.{Comparison, ReferenceBundle}
