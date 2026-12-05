@@ -166,6 +166,12 @@ build them (`CandidateRefresh.TimelinePreservationInput`), so the stage has no o
 ```
 API: `Families.Risk.rows(family, replay_summary, names \\ :all)`.
 
+Risk declarations also take `suppressed_by` (a `Match` spec over `Families.RiskKinds`), row options `copy: [field]`, `keys: %{out => field}`,
+`merge: fun`, ordered `bind: [name: expression]` and the expressions `{:union, _}`, `{:first, _}`, `{:priority, expr, order}`,
+`{:if_any_in, exprs, values, then, else}`, `{:tokens, _}`, `{:cond, _, default}`, `{:values, _}`, `{:keys_except, _, _}`,
+`{:nested_values, _, _}`, `{:fun, f}` (see `Orbital.Lineage.Risk`). Risk context declarations take `Match` specs
+(`%{"scope" => "x"}`, lists of alternatives, `{:in, _}`, `:present`) and `{:first, spec, keys}` sources.
+
 ### Stage 5: branches (`Orbital.Lineage.Branch`, `Rows`)
 
 The branch shape and the disambiguation are data (`id`, `label`, `metadata`, `disambiguation` with
@@ -226,8 +232,11 @@ Stage specifics:
   `SourceReportSummary.build` merges `Families.Provenance.source_report_fields/2`). Hooks that remain are the genuine
   correlations and row-or-compact fallbacks (station calendar/reservation, contact contention and resolution, validation
   safety case, storage/downlink, objective gap, model acceptance, contact intent).
-- **D2d risk**: `*_replay_risk` -> `Risk` declarations; `strategy_pressure_risk` becomes a lookup table;
-  RecommendationRiskContext -> `RiskContext` declarations (copy `Families.LinkCapacity.RiskContext`).
+- **D2d risk (done, see `refactor/nodes/D2d.md`)**: every family with risk rows declares `families/<family>/risk.ex` (`Families.Risk`:
+  `rows/3`, `indicators/2`), every family with a recommendation context `families/<family>/risk_context.ex` (`Families.RiskContext`),
+  and `Families.RiskKinds` is the one table of indicator kinds (`match?/2`, `count/2`) the score terms count and `suppressed_by` refers to.
+  `CampaignPlanner.EventRiskIndicator.declarations/0` is the same row language over a branch event. Hooks that remain: the status
+  derivations of freshness, refresh budget and validation safety case, the changed timelines of a publication, the event hooks.
 - **D2e feedback**: not an engine stage; one normalization shared by CP and CR (see DAG).
 - **D2f review / handoff rows**: the main row builders are `Rows` specs over `PolicyFields`; the synthetic issue rows (unmatched,
   invalid input, resolution) and the summary-derived rows are the next candidates for specs. The `review_rows/5` rebuilders

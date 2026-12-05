@@ -9,6 +9,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.Risk do
   @doc "The risk declaration (see `Orbital.Lineage.Risk`)."
   def declaration do
     %{
+      suppressed_by: {:ref, :contact_allocation},
       gate: [],
       rows: [
         %{

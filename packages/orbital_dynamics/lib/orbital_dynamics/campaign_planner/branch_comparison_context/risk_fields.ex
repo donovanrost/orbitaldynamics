@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CampaignPlanner.BranchComparisonContext.RiskFields do
   @moduledoc false
 
-  alias OrbitalDynamics.CampaignPlanner.StrategyPressureRisk
+  alias OrbitalDynamics.CampaignEvidence.Families.RiskKinds
 
   import OrbitalDynamics.CampaignPlanner.BranchComparisonContext.FieldValues
 
@@ -15,7 +15,7 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchComparisonContext.RiskFields do
     station_reservation_expiration_risks =
       Enum.filter(
         risk_indicators,
-        &StrategyPressureRisk.station_reservation_expiration_pressure_risk?/1
+        &RiskKinds.match?(:station_reservation_expiration, &1)
       )
 
     operational_readiness_risks =

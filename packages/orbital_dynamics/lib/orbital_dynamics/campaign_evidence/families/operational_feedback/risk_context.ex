@@ -1,0 +1,100 @@
+defmodule OrbitalDynamics.CampaignEvidence.Families.OperationalFeedback.RiskContext do
+  @moduledoc """
+  The risk-context declaration of the operational_feedback family: which risk rows belong to it and which of their values a recommendation collects (see `Orbital.Lineage.Context`).
+  """
+
+  @doc "The declaration."
+  def declaration do
+    %{
+      prefix: "strategy_operational_feedback_",
+      match: %{
+        ["type", "risk_type"] =>
+          {:in,
+           [
+             "contact_success_rate_low",
+             "observation_success_rate_low",
+             "station_throughput_factor_low"
+           ]}
+      },
+      fields: [
+        {"risk_types", ["type", "risk_type"]},
+        {"activity_ids", "activity_id"},
+        {"scenario_ids", "scenario_id"},
+        {"timeline_ids", "timeline_id"},
+        {"source_activity_ids", ["source_activity_id", "source_activity_ids"]},
+        {"replacement_activity_ids", "replacement_activity_id"},
+        {"contact_success_factor_values", "contact_success_factor"},
+        {"observation_success_factor_values", "observation_success_factor"},
+        {"station_throughput_factor_values", "station_throughput_factor"},
+        {"contact_results", "contact_result"},
+        {"observation_results", "observation_result"},
+        {"realized_statuses", "realized_status"},
+        {"ground_station_ids", "ground_station_id"},
+        {"planned_ground_station_ids", "planned_ground_station_id"},
+        {"realized_ground_station_ids", "realized_ground_station_id"},
+        {"ground_station_match_statuses", "ground_station_match_status"},
+        {"directions", "direction"},
+        {"planned_directions", "planned_direction"},
+        {"realized_directions", "realized_direction"},
+        {"direction_match_statuses", "direction_match_status"},
+        {"source_window_ids", "source_window_id"},
+        {"planned_source_window_ids", "planned_source_window_id"},
+        {"realized_source_window_ids", "realized_source_window_id"},
+        {"source_window_match_statuses", "source_window_match_status"},
+        {"contact_identity_mismatch_fields", ["contact_identity_mismatch_fields"]},
+        {"target_ids", "target_id"},
+        {"planned_target_ids", "planned_target_id"},
+        {"realized_target_ids", "realized_target_id"},
+        {"target_match_statuses", "target_match_status"},
+        {"collection_ids", ["collection_id", "collection_ids"]},
+        {"planned_collection_ids", "planned_collection_id"},
+        {"realized_collection_ids", "realized_collection_id"},
+        {"collection_match_statuses", "collection_match_status"},
+        {"product_ids", ["product_id", "product_ids"]},
+        {"planned_product_ids", ["planned_product_id", "planned_product_ids"]},
+        {"realized_product_ids", ["realized_product_id", "realized_product_ids"]},
+        {"product_match_statuses", ["product_match_status", "product_ids_match_status"]},
+        {"payload_ids", ["payload_id", "payload_ids"]},
+        {"planned_payload_ids", "planned_payload_id"},
+        {"realized_payload_ids", "realized_payload_id"},
+        {"payload_match_statuses", "payload_match_status"},
+        {"instrument_ids", ["instrument_id", "instrument_ids"]},
+        {"planned_instrument_ids", "planned_instrument_id"},
+        {"realized_instrument_ids", "realized_instrument_id"},
+        {"instrument_match_statuses", "instrument_match_status"},
+        {"observation_identity_mismatch_fields", ["observation_identity_mismatch_fields"]},
+        {"pointing_statuses", "pointing_status"},
+        {"pointing_error_values_deg", "pointing_error_deg"},
+        {"attitude_statuses", "attitude_status"},
+        {"attitude_error_values_deg", "attitude_error_deg"},
+        {"lighting_condition_match_statuses", "lighting_condition_match_status"},
+        {"planned_lighting_conditions", "planned_lighting_condition"},
+        {"realized_lighting_conditions", "realized_lighting_condition"},
+        {"lighting_condition_details", "lighting_condition_detail"},
+        {"lighting_confidence_values", "lighting_confidence"},
+        {"eclipse_overlap_fraction_values", "eclipse_overlap_fraction"},
+        {"image_quality_score_values", "image_quality_score"},
+        {"image_quality_statuses", "image_quality_status"},
+        {"image_quality_sources", "image_quality_source"},
+        {"cloud_cover_fraction_values", "cloud_cover_fraction"},
+        {"blur_score_values", "blur_score"},
+        {"actual_throughput_values_mb", "actual_throughput_mb"},
+        {"estimated_throughput_values_mb", "estimated_throughput_mb"},
+        {"start_values_s", "starts_at_s"},
+        {"end_values_s", "ends_at_s"},
+        {"changed_fields", ["changed_fields"]},
+        {"status_transition_maps", "status_transition"},
+        {"transition_types", "transition_type"},
+        {"transition_categories", "transition_category"},
+        {"transition_reasons", "transition_reason"},
+        {"required_operator_actions", "required_operator_action"},
+        {"requires_operator_review_values", "requires_operator_review"},
+        {"feedback_sources", "feedback_source"},
+        {"feedback_scopes", "feedback_scope"},
+        {"feedback_keys", "feedback_key"},
+        {"trust_boundaries", "trust_boundary"},
+        {"derivation_reasons", ["derivation_reasons"]}
+      ]
+    }
+  end
+end

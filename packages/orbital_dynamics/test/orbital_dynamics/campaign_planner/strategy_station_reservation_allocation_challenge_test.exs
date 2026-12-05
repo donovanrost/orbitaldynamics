@@ -6,11 +6,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationReservationAllocationCh
   import OrbitalDynamics.CampaignPlanner.TestSupport
 
   alias OrbitalDynamics.CampaignEvidence.Families.Risk
+  alias OrbitalDynamics.CampaignEvidence.Families.RiskKinds
   alias OrbitalDynamics.CandidateRefresh
-
-  alias OrbitalDynamics.CampaignPlanner.{
-    StrategyPressureRisk
-  }
 
   alias OrbitalDynamics.Schema
 
@@ -64,7 +61,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationReservationAllocationCh
              "station_reservation_expiration_status"
            )
 
-    assert StrategyPressureRisk.station_reservation_expiration_pressure_risk_count(risks) == 3
+    assert RiskKinds.count(:station_reservation_expiration, risks) == 3
   end
 
   test "strategy-derived refresh preserves contradictory station reservation allocation evidence" do

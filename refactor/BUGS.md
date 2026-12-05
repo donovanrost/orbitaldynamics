@@ -233,3 +233,10 @@ Append entries in the format given in AGENT_GUIDE.md. Fixed in batches after mil
 - Files: `families/provider_counteroffer/provenance.ex`, the test above
 - Status: open
 
+
+## BUG-D2d-1: integer zero counts count as pressure in the readiness and validation kinds
+- Node: D2d | Tags: orbital_dynamics, [oracle]
+- Symptom: `RiskKinds` kinds `operational_readiness`, `import_readiness`, `resource_availability`, `validation_refresh` treat a risk whose count field (`import_readiness_row_count`, `schema_validation_row_count`, `resource_availability_pressure_count`, ...) is the integer `0` as carrying the pressure of that specialised gate: the old code compared `numeric_or_nil(0) not in [nil, 0.0]` and `0 !== 0.0`.
+- Suspected cause: a local `numeric_or_nil` that kept integers while the comparison list holds floats. Kept as `{:numeric_not_in, [nil, 0.0]}` (the `Match` matcher documents it) so the oracle stays identical; fixing it moves risks between the readiness, import, training, schema and resource kinds, which changes score terms.
+- Files: `campaign_evidence/families/risk_kinds.ex`, `orbital_lineage/lib/orbital/lineage/match.ex`
+- Status: open
