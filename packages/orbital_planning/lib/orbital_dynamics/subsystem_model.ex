@@ -109,6 +109,11 @@ defmodule OrbitalDynamics.SubsystemModel do
   end
 
   @doc """
+  Returns the accepted validation level names.
+  """
+  def validation_levels, do: @validation_levels
+
+  @doc """
   Validates the minimal subsystem model capability shape.
   """
   def validate_capability(%{} = record) do
@@ -207,12 +212,15 @@ defmodule OrbitalDynamics.SubsystemModel do
     ]
   end
 
-  defp known_limits_drift?(%{"id" => id, "known_limits" => limits})
-       when id in [@battery_energy_storage_id, @data_storage_buffer_id] do
+  @doc """
+  True when a built-in capability id carries known limits other than the declared ones.
+  """
+  def known_limits_drift?(%{"id" => id, "known_limits" => limits})
+      when id in [@battery_energy_storage_id, @data_storage_buffer_id] do
     limits != known_limits(id)
   end
 
-  defp known_limits_drift?(_record), do: false
+  def known_limits_drift?(_record), do: false
 
   defp string_list?(values), do: Enum.all?(values, &is_binary/1)
 end

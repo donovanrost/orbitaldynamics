@@ -29,7 +29,8 @@ defmodule OrbitalDynamics.ResourceFilter.SummarySpec.ReviewRows do
           "spacecraft_unavailable",
           "storage_margin_below_observe_policy",
           "thermal_margin_below_policy"
-        ]), required: true
+        ]),
+        required: true
 
   field :capacity_fraction, :number, min: 0.0, max: 1.0
   field :direction, :string
@@ -46,8 +47,7 @@ defmodule OrbitalDynamics.ResourceFilter.SummarySpec.ReviewRows do
   field :source_resource_summary, :map, schema: %{"additionalProperties" => true}
   field :source_station_calendar_entry, :map, schema: %{"additionalProperties" => true}
 
-  field :source_station_calendar_overlaps, :json_term,
-    schema: %{"items" => %{"additionalProperties" => true, "type" => "object"}, "type" => "array"}
+  field :source_station_calendar_overlaps, list_of(:map)
 
   field :source_window_id, :stable_id
   field :spacecraft_id, :stable_id

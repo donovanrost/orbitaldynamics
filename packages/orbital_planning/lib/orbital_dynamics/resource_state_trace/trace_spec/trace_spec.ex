@@ -7,7 +7,7 @@ defmodule OrbitalDynamics.ResourceStateTrace.TraceSpec do
     version: 1,
     nested_contracts: []
 
-  schema_contract_field()
+  field :schema_contract, :string, required: true, const: "resource_state_trace.v1"
   field :id, :stable_id, required: true
   field :model, :string, required: true, const: "tier_1_declared_activity_resource_state_trace"
   field :spacecraft_id, :stable_id, required: true
@@ -51,7 +51,7 @@ defmodule OrbitalDynamics.ResourceStateTrace.TraceSpec do
           ])
         ), required: true, schema: %{"uniqueItems" => true}
 
-  field :activity_ids_by_violation_type, :json_term,
+  field :activity_ids_by_violation_type, map_of(list_of(:stable_id)),
     required: true,
     schema: %{
       "additionalProperties" => %{
@@ -79,4 +79,10 @@ defmodule OrbitalDynamics.ResourceStateTrace.TraceSpec do
       "no_thermal_model",
       "not_digital_twin_state"
     ]
+
+  # Bridge (SPEC_GUIDE "Bridging"): the cross-field checks still live in the hand-written
+  # validator. Primitive field checks are derived above and run first, so this only runs on
+  # artifacts that pass them.
+  def semantic_checks(artifact, path),
+    do: OrbitalDynamics.ResourceStateTrace.ContractChecks.validate([], path, artifact)
 end

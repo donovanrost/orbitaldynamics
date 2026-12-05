@@ -65,14 +65,8 @@ defmodule OrbitalDynamics.SubsystemModel.CapabilitySpec do
   field :source, :string, required: true
   field :fidelity_tier, :string, required: true
 
-  field :validation_level,
-        enum([
-          "analysis",
-          "artifact_contract",
-          "assumption_declared",
-          "educational",
-          "validated"
-        ]), required: true
+  field :validation_level, enum({OrbitalDynamics.SubsystemModel, :validation_levels, []}),
+    required: true
 
   field :applicability, :map, required: true, schema: %{"additionalProperties" => true}
   field :state_variables, list_of(:string), required: true
@@ -80,4 +74,11 @@ defmodule OrbitalDynamics.SubsystemModel.CapabilitySpec do
   field :parameters, :map, required: true, schema: %{"additionalProperties" => true}
   field :known_limits, list_of(:string), required: true
   field :provenance, :map, schema: %{"additionalProperties" => true}
+  # The declared known limits of the built-in capability ids (see also the `allOf` conditions
+  # above, which advertise them in the exported schema).
+  def semantic_checks(record, path) do
+    if OrbitalDynamics.SubsystemModel.known_limits_drift?(record),
+      do: [issue("#{path}.known_limits", "must match SubsystemModel.capabilities known limits")],
+      else: []
+  end
 end

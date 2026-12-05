@@ -25,14 +25,6 @@ defmodule OrbitalDynamics.Contracts.ModelCapabilityValidation do
         artifact
       )
 
-  defp validate_artifact(issues, path, artifact, "subsystem_model_capability.v1"),
-    do:
-      OrbitalDynamics.Contracts.ModelCapabilityContracts.validate_subsystem_model(
-        issues,
-        path,
-        artifact
-      )
-
   defp required_fields(contract_name) do
     OrbitalDynamics.Contracts.ModelCapabilityRegistryContracts.contracts()
     |> Orbital.Artifact.ContractRegistry.fetch!(contract_name)

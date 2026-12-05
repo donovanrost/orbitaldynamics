@@ -48,9 +48,7 @@ defmodule OrbitalDynamics.ResourceProjection.FlowSummarySpec do
   field :net_battery_energy_delta_wh, :number, required: true
   field :peak_battery_overuse_wh, :number, required: true
 
-  field :projected_resources, :json_term,
-    required: true,
-    schema: %{"items" => %{"additionalProperties" => true, "type" => "object"}, "type" => "array"}
+  field :projected_resources, list_of(:map), required: true
 
   field :activity_resource_flow,
         list_of(nested(OrbitalDynamics.ResourceProjection.ReportSpec.ActivityResourceFlow)),
@@ -130,4 +128,15 @@ defmodule OrbitalDynamics.ResourceProjection.FlowSummarySpec do
   field :resource_pressure_capacity_fractions_by_type, map_of(list_of(:number))
   field :max_planned_latency_s, :number
   field :max_actual_latency_s, :number
+
+  # Bridge (SPEC_GUIDE "Bridging"): the cross-field checks still live in the hand-written
+  # validator. Primitive field checks are derived above and run first, so this only runs on
+  # artifacts that pass them.
+  def semantic_checks(artifact, path),
+    do:
+      OrbitalDynamics.Contracts.ResourceValidation.validate_resource_projection_flow_summary(
+        [],
+        path,
+        artifact
+      )
 end

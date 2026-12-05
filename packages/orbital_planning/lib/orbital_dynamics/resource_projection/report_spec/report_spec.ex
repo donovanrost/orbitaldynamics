@@ -17,7 +17,8 @@ defmodule OrbitalDynamics.ResourceProjection.ReportSpec do
           "thin_selected_activity_resource_projection",
           "thin_stale_derived_margin_resource_projection_fixture",
           "thin_strategy_branch_activity_resource_projection"
-        ]), required: true
+        ]),
+        required: true
 
   field :input_resource_summary_count, :integer, required: true, min: 0
   field :activity_count, :integer, required: true, min: 0
@@ -82,7 +83,7 @@ defmodule OrbitalDynamics.ResourceProjection.ReportSpec do
   field :valid_activity_count, :integer, min: 0
   field :invalid_activity_input_count, :integer, min: 0
   field :invalid_activity_input_ids, list_of(:stable_id)
-  field :invalid_activity_inputs, :map
+  field :invalid_activity_inputs, list_of(:map)
   field :resource_pressure_count, :integer, min: 0
   field :resource_pressure_types, list_of(:stable_id)
   field :resource_pressure_spacecraft_ids, list_of(:stable_id)
@@ -93,4 +94,15 @@ defmodule OrbitalDynamics.ResourceProjection.ReportSpec do
   field :resource_trust_boundary_status_counts, map_of(integer(min: 0))
   field :resource_spacecraft_ids_by_trust_boundary_status, map_of(list_of(:stable_id))
   field :warnings, :list
+
+  # Bridge (SPEC_GUIDE "Bridging"): the cross-field checks still live in the hand-written
+  # validator. Primitive field checks are derived above and run first, so this only runs on
+  # artifacts that pass them.
+  def semantic_checks(artifact, path),
+    do:
+      OrbitalDynamics.Contracts.ResourceValidation.validate_resource_projection_report(
+        [],
+        path,
+        artifact
+      )
 end

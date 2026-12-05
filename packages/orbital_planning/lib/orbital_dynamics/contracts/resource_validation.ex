@@ -1,14 +1,7 @@
 defmodule OrbitalDynamics.Contracts.ResourceValidation do
   @moduledoc false
 
-  import Orbital.Artifact.PrimitiveValidation,
-    only: [error: 2, expect_optional_one_of: 5, require_fields: 4]
-
-  def validate_artifact(issues, path, artifact, contract_name) do
-    issues
-    |> require_fields(path, artifact, required_fields(contract_name))
-    |> validate_registered_artifact(path, artifact, contract_name)
-  end
+  import Orbital.Artifact.PrimitiveValidation, only: [error: 2, expect_optional_one_of: 5]
 
   def validate_optional_resource_projection_report(issues, path, report),
     do:
@@ -53,7 +46,7 @@ defmodule OrbitalDynamics.Contracts.ResourceValidation do
   def validate_optional_resource_filter_summary(issues, _path, nil), do: issues
 
   def validate_optional_resource_filter_summary(issues, path, %{} = summary),
-    do: validate_artifact(issues, path, summary, "resource_filter_summary.v1")
+    do: validate_resource_filter_summary(issues, path, summary)
 
   def validate_optional_resource_filter_summary(issues, path, _summary),
     do: [error(path, "must be an object") | issues]
@@ -166,24 +159,7 @@ defmodule OrbitalDynamics.Contracts.ResourceValidation do
     ]
   end
 
-  defp validate_registered_artifact(issues, path, artifact, "resource_projection_report.v1"),
-    do: validate_resource_projection_report(issues, path, artifact)
-
-  defp validate_registered_artifact(
-         issues,
-         path,
-         artifact,
-         "resource_projection_flow_summary.v1"
-       ),
-       do: validate_resource_projection_flow_summary(issues, path, artifact)
-
-  defp validate_registered_artifact(issues, path, artifact, "resource_filter_report.v1"),
-    do: validate_resource_filter_report(issues, path, artifact)
-
-  defp validate_registered_artifact(issues, path, artifact, "resource_summary.v1"),
-    do: OrbitalDynamics.Contracts.ResourceSummaryContracts.validate(issues, path, artifact)
-
-  defp validate_registered_artifact(issues, path, artifact, "resource_filter_summary.v1") do
+  def validate_resource_filter_summary(issues, path, artifact) do
     OrbitalDynamics.Contracts.ResourceFilterSummaryContracts.validate(
       issues,
       path,
@@ -192,17 +168,6 @@ defmodule OrbitalDynamics.Contracts.ResourceValidation do
       &validate_suppressed_candidate/3,
       &validate_invalid_resource_summary_input/3
     )
-  end
-
-  defp required_fields(contract_name) do
-    [
-      OrbitalDynamics.Contracts.ResourceProjectionRegistryContracts,
-      OrbitalDynamics.Contracts.ResourceFilterRegistryContracts,
-      OrbitalDynamics.Contracts.ResourceSummaryRegistryContracts
-    ]
-    |> Enum.reduce(%{}, &Map.merge(&2, &1.contracts()))
-    |> Orbital.Artifact.ContractRegistry.fetch!(contract_name)
-    |> Map.fetch!("required_fields")
   end
 
   defp default_callbacks do

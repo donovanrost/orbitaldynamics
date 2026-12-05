@@ -45,3 +45,7 @@ Every intentional change to artifact/report content, by node. tools/oracle diff 
 ## R1: mix task names in artifact metadata
 - Artifacts affected: oracle corpus `schemas/study_manifest.schema.json` (`$.x-orbital-dynamics.lint_task`) and `study_results/manifest_field_reference.json` (`$.lint_command`); the checked-in copies (`schemas/study_manifest.v1.schema.json`, `study_results/{manifest_field_reference,study_manifest_lint_v1,validation_reference_fixtures}.json`) were edited the same way.
 - Change: `lint_command` / `lint_task` now `"mix orbital.study.lint --manifest PATH"` instead of `"mix orbital_dynamics.manifest.lint --manifest PATH"` (task renamed, DEC-R1-1). Hashes derived from these files (if any) follow. Nothing else changes.
+
+## C5d: schemas of the resource family
+- Artifacts affected: schemas/resource_filter_report.v1, resource_filter_summary.v1, resource_projection_report.v1, resource_projection_flow_summary.v1 (+ parents' `$defs`: campaign_plan.v1, campaign_repair.v2, candidate_refresh.v1, schema bundle and any study-manifest/field-reference copies).
+- Change: see DEC-C5d-1 (`invalid_resource_summary_inputs` / `invalid_activity_inputs` are arrays of objects; redundant `additionalProperties: true` dropped on list items). No runtime artifact content changes.

@@ -218,8 +218,7 @@ defmodule OrbitalDynamics.ResourceProjection.ReportSpec.ActivityContext do
   field :source_event_type, :string
   field :source_station_calendar_entry, :map, schema: %{"additionalProperties" => true}
 
-  field :source_station_calendar_overlaps, :json_term,
-    schema: %{"items" => %{"additionalProperties" => true, "type" => "object"}, "type" => "array"}
+  field :source_station_calendar_overlaps, list_of(:map)
 
   field :source_target, :map, schema: %{"additionalProperties" => true}
   field :source_target_id, :stable_id
@@ -295,8 +294,7 @@ defmodule OrbitalDynamics.ResourceProjection.ReportSpec.ActivityContext do
   field :timeline_integrity_issue_count, :integer, min: 0
   field :timeline_integrity_issue_types, list_of(:string)
 
-  field :timeline_integrity_issues, :json_term,
-    schema: %{"items" => %{"additionalProperties" => true, "type" => "object"}, "type" => "array"}
+  field :timeline_integrity_issues, list_of(:map)
 
   field :timeline_integrity_status, :string
   field :timing_3sigma_s, :number

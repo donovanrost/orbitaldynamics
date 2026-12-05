@@ -188,7 +188,8 @@ defmodule OrbitalDynamics.ResourceFilter.ReportSpec do
     field :resource_availability_true_tokens,
           list_of(
             enum(["true", "yes", "y", "available", "nominal", "operational", "enabled", "1"])
-          ), const: ["true", "yes", "y", "available", "nominal", "operational", "enabled", "1"]
+          ),
+          const: ["true", "yes", "y", "available", "nominal", "operational", "enabled", "1"]
 
     field :resource_degraded_aliases, list_of(enum(["degraded?"])), const: ["degraded?"]
 
@@ -306,7 +307,7 @@ defmodule OrbitalDynamics.ResourceFilter.ReportSpec do
   field :valid_resource_summary_count, :integer, min: 0
   field :invalid_resource_summary_input_count, :integer, min: 0
   field :invalid_resource_summary_input_ids, list_of(:stable_id)
-  field :invalid_resource_summary_inputs, :map
+  field :invalid_resource_summary_inputs, list_of(:map)
   field :resource_source_quality_counts, map_of(integer(min: 0))
   field :resource_trust_boundary_status_counts, map_of(integer(min: 0))
   field :suppressed_resource_source_quality_counts, map_of(integer(min: 0))
@@ -317,4 +318,15 @@ defmodule OrbitalDynamics.ResourceFilter.ReportSpec do
   field :invalid_candidate_input_ids, list_of(:stable_id)
   field :duplicate_suppressed_candidate_row_count, :integer, min: 0
   field :duplicate_suppressed_candidate_id_count, :integer, min: 0
+
+  # Bridge (SPEC_GUIDE "Bridging"): the cross-field checks still live in the hand-written
+  # validator. Primitive field checks are derived above and run first, so this only runs on
+  # artifacts that pass them.
+  def semantic_checks(artifact, path),
+    do:
+      OrbitalDynamics.Contracts.ResourceValidation.validate_resource_filter_report(
+        [],
+        path,
+        artifact
+      )
 end

@@ -7,7 +7,7 @@ defmodule OrbitalDynamics.ResourceFilter.SummarySpec do
     version: 1,
     nested_contracts: ["resource_filter_report.v1"]
 
-  schema_contract_field()
+  field :schema_contract, :string, required: true, const: "resource_filter_summary.v1"
   field :model, :string, required: true, const: "artifact_only_resource_filter_summary"
   field :source_artifact_type, :string, required: true, const: "resource_filter_report.v1"
   field :input_candidate_count, :integer, required: true, min: 0
@@ -44,9 +44,7 @@ defmodule OrbitalDynamics.ResourceFilter.SummarySpec do
   field :review_rows, list_of(nested(OrbitalDynamics.ResourceFilter.SummarySpec.ReviewRows)),
     required: true
 
-  field :invalid_resource_summary_inputs, :json_term,
-    required: true,
-    schema: %{"items" => %{"additionalProperties" => true, "type" => "object"}, "type" => "array"}
+  field :invalid_resource_summary_inputs, list_of(:map), required: true
 
   field :assumptions, :map, required: true
 
@@ -67,4 +65,15 @@ defmodule OrbitalDynamics.ResourceFilter.SummarySpec do
           "no_resource_time_propagation",
           "no_schedule_mutation"
         ]
+
+  # Bridge (SPEC_GUIDE "Bridging"): the cross-field checks still live in the hand-written
+  # validator. Primitive field checks are derived above and run first, so this only runs on
+  # artifacts that pass them.
+  def semantic_checks(artifact, path),
+    do:
+      OrbitalDynamics.Contracts.ResourceValidation.validate_resource_filter_summary(
+        [],
+        path,
+        artifact
+      )
 end
