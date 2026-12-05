@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceMarginFeedbackTest do
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
 
-  alias OrbitalDynamics.{Schema, TimelineFeedback}
+  alias OrbitalDynamics.{Schema}
 
   test "strategy derives resource margin refresh branch from operational feedback" do
     artifact =

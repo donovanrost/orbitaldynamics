@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CandidateRefresh.ObservationFeedbackBuildTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{CandidateRefresh, Epoch, ResultSet, Schema, TimelineFeedback}
+  alias OrbitalDynamics.{CandidateRefresh, Epoch, ResultSet, Schema}
 
   test "candidate diff records semantic change details for target priority" do
     refresh =

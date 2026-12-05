@@ -50,13 +50,11 @@ defmodule OrbitalDynamics.CampaignPlanner.QualityGateSourceReports do
   def operational_quality_gate_summary_reports(mission_state, key) when is_binary(key),
     do: direct(mission_state, key)
 
-  # The result artifact step reads `prior_plan` reports below the summary
-  # keys joined as its path prefix, as it always has.
   def prior_plan_quality_gate_summary_reports(prior_plan) do
     prior_plan = Collection.stringified(prior_plan)
 
     Collection.direct(prior_plan, "prior_plan", @summary_keys) ++
-      Collection.embedded(prior_plan, @summary_keys, ["prior_plan"])
+      Collection.embedded(prior_plan, "prior_plan", @summary_keys)
   end
 
   def pressure_sources(mission_state),

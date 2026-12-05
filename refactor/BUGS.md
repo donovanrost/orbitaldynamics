@@ -7,7 +7,7 @@ Append entries in the format given in AGENT_GUIDE.md. Fixed in batches after mil
 - Symptom: prior-plan embedded operational quality-gate summaries are effectively never collected.
 - Suspected cause: packages/orbital_dynamics/lib/orbital_dynamics/campaign_planner/quality_gate_source_reports.ex:59 calls Collection.embedded(prior_plan, @summary_keys, ["prior_plan"]) but the signature is embedded(container, prefix, keys, suffix), so prefix and keys are swapped.
 - Files: campaign_planner/quality_gate_source_reports.ex, campaign_planner/source_reports/collection.ex
-- Status: open (scheduled for S3)
+- Status: fixed in S3 (call is now Collection.embedded(prior_plan, "prior_plan", @summary_keys), matching sibling mission_state call). Oracle corpus unchanged by the fix.
 
 ## BUG-PRE-2: three GoldenArtifactTest failures pre-exist the refactor
 - Node: (pre-existing) | Tags: orbital_dynamics, test

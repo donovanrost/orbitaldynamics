@@ -12,7 +12,6 @@ defmodule Mix.Tasks.OrbitalDynamics.Level5WorkflowTest do
   alias OrbitalDynamics.CampaignPlanner.LocalSearchSupport, as: HardSupport
   alias OrbitalDynamics.CampaignPlanner.TestSupport, as: Support
   alias OrbitalDynamics.Schema
-  alias OrbitalDynamics.Study.Manifest
 
   @workflow_doc "docs/feature_set/level5_workflow.md"
   @output_root "${OUTPUT_ROOT}"
