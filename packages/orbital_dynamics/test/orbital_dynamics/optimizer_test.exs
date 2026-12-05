@@ -193,7 +193,9 @@ defmodule OrbitalDynamics.OptimizerTest do
                  fn ->
                    Orbital.Optimization.LocalSearch.explainable(
                      %{x: 1.0},
-                     fn _ -> %{score: "opaque"} end, steps: %{x: 0.5})
+                     fn _ -> %{score: "opaque"} end,
+                     steps: %{x: 0.5}
+                   )
                  end
   end
 
