@@ -103,7 +103,8 @@ defmodule OrbitalDynamics.Communications.StationCalendar do
   @provider_counteroffer_import_classifications ~w(not_applicable review_only)
   @provider_counteroffer_plan_impact_statuses ~w(clear review_required)
   alias Orbital.Artifact.Encoding
-  alias OrbitalDynamics.Communications.StationCalendar.ApprovalPolicy
+  alias OrbitalDynamics.Communications.StationCalendar.ApprovalRequirements
+  alias OrbitalDynamics.Policy.Approval
   alias OrbitalDynamics.Communications.StationCalendar.AffectedContact
   alias OrbitalDynamics.Communications.StationCalendar.Availability
   alias OrbitalDynamics.Communications.StationCalendar.CalendarInput
@@ -1282,10 +1283,16 @@ defmodule OrbitalDynamics.Communications.StationCalendar do
   end
 
   defp maybe_apply_approval_policy(row, approval_policy),
-    do: ApprovalPolicy.apply_to_row(row, approval_policy)
+    do:
+      Approval.apply(row, approval_policy, "station_calendar", fn row ->
+        [ApprovalRequirements.row_requirement(row)]
+      end)
 
   defp maybe_apply_provider_contention_approval_policy(group, approval_policy),
-    do: ApprovalPolicy.apply_to_provider_contention(group, approval_policy)
+    do:
+      Approval.apply(group, approval_policy, "station_calendar_provider_contention", fn group ->
+        [ApprovalRequirements.provider_contention_requirement(group)]
+      end)
 
   defp affected_duration_s(affected) do
     affected

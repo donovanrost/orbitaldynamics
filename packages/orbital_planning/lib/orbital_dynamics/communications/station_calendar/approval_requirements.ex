@@ -1,8 +1,9 @@
-defmodule OrbitalDynamics.Communications.StationCalendar.ApprovalPolicy do
+defmodule OrbitalDynamics.Communications.StationCalendar.ApprovalRequirements do
   @moduledoc false
 
+  # Approval requirement builders; applied via OrbitalDynamics.Policy.Approval.
+
   alias Orbital.Artifact.Encoding
-  alias OrbitalDynamics.Policy
 
   alias OrbitalDynamics.Communications.StationCalendar.{
     ProviderCounterofferHandoffSummary,
@@ -11,49 +12,7 @@ defmodule OrbitalDynamics.Communications.StationCalendar.ApprovalPolicy do
 
   @command_contact_directions ~w(command uplink)
 
-  def apply_to_row(row, nil), do: row
-
-  def apply_to_row(row, approval_policy) do
-    requirement = station_calendar_approval_requirement(row)
-
-    {status, requirements, matches, decision} =
-      Policy.decide(
-        [requirement],
-        [],
-        %{"id" => "station_calendar", "events" => []},
-        %{},
-        approval_policy
-      )
-
-    row
-    |> Map.put("approval_status", status)
-    |> Map.put("approval_requirements", requirements)
-    |> Map.put("approval_rule_matches", matches)
-    |> Map.put("policy_decision", decision)
-  end
-
-  def apply_to_provider_contention(group, nil), do: group
-
-  def apply_to_provider_contention(group, approval_policy) do
-    requirement = provider_contention_approval_requirement(group)
-
-    {status, requirements, matches, decision} =
-      Policy.decide(
-        [requirement],
-        [],
-        %{"id" => "station_calendar_provider_contention", "events" => []},
-        %{},
-        approval_policy
-      )
-
-    group
-    |> Map.put("approval_status", status)
-    |> Map.put("approval_requirements", requirements)
-    |> Map.put("approval_rule_matches", matches)
-    |> Map.put("policy_decision", decision)
-  end
-
-  defp provider_contention_approval_requirement(group) do
+  def provider_contention_requirement(group) do
     %{
       "activity_id" => group["id"],
       "activity_type" => "contact_contention_resolution",
@@ -96,7 +55,7 @@ defmodule OrbitalDynamics.Communications.StationCalendar.ApprovalPolicy do
     "review overlapping provider calendar entries"
   end
 
-  defp station_calendar_approval_requirement(row) do
+  def row_requirement(row) do
     %{
       "activity_id" => row["contact_id"],
       "activity_type" => row["contact_type"] || "planned_contact",

@@ -1,52 +1,11 @@
-defmodule OrbitalDynamics.ResourceFilter.ApprovalPolicy do
+defmodule OrbitalDynamics.ResourceFilter.ApprovalRequirements do
   @moduledoc false
 
+  # Approval requirement builders; applied via OrbitalDynamics.Policy.Approval.
+
   alias Orbital.Artifact.Encoding
-  alias OrbitalDynamics.Policy
 
-  def apply_suppressed_candidate(row, nil), do: row
-
-  def apply_suppressed_candidate(row, approval_policy) do
-    requirement = suppression_requirement(row)
-
-    {status, requirements, matches, decision} =
-      Policy.decide(
-        [requirement],
-        suppression_risks(row),
-        %{"id" => "resource_filter", "events" => []},
-        %{},
-        approval_policy
-      )
-
-    row
-    |> Map.put("approval_status", status)
-    |> Map.put("approval_requirements", requirements)
-    |> Map.put("approval_rule_matches", matches)
-    |> Map.put("policy_decision", decision)
-  end
-
-  def apply_invalid_summary(row, nil), do: row
-
-  def apply_invalid_summary(row, approval_policy) do
-    requirement = invalid_summary_requirement(row)
-
-    {status, requirements, matches, decision} =
-      Policy.decide(
-        [requirement],
-        invalid_summary_risks(row),
-        %{"id" => "resource_filter", "events" => []},
-        %{},
-        approval_policy
-      )
-
-    row
-    |> Map.put("approval_status", status)
-    |> Map.put("approval_requirements", requirements)
-    |> Map.put("approval_rule_matches", matches)
-    |> Map.put("policy_decision", decision)
-  end
-
-  defp suppression_requirement(row) do
+  def suppression_requirement(row) do
     %{
       "activity_id" => row["id"],
       "activity_type" => row["type"],
@@ -125,7 +84,7 @@ defmodule OrbitalDynamics.ResourceFilter.ApprovalPolicy do
 
   defp approval_action(row), do: suppression_action(row)
 
-  defp invalid_summary_requirement(row) do
+  def invalid_summary_requirement(row) do
     %{
       "activity_id" => row["id"],
       "activity_type" => "resource_filter_invalid_summary",
@@ -146,7 +105,7 @@ defmodule OrbitalDynamics.ResourceFilter.ApprovalPolicy do
     |> Encoding.compact_map()
   end
 
-  defp invalid_summary_risks(row) do
+  def invalid_summary_risks(row) do
     [
       %{
         "type" => "invalid_resource_summary_input",
@@ -217,7 +176,7 @@ defmodule OrbitalDynamics.ResourceFilter.ApprovalPolicy do
 
   defp downlink_candidate?(_candidate), do: false
 
-  defp suppression_risks(%{"suppressed_reason" => reason} = row) do
+  def suppression_risks(%{"suppressed_reason" => reason} = row) do
     reason
     |> risk_type()
     |> case do
@@ -244,7 +203,7 @@ defmodule OrbitalDynamics.ResourceFilter.ApprovalPolicy do
     end
   end
 
-  defp suppression_risks(_row), do: []
+  def suppression_risks(_row), do: []
 
   defp risk_type("fuel_margin_below_policy"), do: "fuel_margin_low"
   defp risk_type("thermal_margin_below_policy"), do: "thermal_margin_low"

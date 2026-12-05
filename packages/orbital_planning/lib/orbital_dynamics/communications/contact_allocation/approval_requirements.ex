@@ -1,40 +1,30 @@
-defmodule OrbitalDynamics.Communications.ContactAllocation.ApprovalPolicy do
+defmodule OrbitalDynamics.Communications.ContactAllocation.ApprovalRequirements do
   @moduledoc false
 
+  # Approval requirement builders for contact allocation rows; applied via
+  # OrbitalDynamics.Policy.Approval.
+
   alias Orbital.Artifact.Encoding
-  alias OrbitalDynamics.Policy
   alias OrbitalDynamics.Communications.ContactAllocation.ProviderCounteroffer
 
-  def apply(rows, nil, _command_directions), do: rows
-
-  def apply(rows, approval_policy, command_directions) do
-    Enum.map(rows, fn row ->
-      if allocation_policy_boundary?(row) do
-        apply_approval_policy(row, approval_policy, command_directions)
-      else
-        row
-      end
-    end)
-  end
-
-  defp allocation_policy_boundary?(%{"allocation_status" => status}) when status != "allocated",
+  def policy_boundary?(%{"allocation_status" => status}) when status != "allocated",
     do: true
 
-  defp allocation_policy_boundary?(%{"review_status" => "operator_review_required"}), do: true
+  def policy_boundary?(%{"review_status" => "operator_review_required"}), do: true
 
-  defp allocation_policy_boundary?(%{"station_availability" => availability})
-       when availability in ["reserved", "unavailable", "maintenance", "reduced_capacity"],
-       do: true
+  def policy_boundary?(%{"station_availability" => availability})
+      when availability in ["reserved", "unavailable", "maintenance", "reduced_capacity"],
+      do: true
 
-  defp allocation_policy_boundary?(%{"station_contention_status" => status})
-       when is_binary(status) and status != "",
-       do: true
+  def policy_boundary?(%{"station_contention_status" => status})
+      when is_binary(status) and status != "",
+      do: true
 
-  defp allocation_policy_boundary?(%{"station_calendar_trust_boundary_status" => status})
-       when status in ["declared", "missing"],
-       do: true
+  def policy_boundary?(%{"station_calendar_trust_boundary_status" => status})
+      when status in ["declared", "missing"],
+      do: true
 
-  defp allocation_policy_boundary?(row) do
+  def policy_boundary?(row) do
     Enum.any?(
       [
         "contact_success",
@@ -48,26 +38,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.ApprovalPolicy do
     )
   end
 
-  defp apply_approval_policy(row, approval_policy, command_directions) do
-    requirement = allocation_approval_requirement(row, command_directions)
-
-    {status, requirements, rule_matches, decision} =
-      Policy.decide(
-        [requirement],
-        [],
-        %{"id" => "contact_allocation", "events" => []},
-        %{},
-        approval_policy
-      )
-
-    row
-    |> Map.put("approval_status", status)
-    |> Map.put("approval_requirements", requirements)
-    |> Map.put("approval_rule_matches", rule_matches)
-    |> Map.put("policy_decision", decision)
-  end
-
-  defp allocation_approval_requirement(row, command_directions) do
+  def requirement(row, command_directions) do
     %{
       "schema_contract" => "approval_requirement.v1",
       "id" => "approval:#{row["id"]}",
