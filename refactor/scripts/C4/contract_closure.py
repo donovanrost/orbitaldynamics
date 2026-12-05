@@ -203,7 +203,7 @@ def walk(seeds, graph, is_registry, is_camp):
         dq.append(s)
     while dq:
         f = dq.popleft()
-        if f not in seeds and is_camp(f):
+        if f not in seeds and not is_registry(f) and is_camp(f):
             chain, x = [], f
             while x is not None:
                 chain.append(x)
@@ -219,7 +219,7 @@ def walk(seeds, graph, is_registry, is_camp):
                 dq.append(t)
     # seeds that are themselves campaign files
     for s in seeds:
-        if is_camp(s):
+        if is_camp(s) and not is_registry(s):
             hits.setdefault(s, [s])
     return hits
 

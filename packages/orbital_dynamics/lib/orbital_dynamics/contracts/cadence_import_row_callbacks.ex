@@ -30,9 +30,9 @@ defmodule OrbitalDynamics.Contracts.CadenceImportRowCallbacks do
       validate_branch_event_summary_fields:
         &OrbitalDynamics.Contracts.BranchEventContracts.validate_summary_fields/3,
       validate_semantic_change_details:
-        &OrbitalDynamics.Contracts.CandidateDiffContracts.validate_semantic_change_details/3,
+        &OrbitalDynamics.Contracts.ChangeFieldContracts.validate_semantic_change_details/3,
       validate_candidate_diff_changed_fields:
-        &OrbitalDynamics.Contracts.CandidateDiffContracts.validate_changed_fields/3,
+        &OrbitalDynamics.Contracts.ChangeFieldContracts.validate_changed_fields/3,
       validate_optional_policy_decision_evidence:
         fetch!(local, :validate_optional_policy_decision_evidence),
       validate_optional_policy_escalation: fetch!(local, :validate_optional_policy_escalation),
@@ -54,10 +54,10 @@ defmodule OrbitalDynamics.Contracts.CadenceImportRowCallbacks do
       validate_execution_source_status_matches:
         fetch!(local, :validate_execution_source_status_matches),
       validate_optional_source_window:
-        &OrbitalDynamics.Contracts.CandidateDiffContracts.validate_optional_source_window/4,
+        &OrbitalDynamics.Contracts.SourceWindowLineageContracts.validate_optional_source_window/4,
       validate_nested_id_match: fetch!(local, :validate_nested_id_match),
       validate_optional_source_window_lineage:
-        &OrbitalDynamics.Contracts.CandidateDiffContracts.validate_optional_source_window_lineage/4,
+        &OrbitalDynamics.Contracts.SourceWindowLineageContracts.validate_optional_source_window_lineage/4,
       validate_optional_activity_context: fetch!(local, :validate_optional_activity_context),
       validate_optional_timeline_link: fetch!(local, :validate_optional_timeline_link),
       validate_optional_timeline_identity: fetch!(local, :validate_optional_timeline_identity),

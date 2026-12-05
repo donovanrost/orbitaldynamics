@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Contracts.TimelineFeedbackReportContracts do
   @moduledoc false
 
-  alias OrbitalDynamics.Contracts.{OperationalFeedbackContracts, TimelineFeedbackRowContracts}
+  alias OrbitalDynamics.Contracts.{OperationalFeedbackContracts, ReconciliationRowContracts}
 
   import Orbital.Artifact.CollectionAggregation, only: [frequency_map: 2]
   import Orbital.Artifact.CollectionValidation, only: [validate_rows: 4]
@@ -96,7 +96,7 @@ defmodule OrbitalDynamics.Contracts.TimelineFeedbackReportContracts do
     |> validate_rows(
       path <> ".rows",
       Map.get(report, "rows", []),
-      fn acc, row_path, row -> TimelineFeedbackRowContracts.validate(acc, row_path, row) end
+      fn acc, row_path, row -> ReconciliationRowContracts.validate(acc, row_path, row) end
     )
     |> optional_operator_review_package_validator.(Map.get(report, "operator_review_package"))
   end

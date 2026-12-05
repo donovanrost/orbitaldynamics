@@ -68,7 +68,7 @@ defmodule OrbitalDynamics.Contracts.StateRefreshArtifactValidation do
     do:
       issues
       |> expect_equal(path, artifact, "schema_contract", "source_window_lineage.v1")
-      |> OrbitalDynamics.Contracts.CandidateDiffContracts.validate_source_window_lineage(
+      |> OrbitalDynamics.Contracts.SourceWindowLineageContracts.validate_source_window_lineage(
         path,
         artifact
       )

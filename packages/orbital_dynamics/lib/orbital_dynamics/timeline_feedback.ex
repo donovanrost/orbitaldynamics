@@ -9,17 +9,10 @@ defmodule OrbitalDynamics.TimelineFeedback do
 
   @schema_contract "timeline_feedback_report.v1"
   @activity_state_schema_contract "timeline_activity_state.v1"
-  @report_statuses ~w(matched planned_only realized_only)
-  @match_strategies ~w(
-    activity_id
-    ambiguous_timeline_id
-    planned_activity_id
-    timeline_id
-    unmatched_planned
-    unmatched_realized
-  )
-  @planned_protection_decisions ~w(mutable preserve review_change)
-  @realized_terminal_statuses ~w(completed executed partial missed failed delayed canceled cancelled rejected)
+  @report_statuses OrbitalDynamics.Timeline.FeedbackVocabulary.report_statuses()
+  @match_strategies OrbitalDynamics.Timeline.FeedbackVocabulary.match_strategies()
+  @planned_protection_decisions OrbitalDynamics.Timeline.FeedbackVocabulary.planned_protection_decisions()
+  @realized_terminal_statuses OrbitalDynamics.Timeline.FeedbackVocabulary.realized_terminal_statuses()
   @realized_completion_statuses ~w(completed executed)
   @realized_failure_statuses ~w(missed failed canceled cancelled rejected)
   @realized_feedback_match_statuses ~w(matched)
@@ -211,13 +204,7 @@ defmodule OrbitalDynamics.TimelineFeedback do
         :invalid_realized_feedback_input_review,
         :invalid_realized_feedback_unit_interval_review
       ],
-      known_limits: [
-        :artifact_level_only,
-        :no_schedule_mutation,
-        :no_command_execution,
-        :no_operator_authority_decision,
-        :timing_deltas_require_declared_actual_times
-      ]
+      known_limits: OrbitalDynamics.Timeline.FeedbackVocabulary.known_limits()
     }
   end
 

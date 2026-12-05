@@ -4,6 +4,7 @@ defmodule OrbitalDynamics.Contracts.TimelineFeedbackStateRegistryContracts do
   @behaviour Orbital.Artifact.Contract
 
   alias OrbitalDynamics.Contracts.TimelineArtifactValidation
+  alias OrbitalDynamics.Contracts.TimelineFeedbackReportValidation
 
   @impl true
   def contracts do
@@ -139,7 +140,7 @@ defmodule OrbitalDynamics.Contracts.TimelineFeedbackStateRegistryContracts do
 
   @impl true
   def validate_contract("timeline_feedback_report.v1", _contract, artifact) do
-    TimelineArtifactValidation.validate([], "$", artifact, "timeline_feedback_report.v1")
+    TimelineFeedbackReportValidation.validate([], "$", artifact)
   end
 
   def validate_contract("timeline_activity_state.v1", _contract, artifact) do

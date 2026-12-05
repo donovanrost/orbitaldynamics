@@ -30,10 +30,12 @@ defmodule OrbitalDynamics.Contracts.CampaignArtifactValidation do
     RefreshBudgetReportContracts,
     ResourceValidation,
     SchemaOperationsValidation,
+    SourceWindowLineageContracts,
     StationReservationValidation,
     StrategyManeuverRegistryContracts,
     TimelineArtifactValidation,
     TimelineContextValidation,
+    TimelineFeedbackReportValidation,
     TimelineSourceValidation,
     TimelineTransitionValidation,
     ValidationArtifactValidation
@@ -245,7 +247,7 @@ defmodule OrbitalDynamics.Contracts.CampaignArtifactValidation do
       validate_optional_resource_projection_flow_summary:
         &ResourceValidation.validate_optional_resource_projection_flow_summary/3,
       validate_optional_timeline_feedback_report:
-        &TimelineArtifactValidation.validate_optional_timeline_feedback_report/3,
+        &TimelineFeedbackReportValidation.validate_optional/3,
       validate_optional_timeline_diff_report:
         &TimelineArtifactValidation.validate_optional_timeline_diff_report/3,
       validate_optional_timeline_diff_summary:
@@ -351,7 +353,7 @@ defmodule OrbitalDynamics.Contracts.CampaignArtifactValidation do
       validate_optional_validation_records:
         &ValidationArtifactValidation.validate_optional_validation_records/3,
       validate_optional_source_window_lineage:
-        &CandidateDiffContracts.validate_optional_source_window_lineage/3,
+        &SourceWindowLineageContracts.validate_optional_source_window_lineage/3,
       validate_optional_source_refreshed_windows:
         &CandidateRefreshWindowContracts.validate_optional_refreshed_windows/3,
       validate_optional_candidate_rejection_report:

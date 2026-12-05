@@ -20,9 +20,9 @@ defmodule OrbitalDynamics.Contracts.ActivityContextContracts do
     ]
 
   alias OrbitalDynamics.Contracts.{
-    CandidateDiffContracts,
-    CandidateRefreshScopedContextContracts,
+    ChangeFieldContracts,
     ExecutionMetricContracts,
+    ScopedContextFieldContracts,
     TimelineIntegrityEvidenceContracts
   }
 
@@ -304,10 +304,10 @@ defmodule OrbitalDynamics.Contracts.ActivityContextContracts do
   end
 
   defp validate_candidate_refresh_scoped_context_fields(issues, path, context),
-    do: CandidateRefreshScopedContextContracts.validate(issues, path, context)
+    do: ScopedContextFieldContracts.validate(issues, path, context)
 
   defp validate_candidate_diff_changed_fields(issues, path, context),
-    do: CandidateDiffContracts.validate_changed_fields(issues, path, context)
+    do: ChangeFieldContracts.validate_changed_fields(issues, path, context)
 
   defp validate_timeline_integrity_evidence(issues, path, context),
     do: TimelineIntegrityEvidenceContracts.validate(issues, path, context)

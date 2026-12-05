@@ -223,9 +223,7 @@ defmodule OrbitalDynamics.Contracts.TimelineSourceValidation do
     do: [error(path, "must be an object") | issues]
 
   defp timeline_feedback_report_model_limits do
-    OrbitalDynamics.TimelineFeedback.capabilities()
-    |> Map.fetch!(:known_limits)
-    |> Enum.map(&Atom.to_string/1)
+    OrbitalDynamics.Timeline.FeedbackVocabulary.model_limits()
   end
 
   defp validate_timeline_activity_state(issues, path, state) do

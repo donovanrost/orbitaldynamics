@@ -36,9 +36,9 @@ defmodule OrbitalDynamics.Contracts.CadenceSourceReviewRowCallbacks do
       expect_optional_number: fetch!(local, :expect_optional_number),
       validate_optional_stable_id_list: fetch!(local, :validate_optional_stable_id_list),
       validate_semantic_change_details:
-        &OrbitalDynamics.Contracts.CandidateDiffContracts.validate_semantic_change_details/3,
+        &OrbitalDynamics.Contracts.ChangeFieldContracts.validate_semantic_change_details/3,
       validate_candidate_diff_changed_fields:
-        &OrbitalDynamics.Contracts.CandidateDiffContracts.validate_changed_fields/3,
+        &OrbitalDynamics.Contracts.ChangeFieldContracts.validate_changed_fields/3,
       validate_optional_policy_decision_evidence:
         fetch!(local, :validate_optional_policy_decision_evidence),
       validate_optional_policy_escalation: fetch!(local, :validate_optional_policy_escalation),
@@ -136,9 +136,9 @@ defmodule OrbitalDynamics.Contracts.CadenceSourceReviewRowCallbacks do
       validate_contact_contention_handoff_matches_source:
         &OrbitalDynamics.Contracts.ContactContentionHandoffContracts.validate_matches_source/3,
       validate_optional_source_window:
-        &OrbitalDynamics.Contracts.CandidateDiffContracts.validate_optional_source_window/4,
+        &OrbitalDynamics.Contracts.SourceWindowLineageContracts.validate_optional_source_window/4,
       validate_optional_source_window_lineage:
-        &OrbitalDynamics.Contracts.CandidateDiffContracts.validate_optional_source_window_lineage/4,
+        &OrbitalDynamics.Contracts.SourceWindowLineageContracts.validate_optional_source_window_lineage/4,
       validate_operator_review_row_links: fetch!(local, :validate_operator_review_row_links),
       validate_contact_allocation_capacity_pack_group:
         fetch!(local, :validate_contact_allocation_capacity_pack_group),
