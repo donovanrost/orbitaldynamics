@@ -36,7 +36,9 @@ defmodule Orbital.Artifact.Spec do
       reports only those errors.
     * `:closed`: reject undeclared keys. `:additional_properties` is `true` unless closed.
     * `:schema_keywords`: extra JSON Schema keywords merged into the object schema
-      (e.g. `allOf`/`anyOf` conditions that cannot be derived).
+      (e.g. `allOf`/`anyOf` conditions that cannot be derived). Either a keyword list or map
+      (fixed at compile time) or a `{module, function, args}` returning one, evaluated each
+      time the schema is built (for conditions that depend on a runtime registry).
 
   Declarations: `field/2,3,4`, `schema_contract_field/1`, `schema_version_field/0`,
   `artifact_type_field/0`, `model_limits/1`, `assumptions/1`.
@@ -77,6 +79,13 @@ defmodule Orbital.Artifact.Spec do
   ]
 
   @type t :: %__MODULE__{}
+
+  defp normalize_keywords({module, function, args} = lazy)
+       when is_atom(module) and is_atom(function) and is_list(args),
+       do: lazy
+
+  defp normalize_keywords(keywords),
+    do: Map.new(keywords, fn {k, v} -> {to_string(k), v} end)
 
   defmacro __using__(opts) do
     behaviour =
@@ -135,8 +144,7 @@ defmodule Orbital.Artifact.Spec do
         json_boundary: Keyword.get(options, :json_boundary, false),
         fragment: fragment?,
         fields: Enum.reverse(fields),
-        schema_keywords:
-          Map.new(Keyword.get(options, :schema_keywords, []), fn {k, v} -> {to_string(k), v} end)
+        schema_keywords: normalize_keywords(Keyword.get(options, :schema_keywords, []))
       })
 
     contract_functions =

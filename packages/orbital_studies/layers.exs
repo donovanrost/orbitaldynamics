@@ -8,6 +8,7 @@
    [
      paths: [
        "orbital/studies/checkpoint",
+       "orbital/studies/checkpoint_spec",
        "orbital/studies/mission_plan",
        "orbital/studies/result_set",
        "orbital/studies/run",
@@ -33,7 +34,8 @@
   {:tasks,
    [
      paths: [
-       "mix"
+       "mix",
+       "orbital/studies/artifact_catalog"
      ]
    ]}
 ]

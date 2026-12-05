@@ -8,6 +8,7 @@ defmodule OrbitalDynamics.Validation.ArtifactObservations do
     "campaign_plan_search_trace.v1" => {__MODULE__.CampaignPlanSearchTrace, :build},
     "local_search_optimization_certificate.v1" =>
       {__MODULE__.LocalSearchOptimizationCertificate, :build},
+    "study_checkpoint.v1" => {__MODULE__.StudyCheckpoint, :build},
     "result_artifact.v1" => {__MODULE__.ResultArtifact, :build},
     "campaign_repair.v2" => {__MODULE__.CampaignRepair, :build},
     "campaign_request_lint.v1" => {__MODULE__.CampaignRequestLint, :build},

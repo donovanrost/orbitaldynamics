@@ -35,7 +35,8 @@
   {:tasks,
    [
      paths: [
-       "orbital/astro/application"
+       "orbital/astro/application",
+       "orbital/astro/artifact_catalog"
      ]
    ]}
 ]

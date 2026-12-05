@@ -216,7 +216,7 @@ class Emitter:
         if desc.keywords: opts.append("schema_keywords: %s" % lit_kw(desc.keywords))
         lines = self.render(desc.fields, 1)
         self.modules[name] = (
-            "defmodule %s do\n  @moduledoc false\n\n  use OrbitalDynamics.Artifact.Spec, %s\n\n%s\nend\n"
+            "defmodule %s do\n  @moduledoc false\n\n  use Orbital.Artifact.Spec, %s\n\n%s\nend\n"
             % (name, ", ".join(opts), "\n".join(lines)))
         return name
 
@@ -279,7 +279,7 @@ def main():
         if f.name == "artifact_type" and ("const", lit(contract["artifact_family"])) in f.opts and ("required", "true") in f.opts:
             body.append("  artifact_type_field()"); continue
         body += em.render_field(f, 1)
-    src = "defmodule %s do\n  @moduledoc false\n\n  use OrbitalDynamics.Artifact.Spec,\n    %s\n\n%s\nend\n" % (
+    src = "defmodule %s do\n  @moduledoc false\n\n  use Orbital.Artifact.Spec,\n    %s\n\n%s\nend\n" % (
         a.module, ",\n    ".join(head), "\n".join(body))
     em.modules[a.module] = src
     os.makedirs(a.out, exist_ok=True)

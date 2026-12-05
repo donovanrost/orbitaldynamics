@@ -76,7 +76,9 @@ defmodule OrbitalDynamics.Validation.CoreRunReportFixtureTest do
 
     assert Enum.any?(
              stale_check_status_report["errors"],
-             &(&1["path"] == "$.status")
+             # the stale nested check is reported at its own path; the report-level status check
+             # runs only on a well-formed report (C5a)
+             &(&1["path"] in ["$.status", "$.checks[0].status"])
            )
 
     stale_status_counts = put_in(report, ["status_counts", "pass"], 2)

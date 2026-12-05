@@ -3,6 +3,14 @@ defmodule OrbitalDynamics.Schema.EmbeddedContractJsonSchema do
 
   def build(contract_name, opts) do
     contract = Keyword.fetch!(opts, :contract).(contract_name)
+
+    case contract do
+      %{"spec_module" => module} -> module.json_schema()
+      _legacy -> build_legacy(contract_name, contract, opts)
+    end
+  end
+
+  defp build_legacy(contract_name, contract, opts) do
     required_fields = contract["required_fields"]
     optional_fields = Map.get(contract, "optional_fields", [])
     property = Keyword.fetch!(opts, :property)

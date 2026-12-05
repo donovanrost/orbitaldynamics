@@ -11,7 +11,9 @@ defmodule Orbital.Optimization.ArtifactCatalog do
   @impl true
   def contract_modules do
     [
-      Orbital.Optimization.LocalSearchCertificate.Contract
+      Orbital.Optimization.LocalSearchCertificate.Spec,
+      Orbital.Optimization.ParetoFrontierReportSpec,
+      Orbital.Optimization.RankingComparisonReportSpec
     ]
   end
 end

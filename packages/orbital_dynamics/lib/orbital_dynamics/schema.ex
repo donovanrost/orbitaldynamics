@@ -109,7 +109,6 @@ defmodule OrbitalDynamics.Schema do
       schema_migration_statuses: 0
     ]
 
-  @validation_record "validation_record.v1"
   @planned_activity "planned_activity.v1"
   @station_calendar_provider "station_calendar_provider.v1"
   @realized_activity "realized_activity.v1"
@@ -124,8 +123,6 @@ defmodule OrbitalDynamics.Schema do
   @timeline_preservation_status "timeline_preservation_status.v1"
   @timeline_transition_application_summary "timeline_transition_application_summary.v1"
   @constraint_report "constraint_report.v1"
-  @environment_model_capability "environment_model_capability.v1"
-  @environment_provider_capability "environment_provider_capability.v1"
   @schema_validation_report "schema_validation_report.v1"
   @schema_validation_batch_report "schema_validation_batch_report.v1"
   @schema_migration_report "schema_migration_report.v1"
@@ -317,14 +314,10 @@ defmodule OrbitalDynamics.Schema do
       stable_id_pattern: @stable_id_pattern,
       constraint_report_model_limits_by_model_fun:
         &OrbitalDynamics.Contracts.ConstraintReportContracts.model_limits_by_model/0,
-      validation_record_registry_conditions_fun: &validation_record_registry_conditions/0,
       constraint_report: @constraint_report,
-      environment_model_capability: @environment_model_capability,
-      environment_provider_capability: @environment_provider_capability,
       planned_activity: @planned_activity,
       realized_activity: @realized_activity,
-      station_calendar_provider: @station_calendar_provider,
-      validation_record: @validation_record
+      station_calendar_provider: @station_calendar_provider
     ]
 
     OrbitalDynamics.Schema.JsonDocument.build_from_attrs(name, contract, attrs)
@@ -905,9 +898,5 @@ defmodule OrbitalDynamics.Schema do
         OrbitalDynamics.Schema.PolicySchemaProviders.escalation(@stable_id_pattern)
       end
     )
-  end
-
-  defp validation_record_registry_conditions do
-    OrbitalDynamics.Schema.ValidationJsonSchema.registry_conditions(@stable_id_pattern)
   end
 end

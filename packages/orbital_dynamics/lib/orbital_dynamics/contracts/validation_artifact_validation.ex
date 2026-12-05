@@ -1,21 +1,17 @@
 defmodule OrbitalDynamics.Contracts.ValidationArtifactValidation do
   @moduledoc false
 
-  import Orbital.Artifact.PrimitiveValidation, only: [error: 2, require_fields: 4]
+  import Orbital.Artifact.PrimitiveValidation, only: [error: 2]
 
-  alias OrbitalDynamics.Contracts.{
-    ValidationAcceptanceReportContracts,
-    ValidationCapabilityContext,
-    ValidationRecordContracts,
-    ValidationReferenceContracts
-  }
-
+  alias Orbital.Artifact.Catalog
   alias Orbital.Artifact.CollectionValidation
 
+  # `model_acceptance_report.v1`, `validation_safety_case_summary.v1` and `validation_record.v1`
+  # are spec-backed (orbital_assurance); embedded copies resolve through the catalogue.
   def validate_optional_model_acceptance_report(issues, _path, nil), do: issues
 
   def validate_optional_model_acceptance_report(issues, path, %{} = report),
-    do: validate(issues, path, report, "model_acceptance_report.v1")
+    do: Catalog.validate_embedded(issues, path, "model_acceptance_report.v1", report)
 
   def validate_optional_model_acceptance_report(issues, path, _report),
     do: [error(path, "must be an object") | issues]
@@ -23,7 +19,7 @@ defmodule OrbitalDynamics.Contracts.ValidationArtifactValidation do
   def validate_optional_safety_case_summary(issues, _path, nil), do: issues
 
   def validate_optional_safety_case_summary(issues, path, %{} = summary),
-    do: validate(issues, path, summary, "validation_safety_case_summary.v1")
+    do: Catalog.validate_embedded(issues, path, "validation_safety_case_summary.v1", summary)
 
   def validate_optional_safety_case_summary(issues, path, _summary),
     do: [error(path, "must be an object") | issues]
@@ -33,53 +29,20 @@ defmodule OrbitalDynamics.Contracts.ValidationArtifactValidation do
       issues,
       path,
       records,
-      &ValidationRecordContracts.validate_embedded/3
+      &validate_embedded_record/3
     )
   end
 
-  def validate(issues, path, artifact, "validation_reference_fixture_report.v1" = name),
+  # Embedded records may omit `schema_contract`; the spec requires it as a standalone artifact.
+  defp validate_embedded_record(issues, path, record) when is_map(record),
     do:
-      ValidationReferenceContracts.validate_fixture_report(issues, path, artifact, contract(name))
-
-  def validate(issues, path, artifact, contract_name) do
-    issues
-    |> require_fields(path, artifact, contract(contract_name)["required_fields"])
-    |> validate_artifact(path, artifact, contract_name)
-  end
-
-  defp validate_artifact(issues, path, artifact, "validation_reference_report.v1"),
-    do: ValidationReferenceContracts.validate_report(issues, path, artifact)
-
-  defp validate_artifact(issues, path, artifact, "validation_check.v1"),
-    do: ValidationReferenceContracts.validate_check(issues, path, artifact)
-
-  defp validate_artifact(issues, path, artifact, "validation_record.v1"),
-    do: ValidationRecordContracts.validate(issues, path, artifact)
-
-  defp validate_artifact(issues, path, artifact, "model_acceptance_report.v1"),
-    do:
-      ValidationAcceptanceReportContracts.validate_model_acceptance_report(
+      Catalog.validate_embedded(
         issues,
         path,
-        artifact,
-        ValidationCapabilityContext.model_acceptance_report_model_limits()
+        "validation_record.v1",
+        Map.put_new(record, "schema_contract", "validation_record.v1")
       )
 
-  defp validate_artifact(issues, path, artifact, "validation_safety_case_summary.v1"),
-    do:
-      ValidationAcceptanceReportContracts.validate_validation_safety_case_summary(
-        issues,
-        path,
-        artifact,
-        ValidationCapabilityContext.model_acceptance_report_model_limits()
-      )
-
-  defp contract(contract_name) do
-    [
-      OrbitalDynamics.Contracts.ValidationRegistryContracts,
-      OrbitalDynamics.Contracts.ValidationAcceptanceRegistryContracts
-    ]
-    |> Enum.reduce(%{}, &Map.merge(&2, &1.contracts()))
-    |> Orbital.Artifact.ContractRegistry.fetch!(contract_name)
-  end
+  defp validate_embedded_record(issues, path, _record),
+    do: [error(path, "must be an object") | issues]
 end

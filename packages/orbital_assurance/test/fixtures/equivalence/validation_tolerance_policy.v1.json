@@ -1,0 +1,13 @@
+{
+  "base:0": {"accept":true,"issues":[]},
+  "drop:$.artifact_regressions@0": {"accept":false,"issues":[["$.artifact_regressions","is required"],["$.artifact_regressions","must be a map"]]},
+  "drop:$.comparison_model@0": {"accept":false,"issues":[["$.comparison_model","is required"],["$.comparison_model","must be a map"]]},
+  "drop:$.event_timing@0": {"accept":false,"issues":[["$.event_timing","is required"],["$.event_timing","must be a map"],["$.event_timing.confidence","is required"],["$.event_timing.current_policy","is required"],["$.event_timing.event_time_tolerance_s","is required"],["$.event_timing.limit","is required"]]},
+  "drop:$.schema_contract@0": {"accept":false,"issues":[["$.schema_contract","is required"],["$.schema_contract","must equal \"validation_tolerance_policy.v1\""]]},
+  "drop:$.validation_levels@0": {"accept":false,"issues":[["$.validation_levels","is required"],["$.validation_levels","must be a map"]]},
+  "type:$.artifact_regressions@0": {"accept":false,"issues":[["$.artifact_regressions","must be a map"]]},
+  "type:$.comparison_model@0": {"accept":false,"issues":[["$.comparison_model","must be a map"]]},
+  "type:$.event_timing@0": {"accept":false,"issues":[["$.event_timing","must be a map"],["$.event_timing","must be an object"]]},
+  "type:$.schema_contract@0": {"accept":false,"issues":[["$.schema_contract","must be a non-empty UTF-8 string"]]},
+  "type:$.validation_levels@0": {"accept":false,"issues":[["$.validation_levels","must be a map"]]}
+}
