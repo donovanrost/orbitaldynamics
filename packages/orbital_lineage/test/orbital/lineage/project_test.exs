@@ -75,13 +75,20 @@ defmodule Orbital.Lineage.ProjectTest do
   end
 
   test "copy can rename and keep only non-empty maps" do
-    summary = %{"full" => %{"a" => 1}, "empty" => %{}, "n" => "3"}
+    summary = %{"full" => %{"a" => 1}, "empty" => %{}, "n" => "3", "list" => []}
 
     assert Project.copy(summary, [
              {"full", :nonempty_map},
              {"empty", :nonempty_map},
              {"missing", :nonempty_map},
+             {"list", :strict_map},
              {"renamed", :integer, "n"}
-           ]) == %{"full" => %{"a" => 1}, "empty" => nil, "missing" => nil, "renamed" => 3}
+           ]) == %{
+             "full" => %{"a" => 1},
+             "empty" => nil,
+             "missing" => nil,
+             "list" => %{},
+             "renamed" => 3
+           }
   end
 end

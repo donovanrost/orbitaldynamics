@@ -17,6 +17,8 @@ defmodule Orbital.Lineage.Flags do
     * `{:present, field}` - the value is not `nil`
     * `{:positive_at, field, key}` - the integer under `key` in the map value (see `Project.integer/2`) is
       greater than zero
+    * `{:map_except, field, keys}` - the map value still has entries without `keys`
+    * `{:map_key_prefix, field, prefix}` - the map value has a string key starting with `prefix`
     * `{:member, field, value}` - `value` is an element of the value wrapped in a list
     * `{:any_present, fields}` - any value is a non-empty map or list, or another non-`nil` value
     * `{:any_nonempty_list, fields}` - any value wrapped in a list is not empty
@@ -34,6 +36,8 @@ defmodule Orbital.Lineage.Flags do
           | {:present, String.t()}
           | {:positive_at, String.t(), String.t()}
           | {:member, String.t(), term()}
+          | {:map_except, String.t(), [term()]}
+          | {:map_key_prefix, String.t(), String.t()}
           | {:any_present, [String.t()]}
           | {:any_nonempty_list, [String.t()]}
           | {true, String.t()}
@@ -84,6 +88,14 @@ defmodule Orbital.Lineage.Flags do
 
   defp condition?({:positive_at, field, key}, fields, _flags),
     do: Orbital.Lineage.Project.integer(fields[field], key) > 0
+
+  defp condition?({:map_except, field, keys}, fields, _flags),
+    do: nonempty_map?(fields[field]) and map_size(Map.drop(fields[field], keys)) > 0
+
+  defp condition?({:map_key_prefix, field, prefix}, fields, _flags),
+    do:
+      nonempty_map?(fields[field]) and
+        Enum.any?(Map.keys(fields[field]), &(is_binary(&1) and String.starts_with?(&1, prefix)))
 
   defp condition?({:member, field, value}, fields, _flags),
     do: value in List.wrap(fields[field])

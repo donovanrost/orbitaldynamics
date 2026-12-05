@@ -67,30 +67,6 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.Assembly do
         )
       end,
       fn refresh, source_reports ->
-        OrbitalDynamics.CandidateRefresh.ReplaySummary.Validation.Freshness.source_report_fields(
-          refresh,
-          source_reports
-        )
-      end,
-      fn refresh, source_reports ->
-        OrbitalDynamics.CandidateRefresh.ReplaySummary.Validation.RefreshBudget.source_report_fields(
-          refresh,
-          source_reports
-        )
-      end,
-      fn refresh, source_reports ->
-        OrbitalDynamics.CandidateRefresh.ReplaySummary.ValidationSafetyCase.SourceReportFields.source_report_summary_fields(
-          refresh,
-          source_reports
-        )
-      end,
-      fn refresh, source_reports ->
-        OrbitalDynamics.CandidateRefresh.ReplaySummary.Validation.SchemaValidation.source_report_fields(
-          refresh,
-          source_reports
-        )
-      end,
-      fn refresh, source_reports ->
         OrbitalDynamics.CandidateRefresh.ReplaySummary.OperationalReadiness.SourceReportFields.source_report_summary_fields(
           refresh,
           source_reports
@@ -105,41 +81,6 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.Assembly do
       fn refresh, source_reports ->
         OrbitalDynamics.CandidateRefresh.ReplaySummary.ModelAcceptance.SourceReportFields.source_report_summary_fields(
           refresh,
-          source_reports
-        )
-      end,
-      fn _refresh, source_reports ->
-        OrbitalDynamics.CandidateRefresh.ReplaySummary.TimelineFeedback.SourceReportFields.source_report_summary_fields(
-          source_reports
-        )
-      end,
-      fn _refresh, source_reports ->
-        OrbitalDynamics.CandidateRefresh.ReplaySummary.TimelineActivityState.SourceReportFields.source_report_summary_fields(
-          source_reports
-        )
-      end,
-      fn _refresh, source_reports ->
-        OrbitalDynamics.CandidateRefresh.ReplaySummary.TimelineActivityLifecycleState.SourceReportFields.source_report_fields(
-          source_reports
-        )
-      end,
-      fn _refresh, source_reports ->
-        OrbitalDynamics.CandidateRefresh.ReplaySummary.TimelineLifecycleState.SourceReportFields.source_report_fields(
-          source_reports
-        )
-      end,
-      fn _refresh, source_reports ->
-        OrbitalDynamics.CandidateRefresh.ReplaySummary.TimelineActivityPrecondition.SourceReportFields.source_report_fields(
-          source_reports
-        )
-      end,
-      fn _refresh, source_reports ->
-        OrbitalDynamics.CandidateRefresh.ReplaySummary.TimelineDependencyImpact.SourceReportFields.source_report_fields(
-          source_reports
-        )
-      end,
-      fn _refresh, source_reports ->
-        OrbitalDynamics.CandidateRefresh.ReplaySummary.TimelineIntegrity.SourceReportFields.source_report_fields(
           source_reports
         )
       end,

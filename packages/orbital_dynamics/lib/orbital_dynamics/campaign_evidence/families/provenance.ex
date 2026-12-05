@@ -14,6 +14,8 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.Provenance do
       write, candidate generation) plus `assumptions: [...]` of the declaration: `:import_approval`
       adds the import approval entry, a string adds `"<string>" => "not_performed_by_summary"` and
       `{key, value}` adds a pair.
+    * `plain_name` names the scope of a summary read from the source reports when it differs
+      from `name`.
     * `projection` is the engine's projection declaration; with `branch: true` its flags are read
       from the candidate source's own summary when the refresh carries one.
     * `also: fn source_reports -> map end` adds fields that are not a projection of the summary.
@@ -34,13 +36,30 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.Provenance do
     constraint: OrbitalDynamics.CampaignEvidence.Families.Constraint.Provenance,
     contact_allocation: OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.Provenance,
     contact_filter: OrbitalDynamics.CampaignEvidence.Families.ContactFilter.Provenance,
+    freshness: OrbitalDynamics.CampaignEvidence.Families.Freshness.Provenance,
     link_capacity: OrbitalDynamics.CampaignEvidence.Families.LinkCapacity.Provenance,
     maneuver_review: OrbitalDynamics.CampaignEvidence.Families.ManeuverReview.Provenance,
     operational_timeline:
       OrbitalDynamics.CampaignEvidence.Families.OperationalTimeline.Provenance,
+    refresh_budget: OrbitalDynamics.CampaignEvidence.Families.RefreshBudget.Provenance,
     resource_filter: OrbitalDynamics.CampaignEvidence.Families.ResourceFilter.Provenance,
     resource_projection: OrbitalDynamics.CampaignEvidence.Families.ResourceProjection.Provenance,
-    timeline_diff: OrbitalDynamics.CampaignEvidence.Families.TimelineDiff.Provenance
+    schema_validation: OrbitalDynamics.CampaignEvidence.Families.SchemaValidation.Provenance,
+    timeline_activity_lifecycle_state:
+      OrbitalDynamics.CampaignEvidence.Families.TimelineActivityLifecycleState.Provenance,
+    timeline_activity_precondition:
+      OrbitalDynamics.CampaignEvidence.Families.TimelineActivityPrecondition.Provenance,
+    timeline_activity_state:
+      OrbitalDynamics.CampaignEvidence.Families.TimelineActivityState.Provenance,
+    timeline_dependency_impact:
+      OrbitalDynamics.CampaignEvidence.Families.TimelineDependencyImpact.Provenance,
+    timeline_diff: OrbitalDynamics.CampaignEvidence.Families.TimelineDiff.Provenance,
+    timeline_feedback: OrbitalDynamics.CampaignEvidence.Families.TimelineFeedback.Provenance,
+    timeline_integrity: OrbitalDynamics.CampaignEvidence.Families.TimelineIntegrity.Provenance,
+    timeline_lifecycle_state:
+      OrbitalDynamics.CampaignEvidence.Families.TimelineLifecycleState.Provenance,
+    validation_safety_case:
+      OrbitalDynamics.CampaignEvidence.Families.ValidationSafetyCase.Provenance
   }
 
   @doc "The provenance projection of `family` for a candidate refresh or a refresh artifact."
@@ -64,12 +83,12 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.Provenance do
   def replay_input(family, refresh_or_artifact) when is_atom(family),
     do: family |> declaration() |> replay_input(refresh_or_artifact)
 
-  def replay_input(%{key: key, name: name}, refresh_or_artifact) do
+  def replay_input(%{key: key, name: name} = declaration, refresh_or_artifact) do
     case branch_summary(refresh_or_artifact, key) do
       nil ->
         {refresh_or_artifact |> source_reports() |> Map.get(key, %{}),
          "candidate_refresh.source_report_provenance." <> key,
-         "#{name}_source_report_provenance_only"}
+         "#{Map.get(declaration, :plain_name, name)}_source_report_provenance_only"}
 
       branch ->
         {branch,

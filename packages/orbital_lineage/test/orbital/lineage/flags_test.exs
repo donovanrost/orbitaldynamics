@@ -50,7 +50,9 @@ defmodule Orbital.Lineage.FlagsTest do
       "v" => 0,
       "ids" => ["a"],
       "one" => "x",
-      "counts" => %{"x" => "2"}
+      "counts" => %{"x" => "2"},
+      "acts" => %{"none" => 1, "review_x" => 2},
+      "only_none" => %{"none" => 1}
     }
 
     flags =
@@ -61,6 +63,10 @@ defmodule Orbital.Lineage.FlagsTest do
         {"lists_hit", [{:any_nonempty_list, ["l", "ids", "one"]}]},
         {"at", [{:positive_at, "counts", "x"}]},
         {"member", [{:member, "ids", "a"}]},
+        {"except", [{:map_except, "acts", ["none"]}]},
+        {"except_no", [{:map_except, "only_none", ["none"]}]},
+        {"prefix", [{:map_key_prefix, "acts", "review"}]},
+        {"prefix_no", [{:map_key_prefix, "only_none", "review"}]},
         {"not_member", [{:member, "ids", "b"}, {:member, "one", "y"}]},
         {"not_at", [{:positive_at, "counts", "y"}, {:positive_at, "v", "x"}]}
       ])
@@ -73,6 +79,10 @@ defmodule Orbital.Lineage.FlagsTest do
                "lists_hit" => true,
                "at" => true,
                "member" => true,
+               "except" => true,
+               "except_no" => false,
+               "prefix" => true,
+               "prefix_no" => false,
                "not_member" => false,
                "not_at" => false
              }

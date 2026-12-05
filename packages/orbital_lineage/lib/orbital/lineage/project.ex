@@ -177,6 +177,7 @@ defmodule Orbital.Lineage.Project do
 
     * `:value` - as-is
     * `:map` / `:list` - as-is, `%{}` / `[]` when missing
+    * `:strict_map` - the map, `%{}` when missing or not a map
     * `:nonempty_map` - the map, `nil` when missing or empty
     * `:number` - a float, `nil` when not numeric
     * `:fraction` - a float, `0.0` when not numeric
@@ -194,6 +195,13 @@ defmodule Orbital.Lineage.Project do
   defp copy_value(:value, summary, field), do: Map.get(summary, field)
   defp copy_value(:map, summary, field), do: Map.get(summary, field, %{})
   defp copy_value(:list, summary, field), do: Map.get(summary, field, [])
+
+  defp copy_value(:strict_map, summary, field) do
+    case Map.get(summary, field) do
+      %{} = map -> map
+      _value -> %{}
+    end
+  end
 
   defp copy_value(:nonempty_map, summary, field) do
     case Map.get(summary, field) do

@@ -104,7 +104,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary do
   end
 
   def timeline_activity_state(refresh_or_artifact) do
-    TimelineActivityState.replay(refresh_or_artifact)
+    Provenance.replay(:timeline_activity_state, refresh_or_artifact)
   end
 
   def timeline_activity_status_state(refresh_or_artifact) do
@@ -116,11 +116,11 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary do
   end
 
   def timeline_activity_lifecycle_state(refresh_or_artifact) do
-    TimelineActivityLifecycleState.replay(refresh_or_artifact)
+    Provenance.replay(:timeline_activity_lifecycle_state, refresh_or_artifact)
   end
 
   def timeline_activity_precondition(refresh_or_artifact) do
-    TimelineActivityPrecondition.replay(refresh_or_artifact)
+    Provenance.replay(:timeline_activity_precondition, refresh_or_artifact)
   end
 
   def timeline_preservation(refresh_or_artifact) do
@@ -132,15 +132,15 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary do
   end
 
   def timeline_integrity(refresh_or_artifact) do
-    TimelineIntegrity.replay(refresh_or_artifact)
+    Provenance.replay(:timeline_integrity, refresh_or_artifact)
   end
 
   def timeline_lifecycle_state(refresh_or_artifact) do
-    TimelineLifecycleState.replay(refresh_or_artifact)
+    Provenance.replay(:timeline_lifecycle_state, refresh_or_artifact)
   end
 
   def timeline_dependency_impact(refresh_or_artifact) do
-    TimelineDependencyImpact.replay(refresh_or_artifact)
+    Provenance.replay(:timeline_dependency_impact, refresh_or_artifact)
   end
 
   def timeline_publication(refresh_or_artifact) do
@@ -160,7 +160,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary do
   end
 
   def timeline_feedback(refresh_or_artifact) do
-    TimelineFeedback.replay(refresh_or_artifact)
+    Provenance.replay(:timeline_feedback, refresh_or_artifact)
   end
 
   def operational_timeline(refresh_or_artifact) do
@@ -180,18 +180,18 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary do
   end
 
   def validation_safety_case(refresh_or_artifact) do
-    ValidationSafetyCase.replay(refresh_or_artifact)
+    Provenance.replay(:validation_safety_case, refresh_or_artifact)
   end
 
   def freshness(refresh_or_artifact) do
-    Validation.freshness(refresh_or_artifact)
+    Provenance.replay(:freshness, refresh_or_artifact)
   end
 
   def refresh_budget(refresh_or_artifact) do
-    Validation.refresh_budget(refresh_or_artifact)
+    Provenance.replay(:refresh_budget, refresh_or_artifact)
   end
 
   def schema_validation(refresh_or_artifact) do
-    Validation.schema_validation(refresh_or_artifact)
+    Provenance.replay(:schema_validation, refresh_or_artifact)
   end
 end
