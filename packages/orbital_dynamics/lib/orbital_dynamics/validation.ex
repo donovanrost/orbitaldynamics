@@ -47,7 +47,12 @@ defmodule OrbitalDynamics.Validation do
   surfaces and not the reference planning backend.
   """
   def dependency_policy do
-    OrbitalDynamics.Validation.DependencyPolicy.build()
+    registry = OrbitalDynamics.Propagators.Registry
+
+    OrbitalDynamics.Validation.DependencyPolicy.build(%{
+      "nx" => registry.implementations_for_package("nx"),
+      "exla" => registry.implementations_for_package("exla")
+    })
   end
 
   @doc """

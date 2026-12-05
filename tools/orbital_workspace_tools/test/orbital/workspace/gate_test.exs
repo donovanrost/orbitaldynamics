@@ -15,17 +15,17 @@ defmodule Orbital.Workspace.GateTest do
   end
 
   @graph [
-    orbital_core: [],
-    orbital_planning: [:orbital_core],
-    orbital_dynamics: [:orbital_core, :orbital_planning],
+    orbital_foundation: [],
+    orbital_planning: [:orbital_foundation],
+    orbital_dynamics: [:orbital_foundation, :orbital_planning],
     orbital_other: []
   ]
 
   test "selects the named packages plus dependents in dependency order", %{tmp_dir: root} do
     found = discovered(root, @graph)
 
-    assert Gate.select(found, ["orbital_core"]) == [
-             :orbital_core,
+    assert Gate.select(found, ["orbital_foundation"]) == [
+             :orbital_foundation,
              :orbital_planning,
              :orbital_dynamics
            ]
@@ -60,11 +60,11 @@ defmodule Orbital.Workspace.GateTest do
     found = discovered(root, @graph)
 
     Fixture.write!(root, [
-      {"apps/orbital_app/mix.exs", Fixture.mix_exs(:orbital_app, [:orbital_core])}
+      {"apps/orbital_app/mix.exs", Fixture.mix_exs(:orbital_app, [:orbital_foundation])}
     ])
 
     found = Map.merge(found, Packages.discover(root))
-    assert :orbital_app not in Gate.select(found, ["orbital_core"])
+    assert :orbital_app not in Gate.select(found, ["orbital_foundation"])
   end
 
   test "plan runs the four steps per package then the workspace check", %{tmp_dir: root} do

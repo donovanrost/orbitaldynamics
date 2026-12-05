@@ -1,0 +1,98 @@
+defmodule OrbitalDynamics.Events.ValidationRecords do
+  @moduledoc """
+  Model-validation records for the sampled event detectors.
+
+  Registered through the `:model_validation_providers` application environment key.
+  """
+
+  @behaviour OrbitalDynamics.ModelValidation.Provider
+
+  @records %{
+    "event.access_windows" => %{
+      "id" => "event.access_windows",
+      "model" => "sampled_ground_station_access",
+      "implementation" => "access_windows",
+      "validation_level" => "analysis",
+      "covered_regime" => "spherical Earth LEO visibility examples",
+      "tolerances" => %{"event_time_s" => "bounded by output step with linear interpolation"},
+      "evidence" => ["unit tests cover visibility grouping and boundary interpolation"],
+      "known_limits" => ["no terrain mask", "no refraction model beyond assumption metadata"]
+    },
+    "event.access_windows.bracketed_bisection" => %{
+      "id" => "event.access_windows.bracketed_bisection",
+      "model" => "cubic_hermite_bracketed_ground_station_access",
+      "implementation" => "access_windows",
+      "validation_level" => "analysis",
+      "covered_regime" =>
+        "spherical Earth LEO visibility examples with one crossing per sampled bracket",
+      "tolerances" => %{
+        "event_time_s" => "bounded by the final cubic-Hermite interpolated-state root bracket"
+      },
+      "evidence" => [
+        "unit tests compare opt-in bracketed bisection against an analytical spherical-geometry crossing and verify deterministic local bounds",
+        "unit tests cover incompatible state metadata, invalid solver options, and bounded non-convergence"
+      ],
+      "known_limits" => [
+        "no terrain mask",
+        "no refraction model beyond assumption metadata",
+        "opt-in roots solve elevation on cubic-Hermite interpolation between samples, not dense propagator output",
+        "one sign-changing root is selected per bracket; multiple crossings inside one sample interval are not resolved",
+        "internal analytical comparison only; no external validation or flight-fidelity claim"
+      ]
+    },
+    "event.eclipses" => %{
+      "id" => "event.eclipses",
+      "model" => "cylindrical_central_body_shadow",
+      "implementation" => "eclipses",
+      "validation_level" => "analysis",
+      "covered_regime" => "Earth-shadow LEO examples with fixed Sun direction",
+      "tolerances" => %{"event_time_s" => "bounded by output step with linear interpolation"},
+      "evidence" => ["unit tests cover shadow intervals and boundary interpolation"],
+      "known_limits" => ["fixed Sun direction", "cylindrical shadow approximation"]
+    },
+    "event.target_visibility" => %{
+      "id" => "event.target_visibility",
+      "model" => "sampled_target_visibility",
+      "implementation" => "target_visibility",
+      "validation_level" => "analysis",
+      "covered_regime" => "spherical Earth target visibility examples",
+      "tolerances" => %{"event_time_s" => "bounded by output step with linear interpolation"},
+      "evidence" => ["unit tests cover target visibility windows and interpolation"],
+      "known_limits" => ["no lighting categories", "no terrain or sensor-specific model"]
+    },
+    "event.ground_track_crossings" => %{
+      "id" => "event.ground_track_crossings",
+      "model" => "sampled_geocentric_ground_track_crossing",
+      "implementation" => "ground_track_crossings",
+      "validation_level" => "analysis",
+      "covered_regime" =>
+        "manual geocentric latitude/longitude crossing examples with inertial and declared constant-rotation body-fixed frames",
+      "tolerances" => %{"event_time_s" => "bounded by output step with linear interpolation"},
+      "evidence" => [
+        "unit tests cover latitude, longitude, antimeridian, and configured constant-rotation crossings"
+      ],
+      "known_limits" => [
+        "geocentric spherical coordinates",
+        "body-fixed mode uses declared constant rotation assumptions",
+        "no Earth orientation parameters or time-system conversion"
+      ]
+    }
+  }
+
+  @impl true
+  def records, do: Map.values(@records)
+
+  @output_ids %{
+    :access_windows => "event.access_windows",
+    "access_windows" => "event.access_windows",
+    :eclipses => "event.eclipses",
+    "eclipses" => "event.eclipses",
+    :target_visibility => "event.target_visibility",
+    "target_visibility" => "event.target_visibility",
+    :ground_track_crossings => "event.ground_track_crossings",
+    "ground_track_crossings" => "event.ground_track_crossings"
+  }
+
+  @impl true
+  def output_ids, do: @output_ids
+end

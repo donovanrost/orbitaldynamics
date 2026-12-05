@@ -27,7 +27,6 @@ defmodule OrbitalBench.MixProject do
 
   defp deps do
     [
-      {:orbital_core, path: "../orbital_core"},
       {:orbital_mission_analysis, path: "../orbital_mission_analysis"},
       {:orbital_mission_reference, path: "../orbital_mission_reference"},
       {:orbital_mission_verification, path: "../orbital_mission_verification"},

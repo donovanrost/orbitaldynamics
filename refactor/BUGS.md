@@ -52,3 +52,10 @@ Append entries in the format given in AGENT_GUIDE.md. Fixed in batches after mil
 - Suspected cause: observation literals in the test out of date against current reference fixtures (A1 regenerated validation_reference_fixtures).
 - Files: packages/orbital_dynamics/test/orbital_dynamics/schema/validation_evidence_contracts_test.exs
 - Status: open
+
+## BUG-E4c-1: ExternalTruthTest (6) and ValidationTest reference-fixture report fail, unrelated to E4c
+- Node: E4c  | Tags: orbital_dynamics, [test]
+- Symptom: `validation/external_truth_test.exs` (6 tests: manifest byte_count 7694 vs 7555 in bundle verification) and `validation_test.exs:139` "builds deterministic reference fixture reports" fail. The oracle is identical to integration, and E4c does not touch `priv/validation`.
+- Suspected cause: the external-truth bundle manifest is stale since A1 rewrote identifiers in priv (8093d7e55); the checked-in fixture report follows from it. Not re-verified on the integration tip itself.
+- Files: packages/orbital_dynamics/priv/validation/external_truth/, packages/orbital_dynamics/study_results/validation_reference_fixtures.json
+- Status: open

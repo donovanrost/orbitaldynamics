@@ -3,18 +3,18 @@
 A standalone Elixir mission-analysis library and a Phoenix application for configuring spacecraft, running studies, and exploring their results.
 
 ```text
-packages/orbital_core/         Orbital mechanics: foundation, dynamics and event analysis
-packages/orbital_mission_analysis/  The generic MissionAnalysis engine; depends on orbital_core
+packages/orbital_foundation/   Math, time, frames and state; the base of the astrodynamics packages (see also orbital_astro, orbital_events, orbital_orbit_data, orbital_optimization, orbital_assurance)
+packages/orbital_mission_analysis/  The generic MissionAnalysis engine; depends on orbital_events
 packages/orbital_reflector/    Specular-reflection payload plugin (illumination model, reflected-beam check); depends on the engine
 packages/orbital_mission_reference/  Reference application: manifests, studies, mission mix tasks, plan revision, operations; depends on the engine and the reflector
-packages/orbital_mission_verification/  Independent plan checker; depends on orbital_core only
+packages/orbital_mission_verification/  Independent plan checker; depends on orbital_foundation only
 packages/orbital_bench/        Dev/test-only benchmarks and cross-check tests
-packages/orbital_planning/     Operations planning and the study pipeline (activities, timelines, policy, resources, study runs); depends on orbital_core
+packages/orbital_planning/     Operations planning and the study pipeline (activities, timelines, policy, resources, study runs)
 packages/orbital_dynamics/     Campaign planning, artifact contracts, validation evidence and the public OrbitalDynamics facade; depends on both
-apps/orbital_workbench/        Phoenix LiveView application and SQLite persistence; depends on orbital_core, orbital_mission_analysis and orbital_mission_reference
+apps/orbital_workbench/        Phoenix LiveView application and SQLite persistence; depends on the astrodynamics packages, orbital_mission_analysis and orbital_mission_reference
 ```
 
-The app depends on `orbital_core` and `orbital_mission_analysis` through path dependencies. The libraries have no Phoenix or Ecto dependency, and each depends only on the packages below it. Workspace checks enforce the library/application direction. Each project has its own dependencies, lockfile and build directory.
+The app depends on `orbital_foundation`, `orbital_astro` and `orbital_mission_analysis` through path dependencies. The libraries have no Phoenix or Ecto dependency, and each depends only on the packages below it. Workspace checks enforce the library/application direction. Each project has its own dependencies, lockfile and build directory.
 
 ## Start the workbench
 
@@ -54,7 +54,7 @@ mix orbital_dynamics.mission.verify --output-dir tmp/verification_baseline
 mix test.fast
 ```
 
-Study runs, campaign planning, schema export and the other library commands run from `packages/orbital_dynamics`. See the [orbital_core README](packages/orbital_core/README.md), the [orbital_mission_analysis README](packages/orbital_mission_analysis/README.md), the [orbital_mission_reference README](packages/orbital_mission_reference/README.md), the [mission-planning documentation](packages/orbital_mission_analysis/docs/mission_planning/README.md), the [orbital_planning README](packages/orbital_planning/README.md) and the [orbital_dynamics README](packages/orbital_dynamics/README.md).
+Study runs, campaign planning, schema export and the other library commands run from `packages/orbital_dynamics`. See the [orbital_mission_analysis README](packages/orbital_mission_analysis/README.md), the [orbital_mission_reference README](packages/orbital_mission_reference/README.md), the [mission-planning documentation](packages/orbital_mission_analysis/docs/mission_planning/README.md), the [orbital_planning README](packages/orbital_planning/README.md) and the [orbital_dynamics README](packages/orbital_dynamics/README.md).
 
 ## Workspace checks
 
@@ -63,7 +63,7 @@ Study runs, campaign planning, schema export and the other library commands run 
 mix workspace.graph
 mix workspace.check
 mix workspace.run -p orbital_workbench -t precommit
-mix workspace.run -p orbital_core -t precommit
+mix workspace.run -p orbital_foundation -t precommit
 mix workspace.run -p orbital_planning -t precommit
 mix workspace.run -p orbital_dynamics -t precommit
 ```
@@ -77,10 +77,10 @@ The tools live in `tools/orbital_workspace_tools` (a plain mix project, no depen
 ### `tools/gate`: the per-package check
 
 ```sh
-tools/gate orbital_core                  # works from any directory of the worktree
-tools/gate orbital_core orbital_planning
+tools/gate orbital_foundation                  # works from any directory of the worktree
+tools/gate orbital_foundation orbital_planning
 tools/gate --no-dependents orbital_planning
-tools/gate --dry-run orbital_core        # print the plan only
+tools/gate --dry-run orbital_foundation        # print the plan only
 ```
 
 For each named package and every package that depends on it (computed from the `path:` deps in each `mix.exs`), in dependency order, it runs `mix compile --force --warnings-as-errors`, `mix format --check-formatted`, `mix test --exclude test --warnings-as-errors` (compiles the tests, runs none) and `mix orbital.layers`; then `mix orbital.packages` once. `apps/orbital_workbench` is excluded. It stops at the first failing step, prints a PASS/FAIL summary and exits non-zero. Package names may omit the `orbital_` prefix. `mix orbital.gate` is the same thing as a mix task.

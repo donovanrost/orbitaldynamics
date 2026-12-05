@@ -41,7 +41,6 @@ defmodule OrbitalWorkbench.MixProject do
   defp deps do
     [
       {:orbital_astro, path: "../../packages/orbital_astro"},
-      {:orbital_core, path: "../../packages/orbital_core"},
       {:orbital_events, path: "../../packages/orbital_events"},
       {:orbital_foundation, path: "../../packages/orbital_foundation"},
       {:orbital_mission_analysis, path: "../../packages/orbital_mission_analysis"},

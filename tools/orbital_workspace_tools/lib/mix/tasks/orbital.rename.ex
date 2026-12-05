@@ -10,7 +10,7 @@ defmodule Mix.Tasks.Orbital.Rename do
 
       mix orbital.rename --map refactor/renames/orbital_events.exs
       mix orbital.rename --map a.exs --map b.exs --dry-run
-      mix orbital.rename --map a.exs --scan packages/orbital_core --root /path/to/repo
+      mix orbital.rename --map a.exs --scan packages/orbital_foundation --root /path/to/repo
 
   Each map file evaluates to a list of `{"Old.Prefix", "New.Prefix"}` tuples:
 

@@ -9,10 +9,10 @@ defmodule Mix.Tasks.Orbital.Gate do
   The gate every refactor node must pass. Normally run through `tools/gate`, which works from
   any directory of the workspace.
 
-      tools/gate orbital_core
-      tools/gate orbital_core orbital_planning
+      tools/gate orbital_foundation
+      tools/gate orbital_foundation orbital_planning
       tools/gate --no-dependents orbital_planning
-      tools/gate --dry-run orbital_core
+      tools/gate --dry-run orbital_foundation
 
   For each selected package, in dependency order, it runs
 

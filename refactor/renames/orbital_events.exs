@@ -20,5 +20,6 @@
   {"OrbitalDynamics.EventTiming", "Orbital.Events.EventTiming"},
   {"OrbitalDynamics.Events.Catalog", "Orbital.Events.Events.Catalog"},
   {"OrbitalDynamics.Events.Products", "Orbital.Events.Events.Products"},
-  {"OrbitalDynamics.Events.Reference", "Orbital.Events.Events.Reference"}
+  {"OrbitalDynamics.Events.Reference", "Orbital.Events.Events.Reference"},
+  {"OrbitalDynamics.Events.ValidationRecords", "Orbital.Events.ValidationRecords"}
 ]

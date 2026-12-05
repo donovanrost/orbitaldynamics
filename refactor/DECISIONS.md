@@ -196,3 +196,17 @@ Append entries in the format given in AGENT_GUIDE.md.
 
 ## DEC-E4b-3: no optimizer/search tests moved from the top package
 - All four optimizer test files and the certificate fixture test in orbital_dynamics use `OrbitalDynamics.Schema`, `Validation`, `CampaignPlanner` or other top-package modules, so they stay. The three search tests (already in residual core) moved.
+
+## DEC-E4c-1: model-validation records are registered by provider modules
+- Context: `ModelValidation.Registry` hard-coded 15 records (astro, nx, events, orbit_data) and imported astro modules, so assurance could not stand alone.
+- Choice: behaviour `OrbitalDynamics.ModelValidation.Provider` (`records/0`, optional `implementation_ids/0`, `output_ids/0`). Each owning package lists its provider under `:model_validation_providers` in its `application/0` env (same mechanism as B1's `:propagator_backends`). Providers: astro `Propagators.ValidationRecords` (force_model + scalar propagators; also supplies module => id from the propagator registry, so nx backends resolve), nx `Propagators.NxValidationRecords`, events `Events.ValidationRecords` (+ output ids), orbit_data `OrbitData.ValidationRecords`. Record content is unchanged.
+- Consequence: `Registry.all/0` is empty without providers; records are only visible when their package is a loaded application. `Registry.propagator_ids/0` became `implementation_ids/0` and now also contains `AtmosphericDrag`; harmless for result sets.
+
+## DEC-E4c-2: DependencyPolicy takes backends as data
+- Context: it read `Propagators.Registry` (astro). Choice: `DependencyPolicy.build(%{"nx" => [...], "exla" => [...]})`; `Validation.dependency_policy/0` in orbital_dynamics supplies them. Output identical.
+
+## DEC-E4c-3: RuntimeTelemetry goes to orbital_foundation, not orbital_bench
+- Context: `Benchmark.Study` (orbital_dynamics, runtime code) calls it; orbital_bench is dev-only and cannot be a runtime dependency. Choice: `packages/orbital_foundation` (leaf, no deps; renames map `Orbital.Foundation.RuntimeTelemetry`). Move to bench together with `Benchmark` when that moves.
+
+## DEC-E4c-4: workbench library_version reads orbital_astro
+- `Application.spec(:orbital_core, :vsn)` replaced by `:orbital_astro` (all workspace versions are 0.1.0).

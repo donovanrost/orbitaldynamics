@@ -22,6 +22,7 @@ defmodule OrbitalPropagatorsNx.MixProject do
       extra_applications: [:logger],
       # Read by OrbitalDynamics.Propagators.Registry from every loaded application.
       env: [
+        model_validation_providers: [OrbitalDynamics.Propagators.NxValidationRecords],
         propagator_backends: [
           [
             name: "two_body_nx",
@@ -64,6 +65,7 @@ defmodule OrbitalPropagatorsNx.MixProject do
     [
       {:exla, "~> 0.11", optional: true},
       {:nx, "~> 0.11"},
+      {:orbital_assurance, path: "../orbital_assurance"},
       {:orbital_astro, path: "../orbital_astro"},
       {:orbital_workspace_tools,
        path: "../../tools/orbital_workspace_tools", only: [:dev, :test], runtime: false}

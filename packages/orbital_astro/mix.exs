@@ -20,7 +20,8 @@ defmodule OrbitalAstro.MixProject do
   def application do
     [
       mod: {OrbitalDynamics.Application, []},
-      extra_applications: [:logger]
+      extra_applications: [:logger],
+      env: [model_validation_providers: [OrbitalDynamics.Propagators.ValidationRecords]]
     ]
   end
 
@@ -30,6 +31,7 @@ defmodule OrbitalAstro.MixProject do
 
   defp deps do
     [
+      {:orbital_assurance, path: "../orbital_assurance"},
       {:orbital_foundation, path: "../orbital_foundation"},
       {:orbital_workspace_tools,
        path: "../../tools/orbital_workspace_tools", only: [:dev, :test], runtime: false}

@@ -213,7 +213,7 @@ defmodule OrbitalWorkbench.Workbench do
   defp insert_run(study, captured) do
     inputs =
       Map.merge(captured, %{
-        "library_version" => to_string(Application.spec(:orbital_core, :vsn)),
+        "library_version" => to_string(Application.spec(:orbital_astro, :vsn)),
         "workbench_version" => to_string(Application.spec(:orbital_workbench, :vsn)),
         "runtime" => %{"elixir" => System.version(), "erlang_otp" => System.otp_release()},
         "captured_at" => DateTime.to_iso8601(DateTime.utc_now())
