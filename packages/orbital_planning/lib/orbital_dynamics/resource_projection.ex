@@ -118,7 +118,9 @@ defmodule OrbitalDynamics.ResourceProjection do
   @resource_activity_type_aliases Map.merge(@station_calendar_direction_aliases, %{
                                     "uplink_command" => "command"
                                   })
-  alias OrbitalDynamics.ResourceProjection.ApprovalPolicy
+  alias OrbitalDynamics.Policy.Approval
+  alias OrbitalDynamics.ResourceProjection.PressureRisks
+  alias OrbitalDynamics.ResourceProjection.ApprovalRequirements
   alias OrbitalDynamics.ResourceProjection.ActivityEffectPolicy
   alias OrbitalDynamics.ResourceProjection.ActivityInputValidation
   alias OrbitalDynamics.ResourceProjection.ActivityDeliveryEvidence
@@ -337,20 +339,30 @@ defmodule OrbitalDynamics.ResourceProjection do
     invalid_activities =
       Enum.map(
         invalid_activities,
-        &ApprovalPolicy.apply_to_invalid_activity(&1, approval_policy)
+        &Approval.apply(
+          &1,
+          approval_policy,
+          "resource_projection_invalid_activity",
+          fn row -> [ApprovalRequirements.invalid_activity_requirement(row)] end
+        )
       )
 
     invalid_summaries =
       Enum.map(
         invalid_summaries,
-        &ApprovalPolicy.apply_to_invalid_summary(&1, approval_policy)
+        &Approval.apply(
+          &1,
+          approval_policy,
+          "resource_projection_invalid_summary",
+          fn row -> [ApprovalRequirements.invalid_summary_requirement(row)] end
+        )
       )
 
     projected_resources =
       summaries
       |> Enum.map(&resource_projection_row(&1, activities, summary_count))
       |> Enum.sort_by(& &1["spacecraft_id"])
-      |> ApprovalPolicy.apply_to_rows(approval_policy)
+      |> Enum.map(&apply_pressure_approval(&1, approval_policy))
 
     flow_rows = resource_flow_rows(projected_resources)
     pressure_resources = Enum.filter(projected_resources, &resource_pressure_row?/1)
@@ -857,6 +869,18 @@ defmodule OrbitalDynamics.ResourceProjection do
 
   defp command_feedback_activity?(activity) do
     Map.has_key?(activity, "command_success") or Map.has_key?(activity, "command_result")
+  end
+
+  defp apply_pressure_approval(row, approval_policy) do
+    case PressureRisks.build(row) do
+      [] ->
+        row
+
+      risks ->
+        Approval.apply(row, approval_policy, "resource_projection", fn row ->
+          {ApprovalRequirements.approval_requirements(row, risks), risks}
+        end)
+    end
   end
 
   defp resource_projection_row(summary, activities, summary_count) do

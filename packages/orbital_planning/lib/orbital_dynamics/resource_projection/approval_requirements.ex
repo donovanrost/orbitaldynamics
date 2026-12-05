@@ -1,82 +1,11 @@
-defmodule OrbitalDynamics.ResourceProjection.ApprovalPolicy do
+defmodule OrbitalDynamics.ResourceProjection.ApprovalRequirements do
   @moduledoc false
 
+  # Approval requirement builders; applied via OrbitalDynamics.Policy.Approval.
+
   alias Orbital.Artifact.Encoding
-  alias OrbitalDynamics.Policy
-  alias OrbitalDynamics.ResourceProjection.PressureRisks
 
-  def apply_to_rows(rows, nil), do: rows
-
-  def apply_to_rows(rows, approval_policy) do
-    Enum.map(rows, fn row ->
-      risks = PressureRisks.build(row)
-
-      if risks == [] do
-        row
-      else
-        requirements = approval_requirements(row, risks)
-
-        {status, requirements, rule_matches, decision} =
-          Policy.decide(
-            requirements,
-            risks,
-            %{"id" => "resource_projection", "events" => []},
-            %{},
-            approval_policy
-          )
-
-        row
-        |> Map.put("approval_status", status)
-        |> Map.put("approval_requirements", requirements)
-        |> Map.put("approval_rule_matches", rule_matches)
-        |> Map.put("policy_decision", decision)
-      end
-    end)
-  end
-
-  def apply_to_invalid_activity(row, nil), do: row
-
-  def apply_to_invalid_activity(row, approval_policy) do
-    requirement = invalid_activity_requirement(row)
-
-    {status, requirements, rule_matches, decision} =
-      Policy.decide(
-        [requirement],
-        [],
-        %{"id" => "resource_projection_invalid_activity", "events" => []},
-        %{},
-        approval_policy
-      )
-
-    row
-    |> Map.put("approval_status", status)
-    |> Map.put("approval_requirements", requirements)
-    |> Map.put("approval_rule_matches", rule_matches)
-    |> Map.put("policy_decision", decision)
-  end
-
-  def apply_to_invalid_summary(row, nil), do: row
-
-  def apply_to_invalid_summary(row, approval_policy) do
-    requirement = invalid_summary_requirement(row)
-
-    {status, requirements, rule_matches, decision} =
-      Policy.decide(
-        [requirement],
-        [],
-        %{"id" => "resource_projection_invalid_summary", "events" => []},
-        %{},
-        approval_policy
-      )
-
-    row
-    |> Map.put("approval_status", status)
-    |> Map.put("approval_requirements", requirements)
-    |> Map.put("approval_rule_matches", rule_matches)
-    |> Map.put("policy_decision", decision)
-  end
-
-  defp invalid_activity_requirement(row) do
+  def invalid_activity_requirement(row) do
     %{
       "activity_id" => row["activity_id"],
       "activity_type" => "resource_projection_invalid_activity",
@@ -106,7 +35,7 @@ defmodule OrbitalDynamics.ResourceProjection.ApprovalPolicy do
     |> Encoding.compact_map()
   end
 
-  defp invalid_summary_requirement(row) do
+  def invalid_summary_requirement(row) do
     %{
       "activity_id" => row["id"],
       "activity_type" => "resource_projection_invalid_summary",
@@ -128,7 +57,7 @@ defmodule OrbitalDynamics.ResourceProjection.ApprovalPolicy do
     |> Encoding.compact_map()
   end
 
-  defp approval_requirements(row, risks) do
+  def approval_requirements(row, risks) do
     risks
     |> Enum.map(fn risk ->
       spacecraft_id = row["spacecraft_id"] || "unscoped_resource_summary"

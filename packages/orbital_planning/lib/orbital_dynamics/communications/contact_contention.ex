@@ -48,8 +48,10 @@ defmodule OrbitalDynamics.Communications.ContactContention do
   )
   @provider_direction_aliases ContactDirection.aliases()
   @provider_result_map_value_keys ~w(result results outcome outcomes status state disposition provider_result provider_results provider_outcome provider_outcomes provider_status provider_state provider_code code reason reasons message messages error errors details metadata provider diagnostics)
+  alias OrbitalDynamics.Policy.Approval
+
   alias OrbitalDynamics.Communications.ContactContention.{
-    ApprovalPolicy,
+    ApprovalRequirements,
     CapacityDemand,
     ContactNormalization,
     ContactIdentity,
@@ -313,7 +315,15 @@ defmodule OrbitalDynamics.Communications.ContactContention do
     recommendations =
       groups
       |> Enum.map(&contact_contention_recommendation(&1, contacts, policy))
-      |> Enum.map(&ApprovalPolicy.apply_recommendation(&1, approval_policy))
+      |> Enum.map(
+        &Approval.apply(
+          &1,
+          approval_policy,
+          "contact_contention_resolution",
+          fn rec -> [ApprovalRequirements.recommendation_requirement(rec)] end,
+          status_key: "review_status"
+        )
+      )
       |> Enum.sort_by(
         &{
           &1["resource_scope"] || "ground_station",
@@ -393,10 +403,19 @@ defmodule OrbitalDynamics.Communications.ContactContention do
     invalid_rows =
       invalid_contact_inputs
       |> invalid_contact_rows()
-      |> Enum.map(&ApprovalPolicy.apply_invalid_input(&1, approval_policy))
+      |> Enum.map(
+        &Approval.apply(&1, approval_policy, "contact_contention_invalid_input", fn row ->
+          [ApprovalRequirements.invalid_input_requirement(row)]
+        end)
+      )
 
     groups =
-      Enum.map(groups, &ApprovalPolicy.apply_group(&1, approval_policy))
+      Enum.map(
+        groups,
+        &Approval.apply(&1, approval_policy, "contact_contention", fn group ->
+          [ApprovalRequirements.group_requirement(group)]
+        end)
+      )
 
     %{
       "schema_contract" => @contention_contract,

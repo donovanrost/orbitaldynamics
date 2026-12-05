@@ -43,7 +43,8 @@ defmodule OrbitalDynamics.ResourceFilter do
     min_downlink_margin
   )
   alias Orbital.Artifact.Encoding
-  alias OrbitalDynamics.ResourceFilter.ApprovalPolicy
+  alias OrbitalDynamics.Policy.Approval
+  alias OrbitalDynamics.ResourceFilter.ApprovalRequirements
   alias OrbitalDynamics.ResourceFilter.CandidateInput
   alias OrbitalDynamics.ResourceFilter.Summary
 
@@ -161,7 +162,10 @@ defmodule OrbitalDynamics.ResourceFilter do
     invalid_summaries =
       Enum.map(
         invalid_summaries,
-        &ApprovalPolicy.apply_invalid_summary(&1, approval_policy)
+        &Approval.apply(&1, approval_policy, "resource_filter", fn row ->
+          {[ApprovalRequirements.invalid_summary_requirement(row)],
+           ApprovalRequirements.invalid_summary_risks(row)}
+        end)
       )
 
     summaries_by_key = summaries_by_key(summaries)
@@ -186,7 +190,12 @@ defmodule OrbitalDynamics.ResourceFilter do
       suppressed
       |> Enum.reverse()
       |> disambiguate_suppressed_candidate_ids()
-      |> Enum.map(&ApprovalPolicy.apply_suppressed_candidate(&1, approval_policy))
+      |> Enum.map(
+        &Approval.apply(&1, approval_policy, "resource_filter", fn row ->
+          {[ApprovalRequirements.suppression_requirement(row)],
+           ApprovalRequirements.suppression_risks(row)}
+        end)
+      )
 
     duplicate_suppressed_candidate_id_groups =
       duplicate_suppressed_candidate_id_groups(suppressed)

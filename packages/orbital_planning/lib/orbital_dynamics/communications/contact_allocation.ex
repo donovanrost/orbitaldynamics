@@ -11,6 +11,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocation do
   alias Orbital.Artifact.Encoding
   alias Orbital.Foundation.ContactDirection
 
+  alias OrbitalDynamics.Policy.Approval
   alias OrbitalDynamics.ResourceFilter
 
   alias OrbitalDynamics.Communications.{
@@ -23,7 +24,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocation do
   alias OrbitalDynamics.Communications.ContactAllocation.{
     AllocationRow,
     AllocationSummary,
-    ApprovalPolicy,
+    ApprovalRequirements,
     CapacityPacking,
     ContactValidation,
     ProviderCounteroffer,
@@ -547,7 +548,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocation do
 
     allocation_rows =
       allocation_rows
-      |> ApprovalPolicy.apply(approval_policy, @command_contact_directions)
+      |> Enum.map(&apply_approval_policy(&1, approval_policy))
       |> Enum.map(&ReturnedAllocation.put_effective_allocation_status/1)
 
     allocated_contacts =
@@ -1238,6 +1239,16 @@ defmodule OrbitalDynamics.Communications.ContactAllocation do
       })
       |> Encoding.compact_map()
     end)
+  end
+
+  defp apply_approval_policy(row, approval_policy) do
+    if ApprovalRequirements.policy_boundary?(row) do
+      Approval.apply(row, approval_policy, "contact_allocation", fn row ->
+        [ApprovalRequirements.requirement(row, @command_contact_directions)]
+      end)
+    else
+      row
+    end
   end
 
   defp allocation_row(contact, deferred_by_contact_id, selected_by_contact_id) do

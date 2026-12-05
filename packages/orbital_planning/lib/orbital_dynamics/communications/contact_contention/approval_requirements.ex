@@ -1,5 +1,7 @@
-defmodule OrbitalDynamics.Communications.ContactContention.ApprovalPolicy do
+defmodule OrbitalDynamics.Communications.ContactContention.ApprovalRequirements do
   @moduledoc false
+
+  # Approval requirement builders; applied via OrbitalDynamics.Policy.Approval.
 
   alias Orbital.Artifact.Encoding
 
@@ -8,75 +10,10 @@ defmodule OrbitalDynamics.Communications.ContactContention.ApprovalPolicy do
     StationCalendarContext
   }
 
-  alias OrbitalDynamics.Policy
-
   @command_contact_directions ~w(command uplink)
   @health_check_contact_directions ~w(health_check)
 
-  def apply_group(group, nil), do: group
-
-  def apply_group(group, approval_policy) do
-    requirement = group_requirement(group)
-
-    {status, requirements, matches, decision} =
-      Policy.decide(
-        [requirement],
-        [],
-        %{"id" => "contact_contention", "events" => []},
-        %{},
-        approval_policy
-      )
-
-    group
-    |> Map.put("approval_status", status)
-    |> Map.put("approval_requirements", requirements)
-    |> Map.put("approval_rule_matches", matches)
-    |> Map.put("policy_decision", decision)
-  end
-
-  def apply_invalid_input(row, nil), do: row
-
-  def apply_invalid_input(row, approval_policy) do
-    requirement = invalid_input_requirement(row)
-
-    {status, requirements, matches, decision} =
-      Policy.decide(
-        [requirement],
-        [],
-        %{"id" => "contact_contention_invalid_input", "events" => []},
-        %{},
-        approval_policy
-      )
-
-    row
-    |> Map.put("approval_status", status)
-    |> Map.put("approval_requirements", requirements)
-    |> Map.put("approval_rule_matches", matches)
-    |> Map.put("policy_decision", decision)
-  end
-
-  def apply_recommendation(recommendation, nil), do: recommendation
-
-  def apply_recommendation(recommendation, approval_policy) do
-    requirement = recommendation_requirement(recommendation)
-
-    {status, requirements, matches, decision} =
-      Policy.decide(
-        [requirement],
-        [],
-        %{"id" => "contact_contention_resolution", "events" => []},
-        %{},
-        approval_policy
-      )
-
-    recommendation
-    |> Map.put("review_status", status)
-    |> Map.put("approval_requirements", requirements)
-    |> Map.put("approval_rule_matches", matches)
-    |> Map.put("policy_decision", decision)
-  end
-
-  defp group_requirement(group) do
+  def group_requirement(group) do
     %{
       "activity_id" => group["id"],
       "activity_type" => "contact_contention",
@@ -109,7 +46,7 @@ defmodule OrbitalDynamics.Communications.ContactContention.ApprovalPolicy do
     |> Encoding.compact_map()
   end
 
-  defp invalid_input_requirement(row) do
+  def invalid_input_requirement(row) do
     %{
       "activity_id" => row["id"],
       "activity_type" => "contact_contention",
@@ -138,7 +75,7 @@ defmodule OrbitalDynamics.Communications.ContactContention.ApprovalPolicy do
     |> Encoding.compact_map()
   end
 
-  defp recommendation_requirement(recommendation) do
+  def recommendation_requirement(recommendation) do
     %{
       "activity_id" => recommendation["group_id"],
       "activity_type" => "contact_contention_resolution",

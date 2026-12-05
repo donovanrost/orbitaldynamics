@@ -108,7 +108,6 @@ defmodule OrbitalDynamics.Timeline do
     protected_approval_removed
     unsupported_approval_status
   )
-  @cadence_import_statuses ~w(invalid missing not_applicable present)
   @execution_boundaries ~w(planned_not_commanded)
   @timeline_integrity_issue_types ~w(
     dependency_cycle
@@ -618,7 +617,7 @@ defmodule OrbitalDynamics.Timeline do
         :timeline_transition_selected_activities,
         :timeline_preservation_status
       ],
-      cadence_import_statuses: @cadence_import_statuses,
+      cadence_import_statuses: OrbitalDynamics.Policy.cadence_import_statuses(),
       execution_boundaries: @execution_boundaries,
       timeline_integrity_issue_types: @timeline_integrity_issue_types,
       dependency_impact_summary_fields: @dependency_impact_summary_fields,

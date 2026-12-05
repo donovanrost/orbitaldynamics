@@ -583,7 +583,7 @@ defmodule OrbitalDynamics.Policy.ApprovalPolicyNormalizer do
   end
 
   defp cadence_import_statuses do
-    OrbitalDynamics.Timeline.capabilities().cadence_import_statuses
+    OrbitalDynamics.Policy.cadence_import_statuses()
   end
 
   defp normalize_rule_station_aliases(rule) do
