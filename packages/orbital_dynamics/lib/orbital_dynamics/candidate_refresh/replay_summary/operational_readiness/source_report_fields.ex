@@ -5,7 +5,6 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.OperationalReadiness.So
   alias OrbitalDynamics.CandidateRefresh.ReplaySummary.TimelinePublicationContext
   alias OrbitalDynamics.CandidateRefresh.SourceReportProjection
   alias OrbitalDynamics.CandidateRefresh.SourceReportSummary
-  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.InputProvenance
 
   @family "operational_readiness_report"
   @prefix "source_report_operational_readiness_"
@@ -60,7 +59,11 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.OperationalReadiness.So
 
   def source_report_summary_fields(refresh_or_artifact, source_reports) do
     readiness_summary =
-      SourceReportSummary.branch_family(refresh_or_artifact, @family, &InputProvenance.build/1) ||
+      SourceReportSummary.branch_family(
+        refresh_or_artifact,
+        @family,
+        &OrbitalDynamics.CampaignEvidence.Families.Summary.input_provenance/1
+      ) ||
         Map.get(source_reports, @family, %{})
 
     pressure = Summary.pressure_fields(readiness_summary)

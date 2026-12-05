@@ -64,4 +64,56 @@ defmodule Orbital.Lineage.SummaryTest do
     assert summary["trust_boundary_status"] == "missing"
     refute Map.has_key?(summary, "contract")
   end
+
+  test "report-level trust and no source counts" do
+    declaration = %{
+      header: %{contract: {:constant, "y.v1"}, trust: :report, counts: false},
+      steps: []
+    }
+
+    sources = [
+      {"a", %{"metadata" => %{"trust_boundary" => "m"}, "source_artifact_type" => "t"}},
+      {"b", %{"rows" => [%{"trust_boundary" => "row"}], "trust_boundaries" => ["z"]}}
+    ]
+
+    summary = Summary.build(sources, declaration)
+    assert summary["trust_boundaries"] == ["m", "z"]
+    assert summary["contract"] == "y.v1"
+    refute Map.has_key?(summary, "source_artifact_type_counts")
+  end
+
+  test "trust functions and routes" do
+    declaration = %{
+      header: %{
+        contract: {:constant, "z.v1"},
+        trust: {:report, [{:fun, &Map.get(&1, "row_trust")}]},
+        counts: false
+      },
+      steps: [
+        {:fields,
+         [
+           {"counts", :count_maps, &Map.get(&1, "counts")},
+           {"ids", :string_lists, &Map.get(&1, "ids")}
+         ]},
+        {:routes, "routing", [{"count", "counts", nil}, {"ids", {:sorted, "ids"}, []}],
+         directions: "directions"}
+      ]
+    }
+
+    sources = [
+      {"a", %{"row_trust" => "t", "counts" => %{"up" => 1}, "ids" => %{"down" => ["x"]}}},
+      {"b", %{"trust_boundary" => "b", "counts" => %{"up" => 2}}}
+    ]
+
+    summary = Summary.build(sources, declaration)
+    assert summary["trust_boundaries"] == ["b", "t"]
+    assert summary["directions"] == ["down", "up"]
+
+    assert summary["routing"] == %{
+             "down" => %{"ids" => ["x"]},
+             "up" => %{"count" => 3, "ids" => []}
+           }
+
+    assert Summary.build([{"a", %{}}], declaration)["routing"] == nil
+  end
 end

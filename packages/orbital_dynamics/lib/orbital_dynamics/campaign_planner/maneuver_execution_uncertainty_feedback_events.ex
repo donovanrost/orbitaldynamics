@@ -1,9 +1,10 @@
 defmodule OrbitalDynamics.CampaignPlanner.ManeuverExecutionUncertaintyFeedbackEvents do
   @moduledoc false
 
+  alias OrbitalDynamics.CampaignEvidence.Feedback.TrustBoundaries
+
   alias OrbitalDynamics.CampaignPlanner.{
     OperationalFeedbackPlanningContext,
-    OperationalFeedbackSourceMetadata,
     ValueEncoding
   }
 
@@ -149,12 +150,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ManeuverExecutionUncertaintyFeedbackEv
   end
 
   defp feedback_event_trust_boundary(trust_boundary, field, key) do
-    OperationalFeedbackSourceMetadata.feedback_event_trust_boundary(
-      trust_boundary,
-      field,
-      key,
-      []
-    )
+    TrustBoundaries.event_boundary(trust_boundary, field, key)
   end
 
   defp callbacks do

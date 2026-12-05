@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.CampaignPlanner.ObservationFeedbackEvents do
   @moduledoc false
 
+  alias OrbitalDynamics.CampaignEvidence.Feedback.TrustBoundaries
+
   alias OrbitalDynamics.CampaignPlanner.{
     FeedbackNumericValues,
     OperationalFeedbackSourceMetadata,
@@ -379,12 +381,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ObservationFeedbackEvents do
   end
 
   defp feedback_event_trust_boundary(trust_boundary, field, key) do
-    OperationalFeedbackSourceMetadata.feedback_event_trust_boundary(
-      trust_boundary,
-      field,
-      key,
-      []
-    )
+    TrustBoundaries.event_boundary(trust_boundary, field, key)
   end
 
   defp put_optional_number(map, _field, value) when not is_number(value), do: map

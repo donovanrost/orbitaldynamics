@@ -11,7 +11,6 @@ defmodule OrbitalDynamics.Contracts.CentralCatalog do
   @behaviour Orbital.Artifact.Catalog
 
   @modules [
-    OrbitalDynamics.Contracts.ValidationRegistryContracts,
     OrbitalDynamics.Contracts.CampaignRegistryContracts,
     OrbitalDynamics.Contracts.CampaignPlanSpec,
     OrbitalDynamics.CandidateRefresh.CandidateActivitySpec,
@@ -29,10 +28,7 @@ defmodule OrbitalDynamics.Contracts.CentralCatalog do
     OrbitalDynamics.CandidateRefresh.RefreshedWindowSpec,
     OrbitalDynamics.CandidateRefresh.RemainingHorizonSpec,
     OrbitalDynamics.CandidateRefresh.SourceWindowLineageSpec,
-    OrbitalDynamics.Contracts.ValidationAcceptanceRegistryContracts,
-    OrbitalDynamics.Contracts.ValidationPolicyRegistryContracts,
     OrbitalDynamics.Contracts.LintRegistryContracts,
-    OrbitalDynamics.Contracts.StudyResultRegistryContracts,
     OrbitalDynamics.Contracts.OptimizationRegistryContracts,
     OrbitalDynamics.Contracts.ObjectiveAnalysisRegistryContracts,
     OrbitalDynamics.Contracts.StrategyManeuverRegistryContracts,
@@ -41,7 +37,6 @@ defmodule OrbitalDynamics.Contracts.CentralCatalog do
     OrbitalDynamics.Contracts.OperatorReviewRegistryContracts,
     OrbitalDynamics.Contracts.TimelineFeedbackStateRegistryContracts,
     OrbitalDynamics.Contracts.ContactFilterRegistryContracts,
-    OrbitalDynamics.Contracts.ModelCapabilityRegistryContracts,
     OrbitalDynamics.Contracts.QualityGateRegistryContracts,
     OrbitalDynamics.Contracts.OperationalQualityGateRegistryContracts,
     OrbitalDynamics.Contracts.OperationalReadinessRegistryContracts,

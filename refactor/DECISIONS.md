@@ -289,6 +289,44 @@ Append entries in the format given in AGENT_GUIDE.md.
 - Vocabulary: `TimelineFeedback.capabilities()` report statuses, match strategies, protection decisions, realized statuses and known limits moved to `OrbitalDynamics.Timeline.FeedbackVocabulary` in orbital_planning (TimelineFeedback reads them from there; its capabilities output is unchanged). Feedback kinds / cadence import statuses are read from `Timeline.capabilities()`.
 - Embedded campaign artifact: authority_context's `source_recommendation` is validated through the catalogue (`Orbital.Artifact.Catalog.validate_embedded/4`, new in orbital_artifact; resolves `"strategy_recommendation.v1"` at validation time) instead of `CampaignArtifactValidation`. The embedded `operator_review_package` of timeline_feedback_report is now reached only from the campaign half.
 - Not done as catalogue references: the `PolicyValidation -> AuthorityContextContracts`, `HandoffFieldContracts`, `ActivityContextContracts`, `BranchEventContracts`, `QualityGateHandoffContracts` chains turned out to reach campaign only through the helpers above; after the splits the script proves they do not, so they were left whole.
+
+## DEC-C5a-1: lazy `schema_keywords` for conditions that depend on a runtime registry
+- `Orbital.Artifact.Spec` accepts `schema_keywords: {Module, :fun, args}` besides a static list; the function is called each time the schema is built (`Spec.JsonSchema`). Used where the old exporter added `allOf` conditions from code: `validation_record.v1` (`Orbital.Assurance.ModelValidation.RecordConditions`, filled by the model-validation providers of every loaded package) and the two environment capabilities (`Orbital.Astro.Environment.KnownLimitConditions`). The `JsonDocument` branches for them are deleted. Static keywords stay compile-time data.
+- Also fixed: `vector(n)` raised on an improper list (reported as a whole-artifact failure); it now reports the field.
+
+## DEC-C5a-2: exported types the old schemas got wrong are corrected, not copied
+The generator reads the exported schema, which was typed by the global `FieldTypeHints` default (`object`) for fields the validator always checked as something else. Each is corrected in the spec (so the schema file changes, declared in oracle_expected.md):
+- `validation_record.v1`: `implementation`, `covered_regime` are strings (object before).
+- `backend_acceptance_policy.v1`: `benchmark_reference_cases` is a list; `reference_backend.tier` (required) and `validation_basis` are declared.
+- `manifest_field_reference.v1`: `reference_mode` is the string `study_manifest_schema_field_reference`; `top_level_required`, `activation_sections` are string lists; `lint_command` a string; the two policy versions integers. `schema_contract` is the documented manifest contract (`study_manifest.v1`), because the real artifact carries that value and the old validator never compared it; the schema advertised `manifest_field_reference.v1`, which no real artifact satisfied.
+- `study_manifest_lint.v1`: `schema_id`, `manifest_schema_id` are URI strings (the schema said stable ID; the producer emits `https://...`); `outputs` is a string list; `supported` and `manifest` are declared objects.
+- `study_benchmark.v1`: `results` is a list of declared row objects (object before); `benchmark_options` declared.
+- `capability_catalog.v1`: `validation.schema` declared (the old validator checked it as an untyped map).
+- `schema_validation_report.v1` / `_batch_report.v1`: `status`/`validation_mode` enums, issue rows carry the optional `remediation`, `schema_contract`, `artifact_path` the old validator typed; the batch's embedded report is the report spec (no `$id`/`$schema`/`x-orbital-dynamics` wrapper copy).
+- `validation_safety_case_summary.v1`: evidence rows declare the four optional count/id maps the old validator typed. `model_acceptance_report.v1`: `records` / `rows[].validation_record` are the full record spec (required fields; the old exported schema listed none).
+- `result_artifact.v1`: `execution_report` is validated through its own contract (`contract("execution_report.v1")`, `$defs` keep the schema); payload-metric counts carry `minimum: 0`.
+
+## DEC-C5a-3: `model_limits` / `known_limits` are exported as `const`
+- Specs declare the producer's list as the exact value (`const: {:source, ...}`), as the C2 pilots do. The schema files of pareto_frontier_report, ranking_comparison_report, monte_carlo_reproducibility_report (`known_limits`, `model_limits`) and their parents' `$defs` gain the `const`; the validators already enforced equality.
+
+## DEC-C5a-4: local_search_optimization_certificate.v1 is bridged; cascade behaviour of its public tests
+- The 1,588-line replay checker (`LocalSearchCertificate.ContractChecks`: content identities, enumeration order, score arithmetic, evidence registry) stays and is called from `Spec.semantic_checks/2`; the spec derives the shape, enumerations and closed objects, and keeps `fit_report/2`. Because semantic checks run only after the shape passes, a certificate with a malformed leaf is reported at that leaf (or below it), and the `$.id` / nested-identity errors the old validator also reported for the same mutation are no longer emitted. `optimizer_local_search_certificate_test.exs` was adapted accordingly (helpers accept a descendant path; the `$.id` expectation is waived when a shape error exists; routed reports are compared as bounded envelopes; atom-only keys are reported as missing required fields). `ContractChecks` itself is still asserted directly with the old expectations.
+
+## DEC-C5a-5: `study_checkpoint.v1` is a new contract; registry-size constants move by one
+- `Orbital.Studies.CheckpointSpec` describes the checkpoint document `Orbital.Studies.Checkpoint` writes (identity, completed scenario payload entries, content hash); it checks the declared count, unique scenario indexes and that every entry is declared by the identity's scenario manifest. Hash and payload verification stay with the Checkpoint module (they need the study).
+- Registering it raises the contract count from 128 to 129: `capability_catalog_artifacts.ex`, `schema_compatibility_artifacts.ex` (reference fixtures) and the tests that assert the counts (capabilities, validation policy, core policy, schema compatibility fixture, local search capability) are updated. New schema file `schemas/study_checkpoint.v1.schema.json`.
+
+## DEC-C5a-6: `study_manifest.v1` stays schema-only
+- Its JSON Schema is composed in code (`Schema.StudyManifest.SchemaDocument`) from `Orbital.Studies.Manifest.Sections` extensions (the `candidate_refresh` section is contributed by orbital_dynamics) and activity input schemas, is marked `executable_contract: false`, and `Orbital.Studies.Manifest.from_map/1` is its validator. A static spec in orbital_studies would either drop the extension sections from the exported schema or, once registered, make `schema.export --all` overwrite `schemas/study_manifest.v1.schema.json` with a different document than `manifest.schema.export` writes. Left for the F-nodes that move manifest sections (follow-up listed in the C5a report).
+
+## DEC-C5a-7: embedded spec contracts export their derived schema
+- `Schema.EmbeddedContractJsonSchema.build/2` returns the spec's inline schema when the registry entry carries `spec_module`, so contracts that embed a converted artifact through the legacy builder (campaign_strategy.v3 embeds pareto_frontier_report) show the spec shape instead of a router-built copy.
+
+## DEC-C5a-8: semantic checks that stay on top of null-tolerant optionals
+- `result_artifact.v1`: a trajectory that carries `final_radius_km`, `final_speed_km_s`, `semi_major_axis_km`, `eccentricity` or `node` must hold a number/string (`null` is rejected, as before) and atom-key aliases of those keys are rejected; both are semantic checks because the derived optional fields accept null.
+
+## DEC-C5a-9: shared validator stubs left for C6
+- `ValidationArtifactValidation`, `SchemaOperationsValidation` (optional-embedding helpers, now through `Catalog.validate_embedded/4`), `ValidationRecordContracts.validate_embedded/3`, `ValidationAcceptanceReportContracts.safety_case_count_fields/0`, `ValidationPolicyContracts.level_names/0` and `DecisionSupportValidation.validate_{ranking_comparison,pareto_frontier}_report/3` remain only because campaign/candidate-refresh code (other C5 batches) still calls them.
 ## DEC-BF1-1: `Encoding.stringify_keys/2` options instead of per-module copies
 - A2 merged the private `stringify_keys` copies into one that maps `:null` to `nil` and atom values to strings. Two callers relied on the old pass-through, so `Encoding.stringify_keys/2` takes `preserve_null: true` (keep `nil`/`:null`; for outputs that JsonSafety validates, which accepts `:null` but not `nil`) and `keys_only: true` (convert keys only). `stringify_keys/1` is unchanged. This supersedes the "maneuver_review returns nil" widening in DEC-A2-2.
 
@@ -367,3 +405,12 @@ Append entries in the format given in AGENT_GUIDE.md.
 
 ## DEC-D2a-4: moved hooks
 - `Families.QualityGate.Summaries`, `Families.ProviderCounteroffer.Summaries`, `Families.StationReservation.HoldSummary` (1.1K lines) are summary-to-report conversions moved from `candidate_refresh/source_reports/`; they are hooks named by `{:fun, ...}` rules and belong with the summary readers D2b handles.
+
+## DEC-D2b-1: one summary registry entry per family, declared in `Families.Summary`
+- `Families.Summary` replaces the 60-file `SourceReportSummary.InputProvenance` tree (definitions, report sources, collection functions, deduplication): one table `family => {summary key, :plain | :deduplicated, declaration module | legacy summarizer}`, `input_provenance/1` (the callers' `&InputProvenance.build/1`) and `report_input_summary/2`. The deduplication of result artifact reports shadowed by a direct mission state report is a private part of the registry (campaign vocabulary: `mission_state.` paths, `branch_` trust boundaries). The old per-group `mode` quirk is kept: the objective/resource group always deduplicated, so those families are `:deduplicated`.
+- Families not yet declared keep a `&Legacy.X.report_input_summary/1` entry (a transitional capture); a declared family is a module with `declaration/0`.
+
+## DEC-D2b-2: engine additions are generic (`orbital_lineage`)
+- `Aggregate.fields/2` readers may be `"key"`, `{:token, key}`, `{:rows, key}`, `{:rows_token, key}`, `{:tokens, key | fun}`; `{:or_empty, kind}` keeps the old "present but empty" result (`[]` / `%{}`) where the old summaries did; `Aggregate.table/2` turns the `{kind, field}` tables of the evidence families into field specs.
+- `Summary` headers: `trust: :report | {:report, entries}`, `{:fun, f}` trust entries, `counts: false` (the old summaries that did not report the three source token counts), and the `{:routes, field, routes, opts}` step (per-key route maps with `directions:`), shared by every "direction routing" field.
+- The old reports' empty-vs-missing differences are preserved on purpose (`{:or_empty, ...}`), because `tools/oracle check` and the replay tests compare whole summaries.

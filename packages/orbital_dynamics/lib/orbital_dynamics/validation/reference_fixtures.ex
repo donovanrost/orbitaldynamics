@@ -44,6 +44,7 @@ defmodule OrbitalDynamics.Validation.ReferenceFixtures do
   alias OrbitalDynamics.Validation.ReferenceFixtures.ResourceSummaryArtifacts
   alias OrbitalDynamics.Validation.ReferenceFixtures.SchemaCompatibilityArtifacts
   alias OrbitalDynamics.Validation.ReferenceFixtures.StateManeuverArtifacts
+  alias OrbitalDynamics.Validation.ReferenceFixtures.StudyCheckpointArtifacts
   alias OrbitalDynamics.Validation.ReferenceFixtures.StationReservationArtifacts
   alias OrbitalDynamics.Validation.ReferenceFixtures.SubsystemModelCapabilities
   alias OrbitalDynamics.Validation.ReferenceFixtures.TimelineActivityStateArtifacts
@@ -93,6 +94,7 @@ defmodule OrbitalDynamics.Validation.ReferenceFixtures do
                 |> Map.merge(ResourceSummaryArtifacts.all())
                 |> Map.merge(SchemaCompatibilityArtifacts.all())
                 |> Map.merge(StateManeuverArtifacts.all())
+                |> Map.merge(StudyCheckpointArtifacts.all())
                 |> Map.merge(StationReservationArtifacts.all())
                 |> Map.merge(SubsystemModelCapabilities.all())
                 |> Map.merge(TimelineActivityStateArtifacts.all())

@@ -262,14 +262,14 @@ defmodule OrbitalDynamics.Validation.SchemaCompatibilityFixtureTest do
              "status" => "review_required",
              "future_contract_count" => 1,
              "deprecated_contract_count" => 0,
-             "status_counts" => %{"current" => 128, "future" => 1},
-             "row_derived_status_counts" => %{"current" => 128, "future" => 1},
+             "status_counts" => %{"current" => 129, "future" => 1},
+             "row_derived_status_counts" => %{"current" => 129, "future" => 1},
              "migration_action_counts" => %{
-               "continue_current_contract" => 128,
+               "continue_current_contract" => 129,
                "prepare_future_contract" => 1
              },
              "row_derived_migration_action_counts" => %{
-               "continue_current_contract" => 128,
+               "continue_current_contract" => 129,
                "prepare_future_contract" => 1
              }
            } = observations

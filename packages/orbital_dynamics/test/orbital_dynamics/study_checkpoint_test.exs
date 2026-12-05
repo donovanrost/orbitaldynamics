@@ -49,6 +49,15 @@ defmodule OrbitalDynamics.StudyCheckpointTest do
     assert checkpoint["completed_scenario_count"] == 3
     assert checkpoint["write_sequence"] == 2
 
+    # The checkpoint file is a `study_checkpoint.v1` artifact (spec in orbital_studies).
+    Orbital.Artifact.TestHelpers.assert_valid_artifact(checkpoint,
+      contract: "study_checkpoint.v1"
+    )
+
+    refute Orbital.Artifact.TestHelpers.valid_artifact?(Map.delete(checkpoint, "identity"),
+             contract: "study_checkpoint.v1"
+           )
+
     content_corruption = Map.put(checkpoint, "content_sha256", String.duplicate("0", 64))
     write_checkpoint!(variant_paths["content"], content_corruption)
 

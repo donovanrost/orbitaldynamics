@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.OptimizerLocalSearchOutputBudgetTest do
   alias Orbital.Optimization.LocalSearchCertificate
   alias Orbital.Optimization.LocalSearchCertificate.JsonSafetyLimitClassifier
 
-  alias Orbital.Optimization.LocalSearchCertificate.Contract, as: CertificateContract
+  alias Orbital.Optimization.LocalSearchCertificate.Spec, as: CertificateContract
   alias Orbital.Optimization.LocalSearchCertificate.ContractChecks
 
   alias Orbital.Artifact.JsonSafety

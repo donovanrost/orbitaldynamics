@@ -3,7 +3,6 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.StationCalendar do
 
   alias __MODULE__.Summary
   alias OrbitalDynamics.CandidateRefresh.SourceReportSummary
-  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.InputProvenance
   alias OrbitalDynamics.CandidateRefresh.ValueEncoding
 
   def replay(refresh_or_artifact) do
@@ -25,7 +24,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.StationCalendar do
       SourceReportSummary.branch_family(
         refresh_or_artifact,
         "station_calendar_report",
-        &InputProvenance.build/1
+        &OrbitalDynamics.CampaignEvidence.Families.Summary.input_provenance/1
       )
 
     station_summary =
@@ -54,7 +53,9 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.StationCalendar do
   defp source_report_summary(refresh_or_artifact) when is_map(refresh_or_artifact) do
     refresh_or_artifact
     |> ValueEncoding.stringify_keys()
-    |> SourceReportSummary.source_reports(&InputProvenance.build/1)
+    |> SourceReportSummary.source_reports(
+      &OrbitalDynamics.CampaignEvidence.Families.Summary.input_provenance/1
+    )
   end
 
   defp source_report_summary(_refresh_or_artifact), do: source_report_summary(%{})

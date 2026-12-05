@@ -1,6 +1,7 @@
 defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedback.TimelineReportSources do
   @moduledoc false
 
+  alias OrbitalDynamics.CampaignEvidence.Feedback.TrustBoundaries
   alias OrbitalDynamics.CandidateRefresh.OperationalFeedback
   alias OrbitalDynamics.TimelineFeedback
 
@@ -9,7 +10,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedback.TimelineReportSou
     |> OperationalFeedback.source_report_feedback(
       &OperationalFeedback.operational_timeline_report_feedback/1
     )
-    |> OperationalFeedback.put_source_operational_timeline_trust_boundary(reports)
+    |> TrustBoundaries.put_single(reports, :operational_timeline)
     |> OperationalFeedback.compact()
   end
 
@@ -18,7 +19,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedback.TimelineReportSou
   def timeline_feedback(reports) when is_list(reports) do
     reports
     |> OperationalFeedback.source_report_feedback(&TimelineFeedback.operational_feedback/1)
-    |> OperationalFeedback.put_source_timeline_feedback_trust_boundary(reports)
+    |> TrustBoundaries.put_single(reports, :timeline_feedback)
     |> OperationalFeedback.compact()
   end
 
@@ -29,7 +30,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedback.TimelineReportSou
     |> OperationalFeedback.source_report_feedback(
       &OperationalFeedback.timeline_diff_report_feedback/1
     )
-    |> OperationalFeedback.put_source_timeline_diff_trust_boundary(reports)
+    |> TrustBoundaries.put_single(reports, :timeline_diff)
     |> OperationalFeedback.compact()
   end
 
@@ -40,7 +41,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedback.TimelineReportSou
     |> OperationalFeedback.source_report_feedback(
       &OperationalFeedback.command_window_report_feedback/1
     )
-    |> OperationalFeedback.put_source_command_window_trust_boundary(reports)
+    |> TrustBoundaries.put_single(reports, :command_window)
     |> OperationalFeedback.compact()
   end
 
@@ -51,7 +52,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedback.TimelineReportSou
     |> OperationalFeedback.source_report_feedback(
       &OperationalFeedback.maneuver_review_report_feedback/1
     )
-    |> OperationalFeedback.put_source_maneuver_review_trust_boundary(reports)
+    |> TrustBoundaries.put_single(reports, :maneuver_review)
     |> OperationalFeedback.compact()
   end
 

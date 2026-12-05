@@ -1,10 +1,11 @@
 defmodule OrbitalDynamics.CampaignPlanner.DirectOperationalFeedback do
   @moduledoc false
 
+  alias OrbitalDynamics.CampaignEvidence.Feedback.TrustBoundaries
+
   alias OrbitalDynamics.CampaignPlanner.SourceEntries
 
   alias OrbitalDynamics.CampaignPlanner.{
-    OperationalFeedbackSourceMetadata,
     ValueEncoding
   }
 
@@ -192,11 +193,9 @@ defmodule OrbitalDynamics.CampaignPlanner.DirectOperationalFeedback do
       merge_operational_feedback: &Normalization.merge/2,
       prior_plan_result_artifacts_with_source: &prior_plan_result_artifacts_with_source/1,
       mission_state_result_artifacts_with_source: &mission_state_result_artifacts_with_source/1,
-      trust_boundary_summary: &OperationalFeedbackSourceMetadata.trust_boundary_summary/1,
-      inferred_feedback_trust_boundaries:
-        &OperationalFeedbackSourceMetadata.inferred_feedback_trust_boundaries/1,
-      merge_feedback_trust_boundary_maps:
-        &OperationalFeedbackSourceMetadata.merge_feedback_trust_boundary_maps/1
+      trust_boundary_summary: &TrustBoundaries.source_summary/1,
+      inferred_feedback_trust_boundaries: &TrustBoundaries.inferred_boundaries/1,
+      merge_feedback_trust_boundary_maps: &TrustBoundaries.merge_maps/1
     ]
   end
 

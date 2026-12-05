@@ -249,7 +249,7 @@ defmodule Orbital.Optimization.LocalSearchCertificate do
     core = certificate_core(evaluations, search_space, source_registry, options)
     certificate = Map.put(core, "id", certificate_id(core))
 
-    case ArtifactContract.validate(certificate, __MODULE__.Contract,
+    case ArtifactContract.validate(certificate, __MODULE__.Spec,
            schema_contract: @schema_contract
          ) do
       {:ok, _report} ->
@@ -333,7 +333,7 @@ defmodule Orbital.Optimization.LocalSearchCertificate do
   is returned as `{:error, json_total_failure}`.
   """
   def verify(certificate, seed_parameters, source_evidence, evaluator_fun, opts) do
-    case ArtifactContract.validate(certificate, __MODULE__.Contract,
+    case ArtifactContract.validate(certificate, __MODULE__.Spec,
            schema_contract: @schema_contract
          ) do
       {:ok, schema_report} ->

@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary do
   @moduledoc false
 
-  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.{Assembly, InputProvenance}
+  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.Assembly
   alias OrbitalDynamics.CandidateRefresh.ValueEncoding
   alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common.EncodedValue
   alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common.NumericValue
@@ -10,7 +10,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary do
     source_reports =
       refresh_or_artifact
       |> ValueEncoding.stringify_keys()
-      |> source_reports(&InputProvenance.build/1)
+      |> source_reports(&OrbitalDynamics.CampaignEvidence.Families.Summary.input_provenance/1)
 
     Assembly.build(refresh_or_artifact, source_reports)
   end

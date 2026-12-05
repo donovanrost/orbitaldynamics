@@ -13,8 +13,6 @@ defmodule OrbitalDynamics.Schema.JsonDocument do
       stable_id_pattern: Keyword.fetch!(attrs, :stable_id_pattern),
       constraint_report_model_limits_by_model_fun:
         Keyword.fetch!(attrs, :constraint_report_model_limits_by_model_fun),
-      validation_record_registry_conditions_fun:
-        Keyword.fetch!(attrs, :validation_record_registry_conditions_fun),
       contract_names: contract_names(attrs)
     ]
   end
@@ -90,9 +88,6 @@ defmodule OrbitalDynamics.Schema.JsonDocument do
     |> maybe_add_realized_activity_provider_requirement(name, opts)
     |> maybe_add_planned_activity_type_requirement(name, opts)
     |> maybe_add_constraint_report_model_limit_conditions(name, opts)
-    |> maybe_add_environment_model_capability_known_limit_conditions(name, opts)
-    |> maybe_add_environment_provider_capability_known_limit_conditions(name, opts)
-    |> maybe_add_validation_record_registry_conditions(name, opts)
   end
 
   defp property_schema(field, name, contract, opts) do
@@ -197,53 +192,6 @@ defmodule OrbitalDynamics.Schema.JsonDocument do
     end
   end
 
-  defp maybe_add_environment_model_capability_known_limit_conditions(schema, name, opts) do
-    if name == contract_name(opts, :environment_model_capability) do
-      conditions =
-        for %{"id" => id, "known_limits" => limits} <-
-              Orbital.Astro.Environment.model_capabilities() do
-          %{
-            "if" => %{"properties" => %{"id" => stable_id_const_json_schema(id, opts)}},
-            "then" => %{"properties" => %{"known_limits" => %{"const" => limits}}}
-          }
-        end
-
-      Map.update(schema, "allOf", conditions, &(List.wrap(&1) ++ conditions))
-    else
-      schema
-    end
-  end
-
-  defp maybe_add_environment_provider_capability_known_limit_conditions(schema, name, opts) do
-    if name == contract_name(opts, :environment_provider_capability) do
-      conditions =
-        for %{"id" => id, "known_limits" => limits} <-
-              Orbital.Astro.Environment.provider_capabilities() do
-          %{
-            "if" => %{"properties" => %{"id" => stable_id_const_json_schema(id, opts)}},
-            "then" => %{"properties" => %{"known_limits" => %{"const" => limits}}}
-          }
-        end
-
-      Map.update(schema, "allOf", conditions, &(List.wrap(&1) ++ conditions))
-    else
-      schema
-    end
-  end
-
-  defp maybe_add_validation_record_registry_conditions(schema, name, opts) do
-    if name == contract_name(opts, :validation_record) do
-      conditions =
-        opts
-        |> Keyword.fetch!(:validation_record_registry_conditions_fun)
-        |> then(& &1.())
-
-      Map.update(schema, "allOf", conditions, &(List.wrap(&1) ++ conditions))
-    else
-      schema
-    end
-  end
-
   defp nested_schema_definitions(contracts, opts) do
     contracts
     |> Enum.uniq()
@@ -304,16 +252,9 @@ defmodule OrbitalDynamics.Schema.JsonDocument do
   defp contract_names(attrs) do
     %{
       constraint_report: Keyword.fetch!(attrs, :constraint_report),
-      environment_model_capability: Keyword.fetch!(attrs, :environment_model_capability),
-      environment_provider_capability: Keyword.fetch!(attrs, :environment_provider_capability),
       planned_activity: Keyword.fetch!(attrs, :planned_activity),
       realized_activity: Keyword.fetch!(attrs, :realized_activity),
-      station_calendar_provider: Keyword.fetch!(attrs, :station_calendar_provider),
-      validation_record: Keyword.fetch!(attrs, :validation_record)
+      station_calendar_provider: Keyword.fetch!(attrs, :station_calendar_provider)
     }
-  end
-
-  defp stable_id_const_json_schema(id, opts) do
-    %{"type" => "string", "pattern" => Keyword.fetch!(opts, :stable_id_pattern), "const" => id}
   end
 end

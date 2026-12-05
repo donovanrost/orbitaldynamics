@@ -29,7 +29,10 @@ defmodule OrbitalDynamics.MixProject do
       # The contract catalogue behind OrbitalDynamics.ContractRegistry.
       env: [
         artifact_contract_registry: OrbitalDynamics.Contracts,
-        artifact_catalogs: [OrbitalDynamics.Contracts.CentralCatalog],
+        artifact_catalogs: [
+          OrbitalDynamics.Contracts.CentralCatalog,
+          OrbitalDynamics.SpecCatalog
+        ],
         study_manifest_sections: [OrbitalDynamics.CandidateRefresh.ManifestSection],
         study_result_artifact_extensions: [OrbitalDynamics.StudyResultArtifact.DynamicsExtension]
       ]

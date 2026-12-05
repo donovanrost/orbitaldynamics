@@ -3,7 +3,6 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.ResourceFilter do
 
   alias __MODULE__.Summary
   alias OrbitalDynamics.CandidateRefresh.SourceReportSummary
-  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.InputProvenance
 
   def replay(refresh_or_artifact) do
     branch_filter_summary = source_report_summary_branch_family(refresh_or_artifact)
@@ -39,7 +38,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.ResourceFilter do
     SourceReportSummary.branch_family(
       refresh_or_artifact,
       "resource_filter_report",
-      &InputProvenance.build/1
+      &OrbitalDynamics.CampaignEvidence.Families.Summary.input_provenance/1
     )
   end
 end

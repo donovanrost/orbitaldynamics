@@ -2,7 +2,6 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.ContactContention do
   @moduledoc false
 
   alias OrbitalDynamics.CandidateRefresh.SourceReportSummary
-  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.InputProvenance
 
   alias __MODULE__.Summary
 
@@ -20,7 +19,11 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary.ContactContention do
   @doc false
   def branch_summary(refresh_or_artifact, fallback) do
     branch_contention_summary =
-      SourceReportSummary.branch_family(refresh_or_artifact, @family, &InputProvenance.build/1)
+      SourceReportSummary.branch_family(
+        refresh_or_artifact,
+        @family,
+        &OrbitalDynamics.CampaignEvidence.Families.Summary.input_provenance/1
+      )
 
     if branch_contention_summary do
       summary(
