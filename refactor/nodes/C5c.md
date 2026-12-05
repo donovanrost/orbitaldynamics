@@ -72,6 +72,10 @@ Lines removed from the old validators: the `require_fields` + registry `required
 ## Schema changes (oracle_expected.md "C5c2")
 `model_limits` const on three reports (DEC-C5c2-1), `source` string on three station_reservation summaries (DEC-C5c2-2), optional sub-reports in the candidate_refresh embedding (BUG-INT-3); `schema_contract` descriptions kept as before (`schema_contract_field(description: nil)`).
 
+## Verification
+- Gate: `tools/gate orbital_planning` PASS (13 steps). `c5c_equivalence_test.exs`: 87 tests, 0 unexpected differences (snapshots recorded from the old validators before deletion). orbital_dynamics tests: communications + artifact_spec + schema + operator_review + cadence_import + validation + candidate_refresh + campaign_planner + constraints + study: 5170/5184 before the last fixes, remaining failures known/unrelated (BUG-C1-1 ValidationEvidence x2, BUG-INT-1 plan_delta, lint freshness, Level5Workflow BUG-M1-1, certificate fixture) plus three not traced to this node: `campaign_plan` `$.assumptions.downlink_rate_mb_s` null, candidate_refresh `freshness_report.accepted_snapshot_age_s` null and `contact_intents[].approval_status` (C5e/contact_intent specs reject null where producers emit it).
+- `tools/oracle check`: only `schemas/*.schema.json` differ (30 files, all declared in oracle_expected.md); `contract_closure.py` exits 0.
+
 ## Left for C6
 - Trim the inner primitive pipelines of the moved `*Contracts` modules and delete the bridges (needs the campaign validators that call them to go through the catalogue).
 - Schema-side modules still referenced by other artifacts' providers: `ContactAllocationReportJsonSchema`, `ContactContentionJsonSchema` + `ContactContentionPropertyDispatch` (resource_filter router), `StationReservationReportJsonSchema`, `LinkCapacityReportJsonSchema`, `StationCalendarReportJsonSchema`, `StationReservation{HoldImportReadiness,Review}SummaryJsonSchema`, `StationCalendarSchemaProviders`, `GroundNetworkSchemaProviders`, `LinkCapacityCapabilityContext` (campaign_plan, cadence/operator review row providers).
