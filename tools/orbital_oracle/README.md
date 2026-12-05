@@ -9,7 +9,7 @@ only through public mix tasks and public functions.
 
     tools/oracle generate [--quick] [DIR]    # DIR defaults to $ORBITAL_ORACLE_HOME/baseline
     tools/oracle diff A B [--tolerance 1.0e-12] [--max-paths 20]
-    tools/oracle check                       # generate into $ORBITAL_ORACLE_HOME/current, diff vs baseline
+    tools/oracle check                       # generate into $ORBITAL_ORACLE_HOME/current-<checkout>, diff vs baseline
 
 `ORBITAL_ORACLE_HOME` defaults to
 `/Users/donovanrost/.herdr/worktrees/ex-orbital-dynamics/worktree-some-more-refactoring/.oracle`
