@@ -71,4 +71,4 @@ Append entries in the format given in AGENT_GUIDE.md. Fixed in batches after mil
 - Symptom: `test/orbital_dynamics/golden_artifact_test.exs:277` fails (campaign artifact differs from `study_results/leo_constellation_campaign.json` after normalisation). The oracle job `study_leo_constellation_campaign` is identical to integration, so the generated artifact did not change in E5; believed pre-existing (not re-run on the integration tip).
 - Suspected cause: checked-in golden file stale since earlier identifier rewrites (compare BUG-E4c-1).
 - Files: packages/orbital_dynamics/test/orbital_dynamics/golden_artifact_test.exs, packages/orbital_dynamics/study_results/leo_constellation_campaign.json
-- Status: open
+- Status: duplicate of BUG-PRE-2 (fails at the S1 baseline)
