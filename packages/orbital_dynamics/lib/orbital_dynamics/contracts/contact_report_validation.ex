@@ -3,12 +3,6 @@ defmodule OrbitalDynamics.Contracts.ContactReportValidation do
 
   import Orbital.Artifact.PrimitiveValidation, only: [error: 2, require_fields: 4]
 
-  def validate_filter_artifact(issues, path, artifact) do
-    issues
-    |> require_fields(path, artifact, required_fields("contact_filter_report.v1"))
-    |> validate_filter_report(path, artifact)
-  end
-
   def validate_contention_artifact(issues, path, artifact) do
     OrbitalDynamics.Contracts.ContactContentionReportContracts.validate_report(
       issues,
@@ -51,14 +45,9 @@ defmodule OrbitalDynamics.Contracts.ContactReportValidation do
   def validate_optional_filter_report(issues, path, _report),
     do: [error(path, "must be an object") | issues]
 
-  def validate_filter_report(issues, path, report) do
-    OrbitalDynamics.Contracts.ContactFilterReportContracts.validate(
-      issues,
-      path,
-      report,
-      &OrbitalDynamics.Contracts.ResourceValidation.validate_suppressed_candidate/3
-    )
-  end
+  def validate_filter_report(issues, path, report),
+    do:
+      Orbital.Artifact.Catalog.validate_embedded(issues, path, "contact_filter_report.v1", report)
 
   def validate_optional_contention_report(issues, report),
     do: validate_optional_contention_report(issues, "$.contact_contention_report", report)
@@ -107,7 +96,6 @@ defmodule OrbitalDynamics.Contracts.ContactReportValidation do
 
   defp required_fields(contract_name) do
     [
-      OrbitalDynamics.Contracts.ContactFilterRegistryContracts,
       OrbitalDynamics.Contracts.ContactContentionRegistryContracts
     ]
     |> Enum.reduce(%{}, &Map.merge(&2, &1.contracts()))

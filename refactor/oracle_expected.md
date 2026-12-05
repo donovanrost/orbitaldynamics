@@ -45,3 +45,7 @@ Every intentional change to artifact/report content, by node. tools/oracle diff 
 ## R1: mix task names in artifact metadata
 - Artifacts affected: oracle corpus `schemas/study_manifest.schema.json` (`$.x-orbital-dynamics.lint_task`) and `study_results/manifest_field_reference.json` (`$.lint_command`); the checked-in copies (`schemas/study_manifest.v1.schema.json`, `study_results/{manifest_field_reference,study_manifest_lint_v1,validation_reference_fixtures}.json`) were edited the same way.
 - Change: `lint_command` / `lint_task` now `"mix orbital.study.lint --manifest PATH"` instead of `"mix orbital_dynamics.manifest.lint --manifest PATH"` (task renamed, DEC-R1-1). Hashes derived from these files (if any) follow. Nothing else changes.
+
+## C5c: spec-derived schemas of the contact / station / command-window / link / relay / provider artifacts
+- Artifacts affected: `schemas/<name>.schema.json` of the C5c batch (see refactor/nodes/C5c.md), the schema bundle, and the `$defs` of parents that embed them (campaign_plan, campaign_repair, candidate_refresh, contact_allocation_report, ...).
+- Change: `model_limits` (and `assumptions` fields compared with the producer) now export `"const"` next to the item enum (DEC-C5c-1). No other schema change; no runtime artifact output changes.

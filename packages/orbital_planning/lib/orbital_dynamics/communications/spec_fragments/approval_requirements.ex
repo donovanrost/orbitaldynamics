@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.Contracts.ContactAllocationReportSpec.ApprovalRequirements do
+defmodule OrbitalDynamics.Communications.SpecFragments.ApprovalRequirements do
   @moduledoc false
 
   use Orbital.Artifact.Spec, fragment: true
@@ -9,10 +9,10 @@ defmodule OrbitalDynamics.Contracts.ContactAllocationReportSpec.ApprovalRequirem
   field :reason, :string, required: true
 
   field :activity_context,
-        nested(OrbitalDynamics.Contracts.ContactAllocationReportSpec.ActivityContext)
+        nested(OrbitalDynamics.Communications.SpecFragments.ActivityContext)
 
   field :approval_rule_matches,
-        list_of(nested(OrbitalDynamics.Contracts.ContactAllocationReportSpec.ApprovalRuleMatches))
+        list_of(nested(OrbitalDynamics.Communications.SpecFragments.ApprovalRuleMatches))
 
   field :policy_bundle_id, :stable_id
 
@@ -24,7 +24,7 @@ defmodule OrbitalDynamics.Contracts.ContactAllocationReportSpec.ApprovalRequirem
           enum(["auto_approvable", "operator_review_required", "blocked_by_policy"])
 
     field :escalations,
-          list_of(nested(OrbitalDynamics.Contracts.ContactAllocationReportSpec.Escalations))
+          list_of(nested(OrbitalDynamics.Communications.SpecFragments.Escalations))
 
     field :policy_bundle_id, :stable_id
   end

@@ -12,6 +12,8 @@ defmodule OrbitalDynamics.Planning.ArtifactCatalog do
   def contract_modules do
     [
       OrbitalDynamics.ActivityTemplateCatalog.Contract,
+      OrbitalDynamics.Communications.CommandWindow.ReportSpec,
+      OrbitalDynamics.Communications.ContactFilter.ReportSpec,
       OrbitalDynamics.Communications.DownlinkLinkBudget.Contract,
       OrbitalDynamics.ResourceStateTrace.Contract
     ]

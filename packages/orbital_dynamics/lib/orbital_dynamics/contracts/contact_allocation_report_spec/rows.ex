@@ -28,12 +28,10 @@ defmodule OrbitalDynamics.Contracts.ContactAllocationReportSpec.Rows do
   field :antenna_available, :boolean
 
   field :approval_requirements,
-        list_of(
-          nested(OrbitalDynamics.Contracts.ContactAllocationReportSpec.ApprovalRequirements)
-        )
+        list_of(nested(OrbitalDynamics.Communications.SpecFragments.ApprovalRequirements))
 
   field :approval_rule_matches,
-        list_of(nested(OrbitalDynamics.Contracts.ContactAllocationReportSpec.ApprovalRuleMatches))
+        list_of(nested(OrbitalDynamics.Communications.SpecFragments.ApprovalRuleMatches))
 
   field :approval_status,
         enum(["auto_approvable", "operator_review_required", "blocked_by_policy"])
@@ -388,7 +386,7 @@ defmodule OrbitalDynamics.Contracts.ContactAllocationReportSpec.Rows do
   field :payload_available, :boolean
 
   field :policy_decision,
-        nested(OrbitalDynamics.Contracts.ContactAllocationReportSpec.PolicyDecision)
+        nested(OrbitalDynamics.Communications.SpecFragments.PolicyDecision)
 
   field :power_margin, :number
   field :priority_field_evidence_counts, map_of(integer(min: 0))

@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.Contracts.ContactAllocationReportSpec.PolicyDecision do
+defmodule OrbitalDynamics.Communications.SpecFragments.PolicyDecision do
   @moduledoc false
 
   use Orbital.Artifact.Spec, fragment: true
@@ -15,15 +15,15 @@ defmodule OrbitalDynamics.Contracts.ContactAllocationReportSpec.PolicyDecision d
   field :assumptions, :map, schema: %{"additionalProperties" => true}
 
   field :authority_context,
-        nested(OrbitalDynamics.Contracts.ContactAllocationReportSpec.AuthorityContext)
+        nested(OrbitalDynamics.Communications.SpecFragments.AuthorityContext)
 
   field :authority_context_evaluation,
-        nested(OrbitalDynamics.Contracts.ContactAllocationReportSpec.AuthorityContextEvaluation)
+        nested(OrbitalDynamics.Communications.SpecFragments.AuthorityContextEvaluation)
 
   field :eligibility_status, :string
 
   field :escalations,
-        list_of(nested(OrbitalDynamics.Contracts.ContactAllocationReportSpec.Escalations))
+        list_of(nested(OrbitalDynamics.Communications.SpecFragments.Escalations))
 
   field :fallback_policy, :map
 
@@ -42,5 +42,5 @@ defmodule OrbitalDynamics.Contracts.ContactAllocationReportSpec.PolicyDecision d
   field :risk_count, :integer, min: 0
 
   field :rule_matches,
-        list_of(nested(OrbitalDynamics.Contracts.ContactAllocationReportSpec.ApprovalRuleMatches))
+        list_of(nested(OrbitalDynamics.Communications.SpecFragments.ApprovalRuleMatches))
 end

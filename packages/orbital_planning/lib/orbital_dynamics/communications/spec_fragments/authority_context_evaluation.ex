@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.Contracts.ContactAllocationReportSpec.AuthorityContextEvaluation do
+defmodule OrbitalDynamics.Communications.SpecFragments.AuthorityContextEvaluation do
   @moduledoc false
 
   use Orbital.Artifact.Spec, fragment: true
@@ -23,7 +23,7 @@ defmodule OrbitalDynamics.Contracts.ContactAllocationReportSpec.AuthorityContext
 
   field :reason, :string, required: true, min: 1
 
-  field :provenance, nested(OrbitalDynamics.Contracts.ContactAllocationReportSpec.Provenance),
+  field :provenance, nested(OrbitalDynamics.Communications.SpecFragments.Provenance),
     required: true
 
   field :authority_context_id, :string, pattern: "^authority_context:[0-9a-f]{64}$"

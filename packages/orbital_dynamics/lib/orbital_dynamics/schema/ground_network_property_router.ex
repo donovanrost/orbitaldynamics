@@ -6,17 +6,6 @@ defmodule OrbitalDynamics.Schema.GroundNetworkPropertyRouter do
   import OrbitalDynamics.Schema.JsonSchemaPropertySupport,
     only: [context_value: 2, fallback: 4, provider: 3]
 
-  def property(field, "command_window_report.v1" = contract_name, contract, context) do
-    OrbitalDynamics.Schema.GroundNetworkReportPropertyDispatch.command_window(
-      field,
-      contract_name,
-      contract,
-      fn arg1, arg2, arg3 -> fallback(arg1, arg2, arg3, context) end,
-      {fn -> provider(context, :command_window_report_model_limits, []) end,
-       fn -> provider(context, :command_window_row_json_schema, []) end}
-    )
-  end
-
   def property(field, "station_calendar_precedence_summary.v1" = contract_name, contract, context) do
     OrbitalDynamics.Schema.GroundNetworkReportPropertyDispatch.calendar_precedence(
       field,

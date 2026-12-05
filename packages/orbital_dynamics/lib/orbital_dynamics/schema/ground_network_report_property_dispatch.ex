@@ -2,32 +2,11 @@ defmodule OrbitalDynamics.Schema.GroundNetworkReportPropertyDispatch do
   @moduledoc false
 
   alias OrbitalDynamics.Schema.{
-    CommandWindowReportJsonSchema,
     StationCalendarPrecedenceSummaryJsonSchema,
     StationCalendarReportJsonSchema
   }
 
   alias OrbitalDynamics.Contracts.StationReservationReportJsonSchema
-
-  def command_window(
-        field,
-        contract_name,
-        contract,
-        default_property,
-        {model_limits, row_schema}
-      ) do
-    dispatch(
-      field,
-      contract_name,
-      contract,
-      &CommandWindowReportJsonSchema.property_field?/1,
-      CommandWindowReportJsonSchema.property_fun_from_context(
-        model_limits: model_limits,
-        row_schema: row_schema
-      ),
-      default_property
-    )
-  end
 
   def calendar_precedence(
         field,

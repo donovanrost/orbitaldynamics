@@ -110,6 +110,8 @@ defmodule Orbital.Artifact.Spec.Types do
   @doc "Resolves a constant (`const:`) that may be a lazy source `{:source, mfa}` or `{:source, mfa, key}`."
   def resolve_const({:source, {m, f, a}}), do: m |> apply(f, a) |> stringify_list()
 
+  def resolve_const({:source, {m, f, a, key}}), do: resolve_const({:source, {m, f, a}, key})
+
   def resolve_const({:source, {m, f, a}, key}),
     do: m |> apply(f, a) |> Map.fetch!(key) |> stringify_list()
 

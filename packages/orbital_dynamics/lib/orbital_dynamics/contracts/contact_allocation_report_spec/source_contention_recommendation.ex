@@ -49,7 +49,7 @@ defmodule OrbitalDynamics.Contracts.ContactAllocationReportSpec.SourceContention
   field :overlap_duration_s, :number
 
   field :policy_decision,
-        nested(OrbitalDynamics.Contracts.ContactAllocationReportSpec.PolicyDecision)
+        nested(OrbitalDynamics.Communications.SpecFragments.PolicyDecision)
 
   field :policy_warnings, list_of(:string)
   field :priority_field_evidence_counts, map_of(integer(min: 0))

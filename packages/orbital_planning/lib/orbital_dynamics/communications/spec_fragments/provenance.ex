@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.Contracts.ContactAllocationReportSpec.Provenance do
+defmodule OrbitalDynamics.Communications.SpecFragments.Provenance do
   @moduledoc false
 
   use Orbital.Artifact.Spec, fragment: true

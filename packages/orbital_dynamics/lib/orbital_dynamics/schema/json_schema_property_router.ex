@@ -327,15 +327,6 @@ defmodule OrbitalDynamics.Schema.JsonSchemaPropertyRouter do
     TimelineReportPropertyRouter.property(field, contract_name, contract, context)
   end
 
-  def property(field, "command_window_report.v1" = contract_name, contract, context) do
-    OrbitalDynamics.Schema.GroundNetworkPropertyRouter.property(
-      field,
-      contract_name,
-      contract,
-      context
-    )
-  end
-
   def property(field, "station_calendar_precedence_summary.v1" = contract_name, contract, context) do
     OrbitalDynamics.Schema.GroundNetworkPropertyRouter.property(
       field,

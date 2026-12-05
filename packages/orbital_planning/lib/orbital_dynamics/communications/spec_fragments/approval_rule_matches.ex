@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.Contracts.ContactAllocationReportSpec.ApprovalRuleMatches do
+defmodule OrbitalDynamics.Communications.SpecFragments.ApprovalRuleMatches do
   @moduledoc false
 
   use Orbital.Artifact.Spec, fragment: true

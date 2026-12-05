@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.Contracts.ContactAllocationReportSpec.ActivityContext do
+defmodule OrbitalDynamics.Communications.SpecFragments.ActivityContext do
   @moduledoc false
 
   use Orbital.Artifact.Spec, fragment: true

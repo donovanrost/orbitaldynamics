@@ -1470,7 +1470,8 @@ defmodule OrbitalDynamics.Communications.CommandWindow do
     end
   end
 
-  defp no_review_actions do
+  @doc "Operator actions that need no review (excluded from review counts)."
+  def no_review_actions do
     ["monitor_activity", "none_locked_activity", "none_terminal_activity"]
   end
 

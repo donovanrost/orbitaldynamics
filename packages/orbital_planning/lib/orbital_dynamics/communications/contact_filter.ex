@@ -115,7 +115,8 @@ defmodule OrbitalDynamics.Communications.ContactFilter do
     end)
   end
 
-  defp capability_assumptions do
+  @doc "The `assumptions` values a contact filter report declares (string-keyed, as emitted)."
+  def capability_assumptions do
     %{
       "suppressed_directions" => @suppressed_directions,
       "suppression_reasons" => capabilities().suppression_reasons,

@@ -1,0 +1,73 @@
+defmodule OrbitalDynamics.ArtifactSpec.C5cEquivalenceTest do
+  @moduledoc """
+  Equivalence of the C5c specs (contact, station, command-window, link, relay and
+  provider-counteroffer artifacts) with the hand-written contracts they replaced.
+
+  * The derived JSON Schema equals the checked-in `schemas/<name>.schema.json`.
+  * The spec validator agrees with the recorded outcomes of the old validator
+    (`test/fixtures/equivalence/<name>.json`, recorded by
+    `refactor/scripts/C5c/record_snapshot.exs` before the old code was deleted) on every real
+    artifact in `study_results/` and on a generated mutation corpus. Tightening on mutations
+    is allowed (the spec enforces what the exported schema already advertised); real artifacts
+    must stay valid. See `refactor/SPEC_GUIDE.md`.
+  """
+
+  use ExUnit.Case, async: true
+
+  alias Orbital.Artifact.Spec.Equivalence
+
+  import Orbital.Artifact.TestHelpers
+
+  @fixtures Path.expand("../../fixtures/equivalence", __DIR__)
+  @study_results Path.expand("../../../study_results", __DIR__)
+  @schemas Path.expand("../../../schemas", __DIR__)
+
+  @allow [{:new_stricter, ~r/^(?!base:)/}]
+
+  @specs [
+    {"command_window_report.v1", OrbitalDynamics.Communications.CommandWindow.ReportSpec},
+    {"contact_filter_report.v1", OrbitalDynamics.Communications.ContactFilter.ReportSpec}
+  ]
+
+  for {name, spec} <- @specs do
+    test "#{name}: derived schema equals the checked-in schema file" do
+      name = unquote(name)
+      {:ok, derived} = OrbitalDynamics.Schema.json_schema(name)
+      expected = @schemas |> Path.join("#{name}.schema.json") |> File.read!() |> JSON.decode!()
+
+      assert Equivalence.schema_diff(expected, derived |> JSON.encode!() |> JSON.decode!()) == []
+    end
+
+    test "#{name}: the aggregate catalogue agrees with the spec itself" do
+      name = unquote(name)
+      spec = unquote(spec)
+      artifacts = Equivalence.find_artifacts(@study_results, &Equivalence.matches?(&1, spec))
+      assert artifacts != []
+
+      for artifact <- artifacts do
+        assert valid_artifact?(artifact, contract: name) == (spec.issues(artifact, "$") == [])
+      end
+    end
+
+    test "#{name}: validator agrees with the recorded old validator" do
+      name = unquote(name)
+      spec = unquote(spec)
+      artifacts = Equivalence.find_artifacts(@study_results, &Equivalence.matches?(&1, spec))
+      assert artifacts != []
+
+      corpus = Equivalence.corpus(spec, artifacts)
+      new = Equivalence.outcomes(corpus, Equivalence.contract_issues(spec, name))
+      old = @fixtures |> Path.join("#{name}.json") |> Equivalence.read_snapshot!()
+
+      report = Equivalence.compare(old, new, allow: @allow)
+
+      assert report.unexpected == [], inspect(Enum.take(report.unexpected, 5), limit: 8)
+      assert report.total > length(artifacts)
+
+      for {label, outcome} <- new, String.starts_with?(label, "base:") do
+        assert outcome["accept"] == old[label]["accept"],
+               "real artifact #{label} changed verdict: #{inspect(outcome["issues"])}"
+      end
+    end
+  end
+end

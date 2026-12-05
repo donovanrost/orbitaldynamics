@@ -9,9 +9,6 @@ defmodule OrbitalDynamics.Schema do
 
   alias OrbitalDynamics.Schema.TimelineCoreSchemaProviders
 
-  import OrbitalDynamics.Contracts.CommandWindowCapabilityContext,
-    only: [command_window_report_model_limits: 0]
-
   import OrbitalDynamics.Contracts.CadenceImportCapabilityContext,
     only: [
       cadence_import_capability: 0,
@@ -609,7 +606,6 @@ defmodule OrbitalDynamics.Schema do
         {:cadence_import_manifest_model_limits, 0} => &cadence_import_manifest_model_limits/0,
         {:cadence_import_manifest_scalar_count_fields, 0} =>
           &cadence_import_manifest_scalar_count_fields/0,
-        {:command_window_report_model_limits, 0} => &command_window_report_model_limits/0,
         {:contact_allocation_capabilities, 0} => &contact_allocation_capabilities/0,
         {:contact_allocation_capacity_pack_summary_assumptions_json_schema, 0} =>
           &contact_allocation_capacity_pack_summary_assumptions_json_schema/0,

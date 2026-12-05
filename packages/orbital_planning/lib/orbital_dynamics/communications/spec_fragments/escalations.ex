@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.Contracts.ContactAllocationReportSpec.Escalations do
+defmodule OrbitalDynamics.Communications.SpecFragments.Escalations do
   @moduledoc false
 
   use Orbital.Artifact.Spec, fragment: true
