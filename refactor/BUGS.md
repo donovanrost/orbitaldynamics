@@ -201,9 +201,21 @@ Append entries in the format given in AGENT_GUIDE.md. Fixed in batches after mil
 ## BUG-INT-3: embedded contact_allocation_report now requires station_calendar_report
 - Node: C5c / C2 contact_allocation pilot (suspected) | Tags: spec, regression
 - Symptom: RepairCandidateRefreshSourceReportsTest raises invalid candidate_refresh.v1: "$.contact_allocation_report.station_calendar_report is required". Probably a field that should be required only standalone (`required: :standalone`) is now required when embedded too.
-- Status: open (BF-2)
+- Status: fixed in C5c2 (candidate_refresh_spec fragment sub-reports made optional)
 ## BUG-D2b-1: six tests fail on the integration tip (not caused by D2b)
 - Node: (pre-existing at the D2b start; confirmed on a scratch copy of the integration tip, 504512e9a) | Tags: orbital_dynamics, [test]
 - Symptom: `freshness_unknown_build_test.exs:9` (`freshness_report.accepted_snapshot_age_s` must be a number: the spec marks it required while the report records `nil` when unknown), `capabilities_test.exs:293` (activity template instantiation: "artifact validation failed safely"), `timeline_test.exs:825` (message "must match timeline report model limits" vs the test's "must match timeline model limits"), `schema/campaign_repair_strategy_contracts_test.exs:9` (`$.planned.cadence_import.schema_contract` must equal "planned_activity.v1"), `campaign_planner/repair_candidate_refresh_source_reports_test.exs:10` and `repair_candidate_refresh_allocation_filter_test.exs` (`$.contact_allocation_report.station_calendar_report` is required). Presumably the C5e/C5f spec migrations; `BUG-PRE-2`'s golden test fails as before.
 - Files: the test files above; `contracts/freshness_report_spec/`, `contracts/candidate_refresh_spec/`
 - Status: open
+
+## BUG-INT-4: specs reject null where the old validators accepted it (systemic)
+- Node: C5 spec conversions (generator / nullability) | Tags: spec, regression
+- Symptom: null is rejected for campaign_plan `assumptions.downlink_rate_mb_s`, candidate_refresh `freshness_report.accepted_snapshot_age_s` (also BUG-D2b-1) and `contact_intents[].approval_status`. The old validators accepted null for these optional or unknown values.
+- Fix: audit every spec with a script. For each field, check whether the old validator snapshot accepted null, and add `nullable: true` where it did. Also check the generator (`schema_to_spec.py`).
+- Status: open (BF-2)
+
+## BUG-INT-5: summary producers omit empty id lists that specs now require
+- Node: C5c2 (link_capacity_summary), possibly others | Tags: spec, regression
+- Symptom: a link_capacity_summary with no selected contacts fails validation, because the producer omits the empty list and the spec marks it required.
+- Fix: make the producer emit `[]`, or make the field optional to match the old validator. Audit the other summaries for the same pattern.
+- Status: open (BF-2)
