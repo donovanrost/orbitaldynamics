@@ -27,30 +27,16 @@ defmodule OrbitalDynamics.Timeline do
   @transition_application_schema_contract "timeline_transition_application_report.v1"
   @transition_application_summary_schema_contract "timeline_transition_application_summary.v1"
   @candidate_rejection_schema_contract "candidate_rejection_report.v1"
-  @executed_statuses ~w(completed partial executed)
-  @terminal_exception_statuses ~w(missed failed canceled cancelled rejected)
-  @protected_approval_statuses ~w(approved auto_approvable locked)
-  @review_approval_statuses ~w(pending operator_review_required not_evaluated)
-  @approval_statuses @protected_approval_statuses ++
-                       @review_approval_statuses ++
-                       ~w(blocked_by_policy not_required rejected)
-  @activity_statuses Enum.uniq(
-                       ~w(draft planned approved delayed invalid executing) ++
-                         @executed_statuses ++ @terminal_exception_statuses ++ @approval_statuses
-                     )
-  @lifecycle_events ~w(
-    approve
-    reject
-    lock
-    start_execution
-    record_execution
-    record_completion
-    record_partial
-    record_failure
-    record_miss
-    delay
-    cancel
-  )
+  @executed_statuses OrbitalDynamics.Activity.Lifecycle.executed_statuses(:string)
+  @terminal_exception_statuses OrbitalDynamics.Activity.Lifecycle.terminal_exception_statuses(
+                                 :string
+                               )
+  @protected_approval_statuses OrbitalDynamics.Activity.Lifecycle.protected_approval_statuses(
+                                 :string
+                               )
+  @review_approval_statuses OrbitalDynamics.Activity.Lifecycle.review_approval_statuses(:string)
+  @approval_statuses OrbitalDynamics.Activity.Lifecycle.approval_statuses(:string)
+  @activity_statuses OrbitalDynamics.Activity.Lifecycle.activity_statuses(:string)
   @required_operator_actions ~w(
     monitor_activity
     none_locked_activity
@@ -4310,52 +4296,25 @@ defmodule OrbitalDynamics.Timeline do
     OrbitalDynamics.Activity.Normalize.ContactDirectionNormalizationPolicy.provider_direction_aliases()
   end
 
-  defp timeline_lifecycle_event!(event) do
-    OrbitalDynamics.Activity.Lifecycle.StateNormalizationPolicy.lifecycle_event!(
-      event,
-      @lifecycle_events,
-      &Encoding.encode_scalar/1
-    )
-  end
+  defp timeline_lifecycle_event!(event),
+    do: OrbitalDynamics.Activity.Lifecycle.event_string!(event)
 
-  defp maybe_put_lifecycle_status_unless_preserved(activity, status) do
-    OrbitalDynamics.Activity.Lifecycle.StateNormalizationPolicy.maybe_put_status_unless_preserved(
-      activity,
-      status,
-      @executed_statuses,
-      @terminal_exception_statuses,
-      &Encoding.encode_scalar/1
-    )
-  end
+  defp maybe_put_lifecycle_status_unless_preserved(activity, status),
+    do: OrbitalDynamics.Activity.Lifecycle.put_status_unless_preserved(activity, status)
 
-  defp activity_status(activity) do
-    OrbitalDynamics.Activity.Lifecycle.StateNormalizationPolicy.activity_status(
-      activity,
-      &Encoding.encode_scalar/1
-    )
-  end
+  defp activity_status(activity), do: OrbitalDynamics.Activity.Lifecycle.row_status(activity)
 
-  defp activity_approval_status(activity) do
-    OrbitalDynamics.Activity.Lifecycle.StateNormalizationPolicy.activity_approval_status(
-      activity,
-      &Encoding.encode_scalar/1
-    )
-  end
+  defp activity_approval_status(activity),
+    do: OrbitalDynamics.Activity.Lifecycle.row_approval_status(activity)
 
-  defp activity_status_aliases do
-    OrbitalDynamics.Activity.Lifecycle.StateNormalizationPolicy.activity_status_aliases()
-  end
+  defp activity_status_aliases,
+    do: OrbitalDynamics.Activity.Lifecycle.activity_status_aliases(:string)
 
-  defp approval_status_aliases do
-    OrbitalDynamics.Activity.Lifecycle.StateNormalizationPolicy.approval_status_aliases()
-  end
+  defp approval_status_aliases,
+    do: OrbitalDynamics.Activity.Lifecycle.approval_status_aliases(:string)
 
-  defp normalize_lifecycle_value(value) do
-    OrbitalDynamics.Activity.Lifecycle.StateNormalizationPolicy.normalize_lifecycle_value(
-      value,
-      &Encoding.encode_scalar/1
-    )
-  end
+  defp normalize_lifecycle_value(value),
+    do: OrbitalDynamics.Activity.Lifecycle.normalize_token(value)
 
   defp activity_locked?(activity) do
     OrbitalDynamics.Activity.Normalize.BooleanPolicy.locked?(activity)
@@ -4398,16 +4357,9 @@ defmodule OrbitalDynamics.Timeline do
     )
   end
 
-  defp executed_status?(status) do
-    OrbitalDynamics.Activity.Lifecycle.StatusMembershipPolicy.executed?(
-      status,
-      @executed_statuses
-    )
-  end
+  defp executed_status?(status), do: status in @executed_statuses
 
-  defp repairable_status?(status) do
-    OrbitalDynamics.Activity.Lifecycle.StatusMembershipPolicy.repairable?(status)
-  end
+  defp repairable_status?(status), do: OrbitalDynamics.Activity.Lifecycle.repairable?(status)
 
   defp activity_schedule_conflict_status(activity) do
     OrbitalDynamics.Timeline.ScheduleConflictPolicy.status(activity)
@@ -4693,19 +4645,11 @@ defmodule OrbitalDynamics.Timeline do
   defp approval_lifecycle_category("rejected"), do: "rejected"
   defp approval_lifecycle_category(_status), do: "other"
 
-  defp unsupported_approval_status?(status) do
-    OrbitalDynamics.Activity.Lifecycle.StatusMembershipPolicy.unsupported_approval?(
-      status,
-      @approval_statuses
-    )
-  end
+  defp unsupported_approval_status?(status),
+    do: OrbitalDynamics.Activity.Lifecycle.unsupported_approval_status?(status)
 
-  defp unsupported_activity_status?(status) do
-    OrbitalDynamics.Activity.Lifecycle.StatusMembershipPolicy.unsupported_activity?(
-      status,
-      @activity_statuses
-    )
-  end
+  defp unsupported_activity_status?(status),
+    do: OrbitalDynamics.Activity.Lifecycle.unsupported_activity_status?(status)
 
   defp optional_activity_state_input(activity, sequence) do
     OrbitalDynamics.Activity.Lifecycle.InvalidStateInputPolicy.optional_input(

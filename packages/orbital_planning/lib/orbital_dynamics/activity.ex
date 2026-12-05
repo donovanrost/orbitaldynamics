@@ -18,7 +18,7 @@ defmodule OrbitalDynamics.Activity do
     CollectionInput,
     ExecutionUncertaintyInput,
     IdentifierInput,
-    LifecycleTransition,
+    Lifecycle,
     PreconditionSummary,
     ScalarInput
   }
@@ -35,135 +35,8 @@ defmodule OrbitalDynamics.Activity do
     :health_check,
     :planned_contact
   ]
-  @approval_statuses [
-    :approved,
-    :auto_approvable,
-    :locked,
-    :pending,
-    :operator_review_required,
-    :not_evaluated,
-    :blocked_by_policy,
-    :not_required,
-    :rejected
-  ]
-  @activity_statuses Enum.uniq(
-                       [
-                         :draft,
-                         :planned,
-                         :approved,
-                         :delayed,
-                         :invalid,
-                         :executing,
-                         :completed,
-                         :partial,
-                         :executed,
-                         :missed,
-                         :failed,
-                         :canceled,
-                         :cancelled,
-                         :rejected
-                       ] ++ @approval_statuses
-                     )
   @contact_directions [:downlink, :uplink, :command, :tracking, :health_check]
   @contact_direction_aliases ContactDirection.atom_aliases()
-  @lifecycle_events [
-    :approve,
-    :reject,
-    :lock,
-    :start_execution,
-    :record_execution,
-    :record_completion,
-    :record_partial,
-    :record_failure,
-    :record_miss,
-    :delay,
-    :cancel
-  ]
-  @lifecycle_event_aliases %{
-    "abort" => :record_failure,
-    "aborted" => :record_failure,
-    "approved" => :approve,
-    "cancelled" => :cancel,
-    "canceled" => :cancel,
-    "complete" => :record_completion,
-    "completed" => :record_completion,
-    "delay" => :delay,
-    "delayed" => :delay,
-    "done" => :record_completion,
-    "dropped" => :record_failure,
-    "error" => :record_failure,
-    "execute" => :record_execution,
-    "executed" => :record_execution,
-    "fail" => :record_failure,
-    "failed" => :record_failure,
-    "failure" => :record_failure,
-    "in_progress" => :start_execution,
-    "lost" => :record_failure,
-    "miss" => :record_miss,
-    "missed" => :record_miss,
-    "no_contact" => :record_failure,
-    "ok" => :record_completion,
-    "partial" => :record_partial,
-    "partially_completed" => :record_partial,
-    "partially_executed" => :record_partial,
-    "skipped" => :record_miss,
-    "started" => :start_execution,
-    "success" => :record_completion,
-    "succeeded" => :record_completion,
-    "running" => :start_execution,
-    "rejected" => :reject,
-    "timed_out" => :record_failure,
-    "timeout" => :record_failure
-  }
-  @activity_status_aliases %{
-    "abort" => :failed,
-    "aborted" => :failed,
-    "complete" => :completed,
-    "done" => :completed,
-    "dropped" => :failed,
-    "error" => :failed,
-    "fail" => :failed,
-    "failure" => :failed,
-    "in_progress" => :executing,
-    "lost" => :failed,
-    "no_contact" => :failed,
-    "ok" => :completed,
-    "partially_completed" => :partial,
-    "partially_executed" => :partial,
-    "running" => :executing,
-    "skipped" => :missed,
-    "started" => :executing,
-    "success" => :completed,
-    "succeeded" => :completed,
-    "timed_out" => :failed,
-    "timeout" => :failed
-  }
-  @approval_status_aliases %{
-    "auto_approve" => :auto_approvable,
-    "auto_approved" => :approved,
-    "blocked" => :blocked_by_policy,
-    "blocked_by_rule" => :blocked_by_policy,
-    "no_review" => :not_required,
-    "no_review_required" => :not_required,
-    "none" => :not_required,
-    "operator_review" => :operator_review_required,
-    "pending_review" => :operator_review_required,
-    "policy_blocked" => :blocked_by_policy,
-    "requires_review" => :operator_review_required,
-    "review" => :operator_review_required,
-    "review_required" => :operator_review_required,
-    "under_review" => :operator_review_required
-  }
-  @status_preserving_approval_updates [
-    :completed,
-    :partial,
-    :executed,
-    :missed,
-    :failed,
-    :canceled,
-    :cancelled,
-    :rejected
-  ]
   @unit_interval_fields [
     :fuel_margin,
     :power_margin,
@@ -691,8 +564,8 @@ defmodule OrbitalDynamics.Activity do
       model: :typed_mission_plan_activity,
       validation_level: :artifact_contract,
       activity_types: @activity_types,
-      activity_statuses: @activity_statuses,
-      approval_statuses: @approval_statuses,
+      activity_statuses: Lifecycle.activity_statuses(),
+      approval_statuses: Lifecycle.approval_statuses(),
       contact_directions: @contact_directions,
       contact_direction_aliases: @contact_direction_aliases,
       artifact_boundaries: [
@@ -702,9 +575,9 @@ defmodule OrbitalDynamics.Activity do
         :to_string_keyed_artifact_map
       ],
       type_aliases: [{:activity_type, :type}],
-      lifecycle_event_aliases: @lifecycle_event_aliases,
-      activity_status_aliases: @activity_status_aliases,
-      approval_status_aliases: @approval_status_aliases,
+      lifecycle_event_aliases: Lifecycle.event_aliases(),
+      activity_status_aliases: Lifecycle.activity_status_aliases(),
+      approval_status_aliases: Lifecycle.approval_status_aliases(),
       transition_helpers: [
         :put_status,
         :status_transition,
@@ -1158,7 +1031,7 @@ defmodule OrbitalDynamics.Activity do
   end
 
   defp maybe_put_status_unless_preserved(%__MODULE__{} = activity, status) do
-    if activity.status in @status_preserving_approval_updates do
+    if activity.status in Lifecycle.status_preserving() do
       activity
     else
       put_status!(activity, status)
@@ -1223,27 +1096,27 @@ defmodule OrbitalDynamics.Activity do
   end
 
   defp status_transition_review(status, status),
-    do: LifecycleTransition.status_review(status, status, @status_preserving_approval_updates)
+    do: Lifecycle.status_review(status, status, Lifecycle.status_preserving())
 
   defp status_transition_review(from, to),
-    do: LifecycleTransition.status_review(from, to, @status_preserving_approval_updates)
+    do: Lifecycle.status_review(from, to, Lifecycle.status_preserving())
 
   defp lifecycle_status_category(status),
     do:
-      LifecycleTransition.status_category(
+      Lifecycle.status_category(
         status,
-        @status_preserving_approval_updates,
-        @activity_statuses
+        Lifecycle.status_preserving(),
+        Lifecycle.activity_statuses()
       )
 
   defp approval_transition_review(from, to),
-    do: LifecycleTransition.approval_review(from, to)
+    do: Lifecycle.approval_review(from, to)
 
   defp approval_status_category(status),
-    do: LifecycleTransition.approval_category(status)
+    do: Lifecycle.approval_category(status)
 
   defp lifecycle_event!(event),
-    do: LifecycleTransition.event!(event, @lifecycle_event_aliases, @lifecycle_events)
+    do: Lifecycle.event!(event, Lifecycle.event_aliases(), Lifecycle.events())
 
   def coast!(id, start_s, end_s, opts \\ []) do
     interval_activity!(id, :coast, start_s, end_s, opts)
@@ -2113,11 +1986,12 @@ defmodule OrbitalDynamics.Activity do
       )
 
     cond do
-      status not in @activity_statuses ->
-        raise ArgumentError, "status must be one of #{inspect(@activity_statuses)}"
+      status not in Lifecycle.activity_statuses() ->
+        raise ArgumentError, "status must be one of #{inspect(Lifecycle.activity_statuses())}"
 
-      approval_status not in @approval_statuses ->
-        raise ArgumentError, "approval_status must be one of #{inspect(@approval_statuses)}"
+      approval_status not in Lifecycle.approval_statuses() ->
+        raise ArgumentError,
+              "approval_status must be one of #{inspect(Lifecycle.approval_statuses())}"
 
       not is_boolean(locked?) ->
         raise ArgumentError, "locked? must be a boolean"
@@ -4085,14 +3959,14 @@ defmodule OrbitalDynamics.Activity do
     normalized = normalized_token(value)
 
     cond do
-      atom = exact_enum_atom(normalized, @activity_statuses) ->
+      atom = exact_enum_atom(normalized, Lifecycle.activity_statuses()) ->
         atom
 
-      Map.has_key?(@activity_status_aliases, normalized) ->
-        Map.fetch!(@activity_status_aliases, normalized)
+      Map.has_key?(Lifecycle.activity_status_aliases(), normalized) ->
+        Map.fetch!(Lifecycle.activity_status_aliases(), normalized)
 
       true ->
-        raise ArgumentError, "status must be one of #{inspect(@activity_statuses)}"
+        raise ArgumentError, "status must be one of #{inspect(Lifecycle.activity_statuses())}"
     end
   end
 
@@ -4103,7 +3977,7 @@ defmodule OrbitalDynamics.Activity do
   end
 
   defp optional_activity_status_atom!(_value),
-    do: raise(ArgumentError, "status must be one of #{inspect(@activity_statuses)}")
+    do: raise(ArgumentError, "status must be one of #{inspect(Lifecycle.activity_statuses())}")
 
   defp required_approval_status_atom!(value) do
     case optional_approval_status_atom!(value) do
@@ -4118,14 +3992,15 @@ defmodule OrbitalDynamics.Activity do
     normalized = normalized_token(value)
 
     cond do
-      atom = exact_enum_atom(normalized, @approval_statuses) ->
+      atom = exact_enum_atom(normalized, Lifecycle.approval_statuses()) ->
         atom
 
-      Map.has_key?(@approval_status_aliases, normalized) ->
-        Map.fetch!(@approval_status_aliases, normalized)
+      Map.has_key?(Lifecycle.approval_status_aliases(), normalized) ->
+        Map.fetch!(Lifecycle.approval_status_aliases(), normalized)
 
       true ->
-        raise ArgumentError, "approval_status must be one of #{inspect(@approval_statuses)}"
+        raise ArgumentError,
+              "approval_status must be one of #{inspect(Lifecycle.approval_statuses())}"
     end
   end
 
@@ -4136,7 +4011,11 @@ defmodule OrbitalDynamics.Activity do
   end
 
   defp optional_approval_status_atom!(_value),
-    do: raise(ArgumentError, "approval_status must be one of #{inspect(@approval_statuses)}")
+    do:
+      raise(
+        ArgumentError,
+        "approval_status must be one of #{inspect(Lifecycle.approval_statuses())}"
+      )
 
   defp exact_enum_atom(value, allowed) when is_binary(value) do
     Enum.find(allowed, &(Atom.to_string(&1) == value))

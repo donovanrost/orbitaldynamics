@@ -80,19 +80,10 @@ defmodule OrbitalDynamics.Timeline.CandidateRejectionConditionPolicy do
     OrbitalDynamics.Activity.Normalize.TimingPolicy.duration(activity)
   end
 
-  defp activity_status(activity) do
-    OrbitalDynamics.Activity.Lifecycle.StateNormalizationPolicy.activity_status(
-      activity,
-      &Orbital.Artifact.Encoding.encode_scalar/1
-    )
-  end
+  defp activity_status(activity), do: OrbitalDynamics.Activity.Lifecycle.row_status(activity)
 
-  defp activity_approval_status(activity) do
-    OrbitalDynamics.Activity.Lifecycle.StateNormalizationPolicy.activity_approval_status(
-      activity,
-      &Orbital.Artifact.Encoding.encode_scalar/1
-    )
-  end
+  defp activity_approval_status(activity),
+    do: OrbitalDynamics.Activity.Lifecycle.row_approval_status(activity)
 
   def normalized_token(nil), do: nil
 
