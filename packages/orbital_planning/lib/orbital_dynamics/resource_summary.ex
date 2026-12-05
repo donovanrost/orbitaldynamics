@@ -241,7 +241,7 @@ defmodule OrbitalDynamics.ResourceSummary do
   def from_map!(source) when is_map(source) do
     source =
       source
-      |> Encoding.stringify_keys()
+      |> Encoding.stringify_keys(keys_only: true)
       |> put_spacecraft_alias()
 
     spacecraft_id =

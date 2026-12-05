@@ -28,8 +28,8 @@ defmodule OrbitalDynamics.Validation.ExternalTruth.OrekitLeoCase do
   @model_id "earth_j2_drag_rk4_10s_spherical_access_fixed_sun_cylindrical_eclipse_6h"
   @bundle_relative_path "priv/validation/external_truth/orekit_13_1_7_leo_j2_drag_access_eclipse"
 
-  @manifest_sha256 "f4dbcf59007ac1552bb447d13aa9166b7846d393e7fc23d1d60a04fa841e91cd"
-  @manifest_byte_count 7_694
+  @manifest_sha256 "e9b25436dccdee76352a1fc3ef7f7256efb2e3d9b2c6701ec2cf77a3654bd264"
+  @manifest_byte_count 7_555
   @source_manifest_sha256 "4b6e875b2cbee2c20e83b268c5b07cedeb8c6ff96ce36a2de7dbf9741a217c93"
   @source_manifest_byte_count 455
   @result_sha256 "88f0ab20bd24a78bda74cfa8091f9e0546e85eee0e2c4719bde988ad2c66649f"
