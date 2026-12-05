@@ -1,12 +1,7 @@
 defmodule OrbitalDynamics.CandidateRefresh.LightingSummaryConsumerTotalityTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.CampaignPlanner.{
-    ActivityCandidate,
-    ActivityIdentity,
-    ScalarValues,
-    ValueEncoding
-  }
+  alias OrbitalDynamics.CampaignPlanner.ActivityCandidate
 
   alias OrbitalDynamics.CandidateRefresh.ObservationCandidate
   alias OrbitalDynamics.CampaignPlanner
@@ -194,7 +189,7 @@ defmodule OrbitalDynamics.CandidateRefresh.LightingSummaryConsumerTotalityTest d
   end
 
   test "public observation builders return exact typed invalid lighting errors" do
-    for {label, result, event, eclipse_intervals, overlap_duration, expected_reason} <-
+    for {label, result, event, eclipse_intervals, expected_reason} <-
           direct_invalid_observation_inputs() do
       expected = {:error, {:invalid_observation_lighting, expected_reason}}
 
@@ -217,8 +212,7 @@ defmodule OrbitalDynamics.CandidateRefresh.LightingSummaryConsumerTotalityTest d
                  {event, 1},
                  campaign(valid_constraints()),
                  eclipse_intervals,
-                 scoring_policy(),
-                 direct_observe_callbacks(overlap_duration)
+                 scoring_policy()
                ),
              "#{label} returned the wrong CampaignPlanner observe contract"
     end
@@ -263,8 +257,7 @@ defmodule OrbitalDynamics.CandidateRefresh.LightingSummaryConsumerTotalityTest d
                  {event, 1},
                  campaign(valid_constraints()),
                  [],
-                 scoring_policy(),
-                 direct_observe_callbacks(zero_overlap_duration())
+                 scoring_policy()
                ),
              "#{field} bound+1 was admitted by CampaignPlanner observation build"
 
@@ -294,8 +287,7 @@ defmodule OrbitalDynamics.CandidateRefresh.LightingSummaryConsumerTotalityTest d
                  {event, 1},
                  campaign(valid_constraints()),
                  [],
-                 scoring_policy(),
-                 direct_observe_callbacks(zero_overlap_duration())
+                 scoring_policy()
                ),
              "#{field} huge integer was admitted by CampaignPlanner observation build"
     end
@@ -334,70 +326,8 @@ defmodule OrbitalDynamics.CandidateRefresh.LightingSummaryConsumerTotalityTest d
                {event, 1},
                campaign(valid_constraints()),
                [],
-               scoring_policy(),
-               direct_observe_callbacks(zero_overlap_duration())
+               scoring_policy()
              )
-  end
-
-  test "CampaignPlanner observation overlap callback unexpected returns remain visible" do
-    result = target_visibility_result([target_visibility_event(120.0, 180.0)])
-    event = target_visibility_event(120.0, 180.0)
-
-    for {_label, unexpected, exception} <- unexpected_overlap_callback_returns() do
-      callbacks = campaign_activity_callbacks(fn _interval, _intervals -> unexpected end)
-
-      assert_raise exception, fn ->
-        ActivityCandidate.observe(
-          result,
-          {event, 1},
-          campaign(valid_constraints()),
-          [],
-          scoring_policy(),
-          callbacks
-        )
-      end
-
-      assert_raise exception, fn ->
-        ActivityCandidate.build(
-          valid_event_results(),
-          campaign(valid_constraints()),
-          valid_constraints(),
-          scoring_policy(),
-          callbacks
-        )
-      end
-    end
-  end
-
-  test "CampaignPlanner overlap callback documented domain outcomes remain suppressible" do
-    result = target_visibility_result([target_visibility_event(120.0, 180.0)])
-    event = target_visibility_event(120.0, 180.0)
-
-    for {label, overlap_duration, expected_reason} <- expected_overlap_callback_domain_errors() do
-      callbacks = campaign_activity_callbacks(overlap_duration)
-      expected = {:error, {:invalid_observation_lighting, expected_reason}}
-
-      assert expected ==
-               ActivityCandidate.observe(
-                 result,
-                 {event, 1},
-                 campaign(valid_constraints()),
-                 [],
-                 scoring_policy(),
-                 callbacks
-               ),
-             "#{label} did not retain the observe typed contract"
-
-      assert [] ==
-               ActivityCandidate.build(
-                 valid_event_results(),
-                 campaign(valid_constraints()),
-                 valid_constraints(),
-                 scoring_policy(),
-                 callbacks
-               ),
-             "#{label} did not retain the build suppression contract"
-    end
   end
 
   test "consumer lighting summary wrappers do not suppress unexpected helper shapes" do
@@ -809,118 +739,106 @@ defmodule OrbitalDynamics.CandidateRefresh.LightingSummaryConsumerTotalityTest d
     [
       {"negative target duration",
        target_visibility_result([target_visibility_event(240.0, 120.0)]),
-       target_visibility_event(240.0, 120.0), [], zero_overlap_duration(),
-       {:invalid_timing, :negative_duration_s}},
+       target_visibility_event(240.0, 120.0), [], {:invalid_timing, :negative_duration_s}},
       {"unsafe target end", target_visibility_result([target_visibility_event(120.0, :infinity)]),
-       target_visibility_event(120.0, :infinity), [], zero_overlap_duration(),
-       {:invalid_option, :ends_at_s}},
+       target_visibility_event(120.0, :infinity), [], {:invalid_option, :ends_at_s}},
       {"overflow target duration",
        target_visibility_result([target_visibility_event(-1.0e15, 1.0e15)]),
-       target_visibility_event(-1.0e15, 1.0e15), [], zero_overlap_duration(),
-       {:invalid_option, :duration_s}},
+       target_visibility_event(-1.0e15, 1.0e15), [], {:invalid_option, :duration_s}},
       {"wide result map",
        wide_result(target_visibility_result([target_visibility_event(120.0, 180.0)])),
-       target_visibility_event(120.0, 180.0), [], zero_overlap_duration(),
-       {:container_limit_exceeded, :event_result}},
+       target_visibility_event(120.0, 180.0), [], {:container_limit_exceeded, :event_result}},
       {"deep result map",
        deep_result(target_visibility_result([target_visibility_event(120.0, 180.0)])),
-       target_visibility_event(120.0, 180.0), [], zero_overlap_duration(),
-       {:container_limit_exceeded, :event_result}},
+       target_visibility_event(120.0, 180.0), [], {:container_limit_exceeded, :event_result}},
       {"wide source map",
        wide_source_result(target_visibility_result([target_visibility_event(120.0, 180.0)])),
-       target_visibility_event(120.0, 180.0), [], zero_overlap_duration(),
-       {:container_limit_exceeded, :source}},
+       target_visibility_event(120.0, 180.0), [], {:container_limit_exceeded, :source}},
       {"deep target source id",
        deep_target_source_result(
          target_visibility_result([target_visibility_event(120.0, 180.0)])
-       ), target_visibility_event(120.0, 180.0), [], zero_overlap_duration(),
-       {:invalid_option, :source}},
+       ), target_visibility_event(120.0, 180.0), [], {:invalid_option, :source}},
       {"struct target source id",
        struct_target_source_result(
          target_visibility_result([target_visibility_event(120.0, 180.0)])
-       ), target_visibility_event(120.0, 180.0), [], zero_overlap_duration(),
-       {:invalid_option, :source}},
+       ), target_visibility_event(120.0, 180.0), [], {:invalid_option, :source}},
       {"deep metadata map", target_visibility_result([target_visibility_event(120.0, 180.0)]),
-       deep_metadata_event(target_visibility_event(120.0, 180.0)), [], zero_overlap_duration(),
+       deep_metadata_event(target_visibility_event(120.0, 180.0)), [],
        {:container_limit_exceeded, :metadata}},
       {"unsupported metadata key",
        target_visibility_result([target_visibility_event(120.0, 180.0)]),
        unsupported_metadata_event(target_visibility_event(120.0, 180.0)), [],
-       zero_overlap_duration(), {:unsupported_key, :metadata}},
+       {:unsupported_key, :metadata}},
       {"unsupported event key type",
        target_visibility_result([target_visibility_event(120.0, 180.0)]),
        unsupported_event_key_event(target_visibility_event(120.0, 180.0)), [],
-       zero_overlap_duration(), {:unsupported_key_type, :event}},
+       {:unsupported_key_type, :event}},
       {"forged epoch struct", target_visibility_result([target_visibility_event(120.0, 180.0)]),
        %{target_visibility_event(120.0, 180.0) | starts_at: forged_epoch(120.0)}, [],
-       zero_overlap_duration(), {:invalid_option, :starts_at_s}},
+       {:invalid_option, :starts_at_s}},
       {"wrong epoch struct", target_visibility_result([target_visibility_event(120.0, 180.0)]),
        %{target_visibility_event(120.0, 180.0) | starts_at: %StructProbe{value: :epoch}}, [],
-       zero_overlap_duration(), {:invalid_option, :starts_at_s}},
+       {:invalid_option, :starts_at_s}},
       {"bogus epoch scale", target_visibility_result([target_visibility_event(120.0, 180.0)]),
        %{target_visibility_event(120.0, 180.0) | starts_at: bogus_scale_epoch(120.0)}, [],
-       zero_overlap_duration(), {:invalid_option, :starts_at_s}},
+       {:invalid_option, :starts_at_s}},
       {"arbitrary target metadata struct",
        target_visibility_result([target_visibility_event(120.0, 180.0)]),
        struct_metadata_event(target_visibility_event(120.0, 180.0), :activity_context), [],
-       zero_overlap_duration(), {:invalid_container, :metadata}},
+       {:invalid_container, :metadata}},
       {"target boundary detail tuple",
        target_visibility_result([target_visibility_event(120.0, 180.0)]),
        tuple_metadata_event(
          target_visibility_event(120.0, 180.0),
          :start_boundary_detail,
          {:caller, :tuple}
-       ), [], zero_overlap_duration(), {:invalid_container, :metadata}},
+       ), [], {:invalid_container, :metadata}},
       {"target json metadata tuple",
        target_visibility_result([target_visibility_event(120.0, 180.0)]),
        tuple_metadata_event(
          target_visibility_event(120.0, 180.0),
          :activity_context,
          {1.0, 2.0, 3.0}
-       ), [], zero_overlap_duration(), {:invalid_container, :metadata}},
+       ), [], {:invalid_container, :metadata}},
       {"target numeric metadata bound plus one",
        target_visibility_result([target_visibility_event(120.0, 180.0)]),
        numeric_metadata_event(
          target_visibility_event(120.0, 180.0),
          :sample_count,
          @safe_number_bound + 1
-       ), [], zero_overlap_duration(), {:invalid_option, :metadata}},
+       ), [], {:invalid_option, :metadata}},
       {"target numeric metadata huge integer",
        target_visibility_result([target_visibility_event(120.0, 180.0)]),
        numeric_metadata_event(
          target_visibility_event(120.0, 180.0),
          :sample_count,
          huge_integer()
-       ), [], zero_overlap_duration(), {:invalid_option, :metadata}},
+       ), [], {:invalid_option, :metadata}},
       {"metadata atom string collision",
        target_visibility_result([target_visibility_event(120.0, 180.0)]),
        metadata_collision_event(target_visibility_event(120.0, 180.0)), [],
-       zero_overlap_duration(), {:atom_string_alias_collision, "target_id"}},
+       {:atom_string_alias_collision, "target_id"}},
       {"result atom string collision",
        result_collision(target_visibility_result([target_visibility_event(120.0, 180.0)])),
-       target_visibility_event(120.0, 180.0), [], zero_overlap_duration(),
-       {:atom_string_alias_collision, "scenario_id"}},
+       target_visibility_event(120.0, 180.0), [], {:atom_string_alias_collision, "scenario_id"}},
       {"improper scenario id",
        improper_scenario_result(
          target_visibility_result([target_visibility_event(120.0, 180.0)])
-       ), target_visibility_event(120.0, 180.0), [], zero_overlap_duration(),
-       {:invalid_option, :scenario_id}},
+       ), target_visibility_event(120.0, 180.0), [], {:invalid_option, :scenario_id}},
       {"deep scenario id",
        deep_scenario_result(target_visibility_result([target_visibility_event(120.0, 180.0)])),
-       target_visibility_event(120.0, 180.0), [], zero_overlap_duration(),
-       {:invalid_option, :scenario_id}},
+       target_visibility_event(120.0, 180.0), [], {:invalid_option, :scenario_id}},
       {"oversized scenario id",
        oversized_scenario_result(
          target_visibility_result([target_visibility_event(120.0, 180.0)])
-       ), target_visibility_event(120.0, 180.0), [], zero_overlap_duration(),
-       {:container_limit_exceeded, :scenario_id}},
+       ), target_visibility_event(120.0, 180.0), [], {:container_limit_exceeded, :scenario_id}},
       {"malformed event",
        target_visibility_result([Map.delete(target_visibility_event(120.0, 180.0), :ends_at)]),
-       Map.delete(target_visibility_event(120.0, 180.0), :ends_at), [], zero_overlap_duration(),
+       Map.delete(target_visibility_event(120.0, 180.0), :ends_at), [],
        {:invalid_option, :ends_at_s}},
       {"negative eclipse interval",
        target_visibility_result([target_visibility_event(120.0, 180.0)]),
-       target_visibility_event(120.0, 180.0), [{180.0, 120.0}], zero_overlap_duration(),
+       target_visibility_event(120.0, 180.0), [{180.0, 120.0}],
        {:invalid_timing, :negative_eclipse_interval_duration_s}},
       {"overlap exceeds duration",
        target_visibility_result([target_visibility_event(120.0, 180.0)]),
@@ -1238,87 +1156,6 @@ defmodule OrbitalDynamics.CandidateRefresh.LightingSummaryConsumerTotalityTest d
       "target_value_weight" => 1.0,
       "eclipse_penalty_weight" => 1.0
     }
-  end
-
-  defp zero_overlap_duration, do: fn _interval, _intervals -> 0.0 end
-
-  defp unexpected_overlap_callback_returns do
-    callback_returns = [
-      {"unsafe finite number", 1.0e16, ArgumentError},
-      {"map", %{eclipse_overlap_s: 0.0}, CaseClauseError},
-      {"malformed list", [0.0 | :tail], CaseClauseError},
-      {"injected error tuple", {:error, :injected}, CaseClauseError},
-      {"bad atom", :bad, CaseClauseError},
-      {"empty list", [], CaseClauseError}
-    ]
-
-    callback_returns ++ constructed_nonfinite_callback_returns()
-  end
-
-  defp constructed_nonfinite_callback_returns do
-    [
-      {"constructed infinity", <<131, 70, 127, 240, 0, 0, 0, 0, 0, 0>>},
-      {"constructed nan", <<131, 70, 127, 248, 0, 0, 0, 0, 0, 1>>}
-    ]
-    |> Enum.flat_map(fn {label, bytes} ->
-      case construct_nonfinite_float(bytes) do
-        {:ok, value} -> [{label, value, ArgumentError}]
-        :error -> []
-      end
-    end)
-  end
-
-  defp expected_overlap_callback_domain_errors do
-    [
-      {"negative overlap", fn _interval, _intervals -> -1.0 end,
-       {:invalid_timing, :negative_eclipse_overlap_s}},
-      {"overlap exceeds duration", fn _interval, _intervals -> 120.0 end,
-       {:invalid_timing, :eclipse_overlap_exceeds_duration_s}}
-    ]
-  end
-
-  defp construct_nonfinite_float(bytes) do
-    {:ok, :erlang.binary_to_term(bytes)}
-  rescue
-    _error in [ArgumentError] -> :error
-  end
-
-  defp direct_observe_callbacks(overlap_duration),
-    do: campaign_activity_callbacks(overlap_duration)
-
-  defp campaign_activity_callbacks(overlap_duration) do
-    [
-      encode_value: &ValueEncoding.encode_value/1,
-      numeric_or_nil: &ScalarValues.numeric_or_nil/1,
-      numeric_policy_value: &numeric_policy_value/3,
-      boolean_policy_value: &boolean_policy_value/3,
-      normalized_status_token: &ScalarValues.normalized_status_token/1,
-      overlap_duration: overlap_duration,
-      activity_id: &ActivityIdentity.activity_id/4,
-      window_id: &ActivityIdentity.window_id/4,
-      score: &score/1,
-      compact_map: &ValueEncoding.compact_map/1
-    ]
-  end
-
-  defp numeric_policy_value(policy, key, default) do
-    case ScalarValues.numeric_or_nil(Map.get(policy, key, default)) do
-      value when is_number(value) -> value
-      _value -> default
-    end
-  end
-
-  defp boolean_policy_value(policy, key, default) do
-    case ScalarValues.json_boolean_value(Map.get(policy, key, default)) do
-      value when is_boolean(value) -> value
-      _value -> default
-    end
-  end
-
-  defp score(score_terms) do
-    score_terms
-    |> Map.values()
-    |> Enum.sum()
   end
 
   defp lighting_summary_wrapper(source) do
