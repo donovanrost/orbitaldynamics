@@ -12,7 +12,7 @@ Append entries in the format given in AGENT_GUIDE.md. Fixed in batches after mil
 ## BUG-PRE-2: three GoldenArtifactTest failures pre-exist the refactor
 - Node: (pre-existing) | Tags: orbital_dynamics, test
 - Symptom: 3 failures in GoldenArtifactTest on main 77094fcd (see S1 baseline for exact names).
-- Status: open. M1: only 1 of the 3 still fails ("checked-in campaign plan matches the deterministic study run path", golden_artifact_test.exs:277, same as BUG-A1-1/BUG-E5-1); the repair V2 and strategy V3 tests pass (A1 regenerated those artifacts).
+- Status: open. M2: unchanged, still 1 of 3. M1: only 1 of the 3 still fails ("checked-in campaign plan matches the deterministic study run path", golden_artifact_test.exs:277, same as BUG-A1-1/BUG-E5-1); the repair V2 and strategy V3 tests pass (A1 regenerated those artifacts).
 - BF-1 update: still open for the same reason as BUG-A1-1.
 
 ## BUG-S1-1: README study.run command for studies/mission_plan_checkout.json fails manifest validation
@@ -20,7 +20,7 @@ Append entries in the format given in AGENT_GUIDE.md. Fixed in batches after mil
 - Symptom: `mix orbital_dynamics.study.run --manifest studies/mission_plan_checkout.json ...` raises `invalid study manifest: {:invalid_manifest, "{:activity_timeline_integrity, \"downlink_pass\", [\"missing_dependency_timeline\"]}"}`, although README.md documents the command and `study_results/mission_plan_checkout.json` is checked in. The oracle records this error in `_jobs.json` as baseline behaviour.
 - Suspected cause: manifest validation gained a timeline-integrity rule after the checked-in artifact was produced.
 - Files: packages/orbital_dynamics/studies/mission_plan_checkout.json
-- Status: open (M1: oracle still records the same error)
+- Status: open (M1 and M2: oracle still records the same error)
 
 ## BUG-S1-2: three GoldenArtifactTest regenerations differ from checked-in artifacts
 - Node: S1 | Tags: orbital_dynamics, test
@@ -32,7 +32,7 @@ Append entries in the format given in AGENT_GUIDE.md. Fixed in batches after mil
 - Symptom: `GoldenArtifactTest` "checked-in campaign plan matches the deterministic study run path" fails: the checked-in artifact still has `sampled_state_linear_boundary` access/eclipse timing, a fresh run has `bounded_root_on_explicit_state_source` (1658 differing paths, none identifier related). Not caused by A1; A1 only string-replaced identifiers in the file and did not regenerate it, so the repair/strategy/lint artifacts that embed its sha256 were regenerated from the replaced file.
 - Suspected cause: the artifact was not regenerated when the shared event-search timing landed.
 - Files: packages/orbital_dynamics/study_results/leo_constellation_campaign.json
-- Status: open (confirmed at M1: golden_artifact_test.exs:277)
+- Status: open (confirmed at M1 and M2: golden_artifact_test.exs:277 is the only golden failure)
 - BF-1 update: not fixed. Cause is clear (checked-in artifact predates the bounded-root event timing) but regenerating `study_results/leo_constellation_campaign.json` changes its sha256, which the repair V2, strategy V3, lint artifacts, the Level 5 workflow doc and dozens of schema/campaign tests pin or embed (1658 differing paths, including timeline timing). That cascade is a node of its own, not a stale-pin fix. Status: open (BF-1 declined; needs a dedicated regenerate-and-repin node).
 
 ## BUG-A1-2: CandidateRefresh RunnerTest "post-stage BEAM verification ..." is order-dependent
@@ -188,7 +188,7 @@ Append entries in the format given in AGENT_GUIDE.md. Fixed in batches after mil
 ## BUG-C5d-2: ResourceSummaryTest expects ArgumentError for atom trust_boundary / source_quality that no longer raises
 - Node: (pre-existing at the C5d start, unverified on a clean integration checkout) | Tags: orbital_dynamics, [test]
 - Symptom: `resource_summary_test.exs:620` and `:680` (`assert_raise ArgumentError, ~r/trust_boundary must be a non-empty string/`) fail with "nothing was raised". `ResourceSummary` (orbital_planning) is untouched by C5d; the atom value is presumably stringified before the check since an encoding change.
-- Status: open
+- Status: fixed (same as BUG-M1-5, restored in BF-1; ResourceSummaryTest passes in the M2 full run)
 
 ## BUG-INT-1: plan_delta.v1 validation now fails with "must equal planned_activity.v1"
 - Node: found by the orchestrator after the C5 merges (suspect C5b planned_activity spec, or C5e plan_delta spec nesting) | Tags: orbital_dynamics, spec, test
@@ -254,16 +254,36 @@ Append entries in the format given in AGENT_GUIDE.md. Fixed in batches after mil
 - Node: spec migration (campaign_plan spec; BF-2 could not reproduce it from study_results) | Tags: spec, regression
 - Symptom: test/orbital_dynamics/campaign_planner/campaign_contact_intents_test.exs:9 fails on the integration tip. A plan built with contact intents carries `assumptions.downlink_rate_mb_s` as nil or non-number, and the campaign_plan spec rejects it.
 - Fix: reproduce the plan the test builds, then compare the old validator snapshot against the spec for that field (nullable, or a producer fix).
-- Status: open (BF-3)
+- Status: open (BF-3). Confirmed at M2: `campaign_contact_intents_test.exs:9` fails with `$.assumptions.downlink_rate_mb_s` "must be a number".
 ## BUG-C7-1: certificate observation test expects `$.claim` error path (pre-existing)
 - Node: C7  | Tags: orbital_dynamics, [test]
 - Symptom: `LocalSearchOptimizationCertificateFixtureTest` "canonical bounded certificate fixture..." fails identically on the integration tip: struct carrier yields `$.claim.__struct__`-style paths, the test wants `$.claim`. Also 3 `OptimizerLocalSearchCertificateTest` failures at the tip.
 - Suspected cause: spec-engine error paths changed by C6/C6u.
 - Files: packages/orbital_dynamics/test/orbital_dynamics/validation/local_search_optimization_certificate_fixture_test.exs
-- Status: open
+- Status: open. Confirmed at M2: 4 tests fail (fixture test:23, certificate tests :851, :900, :1088); the error carriers are `$.claim.__struct__`, `$.evaluations[0].score` rows without the typed path, and a missing "issue budget exhausted" envelope message, so more than the error path changed (spec-engine behaviour for struct carriers and the issue budget).
 
 ## BUG-INT-7: candidate-refresh policy fingerprint hashes module code (EventTiming)
 - Node: found by C7 (behaviour predates the refactor) | Tags: design, fingerprint
 - Symptom: removing code from `Orbital.Events.EventTiming` changed the candidate-refresh `policy_fingerprint` and `refresh_id`. The fingerprint hashes a module's compiled code or source rather than declared policy data, so any edit to that module changes artifact identity.
 - Fix: base the fingerprint on declared policy data and versions only.
 - Status: open (BF-3 or later)
+
+## BUG-M2-1: checked-in capability catalog is stale after C7 removed four validation facades
+- Node: C7 | Tags: orbital_dynamics, [fixture]
+- Symptom: `CapabilitiesTest` "public capability catalog artifact is JSON-facing and schema-valid" (capabilities_test.exs:147) fails: `study_results/capability_catalog_v1.json` `validation.models.public_facades` lists 13 names; the live catalog has 9. Missing from live: `validation_reference_fixtures`, `validation_reference_fixture`, `verify_validation_reference_fixture`, `validation_reference_fixture_report`. This is the only diff in the artifact.
+- Cause: C7 removed those four names from the orbital_assurance capabilities (its node report says so) but did not regenerate the checked-in catalog (the test was not in its targeted set).
+- Fix: regenerate `study_results/capability_catalog_v1.json` from `OrbitalDynamics.capability_catalog_artifact/0` (a one-name-list diff; declare in oracle_expected). Decide separately whether the facades should have left the catalog.
+- Status: open (BF-3)
+
+## BUG-M2-2: six strategy tests time out at 60 s in the full suite under load (pass alone)
+- Node: perf/test hygiene (same family as BUG-M1-8) | Tags: orbital_dynamics, [test]
+- Symptom: with three suites and the oracle running, dynamics took 2122 s of ExUnit time (M1: 797 s) and six tests hit the 60 s default timeout: `campaign_artifact_fixture_test.exs:241`, `strategy_operator_review_comms_filter_pressure_test.exs:10`, `strategy_result_artifact_row_wrapper_refresh_test.exs:10`, `strategy_branch_local_operational_feedback_test.exs:805`, `file_backed_facade_test.exs:40`, `schema/campaign_strategy_produced_surface_contracts_test.exs:713`. Rerun together on a quieter machine: all six pass (34.6 s for the seven files including the capability test). Every one runs `Schema.validate_artifact` on a full campaign strategy; the stack traces are in the spec engine (`Map`/`Keyword`/`:maps` folds).
+- Cause: not a logic error; strategy validation is expensive (several seconds each, more under load) and the default timeout is tight. Whether strategy validation itself got slower since M1 is unmeasured (the M1 suite had the same contention but only one such timeout).
+- Fix: `@tag timeout:` on these tests (as BF-1 did for BUG-M1-8) or a module-level timeout; profile `Schema.validate_artifact` on `campaign_strategy.v3` (a speed-up there would remove the cause).
+- Status: open (BF-3)
+
+## BUG-M2-3: error paths of embedded execution_report differ in validation/generated/ground_track_crossings.json
+- Node: C5g | Tags: [oracle], spec
+- Symptom: the validation report of `ground_track_crossings` (which fails at baseline too, "must sum to scenario_count" and "must equal 2") now reports its error paths as `$.execution_report.node_distribution` / `.scenario_count` instead of `$.node_distribution` / `$.scenario_count` (4 paths: 2 errors, 2 remediations). The new path is the correct location; the old validator reported it relative to the embedded report.
+- Cause: `execution_report_spec` (C5g) validates the embedded report with a path prefix.
+- Status: benign, not declared at C5g; declared retroactively in oracle_expected (M2). The underlying baseline failure of that artifact is unchanged.
