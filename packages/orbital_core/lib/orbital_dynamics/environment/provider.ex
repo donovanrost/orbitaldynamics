@@ -8,6 +8,8 @@ defmodule OrbitalDynamics.Environment.Provider do
   before trusting an adapter in a planning run.
   """
 
+  alias OrbitalDynamics.Arguments
+
   @type capability :: %{optional(String.t()) => term()}
 
   @sha256_regex ~r/\A[0-9a-f]{64}\z/
@@ -18,7 +20,6 @@ defmodule OrbitalDynamics.Environment.Provider do
   @max_key_bytes 256
   @max_scalar_bytes 4_096
   @max_total_bytes 1_000_000
-  @safe_number_limit 1.0e15
   @capability_aliases [
     {:id, "id"},
     {:schema_contract, "schema_contract"},
@@ -241,7 +242,7 @@ defmodule OrbitalDynamics.Environment.Provider do
   end
 
   defp valid_bound?(nil), do: true
-  defp valid_bound?(value), do: finite_number?(value)
+  defp valid_bound?(value), do: Arguments.finite_number?(value)
 
   defp request_span(request) do
     with :ok <- preflight_container(request, :request),
@@ -251,10 +252,10 @@ defmodule OrbitalDynamics.Environment.Provider do
       ends_at_s = alias_value(request, :ends_at_s, "ends_at_s")
 
       cond do
-        not finite_number?(starts_at_s) ->
+        not Arguments.finite_number?(starts_at_s) ->
           {:error, {:invalid_field, "starts_at_s"}}
 
-        not finite_number?(ends_at_s) ->
+        not Arguments.finite_number?(ends_at_s) ->
           {:error, {:invalid_field, "ends_at_s"}}
 
         ends_at_s < starts_at_s ->
@@ -461,7 +462,7 @@ defmodule OrbitalDynamics.Environment.Provider do
     do: add_nodes(context, 1, field)
 
   defp preflight_scalar(value, context, field) when is_integer(value) or is_float(value) do
-    if finite_number?(value) do
+    if Arguments.finite_number?(value) do
       add_nodes(context, 1, field)
     else
       {:error, {:invalid_container, field}}
@@ -583,12 +584,4 @@ defmodule OrbitalDynamics.Environment.Provider do
 
   defp bounded_list_items(_improper_tail, _acc, _count, field, _limit),
     do: {:error, {:invalid_container, field}}
-
-  defp finite_number?(value) when is_integer(value), do: abs(value) <= @safe_number_limit
-
-  defp finite_number?(value) when is_float(value) do
-    value == value and value - value == 0.0 and abs(value) <= @safe_number_limit
-  end
-
-  defp finite_number?(_value), do: false
 end

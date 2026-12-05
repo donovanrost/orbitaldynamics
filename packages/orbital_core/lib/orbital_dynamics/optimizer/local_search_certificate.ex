@@ -26,6 +26,7 @@ defmodule OrbitalDynamics.Optimizer.LocalSearchCertificate do
   certificate before it becomes retained builder state.
   """
 
+  alias OrbitalDynamics.Arguments
   alias OrbitalDynamics.Artifact.Contract, as: ArtifactContract
   alias OrbitalDynamics.Artifact.JsonSafety
   alias OrbitalDynamics.Search.Local
@@ -119,7 +120,6 @@ defmodule OrbitalDynamics.Optimizer.LocalSearchCertificate do
   @certificate_id ~r/\Alocal_search_optimization_certificate:[0-9a-f]{64}\z/
   @certificate_id_placeholder "local_search_optimization_certificate:" <>
                                 String.duplicate("0", 64)
-  @max_float 1.7976931348623157e308
 
   def schema_contract, do: @schema_contract
   def model, do: @model
@@ -561,7 +561,7 @@ defmodule OrbitalDynamics.Optimizer.LocalSearchCertificate do
       Enum.any?(parameters, fn {name, _value} -> not valid_parameter_name?(name) end) ->
         builder_error(path, "must use valid UTF-8 string parameter names only")
 
-      Enum.any?(parameters, fn {_name, value} -> not finite_number?(value) end) ->
+      Enum.any?(parameters, fn {_name, value} -> not Arguments.representable_number?(value) end) ->
         builder_error(path, "must contain only finite numeric values")
 
       true ->
@@ -586,7 +586,8 @@ defmodule OrbitalDynamics.Optimizer.LocalSearchCertificate do
             {:halt,
              builder_error("$.options.bounds", "must use valid UTF-8 string parameter names only")}
 
-          not finite_number?(minimum) or not finite_number?(maximum) ->
+          not Arguments.representable_number?(minimum) or
+              not Arguments.representable_number?(maximum) ->
             {:halt,
              builder_error("$.options.bounds.#{name}", "must contain finite numeric bounds")}
 
@@ -1261,7 +1262,7 @@ defmodule OrbitalDynamics.Optimizer.LocalSearchCertificate do
         raise ArgumentError, "score_terms must be a non-empty map"
 
       Enum.any?(terms, fn {name, value} ->
-        not Regex.match?(@score_term_name, name) or not finite_number?(value)
+        not Regex.match?(@score_term_name, name) or not Arguments.representable_number?(value)
       end) ->
         raise ArgumentError,
               "score_terms must use supported names and contain only finite numeric values"
@@ -1472,13 +1473,6 @@ defmodule OrbitalDynamics.Optimizer.LocalSearchCertificate do
     ["{", encoded, "}"]
   end
 
-  defp finite_number?(value) when is_integer(value), do: true
-
-  defp finite_number?(value) when is_float(value),
-    do: value == value and value <= @max_float and value >= -@max_float
-
-  defp finite_number?(_value), do: false
-
   defp finite_sum!(values, message) do
     case Enum.reduce_while(values, {:ok, 0}, fn value, {:ok, sum} ->
            case safe_finite_add(sum, value) do
@@ -1493,7 +1487,7 @@ defmodule OrbitalDynamics.Optimizer.LocalSearchCertificate do
 
   defp safe_finite_add(left, right) do
     sum = left + right
-    if finite_number?(sum), do: {:ok, sum}, else: :error
+    if Arguments.representable_number?(sum), do: {:ok, sum}, else: :error
   rescue
     ArithmeticError -> :error
   end

@@ -14,6 +14,7 @@ defmodule OrbitalDynamics.EventDetectors.GroundTrackCrossings do
   longitude.
   """
 
+  alias OrbitalDynamics.Arguments
   alias OrbitalDynamics.{Environment, Epoch, EventTiming, Frame, StateVector, Trajectory}
   alias OrbitalDynamics.Environment.CampaignEnvironmentProvider
   alias OrbitalDynamics.Environment.CampaignEnvironmentProvider.Dataset
@@ -26,7 +27,6 @@ defmodule OrbitalDynamics.EventDetectors.GroundTrackCrossings do
   @max_container_entries 4_096
   @max_list_length 1_024
   @max_map_size 128
-  @safe_number_limit 1.0e15
   @request_aliases [
     {:starts_at_s, "starts_at_s"},
     {:ends_at_s, "ends_at_s"},
@@ -298,7 +298,7 @@ defmodule OrbitalDynamics.EventDetectors.GroundTrackCrossings do
   defp required_number(opts, key) do
     case Keyword.fetch(opts, key) do
       {:ok, value} when is_integer(value) or is_float(value) ->
-        if finite_number?(value) do
+        if Arguments.finite_number?(value) do
           {:ok, value * 1.0}
         else
           {:error, {:invalid_option, key}}
@@ -610,7 +610,7 @@ defmodule OrbitalDynamics.EventDetectors.GroundTrackCrossings do
 
   defp preflight_provider_request_numeric_stack([{term, _depth} | rest], visited, field_name)
        when is_integer(term) or is_float(term) do
-    if finite_number?(term) do
+    if Arguments.finite_number?(term) do
       preflight_provider_request_numeric_stack(rest, visited + 1, field_name)
     else
       {:error, {:invalid_field, field_name}}
@@ -643,14 +643,14 @@ defmodule OrbitalDynamics.EventDetectors.GroundTrackCrossings do
       alias_value(request, :starts_at_s, "starts_at_s"),
       alias_value(request, :ends_at_s, "ends_at_s")
     ]
-    |> Enum.filter(&finite_number?/1)
+    |> Enum.filter(&Arguments.finite_number?/1)
     |> Enum.uniq()
   end
 
   defp request_epoch(request, atom_key, string_key) do
     case alias_value(request, atom_key, string_key) do
       value when is_integer(value) or is_float(value) ->
-        if finite_number?(value) do
+        if Arguments.finite_number?(value) do
           {:ok, value * 1.0}
         else
           {:error, {:invalid_field, string_key}}
@@ -682,7 +682,7 @@ defmodule OrbitalDynamics.EventDetectors.GroundTrackCrossings do
   defp optional_number(opts, key, default) do
     case Keyword.get(opts, key, default) do
       value when is_integer(value) or is_float(value) ->
-        if finite_number?(value) do
+        if Arguments.finite_number?(value) do
           {:ok, value * 1.0}
         else
           {:error, {:invalid_option, key}}
@@ -732,7 +732,7 @@ defmodule OrbitalDynamics.EventDetectors.GroundTrackCrossings do
   defp preflight_option_value(_key, value), do: preflight_container(value, :opts)
 
   defp preflight_numeric_option(key, value) when is_integer(value) or is_float(value) do
-    if finite_number?(value), do: :ok, else: {:error, {:invalid_option, key}}
+    if Arguments.finite_number?(value), do: :ok, else: {:error, {:invalid_option, key}}
   end
 
   defp preflight_numeric_option(_key, value), do: preflight_container(value, :opts)
@@ -849,7 +849,7 @@ defmodule OrbitalDynamics.EventDetectors.GroundTrackCrossings do
 
   defp preflight_container([{term, _depth} | rest], visited, field)
        when is_integer(term) or is_float(term) do
-    if finite_number?(term) do
+    if Arguments.finite_number?(term) do
       preflight_container(rest, visited + 1, field)
     else
       {:error, {:invalid_container, field}}
@@ -896,14 +896,6 @@ defmodule OrbitalDynamics.EventDetectors.GroundTrackCrossings do
 
   defp bounded_list_items(_improper_tail, _acc, _count, field, _limit),
     do: {:error, {:invalid_container, field}}
-
-  defp finite_number?(value) when is_integer(value), do: abs(value) <= @safe_number_limit
-
-  defp finite_number?(value) when is_float(value) do
-    value == value and value - value == 0.0 and abs(value) <= @safe_number_limit
-  end
-
-  defp finite_number?(_value), do: false
 
   defp validate_campaign_evidence_option(opts, %{trusted_campaign?: true} = rotation) do
     case Keyword.fetch(opts, :campaign_environment) do
@@ -992,7 +984,7 @@ defmodule OrbitalDynamics.EventDetectors.GroundTrackCrossings do
       not finite_vector?(velocity_km_s) ->
         {:error, {:invalid_state, field}}
 
-      scale not in [:tdb, :tai, :utc] or not finite_number?(seconds_since_j2000) ->
+      scale not in [:tdb, :tai, :utc] or not Arguments.finite_number?(seconds_since_j2000) ->
         {:error, {:invalid_state, field}}
 
       not (is_atom(name) and is_atom(center) and is_atom(orientation)) ->
@@ -1006,7 +998,7 @@ defmodule OrbitalDynamics.EventDetectors.GroundTrackCrossings do
   defp validate_state(_state, field), do: {:error, {:invalid_state, field}}
 
   defp state_epoch_seconds(%StateVector{epoch: %Epoch{seconds_since_j2000: seconds}}, field) do
-    if finite_number?(seconds) do
+    if Arguments.finite_number?(seconds) do
       {:ok, seconds * 1.0}
     else
       {:error, {:invalid_state, field}}
@@ -1014,7 +1006,8 @@ defmodule OrbitalDynamics.EventDetectors.GroundTrackCrossings do
   end
 
   defp finite_vector?({x, y, z}),
-    do: finite_number?(x) and finite_number?(y) and finite_number?(z)
+    do:
+      Arguments.finite_number?(x) and Arguments.finite_number?(y) and Arguments.finite_number?(z)
 
   defp finite_vector?(_vector), do: false
 
@@ -1114,7 +1107,7 @@ defmodule OrbitalDynamics.EventDetectors.GroundTrackCrossings do
        ) do
     angle_rad = earth_rotation_angle(seconds_since_j2000, rotation)
 
-    if finite_number?(angle_rad) do
+    if Arguments.finite_number?(angle_rad) do
       rotate_z(position_km, -angle_rad)
       |> then(&{:ok, &1, %{}})
     else
@@ -1319,7 +1312,7 @@ defmodule OrbitalDynamics.EventDetectors.GroundTrackCrossings do
       {:ok, %{} = product} ->
         angle_rad = get_product_value(product, "earth_rotation_angle_rad")
 
-        if finite_number?(angle_rad) do
+        if Arguments.finite_number?(angle_rad) do
           {:ok, angle_rad,
            %{
              earth_rotation_provider_id: get_product_value(product, "provider_id"),

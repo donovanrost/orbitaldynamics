@@ -11,6 +11,8 @@ defmodule OrbitalDynamics.EventDetectors.TargetVisibility do
   between adjacent samples when the horizon crossing is bracketed.
   """
 
+  alias OrbitalDynamics.Arguments
+
   alias OrbitalDynamics.{
     AccessGeometry,
     CentralBody,
@@ -29,7 +31,6 @@ defmodule OrbitalDynamics.EventDetectors.TargetVisibility do
   @max_container_entries 2_048
   @max_list_length 1_024
   @max_map_size 128
-  @safe_number_limit 1.0e15
   @allowed_options [:target, :central_body]
   @central_body_fields [:name, :mu_km3_s2, :equatorial_radius_km, :j2]
   @target_fields [
@@ -161,7 +162,7 @@ defmodule OrbitalDynamics.EventDetectors.TargetVisibility do
     |> Enum.reduce_while({:ok, []}, fn {state, index}, {:ok, acc} ->
       elevation_deg = AccessGeometry.elevation_deg(state, target, central_body)
 
-      if finite_number?(elevation_deg) do
+      if Arguments.finite_number?(elevation_deg) do
         sample = %{
           index: index,
           state: state,
@@ -277,7 +278,7 @@ defmodule OrbitalDynamics.EventDetectors.TargetVisibility do
       not finite_vector?(velocity_km_s) ->
         {:error, {:invalid_state, field}}
 
-      scale not in [:tdb, :tai, :utc] or not finite_number?(seconds_since_j2000) ->
+      scale not in [:tdb, :tai, :utc] or not Arguments.finite_number?(seconds_since_j2000) ->
         {:error, {:invalid_state, field}}
 
       not (is_atom(name) and is_atom(center) and is_atom(orientation)) ->
@@ -291,7 +292,7 @@ defmodule OrbitalDynamics.EventDetectors.TargetVisibility do
   defp validate_state(_state, field), do: {:error, {:invalid_state, field}}
 
   defp state_epoch_seconds(%StateVector{epoch: %Epoch{seconds_since_j2000: seconds}}, field) do
-    if finite_number?(seconds) do
+    if Arguments.finite_number?(seconds) do
       {:ok, seconds * 1.0}
     else
       {:error, {:invalid_state, field}}
@@ -306,19 +307,20 @@ defmodule OrbitalDynamics.EventDetectors.TargetVisibility do
          minimum_elevation_deg: minimum_elevation_deg,
          priority: priority
        }) do
-    id not in [nil, ""] and finite_number?(latitude_deg) and latitude_deg >= -90.0 and
-      latitude_deg <= 90.0 and finite_number?(longitude_deg) and longitude_deg >= -180.0 and
-      longitude_deg <= 180.0 and finite_number?(altitude_km) and
-      finite_number?(minimum_elevation_deg) and minimum_elevation_deg >= -90.0 and
-      minimum_elevation_deg <= 90.0 and finite_number?(priority) and priority >= 0.0
+    id not in [nil, ""] and Arguments.finite_number?(latitude_deg) and latitude_deg >= -90.0 and
+      latitude_deg <= 90.0 and Arguments.finite_number?(longitude_deg) and longitude_deg >= -180.0 and
+      longitude_deg <= 180.0 and Arguments.finite_number?(altitude_km) and
+      Arguments.finite_number?(minimum_elevation_deg) and minimum_elevation_deg >= -90.0 and
+      minimum_elevation_deg <= 90.0 and Arguments.finite_number?(priority) and priority >= 0.0
   end
 
   defp valid_central_body?(%CentralBody{name: name, equatorial_radius_km: radius}) do
-    is_atom(name) and finite_number?(radius) and radius > 0.0
+    is_atom(name) and Arguments.finite_number?(radius) and radius > 0.0
   end
 
   defp finite_vector?({x, y, z}),
-    do: finite_number?(x) and finite_number?(y) and finite_number?(z)
+    do:
+      Arguments.finite_number?(x) and Arguments.finite_number?(y) and Arguments.finite_number?(z)
 
   defp finite_vector?(_vector), do: false
 
@@ -414,7 +416,7 @@ defmodule OrbitalDynamics.EventDetectors.TargetVisibility do
 
   defp preflight_struct_field_value(value, _field, numeric_error)
        when is_integer(value) or is_float(value) do
-    if finite_number?(value) do
+    if Arguments.finite_number?(value) do
       :ok
     else
       {:error, numeric_error}
@@ -487,7 +489,7 @@ defmodule OrbitalDynamics.EventDetectors.TargetVisibility do
 
   defp preflight_container([{term, _depth} | rest], visited, field)
        when is_integer(term) or is_float(term) do
-    if finite_number?(term) do
+    if Arguments.finite_number?(term) do
       preflight_container(rest, visited + 1, field)
     else
       {:error, {:invalid_container, field}}
@@ -534,14 +536,6 @@ defmodule OrbitalDynamics.EventDetectors.TargetVisibility do
 
   defp bounded_list_items(_improper_tail, _acc, _count, field, _limit),
     do: {:error, {:invalid_container, field}}
-
-  defp finite_number?(value) when is_integer(value), do: abs(value) <= @safe_number_limit
-
-  defp finite_number?(value) when is_float(value) do
-    value == value and value - value == 0.0 and abs(value) <= @safe_number_limit
-  end
-
-  defp finite_number?(_value), do: false
 
   defp visible_groups(samples) do
     {groups, current_group} =
