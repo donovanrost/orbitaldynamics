@@ -1,11 +1,12 @@
-defmodule OrbitalDynamics.Target do
+defmodule OrbitalDynamics.SurfaceSite do
   @moduledoc """
-  Surface target metadata for LEO campaign planning.
+  A fixed site on the central-body surface: a ground station or an observation target.
 
-  The V1 target model mirrors the simplified spherical-Earth geometry used by
-  ground-station access. Latitude and longitude are stored in degrees, altitude
-  is kilometers above the reference central-body radius, and `minimum_elevation`
-  is the required spacecraft elevation above the target local horizon.
+  The model mirrors the simplified spherical-Earth geometry used by access
+  analysis. Latitude and longitude are stored in degrees, altitude is kilometers
+  above the reference central-body radius, and `minimum_elevation_deg` is the
+  required spacecraft elevation above the site local horizon. `priority` is the
+  non-negative planning weight of the site (default `1.0`); stations ignore it.
   """
 
   @enforce_keys [
@@ -28,8 +29,12 @@ defmodule OrbitalDynamics.Target do
         }
 
   @doc """
-  Creates a surface target.
+  Creates a surface site.
+
+  Options: `:altitude_km` (default `0.0`), `:minimum_elevation_deg` (default
+  `0.0`) and `:priority` (default `1.0`).
   """
+  @spec new!(atom() | String.t(), number(), number(), keyword()) :: t()
   def new!(id, latitude_deg, longitude_deg, opts \\ []) do
     altitude_km = Keyword.get(opts, :altitude_km, 0.0)
     minimum_elevation_deg = Keyword.get(opts, :minimum_elevation_deg, 0.0)
@@ -37,7 +42,7 @@ defmodule OrbitalDynamics.Target do
 
     cond do
       id in [nil, ""] ->
-        raise ArgumentError, "target id is required"
+        raise ArgumentError, "surface site id is required"
 
       not number?(latitude_deg) or latitude_deg < -90.0 or latitude_deg > 90.0 ->
         raise ArgumentError, "latitude_deg must be between -90 and 90"

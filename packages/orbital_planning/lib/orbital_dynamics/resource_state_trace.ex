@@ -13,6 +13,7 @@ defmodule OrbitalDynamics.ResourceStateTrace do
   fidelity.
   """
 
+  alias OrbitalDynamics.Artifact.Encoding
   alias OrbitalDynamics.ResourceSummary
   alias OrbitalDynamics.Communications.DownlinkLinkBudget
   alias OrbitalDynamics.Artifact.JsonSafety
@@ -187,7 +188,7 @@ defmodule OrbitalDynamics.ResourceStateTrace do
   @doc false
   def artifact_id(core) when is_map(core) do
     core = JsonSafety.validate_artifact!(core, "resource_state_trace.v1 content")
-    "resource_state_trace:" <> digest(core)
+    "resource_state_trace:" <> Encoding.term_digest(core)
   end
 
   defp normalize_opts!(opts) do
@@ -275,10 +276,13 @@ defmodule OrbitalDynamics.ResourceStateTrace do
       normalize_non_blank_text(source_activity["type"] || source_activity["activity_type"])
 
     spacecraft_id = normalize_optional_stable_id(source_activity["spacecraft_id"])
-    starts_at_s = numeric_or_nil(source_activity["starts_at_s"] || source_activity["start_s"])
+
+    starts_at_s =
+      Encoding.numeric_or_nil(source_activity["starts_at_s"] || source_activity["start_s"])
 
     ends_at_s =
-      numeric_or_nil(source_activity["ends_at_s"] || source_activity["end_s"]) || starts_at_s
+      Encoding.numeric_or_nil(source_activity["ends_at_s"] || source_activity["end_s"]) ||
+        starts_at_s
 
     effects = source_activity["resource_effects"]
     effect_metadata = if is_map(effects), do: effects, else: %{}
@@ -404,7 +408,7 @@ defmodule OrbitalDynamics.ResourceStateTrace do
         {:ok, 0.0}
 
       {:ok, value} ->
-        case numeric_or_nil(value) do
+        case Encoding.numeric_or_nil(value) do
           value when is_number(value) and value >= 0.0 -> {:ok, value}
           value when is_number(value) -> {:error, "negative_#{field}"}
           _value -> {:error, "malformed_#{field}"}
@@ -432,7 +436,7 @@ defmodule OrbitalDynamics.ResourceStateTrace do
   end
 
   defp invalid_activity(source_activity, activity_id, reason_codes) do
-    digest = digest({source_activity, Enum.sort(reason_codes)})
+    digest = Encoding.term_digest({source_activity, Enum.sort(reason_codes)})
 
     %{
       "activity_id" => activity_id || "invalid_activity:#{String.slice(digest, 0, 24)}",
@@ -530,7 +534,7 @@ defmodule OrbitalDynamics.ResourceStateTrace do
           "assumptions" => activity["assumptions"],
           "provenance" => activity["provenance"]
         }
-        |> maybe_put("downlink_link_budget", activity["downlink_link_budget"])
+        |> Encoding.maybe_put("downlink_link_budget", activity["downlink_link_budget"])
 
       {row, state_after}
     end)
@@ -659,7 +663,7 @@ defmodule OrbitalDynamics.ResourceStateTrace do
       "caller" => opts.provenance,
       "trace_builder" => "resource_state_trace.trace"
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp trace_status(invalid_count, _violation_count) when invalid_count > 0,
@@ -701,26 +705,15 @@ defmodule OrbitalDynamics.ResourceStateTrace do
 
   defp normalize_non_blank_text(_value), do: nil
 
-  defp numeric_or_nil(value) when is_integer(value) or is_float(value), do: value * 1.0
-
-  defp numeric_or_nil(value) when is_binary(value) do
-    case Float.parse(String.trim(value)) do
-      {number, ""} -> number
-      _result -> nil
-    end
-  end
-
-  defp numeric_or_nil(_value), do: nil
-
   defp numeric_option!(opts, key, default) do
-    case opts |> Keyword.get(key, default) |> numeric_or_nil() do
+    case opts |> Keyword.get(key, default) |> Encoding.numeric_or_nil() do
       value when is_number(value) -> value
       _value -> raise ArgumentError, "#{key} must be numeric"
     end
   end
 
   defp required_number!(value, field) do
-    case numeric_or_nil(value) do
+    case Encoding.numeric_or_nil(value) do
       value when is_number(value) and value >= 0.0 -> value
       value when is_number(value) -> raise ArgumentError, "#{field} must be non-negative"
       _value -> raise ArgumentError, "#{field} is required and must be numeric"
@@ -757,22 +750,6 @@ defmodule OrbitalDynamics.ResourceStateTrace do
   defp map_option!(_value, field), do: raise(ArgumentError, "#{field} must be a map")
 
   defp clamp(value, minimum, maximum), do: value |> max(minimum) |> min(maximum)
-
-  defp digest(value) do
-    value
-    |> :erlang.term_to_binary([:deterministic])
-    |> then(&:crypto.hash(:sha256, &1))
-    |> Base.encode16(case: :lower)
-  end
-
-  defp compact_map(map) do
-    map
-    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
-    |> Map.new()
-  end
-
-  defp maybe_put(map, _key, nil), do: map
-  defp maybe_put(map, key, value), do: Map.put(map, key, value)
 
   defp maybe_put_link_budget_id(provenance, nil), do: provenance
 

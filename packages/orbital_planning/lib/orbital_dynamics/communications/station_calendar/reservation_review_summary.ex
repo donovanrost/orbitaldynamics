@@ -4,12 +4,12 @@ defmodule OrbitalDynamics.Communications.StationCalendar.ReservationReviewSummar
   @reservation_schema_contract "station_reservation_report.v1"
   @schema_contract "station_reservation_review_summary.v1"
 
-  alias OrbitalDynamics.Communications.StationCalendar.Availability
+  alias OrbitalDynamics.Artifact.Encoding
   alias OrbitalDynamics.Communications.StationCalendar.ReservationSummaryValues
 
   def build(report, opts, model_limits) do
-    report = stringify_keys(report)
-    now_s = opts |> Keyword.get(:now_s) |> Availability.numeric_or_nil()
+    report = Encoding.stringify_keys(report)
+    now_s = opts |> Keyword.get(:now_s) |> Encoding.numeric_or_nil()
 
     affected_rows =
       report
@@ -57,13 +57,13 @@ defmodule OrbitalDynamics.Communications.StationCalendar.ReservationReviewSummar
           "deadline_evaluation" =>
             if(is_number(now_s), do: "relative_to_now_s", else: "not_evaluated")
         }
-        |> maybe_put("now_s", now_s)
+        |> Encoding.maybe_put_present("now_s", now_s)
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp review_row(row, row_type, now_s) do
-    row = stringify_keys(row)
+    row = Encoding.stringify_keys(row)
     expiration_values = ReservationSummaryValues.expiration_values(row)
 
     %{
@@ -86,7 +86,7 @@ defmodule OrbitalDynamics.Communications.StationCalendar.ReservationReviewSummar
       "station_reservation_expiration_status" => expiration_status(expiration_values, now_s),
       "required_operator_action" => row["required_operator_action"]
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp expiration_status([], _now_s), do: "missing"
@@ -103,27 +103,4 @@ defmodule OrbitalDynamics.Communications.StationCalendar.ReservationReviewSummar
     |> Enum.reject(&is_nil/1)
     |> Enum.frequencies()
   end
-
-  defp stringify_keys(%{} = map) do
-    Map.new(map, fn {key, value} -> {encode_key(key), stringify_keys(value)} end)
-  end
-
-  defp stringify_keys(values) when is_list(values), do: Enum.map(values, &stringify_keys/1)
-  defp stringify_keys(value) when is_boolean(value), do: value
-  defp stringify_keys(nil), do: nil
-  defp stringify_keys(value) when is_atom(value), do: Atom.to_string(value)
-  defp stringify_keys(value), do: value
-
-  defp compact_map(map) do
-    map
-    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
-    |> Map.new()
-  end
-
-  defp maybe_put(map, _key, nil), do: map
-  defp maybe_put(map, _key, ""), do: map
-  defp maybe_put(map, key, value), do: Map.put(map, key, value)
-
-  defp encode_key(key) when is_atom(key), do: Atom.to_string(key)
-  defp encode_key(key), do: key
 end

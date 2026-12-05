@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.ResourceProjection.StationCapacityEvidence do
   @moduledoc false
 
-  @stable_id_pattern ~r/^[A-Za-z0-9][A-Za-z0-9._:@-]*$/
+  alias OrbitalDynamics.Artifact.Encoding
 
   @station_capacity_fraction_paths [
     ["throughput_model", "station_capacity_fraction"],
@@ -98,7 +98,7 @@ defmodule OrbitalDynamics.ResourceProjection.StationCapacityEvidence do
   def capacity_fraction(contact) do
     contact
     |> contact_capacity_fraction_candidates()
-    |> Enum.find_value(&numeric_or_nil/1)
+    |> Enum.find_value(&Encoding.numeric_or_nil/1)
     |> case do
       nil -> 1.0
       value -> value |> max(0.0) |> min(1.0)
@@ -106,11 +106,11 @@ defmodule OrbitalDynamics.ResourceProjection.StationCapacityEvidence do
   end
 
   def station_calendar_entry_id(activity) do
-    stable_id_or_nil(activity["station_calendar_entry_id"]) ||
-      stable_id_or_nil(
+    Encoding.stable_id_or_nil(activity["station_calendar_entry_id"]) ||
+      Encoding.stable_id_or_nil(
         get_in(activity, ["source_station_calendar_entry", "station_calendar_entry_id"])
       ) ||
-      stable_id_or_nil(get_in(activity, ["source_station_calendar_entry", "id"])) ||
+      Encoding.stable_id_or_nil(get_in(activity, ["source_station_calendar_entry", "id"])) ||
       source_station_calendar_overlap_stable_id(activity, [
         "station_calendar_entry_id",
         "entry_id",
@@ -119,9 +119,11 @@ defmodule OrbitalDynamics.ResourceProjection.StationCapacityEvidence do
   end
 
   def station_calendar_provider_id(activity) do
-    stable_id_or_nil(activity["station_calendar_provider_id"]) ||
-      stable_id_or_nil(get_in(activity, ["source_station_calendar_entry", "provider_id"])) ||
-      stable_id_or_nil(
+    Encoding.stable_id_or_nil(activity["station_calendar_provider_id"]) ||
+      Encoding.stable_id_or_nil(
+        get_in(activity, ["source_station_calendar_entry", "provider_id"])
+      ) ||
+      Encoding.stable_id_or_nil(
         get_in(activity, ["source_station_calendar_entry", "station_calendar_provider_id"])
       ) ||
       source_station_calendar_overlap_stable_id(activity, [
@@ -131,9 +133,11 @@ defmodule OrbitalDynamics.ResourceProjection.StationCapacityEvidence do
   end
 
   def station_calendar_provider_entry_id(activity) do
-    stable_id_or_nil(activity["station_calendar_provider_entry_id"]) ||
-      stable_id_or_nil(get_in(activity, ["source_station_calendar_entry", "provider_entry_id"])) ||
-      stable_id_or_nil(
+    Encoding.stable_id_or_nil(activity["station_calendar_provider_entry_id"]) ||
+      Encoding.stable_id_or_nil(
+        get_in(activity, ["source_station_calendar_entry", "provider_entry_id"])
+      ) ||
+      Encoding.stable_id_or_nil(
         get_in(activity, ["source_station_calendar_entry", "station_calendar_provider_entry_id"])
       ) ||
       source_station_calendar_overlap_stable_id(activity, [
@@ -182,7 +186,7 @@ defmodule OrbitalDynamics.ResourceProjection.StationCapacityEvidence do
   defp path_value(source, path), do: get_in(source, path)
 
   defp capacity_percent_fraction(value) do
-    case numeric_or_nil(value) do
+    case Encoding.numeric_or_nil(value) do
       value when is_number(value) and value >= 0.0 and value <= 100.0 -> value / 100.0
       _value -> nil
     end
@@ -206,50 +210,14 @@ defmodule OrbitalDynamics.ResourceProjection.StationCapacityEvidence do
   defp source_station_calendar_has_capacity?(%{} = source) do
     source
     |> source_station_capacity_fraction_candidates()
-    |> Enum.any?(&(not is_nil(numeric_or_nil(&1))))
+    |> Enum.any?(&(not is_nil(Encoding.numeric_or_nil(&1))))
   end
 
   defp source_station_calendar_has_capacity?(_source), do: false
 
   defp source_station_calendar_stable_id(%{} = source, fields) do
-    Enum.find_value(fields, fn field -> stable_id_or_nil(Map.get(source, field)) end)
+    Enum.find_value(fields, fn field -> Encoding.stable_id_or_nil(Map.get(source, field)) end)
   end
 
   defp source_station_calendar_stable_id(_source, _fields), do: nil
-
-  defp numeric_or_nil(value) when is_integer(value) or is_float(value), do: value * 1.0
-
-  defp numeric_or_nil(value) when is_binary(value) do
-    value = String.trim(value)
-
-    case Float.parse(value) do
-      {number, ""} -> number
-      _result -> nil
-    end
-  end
-
-  defp numeric_or_nil(_value), do: nil
-
-  defp stable_id?(value) when is_atom(value) and not is_nil(value) do
-    value
-    |> Atom.to_string()
-    |> stable_id?()
-  end
-
-  defp stable_id?("nil"), do: false
-  defp stable_id?(value) when is_binary(value), do: Regex.match?(@stable_id_pattern, value)
-  defp stable_id?(value) when is_integer(value), do: value |> Integer.to_string() |> stable_id?()
-  defp stable_id?(_value), do: false
-
-  defp stable_id_or_nil(nil), do: nil
-  defp stable_id_or_nil("nil"), do: nil
-  defp stable_id_or_nil(value) when is_binary(value), do: if(stable_id?(value), do: value)
-
-  defp stable_id_or_nil(value) when is_atom(value),
-    do: value |> Atom.to_string() |> stable_id_or_nil()
-
-  defp stable_id_or_nil(value) when is_integer(value),
-    do: value |> Integer.to_string() |> stable_id_or_nil()
-
-  defp stable_id_or_nil(_value), do: nil
 end

@@ -1,10 +1,10 @@
 defmodule OrbitalDynamics.Communications.ContactFilter.ContactNormalization do
   @moduledoc false
 
+  alias OrbitalDynamics.Artifact.Encoding
   alias OrbitalDynamics.ContactDirection
 
   @provider_direction_aliases ContactDirection.aliases()
-  @stable_id_pattern ~r/^[A-Za-z0-9][A-Za-z0-9._:@-]*$/
   @stable_identity_fields ~w(
     scenario_id
     spacecraft_id
@@ -19,7 +19,7 @@ defmodule OrbitalDynamics.Communications.ContactFilter.ContactNormalization do
 
   def normalize(%{} = contact, unavailable_aliases, suppressed_directions) do
     contact
-    |> stringify_keys()
+    |> Encoding.stringify_keys()
     |> normalize_station_id()
     |> normalize_contact_time("starts_at_s", "start_s")
     |> normalize_contact_time("ends_at_s", "end_s")
@@ -40,20 +40,20 @@ defmodule OrbitalDynamics.Communications.ContactFilter.ContactNormalization do
       spacecraft_identity_value(contact["satellite_id"]) ||
       spacecraft_identity_value(contact["spacecraft"]) ||
       spacecraft_identity_value(contact["satellite"]) ||
-      stable_id_or_nil(contact["scenario_id"])
+      Encoding.stable_id_or_nil(contact["scenario_id"])
   end
 
   def candidate_id(candidate) do
     case Map.get(candidate, "id") || Map.get(candidate, "contact_id") ||
            Map.get(candidate, "activity_id") do
       value when is_binary(value) and value != "" ->
-        stable_id_or_nil(value)
+        Encoding.stable_id_or_nil(value)
 
       value when is_atom(value) and not is_nil(value) ->
-        value |> Atom.to_string() |> stable_id_or_nil()
+        value |> Atom.to_string() |> Encoding.stable_id_or_nil()
 
       value when is_integer(value) ->
-        value |> Integer.to_string() |> stable_id_or_nil()
+        value |> Integer.to_string() |> Encoding.stable_id_or_nil()
 
       _value ->
         nil
@@ -67,7 +67,7 @@ defmodule OrbitalDynamics.Communications.ContactFilter.ContactNormalization do
 
     cond do
       raw_id in [nil, ""] -> "missing_contact_id"
-      stable_id?(raw_id) -> nil
+      Encoding.stable_id?(raw_id) -> nil
       true -> "invalid_contact_id"
     end
   end
@@ -78,34 +78,11 @@ defmodule OrbitalDynamics.Communications.ContactFilter.ContactNormalization do
 
       cond do
         value in [nil, ""] -> nil
-        stable_id?(value) -> nil
+        Encoding.stable_id?(value) -> nil
         true -> "invalid_#{field}"
       end
     end)
   end
-
-  def stable_id?(value) when is_atom(value) and not is_nil(value) do
-    value
-    |> Atom.to_string()
-    |> stable_id?()
-  end
-
-  def stable_id?("nil"), do: false
-  def stable_id?(value) when is_binary(value), do: Regex.match?(@stable_id_pattern, value)
-  def stable_id?(value) when is_integer(value), do: value |> Integer.to_string() |> stable_id?()
-  def stable_id?(_value), do: false
-
-  def stable_id_or_nil(nil), do: nil
-  def stable_id_or_nil("nil"), do: nil
-  def stable_id_or_nil(value) when is_binary(value), do: if(stable_id?(value), do: value)
-
-  def stable_id_or_nil(value) when is_atom(value),
-    do: value |> Atom.to_string() |> stable_id_or_nil()
-
-  def stable_id_or_nil(value) when is_integer(value),
-    do: value |> Integer.to_string() |> stable_id_or_nil()
-
-  def stable_id_or_nil(_value), do: nil
 
   def normalize_station_calendar_status_fields(row, unavailable_aliases) do
     row
@@ -152,7 +129,7 @@ defmodule OrbitalDynamics.Communications.ContactFilter.ContactNormalization do
 
   def normalize_direction(direction) do
     direction
-    |> encode_value()
+    |> Encoding.encode_scalar()
     |> String.trim()
     |> String.downcase()
     |> String.replace(~r/[\s-]+/, "_")
@@ -167,31 +144,6 @@ defmodule OrbitalDynamics.Communications.ContactFilter.ContactNormalization do
       value -> Map.get(@provider_direction_aliases, value, value)
     end
   end
-
-  def stringify_keys(%_struct{} = struct), do: struct |> Map.from_struct() |> stringify_keys()
-
-  def stringify_keys(%{} = map) do
-    Map.new(map, fn {key, value} -> {encode_key(key), stringify_keys(value)} end)
-  end
-
-  def stringify_keys(values) when is_list(values), do: Enum.map(values, &stringify_keys/1)
-  def stringify_keys(value) when is_boolean(value), do: value
-  def stringify_keys(nil), do: nil
-  def stringify_keys(value) when is_atom(value), do: Atom.to_string(value)
-  def stringify_keys(value), do: value
-
-  def numeric_or_nil(value) when is_integer(value) or is_float(value), do: value * 1.0
-
-  def numeric_or_nil(value) when is_binary(value) do
-    value = String.trim(value)
-
-    case Float.parse(value) do
-      {number, ""} -> number
-      _result -> nil
-    end
-  end
-
-  def numeric_or_nil(_value), do: nil
 
   defp normalize_station_id(%{"ground_station_id" => station_id} = contact)
        when not is_nil(station_id),
@@ -213,7 +165,7 @@ defmodule OrbitalDynamics.Communications.ContactFilter.ContactNormalization do
     end)
   end
 
-  defp spacecraft_identity_value(value), do: stable_id_or_nil(value)
+  defp spacecraft_identity_value(value), do: Encoding.stable_id_or_nil(value)
 
   defp nested_station_id(contact) do
     Enum.find_value(["ground_station", "station"], fn station_key ->
@@ -287,8 +239,8 @@ defmodule OrbitalDynamics.Communications.ContactFilter.ContactNormalization do
   end
 
   defp normalize_contact_time(contact, canonical_key, alternate_key) do
-    case numeric_or_nil(Map.get(contact, canonical_key)) ||
-           numeric_or_nil(Map.get(contact, alternate_key)) do
+    case Encoding.numeric_or_nil(Map.get(contact, canonical_key)) ||
+           Encoding.numeric_or_nil(Map.get(contact, alternate_key)) do
       value when is_number(value) -> Map.put(contact, canonical_key, value)
       _value -> contact
     end
@@ -315,10 +267,4 @@ defmodule OrbitalDynamics.Communications.ContactFilter.ContactNormalization do
   end
 
   defp normalize_contact_direction(contact, _suppressed_directions), do: contact
-
-  defp encode_key(key) when is_atom(key), do: Atom.to_string(key)
-  defp encode_key(key), do: key
-
-  defp encode_value(value) when is_atom(value), do: Atom.to_string(value)
-  defp encode_value(value), do: value
 end

@@ -8,11 +8,11 @@ defmodule OrbitalDynamics.ResourceProjection do
   resource state over time.
   """
 
+  alias OrbitalDynamics.Artifact.Encoding
   alias OrbitalDynamics.ContactDirection
 
   @schema_contract "resource_projection_report.v1"
   @flow_summary_schema_contract "resource_projection_flow_summary.v1"
-  @stable_id_pattern ~r/^[A-Za-z0-9][A-Za-z0-9._:@-]*$/
   @activity_stable_identity_fields ~w(
     scenario_id
     spacecraft_id
@@ -295,7 +295,7 @@ defmodule OrbitalDynamics.ResourceProjection do
   end
 
   def report(%{schema_contract: @schema_contract} = resource_projection_report) do
-    stringify_keys(resource_projection_report)
+    Encoding.stringify_keys(resource_projection_report)
   end
 
   def report(_resource_projection_report),
@@ -443,7 +443,7 @@ defmodule OrbitalDynamics.ResourceProjection do
 
   def flow_report(%{schema_contract: @flow_summary_schema_contract} = flow_summary) do
     flow_summary
-    |> stringify_keys()
+    |> Encoding.stringify_keys()
     |> flow_report()
   end
 
@@ -453,7 +453,7 @@ defmodule OrbitalDynamics.ResourceProjection do
 
   def flow_report(%{schema_contract: @schema_contract} = resource_projection_report) do
     resource_projection_report
-    |> stringify_keys()
+    |> Encoding.stringify_keys()
     |> flow_report()
   end
 
@@ -484,7 +484,7 @@ defmodule OrbitalDynamics.ResourceProjection do
 
   def flow_summary(%{schema_contract: @flow_summary_schema_contract} = flow_summary) do
     flow_summary
-    |> stringify_keys()
+    |> Encoding.stringify_keys()
     |> flow_summary()
   end
 
@@ -498,7 +498,7 @@ defmodule OrbitalDynamics.ResourceProjection do
 
   def flow_summary(%{schema_contract: @schema_contract} = resource_projection_report) do
     resource_projection_report
-    |> stringify_keys()
+    |> Encoding.stringify_keys()
     |> flow_summary()
   end
 
@@ -532,7 +532,7 @@ defmodule OrbitalDynamics.ResourceProjection do
 
   defp normalize_activity_input({activity, index}) when is_map(activity) do
     activity
-    |> stringify_keys()
+    |> Encoding.stringify_keys()
     |> put_ground_station_alias()
     |> put_time_alias("starts_at_s", "start_s")
     |> put_time_alias("ends_at_s", "end_s")
@@ -589,14 +589,15 @@ defmodule OrbitalDynamics.ResourceProjection do
       "activity_ids" => [activity_id],
       "type" => activity["type"],
       "scenario_id" =>
-        stable_id_or_nil(activity["scenario_id"]) || stable_id_or_nil(activity["spacecraft_id"]) ||
+        Encoding.stable_id_or_nil(activity["scenario_id"]) ||
+          Encoding.stable_id_or_nil(activity["spacecraft_id"]) ||
           "missing_scenario_id:#{activity_id}",
-      "spacecraft_id" => stable_id_or_nil(activity["spacecraft_id"]),
-      "source_window_id" => stable_id_or_nil(activity["source_window_id"]),
+      "spacecraft_id" => Encoding.stable_id_or_nil(activity["spacecraft_id"]),
+      "source_window_id" => Encoding.stable_id_or_nil(activity["source_window_id"]),
       "source_window_type" => activity["source_window_type"],
       "source_window" => activity["source_window"],
-      "ground_station_id" => stable_id_or_nil(activity["ground_station_id"]),
-      "target_id" => stable_id_or_nil(activity["target_id"]),
+      "ground_station_id" => Encoding.stable_id_or_nil(activity["ground_station_id"]),
+      "target_id" => Encoding.stable_id_or_nil(activity["target_id"]),
       "starts_at_s" => activity["starts_at_s"],
       "ends_at_s" => activity["ends_at_s"],
       "required_operator_action" => "review_invalid_resource_projection_input",
@@ -606,19 +607,19 @@ defmodule OrbitalDynamics.ResourceProjection do
       "invalid_activity_input_reason" => reason,
       "source_activity" => activity
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp invalid_activity_id(activity, index, reason) do
     case activity["id"] do
       value when is_binary(value) and value != "" ->
-        stable_id_or_nil(value) || "#{reason}:#{index}"
+        Encoding.stable_id_or_nil(value) || "#{reason}:#{index}"
 
       value when is_atom(value) and not is_nil(value) ->
-        stable_id_or_nil(value) || "#{reason}:#{index}"
+        Encoding.stable_id_or_nil(value) || "#{reason}:#{index}"
 
       value when is_integer(value) ->
-        stable_id_or_nil(value) || "#{reason}:#{index}"
+        Encoding.stable_id_or_nil(value) || "#{reason}:#{index}"
 
       _value ->
         "#{reason}:#{index}"
@@ -629,7 +630,9 @@ defmodule OrbitalDynamics.ResourceProjection do
   defp invalid_activity_input?(_activity), do: false
 
   defp activity_id_issue(id) when id in [nil, ""], do: "missing_activity_id"
-  defp activity_id_issue(id), do: if(stable_id?(id), do: nil, else: "invalid_activity_id")
+
+  defp activity_id_issue(id),
+    do: if(Encoding.stable_id?(id), do: nil, else: "invalid_activity_id")
 
   defp activity_identity_issue(activity) do
     Enum.find_value(@activity_stable_identity_fields, fn field ->
@@ -637,7 +640,7 @@ defmodule OrbitalDynamics.ResourceProjection do
 
       cond do
         value in [nil, ""] -> nil
-        stable_id?(value) -> nil
+        Encoding.stable_id?(value) -> nil
         true -> "invalid_#{field}"
       end
     end)
@@ -654,29 +657,6 @@ defmodule OrbitalDynamics.ResourceProjection do
 
   defp activity_resource_quantity_issue(activity),
     do: ActivityInputValidation.resource_quantity_issue(activity)
-
-  defp stable_id?(value) when is_atom(value) and not is_nil(value) do
-    value
-    |> Atom.to_string()
-    |> stable_id?()
-  end
-
-  defp stable_id?("nil"), do: false
-  defp stable_id?(value) when is_binary(value), do: Regex.match?(@stable_id_pattern, value)
-  defp stable_id?(value) when is_integer(value), do: value |> Integer.to_string() |> stable_id?()
-  defp stable_id?(_value), do: false
-
-  defp stable_id_or_nil(nil), do: nil
-  defp stable_id_or_nil("nil"), do: nil
-  defp stable_id_or_nil(value) when is_binary(value), do: if(stable_id?(value), do: value)
-
-  defp stable_id_or_nil(value) when is_atom(value),
-    do: value |> Atom.to_string() |> stable_id_or_nil()
-
-  defp stable_id_or_nil(value) when is_integer(value),
-    do: value |> Integer.to_string() |> stable_id_or_nil()
-
-  defp stable_id_or_nil(_value), do: nil
 
   defp valid_activity_type?(%{"type" => type}) when is_binary(type) and type != "", do: true
 
@@ -716,8 +696,8 @@ defmodule OrbitalDynamics.ResourceProjection do
   end
 
   defp put_time_alias(activity, canonical_key, alternate_key) do
-    case numeric_or_nil(Map.get(activity, canonical_key)) ||
-           numeric_or_nil(Map.get(activity, alternate_key)) do
+    case Encoding.numeric_or_nil(Map.get(activity, canonical_key)) ||
+           Encoding.numeric_or_nil(Map.get(activity, alternate_key)) do
       value when is_number(value) -> Map.put(activity, canonical_key, value)
       _value -> activity
     end
@@ -1042,7 +1022,7 @@ defmodule OrbitalDynamics.ResourceProjection do
         )
     }
     |> Map.merge(first_resource_pressure_event(activity_resource_flow))
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp resource_pressure_types(
@@ -1139,7 +1119,7 @@ defmodule OrbitalDynamics.ResourceProjection do
   end
 
   defp estimated_storage_mb(activity) do
-    first_number([
+    Encoding.first_number([
       get_in(activity, ["metadata", "estimated_storage_mb"]),
       Map.get(activity, "estimated_storage_mb"),
       planned_data_volume_mb(activity)
@@ -1152,7 +1132,7 @@ defmodule OrbitalDynamics.ResourceProjection do
         supported_volume_mb * StationCapacityEvidence.capacity_fraction(activity)
 
       _value ->
-        first_number([
+        Encoding.first_number([
           Map.get(activity, "capacity_adjusted_throughput_mb"),
           get_in(activity, ["throughput_model", "capacity_adjusted_throughput_mb"])
         ]) ||
@@ -1238,11 +1218,11 @@ defmodule OrbitalDynamics.ResourceProjection do
               "resource_effect_status" => resource_effect_status,
               "resource_effect_reason" => resource_effect_reason,
               "scenario_id" =>
-                stable_id_or_nil(activity["scenario_id"]) ||
-                  stable_id_or_nil(activity["spacecraft_id"]),
+                Encoding.stable_id_or_nil(activity["scenario_id"]) ||
+                  Encoding.stable_id_or_nil(activity["spacecraft_id"]),
               "starts_at_s" => activity["starts_at_s"],
               "ends_at_s" => activity["ends_at_s"],
-              "source_window_id" => stable_id_or_nil(activity["source_window_id"]),
+              "source_window_id" => Encoding.stable_id_or_nil(activity["source_window_id"]),
               "source_window_revision" =>
                 downlink_link_budget &&
                   get_in(downlink_link_budget, ["contact_binding", "source_window_revision"]),
@@ -1250,8 +1230,8 @@ defmodule OrbitalDynamics.ResourceProjection do
               "source_window" => activity["source_window"],
               "downlink_link_budget" => downlink_link_budget,
               "downlink_link_budget_id" => downlink_link_budget && downlink_link_budget["id"],
-              "ground_station_id" => stable_id_or_nil(activity["ground_station_id"]),
-              "target_id" => stable_id_or_nil(activity["target_id"]),
+              "ground_station_id" => Encoding.stable_id_or_nil(activity["ground_station_id"]),
+              "target_id" => Encoding.stable_id_or_nil(activity["target_id"]),
               "direction" => activity["direction"],
               "contact_mode" =>
                 downlink_link_budget &&
@@ -1305,7 +1285,7 @@ defmodule OrbitalDynamics.ResourceProjection do
                 projected_battery_overuse_wh(battery_capacity_wh, battery_after)
             }
             |> Map.merge(ActivityDeliveryEvidence.context(activity))
-            |> compact_map()
+            |> Encoding.compact_map()
 
           {row,
            %{
@@ -1331,7 +1311,7 @@ defmodule OrbitalDynamics.ResourceProjection do
   defp activity_battery_energy_consumed_wh(activity) do
     @battery_energy_consumed_paths
     |> Enum.map(&path_value(activity, &1))
-    |> first_number()
+    |> Encoding.first_number()
     |> case do
       value when is_number(value) -> value
       _value -> 0.0
@@ -1341,7 +1321,7 @@ defmodule OrbitalDynamics.ResourceProjection do
   defp activity_battery_energy_generated_wh(activity) do
     @battery_energy_generated_paths
     |> Enum.map(&path_value(activity, &1))
-    |> first_number()
+    |> Encoding.first_number()
     |> case do
       value when is_number(value) -> value
       _value -> 0.0
@@ -1351,7 +1331,7 @@ defmodule OrbitalDynamics.ResourceProjection do
   defp estimated_downlink_throughput_mb(activity) do
     @estimated_downlink_throughput_paths
     |> Enum.map(&path_value(activity, &1))
-    |> first_number()
+    |> Encoding.first_number()
     |> case do
       value when is_number(value) -> value
       _value -> 0.0
@@ -1361,13 +1341,13 @@ defmodule OrbitalDynamics.ResourceProjection do
   defp planned_data_volume_mb(activity) do
     @planned_data_volume_paths
     |> Enum.map(&path_value(activity, &1))
-    |> first_number()
+    |> Encoding.first_number()
   end
 
   defp actual_data_volume_mb(activity) do
     ActivityInputValidation.actual_data_volume_paths()
     |> Enum.map(&path_value(activity, &1))
-    |> first_number()
+    |> Encoding.first_number()
   end
 
   defp data_volume_delta_mb(activity) do
@@ -1383,23 +1363,6 @@ defmodule OrbitalDynamics.ResourceProjection do
 
     if is_number(planned) and planned > 0.0 and is_number(actual), do: actual / planned
   end
-
-  defp first_number(values) do
-    Enum.find_value(values, &numeric_or_nil/1)
-  end
-
-  defp numeric_or_nil(value) when is_integer(value) or is_float(value), do: value * 1.0
-
-  defp numeric_or_nil(value) when is_binary(value) do
-    value = String.trim(value)
-
-    case Float.parse(value) do
-      {number, ""} -> number
-      _result -> nil
-    end
-  end
-
-  defp numeric_or_nil(_value), do: nil
 
   defp project_resource_effect?(activity, resource_effect_context) do
     activity
@@ -1537,25 +1500,4 @@ defmodule OrbitalDynamics.ResourceProjection do
       resource_pressure_types
     )
   end
-
-  defp stringify_keys(%_struct{} = struct), do: struct |> Map.from_struct() |> stringify_keys()
-
-  defp stringify_keys(%{} = map) do
-    Map.new(map, fn {key, value} -> {encode_key(key), stringify_keys(value)} end)
-  end
-
-  defp stringify_keys(values) when is_list(values), do: Enum.map(values, &stringify_keys/1)
-  defp stringify_keys(value) when is_boolean(value), do: value
-  defp stringify_keys(nil), do: nil
-  defp stringify_keys(value) when is_atom(value), do: Atom.to_string(value)
-  defp stringify_keys(value), do: value
-
-  defp compact_map(map) do
-    map
-    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
-    |> Map.new()
-  end
-
-  defp encode_key(key) when is_atom(key), do: Atom.to_string(key)
-  defp encode_key(key), do: key
 end

@@ -1,6 +1,7 @@
 defmodule OrbitalDynamics.Communications.ContactAllocation.AllocationSummary do
   @moduledoc false
 
+  alias OrbitalDynamics.Artifact.Encoding
   alias OrbitalDynamics.ContactDirection
 
   @summary_schema_contract "contact_allocation_summary.v1"
@@ -13,7 +14,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.AllocationSummary do
   @provider_direction_aliases ContactDirection.aliases()
 
   def build(report, opts, model_limits, capability_assumptions) do
-    report = stringify_keys(report)
+    report = Encoding.stringify_keys(report)
     now_s = Keyword.get(opts, :now_s)
 
     rows =
@@ -227,7 +228,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.AllocationSummary do
           capability_assumptions
         )
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   def report_fields(allocation_rows, reduced_capacity_pack_groups) do
@@ -383,7 +384,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.AllocationSummary do
   end
 
   def build_station_pressure(report, model_limits, capability_assumptions) do
-    report = stringify_keys(report)
+    report = Encoding.stringify_keys(report)
 
     rows =
       report
@@ -453,11 +454,11 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.AllocationSummary do
           capability_assumptions
         )
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   def build_capacity_pack(report, model_limits, capability_assumptions) do
-    report = stringify_keys(report)
+    report = Encoding.stringify_keys(report)
 
     rows =
       report
@@ -549,11 +550,11 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.AllocationSummary do
           capability_assumptions
         )
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   def build_reservation_conflict(report, opts, model_limits, capability_assumptions) do
-    report = stringify_keys(report)
+    report = Encoding.stringify_keys(report)
     now_s = Keyword.get(opts, :now_s)
 
     rows =
@@ -637,11 +638,11 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.AllocationSummary do
           capability_assumptions
         )
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   def build_provider_reservation_request(report, model_limits, capability_assumptions) do
-    report = stringify_keys(report)
+    report = Encoding.stringify_keys(report)
 
     rows =
       report
@@ -716,7 +717,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.AllocationSummary do
           capability_assumptions
         )
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp provider_reservation_request_status(_request_rows, review_rows) when review_rows != [],
@@ -781,7 +782,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.AllocationSummary do
 
   defp capacity_pack_required_fraction(rows) do
     rows
-    |> Enum.map(&numeric_or_nil(&1["required_capacity_fraction"]))
+    |> Enum.map(&Encoding.numeric_or_nil(&1["required_capacity_fraction"]))
     |> Enum.filter(&is_number/1)
     |> Enum.sum()
   end
@@ -789,8 +790,8 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.AllocationSummary do
   defp capacity_pack_required_fraction_by_field(rows, field) do
     rows
     |> Enum.reduce(%{}, fn row, totals ->
-      field_value = stable_id_or_nil(row[field]) || normalized_status_token(row[field])
-      required_fraction = numeric_or_nil(row["required_capacity_fraction"])
+      field_value = Encoding.stable_id_or_nil(row[field]) || normalized_status_token(row[field])
+      required_fraction = Encoding.numeric_or_nil(row["required_capacity_fraction"])
 
       if is_nil(field_value) or is_nil(required_fraction) do
         totals
@@ -1021,7 +1022,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.AllocationSummary do
   end
 
   defp station_reservation_expiration_summary_rows(rows, now_s) do
-    now_s = numeric_or_nil(now_s)
+    now_s = Encoding.numeric_or_nil(now_s)
 
     rows
     |> Enum.filter(&station_reservation_expiration_summary_row?/1)
@@ -1060,7 +1061,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.AllocationSummary do
       row["station_calendar_reservation_expires_at_s"]
     ]
     |> List.flatten()
-    |> Enum.find_value(&numeric_or_nil/1)
+    |> Enum.find_value(&Encoding.numeric_or_nil/1)
   end
 
   defp station_reservation_expiration_status(nil, _now_s), do: "missing"
@@ -1112,7 +1113,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.AllocationSummary do
       row["station_calendar_reservation_ids"]
     ]
     |> List.flatten()
-    |> Enum.map(&stable_id_or_nil/1)
+    |> Enum.map(&Encoding.stable_id_or_nil/1)
     |> Enum.reject(&is_nil/1)
   end
 
@@ -1185,22 +1186,6 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.AllocationSummary do
 
   defp station_availability_value?(_value), do: false
 
-  defp stable_id_or_nil(value),
-    do: OrbitalDynamics.Communications.ContactAllocation.ContactIdentity.stable_id_or_nil(value)
-
-  defp numeric_or_nil(value) when is_integer(value) or is_float(value), do: value * 1.0
-
-  defp numeric_or_nil(value) when is_binary(value) do
-    value = String.trim(value)
-
-    case Float.parse(value) do
-      {number, ""} -> number
-      _result -> nil
-    end
-  end
-
-  defp numeric_or_nil(_value), do: nil
-
   defp normalize_station_calendar_status_fields(row) do
     OrbitalDynamics.Communications.ContactAllocation.ContactNormalization.normalize_station_calendar_status_fields(
       row,
@@ -1221,25 +1206,4 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.AllocationSummary do
       @provider_direction_aliases
     )
   end
-
-  defp stringify_keys(%_struct{} = struct), do: struct |> Map.from_struct() |> stringify_keys()
-
-  defp stringify_keys(%{} = map) do
-    Map.new(map, fn {key, value} -> {encode_key(key), stringify_keys(value)} end)
-  end
-
-  defp stringify_keys(values) when is_list(values), do: Enum.map(values, &stringify_keys/1)
-  defp stringify_keys(value) when is_boolean(value), do: value
-  defp stringify_keys(nil), do: nil
-  defp stringify_keys(value) when is_atom(value), do: Atom.to_string(value)
-  defp stringify_keys(value), do: value
-
-  defp compact_map(map) do
-    map
-    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
-    |> Map.new()
-  end
-
-  defp encode_key(key) when is_atom(key), do: Atom.to_string(key)
-  defp encode_key(key), do: key
 end

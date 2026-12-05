@@ -2,7 +2,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Resource.IdleBattery do
   @moduledoc false
   alias OrbitalDynamics.{Frame, Vector3}
   alias OrbitalDynamics.MissionAnalysis.RefinedScreen
-  alias OrbitalDynamics.SphericalScene.CampaignEnvironment
+  alias OrbitalDynamics.Environment.CachedEnvironment
   alias OrbitalDynamics.MissionAnalysis.Resource.{Battery, Generation.SolarArray}
 
   @roundoff 64 * 2.220446049250313e-16
@@ -36,7 +36,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Resource.IdleBattery do
            ),
          true <- valid_grids?(grids, start, stop),
          {:ok, load} <- maximum_load(segments, config),
-         %{environment_provider: CampaignEnvironment} = scene <- solar.scene,
+         %{environment_provider: CachedEnvironment} = scene <- solar.scene,
          {a, b} <- solar.coverage,
          true <- a <= start and b >= stop,
          true <- valid_environment?(scene, asset, start, stop),

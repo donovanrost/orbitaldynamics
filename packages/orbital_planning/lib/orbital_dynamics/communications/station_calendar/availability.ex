@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.Communications.StationCalendar.Availability do
   @moduledoc false
 
+  alias OrbitalDynamics.Artifact.Encoding
+
   @values ["available", "unavailable", "reduced_capacity", "maintenance", "reserved"]
   @unavailable_aliases ["outage", "down", "offline"]
   @reservation_hold_aliases [
@@ -21,13 +23,13 @@ defmodule OrbitalDynamics.Communications.StationCalendar.Availability do
     availability =
       station
       |> Map.get("availability")
-      |> encode_value()
+      |> Encoding.identity_text()
       |> normalize_token()
 
     status =
       station
       |> Map.get("status", "available")
-      |> encode_value()
+      |> Encoding.identity_text()
       |> normalize_token()
 
     availability in ["unavailable", "maintenance" | @unavailable_aliases] or
@@ -45,7 +47,7 @@ defmodule OrbitalDynamics.Communications.StationCalendar.Availability do
 
       value when is_binary(value) ->
         value
-        |> numeric_or_nil()
+        |> Encoding.numeric_or_nil()
         |> capacity_fraction_or_full!()
 
       _value ->
@@ -54,14 +56,14 @@ defmodule OrbitalDynamics.Communications.StationCalendar.Availability do
   end
 
   def station_value(station) do
-    raw_availability = station |> Map.get("availability") |> encode_value()
+    raw_availability = station |> Map.get("availability") |> Encoding.identity_text()
 
     availability = normalize_token(raw_availability)
 
     status =
       station
       |> Map.get("status", "available")
-      |> encode_value()
+      |> Encoding.identity_text()
       |> normalize_token()
 
     cond do
@@ -92,7 +94,7 @@ defmodule OrbitalDynamics.Communications.StationCalendar.Availability do
   def normalize(value, capacity_fraction) do
     availability =
       value
-      |> encode_value()
+      |> Encoding.identity_text()
       |> normalize_token()
 
     cond do
@@ -105,7 +107,7 @@ defmodule OrbitalDynamics.Communications.StationCalendar.Availability do
   end
 
   def default_reservation_status(raw_availability) do
-    normalized = raw_availability |> encode_value() |> normalize_token()
+    normalized = raw_availability |> Encoding.identity_text() |> normalize_token()
 
     if normalized in @reservation_hold_aliases, do: "hold"
   end
@@ -123,7 +125,7 @@ defmodule OrbitalDynamics.Communications.StationCalendar.Availability do
 
   def normalize_status(value) do
     value
-    |> encode_value()
+    |> Encoding.identity_text()
     |> normalize_token()
   end
 
@@ -135,13 +137,13 @@ defmodule OrbitalDynamics.Communications.StationCalendar.Availability do
         value
 
       value when is_binary(value) ->
-        numeric_or_nil(value)
+        Encoding.numeric_or_nil(value)
 
       _value when is_number(raw_availability) ->
         raw_availability
 
       _value when is_binary(raw_availability) ->
-        numeric_or_nil(raw_availability)
+        Encoding.numeric_or_nil(raw_availability)
 
       _value ->
         nil
@@ -151,7 +153,7 @@ defmodule OrbitalDynamics.Communications.StationCalendar.Availability do
   def normalized_capacity_pack_capacity_fraction(entry) do
     case Map.get(entry, "capacity_pack_capacity_fraction") do
       value when is_number(value) -> value
-      value when is_binary(value) -> numeric_or_nil(value)
+      value when is_binary(value) -> Encoding.numeric_or_nil(value)
       _value -> nil
     end
     |> validate_capacity_fraction!()
@@ -167,26 +169,13 @@ defmodule OrbitalDynamics.Communications.StationCalendar.Availability do
     raise ArgumentError, "station calendar capacity_fraction must be between 0.0 and 1.0"
   end
 
-  def numeric_or_nil(value) when is_integer(value) or is_float(value), do: value * 1.0
-
-  def numeric_or_nil(value) when is_binary(value) do
-    value = String.trim(value)
-
-    case Float.parse(value) do
-      {number, ""} -> number
-      _result -> nil
-    end
-  end
-
-  def numeric_or_nil(_value), do: nil
-
   defp capacity_percent_fraction(entry) do
     [
       Map.get(entry, "capacity_percent"),
       Map.get(entry, "station_capacity_percent")
     ]
     |> Enum.find_value(fn value ->
-      case numeric_or_nil(value) do
+      case Encoding.numeric_or_nil(value) do
         value when is_number(value) and value >= 0.0 and value <= 100.0 -> value / 100.0
         _value -> nil
       end
@@ -197,9 +186,4 @@ defmodule OrbitalDynamics.Communications.StationCalendar.Availability do
     do: validate_capacity_fraction!(value)
 
   defp capacity_fraction_or_full!(_value), do: 1.0
-
-  defp encode_value(value) when is_float(value),
-    do: :erlang.float_to_binary(value, decimals: 6)
-
-  defp encode_value(value), do: to_string(value)
 end

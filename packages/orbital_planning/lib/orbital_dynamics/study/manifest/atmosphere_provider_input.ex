@@ -1,6 +1,7 @@
 defmodule OrbitalDynamics.Study.Manifest.AtmosphereProviderInput do
   @moduledoc false
 
+  alias OrbitalDynamics.Artifact.Encoding
   alias OrbitalDynamics.Environment.ExponentialAtmosphereProvider
 
   @provider_field "propagator_opts.atmosphere_provider"
@@ -23,9 +24,9 @@ defmodule OrbitalDynamics.Study.Manifest.AtmosphereProviderInput do
          {:ok, scale_height_km} <- optional_positive_number(spec, "scale_height_km") do
       opts =
         []
-        |> maybe_put(:reference_altitude_km, reference_altitude_km)
-        |> maybe_put(:reference_density_kg_m3, reference_density_kg_m3)
-        |> maybe_put(:scale_height_km, scale_height_km)
+        |> Encoding.maybe_put(:reference_altitude_km, reference_altitude_km)
+        |> Encoding.maybe_put(:reference_density_kg_m3, reference_density_kg_m3)
+        |> Encoding.maybe_put(:scale_height_km, scale_height_km)
 
       if opts == [] do
         {:ok, ExponentialAtmosphereProvider}
@@ -75,7 +76,4 @@ defmodule OrbitalDynamics.Study.Manifest.AtmosphereProviderInput do
         else: {:error, {:invalid_field, "#{@provider_field}.#{key}"}}
     end
   end
-
-  defp maybe_put(keyword, _key, nil), do: keyword
-  defp maybe_put(keyword, key, value), do: Keyword.put(keyword, key, value)
 end

@@ -9,6 +9,7 @@ defmodule OrbitalDynamics.Environment.TabularEarthOrientationProvider do
 
   @behaviour OrbitalDynamics.Environment.Provider
 
+  alias OrbitalDynamics.Arguments
   alias OrbitalDynamics.InputIntegrity
   alias OrbitalDynamics.Artifact.StableIdValidation
 
@@ -20,7 +21,6 @@ defmodule OrbitalDynamics.Environment.TabularEarthOrientationProvider do
   @max_list_length 1_024
   @max_map_size 128
   @max_opts_length 64
-  @safe_number_limit 1.0e15
   @allowed_options [
     :samples,
     :seconds_since_j2000,
@@ -331,7 +331,7 @@ defmodule OrbitalDynamics.Environment.TabularEarthOrientationProvider do
   defp sample_number(sample, aliases) do
     case sample_value(sample, aliases) do
       {:ok, value} ->
-        if finite_number?(value) do
+        if Arguments.finite_number?(value) do
           {:ok, value}
         else
           {:error, :invalid_sample_number}
@@ -345,7 +345,7 @@ defmodule OrbitalDynamics.Environment.TabularEarthOrientationProvider do
   defp optional_sample_number(sample, aliases) do
     case sample_value(sample, aliases) do
       {:ok, value} ->
-        if finite_number?(value) do
+        if Arguments.finite_number?(value) do
           {:ok, value * 1.0}
         else
           {:error, :invalid_sample_number}
@@ -447,7 +447,7 @@ defmodule OrbitalDynamics.Environment.TabularEarthOrientationProvider do
   defp required_number(opts, key) do
     case Keyword.fetch(opts, key) do
       {:ok, value} when is_integer(value) or is_float(value) ->
-        if finite_number?(value) do
+        if Arguments.finite_number?(value) do
           {:ok, value * 1.0}
         else
           {:error, {:invalid_option, key}}
@@ -499,7 +499,7 @@ defmodule OrbitalDynamics.Environment.TabularEarthOrientationProvider do
   defp preflight_option_value(_key, value), do: preflight_container(value, :opts)
 
   defp preflight_numeric_option(key, value) when is_integer(value) or is_float(value) do
-    if finite_number?(value), do: :ok, else: {:error, {:invalid_option, key}}
+    if Arguments.finite_number?(value), do: :ok, else: {:error, {:invalid_option, key}}
   end
 
   defp preflight_numeric_option(_key, value), do: preflight_container(value, :opts)
@@ -576,7 +576,7 @@ defmodule OrbitalDynamics.Environment.TabularEarthOrientationProvider do
        do: :ok
 
   defp preflight_sample_scalar(value) when is_integer(value) or is_float(value) do
-    if finite_number?(value), do: :ok, else: {:error, {:invalid_option, :samples}}
+    if Arguments.finite_number?(value), do: :ok, else: {:error, {:invalid_option, :samples}}
   end
 
   defp preflight_sample_scalar(_value), do: {:error, {:invalid_container, :opts}}
@@ -663,7 +663,7 @@ defmodule OrbitalDynamics.Environment.TabularEarthOrientationProvider do
 
   defp preflight_container([{term, _depth} | rest], visited, field)
        when is_integer(term) or is_float(term) do
-    if finite_number?(term) do
+    if Arguments.finite_number?(term) do
       preflight_container(rest, visited + 1, field)
     else
       {:error, {:invalid_container, field}}
@@ -710,14 +710,6 @@ defmodule OrbitalDynamics.Environment.TabularEarthOrientationProvider do
 
   defp bounded_list_items(_improper_tail, _acc, _count, field, _limit),
     do: {:error, {:invalid_container, field}}
-
-  defp finite_number?(value) when is_integer(value), do: abs(value) <= @safe_number_limit
-
-  defp finite_number?(value) when is_float(value) do
-    value == value and value - value == 0.0 and abs(value) <= @safe_number_limit
-  end
-
-  defp finite_number?(_value), do: false
 
   defp nonempty_string?(value), do: is_binary(value) and String.trim(value) != ""
 

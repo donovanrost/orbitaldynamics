@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.Timeline.ActivityOperationalHintContext do
   @moduledoc false
 
+  alias OrbitalDynamics.Artifact.Encoding
+
   def build(activity) do
     %{
       "setup_duration_s" => number(activity, "setup_duration_s"),
@@ -12,19 +14,19 @@ defmodule OrbitalDynamics.Timeline.ActivityOperationalHintContext do
         ]),
       "telemetry_confirmation_status" => string(activity, "telemetry_confirmation_status")
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   def number(activity, key) do
     case first_present_value(activity, [key]) do
       {:ok, value} ->
-        numeric_value(value)
+        Encoding.numeric_value(value)
 
       :error ->
         activity
         |> activity_template_operational_hints()
         |> Map.get(key)
-        |> numeric_value()
+        |> Encoding.numeric_value()
     end
   end
 
@@ -74,15 +76,7 @@ defmodule OrbitalDynamics.Timeline.ActivityOperationalHintContext do
     OrbitalDynamics.Timeline.ActivityFieldValuePolicy.first_present_value(activity, keys)
   end
 
-  defp numeric_value(value) do
-    OrbitalDynamics.Timeline.ActivityNumericValuePolicy.numeric_value(value)
-  end
-
   defp boolean_value(value) do
     OrbitalDynamics.Timeline.ActivityBooleanPolicy.boolean_value(value)
-  end
-
-  defp compact_map(map) do
-    OrbitalDynamics.Timeline.ArtifactValueEncodingPolicy.compact(map)
   end
 end

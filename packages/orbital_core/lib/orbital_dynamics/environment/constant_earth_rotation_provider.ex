@@ -8,6 +8,7 @@ defmodule OrbitalDynamics.Environment.ConstantEarthRotationProvider do
 
   @behaviour OrbitalDynamics.Environment.Provider
 
+  alias OrbitalDynamics.Arguments
   alias OrbitalDynamics.AccessGeometry
 
   @impl OrbitalDynamics.Environment.Provider
@@ -54,6 +55,23 @@ defmodule OrbitalDynamics.Environment.ConstantEarthRotationProvider do
     }
   end
 
+  @doc """
+  Rotation angle in radians about the inertial z axis at `seconds_since_j2000`.
+
+  Computed as `reference_angle_rad + (seconds - reference_seconds) * rate_rad_s`. The
+  defaults use this provider's declared Earth rotation rate and a zero reference angle at
+  J2000; `FixedEnvironment` passes its own explicit rate and reference.
+  """
+  @spec rotation_angle_rad(number(), number(), number(), number()) :: number()
+  def rotation_angle_rad(
+        seconds_since_j2000,
+        rate_rad_s \\ AccessGeometry.assumptions().earth_rotation_rate_rad_s,
+        reference_seconds \\ 0.0,
+        reference_angle_rad \\ 0.0
+      ) do
+    reference_angle_rad + (seconds_since_j2000 - reference_seconds) * rate_rad_s
+  end
+
   def fetch(kind, opts \\ [])
 
   @impl OrbitalDynamics.Environment.Provider
@@ -76,7 +94,7 @@ defmodule OrbitalDynamics.Environment.ConstantEarthRotationProvider do
   defp capability_rate do
     rate = capabilities()["parameters"]["earth_rotation_rate_rad_s"]
 
-    if finite_number?(rate) do
+    if Arguments.finite_number?(rate) do
       {:ok, rate}
     else
       {:error, {:environment_provider_error, :earth_rotation_rate_rad_s}}
@@ -86,7 +104,7 @@ defmodule OrbitalDynamics.Environment.ConstantEarthRotationProvider do
   defp required_number(opts, key) do
     case Keyword.fetch(opts, key) do
       {:ok, value} when is_integer(value) or is_float(value) ->
-        if finite_number?(value) do
+        if Arguments.finite_number?(value) do
           {:ok, value * 1.0}
         else
           {:error, {:invalid_option, key}}
@@ -136,7 +154,7 @@ defmodule OrbitalDynamics.Environment.ConstantEarthRotationProvider do
   defp preflight_option_value(_key, value), do: preflight_container(value, :opts)
 
   defp preflight_numeric_option(key, value) when is_integer(value) or is_float(value) do
-    if finite_number?(value), do: :ok, else: {:error, {:invalid_option, key}}
+    if Arguments.finite_number?(value), do: :ok, else: {:error, {:invalid_option, key}}
   end
 
   defp preflight_numeric_option(_key, value), do: preflight_container(value, :opts)
@@ -204,7 +222,7 @@ defmodule OrbitalDynamics.Environment.ConstantEarthRotationProvider do
 
   defp preflight_container([{term, _depth} | rest], visited, field)
        when is_integer(term) or is_float(term) do
-    if finite_number?(term) do
+    if Arguments.finite_number?(term) do
       preflight_container(rest, visited + 1, field)
     else
       {:error, {:invalid_container, field}}
@@ -251,12 +269,4 @@ defmodule OrbitalDynamics.Environment.ConstantEarthRotationProvider do
 
   defp bounded_list_items(_improper_tail, _acc, _count, field, _limit),
     do: {:error, {:invalid_container, field}}
-
-  defp finite_number?(value) when is_integer(value), do: abs(value) <= @safe_number_limit
-
-  defp finite_number?(value) when is_float(value) do
-    value == value and value - value == 0.0 and abs(value) <= @safe_number_limit
-  end
-
-  defp finite_number?(_value), do: false
 end

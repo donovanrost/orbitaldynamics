@@ -9,14 +9,8 @@ defmodule OrbitalDynamics.Benchmark do
   alias OrbitalDynamics.Benchmark.Result
   alias OrbitalDynamics.Scenario.Fixture
 
-  alias OrbitalDynamics.Propagators.{
-    J2,
-    J2ExlaCpu,
-    TwoBody,
-    TwoBodyExlaCpu,
-    TwoBodyNx,
-    TwoBodyNxCompiled
-  }
+  alias OrbitalDynamics.Propagators.{J2, TwoBody}
+  alias OrbitalDynamics.Propagators.Registry, as: PropagatorRegistry
 
   alias OrbitalDynamics.ScenarioRunner
 
@@ -132,9 +126,11 @@ defmodule OrbitalDynamics.Benchmark do
   end
 
   defp benchmark_nx_batched(scenarios, max_step_s) do
+    propagator = PropagatorRegistry.fetch!("two_body_nx")
+
     {elapsed_us, memory_delta_bytes, result} =
       measure(fn ->
-        TwoBodyNx.propagate_many(scenarios, max_step_s: max_step_s)
+        propagator.propagate_many(scenarios, max_step_s: max_step_s)
       end)
 
     success_trajectories =
@@ -146,7 +142,7 @@ defmodule OrbitalDynamics.Benchmark do
     Result.new!(%{
       id: "nx_batched_#{length(scenarios)}",
       mode: :nx_batched,
-      backend: TwoBodyNx,
+      backend: propagator,
       scenario_count: length(scenarios),
       sample_count: sample_count(success_trajectories),
       failure_count: if(match?({:ok, _trajectories}, result), do: 0, else: length(scenarios)),
@@ -154,15 +150,17 @@ defmodule OrbitalDynamics.Benchmark do
       memory_delta_bytes: memory_delta_bytes,
       options: [max_step_s: max_step_s],
       metadata: %{
-        validation_level: TwoBodyNx.capabilities().validation_level
+        validation_level: propagator.capabilities().validation_level
       }
     })
   end
 
   defp benchmark_nx_compiled(scenarios, max_step_s) do
+    propagator = PropagatorRegistry.fetch!("two_body_nx_compiled")
+
     {elapsed_us, memory_delta_bytes, result} =
       measure(fn ->
-        TwoBodyNxCompiled.propagate_many(scenarios, max_step_s: max_step_s)
+        propagator.propagate_many(scenarios, max_step_s: max_step_s)
       end)
 
     success_trajectories =
@@ -174,7 +172,7 @@ defmodule OrbitalDynamics.Benchmark do
     Result.new!(%{
       id: "nx_compiled_#{length(scenarios)}",
       mode: :nx_compiled,
-      backend: TwoBodyNxCompiled,
+      backend: propagator,
       scenario_count: length(scenarios),
       sample_count: sample_count(success_trajectories),
       failure_count: if(match?({:ok, _trajectories}, result), do: 0, else: length(scenarios)),
@@ -182,7 +180,7 @@ defmodule OrbitalDynamics.Benchmark do
       memory_delta_bytes: memory_delta_bytes,
       options: [max_step_s: max_step_s],
       metadata: %{
-        validation_level: TwoBodyNxCompiled.capabilities().validation_level
+        validation_level: propagator.capabilities().validation_level
       }
     })
   end
@@ -280,6 +278,6 @@ defmodule OrbitalDynamics.Benchmark do
   defp scalar_propagator(:two_body), do: TwoBody
   defp scalar_propagator(:j2), do: J2
 
-  defp exla_propagator(:two_body), do: TwoBodyExlaCpu
-  defp exla_propagator(:j2), do: J2ExlaCpu
+  defp exla_propagator(:two_body), do: PropagatorRegistry.fetch!("two_body_exla_cpu")
+  defp exla_propagator(:j2), do: PropagatorRegistry.fetch!("j2_exla_cpu")
 end

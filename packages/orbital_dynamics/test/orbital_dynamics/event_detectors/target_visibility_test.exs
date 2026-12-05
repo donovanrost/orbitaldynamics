@@ -2,7 +2,7 @@ defmodule OrbitalDynamics.EventDetectors.TargetVisibilityTest do
   use ExUnit.Case, async: true
 
   alias OrbitalDynamics.EventDetectors.TargetVisibility
-  alias OrbitalDynamics.{CentralBody, Epoch, Frame, StateVector, Target, Trajectory}
+  alias OrbitalDynamics.{CentralBody, Epoch, Frame, StateVector, SurfaceSite, Trajectory}
 
   @safe_number_bound 1_000_000_000_000_000
 
@@ -28,7 +28,7 @@ defmodule OrbitalDynamics.EventDetectors.TargetVisibilityTest do
 
   test "detects one target visibility window from contiguous visible samples" do
     earth = CentralBody.earth()
-    target = Target.new!(:target_a, 0.0, 0.0, minimum_elevation_deg: 0.0, priority: 4.0)
+    target = SurfaceSite.new!(:target_a, 0.0, 0.0, minimum_elevation_deg: 0.0, priority: 4.0)
 
     trajectory =
       trajectory([
@@ -75,7 +75,7 @@ defmodule OrbitalDynamics.EventDetectors.TargetVisibilityTest do
 
   test "public API detects target visibility windows" do
     earth = CentralBody.earth()
-    target = Target.new!(:target_a, 0.0, 0.0)
+    target = SurfaceSite.new!(:target_a, 0.0, 0.0)
     trajectory = trajectory([above_target(earth, 0.0), above_target(earth, 60.0)])
 
     assert {:ok, [%{type: :target_visibility}]} =
@@ -84,7 +84,7 @@ defmodule OrbitalDynamics.EventDetectors.TargetVisibilityTest do
 
   test "refines bracketed target visibility boundaries" do
     earth = CentralBody.earth()
-    target = Target.new!(:target_a, 0.0, 0.0, minimum_elevation_deg: 0.0)
+    target = SurfaceSite.new!(:target_a, 0.0, 0.0, minimum_elevation_deg: 0.0)
 
     before_visibility = opposite_earth(earth, 0.0)
     after_visibility = above_target(earth, 60.0)
@@ -123,7 +123,7 @@ defmodule OrbitalDynamics.EventDetectors.TargetVisibilityTest do
 
   test "rejects unbracketed target visibility boundary refinement" do
     earth = CentralBody.earth()
-    target = Target.new!(:target_a, 0.0, 0.0, minimum_elevation_deg: 0.0)
+    target = SurfaceSite.new!(:target_a, 0.0, 0.0, minimum_elevation_deg: 0.0)
 
     assert {:error, :not_bracketed} =
              TargetVisibility.refine_visibility_boundary(
@@ -144,7 +144,7 @@ defmodule OrbitalDynamics.EventDetectors.TargetVisibilityTest do
 
   test "public target visibility boundaries reject hostile inputs with typed errors" do
     earth = CentralBody.earth()
-    target = Target.new!(:target_a, 0.0, 0.0)
+    target = SurfaceSite.new!(:target_a, 0.0, 0.0)
     before_state = opposite_earth(earth, 0.0)
     after_state = above_target(earth, 60.0)
     trajectory = trajectory([before_state, after_state])

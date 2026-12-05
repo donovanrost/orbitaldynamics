@@ -17,6 +17,7 @@ defmodule OrbitalDynamics.Communications.ContactFilter.StationState do
     {:percent, ["station_capacity_percent"]}
   ]
 
+  alias OrbitalDynamics.Artifact.Encoding
   alias OrbitalDynamics.Communications.ContactFilter.ContactNormalization
   alias OrbitalDynamics.Communications.ContactFilter.ProviderCounterofferContext
 
@@ -25,7 +26,7 @@ defmodule OrbitalDynamics.Communications.ContactFilter.StationState do
     |> Enum.filter(fn station ->
       station_id = ground_network_station_id(station)
 
-      station_id == encode_value(ground_station_id) and
+      station_id == Encoding.encode_scalar(ground_station_id) and
         station_direction_matches?(station, direction) and
         station_window_matches?(station, starts_at_s, ends_at_s)
     end)
@@ -78,7 +79,7 @@ defmodule OrbitalDynamics.Communications.ContactFilter.StationState do
       "station_calendar_overlap_availabilities" =>
         stations |> Enum.map(&availability/1) |> Enum.uniq()
     }
-    |> maybe_put("capacity_fraction", unambiguous_capacity_fraction(ambiguous_stations))
+    |> Encoding.maybe_put("capacity_fraction", unambiguous_capacity_fraction(ambiguous_stations))
     |> put_ambiguous_station_reservation_context(stations)
   end
 
@@ -104,7 +105,7 @@ defmodule OrbitalDynamics.Communications.ContactFilter.StationState do
       Map.get(station, "ends_at_s", "open"),
       index
     ]
-    |> Enum.map(&encode_value/1)
+    |> Enum.map(&Encoding.encode_scalar/1)
     |> Enum.join(":")
   end
 
@@ -156,7 +157,7 @@ defmodule OrbitalDynamics.Communications.ContactFilter.StationState do
       get_in(station, ["source_station_calendar_entry", "direction"])
     ]
     |> List.flatten()
-    |> Enum.map(&encode_value/1)
+    |> Enum.map(&Encoding.encode_scalar/1)
     |> Enum.map(&normalize_direction/1)
     |> Enum.reject(&is_nil/1)
     |> Enum.uniq()
@@ -288,7 +289,7 @@ defmodule OrbitalDynamics.Communications.ContactFilter.StationState do
   def capacity_fraction(station) do
     case capacity_value(station) || Map.get(station, "availability") do
       value when is_number(value) -> value |> max(0.0) |> min(1.0)
-      value when is_binary(value) -> numeric_or_nil(value) |> capacity_fraction_or_full()
+      value when is_binary(value) -> Encoding.numeric_or_nil(value) |> capacity_fraction_or_full()
       _value -> 1.0
     end
   end
@@ -362,8 +363,11 @@ defmodule OrbitalDynamics.Communications.ContactFilter.StationState do
         station
         |> Map.put_new("station_contention_status", "reserved_overlap")
         |> Map.put("reservation_id", Map.get(station, "reservation_id") || reservation_id(first))
-        |> maybe_put("reserved_by", Map.get(station, "reserved_by") || first["reserved_by"])
-        |> maybe_put(
+        |> Encoding.maybe_put(
+          "reserved_by",
+          Map.get(station, "reserved_by") || first["reserved_by"]
+        )
+        |> Encoding.maybe_put(
           "reservation_status",
           Map.get(station, "reservation_status") || first["reservation_status"] || "reserved"
         )
@@ -377,7 +381,7 @@ defmodule OrbitalDynamics.Communications.ContactFilter.StationState do
           "station_calendar_reservation_statuses",
           reservation_statuses(reservations)
         )
-        |> maybe_put("reservation_expires_at_s", reservation_expires_at_s(first))
+        |> Encoding.maybe_put("reservation_expires_at_s", reservation_expires_at_s(first))
         |> maybe_put_list(
           "station_calendar_reservation_expires_at_s",
           reservation_expires_at_s_values(reservations)
@@ -421,8 +425,8 @@ defmodule OrbitalDynamics.Communications.ContactFilter.StationState do
 
     normalized_station
     |> Map.put("station_calendar_trust_boundary_status", trust_status)
-    |> maybe_put("trust_boundary", trust_boundary)
-    |> maybe_put("provenance", provenance)
+    |> Encoding.maybe_put("trust_boundary", trust_boundary)
+    |> Encoding.maybe_put("provenance", provenance)
     |> Map.put("source_station_calendar_entry", normalized_station)
     |> Map.put("source_station_calendar_overlaps", normalized_stations)
   end
@@ -446,7 +450,7 @@ defmodule OrbitalDynamics.Communications.ContactFilter.StationState do
 
   defp normalize_numeric_evidence_field(row, field) do
     if Map.has_key?(row, field) do
-      case numeric_or_nil(Map.get(row, field)) do
+      case Encoding.numeric_or_nil(Map.get(row, field)) do
         value when is_number(value) -> Map.put(row, field, value)
         _value -> Map.delete(row, field)
       end
@@ -531,7 +535,7 @@ defmodule OrbitalDynamics.Communications.ContactFilter.StationState do
       get_in(station, ["source_station_calendar_entry", "hold_expires_at_s"]),
       get_in(station, ["source_station_calendar_entry", "expires_at_s"])
     ]
-    |> Enum.find_value(&numeric_or_nil/1)
+    |> Enum.find_value(&Encoding.numeric_or_nil/1)
   end
 
   def contention_status(station) do
@@ -559,16 +563,18 @@ defmodule OrbitalDynamics.Communications.ContactFilter.StationState do
   end
 
   defp source_station_calendar_entry_id(row) do
-    stable_id_or_nil(get_in(row, ["source_station_calendar_entry", "station_calendar_entry_id"])) ||
-      stable_id_or_nil(get_in(row, ["source_station_calendar_entry", "id"])) ||
-      stable_id_or_nil(
+    Encoding.stable_id_or_nil(
+      get_in(row, ["source_station_calendar_entry", "station_calendar_entry_id"])
+    ) ||
+      Encoding.stable_id_or_nil(get_in(row, ["source_station_calendar_entry", "id"])) ||
+      Encoding.stable_id_or_nil(
         get_in(row, [
           "source_station_calendar_entry",
           "source_station_calendar_entry",
           "station_calendar_entry_id"
         ])
       ) ||
-      stable_id_or_nil(
+      Encoding.stable_id_or_nil(
         get_in(row, ["source_station_calendar_entry", "source_station_calendar_entry", "id"])
       )
   end
@@ -578,7 +584,7 @@ defmodule OrbitalDynamics.Communications.ContactFilter.StationState do
   defp normalize_number_list(values) when is_list(values) do
     values =
       values
-      |> Enum.map(&ContactNormalization.numeric_or_nil/1)
+      |> Enum.map(&Encoding.numeric_or_nil/1)
       |> Enum.reject(&is_nil/1)
       |> Enum.uniq()
       |> Enum.sort()
@@ -602,7 +608,7 @@ defmodule OrbitalDynamics.Communications.ContactFilter.StationState do
   defp path_value(value, [field]), do: Map.get(value, field)
 
   defp capacity_percent_fraction(value) do
-    case numeric_or_nil(value) do
+    case Encoding.numeric_or_nil(value) do
       value when is_number(value) and value >= 0.0 and value <= 100.0 -> value / 100.0
       _value -> nil
     end
@@ -611,10 +617,6 @@ defmodule OrbitalDynamics.Communications.ContactFilter.StationState do
   defp clamp_unit_interval(value) when is_number(value), do: value |> max(0.0) |> min(1.0)
 
   defp present_station_evidence?(value), do: value not in [nil, "", [], %{}]
-  defp stable_id_or_nil(value), do: ContactNormalization.stable_id_or_nil(value)
-  defp numeric_or_nil(value), do: ContactNormalization.numeric_or_nil(value)
-  defp maybe_put(map, _key, nil), do: map
-  defp maybe_put(map, key, value), do: Map.put(map, key, value)
 
   defp maybe_put_list(map, key, values) do
     values =
@@ -627,7 +629,4 @@ defmodule OrbitalDynamics.Communications.ContactFilter.StationState do
       values -> Map.put(map, key, values)
     end
   end
-
-  defp encode_value(value) when is_atom(value), do: Atom.to_string(value)
-  defp encode_value(value), do: value
 end

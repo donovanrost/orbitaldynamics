@@ -16,6 +16,7 @@ defmodule OrbitalDynamics.EventTiming do
   claim to other detector inputs or providers.
   """
 
+  alias OrbitalDynamics.Arguments
   alias OrbitalDynamics.{Epoch, StateVector, Trajectory}
 
   @max_states 10_000
@@ -24,7 +25,6 @@ defmodule OrbitalDynamics.EventTiming do
   @max_container_entries 2_048
   @max_list_length 1_024
   @max_map_size 128
-  @safe_number_limit 1.0e15
   @epoch_scales [:tdb, :tai, :utc]
   @metadata_vector_keys [
     "sun_direction",
@@ -390,7 +390,7 @@ defmodule OrbitalDynamics.EventTiming do
       row.type != expected_type ->
         invalid_access_boundary(index, :type)
 
-      not finite_number?(row.epoch_s) ->
+      not Arguments.finite_number?(row.epoch_s) ->
         invalid_access_boundary(index, :epoch_s)
 
       row.epoch_s < @orekit_access_coverage.starts_at_s or
@@ -502,7 +502,7 @@ defmodule OrbitalDynamics.EventTiming do
       :root_estimate_margin_deg
     ]
 
-    Enum.all?(numeric_fields, &finite_number?(Map.get(convergence, &1))) and
+    Enum.all?(numeric_fields, &Arguments.finite_number?(Map.get(convergence, &1))) and
       convergence.event_time_tolerance_s >= 0.0 and
       convergence.event_time_bracket_s >= 0.0 and
       convergence.root_bracket_before_epoch_s <= convergence.root_bracket_after_epoch_s and
@@ -741,7 +741,7 @@ defmodule OrbitalDynamics.EventTiming do
       scale = Map.fetch!(epoch, :scale)
       seconds = Map.fetch!(epoch, :seconds_since_j2000)
 
-      if scale in @epoch_scales and finite_number?(seconds) do
+      if scale in @epoch_scales and Arguments.finite_number?(seconds) do
         {:ok, seconds * 1.0}
       else
         {:error, {:invalid_epoch, field}}
@@ -846,7 +846,7 @@ defmodule OrbitalDynamics.EventTiming do
 
   defp preflight_metadata([{term, _depth, _key_name} | rest], visited)
        when is_integer(term) or is_float(term) do
-    if finite_number?(term) do
+    if Arguments.finite_number?(term) do
       preflight_metadata(rest, visited + 1)
     else
       {:error, {:invalid_container, :metadata}}
@@ -914,7 +914,7 @@ defmodule OrbitalDynamics.EventTiming do
 
   defp preflight_container([{term, _depth} | rest], visited, field)
        when is_integer(term) or is_float(term) do
-    if finite_number?(term) do
+    if Arguments.finite_number?(term) do
       preflight_container(rest, visited + 1, field)
     else
       {:error, {:invalid_container, field}}
@@ -944,7 +944,8 @@ defmodule OrbitalDynamics.EventTiming do
   end
 
   defp finite_vector_tuple?({x, y, z}),
-    do: finite_number?(x) and finite_number?(y) and finite_number?(z)
+    do:
+      Arguments.finite_number?(x) and Arguments.finite_number?(y) and Arguments.finite_number?(z)
 
   defp finite_vector_tuple?(_tuple), do: false
 
@@ -965,12 +966,4 @@ defmodule OrbitalDynamics.EventTiming do
 
   defp bounded_list_items(_improper_tail, _acc, _count, field, _limit),
     do: {:error, {:invalid_container, field}}
-
-  defp finite_number?(value) when is_integer(value), do: abs(value) <= @safe_number_limit
-
-  defp finite_number?(value) when is_float(value) do
-    value == value and value - value == 0.0 and abs(value) <= @safe_number_limit
-  end
-
-  defp finite_number?(_value), do: false
 end

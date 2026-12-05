@@ -1,13 +1,13 @@
 defmodule OrbitalDynamics.MissionAnalysis.SampledScreen do
   @moduledoc false
   alias OrbitalDynamics.SphericalScene
-  alias OrbitalDynamics.SphericalScene.CampaignEnvironment
+  alias OrbitalDynamics.Environment.CachedEnvironment
   alias OrbitalDynamics.MissionAnalysis.Models.{Imaging, Illumination}
   alias OrbitalDynamics.Vector3
 
   # Validate the same environment and state domain used by the full evaluator.
   # On unavailable coverage, fall back so ordinary model errors keep their scope.
-  def prepare(asset, %SphericalScene{environment_provider: CampaignEnvironment} = scene) do
+  def prepare(asset, %SphericalScene{environment_provider: CachedEnvironment} = scene) do
     radius = scene.body.equatorial_radius_km
 
     Enum.reduce_while(asset.trajectory.states, [], fn state, acc ->

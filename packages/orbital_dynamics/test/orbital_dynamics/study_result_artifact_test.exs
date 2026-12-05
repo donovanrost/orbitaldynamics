@@ -9,7 +9,7 @@ defmodule OrbitalDynamics.StudyResultArtifactTest do
     CentralBody,
     Epoch,
     Frame,
-    GroundStation,
+    SurfaceSite,
     Schema,
     Spacecraft,
     StateVector,
@@ -826,7 +826,7 @@ defmodule OrbitalDynamics.StudyResultArtifactTest do
         metadata: metadata
       )
 
-    station = GroundStation.new!(:equator, 0.0, 0.0)
+    station = SurfaceSite.new!(:equator, 0.0, 0.0)
 
     assert {:ok, result_set} =
              OrbitalDynamics.run_study(study,

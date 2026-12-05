@@ -16,7 +16,7 @@ defmodule OrbitalWorkbench.Events.SceneSearch do
   @doc "Targets of a prepared mission's requests, each with the requests that use it."
   def targets(prepared) do
     prepared.requests
-    |> Enum.filter(&match?(%OrbitalDynamics.Target{}, &1.subject))
+    |> Enum.filter(&match?(%OrbitalDynamics.SurfaceSite{}, &1.subject))
     |> Enum.group_by(& &1.subject.id)
     |> Enum.map(fn {_, [r | _] = requests} -> {r.subject, requests} end)
   end

@@ -42,6 +42,7 @@ defmodule OrbitalDynamics.ResourceFilter do
     min_downlink_power_margin
     min_downlink_margin
   )
+  alias OrbitalDynamics.Artifact.Encoding
   alias OrbitalDynamics.ResourceFilter.ApprovalPolicy
   alias OrbitalDynamics.ResourceFilter.CandidateInput
   alias OrbitalDynamics.ResourceFilter.Summary
@@ -248,7 +249,7 @@ defmodule OrbitalDynamics.ResourceFilter do
   end
 
   def report(%{schema_contract: @schema_contract} = report) do
-    stringify_keys(report)
+    Encoding.stringify_keys(report)
   end
 
   def report(_resource_filter_report),
@@ -275,12 +276,12 @@ defmodule OrbitalDynamics.ResourceFilter do
   def summary(%{"schema_contract" => @schema_contract} = report), do: summary(report, [])
 
   def summary(%{schema_contract: @summary_schema_contract} = summary) do
-    stringify_keys(summary)
+    Encoding.stringify_keys(summary)
   end
 
   def summary(%{schema_contract: @schema_contract} = report) do
     report
-    |> stringify_keys()
+    |> Encoding.stringify_keys()
     |> summary()
   end
 
@@ -302,12 +303,12 @@ defmodule OrbitalDynamics.ResourceFilter do
   end
 
   def summary(%{schema_contract: @summary_schema_contract} = summary, opts) when is_list(opts) do
-    stringify_keys(summary)
+    Encoding.stringify_keys(summary)
   end
 
   def summary(%{schema_contract: @schema_contract} = report, opts) when is_list(opts) do
     report
-    |> stringify_keys()
+    |> Encoding.stringify_keys()
     |> summary(opts)
   end
 
@@ -327,7 +328,7 @@ defmodule OrbitalDynamics.ResourceFilter do
   Normalizes resource filter policy thresholds.
   """
   def resource_filter_policy(policy) do
-    policy = stringify_keys(policy || %{})
+    policy = Encoding.stringify_keys(policy || %{})
 
     Map.new(@resource_filter_policy_fields, fn field ->
       {field, policy_number_or_nil(policy, field)}
@@ -366,7 +367,7 @@ defmodule OrbitalDynamics.ResourceFilter do
   defp normalize_summary_input({summary, index}) when is_map(summary) do
     summary =
       summary
-      |> stringify_keys()
+      |> Encoding.stringify_keys()
       |> normalize_resource_provenance_aliases()
       |> normalize_resource_availability_aliases()
       |> normalize_resource_margin_aliases()
@@ -444,7 +445,7 @@ defmodule OrbitalDynamics.ResourceFilter do
 
   defp resource_summary_spacecraft_id_issue(%{"spacecraft_id" => spacecraft_id})
        when spacecraft_id not in [nil, ""] do
-    if stable_id?(spacecraft_id), do: nil, else: "invalid_spacecraft_id"
+    if Encoding.stable_id?(spacecraft_id), do: nil, else: "invalid_spacecraft_id"
   end
 
   defp resource_summary_spacecraft_id_issue(_summary), do: nil
@@ -535,7 +536,7 @@ defmodule OrbitalDynamics.ResourceFilter do
     %{
       "id" => "resource_filter:invalid_resource_summary:#{resource_summary_id}",
       "resource_summary_id" => resource_summary_id,
-      "spacecraft_id" => stable_id_or_nil(summary["spacecraft_id"]),
+      "spacecraft_id" => Encoding.stable_id_or_nil(summary["spacecraft_id"]),
       "required_operator_action" => "review_invalid_resource_filter_summary",
       "approval_status" => "operator_review_required",
       "review_status" => "operator_review_required",
@@ -543,12 +544,12 @@ defmodule OrbitalDynamics.ResourceFilter do
       "invalid_resource_summary_input_reason" => reason,
       "source_resource_summary" => summary
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp invalid_resource_summary_id(%{"spacecraft_id" => spacecraft_id}, index)
        when spacecraft_id not in [nil, ""] do
-    stable_id_or_nil(spacecraft_id) || "resource_summary:#{index}"
+    Encoding.stable_id_or_nil(spacecraft_id) || "resource_summary:#{index}"
   end
 
   defp invalid_resource_summary_id(_summary, index), do: "resource_summary:#{index}"
@@ -600,7 +601,7 @@ defmodule OrbitalDynamics.ResourceFilter do
       "resource_trust_boundary_statuses" => trust_boundary_statuses,
       "source_resource_summaries" => summaries
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp candidate_resource_summary(candidate, summaries_by_key) do
@@ -623,7 +624,7 @@ defmodule OrbitalDynamics.ResourceFilter do
   defp annotate_kept_candidate(candidate, summary) do
     candidate
     |> Map.merge(resource_summary_context(summary))
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp resource_summary_context(%{"ambiguous_resource_summary" => true} = summary) do
@@ -637,7 +638,7 @@ defmodule OrbitalDynamics.ResourceFilter do
       "resource_trust_boundary_statuses" => summary["resource_trust_boundary_statuses"],
       "source_resource_summaries" => summary["source_resource_summaries"]
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp resource_summary_context(summary) do
@@ -776,16 +777,17 @@ defmodule OrbitalDynamics.ResourceFilter do
     %{
       "id" => candidate["id"],
       "type" => candidate["type"],
-      "scenario_id" => stable_id_or_nil(candidate["scenario_id"]),
+      "scenario_id" => Encoding.stable_id_or_nil(candidate["scenario_id"]),
       "spacecraft_id" =>
-        stable_id_or_nil(candidate["spacecraft_id"]) || stable_id_or_nil(summary["spacecraft_id"]),
+        Encoding.stable_id_or_nil(candidate["spacecraft_id"]) ||
+          Encoding.stable_id_or_nil(summary["spacecraft_id"]),
       "starts_at_s" => candidate["starts_at_s"],
       "ends_at_s" => candidate["ends_at_s"],
       "suppressed_reason" => reason,
       "resource_blocking_dimension" => resource_blocking_dimension(reason),
-      "source_window_id" => stable_id_or_nil(candidate["source_window_id"]),
-      "ground_station_id" => stable_id_or_nil(candidate["ground_station_id"]),
-      "target_id" => stable_id_or_nil(candidate["target_id"]),
+      "source_window_id" => Encoding.stable_id_or_nil(candidate["source_window_id"]),
+      "ground_station_id" => Encoding.stable_id_or_nil(candidate["ground_station_id"]),
+      "target_id" => Encoding.stable_id_or_nil(candidate["target_id"]),
       "direction" => candidate["direction"] || resource_direction(candidate),
       "station_availability" => candidate["station_availability"],
       "station_calendar_entry_id" => CandidateInput.station_calendar_entry_id(candidate),
@@ -808,7 +810,7 @@ defmodule OrbitalDynamics.ResourceFilter do
       "source_station_calendar_entry" => candidate["source_station_calendar_entry"],
       "source_station_calendar_overlaps" => candidate["source_station_calendar_overlaps"],
       "station_contention_status" => candidate["station_contention_status"],
-      "station_reservation_id" => stable_id_or_nil(candidate["station_reservation_id"]),
+      "station_reservation_id" => Encoding.stable_id_or_nil(candidate["station_reservation_id"]),
       "station_reserved_by" => candidate["station_reserved_by"],
       "station_reservation_status" => candidate["station_reservation_status"],
       "station_reservation_match_status" => candidate["station_reservation_match_status"],
@@ -845,7 +847,7 @@ defmodule OrbitalDynamics.ResourceFilter do
     }
     |> Map.merge(resource_summary_context(summary))
     |> CandidateInput.normalize_station_calendar_id_lists()
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp disambiguate_suppressed_candidate_ids(suppressed_candidates) do
@@ -1009,13 +1011,10 @@ defmodule OrbitalDynamics.ResourceFilter do
   defp policy_number_or_nil(policy, key) do
     case Map.get(policy, key) do
       value when is_number(value) -> value * 1.0
-      value when is_binary(value) -> numeric_or_nil(value)
+      value when is_binary(value) -> Encoding.numeric_or_nil(value)
       _value -> nil
     end
   end
-
-  defp stable_id?(value), do: CandidateInput.stable_id?(value)
-  defp stable_id_or_nil(value), do: CandidateInput.stable_id_or_nil(value)
 
   defp normalize_resource_summary_numbers(summary) do
     summary
@@ -1222,7 +1221,7 @@ defmodule OrbitalDynamics.ResourceFilter do
   defp normalize_number_fields(map, fields) do
     Enum.reduce(fields, map, fn field, acc ->
       if Map.has_key?(acc, field) do
-        case numeric_or_nil(Map.get(acc, field)) do
+        case Encoding.numeric_or_nil(Map.get(acc, field)) do
           value when is_number(value) -> Map.put(acc, field, value)
           _value -> acc
         end
@@ -1231,31 +1230,6 @@ defmodule OrbitalDynamics.ResourceFilter do
       end
     end)
   end
-
-  defp numeric_or_nil(value) when is_integer(value) or is_float(value), do: value * 1.0
-
-  defp numeric_or_nil(value) when is_binary(value) do
-    value = String.trim(value)
-
-    case Float.parse(value) do
-      {number, ""} -> number
-      _result -> nil
-    end
-  end
-
-  defp numeric_or_nil(_value), do: nil
-
-  defp stringify_keys(%_struct{} = struct), do: struct |> Map.from_struct() |> stringify_keys()
-
-  defp stringify_keys(%{} = map) do
-    Map.new(map, fn {key, value} -> {encode_key(key), stringify_keys(value)} end)
-  end
-
-  defp stringify_keys(values) when is_list(values), do: Enum.map(values, &stringify_keys/1)
-  defp stringify_keys(value) when is_boolean(value), do: value
-  defp stringify_keys(nil), do: nil
-  defp stringify_keys(value) when is_atom(value), do: Atom.to_string(value)
-  defp stringify_keys(value), do: value
 
   defp provider_result_values(values) when is_list(values) do
     values
@@ -1292,19 +1266,10 @@ defmodule OrbitalDynamics.ResourceFilter do
     end
   end
 
-  defp compact_map(map) do
-    map
-    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
-    |> Map.new()
-  end
-
   defp unit_interval_factor(row, field) do
-    case numeric_or_nil(Map.get(row, field)) do
+    case Encoding.numeric_or_nil(Map.get(row, field)) do
       value when is_number(value) and value >= 0.0 and value <= 1.0 -> value
       _value -> nil
     end
   end
-
-  defp encode_key(key) when is_atom(key), do: Atom.to_string(key)
-  defp encode_key(key), do: key
 end

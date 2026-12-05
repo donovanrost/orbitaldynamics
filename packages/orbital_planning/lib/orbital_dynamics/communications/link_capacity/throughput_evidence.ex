@@ -1,9 +1,10 @@
 defmodule OrbitalDynamics.Communications.LinkCapacity.ThroughputEvidence do
   @moduledoc false
 
+  alias OrbitalDynamics.Artifact.Encoding
+
   alias OrbitalDynamics.Communications.LinkCapacity.{
     ContactIdentity,
-    ContactNormalization,
     StationAvailability,
     StationCapacity
   }
@@ -153,7 +154,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacity.ThroughputEvidence do
 
   def estimated_throughput_value(contact) do
     DownlinkLinkBudget.supported_volume_mb(contact) ||
-      first_number(contact, [
+      Encoding.first_number_in(contact, [
         "estimated_throughput_mb",
         "estimated_downlink_mb",
         "planned_throughput_mb",
@@ -161,7 +162,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacity.ThroughputEvidence do
         "estimated_data_volume_mb",
         "data_volume_mb"
       ]) ||
-      first_number(get_in(contact, ["throughput_model"]) || %{}, [
+      Encoding.first_number_in(get_in(contact, ["throughput_model"]) || %{}, [
         "estimated_throughput_mb",
         "estimated_downlink_mb",
         "planned_throughput_mb",
@@ -178,7 +179,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacity.ThroughputEvidence do
   end
 
   def explicit_actual_throughput_value(contact) do
-    first_number(contact, [
+    Encoding.first_number_in(contact, [
       "actual_throughput_mb",
       "actual_downlink_mb",
       "actual_data_volume_mb",
@@ -193,7 +194,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacity.ThroughputEvidence do
   end
 
   def explicit_actual_throughput_model_value(contact) do
-    first_number(get_in(contact, ["throughput_model"]) || %{}, [
+    Encoding.first_number_in(get_in(contact, ["throughput_model"]) || %{}, [
       "actual_throughput_mb",
       "actual_downlink_mb",
       "actual_data_volume_mb",
@@ -283,13 +284,13 @@ defmodule OrbitalDynamics.Communications.LinkCapacity.ThroughputEvidence do
   end
 
   def data_rate_mb_s(contact) do
-    first_number(contact, [
+    Encoding.first_number_in(contact, [
       "data_rate_mb_s",
       "downlink_rate_mb_s",
       "throughput_mb_s",
       "estimated_throughput_mb_s"
     ]) ||
-      first_number(get_in(contact, ["throughput_model"]) || %{}, [
+      Encoding.first_number_in(get_in(contact, ["throughput_model"]) || %{}, [
         "data_rate_mb_s",
         "downlink_rate_mb_s",
         "throughput_mb_s",
@@ -303,13 +304,13 @@ defmodule OrbitalDynamics.Communications.LinkCapacity.ThroughputEvidence do
         value / 1_000_000.0
 
       _value ->
-        first_number(contact, [
+        Encoding.first_number_in(contact, [
           "data_rate_mbps",
           "downlink_rate_mbps",
           "bitrate_mbps",
           "estimated_bitrate_mbps"
         ]) ||
-          first_number(get_in(contact, ["throughput_model"]) || %{}, [
+          Encoding.first_number_in(get_in(contact, ["throughput_model"]) || %{}, [
             "data_rate_mbps",
             "downlink_rate_mbps",
             "bitrate_mbps",
@@ -319,7 +320,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacity.ThroughputEvidence do
   end
 
   def actual_data_rate_mb_s(contact) do
-    first_number(contact, [
+    Encoding.first_number_in(contact, [
       "actual_data_rate_mb_s",
       "actual_downlink_rate_mb_s",
       "delivered_rate_mb_s",
@@ -328,7 +329,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacity.ThroughputEvidence do
   end
 
   def actual_data_rate_mbps(contact) do
-    first_number(contact, [
+    Encoding.first_number_in(contact, [
       "actual_data_rate_mbps",
       "actual_downlink_rate_mbps",
       "delivered_rate_mbps",
@@ -337,8 +338,8 @@ defmodule OrbitalDynamics.Communications.LinkCapacity.ThroughputEvidence do
   end
 
   def contact_duration_s(contact) do
-    first_number(contact, ["duration_s", "contact_duration_s", "scheduled_duration_s"]) ||
-      first_number(get_in(contact, ["throughput_model"]) || %{}, [
+    Encoding.first_number_in(contact, ["duration_s", "contact_duration_s", "scheduled_duration_s"]) ||
+      Encoding.first_number_in(get_in(contact, ["throughput_model"]) || %{}, [
         "duration_s",
         "contact_duration_s",
         "scheduled_duration_s"
@@ -347,13 +348,13 @@ defmodule OrbitalDynamics.Communications.LinkCapacity.ThroughputEvidence do
   end
 
   def actual_duration_s(contact) do
-    first_number(contact, ["actual_duration_s", "actual_contact_duration_s"]) ||
+    Encoding.first_number_in(contact, ["actual_duration_s", "actual_contact_duration_s"]) ||
       contact_duration_s(contact)
   end
 
   def interval_duration_s(contact) do
-    starts_at_s = numeric_value(Map.get(contact, "starts_at_s"))
-    ends_at_s = numeric_value(Map.get(contact, "ends_at_s"))
+    starts_at_s = Encoding.numeric_or_nil(Map.get(contact, "starts_at_s"))
+    ends_at_s = Encoding.numeric_or_nil(Map.get(contact, "ends_at_s"))
 
     if is_number(starts_at_s) and is_number(ends_at_s) do
       ends_at_s - starts_at_s
@@ -368,7 +369,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacity.ThroughputEvidence do
       values ->
         values
         |> Enum.find_value(fn {_field, value} ->
-          case numeric_value(value) do
+          case Encoding.numeric_or_nil(value) do
             number when is_number(number) and number >= 0.0 and number <= 1.0 -> number
             _value -> nil
           end
@@ -412,13 +413,6 @@ defmodule OrbitalDynamics.Communications.LinkCapacity.ThroughputEvidence do
     end)
   end
 
-  def first_number(map, keys) do
-    Enum.find_value(keys, fn key ->
-      value = Map.get(map, key)
-      numeric_value(value)
-    end)
-  end
-
   def actual_throughput_contact_ids(contacts) do
     contacts
     |> Enum.map(&contact_id/1)
@@ -430,6 +424,5 @@ defmodule OrbitalDynamics.Communications.LinkCapacity.ThroughputEvidence do
   defp contact_station_availability(contact), do: StationAvailability.contact_value(contact)
   defp contact_id(contact), do: ContactIdentity.contact_id!(contact)
   defp contact_ground_station_id(contact), do: ContactIdentity.ground_station_id(contact)
-  defp numeric_value(value), do: ContactNormalization.numeric_value(value)
   defp clamp_unit_interval(value), do: value |> max(0.0) |> min(1.0)
 end

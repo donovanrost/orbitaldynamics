@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.Timeline.ActivityRelationshipContext do
   @moduledoc false
 
+  alias OrbitalDynamics.Artifact.Encoding
+
   def build(activity, stable_id_validation) do
     %{
       "dependency_activity_ids" => dependency_activity_ids(activity, stable_id_validation),
@@ -19,7 +21,7 @@ defmodule OrbitalDynamics.Timeline.ActivityRelationshipContext do
         duplicate_exclusivity_timeline_ids(activity, stable_id_validation),
       "allow_overlap" => activity_allow_overlap(activity)
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   def dependency_activity_ids(activity, stable_id_validation) do
@@ -132,9 +134,5 @@ defmodule OrbitalDynamics.Timeline.ActivityRelationshipContext do
 
   defp activity_allow_overlap(activity) do
     OrbitalDynamics.Timeline.ActivityBooleanPolicy.allow_overlap(activity)
-  end
-
-  defp compact_map(map) do
-    OrbitalDynamics.Timeline.ArtifactValueEncodingPolicy.compact(map)
   end
 end

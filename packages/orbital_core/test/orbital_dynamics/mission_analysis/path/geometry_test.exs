@@ -4,7 +4,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Path.GeometryTest do
   alias OrbitalDynamics.MissionAnalysis.Asset
   alias OrbitalDynamics.SphericalScene
   alias OrbitalDynamics.Arguments
-  alias OrbitalDynamics.SphericalScene.FixedEnvironment
+  alias OrbitalDynamics.Environment.FixedEnvironment
   alias OrbitalDynamics.Pointing
   alias OrbitalDynamics.Quaternion
   alias OrbitalDynamics.MissionAnalysis.Path.{Result, Checks.Angular, Checks.ReflectedBeam}

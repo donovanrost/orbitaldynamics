@@ -4,6 +4,7 @@ defmodule OrbitalDynamics.Benchmark.Study.Report do
   """
 
   alias OrbitalDynamics.OperationalScale
+  alias OrbitalDynamics.Propagators.Registry, as: PropagatorRegistry
 
   @doc """
   Declares the study benchmark report model and known limits.
@@ -524,26 +525,16 @@ defmodule OrbitalDynamics.Benchmark.Study.Report do
     })
   end
 
-  defp backend_implementation(%{propagator: "two_body"}),
-    do: "two_body"
-
-  defp backend_implementation(%{propagator: "j2"}),
-    do: "j2"
-
-  defp backend_implementation(%{propagator: "two_body_nx"}),
-    do: "two_body_nx"
-
-  defp backend_implementation(%{propagator: "two_body_nx_compiled"}),
-    do: "two_body_nx_compiled"
-
-  defp backend_implementation(%{propagator: "two_body_exla_cpu"}),
-    do: "two_body_exla_cpu"
-
-  defp backend_implementation(%{propagator: "j2_exla_cpu"}),
-    do: "j2_exla_cpu"
-
-  defp backend_implementation(%{propagator: propagator}) when is_binary(propagator),
-    do: propagator
+  # Only backends with an acceptance tier have acceptance evidence to look up.
+  defp backend_implementation(%{propagator: propagator}) when is_binary(propagator) do
+    case Enum.find(
+           PropagatorRegistry.selectable(),
+           &(&1.name == propagator and &1.acceptance_tier)
+         ) do
+      %{module: module} -> OrbitalDynamics.Artifact.Identifier.of(module)
+      nil -> propagator
+    end
+  end
 
   defp backend_implementation(_group), do: nil
 

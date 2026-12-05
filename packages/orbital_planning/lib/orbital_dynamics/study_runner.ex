@@ -8,21 +8,21 @@ defmodule OrbitalDynamics.StudyRunner do
   straightforward.
   """
 
+  alias OrbitalDynamics.Artifact.Encoding
   alias OrbitalDynamics.EventDetectors.GroundTrackCrossings
 
-  alias OrbitalDynamics.Environment.CampaignEnvironmentProvider
+  alias OrbitalDynamics.Environment.SourceBoundProvider
   alias OrbitalDynamics.Artifact.CollectionValidation
 
   alias OrbitalDynamics.{
     CentralBody,
     Environment,
-    GroundStation,
+    SurfaceSite,
     ResultSet,
     ScenarioRunner,
     Study,
     StudyCheckpoint,
-    StudyRun,
-    Target
+    StudyRun
   }
 
   @supported_outputs [
@@ -328,10 +328,10 @@ defmodule OrbitalDynamics.StudyRunner do
       nil ->
         {:ok, nil}
 
-      {CampaignEnvironmentProvider, provider_opts} when is_list(provider_opts) ->
+      {SourceBoundProvider, provider_opts} when is_list(provider_opts) ->
         prepare_campaign_environment_provider(
           study,
-          CampaignEnvironmentProvider,
+          SourceBoundProvider,
           provider_opts
         )
 
@@ -346,7 +346,7 @@ defmodule OrbitalDynamics.StudyRunner do
   defp prepare_campaign_environment_provider(study, provider, provider_opts) do
     request = campaign_environment_request(study)
 
-    with true <- provider == CampaignEnvironmentProvider,
+    with true <- provider == SourceBoundProvider,
          {:ok, configuration} <- provider.trusted_configuration(provider_opts),
          :ok <- validate_campaign_environment_request(configuration.capability, request) do
       {:ok,
@@ -629,7 +629,7 @@ defmodule OrbitalDynamics.StudyRunner do
         {:error, {:missing_option, :ground_stations}}
 
       not is_list(ground_stations) or
-          not Enum.all?(ground_stations, &match?(%GroundStation{}, &1)) ->
+          not Enum.all?(ground_stations, &match?(%SurfaceSite{}, &1)) ->
         {:error, {:invalid_option, :ground_stations}}
 
       true ->
@@ -645,7 +645,7 @@ defmodule OrbitalDynamics.StudyRunner do
       targets == [] ->
         {:error, {:missing_option, :targets}}
 
-      not is_list(targets) or not Enum.all?(targets, &match?(%Target{}, &1)) ->
+      not is_list(targets) or not Enum.all?(targets, &match?(%SurfaceSite{}, &1)) ->
         {:error, {:invalid_option, :targets}}
 
       true ->
@@ -1390,7 +1390,7 @@ defmodule OrbitalDynamics.StudyRunner do
       batch_propagation: Keyword.fetch!(run_data, :batch_propagation?),
       task_supervisor: Keyword.fetch!(run_data, :task_supervisor)
     ]
-    |> maybe_put(:task_supervisors, Keyword.fetch!(run_data, :task_supervisors))
+    |> Encoding.maybe_put(:task_supervisors, Keyword.fetch!(run_data, :task_supervisors))
   end
 
   defp run_metadata(study, opts, run_data) do
@@ -1547,9 +1547,6 @@ defmodule OrbitalDynamics.StudyRunner do
   end
 
   defp backend_policy_label(:scalar_elixir, _supports_batching?), do: "reference_default"
-  defp backend_policy_label(:nx, true), do: "experimental_accelerator"
-  defp backend_policy_label(:nx_compiled, true), do: "experimental_accelerator"
-  defp backend_policy_label(:exla_cpu, true), do: "experimental_accelerator"
   defp backend_policy_label(_backend, true), do: "custom_batch_backend"
   defp backend_policy_label(_backend, _supports_batching?), do: "custom_scalar_backend"
 
@@ -1608,8 +1605,7 @@ defmodule OrbitalDynamics.StudyRunner do
   defp module_implementation_sha256(module) do
     case :code.get_object_code(module) do
       {^module, object_code, _path} ->
-        :crypto.hash(:sha256, object_code)
-        |> Base.encode16(case: :lower)
+        Encoding.sha256_hex(object_code)
 
       :error ->
         nil
@@ -1707,9 +1703,6 @@ defmodule OrbitalDynamics.StudyRunner do
       OrbitalDynamics.ScenarioSupervisor
     end
   end
-
-  defp maybe_put(keyword, _key, nil), do: keyword
-  defp maybe_put(keyword, key, value), do: Keyword.put(keyword, key, value)
 
   defp maybe_put_map(map, _key, nil), do: map
   defp maybe_put_map(map, key, value), do: Map.put(map, key, value)

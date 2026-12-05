@@ -9,6 +9,7 @@ defmodule OrbitalDynamics.Communications.ContactContention do
   schedules.
   """
 
+  alias OrbitalDynamics.Artifact.Encoding
   alias OrbitalDynamics.ContactDirection
 
   @contention_contract "contact_contention_report.v1"
@@ -258,7 +259,7 @@ defmodule OrbitalDynamics.Communications.ContactContention do
   end
 
   def report(%{schema_contract: @contention_contract} = report) do
-    stringify_keys(report)
+    Encoding.stringify_keys(report)
   end
 
   def report(contacts) when is_list(contacts) do
@@ -289,7 +290,7 @@ defmodule OrbitalDynamics.Communications.ContactContention do
   end
 
   def resolution_report(%{schema_contract: @resolution_contract} = report) do
-    stringify_keys(report)
+    Encoding.stringify_keys(report)
   end
 
   def resolution_report(_contact_contention_resolution_report),
@@ -304,7 +305,7 @@ defmodule OrbitalDynamics.Communications.ContactContention do
   def resolution_report(contacts, contention_report, opts)
       when is_list(contacts) and is_map(contention_report) do
     contacts = Enum.map(contacts, &normalize_contact/1)
-    report = stringify_keys(contention_report)
+    report = Encoding.stringify_keys(contention_report)
     groups = Map.get(report, "conflict_groups", [])
     policy = resolution_policy(opts)
     approval_policy = Keyword.get(opts, :approval_policy)
@@ -361,12 +362,12 @@ defmodule OrbitalDynamics.Communications.ContactContention do
   end
 
   def resolution_summary(%{schema_contract: @resolution_summary_contract} = summary) do
-    stringify_keys(summary)
+    Encoding.stringify_keys(summary)
   end
 
   def resolution_summary(%{schema_contract: @resolution_contract} = report) do
     report
-    |> stringify_keys()
+    |> Encoding.stringify_keys()
     |> resolution_summary()
   end
 
@@ -432,9 +433,9 @@ defmodule OrbitalDynamics.Communications.ContactContention do
     Enum.map(invalid_contact_inputs, fn {contact, index} ->
       reason = invalid_contact_input_reason(contact)
       contact_id = contact_id_or_nil(contact) || invalid_contact_row_id(reason, index)
-      scenario_id = stable_id_or_nil(contact["scenario_id"])
+      scenario_id = Encoding.stable_id_or_nil(contact["scenario_id"])
       spacecraft_id = contact_spacecraft_id(contact)
-      ground_station_id = stable_id_or_nil(contact["ground_station_id"])
+      ground_station_id = Encoding.stable_id_or_nil(contact["ground_station_id"])
 
       %{
         "id" => "contact_contention:invalid_contact_input:#{contact_id}",
@@ -460,7 +461,7 @@ defmodule OrbitalDynamics.Communications.ContactContention do
         "invalid_contact_input_reason" => reason,
         "source_contact_candidate" => contact
       }
-      |> compact_map()
+      |> Encoding.compact_map()
     end)
   end
 
@@ -560,7 +561,7 @@ defmodule OrbitalDynamics.Communications.ContactContention do
     %{
       "id" =>
         ["station", ground_station_id, "contention", index]
-        |> Enum.map(&encode_value/1)
+        |> Enum.map(&Encoding.identity_text/1)
         |> Enum.join(":"),
       "resource_scope" => "ground_station",
       "ground_station_id" => ground_station_id,
@@ -588,7 +589,7 @@ defmodule OrbitalDynamics.Communications.ContactContention do
     |> Map.merge(contention_timing_metrics(contacts))
     |> Map.merge(contact_feedback_context(contacts))
     |> Map.merge(StationCalendarContext.build(contacts))
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp spacecraft_contention_group(spacecraft_id, contacts, index) do
@@ -599,7 +600,7 @@ defmodule OrbitalDynamics.Communications.ContactContention do
     %{
       "id" =>
         ["spacecraft", spacecraft_id, "contention", index]
-        |> Enum.map(&encode_value/1)
+        |> Enum.map(&Encoding.identity_text/1)
         |> Enum.join(":"),
       "resource_scope" => "spacecraft",
       "ground_station_id" => group_ground_station_id(ground_station_ids),
@@ -628,11 +629,11 @@ defmodule OrbitalDynamics.Communications.ContactContention do
     |> Map.merge(contention_timing_metrics(contacts))
     |> Map.merge(contact_feedback_context(contacts))
     |> Map.merge(StationCalendarContext.build(contacts))
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp contact_contention_recommendation(group, contacts, policy) do
-    group = stringify_keys(group)
+    group = Encoding.stringify_keys(group)
 
     contacts =
       group
@@ -669,7 +670,7 @@ defmodule OrbitalDynamics.Communications.ContactContention do
       "direction" => group["direction"],
       "directions" => group["directions"],
       "selected_contact_id" => contact_id(selected),
-      "selected_scenario_id" => stable_id_or_nil(selected["scenario_id"]),
+      "selected_scenario_id" => Encoding.stable_id_or_nil(selected["scenario_id"]),
       "selected_priority" => contact_priority(selected, policy),
       "selected_priority_source" => contact_priority_source(selected, policy),
       "deferred_contact_ids" => Enum.map(deferred, &contact_id/1),
@@ -684,7 +685,7 @@ defmodule OrbitalDynamics.Communications.ContactContention do
     |> Map.merge(priority_field_evidence_context(contacts, policy))
     |> Map.merge(contact_feedback_context(contacts))
     |> Map.merge(StationCalendarContext.build(contacts))
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp ambiguous_contact_contention_recommendation(group, contacts, duplicate_contact_ids, policy) do
@@ -723,7 +724,7 @@ defmodule OrbitalDynamics.Communications.ContactContention do
     |> Map.merge(priority_field_evidence_context(contacts, policy))
     |> Map.merge(contact_feedback_context(contacts))
     |> Map.merge(StationCalendarContext.build(contacts))
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp resolution_policy_context(policy) do
@@ -743,7 +744,7 @@ defmodule OrbitalDynamics.Communications.ContactContention do
       "ignored_policy_input" => policy["ignored_policy_input"],
       "policy_warnings" => policy["policy_warnings"]
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp priority_field_evidence_context(
@@ -755,7 +756,7 @@ defmodule OrbitalDynamics.Communications.ContactContention do
       Map.new(fields, fn field ->
         count =
           Enum.count(contacts, fn contact ->
-            not is_nil(numeric_or_nil(priority_field_value(contact, policy, field)))
+            not is_nil(Encoding.numeric_or_nil(priority_field_value(contact, policy, field)))
           end)
 
         {field, count}
@@ -772,14 +773,14 @@ defmodule OrbitalDynamics.Communications.ContactContention do
       "priority_fields_without_numeric_evidence" =>
         if(fields_without_evidence == [], do: nil, else: fields_without_evidence)
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp priority_field_evidence_context(_contacts, _policy), do: %{}
 
   defp recommendation_contacts(%{"source_contact_candidates" => contacts}, _all_contacts)
        when is_list(contacts),
-       do: Enum.map(contacts, &stringify_keys/1)
+       do: Enum.map(contacts, &Encoding.stringify_keys/1)
 
   defp recommendation_contacts(group, contacts) do
     Enum.filter(contacts, &(contact_id(&1) in group["contact_ids"]))
@@ -898,14 +899,14 @@ defmodule OrbitalDynamics.Communications.ContactContention do
           ignored_priority_override_count(policy)
         )
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp normalize_resolution_policy_input(nil), do: {%{}, nil}
 
   defp normalize_resolution_policy_input(%{} = policy) do
     policy
-    |> stringify_keys()
+    |> Encoding.stringify_keys()
     |> normalize_priority_overrides()
     |> then(&{&1, nil})
   end
@@ -914,7 +915,7 @@ defmodule OrbitalDynamics.Communications.ContactContention do
     if Keyword.keyword?(policy) do
       policy
       |> Map.new()
-      |> stringify_keys()
+      |> Encoding.stringify_keys()
       |> normalize_priority_overrides()
       |> then(&{&1, nil})
     else
@@ -948,7 +949,7 @@ defmodule OrbitalDynamics.Communications.ContactContention do
 
   defp requested_selection_rule(%{"selection_rule" => rule}) when not is_nil(rule) do
     rule
-    |> encode_value()
+    |> Encoding.identity_text()
     |> case do
       "" -> nil
       value -> value
@@ -958,7 +959,7 @@ defmodule OrbitalDynamics.Communications.ContactContention do
   defp requested_selection_rule(_policy), do: nil
 
   defp resolution_action(%{"action" => action}) when is_atom(action) or is_binary(action) do
-    case encode_value(action) do
+    case Encoding.identity_text(action) do
       "" -> "recommend_preferred_contact_for_operator_review"
       action -> action
     end
@@ -968,7 +969,7 @@ defmodule OrbitalDynamics.Communications.ContactContention do
 
   defp tie_breakers(%{"tie_breakers" => fields}) when is_list(fields) do
     fields
-    |> Enum.map(&encode_value/1)
+    |> Enum.map(&Encoding.identity_text/1)
     |> Enum.filter(&(&1 in @resolution_tie_breakers))
     |> case do
       [] -> default_tie_breakers()
@@ -983,7 +984,7 @@ defmodule OrbitalDynamics.Communications.ContactContention do
 
   defp ignored_tie_breakers(%{"tie_breakers" => fields}) when is_list(fields) do
     fields
-    |> Enum.map(&encode_value/1)
+    |> Enum.map(&Encoding.identity_text/1)
     |> Enum.reject(&(&1 in @resolution_tie_breakers))
     |> Enum.uniq()
   end
@@ -1054,7 +1055,7 @@ defmodule OrbitalDynamics.Communications.ContactContention do
 
   defp priority_fields(%{"priority_fields" => fields}) when is_list(fields) do
     fields
-    |> Enum.map(&encode_value/1)
+    |> Enum.map(&Encoding.identity_text/1)
     |> Enum.filter(&(is_binary(&1) and &1 != ""))
     |> case do
       [] -> default_priority_fields()
@@ -1073,7 +1074,7 @@ defmodule OrbitalDynamics.Communications.ContactContention do
 
   defp requested_priority_fields(%{"priority_fields" => fields}) when is_list(fields) do
     fields
-    |> Enum.map(&encode_value/1)
+    |> Enum.map(&Encoding.identity_text/1)
     |> Enum.filter(&(is_binary(&1) and &1 != ""))
     |> Enum.uniq()
     |> case do
@@ -1094,8 +1095,8 @@ defmodule OrbitalDynamics.Communications.ContactContention do
     |> priority_fields()
     |> Enum.find_value(fn field ->
       case priority_field_value(contact, policy, field) do
-        value when is_number(value) -> numeric_or_nil(value)
-        value when is_binary(value) -> numeric_or_nil(value)
+        value when is_number(value) -> Encoding.numeric_or_nil(value)
+        value when is_binary(value) -> Encoding.numeric_or_nil(value)
         _value -> nil
       end
     end)
@@ -1105,7 +1106,7 @@ defmodule OrbitalDynamics.Communications.ContactContention do
     policy
     |> priority_fields()
     |> Enum.find(fn field ->
-      not is_nil(numeric_or_nil(priority_field_value(contact, policy, field)))
+      not is_nil(Encoding.numeric_or_nil(priority_field_value(contact, policy, field)))
     end)
   end
 
@@ -1156,7 +1157,7 @@ defmodule OrbitalDynamics.Communications.ContactContention do
         "priority" => contact_priority(contact, policy),
         "priority_source" => contact_priority_source(contact, policy)
       }
-      |> compact_map()
+      |> Encoding.compact_map()
     end)
     |> Enum.reject(&(map_size(&1) == 1 and Map.has_key?(&1, "contact_id")))
   end
@@ -1250,14 +1251,9 @@ defmodule OrbitalDynamics.Communications.ContactContention do
 
   defp contact_identity_issue(contact), do: ContactIdentity.identity_issue(contact)
 
-  defp stable_id_or_nil(value), do: ContactIdentity.stable_id_or_nil(value)
-
   defp canonical_contact_sort_key(contact), do: ContactIdentity.sort_key(contact)
 
-  defp numeric_or_zero(value), do: numeric_or_nil(value) || 0.0
-
-  defp numeric_or_nil(value), do: ContactNormalization.numeric_or_nil(value)
-  defp stringify_keys(value), do: ContactNormalization.stringify_keys(value)
+  defp numeric_or_zero(value), do: Encoding.numeric_or_nil(value) || 0.0
 
   defp normalize_contact(contact) do
     ContactNormalization.normalize(
@@ -1268,10 +1264,7 @@ defmodule OrbitalDynamics.Communications.ContactContention do
     )
   end
 
-  defp compact_map(map), do: ContactNormalization.compact_map(map)
-  defp encode_value(value), do: ContactNormalization.encode_value(value)
-
-  defp encoded_value_or_nil(value), do: encode_value(value)
+  defp encoded_value_or_nil(value), do: Encoding.identity_text(value)
 
   defp aliased_value(contact, fields) do
     fields

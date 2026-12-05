@@ -1,19 +1,23 @@
-defmodule OrbitalDynamics.SphericalScene.CampaignEnvironment do
+defmodule OrbitalDynamics.Environment.CachedEnvironment do
   @moduledoc """
-  Adapter for the existing source-bound JPL/IERS campaign environment dataset.
+  Sample provider over the source-bound JPL/IERS environment dataset, with an epoch cache.
 
   This adapter is explicitly Earth/J2000/UTC and inherits the dataset's finite
   coverage and ERA-to-J2000 approximation. No UTC/TDB conversion is performed.
+
+  `with_epoch_cache/2` memoises `at/2` per epoch (bounded) for one dataset while a
+  caller-supplied function runs; use `OrbitalDynamics.Environment.Provider.with_epoch_cache/2`
+  to reach it from engine code without naming this module.
   """
-  @behaviour OrbitalDynamics.SphericalScene.Environment
+  @behaviour OrbitalDynamics.Environment.Provider
   alias OrbitalDynamics.{Epoch, Frame}
-  alias OrbitalDynamics.Environment.CampaignEnvironmentProvider, as: Provider
-  alias OrbitalDynamics.Environment.CampaignEnvironmentProvider.Dataset
+  alias OrbitalDynamics.Environment.SourceBoundProvider, as: Provider
+  alias OrbitalDynamics.Environment.SourceBoundProvider.Dataset
 
   @cache_key {__MODULE__, :epochs}
   @max_epochs 4096
 
-  @doc false
+  @impl true
   def with_epoch_cache(
         %{environment_provider: __MODULE__, environment_config: %Dataset{} = dataset},
         run

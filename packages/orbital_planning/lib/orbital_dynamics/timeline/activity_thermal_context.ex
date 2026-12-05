@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.Timeline.ActivityThermalContext do
   @moduledoc false
 
+  alias OrbitalDynamics.Artifact.Encoding
+
   def build(activity, stable_id_validation) do
     planned_temperature_c = planned_temperature_c(activity)
     actual_temperature_c = actual_temperature_c(activity)
@@ -28,7 +30,7 @@ defmodule OrbitalDynamics.Timeline.ActivityThermalContext do
       "thermal_confidence" =>
         first_number(activity, ["thermal_confidence", "temperature_confidence"])
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp temperature_c(activity) do
@@ -90,15 +92,11 @@ defmodule OrbitalDynamics.Timeline.ActivityThermalContext do
     OrbitalDynamics.Timeline.ActivityFieldValuePolicy.first_number(
       activity,
       keys,
-      &OrbitalDynamics.Timeline.ActivityNumericValuePolicy.numeric_value/1
+      &Encoding.numeric_value/1
     )
   end
 
   defp delta(replacement, source) do
     OrbitalDynamics.Timeline.ActivityMetricCalculationPolicy.delta(replacement, source)
-  end
-
-  defp compact_map(map) do
-    OrbitalDynamics.Timeline.ArtifactValueEncodingPolicy.compact(map)
   end
 end

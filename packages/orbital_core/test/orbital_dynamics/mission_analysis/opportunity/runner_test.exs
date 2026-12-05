@@ -375,9 +375,9 @@ defmodule OrbitalDynamics.MissionAnalysis.Opportunity.RunnerTest do
   end
 
   test "the same runner composes imaging constraints on an explicit non-Earth scene" do
-    alias OrbitalDynamics.{CentralBody, Target}
+    alias OrbitalDynamics.{CentralBody, SurfaceSite}
     alias OrbitalDynamics.SphericalScene
-    alias OrbitalDynamics.SphericalScene.FixedEnvironment
+    alias OrbitalDynamics.Environment.FixedEnvironment
     alias OrbitalDynamics.MissionAnalysis.Models.Imaging
     frame = Frame.new!(:toy, :toy, :inertial)
 
@@ -403,7 +403,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Opportunity.RunnerTest do
         %{}
       )
 
-    target = Target.new!("site", 0, 0)
+    target = SurfaceSite.new!("site", 0, 0)
 
     request =
       Request.new!("image", Imaging, target,

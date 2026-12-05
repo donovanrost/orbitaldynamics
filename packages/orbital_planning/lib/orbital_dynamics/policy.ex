@@ -7,6 +7,8 @@ defmodule OrbitalDynamics.Policy do
   operators can see which rule or fallback boundary was applied.
   """
 
+  alias OrbitalDynamics.Artifact.Encoding
+
   alias OrbitalDynamics.Policy.{
     ApprovalPolicyNormalizer,
     DecisionBuilder,
@@ -1390,7 +1392,7 @@ defmodule OrbitalDynamics.Policy do
   execute a workflow.
   """
   def organization_policy_bundle(id, approval_policy, opts \\ []) do
-    opts = opts |> Enum.into(%{}) |> stringify_keys()
+    opts = opts |> Enum.into(%{}) |> Encoding.stringify_keys()
     provenance = Map.get(opts, "provenance", %{})
 
     %{
@@ -1416,9 +1418,9 @@ defmodule OrbitalDynamics.Policy do
           "trust_boundary" => Map.get(opts, "trust_boundary", "organization_policy_adapter")
         }
         |> Map.merge(provenance)
-        |> compact_map()
+        |> Encoding.compact_map()
     }
-    |> maybe_put("assumptions", Map.get(opts, "assumptions"))
+    |> Encoding.maybe_put("assumptions", Map.get(opts, "assumptions"))
   end
 
   @doc """
@@ -1520,32 +1522,4 @@ defmodule OrbitalDynamics.Policy do
 
   defp substantive_eligibility("blocked_by_policy"), do: "non_eligible"
   defp substantive_eligibility(_classification), do: "eligible"
-
-  defp maybe_put(map, _key, nil), do: map
-  defp maybe_put(map, key, value), do: Map.put(map, key, value)
-
-  defp compact_map(map) do
-    map
-    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
-    |> Map.new()
-  end
-
-  defp stringify_keys(%_struct{} = struct) do
-    struct
-    |> Map.from_struct()
-    |> stringify_keys()
-  end
-
-  defp stringify_keys(%{} = map) do
-    Map.new(map, fn {key, value} -> {encode_key(key), stringify_keys(value)} end)
-  end
-
-  defp stringify_keys(values) when is_list(values), do: Enum.map(values, &stringify_keys/1)
-  defp stringify_keys(nil), do: nil
-  defp stringify_keys(value) when is_boolean(value), do: value
-  defp stringify_keys(value) when is_atom(value), do: Atom.to_string(value)
-  defp stringify_keys(value), do: value
-
-  defp encode_key(key) when is_atom(key), do: Atom.to_string(key)
-  defp encode_key(key), do: key
 end

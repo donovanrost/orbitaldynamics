@@ -2,7 +2,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Resource.SolarArrayTest do
   use ExUnit.Case, async: true
   alias OrbitalDynamics.{CentralBody, Epoch, Frame, StateVector, Vector3}
   alias OrbitalDynamics.SphericalScene
-  alias OrbitalDynamics.SphericalScene.FixedEnvironment
+  alias OrbitalDynamics.Environment.FixedEnvironment
   alias OrbitalDynamics.Pointing
   alias OrbitalDynamics.Quaternion
   alias OrbitalDynamics.MissionAnalysis.Resource.{Battery, Generation.SolarArray}

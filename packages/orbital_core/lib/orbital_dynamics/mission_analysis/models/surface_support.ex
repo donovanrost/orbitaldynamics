@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.MissionAnalysis.Models.SurfaceSupport do
   @moduledoc false
-  alias OrbitalDynamics.{StateVector, Target}
+  alias OrbitalDynamics.{StateVector, SurfaceSite}
   alias OrbitalDynamics.Arguments
   alias OrbitalDynamics.SphericalScene
 
@@ -28,7 +28,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Models.SurfaceSupport do
   end
 
   def context!(request, %SphericalScene{} = scene) do
-    unless match?(%Target{}, request.subject) and request.time_scale == scene.time_scale,
+    unless match?(%SurfaceSite{}, request.subject) and request.time_scale == scene.time_scale,
       do: raise(ArgumentError, "surface model requires a Target and matching scene time scale")
 
     SphericalScene.describe(scene, request.subject)

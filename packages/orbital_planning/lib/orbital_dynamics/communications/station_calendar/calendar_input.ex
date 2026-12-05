@@ -1,16 +1,16 @@
 defmodule OrbitalDynamics.Communications.StationCalendar.CalendarInput do
   @moduledoc false
 
+  alias OrbitalDynamics.Artifact.Encoding
   alias OrbitalDynamics.ContactDirection
 
   alias OrbitalDynamics.Communications.StationCalendar.Availability
   alias OrbitalDynamics.Communications.StationCalendar.ProviderCounteroffer
 
   @provider_direction_aliases ContactDirection.lookup_table()
-  @stable_id_pattern ~r/^[A-Za-z0-9][A-Za-z0-9._:@-]*$/
 
   def to_ground_network(provider) when is_map(provider) do
-    provider = stringify_keys(provider)
+    provider = Encoding.stringify_keys(provider)
 
     provider_id =
       provider
@@ -36,7 +36,7 @@ defmodule OrbitalDynamics.Communications.StationCalendar.CalendarInput do
         Map.get(provider, "ground_network")
 
     if is_list(entries) do
-      Enum.map(entries, &stringify_keys/1)
+      Enum.map(entries, &Encoding.stringify_keys/1)
     else
       raise ArgumentError, "station calendar provider entries must be a list"
     end
@@ -70,8 +70,11 @@ defmodule OrbitalDynamics.Communications.StationCalendar.CalendarInput do
 
     availability = normalized_availability(raw_availability, capacity_fraction)
     capacity_pack_capacity_fraction = normalized_capacity_pack_capacity_fraction(entry)
-    starts_at_s = numeric_or_nil(Map.get(entry, "starts_at_s") || Map.get(entry, "start_s"))
-    ends_at_s = numeric_or_nil(Map.get(entry, "ends_at_s") || Map.get(entry, "end_s"))
+
+    starts_at_s =
+      Encoding.numeric_or_nil(Map.get(entry, "starts_at_s") || Map.get(entry, "start_s"))
+
+    ends_at_s = Encoding.numeric_or_nil(Map.get(entry, "ends_at_s") || Map.get(entry, "end_s"))
 
     cond do
       ground_station_id in [nil, ""] ->
@@ -139,7 +142,7 @@ defmodule OrbitalDynamics.Communications.StationCalendar.CalendarInput do
 
   def normalize(%{} = provider) do
     provider
-    |> stringify_keys()
+    |> Encoding.stringify_keys()
     |> provider_entries!()
     |> normalize()
   end
@@ -156,7 +159,7 @@ defmodule OrbitalDynamics.Communications.StationCalendar.CalendarInput do
     do: raise(ArgumentError, "station calendar must be a list or provider object")
 
   defp normalize_entry_or_provider(%{} = entry) do
-    entry = stringify_keys(entry)
+    entry = Encoding.stringify_keys(entry)
 
     if station_calendar_provider_artifact?(entry) do
       to_ground_network(entry)
@@ -186,8 +189,10 @@ defmodule OrbitalDynamics.Communications.StationCalendar.CalendarInput do
     ground_station_id =
       Map.get(entry, "ground_station_id") || Map.get(entry, "station_id") || Map.get(entry, "id")
 
-    starts_at_s = numeric_or_nil(Map.get(entry, "starts_at_s") || Map.get(entry, "start_s"))
-    ends_at_s = numeric_or_nil(Map.get(entry, "ends_at_s") || Map.get(entry, "end_s"))
+    starts_at_s =
+      Encoding.numeric_or_nil(Map.get(entry, "starts_at_s") || Map.get(entry, "start_s"))
+
+    ends_at_s = Encoding.numeric_or_nil(Map.get(entry, "ends_at_s") || Map.get(entry, "end_s"))
     capacity_fraction = station_capacity_fraction(entry)
     capacity_pack_capacity_fraction = normalized_capacity_pack_capacity_fraction(entry)
     status = station_calendar_status(entry, capacity_fraction)
@@ -263,7 +268,7 @@ defmodule OrbitalDynamics.Communications.StationCalendar.CalendarInput do
       "expires_at",
       "valid_until_s"
     ])
-    |> numeric_or_nil()
+    |> Encoding.numeric_or_nil()
   end
 
   defp provider_counteroffer_id(entry) do
@@ -305,7 +310,7 @@ defmodule OrbitalDynamics.Communications.StationCalendar.CalendarInput do
       Map.get(entry, "direction")
     ]
     |> List.flatten()
-    |> Enum.map(&encode_value/1)
+    |> Enum.map(&Encoding.identity_text/1)
     |> Enum.map(&normalize_direction/1)
     |> Enum.reject(&is_nil/1)
     |> Enum.uniq()
@@ -320,7 +325,7 @@ defmodule OrbitalDynamics.Communications.StationCalendar.CalendarInput do
 
   defp normalize_direction(direction) do
     direction
-    |> encode_value()
+    |> Encoding.identity_text()
     |> String.trim()
     |> String.downcase()
     |> String.replace(~r/[\s-]+/, "_")
@@ -375,14 +380,14 @@ defmodule OrbitalDynamics.Communications.StationCalendar.CalendarInput do
 
   defp station_calendar_entry_id(provider_id, ground_station_id, starts_at_s, ends_at_s) do
     [provider_id || "declared", ground_station_id, starts_at_s || "open", ends_at_s || "open"]
-    |> Enum.map(&encode_value/1)
+    |> Enum.map(&Encoding.identity_text/1)
     |> Enum.join(":")
   end
 
   defp stable_provider_id!(value, _field) when value in [nil, ""], do: nil
 
   defp stable_provider_id!(value, field) when is_binary(value) do
-    if stable_id?(value) do
+    if Encoding.stable_id_string?(value) do
       value
     else
       raise ArgumentError, "station calendar #{field} must match stable ID pattern"
@@ -404,25 +409,4 @@ defmodule OrbitalDynamics.Communications.StationCalendar.CalendarInput do
   defp stable_provider_id!(_value, field) do
     raise ArgumentError, "station calendar #{field} must match stable ID pattern"
   end
-
-  defp stable_id?("nil"), do: false
-  defp stable_id?(value) when is_binary(value), do: Regex.match?(@stable_id_pattern, value)
-
-  defp numeric_or_nil(value), do: Availability.numeric_or_nil(value)
-
-  defp stringify_keys(%{} = map) do
-    Map.new(map, fn {key, value} -> {encode_key(key), stringify_keys(value)} end)
-  end
-
-  defp stringify_keys(values) when is_list(values), do: Enum.map(values, &stringify_keys/1)
-  defp stringify_keys(value) when is_boolean(value), do: value
-  defp stringify_keys(nil), do: nil
-  defp stringify_keys(value) when is_atom(value), do: Atom.to_string(value)
-  defp stringify_keys(value), do: value
-
-  defp encode_key(key) when is_atom(key), do: Atom.to_string(key)
-  defp encode_key(key), do: key
-
-  defp encode_value(value) when is_float(value), do: :erlang.float_to_binary(value, decimals: 6)
-  defp encode_value(value), do: to_string(value)
 end

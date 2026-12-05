@@ -4,13 +4,13 @@ defmodule OrbitalDynamics.Communications.LinkCapacity.Summary do
   @schema_contract "link_capacity_report.v1"
   @summary_schema_contract "link_capacity_summary.v1"
 
-  alias OrbitalDynamics.Communications.LinkCapacity.ContactIdentity
+  alias OrbitalDynamics.Artifact.Encoding
   alias OrbitalDynamics.Communications.LinkCapacity.ContactNormalization
   alias OrbitalDynamics.Communications.LinkCapacity.StationAvailability
   alias OrbitalDynamics.Communications.LinkCapacity.StationReservationEvidence
 
   def build(report, context) do
-    report = stringify_keys(report)
+    report = Encoding.stringify_keys(report)
 
     rows =
       report
@@ -173,13 +173,13 @@ defmodule OrbitalDynamics.Communications.LinkCapacity.Summary do
         "provider_direction_aliases" => context.provider_direction_aliases
       }
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp row_ground_station_ids(rows) do
     rows
     |> Enum.map(& &1["ground_station_id"])
-    |> Enum.map(&stable_id_or_nil/1)
+    |> Enum.map(&Encoding.stable_id_or_nil/1)
     |> Enum.reject(&is_nil/1)
     |> Enum.uniq()
     |> Enum.sort()
@@ -197,7 +197,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacity.Summary do
 
   defp row_numeric_sum(rows, field) do
     rows
-    |> Enum.map(&(Map.get(&1, field) |> numeric_value()))
+    |> Enum.map(&(Map.get(&1, field) |> Encoding.numeric_or_nil()))
     |> Enum.filter(&is_number/1)
     |> Enum.sum()
   end
@@ -248,7 +248,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacity.Summary do
     rows
     |> Enum.group_by(&station_availability/1, & &1["ground_station_id"])
     |> Enum.reject(fn {availability, station_ids} ->
-      is_nil(availability) or Enum.all?(station_ids, &is_nil(stable_id_or_nil(&1)))
+      is_nil(availability) or Enum.all?(station_ids, &is_nil(Encoding.stable_id_or_nil(&1)))
     end)
     |> Map.new(fn {availability, station_ids} ->
       {availability, sorted_stable_ids(station_ids)}
@@ -266,7 +266,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacity.Summary do
       station_id
     end)
     |> Enum.reject(fn {field_value, station_ids} ->
-      is_nil(field_value) or Enum.all?(station_ids, &is_nil(stable_id_or_nil(&1)))
+      is_nil(field_value) or Enum.all?(station_ids, &is_nil(Encoding.stable_id_or_nil(&1)))
     end)
     |> Map.new(fn {field_value, station_ids} ->
       {field_value, sorted_stable_ids(station_ids)}
@@ -374,7 +374,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacity.Summary do
         row
         |> Map.get(field, [])
         |> List.wrap()
-        |> Enum.map(&stable_id_or_nil/1)
+        |> Enum.map(&Encoding.stable_id_or_nil/1)
         |> Enum.reject(&is_nil/1)
         |> Enum.uniq()
         |> Enum.sort()
@@ -382,18 +382,18 @@ defmodule OrbitalDynamics.Communications.LinkCapacity.Summary do
       {row["ground_station_id"], contact_ids}
     end)
     |> Enum.reject(fn {ground_station_id, contact_ids} ->
-      is_nil(stable_id_or_nil(ground_station_id)) or contact_ids == []
+      is_nil(Encoding.stable_id_or_nil(ground_station_id)) or contact_ids == []
     end)
     |> Map.new(fn {ground_station_id, contact_ids} ->
-      {stable_id_or_nil(ground_station_id), contact_ids}
+      {Encoding.stable_id_or_nil(ground_station_id), contact_ids}
     end)
   end
 
   defp row_numeric_values_by_station(rows, field) do
     rows
     |> Enum.reduce(%{}, fn row, totals ->
-      station_id = stable_id_or_nil(row["ground_station_id"])
-      value = row |> Map.get(field) |> numeric_value()
+      station_id = Encoding.stable_id_or_nil(row["ground_station_id"])
+      value = row |> Map.get(field) |> Encoding.numeric_or_nil()
 
       if is_nil(station_id) or is_nil(value) do
         totals
@@ -406,10 +406,10 @@ defmodule OrbitalDynamics.Communications.LinkCapacity.Summary do
   defp row_ids_by_station_entries(entries) do
     entries
     |> Enum.reject(fn {ground_station_id, row_ids} ->
-      is_nil(stable_id_or_nil(ground_station_id)) or row_ids == []
+      is_nil(Encoding.stable_id_or_nil(ground_station_id)) or row_ids == []
     end)
     |> Enum.reduce(%{}, fn {ground_station_id, row_ids}, ids_by_station ->
-      station_id = stable_id_or_nil(ground_station_id)
+      station_id = Encoding.stable_id_or_nil(ground_station_id)
 
       Map.update(ids_by_station, station_id, row_ids, fn existing_ids ->
         sorted_stable_ids(existing_ids ++ row_ids)
@@ -419,7 +419,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacity.Summary do
 
   defp sorted_stable_ids(values) do
     values
-    |> Enum.map(&stable_id_or_nil/1)
+    |> Enum.map(&Encoding.stable_id_or_nil/1)
     |> Enum.reject(&is_nil/1)
     |> Enum.uniq()
     |> Enum.sort()
@@ -428,7 +428,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacity.Summary do
   defp row_list_values(rows, field, :stable_id) do
     rows
     |> Enum.flat_map(&List.wrap(Map.get(&1, field)))
-    |> Enum.map(&stable_id_or_nil/1)
+    |> Enum.map(&Encoding.stable_id_or_nil/1)
     |> Enum.reject(&is_nil/1)
     |> Enum.uniq()
     |> Enum.sort()
@@ -516,8 +516,6 @@ defmodule OrbitalDynamics.Communications.LinkCapacity.Summary do
     do: StationReservationEvidence.normalized_string_values(values)
 
   defp station_availability(value), do: StationAvailability.value(value)
-  defp stable_id_or_nil(value), do: ContactIdentity.stable_id_or_nil(value)
-  defp numeric_value(value), do: ContactNormalization.numeric_value(value)
 
   defp normalize_station_calendar_status_fields(row, context) do
     ContactNormalization.normalize_station_calendar_status_fields(
@@ -527,8 +525,6 @@ defmodule OrbitalDynamics.Communications.LinkCapacity.Summary do
     )
   end
 
-  defp stringify_keys(value), do: ContactNormalization.stringify_keys(value)
-  defp compact_map(map), do: ContactNormalization.compact_map(map)
   defp empty_map_to_nil(map) when map == %{}, do: nil
   defp empty_map_to_nil(map), do: map
   defp empty_list_to_nil([]), do: nil

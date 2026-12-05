@@ -10,6 +10,8 @@ defmodule OrbitalDynamics.Communications.DownlinkLinkBudget do
   reserve a provider contact, calibrate hidden losses, or mutate a schedule.
   """
 
+  alias OrbitalDynamics.Artifact.Encoding
+
   @schema_contract "downlink_link_budget.v1"
   @model "deterministic_point_one_way_downlink_budget"
   @supported_mode "fixed_single_carrier"
@@ -233,7 +235,7 @@ defmodule OrbitalDynamics.Communications.DownlinkLinkBudget do
 
   @doc false
   def artifact_id(core) when is_map(core) do
-    "downlink_link_budget:" <> digest(stringify_keys(core))
+    "downlink_link_budget:" <> Encoding.term_digest(stringify_keys(core))
   end
 
   defp validate_artifact!(artifact) do
@@ -802,13 +804,6 @@ defmodule OrbitalDynamics.Communications.DownlinkLinkBudget do
     else
       raise ArgumentError, "#{field} must equal #{inspect(expected)}"
     end
-  end
-
-  defp digest(value) do
-    value
-    |> :erlang.term_to_binary([:deterministic])
-    |> then(&:crypto.hash(:sha256, &1))
-    |> Base.encode16(case: :lower)
   end
 
   defp stringify_keys(%_struct{} = struct), do: struct |> Map.from_struct() |> stringify_keys()

@@ -1,10 +1,10 @@
 defmodule OrbitalDynamics.Policy.ApprovalPolicyNormalizer do
   @moduledoc false
 
+  alias OrbitalDynamics.Artifact.Encoding
   alias OrbitalDynamics.Policy.RequirementContext
 
   @classifications ["auto_approvable", "operator_review_required", "blocked_by_policy"]
-  @stable_id_pattern ~r/^[A-Za-z0-9][A-Za-z0-9._:@-]*$/
   @unit_interval_rule_fields ~w(
     capacity_fraction_min
     capacity_fraction_max
@@ -197,7 +197,7 @@ defmodule OrbitalDynamics.Policy.ApprovalPolicyNormalizer do
     source_event_types
   )
   def normalize(policy, bundle_resolver, default_blocked_risk_types) do
-    policy = stringify_keys(policy || %{})
+    policy = Encoding.stringify_keys(policy || %{})
     bundle = policy_bundle(policy, bundle_resolver)
     bundle_policy = Map.get(bundle || %{}, "approval_policy", %{})
 
@@ -252,7 +252,7 @@ defmodule OrbitalDynamics.Policy.ApprovalPolicyNormalizer do
   defp policy_bundle(_policy, _bundle_resolver), do: nil
 
   defp normalize_inline_policy_bundle(bundle) do
-    bundle = stringify_keys(bundle)
+    bundle = Encoding.stringify_keys(bundle)
 
     unless Map.get(bundle, "schema_contract", "policy_bundle.v1") == "policy_bundle.v1" do
       raise ArgumentError, "inline policy bundle must use schema_contract policy_bundle.v1"
@@ -277,7 +277,7 @@ defmodule OrbitalDynamics.Policy.ApprovalPolicyNormalizer do
         raise ArgumentError, "policy action rule #{index + 1} must be a map"
       end
 
-      rule = stringify_keys(rule_input)
+      rule = Encoding.stringify_keys(rule_input)
 
       classification =
         Map.get(rule, "classification", Map.get(rule, "status", "operator_review_required"))
@@ -376,7 +376,7 @@ defmodule OrbitalDynamics.Policy.ApprovalPolicyNormalizer do
   defp normalize_numeric_field(rule, field) do
     case Map.fetch(rule, field) do
       {:ok, value} ->
-        case numeric_value(value) do
+        case Encoding.numeric_value(value) do
           nil -> rule
           number -> Map.put(rule, field, number)
         end
@@ -409,25 +409,14 @@ defmodule OrbitalDynamics.Policy.ApprovalPolicyNormalizer do
 
   defp non_negative_integer_value(value) when is_binary(value) do
     value
-    |> numeric_value()
+    |> Encoding.numeric_value()
     |> non_negative_integer_value()
   end
 
   defp non_negative_integer_value(_value), do: nil
 
-  defp numeric_value(value) when is_integer(value) or is_float(value), do: value
-
-  defp numeric_value(value) when is_binary(value) do
-    case Float.parse(String.trim(value)) do
-      {number, ""} -> number
-      _other -> nil
-    end
-  end
-
-  defp numeric_value(_value), do: nil
-
   defp validate_action_rule!(rule) do
-    unless stable_id?(rule["id"]) do
+    unless Encoding.stable_id_string?(rule["id"]) do
       raise ArgumentError, "policy action rule id must be a stable identifier"
     end
 
@@ -597,9 +586,6 @@ defmodule OrbitalDynamics.Policy.ApprovalPolicyNormalizer do
     OrbitalDynamics.Timeline.capabilities().cadence_import_statuses
   end
 
-  defp stable_id?(value) when is_binary(value), do: Regex.match?(@stable_id_pattern, value)
-  defp stable_id?(_value), do: false
-
   defp normalize_rule_station_aliases(rule) do
     rule
     |> put_alias_if_missing("ground_station_id", "station_id")
@@ -649,23 +635,4 @@ defmodule OrbitalDynamics.Policy.ApprovalPolicyNormalizer do
 
   defp normalize_direction_field(map, field),
     do: RequirementContext.normalize_direction_field(map, field)
-
-  defp stringify_keys(%_struct{} = struct) do
-    struct
-    |> Map.from_struct()
-    |> stringify_keys()
-  end
-
-  defp stringify_keys(%{} = map) do
-    Map.new(map, fn {key, value} -> {encode_key(key), stringify_keys(value)} end)
-  end
-
-  defp stringify_keys(values) when is_list(values), do: Enum.map(values, &stringify_keys/1)
-  defp stringify_keys(nil), do: nil
-  defp stringify_keys(value) when is_boolean(value), do: value
-  defp stringify_keys(value) when is_atom(value), do: Atom.to_string(value)
-  defp stringify_keys(value), do: value
-
-  defp encode_key(key) when is_atom(key), do: Atom.to_string(key)
-  defp encode_key(key), do: key
 end

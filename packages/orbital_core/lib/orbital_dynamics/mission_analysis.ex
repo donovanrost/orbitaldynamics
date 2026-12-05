@@ -145,7 +145,7 @@ defmodule OrbitalDynamics.MissionAnalysis do
            opportunities = Enum.flat_map(reports, & &1["opportunities"]),
            {scheduling_us, {:ok, activities, decisions, balances, attitude_report, search_report}} <-
              :timer.tc(fn ->
-               OrbitalDynamics.SphericalScene.CampaignEnvironment.with_epoch_cache(
+               OrbitalDynamics.Environment.Provider.with_epoch_cache(
                  context,
                  fn ->
                    schedule_selected(
@@ -711,7 +711,7 @@ defmodule OrbitalDynamics.MissionAnalysis do
       run = fn -> analyze_assets(chunk, requests, sources, for_asset, policy != nil) end
 
       if policy do
-        OrbitalDynamics.SphericalScene.CampaignEnvironment.with_epoch_cache(context, run)
+        OrbitalDynamics.Environment.Provider.with_epoch_cache(context, run)
       else
         run.()
       end
@@ -783,7 +783,7 @@ defmodule OrbitalDynamics.MissionAnalysis do
   defp shared_search_sources(
          requests,
          %OrbitalDynamics.SphericalScene{
-           environment_provider: OrbitalDynamics.SphericalScene.CampaignEnvironment
+           environment_provider: OrbitalDynamics.Environment.CachedEnvironment
          },
          nil
        ) do

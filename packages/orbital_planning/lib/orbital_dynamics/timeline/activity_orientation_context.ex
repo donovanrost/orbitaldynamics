@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.Timeline.ActivityOrientationContext do
   @moduledoc false
 
+  alias OrbitalDynamics.Artifact.Encoding
+
   def pointing(activity, stable_id_validation) do
     %{
       "pointing_mode" => first_scalar_string(activity, ["pointing_mode", "attitude_mode"]),
@@ -22,7 +24,7 @@ defmodule OrbitalDynamics.Timeline.ActivityOrientationContext do
       "pointing_confidence" =>
         first_number(activity, ["pointing_confidence", "attitude_confidence"])
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   def attitude(activity, stable_id_validation) do
@@ -39,7 +41,7 @@ defmodule OrbitalDynamics.Timeline.ActivityOrientationContext do
       "attitude_source" => first_scalar_string(activity, ["attitude_source"]),
       "attitude_confidence" => first_number(activity, ["attitude_confidence"])
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp first_stable_identifier(activity, keys, stable_id_validation) do
@@ -58,11 +60,7 @@ defmodule OrbitalDynamics.Timeline.ActivityOrientationContext do
     OrbitalDynamics.Timeline.ActivityFieldValuePolicy.first_number(
       activity,
       keys,
-      &OrbitalDynamics.Timeline.ActivityNumericValuePolicy.numeric_value/1
+      &Encoding.numeric_value/1
     )
-  end
-
-  defp compact_map(map) do
-    OrbitalDynamics.Timeline.ArtifactValueEncodingPolicy.compact(map)
   end
 end

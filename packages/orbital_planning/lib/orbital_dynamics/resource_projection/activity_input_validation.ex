@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.ResourceProjection.ActivityInputValidation do
   @moduledoc false
 
+  alias OrbitalDynamics.Artifact.Encoding
+
   @actual_data_volume_paths [
     ["actual_data_volume_mb"],
     ["actual_storage_mb"],
@@ -20,7 +22,7 @@ defmodule OrbitalDynamics.ResourceProjection.ActivityInputValidation do
     activity
     |> completed_fraction_values()
     |> Enum.find_value(fn {field, value} ->
-      case numeric_or_nil(value) do
+      case Encoding.numeric_or_nil(value) do
         parsed when is_number(parsed) and parsed >= 0.0 and parsed <= 1.0 -> nil
         _value -> "invalid_#{field}"
       end
@@ -32,13 +34,13 @@ defmodule OrbitalDynamics.ResourceProjection.ActivityInputValidation do
     |> capacity_evidence_values()
     |> Enum.find_value(fn
       {:fraction, field, value} ->
-        case numeric_or_nil(value) do
+        case Encoding.numeric_or_nil(value) do
           parsed when is_number(parsed) and parsed >= 0.0 and parsed <= 1.0 -> nil
           _value -> "invalid_#{field}"
         end
 
       {:percent, field, value} ->
-        case numeric_or_nil(value) do
+        case Encoding.numeric_or_nil(value) do
           parsed when is_number(parsed) and parsed >= 0.0 and parsed <= 100.0 -> nil
           _value -> "invalid_#{field}"
         end
@@ -49,7 +51,7 @@ defmodule OrbitalDynamics.ResourceProjection.ActivityInputValidation do
     activity
     |> latency_evidence_values()
     |> Enum.find_value(fn {field, value, validation} ->
-      case numeric_or_nil(value) do
+      case Encoding.numeric_or_nil(value) do
         parsed when is_number(parsed) and validation == :non_negative and parsed < 0.0 ->
           "negative_#{field}"
 
@@ -69,7 +71,7 @@ defmodule OrbitalDynamics.ResourceProjection.ActivityInputValidation do
     activity
     |> resource_quantity_values()
     |> Enum.find_value(fn {field, value} ->
-      case numeric_or_nil(value) do
+      case Encoding.numeric_or_nil(value) do
         parsed when is_number(parsed) and parsed < 0.0 -> "negative_#{field}"
         parsed when is_number(parsed) -> nil
         nil when is_nil(value) -> nil
@@ -237,17 +239,4 @@ defmodule OrbitalDynamics.ResourceProjection.ActivityInputValidation do
       battery_energy_generated_wh
     )
   end
-
-  defp numeric_or_nil(value) when is_integer(value) or is_float(value), do: value * 1.0
-
-  defp numeric_or_nil(value) when is_binary(value) do
-    value = String.trim(value)
-
-    case Float.parse(value) do
-      {number, ""} -> number
-      _result -> nil
-    end
-  end
-
-  defp numeric_or_nil(_value), do: nil
 end

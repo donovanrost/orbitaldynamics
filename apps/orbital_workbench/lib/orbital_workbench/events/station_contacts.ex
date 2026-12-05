@@ -62,7 +62,10 @@ defmodule OrbitalWorkbench.Events.StationContacts do
 
     Enum.reduce_while(pairs, {:ok, []}, fn {asset, s}, {:ok, acc} ->
       site =
-        OrbitalDynamics.Target.new!(s["id"], s["latitude_deg"] * 1.0, s["longitude_deg"] * 1.0,
+        OrbitalDynamics.SurfaceSite.new!(
+          s["id"],
+          s["latitude_deg"] * 1.0,
+          s["longitude_deg"] * 1.0,
           altitude_km: (s["altitude_km"] || 0) * 1.0,
           minimum_elevation_deg: (s["minimum_elevation_deg"] || 5) * 1.0
         )

@@ -1,6 +1,7 @@
 defmodule OrbitalDynamics.Communications.StationCalendar.ReservationSummaryValues do
   @moduledoc false
 
+  alias OrbitalDynamics.Artifact.Encoding
   alias OrbitalDynamics.Communications.StationCalendar.Availability
 
   def status_counts(affected_reservations, provider_contention_groups) do
@@ -115,7 +116,7 @@ defmodule OrbitalDynamics.Communications.StationCalendar.ReservationSummaryValue
       row["reservation_expires_at_s"]
     ]
     |> Enum.flat_map(&List.wrap/1)
-    |> Enum.map(&Availability.numeric_or_nil/1)
+    |> Enum.map(&Encoding.numeric_or_nil/1)
     |> Enum.filter(&is_number/1)
     |> Enum.uniq()
     |> Enum.sort()

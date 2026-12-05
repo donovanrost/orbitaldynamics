@@ -1,10 +1,10 @@
 defmodule OrbitalDynamics.Events.CatalogTest do
   use ExUnit.Case, async: true
-  alias OrbitalDynamics.{Epoch, Frame, StateVector, CentralBody, Target, EventSearch}
+  alias OrbitalDynamics.{Epoch, Frame, StateVector, CentralBody, SurfaceSite, EventSearch}
   alias OrbitalDynamics.EventSearch.{Source, Function}
   alias OrbitalDynamics.EventDetectors.{Geometry, Occultations, Extrema, Thresholds}
   alias OrbitalDynamics.SphericalScene
-  alias OrbitalDynamics.SphericalScene.FixedEnvironment
+  alias OrbitalDynamics.Environment.FixedEnvironment
   alias OrbitalDynamics.Pointing
   defp frame, do: Frame.new!(:toy, :toy, :inertial)
   defp state(t, p, v \\ {0, 0, 0}), do: StateVector.new!(p, v, Epoch.new!(t, :tai), frame())
@@ -56,7 +56,7 @@ defmodule OrbitalDynamics.Events.CatalogTest do
   end
 
   test "ground access, night/twilight and spherical-cap boundaries match analytic rotations" do
-    target = Target.new!("station", 0, 0, minimum_elevation_deg: 0)
+    target = SurfaceSite.new!("station", 0, 0, minimum_elevation_deg: 0)
     access = Geometry.access("access", scene(), target, 0, value_tolerance: 1.0e-10)
     night = Geometry.ground_night("night", scene(), target, 0, value_tolerance: 1.0e-10)
     cap = Geometry.region("cap", scene(), 0, 0, 30, value_tolerance: 1.0e-10)
@@ -92,7 +92,7 @@ defmodule OrbitalDynamics.Events.CatalogTest do
 
   test "generic extrema find maximum elevation with explicit derivative-source padding and model scope" do
     observer = fixed({2, 0, 0})
-    target = Target.new!("station", 0, 0, minimum_elevation_deg: 0)
+    target = SurfaceSite.new!("station", 0, 0, minimum_elevation_deg: 0)
     elevation = Geometry.access("elevation", scene(), target, 0, value_tolerance: 1.0e-10)
 
     extrema =
@@ -332,7 +332,7 @@ defmodule OrbitalDynamics.Events.CatalogTest do
     assert {:error, :event_search_evaluation_budget_exhausted} =
              run(a, observer, max_evaluations: 5)
 
-    target = Target.new!("station", 0, 0, minimum_elevation_deg: 0)
+    target = SurfaceSite.new!("station", 0, 0, minimum_elevation_deg: 0)
     scalar = Geometry.access("elevation", scene(), target, 0, value_tolerance: 1.0e-10)
     extrema = Extrema.function("maximum", observer, scalar, 0.001, value_tolerance: 1.0e-5)
 
@@ -352,8 +352,8 @@ defmodule OrbitalDynamics.Events.CatalogTest do
   end
 
   test "existing detector families expose the same canonical search engine" do
-    station = OrbitalDynamics.GroundStation.new!("station", 0, 0, minimum_elevation_deg: 0)
-    target = Target.new!("target", 0, 0, minimum_elevation_deg: 0)
+    station = OrbitalDynamics.SurfaceSite.new!("station", 0, 0, minimum_elevation_deg: 0)
+    target = SurfaceSite.new!("target", 0, 0, minimum_elevation_deg: 0)
 
     controls = [
       starts_at: Epoch.new!(0, :tai),

@@ -20,7 +20,7 @@ defmodule OrbitalDynamics.CandidateRefresh.Runner do
     CentralBody,
     Epoch,
     Frame,
-    GroundStation,
+    SurfaceSite,
     ResultSet,
     Scenario,
     Spacecraft,
@@ -849,7 +849,7 @@ defmodule OrbitalDynamics.CandidateRefresh.Runner do
     station_policy = document["ground_station"]
 
     station =
-      GroundStation.new!(
+      SurfaceSite.new!(
         station_policy["ground_station_id"],
         station_policy["latitude_deg"],
         station_policy["longitude_deg"],

@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Study.Manifest.TargetCatalogInput do
   @moduledoc false
 
-  alias OrbitalDynamics.Target
+  alias OrbitalDynamics.SurfaceSite
 
   alias OrbitalDynamics.Study.Manifest.{
     CandidateRefreshRunInputSources,
@@ -64,7 +64,7 @@ defmodule OrbitalDynamics.Study.Manifest.TargetCatalogInput do
            InputField.optional_number(spec, "minimum_elevation_deg"),
          {:ok, priority} <- InputField.optional_number(spec, "priority") do
       {:ok,
-       Target.new!(
+       SurfaceSite.new!(
          id,
          latitude_deg,
          longitude_deg,

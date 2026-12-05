@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Activity.ScalarInput do
   @moduledoc false
 
-  alias OrbitalDynamics.Activity.ExecutionUncertaintyInput
+  alias OrbitalDynamics.Artifact.Encoding
 
   def optional_boolean!(nil), do: nil
   def optional_boolean!(value) when is_boolean(value), do: value
@@ -54,7 +54,7 @@ defmodule OrbitalDynamics.Activity.ScalarInput do
   def optional_number!(nil), do: nil
 
   def optional_number!(value) do
-    case numeric_or_nil(value) do
+    case Encoding.numeric_or_nil(value) do
       nil -> raise ArgumentError, "number fields must be numbers"
       number -> number
     end
@@ -63,7 +63,7 @@ defmodule OrbitalDynamics.Activity.ScalarInput do
   def optional_non_negative_number!(nil, _field), do: nil
 
   def optional_non_negative_number!(value, field) do
-    case numeric_or_nil(value) do
+    case Encoding.numeric_or_nil(value) do
       number when is_number(number) and number >= 0.0 ->
         number
 
@@ -96,7 +96,7 @@ defmodule OrbitalDynamics.Activity.ScalarInput do
   def optional_unit_interval!(nil, _field), do: nil
 
   def optional_unit_interval!(value, field) do
-    case numeric_or_nil(value) do
+    case Encoding.numeric_or_nil(value) do
       number when is_number(number) and number >= 0.0 and number <= 1.0 ->
         number
 
@@ -126,13 +126,11 @@ defmodule OrbitalDynamics.Activity.ScalarInput do
   def optional_number_or_scalar!(value) when is_number(value), do: value
 
   def optional_number_or_scalar!(value) when is_binary(value) do
-    case numeric_or_nil(value) do
+    case Encoding.numeric_or_nil(value) do
       nil -> optional_scalar!(value)
       number -> number
     end
   end
 
   def optional_number_or_scalar!(value), do: optional_scalar!(value)
-
-  defp numeric_or_nil(value), do: ExecutionUncertaintyInput.numeric_or_nil(value)
 end

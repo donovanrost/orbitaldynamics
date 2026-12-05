@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Activity.CollectionInput do
   @moduledoc false
 
-  alias OrbitalDynamics.Activity.ExecutionUncertaintyInput
+  alias OrbitalDynamics.Artifact.Encoding
 
   def valid_scalar_list?(values) when is_list(values) do
     match?({:ok, _values}, scalar_list_values(values))
@@ -100,7 +100,7 @@ defmodule OrbitalDynamics.Activity.CollectionInput do
       |> String.split(",", trim: false)
       |> Enum.map(&String.trim/1)
 
-    numbers = Enum.map(values, &numeric_or_nil/1)
+    numbers = Enum.map(values, &Encoding.numeric_or_nil/1)
 
     if values != [] and Enum.all?(numbers, &(is_number(&1) and &1 >= 0.0)) do
       {:ok, numbers}
@@ -110,7 +110,7 @@ defmodule OrbitalDynamics.Activity.CollectionInput do
   end
 
   defp non_negative_number_list_values(value) do
-    case numeric_or_nil(value) do
+    case Encoding.numeric_or_nil(value) do
       number when is_number(number) and number >= 0.0 -> {:ok, [number]}
       _other -> :error
     end
@@ -121,6 +121,4 @@ defmodule OrbitalDynamics.Activity.CollectionInput do
   end
 
   defp map_list_values(_values), do: :error
-
-  defp numeric_or_nil(value), do: ExecutionUncertaintyInput.numeric_or_nil(value)
 end

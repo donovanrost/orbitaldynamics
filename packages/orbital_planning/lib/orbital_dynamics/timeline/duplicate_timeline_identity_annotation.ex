@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.Timeline.DuplicateTimelineIdentityAnnotation do
   @moduledoc false
 
+  alias OrbitalDynamics.Artifact.Encoding
+
   def annotate(rows) do
     duplicate_by_timeline =
       rows
@@ -32,14 +34,10 @@ defmodule OrbitalDynamics.Timeline.DuplicateTimelineIdentityAnnotation do
       "required_operator_action" => "review_duplicate_timeline_identity",
       "operator_action_reason" => "duplicate_timeline_identity_collision"
     })
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp rows_by_timeline_id(rows) do
     OrbitalDynamics.Timeline.IdentityGroupingPolicy.rows_by_timeline_id(rows)
-  end
-
-  defp compact_map(map) do
-    OrbitalDynamics.Timeline.ArtifactValueEncodingPolicy.compact(map)
   end
 end

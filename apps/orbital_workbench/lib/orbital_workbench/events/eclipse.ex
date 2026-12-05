@@ -3,7 +3,7 @@ defmodule OrbitalWorkbench.Events.Eclipse do
   @behaviour OrbitalWorkbench.Events.Adapter
   alias OrbitalWorkbench.Events
   alias OrbitalDynamics.Events.Products
-  alias OrbitalDynamics.Environment.CampaignEnvironmentProvider, as: Provider
+  alias OrbitalDynamics.Environment.SourceBoundProvider, as: Provider
 
   @impl true
   def type do

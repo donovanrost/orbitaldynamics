@@ -13,6 +13,8 @@ defmodule OrbitalDynamics.EventDetectors.Eclipses do
   boundary is bracketed.
   """
 
+  alias OrbitalDynamics.Arguments
+
   alias OrbitalDynamics.{
     CentralBody,
     Environment,
@@ -24,7 +26,7 @@ defmodule OrbitalDynamics.EventDetectors.Eclipses do
     Vector3
   }
 
-  alias OrbitalDynamics.Environment.CampaignEnvironmentProvider.Dataset
+  alias OrbitalDynamics.Environment.SourceBoundProvider.Dataset
 
   @behaviour OrbitalDynamics.EventDetector
 
@@ -38,7 +40,6 @@ defmodule OrbitalDynamics.EventDetectors.Eclipses do
   @max_container_entries 2_048
   @max_list_length 1_024
   @max_map_size 128
-  @safe_number_limit 1.0e15
   @allowed_options [:central_body, :sun_direction, :sun_direction_provider]
   @central_body_fields [:name, :mu_km3_s2, :equatorial_radius_km, :j2]
   @campaign_dataset_fields [
@@ -490,7 +491,7 @@ defmodule OrbitalDynamics.EventDetectors.Eclipses do
   end
 
   defp validate_central_body(%CentralBody{name: name, equatorial_radius_km: radius}) do
-    if is_atom(name) and finite_number?(radius) and radius > 0.0 do
+    if is_atom(name) and Arguments.finite_number?(radius) and radius > 0.0 do
       :ok
     else
       {:error, {:invalid_central_body, :equatorial_radius_km}}
@@ -570,7 +571,7 @@ defmodule OrbitalDynamics.EventDetectors.Eclipses do
       not finite_vector?(velocity_km_s) ->
         {:error, {:invalid_state, field}}
 
-      scale not in [:tdb, :tai, :utc] or not finite_number?(seconds_since_j2000) ->
+      scale not in [:tdb, :tai, :utc] or not Arguments.finite_number?(seconds_since_j2000) ->
         {:error, {:invalid_state, field}}
 
       not (is_atom(name) and is_atom(center) and is_atom(orientation)) ->
@@ -584,7 +585,7 @@ defmodule OrbitalDynamics.EventDetectors.Eclipses do
   defp validate_state(_state, field), do: {:error, {:invalid_state, field}}
 
   defp state_epoch_seconds(%StateVector{epoch: %Epoch{seconds_since_j2000: seconds}}, field) do
-    if finite_number?(seconds) do
+    if Arguments.finite_number?(seconds) do
       {:ok, seconds * 1.0}
     else
       {:error, {:invalid_state, field}}
@@ -630,19 +631,20 @@ defmodule OrbitalDynamics.EventDetectors.Eclipses do
          axis_distance_km: axis_distance_km,
          margin_km: margin_km
        }) do
-    is_boolean(eclipsed) and finite_number?(sun_projection_km) and
-      finite_number?(axis_distance_km) and finite_number?(margin_km)
+    is_boolean(eclipsed) and Arguments.finite_number?(sun_projection_km) and
+      Arguments.finite_number?(axis_distance_km) and Arguments.finite_number?(margin_km)
   end
 
   defp vector_norm({x, y, z}), do: :math.sqrt(x * x + y * y + z * z)
 
   defp finite_vector?({x, y, z}),
-    do: finite_number?(x) and finite_number?(y) and finite_number?(z)
+    do:
+      Arguments.finite_number?(x) and Arguments.finite_number?(y) and Arguments.finite_number?(z)
 
   defp finite_vector?(_vector), do: false
 
   defp validate_number(field, value) when is_integer(value) or is_float(value) do
-    if finite_number?(value) do
+    if Arguments.finite_number?(value) do
       :ok
     else
       {:error, {:invalid_option, field}}
@@ -743,7 +745,7 @@ defmodule OrbitalDynamics.EventDetectors.Eclipses do
   defp preflight_provider_spec(_provider, field), do: {:error, {:invalid_option, field}}
 
   defp preflight_vector_components(components, field) do
-    if Enum.all?(components, &finite_number?/1) do
+    if Enum.all?(components, &Arguments.finite_number?/1) do
       :ok
     else
       {:error, {:invalid_option, field}}
@@ -774,7 +776,7 @@ defmodule OrbitalDynamics.EventDetectors.Eclipses do
 
   defp preflight_struct_field_value(value, _field, numeric_error)
        when is_integer(value) or is_float(value) do
-    if finite_number?(value) do
+    if Arguments.finite_number?(value) do
       :ok
     else
       {:error, numeric_error}
@@ -862,7 +864,7 @@ defmodule OrbitalDynamics.EventDetectors.Eclipses do
 
   defp preflight_container([{term, _depth} | rest], visited, field)
        when is_integer(term) or is_float(term) do
-    if finite_number?(term) do
+    if Arguments.finite_number?(term) do
       preflight_container(rest, visited + 1, field)
     else
       {:error, {:invalid_container, field}}
@@ -909,14 +911,6 @@ defmodule OrbitalDynamics.EventDetectors.Eclipses do
 
   defp bounded_list_items(_improper_tail, _acc, _count, field, _limit),
     do: {:error, {:invalid_container, field}}
-
-  defp finite_number?(value) when is_integer(value), do: abs(value) <= @safe_number_limit
-
-  defp finite_number?(value) when is_float(value) do
-    value == value and value - value == 0.0 and abs(value) <= @safe_number_limit
-  end
-
-  defp finite_number?(_value), do: false
 
   defp eclipsed_groups(samples) do
     {groups, current_group} =

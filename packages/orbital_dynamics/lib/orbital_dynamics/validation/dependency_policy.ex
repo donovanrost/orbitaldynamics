@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.Validation.DependencyPolicy do
   @moduledoc false
 
+  alias OrbitalDynamics.Propagators.Registry
+
   def build do
     %{
       "policy_version" => 1,
@@ -9,10 +11,7 @@ defmodule OrbitalDynamics.Validation.DependencyPolicy do
           "package" => "nx",
           "version_requirement" => "~> 0.11",
           "reason" => "Nx-backed propagator modules compile unconditionally",
-          "backend_modules" => [
-            "two_body_nx",
-            "two_body_nx_compiled"
-          ]
+          "backend_modules" => Registry.implementations_for_package("nx")
         }
       ],
       "optional_dependencies" => [
@@ -20,10 +19,7 @@ defmodule OrbitalDynamics.Validation.DependencyPolicy do
           "package" => "exla",
           "version_requirement" => "~> 0.11",
           "reason" => "EXLA-backed propagator modules are experimental accelerator candidates",
-          "backend_modules" => [
-            "two_body_exla_cpu",
-            "j2_exla_cpu"
-          ]
+          "backend_modules" => Registry.implementations_for_package("exla")
         }
       ],
       "backend_acceptance_policy" => "backend_acceptance_policy.v1",

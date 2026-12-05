@@ -1,7 +1,8 @@
 defmodule OrbitalDynamics.Communications.LinkCapacity.DownlinkRequirement do
   @moduledoc false
 
-  alias OrbitalDynamics.Communications.LinkCapacity.{ContactIdentity, ContactNormalization}
+  alias OrbitalDynamics.Artifact.Encoding
+  alias OrbitalDynamics.Communications.LinkCapacity.ContactIdentity
 
   @contact_paths [
     ["required_downlink_mb"],
@@ -26,7 +27,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacity.DownlinkRequirement do
   def sources_paths, do: @sources_paths
 
   def report_required_mb(policy, contacts) do
-    numeric_value(Map.get(policy, "required_downlink_mb")) ||
+    Encoding.numeric_or_nil(Map.get(policy, "required_downlink_mb")) ||
       policy
       |> Map.get("required_downlink_mb_by_ground_station", %{})
       |> station_values()
@@ -63,7 +64,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacity.DownlinkRequirement do
 
   def completion_source(policy, contacts) do
     cond do
-      positive_number?(numeric_value(Map.get(policy, "required_downlink_mb"))) ->
+      positive_number?(Encoding.numeric_or_nil(Map.get(policy, "required_downlink_mb"))) ->
         "link_capacity.policy.required_downlink_mb"
 
       map_size(policy_station_values(policy)) > 0 ->
@@ -92,7 +93,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacity.DownlinkRequirement do
 
   def completion_sources(policy, contacts) do
     cond do
-      positive_number?(numeric_value(Map.get(policy, "required_downlink_mb"))) ->
+      positive_number?(Encoding.numeric_or_nil(Map.get(policy, "required_downlink_mb"))) ->
         ["link_capacity.policy.required_downlink_mb"]
 
       policy_station_values(policy) != %{} ->
@@ -167,7 +168,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacity.DownlinkRequirement do
   defp station_values(%{} = values) do
     values
     |> Enum.map(fn {station_id, value} ->
-      {ContactIdentity.stable_id_or_nil(station_id), numeric_value(value)}
+      {Encoding.stable_id_or_nil(station_id), Encoding.numeric_or_nil(value)}
     end)
     |> Enum.reject(fn {station_id, value} -> is_nil(station_id) or is_nil(value) end)
     |> Map.new()
@@ -178,8 +179,8 @@ defmodule OrbitalDynamics.Communications.LinkCapacity.DownlinkRequirement do
   defp invalid_station_ids(%{} = values) do
     values
     |> Enum.filter(fn {station_id, value} ->
-      is_nil(ContactIdentity.stable_id_or_nil(station_id)) and
-        positive_number?(numeric_value(value))
+      is_nil(Encoding.stable_id_or_nil(station_id)) and
+        positive_number?(Encoding.numeric_or_nil(value))
     end)
     |> Enum.map(fn {station_id, _value} -> station_id_to_string(station_id) end)
     |> Enum.uniq()
@@ -253,7 +254,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacity.DownlinkRequirement do
   defp contact_required_mb(contact) do
     contact
     |> path_values(@contact_paths)
-    |> Enum.find_value(&numeric_value/1)
+    |> Enum.find_value(&Encoding.numeric_or_nil/1)
   end
 
   defp path_values(value, paths), do: Enum.map(paths, &path_value(value, &1))
@@ -266,5 +267,4 @@ defmodule OrbitalDynamics.Communications.LinkCapacity.DownlinkRequirement do
   defp empty_list_to_nil([]), do: nil
   defp empty_list_to_nil(values), do: values
   defp clamp_unit_interval(value), do: value |> max(0.0) |> min(1.0)
-  defp numeric_value(value), do: ContactNormalization.numeric_value(value)
 end

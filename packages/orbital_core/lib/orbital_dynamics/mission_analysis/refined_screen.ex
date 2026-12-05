@@ -4,7 +4,7 @@ defmodule OrbitalDynamics.MissionAnalysis.RefinedScreen do
   alias OrbitalDynamics.MissionAnalysis.J2Sampler
   alias OrbitalDynamics.SphericalScene
   alias OrbitalDynamics.MissionAnalysis.Models.{Imaging, Illumination}
-  alias OrbitalDynamics.SphericalScene.CampaignEnvironment
+  alias OrbitalDynamics.Environment.CachedEnvironment
 
   # Construct both callbacks from the same immutable anchors. Comparing the
   # actual sampler and scene also prevents reusing bounds after replacing either.
@@ -21,7 +21,7 @@ defmodule OrbitalDynamics.MissionAnalysis.RefinedScreen do
   def projectable!(
         assets,
         step,
-        %SphericalScene{environment_provider: CampaignEnvironment} = scene,
+        %SphericalScene{environment_provider: CachedEnvironment} = scene,
         limb?
       ) do
     body = CentralBody.earth()

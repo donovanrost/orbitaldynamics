@@ -18,7 +18,7 @@ defmodule OrbitalDynamics.Validation.ExternalTruth.OrekitLeoCase do
     Epoch,
     EventTiming,
     Frame,
-    GroundStation,
+    SurfaceSite,
     Scenario,
     Spacecraft,
     StateVector
@@ -1566,7 +1566,7 @@ defmodule OrbitalDynamics.Validation.ExternalTruth.OrekitLeoCase do
     do: [exact_check("#{prefix}.rows", expected_rows, observed_rows)]
 
   defp access_station do
-    GroundStation.new!(
+    SurfaceSite.new!(
       :orekit_external_truth_station,
       @station_latitude_deg,
       @station_longitude_deg,

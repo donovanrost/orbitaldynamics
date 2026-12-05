@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.Timeline.RevisionReplay do
   @moduledoc false
 
+  alias OrbitalDynamics.Artifact.Encoding
+
   @schema_contract "timeline_revision.v1"
   @identity_scheme "sha256_canonical_json"
   @canonicalization "timeline_revision_content.v1"
@@ -115,7 +117,7 @@ defmodule OrbitalDynamics.Timeline.RevisionReplay do
 
   def replay_evidence(%{schema_contract: "timeline_transition_application_report.v1"} = report) do
     report
-    |> stringify_keys()
+    |> Encoding.stringify_keys()
     |> replay_evidence()
   end
 
@@ -144,49 +146,18 @@ defmodule OrbitalDynamics.Timeline.RevisionReplay do
 
   defp canonical_timeline_order(rows) do
     rows
-    |> Enum.map(&stringify_keys/1)
+    |> Enum.map(&Encoding.stringify_keys/1)
     |> Enum.sort_by(fn row ->
       {
         Map.get(row, "timeline_id", ""),
         Map.get(row, "activity_id", ""),
         Map.get(row, "id", ""),
-        IO.iodata_to_binary(canonical_json(row))
+        IO.iodata_to_binary(Encoding.canonical_json(row))
       }
     end)
   end
 
-  defp content_id(prefix, value) do
-    digest =
-      value
-      |> canonical_json()
-      |> then(&:crypto.hash(:sha256, &1))
-      |> Base.encode16(case: :lower)
-
-    prefix <> digest
-  end
-
-  defp canonical_json(%{} = map) do
-    entries =
-      map
-      |> Enum.map(fn {key, value} -> {encode_key(key), value} end)
-      |> Enum.sort_by(&elem(&1, 0))
-      |> Enum.map(fn {key, value} -> [:json.encode(key), ?:, canonical_json(value)] end)
-
-    [?{, Enum.intersperse(entries, ?,), ?}]
-  end
-
-  defp canonical_json(values) when is_list(values) do
-    [?[, values |> Enum.map(&canonical_json/1) |> Enum.intersperse(?,), ?]]
-  end
-
-  defp canonical_json(nil), do: :json.encode(nil)
-  defp canonical_json(value) when is_boolean(value), do: :json.encode(value)
-  defp canonical_json(value) when is_atom(value), do: :json.encode(Atom.to_string(value))
-  defp canonical_json(value), do: :json.encode(value)
-
-  defp encode_key(key) when is_binary(key), do: key
-  defp encode_key(key) when is_atom(key), do: Atom.to_string(key)
-  defp encode_key(key), do: to_string(key)
+  defp content_id(prefix, value), do: prefix <> Encoding.content_digest(value)
 
   defp validate_evidence(evidence) do
     required = %{
@@ -299,17 +270,4 @@ defmodule OrbitalDynamics.Timeline.RevisionReplay do
        "path" => path
      }}
   end
-
-  defp stringify_keys(%{} = map) do
-    Map.new(map, fn {key, value} -> {encode_key(key), stringify_keys(value)} end)
-  end
-
-  defp stringify_keys(values) when is_list(values), do: Enum.map(values, &stringify_keys/1)
-  defp stringify_keys(value), do: encode_value(value)
-
-  defp encode_value(nil), do: nil
-  defp encode_value(:null), do: nil
-  defp encode_value(value) when is_boolean(value), do: value
-  defp encode_value(value) when is_atom(value), do: Atom.to_string(value)
-  defp encode_value(value), do: value
 end

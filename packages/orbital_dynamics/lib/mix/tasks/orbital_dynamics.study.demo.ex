@@ -14,7 +14,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Study.Demo do
   alias OrbitalDynamics.Scenario.Fixture
   alias OrbitalDynamics.Propagators.J2
   alias OrbitalDynamics.StudyResultArtifact
-  alias OrbitalDynamics.{CentralBody, GroundStation, Study}
+  alias OrbitalDynamics.{CentralBody, SurfaceSite, Study}
 
   @shortdoc "Runs a demo LEO access-window and eclipse study"
 
@@ -37,8 +37,8 @@ defmodule Mix.Tasks.OrbitalDynamics.Study.Demo do
       )
 
     stations = [
-      GroundStation.new!(:equator_prime, 0.0, 0.0, minimum_elevation_deg: 5.0),
-      GroundStation.new!(:equator_90e, 0.0, 90.0, minimum_elevation_deg: 5.0)
+      SurfaceSite.new!(:equator_prime, 0.0, 0.0, minimum_elevation_deg: 5.0),
+      SurfaceSite.new!(:equator_90e, 0.0, 90.0, minimum_elevation_deg: 5.0)
     ]
 
     study =

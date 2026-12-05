@@ -2,7 +2,7 @@ defmodule OrbitalDynamics.EventDetectors.AccessWindowsTest do
   use ExUnit.Case, async: true
 
   alias OrbitalDynamics.EventDetectors.AccessWindows
-  alias OrbitalDynamics.{CentralBody, Epoch, Frame, GroundStation, StateVector, Trajectory}
+  alias OrbitalDynamics.{CentralBody, Epoch, Frame, SurfaceSite, StateVector, Trajectory}
 
   @earth_rotation_rate_rad_s 7.2921150e-5
   @safe_number_bound 1_000_000_000_000_000
@@ -40,7 +40,7 @@ defmodule OrbitalDynamics.EventDetectors.AccessWindowsTest do
 
   test "detects one access window from contiguous visible samples" do
     earth = CentralBody.earth()
-    station = GroundStation.new!(:equator, 0.0, 0.0, minimum_elevation_deg: 0.0)
+    station = SurfaceSite.new!(:equator, 0.0, 0.0, minimum_elevation_deg: 0.0)
 
     trajectory =
       trajectory([
@@ -95,7 +95,7 @@ defmodule OrbitalDynamics.EventDetectors.AccessWindowsTest do
 
   test "public API detects access windows" do
     earth = CentralBody.earth()
-    station = GroundStation.new!(:equator, 0.0, 0.0)
+    station = SurfaceSite.new!(:equator, 0.0, 0.0)
     trajectory = trajectory([above_station(earth, 0.0), above_station(earth, 60.0)])
 
     assert {:ok, [%{type: :ground_station_access}]} =
@@ -104,7 +104,7 @@ defmodule OrbitalDynamics.EventDetectors.AccessWindowsTest do
 
   test "refines bracketed AOS and LOS boundaries" do
     earth = CentralBody.earth()
-    station = GroundStation.new!(:equator, 0.0, 0.0, minimum_elevation_deg: 0.0)
+    station = SurfaceSite.new!(:equator, 0.0, 0.0, minimum_elevation_deg: 0.0)
 
     before_aos = opposite_earth(earth, 0.0)
     after_aos = above_station(earth, 60.0)
@@ -140,7 +140,7 @@ defmodule OrbitalDynamics.EventDetectors.AccessWindowsTest do
 
   test "root-refines AOS and LOS on the cubic-Hermite state path with deterministic bounds" do
     earth = CentralBody.earth()
-    station = GroundStation.new!(:equator, 0.0, 0.0, minimum_elevation_deg: 0.0)
+    station = SurfaceSite.new!(:equator, 0.0, 0.0, minimum_elevation_deg: 0.0)
     radius_km = earth.equatorial_radius_km + 500.0
     initial_angle_rad = :math.pi() / 6.0
     spacecraft_rate_rad_s = -:math.pi() / 3600.0
@@ -298,7 +298,7 @@ defmodule OrbitalDynamics.EventDetectors.AccessWindowsTest do
 
   test "root refinement rejects incompatible states and reports bounded non-convergence" do
     earth = CentralBody.earth()
-    station = GroundStation.new!(:equator, 0.0, 0.0, minimum_elevation_deg: 0.0)
+    station = SurfaceSite.new!(:equator, 0.0, 0.0, minimum_elevation_deg: 0.0)
     radius_km = earth.equatorial_radius_km + 500.0
     initial_angle_rad = :math.pi() / 6.0
     spacecraft_rate_rad_s = -:math.pi() / 3600.0
@@ -381,7 +381,7 @@ defmodule OrbitalDynamics.EventDetectors.AccessWindowsTest do
 
   test "rejects unbracketed access boundary refinement" do
     earth = CentralBody.earth()
-    station = GroundStation.new!(:equator, 0.0, 0.0, minimum_elevation_deg: 0.0)
+    station = SurfaceSite.new!(:equator, 0.0, 0.0, minimum_elevation_deg: 0.0)
 
     assert {:error, :not_bracketed} =
              AccessWindows.refine_aos_los_boundary(
@@ -394,7 +394,7 @@ defmodule OrbitalDynamics.EventDetectors.AccessWindowsTest do
 
   test "returns no windows when every sample is below elevation threshold" do
     earth = CentralBody.earth()
-    station = GroundStation.new!(:equator, 0.0, 0.0)
+    station = SurfaceSite.new!(:equator, 0.0, 0.0)
     trajectory = trajectory([opposite_earth(earth, 0.0), opposite_earth(earth, 60.0)])
 
     assert {:ok, []} =
@@ -403,7 +403,7 @@ defmodule OrbitalDynamics.EventDetectors.AccessWindowsTest do
 
   test "splits separated visible samples into separate windows" do
     earth = CentralBody.earth()
-    station = GroundStation.new!(:equator, 0.0, 0.0)
+    station = SurfaceSite.new!(:equator, 0.0, 0.0)
 
     trajectory =
       trajectory([
@@ -433,7 +433,7 @@ defmodule OrbitalDynamics.EventDetectors.AccessWindowsTest do
 
   test "public access boundaries reject hostile inputs with typed errors" do
     earth = CentralBody.earth()
-    station = GroundStation.new!(:equator, 0.0, 0.0)
+    station = SurfaceSite.new!(:equator, 0.0, 0.0)
     before_state = opposite_earth(earth, 0.0)
     after_state = above_station(earth, 60.0)
     trajectory = trajectory([before_state, after_state])

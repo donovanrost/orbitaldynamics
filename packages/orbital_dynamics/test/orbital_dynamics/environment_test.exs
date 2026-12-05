@@ -3,13 +3,11 @@ defmodule OrbitalDynamics.EnvironmentTest do
 
   alias OrbitalDynamics.{Environment, Schema}
 
-  alias OrbitalDynamics.Environment.{
-    CampaignEnvironmentProvider,
-    ConstantEarthRotationProvider,
-    FixedSunProvider,
-    Provider,
-    TabularEarthOrientationProvider
-  }
+  alias OrbitalDynamics.Environment.SourceBoundProvider
+  alias OrbitalDynamics.Environment.ConstantEarthRotationProvider
+  alias OrbitalDynamics.Environment.FixedSunProvider
+  alias OrbitalDynamics.Environment.Provider
+  alias OrbitalDynamics.Environment.TabularEarthOrientationProvider
 
   defmodule StructProbe do
     defstruct [:value]
@@ -627,9 +625,9 @@ defmodule OrbitalDynamics.EnvironmentTest do
 
   test "archives constant rotation only when mixed campaign outputs consume AccessGeometry" do
     assert {:ok, dataset} =
-             CampaignEnvironmentProvider.load(CampaignEnvironmentProvider.checked_in_options())
+             SourceBoundProvider.load(SourceBoundProvider.checked_in_options())
 
-    provenance = CampaignEnvironmentProvider.provenance(dataset)
+    provenance = SourceBoundProvider.provenance(dataset)
 
     assert Enum.map(
              Environment.records_for_assumptions(%{

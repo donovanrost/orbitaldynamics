@@ -4,11 +4,12 @@ defmodule OrbitalDynamics.Communications.StationCalendar.ReservationHoldImportRe
   @reservation_schema_contract "station_reservation_report.v1"
   @schema_contract "station_reservation_hold_import_readiness_summary.v1"
 
+  alias OrbitalDynamics.Artifact.Encoding
   alias OrbitalDynamics.Communications.StationCalendar.ReservationSummaryValues
   alias OrbitalDynamics.Communications.StationCalendar.StationMatching
 
   def build(summary, model_limits) do
-    summary = stringify_keys(summary)
+    summary = Encoding.stringify_keys(summary)
 
     rows =
       summary
@@ -69,9 +70,9 @@ defmodule OrbitalDynamics.Communications.StationCalendar.ReservationHoldImportRe
           "deadline_evaluation" =>
             get_in(summary, ["assumptions", "deadline_evaluation"]) || "not_evaluated"
         }
-        |> maybe_put("now_s", get_in(summary, ["assumptions", "now_s"]))
+        |> Encoding.maybe_put_present("now_s", get_in(summary, ["assumptions", "now_s"]))
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp put_reservation_hold_import_status(row) do
@@ -195,27 +196,4 @@ defmodule OrbitalDynamics.Communications.StationCalendar.ReservationHoldImportRe
   end
 
   defp normalize_direction(direction), do: StationMatching.normalize_direction(direction)
-
-  defp stringify_keys(%{} = map) do
-    Map.new(map, fn {key, value} -> {encode_key(key), stringify_keys(value)} end)
-  end
-
-  defp stringify_keys(values) when is_list(values), do: Enum.map(values, &stringify_keys/1)
-  defp stringify_keys(value) when is_boolean(value), do: value
-  defp stringify_keys(nil), do: nil
-  defp stringify_keys(value) when is_atom(value), do: Atom.to_string(value)
-  defp stringify_keys(value), do: value
-
-  defp compact_map(map) do
-    map
-    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
-    |> Map.new()
-  end
-
-  defp maybe_put(map, _key, nil), do: map
-  defp maybe_put(map, _key, ""), do: map
-  defp maybe_put(map, key, value), do: Map.put(map, key, value)
-
-  defp encode_key(key) when is_atom(key), do: Atom.to_string(key)
-  defp encode_key(key), do: key
 end

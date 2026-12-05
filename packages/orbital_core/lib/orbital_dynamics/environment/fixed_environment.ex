@@ -1,14 +1,18 @@
-defmodule OrbitalDynamics.SphericalScene.FixedEnvironment do
+defmodule OrbitalDynamics.Environment.FixedEnvironment do
   @moduledoc """
-  Finite-coverage fixed solar direction and constant z-axis body rotation.
+  Sample provider with a fixed solar direction and constant z-axis body rotation over
+  finite coverage, in an explicit inertial frame.
 
   All orientation and time parameters are explicit assumptions. The Sun is
   fixed in the supplied inertial frame, so this provider is useful for short
   reference studies and analytic tests, not seasonal coverage predictions.
+  The rotation angle comes from `ConstantEarthRotationProvider.rotation_angle_rad/4`;
+  this module only adds the frame, epoch and coverage binding.
   """
-  @behaviour OrbitalDynamics.SphericalScene.Environment
+  @behaviour OrbitalDynamics.Environment.Provider
   alias OrbitalDynamics.{Epoch, Frame}
   alias OrbitalDynamics.Arguments
+  alias OrbitalDynamics.Environment.ConstantEarthRotationProvider
 
   @enforce_keys [
     :frame,
@@ -71,9 +75,12 @@ defmodule OrbitalDynamics.SphericalScene.FixedEnvironment do
            epoch: epoch,
            sun_direction: config.sun_direction,
            rotation_angle_rad:
-             config.rotation_angle_rad +
-               (epoch.seconds_since_j2000 - config.epoch.seconds_since_j2000) *
-                 config.rotation_rate_rad_s
+             ConstantEarthRotationProvider.rotation_angle_rad(
+               epoch.seconds_since_j2000,
+               config.rotation_rate_rad_s,
+               config.epoch.seconds_since_j2000,
+               config.rotation_angle_rad
+             )
          }}
     end
   end

@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.Timeline.ActivitySchedulingCoordinateContext do
   @moduledoc false
 
+  alias OrbitalDynamics.Artifact.Encoding
+
   def timing(activity) do
     %{
       "starts_at_s" => OrbitalDynamics.Timeline.ActivityTimingPolicy.start(activity),
@@ -8,7 +10,7 @@ defmodule OrbitalDynamics.Timeline.ActivitySchedulingCoordinateContext do
       "duration_s" => OrbitalDynamics.Timeline.ActivityTimingPolicy.duration(activity),
       "target_id" => activity["target_id"]
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   def source_window(activity) do
@@ -18,10 +20,6 @@ defmodule OrbitalDynamics.Timeline.ActivitySchedulingCoordinateContext do
       "source_window_type" =>
         OrbitalDynamics.Timeline.ActivityIdentityPolicy.source_window_type(activity)
     }
-    |> compact_map()
-  end
-
-  defp compact_map(map) do
-    OrbitalDynamics.Timeline.ArtifactValueEncodingPolicy.compact(map)
+    |> Encoding.compact_map()
   end
 end

@@ -7,13 +7,14 @@ defmodule OrbitalDynamics.Environment.FixedSunProvider do
   provider.
   """
 
+  alias OrbitalDynamics.Arguments
+
   @behaviour OrbitalDynamics.Environment.Provider
 
   @impl OrbitalDynamics.Environment.Provider
   def id, do: "fixed_sun_provider"
 
   @default_direction {1.0, 0.0, 0.0}
-  @safe_number_limit 1.0e15
   @max_opts_length 64
   @max_container_depth 8
   @max_container_entries 2_048
@@ -70,7 +71,7 @@ defmodule OrbitalDynamics.Environment.FixedSunProvider do
   defp encode_direction({x, y, z}), do: [x, y, z]
 
   defp normalized_direction({x, y, z} = direction) do
-    if finite_number?(x) and finite_number?(y) and finite_number?(z) and
+    if Arguments.finite_number?(x) and Arguments.finite_number?(y) and Arguments.finite_number?(z) and
          vector_norm(direction) > 0.0 do
       {:ok, direction}
     else
@@ -125,7 +126,7 @@ defmodule OrbitalDynamics.Environment.FixedSunProvider do
   defp preflight_option_value(_key, value), do: preflight_container(value, :opts)
 
   defp preflight_vector_components(components, field) do
-    if Enum.all?(components, &finite_number?/1) do
+    if Enum.all?(components, &Arguments.finite_number?/1) do
       :ok
     else
       {:error, {:invalid_option, field}}
@@ -195,7 +196,7 @@ defmodule OrbitalDynamics.Environment.FixedSunProvider do
 
   defp preflight_container([{term, _depth} | rest], visited, field)
        when is_integer(term) or is_float(term) do
-    if finite_number?(term) do
+    if Arguments.finite_number?(term) do
       preflight_container(rest, visited + 1, field)
     else
       {:error, {:invalid_container, field}}
@@ -242,12 +243,4 @@ defmodule OrbitalDynamics.Environment.FixedSunProvider do
 
   defp bounded_list_items(_improper_tail, _acc, _count, field, _limit),
     do: {:error, {:invalid_container, field}}
-
-  defp finite_number?(value) when is_integer(value), do: abs(value) <= @safe_number_limit
-
-  defp finite_number?(value) when is_float(value) do
-    value == value and value - value == 0.0 and abs(value) <= @safe_number_limit
-  end
-
-  defp finite_number?(_value), do: false
 end

@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.Timeline.ActivityObservationEvidenceContext do
   @moduledoc false
 
+  alias OrbitalDynamics.Artifact.Encoding
+
   def quality(activity) do
     %{
       "image_quality_score" =>
@@ -22,7 +24,7 @@ defmodule OrbitalDynamics.Timeline.ActivityObservationEvidenceContext do
       "blur_score" =>
         first_number(activity, ["blur_score", "image_blur_score", "sharpness_loss_fraction"])
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   def lighting(activity) do
@@ -40,7 +42,7 @@ defmodule OrbitalDynamics.Timeline.ActivityObservationEvidenceContext do
       "lighting_confidence" =>
         first_number_or_scalar(activity, ["lighting_confidence", "lighting_confidence_label"])
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp first_scalar_string(activity, keys) do
@@ -51,7 +53,7 @@ defmodule OrbitalDynamics.Timeline.ActivityObservationEvidenceContext do
     OrbitalDynamics.Timeline.ActivityFieldValuePolicy.first_number(
       activity,
       keys,
-      &OrbitalDynamics.Timeline.ActivityNumericValuePolicy.numeric_value/1
+      &Encoding.numeric_value/1
     )
   end
 
@@ -59,11 +61,7 @@ defmodule OrbitalDynamics.Timeline.ActivityObservationEvidenceContext do
     OrbitalDynamics.Timeline.ActivityFieldValuePolicy.first_number_or_scalar(
       activity,
       keys,
-      &OrbitalDynamics.Timeline.ActivityNumericValuePolicy.numeric_value/1
+      &Encoding.numeric_value/1
     )
-  end
-
-  defp compact_map(map) do
-    OrbitalDynamics.Timeline.ArtifactValueEncodingPolicy.compact(map)
   end
 end

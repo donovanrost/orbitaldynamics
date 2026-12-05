@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.Timeline.ActivityCommandAuthorityContext do
   @moduledoc false
 
+  alias OrbitalDynamics.Artifact.Encoding
+
   def build(activity) do
     %{
       "command_authority_status" =>
@@ -18,7 +20,7 @@ defmodule OrbitalDynamics.Timeline.ActivityCommandAuthorityContext do
           "safety_checked"
         ])
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp first_scalar_string(activity, keys) do
@@ -27,9 +29,5 @@ defmodule OrbitalDynamics.Timeline.ActivityCommandAuthorityContext do
 
   defp first_boolean(activity, keys) do
     OrbitalDynamics.Timeline.ActivityBooleanPolicy.first_boolean(activity, keys)
-  end
-
-  defp compact_map(map) do
-    OrbitalDynamics.Timeline.ArtifactValueEncodingPolicy.compact(map)
   end
 end

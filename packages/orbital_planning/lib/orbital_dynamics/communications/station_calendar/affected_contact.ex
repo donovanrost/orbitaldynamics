@@ -1,8 +1,9 @@
 defmodule OrbitalDynamics.Communications.StationCalendar.AffectedContact do
   @moduledoc false
 
+  alias OrbitalDynamics.Artifact.Encoding
+
   alias OrbitalDynamics.Communications.StationCalendar.{
-    Availability,
     ProviderCounterofferHandoffSummary,
     ProviderResult,
     StationMatching
@@ -15,7 +16,7 @@ defmodule OrbitalDynamics.Communications.StationCalendar.AffectedContact do
 
     row_id =
       ["station_calendar", contact_id, entry["id"]]
-      |> Enum.map(&encode_value/1)
+      |> Enum.map(&Encoding.identity_text/1)
       |> Enum.join(":")
 
     %{
@@ -262,7 +263,7 @@ defmodule OrbitalDynamics.Communications.StationCalendar.AffectedContact do
         value
 
       value when is_binary(value) ->
-        unit_interval_factor(%{field => Availability.numeric_or_nil(value)}, field)
+        unit_interval_factor(%{field => Encoding.numeric_or_nil(value)}, field)
 
       _value ->
         nil
@@ -285,7 +286,7 @@ defmodule OrbitalDynamics.Communications.StationCalendar.AffectedContact do
         nil
 
       value ->
-        case Availability.numeric_or_nil(value) do
+        case Encoding.numeric_or_nil(value) do
           number when is_number(number) ->
             if number >= 0.0 and number <= 1.0, do: nil, else: "invalid_#{field}"
 
@@ -294,9 +295,4 @@ defmodule OrbitalDynamics.Communications.StationCalendar.AffectedContact do
         end
     end
   end
-
-  defp encode_value(value) when is_float(value),
-    do: :erlang.float_to_binary(value, decimals: 6)
-
-  defp encode_value(value), do: to_string(value)
 end

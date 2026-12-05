@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.Communications.ContactContention.TimingMetrics do
   @moduledoc false
 
+  alias OrbitalDynamics.Artifact.Encoding
+
   def build(contacts) do
     intervals =
       contacts
@@ -16,7 +18,7 @@ defmodule OrbitalDynamics.Communications.ContactContention.TimingMetrics do
       "max_concurrent_contacts" => max_concurrent_contacts(intervals),
       "overlap_contact_pair_count" => overlap_contact_pair_count(intervals)
     }
-    |> compact_map()
+    |> Encoding.compact_map()
   end
 
   defp contention_window_s([]), do: nil
@@ -81,11 +83,5 @@ defmodule OrbitalDynamics.Communications.ContactContention.TimingMetrics do
       end)
     end)
     |> length()
-  end
-
-  defp compact_map(map) do
-    map
-    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
-    |> Map.new()
   end
 end

@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Communications.ContactContention.FeedbackContext do
   @moduledoc false
 
-  alias OrbitalDynamics.Communications.ContactContention.ContactNormalization
+  alias OrbitalDynamics.Artifact.Encoding
 
   def build(contacts, provider_result_map_value_keys, contact_id) do
     %{
@@ -29,7 +29,7 @@ defmodule OrbitalDynamics.Communications.ContactContention.FeedbackContext do
       "actual_data_rate_throughput_derivations" =>
         aggregate_actual_data_rate_throughput_derivations(contacts, contact_id)
     }
-    |> ContactNormalization.compact_map()
+    |> Encoding.compact_map()
   end
 
   def fields do
@@ -103,14 +103,14 @@ defmodule OrbitalDynamics.Communications.ContactContention.FeedbackContext do
 
   defp aggregate_factor_feedback(contacts, key) do
     contacts
-    |> Enum.map(&numeric_or_nil(contact_value(&1, key)))
+    |> Enum.map(&Encoding.numeric_or_nil(contact_value(&1, key)))
     |> Enum.reject(&is_nil/1)
     |> Enum.min(fn -> nil end)
   end
 
   defp aggregate_factor_source(contacts, factor_key, source_key) do
     contacts
-    |> Enum.filter(&is_number(numeric_or_nil(contact_value(&1, factor_key))))
+    |> Enum.filter(&is_number(Encoding.numeric_or_nil(contact_value(&1, factor_key))))
     |> Enum.map(&contact_value(&1, source_key))
     |> Enum.reject(&is_nil/1)
     |> Enum.uniq()
@@ -243,7 +243,7 @@ defmodule OrbitalDynamics.Communications.ContactContention.FeedbackContext do
   defp boolean_value(_value), do: nil
 
   defp explicit_actual_throughput_value(contact) do
-    first_number([
+    Encoding.first_number([
       contact["actual_throughput_mb"],
       contact["actual_downlink_mb"],
       contact["actual_data_volume_mb"],
@@ -268,7 +268,7 @@ defmodule OrbitalDynamics.Communications.ContactContention.FeedbackContext do
   end
 
   defp actual_data_rate_mb_s(contact) do
-    first_number([
+    Encoding.first_number([
       contact["actual_data_rate_mb_s"],
       contact["actual_downlink_rate_mb_s"],
       contact["delivered_rate_mb_s"],
@@ -281,7 +281,7 @@ defmodule OrbitalDynamics.Communications.ContactContention.FeedbackContext do
   end
 
   defp actual_data_rate_mbps(contact) do
-    first_number([
+    Encoding.first_number([
       contact["actual_data_rate_mbps"],
       contact["actual_downlink_rate_mbps"],
       contact["delivered_rate_mbps"],
@@ -294,7 +294,7 @@ defmodule OrbitalDynamics.Communications.ContactContention.FeedbackContext do
   end
 
   defp actual_duration_s(contact) do
-    first_number([
+    Encoding.first_number([
       contact["actual_duration_s"],
       contact["actual_contact_duration_s"],
       get_in(contact, ["throughput_model", "actual_duration_s"]),
@@ -303,7 +303,7 @@ defmodule OrbitalDynamics.Communications.ContactContention.FeedbackContext do
   end
 
   defp contact_duration_s(contact) do
-    first_number([
+    Encoding.first_number([
       contact["duration_s"],
       contact["contact_duration_s"],
       contact["scheduled_duration_s"],
@@ -314,14 +314,11 @@ defmodule OrbitalDynamics.Communications.ContactContention.FeedbackContext do
   end
 
   defp interval_duration_s(contact) do
-    starts_at_s = numeric_or_nil(contact["starts_at_s"])
-    ends_at_s = numeric_or_nil(contact["ends_at_s"])
+    starts_at_s = Encoding.numeric_or_nil(contact["starts_at_s"])
+    ends_at_s = Encoding.numeric_or_nil(contact["ends_at_s"])
 
     if is_number(starts_at_s) and is_number(ends_at_s) do
       ends_at_s - starts_at_s
     end
   end
-
-  defp first_number(values), do: ContactNormalization.first_number(values)
-  defp numeric_or_nil(value), do: ContactNormalization.numeric_or_nil(value)
 end

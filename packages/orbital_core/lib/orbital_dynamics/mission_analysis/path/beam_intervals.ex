@@ -4,7 +4,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Path.BeamIntervals do
   alias OrbitalDynamics.MissionAnalysis.RefinedScreen
   alias OrbitalDynamics.SphericalScene
   alias OrbitalDynamics.Quaternion
-  alias OrbitalDynamics.SphericalScene.CampaignEnvironment
+  alias OrbitalDynamics.Environment.CachedEnvironment
   alias OrbitalDynamics.MissionAnalysis.Path.{Checks.ReflectedBeam, LimbIntervals}
 
   def prepare(
@@ -111,7 +111,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Path.BeamIntervals do
   # segment. Its normalized direction stays on the minor arc between endpoints.
   # Specular reflection about a fixed unit normal preserves angular distances.
   defp environment_arc(
-         %{environment_provider: CampaignEnvironment, environment_config: dataset},
+         %{environment_provider: CachedEnvironment, environment_config: dataset},
          a,
          b
        ) do
@@ -124,8 +124,8 @@ defmodule OrbitalDynamics.MissionAnalysis.Path.BeamIntervals do
 
     with [left, right] <- bracket,
          true <- Vector3.dot(left.sun_position_km, right.sun_position_km) > 0,
-         {:ok, first} <- CampaignEnvironment.at(Epoch.new!(a, :utc), dataset),
-         {:ok, last} <- CampaignEnvironment.at(Epoch.new!(b, :utc), dataset),
+         {:ok, first} <- CachedEnvironment.at(Epoch.new!(a, :utc), dataset),
+         {:ok, last} <- CachedEnvironment.at(Epoch.new!(b, :utc), dataset),
          x = List.to_tuple(first.sun_direction),
          y = List.to_tuple(last.sun_direction),
          dot = Vector3.dot(x, y),

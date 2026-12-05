@@ -3,16 +3,8 @@ defmodule OrbitalDynamics.ModelValidation.Registry do
 
   alias OrbitalDynamics.ForceModels.AtmosphericDrag
 
-  alias OrbitalDynamics.Propagators.{
-    J2,
-    J2Drag,
-    J2ExlaCpu,
-    TwoBody,
-    TwoBodyDrag,
-    TwoBodyExlaCpu,
-    TwoBodyNx,
-    TwoBodyNxCompiled
-  }
+  alias OrbitalDynamics.Propagators.Registry, as: PropagatorRegistry
+  alias OrbitalDynamics.Propagators.{J2Drag, TwoBodyDrag}
 
   @records %{
     "force_model.atmospheric_drag" => %{
@@ -307,23 +299,6 @@ defmodule OrbitalDynamics.ModelValidation.Registry do
     }
   }
 
-  @propagator_ids %{
-    TwoBody => "propagator.two_body",
-    TwoBodyDrag => "propagator.two_body_drag",
-    J2Drag => "propagator.j2_drag",
-    TwoBodyExlaCpu => "propagator.two_body",
-    TwoBodyNxCompiled => "propagator.two_body_nx",
-    TwoBodyNx => "propagator.two_body_nx",
-    J2 => "propagator.j2",
-    J2ExlaCpu => "propagator.j2"
-  }
-
-  @implementation_ids Map.put(
-                        @propagator_ids,
-                        AtmosphericDrag,
-                        "force_model.atmospheric_drag"
-                      )
-
   @output_ids %{
     :access_windows => "event.access_windows",
     "access_windows" => "event.access_windows",
@@ -340,12 +315,17 @@ defmodule OrbitalDynamics.ModelValidation.Registry do
   def fetch(id) when is_binary(id), do: Map.fetch(@records, id)
 
   def fetch(module) when is_atom(module) do
-    with {:ok, id} <- Map.fetch(@implementation_ids, module) do
+    with {:ok, id} <- Map.fetch(implementation_ids(), module) do
       fetch(id)
     end
   end
 
-  def propagator_ids, do: @propagator_ids
+  # Propagator backends come from the backend registry, so packages that register backends also
+  # register which validation record covers them.
+  def propagator_ids, do: PropagatorRegistry.validation_ids()
+
+  defp implementation_ids,
+    do: Map.put(propagator_ids(), AtmosphericDrag, "force_model.atmospheric_drag")
 
   def output_ids, do: @output_ids
 end

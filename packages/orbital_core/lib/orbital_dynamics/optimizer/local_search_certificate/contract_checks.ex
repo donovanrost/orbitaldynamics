@@ -1,6 +1,7 @@
 defmodule OrbitalDynamics.Optimizer.LocalSearchCertificate.ContractChecks do
   @moduledoc false
 
+  alias OrbitalDynamics.Arguments
   alias OrbitalDynamics.Optimizer.LocalSearchCertificate
   alias OrbitalDynamics.Optimizer.LocalSearchCertificate.ValidationEnvelope
   alias OrbitalDynamics.Artifact.{JsonSafety, PrimitiveValidation}
@@ -12,7 +13,6 @@ defmodule OrbitalDynamics.Optimizer.LocalSearchCertificate.ContractChecks do
   @stable_id ~r/\A[A-Za-z0-9][A-Za-z0-9._:@-]*\z/
   @score_term_name ~r/\A[A-Za-z][A-Za-z0-9_.-]*\z/
   @certificate_id ~r/\Alocal_search_optimization_certificate:[0-9a-f]{64}\z/
-  @max_float 1.7976931348623157e308
 
   @root_fields OrbitalDynamics.Optimizer.LocalSearchCertificate.Contract.contracts()
                |> Map.fetch!(@contract)
@@ -162,7 +162,7 @@ defmodule OrbitalDynamics.Optimizer.LocalSearchCertificate.ContractChecks do
       is_integer(evaluation["generation_index"]) and
       is_map(evaluation["source_evidence_identity"]) and
       finite_numeric_map?(evaluation["score_terms"]) and
-      finite_number?(evaluation["score"]) and is_boolean(evaluation["eligible"]) and
+      Arguments.representable_number?(evaluation["score"]) and is_boolean(evaluation["eligible"]) and
       proper_list?(evaluation["rejection_reasons"])
   end
 
@@ -323,7 +323,7 @@ defmodule OrbitalDynamics.Optimizer.LocalSearchCertificate.ContractChecks do
 
   defp sanitize_analysis_value_type(value, path, _depth, state, limits)
        when is_float(value) do
-    if finite_number?(value),
+    if Arguments.representable_number?(value),
       do: {:ok, value, state},
       else: {:ok, :null, add_analysis_issue(state, path, "must be a finite JSON number", limits)}
   end
@@ -655,7 +655,8 @@ defmodule OrbitalDynamics.Optimizer.LocalSearchCertificate.ContractChecks do
         |> continue_validation(fn current ->
           ensure(
             current,
-            finite_number?(bound["minimum"]) and finite_number?(bound["maximum"]) and
+            Arguments.representable_number?(bound["minimum"]) and
+              Arguments.representable_number?(bound["maximum"]) and
               bound["minimum"] <= bound["maximum"],
             bound_path,
             "minimum must be less than or equal to maximum"
@@ -771,7 +772,8 @@ defmodule OrbitalDynamics.Optimizer.LocalSearchCertificate.ContractChecks do
   defp valid_bounds?(bounds) when is_map(bounds) do
     Enum.all?(bounds, fn
       {_name, %{"minimum" => minimum, "maximum" => maximum} = bound} ->
-        map_size(bound) == 2 and finite_number?(minimum) and finite_number?(maximum) and
+        map_size(bound) == 2 and Arguments.representable_number?(minimum) and
+          Arguments.representable_number?(maximum) and
           minimum <= maximum
 
       _entry ->
@@ -1424,13 +1426,18 @@ defmodule OrbitalDynamics.Optimizer.LocalSearchCertificate.ContractChecks do
   end
 
   defp expect_finite_number(issues, path, map, field) do
-    ensure(issues, finite_number?(map[field]), "#{path}.#{field}", "must be a finite number")
+    ensure(
+      issues,
+      Arguments.representable_number?(map[field]),
+      "#{path}.#{field}",
+      "must be a finite number"
+    )
   end
 
   defp expect_nullable_finite_number(issues, path, map, field) do
     ensure(
       issues,
-      map[field] in [nil, :null] or finite_number?(map[field]),
+      map[field] in [nil, :null] or Arguments.representable_number?(map[field]),
       "#{path}.#{field}",
       "must be a finite number or null"
     )
@@ -1465,7 +1472,8 @@ defmodule OrbitalDynamics.Optimizer.LocalSearchCertificate.ContractChecks do
 
   defp finite_numeric_map?(map) when is_map(map) and map_size(map) > 0 do
     Enum.all?(map, fn {key, value} ->
-      is_binary(key) and Regex.match?(@score_term_name, key) and finite_number?(value)
+      is_binary(key) and Regex.match?(@score_term_name, key) and
+        Arguments.representable_number?(value)
     end)
   end
 
@@ -1475,13 +1483,6 @@ defmodule OrbitalDynamics.Optimizer.LocalSearchCertificate.ContractChecks do
 
   defp supported_parameter_name?(value),
     do: is_binary(value) and Regex.match?(@score_term_name, value)
-
-  defp finite_number?(value) when is_integer(value), do: true
-
-  defp finite_number?(value) when is_float(value),
-    do: value == value and value <= @max_float and value >= -@max_float
-
-  defp finite_number?(_value), do: false
 
   defp safe_finite_sum(values) do
     Enum.reduce_while(values, {:ok, 0}, fn value, {:ok, sum} ->
@@ -1494,7 +1495,7 @@ defmodule OrbitalDynamics.Optimizer.LocalSearchCertificate.ContractChecks do
 
   defp safe_finite_add(left, right) do
     sum = left + right
-    if finite_number?(sum), do: {:ok, sum}, else: :error
+    if Arguments.representable_number?(sum), do: {:ok, sum}, else: :error
   rescue
     ArithmeticError -> :error
   end
