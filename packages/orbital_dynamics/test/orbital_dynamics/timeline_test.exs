@@ -4374,16 +4374,16 @@ defmodule OrbitalDynamics.TimelineTest do
                "timeline_identity" => %{
                  "timeline_id" => "timeline:leo_1:attitude:sat_1:attitude_window_1"
                },
-               "attitude_mode" => "target_track",
-               "attitude_target_id" => "target_a",
+               "pointing_mode" => "target_track",
+               "pointing_target_id" => "target_a",
                "roll_deg" => 1.0,
                "pitch_deg" => -0.5,
                "yaw_deg" => 3.25,
-               "attitude_error_deg" => 0.05,
-               "attitude_status" => "within_tolerance",
-               "attitude_model" => "declared_euler_attitude",
-               "attitude_source" => "mission_plan",
-               "attitude_confidence" => 0.9
+               "pointing_error_deg" => 0.05,
+               "pointing_status" => "within_tolerance",
+               "pointing_model" => "declared_euler_attitude",
+               "pointing_source" => "mission_plan",
+               "pointing_confidence" => 0.9
              }
            } = row
 

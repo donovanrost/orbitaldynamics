@@ -2,11 +2,23 @@ defmodule OrbitalDynamics.Activity do
   @moduledoc """
   Typed mission timeline activities.
 
-  The first activity model is intentionally operational rather than exhaustive.
+  An activity is a small core (identity, interval, status/approval/lock, dependencies,
+  exclusivity, source window, provenance) plus five optional facet structs:
+  `contact` (station calendar and reservations), `link` (data volume, delivery, rates,
+  link quality), `resource` (margins, battery, availability), `observation`
+  (collection, objectives, realized outcomes) and `thermal_pointing`. The facet fields
+  and their validation are declared once in `OrbitalDynamics.Activity.Facets`.
+
   `:impulsive_burn` activities compile into maneuver structs. Operational
   activities are preserved as plan metadata with status, approval, lock,
   dependency, exclusivity, provenance, and source-window fields so downstream
   planners can reason about operator boundaries without owning execution.
+
+  ## Temporary compatibility layer
+
+  `get/2`, `put/3` and the flat-map codec (`to_map/1`, `from_map!/1`) address facet
+  fields by their old flat names (synonyms resolve to the canonical field). F2b
+  moves consumers to facet access; F2c deletes the layer.
   """
 
   alias Orbital.Artifact.Encoding
@@ -17,6 +29,7 @@ defmodule OrbitalDynamics.Activity do
   alias OrbitalDynamics.Activity.{
     CollectionInput,
     ExecutionUncertaintyInput,
+    Facets,
     IdentifierInput,
     Lifecycle,
     PreconditionSummary,
@@ -44,19 +57,30 @@ defmodule OrbitalDynamics.Activity do
     :downlink_margin,
     :battery_state_of_charge
   ]
-  @unit_interval_field_aliases %{
-    fuel_margin: [:fuel_margin],
-    power_margin: [:power_margin],
-    storage_margin: [:storage_margin, :storage_capacity_margin],
-    downlink_margin: [:downlink_margin, :downlink_capacity_margin],
-    battery_state_of_charge: [:battery_state_of_charge, :battery_soc]
-  }
-  @battery_energy_generated_wh_aliases [
-    :battery_energy_generated_wh,
-    :energy_generated_wh,
-    :estimated_energy_generated_wh,
-    :estimated_battery_energy_generated_wh,
-    :planned_energy_generated_wh
+  @unit_interval_field_aliases Map.new(
+                                 @unit_interval_fields,
+                                 &{&1, Facets.source_names(:resource, &1)}
+                               )
+  @core_preserved_fields [
+    :status,
+    :approval_status,
+    :locked,
+    :timeline_id,
+    :scenario_id,
+    :spacecraft_id,
+    :dependencies,
+    :dependency_activity_ids,
+    :dependency_timeline_ids,
+    :exclusive_with_activity_ids,
+    :exclusive_with_timeline_ids,
+    :exclusivity_group,
+    :source_window_id,
+    :source_window_type,
+    :source_window,
+    :cadence_import,
+    :execution_uncertainty,
+    :provenance,
+    :metadata
   ]
   @precondition_statuses ~w(blocked clear review_required)
   @precondition_types Enum.sort(
@@ -83,477 +107,79 @@ defmodule OrbitalDynamics.Activity do
     :precondition_rows
   ]
 
+  @facet_keys Facets.facets()
+
   @enforce_keys [:id, :type]
   defstruct [
-    :id,
-    :type,
-    :timeline_id,
-    :scenario_id,
-    :spacecraft_id,
-    :resource_id,
-    :resource_source_quality,
-    :resource_trust_boundary,
-    :resource_trust_boundary_status,
-    :resource_provenance,
-    :resource_blocking_dimension,
-    :station_availability,
-    :station_calendar_entry_id,
-    :station_calendar_provider_id,
-    :station_calendar_provider_entry_id,
-    :station_calendar_directions,
-    :station_calendar_status,
-    :station_calendar_trust_boundary_status,
-    :source_station_calendar_entry,
-    :source_station_calendar_overlaps,
-    :station_calendar_overlap_count,
-    :station_calendar_overlap_entry_ids,
-    :station_calendar_overlap_availabilities,
-    :station_calendar_entry_ambiguous,
-    :station_calendar_ambiguous_entry_count,
-    :station_calendar_ambiguous_entry_ids,
-    :station_contention_status,
-    :station_calendar_reservation_overlap_count,
-    :station_calendar_reservation_expires_at_s,
-    :station_calendar_reservation_ids,
-    :station_calendar_reserved_by,
-    :station_calendar_reservation_statuses,
-    :station_reservation_id,
-    :station_reservation_expires_at_s,
-    :station_reserved_by,
-    :station_reservation_status,
-    :station_reservation_match_status,
-    :capacity_fraction,
-    :station_capacity_fraction,
-    :capacity_pack_capacity_fraction,
-    :fuel_margin,
-    :power_margin,
-    :storage_margin,
-    :downlink_margin,
-    :battery_capacity_wh,
-    :battery_energy_used_wh,
-    :battery_energy_generated_wh,
-    :battery_state_of_charge,
-    :spacecraft_available,
-    :payload_available,
-    :antenna_available,
-    :degraded,
-    :mode,
-    :incompatible_activity_types,
-    :suppressed_activity_types,
-    :collection_id,
-    :product_id,
-    :product_ids,
-    :payload_id,
-    :instrument_id,
-    :target_priority,
-    :target_priority_source,
-    :target_priority_objective_ids,
-    :target_priority_objective_type,
-    :observation_objective_count,
-    :observation_objective_ids,
-    :observation_objective_source,
-    :observation_objective_types,
-    :contact_success,
-    :contact_result,
-    :contact_success_factor,
-    :contact_success_factor_source,
-    :command_success,
-    :command_result,
-    :command_success_factor,
-    :command_success_factor_source,
-    :observation_success,
-    :observation_result,
-    :observation_success_factor,
-    :observation_success_factor_source,
-    :image_quality_score,
-    :image_quality_status,
-    :image_quality_source,
-    :cloud_cover_fraction,
-    :blur_score,
-    :maneuver_success,
-    :maneuver_result,
-    :maneuver_success_factor,
-    :maneuver_success_factor_source,
-    :feedback_weight,
-    :feedback_weight_source,
-    :data_volume_mb,
-    :planned_data_volume_mb,
-    :planned_volume_mb,
-    :actual_data_volume_mb,
-    :actual_volume_mb,
-    :estimated_data_volume_mb,
-    :estimated_storage_mb,
-    :estimated_downlink_mb,
-    :required_downlink_mb,
-    :required_volume_mb,
-    :required_data_volume_mb,
-    :target_downlink_mb,
-    :target_volume_mb,
-    :target_data_volume_mb,
-    :min_downlink_mb,
-    :selected_downlink_mb,
-    :selected_data_volume_mb,
-    :selected_volume_mb,
-    :delivered_data_volume_mb,
-    :received_data_volume_mb,
-    :selected_downlink_shortfall_mb,
-    :selected_data_volume_shortfall_mb,
-    :data_volume_shortfall_mb,
-    :actual_data_volume_shortfall_mb,
-    :missing_data_volume_mb,
-    :required_data_volume_gap_mb,
-    :downlink_requirement_status,
-    :downlink_completion_source,
-    :downlink_completion_sources,
-    :collection_ends_at_s,
-    :planned_delivery_at_s,
-    :actual_delivery_at_s,
-    :max_latency_s,
-    :planned_latency_s,
-    :actual_latency_s,
-    :collection_latency_objective_count,
-    :collection_latency_objective_ids,
-    :collection_latency_objective_source,
-    :collection_latency_objective_types,
-    :planned_estimated_throughput_mb,
-    :actual_throughput_mb,
-    :link_protocol,
-    :frequency_band,
-    :modulation,
-    :coding_scheme,
-    :polarization,
-    :data_rate_mbps,
-    :downlink_rate_mbps,
-    :data_rate_mb_s,
-    :downlink_rate_mb_s,
-    :actual_data_rate_mbps,
-    :actual_downlink_rate_mbps,
-    :actual_data_rate_mb_s,
-    :actual_downlink_rate_mb_s,
-    :delivered_rate_mbps,
-    :received_rate_mbps,
-    :delivered_rate_mb_s,
-    :received_rate_mb_s,
-    :actual_duration_s,
-    :actual_contact_duration_s,
-    :contact_duration_s,
-    :link_margin_db,
-    :snr_db,
-    :eb_no_db,
-    :bit_error_rate,
-    :packet_loss_rate,
-    :frame_loss_rate,
-    :carrier_lock,
-    :symbol_lock,
-    :link_quality_status,
-    :pointing_mode,
-    :pointing_target_id,
-    :boresight_axis,
-    :off_nadir_angle_deg,
-    :slew_angle_deg,
-    :slew_rate_deg_s,
-    :pointing_error_deg,
-    :pointing_status,
-    :pointing_model,
-    :pointing_source,
-    :pointing_confidence,
-    :attitude_mode,
-    :attitude_target_id,
-    :roll_deg,
-    :pitch_deg,
-    :yaw_deg,
-    :attitude_error_deg,
-    :attitude_status,
-    :attitude_model,
-    :attitude_source,
-    :attitude_confidence,
-    :thermal_zone_id,
-    :temperature_c,
-    :planned_temperature_c,
-    :actual_temperature_c,
-    :min_operating_temperature_c,
-    :max_operating_temperature_c,
-    :thermal_margin_c,
-    :thermal_status,
-    :thermal_model,
-    :thermal_source,
-    :thermal_confidence,
-    :eclipse_overlap_fraction,
-    :eclipse_overlap_s,
-    :lighting_condition,
-    :lighting_condition_detail,
-    :lighting_condition_model,
-    :lighting_detail_model,
-    :lighting_confidence,
-    :command_window_id,
-    :command_window_type,
-    :command_window,
-    :start_s,
-    :end_s,
-    :epoch_s,
-    :delta_v_km_s,
-    :frame,
-    :target_id,
-    :ground_station_id,
-    :direction,
-    :status,
-    :approval_status,
-    :locked?,
-    :dependencies,
-    :dependency_activity_ids,
-    :dependency_timeline_ids,
-    :exclusive_with_activity_ids,
-    :exclusive_with_timeline_ids,
-    :exclusivity_group,
-    :source_window_id,
-    :source_window_type,
-    :source_window,
-    :cadence_import,
-    :execution_uncertainty,
-    :provenance,
-    metadata: %{},
-    allow_overlap?: false
-  ]
+              :id,
+              :type,
+              :timeline_id,
+              :scenario_id,
+              :spacecraft_id,
+              :start_s,
+              :end_s,
+              :epoch_s,
+              :delta_v_km_s,
+              :frame,
+              :target_id,
+              :ground_station_id,
+              :direction,
+              :status,
+              :approval_status,
+              :locked?,
+              :dependencies,
+              :dependency_activity_ids,
+              :dependency_timeline_ids,
+              :exclusive_with_activity_ids,
+              :exclusive_with_timeline_ids,
+              :exclusivity_group,
+              :source_window_id,
+              :source_window_type,
+              :source_window,
+              :cadence_import,
+              :execution_uncertainty,
+              :provenance,
+              metadata: %{},
+              allow_overlap?: false
+            ] ++ Enum.map(@facet_keys, &{&1, nil})
 
+  @type id :: atom() | String.t()
   @type t :: %__MODULE__{
-          id: atom() | String.t(),
-          type:
-            :coast
-            | :impulsive_burn
-            | :observe
-            | :downlink
-            | :slew
-            | :attitude
-            | :command
-            | :tracking
-            | :health_check
-            | :planned_contact,
-          timeline_id: atom() | String.t() | nil,
-          scenario_id: atom() | String.t() | nil,
-          spacecraft_id: atom() | String.t() | nil,
-          resource_id: atom() | String.t() | nil,
-          resource_source_quality: atom() | String.t() | nil,
-          resource_trust_boundary: atom() | String.t() | nil,
-          resource_trust_boundary_status: atom() | String.t() | nil,
-          resource_provenance: map() | nil,
-          resource_blocking_dimension: atom() | String.t() | nil,
-          station_availability: atom() | String.t() | nil,
-          station_calendar_entry_id: atom() | String.t() | nil,
-          station_calendar_provider_id: atom() | String.t() | nil,
-          station_calendar_provider_entry_id: atom() | String.t() | nil,
-          station_calendar_directions: [atom() | String.t()],
-          station_calendar_status: atom() | String.t() | nil,
-          station_calendar_trust_boundary_status: atom() | String.t() | nil,
-          source_station_calendar_entry: map() | nil,
-          source_station_calendar_overlaps: [map()],
-          station_calendar_overlap_count: non_neg_integer() | nil,
-          station_calendar_overlap_entry_ids: [atom() | String.t()],
-          station_calendar_overlap_availabilities: [atom() | String.t()],
-          station_calendar_entry_ambiguous: boolean() | nil,
-          station_calendar_ambiguous_entry_count: non_neg_integer() | nil,
-          station_calendar_ambiguous_entry_ids: [atom() | String.t()],
-          station_contention_status: atom() | String.t() | nil,
-          station_calendar_reservation_overlap_count: non_neg_integer() | nil,
-          station_calendar_reservation_expires_at_s: [number()],
-          station_calendar_reservation_ids: [atom() | String.t()],
-          station_calendar_reserved_by: [atom() | String.t()],
-          station_calendar_reservation_statuses: [atom() | String.t()],
-          station_reservation_id: atom() | String.t() | nil,
-          station_reservation_expires_at_s: number() | nil,
-          station_reserved_by: atom() | String.t() | nil,
-          station_reservation_status: atom() | String.t() | nil,
-          station_reservation_match_status: atom() | String.t() | nil,
-          capacity_fraction: number() | nil,
-          station_capacity_fraction: number() | nil,
-          capacity_pack_capacity_fraction: number() | nil,
-          fuel_margin: number() | nil,
-          power_margin: number() | nil,
-          storage_margin: number() | nil,
-          downlink_margin: number() | nil,
-          battery_capacity_wh: number() | nil,
-          battery_energy_used_wh: number() | nil,
-          battery_energy_generated_wh: number() | nil,
-          battery_state_of_charge: number() | nil,
-          spacecraft_available: boolean() | nil,
-          payload_available: boolean() | nil,
-          antenna_available: boolean() | nil,
-          degraded: boolean() | nil,
-          mode: atom() | String.t() | nil,
-          incompatible_activity_types: [atom() | String.t()],
-          suppressed_activity_types: [atom() | String.t()],
-          collection_id: atom() | String.t() | nil,
-          product_id: atom() | String.t() | nil,
-          product_ids: [atom() | String.t()],
-          payload_id: atom() | String.t() | nil,
-          instrument_id: atom() | String.t() | nil,
-          target_priority: number() | nil,
-          target_priority_source: atom() | String.t() | nil,
-          target_priority_objective_ids: [atom() | String.t()],
-          target_priority_objective_type: atom() | String.t() | nil,
-          observation_objective_count: non_neg_integer() | nil,
-          observation_objective_ids: [atom() | String.t()],
-          observation_objective_source: atom() | String.t() | nil,
-          observation_objective_types: [atom() | String.t()],
-          contact_success: boolean() | nil,
-          contact_result: atom() | String.t() | nil,
-          contact_success_factor: number() | nil,
-          contact_success_factor_source: atom() | String.t() | nil,
-          command_success: boolean() | nil,
-          command_result: atom() | String.t() | nil,
-          command_success_factor: number() | nil,
-          command_success_factor_source: atom() | String.t() | nil,
-          observation_success: boolean() | nil,
-          observation_result: atom() | String.t() | nil,
-          observation_success_factor: number() | nil,
-          observation_success_factor_source: atom() | String.t() | nil,
-          image_quality_score: number() | nil,
-          image_quality_status: atom() | String.t() | nil,
-          image_quality_source: atom() | String.t() | nil,
-          cloud_cover_fraction: number() | nil,
-          blur_score: number() | nil,
-          maneuver_success: boolean() | nil,
-          maneuver_result: atom() | String.t() | nil,
-          maneuver_success_factor: number() | nil,
-          maneuver_success_factor_source: atom() | String.t() | nil,
-          feedback_weight: number() | nil,
-          feedback_weight_source: atom() | String.t() | nil,
-          data_volume_mb: number() | nil,
-          planned_data_volume_mb: number() | nil,
-          planned_volume_mb: number() | nil,
-          actual_data_volume_mb: number() | nil,
-          actual_volume_mb: number() | nil,
-          estimated_data_volume_mb: number() | nil,
-          estimated_storage_mb: number() | nil,
-          estimated_downlink_mb: number() | nil,
-          required_downlink_mb: number() | nil,
-          required_volume_mb: number() | nil,
-          required_data_volume_mb: number() | nil,
-          target_downlink_mb: number() | nil,
-          target_volume_mb: number() | nil,
-          target_data_volume_mb: number() | nil,
-          min_downlink_mb: number() | nil,
-          selected_downlink_mb: number() | nil,
-          selected_data_volume_mb: number() | nil,
-          selected_volume_mb: number() | nil,
-          delivered_data_volume_mb: number() | nil,
-          received_data_volume_mb: number() | nil,
-          selected_downlink_shortfall_mb: number() | nil,
-          selected_data_volume_shortfall_mb: number() | nil,
-          data_volume_shortfall_mb: number() | nil,
-          actual_data_volume_shortfall_mb: number() | nil,
-          missing_data_volume_mb: number() | nil,
-          required_data_volume_gap_mb: number() | nil,
-          downlink_requirement_status: atom() | String.t() | nil,
-          downlink_completion_source: atom() | String.t() | nil,
-          downlink_completion_sources: [atom() | String.t()],
-          collection_ends_at_s: number() | nil,
-          planned_delivery_at_s: number() | nil,
-          actual_delivery_at_s: number() | nil,
-          max_latency_s: number() | nil,
-          planned_latency_s: number() | nil,
-          actual_latency_s: number() | nil,
-          collection_latency_objective_count: non_neg_integer() | nil,
-          collection_latency_objective_ids: [atom() | String.t()],
-          collection_latency_objective_source: atom() | String.t() | nil,
-          collection_latency_objective_types: [atom() | String.t()],
-          planned_estimated_throughput_mb: number() | nil,
-          actual_throughput_mb: number() | nil,
-          link_protocol: atom() | String.t() | nil,
-          frequency_band: atom() | String.t() | nil,
-          modulation: atom() | String.t() | nil,
-          coding_scheme: atom() | String.t() | nil,
-          polarization: atom() | String.t() | nil,
-          data_rate_mbps: number() | nil,
-          downlink_rate_mbps: number() | nil,
-          data_rate_mb_s: number() | nil,
-          downlink_rate_mb_s: number() | nil,
-          actual_data_rate_mbps: number() | nil,
-          actual_downlink_rate_mbps: number() | nil,
-          actual_data_rate_mb_s: number() | nil,
-          actual_downlink_rate_mb_s: number() | nil,
-          delivered_rate_mbps: number() | nil,
-          received_rate_mbps: number() | nil,
-          delivered_rate_mb_s: number() | nil,
-          received_rate_mb_s: number() | nil,
-          actual_duration_s: number() | nil,
-          actual_contact_duration_s: number() | nil,
-          contact_duration_s: number() | nil,
-          link_margin_db: number() | nil,
-          snr_db: number() | nil,
-          eb_no_db: number() | nil,
-          bit_error_rate: number() | nil,
-          packet_loss_rate: number() | nil,
-          frame_loss_rate: number() | nil,
-          carrier_lock: boolean() | nil,
-          symbol_lock: boolean() | nil,
-          link_quality_status: atom() | String.t() | nil,
-          pointing_mode: atom() | String.t() | nil,
-          pointing_target_id: atom() | String.t() | nil,
-          boresight_axis: atom() | String.t() | nil,
-          off_nadir_angle_deg: number() | nil,
-          slew_angle_deg: number() | nil,
-          slew_rate_deg_s: number() | nil,
-          pointing_error_deg: number() | nil,
-          pointing_status: atom() | String.t() | nil,
-          pointing_model: atom() | String.t() | nil,
-          pointing_source: atom() | String.t() | nil,
-          pointing_confidence: number() | nil,
-          attitude_mode: atom() | String.t() | nil,
-          attitude_target_id: atom() | String.t() | nil,
-          roll_deg: number() | nil,
-          pitch_deg: number() | nil,
-          yaw_deg: number() | nil,
-          attitude_error_deg: number() | nil,
-          attitude_status: atom() | String.t() | nil,
-          attitude_model: atom() | String.t() | nil,
-          attitude_source: atom() | String.t() | nil,
-          attitude_confidence: number() | nil,
-          thermal_zone_id: atom() | String.t() | nil,
-          temperature_c: number() | nil,
-          planned_temperature_c: number() | nil,
-          actual_temperature_c: number() | nil,
-          min_operating_temperature_c: number() | nil,
-          max_operating_temperature_c: number() | nil,
-          thermal_margin_c: number() | nil,
-          thermal_status: atom() | String.t() | nil,
-          thermal_model: atom() | String.t() | nil,
-          thermal_source: atom() | String.t() | nil,
-          thermal_confidence: number() | nil,
-          eclipse_overlap_fraction: number() | nil,
-          eclipse_overlap_s: number() | nil,
-          lighting_condition: atom() | String.t() | nil,
-          lighting_condition_detail: atom() | String.t() | nil,
-          lighting_condition_model: atom() | String.t() | nil,
-          lighting_detail_model: atom() | String.t() | nil,
-          lighting_confidence: number() | atom() | String.t() | nil,
-          command_window_id: atom() | String.t() | nil,
-          command_window_type: atom() | String.t() | nil,
-          command_window: map() | nil,
+          id: id(),
+          type: atom(),
+          timeline_id: id() | nil,
+          scenario_id: id() | nil,
+          spacecraft_id: id() | nil,
           start_s: number() | nil,
           end_s: number() | nil,
           epoch_s: number() | nil,
-          delta_v_km_s: Vector3.t() | nil,
+          delta_v_km_s: {number(), number(), number()} | nil,
           frame: Frame.t() | nil,
-          target_id: atom() | String.t() | nil,
-          ground_station_id: atom() | String.t() | nil,
-          direction: :downlink | :uplink | :command | :tracking | :health_check | nil,
+          target_id: id() | nil,
+          ground_station_id: id() | nil,
+          direction: atom() | nil,
           status: atom(),
           approval_status: atom(),
           locked?: boolean(),
-          dependencies: [atom() | String.t()] | String.t(),
-          dependency_activity_ids: [atom() | String.t()] | String.t(),
-          dependency_timeline_ids: [atom() | String.t()] | String.t(),
-          exclusive_with_activity_ids: [atom() | String.t()] | String.t(),
-          exclusive_with_timeline_ids: [atom() | String.t()] | String.t(),
-          exclusivity_group: atom() | String.t() | nil,
-          source_window_id: atom() | String.t() | nil,
-          source_window_type: atom() | String.t() | nil,
+          dependencies: [term()],
+          dependency_activity_ids: [term()],
+          dependency_timeline_ids: [term()],
+          exclusive_with_activity_ids: [term()],
+          exclusive_with_timeline_ids: [term()],
+          exclusivity_group: id() | nil,
+          source_window_id: id() | nil,
+          source_window_type: id() | nil,
           source_window: map() | nil,
           cadence_import: map() | nil,
           execution_uncertainty: map() | nil,
           provenance: map(),
           metadata: map(),
-          allow_overlap?: boolean()
+          allow_overlap?: boolean(),
+          contact: OrbitalDynamics.Activity.Contact.t(),
+          link: OrbitalDynamics.Activity.Link.t(),
+          resource: OrbitalDynamics.Activity.Resource.t(),
+          observation: OrbitalDynamics.Activity.Observation.t(),
+          thermal_pointing: OrbitalDynamics.Activity.ThermalPointing.t()
         }
 
   @doc """
@@ -635,225 +261,7 @@ defmodule OrbitalDynamics.Activity do
       ],
       unit_interval_fields: @unit_interval_fields,
       unit_interval_field_aliases: @unit_interval_field_aliases,
-      preserved_fields: [
-        :status,
-        :approval_status,
-        :locked,
-        :timeline_id,
-        :scenario_id,
-        :spacecraft_id,
-        :resource_id,
-        :resource_source_quality,
-        :resource_trust_boundary,
-        :resource_trust_boundary_status,
-        :resource_provenance,
-        :resource_blocking_dimension,
-        :station_availability,
-        :station_calendar_entry_id,
-        :station_calendar_provider_id,
-        :station_calendar_provider_entry_id,
-        :station_calendar_directions,
-        :station_calendar_status,
-        :station_calendar_trust_boundary_status,
-        :source_station_calendar_entry,
-        :source_station_calendar_overlaps,
-        :station_calendar_overlap_count,
-        :station_calendar_overlap_entry_ids,
-        :station_calendar_overlap_availabilities,
-        :station_calendar_entry_ambiguous,
-        :station_calendar_ambiguous_entry_count,
-        :station_calendar_ambiguous_entry_ids,
-        :station_contention_status,
-        :station_calendar_reservation_overlap_count,
-        :station_calendar_reservation_expires_at_s,
-        :station_calendar_reservation_ids,
-        :station_calendar_reserved_by,
-        :station_calendar_reservation_statuses,
-        :station_reservation_id,
-        :station_reservation_expires_at_s,
-        :station_reserved_by,
-        :station_reservation_status,
-        :station_reservation_match_status,
-        :capacity_fraction,
-        :station_capacity_fraction,
-        :capacity_pack_capacity_fraction,
-        :fuel_margin,
-        :power_margin,
-        :storage_margin,
-        :downlink_margin,
-        :battery_capacity_wh,
-        :battery_energy_used_wh,
-        :battery_energy_generated_wh,
-        :battery_state_of_charge,
-        :spacecraft_available,
-        :payload_available,
-        :antenna_available,
-        :degraded,
-        :mode,
-        :incompatible_activity_types,
-        :suppressed_activity_types,
-        :collection_id,
-        :product_id,
-        :product_ids,
-        :payload_id,
-        :instrument_id,
-        :target_priority,
-        :target_priority_source,
-        :target_priority_objective_ids,
-        :target_priority_objective_type,
-        :observation_objective_count,
-        :observation_objective_ids,
-        :observation_objective_source,
-        :observation_objective_types,
-        :contact_success,
-        :contact_result,
-        :contact_success_factor,
-        :contact_success_factor_source,
-        :command_success,
-        :command_result,
-        :command_success_factor,
-        :command_success_factor_source,
-        :observation_success,
-        :observation_result,
-        :observation_success_factor,
-        :observation_success_factor_source,
-        :image_quality_score,
-        :image_quality_status,
-        :image_quality_source,
-        :cloud_cover_fraction,
-        :blur_score,
-        :maneuver_success,
-        :maneuver_result,
-        :maneuver_success_factor,
-        :maneuver_success_factor_source,
-        :feedback_weight,
-        :feedback_weight_source,
-        :data_volume_mb,
-        :planned_data_volume_mb,
-        :planned_volume_mb,
-        :actual_data_volume_mb,
-        :actual_volume_mb,
-        :estimated_data_volume_mb,
-        :estimated_storage_mb,
-        :estimated_downlink_mb,
-        :required_downlink_mb,
-        :required_volume_mb,
-        :required_data_volume_mb,
-        :target_downlink_mb,
-        :target_volume_mb,
-        :target_data_volume_mb,
-        :min_downlink_mb,
-        :selected_downlink_mb,
-        :selected_data_volume_mb,
-        :selected_volume_mb,
-        :delivered_data_volume_mb,
-        :received_data_volume_mb,
-        :selected_downlink_shortfall_mb,
-        :selected_data_volume_shortfall_mb,
-        :data_volume_shortfall_mb,
-        :actual_data_volume_shortfall_mb,
-        :missing_data_volume_mb,
-        :required_data_volume_gap_mb,
-        :downlink_requirement_status,
-        :downlink_completion_source,
-        :downlink_completion_sources,
-        :collection_ends_at_s,
-        :planned_delivery_at_s,
-        :actual_delivery_at_s,
-        :max_latency_s,
-        :planned_latency_s,
-        :actual_latency_s,
-        :collection_latency_objective_count,
-        :collection_latency_objective_ids,
-        :collection_latency_objective_source,
-        :collection_latency_objective_types,
-        :planned_estimated_throughput_mb,
-        :actual_throughput_mb,
-        :link_protocol,
-        :frequency_band,
-        :modulation,
-        :coding_scheme,
-        :polarization,
-        :data_rate_mbps,
-        :downlink_rate_mbps,
-        :data_rate_mb_s,
-        :downlink_rate_mb_s,
-        :actual_data_rate_mbps,
-        :actual_downlink_rate_mbps,
-        :actual_data_rate_mb_s,
-        :actual_downlink_rate_mb_s,
-        :delivered_rate_mbps,
-        :received_rate_mbps,
-        :delivered_rate_mb_s,
-        :received_rate_mb_s,
-        :actual_duration_s,
-        :actual_contact_duration_s,
-        :contact_duration_s,
-        :link_margin_db,
-        :snr_db,
-        :eb_no_db,
-        :bit_error_rate,
-        :packet_loss_rate,
-        :frame_loss_rate,
-        :carrier_lock,
-        :symbol_lock,
-        :link_quality_status,
-        :pointing_mode,
-        :pointing_target_id,
-        :boresight_axis,
-        :off_nadir_angle_deg,
-        :slew_angle_deg,
-        :slew_rate_deg_s,
-        :pointing_error_deg,
-        :pointing_status,
-        :pointing_model,
-        :pointing_source,
-        :pointing_confidence,
-        :attitude_mode,
-        :attitude_target_id,
-        :roll_deg,
-        :pitch_deg,
-        :yaw_deg,
-        :attitude_error_deg,
-        :attitude_status,
-        :attitude_model,
-        :attitude_source,
-        :attitude_confidence,
-        :thermal_zone_id,
-        :temperature_c,
-        :planned_temperature_c,
-        :actual_temperature_c,
-        :min_operating_temperature_c,
-        :max_operating_temperature_c,
-        :thermal_margin_c,
-        :thermal_status,
-        :thermal_model,
-        :thermal_source,
-        :thermal_confidence,
-        :eclipse_overlap_fraction,
-        :eclipse_overlap_s,
-        :lighting_condition,
-        :lighting_condition_detail,
-        :lighting_condition_model,
-        :lighting_detail_model,
-        :lighting_confidence,
-        :command_window_id,
-        :command_window_type,
-        :command_window,
-        :dependencies,
-        :dependency_activity_ids,
-        :dependency_timeline_ids,
-        :exclusive_with_activity_ids,
-        :exclusive_with_timeline_ids,
-        :exclusivity_group,
-        :source_window_id,
-        :source_window_type,
-        :source_window,
-        :cadence_import,
-        :execution_uncertainty,
-        :provenance,
-        :metadata
-      ],
+      preserved_fields: @core_preserved_fields ++ Facets.flat_names(),
       known_limits: [
         :artifact_level_only,
         :no_schedule_mutation,
@@ -1140,7 +548,7 @@ defmodule OrbitalDynamics.Activity do
   end
 
   def attitude!(id, start_s, end_s, opts \\ []) do
-    interval_activity!(id, :attitude, start_s, end_s, canonical_attitude_opts(opts))
+    interval_activity!(id, :attitude, start_s, end_s, opts)
   end
 
   def command!(id, start_s, end_s, opts \\ []) do
@@ -1258,12 +666,7 @@ defmodule OrbitalDynamics.Activity do
         slew!(id, interval_start!(source), interval_end!(source), opts)
 
       :attitude ->
-        attitude!(
-          id,
-          interval_start!(source),
-          interval_end!(source),
-          canonical_attitude_opts(opts)
-        )
+        attitude!(id, interval_start!(source), interval_end!(source), opts)
 
       :command ->
         command!(id, interval_start!(source), interval_end!(source), opts)
@@ -1306,285 +709,80 @@ defmodule OrbitalDynamics.Activity do
 
   def from_map!(_source), do: raise(ArgumentError, "activity must be a map")
 
-  defp canonical_attitude_opts(opts) do
-    opts
-    |> put_missing_attitude_opt(:pointing_mode, :attitude_mode)
-    |> put_missing_attitude_opt(:pointing_target_id, :attitude_target_id)
-    |> put_missing_attitude_opt(:pointing_error_deg, :attitude_error_deg)
-    |> put_missing_attitude_opt(:pointing_status, :attitude_status)
-    |> put_missing_attitude_opt(:pointing_model, :attitude_model)
-    |> put_missing_attitude_opt(:pointing_source, :attitude_source)
-    |> put_missing_attitude_opt(:pointing_confidence, :attitude_confidence)
-  end
+  @doc """
+  Compatibility accessor: reads an activity field by its old flat name.
 
-  defp put_missing_attitude_opt(opts, source_key, target_key) do
-    cond do
-      Keyword.has_key?(opts, target_key) ->
-        opts
-
-      Keyword.has_key?(opts, source_key) ->
-        Keyword.put(opts, target_key, Keyword.fetch!(opts, source_key))
-
-      true ->
-        opts
+  Core fields and facet fields (canonical or collapsed synonym) are resolved; an
+  unknown name raises `KeyError`, like struct access.
+  """
+  def get(%__MODULE__{} = activity, field) when is_atom(field) do
+    case Facets.locate(field) do
+      nil -> Map.fetch!(activity, field)
+      {facet, name} -> activity |> Map.fetch!(facet) |> Map.fetch!(name)
     end
   end
 
+  @doc """
+  Compatibility updater: sets an activity field by its old flat name. The value is
+  stored as given (use the constructors or `from_map!/1` for validation).
+  """
+  def put(%__MODULE__{} = activity, field, value) when is_atom(field) do
+    case Facets.locate(field) do
+      nil ->
+        Map.replace!(activity, field, value)
+
+      {facet, name} ->
+        Map.update!(activity, facet, fn struct -> Map.replace!(struct, name, value) end)
+    end
+  end
+
+  @core_map_keys [
+    :id,
+    :type,
+    :timeline_id,
+    :scenario_id,
+    :spacecraft_id,
+    :start_s,
+    :end_s,
+    :epoch_s,
+    :delta_v_km_s,
+    :target_id,
+    :ground_station_id,
+    :direction,
+    :status,
+    :approval_status,
+    :dependencies,
+    :dependency_activity_ids,
+    :dependency_timeline_ids,
+    :exclusive_with_activity_ids,
+    :exclusive_with_timeline_ids,
+    :exclusivity_group,
+    :source_window_id,
+    :source_window_type,
+    :source_window,
+    :cadence_import,
+    :execution_uncertainty,
+    :provenance,
+    :metadata,
+    :allow_overlap?
+  ]
+
+  @doc """
+  Flat atom-keyed activity map (the compatibility codec): core fields plus every set
+  facet field under its canonical name. `nil` values and empty facet lists are omitted.
+  """
   def to_map(%__MODULE__{} = activity) do
-    %{
-      id: activity.id,
-      type: activity.type,
-      timeline_id: activity.timeline_id,
-      scenario_id: activity.scenario_id,
-      spacecraft_id: activity.spacecraft_id,
-      resource_id: activity.resource_id,
-      resource_source_quality: activity.resource_source_quality,
-      resource_trust_boundary: activity.resource_trust_boundary,
-      resource_trust_boundary_status: activity.resource_trust_boundary_status,
-      resource_provenance: activity.resource_provenance,
-      resource_blocking_dimension: activity.resource_blocking_dimension,
-      station_availability: activity.station_availability,
-      station_calendar_entry_id: activity.station_calendar_entry_id,
-      station_calendar_provider_id: activity.station_calendar_provider_id,
-      station_calendar_provider_entry_id: activity.station_calendar_provider_entry_id,
-      station_calendar_directions: activity.station_calendar_directions,
-      station_calendar_status: activity.station_calendar_status,
-      station_calendar_trust_boundary_status: activity.station_calendar_trust_boundary_status,
-      source_station_calendar_entry: activity.source_station_calendar_entry,
-      source_station_calendar_overlaps: activity.source_station_calendar_overlaps,
-      station_calendar_overlap_count: activity.station_calendar_overlap_count,
-      station_calendar_overlap_entry_ids: activity.station_calendar_overlap_entry_ids,
-      station_calendar_overlap_availabilities: activity.station_calendar_overlap_availabilities,
-      station_calendar_entry_ambiguous: activity.station_calendar_entry_ambiguous,
-      station_calendar_ambiguous_entry_count: activity.station_calendar_ambiguous_entry_count,
-      station_calendar_ambiguous_entry_ids: activity.station_calendar_ambiguous_entry_ids,
-      station_contention_status: activity.station_contention_status,
-      station_calendar_reservation_overlap_count:
-        activity.station_calendar_reservation_overlap_count,
-      station_calendar_reservation_expires_at_s:
-        activity.station_calendar_reservation_expires_at_s,
-      station_calendar_reservation_ids: activity.station_calendar_reservation_ids,
-      station_calendar_reserved_by: activity.station_calendar_reserved_by,
-      station_calendar_reservation_statuses: activity.station_calendar_reservation_statuses,
-      station_reservation_id: activity.station_reservation_id,
-      station_reservation_expires_at_s: activity.station_reservation_expires_at_s,
-      station_reserved_by: activity.station_reserved_by,
-      station_reservation_status: activity.station_reservation_status,
-      station_reservation_match_status: activity.station_reservation_match_status,
-      capacity_fraction: activity.capacity_fraction,
-      station_capacity_fraction: activity.station_capacity_fraction,
-      capacity_pack_capacity_fraction: activity.capacity_pack_capacity_fraction,
-      fuel_margin: activity.fuel_margin,
-      power_margin: activity.power_margin,
-      storage_margin: activity.storage_margin,
-      downlink_margin: activity.downlink_margin,
-      battery_capacity_wh: activity.battery_capacity_wh,
-      battery_energy_used_wh: activity.battery_energy_used_wh,
-      battery_energy_generated_wh: activity.battery_energy_generated_wh,
-      battery_state_of_charge: activity.battery_state_of_charge,
-      spacecraft_available: activity.spacecraft_available,
-      payload_available: activity.payload_available,
-      antenna_available: activity.antenna_available,
-      degraded: activity.degraded,
-      mode: activity.mode,
-      incompatible_activity_types: activity.incompatible_activity_types,
-      suppressed_activity_types: activity.suppressed_activity_types,
-      collection_id: activity.collection_id,
-      product_id: activity.product_id,
-      product_ids: activity.product_ids,
-      payload_id: activity.payload_id,
-      instrument_id: activity.instrument_id,
-      target_priority: activity.target_priority,
-      target_priority_source: activity.target_priority_source,
-      target_priority_objective_ids: activity.target_priority_objective_ids,
-      target_priority_objective_type: activity.target_priority_objective_type,
-      observation_objective_count: activity.observation_objective_count,
-      observation_objective_ids: activity.observation_objective_ids,
-      observation_objective_source: activity.observation_objective_source,
-      observation_objective_types: activity.observation_objective_types,
-      contact_success: activity.contact_success,
-      contact_result: activity.contact_result,
-      contact_success_factor: activity.contact_success_factor,
-      contact_success_factor_source: activity.contact_success_factor_source,
-      command_success: activity.command_success,
-      command_result: activity.command_result,
-      command_success_factor: activity.command_success_factor,
-      command_success_factor_source: activity.command_success_factor_source,
-      observation_success: activity.observation_success,
-      observation_result: activity.observation_result,
-      observation_success_factor: activity.observation_success_factor,
-      observation_success_factor_source: activity.observation_success_factor_source,
-      image_quality_score: activity.image_quality_score,
-      image_quality_status: activity.image_quality_status,
-      image_quality_source: activity.image_quality_source,
-      cloud_cover_fraction: activity.cloud_cover_fraction,
-      blur_score: activity.blur_score,
-      maneuver_success: activity.maneuver_success,
-      maneuver_result: activity.maneuver_result,
-      maneuver_success_factor: activity.maneuver_success_factor,
-      maneuver_success_factor_source: activity.maneuver_success_factor_source,
-      feedback_weight: activity.feedback_weight,
-      feedback_weight_source: activity.feedback_weight_source,
-      data_volume_mb: activity.data_volume_mb,
-      planned_data_volume_mb: activity.planned_data_volume_mb,
-      planned_volume_mb: activity.planned_volume_mb,
-      actual_data_volume_mb: activity.actual_data_volume_mb,
-      actual_volume_mb: activity.actual_volume_mb,
-      estimated_data_volume_mb: activity.estimated_data_volume_mb,
-      estimated_storage_mb: activity.estimated_storage_mb,
-      estimated_downlink_mb: activity.estimated_downlink_mb,
-      required_downlink_mb: activity.required_downlink_mb,
-      required_volume_mb: activity.required_volume_mb,
-      required_data_volume_mb: activity.required_data_volume_mb,
-      target_downlink_mb: activity.target_downlink_mb,
-      target_volume_mb: activity.target_volume_mb,
-      target_data_volume_mb: activity.target_data_volume_mb,
-      min_downlink_mb: activity.min_downlink_mb,
-      selected_downlink_mb: activity.selected_downlink_mb,
-      selected_data_volume_mb: activity.selected_data_volume_mb,
-      selected_volume_mb: activity.selected_volume_mb,
-      delivered_data_volume_mb: activity.delivered_data_volume_mb,
-      received_data_volume_mb: activity.received_data_volume_mb,
-      selected_downlink_shortfall_mb: activity.selected_downlink_shortfall_mb,
-      selected_data_volume_shortfall_mb: activity.selected_data_volume_shortfall_mb,
-      data_volume_shortfall_mb: activity.data_volume_shortfall_mb,
-      actual_data_volume_shortfall_mb: activity.actual_data_volume_shortfall_mb,
-      missing_data_volume_mb: activity.missing_data_volume_mb,
-      required_data_volume_gap_mb: activity.required_data_volume_gap_mb,
-      downlink_requirement_status: activity.downlink_requirement_status,
-      downlink_completion_source: activity.downlink_completion_source,
-      downlink_completion_sources: activity.downlink_completion_sources,
-      collection_ends_at_s: activity.collection_ends_at_s,
-      planned_delivery_at_s: activity.planned_delivery_at_s,
-      actual_delivery_at_s: activity.actual_delivery_at_s,
-      max_latency_s: activity.max_latency_s,
-      planned_latency_s: activity.planned_latency_s,
-      actual_latency_s: activity.actual_latency_s,
-      collection_latency_objective_count: activity.collection_latency_objective_count,
-      collection_latency_objective_ids: activity.collection_latency_objective_ids,
-      collection_latency_objective_source: activity.collection_latency_objective_source,
-      collection_latency_objective_types: activity.collection_latency_objective_types,
-      planned_estimated_throughput_mb: activity.planned_estimated_throughput_mb,
-      actual_throughput_mb: activity.actual_throughput_mb,
-      link_protocol: activity.link_protocol,
-      frequency_band: activity.frequency_band,
-      modulation: activity.modulation,
-      coding_scheme: activity.coding_scheme,
-      polarization: activity.polarization,
-      data_rate_mbps: activity.data_rate_mbps,
-      downlink_rate_mbps: activity.downlink_rate_mbps,
-      data_rate_mb_s: activity.data_rate_mb_s,
-      downlink_rate_mb_s: activity.downlink_rate_mb_s,
-      actual_data_rate_mbps: activity.actual_data_rate_mbps,
-      actual_downlink_rate_mbps: activity.actual_downlink_rate_mbps,
-      actual_data_rate_mb_s: activity.actual_data_rate_mb_s,
-      actual_downlink_rate_mb_s: activity.actual_downlink_rate_mb_s,
-      delivered_rate_mbps: activity.delivered_rate_mbps,
-      received_rate_mbps: activity.received_rate_mbps,
-      delivered_rate_mb_s: activity.delivered_rate_mb_s,
-      received_rate_mb_s: activity.received_rate_mb_s,
-      actual_duration_s: activity.actual_duration_s,
-      actual_contact_duration_s: activity.actual_contact_duration_s,
-      contact_duration_s: activity.contact_duration_s,
-      link_margin_db: activity.link_margin_db,
-      snr_db: activity.snr_db,
-      eb_no_db: activity.eb_no_db,
-      bit_error_rate: activity.bit_error_rate,
-      packet_loss_rate: activity.packet_loss_rate,
-      frame_loss_rate: activity.frame_loss_rate,
-      carrier_lock: activity.carrier_lock,
-      symbol_lock: activity.symbol_lock,
-      link_quality_status: activity.link_quality_status,
-      pointing_mode: activity.pointing_mode,
-      pointing_target_id: activity.pointing_target_id,
-      boresight_axis: activity.boresight_axis,
-      off_nadir_angle_deg: activity.off_nadir_angle_deg,
-      slew_angle_deg: activity.slew_angle_deg,
-      slew_rate_deg_s: activity.slew_rate_deg_s,
-      pointing_error_deg: activity.pointing_error_deg,
-      pointing_status: activity.pointing_status,
-      pointing_model: activity.pointing_model,
-      pointing_source: activity.pointing_source,
-      pointing_confidence: activity.pointing_confidence,
-      attitude_mode: activity.attitude_mode,
-      attitude_target_id: activity.attitude_target_id,
-      roll_deg: activity.roll_deg,
-      pitch_deg: activity.pitch_deg,
-      yaw_deg: activity.yaw_deg,
-      attitude_error_deg: activity.attitude_error_deg,
-      attitude_status: activity.attitude_status,
-      attitude_model: activity.attitude_model,
-      attitude_source: activity.attitude_source,
-      attitude_confidence: activity.attitude_confidence,
-      thermal_zone_id: activity.thermal_zone_id,
-      temperature_c: activity.temperature_c,
-      planned_temperature_c: activity.planned_temperature_c,
-      actual_temperature_c: activity.actual_temperature_c,
-      min_operating_temperature_c: activity.min_operating_temperature_c,
-      max_operating_temperature_c: activity.max_operating_temperature_c,
-      thermal_margin_c: activity.thermal_margin_c,
-      thermal_status: activity.thermal_status,
-      thermal_model: activity.thermal_model,
-      thermal_source: activity.thermal_source,
-      thermal_confidence: activity.thermal_confidence,
-      eclipse_overlap_fraction: activity.eclipse_overlap_fraction,
-      eclipse_overlap_s: activity.eclipse_overlap_s,
-      lighting_condition: activity.lighting_condition,
-      lighting_condition_detail: activity.lighting_condition_detail,
-      lighting_condition_model: activity.lighting_condition_model,
-      lighting_detail_model: activity.lighting_detail_model,
-      lighting_confidence: activity.lighting_confidence,
-      command_window_id: activity.command_window_id,
-      command_window_type: activity.command_window_type,
-      command_window: activity.command_window,
-      start_s: activity.start_s,
-      end_s: activity.end_s,
-      epoch_s: activity.epoch_s,
-      delta_v_km_s: activity.delta_v_km_s,
-      frame: frame_name(activity.frame),
-      target_id: activity.target_id,
-      ground_station_id: activity.ground_station_id,
-      direction: activity.direction,
-      status: activity.status,
-      approval_status: activity.approval_status,
-      locked: activity.locked?,
-      dependencies: activity.dependencies,
-      dependency_activity_ids: activity.dependency_activity_ids,
-      dependency_timeline_ids: activity.dependency_timeline_ids,
-      exclusive_with_activity_ids: activity.exclusive_with_activity_ids,
-      exclusive_with_timeline_ids: activity.exclusive_with_timeline_ids,
-      exclusivity_group: activity.exclusivity_group,
-      source_window_id: activity.source_window_id,
-      source_window_type: activity.source_window_type,
-      source_window: activity.source_window,
-      cadence_import: activity.cadence_import,
-      execution_uncertainty: activity.execution_uncertainty,
-      provenance: activity.provenance,
-      metadata: activity.metadata,
-      allow_overlap?: activity.allow_overlap?
-    }
-    |> Enum.reject(fn
-      {:product_ids, []} -> true
-      {:incompatible_activity_types, []} -> true
-      {:suppressed_activity_types, []} -> true
-      {:target_priority_objective_ids, []} -> true
-      {:observation_objective_ids, []} -> true
-      {:observation_objective_types, []} -> true
-      {:collection_latency_objective_ids, []} -> true
-      {:collection_latency_objective_types, []} -> true
-      {:station_calendar_directions, []} -> true
-      {:source_station_calendar_overlaps, []} -> true
-      {:station_calendar_overlap_entry_ids, []} -> true
-      {:station_calendar_overlap_availabilities, []} -> true
-      {:station_calendar_ambiguous_entry_ids, []} -> true
-      {:station_calendar_reservation_expires_at_s, []} -> true
-      {:station_calendar_reservation_ids, []} -> true
-      {:station_calendar_reserved_by, []} -> true
-      {:station_calendar_reservation_statuses, []} -> true
-      {:downlink_completion_sources, []} -> true
-      {_key, value} -> is_nil(value)
+    core =
+      activity
+      |> Map.take(@core_map_keys)
+      |> Map.put(:frame, frame_name(activity.frame))
+      |> Map.put(:locked, activity.locked?)
+      |> Enum.reject(fn {_key, value} -> is_nil(value) end)
+      |> Map.new()
+
+    Enum.reduce(@facet_keys, core, fn facet, flat ->
+      Map.merge(flat, Facets.to_flat(facet, Map.fetch!(activity, facet)))
     end)
-    |> Map.new()
   end
 
   @doc """
@@ -1632,2201 +830,193 @@ defmodule OrbitalDynamics.Activity do
     end
   end
 
+  # Core fields are validated here; every facet is built by the `Facets` engine.
   defp common_fields!(opts) do
     status = optional_activity_status_atom!(Keyword.get(opts, :status, :planned))
 
     approval_status =
       optional_approval_status_atom!(Keyword.get(opts, :approval_status, :not_required))
 
-    locked? = Keyword.get(opts, :locked?, false)
-    timeline_id = Keyword.get(opts, :timeline_id)
-    scenario_id = Keyword.get(opts, :scenario_id)
-    spacecraft_id = Keyword.get(opts, :spacecraft_id)
-    resource_id = Keyword.get(opts, :resource_id)
-    resource_source_quality = Keyword.get(opts, :resource_source_quality)
-    resource_trust_boundary = Keyword.get(opts, :resource_trust_boundary)
-    resource_trust_boundary_status = Keyword.get(opts, :resource_trust_boundary_status)
-    resource_provenance = Keyword.get(opts, :resource_provenance)
-    resource_blocking_dimension = Keyword.get(opts, :resource_blocking_dimension)
-    station_availability = Keyword.get(opts, :station_availability)
-    station_calendar_entry_id = Keyword.get(opts, :station_calendar_entry_id)
-    station_calendar_provider_id = Keyword.get(opts, :station_calendar_provider_id)
-    station_calendar_provider_entry_id = Keyword.get(opts, :station_calendar_provider_entry_id)
-    station_calendar_directions = Keyword.get(opts, :station_calendar_directions, [])
-    station_calendar_status = Keyword.get(opts, :station_calendar_status)
-
-    station_calendar_trust_boundary_status =
-      Keyword.get(opts, :station_calendar_trust_boundary_status)
-
-    source_station_calendar_entry = Keyword.get(opts, :source_station_calendar_entry)
-    source_station_calendar_overlaps = Keyword.get(opts, :source_station_calendar_overlaps, [])
-    station_calendar_overlap_count = Keyword.get(opts, :station_calendar_overlap_count)
-
-    station_calendar_overlap_entry_ids =
-      Keyword.get(opts, :station_calendar_overlap_entry_ids, [])
-
-    station_calendar_overlap_availabilities =
-      Keyword.get(opts, :station_calendar_overlap_availabilities, [])
-
-    station_calendar_entry_ambiguous = Keyword.get(opts, :station_calendar_entry_ambiguous)
-
-    station_calendar_ambiguous_entry_count =
-      Keyword.get(opts, :station_calendar_ambiguous_entry_count)
-
-    station_calendar_ambiguous_entry_ids =
-      Keyword.get(opts, :station_calendar_ambiguous_entry_ids, [])
-
-    station_contention_status = Keyword.get(opts, :station_contention_status)
-
-    station_calendar_reservation_overlap_count =
-      Keyword.get(opts, :station_calendar_reservation_overlap_count)
-
-    station_calendar_reservation_expires_at_s =
-      Keyword.get(opts, :station_calendar_reservation_expires_at_s, [])
-
-    station_calendar_reservation_ids =
-      Keyword.get(opts, :station_calendar_reservation_ids, [])
-
-    station_calendar_reserved_by = Keyword.get(opts, :station_calendar_reserved_by, [])
-
-    station_calendar_reservation_statuses =
-      Keyword.get(opts, :station_calendar_reservation_statuses, [])
-
-    station_reservation_id = Keyword.get(opts, :station_reservation_id)
-    station_reservation_expires_at_s = Keyword.get(opts, :station_reservation_expires_at_s)
-    station_reserved_by = Keyword.get(opts, :station_reserved_by)
-    station_reservation_status = Keyword.get(opts, :station_reservation_status)
-    station_reservation_match_status = Keyword.get(opts, :station_reservation_match_status)
-    capacity_fraction = Keyword.get(opts, :capacity_fraction)
-    station_capacity_fraction = Keyword.get(opts, :station_capacity_fraction)
-    capacity_pack_capacity_fraction = Keyword.get(opts, :capacity_pack_capacity_fraction)
-    fuel_margin = Keyword.get(opts, :fuel_margin)
-    power_margin = Keyword.get(opts, :power_margin)
-    storage_margin = Keyword.get(opts, :storage_margin)
-    downlink_margin = Keyword.get(opts, :downlink_margin)
-    battery_capacity_wh = Keyword.get(opts, :battery_capacity_wh)
-    battery_energy_used_wh = Keyword.get(opts, :battery_energy_used_wh)
-    battery_energy_generated_wh = Keyword.get(opts, :battery_energy_generated_wh)
-    battery_state_of_charge = Keyword.get(opts, :battery_state_of_charge)
-    spacecraft_available = Keyword.get(opts, :spacecraft_available)
-    payload_available = Keyword.get(opts, :payload_available)
-    antenna_available = Keyword.get(opts, :antenna_available)
-    degraded = Keyword.get(opts, :degraded)
-    mode = Keyword.get(opts, :mode)
-    incompatible_activity_types = Keyword.get(opts, :incompatible_activity_types, [])
-    suppressed_activity_types = Keyword.get(opts, :suppressed_activity_types, [])
-    collection_id = Keyword.get(opts, :collection_id)
-    product_id = Keyword.get(opts, :product_id)
-    product_ids = Keyword.get(opts, :product_ids, [])
-    payload_id = Keyword.get(opts, :payload_id)
-    instrument_id = Keyword.get(opts, :instrument_id)
-    target_priority = Keyword.get(opts, :target_priority)
-    target_priority_source = Keyword.get(opts, :target_priority_source)
-    target_priority_objective_ids = Keyword.get(opts, :target_priority_objective_ids, [])
-    target_priority_objective_type = Keyword.get(opts, :target_priority_objective_type)
-    observation_objective_count = Keyword.get(opts, :observation_objective_count)
-    observation_objective_ids = Keyword.get(opts, :observation_objective_ids, [])
-    observation_objective_source = Keyword.get(opts, :observation_objective_source)
-    observation_objective_types = Keyword.get(opts, :observation_objective_types, [])
-    contact_success = Keyword.get(opts, :contact_success)
-    contact_result = Keyword.get(opts, :contact_result)
-    contact_success_factor = Keyword.get(opts, :contact_success_factor)
-    contact_success_factor_source = Keyword.get(opts, :contact_success_factor_source)
-    command_success = Keyword.get(opts, :command_success)
-    command_result = Keyword.get(opts, :command_result)
-    command_success_factor = Keyword.get(opts, :command_success_factor)
-    command_success_factor_source = Keyword.get(opts, :command_success_factor_source)
-    observation_success = Keyword.get(opts, :observation_success)
-    observation_result = Keyword.get(opts, :observation_result)
-    observation_success_factor = Keyword.get(opts, :observation_success_factor)
-    observation_success_factor_source = Keyword.get(opts, :observation_success_factor_source)
-    image_quality_score = Keyword.get(opts, :image_quality_score)
-    image_quality_status = Keyword.get(opts, :image_quality_status)
-    image_quality_source = Keyword.get(opts, :image_quality_source)
-    cloud_cover_fraction = Keyword.get(opts, :cloud_cover_fraction)
-    blur_score = Keyword.get(opts, :blur_score)
-    maneuver_success = Keyword.get(opts, :maneuver_success)
-    maneuver_result = Keyword.get(opts, :maneuver_result)
-    maneuver_success_factor = Keyword.get(opts, :maneuver_success_factor)
-    maneuver_success_factor_source = Keyword.get(opts, :maneuver_success_factor_source)
-    feedback_weight = Keyword.get(opts, :feedback_weight)
-    feedback_weight_source = Keyword.get(opts, :feedback_weight_source)
-    data_volume_mb = Keyword.get(opts, :data_volume_mb)
-    planned_data_volume_mb = Keyword.get(opts, :planned_data_volume_mb)
-    planned_volume_mb = Keyword.get(opts, :planned_volume_mb)
-    actual_data_volume_mb = Keyword.get(opts, :actual_data_volume_mb)
-    actual_volume_mb = Keyword.get(opts, :actual_volume_mb)
-    estimated_data_volume_mb = Keyword.get(opts, :estimated_data_volume_mb)
-    estimated_storage_mb = Keyword.get(opts, :estimated_storage_mb)
-    estimated_downlink_mb = Keyword.get(opts, :estimated_downlink_mb)
-    required_downlink_mb = Keyword.get(opts, :required_downlink_mb)
-    required_volume_mb = Keyword.get(opts, :required_volume_mb)
-    required_data_volume_mb = Keyword.get(opts, :required_data_volume_mb)
-    target_downlink_mb = Keyword.get(opts, :target_downlink_mb)
-    target_volume_mb = Keyword.get(opts, :target_volume_mb)
-    target_data_volume_mb = Keyword.get(opts, :target_data_volume_mb)
-    min_downlink_mb = Keyword.get(opts, :min_downlink_mb)
-    selected_downlink_mb = Keyword.get(opts, :selected_downlink_mb)
-    selected_data_volume_mb = Keyword.get(opts, :selected_data_volume_mb)
-    selected_volume_mb = Keyword.get(opts, :selected_volume_mb)
-    delivered_data_volume_mb = Keyword.get(opts, :delivered_data_volume_mb)
-    received_data_volume_mb = Keyword.get(opts, :received_data_volume_mb)
-    selected_downlink_shortfall_mb = Keyword.get(opts, :selected_downlink_shortfall_mb)
-    selected_data_volume_shortfall_mb = Keyword.get(opts, :selected_data_volume_shortfall_mb)
-    data_volume_shortfall_mb = Keyword.get(opts, :data_volume_shortfall_mb)
-    actual_data_volume_shortfall_mb = Keyword.get(opts, :actual_data_volume_shortfall_mb)
-    missing_data_volume_mb = Keyword.get(opts, :missing_data_volume_mb)
-    required_data_volume_gap_mb = Keyword.get(opts, :required_data_volume_gap_mb)
-    downlink_requirement_status = Keyword.get(opts, :downlink_requirement_status)
-    downlink_completion_source = Keyword.get(opts, :downlink_completion_source)
-    downlink_completion_sources = Keyword.get(opts, :downlink_completion_sources, [])
-    collection_ends_at_s = Keyword.get(opts, :collection_ends_at_s)
-    planned_delivery_at_s = Keyword.get(opts, :planned_delivery_at_s)
-    actual_delivery_at_s = Keyword.get(opts, :actual_delivery_at_s)
-    max_latency_s = Keyword.get(opts, :max_latency_s)
-    planned_latency_s = Keyword.get(opts, :planned_latency_s)
-    actual_latency_s = Keyword.get(opts, :actual_latency_s)
-    collection_latency_objective_count = Keyword.get(opts, :collection_latency_objective_count)
-    collection_latency_objective_ids = Keyword.get(opts, :collection_latency_objective_ids, [])
-    collection_latency_objective_source = Keyword.get(opts, :collection_latency_objective_source)
-
-    collection_latency_objective_types =
-      Keyword.get(opts, :collection_latency_objective_types, [])
-
-    planned_estimated_throughput_mb = Keyword.get(opts, :planned_estimated_throughput_mb)
-    actual_throughput_mb = Keyword.get(opts, :actual_throughput_mb)
-    link_protocol = Keyword.get(opts, :link_protocol)
-    frequency_band = Keyword.get(opts, :frequency_band)
-    modulation = Keyword.get(opts, :modulation)
-    coding_scheme = Keyword.get(opts, :coding_scheme)
-    polarization = Keyword.get(opts, :polarization)
-    data_rate_mbps = Keyword.get(opts, :data_rate_mbps)
-    downlink_rate_mbps = Keyword.get(opts, :downlink_rate_mbps)
-    data_rate_mb_s = Keyword.get(opts, :data_rate_mb_s)
-    downlink_rate_mb_s = Keyword.get(opts, :downlink_rate_mb_s)
-    actual_data_rate_mbps = Keyword.get(opts, :actual_data_rate_mbps)
-    actual_downlink_rate_mbps = Keyword.get(opts, :actual_downlink_rate_mbps)
-    actual_data_rate_mb_s = Keyword.get(opts, :actual_data_rate_mb_s)
-    actual_downlink_rate_mb_s = Keyword.get(opts, :actual_downlink_rate_mb_s)
-    delivered_rate_mbps = Keyword.get(opts, :delivered_rate_mbps)
-    received_rate_mbps = Keyword.get(opts, :received_rate_mbps)
-    delivered_rate_mb_s = Keyword.get(opts, :delivered_rate_mb_s)
-    received_rate_mb_s = Keyword.get(opts, :received_rate_mb_s)
-    actual_duration_s = Keyword.get(opts, :actual_duration_s)
-    actual_contact_duration_s = Keyword.get(opts, :actual_contact_duration_s)
-    contact_duration_s = Keyword.get(opts, :contact_duration_s)
-    link_margin_db = Keyword.get(opts, :link_margin_db)
-    snr_db = Keyword.get(opts, :snr_db)
-    eb_no_db = Keyword.get(opts, :eb_no_db)
-    bit_error_rate = Keyword.get(opts, :bit_error_rate)
-    packet_loss_rate = Keyword.get(opts, :packet_loss_rate)
-    frame_loss_rate = Keyword.get(opts, :frame_loss_rate)
-    carrier_lock = Keyword.get(opts, :carrier_lock)
-    symbol_lock = Keyword.get(opts, :symbol_lock)
-    link_quality_status = Keyword.get(opts, :link_quality_status)
-    pointing_mode = Keyword.get(opts, :pointing_mode)
-    pointing_target_id = Keyword.get(opts, :pointing_target_id)
-    boresight_axis = Keyword.get(opts, :boresight_axis)
-    off_nadir_angle_deg = Keyword.get(opts, :off_nadir_angle_deg)
-    slew_angle_deg = Keyword.get(opts, :slew_angle_deg)
-    slew_rate_deg_s = Keyword.get(opts, :slew_rate_deg_s)
-    pointing_error_deg = Keyword.get(opts, :pointing_error_deg)
-    pointing_status = Keyword.get(opts, :pointing_status)
-    pointing_model = Keyword.get(opts, :pointing_model)
-    pointing_source = Keyword.get(opts, :pointing_source)
-    pointing_confidence = Keyword.get(opts, :pointing_confidence)
-    attitude_mode = Keyword.get(opts, :attitude_mode)
-    attitude_target_id = Keyword.get(opts, :attitude_target_id)
-    roll_deg = Keyword.get(opts, :roll_deg)
-    pitch_deg = Keyword.get(opts, :pitch_deg)
-    yaw_deg = Keyword.get(opts, :yaw_deg)
-    attitude_error_deg = Keyword.get(opts, :attitude_error_deg)
-    attitude_status = Keyword.get(opts, :attitude_status)
-    attitude_model = Keyword.get(opts, :attitude_model)
-    attitude_source = Keyword.get(opts, :attitude_source)
-    attitude_confidence = Keyword.get(opts, :attitude_confidence)
-    thermal_zone_id = Keyword.get(opts, :thermal_zone_id)
-    temperature_c = Keyword.get(opts, :temperature_c)
-    planned_temperature_c = Keyword.get(opts, :planned_temperature_c)
-    actual_temperature_c = Keyword.get(opts, :actual_temperature_c)
-    min_operating_temperature_c = Keyword.get(opts, :min_operating_temperature_c)
-    max_operating_temperature_c = Keyword.get(opts, :max_operating_temperature_c)
-    thermal_margin_c = Keyword.get(opts, :thermal_margin_c)
-    thermal_status = Keyword.get(opts, :thermal_status)
-    thermal_model = Keyword.get(opts, :thermal_model)
-    thermal_source = Keyword.get(opts, :thermal_source)
-    thermal_confidence = Keyword.get(opts, :thermal_confidence)
-    eclipse_overlap_fraction = Keyword.get(opts, :eclipse_overlap_fraction)
-    eclipse_overlap_s = Keyword.get(opts, :eclipse_overlap_s)
-    lighting_condition = Keyword.get(opts, :lighting_condition)
-    lighting_condition_detail = Keyword.get(opts, :lighting_condition_detail)
-    lighting_condition_model = Keyword.get(opts, :lighting_condition_model)
-    lighting_detail_model = Keyword.get(opts, :lighting_detail_model)
-    lighting_confidence = Keyword.get(opts, :lighting_confidence)
-    command_window_id = Keyword.get(opts, :command_window_id)
-    command_window_type = Keyword.get(opts, :command_window_type)
-    command_window = Keyword.get(opts, :command_window)
-
-    explicit_dependency_activity_ids? = Keyword.has_key?(opts, :dependency_activity_ids)
+    source_window = Keyword.get(opts, :source_window)
 
     dependencies =
       Keyword.get(opts, :dependencies, Keyword.get(opts, :dependency_activity_ids, []))
 
-    dependency_activity_ids = Keyword.get(opts, :dependency_activity_ids, dependencies)
-    dependency_timeline_ids = Keyword.get(opts, :dependency_timeline_ids, [])
-
-    explicit_exclusive_with_activity_ids? = Keyword.has_key?(opts, :exclusive_with_activity_ids)
-
-    exclusive_with_activity_ids =
-      Keyword.get(opts, :exclusive_with_activity_ids, Keyword.get(opts, :exclusive_with, []))
-
-    exclusive_with_timeline_ids = Keyword.get(opts, :exclusive_with_timeline_ids, [])
-    exclusivity_group = Keyword.get(opts, :exclusivity_group)
-    source_window = Keyword.get(opts, :source_window)
-
-    source_window_id =
-      Keyword.get(opts, :source_window_id, nested_source_window_id(source_window))
-
-    source_window_type =
-      Keyword.get(opts, :source_window_type, nested_source_window_type(source_window))
-
-    cadence_import =
-      opts
-      |> Keyword.get(:cadence_import)
-      |> normalize_cadence_import()
-
-    execution_uncertainty = Keyword.get(opts, :execution_uncertainty)
-    provenance = Keyword.get(opts, :provenance, %{})
-
-    dependencies = dependencies_input!(dependencies, "dependencies", "activity ids")
-
     dependency_activity_ids =
-      if explicit_dependency_activity_ids? do
-        id_list_input!(dependency_activity_ids, "dependency_activity_ids", "activity ids")
+      if Keyword.has_key?(opts, :dependency_activity_ids) do
+        id_list_input!(
+          Keyword.get(opts, :dependency_activity_ids),
+          "dependency_activity_ids",
+          "activity ids"
+        )
       else
-        dependency_activity_ids(dependencies)
+        dependency_activity_ids(dependencies_input!(dependencies, "dependencies", "activity ids"))
       end
 
-    dependency_timeline_ids =
-      id_list_input!(dependency_timeline_ids, "dependency_timeline_ids", "timeline ids")
-
     exclusive_with_activity_ids =
-      if explicit_exclusive_with_activity_ids? do
+      if Keyword.has_key?(opts, :exclusive_with_activity_ids) do
         id_list_input!(
-          exclusive_with_activity_ids,
+          Keyword.get(opts, :exclusive_with_activity_ids),
           "exclusive_with_activity_ids",
           "activity ids"
         )
       else
         dependency_activity_ids(
           dependencies_input!(
-            exclusive_with_activity_ids,
+            Keyword.get(opts, :exclusive_with, []),
             "exclusive_with_activity_ids",
             "activity ids"
           )
         )
       end
 
-    exclusive_with_timeline_ids =
-      id_list_input!(exclusive_with_timeline_ids, "exclusive_with_timeline_ids", "timeline ids")
+    core = %{
+      status: status,
+      approval_status: approval_status,
+      locked?: Keyword.get(opts, :locked?, false),
+      timeline_id: Keyword.get(opts, :timeline_id),
+      scenario_id: Keyword.get(opts, :scenario_id),
+      spacecraft_id: Keyword.get(opts, :spacecraft_id),
+      dependencies: dependencies_input!(dependencies, "dependencies", "activity ids"),
+      dependency_activity_ids: dependency_activity_ids,
+      dependency_timeline_ids:
+        id_list_input!(
+          Keyword.get(opts, :dependency_timeline_ids, []),
+          "dependency_timeline_ids",
+          "timeline ids"
+        ),
+      exclusive_with_activity_ids: exclusive_with_activity_ids,
+      exclusive_with_timeline_ids:
+        id_list_input!(
+          Keyword.get(opts, :exclusive_with_timeline_ids, []),
+          "exclusive_with_timeline_ids",
+          "timeline ids"
+        ),
+      exclusivity_group: Keyword.get(opts, :exclusivity_group),
+      source_window: source_window,
+      source_window_id:
+        Keyword.get(opts, :source_window_id, nested_source_window_id(source_window)),
+      source_window_type:
+        Keyword.get(opts, :source_window_type, nested_source_window_type(source_window)),
+      cadence_import: opts |> Keyword.get(:cadence_import) |> normalize_cadence_import(),
+      execution_uncertainty: Keyword.get(opts, :execution_uncertainty),
+      provenance: Keyword.get(opts, :provenance, %{})
+    }
 
-    source_station_calendar_overlaps =
-      map_list_input!(
-        source_station_calendar_overlaps,
-        "source_station_calendar_overlaps",
-        "source station-calendar overlap maps"
-      )
+    validate_core!(core)
 
-    station_calendar_overlap_entry_ids =
-      id_list_input!(
-        station_calendar_overlap_entry_ids,
-        "station_calendar_overlap_entry_ids",
-        "station-calendar entry ids"
-      )
+    Map.merge(core, Map.new(@facet_keys, &{&1, Facets.build!(&1, opts)}))
+  end
 
-    station_calendar_overlap_availabilities =
-      scalar_list_input!(
-        station_calendar_overlap_availabilities,
-        "station_calendar_overlap_availabilities",
-        "station-calendar availability labels"
-      )
+  @identifier_fields ~w(timeline_id scenario_id spacecraft_id exclusivity_group source_window_id source_window_type)a
 
-    station_calendar_ambiguous_entry_ids =
-      id_list_input!(
-        station_calendar_ambiguous_entry_ids,
-        "station_calendar_ambiguous_entry_ids",
-        "station-calendar entry ids"
-      )
-
-    station_calendar_reservation_expires_at_s =
-      non_negative_number_list_input!(
-        station_calendar_reservation_expires_at_s,
-        "station_calendar_reservation_expires_at_s"
-      )
-
-    station_calendar_reservation_ids =
-      id_list_input!(
-        station_calendar_reservation_ids,
-        "station_calendar_reservation_ids",
-        "station reservation ids"
-      )
-
-    station_calendar_reserved_by =
-      scalar_list_input!(
-        station_calendar_reserved_by,
-        "station_calendar_reserved_by",
-        "reservation owner labels"
-      )
-
-    station_calendar_reservation_statuses =
-      scalar_list_input!(
-        station_calendar_reservation_statuses,
-        "station_calendar_reservation_statuses",
-        "reservation status labels"
-      )
-
+  defp validate_core!(core) do
     cond do
-      status not in Lifecycle.activity_statuses() ->
+      core.status not in Lifecycle.activity_statuses() ->
         raise ArgumentError, "status must be one of #{inspect(Lifecycle.activity_statuses())}"
 
-      approval_status not in Lifecycle.approval_statuses() ->
+      core.approval_status not in Lifecycle.approval_statuses() ->
         raise ArgumentError,
               "approval_status must be one of #{inspect(Lifecycle.approval_statuses())}"
 
-      not is_boolean(locked?) ->
+      not is_boolean(core.locked?) ->
         raise ArgumentError, "locked? must be a boolean"
 
-      not (is_nil(timeline_id) or not invalid_identifier?(timeline_id)) ->
-        raise ArgumentError, "timeline_id must be nil or an identifier"
-
-      not (is_nil(scenario_id) or not invalid_identifier?(scenario_id)) ->
-        raise ArgumentError, "scenario_id must be nil or an identifier"
-
-      not (is_nil(spacecraft_id) or not invalid_identifier?(spacecraft_id)) ->
-        raise ArgumentError, "spacecraft_id must be nil or an identifier"
-
-      not (is_nil(resource_id) or not invalid_identifier?(resource_id)) ->
-        raise ArgumentError, "resource_id must be nil or an identifier"
-
-      not optional_scalar?(resource_source_quality) ->
-        raise ArgumentError, "resource_source_quality must be nil, a string, or an atom"
-
-      not optional_scalar?(resource_trust_boundary) ->
-        raise ArgumentError, "resource_trust_boundary must be nil, a string, or an atom"
-
-      not optional_scalar?(resource_trust_boundary_status) ->
-        raise ArgumentError, "resource_trust_boundary_status must be nil, a string, or an atom"
-
-      not (is_nil(resource_provenance) or is_map(resource_provenance)) ->
-        raise ArgumentError, "resource_provenance must be nil or a map"
-
-      not optional_scalar?(resource_blocking_dimension) ->
-        raise ArgumentError, "resource_blocking_dimension must be nil, a string, or an atom"
-
-      not optional_scalar?(station_availability) ->
-        raise ArgumentError, "station_availability must be nil, a string, or an atom"
-
-      not optional_stable_identifier?(station_calendar_entry_id) ->
-        raise ArgumentError, "station_calendar_entry_id must be nil or a stable identifier"
-
-      not optional_stable_identifier?(station_calendar_provider_id) ->
-        raise ArgumentError, "station_calendar_provider_id must be nil or a stable identifier"
-
-      not optional_stable_identifier?(station_calendar_provider_entry_id) ->
-        raise ArgumentError,
-              "station_calendar_provider_entry_id must be nil or a stable identifier"
-
-      not valid_scalar_list?(station_calendar_directions) ->
-        raise ArgumentError, "station_calendar_directions must be a list of direction labels"
-
-      not optional_scalar?(station_calendar_status) ->
-        raise ArgumentError, "station_calendar_status must be nil, a string, or an atom"
-
-      not optional_scalar?(station_calendar_trust_boundary_status) ->
-        raise ArgumentError,
-              "station_calendar_trust_boundary_status must be nil, a string, or an atom"
-
-      not (is_nil(source_station_calendar_entry) or is_map(source_station_calendar_entry)) ->
-        raise ArgumentError, "source_station_calendar_entry must be nil or a map"
-
-      not optional_non_negative_integer?(station_calendar_overlap_count) ->
-        raise ArgumentError,
-              "station_calendar_overlap_count must be nil or a non-negative integer"
-
-      not optional_boolean?(station_calendar_entry_ambiguous) ->
-        raise ArgumentError, "station_calendar_entry_ambiguous must be nil or a boolean"
-
-      not optional_non_negative_integer?(station_calendar_ambiguous_entry_count) ->
-        raise ArgumentError,
-              "station_calendar_ambiguous_entry_count must be nil or a non-negative integer"
-
-      not optional_scalar?(station_contention_status) ->
-        raise ArgumentError, "station_contention_status must be nil, a string, or an atom"
-
-      not optional_non_negative_integer?(station_calendar_reservation_overlap_count) ->
-        raise ArgumentError,
-              "station_calendar_reservation_overlap_count must be nil or a non-negative integer"
-
-      not optional_stable_identifier?(station_reservation_id) ->
-        raise ArgumentError, "station_reservation_id must be nil or a stable identifier"
-
-      not optional_non_negative_number?(station_reservation_expires_at_s) ->
-        raise ArgumentError,
-              "station_reservation_expires_at_s must be nil or a non-negative number"
-
-      not optional_scalar?(station_reserved_by) ->
-        raise ArgumentError, "station_reserved_by must be nil, a string, or an atom"
-
-      not optional_scalar?(station_reservation_status) ->
-        raise ArgumentError, "station_reservation_status must be nil, a string, or an atom"
-
-      not optional_scalar?(station_reservation_match_status) ->
-        raise ArgumentError,
-              "station_reservation_match_status must be nil, a string, or an atom"
-
-      not optional_unit_interval?(capacity_fraction) ->
-        raise ArgumentError, "capacity_fraction must be nil or between 0.0 and 1.0"
-
-      not optional_unit_interval?(station_capacity_fraction) ->
-        raise ArgumentError, "station_capacity_fraction must be nil or between 0.0 and 1.0"
-
-      not optional_unit_interval?(capacity_pack_capacity_fraction) ->
-        raise ArgumentError, "capacity_pack_capacity_fraction must be nil or between 0.0 and 1.0"
-
-      not optional_unit_interval?(fuel_margin) ->
-        raise ArgumentError, "fuel_margin must be nil or between 0.0 and 1.0"
-
-      not optional_unit_interval?(power_margin) ->
-        raise ArgumentError, "power_margin must be nil or between 0.0 and 1.0"
-
-      not optional_unit_interval?(storage_margin) ->
-        raise ArgumentError, "storage_margin must be nil or between 0.0 and 1.0"
-
-      not optional_unit_interval?(downlink_margin) ->
-        raise ArgumentError, "downlink_margin must be nil or between 0.0 and 1.0"
-
-      not optional_number?(battery_capacity_wh) ->
-        raise ArgumentError, "battery_capacity_wh must be nil or a number"
-
-      not optional_number?(battery_energy_used_wh) ->
-        raise ArgumentError, "battery_energy_used_wh must be nil or a number"
-
-      not optional_non_negative_number?(battery_energy_generated_wh) ->
-        raise ArgumentError, "battery_energy_generated_wh must be nil or a non-negative number"
-
-      not optional_unit_interval?(battery_state_of_charge) ->
-        raise ArgumentError, "battery_state_of_charge must be nil or between 0.0 and 1.0"
-
-      not optional_boolean?(spacecraft_available) ->
-        raise ArgumentError, "spacecraft_available must be nil or a boolean"
-
-      not optional_boolean?(payload_available) ->
-        raise ArgumentError, "payload_available must be nil or a boolean"
-
-      not optional_boolean?(antenna_available) ->
-        raise ArgumentError, "antenna_available must be nil or a boolean"
-
-      not optional_boolean?(degraded) ->
-        raise ArgumentError, "degraded must be nil or a boolean"
-
-      not optional_scalar?(mode) ->
-        raise ArgumentError, "mode must be nil, a string, or an atom"
-
-      not valid_dependencies?(incompatible_activity_types) ->
-        raise ArgumentError, "incompatible_activity_types must be a list of activity types"
-
-      not valid_dependencies?(suppressed_activity_types) ->
-        raise ArgumentError, "suppressed_activity_types must be a list of activity types"
-
-      not (is_nil(collection_id) or not invalid_identifier?(collection_id)) ->
-        raise ArgumentError, "collection_id must be nil or an identifier"
-
-      not (is_nil(product_id) or not invalid_identifier?(product_id)) ->
-        raise ArgumentError, "product_id must be nil or an identifier"
-
-      not valid_dependencies?(product_ids) ->
-        raise ArgumentError, "product_ids must be a list of product ids"
-
-      not (is_nil(payload_id) or not invalid_identifier?(payload_id)) ->
-        raise ArgumentError, "payload_id must be nil or an identifier"
-
-      not (is_nil(instrument_id) or not invalid_identifier?(instrument_id)) ->
-        raise ArgumentError, "instrument_id must be nil or an identifier"
-
-      not optional_number?(target_priority) ->
-        raise ArgumentError, "target_priority must be nil or a number"
-
-      not optional_scalar?(target_priority_source) ->
-        raise ArgumentError, "target_priority_source must be nil, a string, or an atom"
-
-      not valid_dependencies?(target_priority_objective_ids) ->
-        raise ArgumentError, "target_priority_objective_ids must be a list of objective ids"
-
-      not optional_scalar?(target_priority_objective_type) ->
-        raise ArgumentError, "target_priority_objective_type must be nil, a string, or an atom"
-
-      not optional_non_negative_integer?(observation_objective_count) ->
-        raise ArgumentError,
-              "observation_objective_count must be nil or a non-negative integer"
-
-      not valid_dependencies?(observation_objective_ids) ->
-        raise ArgumentError, "observation_objective_ids must be a list of objective ids"
-
-      not optional_scalar?(observation_objective_source) ->
-        raise ArgumentError,
-              "observation_objective_source must be nil, a string, or an atom"
-
-      not valid_scalar_list?(observation_objective_types) ->
-        raise ArgumentError, "observation_objective_types must be a list of objective types"
-
-      not optional_boolean?(contact_success) ->
-        raise ArgumentError, "contact_success must be nil or a boolean"
-
-      not optional_scalar?(contact_result) ->
-        raise ArgumentError, "contact_result must be nil, a string, or an atom"
-
-      not optional_number?(contact_success_factor) ->
-        raise ArgumentError, "contact_success_factor must be nil or a number"
-
-      not optional_scalar?(contact_success_factor_source) ->
-        raise ArgumentError, "contact_success_factor_source must be nil, a string, or an atom"
-
-      not optional_boolean?(command_success) ->
-        raise ArgumentError, "command_success must be nil or a boolean"
-
-      not optional_scalar?(command_result) ->
-        raise ArgumentError, "command_result must be nil, a string, or an atom"
-
-      not optional_number?(command_success_factor) ->
-        raise ArgumentError, "command_success_factor must be nil or a number"
-
-      not optional_scalar?(command_success_factor_source) ->
-        raise ArgumentError, "command_success_factor_source must be nil, a string, or an atom"
-
-      not optional_boolean?(observation_success) ->
-        raise ArgumentError, "observation_success must be nil or a boolean"
-
-      not optional_scalar?(observation_result) ->
-        raise ArgumentError, "observation_result must be nil, a string, or an atom"
-
-      not optional_number?(observation_success_factor) ->
-        raise ArgumentError, "observation_success_factor must be nil or a number"
-
-      not optional_scalar?(observation_success_factor_source) ->
-        raise ArgumentError,
-              "observation_success_factor_source must be nil, a string, or an atom"
-
-      not optional_number?(image_quality_score) ->
-        raise ArgumentError, "image_quality_score must be nil or a number"
-
-      not optional_scalar?(image_quality_status) ->
-        raise ArgumentError, "image_quality_status must be nil, a string, or an atom"
-
-      not optional_scalar?(image_quality_source) ->
-        raise ArgumentError, "image_quality_source must be nil, a string, or an atom"
-
-      not optional_number?(cloud_cover_fraction) ->
-        raise ArgumentError, "cloud_cover_fraction must be nil or a number"
-
-      not optional_number?(blur_score) ->
-        raise ArgumentError, "blur_score must be nil or a number"
-
-      not optional_boolean?(maneuver_success) ->
-        raise ArgumentError, "maneuver_success must be nil or a boolean"
-
-      not optional_scalar?(maneuver_result) ->
-        raise ArgumentError, "maneuver_result must be nil, a string, or an atom"
-
-      not optional_number?(maneuver_success_factor) ->
-        raise ArgumentError, "maneuver_success_factor must be nil or a number"
-
-      not optional_scalar?(maneuver_success_factor_source) ->
-        raise ArgumentError, "maneuver_success_factor_source must be nil, a string, or an atom"
-
-      not optional_number?(feedback_weight) ->
-        raise ArgumentError, "feedback_weight must be nil or a number"
-
-      not optional_scalar?(feedback_weight_source) ->
-        raise ArgumentError, "feedback_weight_source must be nil, a string, or an atom"
-
-      not optional_number?(data_volume_mb) ->
-        raise ArgumentError, "data_volume_mb must be nil or a number"
-
-      not optional_number?(planned_data_volume_mb) ->
-        raise ArgumentError, "planned_data_volume_mb must be nil or a number"
-
-      not optional_number?(planned_volume_mb) ->
-        raise ArgumentError, "planned_volume_mb must be nil or a number"
-
-      not optional_number?(actual_data_volume_mb) ->
-        raise ArgumentError, "actual_data_volume_mb must be nil or a number"
-
-      not optional_number?(actual_volume_mb) ->
-        raise ArgumentError, "actual_volume_mb must be nil or a number"
-
-      not optional_number?(estimated_data_volume_mb) ->
-        raise ArgumentError, "estimated_data_volume_mb must be nil or a number"
-
-      not optional_number?(estimated_storage_mb) ->
-        raise ArgumentError, "estimated_storage_mb must be nil or a number"
-
-      not optional_number?(estimated_downlink_mb) ->
-        raise ArgumentError, "estimated_downlink_mb must be nil or a number"
-
-      not optional_number?(required_downlink_mb) ->
-        raise ArgumentError, "required_downlink_mb must be nil or a number"
-
-      not optional_number?(required_volume_mb) ->
-        raise ArgumentError, "required_volume_mb must be nil or a number"
-
-      not optional_number?(required_data_volume_mb) ->
-        raise ArgumentError, "required_data_volume_mb must be nil or a number"
-
-      not optional_number?(target_downlink_mb) ->
-        raise ArgumentError, "target_downlink_mb must be nil or a number"
-
-      not optional_number?(target_volume_mb) ->
-        raise ArgumentError, "target_volume_mb must be nil or a number"
-
-      not optional_number?(target_data_volume_mb) ->
-        raise ArgumentError, "target_data_volume_mb must be nil or a number"
-
-      not optional_number?(min_downlink_mb) ->
-        raise ArgumentError, "min_downlink_mb must be nil or a number"
-
-      not optional_number?(selected_downlink_mb) ->
-        raise ArgumentError, "selected_downlink_mb must be nil or a number"
-
-      not optional_number?(selected_data_volume_mb) ->
-        raise ArgumentError, "selected_data_volume_mb must be nil or a number"
-
-      not optional_number?(selected_volume_mb) ->
-        raise ArgumentError, "selected_volume_mb must be nil or a number"
-
-      not optional_number?(delivered_data_volume_mb) ->
-        raise ArgumentError, "delivered_data_volume_mb must be nil or a number"
-
-      not optional_number?(received_data_volume_mb) ->
-        raise ArgumentError, "received_data_volume_mb must be nil or a number"
-
-      not optional_number?(selected_downlink_shortfall_mb) ->
-        raise ArgumentError, "selected_downlink_shortfall_mb must be nil or a number"
-
-      not optional_number?(selected_data_volume_shortfall_mb) ->
-        raise ArgumentError, "selected_data_volume_shortfall_mb must be nil or a number"
-
-      not optional_number?(data_volume_shortfall_mb) ->
-        raise ArgumentError, "data_volume_shortfall_mb must be nil or a number"
-
-      not optional_number?(actual_data_volume_shortfall_mb) ->
-        raise ArgumentError, "actual_data_volume_shortfall_mb must be nil or a number"
-
-      not optional_number?(missing_data_volume_mb) ->
-        raise ArgumentError, "missing_data_volume_mb must be nil or a number"
-
-      not optional_number?(required_data_volume_gap_mb) ->
-        raise ArgumentError, "required_data_volume_gap_mb must be nil or a number"
-
-      not optional_scalar?(downlink_requirement_status) ->
-        raise ArgumentError, "downlink_requirement_status must be nil, a string, or an atom"
-
-      not optional_scalar?(downlink_completion_source) ->
-        raise ArgumentError, "downlink_completion_source must be nil, a string, or an atom"
-
-      not valid_dependencies?(downlink_completion_sources) ->
-        raise ArgumentError, "downlink_completion_sources must be a list of source ids"
-
-      not optional_number?(collection_ends_at_s) ->
-        raise ArgumentError, "collection_ends_at_s must be nil or a number"
-
-      not optional_number?(planned_delivery_at_s) ->
-        raise ArgumentError, "planned_delivery_at_s must be nil or a number"
-
-      not optional_number?(actual_delivery_at_s) ->
-        raise ArgumentError, "actual_delivery_at_s must be nil or a number"
-
-      not optional_number?(max_latency_s) ->
-        raise ArgumentError, "max_latency_s must be nil or a number"
-
-      not optional_number?(planned_latency_s) ->
-        raise ArgumentError, "planned_latency_s must be nil or a number"
-
-      not optional_number?(actual_latency_s) ->
-        raise ArgumentError, "actual_latency_s must be nil or a number"
-
-      not optional_non_negative_integer?(collection_latency_objective_count) ->
-        raise ArgumentError,
-              "collection_latency_objective_count must be nil or a non-negative integer"
-
-      not valid_dependencies?(collection_latency_objective_ids) ->
-        raise ArgumentError,
-              "collection_latency_objective_ids must be a list of objective ids"
-
-      not optional_scalar?(collection_latency_objective_source) ->
-        raise ArgumentError,
-              "collection_latency_objective_source must be nil, a string, or an atom"
-
-      not valid_scalar_list?(collection_latency_objective_types) ->
-        raise ArgumentError,
-              "collection_latency_objective_types must be a list of objective types"
-
-      not optional_number?(planned_estimated_throughput_mb) ->
-        raise ArgumentError, "planned_estimated_throughput_mb must be nil or a number"
-
-      not optional_number?(actual_throughput_mb) ->
-        raise ArgumentError, "actual_throughput_mb must be nil or a number"
-
-      not optional_scalar?(link_protocol) ->
-        raise ArgumentError, "link_protocol must be nil, a string, or an atom"
-
-      not optional_scalar?(frequency_band) ->
-        raise ArgumentError, "frequency_band must be nil, a string, or an atom"
-
-      not optional_scalar?(modulation) ->
-        raise ArgumentError, "modulation must be nil, a string, or an atom"
-
-      not optional_scalar?(coding_scheme) ->
-        raise ArgumentError, "coding_scheme must be nil, a string, or an atom"
-
-      not optional_scalar?(polarization) ->
-        raise ArgumentError, "polarization must be nil, a string, or an atom"
-
-      not optional_number?(data_rate_mbps) ->
-        raise ArgumentError, "data_rate_mbps must be nil or a number"
-
-      not optional_number?(downlink_rate_mbps) ->
-        raise ArgumentError, "downlink_rate_mbps must be nil or a number"
-
-      not optional_number?(data_rate_mb_s) ->
-        raise ArgumentError, "data_rate_mb_s must be nil or a number"
-
-      not optional_number?(downlink_rate_mb_s) ->
-        raise ArgumentError, "downlink_rate_mb_s must be nil or a number"
-
-      not optional_number?(actual_data_rate_mbps) ->
-        raise ArgumentError, "actual_data_rate_mbps must be nil or a number"
-
-      not optional_number?(actual_downlink_rate_mbps) ->
-        raise ArgumentError, "actual_downlink_rate_mbps must be nil or a number"
-
-      not optional_number?(actual_data_rate_mb_s) ->
-        raise ArgumentError, "actual_data_rate_mb_s must be nil or a number"
-
-      not optional_number?(actual_downlink_rate_mb_s) ->
-        raise ArgumentError, "actual_downlink_rate_mb_s must be nil or a number"
-
-      not optional_number?(delivered_rate_mbps) ->
-        raise ArgumentError, "delivered_rate_mbps must be nil or a number"
-
-      not optional_number?(received_rate_mbps) ->
-        raise ArgumentError, "received_rate_mbps must be nil or a number"
-
-      not optional_number?(delivered_rate_mb_s) ->
-        raise ArgumentError, "delivered_rate_mb_s must be nil or a number"
-
-      not optional_number?(received_rate_mb_s) ->
-        raise ArgumentError, "received_rate_mb_s must be nil or a number"
-
-      not optional_number?(actual_duration_s) ->
-        raise ArgumentError, "actual_duration_s must be nil or a number"
-
-      not optional_number?(actual_contact_duration_s) ->
-        raise ArgumentError, "actual_contact_duration_s must be nil or a number"
-
-      not optional_number?(contact_duration_s) ->
-        raise ArgumentError, "contact_duration_s must be nil or a number"
-
-      not optional_number?(link_margin_db) ->
-        raise ArgumentError, "link_margin_db must be nil or a number"
-
-      not optional_number?(snr_db) ->
-        raise ArgumentError, "snr_db must be nil or a number"
-
-      not optional_number?(eb_no_db) ->
-        raise ArgumentError, "eb_no_db must be nil or a number"
-
-      not optional_number?(bit_error_rate) ->
-        raise ArgumentError, "bit_error_rate must be nil or a number"
-
-      not optional_number?(packet_loss_rate) ->
-        raise ArgumentError, "packet_loss_rate must be nil or a number"
-
-      not optional_number?(frame_loss_rate) ->
-        raise ArgumentError, "frame_loss_rate must be nil or a number"
-
-      not optional_boolean?(carrier_lock) ->
-        raise ArgumentError, "carrier_lock must be nil or a boolean"
-
-      not optional_boolean?(symbol_lock) ->
-        raise ArgumentError, "symbol_lock must be nil or a boolean"
-
-      not optional_scalar?(link_quality_status) ->
-        raise ArgumentError, "link_quality_status must be nil, a string, or an atom"
-
-      not (is_nil(pointing_target_id) or not invalid_identifier?(pointing_target_id)) ->
-        raise ArgumentError, "pointing_target_id must be nil or an identifier"
-
-      not optional_scalar?(pointing_mode) ->
-        raise ArgumentError, "pointing_mode must be nil, a string, or an atom"
-
-      not optional_scalar?(boresight_axis) ->
-        raise ArgumentError, "boresight_axis must be nil, a string, or an atom"
-
-      not optional_number?(off_nadir_angle_deg) ->
-        raise ArgumentError, "off_nadir_angle_deg must be nil or a number"
-
-      not optional_number?(slew_angle_deg) ->
-        raise ArgumentError, "slew_angle_deg must be nil or a number"
-
-      not optional_number?(slew_rate_deg_s) ->
-        raise ArgumentError, "slew_rate_deg_s must be nil or a number"
-
-      not optional_number?(pointing_error_deg) ->
-        raise ArgumentError, "pointing_error_deg must be nil or a number"
-
-      not optional_number?(pointing_confidence) ->
-        raise ArgumentError, "pointing_confidence must be nil or a number"
-
-      not optional_scalar?(pointing_status) ->
-        raise ArgumentError, "pointing_status must be nil, a string, or an atom"
-
-      not optional_scalar?(pointing_model) ->
-        raise ArgumentError, "pointing_model must be nil, a string, or an atom"
-
-      not optional_scalar?(pointing_source) ->
-        raise ArgumentError, "pointing_source must be nil, a string, or an atom"
-
-      not (is_nil(attitude_target_id) or not invalid_identifier?(attitude_target_id)) ->
-        raise ArgumentError, "attitude_target_id must be nil or an identifier"
-
-      not optional_scalar?(attitude_mode) ->
-        raise ArgumentError, "attitude_mode must be nil, a string, or an atom"
-
-      not optional_number?(roll_deg) ->
-        raise ArgumentError, "roll_deg must be nil or a number"
-
-      not optional_number?(pitch_deg) ->
-        raise ArgumentError, "pitch_deg must be nil or a number"
-
-      not optional_number?(yaw_deg) ->
-        raise ArgumentError, "yaw_deg must be nil or a number"
-
-      not optional_number?(attitude_error_deg) ->
-        raise ArgumentError, "attitude_error_deg must be nil or a number"
-
-      not optional_number?(attitude_confidence) ->
-        raise ArgumentError, "attitude_confidence must be nil or a number"
-
-      not optional_scalar?(attitude_status) ->
-        raise ArgumentError, "attitude_status must be nil, a string, or an atom"
-
-      not optional_scalar?(attitude_model) ->
-        raise ArgumentError, "attitude_model must be nil, a string, or an atom"
-
-      not optional_scalar?(attitude_source) ->
-        raise ArgumentError, "attitude_source must be nil, a string, or an atom"
-
-      not (is_nil(thermal_zone_id) or not invalid_identifier?(thermal_zone_id)) ->
-        raise ArgumentError, "thermal_zone_id must be nil or an identifier"
-
-      not optional_number?(temperature_c) ->
-        raise ArgumentError, "temperature_c must be nil or a number"
-
-      not optional_number?(planned_temperature_c) ->
-        raise ArgumentError, "planned_temperature_c must be nil or a number"
-
-      not optional_number?(actual_temperature_c) ->
-        raise ArgumentError, "actual_temperature_c must be nil or a number"
-
-      not optional_number?(min_operating_temperature_c) ->
-        raise ArgumentError, "min_operating_temperature_c must be nil or a number"
-
-      not optional_number?(max_operating_temperature_c) ->
-        raise ArgumentError, "max_operating_temperature_c must be nil or a number"
-
-      not optional_number?(thermal_margin_c) ->
-        raise ArgumentError, "thermal_margin_c must be nil or a number"
-
-      not optional_scalar?(thermal_status) ->
-        raise ArgumentError, "thermal_status must be nil, a string, or an atom"
-
-      not optional_scalar?(thermal_model) ->
-        raise ArgumentError, "thermal_model must be nil, a string, or an atom"
-
-      not optional_scalar?(thermal_source) ->
-        raise ArgumentError, "thermal_source must be nil, a string, or an atom"
-
-      not optional_number?(thermal_confidence) ->
-        raise ArgumentError, "thermal_confidence must be nil or a number"
-
-      not optional_number?(eclipse_overlap_fraction) ->
-        raise ArgumentError, "eclipse_overlap_fraction must be nil or a number"
-
-      not optional_number?(eclipse_overlap_s) ->
-        raise ArgumentError, "eclipse_overlap_s must be nil or a number"
-
-      not optional_scalar?(lighting_condition) ->
-        raise ArgumentError, "lighting_condition must be nil, a string, or an atom"
-
-      not optional_scalar?(lighting_condition_detail) ->
-        raise ArgumentError, "lighting_condition_detail must be nil, a string, or an atom"
-
-      not optional_scalar?(lighting_condition_model) ->
-        raise ArgumentError, "lighting_condition_model must be nil, a string, or an atom"
-
-      not optional_scalar?(lighting_detail_model) ->
-        raise ArgumentError, "lighting_detail_model must be nil, a string, or an atom"
-
-      not optional_number_or_scalar?(lighting_confidence) ->
-        raise ArgumentError, "lighting_confidence must be nil, a number, a string, or an atom"
-
-      not (is_nil(command_window_id) or not invalid_identifier?(command_window_id)) ->
-        raise ArgumentError, "command_window_id must be nil or an identifier"
-
-      not (is_nil(command_window_type) or not invalid_identifier?(command_window_type)) ->
-        raise ArgumentError, "command_window_type must be nil or an identifier"
-
-      not (is_nil(command_window) or is_map(command_window)) ->
-        raise ArgumentError, "command_window must be nil or a map"
-
-      not valid_dependencies?(dependencies) ->
-        raise ArgumentError, "dependencies must be a list of activity ids"
-
-      not valid_dependencies?(dependency_activity_ids) ->
-        raise ArgumentError, "dependency_activity_ids must be a list of activity ids"
-
-      not valid_dependencies?(dependency_timeline_ids) ->
-        raise ArgumentError, "dependency_timeline_ids must be a list of timeline ids"
-
-      not valid_dependencies?(exclusive_with_activity_ids) ->
-        raise ArgumentError, "exclusive_with_activity_ids must be a list of activity ids"
-
-      not valid_dependencies?(exclusive_with_timeline_ids) ->
-        raise ArgumentError, "exclusive_with_timeline_ids must be a list of timeline ids"
-
-      not (is_nil(exclusivity_group) or not invalid_identifier?(exclusivity_group)) ->
-        raise ArgumentError, "exclusivity_group must be nil or an identifier"
-
-      not (is_nil(source_window_id) or not invalid_identifier?(source_window_id)) ->
-        raise ArgumentError, "source_window_id must be nil or an identifier"
-
-      not (is_nil(source_window_type) or not invalid_identifier?(source_window_type)) ->
-        raise ArgumentError, "source_window_type must be nil or an identifier"
-
-      not (is_nil(source_window) or is_map(source_window)) ->
-        raise ArgumentError, "source_window must be nil or a map"
-
-      not (is_nil(cadence_import) or is_map(cadence_import)) ->
-        raise ArgumentError, "cadence_import must be nil or a map"
-
-      not (is_nil(execution_uncertainty) or is_map(execution_uncertainty)) ->
-        raise ArgumentError, "execution_uncertainty must be nil or a map"
-
-      not is_map(provenance) ->
+      not is_map(core.provenance) ->
         raise ArgumentError, "provenance must be a map"
 
+      field =
+          Enum.find(
+            [:source_window, :cadence_import, :execution_uncertainty],
+            &(not (is_nil(Map.fetch!(core, &1)) or is_map(Map.fetch!(core, &1))))
+          ) ->
+        raise ArgumentError, "#{field} must be nil or a map"
+
+      field = Enum.find(@identifier_fields, &(Map.fetch!(core, &1) == "")) ->
+        raise ArgumentError, "#{field} must be nil or an identifier"
+
       true ->
-        %{
-          status: status,
-          approval_status: approval_status,
-          locked?: locked?,
-          timeline_id: timeline_id,
-          scenario_id: scenario_id,
-          spacecraft_id: spacecraft_id,
-          resource_id: resource_id,
-          resource_source_quality: resource_source_quality,
-          resource_trust_boundary: resource_trust_boundary,
-          resource_trust_boundary_status: resource_trust_boundary_status,
-          resource_provenance: resource_provenance,
-          resource_blocking_dimension: resource_blocking_dimension,
-          station_availability: station_availability,
-          station_calendar_entry_id: station_calendar_entry_id,
-          station_calendar_provider_id: station_calendar_provider_id,
-          station_calendar_provider_entry_id: station_calendar_provider_entry_id,
-          station_calendar_directions: station_calendar_directions,
-          station_calendar_status: station_calendar_status,
-          station_calendar_trust_boundary_status: station_calendar_trust_boundary_status,
-          source_station_calendar_entry: source_station_calendar_entry,
-          source_station_calendar_overlaps: source_station_calendar_overlaps,
-          station_calendar_overlap_count: station_calendar_overlap_count,
-          station_calendar_overlap_entry_ids: station_calendar_overlap_entry_ids,
-          station_calendar_overlap_availabilities: station_calendar_overlap_availabilities,
-          station_calendar_entry_ambiguous: station_calendar_entry_ambiguous,
-          station_calendar_ambiguous_entry_count: station_calendar_ambiguous_entry_count,
-          station_calendar_ambiguous_entry_ids: station_calendar_ambiguous_entry_ids,
-          station_contention_status: station_contention_status,
-          station_calendar_reservation_overlap_count: station_calendar_reservation_overlap_count,
-          station_calendar_reservation_expires_at_s: station_calendar_reservation_expires_at_s,
-          station_calendar_reservation_ids: station_calendar_reservation_ids,
-          station_calendar_reserved_by: station_calendar_reserved_by,
-          station_calendar_reservation_statuses: station_calendar_reservation_statuses,
-          station_reservation_id: station_reservation_id,
-          station_reservation_expires_at_s: station_reservation_expires_at_s,
-          station_reserved_by: station_reserved_by,
-          station_reservation_status: station_reservation_status,
-          station_reservation_match_status: station_reservation_match_status,
-          capacity_fraction: capacity_fraction,
-          station_capacity_fraction: station_capacity_fraction,
-          capacity_pack_capacity_fraction: capacity_pack_capacity_fraction,
-          fuel_margin: fuel_margin,
-          power_margin: power_margin,
-          storage_margin: storage_margin,
-          downlink_margin: downlink_margin,
-          battery_capacity_wh: battery_capacity_wh,
-          battery_energy_used_wh: battery_energy_used_wh,
-          battery_energy_generated_wh: battery_energy_generated_wh,
-          battery_state_of_charge: battery_state_of_charge,
-          spacecraft_available: spacecraft_available,
-          payload_available: payload_available,
-          antenna_available: antenna_available,
-          degraded: degraded,
-          mode: mode,
-          incompatible_activity_types: incompatible_activity_types,
-          suppressed_activity_types: suppressed_activity_types,
-          collection_id: collection_id,
-          product_id: product_id,
-          product_ids: product_ids,
-          payload_id: payload_id,
-          instrument_id: instrument_id,
-          target_priority: target_priority,
-          target_priority_source: target_priority_source,
-          target_priority_objective_ids: target_priority_objective_ids,
-          target_priority_objective_type: target_priority_objective_type,
-          observation_objective_count: observation_objective_count,
-          observation_objective_ids: observation_objective_ids,
-          observation_objective_source: observation_objective_source,
-          observation_objective_types: observation_objective_types,
-          contact_success: contact_success,
-          contact_result: contact_result,
-          contact_success_factor: contact_success_factor,
-          contact_success_factor_source: contact_success_factor_source,
-          command_success: command_success,
-          command_result: command_result,
-          command_success_factor: command_success_factor,
-          command_success_factor_source: command_success_factor_source,
-          observation_success: observation_success,
-          observation_result: observation_result,
-          observation_success_factor: observation_success_factor,
-          observation_success_factor_source: observation_success_factor_source,
-          image_quality_score: image_quality_score,
-          image_quality_status: image_quality_status,
-          image_quality_source: image_quality_source,
-          cloud_cover_fraction: cloud_cover_fraction,
-          blur_score: blur_score,
-          maneuver_success: maneuver_success,
-          maneuver_result: maneuver_result,
-          maneuver_success_factor: maneuver_success_factor,
-          maneuver_success_factor_source: maneuver_success_factor_source,
-          feedback_weight: feedback_weight,
-          feedback_weight_source: feedback_weight_source,
-          data_volume_mb: data_volume_mb,
-          planned_data_volume_mb: planned_data_volume_mb,
-          planned_volume_mb: planned_volume_mb,
-          actual_data_volume_mb: actual_data_volume_mb,
-          actual_volume_mb: actual_volume_mb,
-          estimated_data_volume_mb: estimated_data_volume_mb,
-          estimated_storage_mb: estimated_storage_mb,
-          estimated_downlink_mb: estimated_downlink_mb,
-          required_downlink_mb: required_downlink_mb,
-          required_volume_mb: required_volume_mb,
-          required_data_volume_mb: required_data_volume_mb,
-          target_downlink_mb: target_downlink_mb,
-          target_volume_mb: target_volume_mb,
-          target_data_volume_mb: target_data_volume_mb,
-          min_downlink_mb: min_downlink_mb,
-          selected_downlink_mb: selected_downlink_mb,
-          selected_data_volume_mb: selected_data_volume_mb,
-          selected_volume_mb: selected_volume_mb,
-          delivered_data_volume_mb: delivered_data_volume_mb,
-          received_data_volume_mb: received_data_volume_mb,
-          selected_downlink_shortfall_mb: selected_downlink_shortfall_mb,
-          selected_data_volume_shortfall_mb: selected_data_volume_shortfall_mb,
-          data_volume_shortfall_mb: data_volume_shortfall_mb,
-          actual_data_volume_shortfall_mb: actual_data_volume_shortfall_mb,
-          missing_data_volume_mb: missing_data_volume_mb,
-          required_data_volume_gap_mb: required_data_volume_gap_mb,
-          downlink_requirement_status: downlink_requirement_status,
-          downlink_completion_source: downlink_completion_source,
-          downlink_completion_sources: downlink_completion_sources,
-          collection_ends_at_s: collection_ends_at_s,
-          planned_delivery_at_s: planned_delivery_at_s,
-          actual_delivery_at_s: actual_delivery_at_s,
-          max_latency_s: max_latency_s,
-          planned_latency_s: planned_latency_s,
-          actual_latency_s: actual_latency_s,
-          collection_latency_objective_count: collection_latency_objective_count,
-          collection_latency_objective_ids: collection_latency_objective_ids,
-          collection_latency_objective_source: collection_latency_objective_source,
-          collection_latency_objective_types: collection_latency_objective_types,
-          planned_estimated_throughput_mb: planned_estimated_throughput_mb,
-          actual_throughput_mb: actual_throughput_mb,
-          link_protocol: link_protocol,
-          frequency_band: frequency_band,
-          modulation: modulation,
-          coding_scheme: coding_scheme,
-          polarization: polarization,
-          data_rate_mbps: data_rate_mbps,
-          downlink_rate_mbps: downlink_rate_mbps,
-          data_rate_mb_s: data_rate_mb_s,
-          downlink_rate_mb_s: downlink_rate_mb_s,
-          actual_data_rate_mbps: actual_data_rate_mbps,
-          actual_downlink_rate_mbps: actual_downlink_rate_mbps,
-          actual_data_rate_mb_s: actual_data_rate_mb_s,
-          actual_downlink_rate_mb_s: actual_downlink_rate_mb_s,
-          delivered_rate_mbps: delivered_rate_mbps,
-          received_rate_mbps: received_rate_mbps,
-          delivered_rate_mb_s: delivered_rate_mb_s,
-          received_rate_mb_s: received_rate_mb_s,
-          actual_duration_s: actual_duration_s,
-          actual_contact_duration_s: actual_contact_duration_s,
-          contact_duration_s: contact_duration_s,
-          link_margin_db: link_margin_db,
-          snr_db: snr_db,
-          eb_no_db: eb_no_db,
-          bit_error_rate: bit_error_rate,
-          packet_loss_rate: packet_loss_rate,
-          frame_loss_rate: frame_loss_rate,
-          carrier_lock: carrier_lock,
-          symbol_lock: symbol_lock,
-          link_quality_status: link_quality_status,
-          pointing_mode: pointing_mode,
-          pointing_target_id: pointing_target_id,
-          boresight_axis: boresight_axis,
-          off_nadir_angle_deg: off_nadir_angle_deg,
-          slew_angle_deg: slew_angle_deg,
-          slew_rate_deg_s: slew_rate_deg_s,
-          pointing_error_deg: pointing_error_deg,
-          pointing_status: pointing_status,
-          pointing_model: pointing_model,
-          pointing_source: pointing_source,
-          pointing_confidence: pointing_confidence,
-          attitude_mode: attitude_mode,
-          attitude_target_id: attitude_target_id,
-          roll_deg: roll_deg,
-          pitch_deg: pitch_deg,
-          yaw_deg: yaw_deg,
-          attitude_error_deg: attitude_error_deg,
-          attitude_status: attitude_status,
-          attitude_model: attitude_model,
-          attitude_source: attitude_source,
-          attitude_confidence: attitude_confidence,
-          thermal_zone_id: thermal_zone_id,
-          temperature_c: temperature_c,
-          planned_temperature_c: planned_temperature_c,
-          actual_temperature_c: actual_temperature_c,
-          min_operating_temperature_c: min_operating_temperature_c,
-          max_operating_temperature_c: max_operating_temperature_c,
-          thermal_margin_c: thermal_margin_c,
-          thermal_status: thermal_status,
-          thermal_model: thermal_model,
-          thermal_source: thermal_source,
-          thermal_confidence: thermal_confidence,
-          eclipse_overlap_fraction: eclipse_overlap_fraction,
-          eclipse_overlap_s: eclipse_overlap_s,
-          lighting_condition: lighting_condition,
-          lighting_condition_detail: lighting_condition_detail,
-          lighting_condition_model: lighting_condition_model,
-          lighting_detail_model: lighting_detail_model,
-          lighting_confidence: lighting_confidence,
-          command_window_id: command_window_id,
-          command_window_type: command_window_type,
-          command_window: command_window,
-          dependencies: dependencies,
-          dependency_activity_ids: dependency_activity_ids,
-          dependency_timeline_ids: dependency_timeline_ids,
-          exclusive_with_activity_ids: exclusive_with_activity_ids,
-          exclusive_with_timeline_ids: exclusive_with_timeline_ids,
-          exclusivity_group: exclusivity_group,
-          source_window_id: source_window_id,
-          source_window_type: source_window_type,
-          source_window: source_window,
-          cadence_import: cadence_import,
-          execution_uncertainty: execution_uncertainty,
-          provenance: provenance
-        }
+        :ok
     end
   end
 
+  # Decodes a loose atom- or string-keyed map into constructor options: core fields
+  # here, facet fields through the `Facets` table.
   defp common_opts_from_map!(source) do
-    []
-    |> maybe_put_opt(
-      :status,
-      optional_activity_status_atom!(field(source, :status))
-    )
-    |> maybe_put_opt(
-      :approval_status,
-      optional_approval_status_atom!(field(source, :approval_status))
-    )
-    |> maybe_put_opt(
-      :locked?,
-      optional_boolean!(first_present_field(source, [:locked, :locked?]))
-    )
-    |> maybe_put_opt(
-      :timeline_id,
-      optional_identifier!(first_present_field(source, [:timeline_id, :persistent_id]))
-    )
-    |> maybe_put_opt(:scenario_id, optional_identifier!(field(source, :scenario_id)))
-    |> maybe_put_opt(:spacecraft_id, optional_identifier!(spacecraft_id_field(source)))
-    |> maybe_put_opt(:resource_id, optional_identifier!(field(source, :resource_id)))
-    |> maybe_put_opt(
-      :resource_source_quality,
-      optional_scalar!(first_present_field(source, [:resource_source_quality, :source_quality]))
-    )
-    |> maybe_put_opt(
-      :resource_trust_boundary,
-      optional_scalar!(first_present_field(source, [:resource_trust_boundary, :trust_boundary]))
-    )
-    |> maybe_put_opt(
-      :resource_trust_boundary_status,
-      optional_scalar!(
-        first_present_field(source, [
-          :resource_trust_boundary_status,
-          :trust_boundary_status
-        ])
-      )
-    )
-    |> maybe_put_opt(:resource_provenance, optional_map!(field(source, :resource_provenance)))
-    |> maybe_put_opt(
-      :resource_blocking_dimension,
-      optional_scalar!(field(source, :resource_blocking_dimension))
-    )
-    |> maybe_put_opt(
-      :station_availability,
-      optional_scalar!(field(source, :station_availability), "station_availability")
-    )
-    |> maybe_put_opt(
-      :station_calendar_entry_id,
-      optional_stable_identifier!(
-        field(source, :station_calendar_entry_id),
-        "station_calendar_entry_id"
-      )
-    )
-    |> maybe_put_opt(
-      :station_calendar_provider_id,
-      optional_stable_identifier!(
-        field(source, :station_calendar_provider_id),
-        "station_calendar_provider_id"
-      )
-    )
-    |> maybe_put_opt(
-      :station_calendar_provider_entry_id,
-      optional_stable_identifier!(
-        field(source, :station_calendar_provider_entry_id),
-        "station_calendar_provider_entry_id"
-      )
-    )
-    |> maybe_put_opt(
-      :station_calendar_directions,
-      optional_scalar_list!(
-        field(source, :station_calendar_directions),
-        "station_calendar_directions",
-        "direction labels"
-      )
-    )
-    |> maybe_put_opt(
-      :station_calendar_status,
-      optional_scalar!(field(source, :station_calendar_status), "station_calendar_status")
-    )
-    |> maybe_put_opt(
-      :station_calendar_trust_boundary_status,
-      optional_scalar!(
-        field(source, :station_calendar_trust_boundary_status),
-        "station_calendar_trust_boundary_status"
-      )
-    )
-    |> maybe_put_opt(
-      :source_station_calendar_entry,
-      optional_map!(
-        field(source, :source_station_calendar_entry),
-        "source_station_calendar_entry"
-      )
-    )
-    |> maybe_put_opt(
-      :source_station_calendar_overlaps,
-      optional_map_list!(
-        field(source, :source_station_calendar_overlaps),
-        "source_station_calendar_overlaps",
-        "source station-calendar overlap maps"
-      )
-    )
-    |> maybe_put_opt(
-      :station_calendar_overlap_count,
-      optional_non_negative_integer!(
-        field(source, :station_calendar_overlap_count),
-        "station_calendar_overlap_count"
-      )
-    )
-    |> maybe_put_opt(
-      :station_calendar_overlap_entry_ids,
-      optional_id_list!(
-        field(source, :station_calendar_overlap_entry_ids),
-        "station_calendar_overlap_entry_ids",
-        "station-calendar entry ids"
-      )
-    )
-    |> maybe_put_opt(
-      :station_calendar_overlap_availabilities,
-      optional_scalar_list!(
-        field(source, :station_calendar_overlap_availabilities),
-        "station_calendar_overlap_availabilities",
-        "station-calendar availability labels"
-      )
-    )
-    |> maybe_put_opt(
-      :station_calendar_entry_ambiguous,
-      optional_boolean!(
-        field(source, :station_calendar_entry_ambiguous),
-        "station_calendar_entry_ambiguous"
-      )
-    )
-    |> maybe_put_opt(
-      :station_calendar_ambiguous_entry_count,
-      optional_non_negative_integer!(
-        field(source, :station_calendar_ambiguous_entry_count),
-        "station_calendar_ambiguous_entry_count"
-      )
-    )
-    |> maybe_put_opt(
-      :station_calendar_ambiguous_entry_ids,
-      optional_id_list!(
-        field(source, :station_calendar_ambiguous_entry_ids),
-        "station_calendar_ambiguous_entry_ids",
-        "station-calendar entry ids"
-      )
-    )
-    |> maybe_put_opt(
-      :station_contention_status,
-      optional_scalar!(field(source, :station_contention_status), "station_contention_status")
-    )
-    |> maybe_put_opt(
-      :station_calendar_reservation_overlap_count,
-      optional_non_negative_integer!(
-        field(source, :station_calendar_reservation_overlap_count),
-        "station_calendar_reservation_overlap_count"
-      )
-    )
-    |> maybe_put_opt(
-      :station_calendar_reservation_expires_at_s,
-      optional_non_negative_number_list!(
-        field(source, :station_calendar_reservation_expires_at_s),
-        "station_calendar_reservation_expires_at_s"
-      )
-    )
-    |> maybe_put_opt(
-      :station_calendar_reservation_ids,
-      optional_id_list!(
-        field(source, :station_calendar_reservation_ids),
-        "station_calendar_reservation_ids",
-        "station reservation ids"
-      )
-    )
-    |> maybe_put_opt(
-      :station_calendar_reserved_by,
-      optional_scalar_list!(
-        field(source, :station_calendar_reserved_by),
-        "station_calendar_reserved_by",
-        "reservation owner labels"
-      )
-    )
-    |> maybe_put_opt(
-      :station_calendar_reservation_statuses,
-      optional_scalar_list!(
-        field(source, :station_calendar_reservation_statuses),
-        "station_calendar_reservation_statuses",
-        "reservation status labels"
-      )
-    )
-    |> maybe_put_opt(
-      :station_reservation_id,
-      optional_stable_identifier!(
-        field(source, :station_reservation_id),
-        "station_reservation_id"
-      )
-    )
-    |> maybe_put_opt(
-      :station_reservation_expires_at_s,
-      optional_non_negative_number!(
-        field(source, :station_reservation_expires_at_s),
-        "station_reservation_expires_at_s"
-      )
-    )
-    |> maybe_put_opt(
-      :station_reserved_by,
-      optional_scalar!(field(source, :station_reserved_by), "station_reserved_by")
-    )
-    |> maybe_put_opt(
-      :station_reservation_status,
-      optional_scalar!(field(source, :station_reservation_status), "station_reservation_status")
-    )
-    |> maybe_put_opt(
-      :station_reservation_match_status,
-      optional_scalar!(
-        field(source, :station_reservation_match_status),
-        "station_reservation_match_status"
-      )
-    )
-    |> maybe_put_opt(
-      :capacity_fraction,
-      optional_unit_interval!(field(source, :capacity_fraction), "capacity_fraction")
-    )
-    |> maybe_put_opt(
-      :station_capacity_fraction,
-      optional_unit_interval!(
-        field(source, :station_capacity_fraction),
-        "station_capacity_fraction"
-      )
-    )
-    |> maybe_put_opt(
-      :capacity_pack_capacity_fraction,
-      optional_unit_interval!(
-        field(source, :capacity_pack_capacity_fraction),
-        "capacity_pack_capacity_fraction"
-      )
-    )
-    |> maybe_put_opt(
-      :fuel_margin,
-      optional_unit_interval!(field(source, :fuel_margin), "fuel_margin")
-    )
-    |> maybe_put_opt(
-      :power_margin,
-      optional_unit_interval!(field(source, :power_margin), "power_margin")
-    )
-    |> maybe_put_opt(
-      :storage_margin,
-      optional_unit_interval!(
-        first_present_field(source, Map.fetch!(@unit_interval_field_aliases, :storage_margin)),
-        "storage_margin"
-      )
-    )
-    |> maybe_put_opt(
-      :downlink_margin,
-      optional_unit_interval!(
-        first_present_field(source, Map.fetch!(@unit_interval_field_aliases, :downlink_margin)),
-        "downlink_margin"
-      )
-    )
-    |> maybe_put_opt(
-      :battery_capacity_wh,
-      optional_number!(field(source, :battery_capacity_wh))
-    )
-    |> maybe_put_opt(
-      :battery_energy_used_wh,
-      optional_number!(field(source, :battery_energy_used_wh))
-    )
-    |> maybe_put_opt(
-      :battery_energy_generated_wh,
-      optional_non_negative_number!(
-        first_present_field(source, @battery_energy_generated_wh_aliases),
-        "battery_energy_generated_wh"
-      )
-    )
-    |> maybe_put_opt(
-      :battery_state_of_charge,
-      optional_unit_interval!(
-        first_present_field(
-          source,
-          Map.fetch!(@unit_interval_field_aliases, :battery_state_of_charge)
-        ),
-        "battery_state_of_charge"
-      )
-    )
-    |> maybe_put_opt(
-      :spacecraft_available,
-      optional_boolean!(
-        first_present_field(source, [:spacecraft_available, :spacecraft_available?])
-      )
-    )
-    |> maybe_put_opt(
-      :payload_available,
-      optional_boolean!(first_present_field(source, [:payload_available, :payload_available?]))
-    )
-    |> maybe_put_opt(
-      :antenna_available,
-      optional_boolean!(first_present_field(source, [:antenna_available, :antenna_available?]))
-    )
-    |> maybe_put_opt(
-      :degraded,
-      optional_boolean!(first_present_field(source, [:degraded, :degraded?]))
-    )
-    |> maybe_put_opt(:mode, optional_scalar!(field(source, :mode)))
-    |> maybe_put_opt(
-      :incompatible_activity_types,
-      optional_id_list!(
-        field(source, :incompatible_activity_types),
-        "incompatible_activity_types",
-        "activity types"
-      )
-    )
-    |> maybe_put_opt(
-      :suppressed_activity_types,
-      optional_id_list!(
-        field(source, :suppressed_activity_types),
-        "suppressed_activity_types",
-        "activity types"
-      )
-    )
-    |> maybe_put_opt(
-      :collection_id,
-      optional_identifier!(first_present_field(source, [:collection_id, :collection]))
-    )
-    |> maybe_put_opt(
-      :product_id,
-      optional_identifier!(first_present_field(source, [:product_id, :data_product_id]))
-    )
-    |> maybe_put_opt(
-      :product_ids,
-      optional_id_list!(
-        first_present_field(source, [:product_ids, :data_product_ids]),
-        "product_ids",
-        "product ids"
-      )
-    )
-    |> maybe_put_opt(
-      :payload_id,
-      optional_identifier!(first_present_field(source, [:payload_id, :payload]))
-    )
-    |> maybe_put_opt(
-      :instrument_id,
-      optional_identifier!(first_present_field(source, [:instrument_id, :instrument]))
-    )
-    |> maybe_put_opt(
-      :target_priority,
-      optional_number!(first_present_field(source, [:target_priority, :priority]))
-    )
-    |> maybe_put_opt(
-      :target_priority_source,
-      optional_scalar!(field(source, :target_priority_source))
-    )
-    |> maybe_put_opt(
-      :target_priority_objective_ids,
-      optional_id_list!(
-        field(source, :target_priority_objective_ids),
-        "target_priority_objective_ids",
-        "objective ids"
-      )
-    )
-    |> maybe_put_opt(
-      :target_priority_objective_type,
-      optional_scalar!(field(source, :target_priority_objective_type))
-    )
-    |> maybe_put_opt(
-      :observation_objective_count,
-      optional_non_negative_integer!(
-        field(source, :observation_objective_count),
-        "observation_objective_count"
-      )
-    )
-    |> maybe_put_opt(
-      :observation_objective_ids,
-      optional_id_list!(
-        field(source, :observation_objective_ids),
-        "observation_objective_ids",
-        "objective ids"
-      )
-    )
-    |> maybe_put_opt(
-      :observation_objective_source,
-      optional_scalar!(field(source, :observation_objective_source))
-    )
-    |> maybe_put_opt(
-      :observation_objective_types,
-      optional_scalar_list!(
-        field(source, :observation_objective_types),
-        "observation_objective_types",
-        "objective types"
-      )
-    )
-    |> maybe_put_opt(:contact_success, optional_boolean!(field(source, :contact_success)))
-    |> maybe_put_opt(:contact_result, optional_scalar!(field(source, :contact_result)))
-    |> maybe_put_opt(
-      :contact_success_factor,
-      optional_number!(field(source, :contact_success_factor))
-    )
-    |> maybe_put_opt(
-      :contact_success_factor_source,
-      optional_scalar!(field(source, :contact_success_factor_source))
-    )
-    |> maybe_put_opt(:command_success, optional_boolean!(field(source, :command_success)))
-    |> maybe_put_opt(:command_result, optional_scalar!(field(source, :command_result)))
-    |> maybe_put_opt(
-      :command_success_factor,
-      optional_number!(field(source, :command_success_factor))
-    )
-    |> maybe_put_opt(
-      :command_success_factor_source,
-      optional_scalar!(field(source, :command_success_factor_source))
-    )
-    |> maybe_put_opt(
-      :observation_success,
-      optional_boolean!(field(source, :observation_success))
-    )
-    |> maybe_put_opt(:observation_result, optional_scalar!(field(source, :observation_result)))
-    |> maybe_put_opt(
-      :observation_success_factor,
-      optional_number!(field(source, :observation_success_factor))
-    )
-    |> maybe_put_opt(
-      :observation_success_factor_source,
-      optional_scalar!(field(source, :observation_success_factor_source))
-    )
-    |> maybe_put_opt(
-      :image_quality_score,
-      optional_number!(
-        first_present_field(source, [:image_quality_score, :product_quality_score, :quality_score])
-      )
-    )
-    |> maybe_put_opt(
-      :image_quality_status,
-      optional_scalar!(
-        first_present_field(source, [
-          :image_quality_status,
-          :product_quality_status,
-          :quality_status
-        ])
-      )
-    )
-    |> maybe_put_opt(
-      :image_quality_source,
-      optional_scalar!(
-        first_present_field(source, [
-          :image_quality_source,
-          :product_quality_source,
-          :quality_source
-        ])
-      )
-    )
-    |> maybe_put_opt(
-      :cloud_cover_fraction,
-      optional_number!(
-        first_present_field(source, [:cloud_cover_fraction, :cloud_fraction, :cloud_cover])
-      )
-    )
-    |> maybe_put_opt(
-      :blur_score,
-      optional_number!(
-        first_present_field(source, [:blur_score, :image_blur_score, :sharpness_loss_fraction])
-      )
-    )
-    |> maybe_put_opt(:maneuver_success, optional_boolean!(field(source, :maneuver_success)))
-    |> maybe_put_opt(:maneuver_result, optional_scalar!(field(source, :maneuver_result)))
-    |> maybe_put_opt(
-      :maneuver_success_factor,
-      optional_number!(field(source, :maneuver_success_factor))
-    )
-    |> maybe_put_opt(
-      :maneuver_success_factor_source,
-      optional_scalar!(field(source, :maneuver_success_factor_source))
-    )
-    |> maybe_put_opt(:feedback_weight, optional_number!(field(source, :feedback_weight)))
-    |> maybe_put_opt(
-      :feedback_weight_source,
-      optional_scalar!(field(source, :feedback_weight_source))
-    )
-    |> maybe_put_opt(:data_volume_mb, optional_number!(field(source, :data_volume_mb)))
-    |> maybe_put_opt(
-      :planned_data_volume_mb,
-      optional_number!(first_present_field(source, [:planned_data_volume_mb, :planned_volume_mb]))
-    )
-    |> maybe_put_opt(
-      :planned_volume_mb,
-      optional_number!(field(source, :planned_volume_mb))
-    )
-    |> maybe_put_opt(
-      :actual_data_volume_mb,
-      optional_number!(
-        first_present_field(source, [
-          :actual_data_volume_mb,
-          :actual_volume_mb,
-          :actual_storage_mb,
-          :actual_downlink_mb,
-          :delivered_data_volume_mb,
-          :received_data_volume_mb,
-          :delivered_data_mb,
-          :received_data_mb
-        ])
-      )
-    )
-    |> maybe_put_opt(:actual_volume_mb, optional_number!(field(source, :actual_volume_mb)))
-    |> maybe_put_opt(
-      :estimated_data_volume_mb,
-      optional_number!(field(source, :estimated_data_volume_mb))
-    )
-    |> maybe_put_opt(
-      :estimated_storage_mb,
-      optional_number!(field(source, :estimated_storage_mb))
-    )
-    |> maybe_put_opt(
-      :estimated_downlink_mb,
-      optional_number!(field(source, :estimated_downlink_mb))
-    )
-    |> maybe_put_opt(
-      :required_downlink_mb,
-      optional_number!(
-        first_present_field(source, [
-          :required_downlink_mb,
-          :target_downlink_mb,
-          :downlink_requirement_mb,
-          :required_volume_mb,
-          :required_data_volume_mb,
-          :target_volume_mb,
-          :target_data_volume_mb,
-          :min_downlink_mb
-        ])
-      )
-    )
-    |> maybe_put_opt(:required_volume_mb, optional_number!(field(source, :required_volume_mb)))
-    |> maybe_put_opt(
-      :required_data_volume_mb,
-      optional_number!(field(source, :required_data_volume_mb))
-    )
-    |> maybe_put_opt(
-      :target_downlink_mb,
-      optional_number!(field(source, :target_downlink_mb))
-    )
-    |> maybe_put_opt(:target_volume_mb, optional_number!(field(source, :target_volume_mb)))
-    |> maybe_put_opt(
-      :target_data_volume_mb,
-      optional_number!(field(source, :target_data_volume_mb))
-    )
-    |> maybe_put_opt(:min_downlink_mb, optional_number!(field(source, :min_downlink_mb)))
-    |> maybe_put_opt(
-      :selected_downlink_mb,
-      optional_number!(field(source, :selected_downlink_mb))
-    )
-    |> maybe_put_opt(
-      :selected_data_volume_mb,
-      optional_number!(field(source, :selected_data_volume_mb))
-    )
-    |> maybe_put_opt(:selected_volume_mb, optional_number!(field(source, :selected_volume_mb)))
-    |> maybe_put_opt(
-      :delivered_data_volume_mb,
-      optional_number!(field(source, :delivered_data_volume_mb))
-    )
-    |> maybe_put_opt(
-      :received_data_volume_mb,
-      optional_number!(field(source, :received_data_volume_mb))
-    )
-    |> maybe_put_opt(
-      :selected_downlink_shortfall_mb,
-      optional_number!(field(source, :selected_downlink_shortfall_mb))
-    )
-    |> maybe_put_opt(
-      :selected_data_volume_shortfall_mb,
-      optional_number!(field(source, :selected_data_volume_shortfall_mb))
-    )
-    |> maybe_put_opt(
-      :data_volume_shortfall_mb,
-      optional_number!(field(source, :data_volume_shortfall_mb))
-    )
-    |> maybe_put_opt(
-      :actual_data_volume_shortfall_mb,
-      optional_number!(field(source, :actual_data_volume_shortfall_mb))
-    )
-    |> maybe_put_opt(
-      :missing_data_volume_mb,
-      optional_number!(field(source, :missing_data_volume_mb))
-    )
-    |> maybe_put_opt(
-      :required_data_volume_gap_mb,
-      optional_number!(field(source, :required_data_volume_gap_mb))
-    )
-    |> maybe_put_opt(
-      :downlink_requirement_status,
-      optional_scalar!(field(source, :downlink_requirement_status))
-    )
-    |> maybe_put_opt(
-      :downlink_completion_source,
-      optional_scalar!(field(source, :downlink_completion_source))
-    )
-    |> maybe_put_opt(
-      :downlink_completion_sources,
-      optional_id_list!(
-        field(source, :downlink_completion_sources),
-        "downlink_completion_sources",
-        "source ids"
-      )
-    )
-    |> maybe_put_opt(
-      :collection_ends_at_s,
-      optional_number!(
-        first_present_field(source, [
-          :collection_ends_at_s,
-          :collection_end_s,
-          :observation_ends_at_s,
-          :observed_ends_at_s
-        ])
-      )
-    )
-    |> maybe_put_opt(
-      :planned_delivery_at_s,
-      optional_number!(
-        first_present_field(source, [
-          :planned_delivery_at_s,
-          :planned_delivered_at_s,
-          :planned_downlink_at_s,
-          :delivery_due_at_s
-        ])
-      )
-    )
-    |> maybe_put_opt(
-      :actual_delivery_at_s,
-      optional_number!(
-        first_present_field(source, [
-          :actual_delivery_at_s,
-          :actual_delivered_at_s,
-          :delivered_at_s,
-          :received_at_s,
-          :actual_downlink_at_s
-        ])
-      )
-    )
-    |> maybe_put_opt(
-      :max_latency_s,
-      optional_number!(
-        first_present_field(source, [:max_latency_s, :required_latency_s, :target_latency_s])
-      )
-    )
-    |> maybe_put_opt(:planned_latency_s, optional_number!(field(source, :planned_latency_s)))
-    |> maybe_put_opt(:actual_latency_s, optional_number!(field(source, :actual_latency_s)))
-    |> maybe_put_opt(
-      :collection_latency_objective_count,
-      optional_non_negative_integer!(
-        field(source, :collection_latency_objective_count),
-        "collection_latency_objective_count"
-      )
-    )
-    |> maybe_put_opt(
-      :collection_latency_objective_ids,
-      optional_id_list!(
-        field(source, :collection_latency_objective_ids),
-        "collection_latency_objective_ids",
-        "objective ids"
-      )
-    )
-    |> maybe_put_opt(
-      :collection_latency_objective_source,
-      optional_scalar!(field(source, :collection_latency_objective_source))
-    )
-    |> maybe_put_opt(
-      :collection_latency_objective_types,
-      optional_scalar_list!(
-        field(source, :collection_latency_objective_types),
-        "collection_latency_objective_types",
-        "objective types"
-      )
-    )
-    |> maybe_put_opt(
-      :planned_estimated_throughput_mb,
-      optional_number!(
-        first_present_field(source, [
-          :planned_estimated_throughput_mb,
-          :estimated_throughput_mb
-        ])
-      )
-    )
-    |> maybe_put_opt(
-      :actual_throughput_mb,
-      optional_number!(
-        first_present_field(source, [
-          :actual_throughput_mb,
-          :actual_downlink_mb,
-          :delivered_throughput_mb,
-          :received_throughput_mb
-        ])
-      )
-    )
-    |> maybe_put_opt(:link_protocol, optional_scalar!(field(source, :link_protocol)))
-    |> maybe_put_opt(
-      :frequency_band,
-      optional_scalar!(first_present_field(source, [:frequency_band, :rf_band]))
-    )
-    |> maybe_put_opt(:modulation, optional_scalar!(field(source, :modulation)))
-    |> maybe_put_opt(:coding_scheme, optional_scalar!(field(source, :coding_scheme)))
-    |> maybe_put_opt(:polarization, optional_scalar!(field(source, :polarization)))
-    |> maybe_put_opt(:data_rate_mbps, optional_number!(field(source, :data_rate_mbps)))
-    |> maybe_put_opt(:downlink_rate_mbps, optional_number!(field(source, :downlink_rate_mbps)))
-    |> maybe_put_opt(:data_rate_mb_s, optional_number!(field(source, :data_rate_mb_s)))
-    |> maybe_put_opt(:downlink_rate_mb_s, optional_number!(field(source, :downlink_rate_mb_s)))
-    |> maybe_put_opt(
-      :actual_data_rate_mbps,
-      optional_number!(field(source, :actual_data_rate_mbps))
-    )
-    |> maybe_put_opt(
-      :actual_downlink_rate_mbps,
-      optional_number!(field(source, :actual_downlink_rate_mbps))
-    )
-    |> maybe_put_opt(
-      :actual_data_rate_mb_s,
-      optional_number!(field(source, :actual_data_rate_mb_s))
-    )
-    |> maybe_put_opt(
-      :actual_downlink_rate_mb_s,
-      optional_number!(field(source, :actual_downlink_rate_mb_s))
-    )
-    |> maybe_put_opt(:delivered_rate_mbps, optional_number!(field(source, :delivered_rate_mbps)))
-    |> maybe_put_opt(:received_rate_mbps, optional_number!(field(source, :received_rate_mbps)))
-    |> maybe_put_opt(:delivered_rate_mb_s, optional_number!(field(source, :delivered_rate_mb_s)))
-    |> maybe_put_opt(:received_rate_mb_s, optional_number!(field(source, :received_rate_mb_s)))
-    |> maybe_put_opt(:actual_duration_s, optional_number!(field(source, :actual_duration_s)))
-    |> maybe_put_opt(
-      :actual_contact_duration_s,
-      optional_number!(field(source, :actual_contact_duration_s))
-    )
-    |> maybe_put_opt(:contact_duration_s, optional_number!(field(source, :contact_duration_s)))
-    |> maybe_put_opt(
-      :link_margin_db,
-      optional_number!(first_present_field(source, [:link_margin_db, :link_margin_d_b]))
-    )
-    |> maybe_put_opt(:snr_db, optional_number!(field(source, :snr_db)))
-    |> maybe_put_opt(
-      :eb_no_db,
-      optional_number!(first_present_field(source, [:eb_no_db, :ebn0_db, :eb_no_d_b]))
-    )
-    |> maybe_put_opt(
-      :bit_error_rate,
-      optional_number!(first_present_field(source, [:bit_error_rate, :ber]))
-    )
-    |> maybe_put_opt(:packet_loss_rate, optional_number!(field(source, :packet_loss_rate)))
-    |> maybe_put_opt(:frame_loss_rate, optional_number!(field(source, :frame_loss_rate)))
-    |> maybe_put_opt(
-      :carrier_lock,
-      optional_boolean!(first_present_field(source, [:carrier_lock, :carrier_locked]))
-    )
-    |> maybe_put_opt(
-      :symbol_lock,
-      optional_boolean!(first_present_field(source, [:symbol_lock, :symbol_locked]))
-    )
-    |> maybe_put_opt(
-      :link_quality_status,
-      optional_scalar!(first_present_field(source, [:link_quality_status, :rf_status]))
-    )
-    |> maybe_put_opt(
-      :pointing_mode,
-      optional_scalar!(first_present_field(source, [:pointing_mode, :attitude_mode]))
-    )
-    |> maybe_put_opt(
-      :pointing_target_id,
-      optional_identifier!(
-        first_present_field(source, [:pointing_target_id, :attitude_target_id])
-      )
-    )
-    |> maybe_put_opt(
-      :boresight_axis,
-      optional_scalar!(first_present_field(source, [:boresight_axis, :sensor_axis]))
-    )
-    |> maybe_put_opt(
-      :off_nadir_angle_deg,
-      optional_number!(first_present_field(source, [:off_nadir_angle_deg, :look_angle_deg]))
-    )
-    |> maybe_put_opt(:slew_angle_deg, optional_number!(field(source, :slew_angle_deg)))
-    |> maybe_put_opt(:slew_rate_deg_s, optional_number!(field(source, :slew_rate_deg_s)))
-    |> maybe_put_opt(
-      :pointing_error_deg,
-      optional_number!(first_present_field(source, [:pointing_error_deg, :attitude_error_deg]))
-    )
-    |> maybe_put_opt(
-      :pointing_status,
-      optional_scalar!(first_present_field(source, [:pointing_status, :attitude_status]))
-    )
-    |> maybe_put_opt(
-      :pointing_model,
-      optional_scalar!(first_present_field(source, [:pointing_model, :attitude_model]))
-    )
-    |> maybe_put_opt(
-      :pointing_source,
-      optional_scalar!(first_present_field(source, [:pointing_source, :attitude_source]))
-    )
-    |> maybe_put_opt(
-      :pointing_confidence,
-      optional_number!(first_present_field(source, [:pointing_confidence, :attitude_confidence]))
-    )
-    |> maybe_put_opt(:attitude_mode, optional_scalar!(field(source, :attitude_mode)))
-    |> maybe_put_opt(
-      :attitude_target_id,
-      optional_identifier!(field(source, :attitude_target_id))
-    )
-    |> maybe_put_opt(:roll_deg, optional_number!(field(source, :roll_deg)))
-    |> maybe_put_opt(:pitch_deg, optional_number!(field(source, :pitch_deg)))
-    |> maybe_put_opt(:yaw_deg, optional_number!(field(source, :yaw_deg)))
-    |> maybe_put_opt(:attitude_error_deg, optional_number!(field(source, :attitude_error_deg)))
-    |> maybe_put_opt(:attitude_status, optional_scalar!(field(source, :attitude_status)))
-    |> maybe_put_opt(:attitude_model, optional_scalar!(field(source, :attitude_model)))
-    |> maybe_put_opt(:attitude_source, optional_scalar!(field(source, :attitude_source)))
-    |> maybe_put_opt(:attitude_confidence, optional_number!(field(source, :attitude_confidence)))
-    |> maybe_put_opt(
-      :thermal_zone_id,
-      optional_identifier!(
-        first_present_field(source, [:thermal_zone_id, :thermal_component_id, :thermal_node_id])
-      )
-    )
-    |> maybe_put_opt(
-      :temperature_c,
-      optional_number!(first_present_field(source, [:temperature_c, :temp_c]))
-    )
-    |> maybe_put_opt(
-      :planned_temperature_c,
-      optional_number!(
-        first_present_field(source, [
-          :planned_temperature_c,
-          :planned_temp_c,
-          :predicted_temperature_c,
-          :estimated_temperature_c
-        ])
-      )
-    )
-    |> maybe_put_opt(
-      :actual_temperature_c,
-      optional_number!(
-        first_present_field(source, [
-          :actual_temperature_c,
-          :actual_temp_c,
-          :measured_temperature_c,
-          :measured_temp_c
-        ])
-      )
-    )
-    |> maybe_put_opt(
-      :min_operating_temperature_c,
-      optional_number!(
-        first_present_field(source, [
-          :min_operating_temperature_c,
-          :minimum_operating_temperature_c,
-          :min_temperature_c
-        ])
-      )
-    )
-    |> maybe_put_opt(
-      :max_operating_temperature_c,
-      optional_number!(
-        first_present_field(source, [
-          :max_operating_temperature_c,
-          :maximum_operating_temperature_c,
-          :max_temperature_c
-        ])
-      )
-    )
-    |> maybe_put_opt(
-      :thermal_margin_c,
-      optional_number!(first_present_field(source, [:thermal_margin_c, :temperature_margin_c]))
-    )
-    |> maybe_put_opt(
-      :thermal_status,
-      optional_scalar!(first_present_field(source, [:thermal_status, :temperature_status]))
-    )
-    |> maybe_put_opt(
-      :thermal_model,
-      optional_scalar!(first_present_field(source, [:thermal_model, :temperature_model]))
-    )
-    |> maybe_put_opt(
-      :thermal_source,
-      optional_scalar!(first_present_field(source, [:thermal_source, :temperature_source]))
-    )
-    |> maybe_put_opt(
-      :thermal_confidence,
-      optional_number!(
-        first_present_field(source, [:thermal_confidence, :temperature_confidence])
-      )
-    )
-    |> maybe_put_opt(
-      :eclipse_overlap_fraction,
-      optional_number!(
-        first_present_field(source, [
-          :eclipse_overlap_fraction,
-          :eclipse_fraction,
-          :eclipsed_fraction
-        ])
-      )
-    )
-    |> maybe_put_opt(
-      :eclipse_overlap_s,
-      optional_number!(
-        first_present_field(source, [:eclipse_overlap_s, :eclipse_overlap_seconds])
-      )
-    )
-    |> maybe_put_opt(
-      :lighting_condition,
-      optional_scalar!(first_present_field(source, [:lighting_condition, :lighting_status]))
-    )
-    |> maybe_put_opt(
-      :lighting_condition_detail,
-      optional_scalar!(
-        first_present_field(source, [:lighting_condition_detail, :lighting_detail])
-      )
-    )
-    |> maybe_put_opt(
-      :lighting_condition_model,
-      optional_scalar!(first_present_field(source, [:lighting_condition_model, :lighting_model]))
-    )
-    |> maybe_put_opt(
-      :lighting_detail_model,
-      optional_scalar!(
-        first_present_field(source, [:lighting_detail_model, :lighting_detail_source])
-      )
-    )
-    |> maybe_put_opt(
-      :lighting_confidence,
-      optional_number_or_scalar!(
-        first_present_field(source, [:lighting_confidence, :lighting_confidence_label])
-      )
-    )
-    |> maybe_put_opt(:command_window_id, optional_identifier!(command_window_id_field(source)))
-    |> maybe_put_opt(
-      :command_window_type,
-      optional_identifier!(command_window_type_field(source))
-    )
-    |> maybe_put_opt(:command_window, optional_map!(field(source, :command_window)))
-    |> maybe_put_opt(:dependencies, optional_dependencies!(field(source, :dependencies)))
-    |> maybe_put_opt(
-      :dependency_activity_ids,
-      optional_id_list!(
-        first_present_field(source, [:dependency_activity_ids, :depends_on_activity_ids]),
-        "dependency_activity_ids",
+    core =
+      []
+      |> maybe_put_opt(:status, optional_activity_status_atom!(field(source, :status)))
+      |> maybe_put_opt(
+        :approval_status,
+        optional_approval_status_atom!(field(source, :approval_status))
+      )
+      |> maybe_put_opt(
+        :locked?,
+        optional_boolean!(first_present_field(source, [:locked, :locked?]))
+      )
+      |> maybe_put_opt(
+        :timeline_id,
+        optional_identifier!(first_present_field(source, [:timeline_id, :persistent_id]))
+      )
+      |> maybe_put_opt(:scenario_id, optional_identifier!(field(source, :scenario_id)))
+      |> maybe_put_opt(:spacecraft_id, optional_identifier!(spacecraft_id_field(source)))
+      |> maybe_put_opt(:dependencies, optional_dependencies!(field(source, :dependencies)))
+      |> maybe_put_id_list(
+        source,
+        :dependency_activity_ids,
+        [:dependency_activity_ids, :depends_on_activity_ids],
         "activity ids"
       )
-    )
-    |> maybe_put_opt(
-      :dependency_timeline_ids,
-      optional_id_list!(
-        first_present_field(source, [:dependency_timeline_ids, :depends_on_timeline_ids]),
-        "dependency_timeline_ids",
+      |> maybe_put_id_list(
+        source,
+        :dependency_timeline_ids,
+        [:dependency_timeline_ids, :depends_on_timeline_ids],
         "timeline ids"
       )
-    )
-    |> maybe_put_opt(
-      :exclusive_with_activity_ids,
-      optional_id_list!(
-        first_present_field(source, [:exclusive_with_activity_ids, :exclusive_with]),
-        "exclusive_with_activity_ids",
+      |> maybe_put_id_list(
+        source,
+        :exclusive_with_activity_ids,
+        [:exclusive_with_activity_ids, :exclusive_with],
         "activity ids"
       )
-    )
-    |> maybe_put_opt(
-      :exclusive_with_timeline_ids,
-      optional_id_list!(
-        field(source, :exclusive_with_timeline_ids),
-        "exclusive_with_timeline_ids",
+      |> maybe_put_id_list(
+        source,
+        :exclusive_with_timeline_ids,
+        [:exclusive_with_timeline_ids],
         "timeline ids"
       )
-    )
-    |> maybe_put_opt(:exclusivity_group, optional_identifier!(field(source, :exclusivity_group)))
-    |> maybe_put_opt(:source_window_id, optional_identifier!(field(source, :source_window_id)))
-    |> maybe_put_opt(
-      :source_window_type,
-      optional_identifier!(
-        first_present_field(source, [:source_window_type, :source_window_kind])
+      |> maybe_put_opt(
+        :exclusivity_group,
+        optional_identifier!(field(source, :exclusivity_group))
       )
+      |> maybe_put_opt(:source_window_id, optional_identifier!(field(source, :source_window_id)))
+      |> maybe_put_opt(
+        :source_window_type,
+        optional_identifier!(
+          first_present_field(source, [:source_window_type, :source_window_kind])
+        )
+      )
+      |> maybe_put_opt(:source_window, optional_map!(field(source, :source_window)))
+      |> maybe_put_opt(:cadence_import, optional_cadence_import!(field(source, :cadence_import)))
+      |> maybe_put_opt(
+        :execution_uncertainty,
+        optional_execution_uncertainty!(field(source, :execution_uncertainty))
+      )
+      |> maybe_put_opt(:provenance, optional_map!(field(source, :provenance)))
+      |> maybe_put_opt(:metadata, optional_map!(field(source, :metadata)))
+      |> maybe_put_opt(:allow_overlap?, optional_boolean!(field(source, :allow_overlap?)))
+      |> maybe_put_opt(:ground_station_id, optional_identifier!(ground_station_id_field(source)))
+      |> maybe_put_opt(:direction, optional_direction!(field(source, :direction)))
+
+    Enum.reduce(@facet_keys, core, &(Facets.decode!(&1, source) ++ &2))
+  end
+
+  defp maybe_put_id_list(opts, source, key, names, description) do
+    maybe_put_opt(
+      opts,
+      key,
+      optional_id_list!(first_present_field(source, names), Atom.to_string(key), description)
     )
-    |> maybe_put_opt(:source_window, optional_map!(field(source, :source_window)))
-    |> maybe_put_opt(:cadence_import, optional_cadence_import!(field(source, :cadence_import)))
-    |> maybe_put_opt(
-      :execution_uncertainty,
-      optional_execution_uncertainty!(field(source, :execution_uncertainty))
-    )
-    |> maybe_put_opt(:provenance, optional_map!(field(source, :provenance)))
-    |> maybe_put_opt(:metadata, optional_map!(field(source, :metadata)))
-    |> maybe_put_opt(:allow_overlap?, optional_boolean!(field(source, :allow_overlap?)))
-    |> maybe_put_opt(:ground_station_id, optional_identifier!(ground_station_id_field(source)))
-    |> maybe_put_opt(:direction, optional_direction!(field(source, :direction)))
   end
 
   defp maybe_put_opt(opts, _key, nil), do: opts
@@ -3840,23 +1030,6 @@ defmodule OrbitalDynamics.Activity do
     |> case do
       nil -> nil
       {_key, value} -> value
-    end
-  end
-
-  defp command_window_id_field(source) do
-    first_present_field(source, [:command_window_id, :command_window_ref]) ||
-      nested_command_window_field(source, [:id, :window_id, :command_window_id])
-  end
-
-  defp command_window_type_field(source) do
-    first_present_field(source, [:command_window_type, :window_type, :command_window_kind]) ||
-      nested_command_window_field(source, [:type, :window_type, :command_window_type])
-  end
-
-  defp nested_command_window_field(source, keys) do
-    case field(source, :command_window) do
-      %{} = command_window -> first_present_field(command_window, keys)
-      _other -> nil
     end
   end
 
@@ -4029,39 +1202,6 @@ defmodule OrbitalDynamics.Activity do
   end
 
   defp optional_boolean!(value), do: ScalarInput.optional_boolean!(value)
-  defp optional_boolean!(value, field), do: ScalarInput.optional_boolean!(value, field)
-  defp optional_boolean?(value), do: ScalarInput.optional_boolean?(value)
-  defp optional_number?(value), do: ScalarInput.optional_number?(value)
-
-  defp optional_non_negative_number?(value),
-    do: ScalarInput.optional_non_negative_number?(value)
-
-  defp optional_non_negative_integer?(value),
-    do: ScalarInput.optional_non_negative_integer?(value)
-
-  defp optional_unit_interval?(value), do: ScalarInput.optional_unit_interval?(value)
-  defp optional_scalar?(value), do: ScalarInput.optional_scalar?(value)
-
-  defp optional_stable_identifier?(value),
-    do: IdentifierInput.optional_stable_identifier?(value)
-
-  defp optional_number_or_scalar?(value), do: ScalarInput.optional_number_or_scalar?(value)
-  defp optional_number!(value), do: ScalarInput.optional_number!(value)
-
-  defp optional_non_negative_number!(value, field),
-    do: ScalarInput.optional_non_negative_number!(value, field)
-
-  defp optional_non_negative_integer!(value, field),
-    do: ScalarInput.optional_non_negative_integer!(value, field)
-
-  defp optional_unit_interval!(value, field),
-    do: ScalarInput.optional_unit_interval!(value, field)
-
-  defp optional_scalar!(value), do: ScalarInput.optional_scalar!(value)
-  defp optional_scalar!(value, field), do: ScalarInput.optional_scalar!(value, field)
-
-  defp optional_number_or_scalar!(value),
-    do: ScalarInput.optional_number_or_scalar!(value)
 
   defp optional_direction!(nil), do: nil
   defp optional_direction!(direction), do: contact_direction!(direction)
@@ -4072,23 +1212,9 @@ defmodule OrbitalDynamics.Activity do
   defp optional_id_list!(values, field, description),
     do: IdentifierInput.optional_id_list!(values, field, description)
 
-  defp optional_scalar_list!(values, field, description),
-    do: CollectionInput.optional_scalar_list!(values, field, description)
-
-  defp optional_non_negative_number_list!(values, field),
-    do: CollectionInput.optional_non_negative_number_list!(values, field)
-
-  defp optional_map_list!(values, field, description),
-    do: CollectionInput.optional_map_list!(values, field, description)
-
   defp optional_identifier!(value), do: IdentifierInput.optional_identifier!(value)
 
-  defp optional_stable_identifier!(value, field) do
-    IdentifierInput.optional_stable_identifier!(value, field)
-  end
-
   defp optional_map!(value), do: CollectionInput.optional_map!(value)
-  defp optional_map!(value, field), do: CollectionInput.optional_map!(value, field)
 
   defp optional_cadence_import!(nil), do: nil
 
@@ -4189,19 +1315,6 @@ defmodule OrbitalDynamics.Activity do
         raise ArgumentError, "health_check direction must be health_check"
     end
   end
-
-  defp valid_dependencies?(dependencies), do: IdentifierInput.valid_dependencies?(dependencies)
-
-  defp valid_scalar_list?(values), do: CollectionInput.valid_scalar_list?(values)
-
-  defp scalar_list_input!(values, field, description),
-    do: CollectionInput.scalar_list_input!(values, field, description)
-
-  defp non_negative_number_list_input!(values, field),
-    do: CollectionInput.non_negative_number_list_input!(values, field)
-
-  defp map_list_input!(values, field, description),
-    do: CollectionInput.map_list_input!(values, field, description)
 
   defp dependencies_input!(values, field, description),
     do: IdentifierInput.dependencies_input!(values, field, description)

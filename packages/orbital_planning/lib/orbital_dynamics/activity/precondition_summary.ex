@@ -33,52 +33,52 @@ defmodule OrbitalDynamics.Activity.PreconditionSummary do
   defp rows(activity, unit_interval_fields) do
     []
     |> maybe_add(
-      activity.spacecraft_available == false,
+      activity.resource.spacecraft_available == false,
       "spacecraft_unavailable",
       "blocked",
       "spacecraft_available",
       "spacecraft availability is explicitly false"
     )
     |> maybe_add(
-      activity.payload_available == false,
+      activity.resource.payload_available == false,
       "payload_unavailable",
       "blocked",
       "payload_available",
       "payload availability is explicitly false"
     )
     |> maybe_add(
-      activity.antenna_available == false,
+      activity.resource.antenna_available == false,
       "antenna_unavailable",
       "blocked",
       "antenna_available",
       "antenna availability is explicitly false"
     )
     |> maybe_add(
-      activity.degraded == true,
+      activity.resource.degraded == true,
       "degraded_mode",
       "review_required",
       "degraded",
       "activity is explicitly marked degraded"
     )
     |> maybe_add(
-      not is_nil(activity.resource_blocking_dimension),
+      not is_nil(activity.resource.resource_blocking_dimension),
       "resource_block_declared",
       "blocked",
       "resource_blocking_dimension",
       "resource blocking dimension is explicitly declared",
-      artifact_value(activity.resource_blocking_dimension)
+      artifact_value(activity.resource.resource_blocking_dimension)
     )
     |> maybe_add_margin_preconditions(activity, unit_interval_fields)
     |> maybe_add_activity_type_membership_precondition(
       activity,
-      activity.incompatible_activity_types,
+      activity.resource.incompatible_activity_types,
       "activity_type_incompatible",
       "incompatible_activity_types",
       "activity type appears in incompatible activity types"
     )
     |> maybe_add_activity_type_membership_precondition(
       activity,
-      activity.suppressed_activity_types,
+      activity.resource.suppressed_activity_types,
       "activity_type_suppressed",
       "suppressed_activity_types",
       "activity type appears in suppressed activity types"
@@ -263,7 +263,7 @@ defmodule OrbitalDynamics.Activity.PreconditionSummary do
 
   defp maybe_add_margin_preconditions(preconditions, activity, unit_interval_fields) do
     unit_interval_fields
-    |> Enum.filter(&(Map.get(activity, &1) == 0.0))
+    |> Enum.filter(&(Map.get(activity.resource, &1) == 0.0))
     |> Enum.reduce(preconditions, fn field, rows ->
       maybe_add(
         rows,

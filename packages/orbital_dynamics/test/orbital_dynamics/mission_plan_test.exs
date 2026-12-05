@@ -156,13 +156,15 @@ defmodule OrbitalDynamics.MissionPlanTest do
       })
 
     assert %Activity{
-             collection_latency_objective_count: 2,
-             collection_latency_objective_ids: [
-               "objective:delivery_latency",
-               "objective:customer_sla"
-             ],
-             collection_latency_objective_source: "mission_sla",
-             collection_latency_objective_types: ["max latency", :customer_delivery]
+             observation: %{
+               collection_latency_objective_count: 2,
+               collection_latency_objective_ids: [
+                 "objective:delivery_latency",
+                 "objective:customer_sla"
+               ],
+               collection_latency_objective_source: "mission_sla",
+               collection_latency_objective_types: ["max latency", :customer_delivery]
+             }
            } = activity
 
     assert %{
@@ -208,13 +210,15 @@ defmodule OrbitalDynamics.MissionPlanTest do
       })
 
     assert %Activity{
-             observation_objective_count: 2,
-             observation_objective_ids: [
-               "objective:target_coverage",
-               "objective:image_quality"
-             ],
-             observation_objective_source: "campaign_objectives",
-             observation_objective_types: ["target coverage", :image_quality]
+             observation: %{
+               observation_objective_count: 2,
+               observation_objective_ids: [
+                 "objective:target_coverage",
+                 "objective:image_quality"
+               ],
+               observation_objective_source: "campaign_objectives",
+               observation_objective_types: ["target coverage", :image_quality]
+             }
            } = activity
 
     assert %{
@@ -260,9 +264,11 @@ defmodule OrbitalDynamics.MissionPlanTest do
       })
 
     assert %Activity{
-             capacity_fraction: 0.75,
-             station_capacity_fraction: 0.5,
-             capacity_pack_capacity_fraction: 0.4
+             contact: %{
+               capacity_fraction: 0.75,
+               station_capacity_fraction: 0.5,
+               capacity_pack_capacity_fraction: 0.4
+             }
            } = activity
 
     assert %{
@@ -303,12 +309,14 @@ defmodule OrbitalDynamics.MissionPlanTest do
       })
 
     assert %Activity{
-             station_availability: :reserved,
-             station_calendar_entry_id: "calendar:entry_a",
-             station_calendar_provider_id: "provider:partner_a",
-             station_calendar_provider_entry_id: "provider_entry:partner_a:170",
-             station_calendar_status: :reserved_overlap,
-             station_calendar_trust_boundary_status: "declared"
+             contact: %{
+               station_availability: :reserved,
+               station_calendar_entry_id: "calendar:entry_a",
+               station_calendar_provider_id: "provider:partner_a",
+               station_calendar_provider_entry_id: "provider_entry:partner_a:170",
+               station_calendar_status: :reserved_overlap,
+               station_calendar_trust_boundary_status: "declared"
+             }
            } = activity
 
     assert %{
@@ -356,12 +364,14 @@ defmodule OrbitalDynamics.MissionPlanTest do
       })
 
     assert %Activity{
-             station_calendar_directions: ["downlink"],
-             source_station_calendar_entry: %{
-               "id" => "calendar:source_entry_a",
-               "station_calendar_provider_id" => "provider:partner_a",
-               "direction" => "command",
-               "availability" => "reserved"
+             contact: %{
+               station_calendar_directions: ["downlink"],
+               source_station_calendar_entry: %{
+                 "id" => "calendar:source_entry_a",
+                 "station_calendar_provider_id" => "provider:partner_a",
+                 "direction" => "command",
+                 "availability" => "reserved"
+               }
              }
            } = activity
 
@@ -411,11 +421,13 @@ defmodule OrbitalDynamics.MissionPlanTest do
       })
 
     assert %Activity{
-             station_reservation_id: "reservation:partner_a:310",
-             station_reservation_expires_at_s: 480.0,
-             station_reserved_by: :ops_team_a,
-             station_reservation_status: "Confirmed",
-             station_reservation_match_status: :owner_matched
+             contact: %{
+               station_reservation_id: "reservation:partner_a:310",
+               station_reservation_expires_at_s: 480.0,
+               station_reserved_by: :ops_team_a,
+               station_reservation_status: "Confirmed",
+               station_reservation_match_status: :owner_matched
+             }
            } = activity
 
     assert %{
@@ -473,25 +485,27 @@ defmodule OrbitalDynamics.MissionPlanTest do
       })
 
     assert %Activity{
-             source_station_calendar_overlaps: [
-               %{
-                 "id" => "calendar:overlap_a",
-                 "availability" => "Reserved",
-                 "status" => "Reserved Overlap"
-               },
-               %{
-                 "id" => "calendar:overlap_b",
-                 "availability" => "Reduced Capacity",
-                 "station_reservation_expires_at_s" => "540.0"
-               }
-             ],
-             station_calendar_overlap_count: 2,
-             station_calendar_overlap_entry_ids: ["calendar:overlap_a", "calendar:overlap_b"],
-             station_calendar_overlap_availabilities: ["Reserved", :reduced_capacity],
-             station_calendar_entry_ambiguous: true,
-             station_calendar_ambiguous_entry_count: 1,
-             station_calendar_ambiguous_entry_ids: [:calendar_ambiguous_a],
-             station_contention_status: "Reserved Overlap"
+             contact: %{
+               source_station_calendar_overlaps: [
+                 %{
+                   "id" => "calendar:overlap_a",
+                   "availability" => "Reserved",
+                   "status" => "Reserved Overlap"
+                 },
+                 %{
+                   "id" => "calendar:overlap_b",
+                   "availability" => "Reduced Capacity",
+                   "station_reservation_expires_at_s" => "540.0"
+                 }
+               ],
+               station_calendar_overlap_count: 2,
+               station_calendar_overlap_entry_ids: ["calendar:overlap_a", "calendar:overlap_b"],
+               station_calendar_overlap_availabilities: ["Reserved", :reduced_capacity],
+               station_calendar_entry_ambiguous: true,
+               station_calendar_ambiguous_entry_count: 1,
+               station_calendar_ambiguous_entry_ids: [:calendar_ambiguous_a],
+               station_contention_status: "Reserved Overlap"
+             }
            } = activity
 
     assert %{
@@ -568,14 +582,16 @@ defmodule OrbitalDynamics.MissionPlanTest do
       })
 
     assert %Activity{
-             station_calendar_reservation_overlap_count: 2,
-             station_calendar_reservation_expires_at_s: [240.0, 420.0],
-             station_calendar_reservation_ids: [
-               "reservation:partner_a:390",
-               "reservation:partner_b:420"
-             ],
-             station_calendar_reserved_by: [:ops_team_a, "ops_team_b"],
-             station_calendar_reservation_statuses: ["Confirmed", :pending_review]
+             contact: %{
+               station_calendar_reservation_overlap_count: 2,
+               station_calendar_reservation_expires_at_s: [240.0, 420.0],
+               station_calendar_reservation_ids: [
+                 "reservation:partner_a:390",
+                 "reservation:partner_b:420"
+               ],
+               station_calendar_reserved_by: [:ops_team_a, "ops_team_b"],
+               station_calendar_reservation_statuses: ["Confirmed", :pending_review]
+             }
            } = activity
 
     assert %{

@@ -610,18 +610,18 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffDownlinkPressureTe
                  "replacement_activity_type" => "planned_contact",
                  "source_activity_context" => source_context,
                  "replacement_activity_context" => %{
-                   "target_data_volume_mb" => 140.0,
-                   "selected_data_volume_mb" => 55.0,
-                   "selected_data_volume_shortfall_mb" => 85.0,
+                   "required_downlink_mb" => 140.0,
+                   "selected_downlink_mb" => 55.0,
+                   "selected_downlink_shortfall_mb" => 85.0,
                    "downlink_requirement_status" => "shortfall"
                  }
                }
              ]
            } = timeline_diff_report
 
-    assert source_context["target_data_volume_mb"] == 140.0
-    assert source_context["selected_data_volume_mb"] == 140.0
-    assert source_context["selected_data_volume_shortfall_mb"] == 0.0
+    assert source_context["required_downlink_mb"] == 140.0
+    assert source_context["selected_downlink_mb"] == 140.0
+    assert source_context["selected_downlink_shortfall_mb"] == 0.0
 
     prior_plan =
       base_plan(%{
@@ -733,9 +733,9 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffDownlinkPressureTe
              "review_type" => "timeline_diff_review",
              "source_timeline_diff" => %{
                "replacement_activity_context" => %{
-                 "target_data_volume_mb" => 160.0,
-                 "selected_data_volume_mb" => 70.0,
-                 "selected_data_volume_shortfall_mb" => 90.0
+                 "required_downlink_mb" => 160.0,
+                 "selected_downlink_mb" => 70.0,
+                 "selected_downlink_shortfall_mb" => 90.0
                }
              }
            } = List.first(review_package["rows"])
@@ -745,9 +745,9 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffDownlinkPressureTe
              "source_review_row" => %{
                "source_timeline_diff" => %{
                  "replacement_activity_context" => %{
-                   "target_data_volume_mb" => 160.0,
-                   "selected_data_volume_mb" => 70.0,
-                   "selected_data_volume_shortfall_mb" => 90.0
+                   "required_downlink_mb" => 160.0,
+                   "selected_downlink_mb" => 70.0,
+                   "selected_downlink_shortfall_mb" => 90.0
                  }
                }
              }

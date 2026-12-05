@@ -1070,16 +1070,9 @@ defmodule OrbitalDynamics.Study.ManifestTest do
     assert observe_activity.pointing_model == "operator_supplied"
     assert observe_activity.pointing_source == "mission_database"
     assert observe_activity.pointing_confidence == 0.9
-    assert observe_activity.attitude_mode == "target_track"
-    assert observe_activity.attitude_target_id == "target_a"
     assert observe_activity.roll_deg == 1.0
     assert observe_activity.pitch_deg == -0.5
     assert observe_activity.yaw_deg == 2.0
-    assert observe_activity.attitude_error_deg == 0.05
-    assert observe_activity.attitude_status == "declared"
-    assert observe_activity.attitude_model == "operator_supplied"
-    assert observe_activity.attitude_source == "mission_database"
-    assert observe_activity.attitude_confidence == 0.9
     assert observe_activity.thermal_zone_id == "payload_bus"
     assert observe_activity.temperature_c == 18.5
     assert observe_activity.planned_temperature_c == 19.0
@@ -1099,10 +1092,8 @@ defmodule OrbitalDynamics.Study.ManifestTest do
     assert attitude_activity.type == :attitude
     assert attitude_activity.pointing_mode == "target_track"
     assert attitude_activity.pointing_target_id == "target_a"
-    assert attitude_activity.attitude_mode == "target_track"
-    assert attitude_activity.attitude_target_id == "target_a"
-    assert attitude_activity.attitude_error_deg == 0.08
-    assert attitude_activity.attitude_confidence == 0.85
+    assert attitude_activity.pointing_error_deg == 0.08
+    assert attitude_activity.pointing_confidence == 0.85
 
     assert downlink_activity.dependencies == ["observe_target"]
     assert downlink_activity.timeline_id == "timeline:downlink_pass"
@@ -1155,19 +1146,19 @@ defmodule OrbitalDynamics.Study.ManifestTest do
     assert downlink_activity.coding_scheme == "ldpc"
     assert downlink_activity.polarization == "rhcp"
     assert downlink_activity.data_rate_mbps == 8.0
-    assert downlink_activity.downlink_rate_mbps == 7.5
+    refute Map.has_key?(downlink_activity, :downlink_rate_mbps)
     assert downlink_activity.data_rate_mb_s == 1.0
-    assert downlink_activity.downlink_rate_mb_s == 0.9375
+    refute Map.has_key?(downlink_activity, :downlink_rate_mb_s)
     assert downlink_activity.actual_data_rate_mbps == 6.0
-    assert downlink_activity.actual_downlink_rate_mbps == 5.5
+    refute Map.has_key?(downlink_activity, :actual_downlink_rate_mbps)
     assert downlink_activity.actual_data_rate_mb_s == 0.75
-    assert downlink_activity.actual_downlink_rate_mb_s == 0.6875
-    assert downlink_activity.delivered_rate_mbps == 5.0
-    assert downlink_activity.received_rate_mbps == 4.5
-    assert downlink_activity.delivered_rate_mb_s == 0.625
-    assert downlink_activity.received_rate_mb_s == 0.5625
+    refute Map.has_key?(downlink_activity, :actual_downlink_rate_mb_s)
+    refute Map.has_key?(downlink_activity, :delivered_rate_mbps)
+    refute Map.has_key?(downlink_activity, :received_rate_mbps)
+    refute Map.has_key?(downlink_activity, :delivered_rate_mb_s)
+    refute Map.has_key?(downlink_activity, :received_rate_mb_s)
     assert downlink_activity.actual_duration_s == 28.0
-    assert downlink_activity.actual_contact_duration_s == 27.0
+    refute Map.has_key?(downlink_activity, :actual_contact_duration_s)
     assert downlink_activity.contact_duration_s == 30.0
     assert downlink_activity.link_margin_db == 3.5
     assert downlink_activity.snr_db == 12.0
