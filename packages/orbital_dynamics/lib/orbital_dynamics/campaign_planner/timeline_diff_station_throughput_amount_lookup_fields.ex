@@ -1,7 +1,9 @@
 defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffStationThroughputAmountLookupFields do
   @moduledoc false
 
-  def explicit_actual_mb(row, callbacks) do
+  alias OrbitalDynamics.CampaignPlanner.ScalarValues
+
+  def explicit_actual_mb(row) do
     [
       row["actual_throughput_mb"],
       row["replacement_actual_throughput_mb"],
@@ -11,11 +13,11 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffStationThroughputAmountLoo
       get_in(row, ["source_activity_context", "actual_throughput_mb"]),
       get_in(row, ["source_activity_context", "throughput_model", "actual_throughput_mb"])
     ]
-    |> Enum.map(&callback!(callbacks, :numeric_or_nil).(&1))
+    |> Enum.map(&ScalarValues.numeric_or_nil(&1))
     |> Enum.find(&is_number/1)
   end
 
-  def explicit_expected_mb(row, callbacks) do
+  def explicit_expected_mb(row) do
     [
       row["expected_throughput_mb"],
       row["estimated_throughput_mb"],
@@ -86,9 +88,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffStationThroughputAmountLoo
       get_in(row, ["source_activity_context", "throughput_model", "required_downlink_mb"]),
       get_in(row, ["source_activity_context", "throughput_model", "required_data_volume_mb"])
     ]
-    |> Enum.map(&callback!(callbacks, :numeric_or_nil).(&1))
+    |> Enum.map(&ScalarValues.numeric_or_nil(&1))
     |> Enum.find(&is_number/1)
   end
-
-  defp callback!(callbacks, key), do: Keyword.fetch!(callbacks, key)
 end

@@ -1,22 +1,24 @@
 defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffObservationQualityFields do
   @moduledoc false
 
+  alias OrbitalDynamics.CampaignPlanner.TimelineDiffFieldValues
+
   alias OrbitalDynamics.CampaignPlanner.TimelineDiffObservationQualityMetricFields
 
-  def image_quality_score(row, callbacks) do
-    TimelineDiffObservationQualityMetricFields.image_quality_score(row, callbacks)
+  def image_quality_score(row) do
+    TimelineDiffObservationQualityMetricFields.image_quality_score(row)
   end
 
-  def cloud_cover_fraction(row, callbacks) do
-    TimelineDiffObservationQualityMetricFields.cloud_cover_fraction(row, callbacks)
+  def cloud_cover_fraction(row) do
+    TimelineDiffObservationQualityMetricFields.cloud_cover_fraction(row)
   end
 
-  def blur_score(row, callbacks) do
-    TimelineDiffObservationQualityMetricFields.blur_score(row, callbacks)
+  def blur_score(row) do
+    TimelineDiffObservationQualityMetricFields.blur_score(row)
   end
 
-  def image_quality_status(row, callbacks) do
-    callback!(callbacks, :timeline_diff_first_string).(row, [
+  def image_quality_status(row) do
+    TimelineDiffFieldValues.first_string(row, [
       "image_quality_status",
       "replacement_image_quality_status",
       "replacement_product_quality_status",
@@ -35,8 +37,8 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffObservationQualityFields d
     ])
   end
 
-  def image_quality_source(row, callbacks) do
-    callback!(callbacks, :timeline_diff_first_string).(row, [
+  def image_quality_source(row) do
+    TimelineDiffFieldValues.first_string(row, [
       "image_quality_source",
       "replacement_image_quality_source",
       "replacement_product_quality_source",
@@ -54,6 +56,4 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffObservationQualityFields d
       ["source_activity_context", "quality", "source"]
     ])
   end
-
-  defp callback!(callbacks, key), do: Keyword.fetch!(callbacks, key)
 end

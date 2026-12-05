@@ -1,30 +1,38 @@
 defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffCollectionLatencyFields do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
+  alias OrbitalDynamics.CampaignPlanner.ScalarValues
+  alias OrbitalDynamics.CampaignPlanner.ScoreTermIdentifiers
+  alias OrbitalDynamics.CampaignPlanner.ScoreTermPressureBranches
+  alias OrbitalDynamics.CampaignPlanner.TimelineDiffActivityFields
+  alias OrbitalDynamics.CampaignPlanner.TimelineDiffObservationFeedbackEvents
+
   alias OrbitalDynamics.CampaignPlanner.TimelineDiffCollectionLatencyTimingFields
 
-  def gap?(row, callbacks) do
-    TimelineDiffCollectionLatencyTimingFields.gap?(row, callbacks)
+  def gap?(row) do
+    TimelineDiffCollectionLatencyTimingFields.gap?(row)
   end
 
-  def routed?(row, callbacks) do
-    evidence = evidence(row, callbacks)
+  def routed?(row) do
+    evidence = evidence(row)
 
     [
-      source_activity_id(row, callbacks),
-      callback!(callbacks, :timeline_diff_changed_target_id).(row),
-      callback!(callbacks, :score_term_primary_target_id).(evidence),
-      callback!(callbacks, :timeline_diff_changed_ground_station_id).(row),
-      callback!(callbacks, :score_term_station_id).(evidence),
-      callback!(callbacks, :score_term_collection_id).(evidence),
-      callback!(callbacks, :score_term_product_id).(evidence),
-      callback!(callbacks, :score_term_payload_id).(evidence),
-      callback!(callbacks, :score_term_instrument_id).(evidence)
+      source_activity_id(row),
+      TimelineDiffObservationFeedbackEvents.target_id(row),
+      ScoreTermPressureBranches.primary_target_id(evidence),
+      TimelineDiffActivityFields.ground_station_id(row),
+      ScoreTermIdentifiers.station_id(evidence),
+      ScoreTermIdentifiers.collection_id(evidence),
+      ScoreTermIdentifiers.product_id(evidence),
+      ScoreTermIdentifiers.payload_id(evidence),
+      ScoreTermIdentifiers.instrument_id(evidence)
     ]
-    |> Enum.any?(fn value -> callback!(callbacks, :stable_id_string?).(value) end)
+    |> Enum.any?(fn value -> ScalarValues.stable_id_string?(value) end)
   end
 
-  def evidence(row, callbacks) do
+  def evidence(row) do
     [
       row["source_activity_context"],
       row["source_observation"],
@@ -33,35 +41,35 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffCollectionLatencyFields do
       row["replacement_observation"]
     ]
     |> Enum.reduce(%{}, fn evidence, merged ->
-      Map.merge(merged, callback!(callbacks, :stringify_keys).(evidence || %{}))
+      Map.merge(merged, Encoding.stringify_keys(evidence || %{}))
     end)
   end
 
-  def max_s(row, callbacks) do
-    TimelineDiffCollectionLatencyTimingFields.max_s(row, callbacks)
+  def max_s(row) do
+    TimelineDiffCollectionLatencyTimingFields.max_s(row)
   end
 
-  def planned_s(row, callbacks) do
-    TimelineDiffCollectionLatencyTimingFields.planned_s(row, callbacks)
+  def planned_s(row) do
+    TimelineDiffCollectionLatencyTimingFields.planned_s(row)
   end
 
-  def gap_s(row, callbacks) do
-    TimelineDiffCollectionLatencyTimingFields.gap_s(row, callbacks)
+  def gap_s(row) do
+    TimelineDiffCollectionLatencyTimingFields.gap_s(row)
   end
 
-  def status(row, callbacks) do
-    TimelineDiffCollectionLatencyTimingFields.status(row, callbacks)
+  def status(row) do
+    TimelineDiffCollectionLatencyTimingFields.status(row)
   end
 
-  def window_start_s(row, callbacks) do
-    TimelineDiffCollectionLatencyTimingFields.window_start_s(row, callbacks)
+  def window_start_s(row) do
+    TimelineDiffCollectionLatencyTimingFields.window_start_s(row)
   end
 
-  def deadline_s(row, callbacks) do
-    TimelineDiffCollectionLatencyTimingFields.deadline_s(row, callbacks)
+  def deadline_s(row) do
+    TimelineDiffCollectionLatencyTimingFields.deadline_s(row)
   end
 
-  def objective_id(row, callbacks) do
+  def objective_id(row) do
     [
       row["objective_id"],
       row["collection_latency_objective_id"],
@@ -74,11 +82,11 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffCollectionLatencyFields do
       get_in(row, ["source_activity_context", "objective_id"]),
       get_in(row, ["source_activity_context", "collection_latency_objective_id"])
     ]
-    |> Enum.map(fn value -> callback!(callbacks, :encode_value).(value) end)
-    |> Enum.find(fn value -> callback!(callbacks, :stable_id_string?).(value) end)
+    |> Enum.map(fn value -> Encoding.encode_value(value) end)
+    |> Enum.find(fn value -> ScalarValues.stable_id_string?(value) end)
   end
 
-  def source_activity_id(row, callbacks) do
+  def source_activity_id(row) do
     [
       row["source_observation_activity_id"],
       row["observation_activity_id"],
@@ -87,18 +95,18 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffCollectionLatencyFields do
       get_in(row, ["source_activity_context", "id"]),
       get_in(row, ["replacement_activity_context", "observation_activity_id"])
     ]
-    |> Enum.map(fn value -> callback!(callbacks, :encode_value).(value) end)
-    |> Enum.find(fn value -> callback!(callbacks, :stable_id_string?).(value) end)
+    |> Enum.map(fn value -> Encoding.encode_value(value) end)
+    |> Enum.find(fn value -> ScalarValues.stable_id_string?(value) end)
   end
 
-  def downlink_activity_id(row, callbacks) do
+  def downlink_activity_id(row) do
     row
-    |> downlink_activity_ids(callbacks)
+    |> downlink_activity_ids()
     |> List.wrap()
     |> List.first()
   end
 
-  def downlink_activity_ids(row, callbacks) do
+  def downlink_activity_ids(row) do
     [
       row["missed_downlink_activity_ids"],
       row["missed_downlink_activity_id"],
@@ -109,8 +117,8 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffCollectionLatencyFields do
       get_in(row, ["replacement_activity_context", "activity_id"])
     ]
     |> List.flatten()
-    |> Enum.map(fn value -> callback!(callbacks, :encode_value).(value) end)
-    |> Enum.filter(fn value -> callback!(callbacks, :stable_id_string?).(value) end)
+    |> Enum.map(fn value -> Encoding.encode_value(value) end)
+    |> Enum.filter(fn value -> ScalarValues.stable_id_string?(value) end)
     |> Enum.uniq()
     |> Enum.sort()
     |> case do
@@ -119,9 +127,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffCollectionLatencyFields do
     end
   end
 
-  def reasons(row, callbacks) do
-    TimelineDiffCollectionLatencyTimingFields.reasons(row, callbacks)
+  def reasons(row) do
+    TimelineDiffCollectionLatencyTimingFields.reasons(row)
   end
-
-  defp callback!(callbacks, key), do: Keyword.fetch!(callbacks, key)
 end

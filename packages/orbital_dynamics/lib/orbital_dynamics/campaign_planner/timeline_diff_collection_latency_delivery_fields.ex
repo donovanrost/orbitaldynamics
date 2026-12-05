@@ -1,7 +1,11 @@
 defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffCollectionLatencyDeliveryFields do
   @moduledoc false
 
-  def status(row, callbacks) do
+  alias OrbitalDynamics.CampaignPlanner.ScalarValues
+  alias OrbitalDynamics.CampaignPlanner.TimelineDiffActivityFields
+  alias OrbitalDynamics.CampaignPlanner.TimelineDiffFieldValues
+
+  def status(row) do
     [
       row["collection_latency_status"],
       row["latency_status"],
@@ -19,12 +23,12 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffCollectionLatencyDeliveryF
       get_in(row, ["source_activity_context", "latency_status"]),
       get_in(row, ["source_activity_context", "delivery_status"])
     ]
-    |> Enum.map(fn value -> callback!(callbacks, :normalized_status_token).(value) end)
+    |> Enum.map(fn value -> ScalarValues.normalized_status_token(value) end)
     |> Enum.find(&(is_binary(&1) and &1 != ""))
   end
 
-  def window_start_s(row, callbacks) do
-    callback!(callbacks, :timeline_diff_first_number).(row, [
+  def window_start_s(row) do
+    TimelineDiffFieldValues.first_number(row, [
       "collection_end_s",
       "collection_ends_at_s",
       "observation_end_s",
@@ -45,11 +49,11 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffCollectionLatencyDeliveryF
       ["source_activity_context", "collection_ends_at_s"],
       ["source_activity_context", "observation_end_s"],
       ["source_activity_context", "observation_ends_at_s"]
-    ]) || callback!(callbacks, :timeline_diff_changed_window_end_s).(row)
+    ]) || TimelineDiffActivityFields.window_end_s(row)
   end
 
-  def deadline_s(row, callbacks) do
-    callback!(callbacks, :timeline_diff_first_number).(row, [
+  def deadline_s(row) do
+    TimelineDiffFieldValues.first_number(row, [
       "delivery_deadline_s",
       "deadline_s",
       "required_delivery_at_s",
@@ -72,6 +76,4 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffCollectionLatencyDeliveryF
       ["source_activity_context", "target_delivery_at_s"]
     ])
   end
-
-  defp callback!(callbacks, key), do: Keyword.fetch!(callbacks, key)
 end

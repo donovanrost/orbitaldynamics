@@ -1,10 +1,12 @@
 defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffCollectionLatencyDurationFields do
   @moduledoc false
 
+  alias OrbitalDynamics.CampaignPlanner.TimelineDiffFieldValues
+
   alias OrbitalDynamics.CampaignPlanner.TimelineDiffCollectionLatencyGapFields
 
-  def max_s(row, callbacks) do
-    callback!(callbacks, :timeline_diff_first_number).(row, [
+  def max_s(row) do
+    TimelineDiffFieldValues.first_number(row, [
       "max_latency_s",
       "required_latency_s",
       "target_latency_s",
@@ -43,8 +45,8 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffCollectionLatencyDurationF
     ])
   end
 
-  def planned_s(row, callbacks) do
-    callback!(callbacks, :timeline_diff_first_number).(row, [
+  def planned_s(row) do
+    TimelineDiffFieldValues.first_number(row, [
       "planned_latency_s",
       "actual_latency_s",
       "delivery_latency_s",
@@ -73,10 +75,10 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffCollectionLatencyDurationF
     ])
   end
 
-  def gap_s(row, callbacks) do
-    explicit = TimelineDiffCollectionLatencyGapFields.explicit_s(row, callbacks)
+  def gap_s(row) do
+    explicit = TimelineDiffCollectionLatencyGapFields.explicit_s(row)
 
-    case {explicit, planned_s(row, callbacks), max_s(row, callbacks)} do
+    case {explicit, planned_s(row), max_s(row)} do
       {value, _planned, _max} when is_number(value) ->
         value
 
@@ -87,6 +89,4 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffCollectionLatencyDurationF
         nil
     end
   end
-
-  defp callback!(callbacks, key), do: Keyword.fetch!(callbacks, key)
 end

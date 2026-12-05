@@ -1,9 +1,12 @@
 defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffObservationAttitudeTelemetryFields do
   @moduledoc false
 
-  def attitude_status(row, callbacks) do
+  alias OrbitalDynamics.CampaignPlanner.ScalarValues
+  alias OrbitalDynamics.CampaignPlanner.TimelineDiffFieldValues
+
+  def attitude_status(row) do
     status =
-      callback!(callbacks, :timeline_diff_first_string).(row, [
+      TimelineDiffFieldValues.first_string(row, [
         "realized_attitude_status",
         "replacement_realized_attitude_status",
         ["replacement_activity_context", "realized_attitude_status"],
@@ -15,11 +18,11 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffObservationAttitudeTelemet
         ["source_activity_context", "attitude_status"]
       ])
 
-    callback!(callbacks, :normalized_status_token).(status)
+    ScalarValues.normalized_status_token(status)
   end
 
-  def attitude_error_deg(row, callbacks) do
-    callback!(callbacks, :timeline_diff_first_number).(row, [
+  def attitude_error_deg(row) do
+    TimelineDiffFieldValues.first_number(row, [
       "realized_attitude_error_deg",
       "replacement_realized_attitude_error_deg",
       ["replacement_activity_context", "realized_attitude_error_deg"],
@@ -32,8 +35,8 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffObservationAttitudeTelemet
     ])
   end
 
-  def attitude_model(row, callbacks) do
-    callback!(callbacks, :timeline_diff_first_string).(row, [
+  def attitude_model(row) do
+    TimelineDiffFieldValues.first_string(row, [
       "attitude_model",
       "realized_attitude_model",
       "replacement_attitude_model",
@@ -43,8 +46,8 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffObservationAttitudeTelemet
     ])
   end
 
-  def attitude_source(row, callbacks) do
-    callback!(callbacks, :timeline_diff_first_string).(row, [
+  def attitude_source(row) do
+    TimelineDiffFieldValues.first_string(row, [
       "attitude_source",
       "realized_attitude_source",
       "replacement_attitude_source",
@@ -53,6 +56,4 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffObservationAttitudeTelemet
       ["source_activity_context", "attitude_source"]
     ])
   end
-
-  defp callback!(callbacks, key), do: Keyword.fetch!(callbacks, key)
 end

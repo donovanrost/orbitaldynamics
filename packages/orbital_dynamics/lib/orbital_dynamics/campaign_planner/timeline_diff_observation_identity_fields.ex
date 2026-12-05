@@ -4,79 +4,65 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffObservationIdentityFields 
   alias OrbitalDynamics.CampaignPlanner.TimelineDiffObservationProductIdentityFields
   alias OrbitalDynamics.CampaignPlanner.TimelineDiffObservationTargetIdentityFields
 
-  def observation_target_match_status(row, callbacks) do
-    TimelineDiffObservationTargetIdentityFields.observation_target_match_status(row, callbacks)
+  def observation_target_match_status(row) do
+    TimelineDiffObservationTargetIdentityFields.observation_target_match_status(row)
   end
 
-  def explicit_observation_target_match_status(row, callbacks) do
-    TimelineDiffObservationTargetIdentityFields.explicit_observation_target_match_status(
-      row,
-      callbacks
-    )
+  def explicit_observation_target_match_status(row) do
+    TimelineDiffObservationTargetIdentityFields.explicit_observation_target_match_status(row)
   end
 
-  def planned_observation_target_id(row, callbacks) do
-    TimelineDiffObservationTargetIdentityFields.planned_observation_target_id(row, callbacks)
+  def planned_observation_target_id(row) do
+    TimelineDiffObservationTargetIdentityFields.planned_observation_target_id(row)
   end
 
-  def realized_observation_target_id(row, callbacks) do
-    TimelineDiffObservationTargetIdentityFields.realized_observation_target_id(row, callbacks)
+  def realized_observation_target_id(row) do
+    TimelineDiffObservationTargetIdentityFields.realized_observation_target_id(row)
   end
 
-  def observation_product_identity_reasons(row, callbacks) do
-    TimelineDiffObservationProductIdentityFields.observation_product_identity_reasons(
-      row,
-      callbacks
-    )
+  def observation_product_identity_reasons(row) do
+    TimelineDiffObservationProductIdentityFields.observation_product_identity_reasons(row)
   end
 
-  def observation_product_identity_mismatch_fields(row, callbacks) do
-    TimelineDiffObservationProductIdentityFields.observation_product_identity_mismatch_fields(
-      row,
-      callbacks
-    )
+  def observation_product_identity_mismatch_fields(row) do
+    TimelineDiffObservationProductIdentityFields.observation_product_identity_mismatch_fields(row)
   end
 
-  def observation_product_identity_match_status(row, "product_ids", callbacks) do
+  def observation_product_identity_match_status(row, "product_ids") do
     TimelineDiffObservationProductIdentityFields.observation_product_identity_match_status(
       row,
-      "product_ids",
-      callbacks
+      "product_ids"
     )
   end
 
-  def observation_product_identity_match_status(row, field, callbacks) do
+  def observation_product_identity_match_status(row, field) do
     TimelineDiffObservationProductIdentityFields.observation_product_identity_match_status(
       row,
-      field,
-      callbacks
+      field
     )
   end
 
-  def observation_identity_id(row, "planned", field, callbacks) do
+  def observation_identity_id(row, "planned", field) do
     TimelineDiffObservationProductIdentityFields.observation_identity_id(
       row,
       "planned",
-      field,
-      callbacks
+      field
     )
   end
 
-  def observation_identity_id(row, "realized", field, callbacks) do
+  def observation_identity_id(row, "realized", field) do
     TimelineDiffObservationProductIdentityFields.observation_identity_id(
       row,
       "realized",
-      field,
-      callbacks
+      field
     )
   end
 
-  def observation_identity_ids(row, side, "product", callbacks) do
+  def observation_identity_ids(row, side, "product") do
     TimelineDiffObservationProductIdentityFields.observation_identity_ids(
       row,
       side,
-      "product",
-      callbacks
+      "product"
     )
   end
 end

@@ -2,7 +2,6 @@ defmodule OrbitalDynamics.CampaignPlanner.DerivedTimelinePressureBranches do
   @moduledoc false
 
   alias OrbitalDynamics.CampaignPlanner.{
-    TimelineDiffPressureEventCallbacks,
     TimelineDiffPressureEvents,
     TimelinePressureBranches,
     TimelineSourceReports
@@ -248,8 +247,7 @@ defmodule OrbitalDynamics.CampaignPlanner.DerivedTimelinePressureBranches do
       row,
       source_path,
       index,
-      policy,
-      TimelineDiffPressureEventCallbacks.callbacks()
+      policy
     )
   end
 end

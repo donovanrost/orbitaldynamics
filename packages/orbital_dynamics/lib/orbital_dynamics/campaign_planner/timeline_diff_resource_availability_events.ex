@@ -1,15 +1,20 @@
 defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffResourceAvailabilityEvents do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
+  alias OrbitalDynamics.CampaignPlanner.TimelineDiffActivityFields
+  alias OrbitalDynamics.CampaignPlanner.TimelineDiffStatusTransitionFields
+
   alias OrbitalDynamics.CampaignPlanner.TimelineDiffResourceAvailabilityEvidence
 
-  def timeline_diff_changed_resource_availability_pressure_row?(row, callbacks) do
+  def timeline_diff_changed_resource_availability_pressure_row?(row) do
     row["diff_status"] == "changed" and
-      timeline_diff_changed_resource_availability_events(row, "timeline_diff", callbacks) != []
+      timeline_diff_changed_resource_availability_events(row, "timeline_diff") != []
   end
 
-  def timeline_diff_changed_resource_availability_events(row, source_path, callbacks) do
-    evidence = TimelineDiffResourceAvailabilityEvidence.evidence(row, callbacks)
+  def timeline_diff_changed_resource_availability_events(row, source_path) do
+    evidence = TimelineDiffResourceAvailabilityEvidence.evidence(row)
     spacecraft_id = TimelineDiffResourceAvailabilityEvidence.spacecraft_id(row, evidence)
 
     ["spacecraft_available", "payload_available", "antenna_available"]
@@ -20,8 +25,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffResourceAvailabilityEvents
         source_path,
         evidence,
         spacecraft_id,
-        field,
-        callbacks
+        field
       )
     end)
   end
@@ -31,8 +35,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffResourceAvailabilityEvents
          source_path,
          evidence,
          spacecraft_id,
-         field,
-         callbacks
+         field
        ) do
     %{
       "type" => "resource_availability_constraint",
@@ -41,24 +44,23 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffResourceAvailabilityEvents
       "resource_field" => field,
       field => false,
       "available" => false,
-      "starts_at_s" => callback!(callbacks, :timeline_diff_changed_window_start_s).(row),
-      "ends_at_s" => callback!(callbacks, :timeline_diff_changed_window_end_s).(row),
+      "starts_at_s" => TimelineDiffActivityFields.window_start_s(row),
+      "ends_at_s" => TimelineDiffActivityFields.window_end_s(row),
       "source_activity_id" => row["source_activity_id"],
       "replacement_activity_id" => row["replacement_activity_id"],
-      "source_activity_ids" =>
-        callback!(callbacks, :timeline_diff_changed_source_activity_ids).(row),
+      "source_activity_ids" => TimelineDiffActivityFields.changed_source_activity_ids(row),
       "timeline_id" => row["timeline_id"],
       "diff_status" => row["diff_status"],
       "changed_fields" => row["changed_fields"],
       "required_operator_action" => row["required_operator_action"],
-      "status_transition" => callback!(callbacks, :timeline_diff_changed_status_transition).(row),
+      "status_transition" => TimelineDiffStatusTransitionFields.status_transition(row),
       "transition_type" =>
-        callback!(callbacks, :timeline_diff_changed_transition_field).(row, "transition_type"),
+        TimelineDiffStatusTransitionFields.transition_field(row, "transition_type"),
       "transition_category" =>
-        callback!(callbacks, :timeline_diff_changed_transition_field).(row, "transition_category"),
-      "transition_reason" => callback!(callbacks, :timeline_diff_changed_transition_reason).(row),
+        TimelineDiffStatusTransitionFields.transition_field(row, "transition_category"),
+      "transition_reason" => TimelineDiffStatusTransitionFields.transition_reason(row),
       "requires_operator_review" =>
-        callback!(callbacks, :timeline_diff_changed_transition_field).(
+        TimelineDiffStatusTransitionFields.transition_field(
           row,
           "requires_operator_review"
         ),
@@ -74,10 +76,8 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffResourceAvailabilityEvents
       "feedback_source" => source_path,
       "feedback_scope" => "timeline_diff",
       "feedback_key" => spacecraft_id,
-      "trust_boundary" => callback!(callbacks, :timeline_diff_trust_boundary).(row)
+      "trust_boundary" => TimelineDiffActivityFields.trust_boundary(row)
     }
-    |> callback!(callbacks, :compact_map).()
+    |> Encoding.compact_map()
   end
-
-  defp callback!(callbacks, key), do: Keyword.fetch!(callbacks, key)
 end

@@ -1,41 +1,39 @@
 defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffContactCommandIdentityEvents do
   @moduledoc false
 
+  alias OrbitalDynamics.CampaignPlanner.TimelineDiffContactFeedbackEvents
+  alias OrbitalDynamics.CampaignPlanner.TimelineDiffDownlinkFeedbackEvents
+  alias OrbitalDynamics.CampaignPlanner.TimelineDiffLinkQualityEvents
+
   alias OrbitalDynamics.CampaignPlanner.TimelineDiffCommandIdentityEvents
   alias OrbitalDynamics.CampaignPlanner.TimelineDiffContactCommandIdentityFields
   alias OrbitalDynamics.CampaignPlanner.TimelineDiffContactIdentityEventPayload
 
-  def timeline_diff_changed_contact_identity_pressure_row?(row, callbacks) do
+  def timeline_diff_changed_contact_identity_pressure_row?(row) do
     row["diff_status"] == "changed" and
-      (callback!(callbacks, :timeline_diff_changed_downlink?).(row) or
-         callback!(callbacks, :timeline_diff_changed_contact?).(row)) and
-      TimelineDiffContactCommandIdentityFields.contact_identity_mismatch?(row, callbacks) and
-      not callback!(callbacks, :timeline_diff_changed_contact_gap?).(row) and
-      not callback!(callbacks, :timeline_diff_changed_link_quality_gap?).(row)
+      (TimelineDiffDownlinkFeedbackEvents.downlink?(row) or
+         TimelineDiffContactFeedbackEvents.contact?(row)) and
+      TimelineDiffContactCommandIdentityFields.contact_identity_mismatch?(row) and
+      not TimelineDiffContactFeedbackEvents.gap?(row) and
+      not TimelineDiffLinkQualityEvents.timeline_diff_changed_link_quality_gap?(row)
   end
 
-  def timeline_diff_changed_contact_identity_events(row, source_path, callbacks) do
-    if timeline_diff_changed_contact_identity_pressure_row?(row, callbacks) do
-      [TimelineDiffContactIdentityEventPayload.build(row, source_path, callbacks)]
+  def timeline_diff_changed_contact_identity_events(row, source_path) do
+    if timeline_diff_changed_contact_identity_pressure_row?(row) do
+      [TimelineDiffContactIdentityEventPayload.build(row, source_path)]
     else
       []
     end
   end
 
-  def timeline_diff_changed_command_identity_pressure_row?(row, callbacks) do
-    TimelineDiffCommandIdentityEvents.timeline_diff_changed_command_identity_pressure_row?(
-      row,
-      callbacks
-    )
+  def timeline_diff_changed_command_identity_pressure_row?(row) do
+    TimelineDiffCommandIdentityEvents.timeline_diff_changed_command_identity_pressure_row?(row)
   end
 
-  def timeline_diff_changed_command_identity_events(row, source_path, callbacks) do
+  def timeline_diff_changed_command_identity_events(row, source_path) do
     TimelineDiffCommandIdentityEvents.timeline_diff_changed_command_identity_events(
       row,
-      source_path,
-      callbacks
+      source_path
     )
   end
-
-  defp callback!(callbacks, key), do: Keyword.fetch!(callbacks, key)
 end

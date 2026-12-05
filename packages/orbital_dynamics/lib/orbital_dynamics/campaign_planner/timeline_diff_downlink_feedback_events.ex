@@ -1,6 +1,12 @@
 defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffDownlinkFeedbackEvents do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
+  alias OrbitalDynamics.CampaignPlanner.ScalarValues
+  alias OrbitalDynamics.CampaignPlanner.TimelineDiffActivityFields
+  alias OrbitalDynamics.CampaignPlanner.TimelineDiffStatusTransitionFields
+
   alias OrbitalDynamics.CampaignPlanner.{
     ScalarValues,
     TimelineDiffActivityFields,
@@ -8,10 +14,8 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffDownlinkFeedbackEvents do
     ValueEncoding
   }
 
-  def pressure_row?(row), do: pressure_row?(row, default_callbacks())
-
-  def pressure_row?(row, callbacks) do
-    row["diff_status"] == "changed" and downlink?(row) and gap?(row, callbacks)
+  def pressure_row?(row) do
+    row["diff_status"] == "changed" and downlink?(row) and gap?(row)
   end
 
   def downlink?(row) do
@@ -30,23 +34,19 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffDownlinkFeedbackEvents do
     type == "downlink" or (type in ["planned_contact", "contact"] and direction == "downlink")
   end
 
-  def gap?(row), do: gap?(row, default_callbacks())
+  def gap?(row) do
+    planned = planned_mb(row)
+    required = required_mb(row)
+    shortfall = shortfall_mb(row)
 
-  def gap?(row, callbacks) do
-    planned = planned_mb(row, callbacks)
-    required = required_mb(row, callbacks)
-    shortfall = shortfall_mb(row, callbacks)
-
-    callback!(callbacks, :positive_number?).(shortfall) or
+    ScalarValues.positive_number?(shortfall) or
       (is_number(required) and is_number(planned) and planned < required)
   end
 
-  def event(row, source_path), do: event(row, source_path, default_callbacks())
-
-  def event(row, source_path, callbacks) do
-    planned_downlink_mb = planned_mb(row, callbacks)
-    required_downlink_mb = required_mb(row, callbacks)
-    shortfall = shortfall_mb(row, callbacks)
+  def event(row, source_path) do
+    planned_downlink_mb = planned_mb(row)
+    required_downlink_mb = required_mb(row)
+    shortfall = shortfall_mb(row)
 
     required_downlink_mb =
       case {required_downlink_mb, planned_downlink_mb, shortfall} do
@@ -62,33 +62,32 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffDownlinkFeedbackEvents do
 
     %{
       "type" => "downlink_completion_gap",
-      "scenario_id" => callback!(callbacks, :timeline_diff_changed_scenario_id).(row),
-      "ground_station_id" => callback!(callbacks, :timeline_diff_changed_ground_station_id).(row),
-      "starts_at_s" => callback!(callbacks, :timeline_diff_changed_window_start_s).(row),
-      "ends_at_s" => callback!(callbacks, :timeline_diff_changed_window_end_s).(row),
-      "required_contacts" => callback!(callbacks, :timeline_diff_changed_required_contacts).(row),
-      "planned_contacts" => callback!(callbacks, :timeline_diff_changed_planned_contacts).(row),
+      "scenario_id" => TimelineDiffActivityFields.scenario_id(row),
+      "ground_station_id" => TimelineDiffActivityFields.ground_station_id(row),
+      "starts_at_s" => TimelineDiffActivityFields.window_start_s(row),
+      "ends_at_s" => TimelineDiffActivityFields.window_end_s(row),
+      "required_contacts" => TimelineDiffActivityFields.required_contacts(row),
+      "planned_contacts" => TimelineDiffActivityFields.planned_contacts(row),
       "required_downlink_mb" => required_downlink_mb,
       "planned_downlink_mb" => planned_downlink_mb,
       "downlink_shortfall_mb" => shortfall,
-      "downlink_demand_sources" => demand_sources(row, callbacks),
-      "downlink_completion_sources" => completion_sources(row, callbacks),
+      "downlink_demand_sources" => demand_sources(row),
+      "downlink_completion_sources" => completion_sources(row),
       "source_activity_id" => row["source_activity_id"],
       "replacement_activity_id" => row["replacement_activity_id"],
-      "source_activity_ids" =>
-        callback!(callbacks, :timeline_diff_changed_source_activity_ids).(row),
+      "source_activity_ids" => TimelineDiffActivityFields.changed_source_activity_ids(row),
       "timeline_id" => row["timeline_id"],
       "diff_status" => row["diff_status"],
       "changed_fields" => row["changed_fields"],
       "required_operator_action" => row["required_operator_action"],
-      "status_transition" => callback!(callbacks, :timeline_diff_changed_status_transition).(row),
+      "status_transition" => TimelineDiffStatusTransitionFields.status_transition(row),
       "transition_type" =>
-        callback!(callbacks, :timeline_diff_changed_transition_field).(row, "transition_type"),
+        TimelineDiffStatusTransitionFields.transition_field(row, "transition_type"),
       "transition_category" =>
-        callback!(callbacks, :timeline_diff_changed_transition_field).(row, "transition_category"),
-      "transition_reason" => callback!(callbacks, :timeline_diff_changed_transition_reason).(row),
+        TimelineDiffStatusTransitionFields.transition_field(row, "transition_category"),
+      "transition_reason" => TimelineDiffStatusTransitionFields.transition_reason(row),
       "requires_operator_review" =>
-        callback!(callbacks, :timeline_diff_changed_transition_field).(
+        TimelineDiffStatusTransitionFields.transition_field(
           row,
           "requires_operator_review"
         ),
@@ -98,13 +97,11 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffDownlinkFeedbackEvents do
       ],
       "feedback_source" => source_path,
       "feedback_scope" => "timeline_diff",
-      "trust_boundary" => callback!(callbacks, :timeline_diff_trust_boundary).(row)
+      "trust_boundary" => TimelineDiffActivityFields.trust_boundary(row)
     }
   end
 
-  def required_mb(row), do: required_mb(row, default_callbacks())
-
-  def required_mb(row, callbacks) do
+  def required_mb(row) do
     [
       row["required_downlink_mb"],
       row["target_downlink_mb"],
@@ -171,13 +168,11 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffDownlinkFeedbackEvents do
       get_in(row, ["source_activity_context", "throughput_model", "target_data_volume_mb"]),
       get_in(row, ["source_activity_context", "throughput_model", "min_downlink_mb"])
     ]
-    |> Enum.map(&callback!(callbacks, :numeric_or_nil).(&1))
+    |> Enum.map(&ScalarValues.numeric_or_nil(&1))
     |> Enum.find(&is_number/1)
   end
 
-  def planned_mb(row), do: planned_mb(row, default_callbacks())
-
-  def planned_mb(row, callbacks) do
+  def planned_mb(row) do
     [
       row["planned_downlink_mb"],
       row["selected_downlink_mb"],
@@ -250,13 +245,11 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffDownlinkFeedbackEvents do
       get_in(row, ["replacement_activity_context", "throughput_model", "selected_volume_mb"]),
       get_in(row, ["replacement_activity_context", "throughput_model", "actual_volume_mb"])
     ]
-    |> Enum.map(&callback!(callbacks, :numeric_or_nil).(&1))
+    |> Enum.map(&ScalarValues.numeric_or_nil(&1))
     |> Enum.find(&is_number/1)
   end
 
-  def shortfall_mb(row), do: shortfall_mb(row, default_callbacks())
-
-  def shortfall_mb(row, callbacks) do
+  def shortfall_mb(row) do
     [
       row["downlink_shortfall_mb"],
       row["selected_downlink_shortfall_mb"],
@@ -315,13 +308,11 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffDownlinkFeedbackEvents do
         "required_data_volume_gap_mb"
       ])
     ]
-    |> Enum.map(&callback!(callbacks, :numeric_or_nil).(&1))
-    |> Enum.find(&callback!(callbacks, :positive_number?).(&1))
+    |> Enum.map(&ScalarValues.numeric_or_nil(&1))
+    |> Enum.find(&ScalarValues.positive_number?(&1))
   end
 
-  def demand_sources(row), do: demand_sources(row, default_callbacks())
-
-  def demand_sources(row, callbacks) do
+  def demand_sources(row) do
     sources =
       [
         row["downlink_demand_source"],
@@ -341,17 +332,15 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffDownlinkFeedbackEvents do
         get_in(row, ["source_activity_context", "throughput_model", "downlink_demand_source"]),
         get_in(row, ["source_activity_context", "throughput_model", "downlink_demand_sources"])
       ]
-      |> source_list(callbacks)
+      |> source_list()
 
     case sources do
-      nil -> completion_sources(row, callbacks)
+      nil -> completion_sources(row)
       sources -> sources
     end
   end
 
-  def completion_sources(row), do: completion_sources(row, default_callbacks())
-
-  def completion_sources(row, callbacks) do
+  def completion_sources(row) do
     [
       row["downlink_completion_source"],
       row["downlink_completion_sources"],
@@ -374,13 +363,13 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffDownlinkFeedbackEvents do
       get_in(row, ["source_activity_context", "throughput_model", "downlink_completion_source"]),
       get_in(row, ["source_activity_context", "throughput_model", "downlink_completion_sources"])
     ]
-    |> source_list(callbacks)
+    |> source_list()
   end
 
-  defp source_list(values, callbacks) do
+  defp source_list(values) do
     values
     |> List.flatten()
-    |> Enum.map(&callback!(callbacks, :encode_value).(&1))
+    |> Enum.map(&Encoding.encode_value(&1))
     |> Enum.reject(&(&1 in [nil, ""]))
     |> Enum.uniq()
     |> Enum.sort()
@@ -388,30 +377,5 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffDownlinkFeedbackEvents do
       [] -> nil
       sources -> sources
     end
-  end
-
-  defp callback!(callbacks, key), do: Keyword.fetch!(callbacks, key)
-
-  defp default_callbacks do
-    [
-      positive_number?: &ScalarValues.positive_number?/1,
-      numeric_or_nil: &ScalarValues.numeric_or_nil/1,
-      timeline_diff_changed_scenario_id: &TimelineDiffActivityFields.scenario_id/1,
-      timeline_diff_changed_ground_station_id: &TimelineDiffActivityFields.ground_station_id/1,
-      timeline_diff_changed_window_start_s: &TimelineDiffActivityFields.window_start_s/1,
-      timeline_diff_changed_window_end_s: &TimelineDiffActivityFields.window_end_s/1,
-      timeline_diff_changed_required_contacts: &TimelineDiffActivityFields.required_contacts/1,
-      timeline_diff_changed_planned_contacts: &TimelineDiffActivityFields.planned_contacts/1,
-      timeline_diff_changed_source_activity_ids:
-        &TimelineDiffActivityFields.changed_source_activity_ids/1,
-      timeline_diff_changed_status_transition:
-        &TimelineDiffStatusTransitionFields.status_transition/1,
-      timeline_diff_changed_transition_field:
-        &TimelineDiffStatusTransitionFields.transition_field/2,
-      timeline_diff_changed_transition_reason:
-        &TimelineDiffStatusTransitionFields.transition_reason/1,
-      timeline_diff_trust_boundary: &TimelineDiffActivityFields.trust_boundary/1,
-      encode_value: &ValueEncoding.encode_value/1
-    ]
   end
 end

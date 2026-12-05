@@ -1,8 +1,10 @@
 defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffObservationLightingEclipseFields do
   @moduledoc false
 
-  def eclipse_overlap_fraction(row, callbacks) do
-    callback!(callbacks, :timeline_diff_first_number).(row, [
+  alias OrbitalDynamics.CampaignPlanner.TimelineDiffFieldValues
+
+  def eclipse_overlap_fraction(row) do
+    TimelineDiffFieldValues.first_number(row, [
       "realized_eclipse_overlap_fraction",
       "replacement_realized_eclipse_overlap_fraction",
       ["replacement_activity_context", "realized_eclipse_overlap_fraction"],
@@ -15,8 +17,8 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffObservationLightingEclipse
     ])
   end
 
-  def eclipse_overlap_s(row, callbacks) do
-    callback!(callbacks, :timeline_diff_first_number).(row, [
+  def eclipse_overlap_s(row) do
+    TimelineDiffFieldValues.first_number(row, [
       "realized_eclipse_overlap_s",
       "replacement_realized_eclipse_overlap_s",
       ["replacement_activity_context", "realized_eclipse_overlap_s"],
@@ -28,6 +30,4 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffObservationLightingEclipse
       ["source_activity_context", "eclipse_overlap_s"]
     ])
   end
-
-  defp callback!(callbacks, key), do: Keyword.fetch!(callbacks, key)
 end

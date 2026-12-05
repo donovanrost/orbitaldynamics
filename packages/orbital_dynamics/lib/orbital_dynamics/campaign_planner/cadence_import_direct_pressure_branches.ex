@@ -33,7 +33,6 @@ defmodule OrbitalDynamics.CampaignPlanner.CadenceImportDirectPressureBranches do
     ScoreTermReviewRows,
     StationCalendarReviewRows,
     SuppressionReviewRows,
-    TimelineDiffPressureEventCallbacks,
     TimelineDiffPressureEvents,
     TimelineDiffReviewRows,
     TimelineSourceReports,
@@ -613,8 +612,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CadenceImportDirectPressureBranches do
       row,
       source_path,
       index,
-      %{},
-      TimelineDiffPressureEventCallbacks.callbacks()
+      %{}
     )
   end
 

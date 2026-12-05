@@ -1,27 +1,30 @@
 defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffObservationTargetIdentityFields do
   @moduledoc false
 
-  def observation_target_match_status(row, callbacks) do
-    explicit_observation_target_match_status(row, callbacks) ||
-      callback!(callbacks, :timeline_diff_match_status).(
-        planned_observation_target_id(row, callbacks),
-        realized_observation_target_id(row, callbacks)
+  alias OrbitalDynamics.CampaignPlanner.ScalarValues
+  alias OrbitalDynamics.CampaignPlanner.TimelineDiffFieldValues
+
+  def observation_target_match_status(row) do
+    explicit_observation_target_match_status(row) ||
+      TimelineDiffFieldValues.match_status(
+        planned_observation_target_id(row),
+        realized_observation_target_id(row)
       )
   end
 
-  def explicit_observation_target_match_status(row, callbacks) do
-    callback!(callbacks, :timeline_diff_first_string).(row, [
+  def explicit_observation_target_match_status(row) do
+    TimelineDiffFieldValues.first_string(row, [
       "target_match_status",
       "replacement_target_match_status",
       ["replacement_activity_context", "target_match_status"],
       "source_target_match_status",
       ["source_activity_context", "target_match_status"]
     ])
-    |> callback!(callbacks, :normalized_status_token).()
+    |> ScalarValues.normalized_status_token()
   end
 
-  def planned_observation_target_id(row, callbacks) do
-    callback!(callbacks, :timeline_diff_first_stable_id).(row, [
+  def planned_observation_target_id(row) do
+    TimelineDiffFieldValues.first_stable_id(row, [
       "planned_target_id",
       "source_planned_target_id",
       "source_target_id",
@@ -34,8 +37,8 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffObservationTargetIdentityF
     ])
   end
 
-  def realized_observation_target_id(row, callbacks) do
-    callback!(callbacks, :timeline_diff_first_stable_id).(row, [
+  def realized_observation_target_id(row) do
+    TimelineDiffFieldValues.first_stable_id(row, [
       "realized_target_id",
       "replacement_realized_target_id",
       "replacement_target_id",
@@ -47,6 +50,4 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffObservationTargetIdentityF
       ["replacement_target", "id"]
     ])
   end
-
-  defp callback!(callbacks, key), do: Keyword.fetch!(callbacks, key)
 end

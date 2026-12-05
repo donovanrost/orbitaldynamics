@@ -1,10 +1,12 @@
 defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffObservationPriorityFields do
   @moduledoc false
 
+  alias OrbitalDynamics.CampaignPlanner.TimelineDiffFieldValues
+
   alias OrbitalDynamics.CampaignPlanner.TimelineDiffObservationPriorityMetadataFields
 
-  def target_priority(row, callbacks) do
-    callback!(callbacks, :timeline_diff_first_number).(row, [
+  def target_priority(row) do
+    TimelineDiffFieldValues.first_number(row, [
       "target_priority",
       "priority",
       "replacement_target_priority",
@@ -26,12 +28,12 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffObservationPriorityFields 
     ])
   end
 
-  def target_number(row, field, callbacks) do
+  def target_number(row, field) do
     target_field = "target_#{field}"
     replacement_field = "replacement_#{target_field}"
     source_field = "source_#{target_field}"
 
-    callback!(callbacks, :timeline_diff_first_number).(row, [
+    TimelineDiffFieldValues.first_number(row, [
       target_field,
       field,
       replacement_field,
@@ -53,17 +55,15 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffObservationPriorityFields 
     ])
   end
 
-  def target_priority_source(row, callbacks) do
-    TimelineDiffObservationPriorityMetadataFields.target_priority_source(row, callbacks)
+  def target_priority_source(row) do
+    TimelineDiffObservationPriorityMetadataFields.target_priority_source(row)
   end
 
-  def target_priority_objective_ids(row, callbacks) do
-    TimelineDiffObservationPriorityMetadataFields.target_priority_objective_ids(row, callbacks)
+  def target_priority_objective_ids(row) do
+    TimelineDiffObservationPriorityMetadataFields.target_priority_objective_ids(row)
   end
 
-  def target_priority_objective_type(row, callbacks) do
-    TimelineDiffObservationPriorityMetadataFields.target_priority_objective_type(row, callbacks)
+  def target_priority_objective_type(row) do
+    TimelineDiffObservationPriorityMetadataFields.target_priority_objective_type(row)
   end
-
-  defp callback!(callbacks, key), do: Keyword.fetch!(callbacks, key)
 end

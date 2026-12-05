@@ -4,39 +4,31 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffObservationProductIdentity
   alias OrbitalDynamics.CampaignPlanner.TimelineDiffObservationIdentityFields
   alias OrbitalDynamics.CampaignPlanner.TimelineDiffObservationProductIdentityPayloadGroups
 
-  def payload(row, callbacks) do
+  def payload(row) do
     row
-    |> TimelineDiffObservationProductIdentityPayloadGroups.identity_group("collection", callbacks)
+    |> TimelineDiffObservationProductIdentityPayloadGroups.identity_group("collection")
     |> Map.merge(
       TimelineDiffObservationProductIdentityPayloadGroups.identity_group(
         row,
-        "product",
-        callbacks
+        "product"
       )
     )
-    |> Map.merge(
-      TimelineDiffObservationProductIdentityPayloadGroups.product_ids_group(row, callbacks)
-    )
+    |> Map.merge(TimelineDiffObservationProductIdentityPayloadGroups.product_ids_group(row))
     |> Map.merge(
       TimelineDiffObservationProductIdentityPayloadGroups.identity_group(
         row,
-        "payload",
-        callbacks
+        "payload"
       )
     )
     |> Map.merge(
       TimelineDiffObservationProductIdentityPayloadGroups.identity_group(
         row,
-        "instrument",
-        callbacks
+        "instrument"
       )
     )
     |> Map.put(
       "observation_identity_mismatch_fields",
-      TimelineDiffObservationIdentityFields.observation_product_identity_mismatch_fields(
-        row,
-        callbacks
-      )
+      TimelineDiffObservationIdentityFields.observation_product_identity_mismatch_fields(row)
     )
   end
 end

@@ -3,28 +3,28 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffLinkQualityDataRateFields 
 
   alias OrbitalDynamics.CampaignPlanner.TimelineDiffLinkQualityDataRateLookupFields
 
-  def planned_data_rate_mbps(row, callbacks) do
-    TimelineDiffLinkQualityDataRateLookupFields.planned_data_rate_mbps(row, callbacks)
+  def planned_data_rate_mbps(row) do
+    TimelineDiffLinkQualityDataRateLookupFields.planned_data_rate_mbps(row)
   end
 
-  def realized_data_rate_mbps(row, callbacks) do
-    TimelineDiffLinkQualityDataRateLookupFields.realized_data_rate_mbps(row, callbacks)
+  def realized_data_rate_mbps(row) do
+    TimelineDiffLinkQualityDataRateLookupFields.realized_data_rate_mbps(row)
   end
 
-  def link_profile_data_rate_mbps(row, callbacks) do
-    realized_data_rate_mbps(row, callbacks) || planned_data_rate_mbps(row, callbacks)
+  def link_profile_data_rate_mbps(row) do
+    realized_data_rate_mbps(row) || planned_data_rate_mbps(row)
   end
 
-  def data_rate_delta_mbps(row, callbacks) do
-    planned = planned_data_rate_mbps(row, callbacks)
-    realized = realized_data_rate_mbps(row, callbacks)
+  def data_rate_delta_mbps(row) do
+    planned = planned_data_rate_mbps(row)
+    realized = realized_data_rate_mbps(row)
 
     if is_number(planned) and is_number(realized), do: realized - planned
   end
 
-  def data_rate_match_status(row, callbacks) do
-    planned = planned_data_rate_mbps(row, callbacks)
-    realized = realized_data_rate_mbps(row, callbacks)
+  def data_rate_match_status(row) do
+    planned = planned_data_rate_mbps(row)
+    realized = realized_data_rate_mbps(row)
 
     cond do
       not is_number(planned) and not is_number(realized) -> nil

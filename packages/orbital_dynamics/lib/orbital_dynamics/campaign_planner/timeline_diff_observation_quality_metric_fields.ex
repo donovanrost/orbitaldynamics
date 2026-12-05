@@ -1,9 +1,12 @@
 defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffObservationQualityMetricFields do
   @moduledoc false
 
-  def image_quality_score(row, callbacks) do
+  alias OrbitalDynamics.CampaignPlanner.FeedbackNumericValues
+  alias OrbitalDynamics.CampaignPlanner.TimelineDiffFieldValues
+
+  def image_quality_score(row) do
     value =
-      callback!(callbacks, :timeline_diff_first_number).(row, [
+      TimelineDiffFieldValues.first_number(row, [
         "image_quality_score",
         "replacement_image_quality_score",
         "replacement_product_quality_score",
@@ -25,12 +28,12 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffObservationQualityMetricFi
         ["source_activity_context", "quality", "score"]
       ])
 
-    callback!(callbacks, :unit_interval_number_or_nil).(value)
+    FeedbackNumericValues.unit_interval_number_or_nil(value)
   end
 
-  def cloud_cover_fraction(row, callbacks) do
+  def cloud_cover_fraction(row) do
     value =
-      callback!(callbacks, :timeline_diff_first_number).(row, [
+      TimelineDiffFieldValues.first_number(row, [
         "cloud_cover_fraction",
         "replacement_cloud_cover_fraction",
         "replacement_cloud_fraction",
@@ -52,12 +55,12 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffObservationQualityMetricFi
         ["source_activity_context", "quality", "cloud_cover"]
       ])
 
-    callback!(callbacks, :unit_interval_number_or_nil).(value)
+    FeedbackNumericValues.unit_interval_number_or_nil(value)
   end
 
-  def blur_score(row, callbacks) do
+  def blur_score(row) do
     value =
-      callback!(callbacks, :timeline_diff_first_number).(row, [
+      TimelineDiffFieldValues.first_number(row, [
         "blur_score",
         "replacement_blur_score",
         "replacement_image_blur_score",
@@ -79,8 +82,6 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffObservationQualityMetricFi
         ["source_activity_context", "quality", "sharpness_loss_fraction"]
       ])
 
-    callback!(callbacks, :unit_interval_number_or_nil).(value)
+    FeedbackNumericValues.unit_interval_number_or_nil(value)
   end
-
-  defp callback!(callbacks, key), do: Keyword.fetch!(callbacks, key)
 end

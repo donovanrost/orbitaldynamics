@@ -1,11 +1,14 @@
 defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffObservationPointingLookupFields do
   @moduledoc false
 
+  alias OrbitalDynamics.CampaignPlanner.ScalarValues
+  alias OrbitalDynamics.CampaignPlanner.TimelineDiffFieldValues
+
   alias OrbitalDynamics.CampaignPlanner.TimelineDiffObservationPointingTelemetryFields
 
-  def match_status(row, field, callbacks) do
+  def match_status(row, field) do
     status =
-      callback!(callbacks, :timeline_diff_first_string).(row, [
+      TimelineDiffFieldValues.first_string(row, [
         field,
         "replacement_#{field}",
         ["replacement_activity_context", field],
@@ -13,11 +16,11 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffObservationPointingLookupF
         ["source_activity_context", field]
       ])
 
-    callback!(callbacks, :normalized_status_token).(status)
+    ScalarValues.normalized_status_token(status)
   end
 
-  def planned_pointing_target_id(row, callbacks) do
-    callback!(callbacks, :timeline_diff_first_string).(row, [
+  def planned_pointing_target_id(row) do
+    TimelineDiffFieldValues.first_string(row, [
       "planned_pointing_target_id",
       "source_pointing_target_id",
       ["source_activity_context", "pointing_target_id"],
@@ -26,8 +29,8 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffObservationPointingLookupF
     ])
   end
 
-  def realized_pointing_target_id(row, callbacks) do
-    callback!(callbacks, :timeline_diff_first_string).(row, [
+  def realized_pointing_target_id(row) do
+    TimelineDiffFieldValues.first_string(row, [
       "realized_pointing_target_id",
       "replacement_pointing_target_id",
       ["replacement_activity_context", "pointing_target_id"],
@@ -36,43 +39,41 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffObservationPointingLookupF
     ])
   end
 
-  def planned_pointing_mode(row, callbacks) do
+  def planned_pointing_mode(row) do
     status =
-      callback!(callbacks, :timeline_diff_first_string).(row, [
+      TimelineDiffFieldValues.first_string(row, [
         "planned_pointing_mode",
         "source_pointing_mode",
         ["source_activity_context", "pointing_mode"]
       ])
 
-    callback!(callbacks, :normalized_status_token).(status)
+    ScalarValues.normalized_status_token(status)
   end
 
-  def realized_pointing_mode(row, callbacks) do
+  def realized_pointing_mode(row) do
     status =
-      callback!(callbacks, :timeline_diff_first_string).(row, [
+      TimelineDiffFieldValues.first_string(row, [
         "realized_pointing_mode",
         "replacement_pointing_mode",
         ["replacement_activity_context", "pointing_mode"]
       ])
 
-    callback!(callbacks, :normalized_status_token).(status)
+    ScalarValues.normalized_status_token(status)
   end
 
-  def pointing_status(row, callbacks) do
-    TimelineDiffObservationPointingTelemetryFields.pointing_status(row, callbacks)
+  def pointing_status(row) do
+    TimelineDiffObservationPointingTelemetryFields.pointing_status(row)
   end
 
-  def pointing_error_deg(row, callbacks) do
-    TimelineDiffObservationPointingTelemetryFields.pointing_error_deg(row, callbacks)
+  def pointing_error_deg(row) do
+    TimelineDiffObservationPointingTelemetryFields.pointing_error_deg(row)
   end
 
-  def pointing_model(row, callbacks) do
-    TimelineDiffObservationPointingTelemetryFields.pointing_model(row, callbacks)
+  def pointing_model(row) do
+    TimelineDiffObservationPointingTelemetryFields.pointing_model(row)
   end
 
-  def pointing_source(row, callbacks) do
-    TimelineDiffObservationPointingTelemetryFields.pointing_source(row, callbacks)
+  def pointing_source(row) do
+    TimelineDiffObservationPointingTelemetryFields.pointing_source(row)
   end
-
-  defp callback!(callbacks, key), do: Keyword.fetch!(callbacks, key)
 end

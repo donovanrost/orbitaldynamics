@@ -1,7 +1,11 @@
 defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffObservationPriorityMetadataFields do
   @moduledoc false
 
-  def target_priority_source(row, callbacks) do
+  alias Orbital.Artifact.Encoding
+
+  alias OrbitalDynamics.CampaignPlanner.ScalarValues
+
+  def target_priority_source(row) do
     [
       row["target_priority_source"],
       row["replacement_target_priority_source"],
@@ -13,11 +17,11 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffObservationPriorityMetadat
       get_in(row, ["source_activity_context", "target", "target_priority_source"]),
       get_in(row, ["source_target", "target_priority_source"])
     ]
-    |> Enum.map(fn value -> callback!(callbacks, :encode_value).(value) end)
-    |> Enum.find(fn value -> callback!(callbacks, :stable_id_string?).(value) end)
+    |> Enum.map(fn value -> Encoding.encode_value(value) end)
+    |> Enum.find(fn value -> ScalarValues.stable_id_string?(value) end)
   end
 
-  def target_priority_objective_ids(row, callbacks) do
+  def target_priority_objective_ids(row) do
     [
       row["target_priority_objective_ids"],
       row["target_priority_objective_id"],
@@ -39,8 +43,8 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffObservationPriorityMetadat
       get_in(row, ["source_target", "target_priority_objective_id"])
     ]
     |> List.flatten()
-    |> Enum.map(fn value -> callback!(callbacks, :encode_value).(value) end)
-    |> Enum.filter(fn value -> callback!(callbacks, :stable_id_string?).(value) end)
+    |> Enum.map(fn value -> Encoding.encode_value(value) end)
+    |> Enum.filter(fn value -> ScalarValues.stable_id_string?(value) end)
     |> Enum.uniq()
     |> case do
       [] -> nil
@@ -48,7 +52,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffObservationPriorityMetadat
     end
   end
 
-  def target_priority_objective_type(row, callbacks) do
+  def target_priority_objective_type(row) do
     [
       row["target_priority_objective_type"],
       row["replacement_target_priority_objective_type"],
@@ -60,9 +64,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffObservationPriorityMetadat
       get_in(row, ["source_activity_context", "target", "target_priority_objective_type"]),
       get_in(row, ["source_target", "target_priority_objective_type"])
     ]
-    |> Enum.map(fn value -> callback!(callbacks, :encode_value).(value) end)
-    |> Enum.find(fn value -> callback!(callbacks, :stable_id_string?).(value) end)
+    |> Enum.map(fn value -> Encoding.encode_value(value) end)
+    |> Enum.find(fn value -> ScalarValues.stable_id_string?(value) end)
   end
-
-  defp callback!(callbacks, key), do: Keyword.fetch!(callbacks, key)
 end

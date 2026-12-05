@@ -1,8 +1,10 @@
 defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffObservationLightingConditionSeverity do
   @moduledoc false
 
-  def factor(status, callbacks) when is_binary(status) do
-    case callback!(callbacks, :normalized_status_token).(status) do
+  alias OrbitalDynamics.CampaignPlanner.ScalarValues
+
+  def factor(status) when is_binary(status) do
+    case ScalarValues.normalized_status_token(status) do
       status when status in ["eclipsed", "full_eclipse", "umbra", "dark", "unlit"] ->
         0.0
 
@@ -17,7 +19,5 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffObservationLightingConditi
     end
   end
 
-  def factor(_status, _callbacks), do: nil
-
-  defp callback!(callbacks, key), do: Keyword.fetch!(callbacks, key)
+  def factor(_status), do: nil
 end

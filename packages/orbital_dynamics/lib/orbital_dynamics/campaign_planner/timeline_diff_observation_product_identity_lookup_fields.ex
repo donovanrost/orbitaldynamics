@@ -1,10 +1,14 @@
 defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffObservationProductIdentityLookupFields do
   @moduledoc false
 
-  def observation_identity_id(row, "planned", field, callbacks) do
+  alias OrbitalDynamics.CampaignPlanner.ScalarValues
+  alias OrbitalDynamics.CampaignPlanner.ScoreTermIdentifiers
+  alias OrbitalDynamics.CampaignPlanner.TimelineDiffFieldValues
+
+  def observation_identity_id(row, "planned", field) do
     id_field = "#{field}_id"
 
-    callback!(callbacks, :timeline_diff_first_stable_id).(row, [
+    TimelineDiffFieldValues.first_stable_id(row, [
       "planned_#{id_field}",
       "source_planned_#{id_field}",
       "source_#{id_field}",
@@ -17,10 +21,10 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffObservationProductIdentity
     ])
   end
 
-  def observation_identity_id(row, "realized", field, callbacks) do
+  def observation_identity_id(row, "realized", field) do
     id_field = "#{field}_id"
 
-    callback!(callbacks, :timeline_diff_first_stable_id).(row, [
+    TimelineDiffFieldValues.first_stable_id(row, [
       "realized_#{id_field}",
       "replacement_realized_#{id_field}",
       "replacement_#{id_field}",
@@ -33,7 +37,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffObservationProductIdentity
     ])
   end
 
-  def observation_identity_ids(row, side, "product", callbacks) do
+  def observation_identity_ids(row, side, "product") do
     fields =
       case side do
         "planned" ->
@@ -74,10 +78,10 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffObservationProductIdentity
       end
 
     fields
-    |> Enum.map(&callback!(callbacks, :timeline_diff_field_value).(row, &1))
-    |> Kernel.++([observation_identity_id(row, side, "product", callbacks)])
-    |> Enum.flat_map(&callback!(callbacks, :score_term_product_id_values).(&1))
-    |> Enum.filter(&callback!(callbacks, :stable_id_string?).(&1))
+    |> Enum.map(&TimelineDiffFieldValues.field_value(row, &1))
+    |> Kernel.++([observation_identity_id(row, side, "product")])
+    |> Enum.flat_map(&ScoreTermIdentifiers.product_id_values(&1))
+    |> Enum.filter(&ScalarValues.stable_id_string?(&1))
     |> Enum.uniq()
     |> Enum.sort()
     |> case do
@@ -85,6 +89,4 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffObservationProductIdentity
       ids -> ids
     end
   end
-
-  defp callback!(callbacks, key), do: Keyword.fetch!(callbacks, key)
 end

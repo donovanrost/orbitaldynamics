@@ -1,9 +1,12 @@
 defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffObservationLightingConditionFields do
   @moduledoc false
 
-  def lighting_condition_match_status(row, callbacks) do
+  alias OrbitalDynamics.CampaignPlanner.ScalarValues
+  alias OrbitalDynamics.CampaignPlanner.TimelineDiffFieldValues
+
+  def lighting_condition_match_status(row) do
     status =
-      callback!(callbacks, :timeline_diff_first_string).(row, [
+      TimelineDiffFieldValues.first_string(row, [
         "lighting_condition_match_status",
         "replacement_lighting_condition_match_status",
         ["replacement_activity_context", "lighting_condition_match_status"],
@@ -11,23 +14,23 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffObservationLightingConditi
         ["source_activity_context", "lighting_condition_match_status"]
       ])
 
-    callback!(callbacks, :normalized_status_token).(status)
+    ScalarValues.normalized_status_token(status)
   end
 
-  def planned_lighting_condition(row, callbacks) do
+  def planned_lighting_condition(row) do
     status =
-      callback!(callbacks, :timeline_diff_first_string).(row, [
+      TimelineDiffFieldValues.first_string(row, [
         "planned_lighting_condition",
         "source_lighting_condition",
         ["source_activity_context", "lighting_condition"]
       ])
 
-    callback!(callbacks, :normalized_status_token).(status)
+    ScalarValues.normalized_status_token(status)
   end
 
-  def realized_lighting_condition(row, callbacks) do
+  def realized_lighting_condition(row) do
     status =
-      callback!(callbacks, :timeline_diff_first_string).(row, [
+      TimelineDiffFieldValues.first_string(row, [
         "realized_lighting_condition",
         "replacement_lighting_condition",
         ["replacement_activity_context", "realized_lighting_condition"],
@@ -36,12 +39,12 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffObservationLightingConditi
         "replacement_realized_lighting_condition"
       ])
 
-    callback!(callbacks, :normalized_status_token).(status)
+    ScalarValues.normalized_status_token(status)
   end
 
-  def lighting_condition_detail(row, callbacks) do
+  def lighting_condition_detail(row) do
     status =
-      callback!(callbacks, :timeline_diff_first_string).(row, [
+      TimelineDiffFieldValues.first_string(row, [
         "lighting_condition_detail",
         "realized_lighting_condition_detail",
         "replacement_lighting_condition_detail",
@@ -51,11 +54,11 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffObservationLightingConditi
         ["source_activity_context", "lighting_condition_detail"]
       ])
 
-    callback!(callbacks, :normalized_status_token).(status)
+    ScalarValues.normalized_status_token(status)
   end
 
-  def lighting_condition_model(row, callbacks) do
-    callback!(callbacks, :timeline_diff_first_string).(row, [
+  def lighting_condition_model(row) do
+    TimelineDiffFieldValues.first_string(row, [
       "lighting_condition_model",
       "realized_lighting_condition_model",
       "replacement_lighting_condition_model",
@@ -65,8 +68,8 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffObservationLightingConditi
     ])
   end
 
-  def lighting_detail_model(row, callbacks) do
-    callback!(callbacks, :timeline_diff_first_string).(row, [
+  def lighting_detail_model(row) do
+    TimelineDiffFieldValues.first_string(row, [
       "lighting_detail_model",
       "realized_lighting_detail_model",
       "replacement_lighting_detail_model",
@@ -76,8 +79,8 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffObservationLightingConditi
     ])
   end
 
-  def lighting_confidence(row, callbacks) do
-    callback!(callbacks, :timeline_diff_first_string).(row, [
+  def lighting_confidence(row) do
+    TimelineDiffFieldValues.first_string(row, [
       "lighting_confidence",
       "realized_lighting_confidence",
       "replacement_lighting_confidence",
@@ -86,6 +89,4 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffObservationLightingConditi
       ["source_activity_context", "lighting_confidence"]
     ])
   end
-
-  defp callback!(callbacks, key), do: Keyword.fetch!(callbacks, key)
 end

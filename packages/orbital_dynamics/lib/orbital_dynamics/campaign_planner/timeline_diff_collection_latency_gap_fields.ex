@@ -1,8 +1,10 @@
 defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffCollectionLatencyGapFields do
   @moduledoc false
 
-  def explicit_s(row, callbacks) do
-    callback!(callbacks, :timeline_diff_first_number).(row, [
+  alias OrbitalDynamics.CampaignPlanner.TimelineDiffFieldValues
+
+  def explicit_s(row) do
+    TimelineDiffFieldValues.first_number(row, [
       "collection_latency_gap_s",
       "latency_gap_s",
       "delivery_latency_gap_s",
@@ -30,6 +32,4 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffCollectionLatencyGapFields
       ["source_activity_context", "late_delivery_s"]
     ])
   end
-
-  defp callback!(callbacks, key), do: Keyword.fetch!(callbacks, key)
 end

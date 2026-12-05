@@ -1,8 +1,10 @@
 defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffLinkQualityDataRateLookupFields do
   @moduledoc false
 
-  def planned_data_rate_mbps(row, callbacks) do
-    first_data_rate_mbps(row, callbacks,
+  alias OrbitalDynamics.CampaignPlanner.TimelineDiffFieldValues
+
+  def planned_data_rate_mbps(row) do
+    first_data_rate_mbps(row,
       mbps_fields: [
         "planned_data_rate_mbps",
         "planned_downlink_rate_mbps",
@@ -32,8 +34,8 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffLinkQualityDataRateLookupF
     )
   end
 
-  def realized_data_rate_mbps(row, callbacks) do
-    first_data_rate_mbps(row, callbacks,
+  def realized_data_rate_mbps(row) do
+    first_data_rate_mbps(row,
       mbps_fields: [
         "realized_data_rate_mbps",
         "actual_data_rate_mbps",
@@ -73,8 +75,8 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffLinkQualityDataRateLookupF
     )
   end
 
-  defp first_data_rate_mbps(row, callbacks, opts) do
-    case callback!(callbacks, :timeline_diff_first_number).(
+  defp first_data_rate_mbps(row, opts) do
+    case TimelineDiffFieldValues.first_number(
            row,
            Keyword.fetch!(opts, :mbps_fields)
          ) do
@@ -83,13 +85,11 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffLinkQualityDataRateLookupF
 
       _value ->
         row
-        |> callback!(callbacks, :timeline_diff_first_number).(Keyword.fetch!(opts, :mb_s_fields))
+        |> TimelineDiffFieldValues.first_number(Keyword.fetch!(opts, :mb_s_fields))
         |> case do
           value when is_number(value) -> value * 8.0
           _value -> nil
         end
     end
   end
-
-  defp callback!(callbacks, key), do: Keyword.fetch!(callbacks, key)
 end

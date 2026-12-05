@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffObservationProductIdentity
 
   alias OrbitalDynamics.CampaignPlanner.TimelineDiffObservationIdentityFields
 
-  def identity_group(row, field, callbacks) do
+  def identity_group(row, field) do
     id_field = "#{field}_id"
 
     %{
@@ -11,60 +11,52 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffObservationProductIdentity
         TimelineDiffObservationIdentityFields.observation_identity_id(
           row,
           "realized",
-          field,
-          callbacks
+          field
         ),
       "planned_#{id_field}" =>
         TimelineDiffObservationIdentityFields.observation_identity_id(
           row,
           "planned",
-          field,
-          callbacks
+          field
         ),
       "realized_#{id_field}" =>
         TimelineDiffObservationIdentityFields.observation_identity_id(
           row,
           "realized",
-          field,
-          callbacks
+          field
         ),
       "#{field}_match_status" =>
         TimelineDiffObservationIdentityFields.observation_product_identity_match_status(
           row,
-          field,
-          callbacks
+          field
         )
     }
   end
 
-  def product_ids_group(row, callbacks) do
+  def product_ids_group(row) do
     %{
       "product_ids" =>
         TimelineDiffObservationIdentityFields.observation_identity_ids(
           row,
           "realized",
-          "product",
-          callbacks
+          "product"
         ),
       "planned_product_ids" =>
         TimelineDiffObservationIdentityFields.observation_identity_ids(
           row,
           "planned",
-          "product",
-          callbacks
+          "product"
         ),
       "realized_product_ids" =>
         TimelineDiffObservationIdentityFields.observation_identity_ids(
           row,
           "realized",
-          "product",
-          callbacks
+          "product"
         ),
       "product_ids_match_status" =>
         TimelineDiffObservationIdentityFields.observation_product_identity_match_status(
           row,
-          "product_ids",
-          callbacks
+          "product_ids"
         )
     }
   end

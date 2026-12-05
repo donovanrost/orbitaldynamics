@@ -1,18 +1,23 @@
 defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffResourceAvailabilityEvidence do
   @moduledoc false
 
-  def evidence(row, callbacks) do
+  alias Orbital.Artifact.Encoding
+
+  alias OrbitalDynamics.CampaignPlanner.OperationalFeedbackNormalization
+  alias OrbitalDynamics.CampaignPlanner.ValueEncoding
+
+  def evidence(row) do
     [
-      side_evidence(row, "source", callbacks),
+      side_evidence(row, "source"),
       row,
-      side_evidence(row, "replacement", callbacks)
+      side_evidence(row, "replacement")
     ]
     |> Enum.reduce(%{}, fn evidence, merged ->
       evidence =
         evidence
-        |> callback!(callbacks, :stringify_keys).()
-        |> callback!(callbacks, :normalize_resource_availability_aliases).()
-        |> callback!(callbacks, :compact_map).()
+        |> Encoding.stringify_keys()
+        |> OperationalFeedbackNormalization.normalize_resource_availability_aliases()
+        |> Encoding.compact_map()
 
       Map.merge(merged, evidence)
     end)
@@ -28,62 +33,60 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineDiffResourceAvailabilityEviden
       get_in(row, ["source_activity_context", "scenario_id"])
   end
 
-  defp side_evidence(row, side, callbacks) do
-    context = callback!(callbacks, :stringify_keys).(row["#{side}_activity_context"] || %{})
+  defp side_evidence(row, side) do
+    context = Encoding.stringify_keys(row["#{side}_activity_context"] || %{})
 
     context
-    |> callback!(callbacks, :put_default_if_present).(
+    |> ValueEncoding.put_default_if_present(
       "spacecraft_id",
       row["#{side}_spacecraft_id"]
     )
-    |> callback!(callbacks, :put_default_if_present).(
+    |> ValueEncoding.put_default_if_present(
       "spacecraft_available",
       row["#{side}_spacecraft_available"]
     )
-    |> callback!(callbacks, :put_default_if_present).(
+    |> ValueEncoding.put_default_if_present(
       "spacecraft_available?",
       row["#{side}_spacecraft_available?"]
     )
-    |> callback!(callbacks, :put_default_if_present).(
+    |> ValueEncoding.put_default_if_present(
       "spacecraft_availability",
       row["#{side}_spacecraft_availability"]
     )
-    |> callback!(callbacks, :put_default_if_present).(
+    |> ValueEncoding.put_default_if_present(
       "payload_available",
       row["#{side}_payload_available"]
     )
-    |> callback!(callbacks, :put_default_if_present).(
+    |> ValueEncoding.put_default_if_present(
       "payload_available?",
       row["#{side}_payload_available?"]
     )
-    |> callback!(callbacks, :put_default_if_present).(
+    |> ValueEncoding.put_default_if_present(
       "payload_status",
       row["#{side}_payload_status"]
     )
-    |> callback!(callbacks, :put_default_if_present).(
+    |> ValueEncoding.put_default_if_present(
       "antenna_available",
       row["#{side}_antenna_available"]
     )
-    |> callback!(callbacks, :put_default_if_present).(
+    |> ValueEncoding.put_default_if_present(
       "antenna_available?",
       row["#{side}_antenna_available?"]
     )
-    |> callback!(callbacks, :put_default_if_present).(
+    |> ValueEncoding.put_default_if_present(
       "antenna_status",
       row["#{side}_antenna_status"]
     )
-    |> callback!(callbacks, :put_default_if_present).("degraded", row["#{side}_degraded"])
-    |> callback!(callbacks, :put_default_if_present).("degraded?", row["#{side}_degraded?"])
-    |> callback!(callbacks, :put_default_if_present).("mode", row["#{side}_mode"])
-    |> callback!(callbacks, :put_default_if_present).(
+    |> ValueEncoding.put_default_if_present("degraded", row["#{side}_degraded"])
+    |> ValueEncoding.put_default_if_present("degraded?", row["#{side}_degraded?"])
+    |> ValueEncoding.put_default_if_present("mode", row["#{side}_mode"])
+    |> ValueEncoding.put_default_if_present(
       "incompatible_activity_types",
       row["#{side}_incompatible_activity_types"]
     )
-    |> callback!(callbacks, :put_default_if_present).(
+    |> ValueEncoding.put_default_if_present(
       "suppressed_activity_types",
       row["#{side}_suppressed_activity_types"]
     )
   end
-
-  defp callback!(callbacks, key), do: Keyword.fetch!(callbacks, key)
 end
