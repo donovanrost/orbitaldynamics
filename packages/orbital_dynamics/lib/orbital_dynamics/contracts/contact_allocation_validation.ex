@@ -362,7 +362,7 @@ defmodule OrbitalDynamics.Contracts.ContactAllocationValidation do
 
   defp required_fields(contract_name) do
     [
-      OrbitalDynamics.Contracts.ContactAllocationReportRegistryContracts,
+      OrbitalDynamics.Contracts.ContactAllocationReportSpec,
       OrbitalDynamics.Contracts.ContactAllocationSummaryRegistryContracts,
       OrbitalDynamics.Contracts.ContactAllocationReservationConflictRegistryContracts,
       OrbitalDynamics.Contracts.ContactAllocationStationPressureRegistryContracts,

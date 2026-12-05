@@ -59,3 +59,9 @@ Append entries in the format given in AGENT_GUIDE.md. Fixed in batches after mil
 - Suspected cause: the external-truth bundle manifest is stale since A1 rewrote identifiers in priv (8093d7e55); the checked-in fixture report follows from it. Not re-verified on the integration tip itself.
 - Files: packages/orbital_dynamics/priv/validation/external_truth/, packages/orbital_dynamics/study_results/validation_reference_fixtures.json
 - Status: open
+## BUG-C2-1: campaign_plan.v1 schema typed timeline_activity_precondition_summaries as object
+- Node: C2  | Tags: orbital_dynamics, [oracle]
+- Symptom: found by the equivalence harness: the real artifact failed the derived validator; exported schema said "object" for a list field (FieldTypeHints default).
+- Suspected cause: field missing from Schema.FieldTypeHints.
+- Files: packages/orbital_dynamics/schemas/campaign_plan.v1.schema.json
+- Status: fixed in C2 (schema regenerated; DEC-C2-3)

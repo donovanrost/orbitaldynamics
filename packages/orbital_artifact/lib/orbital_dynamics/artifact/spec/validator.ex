@@ -1,0 +1,344 @@
+defmodule OrbitalDynamics.Artifact.Spec.Validator do
+  @moduledoc """
+  Validator derived from an `OrbitalDynamics.Artifact.Spec` declaration.
+
+  Issues are `%{"severity" => "error", "path" => path, "message" => message}` maps, the
+  same shape and (for the shared checks) the same messages as the hand-written
+  validators in `PrimitiveValidation`. Paths are `$.field`, `$.field[2]`, `$.field.key`.
+
+  Issues come out in declaration order; hand-written validators prepended and so
+  produced the reverse. Compare issue lists as sets (see `Spec.Equivalence`).
+
+  Rules:
+    * a field declared `required: :standalone` is required only when the spec is validated
+      as the contract itself, not when embedded through `nested/1`;
+    * a required field must be present (`is required`);
+    * an optional field may be absent, `nil` or `:null`; a required field may be
+      `nil`/`:null` only when declared `nullable: true`;
+    * every present value is checked against its type and constraints;
+    * `semantic_checks/2` (when the module defines it) runs only if the primitive
+      checks found nothing, so it may assume the declared types.
+  """
+
+  alias OrbitalDynamics.Artifact.{CollectionValidation, StableIdValidation}
+  alias OrbitalDynamics.Artifact.Spec
+  alias OrbitalDynamics.Artifact.Spec.Types
+
+  @doc "Validation issues for `artifact` under `spec`, rooted at `path`."
+  @spec issues(Spec.t(), term(), String.t()) :: [map()]
+  def issues(%Spec{} = spec, artifact, path \\ "$") when is_binary(path) do
+    case object_issues(spec, artifact, path, :field, :root) do
+      [] -> semantic(spec, artifact, path)
+      issues -> issues
+    end
+  end
+
+  defp semantic(%Spec{module: module}, artifact, path) do
+    if function_exported?(module, :semantic_checks, 2),
+      do: module.semantic_checks(artifact, path),
+      else: []
+  end
+
+  defp object_issues(_spec, value, path, context, _mode) when not is_map(value),
+    do: [Spec.issue(path, not_object_message(context))]
+
+  defp object_issues(%Spec{} = spec, map, path, _context, mode) do
+    field_issues(spec.fields, map, path, spec.catalog, mode) ++ closed_issues(spec, map, path)
+  end
+
+  defp not_object_message(:row), do: "must be an object"
+  defp not_object_message(:field), do: "must be a map"
+
+  defp closed_issues(%Spec{closed: false}, _map, _path), do: []
+
+  defp closed_issues(%Spec{fields: fields}, map, path) do
+    declared = MapSet.new(fields, & &1.name)
+
+    map
+    |> Map.keys()
+    |> Enum.reject(&(is_binary(&1) and MapSet.member?(declared, &1)))
+    |> Enum.sort()
+    |> Enum.map(&Spec.issue("#{path}.#{&1}", "is not a declared field"))
+  end
+
+  defp field_issues(fields, map, path, catalog, mode) do
+    Enum.flat_map(fields, fn field ->
+      field_path = "#{path}.#{field.name}"
+
+      case Map.fetch(map, field.name) do
+        :error ->
+          if required?(field, mode), do: [Spec.issue(field_path, "is required")], else: []
+
+        {:ok, value} when value in [nil, :null] ->
+          if field.nullable or not required?(field, mode),
+            do: [],
+            else: value_issues(field.type, value, field_path, :field, catalog)
+
+        {:ok, value} ->
+          value_issues(field.type, value, field_path, :field, catalog)
+      end
+    end)
+  end
+
+  # `required: :standalone` fields are required only when the spec is validated as the
+  # contract itself, not when it is embedded in a parent artifact.
+  defp required?(%{required: :standalone}, mode), do: mode == :root
+  defp required?(%{required: required}, _mode), do: required
+
+  @doc "Issues for `value` against `type` at `path`."
+  def value_issues(type, value, path, context \\ :field, catalog \\ nil) do
+    opts = elem(type, tuple_size(type) - 1)
+
+    if is_list(opts) and Keyword.has_key?(opts, :const),
+      do: const_issues(opts, value, path),
+      else: type |> base_issues(value, path, context, catalog) |> override_message(opts, path)
+  end
+
+  # `message:` replaces the text of issues reported on the field itself (not on children).
+  defp override_message(issues, opts, path) when is_list(opts) do
+    case opts[:message] do
+      nil ->
+        issues
+
+      message ->
+        Enum.map(issues, fn issue ->
+          if issue["path"] == path, do: %{issue | "message" => message}, else: issue
+        end)
+    end
+  end
+
+  defp override_message(issues, _opts, _path), do: issues
+
+  defp base_issues({:string, opts}, value, path, _context, _catalog) do
+    cond do
+      not (is_binary(value) and String.valid?(value)) ->
+        [Spec.issue(path, "must be a string")]
+
+      opts[:pattern] && not Regex.match?(Regex.compile!(opts[:pattern]), value) ->
+        [Spec.issue(path, pattern_message(opts))]
+
+      opts[:min] && String.length(value) < opts[:min] ->
+        [Spec.issue(path, min_length_message(opts[:min]))]
+
+      true ->
+        []
+    end
+  end
+
+  defp base_issues({:stable_id, _opts}, value, path, _context, _catalog) do
+    cond do
+      not is_binary(value) -> [Spec.issue(path, "must be a stable ID string")]
+      StableIdValidation.valid?(value) -> []
+      true -> [Spec.issue(path, "must match stable ID pattern #{StableIdValidation.pattern()}")]
+    end
+  end
+
+  defp base_issues({:integer, opts}, value, path, _context, _catalog) do
+    cond do
+      not is_integer(value) -> [Spec.issue(path, type_message_integer(opts))]
+      true -> range_issues(value, opts, path, :integer)
+    end
+  end
+
+  defp base_issues({:number, opts}, value, path, _context, _catalog) do
+    cond do
+      not is_number(value) -> [Spec.issue(path, "must be a number")]
+      true -> range_issues(value, opts, path, :number)
+    end
+  end
+
+  defp base_issues({:boolean, _opts}, value, path, _context, _catalog),
+    do: if(is_boolean(value), do: [], else: [Spec.issue(path, "must be a boolean")])
+
+  defp base_issues({:map, _opts}, value, path, _context, _catalog) do
+    cond do
+      not is_map(value) -> [Spec.issue(path, "must be a map")]
+      true -> []
+    end
+  end
+
+  defp base_issues({:list, _opts}, value, path, _context, _catalog), do: list_issues(value, path)
+  defp base_issues({:json_term, _opts}, _value, _path, _context, _catalog), do: []
+
+  defp base_issues({:enum, source, _opts}, value, path, _context, _catalog) do
+    allowed = Types.resolve_vocabulary(source)
+
+    if value in allowed,
+      do: [],
+      else: [Spec.issue(path, "must be one of #{inspect(allowed)}")]
+  end
+
+  defp base_issues({:vector, n, _opts}, value, path, _context, _catalog) do
+    if is_list(value) and length(value) == n and Enum.all?(value, &is_number/1),
+      do: [],
+      else: [Spec.issue(path, "must be a #{vector_word(n)}-element number array")]
+  end
+
+  defp base_issues({:list_of, item_type, opts}, value, path, _context, catalog) do
+    case list_issues(value, path) do
+      [] ->
+        count_issues(value, opts, path) ++
+          (value
+           |> Enum.with_index()
+           |> Enum.flat_map(fn {item, index} ->
+             item_issues(item_type, item, "#{path}[#{index}]", catalog)
+           end))
+
+      issues ->
+        issues
+    end
+  end
+
+  defp base_issues({:map_of, item_type, opts}, value, path, _context, catalog) do
+    if is_map(value) do
+      key_issues = key_issues(opts[:keys], value, path)
+
+      key_issues ++
+        (value
+         |> Enum.sort_by(fn {key, _} -> to_string(key) end)
+         |> Enum.flat_map(fn {key, item} ->
+           value_issues(item_type, item, "#{path}.#{key}", :field, catalog)
+         end))
+    else
+      [Spec.issue(path, "must be a map")]
+    end
+  end
+
+  defp base_issues({:object, fields, opts}, value, path, context, catalog) do
+    object_issues(
+      %Spec{fields: fields, closed: Keyword.get(opts, :closed, false), catalog: catalog},
+      value,
+      path,
+      context,
+      :embedded
+    )
+  end
+
+  defp base_issues({:nested, module, _opts}, value, path, context, _catalog) do
+    spec = module.__spec__()
+
+    case object_issues(spec, value, path, context, :embedded) do
+      [] -> semantic(spec, value, path)
+      issues -> issues
+    end
+  end
+
+  defp base_issues({:contract, name, _opts}, value, path, context, catalog) do
+    cond do
+      not is_map(value) -> [Spec.issue(path, not_object_message(context))]
+      is_nil(catalog) -> []
+      true -> contract_issues(catalog, name, value, path)
+    end
+  end
+
+  defp base_issues({:one_of, types, _opts}, value, path, context, catalog) do
+    if Enum.any?(types, &(value_issues(&1, value, path, context, catalog) == [])),
+      do: [],
+      else: [Spec.issue(path, "must match one of the declared alternatives")]
+  end
+
+  defp item_issues({kind, _, _} = type, item, path, catalog)
+       when kind in [:object, :nested, :contract],
+       do: value_issues(type, item, path, :row, catalog)
+
+  defp item_issues(type, item, path, catalog), do: value_issues(type, item, path, :field, catalog)
+
+  defp list_issues(value, path) do
+    cond do
+      not is_list(value) -> [Spec.issue(path, "must be a list")]
+      not CollectionValidation.proper_list?(value) -> [Spec.issue(path, "must be a proper list")]
+      true -> []
+    end
+  end
+
+  defp count_issues(value, opts, path) do
+    cond do
+      opts[:min] && length(value) < opts[:min] ->
+        [Spec.issue(path, "must contain at least #{opts[:min]} items")]
+
+      opts[:max] && length(value) > opts[:max] ->
+        [Spec.issue(path, "must contain at most #{opts[:max]} items")]
+
+      true ->
+        []
+    end
+  end
+
+  defp key_issues(nil, _map, _path), do: []
+
+  defp key_issues(source, map, path) do
+    allowed = Types.resolve_vocabulary(source)
+
+    map
+    |> Map.keys()
+    |> Enum.reject(&(&1 in allowed))
+    |> Enum.sort()
+    |> Enum.map(&Spec.issue("#{path}.#{&1}", "must be one of #{inspect(allowed)}"))
+  end
+
+  # A constant replaces the type checks: any other value is "must equal <const>".
+  defp const_issues(opts, value, path) do
+    expected = Types.resolve_const(opts[:const])
+
+    cond do
+      value == expected -> []
+      opts[:const_message] -> [Spec.issue(path, opts[:const_message])]
+      true -> [Spec.issue(path, "must equal #{inspect(expected)}")]
+    end
+  end
+
+  defp range_issues(value, opts, path, kind) do
+    min = opts[:min]
+    max = opts[:max]
+
+    cond do
+      min == 0 and max == nil and value < 0 ->
+        [Spec.issue(path, non_negative_message(kind))]
+
+      min && max && (value < min or value > max) ->
+        [Spec.issue(path, "must be between #{min} and #{max}")]
+
+      min && value < min ->
+        [Spec.issue(path, "must be at least #{min}")]
+
+      max && value > max ->
+        [Spec.issue(path, "must be at most #{max}")]
+
+      true ->
+        []
+    end
+  end
+
+  # The pattern `\S` is how exported schemas say "non-empty".
+  defp pattern_message(opts),
+    do:
+      if(opts[:pattern] == "\\S",
+        do: "must be a non-empty string",
+        else: "must match pattern #{opts[:pattern]}"
+      )
+
+  defp min_length_message(1), do: "must be a non-empty string"
+  defp min_length_message(min), do: "must be at least #{min} characters"
+
+  defp type_message_integer(opts),
+    do: if(opts[:min] == 0, do: "must be a non-negative integer", else: "must be an integer")
+
+  defp non_negative_message(:integer), do: "must be a non-negative integer"
+  defp non_negative_message(:number), do: "must be non-negative"
+
+  defp vector_word(3), do: "three"
+  defp vector_word(n), do: Integer.to_string(n)
+
+  defp contract_issues(catalog, name, value, path) do
+    case catalog.fetch(name) do
+      {:ok, module, contract} ->
+        module.validate_contract(name, contract, value) |> Enum.map(&reroot(&1, path))
+
+      :error ->
+        []
+    end
+  end
+
+  defp reroot(%{"path" => "$" <> rest} = issue, path), do: %{issue | "path" => path <> rest}
+  defp reroot(issue, _path), do: issue
+end

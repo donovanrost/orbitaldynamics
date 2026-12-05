@@ -46,17 +46,6 @@ defmodule OrbitalDynamics.Schema.ReferencePolicyPropertyRouter do
     )
   end
 
-  def property(field, "accepted_planning_state.v1" = contract_name, contract, context) do
-    OrbitalDynamics.Schema.PlanningReferencePropertyDispatch.accepted_state(
-      field,
-      contract_name,
-      contract,
-      fn arg1, arg2, arg3 -> fallback(arg1, arg2, arg3, context) end,
-      {fn -> provider(context, :spacecraft_state_estimate_json_schema, []) end,
-       fn -> provider(context, :maneuver_execution_delta_json_schema, []) end}
-    )
-  end
-
   def property(field, "manifest_field_reference.v1" = contract_name, contract, context) do
     OrbitalDynamics.Schema.PlanningReferencePropertyDispatch.manifest_field_reference(
       field,

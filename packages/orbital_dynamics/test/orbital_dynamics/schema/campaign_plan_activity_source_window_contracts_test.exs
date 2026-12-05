@@ -240,7 +240,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanActivitySourceWindowContractsTest d
       )
 
     assert {:error, report} = Schema.validate_artifact(invalid)
-    assert error?(report, "$.candidate_activities[0].source_window", "must be a map")
+    assert error?(report, "$.candidate_activities[0].source_window", "is required")
   end
 
   defp error?(report, path, message) do

@@ -1,0 +1,21 @@
+{
+  "base:0": {"accept":true,"issues":[]},
+  "drop:$.activity_id@0": {"accept":false,"issues":[["$.activity_id","is required"]]},
+  "drop:$.quality@0": {"accept":false,"issues":[["$.quality","is required"],["$.quality","must be a map"]]},
+  "drop:$.schema_contract@0": {"accept":false,"issues":[["$.schema_contract","is required"]]},
+  "drop:$.source@0": {"accept":false,"issues":[["$.source","is required"],["$.source","must be a map"]]},
+  "drop:$.status@0": {"accept":false,"issues":[["$.status","is required"]]},
+  "pattern:$.activity_id@0": {"accept":false,"issues":[["$.activity_id","must match stable ID pattern ^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\\s\\S])"]]},
+  "type2:$.delta_v_km_s@0": {"accept":false,"issues":[["$.delta_v_km_s","must be a three-element number array"]]},
+  "type:$.activity_id@0": {"accept":false,"issues":[["$.activity_id","must be a stable ID string"]]},
+  "type:$.delta_v_km_s@0": {"accept":false,"issues":[["$.delta_v_km_s","must be a three-element number array"]]},
+  "type:$.epoch_s@0": {"accept":false,"issues":[["$.epoch_s","must be a number"]]},
+  "type:$.metadata@0": {"accept":false,"issues":[["$.metadata","must be a map"]]},
+  "type:$.provenance.trust_boundary@0": {"accept":false,"issues":[["$.trust_boundary","maneuver_execution_delta.v1 requires trust_boundary or provenance.trust_boundary"]]},
+  "type:$.provenance@0": {"accept":false,"issues":[["$","schema validator rejected malformed input safely"]]},
+  "type:$.quality@0": {"accept":false,"issues":[["$.quality","must be a map"]]},
+  "type:$.schema_contract@0": {"accept":false,"issues":[["$.schema_contract","must be a non-empty UTF-8 string"]]},
+  "type:$.source@0": {"accept":false,"issues":[["$.source","must be a map"]]},
+  "type:$.status@0": {"accept":true,"issues":[]},
+  "type:$.trust_boundary@0": {"accept":false,"issues":[["$.trust_boundary","must be a binary"]]}
+}

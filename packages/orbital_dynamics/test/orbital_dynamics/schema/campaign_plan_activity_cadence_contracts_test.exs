@@ -213,13 +213,15 @@ defmodule OrbitalDynamics.Schema.CampaignPlanActivityCadenceContractsTest do
   end
 
   test "retains single downlink Cadence shape remediation", %{artifact: artifact} do
-    for invalid <- [
-          update_in(
-            artifact,
-            ["candidate_activities", Access.at(0)],
-            &Map.delete(&1, "cadence_import")
-          ),
-          put_in(artifact, ["candidate_activities", Access.at(0), "cadence_import"], [])
+    # A missing member reads "is required" (derived from the spec); a malformed one "must be a map".
+    for {invalid, message} <- [
+          {update_in(
+             artifact,
+             ["candidate_activities", Access.at(0)],
+             &Map.delete(&1, "cadence_import")
+           ), "is required"},
+          {put_in(artifact, ["candidate_activities", Access.at(0), "cadence_import"], []),
+           "must be a map"}
         ] do
       assert {:error, report} = Schema.validate_artifact(invalid)
 
@@ -233,7 +235,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanActivityCadenceContractsTest do
                %{
                  "severity" => "error",
                  "path" => "$.candidate_activities[0].cadence_import",
-                 "message" => "must be a map"
+                 "message" => message
                }
              ]
     end
