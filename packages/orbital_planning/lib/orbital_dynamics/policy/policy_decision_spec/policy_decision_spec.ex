@@ -104,7 +104,7 @@ defmodule OrbitalDynamics.Policy.PolicyDecisionSpec do
         [],
         path,
         artifact,
-        OrbitalDynamics.Contracts.PolicyCapabilityContext.policy_model_limits(),
+        OrbitalDynamics.Policy.model_limits(),
         OrbitalDynamics.Contracts.PolicyFieldGroups.rule_match()
       )
 end

@@ -45,6 +45,7 @@ defmodule OrbitalDynamics.Planning.ArtifactCatalog do
       OrbitalDynamics.ManeuverReview.RecommendationSpec,
       OrbitalDynamics.ManeuverReview.ReportSpec,
       OrbitalDynamics.Policy.ApprovalRequirementSpec,
+      OrbitalDynamics.Policy.PolicyBundleSpec,
       OrbitalDynamics.Policy.PolicyDecisionSpec,
       OrbitalDynamics.ResourceFilter.ReportSpec,
       OrbitalDynamics.ResourceFilter.SummarySpec,

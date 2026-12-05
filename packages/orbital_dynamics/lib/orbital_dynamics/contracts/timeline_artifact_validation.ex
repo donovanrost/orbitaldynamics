@@ -5,7 +5,6 @@ defmodule OrbitalDynamics.Contracts.TimelineArtifactValidation do
 
   alias OrbitalDynamics.Contracts.{
     OperationalTimelineValidation,
-    TimelineCapabilityContext,
     TimelineTransitionValidation
   }
 
@@ -58,7 +57,7 @@ defmodule OrbitalDynamics.Contracts.TimelineArtifactValidation do
         issues,
         path,
         artifact,
-        TimelineCapabilityContext.timeline_report_model_limits()
+        OrbitalDynamics.Timeline.model_limits()
       )
 
   defp validate_artifact(issues, path, artifact, "timeline_diff_summary.v1"),
@@ -67,7 +66,7 @@ defmodule OrbitalDynamics.Contracts.TimelineArtifactValidation do
         issues,
         path,
         artifact,
-        TimelineCapabilityContext.timeline_report_model_limits()
+        OrbitalDynamics.Timeline.model_limits()
       )
 
   defp validate_artifact(issues, path, artifact, "timeline_integrity_report.v1"),
@@ -76,7 +75,7 @@ defmodule OrbitalDynamics.Contracts.TimelineArtifactValidation do
         issues,
         path,
         artifact,
-        TimelineCapabilityContext.timeline_report_model_limits()
+        OrbitalDynamics.Timeline.model_limits()
       )
 
   defp validate_artifact(issues, path, artifact, "timeline_dependency_impact_summary.v1"),
@@ -85,7 +84,7 @@ defmodule OrbitalDynamics.Contracts.TimelineArtifactValidation do
         issues,
         path,
         artifact,
-        TimelineCapabilityContext.timeline_report_model_limits()
+        OrbitalDynamics.Timeline.model_limits()
       )
 
   defp validate_artifact(issues, path, artifact, "timeline_publication_summary.v1"),
@@ -102,7 +101,7 @@ defmodule OrbitalDynamics.Contracts.TimelineArtifactValidation do
         issues,
         path,
         artifact,
-        TimelineCapabilityContext.timeline_feedback_report_model_limits()
+        OrbitalDynamics.Timeline.FeedbackVocabulary.model_limits()
       )
 
   defp validate_artifact(issues, path, artifact, "timeline_activity_precondition_summary.v1"),
@@ -111,7 +110,7 @@ defmodule OrbitalDynamics.Contracts.TimelineArtifactValidation do
         issues,
         path,
         artifact,
-        TimelineCapabilityContext.timeline_report_model_limits()
+        OrbitalDynamics.Timeline.model_limits()
       )
 
   defp validate_artifact(issues, path, artifact, "timeline_activity_status_state.v1"),
@@ -120,7 +119,7 @@ defmodule OrbitalDynamics.Contracts.TimelineArtifactValidation do
         issues,
         path,
         artifact,
-        TimelineCapabilityContext.timeline_report_model_limits()
+        OrbitalDynamics.Timeline.model_limits()
       )
 
   defp validate_artifact(issues, path, artifact, "timeline_activity_approval_state.v1"),
@@ -129,7 +128,7 @@ defmodule OrbitalDynamics.Contracts.TimelineArtifactValidation do
         issues,
         path,
         artifact,
-        TimelineCapabilityContext.timeline_report_model_limits()
+        OrbitalDynamics.Timeline.model_limits()
       )
 
   defp validate_artifact(issues, path, artifact, "timeline_activity_lifecycle_state.v1"),
@@ -138,7 +137,7 @@ defmodule OrbitalDynamics.Contracts.TimelineArtifactValidation do
         issues,
         path,
         artifact,
-        TimelineCapabilityContext.timeline_report_model_limits()
+        OrbitalDynamics.Timeline.model_limits()
       )
 
   defp validate_artifact(issues, path, artifact, "timeline_preservation_report.v1"),
@@ -147,7 +146,7 @@ defmodule OrbitalDynamics.Contracts.TimelineArtifactValidation do
         issues,
         path,
         artifact,
-        TimelineCapabilityContext.timeline_report_model_limits()
+        OrbitalDynamics.Timeline.model_limits()
       )
 
   defp validate_artifact(issues, path, artifact, "timeline_preservation_status.v1"),
@@ -156,7 +155,7 @@ defmodule OrbitalDynamics.Contracts.TimelineArtifactValidation do
         issues,
         path,
         artifact,
-        TimelineCapabilityContext.timeline_report_model_limits()
+        OrbitalDynamics.Timeline.model_limits()
       )
 
   defp validate_artifact(issues, path, artifact, "timeline_lifecycle_state_summary.v1"),
@@ -165,7 +164,7 @@ defmodule OrbitalDynamics.Contracts.TimelineArtifactValidation do
         issues,
         path,
         artifact,
-        TimelineCapabilityContext.timeline_report_model_limits()
+        OrbitalDynamics.Timeline.model_limits()
       )
 
   defp validate_artifact(issues, path, artifact, "timeline_transition_application_report.v1"),

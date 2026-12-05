@@ -7,7 +7,6 @@ defmodule OrbitalDynamics.Contracts.ContactReportValidation do
 
   import Orbital.Artifact.PrimitiveValidation, only: [error: 2]
 
-  alias OrbitalDynamics.Contracts.ContactContentionCapabilityContext
   alias OrbitalDynamics.Contracts.ContactContentionReportContracts
   alias OrbitalDynamics.Contracts.ContactContentionResolutionSummaryContracts
 
@@ -35,7 +34,7 @@ defmodule OrbitalDynamics.Contracts.ContactReportValidation do
       issues,
       path,
       summary,
-      ContactContentionCapabilityContext.contact_contention_report_model_limits(),
+      OrbitalDynamics.Communications.ContactContention.model_limits(),
       &ContactContentionReportContracts.validate_resolution_policy/3
     )
   end

@@ -94,16 +94,8 @@ defmodule OrbitalDynamics.CadenceImport.ManifestSpec do
   end
 
   field :model_limits,
-        list_of(
-          enum(
-            {OrbitalDynamics.Contracts.CadenceImportCapabilityContext,
-             :cadence_import_manifest_model_limits, []}
-          )
-        ),
-        const:
-          {:source,
-           {OrbitalDynamics.Contracts.CadenceImportCapabilityContext,
-            :cadence_import_manifest_model_limits, []}},
+        list_of(enum({OrbitalDynamics.CadenceImport, :capabilities, [], :known_limits})),
+        const: {:source, {OrbitalDynamics.CadenceImport, :capabilities, [], :known_limits}},
         const_message: "must match Cadence import manifest model limits"
 
   field :import_action_counts, map_of(integer(min: 0)),

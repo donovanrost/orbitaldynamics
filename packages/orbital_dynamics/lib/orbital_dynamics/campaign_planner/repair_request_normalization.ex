@@ -4,7 +4,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairRequestNormalization do
   alias OrbitalDynamics.Communications.StationCalendar
   alias Orbital.Studies.Manifest
 
-  alias OrbitalDynamics.ContractRegistry
+  alias Orbital.Artifact.Catalog
 
   alias OrbitalDynamics.CampaignPlanner.{
     ActivityTiming,
@@ -324,7 +324,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairRequestNormalization do
 
     with "station_calendar_provider.v1" <- Map.get(provider, "schema_contract"),
          {:ok, _report} <-
-           ContractRegistry.validate(provider,
+           Catalog.validate(provider,
              schema_contract: "station_calendar_provider.v1"
            ) do
       provider

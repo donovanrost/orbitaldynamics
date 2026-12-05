@@ -136,7 +136,7 @@ defmodule OrbitalDynamics.Contracts.OperationalReadinessValidation do
       issues,
       path,
       report,
-      OrbitalDynamics.Contracts.OperationalReadinessCapabilityContext.operational_readiness_model_limits(),
+      OrbitalDynamics.OperationalReadiness.model_limits(),
       &validate_operational_readiness_gate/3,
       &validate_operational_readiness_evidence/3
     )
@@ -147,7 +147,7 @@ defmodule OrbitalDynamics.Contracts.OperationalReadinessValidation do
       issues,
       path,
       summary,
-      OrbitalDynamics.Contracts.OperationalReadinessCapabilityContext.operational_import_eligibility_summary_model_limits(),
+      OrbitalDynamics.OperationalReadiness.artifact_model_limits(:import_eligibility_summary),
       &validate_operational_readiness_gate/3
     )
   end
@@ -157,7 +157,7 @@ defmodule OrbitalDynamics.Contracts.OperationalReadinessValidation do
       issues,
       path,
       summary,
-      OrbitalDynamics.Contracts.OperationalReadinessCapabilityContext.operational_readiness_gate_summary_model_limits(),
+      OrbitalDynamics.OperationalReadiness.artifact_model_limits(:gate_summary),
       &validate_operational_readiness_gate/3
     )
   end
@@ -167,7 +167,7 @@ defmodule OrbitalDynamics.Contracts.OperationalReadinessValidation do
       issues,
       path,
       summary,
-      OrbitalDynamics.Contracts.OperationalReadinessCapabilityContext.operational_execution_boundary_summary_model_limits(),
+      OrbitalDynamics.OperationalReadiness.artifact_model_limits(:execution_boundary_summary),
       &validate_operational_readiness_gate/3
     )
   end
@@ -196,7 +196,7 @@ defmodule OrbitalDynamics.Contracts.OperationalReadinessValidation do
       issues,
       path,
       summary,
-      OrbitalDynamics.Contracts.OperationalReadinessCapabilityContext.quality_gate_summary_model_limits(),
+      OrbitalDynamics.OperationalReadiness.artifact_model_limits(:quality_gate_summary),
       &validate_quality_gate_row/3
     )
   end
@@ -206,7 +206,9 @@ defmodule OrbitalDynamics.Contracts.OperationalReadinessValidation do
       issues,
       path,
       summary,
-      OrbitalDynamics.Contracts.OperationalReadinessCapabilityContext.quality_gate_unavailable_resource_summary_model_limits()
+      OrbitalDynamics.OperationalReadiness.artifact_model_limits(
+        :quality_gate_unavailable_resource_summary
+      )
     )
   end
 
@@ -215,7 +217,9 @@ defmodule OrbitalDynamics.Contracts.OperationalReadinessValidation do
       issues,
       path,
       summary,
-      OrbitalDynamics.Contracts.OperationalReadinessCapabilityContext.quality_gate_operator_training_summary_model_limits()
+      OrbitalDynamics.OperationalReadiness.artifact_model_limits(
+        :quality_gate_operator_training_summary
+      )
     )
   end
 
@@ -224,7 +228,9 @@ defmodule OrbitalDynamics.Contracts.OperationalReadinessValidation do
       issues,
       path,
       summary,
-      OrbitalDynamics.Contracts.OperationalReadinessCapabilityContext.quality_gate_schema_validation_summary_model_limits()
+      OrbitalDynamics.OperationalReadiness.artifact_model_limits(
+        :quality_gate_schema_validation_summary
+      )
     )
   end
 
@@ -233,7 +239,9 @@ defmodule OrbitalDynamics.Contracts.OperationalReadinessValidation do
       issues,
       path,
       summary,
-      OrbitalDynamics.Contracts.OperationalReadinessCapabilityContext.quality_gate_import_readiness_summary_model_limits(),
+      OrbitalDynamics.OperationalReadiness.artifact_model_limits(
+        :quality_gate_import_readiness_summary
+      ),
       &OrbitalDynamics.Contracts.CandidateRefreshReportContracts.validate_timeline_publication_context/3
     )
   end
@@ -243,7 +251,7 @@ defmodule OrbitalDynamics.Contracts.OperationalReadinessValidation do
       issues,
       path,
       report,
-      OrbitalDynamics.Contracts.OperationalReadinessCapabilityContext.quality_gate_report_model_limits(),
+      OrbitalDynamics.OperationalReadiness.artifact_model_limits(:quality_gate_report),
       &validate_quality_gate_row/3
     )
   end

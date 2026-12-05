@@ -218,17 +218,10 @@ defmodule OrbitalDynamics.OperationalReadiness.ReportSpec do
   field :assumptions, list_of(:string), required: true
 
   field :model_limits,
-        list_of(
-          enum(
-            {OrbitalDynamics.Contracts.OperationalReadinessCapabilityContext,
-             :operational_readiness_model_limits, []}
-          )
-        ),
+        list_of(enum({OrbitalDynamics.OperationalReadiness, :capabilities, [], :known_limits})),
         required: true,
         const:
-          {:source,
-           {OrbitalDynamics.Contracts.OperationalReadinessCapabilityContext,
-            :operational_readiness_model_limits, []}},
+          {:source, {OrbitalDynamics.OperationalReadiness, :capabilities, [], :known_limits}},
         const_message: "must match operational readiness model limits"
 
   # Transitional bridge (SPEC_GUIDE, "Bridging"): the cross-field and replay checks still live in

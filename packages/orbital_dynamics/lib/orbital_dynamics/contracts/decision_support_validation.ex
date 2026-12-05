@@ -50,7 +50,7 @@ defmodule OrbitalDynamics.Contracts.DecisionSupportValidation do
         issues,
         path,
         maneuver,
-        OrbitalDynamics.Contracts.ManeuverReviewCapabilityContext.maneuver_recommendation_model_limits()
+        OrbitalDynamics.ManeuverReview.recommendation_model_limits()
       )
 
   def validate_maneuver_recommendation(issues, path, maneuver, model_limits) do
@@ -68,7 +68,7 @@ defmodule OrbitalDynamics.Contracts.DecisionSupportValidation do
         issues,
         path,
         report,
-        OrbitalDynamics.Contracts.ManeuverReviewCapabilityContext.maneuver_review_report_model_limits()
+        OrbitalDynamics.ManeuverReview.report_model_limits()
       )
 
   def validate_maneuver_review_report(issues, path, report, model_limits) do

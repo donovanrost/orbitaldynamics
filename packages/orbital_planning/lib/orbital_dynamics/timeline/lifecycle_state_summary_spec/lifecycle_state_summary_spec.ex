@@ -13,17 +13,9 @@ defmodule OrbitalDynamics.Timeline.LifecycleStateSummarySpec do
   field :validation_level, :string, required: true, const: "artifact_contract"
 
   field :model_limits,
-        list_of(
-          enum(
-            {OrbitalDynamics.Contracts.TimelineCapabilityContext, :timeline_report_model_limits,
-             []}
-          )
-        ),
+        list_of(enum({OrbitalDynamics.Timeline, :capabilities, [], :known_limits})),
         required: true,
-        const:
-          {:source,
-           {OrbitalDynamics.Contracts.TimelineCapabilityContext, :timeline_report_model_limits,
-            []}},
+        const: {:source, {OrbitalDynamics.Timeline, :capabilities, [], :known_limits}},
         const_message: "must match timeline report model limits"
 
   field :planned_activity_count, :integer, required: true, min: 0
@@ -71,6 +63,6 @@ defmodule OrbitalDynamics.Timeline.LifecycleStateSummarySpec do
         [],
         path,
         artifact,
-        OrbitalDynamics.Contracts.TimelineCapabilityContext.timeline_report_model_limits()
+        OrbitalDynamics.Timeline.model_limits()
       )
 end

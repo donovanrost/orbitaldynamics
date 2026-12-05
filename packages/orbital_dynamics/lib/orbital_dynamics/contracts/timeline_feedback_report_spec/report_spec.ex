@@ -38,16 +38,8 @@ defmodule OrbitalDynamics.TimelineFeedback.ReportSpec do
     keys: {OrbitalDynamics.TimelineFeedback, :capabilities, [], :match_strategies}
 
   field :model_limits,
-        list_of(
-          enum(
-            {OrbitalDynamics.Contracts.TimelineCapabilityContext,
-             :timeline_feedback_report_model_limits, []}
-          )
-        ),
-        const:
-          {:source,
-           {OrbitalDynamics.Contracts.TimelineCapabilityContext,
-            :timeline_feedback_report_model_limits, []}},
+        list_of(enum({OrbitalDynamics.Timeline.FeedbackVocabulary, :model_limits, []})),
+        const: {:source, {OrbitalDynamics.Timeline.FeedbackVocabulary, :model_limits, []}},
         const_message: "must match timeline feedback report model limits"
 
   field :operational_feedback,

@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.Contracts.CentralCatalog do
 
   This list shrinks during C5 as artifacts are converted to specs beside their
   producers. Registered under `:artifact_catalogs` in `mix.exs`; the full
-  aggregate over every package is `OrbitalDynamics.Contracts.RegistryCatalog`.
+  aggregate over every package is `Orbital.Artifact.Catalog`.
   """
 
   @behaviour Orbital.Artifact.Catalog
@@ -53,7 +53,6 @@ defmodule OrbitalDynamics.Contracts.CentralCatalog do
     OrbitalDynamics.CandidateRefresh.RefreshedWindowSpec,
     OrbitalDynamics.CandidateRefresh.RemainingHorizonSpec,
     OrbitalDynamics.CandidateRefresh.SourceWindowLineageSpec,
-    OrbitalDynamics.Contracts.ApprovalPolicyRegistryContracts,
     OrbitalDynamics.CampaignPlanner.ProposedContactSpec
   ]
 

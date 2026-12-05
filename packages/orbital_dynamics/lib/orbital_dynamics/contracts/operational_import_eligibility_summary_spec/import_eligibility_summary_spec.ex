@@ -126,14 +126,14 @@ defmodule OrbitalDynamics.OperationalReadiness.ImportEligibilitySummarySpec do
   field :model_limits,
         list_of(
           enum(
-            {OrbitalDynamics.Contracts.OperationalReadinessCapabilityContext,
-             :operational_import_eligibility_summary_model_limits, []}
+            {OrbitalDynamics.OperationalReadiness, :artifact_model_limits,
+             [:import_eligibility_summary]}
           )
         ),
         const:
           {:source,
-           {OrbitalDynamics.Contracts.OperationalReadinessCapabilityContext,
-            :operational_import_eligibility_summary_model_limits, []}},
+           {OrbitalDynamics.OperationalReadiness, :artifact_model_limits,
+            [:import_eligibility_summary]}},
         const_message: "must match operational import eligibility summary model limits"
 
   # Transitional bridge (SPEC_GUIDE, "Bridging"): the cross-field and replay checks still live in

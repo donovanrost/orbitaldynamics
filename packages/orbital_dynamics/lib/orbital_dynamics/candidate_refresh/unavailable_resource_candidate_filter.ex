@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.CandidateRefresh.UnavailableResourceCandidateFilter do
 
   alias OrbitalDynamics.CandidateRefresh.ObjectiveMatching
 
-  alias OrbitalDynamics.ContractRegistry
+  alias Orbital.Artifact.Catalog
 
   alias OrbitalDynamics.CampaignEvidence.Families.Collect
 
@@ -527,14 +527,14 @@ defmodule OrbitalDynamics.CandidateRefresh.UnavailableResourceCandidateFilter do
   defp valid_quality_gate_report?(report) do
     match?(
       {:ok, %{"schema_contract" => @quality_gate_contract, "status" => "pass"}},
-      ContractRegistry.validate(report)
+      Catalog.validate(report)
     )
   end
 
   defp valid_operational_readiness_report?(report) do
     match?(
       {:ok, %{"schema_contract" => @readiness_contract, "status" => "pass"}},
-      ContractRegistry.validate(report)
+      Catalog.validate(report)
     )
   end
 

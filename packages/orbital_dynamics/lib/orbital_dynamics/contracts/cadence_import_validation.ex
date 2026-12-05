@@ -2,7 +2,6 @@ defmodule OrbitalDynamics.Contracts.CadenceImportValidation do
   @moduledoc false
 
   alias OrbitalDynamics.Contracts.{
-    CadenceImportCapabilityContext,
     CadenceImportManifestContracts,
     CadenceImportRowCallbacks,
     CadenceImportRowContracts,
@@ -67,9 +66,9 @@ defmodule OrbitalDynamics.Contracts.CadenceImportValidation do
       issues,
       path,
       manifest,
-      CadenceImportCapabilityContext.cadence_import_supported_sources(),
-      CadenceImportCapabilityContext.cadence_import_manifest_model_limits(),
-      CadenceImportCapabilityContext.cadence_import_manifest_scalar_count_fields(),
+      OrbitalDynamics.CadenceImport.capabilities().supported_sources,
+      OrbitalDynamics.CadenceImport.model_limits(),
+      OrbitalDynamics.CadenceImport.manifest_scalar_count_fields(),
       &validate_row/3,
       &OrbitalDynamics.Contracts.ContactAllocationHandoffContracts.validate_expiration_summary/3,
       &OrbitalDynamics.Contracts.SuppressionHandoffContracts.validate_duplicate_groups/3
@@ -77,7 +76,7 @@ defmodule OrbitalDynamics.Contracts.CadenceImportValidation do
   end
 
   def validate_row(issues, path, row) do
-    capability = CadenceImportCapabilityContext.cadence_import_capability()
+    capability = OrbitalDynamics.CadenceImport.capability()
     callbacks = row_callbacks()
 
     issues

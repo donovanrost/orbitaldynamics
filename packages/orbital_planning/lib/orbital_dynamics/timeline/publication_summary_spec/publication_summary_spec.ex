@@ -34,17 +34,9 @@ defmodule OrbitalDynamics.Timeline.PublicationSummarySpec do
   field :assumptions, :map, required: true, schema: %{"additionalProperties" => true}
 
   field :model_limits,
-        list_of(
-          enum(
-            {OrbitalDynamics.Contracts.TimelineCapabilityContext, :timeline_report_model_limits,
-             []}
-          )
-        ),
+        list_of(enum({OrbitalDynamics.Timeline, :capabilities, [], :known_limits})),
         required: true,
-        const:
-          {:source,
-           {OrbitalDynamics.Contracts.TimelineCapabilityContext, :timeline_report_model_limits,
-            []}},
+        const: {:source, {OrbitalDynamics.Timeline, :capabilities, [], :known_limits}},
         const_message: "must match timeline report model limits"
 
   field :source_timeline_dependency_impact_summary, :object do
@@ -114,17 +106,9 @@ defmodule OrbitalDynamics.Timeline.PublicationSummarySpec do
     field :assumptions, :map, required: true, schema: %{"additionalProperties" => true}
 
     field :model_limits,
-          list_of(
-            enum(
-              {OrbitalDynamics.Contracts.TimelineCapabilityContext, :timeline_report_model_limits,
-               []}
-            )
-          ),
+          list_of(enum({OrbitalDynamics.Timeline, :capabilities, [], :known_limits})),
           required: true,
-          const:
-            {:source,
-             {OrbitalDynamics.Contracts.TimelineCapabilityContext, :timeline_report_model_limits,
-              []}},
+          const: {:source, {OrbitalDynamics.Timeline, :capabilities, [], :known_limits}},
           const_message: "must match timeline report model limits"
   end
 

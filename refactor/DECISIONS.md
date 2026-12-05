@@ -549,3 +549,13 @@ The generator reads the exported schema, which was typed by the global `FieldTyp
 
 ## DEC-D3c3-2: Candidate refresh walks are data (`CandidateRefreshWalk`)
 - 12 operator review families declare `@walk` (direct key paths, result contract, result key paths); the other 16 `candidate_refresh_rows` have extra containers/groups and stay hand-written.
+
+## DEC-C6-1: policy_bundle.v1 converted to a spec in C6 (last non-spec contract)
+- `Policy.PolicyBundleSpec` (orbital_planning, `refactor/scripts/C6/gen_policy_bundle_spec.py` generated the ~190 action-rule fields from the exported schema). Bridged: `semantic_checks/2` calls `PolicyValidation.validate_bundle/3` (C6u).
+- `model_limits` keeps a static copy of the items enum rather than `const:` so the export stays byte-identical and the mismatch is still reported at `$.model_limits`; `PolicyBundleSpecTest` pins the copy to `Policy.model_limits/0`.
+
+## DEC-C6-2: CapabilityContext modules replaced by producer functions and `{Producer, :capabilities, [], key}` sources
+- Specs read vocabularies straight from the producers' `capabilities/0` (`refactor/scripts/C6/repoint_capability_contexts.py`). New producer functions: `model_limits/0` (CadenceImport, OperatorReview, OperationalReadiness, ResourceFilter, StationCalendar, ContactContention, Policy; now public where a private one existed), `ManeuverReview.report_model_limits/0`, `StationCalendar.report_model/0`, `OperationalReadiness.artifact_model_limits/1` (the fixed per-artifact limit strings), `CadenceImport.manifest_scalar_count_fields/0`.
+
+## DEC-C6-3: JSON export has one path
+- `OrbitalDynamics.Schema.json_schema/1` derives every document from the spec (`Spec.JsonSchema.document/2`); the legacy `JsonDocument.build` path and its test were deleted. `OrbitalDynamics.Contracts` and `RegistryCatalog` are gone; `Orbital.Artifact.Catalog` is the single aggregate. The `OrbitalDynamics.ContractRegistry` port and the `:artifact_contract_registry` env are removed; campaign code calls `Orbital.Artifact.Catalog.validate/2`.

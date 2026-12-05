@@ -8,7 +8,7 @@ defmodule OrbitalDynamics.Validation.ArtifactObservations.LocalSearchOptimizatio
   @contract "local_search_optimization_certificate.v1"
 
   def build(artifact) do
-    case OrbitalDynamics.Contracts.validate(artifact, schema_contract: @contract) do
+    case Orbital.Artifact.Catalog.validate(artifact, schema_contract: @contract) do
       {:ok, _report} ->
         artifact
         |> extract()

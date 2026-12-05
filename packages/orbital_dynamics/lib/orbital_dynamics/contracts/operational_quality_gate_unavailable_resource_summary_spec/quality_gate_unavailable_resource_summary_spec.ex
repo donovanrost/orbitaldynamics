@@ -37,15 +37,15 @@ defmodule OrbitalDynamics.OperationalReadiness.QualityGateUnavailableResourceSum
   field :model_limits,
         list_of(
           enum(
-            {OrbitalDynamics.Contracts.OperationalReadinessCapabilityContext,
-             :quality_gate_unavailable_resource_summary_model_limits, []}
+            {OrbitalDynamics.OperationalReadiness, :artifact_model_limits,
+             [:quality_gate_unavailable_resource_summary]}
           )
         ),
         required: true,
         const:
           {:source,
-           {OrbitalDynamics.Contracts.OperationalReadinessCapabilityContext,
-            :quality_gate_unavailable_resource_summary_model_limits, []}},
+           {OrbitalDynamics.OperationalReadiness, :artifact_model_limits,
+            [:quality_gate_unavailable_resource_summary]}},
         const_message: "must match quality gate unavailable-resource summary model limits"
 
   field :station_availability_reason_counts, map_of(integer(min: 0))

@@ -607,4 +607,12 @@ defmodule OrbitalDynamics.CadenceImport do
   def from_operator_review_package(%{} = package, opts \\ []) do
     ReviewPackageImport.build(package, opts)
   end
+
+  @doc "Known model limits as strings (the `model_limits` of a manifest)."
+  def model_limits, do: capability() |> Map.fetch!(:known_limits) |> Enum.map(&Atom.to_string/1)
+
+  @doc "Manifest summary count fields."
+  def manifest_scalar_count_fields do
+    ["blocked_count", "missing_import_count", "ready_count", "review_required_count", "row_count"]
+  end
 end
