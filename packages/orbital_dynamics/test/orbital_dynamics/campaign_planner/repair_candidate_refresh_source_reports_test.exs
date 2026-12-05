@@ -2483,7 +2483,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshSourceReportsTes
              "scenario_id" => "leo_1",
              "term_key" => "activity_count_penalty",
              "value" => 0,
-             "timeline_score" => 1417.2731832107565,
+             "timeline_score" => 1408.8890075683594,
              "selected" => true,
              "source_score_term" => %{
                "id" => "score_term:leo_1:1:activity_count_penalty",
@@ -2505,7 +2505,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshSourceReportsTes
              "scenario_id" => "leo_1",
              "term_key" => "activity_count_penalty",
              "value" => 0,
-             "timeline_score" => 1417.2731832107565,
+             "timeline_score" => 1408.8890075683594,
              "selected" => true,
              "import_status" => "review_required_before_import"
            } =

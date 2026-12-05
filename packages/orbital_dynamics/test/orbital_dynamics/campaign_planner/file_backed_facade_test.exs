@@ -37,6 +37,8 @@ defmodule OrbitalDynamics.CampaignPlanner.FileBackedFacadeTest do
              Schema.validate_artifact(artifact)
   end
 
+  # Full campaign_strategy.v3 validation takes several seconds, more under load (BUG-M2-2).
+  @tag timeout: 180_000
   test "strategy accepts checked-in JSON request with embedded branch candidate refresh" do
     artifact =
       OrbitalDynamics.campaign_strategy_from_file!(

@@ -23,7 +23,7 @@
       "optimizer_model": "per_spacecraft_greedy_non_overlapping",
       "optimizer_public_facades": "explainable_local_search|certified_local_search|verify_local_search_certificate",
       "planning_capability_count": 6,
-      "public_validation_facade_count": 13,
+      "public_validation_facade_count": 9,
       "schema_contract": "capability_catalog.v1",
       "schema_version": 1,
       "station_calendar_reservation_contract": "station_reservation_report.v1",

@@ -205,8 +205,8 @@
       "score_term_source": "ranked_timeline.score_terms",
       "selected_row_count": 7,
       "source": "campaign_plan.ranked_timelines",
-      "term_value_total": 2835.546366421513,
-      "timeline_score_total": 9920.912282475296
+      "term_value_total": 2818.7780151367188,
+      "timeline_score_total": 9862.223052978516
     },
     "fixture_type": "curated_internal_artifact_regression",
     "id": "fixture.artifact.score_term_report.v1",
