@@ -16,7 +16,7 @@ Hub chain through `CampaignArtifactValidation` and its callbacks: `campaign_plan
 `tools/gate orbital_artifact`: GATE PASS, 69 steps (all dependents).
 
 ## Targeted tests
-orbital_artifact `mix test`: 85 passed. orbital_planning `mix test`: 79 passed. orbital_dynamics `test/orbital_dynamics/artifact_spec` (non-slow): 267 passed, 2 excluded. orbital_dynamics artifact_spec + schema + strategy_branch_feedback + operational_readiness (non-slow): 1497 passed, 2 excluded. SLOW_PLACEHOLDER
+orbital_artifact `mix test`: 85 passed. orbital_planning `mix test`: 79 passed. orbital_dynamics `test/orbital_dynamics/artifact_spec` (non-slow): 267 passed, 2 excluded. orbital_dynamics artifact_spec + schema + strategy_branch_feedback + operational_readiness (non-slow): 1497 passed, 2 excluded. `--only slow:true` (campaign_repair.v2, campaign_strategy.v3 equivalence): 2 passed.
 Known failure unchanged: `CampaignContactIntentsTest` (BUG-INT-4).
 
 ## Oracle
