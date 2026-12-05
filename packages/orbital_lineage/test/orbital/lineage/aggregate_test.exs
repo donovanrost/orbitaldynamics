@@ -75,4 +75,28 @@ defmodule Orbital.Lineage.AggregateTest do
              "ids" => ["x"]
            }
   end
+
+  test "or_empty kinds, token lists and tables" do
+    assert Aggregate.merge({:or_empty, :strings}, [nil]) == []
+    assert Aggregate.merge({:or_empty, :count_maps}, [nil]) == %{}
+    assert Aggregate.merge({:or_empty, :strings}, [["b", "a"]]) == ["a", "b"]
+
+    items = [%{"ids" => ["A 1", "a_1"], "n" => 2}, %{"ids" => "b", "n" => 1}]
+
+    specs =
+      Aggregate.table([count: "n", count: {"m", "n"}, tokens: "ids"], %{
+        count: {:sum_count, fn item, key -> item[key] end},
+        tokens:
+          {:count_maps, fn item, key -> Aggregate.token_frequencies(List.wrap(item[key])) end}
+      })
+
+    assert Aggregate.fields(items, specs) == %{
+             "n" => 3,
+             "m" => 3,
+             "ids" => %{"a_1" => 2, "b" => 1}
+           }
+
+    assert Aggregate.fields(items, [{"ids", :count_maps, {:tokens, "ids"}}]) ==
+             %{"ids" => %{"a_1" => 2, "b" => 1}}
+  end
 end

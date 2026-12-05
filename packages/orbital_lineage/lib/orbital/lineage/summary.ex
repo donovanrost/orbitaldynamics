@@ -22,7 +22,12 @@ defmodule Orbital.Lineage.Summary do
       (`Orbital.Lineage.Aggregate`), the non-`nil` results added;
     * `{:put, field, fun}` - `field => fun.(reports)`;
     * `{:merge, fun}` - merges `fun.(fields)` into the fields;
-    * `{:acc, fun}` - replaces the fields with `fun.(fields)`.
+    * `{:acc, fun}` - replaces the fields with `fun.(fields)`;
+    * `{:routes, field, routes, opts}` - `field => %{name => route}` for every key named by any
+      of the maps in the fields the `routes` read: `routes` is a list of
+      `{route field, source field, default}` and a route is the map of those values for the key
+      (`nil` ones dropped, a missing key giving the default); `nil` when no key is named. With
+      `directions: field` the sorted names (blank ones left out) are put under `field`.
 
   The result drops `nil` fields. `[]` sources give `nil`.
 
@@ -31,7 +36,7 @@ defmodule Orbital.Lineage.Summary do
   `"trust_boundary_status"` (`"declared"` or `"missing"`), `"trust_boundaries"`, and one field
   per `:source_contracts` entry holding the contract when all the reports that name one agree
   on it. `trust: :report` reads only the report's own `trust_boundary`,
-  `provenance.trust_boundary`, `metadata.trust_boundary` and `trust_boundaries` list. `counts:
+  `provenance.trust_boundary`, `metadata.trust_boundary` and `trust_boundaries` list; `{:report, entries}` adds report entries to those. `counts:
   false` leaves out the three `source_*_counts` fields.
   """
 
@@ -69,6 +74,45 @@ defmodule Orbital.Lineage.Summary do
   defp step({:put, field, fun}, fields, reports), do: Map.put(fields, field, fun.(reports))
   defp step({:merge, fun}, fields, _reports), do: Map.merge(fields, fun.(fields))
   defp step({:acc, fun}, fields, _reports), do: fun.(fields)
+
+  defp step({:routes, field, routes, opts}, fields, _reports) do
+    sources =
+      for {key, source, default} <- routes, do: {key, route_source(fields, source), default}
+
+    names =
+      sources
+      |> Enum.flat_map(fn {_key, map, _default} -> Map.keys(map) end)
+      |> Enum.map(&to_string/1)
+      |> Enum.uniq()
+      |> Enum.sort()
+
+    routing =
+      Map.new(names, fn name ->
+        {name,
+         sources
+         |> Map.new(fn {key, map, default} -> {key, Map.get(map, name, default)} end)
+         |> Encoding.compact_map()}
+      end)
+
+    fields
+    |> Map.put(field, if(routing == %{}, do: nil, else: routing))
+    |> then(fn fields ->
+      case Keyword.fetch(opts, :directions) do
+        {:ok, key} -> Map.put(fields, key, if(names == [], do: nil, else: names))
+        :error -> fields
+      end
+    end)
+  end
+
+  defp route_source(fields, {:sorted, field}) do
+    for {key, values} <- route_source(fields, field),
+        sorted = Aggregate.strings([values]),
+        sorted != nil,
+        into: %{},
+        do: {to_string(key), sorted}
+  end
+
+  defp route_source(fields, field), do: if(is_map(fields[field]), do: fields[field], else: %{})
 
   @doc "The header fields of a summary (see the module documentation)."
   @spec header([{String.t(), map()}], [map()], map()) :: map()
@@ -136,10 +180,18 @@ defmodule Orbital.Lineage.Summary do
   @doc """
   The sorted, de-duplicated trust boundaries of the reports. `trust.row` paths are read from
   every row of a report that has rows (else from the report itself); `trust.report` paths from
-  the report. A `{:list, path}` entry contributes every element of a list.
+  the report. A `{:list, path}` entry contributes every element of a list, a `{:fun, fun}` entry
+  what `fun.(report)` returns (a value or a list).
   """
-  @spec trust_boundaries([map()], %{row: [term()], report: [term()]} | :report) :: [term()]
+  @spec trust_boundaries(
+          [map()],
+          %{row: [term()], report: [term()]} | :report | {:report, [term()]}
+        ) ::
+          [term()]
   def trust_boundaries(reports, :report), do: trust_boundaries(reports, @report_trust)
+
+  def trust_boundaries(reports, {:report, extra}),
+    do: trust_boundaries(reports, %{@report_trust | report: @report_trust.report ++ extra})
 
   def trust_boundaries(reports, %{row: row_paths, report: report_paths}) do
     reports
@@ -162,6 +214,7 @@ defmodule Orbital.Lineage.Summary do
   defp report_boundaries(report, paths) do
     Enum.flat_map(paths, fn
       {:list, path} -> List.wrap(get_in(report, path))
+      {:fun, fun} -> List.wrap(fun.(report))
       path -> [get_in(report, path)]
     end)
   end

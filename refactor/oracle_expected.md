@@ -67,3 +67,6 @@ Every intentional change to artifact/report content, by node. tools/oracle diff 
 
 ## D2a: none expected
 - D2a moves collection of every remaining family onto `orbital_lineage` declarations; content is unchanged (`tools/oracle check` identical to the integration corpus).
+
+## D2b: none expected
+- D2b moves the summary stage of the candidate refresh source reports onto `orbital_lineage` declarations; content is unchanged (`tools/oracle check` identical to the integration corpus).
