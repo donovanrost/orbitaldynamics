@@ -9,7 +9,8 @@ defmodule OrbitalDynamics.ResourceFilter.ReportSpec.PolicyDecision do
     const: "policy_decision.v1"
 
   field :classification,
-        enum(["auto_approvable", "operator_review_required", "blocked_by_policy"]), required: true
+        enum(["auto_approvable", "operator_review_required", "blocked_by_policy"]),
+        required: true
 
   field :approval_requirement_count, :integer, min: 0
   field :assumptions, :map, schema: %{"additionalProperties" => true}
@@ -53,7 +54,8 @@ defmodule OrbitalDynamics.ResourceFilter.ReportSpec.PolicyDecision do
             "malformed_authority_context",
             "authority_context_not_yet_effective",
             "stale_authority_context"
-          ]), required: true
+          ]),
+          required: true
 
     field :reason, :string, required: true, min: 1
 
