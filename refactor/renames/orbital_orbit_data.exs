@@ -6,5 +6,6 @@
   {"OrbitalDynamics.OrbitData.Covariance", "Orbital.OrbitData.Covariance"},
   {"OrbitalDynamics.OrbitData.OemInterpolation", "Orbital.OrbitData.OemInterpolation"},
   {"OrbitalDynamics.OrbitData.OmmMetadata", "Orbital.OrbitData.OmmMetadata"},
-  {"OrbitalDynamics.OrbitData.TleMetadata", "Orbital.OrbitData.TleMetadata"}
+  {"OrbitalDynamics.OrbitData.TleMetadata", "Orbital.OrbitData.TleMetadata"},
+  {"OrbitalDynamics.OrbitData.ValidationRecords", "Orbital.OrbitData.ValidationRecords"}
 ]

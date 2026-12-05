@@ -15,6 +15,7 @@
        "orbital_dynamics/orbit_elements",
        "orbital_dynamics/pointing",
        "orbital_dynamics/quaternion",
+       "orbital_dynamics/runtime_telemetry",
        "orbital_dynamics/spacecraft",
        "orbital_dynamics/state_vector",
        "orbital_dynamics/surface_site",

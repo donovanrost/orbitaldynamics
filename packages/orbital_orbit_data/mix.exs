@@ -18,7 +18,10 @@ defmodule OrbitalOrbitData.MixProject do
   end
 
   def application do
-    [extra_applications: [:logger]]
+    [
+      extra_applications: [:logger],
+      env: [model_validation_providers: [OrbitalDynamics.OrbitData.ValidationRecords]]
+    ]
   end
 
   def cli do
@@ -28,6 +31,7 @@ defmodule OrbitalOrbitData.MixProject do
   defp deps do
     [
       {:orbital_artifact, path: "../orbital_artifact"},
+      {:orbital_assurance, path: "../orbital_assurance"},
       {:orbital_astro, path: "../orbital_astro"},
       {:orbital_foundation, path: "../orbital_foundation"},
       {:orbital_workspace_tools,

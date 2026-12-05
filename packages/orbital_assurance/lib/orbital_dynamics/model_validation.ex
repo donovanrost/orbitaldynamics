@@ -104,7 +104,7 @@ defmodule OrbitalDynamics.ModelValidation do
     ResultSetRecords.build(
       assumptions,
       registry(),
-      Registry.propagator_ids(),
+      Registry.implementation_ids(),
       Registry.output_ids()
     )
   end

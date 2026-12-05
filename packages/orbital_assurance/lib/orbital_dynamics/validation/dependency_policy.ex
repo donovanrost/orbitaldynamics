@@ -1,9 +1,14 @@
 defmodule OrbitalDynamics.Validation.DependencyPolicy do
-  @moduledoc false
+  @moduledoc """
+  The package/dependency policy for numerical backend modules.
 
-  alias OrbitalDynamics.Propagators.Registry
+  The caller supplies which backend implementations need which external package
+  (`%{"nx" => [...], "exla" => [...]}`), so this module does not depend on the
+  propagator registry.
+  """
 
-  def build do
+  @spec build(%{optional(String.t()) => [String.t()]}) :: map()
+  def build(backends_by_package) when is_map(backends_by_package) do
     %{
       "policy_version" => 1,
       "required_dependencies" => [
@@ -11,7 +16,7 @@ defmodule OrbitalDynamics.Validation.DependencyPolicy do
           "package" => "nx",
           "version_requirement" => "~> 0.11",
           "reason" => "Nx-backed propagator modules compile unconditionally",
-          "backend_modules" => Registry.implementations_for_package("nx")
+          "backend_modules" => Map.get(backends_by_package, "nx", [])
         }
       ],
       "optional_dependencies" => [
@@ -19,7 +24,7 @@ defmodule OrbitalDynamics.Validation.DependencyPolicy do
           "package" => "exla",
           "version_requirement" => "~> 0.11",
           "reason" => "EXLA-backed propagator modules are experimental accelerator candidates",
-          "backend_modules" => Registry.implementations_for_package("exla")
+          "backend_modules" => Map.get(backends_by_package, "exla", [])
         }
       ],
       "backend_acceptance_policy" => "backend_acceptance_policy.v1",

@@ -34,5 +34,6 @@
   {"OrbitalDynamics.Scenario.Fixture", "Orbital.Astro.Scenario.Fixture"},
   {"OrbitalDynamics.ScenarioRunner", "Orbital.Astro.ScenarioRunner"},
   {"OrbitalDynamics.ScenarioSupervisor", "Orbital.Astro.ScenarioSupervisor"},
-  {"OrbitalDynamics.SphericalScene", "Orbital.Astro.SphericalScene"}
+  {"OrbitalDynamics.SphericalScene", "Orbital.Astro.SphericalScene"},
+  {"OrbitalDynamics.Propagators.ValidationRecords", "Orbital.Astro.Propagators.ValidationRecords"}
 ]

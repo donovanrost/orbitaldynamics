@@ -26,7 +26,6 @@
    ]},
   {:orbital_campaign_evidence, deps: [:orbital_campaign]},
   {:orbital_contacts, deps: [:orbital_resources]},
-  {:orbital_core, legacy: true, deps: [:orbital_artifact, :orbital_astro, :orbital_foundation]},
   {:orbital_dynamics, legacy: true, deps: :runtime},
   {:orbital_events, deps: [:orbital_astro]},
   {:orbital_evidence, dev_only: true, deps: :any},
@@ -44,7 +43,6 @@
    deps: [
      :orbital_artifact,
      :orbital_astro,
-     :orbital_core,
      :orbital_events,
      :orbital_foundation,
      :orbital_optimization,

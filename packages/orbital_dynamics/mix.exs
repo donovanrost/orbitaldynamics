@@ -45,7 +45,7 @@ defmodule OrbitalDynamics.MixProject do
     [
       {:orbital_artifact, path: "../orbital_artifact"},
       {:orbital_astro, path: "../orbital_astro"},
-      {:orbital_core, path: "../orbital_core"},
+      {:orbital_assurance, path: "../orbital_assurance"},
       {:orbital_events, path: "../orbital_events"},
       {:orbital_foundation, path: "../orbital_foundation"},
       {:orbital_mission_analysis, path: "../orbital_mission_analysis"},

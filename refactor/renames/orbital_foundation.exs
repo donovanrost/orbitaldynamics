@@ -13,5 +13,6 @@
   {"OrbitalDynamics.SurfaceSite", "Orbital.Foundation.SurfaceSite"},
   {"OrbitalDynamics.Trajectory", "Orbital.Foundation.Trajectory"},
   {"OrbitalDynamics.Units", "Orbital.Foundation.Units"},
-  {"OrbitalDynamics.Vector3", "Orbital.Foundation.Vector3"}
+  {"OrbitalDynamics.Vector3", "Orbital.Foundation.Vector3"},
+  {"OrbitalDynamics.RuntimeTelemetry", "Orbital.Foundation.RuntimeTelemetry"}
 ]

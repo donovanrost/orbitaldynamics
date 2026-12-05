@@ -9,7 +9,7 @@ defmodule Orbital.Workspace.Packages do
       [
         {:orbital_artifact, deps: []},
         {:orbital_lineage, deps: [:orbital_artifact]},
-        {:orbital_core, legacy: true, deps: []},
+        {:orbital_planning, legacy: true, deps: []},
         {:orbital_studies, deps: [:orbital_events], transitional: [{:orbital_planning, "removed by F7"}]}
       ]
 
