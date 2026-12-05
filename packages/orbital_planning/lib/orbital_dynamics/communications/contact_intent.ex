@@ -9,7 +9,8 @@ defmodule OrbitalDynamics.Communications.ContactIntent do
   alias Orbital.Artifact.Encoding
   alias Orbital.Foundation.ContactDirection
 
-  alias OrbitalDynamics.{Policy, Timeline}
+  alias OrbitalDynamics.Activity.Normalize
+  alias OrbitalDynamics.Policy
   alias OrbitalDynamics.Communications.ContactIntent.CapacityEvidence
   alias OrbitalDynamics.Communications.ContactIntent.ProviderResult
   alias OrbitalDynamics.Communications.ContactIntent.Summary
@@ -208,7 +209,7 @@ defmodule OrbitalDynamics.Communications.ContactIntent do
     normalized_activities = Enum.map(activities, &normalize_activity/1)
 
     normalized_timeline_rows =
-      Timeline.normalize_activities(normalized_activities,
+      Normalize.normalize_activities(normalized_activities,
         validate_missing_dependencies?: Keyword.get(opts, :validate_missing_dependencies?, false)
       )
 
@@ -278,7 +279,7 @@ defmodule OrbitalDynamics.Communications.ContactIntent do
 
   def from_activity!(activity) when is_map(activity) do
     activity = normalize_activity(activity)
-    [timeline_row] = Timeline.normalize_activities([activity])
+    [timeline_row] = Normalize.normalize_activities([activity])
 
     from_activity!(activity, timeline_row)
   end

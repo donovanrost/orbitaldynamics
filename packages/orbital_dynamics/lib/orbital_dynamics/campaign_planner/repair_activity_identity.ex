@@ -7,7 +7,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairActivityIdentity do
 
   alias OrbitalDynamics.Timeline
 
-  def context(activity), do: Timeline.activity_context(activity)
+  def context(activity), do: OrbitalDynamics.Activity.Normalize.activity_context(activity)
 
   def timeline_link(source_activity, replacement_activity),
     do: Timeline.timeline_link(source_activity, replacement_activity)

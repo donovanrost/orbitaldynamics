@@ -73,6 +73,6 @@ defmodule OrbitalDynamics.Timeline.CandidateRejectionDerivedReasonPolicy do
   end
 
   defp first_boolean(activity, fields) do
-    OrbitalDynamics.Timeline.ActivityBooleanPolicy.first_boolean(activity, fields)
+    OrbitalDynamics.Activity.Normalize.BooleanPolicy.first_boolean(activity, fields)
   end
 end

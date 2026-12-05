@@ -1,8 +1,6 @@
 defmodule OrbitalDynamics.Timeline.CandidateRejectionStationPolicy do
   @moduledoc false
 
-  alias Orbital.Artifact.Encoding
-
   @candidate_rejection_station_capacity_fraction_fields ~w(
     capacity_fraction
     station_capacity_fraction
@@ -87,14 +85,13 @@ defmodule OrbitalDynamics.Timeline.CandidateRejectionStationPolicy do
   defp source_station_capacity_fraction(_source), do: nil
 
   defp first_scalar_string(activity, fields) do
-    OrbitalDynamics.Timeline.ActivityFieldValuePolicy.first_scalar_string(activity, fields)
+    OrbitalDynamics.Activity.Normalize.FieldValuePolicy.first_scalar_string(activity, fields)
   end
 
   defp first_number(activity, fields) do
-    OrbitalDynamics.Timeline.ActivityFieldValuePolicy.first_number(
+    OrbitalDynamics.Activity.Normalize.FieldValuePolicy.first_number(
       activity,
-      fields,
-      &Encoding.numeric_value/1
+      fields
     )
   end
 

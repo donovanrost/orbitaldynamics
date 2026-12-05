@@ -1,8 +1,8 @@
 defmodule OrbitalDynamics.CandidateRefresh.CandidateActivityContext do
   @moduledoc false
 
+  alias OrbitalDynamics.Activity.Normalize
   alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common
-  alias OrbitalDynamics.Timeline
 
   @objective_context_fields [
     "observation_objective_count",
@@ -37,7 +37,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateActivityContext do
   end
 
   defp attach_context(candidate) do
-    context = Timeline.activity_context(candidate)
+    context = Normalize.activity_context(candidate)
 
     context =
       context

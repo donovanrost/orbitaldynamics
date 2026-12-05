@@ -585,3 +585,14 @@ The generator reads the exported schema, which was typed by the global `FieldTyp
 
 ## DEC-BF2-4: timeline report `model_limits` keeps the old wording
 - `operational_timeline_report.v1` reports "must match timeline model limits" (old validator and the recorded equivalence snapshots); the converter's default "timeline report model limits" stays for the other timeline contracts, whose old validators used it (BUG-INT-2).
+
+## DEC-F1-1: Lifecycle vocabularies and rules live in `Activity.Lifecycle`, accessed by form
+- Context: `Activity` (atoms) and `Timeline` (strings) each declared the status, approval-status and event vocabularies, plus separate rule modules.
+- Choice: `OrbitalDynamics.Activity.Lifecycle` declares each vocabulary once as atoms and serves both forms (`approval_statuses(:string)`, `event_aliases(:string)`, ...). It also holds the atom transition rules (formerly `Activity.LifecycleTransition`) and the string-form row normalization/categories (formerly `LifecycleStateNormalizationPolicy`, `LifecycleStatusMembershipPolicy`, and the Timeline `status_lifecycle_category` helpers). Row-level policies stay as submodules `Activity.Lifecycle.*` (EventPolicy, StatePolicy, StateInputPolicy, StateSummary*Policy, TransitionPolicy, TransitionReviewPolicy, InvalidStateInputPolicy).
+- The atom rule results ({bool, bool, reason}) and the string review maps are different shapes and are NOT merged; only the vocabularies and normalization are shared.
+- Consequence: the spec modules (`Timeline.Activity*StateSpec`, `LifecycleStateSummarySpec`) were left in place to avoid conflicts with BF2; they can reference `Lifecycle.*_statuses(:string)` when BF2 lands.
+
+## DEC-F1-2: Normalization closure moved whole into `Activity.Normalize`; comms facets under `Activity.Facet`
+- Context: `normalize_activity(ies)` calls 106 private Timeline functions (row builder, timeline identity, integrity annotation, protection decision, cadence import context).
+- Choice: moved that call closure (found by `refactor/scripts/F1/analyze_timeline.exs`, applied by `extract_normalize.exs`) into `OrbitalDynamics.Activity.Normalize` rather than leaving thin wrappers. Timeline now calls `Activity.Normalize` for the shared row pieces. No Timeline delegates were kept; all callers were repointed. The `Timeline.Activity*` context/policy modules became `Activity.Normalize.*` (prefix `Activity` dropped). StationCalendarContext, ThroughputContext, ProviderResult, CommandWindowContext and ExecutionUncertaintyContext became `Activity.Facet.*` (they build activity facet payloads, not communications reports). `ProviderContactNormalizationPolicy`, `StationCalendarStatusNormalizationPolicy` and `ContactDirectionNormalizationPolicy` are row-normalization steps and went to `Activity.Normalize.*`.
+- Consequence: F2a/F2b replace the flat-row code in `Normalize`; F3 finishes Timeline's own callbacks. `ContactDirection` (orbital_foundation) is unchanged; F7 places it.

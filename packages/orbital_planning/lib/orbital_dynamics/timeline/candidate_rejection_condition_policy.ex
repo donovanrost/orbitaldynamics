@@ -1,8 +1,6 @@
 defmodule OrbitalDynamics.Timeline.CandidateRejectionConditionPolicy do
   @moduledoc false
 
-  alias Orbital.Artifact.Encoding
-
   def locked_overlap?(activity) do
     status =
       activity
@@ -65,34 +63,24 @@ defmodule OrbitalDynamics.Timeline.CandidateRejectionConditionPolicy do
   end
 
   defp first_scalar_string(activity, fields) do
-    OrbitalDynamics.Timeline.ActivityFieldValuePolicy.first_scalar_string(activity, fields)
+    OrbitalDynamics.Activity.Normalize.FieldValuePolicy.first_scalar_string(activity, fields)
   end
 
   defp first_number(activity, fields) do
-    OrbitalDynamics.Timeline.ActivityFieldValuePolicy.first_number(
+    OrbitalDynamics.Activity.Normalize.FieldValuePolicy.first_number(
       activity,
-      fields,
-      &Encoding.numeric_value/1
+      fields
     )
   end
 
   defp activity_duration_s(activity) do
-    OrbitalDynamics.Timeline.ActivityTimingPolicy.duration(activity)
+    OrbitalDynamics.Activity.Normalize.TimingPolicy.duration(activity)
   end
 
-  defp activity_status(activity) do
-    OrbitalDynamics.Timeline.LifecycleStateNormalizationPolicy.activity_status(
-      activity,
-      &Orbital.Artifact.Encoding.encode_scalar/1
-    )
-  end
+  defp activity_status(activity), do: OrbitalDynamics.Activity.Lifecycle.row_status(activity)
 
-  defp activity_approval_status(activity) do
-    OrbitalDynamics.Timeline.LifecycleStateNormalizationPolicy.activity_approval_status(
-      activity,
-      &Orbital.Artifact.Encoding.encode_scalar/1
-    )
-  end
+  defp activity_approval_status(activity),
+    do: OrbitalDynamics.Activity.Lifecycle.row_approval_status(activity)
 
   def normalized_token(nil), do: nil
 

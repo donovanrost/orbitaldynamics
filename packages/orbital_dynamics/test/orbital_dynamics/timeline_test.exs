@@ -808,7 +808,11 @@ defmodule OrbitalDynamics.TimelineTest do
                &(&1["activity_id"] == "missing_activity_id:2")
              )
 
-    normalized = Timeline.normalize_activities([%{type: :command}, %{id: :missing_type}])
+    normalized =
+      OrbitalDynamics.Activity.Normalize.normalize_activities([
+        %{type: :command},
+        %{id: :missing_type}
+      ])
 
     assert [
              %{
@@ -951,14 +955,15 @@ defmodule OrbitalDynamics.TimelineTest do
              "timeline_identity" => %{
                "timeline_id" => "timeline:invalid_activity_input:missing_activity_id:7"
              }
-           } = Timeline.normalize_activity(%{type: :command}, sequence: 7)
+           } =
+             OrbitalDynamics.Activity.Normalize.normalize_activity(%{type: :command}, sequence: 7)
 
-    assert Timeline.normalize_activity(%{type: :command}) ==
-             Timeline.normalize_activities([%{type: :command}])
+    assert OrbitalDynamics.Activity.Normalize.normalize_activity(%{type: :command}) ==
+             OrbitalDynamics.Activity.Normalize.normalize_activities([%{type: :command}])
              |> List.first()
 
     assert OrbitalDynamics.normalize_timeline_activity(%{type: :command}, sequence: 7) ==
-             Timeline.normalize_activity(%{type: :command}, sequence: 7)
+             OrbitalDynamics.Activity.Normalize.normalize_activity(%{type: :command}, sequence: 7)
   end
 
   test "single activity identity context and protection preserve invalid inputs" do
@@ -968,7 +973,7 @@ defmodule OrbitalDynamics.TimelineTest do
              "timeline_id" => "timeline:invalid_activity_input:missing_activity_id:1",
              "activity_id" => "missing_activity_id:1",
              "activity_type" => "invalid_activity_input"
-           } = Timeline.timeline_identity(invalid_activity)
+           } = OrbitalDynamics.Activity.Normalize.timeline_identity(invalid_activity)
 
     assert %{
              "invalid_activity_input" => true,
@@ -977,7 +982,7 @@ defmodule OrbitalDynamics.TimelineTest do
              "timeline_identity" => %{
                "timeline_id" => "timeline:invalid_activity_input:missing_activity_id:1"
              }
-           } = Timeline.activity_context(invalid_activity)
+           } = OrbitalDynamics.Activity.Normalize.activity_context(invalid_activity)
 
     assert %{
              "activity_id" => "missing_activity_id:3",
@@ -990,10 +995,10 @@ defmodule OrbitalDynamics.TimelineTest do
            } = Timeline.protection_decision(invalid_activity, sequence: 3)
 
     assert OrbitalDynamics.timeline_identity(invalid_activity) ==
-             Timeline.timeline_identity(invalid_activity)
+             OrbitalDynamics.Activity.Normalize.timeline_identity(invalid_activity)
 
     assert OrbitalDynamics.timeline_activity_context(invalid_activity) ==
-             Timeline.activity_context(invalid_activity)
+             OrbitalDynamics.Activity.Normalize.activity_context(invalid_activity)
 
     assert OrbitalDynamics.timeline_protection_decision(invalid_activity, sequence: 3) ==
              Timeline.protection_decision(invalid_activity, sequence: 3)
@@ -1730,7 +1735,10 @@ defmodule OrbitalDynamics.TimelineTest do
                "activity_id" => "invalid_activity_id:1",
                "invalid_activity_input_reason" => "invalid_activity_id"
              }
-           ] = Timeline.normalize_activities([%{id: "bad activity id", type: :observe}])
+           ] =
+             OrbitalDynamics.Activity.Normalize.normalize_activities([
+               %{id: "bad activity id", type: :observe}
+             ])
   end
 
   test "preserves malformed operational timeline identity fields for review" do
@@ -1851,7 +1859,7 @@ defmodule OrbitalDynamics.TimelineTest do
                "activity_id" => "obs_bad_source_window",
                "invalid_activity_input_reason" => "invalid_source_window_id"
              }
-           ] = Timeline.normalize_activities(activities)
+           ] = OrbitalDynamics.Activity.Normalize.normalize_activities(activities)
   end
 
   test "preserves malformed operational timeline product and overlay identity fields for review" do
@@ -2841,7 +2849,7 @@ defmodule OrbitalDynamics.TimelineTest do
                "station_calendar_reservation_expires_at_s" => [240.0, 360.0, 420.0],
                "station_calendar_directions" => ["command"]
              }
-           } = Timeline.normalize_activity(activity)
+           } = OrbitalDynamics.Activity.Normalize.normalize_activity(activity)
 
     review = OperatorReview.from_operational_timeline_report(report)
     import = CadenceImport.from_operational_timeline_report(report)
@@ -3330,7 +3338,7 @@ defmodule OrbitalDynamics.TimelineTest do
     assert {:ok, %{"schema_contract" => "operational_timeline_report.v1"}} =
              Schema.validate_artifact(Timeline.operational_report([template_hint_activity]))
 
-    assert Timeline.activity_context(template_hint_activity)
+    assert OrbitalDynamics.Activity.Normalize.activity_context(template_hint_activity)
            |> Map.take([
              "setup_duration_s",
              "cooldown_duration_s",
@@ -4475,7 +4483,7 @@ defmodule OrbitalDynamics.TimelineTest do
              "command_success" => false,
              "command_result" => "rejected",
              "command_success_factor" => 0.25
-           } = Timeline.normalize_activity(activity)["activity_context"]
+           } = OrbitalDynamics.Activity.Normalize.normalize_activity(activity)["activity_context"]
 
     assert {:ok, %{"schema_contract" => "operational_timeline_report.v1"}} =
              Schema.validate_artifact(report)
@@ -4499,7 +4507,7 @@ defmodule OrbitalDynamics.TimelineTest do
     assert %{
              "command_window_id" => "command_window:uplink_contact:declared",
              "command_window_type" => "uplink_window"
-           } = Timeline.activity_context(activity)
+           } = OrbitalDynamics.Activity.Normalize.activity_context(activity)
 
     assert {:ok, %{"schema_contract" => "operational_timeline_report.v1"}} =
              [activity]
@@ -5114,7 +5122,7 @@ defmodule OrbitalDynamics.TimelineTest do
              "scenario_id" => "leo_1",
              "subject_id" => "equator_prime"
            } =
-             Timeline.timeline_identity(%{
+             OrbitalDynamics.Activity.Normalize.timeline_identity(%{
                "id" => "dl_1",
                "type" => "downlink",
                "scenario_id" => "leo_1",
@@ -5125,7 +5133,7 @@ defmodule OrbitalDynamics.TimelineTest do
 
   test "normalizes station-id-only provider contact activities" do
     row =
-      Timeline.operational_timeline_row(
+      OrbitalDynamics.Activity.Normalize.operational_timeline_row(
         %{
           id: :provider_contact,
           type: :contact,
@@ -5160,7 +5168,7 @@ defmodule OrbitalDynamics.TimelineTest do
              "timeline_id" => "timeline:leo_1:contact:equator_prime:provider_window",
              "subject_id" => "equator_prime"
            } =
-             Timeline.timeline_identity(%{
+             OrbitalDynamics.Activity.Normalize.timeline_identity(%{
                id: :provider_contact,
                type: :contact,
                direction: :downlink,
@@ -5172,7 +5180,7 @@ defmodule OrbitalDynamics.TimelineTest do
 
   test "normalizes provider-shaped target and station objects before timeline identity" do
     observation =
-      Timeline.normalize_activity(%{
+      OrbitalDynamics.Activity.Normalize.normalize_activity(%{
         id: :provider_observation,
         type: :observe,
         scenario_id: :leo_1,
@@ -5183,7 +5191,7 @@ defmodule OrbitalDynamics.TimelineTest do
       })
 
     downlink =
-      Timeline.normalize_activity(%{
+      OrbitalDynamics.Activity.Normalize.normalize_activity(%{
         id: :provider_downlink_object,
         scenario_id: :leo_1,
         start_s: 30.0,
@@ -5194,7 +5202,7 @@ defmodule OrbitalDynamics.TimelineTest do
       })
 
     command_contact =
-      Timeline.normalize_activity(%{
+      OrbitalDynamics.Activity.Normalize.normalize_activity(%{
         id: :provider_command_object,
         direction: :command,
         scenario_id: :leo_1,
@@ -5454,17 +5462,17 @@ defmodule OrbitalDynamics.TimelineTest do
                  "source_window_id" => "cmd_window_1"
                }
              }
-           } = Timeline.normalize_activity(activity)
+           } = OrbitalDynamics.Activity.Normalize.normalize_activity(activity)
 
-    refute Map.has_key?(Timeline.normalize_activity(activity), "id")
+    refute Map.has_key?(OrbitalDynamics.Activity.Normalize.normalize_activity(activity), "id")
 
     assert OrbitalDynamics.normalize_timeline_activity(activity) ==
-             Timeline.normalize_activity(activity)
+             OrbitalDynamics.Activity.Normalize.normalize_activity(activity)
 
     assert_raise ArgumentError,
                  ~r/activity must be a map or an OrbitalDynamics.Activity struct/,
                  fn ->
-                   Timeline.normalize_activity(:not_an_activity)
+                   OrbitalDynamics.Activity.Normalize.normalize_activity(:not_an_activity)
                  end
   end
 
@@ -5507,15 +5515,18 @@ defmodule OrbitalDynamics.TimelineTest do
                "required_operator_action" => "review_duplicate_timeline_identity",
                "superseded_required_operator_action" => "review_command_contact"
              }
-           ] = Timeline.normalize_activities(activities)
+           ] = OrbitalDynamics.Activity.Normalize.normalize_activities(activities)
 
-    refute Enum.any?(Timeline.normalize_activities(activities), &Map.has_key?(&1, "id"))
+    refute Enum.any?(
+             OrbitalDynamics.Activity.Normalize.normalize_activities(activities),
+             &Map.has_key?(&1, "id")
+           )
 
     assert OrbitalDynamics.normalize_timeline_activities(activities) ==
-             Timeline.normalize_activities(activities)
+             OrbitalDynamics.Activity.Normalize.normalize_activities(activities)
 
     assert_raise ArgumentError, ~r/activities must be a list/, fn ->
-      Timeline.normalize_activities(:not_a_list)
+      OrbitalDynamics.Activity.Normalize.normalize_activities(:not_a_list)
     end
   end
 
@@ -5552,7 +5563,9 @@ defmodule OrbitalDynamics.TimelineTest do
     ]
 
     normalized =
-      Timeline.normalize_activities(activities, validate_missing_dependencies?: true)
+      OrbitalDynamics.Activity.Normalize.normalize_activities(activities,
+        validate_missing_dependencies?: true
+      )
 
     assert Enum.all?(normalized, &(not Map.has_key?(&1, "id")))
 
@@ -5586,7 +5599,7 @@ defmodule OrbitalDynamics.TimelineTest do
            } = Enum.find(normalized, &(&1["activity_id"] == "dl_conflict"))
 
     refute Enum.any?(
-             Timeline.normalize_activities(activities),
+             OrbitalDynamics.Activity.Normalize.normalize_activities(activities),
              &("missing_dependency_activity" in Map.get(&1, "timeline_integrity_issue_types", []))
            )
 
@@ -5614,7 +5627,7 @@ defmodule OrbitalDynamics.TimelineTest do
              "protection_decision" => "preserve",
              "protection_category" => "locked_or_approved",
              "protection_reason" => "activity_locked_or_approved"
-           } = Timeline.normalize_activity(activity)
+           } = OrbitalDynamics.Activity.Normalize.normalize_activity(activity)
 
     assert %{
              "protection_decision" => "review_change",
@@ -6103,7 +6116,7 @@ defmodule OrbitalDynamics.TimelineTest do
                "scenario_id" => "leo_1",
                "subject_id" => "dss_14"
              }
-           } = Timeline.activity_context(source)
+           } = OrbitalDynamics.Activity.Normalize.activity_context(source)
 
     report = Timeline.operational_report([source])
 
@@ -6437,9 +6450,11 @@ defmodule OrbitalDynamics.TimelineTest do
              "replacement_activity_id" => "cmd_replacement"
            } = Timeline.timeline_link(source, replacement)
 
-    assert OrbitalDynamics.timeline_activity_context(source) == Timeline.activity_context(source)
+    assert OrbitalDynamics.timeline_activity_context(source) ==
+             OrbitalDynamics.Activity.Normalize.activity_context(source)
 
-    assert OrbitalDynamics.timeline_identity(source) == Timeline.timeline_identity(source)
+    assert OrbitalDynamics.timeline_identity(source) ==
+             OrbitalDynamics.Activity.Normalize.timeline_identity(source)
 
     assert OrbitalDynamics.timeline_link(source, replacement) ==
              Timeline.timeline_link(source, replacement)
@@ -6470,14 +6485,14 @@ defmodule OrbitalDynamics.TimelineTest do
              "trust_boundary" => "ground_partner_api",
              "source_station_calendar_entry" => %{"id" => "provider_entry_only"},
              "source_station_calendar_overlaps" => [%{"id" => "provider_entry_only"}]
-           } = Timeline.activity_context(activity)
+           } = OrbitalDynamics.Activity.Normalize.activity_context(activity)
 
     assert %{
              "activity_context" => %{
                "station_calendar_entry_id" => "provider_entry_only",
                "source_station_calendar_entry" => %{"id" => "provider_entry_only"}
              }
-           } = Timeline.normalize_activity(activity)
+           } = OrbitalDynamics.Activity.Normalize.normalize_activity(activity)
   end
 
   test "activity context preserves observation lighting evidence for review handoff" do
@@ -6522,7 +6537,7 @@ defmodule OrbitalDynamics.TimelineTest do
              "lighting_condition_model" => "sampled_eclipse_overlap_tag",
              "lighting_detail_model" => "sampled_eclipse_overlap_fraction_tag",
              "lighting_confidence" => "bounded_by_sampled_eclipse_overlap"
-           } = Timeline.activity_context(activity)
+           } = OrbitalDynamics.Activity.Normalize.activity_context(activity)
 
     assert {:ok, feedback_schema} = Schema.json_schema("timeline_feedback_report.v1")
 
@@ -6543,7 +6558,7 @@ defmodule OrbitalDynamics.TimelineTest do
                "lighting_condition" => "partial_eclipse",
                "eclipse_overlap_fraction" => 0.4
              }
-           } = Timeline.normalize_activity(activity)
+           } = OrbitalDynamics.Activity.Normalize.normalize_activity(activity)
   end
 
   test "activity context normalizes provider lighting aliases on raw timeline maps" do
@@ -6566,7 +6581,7 @@ defmodule OrbitalDynamics.TimelineTest do
              "lighting_condition_model" => "sampled_eclipse_overlap_tag",
              "lighting_detail_model" => "sampled_eclipse_overlap_fraction_tag",
              "lighting_confidence" => "bounded_by_sampled_eclipse_overlap"
-           } = Timeline.activity_context(activity)
+           } = OrbitalDynamics.Activity.Normalize.activity_context(activity)
 
     assert %{
              "activity_context" => %{
@@ -6576,7 +6591,7 @@ defmodule OrbitalDynamics.TimelineTest do
                "lighting_detail_model" => "sampled_eclipse_overlap_fraction_tag",
                "lighting_confidence" => "bounded_by_sampled_eclipse_overlap"
              }
-           } = Timeline.normalize_activity(activity)
+           } = OrbitalDynamics.Activity.Normalize.normalize_activity(activity)
   end
 
   test "activity context lifts provider metadata source-window provenance" do
@@ -6604,7 +6619,7 @@ defmodule OrbitalDynamics.TimelineTest do
                "kind" => "target_visibility",
                "boundary_refinement" => "linear_sample_crossing"
              }
-           } = Timeline.activity_context(activity)
+           } = OrbitalDynamics.Activity.Normalize.activity_context(activity)
 
     report = Timeline.operational_report([activity])
 
