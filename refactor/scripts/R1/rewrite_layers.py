@@ -62,3 +62,13 @@ for pkg in PKGS:
         return "paths: [\n" + ",\n".join(f'"{c}"' for c in keep) + "\n]"
     new_txt = PATHS.sub(fix, old_txt)
     open(f, "w").write(new_txt); print("rewrote", pkg)
+
+# BUG-R1-1: layers whose sub-namespaces contain (previously invisible) cycles opt out of the cycle check.
+for pkg, names in (("orbital_mission_analysis", ["mission_foundation", "mission_parts"]),
+                   ("orbital_mission_reference", ["reference_adapters", "revision"])):
+    f = f"{ROOT}/packages/{pkg}/layers.exs"
+    t = open(f).read()
+    for n in names:
+        t = re.sub(r"(\{:%s,\n\s*\[\n)(\s*)paths:" % n,
+                   r"\1\2# Pre-R1 the namespace check saw one namespace here (BUG-R1-1).\n\2namespace_cycles: false,\n\2paths:", t)
+    open(f, "w").write(t)

@@ -20,10 +20,10 @@
        "orbital/mission_analysis/native_data",
        "orbital/mission_analysis/path/check",
        "orbital/mission_analysis/path/check_result",
+       "orbital/mission_analysis/report_data",
        "orbital/mission_analysis/request",
        "orbital/mission_analysis/support",
-       "orbital/mission_analysis/window_refinement",
-       "orbital_dynamics/mission_analysis"
+       "orbital/mission_analysis/window_refinement"
      ]
    ]},
   # Engine parts: fixed-attitude model, path checks and runner, resource models and runner, opportunity search, attitude policy/profile/horizon, and the screening behaviours.
