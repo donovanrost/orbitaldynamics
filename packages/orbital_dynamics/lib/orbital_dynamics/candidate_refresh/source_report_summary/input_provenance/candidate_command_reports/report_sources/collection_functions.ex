@@ -1,14 +1,7 @@
 defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.InputProvenance.CandidateCommandReports.ReportSources.CollectionFunctions do
   @moduledoc false
 
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.CommandWindow,
-    as: CommandWindowSourceReports
-
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.ManeuverReview,
-    as: ManeuverReviewSourceReports
-
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.CandidateOutcome,
-    as: CandidateOutcomeSourceReports
+  alias OrbitalDynamics.CampaignEvidence.Families.Collect
 
   @sources [
     :source_candidate_diff_reports,
@@ -20,14 +13,14 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.InputProvenance.C
   def source?(source), do: source in @sources
 
   def function_for(:source_candidate_diff_reports),
-    do: &CandidateOutcomeSourceReports.candidate_diff_reports/2
+    do: &Collect.refresh_reports(:candidate_diff, &1)
 
   def function_for(:source_candidate_rejection_reports),
-    do: &CandidateOutcomeSourceReports.candidate_rejection_reports/2
+    do: &Collect.refresh_reports(:candidate_rejection, &1)
 
   def function_for(:source_command_window_reports),
-    do: &CommandWindowSourceReports.reports/2
+    do: &Collect.refresh_reports(:command_window, &1)
 
   def function_for(:source_maneuver_review_reports),
-    do: &ManeuverReviewSourceReports.reports/2
+    do: &Collect.refresh_reports(:maneuver_review, &1)
 end

@@ -81,30 +81,13 @@ defmodule OrbitalDynamics.Contracts.DecisionSupportValidation do
     )
   end
 
-  def validate_ranking_comparison_report(issues, path, report) do
-    issues
-    |> require_registered_fields(
-      path,
-      report,
-      OrbitalDynamics.Contracts.ObjectiveAnalysisRegistryContracts,
-      @ranking_comparison_report
-    )
-    |> OrbitalDynamics.Contracts.OptimizerObjectiveContracts.validate_ranking_comparison_report(
-      path,
-      report
-    )
-  end
+  # Spec-backed contracts owned by orbital_optimization, resolved through the catalogue.
+  def validate_ranking_comparison_report(issues, path, report),
+    do:
+      Orbital.Artifact.Catalog.validate_embedded(issues, path, @ranking_comparison_report, report)
 
-  def validate_pareto_frontier_report(issues, path, report) do
-    issues
-    |> require_registered_fields(
-      path,
-      report,
-      OrbitalDynamics.Contracts.ObjectiveAnalysisRegistryContracts,
-      @pareto_frontier_report
-    )
-    |> OrbitalDynamics.Contracts.ParetoFrontierContracts.validate(path, report)
-  end
+  def validate_pareto_frontier_report(issues, path, report),
+    do: Orbital.Artifact.Catalog.validate_embedded(issues, path, @pareto_frontier_report, report)
 
   def validate_optimizer_contract(issues, path, contract) do
     issues
@@ -176,11 +159,9 @@ defmodule OrbitalDynamics.Contracts.DecisionSupportValidation do
     do: [error(path, "must be an object") | issues]
 
   @doc false
-  def require_registered_fields(issues, path, artifact, registry_module, contract_name) do
-    required_fields =
-      registry_module.contracts()
-      |> Orbital.Artifact.ContractRegistry.fetch!(contract_name)
-      |> Map.fetch!("required_fields")
+  def require_registered_fields(issues, path, artifact, _registry_module, contract_name) do
+    {:ok, _module, contract} = Orbital.Artifact.Catalog.fetch(contract_name)
+    required_fields = Map.fetch!(contract, "required_fields")
 
     require_fields(issues, path, artifact, required_fields)
   end

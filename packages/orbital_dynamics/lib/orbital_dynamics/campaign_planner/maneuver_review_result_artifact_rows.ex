@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CampaignPlanner.ManeuverReviewResultArtifactRows do
   @moduledoc false
 
-  alias OrbitalDynamics.CampaignPlanner.SourceReports.Collection
+  alias OrbitalDynamics.CampaignPlanner.SourceEntries
 
   alias OrbitalDynamics.CampaignPlanner.{
     SourceRowTuples,
@@ -142,7 +142,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ManeuverReviewResultArtifactRows do
     [
       stringify_keys: &ValueEncoding.stringify_keys/1,
       encode_value: &ValueEncoding.encode_value/1,
-      put_inherited_result_artifact_trust_boundary: &Collection.inherit/2
+      put_inherited_result_artifact_trust_boundary: &SourceEntries.inherit/2
     ]
   end
 end

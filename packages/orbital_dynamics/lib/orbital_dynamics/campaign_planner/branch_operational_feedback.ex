@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.CampaignPlanner.BranchOperationalFeedback do
   @moduledoc false
 
+  alias OrbitalDynamics.CampaignEvidence.Feedback.Normalization
+
   def derive(branch, operational_feedback, opts) when is_list(opts) do
     events =
       branch
@@ -10,7 +12,7 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchOperationalFeedback do
     base_feedback =
       operational_feedback
       |> Kernel.||(%{})
-      |> normalize_operational_feedback(opts)
+      |> Normalization.normalize()
       |> prune_branch_downlink_gap_source_feedback(events, opts)
 
     events
@@ -18,12 +20,6 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchOperationalFeedback do
       apply_branch_feedback_event(event, feedback, opts)
     end)
     |> put_branch_event_feedback_trust_boundary(events)
-  end
-
-  defp normalize_operational_feedback(feedback, opts) do
-    opts
-    |> Keyword.fetch!(:normalize_operational_feedback)
-    |> then(& &1.(feedback))
   end
 
   defp normalize_resource_margin_aliases(entry, opts) do

@@ -8,7 +8,7 @@ defmodule OrbitalDynamics.Contracts.CandidateRefreshContracts do
   alias OrbitalDynamics.Contracts.CandidateRefreshAcceptedPlanningStateContracts
   alias OrbitalDynamics.Contracts.CandidateRefreshExecutionContracts
   alias OrbitalDynamics.Contracts.CandidateRefreshModelLimitContracts
-  alias OrbitalDynamics.Contracts.CandidateRefreshRegistryContracts
+  alias OrbitalDynamics.Contracts.CandidateRefreshLineageFields
   alias OrbitalDynamics.Contracts.CandidateRefreshReportContracts
   alias OrbitalDynamics.Contracts.CandidateRefreshWindowContracts
   alias OrbitalDynamics.Contracts.ContactFilterReportContracts
@@ -219,7 +219,7 @@ defmodule OrbitalDynamics.Contracts.CandidateRefreshContracts do
   defp validate_publication_lineage_fields(issues, artifact) do
     issues =
       Enum.reduce(
-        CandidateRefreshRegistryContracts.publication_lineage_id_array_fields(),
+        CandidateRefreshLineageFields.publication_lineage_id_array_fields(),
         issues,
         fn field, acc ->
           acc
@@ -230,7 +230,7 @@ defmodule OrbitalDynamics.Contracts.CandidateRefreshContracts do
 
     issues =
       Enum.reduce(
-        CandidateRefreshRegistryContracts.publication_lineage_count_map_fields(),
+        CandidateRefreshLineageFields.publication_lineage_count_map_fields(),
         issues,
         fn field, acc ->
           acc
@@ -240,7 +240,7 @@ defmodule OrbitalDynamics.Contracts.CandidateRefreshContracts do
       )
 
     Enum.reduce(
-      CandidateRefreshRegistryContracts.publication_lineage_stable_id_array_map_fields(),
+      CandidateRefreshLineageFields.publication_lineage_stable_id_array_map_fields(),
       issues,
       fn field, acc ->
         acc

@@ -36,20 +36,4 @@ defmodule OrbitalDynamics.Schema.ResultArtifactPropertyRouter do
       {1, context_value(context, :stable_id_pattern), "execution_report.v1", embedded_fun}
     )
   end
-
-  def property(
-        field,
-        "resource_summary.v1" = contract_name,
-        contract,
-        context,
-        _embedded_fun
-      ) do
-    OrbitalDynamics.Schema.ResultArtifactPropertyDispatch.resource_summary(
-      field,
-      contract_name,
-      contract,
-      fn arg1, arg2, arg3 -> fallback(arg1, arg2, arg3, context) end,
-      {"resource_summary.v1", context_value(context, :stable_id_pattern)}
-    )
-  end
 end

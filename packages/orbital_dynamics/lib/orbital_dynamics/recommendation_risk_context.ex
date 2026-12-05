@@ -1,16 +1,16 @@
 defmodule OrbitalDynamics.RecommendationRiskContext do
   @moduledoc false
 
+  alias OrbitalDynamics.CampaignEvidence.Families.RiskContext
+
   alias OrbitalDynamics.RecommendationRiskContext.{
     ApprovalBoundary,
     CapacityPack,
-    ContactAllocation,
     ContactContention,
     ContactContentionResolution,
     ContactFilter,
     ContactIntent,
     ExecutionSuccessFeedback,
-    LinkCapacity,
     ManeuverExecutionUncertainty,
     ObjectiveSatisfaction,
     ObjectiveTradeoff,
@@ -140,11 +140,11 @@ defmodule OrbitalDynamics.RecommendationRiskContext do
 
   def relay_data_path_context_keys, do: RelayDataPath.context_keys()
 
-  def link_capacity_context_keys, do: LinkCapacity.context_keys()
+  def link_capacity_context_keys, do: RiskContext.context_keys(:link_capacity)
 
   def contact_intent_context_keys, do: ContactIntent.context_keys()
 
-  def contact_allocation_context_keys, do: ContactAllocation.context_keys()
+  def contact_allocation_context_keys, do: RiskContext.context_keys(:contact_allocation)
 
   def contact_filter_context_keys, do: ContactFilter.context_keys()
 
@@ -213,11 +213,11 @@ defmodule OrbitalDynamics.RecommendationRiskContext do
 
   def relay_data_path_context(risks), do: RelayDataPath.context(risks)
 
-  def link_capacity_context(risks), do: LinkCapacity.context(risks)
+  def link_capacity_context(risks), do: RiskContext.context(:link_capacity, risks)
 
   def contact_intent_context(risks), do: ContactIntent.context(risks)
 
-  def contact_allocation_context(risks), do: ContactAllocation.context(risks)
+  def contact_allocation_context(risks), do: RiskContext.context(:contact_allocation, risks)
 
   def contact_filter_context(risks), do: ContactFilter.context(risks)
 

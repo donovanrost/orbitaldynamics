@@ -14,7 +14,7 @@ defmodule Orbital.Optimization.LocalSearchCertificate.ContractChecks do
   @score_term_name ~r/\A[A-Za-z][A-Za-z0-9_.-]*\z/
   @certificate_id ~r/\Alocal_search_optimization_certificate:[0-9a-f]{64}\z/
 
-  @root_fields Orbital.Optimization.LocalSearchCertificate.Contract.contracts()
+  @root_fields Orbital.Optimization.LocalSearchCertificate.Spec.contracts()
                |> Map.fetch!(@contract)
                |> Map.fetch!("required_fields")
 

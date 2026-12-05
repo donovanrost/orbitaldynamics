@@ -4,11 +4,12 @@ defmodule OrbitalDynamics.CampaignPlanner.DerivedDegradedSpacecraftBranches do
   alias OrbitalDynamics.CampaignPlanner.{
     BranchOperationalFeedback,
     MissionStateResourceSources,
-    OperationalFeedbackNormalization,
     RepairRealizedState,
     ScalarValues,
     ValueEncoding
   }
+
+  alias OrbitalDynamics.CampaignEvidence.Feedback.Normalization
 
   def build(mission_state, callbacks \\ default_callbacks()) do
     branch_states = Keyword.fetch!(callbacks, :branch_states)
@@ -167,8 +168,8 @@ defmodule OrbitalDynamics.CampaignPlanner.DerivedDegradedSpacecraftBranches do
 
     normalized =
       state
-      |> OperationalFeedbackNormalization.normalize_resource_availability_aliases()
-      |> OperationalFeedbackNormalization.copy_resource_availability_status_alias(
+      |> Normalization.normalize_resource_availability_aliases()
+      |> Normalization.copy_resource_availability_status_alias(
         "spacecraft_available",
         "status"
       )
@@ -251,7 +252,7 @@ defmodule OrbitalDynamics.CampaignPlanner.DerivedDegradedSpacecraftBranches do
     mission_state
     |> MissionStateResourceSources.summary_inputs()
     |> Enum.map(&ValueEncoding.stringify_keys/1)
-    |> Enum.map(&OperationalFeedbackNormalization.normalize_resource_availability_aliases/1)
+    |> Enum.map(&Normalization.normalize_resource_availability_aliases/1)
     |> Enum.map(&RepairRealizedState.spacecraft_state_booleans/1)
     |> Enum.filter(fn summary ->
       Map.get(summary, "mode") in ["degraded", "degraded_mode", "safe"] or

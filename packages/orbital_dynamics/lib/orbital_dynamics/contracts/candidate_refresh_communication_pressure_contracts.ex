@@ -5,40 +5,40 @@ defmodule OrbitalDynamics.Contracts.CandidateRefreshCommunicationPressureContrac
 
   alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common.Direction
 
-  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.ContactAllocation.DirectionRouting,
+  alias OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.Summary.DirectionRouting,
     as: ContactAllocationDirectionRouting
 
-  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.ContactAllocation.CountMapCorrelation,
+  alias OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.Summary.CountMapCorrelation,
     as: ContactAllocationCountMapCorrelation
 
-  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.ContactAllocation.RowCountCorrelation,
+  alias OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.Summary.RowCountCorrelation,
     as: ContactAllocationRowCountCorrelation
 
-  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.ContactAllocation.OutcomeIdentityCorrelation,
+  alias OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.Summary.OutcomeIdentityCorrelation,
     as: ContactAllocationOutcomeIdentityCorrelation
 
-  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.ContactAllocation.BlockedInputIdentityCorrelation,
+  alias OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.Summary.BlockedInputIdentityCorrelation,
     as: ContactAllocationBlockedInputIdentityCorrelation
 
-  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.ContactAllocation.ReasonIdentityCorrelation,
+  alias OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.Summary.ReasonIdentityCorrelation,
     as: ContactAllocationReasonIdentityCorrelation
 
-  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.ContactAllocation.ResourceBlockingCorrelation,
+  alias OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.Summary.ResourceBlockingCorrelation,
     as: ContactAllocationResourceBlockingCorrelation
 
-  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.ContactAllocation.ReviewIdentityCorrelation,
+  alias OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.Summary.ReviewIdentityCorrelation,
     as: ContactAllocationReviewIdentityCorrelation
 
-  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.ContactAllocation.StationPressureReviewCorrelation,
+  alias OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.Summary.StationPressureReviewCorrelation,
     as: ContactAllocationStationPressureReviewCorrelation
 
-  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.ContactAllocation.StationPressureRoutingCorrelation,
+  alias OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.Summary.StationPressureRoutingCorrelation,
     as: ContactAllocationStationPressureRoutingCorrelation
 
-  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.ContactAllocation.ReservationConflictCorrelation,
+  alias OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.Summary.ReservationConflictCorrelation,
     as: ContactAllocationReservationConflictCorrelation
 
-  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.ContactAllocation.DirectionRouting.Correlation,
+  alias OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.Summary.DirectionRouting.Correlation,
     as: ContactAllocationDirectionCorrelation
 
   alias Orbital.Artifact.StableIdValidation

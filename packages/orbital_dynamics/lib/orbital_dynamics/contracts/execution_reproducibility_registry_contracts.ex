@@ -40,31 +40,6 @@ defmodule OrbitalDynamics.Contracts.ExecutionReproducibilityRegistryContracts do
           "node_distribution"
         ],
         "nested_contracts" => []
-      },
-      "monte_carlo_reproducibility_report.v1" => %{
-        "schema_contract" => "monte_carlo_reproducibility_report.v1",
-        "artifact_family" => "monte_carlo_reproducibility_report",
-        "schema_version" => 1,
-        "required_fields" => [
-          "schema_contract",
-          "model",
-          "source",
-          "generator",
-          "rng",
-          "sampling_method",
-          "deterministic_seed",
-          "seed",
-          "requested_count",
-          "generated_scenario_count",
-          "generated_scenario_ids",
-          "position_sigma_km",
-          "velocity_sigma_km_s",
-          "seed_manifest",
-          "assumptions",
-          "known_limits"
-        ],
-        "optional_fields" => ["id_prefix", "model_limits"],
-        "nested_contracts" => []
       }
     }
   end
@@ -72,14 +47,5 @@ defmodule OrbitalDynamics.Contracts.ExecutionReproducibilityRegistryContracts do
   @impl true
   def validate_contract("execution_report.v1", _contract, artifact) do
     ExecutionReproducibilityValidation.validate([], "$", artifact, "execution_report.v1")
-  end
-
-  def validate_contract("monte_carlo_reproducibility_report.v1", _contract, artifact) do
-    ExecutionReproducibilityValidation.validate(
-      [],
-      "$",
-      artifact,
-      "monte_carlo_reproducibility_report.v1"
-    )
   end
 end

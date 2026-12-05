@@ -1,13 +1,14 @@
 defmodule OrbitalDynamics.CampaignPlanner.DirectOperationalFeedback do
   @moduledoc false
 
-  alias OrbitalDynamics.CampaignPlanner.SourceReports.Collection
+  alias OrbitalDynamics.CampaignPlanner.SourceEntries
 
   alias OrbitalDynamics.CampaignPlanner.{
-    OperationalFeedbackNormalization,
     OperationalFeedbackSourceMetadata,
     ValueEncoding
   }
+
+  alias OrbitalDynamics.CampaignEvidence.Feedback.Normalization
 
   def prior_plan_feedback(prior_plan), do: prior_plan_feedback(prior_plan, default_callbacks())
 
@@ -112,7 +113,6 @@ defmodule OrbitalDynamics.CampaignPlanner.DirectOperationalFeedback do
   end
 
   defp feedback_from_sources(sources, callbacks) do
-    normalize_operational_feedback = Keyword.fetch!(callbacks, :normalize_operational_feedback)
     merge_operational_feedback = Keyword.fetch!(callbacks, :merge_operational_feedback)
 
     sources
@@ -125,7 +125,7 @@ defmodule OrbitalDynamics.CampaignPlanner.DirectOperationalFeedback do
         |> Enum.find(%{}, &(not is_nil(&1)))
 
       feedback_maps ->
-        Enum.reduce(feedback_maps, normalize_operational_feedback.(%{}), fn feedback, merged ->
+        Enum.reduce(feedback_maps, Normalization.normalize(%{}), fn feedback, merged ->
           merge_operational_feedback.(merged, feedback)
         end)
     end
@@ -189,8 +189,7 @@ defmodule OrbitalDynamics.CampaignPlanner.DirectOperationalFeedback do
     [
       stringify_keys: &ValueEncoding.stringify_keys/1,
       compact_map: &ValueEncoding.compact_map/1,
-      normalize_operational_feedback: &OperationalFeedbackNormalization.normalize/1,
-      merge_operational_feedback: &OperationalFeedbackNormalization.merge/2,
+      merge_operational_feedback: &Normalization.merge/2,
       prior_plan_result_artifacts_with_source: &prior_plan_result_artifacts_with_source/1,
       mission_state_result_artifacts_with_source: &mission_state_result_artifacts_with_source/1,
       trust_boundary_summary: &OperationalFeedbackSourceMetadata.trust_boundary_summary/1,
@@ -202,10 +201,10 @@ defmodule OrbitalDynamics.CampaignPlanner.DirectOperationalFeedback do
   end
 
   defp prior_plan_result_artifacts_with_source(prior_plan) do
-    Collection.result_artifacts(prior_plan, "prior_plan")
+    SourceEntries.result_artifacts(prior_plan, "prior_plan")
   end
 
   defp mission_state_result_artifacts_with_source(mission_state) do
-    Collection.result_artifacts(mission_state, "mission_state")
+    SourceEntries.result_artifacts(mission_state, "mission_state")
   end
 end

@@ -44,7 +44,10 @@ defmodule OrbitalDynamics.ArtifactSpec.PilotEquivalenceTest do
   # The accepted-state specs (and their validator equivalence) live in orbital_orbit_data.
   for name <-
         ~w(accepted_planning_state.v1 spacecraft_state_estimate.v1 maneuver_execution_delta.v1
-                 contact_allocation_report.v1 campaign_plan.v1) do
+                 contact_allocation_report.v1 campaign_plan.v1
+                 resource_filter_report.v1 resource_filter_summary.v1
+                 resource_projection_flow_summary.v1 resource_projection_report.v1
+                 resource_state_trace.v1 resource_summary.v1 subsystem_model_capability.v1) do
     test "#{name}: derived schema equals the checked-in schema file" do
       name = unquote(name)
       {:ok, derived} = OrbitalDynamics.Schema.json_schema(name)

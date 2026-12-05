@@ -1,6 +1,9 @@
 defmodule OrbitalDynamics.CandidateRefresh.SourceObjectives do
   @moduledoc false
 
+  alias OrbitalDynamics.CampaignEvidence.Families.Collect
+  alias OrbitalDynamics.CandidateRefresh.ValueEncoding
+
   alias __MODULE__.{
     Constraint,
     ContactAllocation,
@@ -12,35 +15,6 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceObjectives do
     ScoreTerm,
     TimelineDiff
   }
-
-  alias OrbitalDynamics.CandidateRefresh.{
-    ResultArtifactTrustBoundary,
-    ValueEncoding
-  }
-
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.ContactAllocation,
-    as: ContactAllocationSourceReports
-
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.ContactContentionResolution,
-    as: ContactContentionResolutionSourceReports
-
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.Constraint,
-    as: ConstraintSourceReports
-
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.LinkCapacity,
-    as: LinkCapacitySourceReports
-
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.Objective,
-    as: ObjectiveSourceReports
-
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.Resource,
-    as: ResourceSourceReports
-
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.ScoreTerm,
-    as: ScoreTermSourceReports
-
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.TimelineDiff,
-    as: TimelineDiffSourceReports
 
   def objectives(refresh) do
     [
@@ -56,31 +30,24 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceObjectives do
   defp source_report_objectives(refresh) do
     Enum.map(source_report_objective_routes(), fn {source_reports_fun, objectives_fun} ->
       refresh
-      |> inherited_result_artifact_source_reports(source_reports_fun)
+      |> source_reports_fun.()
       |> then(objectives_fun)
     end)
   end
 
   defp source_report_objective_routes do
     [
-      {&TimelineDiffSourceReports.reports/2, &TimelineDiff.objectives/1},
-      {&ObjectiveSourceReports.objective_satisfaction_reports/2,
+      {&Collect.refresh_reports(:timeline_diff, &1), &TimelineDiff.objectives/1},
+      {&Collect.refresh_reports(:objective_satisfaction, &1),
        &ObjectiveSatisfaction.objectives/1},
-      {&ObjectiveSourceReports.objective_tradeoff_reports/2, &ObjectiveTradeoff.objectives/1},
-      {&ScoreTermSourceReports.reports/2, &ScoreTerm.objectives/1},
-      {&ConstraintSourceReports.reports/2, &Constraint.objectives/1},
-      {&ResourceSourceReports.resource_projection_reports/2, &ResourceProjection.objectives/1},
-      {&ContactContentionResolutionSourceReports.reports/2,
+      {&Collect.refresh_reports(:objective_tradeoff, &1), &ObjectiveTradeoff.objectives/1},
+      {&Collect.refresh_reports(:score_term, &1), &ScoreTerm.objectives/1},
+      {&Collect.refresh_reports(:constraint, &1), &Constraint.objectives/1},
+      {&Collect.refresh_reports(:resource_projection, &1), &ResourceProjection.objectives/1},
+      {&Collect.refresh_reports(:contact_contention_resolution, &1),
        &ContactContentionResolution.objectives/1},
-      {&ContactAllocationSourceReports.reports/2, &ContactAllocation.objectives/1},
-      {&LinkCapacitySourceReports.reports/2, &LinkCapacity.objectives/1}
+      {&Collect.refresh_reports(:contact_allocation, &1), &ContactAllocation.objectives/1},
+      {&Collect.refresh_reports(:link_capacity, &1), &LinkCapacity.objectives/1}
     ]
-  end
-
-  defp inherited_result_artifact_source_reports(refresh, source_reports_fun) do
-    source_reports_fun.(
-      refresh,
-      &ResultArtifactTrustBoundary.inherit/2
-    )
   end
 end

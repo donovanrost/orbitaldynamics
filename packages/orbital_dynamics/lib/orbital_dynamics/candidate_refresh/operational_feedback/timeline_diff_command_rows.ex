@@ -1,9 +1,8 @@
 defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedback.TimelineDiffCommandRows do
   @moduledoc false
 
-  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common.Direction
-
   alias OrbitalDynamics.CandidateRefresh.OperationalFeedback.RowValues
+  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common.Direction
 
   def timeline_diff_changed_command_feedback_row?(%{} = row) do
     timeline_diff_status(row) == "changed" and

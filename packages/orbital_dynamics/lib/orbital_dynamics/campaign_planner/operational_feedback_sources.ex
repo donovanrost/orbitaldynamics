@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CampaignPlanner.OperationalFeedbackSources do
   @moduledoc false
 
-  alias OrbitalDynamics.CampaignPlanner.SourceReports.Collection
+  alias OrbitalDynamics.CampaignPlanner.SourceEntries
 
   alias OrbitalDynamics.CampaignPlanner.{
     ActivitySourceMetadata,
@@ -14,7 +14,6 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalFeedbackSources do
     ManeuverReviewOperationalFeedback,
     ManeuverReviewResultArtifactRows,
     ManeuverReviewSourceMetadata,
-    OperationalFeedbackNormalization,
     OperationalTimelineSourceMetadata,
     OperationalTimelineSourceRows,
     OperatorReviewOperationalFeedback,
@@ -24,32 +23,32 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalFeedbackSources do
     TimelineFeedbackSourceMetadata
   }
 
+  alias OrbitalDynamics.CampaignEvidence.Feedback.Normalization
+
   def source_rows(rows) do
-    Enum.reduce(rows, OperationalFeedbackNormalization.normalize(%{}), fn row, merged ->
+    Enum.reduce(rows, Normalization.normalize(%{}), fn row, merged ->
       feedback = Map.get(row, "source_operational_feedback", %{})
-      OperationalFeedbackNormalization.merge(merged, feedback)
+      Normalization.merge(merged, feedback)
     end)
   end
 
   def prior_plan_timeline_feedback_operational_feedback(prior_plan) do
     prior_plan
     |> ReviewSourceReports.prior_plan_timeline_feedback_reports()
-    |> Enum.reduce(OperationalFeedbackNormalization.normalize(%{}), fn {report, _source_path},
-                                                                       feedback ->
+    |> Enum.reduce(Normalization.normalize(%{}), fn {report, _source_path}, feedback ->
       report
       |> Map.get("operational_feedback", %{})
-      |> OperationalFeedbackNormalization.merge(feedback)
+      |> Normalization.merge(feedback)
     end)
   end
 
   def mission_state_timeline_feedback_operational_feedback(mission_state) do
     mission_state
     |> ReviewSourceReports.timeline_feedback_reports()
-    |> Enum.reduce(OperationalFeedbackNormalization.normalize(%{}), fn {report, _source_path},
-                                                                       feedback ->
+    |> Enum.reduce(Normalization.normalize(%{}), fn {report, _source_path}, feedback ->
       report
       |> Map.get("operational_feedback", %{})
-      |> OperationalFeedbackNormalization.merge(feedback)
+      |> Normalization.merge(feedback)
     end)
   end
 
@@ -384,13 +383,13 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalFeedbackSources do
 
   defp prior_plan_result_artifacts(prior_plan) do
     prior_plan
-    |> Collection.result_artifacts("prior_plan")
+    |> SourceEntries.result_artifacts("prior_plan")
     |> Enum.map(fn {artifact, _source_path} -> artifact end)
   end
 
   defp prior_plan_result_artifact_maneuver_review_rows(prior_plan) do
     prior_plan
-    |> Collection.result_artifacts("prior_plan")
+    |> SourceEntries.result_artifacts("prior_plan")
     |> Enum.flat_map(fn {artifact, source_path} ->
       ManeuverReviewResultArtifactRows.rows(artifact, source_path)
     end)

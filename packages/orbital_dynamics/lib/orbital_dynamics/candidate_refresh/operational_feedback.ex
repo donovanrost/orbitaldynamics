@@ -1,10 +1,10 @@
 defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedback do
   @moduledoc false
 
+  alias OrbitalDynamics.CampaignEvidence.Feedback.{Normalization, Validation}
   alias __MODULE__.Aggregation
   alias __MODULE__.CommandWindowRows
   alias __MODULE__.ManeuverReviewRows
-  alias __MODULE__.Normalization
   alias __MODULE__.OperationalTimelineRows
   alias __MODULE__.RealizedActivityRows
   alias __MODULE__.ResourceRows
@@ -21,10 +21,6 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedback do
   def merge(derived, explicit), do: Aggregation.merge(derived, explicit)
 
   def compact(feedback), do: Aggregation.compact(feedback)
-
-  def key?(key), do: Normalization.key?(key)
-
-  def valid_source_string?(value), do: Normalization.valid_source_string?(value)
 
   def sanitize_realized_activity_rows(rows),
     do: RealizedActivityRows.sanitize_realized_activity_rows(rows)
@@ -264,46 +260,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedback do
 
   def resource_filter_row_feedback(row), do: ResourceRows.resource_filter_row_feedback(row)
 
-  def realized_activity_unit_interval_values(row),
-    do: RealizedActivityRows.realized_activity_unit_interval_values(row)
-
-  def realized_activity_nonnegative_number_values(row),
-    do: RealizedActivityRows.realized_activity_nonnegative_number_values(row)
-
-  def value_missing?(value), do: RealizedActivityRows.value_missing?(value)
-
-  def unit_interval_number_status(value),
-    do: RealizedActivityRows.unit_interval_number_status(value)
-
-  def nonnegative_number_status(value),
-    do: RealizedActivityRows.nonnegative_number_status(value)
-
-  def row_id(row), do: RealizedActivityRows.row_id(row)
-
-  def nested_identifier(row, object_key, identity_keys),
-    do: RealizedActivityRows.nested_identifier(row, object_key, identity_keys)
-
-  def raw_identifier(value), do: RealizedActivityRows.raw_identifier(value)
-
-  def unit_interval_field?(field)
-      when field in [
-             "contact_success_rate",
-             "observation_success_rate",
-             "maneuver_success_rate",
-             "command_success_rate",
-             "station_throughput_factor",
-             "image_quality_score",
-             "cloud_cover_fraction",
-             "blur_score"
-           ],
-      do: true
-
-  def unit_interval_field?(_field), do: false
-
-  def resource_availability_boolean_value(value),
-    do: Normalization.resource_availability_boolean_value(value)
-
-  def invalid_sections(feedback), do: Normalization.invalid_sections(feedback)
+  def invalid_sections(feedback), do: Validation.refresh_sections(feedback)
 
   def normalize_resource_margin_aliases(%{} = value) do
     Normalization.normalize_resource_margin_aliases(value)

@@ -1,8 +1,7 @@
 defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedback.RealizedActivitySourceRows do
   @moduledoc false
 
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.Collection,
-    as: SourceReportCollection
+  alias OrbitalDynamics.CampaignEvidence.Families.Collect
 
   alias OrbitalDynamics.CandidateRefresh.OperationalFeedback.RowValues
 
@@ -99,7 +98,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedback.RealizedActivityS
          result_artifact_trust_boundary_fun
        ) do
     refresh
-    |> SourceReportCollection.result_artifacts()
+    |> then(&Orbital.Lineage.Collect.artifacts(Collect.profile(), &1))
     |> Enum.flat_map(fn {path, artifact} ->
       artifact = RowValues.stringify_keys_with_keyword_maps(artifact)
 
@@ -151,7 +150,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedback.RealizedActivityS
 
     embedded =
       refresh
-      |> SourceReportCollection.result_artifacts()
+      |> then(&Orbital.Lineage.Collect.artifacts(Collect.profile(), &1))
       |> Enum.flat_map(fn {path, artifact} ->
         artifact = RowValues.stringify_keys_with_keyword_maps(artifact)
 
@@ -238,7 +237,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedback.RealizedActivityS
 
     embedded =
       refresh
-      |> SourceReportCollection.result_artifacts()
+      |> then(&Orbital.Lineage.Collect.artifacts(Collect.profile(), &1))
       |> Enum.flat_map(fn {path, artifact} ->
         artifact = RowValues.stringify_keys_with_keyword_maps(artifact)
 

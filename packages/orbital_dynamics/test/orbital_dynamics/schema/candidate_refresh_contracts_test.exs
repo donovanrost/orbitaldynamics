@@ -1266,7 +1266,11 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshContractsTest do
       Map.put(candidate_diff_report, "model_limits", ["stale_candidate_refresh_boundary"])
 
     assert {:error, diff_limits_report} = Schema.validate_artifact(invalid_diff_limits)
-    assert Enum.any?(diff_limits_report["errors"], &(&1["path"] == "$.model_limits"))
+    # The spec reports the offending item (path refined from $.model_limits).
+    assert Enum.any?(
+             diff_limits_report["errors"],
+             &String.starts_with?(&1["path"], "$.model_limits")
+           )
 
     invalid_freshness_limits =
       "study_results/freshness_report_v1.json"

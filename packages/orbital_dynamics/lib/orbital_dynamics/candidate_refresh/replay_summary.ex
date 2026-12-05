@@ -1,41 +1,43 @@
 defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary do
   @moduledoc false
 
-  alias __MODULE__.Candidate
-  alias __MODULE__.CommandWindow
-  alias __MODULE__.Constraint
-  alias __MODULE__.ContactAllocation
-  alias __MODULE__.ContactContention
-  alias __MODULE__.ContactContentionResolution
-  alias __MODULE__.ContactFilter
-  alias __MODULE__.ContactIntent
-  alias __MODULE__.LinkCapacity
-  alias __MODULE__.ManeuverReview
-  alias __MODULE__.ModelAcceptance
-  alias __MODULE__.ObjectiveGap
-  alias __MODULE__.OperationalReadiness
-  alias __MODULE__.OperationalTimeline
-  alias __MODULE__.ProviderCounteroffer
-  alias __MODULE__.QualityGate
-  alias __MODULE__.ResourceFilter
-  alias __MODULE__.ResourceProjection
-  alias __MODULE__.StationCalendar
-  alias __MODULE__.StationReservation
-  alias __MODULE__.StorageDownlinkPressure
-  alias __MODULE__.TimelineActivityLifecycleState
-  alias __MODULE__.TimelineActivityPrecondition
-  alias __MODULE__.TimelineActivitySingleState
-  alias __MODULE__.TimelineActivityState
-  alias __MODULE__.TimelineDependencyImpact
-  alias __MODULE__.TimelineDiff
-  alias __MODULE__.TimelineFeedback
-  alias __MODULE__.TimelineIntegrity
-  alias __MODULE__.TimelineLifecycleState
-  alias __MODULE__.TimelinePreservation
-  alias __MODULE__.TimelinePublication
-  alias __MODULE__.TimelineTransitionApplication
-  alias __MODULE__.Validation
-  alias __MODULE__.ValidationSafetyCase
+  alias OrbitalDynamics.CampaignEvidence.Families.Provenance
+
+  alias __MODULE__.{
+    Candidate,
+    CommandWindow,
+    Constraint,
+    ContactContention,
+    ContactContentionResolution,
+    ContactFilter,
+    ContactIntent,
+    ManeuverReview,
+    ModelAcceptance,
+    ObjectiveGap,
+    OperationalReadiness,
+    OperationalTimeline,
+    ProviderCounteroffer,
+    QualityGate,
+    ResourceFilter,
+    ResourceProjection,
+    StationCalendar,
+    StationReservation,
+    StorageDownlinkPressure,
+    TimelineActivityLifecycleState,
+    TimelineActivityPrecondition,
+    TimelineActivitySingleState,
+    TimelineActivityState,
+    TimelineDependencyImpact,
+    TimelineDiff,
+    TimelineFeedback,
+    TimelineIntegrity,
+    TimelineLifecycleState,
+    TimelinePreservation,
+    TimelinePublication,
+    TimelineTransitionApplication,
+    Validation,
+    ValidationSafetyCase
+  }
 
   def candidate_diff(refresh_or_artifact) do
     Candidate.diff(refresh_or_artifact)
@@ -58,11 +60,11 @@ defmodule OrbitalDynamics.CandidateRefresh.ReplaySummary do
   end
 
   def contact_allocation(refresh_or_artifact) do
-    ContactAllocation.replay(refresh_or_artifact)
+    Provenance.replay(:contact_allocation, refresh_or_artifact)
   end
 
   def link_capacity(refresh_or_artifact) do
-    LinkCapacity.replay(refresh_or_artifact)
+    Provenance.replay(:link_capacity, refresh_or_artifact)
   end
 
   def contact_filter(refresh_or_artifact) do

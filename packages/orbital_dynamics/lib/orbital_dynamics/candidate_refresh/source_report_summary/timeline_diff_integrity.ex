@@ -4,9 +4,8 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.TimelineDiffInteg
   # inputs of a candidate refresh, and the per-report source fields operational
   # feedback records for timeline diff reports.
 
-  alias __MODULE__.IntegrityReport
-  alias __MODULE__.TimelineDiffReport
   alias OrbitalDynamics.CandidateRefresh.OperationalFeedback
+  alias __MODULE__.{IntegrityReport, TimelineDiffReport}
 
   import OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common,
     only: [

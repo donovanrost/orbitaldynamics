@@ -1,29 +1,11 @@
 defmodule OrbitalDynamics.CampaignPlanner.MissionStateCandidateRefreshSourceReports do
   @moduledoc false
 
+  alias OrbitalDynamics.CampaignEvidence.Families.Collect
+
   alias OrbitalDynamics.CampaignPlanner.{
     BranchRefreshSourceInputs,
-    CadenceImportSourceReports,
-    CandidateReviewSourceReports,
-    ContactAllocationSourceReports,
-    ContactContentionSourceReports,
-    ContactFilterSourceReports,
-    ContactIntentSourceReports,
-    LinkCapacitySourceReports,
-    ModelAcceptanceSourceReports,
-    ObjectiveConstraintSourceReports,
-    OperationalReadinessSourceReports,
-    OperatorReviewSourceReports,
-    ProviderCounterofferSourceReports,
-    QualityGateSourceReports,
-    RefreshSourceReports,
-    ResourceFilterSourceReports,
     ResourceProjectionSourceReports,
-    ReviewSourceReports,
-    SchemaValidationSourceReports,
-    StationSourceReports,
-    TimelineSourceReports,
-    ValidationSafetyCaseSourceReports,
     ValueEncoding
   }
 
@@ -55,29 +37,5 @@ defmodule OrbitalDynamics.CampaignPlanner.MissionStateCandidateRefreshSourceRepo
     end)
   end
 
-  defp candidate_refresh_source_input_modules do
-    [
-      ResourceProjectionSourceReports,
-      ContactAllocationSourceReports,
-      ContactContentionSourceReports,
-      LinkCapacitySourceReports,
-      TimelineSourceReports,
-      OperatorReviewSourceReports,
-      CadenceImportSourceReports,
-      ValidationSafetyCaseSourceReports,
-      SchemaValidationSourceReports,
-      ObjectiveConstraintSourceReports,
-      ModelAcceptanceSourceReports,
-      ProviderCounterofferSourceReports,
-      RefreshSourceReports,
-      CandidateReviewSourceReports,
-      ResourceFilterSourceReports,
-      ContactFilterSourceReports,
-      ContactIntentSourceReports,
-      QualityGateSourceReports,
-      OperationalReadinessSourceReports,
-      StationSourceReports,
-      ReviewSourceReports
-    ]
-  end
+  defp candidate_refresh_source_input_modules, do: [ResourceProjectionSourceReports, Collect]
 end

@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.Assembly.TimelineFields.FieldMaps.DiffIntegrityFields do
   @moduledoc false
 
+  alias OrbitalDynamics.CampaignPlanner.TimelineDiffFields
+
   alias OrbitalDynamics.CandidateRefresh.ReplaySummary.TimelineDependencyImpact.SourceReportFields,
     as: TimelineDependencyImpactFields
 

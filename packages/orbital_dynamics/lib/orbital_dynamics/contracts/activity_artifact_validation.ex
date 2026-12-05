@@ -2,8 +2,6 @@ defmodule OrbitalDynamics.Contracts.ActivityArtifactValidation do
   @moduledoc false
 
   alias OrbitalDynamics.Contracts.PlannedActivityContracts
-  alias OrbitalDynamics.Contracts.PlannedActivityRegistryContracts
-  alias Orbital.Artifact.ContractRegistry, as: Registry
 
   @planned_activity "planned_activity.v1"
 
@@ -12,12 +10,12 @@ defmodule OrbitalDynamics.Contracts.ActivityArtifactValidation do
       issues,
       path,
       activity,
-      contract(PlannedActivityRegistryContracts, @planned_activity)
+      contract(@planned_activity)
     )
   end
 
-  defp contract(registry_module, contract_name) do
-    registry_module.contracts()
-    |> Registry.fetch!(contract_name)
+  defp contract(contract_name) do
+    {:ok, _module, contract} = Orbital.Artifact.Catalog.fetch(contract_name)
+    contract
   end
 end

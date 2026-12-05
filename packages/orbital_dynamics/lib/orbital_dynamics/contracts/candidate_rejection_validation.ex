@@ -59,7 +59,7 @@ defmodule OrbitalDynamics.Contracts.CandidateRejectionValidation do
     do: OrbitalDynamics.Contracts.CandidateRejectionReportJsonSchema.model_limits()
 
   defp required_fields do
-    OrbitalDynamics.Contracts.PlanChangeRegistryContracts.contracts()
+    OrbitalDynamics.CandidateRefresh.CandidateRejectionReportSpec.contracts()
     |> Map.fetch!(@candidate_rejection_report)
     |> Map.fetch!("required_fields")
   end

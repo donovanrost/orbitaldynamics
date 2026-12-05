@@ -4,10 +4,11 @@ defmodule OrbitalDynamics.CampaignPlanner.MissionStateResourceSources do
   alias OrbitalDynamics.ResourceSummary
 
   alias OrbitalDynamics.CampaignPlanner.{
-    OperationalFeedbackNormalization,
     ScalarValues,
     ValueEncoding
   }
+
+  alias OrbitalDynamics.CampaignEvidence.Feedback.Normalization
 
   def summaries(mission_state), do: summaries(mission_state, callbacks())
 
@@ -300,10 +301,9 @@ defmodule OrbitalDynamics.CampaignPlanner.MissionStateResourceSources do
   defp callbacks do
     [
       stringify_keys: &ValueEncoding.stringify_keys/1,
-      normalize_resource_margin_aliases:
-        &OperationalFeedbackNormalization.normalize_resource_margin_aliases/1,
+      normalize_resource_margin_aliases: &Normalization.normalize_resource_margin_aliases/1,
       normalize_resource_availability_aliases:
-        &OperationalFeedbackNormalization.normalize_resource_availability_aliases/1,
+        &Normalization.normalize_resource_availability_aliases/1,
       numeric_or_nil: &ScalarValues.numeric_or_nil/1
     ]
   end

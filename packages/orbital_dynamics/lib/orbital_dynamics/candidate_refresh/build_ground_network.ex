@@ -1,22 +1,11 @@
 defmodule OrbitalDynamics.CandidateRefresh.BuildGroundNetwork do
   @moduledoc false
 
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.ContactAllocation,
-    as: ContactAllocationSourceReports
-
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.ContactFilter,
-    as: ContactFilterSourceReports
-
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.ContactIntent,
-    as: ContactIntentSourceReports
-
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.StationCalendar,
-    as: StationCalendarSourceReports
+  alias OrbitalDynamics.CampaignEvidence.Families.Collect
 
   alias OrbitalDynamics.CandidateRefresh.{
     ContactIntentStationFeedback,
     ContactReportStationFeedback,
-    ResultArtifactTrustBoundary,
     StationCalendarReportStationFeedback,
     StationState,
     ValueEncoding
@@ -99,40 +88,15 @@ defmodule OrbitalDynamics.CandidateRefresh.BuildGroundNetwork do
     |> then(entries_fun)
   end
 
-  defp source_reports(refresh, :source_station_calendar_reports) do
-    inherited_result_artifact_source_reports(
-      refresh,
-      &StationCalendarSourceReports.reports/2
-    )
-  end
+  @source_families %{
+    source_station_calendar_reports: :station_calendar,
+    source_contact_intents: :contact_intent,
+    source_contact_filter_reports: :contact_filter,
+    source_contact_allocation_reports: :contact_allocation
+  }
 
-  defp source_reports(refresh, :source_contact_intents) do
-    inherited_result_artifact_source_reports(
-      refresh,
-      &ContactIntentSourceReports.reports/2
-    )
-  end
-
-  defp source_reports(refresh, :source_contact_filter_reports) do
-    inherited_result_artifact_source_reports(
-      refresh,
-      &ContactFilterSourceReports.reports/2
-    )
-  end
-
-  defp source_reports(refresh, :source_contact_allocation_reports) do
-    inherited_result_artifact_source_reports(
-      refresh,
-      &ContactAllocationSourceReports.reports/2
-    )
-  end
-
-  defp inherited_result_artifact_source_reports(refresh, reports_fun) do
-    reports_fun.(
-      refresh,
-      &ResultArtifactTrustBoundary.inherit/2
-    )
-  end
+  defp source_reports(refresh, source_key),
+    do: Collect.refresh_reports(Map.fetch!(@source_families, source_key), refresh)
 
   defp station_calendar_provider_entries(%{} = provider),
     do: StationCalendar.to_ground_network(provider)

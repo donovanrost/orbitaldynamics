@@ -106,8 +106,6 @@ defmodule OrbitalDynamics.Schema do
       schema_migration_statuses: 0
     ]
 
-  @candidate_activity "candidate_activity.v1"
-  @validation_record "validation_record.v1"
   @planned_activity "planned_activity.v1"
   @station_calendar_provider "station_calendar_provider.v1"
   @realized_activity "realized_activity.v1"
@@ -122,9 +120,6 @@ defmodule OrbitalDynamics.Schema do
   @timeline_preservation_status "timeline_preservation_status.v1"
   @timeline_transition_application_summary "timeline_transition_application_summary.v1"
   @constraint_report "constraint_report.v1"
-  @environment_model_capability "environment_model_capability.v1"
-  @environment_provider_capability "environment_provider_capability.v1"
-  @subsystem_model_capability "subsystem_model_capability.v1"
   @schema_validation_report "schema_validation_report.v1"
   @schema_validation_batch_report "schema_validation_batch_report.v1"
   @schema_migration_report "schema_migration_report.v1"
@@ -197,17 +192,6 @@ defmodule OrbitalDynamics.Schema do
   Elixir validators remain the source of truth for nested rows and semantic
   checks while artifact shapes are still maturing.
   """
-  def json_schema(@candidate_activity) do
-    {:ok,
-     OrbitalDynamics.Schema.JsonDocument.candidate_activity(
-       candidate_activity_json_schema(),
-       @candidate_activity,
-       json_schema_draft: @json_schema_draft,
-       compatibility_policy: compatibility_policy(),
-       identity_policy: identity_policy()
-     )}
-  end
-
   def json_schema(name) when is_binary(name) do
     with {:ok, contract} <- contract(name) do
       {:ok, json_schema_document(name, contract)}
@@ -327,15 +311,10 @@ defmodule OrbitalDynamics.Schema do
       stable_id_pattern: @stable_id_pattern,
       constraint_report_model_limits_by_model_fun:
         &OrbitalDynamics.Contracts.ConstraintReportContracts.model_limits_by_model/0,
-      validation_record_registry_conditions_fun: &validation_record_registry_conditions/0,
       constraint_report: @constraint_report,
-      environment_model_capability: @environment_model_capability,
-      environment_provider_capability: @environment_provider_capability,
       planned_activity: @planned_activity,
       realized_activity: @realized_activity,
-      station_calendar_provider: @station_calendar_provider,
-      subsystem_model_capability: @subsystem_model_capability,
-      validation_record: @validation_record
+      station_calendar_provider: @station_calendar_provider
     ]
 
     OrbitalDynamics.Schema.JsonDocument.build_from_attrs(name, contract, attrs)
@@ -902,18 +881,6 @@ defmodule OrbitalDynamics.Schema do
     )
   end
 
-  defp candidate_activity_json_schema do
-    OrbitalDynamics.Schema.ActivitySchemaProviders.candidate_activity(
-      @stable_id_pattern,
-      source_window_schema: fn ->
-        TimelineCoreSchemaProviders.candidate_activity_source_window(@stable_id_pattern)
-      end,
-      activity_context_schema: fn ->
-        TimelineCoreSchemaProviders.activity_context(@stable_id_pattern)
-      end
-    )
-  end
-
   defp approval_requirement_json_schema do
     OrbitalDynamics.Schema.ApprovalRequirementJsonSchema.schema_from_context(
       stable_id_pattern: @stable_id_pattern,
@@ -927,9 +894,5 @@ defmodule OrbitalDynamics.Schema do
         OrbitalDynamics.Schema.PolicySchemaProviders.escalation(@stable_id_pattern)
       end
     )
-  end
-
-  defp validation_record_registry_conditions do
-    OrbitalDynamics.Schema.ValidationJsonSchema.registry_conditions(@stable_id_pattern)
   end
 end

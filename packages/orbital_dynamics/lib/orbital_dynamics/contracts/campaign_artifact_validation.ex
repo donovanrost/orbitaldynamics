@@ -21,7 +21,6 @@ defmodule OrbitalDynamics.Contracts.CampaignArtifactValidation do
     OperationalReadinessValidation,
     OperationalTimelineValidation,
     OperatorReviewValidation,
-    PlanChangeRegistryContracts,
     PlanDeltaContracts,
     PolicyValidation,
     ProviderCounterofferValidation,
@@ -104,7 +103,7 @@ defmodule OrbitalDynamics.Contracts.CampaignArtifactValidation do
     |> require_fields(
       path,
       delta,
-      required_fields(PlanChangeRegistryContracts, @plan_delta)
+      required_fields(OrbitalDynamics.CampaignPlanner.PlanDeltaSpec, @plan_delta)
     )
     |> PlanDeltaContracts.validate(path, delta)
   end

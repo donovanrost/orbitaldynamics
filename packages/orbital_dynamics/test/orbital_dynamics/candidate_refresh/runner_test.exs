@@ -598,6 +598,9 @@ defmodule OrbitalDynamics.CandidateRefresh.RunnerTest do
       end
     end)
 
+    # trace_pattern only matches loaded modules; do not depend on test order.
+    {:module, Orbital.Events.Events.Products} = Code.ensure_loaded(Orbital.Events.Events.Products)
+
     assert :erlang.trace_pattern({Orbital.Events.Events.Products, :access, 2}, true, [
              :local
            ]) >= 1
@@ -648,6 +651,9 @@ defmodule OrbitalDynamics.CandidateRefresh.RunnerTest do
         Process.exit(runner_pid, :kill)
       end
     end)
+
+    # trace_pattern only matches loaded modules; do not depend on test order.
+    {:module, J2Drag} = Code.ensure_loaded(J2Drag)
 
     assert :erlang.trace_pattern({J2Drag, :propagate_captured, 3}, true, [:local]) >= 1
     assert 1 = :erlang.trace(runner_pid, true, [:call])

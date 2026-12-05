@@ -2,7 +2,6 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.InputProvenance.O
   @moduledoc false
 
   alias __MODULE__.CollectionFunctions
-  alias OrbitalDynamics.CandidateRefresh.ResultArtifactTrustBoundary
 
   @sources [
     :source_constraint_reports,
@@ -20,9 +19,6 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.InputProvenance.O
   end
 
   defp inherited(refresh, reports_fun) do
-    reports_fun.(
-      refresh,
-      &ResultArtifactTrustBoundary.inherit/2
-    )
+    reports_fun.(refresh)
   end
 end

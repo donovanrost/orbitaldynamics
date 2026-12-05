@@ -1,16 +1,13 @@
 defmodule OrbitalDynamics.CandidateRefresh.UnavailableResourceCandidateFilter do
   @moduledoc false
 
-  alias OrbitalDynamics.CandidateRefresh.{
-    ObjectiveMatching,
-    ResultArtifactTrustBoundary
-  }
+  alias OrbitalDynamics.CandidateRefresh.ObjectiveMatching
 
   alias OrbitalDynamics.ContractRegistry
 
-  alias OrbitalDynamics.CandidateRefresh.SourceReports.{ContactAllocation, ReadinessQualityGate}
+  alias OrbitalDynamics.CampaignEvidence.Families.Collect
 
-  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.ContactAllocation.Report,
+  alias OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.Summary.Report,
     as: ContactAllocationReport
 
   alias OrbitalDynamics.Timeline
@@ -144,10 +141,7 @@ defmodule OrbitalDynamics.CandidateRefresh.UnavailableResourceCandidateFilter do
 
   defp quality_gate_sources(refresh) do
     reports =
-      ReadinessQualityGate.quality_gate_reports(
-        refresh,
-        &ResultArtifactTrustBoundary.inherit_quality_gate/2
-      )
+      Collect.refresh_reports(:quality_gate, refresh)
 
     unavailable_resource_quality_gate_sources(reports) ++
       candidate_scoped_quality_gate_sources(reports)
@@ -205,10 +199,7 @@ defmodule OrbitalDynamics.CandidateRefresh.UnavailableResourceCandidateFilter do
 
   defp operational_readiness_sources(refresh) do
     reports =
-      ReadinessQualityGate.operational_readiness_reports(
-        refresh,
-        &ResultArtifactTrustBoundary.inherit/2
-      )
+      Collect.refresh_reports(:operational_readiness, refresh)
 
     unavailable_resource_operational_readiness_sources(reports) ++
       candidate_scoped_operational_readiness_sources(reports)
@@ -265,7 +256,7 @@ defmodule OrbitalDynamics.CandidateRefresh.UnavailableResourceCandidateFilter do
 
   defp contact_allocation_sources(refresh) do
     refresh
-    |> ContactAllocation.reports(&ResultArtifactTrustBoundary.inherit/2)
+    |> then(&Collect.refresh_reports(:contact_allocation, &1))
     |> Enum.flat_map(fn {path, report} ->
       if report["schema_contract"] == "contact_allocation_report.v1" do
         report

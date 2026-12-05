@@ -65,7 +65,7 @@ defmodule OrbitalDynamics.Schema.ResultArtifactContractsTest do
 
     invalid_values = [
       {"scenario_id", "not a stable id", "stable ID"},
-      {"sample_count", 1.5, "must be a integer"},
+      {"sample_count", 1.5, "must be an integer"},
       {"starts_at_s", "0.0", "must be a number"},
       {"ends_at_s", nil, "must be a number"},
       {"assumptions", [], "must be a map"}
@@ -134,7 +134,7 @@ defmodule OrbitalDynamics.Schema.ResultArtifactContractsTest do
     assert {:error, report} = validate(invalid_artifact)
 
     assert Enum.any?(report["errors"], fn issue ->
-             issue["path"] == "$.trajectories" and issue["message"] == "must be a list"
+             issue["path"] == "$.trajectories" and issue["message"] == "must be a proper list"
            end)
   end
 
@@ -196,8 +196,9 @@ defmodule OrbitalDynamics.Schema.ResultArtifactContractsTest do
           |> Map.put(atom_field, 1.0)
         end)
 
+      # A malformed value is a shape error; the alias check is a semantic check that runs only
+      # on a well-formed artifact (C5a: the spec does not repeat the old cascade).
       assert {:error, malformed_string_report} = validate(malformed_string_artifact)
-      assert_atom_alias_error(malformed_string_report, field)
 
       assert Enum.any?(malformed_string_report["errors"], fn issue ->
                issue["path"] == "$.trajectories[0].#{field}" and

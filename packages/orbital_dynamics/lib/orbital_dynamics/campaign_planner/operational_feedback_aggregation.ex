@@ -3,17 +3,17 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalFeedbackAggregation do
 
   alias OrbitalDynamics.CampaignPlanner.{
     DirectOperationalFeedback,
-    OperationalFeedbackNormalization,
     OperationalFeedbackSources
   }
+
+  alias OrbitalDynamics.CampaignEvidence.Feedback.Normalization
 
   def source_rows(rows) do
     OperationalFeedbackSources.source_rows(rows)
   end
 
   def source_rows(rows, callbacks) do
-    Enum.reduce(rows, callback!(callbacks, :normalize_operational_feedback).(%{}), fn row,
-                                                                                      merged ->
+    Enum.reduce(rows, Normalization.normalize(%{}), fn row, merged ->
       feedback = Map.get(row, "source_operational_feedback", %{})
       callback!(callbacks, :merge_operational_feedback).(merged, feedback)
     end)
@@ -58,18 +58,18 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalFeedbackAggregation do
     direct_feedback = DirectOperationalFeedback.prior_plan_feedback(prior_plan)
 
     direct_feedback
-    |> OperationalFeedbackNormalization.normalize()
-    |> then(&OperationalFeedbackNormalization.merge(operator_review_feedback, &1))
-    |> then(&OperationalFeedbackNormalization.merge(operator_review_source_feedback, &1))
-    |> then(&OperationalFeedbackNormalization.merge(cadence_import_feedback, &1))
-    |> then(&OperationalFeedbackNormalization.merge(cadence_import_source_feedback, &1))
-    |> then(&OperationalFeedbackNormalization.merge(maneuver_review_feedback, &1))
-    |> then(&OperationalFeedbackNormalization.merge(command_window_feedback, &1))
-    |> then(&OperationalFeedbackNormalization.merge(operational_timeline_feedback, &1))
-    |> then(&OperationalFeedbackNormalization.merge(realized_activity_feedback, &1))
-    |> then(&OperationalFeedbackNormalization.merge(proposed_contact_feedback, &1))
-    |> then(&OperationalFeedbackNormalization.merge(planned_activity_feedback, &1))
-    |> then(&OperationalFeedbackNormalization.merge(source_feedback, &1))
+    |> Normalization.normalize()
+    |> then(&Normalization.merge(operator_review_feedback, &1))
+    |> then(&Normalization.merge(operator_review_source_feedback, &1))
+    |> then(&Normalization.merge(cadence_import_feedback, &1))
+    |> then(&Normalization.merge(cadence_import_source_feedback, &1))
+    |> then(&Normalization.merge(maneuver_review_feedback, &1))
+    |> then(&Normalization.merge(command_window_feedback, &1))
+    |> then(&Normalization.merge(operational_timeline_feedback, &1))
+    |> then(&Normalization.merge(realized_activity_feedback, &1))
+    |> then(&Normalization.merge(proposed_contact_feedback, &1))
+    |> then(&Normalization.merge(planned_activity_feedback, &1))
+    |> then(&Normalization.merge(source_feedback, &1))
   end
 
   def prior_plan(prior_plan, callbacks) do
@@ -110,7 +110,7 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalFeedbackAggregation do
       callback!(callbacks, :prior_plan_direct_operational_feedback).(prior_plan)
 
     direct_feedback
-    |> callback!(callbacks, :normalize_operational_feedback).()
+    |> Normalization.normalize()
     |> then(&merge(callbacks, operator_review_feedback, &1))
     |> then(&merge(callbacks, operator_review_source_feedback, &1))
     |> then(&merge(callbacks, cadence_import_feedback, &1))
@@ -239,18 +239,18 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalFeedbackAggregation do
     mission_direct_feedback = DirectOperationalFeedback.mission_state_feedback(mission_state)
 
     realized_activities_feedback
-    |> then(&OperationalFeedbackNormalization.merge(&1, mission_realized_activity_feedback))
-    |> then(&OperationalFeedbackNormalization.merge(&1, mission_planned_activity_feedback))
-    |> then(&OperationalFeedbackNormalization.merge(&1, mission_proposed_contact_feedback))
-    |> then(&OperationalFeedbackNormalization.merge(&1, mission_operational_timeline_feedback))
-    |> then(&OperationalFeedbackNormalization.merge(&1, mission_command_window_feedback))
-    |> then(&OperationalFeedbackNormalization.merge(&1, mission_maneuver_review_feedback))
-    |> then(&OperationalFeedbackNormalization.merge(&1, mission_cadence_import_source_feedback))
-    |> then(&OperationalFeedbackNormalization.merge(&1, mission_cadence_import_feedback))
-    |> then(&OperationalFeedbackNormalization.merge(&1, mission_operator_review_source_feedback))
-    |> then(&OperationalFeedbackNormalization.merge(&1, mission_operator_review_feedback))
-    |> then(&OperationalFeedbackNormalization.merge(&1, mission_report_feedback))
-    |> then(&OperationalFeedbackNormalization.merge(&1, mission_direct_feedback))
+    |> then(&Normalization.merge(&1, mission_realized_activity_feedback))
+    |> then(&Normalization.merge(&1, mission_planned_activity_feedback))
+    |> then(&Normalization.merge(&1, mission_proposed_contact_feedback))
+    |> then(&Normalization.merge(&1, mission_operational_timeline_feedback))
+    |> then(&Normalization.merge(&1, mission_command_window_feedback))
+    |> then(&Normalization.merge(&1, mission_maneuver_review_feedback))
+    |> then(&Normalization.merge(&1, mission_cadence_import_source_feedback))
+    |> then(&Normalization.merge(&1, mission_cadence_import_feedback))
+    |> then(&Normalization.merge(&1, mission_operator_review_source_feedback))
+    |> then(&Normalization.merge(&1, mission_operator_review_feedback))
+    |> then(&Normalization.merge(&1, mission_report_feedback))
+    |> then(&Normalization.merge(&1, mission_direct_feedback))
   end
 
   defp merge(callbacks, derived, explicit) do

@@ -9,7 +9,6 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRequestNormalization do
     DerivedBranchOrchestration,
     MissionStateNormalization,
     OperationalFeedbackAggregation,
-    OperationalFeedbackNormalization,
     OperationalFeedbackProvenance,
     RealizedActivitiesOperationalFeedback,
     RepairPolicySemantics,
@@ -22,6 +21,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRequestNormalization do
     StrategyRecommendationEligibility,
     ValueEncoding
   }
+
+  alias OrbitalDynamics.CampaignEvidence.Feedback.Normalization
 
   def normalize(request) do
     prior_plan =
@@ -70,11 +71,9 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRequestNormalization do
 
     operational_feedback =
       prior_operational_feedback
-      |> OperationalFeedbackNormalization.merge(mission_state_operational_feedback)
-      |> OperationalFeedbackNormalization.merge(candidate_refresh_operational_feedback)
-      |> OperationalFeedbackNormalization.merge(
-        OperationalFeedbackNormalization.normalize(explicit_operational_feedback)
-      )
+      |> Normalization.merge(mission_state_operational_feedback)
+      |> Normalization.merge(candidate_refresh_operational_feedback)
+      |> Normalization.merge(Normalization.normalize(explicit_operational_feedback))
 
     operational_feedback_provenance =
       OperationalFeedbackProvenance.build(

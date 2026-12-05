@@ -1,13 +1,14 @@
 defmodule OrbitalDynamics.CampaignPlanner.RepairReplacementSelection do
   @moduledoc false
 
+  alias OrbitalDynamics.CampaignEvidence.Families.LinkCapacity.Branches, as: LinkCapacityBranches
+
   alias OrbitalDynamics.Communications.LinkCapacity
   alias OrbitalDynamics.ResourceProjection
 
   alias OrbitalDynamics.CampaignPlanner.{
     ActivityIdentity,
     ActivityTiming,
-    LinkCapacityPressureBranches,
     RepairActivityIdentity,
     RepairCandidateDiff,
     RepairPolicySemantics,
@@ -246,7 +247,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairReplacementSelection do
         source: "campaign_repair.replacement_projection"
       )
 
-    if LinkCapacityPressureBranches.selected_shortfall_pressure?(report) do
+    if LinkCapacityBranches.selected_shortfall_pressure?(report) do
       %{
         penalty: numeric_policy_value(context.scoring_policy, "risk_weight", 1.0),
         required_downlink_mb: report["required_downlink_mb"],

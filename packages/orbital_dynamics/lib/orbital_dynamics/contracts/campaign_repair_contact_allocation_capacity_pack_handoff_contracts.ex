@@ -1,7 +1,8 @@
 defmodule OrbitalDynamics.Contracts.CampaignRepairContactAllocationCapacityPackHandoffContracts do
   @moduledoc false
 
-  alias OrbitalDynamics.OperatorReview.ContactAllocation
+  alias OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.ReviewRows,
+    as: ContactAllocation
 
   import OrbitalDynamics.Contracts.CampaignRepairHandoffValidation,
     only: [

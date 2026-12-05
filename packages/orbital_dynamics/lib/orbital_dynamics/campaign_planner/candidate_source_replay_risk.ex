@@ -1,12 +1,11 @@
 defmodule OrbitalDynamics.CampaignPlanner.CandidateSourceReplayRisk do
   @moduledoc false
 
+  alias OrbitalDynamics.CampaignEvidence.Families.Risk
   alias OrbitalDynamics.CandidateRefresh
 
   alias OrbitalDynamics.CampaignPlanner.{
-    CandidateSourceContactAllocationReplayRisk,
     CandidateSourceDiffReplayRisk,
-    CandidateSourceLinkCapacityReplayRisk,
     CandidateSourceOperationalReadinessReplayRisk,
     CandidateSourceProviderCounterofferReplayRisk,
     CandidateSourceRejectionFilterReplayRisk,
@@ -27,8 +26,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CandidateSourceReplayRisk do
       event_risks,
       &StrategyPressureRisk.contact_allocation_pressure_risk?/1,
       fn replay_summary ->
-        CandidateSourceContactAllocationReplayRisk.reservation_conflict(replay_summary) ++
-          CandidateSourceContactAllocationReplayRisk.provider_reservation(replay_summary)
+        Risk.rows(:contact_allocation, replay_summary)
       end
     )
     |> maybe_add(
@@ -89,7 +87,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CandidateSourceReplayRisk do
       replays.link_capacity,
       event_risks,
       &StrategyPressureRisk.link_capacity_pressure_risk?/1,
-      &CandidateSourceLinkCapacityReplayRisk.link_capacity/1
+      &Risk.rows(:link_capacity, &1)
     )
     |> maybe_add(
       replays.station_calendar,

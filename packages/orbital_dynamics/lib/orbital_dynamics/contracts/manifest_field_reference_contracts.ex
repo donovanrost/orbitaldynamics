@@ -1,44 +1,11 @@
 defmodule OrbitalDynamics.Contracts.ManifestFieldReferenceContracts do
   @moduledoc false
 
-  import Orbital.Artifact.PrimitiveValidation,
-    only: [
-      error: 2,
-      expect_equal: 5,
-      expect_field_equals: 6,
-      expect_non_negative_integer: 4,
-      expect_type: 5,
-      require_fields: 4,
-      validate_string_list_items: 4
-    ]
+  import Orbital.Artifact.PrimitiveValidation, only: [error: 2, expect_field_equals: 6]
 
-  def validate(issues, path, artifact) do
-    issues
-    |> expect_equal(
-      path,
-      artifact,
-      "reference_mode",
-      "study_manifest_schema_field_reference"
-    )
-    |> expect_equal(path, artifact, "schema_version", 1)
-    |> expect_non_negative_integer(path, artifact, "field_count")
-    |> expect_type(path, artifact, "fields", :list)
-    |> expect_type(path, artifact, "top_level_required", :list)
-    |> expect_type(path, artifact, "activation_sections", :list)
-    |> expect_type(path, artifact, "supported", :map)
-    |> expect_type(
-      path <> ".supported",
-      Map.get(artifact, "supported", %{}),
-      "lint_error_codes",
-      :list
-    )
-    |> validate_string_list_items(
-      path <> ".supported",
-      Map.get(artifact, "supported", %{}),
-      "lint_error_codes"
-    )
-    |> validate_rows(path, artifact)
-  end
+  # The spec derives shapes, types, the reference mode and the supported-list item types; what is
+  # left are the cross-row checks.
+  def validate(issues, path, artifact), do: validate_rows(issues, path, artifact)
 
   defp validate_rows(issues, path, artifact) do
     case Map.get(artifact, "fields") do
@@ -73,26 +40,13 @@ defmodule OrbitalDynamics.Contracts.ManifestFieldReferenceContracts do
         row_path = "#{path}.fields[#{index}]"
 
         acc
-        |> require_fields(row_path, row, [
-          "path",
-          "parent_path",
-          "section",
-          "type",
-          "required",
-          "array_item"
-        ])
-        |> expect_type(row_path, row, "path", :binary)
-        |> expect_type(row_path, row, "parent_path", :binary)
-        |> expect_type(row_path, row, "section", :binary)
         |> validate_row_type(row_path, row)
-        |> expect_type(row_path, row, "required", :boolean)
-        |> expect_type(row_path, row, "array_item", :boolean)
         |> validate_parent_path(row_path, row, path_set)
         |> validate_section(row_path, row)
         |> validate_array_item(row_path, row)
 
-      {_row, index}, acc ->
-        [error("#{path}.fields[#{index}]", "must be an object") | acc]
+      {_row, _index}, acc ->
+        acc
     end)
   end
 

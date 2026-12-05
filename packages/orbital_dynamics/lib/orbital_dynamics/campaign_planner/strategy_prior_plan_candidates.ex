@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CampaignPlanner.StrategyPriorPlanCandidates do
   @moduledoc false
 
-  alias OrbitalDynamics.CampaignPlanner.SourceReports.Collection
+  alias OrbitalDynamics.CampaignPlanner.SourceEntries
 
   def normalize(prior_plan), do: normalize(prior_plan, default_callbacks())
 
@@ -46,11 +46,11 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyPriorPlanCandidates do
   defp default_callbacks,
     do: [
       result_artifacts_with_source: &result_artifacts_with_source/1,
-      put_inherited_trust_boundary: &Collection.inherit/2
+      put_inherited_trust_boundary: &SourceEntries.inherit/2
     ]
 
   defp result_artifacts_with_source(prior_plan) do
-    Collection.result_artifacts(prior_plan, "prior_plan")
+    SourceEntries.result_artifacts(prior_plan, "prior_plan")
   end
 
   defp candidate_activity_rows(prior_plan, fields, callbacks) do

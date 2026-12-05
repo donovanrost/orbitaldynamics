@@ -720,7 +720,7 @@ defmodule OrbitalDynamics.Schema.TimelineChangeSummaryContractsTest do
 
     assert Enum.any?(
              validation_report["errors"],
-             &(&1["path"] == "$.source" and &1["message"] == "must be a binary")
+             &(&1["path"] == "$.source" and &1["message"] == "must be a string")
            )
 
     stale_model_limits = Map.put(report, "model_limits", ["artifact_level_only"])

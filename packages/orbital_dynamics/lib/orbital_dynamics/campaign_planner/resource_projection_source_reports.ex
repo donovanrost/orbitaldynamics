@@ -5,29 +5,14 @@ defmodule OrbitalDynamics.CampaignPlanner.ResourceProjectionSourceReports do
   # wrappers that carry candidate refresh source reports.
 
   alias OrbitalDynamics.CampaignPlanner.{StrategyCandidateSource, ValueEncoding}
-  alias OrbitalDynamics.CampaignPlanner.SourceReports.Collection
+  alias OrbitalDynamics.CampaignPlanner.SourceEntries
 
-  @keys ["source_resource_projection_report", "resource_projection_report"]
-  @flow_summary_keys [
-    "source_resource_projection_flow_summary",
-    "resource_projection_flow_summary"
-  ]
   @artifact_keys ["source_result_artifact", "result_artifact"]
 
-  def reports(mission_state) do
-    mission_state = Collection.stringified(mission_state)
+  def reports(mission_state), do: SourceEntries.mission_state(:resource_projection, mission_state)
 
-    Collection.direct(mission_state, "mission_state", @keys) ++
-      Enum.flat_map(@keys, &Collection.inherited(mission_state, "mission_state", [&1]))
-  end
-
-  def source_reports(mission_state),
-    do: direct(mission_state, "source_resource_projection_report")
-
-  def canonical_reports(mission_state), do: direct(mission_state, "resource_projection_report")
-
-  def flow_summaries(mission_state, key) when key in @flow_summary_keys,
-    do: direct(mission_state, key)
+  def prior_plan_reports(prior_plan),
+    do: SourceEntries.prior_plan(:resource_projection, prior_plan)
 
   @doc """
   The mission state's `artifact_key` artifacts (maps or lists of maps) cut
@@ -36,12 +21,12 @@ defmodule OrbitalDynamics.CampaignPlanner.ResourceProjectionSourceReports do
   """
   def flow_summary_result_artifacts(mission_state, artifact_key)
       when artifact_key in @artifact_keys do
-    mission_state = Collection.stringified(mission_state)
-
-    mission_state
+    (mission_state || %{})
+    |> ValueEncoding.stringify_keys()
     |> Map.get(artifact_key)
-    |> Collection.artifact_entries("mission_state.#{artifact_key}")
-    |> Enum.flat_map(fn {artifact, _path} ->
+    |> List.wrap()
+    |> Enum.filter(&is_map/1)
+    |> Enum.flat_map(fn artifact ->
       artifact =
         artifact
         |> ValueEncoding.stringify_keys()
@@ -65,25 +50,9 @@ defmodule OrbitalDynamics.CampaignPlanner.ResourceProjectionSourceReports do
     end
   end
 
-  def candidate_refresh_source_inputs(mission_state) do
-    mission_state
-    |> Collection.candidate_refresh_inputs([
-      {"source_resource_projection_report", &source_reports/1},
-      {"resource_projection_report", &canonical_reports/1}
-      | for(key <- @flow_summary_keys, do: {key, &flow_summaries(&1, key)})
-    ])
-    |> Map.merge(Map.new(@artifact_keys, &{&1, flow_summary_result_artifacts(mission_state, &1)}))
-  end
-
-  def prior_plan_reports(prior_plan) do
-    prior_plan = Collection.stringified(prior_plan)
-
-    Collection.direct_maps(prior_plan, "prior_plan", @keys) ++
-      Collection.embedded(prior_plan, "prior_plan", @keys)
-  end
-
-  defp direct(mission_state, key),
-    do: Collection.direct(Collection.stringified(mission_state), "mission_state", [key])
+  @doc "The result artifact inputs of a candidate refresh built from a mission state."
+  def candidate_refresh_source_inputs(mission_state),
+    do: Map.new(@artifact_keys, &{&1, flow_summary_result_artifacts(mission_state, &1)})
 
   defp wrapper_payload_keys do
     Enum.uniq(

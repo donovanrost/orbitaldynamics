@@ -1702,16 +1702,8 @@ defmodule OrbitalDynamics.OrbitDataTest do
   end
 
   test "rejects invalid epoch time scales before public OPM and OEM export text generation" do
-    invalid_time_scales = [
-      nil,
-      42,
-      :utc,
-      ["utc"],
-      <<255>>,
-      String.duplicate("utc", 512)
-    ]
-
-    for time_scale <- invalid_time_scales do
+    # Unsupported but well-typed scales are rejected by the export itself.
+    for time_scale <- [String.duplicate("utc", 512)] do
       artifact = export_artifact_with_time_scale(time_scale)
 
       assert {:error, {:invalid_field, "epoch.time_scale"}} =
@@ -1725,6 +1717,27 @@ defmodule OrbitalDynamics.OrbitDataTest do
 
       assert {:error, {:invalid_field, "epoch.time_scale"}} =
                OrbitalDynamics.export_ccsds_oem(artifact)
+    end
+
+    # Mistyped scales fail the accepted_planning_state contract before any export check
+    # (BUG-M1-7, DEC-BF1-3): the schema-derived report names the exact path.
+    for time_scale <- [nil, 42, :utc, ["utc"], <<255>>] do
+      artifact = export_artifact_with_time_scale(time_scale)
+
+      for result <- [
+            OrbitData.export_ccsds_opm(artifact),
+            OrbitData.export_ccsds_oem(artifact),
+            OrbitalDynamics.export_ccsds_opm(artifact),
+            OrbitalDynamics.export_ccsds_oem(artifact)
+          ] do
+        assert {:error, {:invalid_accepted_planning_state, %{"errors" => errors}}} = result
+
+        assert Enum.any?(
+                 errors,
+                 &(&1["path"] == "$.spacecraft_states[0].epoch.time_scale" and
+                     &1["message"] == "must be a string")
+               )
+      end
     end
 
     for time_scale <- ["utc", "tai", "tdb"] do

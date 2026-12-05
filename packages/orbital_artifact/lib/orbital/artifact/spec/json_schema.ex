@@ -150,8 +150,13 @@ defmodule Orbital.Artifact.Spec.JsonSchema do
       "properties" => Map.new(fields, &{&1.name, field_schema(&1)})
     }
     |> put_unless_empty("required", required)
-    |> Map.merge(keywords)
+    |> Map.merge(resolve_keywords(keywords))
   end
+
+  defp resolve_keywords({module, function, args}),
+    do: module |> apply(function, args) |> Map.new(fn {k, v} -> {to_string(k), v} end)
+
+  defp resolve_keywords(keywords), do: keywords
 
   defp field_schema(field) do
     field.type

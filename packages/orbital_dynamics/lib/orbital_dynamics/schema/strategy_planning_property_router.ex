@@ -36,8 +36,7 @@ defmodule OrbitalDynamics.Schema.StrategyPlanningPropertyRouter do
   def property(field, contract_name, contract, context)
       when contract_name in [
              "environment_model_capability.v1",
-             "environment_provider_capability.v1",
-             "subsystem_model_capability.v1"
+             "environment_provider_capability.v1"
            ] do
     OrbitalDynamics.Schema.ModelCapabilityPropertyDispatch.property(
       field,
@@ -51,18 +50,6 @@ defmodule OrbitalDynamics.Schema.StrategyPlanningPropertyRouter do
       stable_id_pattern: context_value(context, :stable_id_pattern),
       validation_level_schema: &OrbitalDynamics.Schema.ValidationJsonSchema.validation_level/0,
       default_property: fn arg1, arg2, arg3 -> fallback(arg1, arg2, arg3, context) end
-    )
-  end
-
-  def property(field, "monte_carlo_reproducibility_report.v1" = contract_name, contract, context) do
-    OrbitalDynamics.Schema.PlanningAnalysisPropertyDispatch.monte_carlo(
-      field,
-      contract_name,
-      contract,
-      fn arg1, arg2, arg3 -> fallback(arg1, arg2, arg3, context) end,
-      {"monte_carlo_reproducibility_report.v1", context_value(context, :stable_id_pattern),
-       &OrbitalDynamics.Contracts.MonteCarloReproducibilityContracts.model_limits/0,
-       &OrbitalDynamics.Contracts.CommonJsonSchema.numeric_triplet/0}
     )
   end
 
@@ -97,28 +84,6 @@ defmodule OrbitalDynamics.Schema.StrategyPlanningPropertyRouter do
     )
   end
 
-  def property(field, contract_name, contract, context)
-      when contract_name in ["ranking_comparison_report.v1", "pareto_frontier_report.v1"] do
-    OrbitalDynamics.Schema.OptimizerReportPropertyDispatch.property(
-      field,
-      contract_name,
-      contract,
-      ranking_row_schema: fn -> provider(context, :ranking_comparison_row_json_schema, []) end,
-      ranking_winner_schema: fn ->
-        provider(context, :ranking_comparison_winner_json_schema, [])
-      end,
-      ranking_model_limits: fn ->
-        Orbital.Optimization.Comparison.ranking_comparison_model_limits()
-      end,
-      pareto_row_schema: fn -> provider(context, :pareto_frontier_row_json_schema, []) end,
-      pareto_model_limits: fn ->
-        Orbital.Optimization.Comparison.pareto_frontier_model_limits()
-      end,
-      stable_id_pattern: context_value(context, :stable_id_pattern),
-      default_property: fn arg1, arg2, arg3 -> fallback(arg1, arg2, arg3, context) end
-    )
-  end
-
   def property(field, "score_term_report.v1" = contract_name, contract, context) do
     OrbitalDynamics.Schema.PlanningAnalysisPropertyDispatch.score_term(
       field,
@@ -128,19 +93,6 @@ defmodule OrbitalDynamics.Schema.StrategyPlanningPropertyRouter do
       {OrbitalDynamics.Contracts.CampaignObjectiveReportContracts.score_term_report_models(),
        OrbitalDynamics.CampaignPlanner.score_report_model_limits(),
        provider(context, :score_term_row_json_schema, [])}
-    )
-  end
-
-  def property(field, "resource_filter_summary.v1" = contract_name, contract, context) do
-    OrbitalDynamics.Schema.PlanningAnalysisPropertyDispatch.resource_filter_summary(
-      field,
-      contract_name,
-      contract,
-      fn arg1, arg2, arg3 -> fallback(arg1, arg2, arg3, context) end,
-      {"resource_filter_summary.v1", "resource_filter_report.v1",
-       context_value(context, :stable_id_pattern),
-       fn -> provider(context, :resource_filter_report_model_limits, []) end,
-       %{"type" => "object"}, fn -> provider(context, :suppressed_candidate_json_schema, []) end}
     )
   end
 
@@ -197,24 +149,6 @@ defmodule OrbitalDynamics.Schema.StrategyPlanningPropertyRouter do
       number_or_string_schema: &OrbitalDynamics.Contracts.CommonJsonSchema.number_or_string/0,
       default_property: fn field, contract ->
         fallback(field, "planned_activity.v1", contract, context)
-      end
-    )
-  end
-
-  def property(field, "plan_delta.v1", contract, context) do
-    OrbitalDynamics.Schema.PlanDeltaJsonSchema.dispatch_property(field, contract,
-      focused_property:
-        OrbitalDynamics.Schema.PlanDeltaJsonSchema.property_fun_from_context(
-          activity_context_schema: provider(context, :activity_context_json_schema, []),
-          planned_activity_schema: provider(context, :planned_activity_json_schema, []),
-          realized_activity_schema: provider(context, :realized_activity_json_schema, [])
-        ),
-      execution_uncertainty_schema: fn ->
-        provider(context, :execution_uncertainty_json_schema, [])
-      end,
-      number_or_string_schema: &OrbitalDynamics.Contracts.CommonJsonSchema.number_or_string/0,
-      default_property: fn field, contract ->
-        fallback(field, "plan_delta.v1", contract, context)
       end
     )
   end

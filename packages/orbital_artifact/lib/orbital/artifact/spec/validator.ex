@@ -26,7 +26,16 @@ defmodule Orbital.Artifact.Spec.Validator do
 
   @doc "Validation issues for `artifact` under `spec`, rooted at `path`."
   @spec issues(Spec.t(), term(), String.t()) :: [map()]
-  def issues(%Spec{} = spec, artifact, path \\ "$") when is_binary(path) do
+  def issues(spec, artifact, path \\ "$")
+
+  def issues(%Spec{json_boundary: true} = spec, artifact, path) when is_binary(path) do
+    case Orbital.Artifact.JsonSafety.errors(artifact, path) do
+      [] -> issues(%{spec | json_boundary: false}, artifact, path)
+      safety_issues -> safety_issues
+    end
+  end
+
+  def issues(%Spec{} = spec, artifact, path) when is_binary(path) do
     case object_issues(spec, artifact, path, :field, :root) do
       [] -> semantic(spec, artifact, path)
       issues -> issues
@@ -169,9 +178,10 @@ defmodule Orbital.Artifact.Spec.Validator do
   end
 
   defp base_issues({:vector, n, _opts}, value, path, _context, _catalog) do
-    if is_list(value) and length(value) == n and Enum.all?(value, &is_number/1),
-      do: [],
-      else: [Spec.issue(path, "must be a #{vector_word(n)}-element number array")]
+    if CollectionValidation.proper_list?(value) and length(value) == n and
+         Enum.all?(value, &is_number/1),
+       do: [],
+       else: [Spec.issue(path, "must be a #{vector_word(n)}-element number array")]
   end
 
   defp base_issues({:list_of, item_type, opts}, value, path, _context, catalog) do

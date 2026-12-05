@@ -111,18 +111,43 @@ defmodule Orbital.Artifact.Encoding do
       %{"a" => [%{"b" => "c"}], "d" => nil}
   """
   @spec stringify_keys(term()) :: term()
-  def stringify_keys(%Date{} = value), do: Date.to_iso8601(value)
-  def stringify_keys(%Time{} = value), do: Time.to_iso8601(value)
-  def stringify_keys(%NaiveDateTime{} = value), do: NaiveDateTime.to_iso8601(value)
-  def stringify_keys(%DateTime{} = value), do: DateTime.to_iso8601(value)
-  def stringify_keys(%_{} = struct), do: struct |> Map.from_struct() |> stringify_keys()
+  def stringify_keys(term), do: stringify_keys(term, [])
 
-  def stringify_keys(%{} = map) do
-    Map.new(map, fn {key, value} -> {encode_key(key), stringify_keys(value)} end)
+  @doc """
+  Like `stringify_keys/1`, with options.
+
+  - `preserve_null: true` leaves `nil` and `:null` values as they are instead of mapping both
+    to `nil`, for callers whose output is validated as JSON-safe (which accepts `:null`, not
+    `nil`);
+  - `keys_only: true` converts map keys only and leaves every scalar value (atoms included)
+    untouched, for callers that validate value types themselves.
+
+      iex> Orbital.Artifact.Encoding.stringify_keys(%{a: :null, b: nil, c: :d}, preserve_null: true)
+      %{"a" => :null, "b" => nil, "c" => "d"}
+      iex> Orbital.Artifact.Encoding.stringify_keys(%{a: :b}, keys_only: true)
+      %{"a" => :b}
+  """
+  @spec stringify_keys(term(), keyword()) :: term()
+  def stringify_keys(%Date{} = value, _opts), do: Date.to_iso8601(value)
+  def stringify_keys(%Time{} = value, _opts), do: Time.to_iso8601(value)
+  def stringify_keys(%NaiveDateTime{} = value, _opts), do: NaiveDateTime.to_iso8601(value)
+  def stringify_keys(%DateTime{} = value, _opts), do: DateTime.to_iso8601(value)
+  def stringify_keys(%_{} = struct, opts), do: struct |> Map.from_struct() |> stringify_keys(opts)
+
+  def stringify_keys(%{} = map, opts) do
+    Map.new(map, fn {key, value} -> {encode_key(key), stringify_keys(value, opts)} end)
   end
 
-  def stringify_keys(values) when is_list(values), do: Enum.map(values, &stringify_keys/1)
-  def stringify_keys(value), do: encode_scalar(value)
+  def stringify_keys(values, opts) when is_list(values),
+    do: Enum.map(values, &stringify_keys(&1, opts))
+
+  def stringify_keys(value, opts) do
+    cond do
+      Keyword.get(opts, :keys_only, false) -> value
+      value in [nil, :null] and Keyword.get(opts, :preserve_null, false) -> value
+      true -> encode_scalar(value)
+    end
+  end
 
   @doc """
   Recursively converts a term into JSON-shaped data with string keys.

@@ -37,7 +37,7 @@ CAMPAIGN_CONTRACT_PREFIXES = (
 
 def campaign_paths():
     text = open(os.path.join(PKG, "layers.exs")).read()
-    m = re.search(r"\{:campaign,\s*\[\s*paths:\s*\[(.*?)\]", text, re.S)
+    m = re.search(r"\{:campaign,\s*\[.*?paths:\s*\[(.*?)\]", text, re.S)
     paths = re.findall(r'"([^"]+)"', m.group(1))
     return [p for p in paths if p != "orbital_dynamics/contract_registry"]
 

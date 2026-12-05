@@ -21,7 +21,10 @@ defmodule OrbitalAstro.MixProject do
     [
       mod: {Orbital.Astro.Application, []},
       extra_applications: [:logger],
-      env: [model_validation_providers: [Orbital.Astro.Propagators.ValidationRecords]]
+      env: [
+        artifact_catalogs: [Orbital.Astro.ArtifactCatalog],
+        model_validation_providers: [Orbital.Astro.Propagators.ValidationRecords]
+      ]
     ]
   end
 
