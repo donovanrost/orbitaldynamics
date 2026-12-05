@@ -43,87 +43,10 @@ central-body `mu_km3_s2`.
 
 ## Configurable reference missions
 
-The opt-in [100-spacecraft scaling study](docs/mission_planning/constellation_scaling.md) records current planning time, memory limits and CPU hotspots, with a reproducible bounded benchmark. [Compact opportunity retention](docs/mission_planning/opportunity_retention.md) releases dense diagnostics after audits while preserving planning outcomes. [Memory attribution](docs/mission_planning/planning_memory_attribution.md) identifies the remaining path-cache and report costs. [Path-cache lifetime](docs/mission_planning/path_cache_lifetime.md) describes releasing entries after final asset checks. [Native results](docs/mission_planning/native_results.md) separates path/resource computation from report projection. [Domain admission](docs/mission_planning/domain_admission.md) keeps diagnostic validation at output boundaries.
-
-An opt-in, mission-independent analysis runner now supports flat-mirror
-illumination and optical imaging reference cases with explicit payload assumptions.
-Run either case and inspect its sampled checks, opportunities, and schedule:
-
-```sh
-mix orbital_dynamics.mission.run --manifest studies/reference_illumination.json --output tmp/illumination.json
-mix orbital_dynamics.mission.run --manifest studies/reference_imaging.json --output tmp/imaging.json
-mix test test/orbital_dynamics/mission_analysis
-```
-
-These are unvalidated analytic estimates and analysis-only schedules. See
-[reference missions](docs/mission_planning/reference_missions.md) for assumptions,
-extension interfaces, units, and operational limits.
-
-A [trade-study runner](docs/mission_planning/trade_studies.md) compares a configurable
-parameter grid and includes a pinned, offline Orekit baseline check:
-
-```sh
-mix orbital_dynamics.mission.check_baseline --output tmp/baseline_check.json
-mix orbital_dynamics.mission.sweep --study studies/illumination_trade.json --output-dir tmp/illumination_trade
-```
-
-Sampling and integration can also be compared independently with
-[refined service-window evidence](docs/mission_planning/resolution_studies.md):
-
-```sh
-mix orbital_dynamics.mission.resolution --study studies/illumination_resolution.json --output-dir tmp/illumination_resolution
-```
-
-An opt-in [attitude-planning example](docs/mission_planning/attitude_planning.md)
-adds declared initial orientation, full pointing profiles, and acquisition/slew
-checks to scheduling:
-
-```sh
-mix orbital_dynamics.mission.attitude --study studies/illumination_attitude.json --output-dir tmp/illumination_attitude
-```
-
-Optional [path checks](docs/mission_planning/path_constraints.md) add declared
-Sun/limb/pointing constraints, reflected-beam exclusions and explicit payload modes:
-
-```sh
-mix orbital_dynamics.mission.attitude --study studies/illumination_path.json --output-dir tmp/illumination_path
-```
-
-An optional [full planning horizon](docs/mission_planning/planning_horizon.md)
-reserves terminal braking/acquisition time and checks terminal holds and idle
-assets, with explicit terminal attitudes, payload modes and coverage status.
-
-Optional [dynamic resource checks](docs/mission_planning/resource_feasibility.md)
-replay each full candidate timeline, including successors and terminal holds.
-The first model tracks ideal battery energy with declared charging, mode/phase
-loads, efficiencies, capacity and reserve.
-
-Optional [solar generation](docs/mission_planning/solar_generation.md) uses full
-panel pointing and sampled shadow geometry, with explicit hardware assumptions,
-observed eclipse brackets and energy comparisons across integration cadences.
-
-[Conservative opportunities](docs/mission_planning/conservative_opportunities.md)
-connect mission constraint windows to the attitude/battery scheduler, with
-explicit numerical bounds, timing margins and limiting-constraint evidence.
-Run `MIX_ENV=test mix orbital_dynamics.mission.attitude --study studies/illumination_opportunities.json --output-dir tmp/illumination_opportunities`.
-
-A [shared orbital-event search](docs/mission_planning/orbital_events.md) provides
-a bounded standard catalog with explicit state sources, root brackets, finite-Sun
-occultations, geometry windows and discovery limits. Run the synthetic catalog
-with `MIX_ENV=test mix orbital_dynamics.events.demo --output-dir tmp/events`.
-
-[Independent event checks](docs/mission_planning/event_verification.md) compare
-production access/eclipse searches and finite-Sun solar power against frozen
-Orekit references. Run `MIX_ENV=test mix orbital_dynamics.events.verify --output-dir tmp/event_verification`,
-or add `--group finite-sun` for the fast geometry/power comparison.
-
-A [frozen numerical baseline](docs/mission_planning/verification_baseline.md)
-compares orbit, attitude and beam calculations against independent library
-results and keeps end-to-end regression evidence separate:
-
-```sh
-mix orbital_dynamics.mission.verify --output-dir tmp/verification_baseline
-```
+The mission analysis engine, its reference missions, studies and
+`mix orbital_dynamics.mission.*` commands are in
+[`orbital_core`](../orbital_core/README.md#configurable-reference-missions), with
+the [mission-planning documentation](../orbital_core/docs/mission_planning/README.md).
 
 ## Example
 
@@ -304,10 +227,10 @@ Project docs live under [`docs/`](docs/README.md) as a navigable document base.
 
 - Toolkit thesis, capability levels, backend evaluation plan, and the first
   useful mission-planning slice live in
-  [`docs/mission_planning/toolkit_spec.md`](docs/mission_planning/toolkit_spec.md).
+  [`docs/mission_planning/toolkit_spec.md`](../orbital_core/docs/mission_planning/toolkit_spec.md).
 - The product arc for turning this toolkit into a Cadence-facing LEO
   constellation campaign planner lives in
-  [`docs/mission_planning/leo_campaign_planner/`](docs/mission_planning/leo_campaign_planner/README.md).
+  [`docs/mission_planning/leo_campaign_planner/`](../orbital_core/docs/mission_planning/leo_campaign_planner/README.md).
 - The broader feature-completeness map and phased maturity definition live in
   [`docs/feature_set/`](docs/feature_set/README.md).
 - The checked machine-readable V1/V2/V3 Level 5 command path lives in
@@ -316,7 +239,7 @@ Project docs live under [`docs/`](docs/README.md) as a navigable document base.
   in [`docs/artifacts/`](docs/artifacts/README.md).
 - The high-fidelity mission-planning feature set (longer, forward-looking)
   lives in
-  [`docs/mission_planning/high_fidelity/`](docs/mission_planning/high_fidelity/README.md).
+  [`docs/mission_planning/high_fidelity/`](../orbital_core/docs/mission_planning/high_fidelity/README.md).
 
 1. Distributed Monte Carlo: partition scenario batches across local and
    connected-node `Task.Supervisor` processes while preserving deterministic
@@ -373,14 +296,18 @@ mix test
 
 ### Layering
 
-The library is organized as layers, declared bottom to top in `layers.exs`:
-foundation, dynamics, analysis, mission analysis, ops planning, study pipeline,
-campaign, contracts, and harness. A module may depend only on its own layer or a
-lower one, and within a layer no top-level namespaces depend on each other in a
-cycle. The contract catalogue (`OrbitalDynamics.Contracts`) sits
-above the campaign code whose artifacts it checks; campaign code that validates
-an artifact calls `OrbitalDynamics.ContractRegistry`, which the
-catalogue implements.
+The Orbital Dynamics libraries are three packages, each depending only on the
+ones below it: [`orbital_core`](../orbital_core/README.md) (foundation, dynamics,
+analysis, mission analysis), [`orbital_planning`](../orbital_planning/README.md)
+(ops planning, study pipeline) and this package (campaign, contracts, harness).
+Every module keeps the `OrbitalDynamics.*` namespace.
+
+Inside each package, layers are declared bottom to top in its `layers.exs`. A
+module may depend only on its own layer or a lower one, and within a layer no
+top-level namespaces depend on each other in a cycle. Here the contract
+catalogue (`OrbitalDynamics.Contracts`) sits above the campaign code whose
+artifacts it checks; campaign code that validates an artifact calls
+`OrbitalDynamics.ContractRegistry`, which the catalogue implements.
 Check this with:
 
 ```bash

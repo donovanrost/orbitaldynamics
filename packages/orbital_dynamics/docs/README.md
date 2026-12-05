@@ -25,7 +25,7 @@ now lives under one of the directories below.
   per-family field references (Mission Activities, Result Artifacts, V1
   Campaign Plan, V2 Repair, V3 Strategy, Policy Bundles, Candidate Refresh),
   and compatibility checks.
-- [mission_planning/](mission_planning/README.md) — product-shaped planning
+- [mission_planning/](../../orbital_core/docs/mission_planning/README.md) — product-shaped planning
   documents: the LEO constellation campaign planner spec (V1/V2/V3), the
   high-fidelity mission-planning feature set, and the original toolkit spec.
 

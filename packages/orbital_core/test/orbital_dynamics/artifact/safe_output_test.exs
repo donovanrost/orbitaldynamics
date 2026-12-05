@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.Release.SafeOutputTest do
+defmodule OrbitalDynamics.Artifact.SafeOutputTest do
   use ExUnit.Case, async: false
 
   alias OrbitalDynamics.Artifact.SafeOutput

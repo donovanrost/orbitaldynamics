@@ -65,7 +65,7 @@ in `.codex/status/autonomous_product_loop.md`.
 ## Current Decision Queue
 
 For the user-authorized configurable reference-mission development lane, follow
-[mission_planning/development_queue.md](mission_planning/development_queue.md)
+[mission_planning/development_queue.md](../../orbital_core/docs/mission_planning/development_queue.md)
 and its progress records. The broad platform queue below remains separate.
 
 ### 1. Typed Operational Activity And Timeline Semantics
@@ -86,8 +86,8 @@ Good slices:
 Read:
 
 - [feature_set/capability_map/08_mission_activities_and_timelines.md](feature_set/capability_map/08_mission_activities_and_timelines.md)
-- [mission_planning/high_fidelity/02_state_activities_and_resources.md](mission_planning/high_fidelity/02_state_activities_and_resources.md)
-- [mission_planning/high_fidelity/04_plan_structure_and_lifecycle.md](mission_planning/high_fidelity/04_plan_structure_and_lifecycle.md)
+- [mission_planning/high_fidelity/02_state_activities_and_resources.md](../../orbital_core/docs/mission_planning/high_fidelity/02_state_activities_and_resources.md)
+- [mission_planning/high_fidelity/04_plan_structure_and_lifecycle.md](../../orbital_core/docs/mission_planning/high_fidelity/04_plan_structure_and_lifecycle.md)
 - [artifacts/field_families/mission_activities.md](artifacts/field_families/mission_activities.md)
 
 Likely code/tests:
@@ -120,8 +120,8 @@ Read:
 
 - [feature_set/capability_map/07_ground_network_and_communications_planning.md](feature_set/capability_map/07_ground_network_and_communications_planning.md)
 - [feature_set/capability_map/06_spacecraft_and_payload_modeling.md](feature_set/capability_map/06_spacecraft_and_payload_modeling.md)
-- [mission_planning/high_fidelity/01_digital_twin_and_subsystem_models.md](mission_planning/high_fidelity/01_digital_twin_and_subsystem_models.md)
-- [mission_planning/high_fidelity/06_operational_concerns.md](mission_planning/high_fidelity/06_operational_concerns.md)
+- [mission_planning/high_fidelity/01_digital_twin_and_subsystem_models.md](../../orbital_core/docs/mission_planning/high_fidelity/01_digital_twin_and_subsystem_models.md)
+- [mission_planning/high_fidelity/06_operational_concerns.md](../../orbital_core/docs/mission_planning/high_fidelity/06_operational_concerns.md)
 - [artifacts/field_families/candidate_refresh_artifact.md](artifacts/field_families/candidate_refresh_artifact.md)
 
 Likely code/tests:
@@ -154,8 +154,8 @@ Read:
 
 - [feature_set/capability_map/17_reproducibility_artifacts_and_audit.md](feature_set/capability_map/17_reproducibility_artifacts_and_audit.md)
 - [feature_set/capability_map/20_cadence_boundary_and_integration_artifacts.md](feature_set/capability_map/20_cadence_boundary_and_integration_artifacts.md)
-- [mission_planning/high_fidelity/09_security_and_modes.md](mission_planning/high_fidelity/09_security_and_modes.md)
-- [mission_planning/high_fidelity/12_operational_readiness.md](mission_planning/high_fidelity/12_operational_readiness.md)
+- [mission_planning/high_fidelity/09_security_and_modes.md](../../orbital_core/docs/mission_planning/high_fidelity/09_security_and_modes.md)
+- [mission_planning/high_fidelity/12_operational_readiness.md](../../orbital_core/docs/mission_planning/high_fidelity/12_operational_readiness.md)
 - [artifacts/compatibility_checks.md](artifacts/compatibility_checks.md)
 
 Likely code/tests:
@@ -213,7 +213,7 @@ Good slices:
 Read:
 
 - [feature_set/capability_map/18_validation_and_verification.md](feature_set/capability_map/18_validation_and_verification.md)
-- [mission_planning/high_fidelity/11_verification_and_validation.md](mission_planning/high_fidelity/11_verification_and_validation.md)
+- [mission_planning/high_fidelity/11_verification_and_validation.md](../../orbital_core/docs/mission_planning/high_fidelity/11_verification_and_validation.md)
 - [artifacts/compatibility_checks.md](artifacts/compatibility_checks.md)
 
 Likely code/tests:
@@ -247,9 +247,9 @@ Use these entry points instead of broad reads:
 
 - implementation queue: this file
 - current roadmap: [feature_set/recommended_roadmap.md](feature_set/recommended_roadmap.md)
-- high-fidelity future map: [mission_planning/high_fidelity/README.md](mission_planning/high_fidelity/README.md)
+- high-fidelity future map: [mission_planning/high_fidelity/README.md](../../orbital_core/docs/mission_planning/high_fidelity/README.md)
 - artifact fields: [artifacts/README.md](artifacts/README.md)
-- LEO V1/V2/V3 product shape: [mission_planning/leo_campaign_planner/README.md](mission_planning/leo_campaign_planner/README.md)
+- LEO V1/V2/V3 product shape: [mission_planning/leo_campaign_planner/README.md](../../orbital_core/docs/mission_planning/leo_campaign_planner/README.md)
 
 Avoid reading all files under `docs/` unless the task is explicitly a
 documentation restructure.

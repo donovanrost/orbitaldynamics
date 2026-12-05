@@ -25,7 +25,6 @@ defmodule OrbitalDynamics.MixProject do
 
   def application do
     [
-      mod: {OrbitalDynamics.Application, []},
       extra_applications: [:logger],
       # The contract catalogue behind OrbitalDynamics.ContractRegistry.
       env: [artifact_contract_registry: OrbitalDynamics.Contracts]
@@ -44,11 +43,16 @@ defmodule OrbitalDynamics.MixProject do
 
   defp deps do
     [
+      {:orbital_core, path: "../orbital_core"},
+      {:orbital_planning, path: "../orbital_planning"},
       {:nx, "~> 0.11"},
       {:exla, "~> 0.11", optional: true}
     ]
   end
 
-  defp elixirc_paths(:test), do: ["lib", "test/support"]
+  # Tests may also use the fixtures orbital_core's tests share.
+  defp elixirc_paths(:test),
+    do: ["lib", "test/support", Path.expand("../orbital_core/test/support", __DIR__)]
+
   defp elixirc_paths(_env), do: ["lib"]
 end

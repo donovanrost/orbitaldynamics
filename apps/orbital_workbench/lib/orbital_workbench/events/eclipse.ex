@@ -30,7 +30,7 @@ defmodule OrbitalWorkbench.Events.Eclipse do
     sun = {Provider, Provider.checked_in_options()}
 
     Enum.reduce_while(prepared.assets, {:ok, []}, fn asset, {:ok, acc} ->
-      case OrbitalDynamics.eclipse_intervals(asset.trajectory, sun_direction_provider: sun) do
+      case OrbitalDynamics.Events.Products.eclipse(asset.trajectory, sun_direction_provider: sun) do
         {:ok, intervals} ->
           events =
             Enum.map(intervals, fn e ->

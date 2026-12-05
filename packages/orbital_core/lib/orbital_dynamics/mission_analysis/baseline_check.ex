@@ -23,7 +23,7 @@ defmodule OrbitalDynamics.MissionAnalysis.BaselineCheck do
   }
 
   def bundle_path,
-    do: Application.app_dir(:orbital_dynamics, "priv/validation/mission_analysis_orekit")
+    do: Application.app_dir(:orbital_core, "priv/validation/mission_analysis_orekit")
 
   def verify(directory \\ bundle_path()) do
     try do

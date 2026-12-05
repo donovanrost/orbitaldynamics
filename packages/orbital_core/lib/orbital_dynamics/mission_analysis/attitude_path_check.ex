@@ -66,7 +66,7 @@ defmodule OrbitalDynamics.MissionAnalysis.AttitudePathCheck do
   end
 
   def bundle_path,
-    do: Application.app_dir(:orbital_dynamics, "priv/validation/attitude_path_orekit")
+    do: Application.app_dir(:orbital_core, "priv/validation/attitude_path_orekit")
 
   def verify(directory \\ bundle_path()) do
     try do

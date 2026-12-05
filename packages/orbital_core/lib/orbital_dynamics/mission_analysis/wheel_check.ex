@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.MissionAnalysis.WheelCheck do
   @files ~w(generate.py inputs.json reference.json)
   @ids ~w(stationary_zero stationary_disturbance external_unloading principal_acceleration unequal_inertia_rotating_body changing_axis_disturbance momentum_saturation gyroscopic_motor_saturation)
 
-  def bundle_path, do: Application.app_dir(:orbital_dynamics, "priv/validation/reaction_wheels")
+  def bundle_path, do: Application.app_dir(:orbital_core, "priv/validation/reaction_wheels")
 
   def verify(directory \\ bundle_path()) do
     try do

@@ -1,0 +1,40 @@
+defmodule OrbitalPlanning.MixProject do
+  use Mix.Project
+
+  def project do
+    [
+      app: :orbital_planning,
+      version: "0.1.0",
+      workspace: [tags: [:library]],
+      elixir: "~> 1.19",
+      elixirc_paths: elixirc_paths(Mix.env()),
+      aliases: [
+        "test.fast": ["test --exclude exhaustive --exclude integration"],
+        precommit: [
+          "compile --warnings-as-errors",
+          "format",
+          "orbital_dynamics.layers",
+          "test.fast"
+        ]
+      ],
+      start_permanent: Mix.env() == :prod,
+      deps: deps()
+    ]
+  end
+
+  def application do
+    [extra_applications: [:logger]]
+  end
+
+  def cli do
+    [preferred_envs: ["test.fast": :test, precommit: :test]]
+  end
+
+  defp deps do
+    [{:orbital_core, path: "../orbital_core"}]
+  end
+
+  # Tests may use the fixtures orbital_core's tests share.
+  defp elixirc_paths(:test), do: ["lib", Path.expand("../orbital_core/test/support", __DIR__)]
+  defp elixirc_paths(_env), do: ["lib"]
+end

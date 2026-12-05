@@ -5,7 +5,7 @@ mission-planning surface is, what fidelity levels it targets, and how a LEO
 constellation campaign planner is structured around the V1/V2/V3 boundaries.
 
 For autonomous implementation loops, start with
-[../autonomous_work_guide.md](../autonomous_work_guide.md). Use this directory
+[../autonomous_work_guide.md](../../../orbital_dynamics/docs/autonomous_work_guide.md). Use this directory
 after selecting a mission-planning slice.
 
 ## Documents
