@@ -188,7 +188,7 @@ defmodule OrbitalDynamics.CampaignEnvironmentValidationReuseTest do
   test "a new code version independently admits an already cached dataset" do
     path =
       Path.expand(
-        "../../../orbital_astro/lib/orbital_dynamics/environment/source_bound_provider.ex",
+        "../../../orbital_astro/lib/orbital/astro/environment/source_bound_provider.ex",
         __DIR__
       )
 
