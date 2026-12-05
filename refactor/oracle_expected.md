@@ -43,5 +43,5 @@ Every intentional change to artifact/report content, by node. tools/oracle diff 
 - E5 changes no artifact. `tools/oracle check` differs from the integration corpus only in C2's schema changes (accepted_planning_state, campaign_plan, maneuver_execution_delta, spacecraft_state_estimate, schema bundle, study_manifest schema, manifest_field_reference), because the corpus was regenerated after C2 merged and the E5 branch does not contain C2.
 
 ## R1: mix task names in artifact metadata
-- Artifacts affected: `study_results/study_manifest_lint_v1.json`, `study_results/manifest_field_reference.json`, `study_results/validation_reference_fixtures.json`, `schemas/study_manifest.v1.schema.json` (and the oracle corpus copies).
+- Artifacts affected: oracle corpus `schemas/study_manifest.schema.json` (`$.x-orbital-dynamics.lint_task`) and `study_results/manifest_field_reference.json` (`$.lint_command`); the checked-in copies (`schemas/study_manifest.v1.schema.json`, `study_results/{manifest_field_reference,study_manifest_lint_v1,validation_reference_fixtures}.json`) were edited the same way.
 - Change: `lint_command` / `lint_task` now `"mix orbital.study.lint --manifest PATH"` instead of `"mix orbital_dynamics.manifest.lint --manifest PATH"` (task renamed, DEC-R1-1). Hashes derived from these files (if any) follow. Nothing else changes.

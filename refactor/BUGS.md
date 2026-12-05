@@ -86,3 +86,10 @@ Append entries in the format given in AGENT_GUIDE.md. Fixed in batches after mil
 - Suspected cause: report content depends on the hash of generator scripts (module names are in those scripts).
 - Files: packages/orbital_mission_reference/priv/validation/{mission_analysis_orekit/export_inputs.exs,attitude_path_orekit/export_phases.exs}
 - Status: open (left byte-identical so reports and the oracle are unchanged; fix = rewrite the scripts, regenerate SHA256SUMS, update the two pins, declare the `source_manifest_sha256` change)
+
+## BUG-R1-3: ManifestTest "checked-in study manifest JSON Schema matches the exporter" fails
+- Node: R1  | Tags: orbital_dynamics, [test]
+- Symptom: `test/orbital_dynamics/study/manifest_test.exs:755`: `schemas/study_manifest.v1.schema.json` differs from `Schema.StudyManifest.json_schema()` (e.g. `candidate_refresh.accepted_planning_state.spacecraft_states.items.source` is `oneOf` in the file, `type: object` from the exporter; some descriptions missing). The oracle exporter output is identical to integration apart from the declared lint_task text, so R1 did not change the exporter; believed to predate R1 (E5 reported this file passing, so check at M1 against the integration tip).
+- Suspected cause: checked-in schema stale after C-node spec changes, or test-env-only difference.
+- Files: packages/orbital_dynamics/schemas/study_manifest.v1.schema.json
+- Status: open (unverified at integration; M1 to confirm)

@@ -3,7 +3,13 @@ defmodule OrbitalWorkbench.StudyRunner do
   alias OrbitalWorkbench.{Workbench, ResultProjection}
   alias OrbitalWorkbench.Missions.Commanding
   alias OrbitalWorkbench.Events.StationContacts
-  alias Orbital.{MissionReference.ReferenceMission, MissionAnalysis.Attitude, MissionAnalysis.Scheduling}
+
+  alias Orbital.{
+    MissionReference.ReferenceMission,
+    MissionAnalysis.Attitude,
+    MissionAnalysis.Scheduling
+  }
+
   alias Orbital.MissionReference.Operations.Scenario
 
   def execute(run) do
