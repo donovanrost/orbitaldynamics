@@ -498,7 +498,9 @@ defmodule OrbitalDynamics.TimelineLifecycleStateTest do
 
     assert OrbitalDynamics.FacadeCompat.timeline_apply_lifecycle_event(
              activity,
-             "record completion", validate_selected_integrity?: true) == lifecycle_error
+             "record completion",
+             validate_selected_integrity?: true
+           ) == lifecycle_error
 
     duplicate_exclusivity_activity =
       activity
