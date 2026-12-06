@@ -11,9 +11,7 @@ defmodule OrbitalDynamics.Timeline.TransitionHelperIntegrityPolicy do
       |> OrbitalDynamics.Timeline.Transition.annotate_transition_selected_activities(opts)
       |> case do
         [%{} = selected_with_integrity] ->
-          if OrbitalDynamics.Timeline.RowStateClassificationPolicy.integrity_review?(
-               selected_with_integrity
-             ) do
+          if OrbitalDynamics.Timeline.Rows.integrity_review?(selected_with_integrity) do
             {:error, selected_integrity_error(selected_with_integrity)}
           else
             {:ok, selected_with_integrity}

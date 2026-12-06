@@ -10,14 +10,14 @@ defmodule OrbitalDynamics.Timeline.Transition do
   @transition_application_summary_schema_contract OrbitalDynamics.Timeline.Model.transition_application_summary_schema_contract()
 
   defp application_timeline_ids(applications, predicate) when is_list(applications) do
-    OrbitalDynamics.Timeline.IdentityGroupingPolicy.application_timeline_ids(
+    OrbitalDynamics.Timeline.Rows.application_timeline_ids(
       applications,
       predicate
     )
   end
 
   defp application_activity_ids(applications, predicate) when is_list(applications) do
-    OrbitalDynamics.Timeline.IdentityGroupingPolicy.application_activity_ids(
+    OrbitalDynamics.Timeline.Rows.application_activity_ids(
       applications,
       predicate
     )
@@ -387,13 +387,13 @@ defmodule OrbitalDynamics.Timeline.Transition do
       OrbitalDynamics.Timeline.Diff.diff_report(source_activities, replacement_activities, opts)
 
     source_by_timeline =
-      OrbitalDynamics.Timeline.IdentityGroupingPolicy.normalized_activity_groups(
+      OrbitalDynamics.Timeline.Rows.normalized_activity_groups(
         source_activities,
         opts
       )
 
     replacement_by_timeline =
-      OrbitalDynamics.Timeline.IdentityGroupingPolicy.normalized_activity_groups(
+      OrbitalDynamics.Timeline.Rows.normalized_activity_groups(
         replacement_activities,
         opts
       )
@@ -442,38 +442,38 @@ defmodule OrbitalDynamics.Timeline.Transition do
       "withheld_review_count" =>
         Enum.count(applications, &(&1["application_status"] == "operator_review_required")),
       "application_status_counts" =>
-        OrbitalDynamics.Timeline.CountSummaryPolicy.count_by(applications, "application_status"),
+        OrbitalDynamics.Timeline.Rows.count_by(applications, "application_status"),
       "transition_decision_counts" =>
-        OrbitalDynamics.Timeline.CountSummaryPolicy.count_by(applications, "transition_decision"),
+        OrbitalDynamics.Timeline.Rows.count_by(applications, "transition_decision"),
       "required_operator_action_counts" =>
-        OrbitalDynamics.Timeline.CountSummaryPolicy.count_by(
+        OrbitalDynamics.Timeline.Rows.count_by(
           applications,
           "required_operator_action"
         ),
       "status_transition_counts" =>
-        OrbitalDynamics.Timeline.CountSummaryPolicy.transition_counts(
+        OrbitalDynamics.Timeline.Rows.transition_counts(
           applications,
           "status_transition"
         ),
       "approval_transition_counts" =>
-        OrbitalDynamics.Timeline.CountSummaryPolicy.transition_counts(
+        OrbitalDynamics.Timeline.Rows.transition_counts(
           applications,
           "approval_transition"
         ),
       "status_transition_category_counts" =>
-        OrbitalDynamics.Timeline.CountSummaryPolicy.transition_category_counts(
+        OrbitalDynamics.Timeline.Rows.transition_category_counts(
           applications,
           "status_transition"
         ),
       "approval_transition_category_counts" =>
-        OrbitalDynamics.Timeline.CountSummaryPolicy.transition_category_counts(
+        OrbitalDynamics.Timeline.Rows.transition_category_counts(
           applications,
           "approval_transition"
         ),
       "selected_timeline_integrity_review_count" =>
         Enum.count(
           selected_activities,
-          &OrbitalDynamics.Timeline.RowStateClassificationPolicy.integrity_review?/1
+          &OrbitalDynamics.Timeline.Rows.integrity_review?/1
         ),
       "selected_timeline_integrity_issue_count" =>
         OrbitalDynamics.Timeline.IntegrityCountPolicy.timeline_integrity_issue_count(
@@ -589,7 +589,7 @@ defmodule OrbitalDynamics.Timeline.Transition do
       "selected_timeline_integrity_review_count" =>
         Enum.count(
           selected_activities,
-          &OrbitalDynamics.Timeline.RowStateClassificationPolicy.integrity_review?/1
+          &OrbitalDynamics.Timeline.Rows.integrity_review?/1
         ),
       "selected_timeline_integrity_issue_count" =>
         OrbitalDynamics.Timeline.IntegrityCountPolicy.timeline_integrity_issue_count(
@@ -600,21 +600,21 @@ defmodule OrbitalDynamics.Timeline.Transition do
           selected_activities
         ),
       "application_status_counts" =>
-        OrbitalDynamics.Timeline.CountSummaryPolicy.count_by(applications, "application_status"),
+        OrbitalDynamics.Timeline.Rows.count_by(applications, "application_status"),
       "transition_decision_counts" =>
-        OrbitalDynamics.Timeline.CountSummaryPolicy.count_by(applications, "transition_decision"),
+        OrbitalDynamics.Timeline.Rows.count_by(applications, "transition_decision"),
       "required_operator_action_counts" =>
-        OrbitalDynamics.Timeline.CountSummaryPolicy.count_by(
+        OrbitalDynamics.Timeline.Rows.count_by(
           applications,
           "required_operator_action"
         ),
       "status_transition_category_counts" =>
-        OrbitalDynamics.Timeline.CountSummaryPolicy.transition_category_counts(
+        OrbitalDynamics.Timeline.Rows.transition_category_counts(
           applications,
           "status_transition"
         ),
       "approval_transition_category_counts" =>
-        OrbitalDynamics.Timeline.CountSummaryPolicy.transition_category_counts(
+        OrbitalDynamics.Timeline.Rows.transition_category_counts(
           applications,
           "approval_transition"
         ),
@@ -733,13 +733,13 @@ defmodule OrbitalDynamics.Timeline.Transition do
 
   defp transition_application_from_diff_row(row, source_by_timeline, replacement_by_timeline) do
     source =
-      OrbitalDynamics.Timeline.IdentityGroupingPolicy.unique_timeline_activity(
+      OrbitalDynamics.Timeline.Rows.unique_timeline_activity(
         source_by_timeline,
         row["timeline_id"]
       )
 
     replacement =
-      OrbitalDynamics.Timeline.IdentityGroupingPolicy.unique_timeline_activity(
+      OrbitalDynamics.Timeline.Rows.unique_timeline_activity(
         replacement_by_timeline,
         row["timeline_id"]
       )

@@ -60,10 +60,10 @@ defmodule OrbitalDynamics.Timeline.Diff do
       OrbitalDynamics.Activity.Normalize.InputPolicy.invalid_rows(replacement_rows)
 
     source_by_timeline =
-      OrbitalDynamics.Timeline.IdentityGroupingPolicy.rows_by_timeline_id(source_rows)
+      OrbitalDynamics.Timeline.Rows.rows_by_timeline_id(source_rows)
 
     replacement_by_timeline =
-      OrbitalDynamics.Timeline.IdentityGroupingPolicy.rows_by_timeline_id(replacement_rows)
+      OrbitalDynamics.Timeline.Rows.rows_by_timeline_id(replacement_rows)
 
     rows =
       (Map.keys(source_by_timeline) ++ Map.keys(replacement_by_timeline))
@@ -102,34 +102,32 @@ defmodule OrbitalDynamics.Timeline.Diff do
       "removed_count" => Enum.count(rows, &(&1["diff_status"] == "removed")),
       "changed_count" => Enum.count(rows, &(&1["diff_status"] == "changed")),
       "unchanged_count" => Enum.count(rows, &(&1["diff_status"] == "unchanged")),
-      "diff_status_counts" =>
-        OrbitalDynamics.Timeline.CountSummaryPolicy.count_by(rows, "diff_status"),
+      "diff_status_counts" => OrbitalDynamics.Timeline.Rows.count_by(rows, "diff_status"),
       "required_operator_action_counts" =>
-        OrbitalDynamics.Timeline.CountSummaryPolicy.count_by(rows, "required_operator_action"),
+        OrbitalDynamics.Timeline.Rows.count_by(rows, "required_operator_action"),
       "transition_decision_counts" =>
-        OrbitalDynamics.Timeline.CountSummaryPolicy.count_by(rows, "transition_decision"),
-      "changed_field_counts" =>
-        OrbitalDynamics.Timeline.CountSummaryPolicy.changed_field_counts(rows),
+        OrbitalDynamics.Timeline.Rows.count_by(rows, "transition_decision"),
+      "changed_field_counts" => OrbitalDynamics.Timeline.Rows.changed_field_counts(rows),
       "status_transition_counts" =>
-        OrbitalDynamics.Timeline.CountSummaryPolicy.transition_counts(rows, "status_transition"),
+        OrbitalDynamics.Timeline.Rows.transition_counts(rows, "status_transition"),
       "approval_transition_counts" =>
-        OrbitalDynamics.Timeline.CountSummaryPolicy.transition_counts(rows, "approval_transition"),
+        OrbitalDynamics.Timeline.Rows.transition_counts(rows, "approval_transition"),
       "status_transition_category_counts" =>
-        OrbitalDynamics.Timeline.CountSummaryPolicy.transition_category_counts(
+        OrbitalDynamics.Timeline.Rows.transition_category_counts(
           rows,
           "status_transition"
         ),
       "approval_transition_category_counts" =>
-        OrbitalDynamics.Timeline.CountSummaryPolicy.transition_category_counts(
+        OrbitalDynamics.Timeline.Rows.transition_category_counts(
           rows,
           "approval_transition"
         ),
       "duplicate_timeline_identity_count" =>
         Enum.count(rows, & &1["timeline_identity_collision"]),
       "duplicate_source_timeline_identity_count" =>
-        OrbitalDynamics.Timeline.CountSummaryPolicy.duplicate_group_count(source_by_timeline),
+        OrbitalDynamics.Timeline.Rows.duplicate_group_count(source_by_timeline),
       "duplicate_replacement_timeline_identity_count" =>
-        OrbitalDynamics.Timeline.CountSummaryPolicy.duplicate_group_count(replacement_by_timeline),
+        OrbitalDynamics.Timeline.Rows.duplicate_group_count(replacement_by_timeline),
       "review_required_count" => Enum.count(rows, & &1["requires_operator_review"]),
       "model_limits" => OrbitalDynamics.Timeline.Model.model_limits(),
       "rows" => rows,
@@ -317,7 +315,7 @@ defmodule OrbitalDynamics.Timeline.Diff do
 
   @doc false
   def timeline_ids_by(rows, key_fun, predicate) when is_list(rows) do
-    OrbitalDynamics.Timeline.IdentityGroupingPolicy.timeline_ids_by(
+    OrbitalDynamics.Timeline.Rows.timeline_ids_by(
       rows,
       key_fun,
       predicate
@@ -325,7 +323,7 @@ defmodule OrbitalDynamics.Timeline.Diff do
   end
 
   defp timeline_ids_by_each(rows, values_fun, predicate) when is_list(rows) do
-    OrbitalDynamics.Timeline.IdentityGroupingPolicy.timeline_ids_by_each(
+    OrbitalDynamics.Timeline.Rows.timeline_ids_by_each(
       rows,
       values_fun,
       predicate

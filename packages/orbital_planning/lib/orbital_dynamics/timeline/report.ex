@@ -50,7 +50,7 @@ defmodule OrbitalDynamics.Timeline.Report do
         validate_missing_dependencies?
       )
 
-    rows_by_timeline = OrbitalDynamics.Timeline.IdentityGroupingPolicy.rows_by_timeline_id(rows)
+    rows_by_timeline = OrbitalDynamics.Timeline.Rows.rows_by_timeline_id(rows)
 
     %{
       "schema_contract" => @schema_contract,
@@ -64,36 +64,30 @@ defmodule OrbitalDynamics.Timeline.Report do
         |> Enum.filter(& &1["invalid_activity_input"])
         |> Enum.map(& &1["activity_id"]),
       "row_count" => length(rows),
-      "contact_count" =>
-        Enum.count(rows, &OrbitalDynamics.Timeline.OperationalRowClassificationPolicy.contact?/1),
+      "contact_count" => Enum.count(rows, &OrbitalDynamics.Timeline.Rows.contact?/1),
       "command_count" => Enum.count(rows, &command_timeline_row?/1),
       "locked_count" => Enum.count(rows, & &1["locked"]),
-      "approved_count" =>
-        Enum.count(rows, &OrbitalDynamics.Timeline.RowStateClassificationPolicy.approved?/1),
+      "approved_count" => Enum.count(rows, &OrbitalDynamics.Timeline.Rows.approved?/1),
       "executed_count" => Enum.count(rows, &executed_timeline_row?/1),
       "terminal_exception_count" => Enum.count(rows, &terminal_exception_timeline_row?/1),
-      "activity_status_counts" =>
-        OrbitalDynamics.Timeline.CountSummaryPolicy.count_by(rows, "status"),
-      "approval_status_counts" =>
-        OrbitalDynamics.Timeline.CountSummaryPolicy.count_by(rows, "approval_status"),
+      "activity_status_counts" => OrbitalDynamics.Timeline.Rows.count_by(rows, "status"),
+      "approval_status_counts" => OrbitalDynamics.Timeline.Rows.count_by(rows, "approval_status"),
       "required_operator_action_counts" =>
-        OrbitalDynamics.Timeline.CountSummaryPolicy.count_by(rows, "required_operator_action"),
+        OrbitalDynamics.Timeline.Rows.count_by(rows, "required_operator_action"),
       "cadence_import_status_counts" =>
-        OrbitalDynamics.Timeline.CountSummaryPolicy.count_by(rows, "cadence_import_status"),
+        OrbitalDynamics.Timeline.Rows.count_by(rows, "cadence_import_status"),
       "operational_kind_counts" =>
-        OrbitalDynamics.Timeline.CountSummaryPolicy.count_by(rows, "operational_kind"),
+        OrbitalDynamics.Timeline.Rows.count_by(rows, "operational_kind"),
       "execution_uncertainty_declared_count" =>
         Enum.count(rows, &(&1["execution_uncertainty_status"] == "declared")),
       "execution_uncertainty_missing_count" =>
         Enum.count(rows, &(&1["execution_uncertainty_status"] == "missing")),
-      "dependency_count" =>
-        Enum.count(rows, &OrbitalDynamics.Timeline.RelationshipPresencePolicy.has_dependencies?/1),
-      "exclusivity_count" =>
-        Enum.count(rows, &OrbitalDynamics.Timeline.RelationshipPresencePolicy.has_exclusivity?/1),
+      "dependency_count" => Enum.count(rows, &OrbitalDynamics.Timeline.Rows.has_dependencies?/1),
+      "exclusivity_count" => Enum.count(rows, &OrbitalDynamics.Timeline.Rows.has_exclusivity?/1),
       "timeline_integrity_review_count" =>
         Enum.count(
           rows,
-          &OrbitalDynamics.Timeline.RowStateClassificationPolicy.integrity_review?/1
+          &OrbitalDynamics.Timeline.Rows.integrity_review?/1
         ),
       "timeline_integrity_issue_count" =>
         OrbitalDynamics.Timeline.IntegrityCountPolicy.timeline_integrity_issue_count(rows),
@@ -122,9 +116,9 @@ defmodule OrbitalDynamics.Timeline.Report do
           "duplicate_exclusivity_timeline_ids"
         ),
       "duplicate_timeline_identity_count" =>
-        OrbitalDynamics.Timeline.CountSummaryPolicy.duplicate_group_count(rows_by_timeline),
+        OrbitalDynamics.Timeline.Rows.duplicate_group_count(rows_by_timeline),
       "duplicate_timeline_identity_activity_count" =>
-        OrbitalDynamics.Timeline.CountSummaryPolicy.duplicate_activity_count(rows_by_timeline),
+        OrbitalDynamics.Timeline.Rows.duplicate_activity_count(rows_by_timeline),
       "source_window_lineage_count" => Enum.count(rows, & &1["has_source_window"]),
       "model_limits" => OrbitalDynamics.Timeline.Model.model_limits(),
       "rows" => rows,
@@ -150,7 +144,7 @@ defmodule OrbitalDynamics.Timeline.Report do
 
   @doc false
   def command_timeline_row?(row) do
-    OrbitalDynamics.Timeline.OperationalRowClassificationPolicy.command?(
+    OrbitalDynamics.Timeline.Rows.command?(
       row,
       @command_health_activity_types,
       @command_contact_directions
@@ -183,11 +177,11 @@ defmodule OrbitalDynamics.Timeline.Report do
   end
 
   defp executed_timeline_row?(row) do
-    OrbitalDynamics.Timeline.RowStateClassificationPolicy.executed?(row, @executed_statuses)
+    OrbitalDynamics.Timeline.Rows.executed?(row, @executed_statuses)
   end
 
   defp terminal_exception_timeline_row?(row) do
-    OrbitalDynamics.Timeline.TerminalExceptionPolicy.terminal?(
+    OrbitalDynamics.Timeline.Rows.terminal?(
       row,
       @terminal_exception_statuses
     )

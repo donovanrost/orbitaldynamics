@@ -96,11 +96,11 @@ defmodule OrbitalDynamics.Activity.Lifecycle.StateSummaryPolicy do
   end
 
   defp count_by(rows, field) do
-    OrbitalDynamics.Timeline.CountSummaryPolicy.count_by(rows, field)
+    OrbitalDynamics.Timeline.Rows.count_by(rows, field)
   end
 
   defp transition_category_counts(rows, field) do
-    OrbitalDynamics.Timeline.CountSummaryPolicy.transition_category_counts(rows, field)
+    OrbitalDynamics.Timeline.Rows.transition_category_counts(rows, field)
   end
 
   defp lifecycle_state_operator_action_reason_counts(rows) do
@@ -123,7 +123,7 @@ defmodule OrbitalDynamics.Activity.Lifecycle.StateSummaryPolicy do
   end
 
   defp timeline_ids_by(rows, key_fun, predicate) do
-    OrbitalDynamics.Timeline.IdentityGroupingPolicy.timeline_ids_by(
+    OrbitalDynamics.Timeline.Rows.timeline_ids_by(
       rows,
       key_fun,
       predicate
@@ -131,7 +131,7 @@ defmodule OrbitalDynamics.Activity.Lifecycle.StateSummaryPolicy do
   end
 
   defp timeline_ids_by_each(rows, values_fun, predicate) do
-    OrbitalDynamics.Timeline.IdentityGroupingPolicy.timeline_ids_by_each(
+    OrbitalDynamics.Timeline.Rows.timeline_ids_by_each(
       rows,
       values_fun,
       predicate
@@ -139,6 +139,6 @@ defmodule OrbitalDynamics.Activity.Lifecycle.StateSummaryPolicy do
   end
 
   defp list_value(value, key) do
-    OrbitalDynamics.Timeline.CollectionValuePolicy.list_value(value, key)
+    OrbitalDynamics.Timeline.Rows.list_value(value, key)
   end
 end

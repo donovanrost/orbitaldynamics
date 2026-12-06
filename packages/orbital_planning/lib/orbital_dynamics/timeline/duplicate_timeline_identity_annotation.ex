@@ -38,6 +38,6 @@ defmodule OrbitalDynamics.Timeline.DuplicateTimelineIdentityAnnotation do
   end
 
   defp rows_by_timeline_id(rows) do
-    OrbitalDynamics.Timeline.IdentityGroupingPolicy.rows_by_timeline_id(rows)
+    OrbitalDynamics.Timeline.Rows.rows_by_timeline_id(rows)
   end
 end

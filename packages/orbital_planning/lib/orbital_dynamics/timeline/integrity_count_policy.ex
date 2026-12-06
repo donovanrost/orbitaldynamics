@@ -22,7 +22,7 @@ defmodule OrbitalDynamics.Timeline.IntegrityCountPolicy do
     |> Enum.map(&Map.get(&1, "type"))
     |> Enum.reject(&is_nil/1)
     |> Enum.frequencies()
-    |> OrbitalDynamics.Timeline.CountSummaryPolicy.sort_count_map()
+    |> OrbitalDynamics.Timeline.Rows.sort_count_map()
   end
 
   def dependency_issue_count(rows) do

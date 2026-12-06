@@ -316,7 +316,7 @@ defmodule OrbitalDynamics.Activity.Normalize do
 
   @doc false
   def stable_activity_id?(id) do
-    OrbitalDynamics.Timeline.StableIdentifierPolicy.valid?(id, @stable_id_validation)
+    OrbitalDynamics.Timeline.Rows.valid?(id, @stable_id_validation)
   end
 
   @doc false
@@ -858,7 +858,7 @@ defmodule OrbitalDynamics.Activity.Normalize do
   end
 
   defp operational_kind(activity) do
-    OrbitalDynamics.Timeline.OperationalRowClassificationPolicy.operational_kind(activity)
+    OrbitalDynamics.Timeline.Rows.operational_kind(activity)
   end
 
   defp cadence_import_status(activity, operational_kind) do
@@ -1034,17 +1034,17 @@ defmodule OrbitalDynamics.Activity.Normalize do
   end
 
   defp protected_by_lock_or_approval?(activity) do
-    OrbitalDynamics.Timeline.ApprovalProtectionPolicy.protected_by_lock_or_approval?(activity)
+    OrbitalDynamics.Timeline.Rows.protected_by_lock_or_approval?(activity)
   end
 
   @doc false
   def activity_schedule_conflict_status(activity) do
-    OrbitalDynamics.Timeline.ScheduleConflictPolicy.status(activity)
+    OrbitalDynamics.Timeline.Rows.status(activity)
   end
 
   @doc false
   def list_value(value, key) do
-    OrbitalDynamics.Timeline.CollectionValuePolicy.list_value(value, key)
+    OrbitalDynamics.Timeline.Rows.list_value(value, key)
   end
 
   @doc false

@@ -226,7 +226,7 @@ defmodule OrbitalDynamics.Timeline.Model do
                                                           @candidate_rejection_station_capacity_fraction_paths,
                                                         do: {:fraction, path}
   @candidate_rejection_actions ~w(none review_candidate_rejection)
-  @command_contact_directions OrbitalDynamics.Timeline.OperationalRowClassificationPolicy.command_contact_directions()
+  @command_contact_directions ~w(command uplink)
   @operational_kinds ~w(activity attitude coast command contact health_check maneuver observation)
   @activity_lighting_field_aliases [
     {"lighting_condition", ["lighting_condition", "lighting_status"]},

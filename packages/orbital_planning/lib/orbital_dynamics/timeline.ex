@@ -24,7 +24,7 @@ defmodule OrbitalDynamics.Timeline do
   defdelegate command_timeline_row?(arg0), to: OrbitalDynamics.Timeline.Report
 
   defdelegate contact_timeline_row?(arg0),
-    to: OrbitalDynamics.Timeline.OperationalRowClassificationPolicy,
+    to: OrbitalDynamics.Timeline.Rows,
     as: :contact?
 
   defdelegate dependency_impact_summary(arg0, arg1, arg2 \\ []), to: OrbitalDynamics.Timeline.Diff

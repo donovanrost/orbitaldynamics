@@ -67,11 +67,10 @@ defmodule OrbitalDynamics.Timeline.Preservation do
           review_count
         ),
       "protection_decision_counts" =>
-        OrbitalDynamics.Timeline.CountSummaryPolicy.count_by(rows, "protection_decision"),
+        OrbitalDynamics.Timeline.Rows.count_by(rows, "protection_decision"),
       "protection_category_counts" =>
-        OrbitalDynamics.Timeline.CountSummaryPolicy.count_by(rows, "protection_category"),
-      "protection_reason_counts" =>
-        OrbitalDynamics.Timeline.CountSummaryPolicy.count_by(rows, "reason"),
+        OrbitalDynamics.Timeline.Rows.count_by(rows, "protection_category"),
+      "protection_reason_counts" => OrbitalDynamics.Timeline.Rows.count_by(rows, "reason"),
       "preserve_activity_ids" =>
         OrbitalDynamics.Timeline.ProtectionSummaryPolicy.protection_decision_ids(
           rows,

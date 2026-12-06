@@ -54,7 +54,7 @@ defmodule OrbitalDynamics.Timeline.Integrity do
     review_rows =
       Enum.filter(
         rows,
-        &OrbitalDynamics.Timeline.RowStateClassificationPolicy.integrity_review?/1
+        &OrbitalDynamics.Timeline.Rows.integrity_review?/1
       )
 
     %{
@@ -74,12 +74,12 @@ defmodule OrbitalDynamics.Timeline.Integrity do
       "timeline_integrity_issue_type_counts" =>
         OrbitalDynamics.Timeline.IntegrityCountPolicy.timeline_integrity_issue_type_counts(rows),
       "required_operator_action_counts" =>
-        OrbitalDynamics.Timeline.CountSummaryPolicy.count_by(
+        OrbitalDynamics.Timeline.Rows.count_by(
           review_rows,
           "required_operator_action"
         ),
       "operator_action_reason_counts" =>
-        OrbitalDynamics.Timeline.CountSummaryPolicy.count_by(
+        OrbitalDynamics.Timeline.Rows.count_by(
           review_rows,
           "operator_action_reason"
         ),

@@ -12,11 +12,9 @@ defmodule OrbitalDynamics.Activity.Lifecycle.StateSummaryMetricsPolicy do
 
   def lifecycle_state_operator_action_reason_counts(rows) do
     rows
-    |> Enum.flat_map(
-      &OrbitalDynamics.Timeline.CollectionValuePolicy.list_value(&1, "operator_action_reasons")
-    )
+    |> Enum.flat_map(&OrbitalDynamics.Timeline.Rows.list_value(&1, "operator_action_reasons"))
     |> Enum.frequencies()
-    |> OrbitalDynamics.Timeline.CountSummaryPolicy.sort_count_map()
+    |> OrbitalDynamics.Timeline.Rows.sort_count_map()
   end
 
   def lifecycle_state_timeline_ids(rows, predicate) do
@@ -33,8 +31,8 @@ defmodule OrbitalDynamics.Activity.Lifecycle.StateSummaryMetricsPolicy do
         row["activity_id"],
         row["planned_activity_id"],
         row["realized_activity_id"]
-        | OrbitalDynamics.Timeline.CollectionValuePolicy.list_value(row, "planned_activity_ids") ++
-            OrbitalDynamics.Timeline.CollectionValuePolicy.list_value(
+        | OrbitalDynamics.Timeline.Rows.list_value(row, "planned_activity_ids") ++
+            OrbitalDynamics.Timeline.Rows.list_value(
               row,
               "realized_activity_ids"
             )

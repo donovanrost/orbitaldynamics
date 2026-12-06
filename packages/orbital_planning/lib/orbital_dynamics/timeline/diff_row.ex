@@ -185,8 +185,8 @@ defmodule OrbitalDynamics.Timeline.DiffRow do
       OrbitalDynamics.Timeline.Transition.approval_transition(source, replacement)
 
     integrity_review? =
-      OrbitalDynamics.Timeline.RowStateClassificationPolicy.integrity_review?(source) or
-        OrbitalDynamics.Timeline.RowStateClassificationPolicy.integrity_review?(replacement)
+      OrbitalDynamics.Timeline.Rows.integrity_review?(source) or
+        OrbitalDynamics.Timeline.Rows.integrity_review?(replacement)
 
     helper_application? =
       not OrbitalDynamics.Timeline.Rows.preservation_sensitive_source?(source) and
@@ -593,10 +593,10 @@ defmodule OrbitalDynamics.Timeline.DiffRow do
   end
 
   defp diff_timeline_integrity_reason(source, replacement) do
-    source? = OrbitalDynamics.Timeline.RowStateClassificationPolicy.integrity_review?(source)
+    source? = OrbitalDynamics.Timeline.Rows.integrity_review?(source)
 
     replacement? =
-      OrbitalDynamics.Timeline.RowStateClassificationPolicy.integrity_review?(replacement)
+      OrbitalDynamics.Timeline.Rows.integrity_review?(replacement)
 
     cond do
       source? and replacement? ->

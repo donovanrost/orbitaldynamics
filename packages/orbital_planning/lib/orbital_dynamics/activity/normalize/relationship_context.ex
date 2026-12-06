@@ -129,7 +129,7 @@ defmodule OrbitalDynamics.Activity.Normalize.RelationshipContext do
   end
 
   defp stable_activity_id?(id, stable_id_validation) do
-    OrbitalDynamics.Timeline.StableIdentifierPolicy.valid?(id, stable_id_validation)
+    OrbitalDynamics.Timeline.Rows.valid?(id, stable_id_validation)
   end
 
   defp activity_allow_overlap(activity) do

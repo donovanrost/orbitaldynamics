@@ -55,7 +55,7 @@ defmodule OrbitalDynamics.Timeline.TransitionDecisionIntegrityPolicy do
          transition_decision,
          selected_activity
        ) do
-    if OrbitalDynamics.Timeline.RowStateClassificationPolicy.integrity_review?(selected_activity) do
+    if OrbitalDynamics.Timeline.Rows.integrity_review?(selected_activity) do
       issue_types =
         OrbitalDynamics.Activity.Normalize.list_value(
           selected_activity,

@@ -118,6 +118,6 @@ defmodule OrbitalDynamics.Timeline.DependencyImpactRowPolicy do
   end
 
   defp list_value(value, key) do
-    OrbitalDynamics.Timeline.CollectionValuePolicy.list_value(value, key)
+    OrbitalDynamics.Timeline.Rows.list_value(value, key)
   end
 end
