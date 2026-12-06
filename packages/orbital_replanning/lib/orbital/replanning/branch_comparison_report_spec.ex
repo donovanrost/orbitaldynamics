@@ -26,8 +26,7 @@ defmodule Orbital.Replanning.BranchComparisonReportSpec do
   field :recommendation_status, enum(["recommendable", "no_recommendable_branch"])
   field :eligible_ranked_branch_ids, list_of(:stable_id)
 
-  # Transitional bridge (SPEC_GUIDE, "Bridging"): cross-field and replay checks stay in the
-  # hand-written validator; primitive field checks are derived above and run first.
+  # Cross-field checks live in `Checks`; the primitive field checks derived above run first.
   def semantic_checks(artifact, path),
     do:
       Orbital.Replanning.BranchComparisonReportSpec.Checks.validate_semantics(

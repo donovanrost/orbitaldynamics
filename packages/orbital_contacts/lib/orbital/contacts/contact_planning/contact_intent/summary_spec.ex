@@ -154,8 +154,7 @@ defmodule Orbital.Contacts.ContactPlanning.ContactIntent.SummarySpec do
     const_message: "must match contact intent model limits"
   )
 
-  # Transitional bridge (SPEC_GUIDE "Bridging"): the routing and consistency checks of the old
-  # validator, moved to orbital_planning with it. Primitive checks run first (derived above).
+  # Cross-field checks live in `Checks`; the primitive field checks derived above run first.
   def semantic_checks(summary, path),
     do:
       Orbital.Contacts.ContactPlanning.ContactIntent.SummarySpec.Checks.validate_summary(

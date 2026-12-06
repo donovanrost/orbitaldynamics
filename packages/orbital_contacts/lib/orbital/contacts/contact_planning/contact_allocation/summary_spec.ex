@@ -402,8 +402,7 @@ defmodule Orbital.Contacts.ContactPlanning.ContactAllocation.SummarySpec do
     const_message: "must match contact allocation model limits"
   )
 
-  # Transitional bridge (SPEC_GUIDE "Bridging"): cross-field checks that still live in the
-  # hand-written validator, moved to orbital_planning with it. Primitive checks run first.
+  # Cross-field checks live in `Checks`; the primitive field checks derived above run first.
   def semantic_checks(artifact, path),
     do:
       Orbital.Contacts.ContactPlanning.ContactAllocation.Checks.semantics(

@@ -5,18 +5,9 @@ defmodule Orbital.Replanning.HandoffManifest.ManifestSpec.Checks do
   """
 
   alias Orbital.Review.Contracts.SchedulerHandoffManifestContracts
-  alias Orbital.Review.Contracts.SchedulerHandoffRowCallbacks
-  alias Orbital.Review.Contracts.SchedulerHandoffRowContracts
-  alias Orbital.Replanning.Contracts.SchedulerHandoffRowHandoffCallbacks
-  alias Orbital.Replanning.Contracts.SchedulerHandoffSourceReviewRowCallbacks
-  alias Orbital.Review.Contracts.SchedulerHandoffSourceReviewRowContracts
-  alias Orbital.Campaign.Contracts.DecisionSupportValidation
-  alias Orbital.Governance.Contracts.PolicyValidation
-  alias Orbital.Campaign.Contracts.SourceEvidenceValidation
-  alias Orbital.Timeline.Contracts.TimelineContextValidation
-  alias Orbital.Review.Contracts.TimelineSourceValidation
+  alias Orbital.Replanning.Contracts.SchedulerHandoffRowContracts
 
-  alias Orbital.Artifact.{PrimitiveValidation, StableIdValidation}
+  alias Orbital.Artifact.PrimitiveValidation
 
   @scheduler_handoff_manifest "scheduler_handoff_manifest.v2"
 
@@ -63,7 +54,6 @@ defmodule Orbital.Replanning.HandoffManifest.ManifestSpec.Checks do
 
   def validate_row(issues, path, row) do
     capability = Orbital.Review.HandoffManifest.capability()
-    callbacks = row_callbacks()
 
     issues
     |> Orbital.Governance.AuthorityContext.ContextSpec.Checks.validate_scheduler_handoff_row_boundary(
@@ -73,150 +63,12 @@ defmodule Orbital.Replanning.HandoffManifest.ManifestSpec.Checks do
     |> SchedulerHandoffRowContracts.validate_import_station_and_target_fields(
       path,
       row,
-      capability,
-      callbacks
+      capability
     )
-    |> SchedulerHandoffRowContracts.validate_source_context_fields(path, row, callbacks)
+    |> SchedulerHandoffRowContracts.validate_source_context_fields(path, row)
     |> SchedulerHandoffRowContracts.validate_handoff_and_timeline_source_fields(
       path,
-      row,
-      callbacks
-    )
-  end
-
-  def validate_source_review_row(issues, path, row) do
-    SchedulerHandoffSourceReviewRowContracts.validate(
-      issues,
-      path,
-      row,
-      source_review_row_callbacks()
-    )
-  end
-
-  defp row_callbacks do
-    SchedulerHandoffRowCallbacks.build(
-      validate_contact_allocation_capacity_pack_group:
-        &Orbital.Contacts.ContactPlanning.ContactAllocation.Checks.validate_capacity_pack_group/3,
-      validate_optional_policy_decision_evidence:
-        &PolicyValidation.validate_optional_decision_evidence/3,
-      validate_optional_policy_escalation: &PolicyValidation.validate_optional_escalation/4,
-      validate_optional_candidate_rejection_source_row:
-        &Orbital.Campaign.CandidateRefresh.CandidateRejectionReportSpec.Checks.validate_optional_source_row/3,
-      validate_optional_branch_comparison_source_row:
-        &DecisionSupportValidation.validate_optional_branch_comparison_source_row/3,
-      validate_source_evidence_fields: &SourceEvidenceValidation.validate_fields/3,
-      validate_freshness_source_status_matches:
-        &SourceEvidenceValidation.validate_freshness_status_matches/3,
-      validate_schema_validation_source_status_matches:
-        &SourceEvidenceValidation.validate_schema_validation_status_matches/3,
-      validate_execution_source_status_matches:
-        &SourceEvidenceValidation.validate_execution_status_matches/3,
-      validate_nested_id_match: &StableIdValidation.validate_nested_id_match/7,
-      validate_optional_activity_context:
-        &TimelineContextValidation.validate_optional_activity_context/4,
-      validate_optional_timeline_link:
-        &TimelineContextValidation.validate_optional_timeline_link/4,
-      validate_optional_timeline_identity:
-        &TimelineContextValidation.validate_optional_timeline_identity/4,
-      validate_scheduler_handoff_source_review_row: &validate_source_review_row/3,
-      validate_operational_readiness_resource_context:
-        &Orbital.Campaign.OperationalReadiness.Checks.validate_operational_readiness_resource_context/3,
-      validate_operational_readiness_scheduler_handoff_context:
-        &Orbital.Campaign.OperationalReadiness.Checks.validate_operational_readiness_scheduler_handoff_context/3
-    )
-    |> Keyword.merge(row_handoff_callbacks())
-  end
-
-  defp source_review_row_callbacks do
-    SchedulerHandoffSourceReviewRowCallbacks.build(
-      expect_optional_one_of: &PrimitiveValidation.expect_optional_one_of/5,
-      expect_optional_type: &PrimitiveValidation.expect_optional_type/5,
-      expect_optional_probability: &PrimitiveValidation.expect_optional_probability/4,
-      validate_selected_timeline_integrity_fields:
-        &Orbital.Timeline.TransitionApplicationChecks.validate_selected_timeline_integrity_fields/3,
-      validate_stable_ids: &StableIdValidation.validate_stable_ids/4,
-      expect_optional_number: &PrimitiveValidation.expect_optional_number/4,
-      validate_optional_stable_id_list: &StableIdValidation.validate_optional_stable_id_list/4,
-      validate_optional_policy_decision_evidence:
-        &PolicyValidation.validate_optional_decision_evidence/3,
-      validate_optional_policy_escalation: &PolicyValidation.validate_optional_escalation/4,
-      validate_optional_candidate_rejection_source_row:
-        &Orbital.Campaign.CandidateRefresh.CandidateRejectionReportSpec.Checks.validate_optional_source_row/3,
-      validate_optional_timeline_dependency_impact_source_row:
-        &TimelineSourceValidation.validate_optional_timeline_dependency_impact_source_row/3,
-      validate_optional_branch_comparison_source_row:
-        &DecisionSupportValidation.validate_optional_branch_comparison_source_row/3,
-      validate_source_evidence_fields: &SourceEvidenceValidation.validate_fields/3,
-      validate_freshness_source_status_matches:
-        &SourceEvidenceValidation.validate_freshness_status_matches/3,
-      validate_schema_validation_source_status_matches:
-        &SourceEvidenceValidation.validate_schema_validation_status_matches/3,
-      validate_execution_source_status_matches:
-        &SourceEvidenceValidation.validate_execution_status_matches/3,
-      validate_operational_readiness_resource_context:
-        &Orbital.Campaign.OperationalReadiness.Checks.validate_operational_readiness_resource_context/3,
-      validate_contact_allocation_handoff_fields:
-        &Orbital.Review.Contracts.ContactAllocationHandoffContracts.validate_allocation_fields/3,
-      validate_operator_review_row_links:
-        &Orbital.Replanning.OperatorReview.PackageSpec.Checks.validate_row_links/3,
-      validate_contact_allocation_capacity_pack_group:
-        &Orbital.Contacts.ContactPlanning.ContactAllocation.Checks.validate_capacity_pack_group/3,
-      validate_optional_timeline_link:
-        &TimelineContextValidation.validate_optional_timeline_link/4,
-      validate_optional_timeline_identity:
-        &TimelineContextValidation.validate_optional_timeline_identity/4,
-      validate_optional_timeline_protection_summary:
-        &TimelineContextValidation.validate_optional_timeline_protection_summary/4,
-      validate_optional_timeline_activity_state_source:
-        &TimelineSourceValidation.validate_optional_timeline_activity_state_source/3,
-      validate_optional_timeline_lifecycle_state_source_row:
-        &TimelineSourceValidation.validate_optional_timeline_lifecycle_state_source_row/3,
-      validate_optional_timeline_activity_precondition_summary_source:
-        &TimelineSourceValidation.validate_optional_timeline_activity_precondition_summary_source/3,
-      validate_optional_timeline_preservation_source_row:
-        &TimelineSourceValidation.validate_optional_timeline_preservation_source_row/3,
-      validate_optional_activity_context:
-        &TimelineContextValidation.validate_optional_activity_context/4,
-      validate_optional_timeline_diff_summary_source:
-        &TimelineSourceValidation.validate_optional_timeline_diff_summary_source/3,
-      validate_optional_timeline_transition_application_summary_source:
-        &Orbital.Timeline.TransitionApplicationChecks.validate_optional_timeline_transition_application_summary_source/3,
-      validate_optional_timeline_transition_application_row:
-        &Orbital.Timeline.TransitionApplicationChecks.validate_optional_timeline_transition_application_row/3,
-      validate_optional_timeline_integrity_source_row:
-        &Orbital.Timeline.TransitionApplicationChecks.validate_optional_timeline_integrity_source_row/3,
-      error: &PrimitiveValidation.error/2
-    )
-  end
-
-  defp row_handoff_callbacks do
-    SchedulerHandoffRowHandoffCallbacks.build(
-      validate_contact_allocation_handoff_fields:
-        &Orbital.Review.Contracts.ContactAllocationHandoffContracts.validate_allocation_fields/3,
-      validate_operator_review_row_links:
-        &Orbital.Replanning.OperatorReview.PackageSpec.Checks.validate_row_links/3,
-      validate_optional_timeline_activity_precondition_summary_source:
-        &TimelineSourceValidation.validate_optional_timeline_activity_precondition_summary_source/3,
-      validate_optional_timeline_activity_state_source:
-        &TimelineSourceValidation.validate_optional_timeline_activity_state_source/3,
-      validate_optional_timeline_dependency_impact_source_row:
-        &TimelineSourceValidation.validate_optional_timeline_dependency_impact_source_row/3,
-      validate_optional_timeline_diff_summary_source:
-        &TimelineSourceValidation.validate_optional_timeline_diff_summary_source/3,
-      validate_optional_timeline_integrity_source_row:
-        &Orbital.Timeline.TransitionApplicationChecks.validate_optional_timeline_integrity_source_row/3,
-      validate_optional_timeline_lifecycle_state_source_row:
-        &TimelineSourceValidation.validate_optional_timeline_lifecycle_state_source_row/3,
-      validate_optional_timeline_preservation_source_row:
-        &TimelineSourceValidation.validate_optional_timeline_preservation_source_row/3,
-      validate_optional_timeline_protection_summary:
-        &TimelineContextValidation.validate_optional_timeline_protection_summary/4,
-      validate_optional_timeline_transition_application_row:
-        &Orbital.Timeline.TransitionApplicationChecks.validate_optional_timeline_transition_application_row/3,
-      validate_optional_timeline_transition_application_summary_source:
-        &Orbital.Timeline.TransitionApplicationChecks.validate_optional_timeline_transition_application_summary_source/3,
-      validate_selected_timeline_integrity_fields:
-        &Orbital.Timeline.TransitionApplicationChecks.validate_selected_timeline_integrity_fields/3
+      row
     )
   end
 

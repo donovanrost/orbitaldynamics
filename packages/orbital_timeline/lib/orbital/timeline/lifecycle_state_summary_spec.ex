@@ -56,9 +56,7 @@ defmodule Orbital.Timeline.LifecycleStateSummarySpec do
   field(:review_timeline_ids_by_status_transition_category, map_of(list_of(:stable_id)))
   field(:review_timeline_ids_by_approval_transition_category, map_of(list_of(:stable_id)))
 
-  # Transitional bridge (SPEC_GUIDE, "Bridging"): the cross-field, replay and nested-contract
-  # checks still live in the hand-written validator. Primitive field checks are derived above
-  # and run first, so this only runs on artifacts that pass them.
+  # Cross-field checks live in `Checks`; the primitive field checks derived above run first.
   def semantic_checks(artifact, path),
     do:
       Orbital.Timeline.LifecycleStateSummarySpec.Checks.validate(

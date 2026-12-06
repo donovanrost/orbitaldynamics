@@ -15,7 +15,7 @@
        "orbital/resources/subsystem_model"
      ]
    ]},
-  # Hand-written contract validators the bridged specs still call (C5 follow-up: split them).
+  # Hand-written contract validators that spec `Checks` modules call.
   {:contracts, [paths: ["orbital/resources/contracts"]]},
   # Spec check modules: read the contract validators and are called by the specs.
   {:spec_checks,

@@ -2,7 +2,7 @@ defmodule Orbital.Campaign.Contracts.CampaignPlanAssumptionContracts do
   @moduledoc false
 
   import Orbital.Artifact.PrimitiveValidation,
-    only: [expect_equal: 5, expect_type: 5, require_fields: 4]
+    only: [expect_equal: 5, expect_type: 5]
 
   @fixed_fields [
     {"activity_builder", "windows_to_observe_and_downlink_candidates"},
@@ -11,8 +11,6 @@ defmodule Orbital.Campaign.Contracts.CampaignPlanAssumptionContracts do
     {"contact_filter", "ground_network_availability_filter_before_ranking"},
     {"scheduler_handoff_integration", "artifact_only_no_api_or_database_writes"}
   ]
-
-  @required_fields Enum.map(@fixed_fields, &elem(&1, 0)) ++ ["constraints", "scoring_policy"]
 
   def validate(issues, artifact) when is_map(artifact) do
     case Map.get(artifact, "assumptions") do
@@ -23,7 +21,6 @@ defmodule Orbital.Campaign.Contracts.CampaignPlanAssumptionContracts do
 
   defp validate_assumptions(issues, assumptions) do
     issues
-    |> require_fields("$.assumptions", assumptions, @required_fields)
     |> validate_fixed_fields(assumptions)
     |> validate_map_field(assumptions, "constraints")
     |> validate_map_field(assumptions, "scoring_policy")

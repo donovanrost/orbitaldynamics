@@ -58,9 +58,7 @@ defmodule Orbital.Campaign.OperationalReadiness.GateSummarySpec do
            {Orbital.Review.OperationalReadiness, :artifact_model_limits, [:gate_summary]}},
         const_message: "must match operational readiness gate summary model limits"
 
-  # Transitional bridge (SPEC_GUIDE, "Bridging"): the cross-field and replay checks still live in
-  # the hand-written validator. Primitive field checks are derived above and run first, so this
-  # only runs on artifacts that pass them.
+  # Cross-field checks live in `Checks`; the primitive field checks derived above run first.
   def semantic_checks(artifact, path),
     do:
       Orbital.Campaign.OperationalReadiness.Checks.validate_operational_readiness_gate_summary(

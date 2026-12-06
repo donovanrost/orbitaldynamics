@@ -2,7 +2,7 @@ defmodule Orbital.Campaign.Contracts.CampaignPlanHorizonContracts do
   @moduledoc false
 
   import Orbital.Artifact.PrimitiveValidation,
-    only: [error: 2, expect_optional_number: 4]
+    only: [error: 2]
 
   @direct_schedule_fields [
     "activities",
@@ -22,8 +22,6 @@ defmodule Orbital.Campaign.Contracts.CampaignPlanHorizonContracts do
 
   defp validate_horizon(issues, horizon, artifact) do
     issues
-    |> expect_optional_number("$.planning_horizon", horizon, "duration_s")
-    |> expect_optional_number("$.planning_horizon", horizon, "output_step_s")
     |> validate_positive_field(horizon, "duration_s")
     |> validate_positive_field(horizon, "output_step_s")
     |> validate_output_step_dependency(horizon)

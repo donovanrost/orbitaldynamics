@@ -1,25 +1,12 @@
 defmodule Orbital.Campaign.Contracts.CampaignPlanOptimizerContracts do
   @moduledoc false
 
-  import Orbital.Artifact.PrimitiveValidation,
-    only: [expect_type: 5]
-
   alias Orbital.Artifact.PrimitiveValidation
 
   def validate(issues, artifact) when is_map(artifact) do
     issues
-    |> validate_ranking_explanation(Map.get(artifact, "ranking_explanation"))
     |> validate_optimizer(artifact, Map.get(artifact, "optimizer_contract"))
   end
-
-  defp validate_ranking_explanation(issues, explanation) when is_map(explanation) do
-    issues
-    |> expect_type("$.ranking_explanation", explanation, "objective", :binary)
-    |> expect_type("$.ranking_explanation", explanation, "formula", :binary)
-    |> expect_type("$.ranking_explanation", explanation, "policy", :map)
-  end
-
-  defp validate_ranking_explanation(issues, _explanation), do: issues
 
   defp validate_optimizer(issues, _artifact, nil), do: issues
   defp validate_optimizer(issues, _artifact, :null), do: issues
