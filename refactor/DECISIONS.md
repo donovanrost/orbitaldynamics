@@ -931,3 +931,10 @@ The generator reads the exported schema, which was typed by the global `FieldTyp
 - Node: R3
 - Error messages and comments naming `OrbitalDynamics.*` were updated to the real module (`Orbital.Foundation.Frame`, `Orbital.Activity`, `Orbital.Astro.Scenario`, ...); the Astro supervisor name is `Orbital.Astro.Supervisor`.
 - Left unchanged because they are artifact content (reference fixtures / evidence text, "artifact content must not change"): `Assurance.Validation.ModelAcceptanceReport` reason string, `Astro.Propagators.ValidationRecords` evidence line, two Orekit comparison strings in `orbital_evidence`. The two `Astro.Scenario` ArgumentError messages are also unchanged: the BEAM md5 of the executable modules is part of `refresh_id` hashes (`CandidateRefresh.ExecutionPolicy.Executables`), so any edit to `scenario.ex` changes candidate-refresh ids.
+
+## DEC-BF5d-1: row contracts move to orbital_replanning instead of nested contract() specs
+- Node: BF5d
+- Context: `OperatorReviewRowContracts`, `SchedulerHandoffRowContracts` and `SchedulerHandoffSourceReviewRowContracts` lived in orbital_review but needed helpers from campaign, governance, timeline and replanning, so every helper was injected as a keyword list (`*RowCallbacks`, 131/89/86 entries).
+- Options: (a) nested `contract()` specs per row (the row shapes are not catalogue artifacts, so this changes exported schemas); (b) keep the modules where they are and invert the dependency with behaviours; (c) move the modules to the only package that calls them and call helpers directly.
+- Choice: (c). Each module has exactly one caller (the replanning `Checks` for the package or manifest). They are now `Orbital.Replanning.Contracts.*RowContracts`; `scripts/BF5d/inline_row_callbacks.py` resolved every callback name to its capture and rewrote the call sites. The four callback modules and the keyword tables in both `Checks` are gone. `ReviewRowLinkContracts.validate/3` is called directly instead of through `PackageSpec.Checks.validate_row_links/3`.
+- Consequence: no engine change. Orbital.Review no longer holds row-level contracts for these artifacts.
