@@ -54,7 +54,7 @@ defmodule Orbital.Astro.Scenario do
         raise ArgumentError, "output_step_s must be positive seconds"
 
       not match?(%CentralBody{}, central_body) ->
-        raise ArgumentError, "central_body must be an Orbital.Foundation.CentralBody"
+        raise ArgumentError, "central_body must be an OrbitalDynamics.CentralBody"
 
       not Frame.compatible_with_central_body?(initial_state.frame, central_body) ->
         raise ArgumentError, "initial_state frame center must match central_body"
@@ -64,7 +64,7 @@ defmodule Orbital.Astro.Scenario do
 
       not valid_maneuvers?(maneuvers) ->
         raise ArgumentError,
-              "maneuvers must be a list of Orbital.Foundation.Maneuver.ImpulsiveBurn structs"
+              "maneuvers must be a list of OrbitalDynamics.Maneuver.ImpulsiveBurn structs"
 
       true ->
         %__MODULE__{
