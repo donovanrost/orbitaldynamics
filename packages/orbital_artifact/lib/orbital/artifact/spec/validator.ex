@@ -68,8 +68,11 @@ defmodule Orbital.Artifact.Spec.Validator do
       else: []
   end
 
-  defp object_issues(_spec, value, path, context, _mode) when not is_map(value),
-    do: [Spec.issue(path, not_object_message(context))]
+  # A struct is a carrier, not a JSON object: report it once at its own path instead of listing
+  # its `__struct__` and fields as undeclared keys.
+  defp object_issues(_spec, value, path, context, _mode)
+       when not is_map(value) or is_struct(value),
+       do: [Spec.issue(path, not_object_message(context))]
 
   defp object_issues(%Spec{} = spec, map, path, _context, mode) do
     field_issues(spec.fields, map, path, spec.catalog, mode) ++ closed_issues(spec, map, path)

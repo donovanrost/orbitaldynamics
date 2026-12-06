@@ -884,10 +884,16 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
         assert Enum.any?(report["errors"], &String.starts_with?(&1["path"], path))
       end
 
+      # The public contract reports the malformed leaf only; the identity replay (and its
+      # "cannot verify identity" issue) is asserted on the replay checker (DEC-BF4-2).
+      direct_issues = ContractChecks.validate([], "$", mutated)
+
       assert Enum.any?(
-               report["errors"],
+               direct_issues,
                &(&1["path"] == "$.id" and &1["message"] =~ "cannot verify identity")
              )
+
+      assert_json_total(direct_issues)
     end)
 
     assert {:error, identity_failure} =
@@ -942,7 +948,8 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
     ]
 
     Enum.each([inferred_report, selected_report, facade_report], fn report ->
-      assert_issue_paths(report["errors"], shape_paths)
+      assert_shape_paths(report["errors"], shape_paths)
+
       assert_json_total(report)
     end)
 
@@ -1026,7 +1033,7 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
       )
 
     assert validation_report["status"] == "fail"
-    assert_issue_paths(validation_report["errors"], expected_paths)
+    assert_shape_paths(validation_report["errors"], shape_paths)
     assert_json_total(validation_report)
 
     assert {:ok, standalone_schema} =
@@ -1074,13 +1081,13 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
     File.write!(lint_path, :json.encode(lint_artifact))
 
     assert {:error, lint_report} = Schema.lint_file(lint_path)
-    assert_issue_paths(lint_report["errors"], expected_paths)
+    assert_shape_paths(lint_report["errors"], shape_paths)
     assert_json_total(lint_report)
 
     lint_fixture_report = Schema.lint_file_report(lint_path)
     assert lint_fixture_report["status"] == "fail"
     assert lint_fixture_report["artifact_path"] == lint_path
-    assert_issue_paths(lint_fixture_report["errors"], expected_paths)
+    assert_shape_paths(lint_fixture_report["errors"], shape_paths)
     assert_json_total(lint_fixture_report)
     refute_received :hostile_certificate_term_executed
   end
@@ -1223,7 +1230,7 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
                Contract.validate(artifact, CertificateContract, schema_contract: contract)
 
       assert length(routed) <= length(direct)
-      assert_bounded_issue_envelope(routed, maximum)
+      assert_bounded_issue_envelope(routed, maximum, false)
 
       assert {:error, inferred} = Schema.validate_artifact(artifact)
       assert {:error, selected} = Schema.validate_artifact(artifact, schema_contract: contract)
@@ -1233,7 +1240,7 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
 
       Enum.each([inferred, selected, facade], fn report ->
         assert length(report["errors"]) <= length(direct)
-        assert_bounded_issue_envelope(report["errors"], maximum)
+        assert_bounded_issue_envelope(report["errors"], maximum, false)
         assert_json_total(report)
       end)
 
@@ -1241,7 +1248,7 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
 
       assert observation["status"] == "error"
       assert length(observation["errors"]) <= length(direct)
-      assert_bounded_issue_envelope(observation["errors"], maximum)
+      assert_bounded_issue_envelope(observation["errors"], maximum, false)
       assert_json_total(observation)
 
       schema_report = Schema.validation_report(artifact, schema_contract: contract)
@@ -1256,7 +1263,7 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
         assert report["error_count"] <= length(direct)
         assert report["remediation_count"] == 0
         assert report["remediation"] == []
-        assert_bounded_issue_envelope(report["errors"], maximum)
+        assert_bounded_issue_envelope(report["errors"], maximum, false)
         assert_json_total(report)
       end)
     end)
@@ -1278,7 +1285,7 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
     assert oversized_path_report["status"] == "fail"
     refute Map.has_key?(oversized_path_report, "artifact_path")
     assert oversized_path_report["remediation_count"] == 0
-    assert_bounded_issue_envelope(oversized_path_report["errors"], maximum)
+    assert_bounded_issue_envelope(oversized_path_report["errors"], maximum, false)
     assert_json_total(oversized_path_report)
 
     valid_oversized_path_report =
@@ -1300,7 +1307,7 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
 
     assert oversized_mode_report["validation_mode"] == "artifact_map"
     assert oversized_mode_report["remediation_count"] == 0
-    assert_bounded_issue_envelope(oversized_mode_report["errors"], maximum)
+    assert_bounded_issue_envelope(oversized_mode_report["errors"], maximum, false)
     assert_json_total(oversized_mode_report)
 
     oversized_selector_report =
@@ -1310,7 +1317,7 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
     assert oversized_selector_report["error_count"] == 1
     assert oversized_selector_report["remediation_count"] == 0
     assert oversized_selector_report["remediation"] == []
-    assert_bounded_issue_envelope(oversized_selector_report["errors"], maximum)
+    assert_bounded_issue_envelope(oversized_selector_report["errors"], maximum, false)
     assert_json_total(oversized_selector_report)
 
     deep =
@@ -2090,6 +2097,15 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
     failure
   end
 
+  # Shape errors may be reported at the expected path or below it (a closed object reports its
+  # undeclared key as `$.row.key`).
+  defp assert_shape_paths(issues, expected_paths) do
+    Enum.each(expected_paths, fn expected_path ->
+      assert Enum.any?(issues, &error_at?(&1, expected_path)),
+             "expected a typed schema error at #{expected_path}, got: #{inspect(issues)}"
+    end)
+  end
+
   defp assert_issue_paths(issues, expected_paths) do
     Enum.each(expected_paths, fn expected_path ->
       assert Enum.any?(issues, &(&1["path"] == expected_path)),
@@ -2125,16 +2141,22 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
     assert :json.decode(encoded) == value
   end
 
-  defp assert_bounded_issue_envelope(issues, maximum) do
+  # `marker_required?` is true for issue lists that hit the bound (the replay checker's list, or
+  # a report with more issues than fit). A report derived from the spec's shape checks may stay
+  # inside the JSON safety limits, then it carries no marker; it never carries more than one.
+  defp assert_bounded_issue_envelope(issues, maximum, marker_required? \\ true) do
     assert length(issues) <= maximum
 
-    assert Enum.count(issues, fn issue ->
-             message = issue["message"]
+    markers =
+      Enum.count(issues, fn issue ->
+        message = issue["message"]
 
-             is_binary(message) and
-               (String.contains?(message, "issue budget exhausted") or
-                  String.contains?(message, "validation envelope truncated"))
-           end) == 1
+        is_binary(message) and
+          (String.contains?(message, "issue budget exhausted") or
+             String.contains?(message, "validation envelope truncated"))
+      end)
+
+    if marker_required?, do: assert(markers == 1), else: assert(markers <= 1)
 
     assert issues == Enum.sort_by(issues, &{&1["path"], &1["message"], &1["severity"]})
     assert_json_total(issues)

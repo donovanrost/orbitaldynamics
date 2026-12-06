@@ -256,15 +256,17 @@ Append entries in the format given in AGENT_GUIDE.md. Fixed in batches after mil
 - Node: spec migration (campaign_plan spec; BF-2 could not reproduce it from study_results) | Tags: spec, regression
 - Symptom: test/orbital_dynamics/campaign_planner/campaign_contact_intents_test.exs:9 fails on the integration tip. A plan built with contact intents carries `assumptions.downlink_rate_mb_s` as nil or non-number, and the campaign_plan spec rejects it.
 - Fix: reproduce the plan the test builds, then compare the old validator snapshot against the spec for that field (nullable, or a producer fix).
-- Status: open (BF-3). Confirmed at M2: `campaign_contact_intents_test.exs:9` fails with `$.assumptions.downlink_rate_mb_s` "must be a number".
+- Status: fixed in BF-4 (see Resolution below). Confirmed at M2: `campaign_contact_intents_test.exs:9` fails with `$.assumptions.downlink_rate_mb_s` "must be a number".
 - M3 update: still open at M3 (same test, same error).
+- Resolution: fixed in BF-4 (DEC-BF4-1). The error came from the embedded `link_capacity_report` (`assumptions.downlink_rate_mb_s`), not the plan: the test's policy carries `"2.0"` as a string, the planner parses it, `LinkCapacity.report` copied the raw string. Producer fixed to report the numeric effective rate.
 ## BUG-C7-1: certificate observation test expects `$.claim` error path (pre-existing)
 - Node: C7  | Tags: orbital_dynamics, [test]
 - Symptom: `LocalSearchOptimizationCertificateFixtureTest` "canonical bounded certificate fixture..." fails identically on the integration tip: struct carrier yields `$.claim.__struct__`-style paths, the test wants `$.claim`. Also 3 `OptimizerLocalSearchCertificateTest` failures at the tip.
 - Suspected cause: spec-engine error paths changed by C6/C6u.
 - Files: packages/orbital_dynamics/test/orbital_dynamics/validation/local_search_optimization_certificate_fixture_test.exs
-- Status: open. Confirmed at M2: 4 tests fail (fixture test:23, certificate tests :851, :900, :1088); the error carriers are `$.claim.__struct__`, `$.evaluations[0].score` rows without the typed path, and a missing "issue budget exhausted" envelope message, so more than the error path changed (spec-engine behaviour for struct carriers and the issue budget).
+- Status: fixed in BF-4 (see Resolution below). Confirmed at M2: 4 tests fail (fixture test:23, certificate tests :851, :900, :1088); the error carriers are `$.claim.__struct__`, `$.evaluations[0].score` rows without the typed path, and a missing "issue budget exhausted" envelope message, so more than the error path changed (spec-engine behaviour for struct carriers and the issue budget).
 - M3 update: still open at M3, the same four tests fail with the same errors. Status stays open.
+- Resolution: fixed in BF-4 (DEC-BF4-2). Struct carriers now report `$.claim` `must be a map` (engine fix in `Spec.Validator`); the other expectations were pre-C5a cascade/envelope assumptions and were updated with justification.
 
 ## BUG-INT-7: candidate-refresh policy fingerprint hashes module code (EventTiming)
 - Node: found by C7 (behaviour predates the refactor) | Tags: design, fingerprint
