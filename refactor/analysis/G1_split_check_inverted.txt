@@ -1,0 +1,61 @@
+files: 1355  modules: 1366  edges: 11660
+targets: %{campaign_evidence: 586, campaign: 233, replanning: 195, review: 290, cadence: 5, dynamics: 46}
+
+== upward edges: 38 ==
+
+replanning -> review: 10 edges from 3 files
+  orbital_dynamics/campaign_planner/repair_artifact.ex:16  ->  OrbitalDynamics.HandoffManifest  (orbital_dynamics/handoff_manifest.ex)
+  orbital_dynamics/campaign_planner/repair_artifact.ex:17  ->  OrbitalDynamics.OperatorReview  (orbital_dynamics/operator_review.ex)
+  orbital_dynamics/campaign_planner/repair_artifact.ex:481  ->  OrbitalDynamics.OperatorReview  (orbital_dynamics/operator_review.ex)
+  orbital_dynamics/campaign_planner/repair_artifact.ex:488  ->  OrbitalDynamics.HandoffManifest  (orbital_dynamics/handoff_manifest.ex)
+  orbital_dynamics/campaign_planner/repair_orchestration.ex:27  ->  OrbitalDynamics.TimelineFeedbackReport  (orbital_dynamics/timeline_feedback_report.ex)
+  orbital_dynamics/campaign_planner/repair_orchestration.ex:297  ->  OrbitalDynamics.TimelineFeedbackReport  (orbital_dynamics/timeline_feedback_report.ex)
+  orbital_dynamics/campaign_planner/strategy_orchestration.ex:20  ->  OrbitalDynamics.HandoffManifest  (orbital_dynamics/handoff_manifest.ex)
+  orbital_dynamics/campaign_planner/strategy_orchestration.ex:20  ->  OrbitalDynamics.OperatorReview  (orbital_dynamics/operator_review.ex)
+  orbital_dynamics/campaign_planner/strategy_orchestration.ex:120  ->  OrbitalDynamics.OperatorReview  (orbital_dynamics/operator_review.ex)
+  orbital_dynamics/campaign_planner/strategy_orchestration.ex:127  ->  OrbitalDynamics.HandoffManifest  (orbital_dynamics/handoff_manifest.ex)
+
+campaign -> replanning: 9 edges from 1 files
+  orbital_dynamics/campaign_planner.ex:20  ->  OrbitalDynamics.CampaignPlanner.RepairOrchestration  (orbital_dynamics/campaign_planner/repair_orchestration.ex)
+  orbital_dynamics/campaign_planner.ex:20  ->  OrbitalDynamics.CampaignPlanner.RepairRequestNormalization  (orbital_dynamics/campaign_planner/repair_request_normalization.ex)
+  orbital_dynamics/campaign_planner.ex:20  ->  OrbitalDynamics.CampaignPlanner.StrategyOrchestration  (orbital_dynamics/campaign_planner/strategy_orchestration.ex)
+  orbital_dynamics/campaign_planner.ex:20  ->  OrbitalDynamics.CampaignPlanner.StrategyRequestNormalization  (orbital_dynamics/campaign_planner/strategy_request_normalization.ex)
+  orbital_dynamics/campaign_planner.ex:129  ->  OrbitalDynamics.CampaignPlanner.RepairRequestNormalization  (orbital_dynamics/campaign_planner/repair_request_normalization.ex)
+  orbital_dynamics/campaign_planner.ex:130  ->  OrbitalDynamics.CampaignPlanner.RepairOrchestration  (orbital_dynamics/campaign_planner/repair_orchestration.ex)
+  orbital_dynamics/campaign_planner.ex:135  ->  OrbitalDynamics.CampaignPlanner.RepairRequestNormalization  (orbital_dynamics/campaign_planner/repair_request_normalization.ex)
+  orbital_dynamics/campaign_planner.ex:171  ->  OrbitalDynamics.CampaignPlanner.StrategyRequestNormalization  (orbital_dynamics/campaign_planner/strategy_request_normalization.ex)
+  orbital_dynamics/campaign_planner.ex:172  ->  OrbitalDynamics.CampaignPlanner.StrategyOrchestration  (orbital_dynamics/campaign_planner/strategy_orchestration.ex)
+
+campaign_evidence -> campaign: 8 edges from 3 files
+  orbital_dynamics/campaign_planner/candidate_refresh_normalization.ex:6  ->  OrbitalDynamics.CandidateRefresh  (orbital_dynamics/candidate_refresh.ex)
+  orbital_dynamics/campaign_planner/candidate_refresh_normalization.ex:59  ->  OrbitalDynamics.CandidateRefresh  (orbital_dynamics/candidate_refresh.ex)
+  orbital_dynamics/campaign_planner/repair_refresh_pressure.ex:4  ->  OrbitalDynamics.CandidateRefresh  (orbital_dynamics/candidate_refresh.ex)
+  orbital_dynamics/campaign_planner/repair_refresh_pressure.ex:12  ->  OrbitalDynamics.CandidateRefresh  (orbital_dynamics/candidate_refresh.ex)
+  orbital_dynamics/campaign_planner/strategy_candidate_source.ex:6  ->  OrbitalDynamics.CandidateRefresh  (orbital_dynamics/candidate_refresh.ex)
+  orbital_dynamics/campaign_planner/strategy_candidate_source.ex:53  ->  OrbitalDynamics.CandidateRefresh  (orbital_dynamics/candidate_refresh.ex)
+  orbital_dynamics/campaign_planner/strategy_candidate_source.ex:104  ->  OrbitalDynamics.CandidateRefresh  (orbital_dynamics/candidate_refresh.ex)
+  orbital_dynamics/campaign_planner/strategy_candidate_source.ex:159  ->  OrbitalDynamics.CandidateRefresh  (orbital_dynamics/candidate_refresh.ex)
+
+campaign -> review: 7 edges from 1 files
+  orbital_dynamics/campaign_planner/build_artifact.ex:7  ->  OrbitalDynamics.HandoffManifest  (orbital_dynamics/handoff_manifest.ex)
+  orbital_dynamics/campaign_planner/build_artifact.ex:8  ->  OrbitalDynamics.OperatorReview  (orbital_dynamics/operator_review.ex)
+  orbital_dynamics/campaign_planner/build_artifact.ex:9  ->  OrbitalDynamics.OperationalReadiness  (orbital_dynamics/operational_readiness.ex)
+  orbital_dynamics/campaign_planner/build_artifact.ex:81  ->  OrbitalDynamics.OperatorReview  (orbital_dynamics/operator_review.ex)
+  orbital_dynamics/campaign_planner/build_artifact.ex:88  ->  OrbitalDynamics.HandoffManifest  (orbital_dynamics/handoff_manifest.ex)
+  orbital_dynamics/campaign_planner/build_artifact.ex:93  ->  OrbitalDynamics.OperationalReadiness  (orbital_dynamics/operational_readiness.ex)
+  orbital_dynamics/campaign_planner/build_artifact.ex:97  ->  OrbitalDynamics.OperationalReadiness  (orbital_dynamics/operational_readiness.ex)
+
+campaign_evidence -> review: 4 edges from 2 files
+  orbital_dynamics/campaign_evidence/families/operational_readiness/collect.ex:10  ->  OrbitalDynamics.OperationalReadiness  (orbital_dynamics/operational_readiness.ex)
+  orbital_dynamics/campaign_evidence/families/operational_readiness/collect.ex:78  ->  OrbitalDynamics.OperationalReadiness  (orbital_dynamics/operational_readiness.ex)
+  orbital_dynamics/candidate_refresh/operational_feedback/realized_activity_rows.ex:7  ->  OrbitalDynamics.TimelineFeedbackReport  (orbital_dynamics/timeline_feedback_report.ex)
+  orbital_dynamics/candidate_refresh/operational_feedback/realized_activity_rows.ex:54  ->  OrbitalDynamics.TimelineFeedbackReport  (orbital_dynamics/timeline_feedback_report.ex)
+
+== target-level cycles ==
+  [:campaign, :campaign_evidence, :replanning, :review]
+
+== file-level cycles spanning more than one target ==
+1 component(s); largest has 2 files
+(file-level cycles inside one target are not reported: 27)
+
+NOT acyclic: 38 upward edges

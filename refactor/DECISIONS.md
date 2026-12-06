@@ -763,3 +763,15 @@ The generator reads the exported schema, which was typed by the global `FieldTyp
 
 ## DEC-R2-4: layers.exs rewrite
 - `refactor/scripts/R2/rewrite_layers.py` (R1's script with rename detection at 10%, ties resolved to the first layer like the checker, and entries kept when another layer has a path between them and their cover). Result: `Checks` files that moved under `*_spec/` keep their old layer through explicit paths; the `contracts` layer in activity/contacts/governance/resources/timeline, which was a dead duplicate of an `ops_planning` path (the first layer wins ties), is now an empty `paths: []` (behaviour unchanged; a later node can give contracts their own layer).
+
+## DEC-G1-1: package order evidence <- review <- campaign <- replanning (deviates from PLAN.md and the G1 orchestrator note)
+- PLAN had campaign <- evidence <- replanning <- review <- cadence; the orchestrator note proposed evidence <- campaign <- replanning <- review <- cadence. The file-level graph supports a third order: review (OperatorReview, OperationalReadiness, HandoffManifest, TimelineFeedbackReport and the per-family review/handoff row specs) depends only on evidence and itself, and the planners call it to attach review sections. Evidence <- review <- campaign <- replanning leaves 9 cuts (21 line edges) against 17 (38) for the plain inversion and 31 (116) for the D4 order. cadence depends on review only. PLAN.md updated (target table, dependency table). Proposed DAG change: G2 evidence, G3 review and cadence, G3b campaign and replanning. See `refactor/analysis/G1_split_report.md`.
+
+## DEC-G1-2: evidence reaches review through a registered behaviour; the CampaignPlanner facade is split
+- U3: `Orbital.CampaignEvidence.ReviewServices` (callbacks `operational_readiness_report/1`, `timeline_feedback_report/3`), implemented by `orbital_review` and registered through an application-env key scanned like `:artifact_catalogs`. U1: the V2/V3 entry points of `CampaignPlanner` move to a new `Orbital.Replanning` module; the facade keeps V1. U2: three files call the evidence-side delegates instead of the `CandidateRefresh` facade. Not executed in G1.
+
+## DEC-G1-3: contracts follow their artifact and rise to the highest package they call
+- 418 `Contracts.*` files get an owner by name (`split_model.py:contract_pref`) and are raised to the highest target they reference (campaign 165, replanning 187, review 53, evidence 5, dynamics 8). The placement is a proposal; the contracts node running concurrently may change it. Re-run `split_model.py --write`.
+
+## DEC-G1-4: the G1 checker resolves `__MODULE__`
+- `refactor/scripts/G1/campaign_split_check` is D4's checker plus `alias __MODULE__.Foo` resolution and nested `defmodule` names. D4's version missed 112 file edges; D4's counts are not comparable with G1's.

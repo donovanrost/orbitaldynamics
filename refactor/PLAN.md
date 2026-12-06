@@ -98,11 +98,13 @@ the planned duplication collapse.
 | package | namespace | from / contents | ~size |
 |---|---|---|---|
 | `orbital_studies` | `Orbital.Studies` | Study, Study.Manifest (core sections plus a section-extension behaviour), StudyRunner, StudyRun, StudyCheckpoint, ResultSet, StudyResultArtifact, MissionPlan | 9K |
-| `orbital_campaign` | `Orbital.Campaign` | CampaignPlanner V1 (objectives, candidates, feasibility, scoring, selection), Constraint(s), the objective types, AccessEventResultAdmission, CandidateRefresh computation, and candidate rejection (from Timeline) | 30K |
-| `orbital_campaign_evidence` | `Orbital.CampaignEvidence` | Family declarations on `orbital_lineage`; one operational-feedback normalization; pressure and risk (event risk indicators, strategy pressure risk, `*_replay_risk`); RecommendationRiskContext; source-report summaries; provenance projection (today's misnamed `replay_summary`) | 30–45K |
-| `orbital_replanning` | `Orbital.Replanning` | CampaignPlanner V2 rolling repair and V3 strategy branches | 15K |
-| `orbital_review` | `Orbital.Review` | OperatorReview, OperationalReadiness, ManeuverReview, the generic scheduler-handoff manifest (today's CadenceImport minus Cadence specifics), TimelineFeedbackReport | 18K |
-| `orbital_cadence` | `Orbital.Cadence` | A thin Cadence adapter: provider mapping and Cadence-specific rows and gates over the generic handoff | 3K |
+| `orbital_campaign_evidence` | `Orbital.CampaignEvidence` | The campaign layer's base, **below** the planners (G1): the lineage family declarations (`Families.*` collect / summary / risk, not their review and handoff rows); one operational-feedback normalization; pressure and risk (event risk indicators, strategy pressure risk, `*_replay_risk`); the pressure-branch, source-report and feedback code of `CampaignPlanner.*`; RecommendationRiskContext; candidate-refresh source-report summaries and operational feedback; provenance projection; and the objective / identifier / success-value helpers those use (about 67 files that were V1 "campaign" code, see `analysis/G1_split_report.md`). | 94K code |
+| `orbital_review` | `Orbital.Review` | OperatorReview, OperationalReadiness, ManeuverReview, the generic scheduler-handoff manifest (`HandoffManifest`, today's CadenceImport minus Cadence specifics), TimelineFeedbackReport, and the per-family review and handoff row specs (`Families.*.ReviewRows` / `HandoffRows`, moved out of the evidence families). It reads artifacts and evidence only, so it sits **below** the planners, which attach review sections to their artifacts. | 30K code |
+| `orbital_cadence` | `Orbital.Cadence` | A thin Cadence adapter: the adapter behaviour, consumer conformance dry-run and outer admission over the generic handoff (5 files). | 2K |
+| `orbital_campaign` | `Orbital.Campaign` | CampaignPlanner V1 (build orchestration, objectives and scoring, hard feasibility, local-search selection, the V1 artifact), CandidateRefresh computation, Constraint(s), the objective types, AccessEventResultAdmission, candidate rejection. | 22K code |
+| `orbital_replanning` | `Orbital.Replanning` | CampaignPlanner V2 rolling repair and V3 strategy branches, and the V2/V3 entry points that `CampaignPlanner` dispatched to (`Orbital.Replanning.repair/1`, `strategy/1`, ...). | 10K code |
+
+Per-artifact contract modules (`OrbitalDynamics.Contracts.*`, 418 files today) follow their artifact's package: about 165 land in campaign, 187 in replanning, 53 in review, 5 in evidence and 8 stay in the top package (the aggregating validators); sizes above exclude them (see the G1 report).
 
 ### Distribution, and dev/test only
 
@@ -141,11 +143,11 @@ for it. The S2 node encodes this table as `packages.exs` and the `mix orbital.pa
 | resources | activity, governance, link |
 | contacts | resources |
 | studies | events, orbit_data, resources |
-| campaign | studies, optimization, contacts, timeline, lineage |
-| campaign_evidence | campaign |
-| replanning | campaign_evidence |
-| review | replanning |
+| campaign_evidence | contacts, lineage, orbit_data, timeline |
+| review | campaign_evidence, optimization |
 | cadence | review |
+| campaign | campaign_evidence, optimization, review, studies |
+| replanning | campaign |
 | dynamics | every runtime package |
 | evidence, bench | anything (dev/test only) |
 
@@ -156,6 +158,10 @@ for it. The S2 node encodes this table as `packages.exs` and the `mix orbital.pa
   data. Affected artifacts move to a new version (v2). Cadence becomes an adapter package.
 - Separate packages for events, link and lineage. Campaign is split three ways
   (campaign / campaign_evidence / replanning).
+- G1 (2026-12-05): the order is evidence <- review <- campaign <- replanning (cadence on review,
+  dynamics on top), not the D4 chain campaign <- evidence <- replanning <- review <- cadence. See
+  `analysis/G1_split_report.md`: review code depends only on evidence, evidence code is called by
+  the V1 builders, and the family review/handoff row specs belong to review.
 - ArtifactObservations and ReferenceFixtures are replaced by a generic extractor plus priv JSON
   expected values in `orbital_evidence`.
 - ReferenceMission is not locked down as the official mission format.

@@ -1,0 +1,173 @@
+== files that sit below their semantic home (sunk: used by lower-ranked code) ==
+
+campaign -> campaign_evidence: 67 files
+   campaign_planner/activity_identity.ex
+   campaign_planner/activity_matching.ex
+   campaign_planner/activity_timing.ex
+   campaign_planner/candidate_diff_metadata.ex
+   campaign_planner/candidate_refresh_normalization.ex
+   campaign_planner/collection_latency_downlinks.ex
+   campaign_planner/collection_latency_gaps.ex
+   campaign_planner/collection_latency_identity.ex
+   campaign_planner/collection_latency_maps.ex
+   campaign_planner/collection_latency_objectives.ex
+   campaign_planner/command_activity_classification.ex
+   campaign_planner/command_success_value.ex
+   campaign_planner/contact_success_value.ex
+   campaign_planner/contact_throughput_fields.ex
+   campaign_planner/downlink_activity_normalization.ex
+   campaign_planner/downlink_activity_throughput.ex
+   campaign_planner/downlink_completion_candidates.ex
+   campaign_planner/downlink_objective_requirements.ex
+   campaign_planner/maneuver_review_execution_uncertainty.ex
+   campaign_planner/maneuver_review_result_artifact_rows.ex
+   campaign_planner/maneuver_success_value.ex
+   campaign_planner/mission_state_normalization.ex
+   campaign_planner/mission_state_resource_sources.ex
+   campaign_planner/model_limits.ex
+   campaign_planner/objective_activity_identifiers.ex
+   campaign_planner/objective_contact_identifiers.ex
+   campaign_planner/objective_satisfaction_metrics.ex
+   campaign_planner/objective_satisfaction_targets.ex
+   campaign_planner/objective_target_identifiers.ex
+   campaign_planner/objective_tradeoff_metrics.ex
+   campaign_planner/objective_tradeoff_targets.ex
+   campaign_planner/objective_window_bounds.ex
+   campaign_planner/observation_quality_values.ex
+   campaign_planner/observation_success_value.ex
+   campaign_planner/prior_activity_context.ex
+   campaign_planner/provider_result_values.ex
+   campaign_planner/resource_projection_risk.ex
+   campaign_planner/scalar_values.ex
+   campaign_planner/score_term_identifiers.ex
+   campaign_planner/score_term_values.ex
+   campaign_planner/target_branch_identity.ex
+   campaign_planner/target_objective_realized_observations.ex
+   campaign_planner/target_objective_requirements.ex
+   campaign_planner/target_objective_schedule.ex
+   campaign_planner/target_objective_selectors.ex
+   campaign_planner/types.ex
+   campaign_planner/urgent_target_candidate_windows.ex
+   candidate_refresh/candidate_diff_report.ex
+   candidate_refresh/candidate_diff_report/diff_rows.ex
+   candidate_refresh/candidate_diff_report/invalidation.ex
+   candidate_refresh/candidate_diff_report/prior_candidates.ex
+   candidate_refresh/candidate_diff_report/rows.ex
+   candidate_refresh/candidate_diff_report/semantic_changes.ex
+   candidate_refresh/model_limits.ex
+   candidate_refresh/result_artifact_trust_boundary.ex
+   candidate_refresh/source_objectives/constraint.ex
+   candidate_refresh/source_objectives/objective_satisfaction.ex
+   candidate_refresh/source_objectives/objective_tradeoff.ex
+   candidate_refresh/source_objectives/score_term.ex
+   candidate_refresh/source_objectives/timeline_diff.ex
+   candidate_refresh/source_window_lineage.ex
+   candidate_refresh/station_availability.ex
+   candidate_refresh/station_capacity.ex
+   candidate_refresh/timeline_preservation_input.ex
+   candidate_refresh/value_encoding.ex
+   collection_latency_objective_type.ex
+   target_observation_objective_type.ex
+
+replanning -> campaign: 4 files
+   campaign_planner/branch_approval_requirements.ex
+   campaign_planner/repair_accumulator.ex
+   campaign_planner/repair_candidate_diff.ex
+   campaign_planner/strategy_metrics.ex
+
+replanning -> campaign_evidence: 12 files
+   campaign_planner/branch_event_application.ex
+   campaign_planner/branch_event_normalizer.ex
+   campaign_planner/branch_refresh_ground_network.ex
+   campaign_planner/branch_refresh_source_inputs.ex
+   campaign_planner/branch_refresh_targets.ex
+   campaign_planner/repair_activity_identity.ex
+   campaign_planner/repair_realized_state.ex
+   campaign_planner/strategy_branch_event_aliases.ex
+   campaign_planner/strategy_branch_normalization.ex
+   campaign_planner/strategy_candidate_source.ex
+   campaign_planner/strategy_policy_normalization.ex
+   campaign_planner/strategy_prior_plan_candidates.ex
+
+== contracts: owner preference -> final target ==
+  campaign           -> campaign           151
+  campaign           -> dynamics           2
+  campaign_evidence  -> campaign           2
+  campaign_evidence  -> campaign_evidence  5
+  dynamics           -> dynamics           3
+  replanning         -> dynamics           3
+  replanning         -> replanning         178
+  review             -> campaign           12
+  review             -> replanning         9
+  review             -> review             53
+
+== contract files that rose above their owner preference ==
+  campaign   -> dynamics   campaign_artifact_validation.ex
+  campaign   -> dynamics   campaign_plan_spec/campaign_plan_spec.ex
+  replanning -> dynamics   campaign_repair_spec/campaign_repair_spec.ex
+  replanning -> dynamics   campaign_strategy_spec/campaign_strategy_spec.ex
+  review     -> campaign   operational_execution_boundary_summary_spec/execution_boundary_summary_spec.ex
+  campaign_e -> campaign   operational_feedback_contracts.ex
+  review     -> campaign   operational_import_eligibility_summary_spec/import_eligibility_summary_spec.ex
+  review     -> campaign   operational_quality_gate_import_readiness_summary_spec/quality_gate_import_readiness_summary_spec.ex
+  review     -> campaign   operational_quality_gate_operator_training_summary_spec/quality_gate_operator_training_summary_spec.ex
+  review     -> campaign   operational_quality_gate_schema_validation_summary_spec/quality_gate_schema_validation_summary_spec.ex
+  review     -> campaign   operational_quality_gate_summary_spec/quality_gate_summary_spec.ex
+  review     -> campaign   operational_quality_gate_unavailable_resource_summary_spec/quality_gate_unavailable_resource_summary_spec.ex
+  review     -> campaign   operational_readiness_checks.ex
+  review     -> campaign   operational_readiness_gate_summary_spec/gate_summary_spec.ex
+  review     -> campaign   operational_readiness_report_spec/report_spec.ex
+  review     -> replanning operator_review_package_spec/package_spec.ex
+  review     -> replanning operator_review_row_callbacks.ex
+  review     -> replanning operator_review_validation.ex
+  review     -> campaign   quality_gate_report_spec/quality_gate_report_spec.ex
+  review     -> replanning scheduler_handoff_manifest_spec/manifest_spec.ex
+  review     -> replanning scheduler_handoff_row_handoff_callbacks.ex
+  review     -> replanning scheduler_handoff_source_review_row_callbacks.ex
+  review     -> replanning scheduler_handoff_validation.ex
+  campaign_e -> campaign   source_evidence_validation.ex
+  replanning -> dynamics   strategy_recommendation_spec/strategy_recommendation_spec.ex
+  review     -> replanning timeline_feedback_report_checks.ex
+  review     -> campaign   timeline_feedback_report_contracts.ex
+  review     -> replanning timeline_feedback_report_spec/report_spec.ex
+
+== sizes (non-contract / contract) ==
+  campaign_evidence  files   586 lines   93618   (code 581 / 93264;  contracts 5 / 354)
+  review             files   225 lines   45752   (code 172 / 30063;  contracts 53 / 15689)
+  cadence            files     5 lines    1934   (code 5 / 1934;  contracts 0 / 0)
+  campaign           files   253 lines   45864   (code 88 / 21849;  contracts 165 / 24015)
+  replanning         files   240 lines   46851   (code 53 / 9563;  contracts 187 / 37288)
+  dynamics           files    46 lines   12710   (code 38 / 10488;  contracts 8 / 2222)
+
+== name collisions among new module names ==
+  none
+
+== inter-target edges (all files / non-contract files) ==
+  all
+    cadence            -> review             2
+    campaign           -> campaign_evidence  571
+    campaign           -> replanning         9
+    campaign           -> review             109
+    campaign_evidence  -> campaign           8
+    campaign_evidence  -> review             4
+    dynamics           -> campaign           172
+    dynamics           -> campaign_evidence  4
+    dynamics           -> replanning         41
+    dynamics           -> review             45
+    replanning         -> campaign           209
+    replanning         -> campaign_evidence  795
+    replanning         -> review             276
+    review             -> campaign_evidence  61
+  non-contract
+    cadence            -> review             2
+    campaign           -> campaign_evidence  501
+    campaign           -> replanning         9
+    campaign           -> review             7
+    campaign_evidence  -> campaign           8
+    campaign_evidence  -> review             4
+    dynamics           -> campaign           72
+    dynamics           -> review             21
+    replanning         -> campaign           106
+    replanning         -> campaign_evidence  680
+    replanning         -> review             10
+    review             -> campaign_evidence  45
