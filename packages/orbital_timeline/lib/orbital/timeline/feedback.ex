@@ -509,7 +509,7 @@ defmodule Orbital.Timeline.Feedback do
 
   defp normalize_planned_rows(rows, validate_missing_dependencies?) do
     normalized_timeline_rows =
-      Orbital.Activity.Normalize.normalize_activities(rows,
+      Orbital.Activity.Timeline.Normalize.normalize_activities(rows,
         validate_missing_dependencies?: validate_missing_dependencies?
       )
 

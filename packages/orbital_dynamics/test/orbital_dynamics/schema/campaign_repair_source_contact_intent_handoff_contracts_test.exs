@@ -4,7 +4,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceContactIntentHandoffContrac
   use ExUnit.Case, async: true
 
   alias Orbital.Campaign.Planner.TestSupport
-  alias Orbital.Review.OperatorReview.ContactIntent
+  alias Orbital.Review.Families.ContactIntent.OperatorPackage, as: ContactIntent
 
   @source "campaign_repair.source_contact_intents"
 

@@ -1,7 +1,12 @@
 defmodule Orbital.Review.HandoffManifest.CampaignArtifactImport do
   @moduledoc false
 
-  alias Orbital.Review.HandoffManifest.{JsonNormalization, ManifestBuilder, ReviewSummaryContext}
+  alias Orbital.Review.{
+    Families.Support.JsonNormalization,
+    HandoffManifest.ManifestBuilder,
+    HandoffManifest.ReviewSummaryContext
+  }
+
   alias Orbital.Review.Families.HandoffRows
   alias Orbital.Review.OperatorReview
 

@@ -9,8 +9,6 @@
   # MissionAnalysis foundation: assets, requests, the model and path-check behaviours, evidence data, support helpers, work budget and motion primitives.
   {:mission_foundation,
    [
-     # Pre-R1 the namespace check saw one namespace here (BUG-R1-1).
-     namespace_cycles: false,
      paths: [
        "orbital/mission_analysis/asset",
        "orbital/mission_analysis/budget",
@@ -26,14 +24,11 @@
        "orbital/mission_analysis/window_refinement"
      ]
    ]},
-  # Engine parts: fixed-attitude model, path checks and runner, resource models and runner, opportunity search, attitude policy/profile/horizon, and the screening behaviours.
+  # Engine parts: fixed-attitude model, path checks and runner, opportunity search, attitude profile/horizon, and the screening behaviours.
   {:mission_parts,
    [
-     # Pre-R1 the namespace check saw one namespace here (BUG-R1-1).
-     namespace_cycles: false,
      paths: [
        "orbital/mission_analysis/attitude/horizon",
-       "orbital/mission_analysis/attitude/policy",
        "orbital/mission_analysis/attitude/profile",
        "orbital/mission_analysis/attitude/report",
        "orbital/mission_analysis/discovery_batch",
@@ -45,8 +40,21 @@
        "orbital/mission_analysis/path/interval_index",
        "orbital/mission_analysis/path/policy",
        "orbital/mission_analysis/path/runner",
-       "orbital/mission_analysis/resource",
        "orbital/mission_analysis/screening"
+     ]
+   ]},
+  # Resource models and runner; read the attitude horizon and profile above.
+  {:mission_resources,
+   [
+     paths: [
+       "orbital/mission_analysis/resource"
+     ]
+   ]},
+  # Attitude policy: reads the resource policy and reaction-wheel models.
+  {:mission_attitude_policy,
+   [
+     paths: [
+       "orbital/mission_analysis/attitude/policy"
      ]
    ]},
   # Engine scheduling: policy, availability, command delivery, commitments, explanation and strategies.

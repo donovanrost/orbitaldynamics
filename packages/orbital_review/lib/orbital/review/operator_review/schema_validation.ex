@@ -3,7 +3,7 @@ defmodule Orbital.Review.OperatorReview.SchemaValidation do
 
   alias Orbital.Artifact.Encoding
 
-  import Orbital.Review.OperatorReview.RowSupport,
+  import Orbital.Review.Families.Support.RowSupport,
     only: [
       stable_id_fragment: 1,
       build_package: 4,

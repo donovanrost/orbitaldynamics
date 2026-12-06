@@ -11,7 +11,7 @@ defmodule Orbital.Contacts.ContactPlanning.ContactIntent do
   alias Orbital.Artifact.Encoding
   alias Orbital.Activity.ContactDirection
 
-  alias Orbital.Activity.Normalize
+  alias Orbital.Activity.Timeline.Normalize
   alias Orbital.Governance.Policy
   alias Orbital.Contacts.ContactPlanning.ContactIntent.CapacityEvidence
   alias Orbital.Contacts.ProviderResult

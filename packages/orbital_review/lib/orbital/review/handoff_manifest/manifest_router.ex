@@ -9,7 +9,10 @@ defmodule Orbital.Review.HandoffManifest.ManifestRouter do
   # `{:unwrap, key}` dispatches the nested artifact under `key`. Atom-keyed
   # input is stringified once and matched against the same table.
 
-  alias Orbital.Review.HandoffManifest.{JsonNormalization, ManifestContractDiagnostics}
+  alias Orbital.Review.{
+    Families.Support.JsonNormalization,
+    HandoffManifest.ManifestContractDiagnostics
+  }
 
   @manifest_contract "scheduler_handoff_manifest.v2"
 

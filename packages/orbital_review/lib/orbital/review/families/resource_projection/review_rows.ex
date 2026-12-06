@@ -4,7 +4,7 @@ defmodule Orbital.Review.Families.ResourceProjection.ReviewRows do
   values its preamble computed: spacecraft_id, flow_rows, first_pressure, requirement, rule_match, policy_decision, policy_escalation.
   """
 
-  import Orbital.Review.OperatorReview.RowSupport, only: [non_empty_map: 1, review_id: 1]
+  import Orbital.Review.Families.Support.RowSupport, only: [non_empty_map: 1, review_id: 1]
 
   @doc "The row spec."
   def spec do
@@ -25,13 +25,15 @@ defmodule Orbital.Review.Families.ResourceProjection.ReviewRows do
         {"reason",
          {:env_fun,
           fn row, _env ->
-            Orbital.Review.OperatorReview.ResourceProjection.resource_projection_reason(row)
+            Orbital.Review.Families.ResourceProjection.OperatorPackage.resource_projection_reason(
+              row
+            )
           end}},
         {"resource_flow_count", {:env_fun, fn _row, env -> length(env.bound.flow_rows) end}},
         {"total_battery_energy_consumed_wh",
          {:env_fun,
           fn _row, env ->
-            Orbital.Review.OperatorReview.ResourceProjection.sum_resource_flow_number(
+            Orbital.Review.Families.ResourceProjection.OperatorPackage.sum_resource_flow_number(
               env.bound.flow_rows,
               "battery_energy_consumed_wh"
             )
@@ -39,7 +41,7 @@ defmodule Orbital.Review.Families.ResourceProjection.ReviewRows do
         {"total_battery_energy_generated_wh",
          {:env_fun,
           fn _row, env ->
-            Orbital.Review.OperatorReview.ResourceProjection.sum_resource_flow_number(
+            Orbital.Review.Families.ResourceProjection.OperatorPackage.sum_resource_flow_number(
               env.bound.flow_rows,
               "battery_energy_generated_wh"
             )
@@ -47,7 +49,7 @@ defmodule Orbital.Review.Families.ResourceProjection.ReviewRows do
         {"net_battery_energy_delta_wh",
          {:env_fun,
           fn _row, env ->
-            Orbital.Review.OperatorReview.ResourceProjection.sum_resource_flow_number(
+            Orbital.Review.Families.ResourceProjection.OperatorPackage.sum_resource_flow_number(
               env.bound.flow_rows,
               "battery_energy_delta_wh"
             )
@@ -55,7 +57,7 @@ defmodule Orbital.Review.Families.ResourceProjection.ReviewRows do
         {"peak_storage_overflow_mb",
          {:env_fun,
           fn _row, env ->
-            Orbital.Review.OperatorReview.ResourceProjection.peak_resource_flow_number(
+            Orbital.Review.Families.ResourceProjection.OperatorPackage.peak_resource_flow_number(
               env.bound.flow_rows,
               "storage_overflow_mb"
             )
@@ -63,7 +65,7 @@ defmodule Orbital.Review.Families.ResourceProjection.ReviewRows do
         {"peak_downlink_shortfall_mb",
          {:env_fun,
           fn _row, env ->
-            Orbital.Review.OperatorReview.ResourceProjection.peak_resource_flow_number(
+            Orbital.Review.Families.ResourceProjection.OperatorPackage.peak_resource_flow_number(
               env.bound.flow_rows,
               "downlink_shortfall_mb"
             )
@@ -71,7 +73,7 @@ defmodule Orbital.Review.Families.ResourceProjection.ReviewRows do
         {"peak_battery_overuse_wh",
          {:env_fun,
           fn _row, env ->
-            Orbital.Review.OperatorReview.ResourceProjection.peak_resource_flow_number(
+            Orbital.Review.Families.ResourceProjection.OperatorPackage.peak_resource_flow_number(
               env.bound.flow_rows,
               "battery_overuse_wh"
             )
@@ -79,7 +81,7 @@ defmodule Orbital.Review.Families.ResourceProjection.ReviewRows do
         {"peak_unused_downlink_capacity_mb",
          {:env_fun,
           fn _row, env ->
-            Orbital.Review.OperatorReview.ResourceProjection.peak_resource_flow_number(
+            Orbital.Review.Families.ResourceProjection.OperatorPackage.peak_resource_flow_number(
               env.bound.flow_rows,
               "unused_downlink_capacity_mb"
             )

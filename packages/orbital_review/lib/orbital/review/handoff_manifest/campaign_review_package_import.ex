@@ -3,7 +3,7 @@ defmodule Orbital.Review.HandoffManifest.CampaignReviewPackageImport do
 
   alias Orbital.Review.HandoffManifest.ReviewPackageImport
 
-  alias Orbital.Review.HandoffManifest.JsonNormalization
+  alias Orbital.Review.Families.Support.JsonNormalization
   alias Orbital.Review.OperatorReview
 
   def from_candidate_refresh_artifact(artifact, opts) do

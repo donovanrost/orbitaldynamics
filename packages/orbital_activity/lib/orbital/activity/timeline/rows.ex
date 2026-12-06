@@ -21,9 +21,9 @@ defmodule Orbital.Activity.Timeline.Rows do
 
   @doc false
   def activity_input_to_timeline_row({activity, sequence}) do
-    case Orbital.Activity.Normalize.activity_input_to_map(activity, sequence) do
+    case Orbital.Activity.Timeline.Normalize.activity_input_to_map(activity, sequence) do
       {:ok, activity} ->
-        Orbital.Activity.Normalize.operational_timeline_row(activity, sequence)
+        Orbital.Activity.Timeline.Normalize.operational_timeline_row(activity, sequence)
 
       {:error, row} ->
         row
@@ -89,8 +89,8 @@ defmodule Orbital.Activity.Timeline.Rows do
 
   def protected_by_lock_or_approval?(activity),
     do:
-      Orbital.Activity.Normalize.activity_locked?(activity) or
-        Orbital.Activity.Normalize.activity_approved?(activity)
+      Orbital.Activity.Timeline.Normalize.activity_locked?(activity) or
+        Orbital.Activity.Timeline.Normalize.activity_approved?(activity)
 
   defp preservation_sensitive_source?(source, protected_approval_statuses),
     do: source["locked"] || approval_protected?(source, protected_approval_statuses)
@@ -124,7 +124,7 @@ defmodule Orbital.Activity.Timeline.Rows do
 
   def changed_field_counts(rows) do
     rows
-    |> Enum.flat_map(&Orbital.Activity.Normalize.list_value(&1, "changed_fields"))
+    |> Enum.flat_map(&Orbital.Activity.Timeline.Normalize.list_value(&1, "changed_fields"))
     |> Enum.frequencies()
     |> sort_count_map()
   end
@@ -182,7 +182,7 @@ defmodule Orbital.Activity.Timeline.Rows do
 
   def normalized_activity_groups(activities, opts) do
     activities
-    |> Orbital.Activity.Normalize.normalize_activities(opts)
+    |> Orbital.Activity.Timeline.Normalize.normalize_activities(opts)
     |> Enum.group_by(& &1["timeline_id"])
   end
 

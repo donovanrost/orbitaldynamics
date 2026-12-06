@@ -170,9 +170,9 @@ normalizing JSON-style resource availability/degraded booleans and dropping
 malformed optional typed values as missing evidence. The
 same metadata flows through operator-review and scheduler-handoff rows without
 implying command execution, finite-burn propagation, or schedule mutation.
-`Orbital.Activity.Normalize.normalize_activity/2` exposes the same typed activity
+`Orbital.Activity.Timeline.Normalize.normalize_activity/2` exposes the same typed activity
 normalization for a single planned activity without adding a report-row ID, and
-`Orbital.Activity.Normalize.normalize_activities/2` applies it to a list while
+`Orbital.Activity.Timeline.Normalize.normalize_activities/2` applies it to a list while
 preserving duplicate timeline identity and dependency/exclusivity integrity
 review markers. Repair, approval, review, and import code can share
 command/contact classification, operator action, protection, and timeline
@@ -229,8 +229,8 @@ executable validation enforces those
 stable-ID fields plus numeric/object types for score, throughput, feedback, and
 station-calendar overlap/reservation fields while still allowing
 adapter-specific context keys. The public
-`Orbital.Activity.Normalize.timeline_identity/1`,
-`Orbital.Activity.Normalize.activity_context/1`, and
+`Orbital.Activity.Timeline.Normalize.timeline_identity/1`,
+`Orbital.Activity.Timeline.Normalize.activity_context/1`, and
 `Orbital.Timeline.timeline_link/2` helpers expose that durable identity, context,
 and source-to-replacement link shape for repair, approval, review, and import
 rows without requiring consumers to rebuild planner-local identity logic. Generic
@@ -445,8 +445,8 @@ protection normalizes JSON-style `locked` and `approved` true flags before
 classification. Unsupported `realized_status` values passed into the protection helper are now
 `review_change` decisions with `unsupported_status` protection evidence rather
 than mutable or preserved timeline work.
-`Orbital.Activity.Normalize.normalize_activity/2` and
-`Orbital.Activity.Normalize.normalize_activities/2` now share the same invalid
+`Orbital.Activity.Timeline.Normalize.normalize_activity/2` and
+`Orbital.Activity.Timeline.Normalize.normalize_activities/2` now share the same invalid
 input preservation path, so a single malformed activity missing identity or type
 becomes a reviewable `invalid_activity_input` payload instead of crashing while
 batch normalization would have preserved it. The single-activity identity,

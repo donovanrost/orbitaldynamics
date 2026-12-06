@@ -4,7 +4,7 @@ defmodule Orbital.Review.Families.TimelineFeedback.ReviewRows do
   values its preamble computed: action, approval_status, reason.
   """
 
-  import Orbital.Review.OperatorReview.RowSupport,
+  import Orbital.Review.Families.Support.RowSupport,
     only: [provider_result_artifact_value: 1, review_id: 1]
 
   @doc "The row spec."

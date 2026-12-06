@@ -1,7 +1,7 @@
 defmodule Orbital.Review.OperatorReview.TimelinePreservation do
   @moduledoc false
 
-  import Orbital.Review.OperatorReview.RowSupport, only: [build_package: 4]
+  import Orbital.Review.Families.Support.RowSupport, only: [build_package: 4]
 
   alias Orbital.CampaignEvidence.Families.TimelinePreservation.Rows
 

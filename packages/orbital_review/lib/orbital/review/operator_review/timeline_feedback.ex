@@ -1,13 +1,13 @@
 defmodule Orbital.Review.OperatorReview.TimelineFeedback do
   @moduledoc false
 
-  alias Orbital.Review.OperatorReview.CandidateRefreshWalk
+  alias Orbital.Review.Families.Support.CandidateRefreshWalk
   alias Orbital.Lineage.Rows
 
   alias Orbital.Review.Families.TimelineFeedback.ReviewRows,
     as: FamilyReviewRows
 
-  import Orbital.Review.OperatorReview.RowSupport,
+  import Orbital.Review.Families.Support.RowSupport,
     only: [build_package: 4, review_id: 1, stringify_keys: 1]
 
   @feedback_exception_statuses ~w(missed failed canceled cancelled rejected)

@@ -199,7 +199,7 @@ defmodule Orbital.Timeline.Publication do
       source_artifact["summary_id"],
       source_artifact["plan_id"]
     ]
-    |> Enum.flat_map(&Orbital.Activity.Normalize.stable_id_value/1)
+    |> Enum.flat_map(&Orbital.Activity.Timeline.Normalize.stable_id_value/1)
     |> List.first()
     |> case do
       nil -> "timeline_publication_source"
@@ -211,7 +211,7 @@ defmodule Orbital.Timeline.Publication do
     opts
     |> Keyword.get(key, [])
     |> List.wrap()
-    |> Enum.flat_map(&Orbital.Activity.Normalize.stable_id_value/1)
+    |> Enum.flat_map(&Orbital.Activity.Timeline.Normalize.stable_id_value/1)
     |> Orbital.Activity.Timeline.Rows.sorted_uniq()
   end
 
@@ -220,7 +220,7 @@ defmodule Orbital.Timeline.Publication do
   defp publication_id_list(values) do
     values
     |> List.wrap()
-    |> Enum.flat_map(&Orbital.Activity.Normalize.stable_id_value/1)
+    |> Enum.flat_map(&Orbital.Activity.Timeline.Normalize.stable_id_value/1)
     |> Orbital.Activity.Timeline.Rows.sorted_uniq()
   end
 

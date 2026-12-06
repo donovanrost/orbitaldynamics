@@ -6,14 +6,12 @@
   # Activities, timelines, communications, policy and resource planning artifacts.
   {:ops_planning,
    [
-     # Moved contract helpers, specs and resource producers reference each other (BUG-R1-1, BUG-C5d-1, DEC-C5c-4).
-     namespace_cycles: false,
      paths: [
        "orbital/activity"
      ]
    ]},
   # Hand-written contract validators the bridged specs still call (C5 follow-up: split them).
-  {:contracts, [paths: []]},
+  {:contracts, [paths: ["orbital/activity/contracts"]]},
   # Shared fragments the specs nest.
   {:artifact_fragments,
    [

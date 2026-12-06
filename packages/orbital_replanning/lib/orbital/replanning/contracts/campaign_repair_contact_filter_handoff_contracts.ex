@@ -1,7 +1,7 @@
 defmodule Orbital.Replanning.Contracts.CampaignRepairContactFilterHandoffContracts do
   @moduledoc false
 
-  alias Orbital.Review.OperatorReview.Suppression
+  alias Orbital.Review.Families.Suppression.OperatorPackage, as: Suppression
 
   import Orbital.Replanning.Contracts.CampaignRepairHandoffValidation,
     only: [

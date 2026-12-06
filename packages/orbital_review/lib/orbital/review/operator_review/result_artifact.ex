@@ -1,7 +1,7 @@
 defmodule Orbital.Review.OperatorReview.ResultArtifact do
   @moduledoc false
 
-  import Orbital.Review.OperatorReview.RowSupport,
+  import Orbital.Review.Families.Support.RowSupport,
     only: [build_package: 4, review_id: 1, stringify_keys: 1]
 
   alias Orbital.Review.OperatorReview.ConstraintObjective

@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceStationCalendarHandoffContr
 
   alias Orbital.Review.HandoffManifest
   alias Orbital.Review.OperatorReview
-  alias Orbital.Review.OperatorReview.StationCalendar
+  alias Orbital.Review.Families.StationCalendar.OperatorPackage, as: StationCalendar
 
   @source "campaign_repair.source_station_calendar_report.affected_contacts"
 

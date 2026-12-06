@@ -12,7 +12,7 @@ defmodule Orbital.Contacts.ContactPlanning.CommandWindow do
   alias Orbital.Artifact.Encoding
   alias Orbital.Activity.ContactDirection
 
-  alias Orbital.Activity.Normalize
+  alias Orbital.Activity.Timeline.Normalize
   alias Orbital.Contacts.GroundNetwork.StationCalendar
   alias Orbital.Governance.Policy
 

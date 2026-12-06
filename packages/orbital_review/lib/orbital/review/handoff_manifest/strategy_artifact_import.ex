@@ -4,12 +4,12 @@ defmodule Orbital.Review.HandoffManifest.StrategyArtifactImport do
   alias Orbital.Review.Families.HandoffRows
   alias Orbital.Review.OperatorReview.StrategyRecommendationJson
 
-  alias Orbital.Review.HandoffManifest.{
-    JsonNormalization,
-    ManifestBuilder,
-    OperationalFeedbackManifestContext,
-    ReviewSummaryContext,
-    StrategyReview
+  alias Orbital.Review.{
+    Families.Support.JsonNormalization,
+    HandoffManifest.ManifestBuilder,
+    HandoffManifest.OperationalFeedbackManifestContext,
+    HandoffManifest.ReviewSummaryContext,
+    HandoffManifest.StrategyReview
   }
 
   def build(artifact, opts) do

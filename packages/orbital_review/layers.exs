@@ -1,13 +1,28 @@
 # Library layering, bottom to top. A file may depend only on files in its own
-# layer or a lower one. Checked by `mix orbital.layers` (part of tools/gate).
+# layer or a lower one. A file belongs to the layer with its longest matching
+# path prefix under lib/. Within a layer, top-level namespaces must not depend
+# on each other in a cycle. Checked by `mix orbital.layers` (part of tools/gate).
 [
-  # Operator review, operational readiness, scheduler handoff manifest, timeline feedback report,
-  # the review contract helpers and the per-family review/handoff row specs.
-  {:review,
+  # Producers, row builders and helpers.
+  {:producers,
    [
-     # Namespace cycles between operator_review, operational_readiness, handoff_manifest and
-     # timeline_feedback_report are carried over from the campaign layer (BUG-D1-1); a follow-up splits the namespaces.
-     namespace_cycles: false,
-     paths: ["orbital"]
+     paths: [
+       "orbital"
+     ]
+   ]},
+  # Hand-written contract validators; they read producers.
+  {:contracts,
+   [
+     paths: [
+       "orbital/review/contracts"
+     ]
+   ]},
+  # Artifact specs.
+  {:artifact_specs,
+   [
+     paths: [
+       "orbital/review/operational_readiness/quality_gate_summary_spec",
+       "orbital/review/timeline_feedback/report_spec"
+     ]
    ]}
 ]

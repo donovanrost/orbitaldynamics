@@ -3,7 +3,7 @@ defmodule Orbital.Review.HandoffManifest.ConstraintObjectiveImport do
 
   alias Orbital.Review.HandoffManifest.ReviewPackageImport
 
-  alias Orbital.Review.HandoffManifest.JsonNormalization
+  alias Orbital.Review.Families.Support.JsonNormalization
   alias Orbital.Review.OperatorReview
 
   def from_constraint_report(report, opts) do

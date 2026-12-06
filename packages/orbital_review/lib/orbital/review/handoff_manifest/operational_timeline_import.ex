@@ -3,7 +3,7 @@ defmodule Orbital.Review.HandoffManifest.OperationalTimelineImport do
 
   alias Orbital.Review.HandoffManifest.ReviewPackageImport
 
-  alias Orbital.Review.HandoffManifest.JsonNormalization
+  alias Orbital.Review.Families.Support.JsonNormalization
   alias Orbital.Review.OperatorReview
 
   def from_timeline_feedback_report(report, opts) do

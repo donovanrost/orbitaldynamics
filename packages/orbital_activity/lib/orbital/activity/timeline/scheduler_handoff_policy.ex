@@ -82,7 +82,7 @@ defmodule Orbital.Activity.Timeline.SchedulerHandoffPolicy do
   defp canonical_scheduler_handoff(scheduler_handoff) do
     scheduler_handoff
     |> Map.drop(scheduler_handoff_alias_keys())
-    |> Orbital.Activity.Normalize.put_new_present(
+    |> Orbital.Activity.Timeline.Normalize.put_new_present(
       "external_id",
       first_present_scheduler_handoff_value(scheduler_handoff, [
         "external_id",
@@ -92,7 +92,7 @@ defmodule Orbital.Activity.Timeline.SchedulerHandoffPolicy do
         "external_reference"
       ])
     )
-    |> Orbital.Activity.Normalize.put_new_present(
+    |> Orbital.Activity.Timeline.Normalize.put_new_present(
       "activity_type",
       first_present_scheduler_handoff_value(scheduler_handoff, [
         "activity_type",
@@ -101,7 +101,7 @@ defmodule Orbital.Activity.Timeline.SchedulerHandoffPolicy do
         "scheduler_handoff_type"
       ])
     )
-    |> Orbital.Activity.Normalize.put_new_present(
+    |> Orbital.Activity.Timeline.Normalize.put_new_present(
       "schema_contract",
       first_present_scheduler_handoff_value(scheduler_handoff, [
         "schema_contract",
@@ -110,7 +110,7 @@ defmodule Orbital.Activity.Timeline.SchedulerHandoffPolicy do
         "artifact_contract"
       ])
     )
-    |> Orbital.Activity.Normalize.put_new_present(
+    |> Orbital.Activity.Timeline.Normalize.put_new_present(
       "trust_boundary",
       first_present_scheduler_handoff_value(scheduler_handoff, ["trust_boundary"])
     )
@@ -150,7 +150,7 @@ defmodule Orbital.Activity.Timeline.SchedulerHandoffPolicy do
         false
 
       value when is_binary(value) ->
-        not Orbital.Activity.Normalize.stable_activity_id?(value)
+        not Orbital.Activity.Timeline.Normalize.stable_activity_id?(value)
 
       _value ->
         true

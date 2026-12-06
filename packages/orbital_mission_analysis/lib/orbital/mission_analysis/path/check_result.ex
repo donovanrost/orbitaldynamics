@@ -81,20 +81,22 @@ defmodule Orbital.MissionAnalysis.Path.CheckResult do
 
   def validate!(_), do: raise(ArgumentError, "native CheckResult required")
 
-  @doc "Explicit projection at the reporting boundary; computational consumers use struct fields."
-  def report(check) do
+  @doc """
+  Explicit projection at the reporting boundary; computational consumers use struct fields.
+
+  Returns the report map before value encoding; `Orbital.MissionAnalysis.ReportData.encode/1`
+  accepts a check result and encodes this projection.
+  """
+  def projection(check) do
     Orbital.MissionAnalysis.NativeData.validate!(check.details, "check report details")
     base = Map.merge(check.details, %{"id" => check.id, "status" => Atom.to_string(check.status)})
 
-    projection =
-      if check.margin_unit == nil,
-        do: base,
-        else:
-          Map.merge(base, %{
-            "margin" => if(check.margin == :unknown, do: :null, else: check.margin),
-            "margin_unit" => check.margin_unit
-          })
-
-    Orbital.MissionAnalysis.ReportData.encode(projection)
+    if check.margin_unit == nil,
+      do: base,
+      else:
+        Map.merge(base, %{
+          "margin" => if(check.margin == :unknown, do: :null, else: check.margin),
+          "margin_unit" => check.margin_unit
+        })
   end
 end

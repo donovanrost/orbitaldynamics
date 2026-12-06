@@ -1,7 +1,7 @@
 defmodule Orbital.Review.HandoffManifest.ReviewSummaryContext do
   @moduledoc false
 
-  alias Orbital.Review.HandoffManifest.ManifestMapNormalization
+  alias Orbital.Review.Families.Support.ManifestMapNormalization
 
   @fields [
     "source_readiness_report_id",

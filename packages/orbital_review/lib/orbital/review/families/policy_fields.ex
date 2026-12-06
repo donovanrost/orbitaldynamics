@@ -5,7 +5,7 @@ defmodule Orbital.Review.Families.PolicyFields do
   (its preferred approval rule match), `:policy_decision` and `:policy_escalation`.
   """
 
-  alias Orbital.Review.HandoffManifest.{ApprovalContextPolicy, JsonNormalization}
+  alias Orbital.Review.Families.Support.{ApprovalContextPolicy, JsonNormalization}
 
   @doc "Computed fields (`{target, expression}`) to add to a row spec."
   def computed do

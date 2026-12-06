@@ -4,7 +4,7 @@ defmodule Orbital.Review.Families.GenericReview.HandoffRows do
   fields plus the passthrough fields every review row may carry.
   """
 
-  alias Orbital.Review.HandoffManifest.GenericReviewPassthroughFields
+  alias Orbital.Review.Families.Support.GenericReviewPassthroughFields
   alias Orbital.Review.Families.HandoffRows
 
   @doc "The row spec (see `Orbital.Lineage.Rows`)."

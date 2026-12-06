@@ -7,7 +7,7 @@ The operational timeline: reports, diffs, transitions, preservation checks, publ
 ## Main modules
 
 - `Orbital.Timeline` (facade)
-- `Orbital.Timeline.Diff`, `DiffRow`
+- `Orbital.Timeline.Transitions.Diff`, `DiffRow`
 - `Orbital.Timeline.Feedback`, `FeedbackVocabulary`
 - `Orbital.Timeline.Publication`
 

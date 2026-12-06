@@ -4,7 +4,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceResourceFilterHandoffContra
   use ExUnit.Case, async: true
 
   alias Orbital.Campaign.Planner.TestSupport
-  alias Orbital.Review.OperatorReview.Suppression
+  alias Orbital.Review.Families.Suppression.OperatorPackage, as: Suppression
 
   @source "campaign_repair.source_resource_filter_report.suppressed_candidates"
 

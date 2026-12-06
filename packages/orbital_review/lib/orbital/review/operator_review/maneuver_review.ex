@@ -1,7 +1,7 @@
 defmodule Orbital.Review.OperatorReview.ManeuverReview do
   @moduledoc false
 
-  import Orbital.Review.OperatorReview.RowSupport,
+  import Orbital.Review.Families.Support.RowSupport,
     only: [
       build_package: 4,
       compact_map: 1,

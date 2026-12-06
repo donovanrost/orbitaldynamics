@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceOperationalTimelineHandoffC
 
   alias Orbital.Review.HandoffManifest
   alias Orbital.Review.OperatorReview
-  alias Orbital.Review.OperatorReview.OperationalTimeline
+  alias Orbital.Review.Families.OperationalTimeline.OperatorPackage, as: OperationalTimeline
 
   @source "campaign_repair.source_operational_timeline_report"
   @row_source @source <> ".rows"

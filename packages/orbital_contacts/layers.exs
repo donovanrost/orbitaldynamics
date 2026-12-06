@@ -6,8 +6,6 @@
   # Activities, timelines, communications, policy and resource planning artifacts.
   {:ops_planning,
    [
-     # Moved contract helpers, specs and resource producers reference each other (BUG-R1-1, BUG-C5d-1, DEC-C5c-4).
-     namespace_cycles: false,
      paths: [
        "orbital/contacts/contact_identity",
        "orbital/contacts/contact_normalization",
@@ -15,10 +13,8 @@
        "orbital/contacts/contact_planning/contact_allocation",
        "orbital/contacts/contact_planning/contact_contention",
        "orbital/contacts/contact_planning/contact_intent",
-       "orbital/contacts/contact_planning/contact_intent/summary_spec/checks",
        "orbital/contacts/contact_planning/link_capacity",
        "orbital/contacts/contact_planning/relay_data_path",
-       "orbital/contacts/contracts",
        "orbital/contacts/ground_network/contact_filter",
        "orbital/contacts/ground_network/source_station_calendar",
        "orbital/contacts/ground_network/station_calendar",
@@ -27,11 +23,23 @@
      ]
    ]},
   # Hand-written contract validators the bridged specs still call (C5 follow-up: split them).
-  {:contracts, [paths: []]},
+  {:contracts, [paths: ["orbital/contacts/contracts"]]},
+  # Spec check modules: read the contract validators and are called by the specs.
+  {:spec_checks,
+   [
+     paths: [
+       "orbital/contacts/contact_planning/contact_allocation/checks",
+       "orbital/contacts/contact_planning/contact_contention/checks",
+       "orbital/contacts/contact_planning/contact_intent/summary_spec/checks",
+       "orbital/contacts/contact_planning/link_capacity/checks",
+       "orbital/contacts/ground_network/station_calendar/checks"
+     ]
+   ]},
   # Artifact specs.
   {:artifact_specs,
    [
      paths: [
+       "orbital/contacts/contact_planning/contact_intent/spec",
        "orbital/contacts/contact_planning/command_window/report_spec",
        "orbital/contacts/contact_planning/contact_allocation/capacity_pack_summary_spec",
        "orbital/contacts/contact_planning/contact_allocation/provider_reservation_request_summary_spec",

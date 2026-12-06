@@ -4,7 +4,7 @@ defmodule Orbital.Review.Families.TimelineDiff.ReviewRows do
   values its preamble computed: none.
   """
 
-  import Orbital.Review.OperatorReview.RowSupport, only: [review_id: 1]
+  import Orbital.Review.Families.Support.RowSupport, only: [review_id: 1]
 
   @doc "The row spec."
   def spec do

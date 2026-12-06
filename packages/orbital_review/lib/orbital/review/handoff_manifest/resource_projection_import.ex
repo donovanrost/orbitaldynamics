@@ -3,7 +3,7 @@ defmodule Orbital.Review.HandoffManifest.ResourceProjectionImport do
 
   alias Orbital.Review.HandoffManifest.ReviewPackageImport
 
-  alias Orbital.Review.HandoffManifest.JsonNormalization
+  alias Orbital.Review.Families.Support.JsonNormalization
   alias Orbital.Review.OperatorReview
 
   def from_resource_projection_report(report, opts) do

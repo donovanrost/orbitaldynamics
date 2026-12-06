@@ -1,7 +1,7 @@
 defmodule Orbital.Replanning.Contracts.CampaignRepairStationCalendarPrecedenceSummaryHandoffContracts do
   @moduledoc false
 
-  alias Orbital.Review.OperatorReview.StationCalendar
+  alias Orbital.Review.Families.StationCalendar.OperatorPackage, as: StationCalendar
 
   import Orbital.Replanning.Contracts.CampaignRepairHandoffValidation,
     only: [

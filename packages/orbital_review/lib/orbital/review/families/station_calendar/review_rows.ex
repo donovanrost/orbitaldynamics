@@ -4,7 +4,7 @@ defmodule Orbital.Review.Families.StationCalendar.ReviewRows do
   values its preamble computed: action, approval_status, reason, escalation.
   """
 
-  import Orbital.Review.OperatorReview.RowSupport,
+  import Orbital.Review.Families.Support.RowSupport,
     only: [provider_result_artifact_value: 1, review_id: 1]
 
   @doc "The row spec."
@@ -33,7 +33,7 @@ defmodule Orbital.Review.Families.StationCalendar.ReviewRows do
          {:env_fun,
           fn row, _env ->
             row["provider_counteroffer_start_delta_s"] ||
-              Orbital.Review.OperatorReview.StationCalendar.numeric_delta(
+              Orbital.Review.Families.StationCalendar.OperatorPackage.numeric_delta(
                 row["provider_counteroffer_starts_at_s"],
                 row["starts_at_s"]
               )
@@ -42,7 +42,7 @@ defmodule Orbital.Review.Families.StationCalendar.ReviewRows do
          {:env_fun,
           fn row, _env ->
             row["provider_counteroffer_end_delta_s"] ||
-              Orbital.Review.OperatorReview.StationCalendar.numeric_delta(
+              Orbital.Review.Families.StationCalendar.OperatorPackage.numeric_delta(
                 row["provider_counteroffer_ends_at_s"],
                 row["ends_at_s"]
               )
@@ -51,7 +51,7 @@ defmodule Orbital.Review.Families.StationCalendar.ReviewRows do
          {:env_fun,
           fn row, _env ->
             row["provider_counteroffer_duration_delta_s"] ||
-              Orbital.Review.OperatorReview.StationCalendar.provider_counteroffer_duration_delta(
+              Orbital.Review.Families.StationCalendar.OperatorPackage.provider_counteroffer_duration_delta(
                 row
               )
           end}},

@@ -1,7 +1,7 @@
 defmodule Orbital.Review.OperatorReview.CandidateDiff do
   @moduledoc false
 
-  import Orbital.Review.OperatorReview.RowSupport,
+  import Orbital.Review.Families.Support.RowSupport,
     only: [build_package: 4, compact_map: 1, review_id: 1, stringify_keys: 1]
 
   @candidate_diff_scoped_context_fields ~w(

@@ -1,7 +1,7 @@
 defmodule Orbital.Review.HandoffManifest.ManifestContractDiagnostics do
   @moduledoc false
 
-  alias Orbital.Review.HandoffManifest.JsonNormalization
+  alias Orbital.Review.Families.Support.JsonNormalization
 
   def unsupported_contract(%{} = artifact) do
     case artifact |> JsonNormalization.stringify_keys() |> Map.get("schema_contract") do

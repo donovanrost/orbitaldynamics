@@ -1,7 +1,7 @@
 defmodule Orbital.Replanning.Contracts.CampaignRepairResourceProjectionHandoffContracts do
   @moduledoc false
 
-  alias Orbital.Review.OperatorReview.ResourceProjection
+  alias Orbital.Review.Families.ResourceProjection.OperatorPackage, as: ResourceProjection
 
   import Orbital.Replanning.Contracts.CampaignRepairHandoffValidation,
     only: [

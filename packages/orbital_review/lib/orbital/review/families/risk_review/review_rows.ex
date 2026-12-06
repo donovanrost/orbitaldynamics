@@ -4,7 +4,7 @@ defmodule Orbital.Review.Families.RiskReview.ReviewRows do
   values its preamble computed: risk_type.
   """
 
-  import Orbital.Review.OperatorReview.RowSupport, only: [review_id: 1]
+  import Orbital.Review.Families.Support.RowSupport, only: [review_id: 1]
 
   @doc "The row spec."
   def spec do

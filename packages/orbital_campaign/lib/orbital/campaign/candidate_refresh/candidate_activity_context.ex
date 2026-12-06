@@ -1,7 +1,7 @@
 defmodule Orbital.Campaign.CandidateRefresh.CandidateActivityContext do
   @moduledoc false
 
-  alias Orbital.Activity.Normalize
+  alias Orbital.Activity.Timeline.Normalize
   alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common
 
   @objective_context_fields [

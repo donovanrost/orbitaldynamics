@@ -2,7 +2,7 @@ defmodule Orbital.Review.HandoffManifest.StrategyReview do
   @moduledoc false
 
   alias Orbital.Review.OperatorReview.StrategyRecommendationJson
-  alias Orbital.Review.HandoffManifest.{JsonNormalization, ReviewTypePolicy}
+  alias Orbital.Review.{Families.Support.JsonNormalization, HandoffManifest.ReviewTypePolicy}
   alias Orbital.Review.Families.HandoffRows
   alias Orbital.Review.OperatorReview
 

@@ -4,7 +4,7 @@ defmodule Orbital.Review.Families.Suppression.ReviewRows do
   values its preamble computed: requirement, rule_match, policy_decision, policy_escalation.
   """
 
-  import Orbital.Review.OperatorReview.RowSupport, only: [non_empty_map: 1, review_id: 1]
+  import Orbital.Review.Families.Support.RowSupport, only: [non_empty_map: 1, review_id: 1]
 
   @doc "The row spec."
   def spec do
@@ -20,30 +20,30 @@ defmodule Orbital.Review.Families.Suppression.ReviewRows do
         {"action",
          {:env_fun,
           fn row, _env ->
-            Orbital.Review.OperatorReview.Suppression.resource_suppression_action(row)
+            Orbital.Review.Families.Suppression.OperatorPackage.resource_suppression_action(row)
           end}},
         {"required_operator_action",
          {:env_fun,
           fn row, _env ->
-            Orbital.Review.OperatorReview.Suppression.resource_suppression_action(row)
+            Orbital.Review.Families.Suppression.OperatorPackage.resource_suppression_action(row)
           end}},
         {"approval_status", {:first, ["approval_status", {:const, "operator_review_required"}]}},
         {"reason",
          {:env_fun,
           fn row, _env ->
-            Orbital.Review.OperatorReview.Suppression.resource_suppression_reason(row)
+            Orbital.Review.Families.Suppression.OperatorPackage.resource_suppression_reason(row)
           end}},
         {"contact_result",
          {:env_fun,
           fn row, _env ->
-            Orbital.Review.OperatorReview.Suppression.provider_result_artifact_value(
+            Orbital.Review.Families.Suppression.OperatorPackage.provider_result_artifact_value(
               row["contact_result"]
             )
           end}},
         {"command_result",
          {:env_fun,
           fn row, _env ->
-            Orbital.Review.OperatorReview.Suppression.provider_result_artifact_value(
+            Orbital.Review.Families.Suppression.OperatorPackage.provider_result_artifact_value(
               row["command_result"]
             )
           end}},

@@ -1,9 +1,9 @@
 defmodule Orbital.Review.OperatorReview.TimelinePrecondition do
   @moduledoc false
 
-  alias Orbital.Review.OperatorReview.CandidateRefreshWalk
+  alias Orbital.Review.Families.Support.CandidateRefreshWalk
 
-  import Orbital.Review.OperatorReview.RowSupport,
+  import Orbital.Review.Families.Support.RowSupport,
     only: [build_package: 4, compact_map: 1, review_id: 1, stringify_keys: 1]
 
   def package(summary) do

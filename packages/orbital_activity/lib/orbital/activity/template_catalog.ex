@@ -1,7 +1,7 @@
 defmodule Orbital.Activity.TemplateCatalog do
   @moduledoc false
 
-  alias Orbital.Activity.Normalize
+  alias Orbital.Activity.Timeline.Normalize
 
   @activity_template_schema_contract "activity_template.v1"
   @activity_template_validation_level "artifact_contract"

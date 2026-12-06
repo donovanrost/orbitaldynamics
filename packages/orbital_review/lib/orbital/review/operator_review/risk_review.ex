@@ -4,7 +4,7 @@ defmodule Orbital.Review.OperatorReview.RiskReview do
   alias Orbital.Lineage.Rows
   alias Orbital.Review.Families.RiskReview.ReviewRows, as: FamilyReviewRows
 
-  import Orbital.Review.OperatorReview.RowSupport, only: [stringify_keys: 1]
+  import Orbital.Review.Families.Support.RowSupport, only: [stringify_keys: 1]
 
   def rows(risks, source) do
     risks

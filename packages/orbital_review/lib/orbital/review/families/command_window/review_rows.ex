@@ -4,7 +4,7 @@ defmodule Orbital.Review.Families.CommandWindow.ReviewRows do
   values its preamble computed: requirement, rule_match, policy_decision, policy_escalation.
   """
 
-  import Orbital.Review.OperatorReview.RowSupport, only: [non_empty_map: 1, review_id: 1]
+  import Orbital.Review.Families.Support.RowSupport, only: [non_empty_map: 1, review_id: 1]
 
   @doc "The row spec."
   def spec do
@@ -19,20 +19,22 @@ defmodule Orbital.Review.Families.CommandWindow.ReviewRows do
         {"approval_status",
          {:env_fun,
           fn row, _env ->
-            Orbital.Review.OperatorReview.CommandWindow.operational_timeline_approval_status(row)
+            Orbital.Review.Families.CommandWindow.OperatorPackage.operational_timeline_approval_status(
+              row
+            )
           end}},
         {"source_approval_status", "approval_status"},
         {"contact_result",
          {:env_fun,
           fn row, _env ->
-            Orbital.Review.OperatorReview.CommandWindow.provider_result_artifact_value(
+            Orbital.Review.Families.CommandWindow.OperatorPackage.provider_result_artifact_value(
               row["contact_result"]
             )
           end}},
         {"command_result",
          {:env_fun,
           fn row, _env ->
-            Orbital.Review.OperatorReview.CommandWindow.provider_result_artifact_value(
+            Orbital.Review.Families.CommandWindow.OperatorPackage.provider_result_artifact_value(
               row["command_result"]
             )
           end}},
@@ -86,7 +88,7 @@ defmodule Orbital.Review.Families.CommandWindow.ReviewRows do
         {"source_activity_context",
          {:env_fun,
           fn row, _env ->
-            Orbital.Review.OperatorReview.CommandWindow.normalize_provider_result_artifact_fields(
+            Orbital.Review.Families.CommandWindow.OperatorPackage.normalize_provider_result_artifact_fields(
               row["activity_context"]
             )
           end}},

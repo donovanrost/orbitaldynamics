@@ -40,10 +40,10 @@ defmodule Orbital.Activity.Timeline.Report do
       |> Enum.with_index(1)
       |> Enum.map(&Orbital.Activity.Timeline.Rows.activity_input_to_timeline_row/1)
 
-    rows = Orbital.Activity.Normalize.annotate_duplicate_timeline_identity_rows(rows)
+    rows = Orbital.Activity.Timeline.Normalize.annotate_duplicate_timeline_identity_rows(rows)
 
     rows =
-      Orbital.Activity.Normalize.annotate_timeline_integrity_rows(
+      Orbital.Activity.Timeline.Normalize.annotate_timeline_integrity_rows(
         rows,
         validate_missing_dependencies?
       )
@@ -154,7 +154,7 @@ defmodule Orbital.Activity.Timeline.Report do
   def provider_result_failure?(result) do
     Orbital.Activity.Facet.ProviderResult.failure?(
       result,
-      Orbital.Activity.Normalize.provider_result_map_value_keys()
+      Orbital.Activity.Timeline.Normalize.provider_result_map_value_keys()
     )
   end
 
@@ -167,12 +167,12 @@ defmodule Orbital.Activity.Timeline.Report do
   contact direction.
   """
   def normalize_contact_direction(direction) when direction in [nil, ""] do
-    Orbital.Activity.Normalize.ContactDirectionNormalizationPolicy.normalize(direction)
+    Orbital.Activity.Timeline.Normalize.ContactDirectionNormalizationPolicy.normalize(direction)
   end
 
   @doc false
   def normalize_contact_direction(direction) do
-    Orbital.Activity.Normalize.ContactDirectionNormalizationPolicy.normalize(direction)
+    Orbital.Activity.Timeline.Normalize.ContactDirectionNormalizationPolicy.normalize(direction)
   end
 
   defp executed_timeline_row?(row) do

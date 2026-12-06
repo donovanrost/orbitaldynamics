@@ -2,7 +2,7 @@ defmodule Orbital.Review.Families.StrategyTradeoff.HandoffRows do
   @moduledoc "The scheduler handoff manifest row of a strategy tradeoff review row."
 
   alias Orbital.Review.Families.HandoffRows
-  alias Orbital.Review.HandoffManifest.{BranchEvidenceFields, ImportReadinessPolicy}
+  alias Orbital.Review.Families.Support.{BranchEvidenceFields, ImportReadinessPolicy}
 
   @doc "The row spec (see `Orbital.Lineage.Rows`)."
   def spec do

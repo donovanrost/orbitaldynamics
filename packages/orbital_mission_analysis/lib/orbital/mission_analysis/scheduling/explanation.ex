@@ -299,13 +299,13 @@ defmodule Orbital.MissionAnalysis.Scheduling.Explanation do
   defp check_summary(%Orbital.MissionAnalysis.Path.CheckResult{} = check),
     do:
       check
-      |> Orbital.MissionAnalysis.Path.CheckResult.report()
+      |> Orbital.MissionAnalysis.ReportData.encode()
       |> Map.take(~w(id status margin margin_unit reason))
 
   defp check_summary(check), do: Map.take(check, ~w(id status margin margin_unit reason))
 
   defp explicit_reasons(%Orbital.MissionAnalysis.Path.CheckResult{} = check),
-    do: check |> Orbital.MissionAnalysis.Path.CheckResult.report() |> explicit_reasons()
+    do: check |> Orbital.MissionAnalysis.ReportData.encode() |> explicit_reasons()
 
   defp explicit_reasons(%_{} = value), do: value |> Map.from_struct() |> explicit_reasons()
 
