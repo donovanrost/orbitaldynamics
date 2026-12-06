@@ -9,15 +9,16 @@ Status: PARTIAL (items 1 and 4 done, item 3 partly, item 2 only as a declared ta
 - Merged `decomp/integration` (BF5c) cleanly.
 
 ## Gate
-`tools/gate orbital_artifact`: see result below.
+`tools/gate orbital_artifact`: GATE PASS, 113 steps (after merging decomp/integration with BF5c, stale builds deleted).
 
 ## Targeted tests
 - orbital_dynamics `campaign_equivalence_test` (non-slow, 34) and the `artifact_spec` + `schema/campaign_plan_*` set (464): pass.
 - orbital_dynamics `schema`, `operator_review`, `handoff_manifest`, `candidate_refresh`, `operational_readiness`, `timeline_feedback` (non-slow): 1504 passed (run before the merge).
+- After the BF5c merge: `artifact_spec` + operator_review + handoff_manifest + `schema/campaign_plan_*` + `schema/*handoff*` (non-slow): 1001 passed.
 - Slow `campaign_repair.v3` equivalence (run through a temporary tag, not committed): passed in 5 min after the repair table change.
 
 ## Oracle
-See result below.
+`tools/oracle check`: identical to integration (399 files), 32 jobs, 0 errored.
 
 ## Out-of-scope edits
 None.
