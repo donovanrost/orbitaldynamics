@@ -883,6 +883,10 @@ Point `apps/orbital_workbench` at the new packages and get it compiling and boot
 5. Write `refactor/milestones/M4.md`. The orchestrator then runs the final BF batch and prepares
    the fast-forward of `main`.
 
+The orchestrator split M4 into two parallel nodes. **M4a** covers steps 1, 2 and 5: full suites, oracle reconciliation and
+`M4.md`, with no code changes. **M4b** covers steps 3 and 4: the strict package check (drop the legacy and transitional
+entries) and the READMEs.
+
 ---
 
 # Bug-fix batches (BF-n)
