@@ -1,11 +1,27 @@
 # orbital_foundation
 
-Namespace `Orbital.Foundation` (after the rename barrier; modules are still `OrbitalDynamics.*`).
+Namespace `Orbital.Foundation`.
 
-Math, time, frames, state vectors, trajectories, pointing, spacecraft, impulsive maneuvers,
-`SurfaceSite`, `ContactDirection`, `Units` and `Arguments`. Moved out of `orbital_core` by node E3.
+Domain-neutral astrodynamics primitives: vectors, quaternions, epochs, frames, state vectors, trajectories, orbit elements, pointing, spacecraft, surface sites, central-body constants, units and argument guards.
 
-Depends on: orbital_artifact.
+## Main modules
+
+- `Orbital.Foundation.Vector3`, `Quaternion`, `Epoch`, `Frame`
+- `Orbital.Foundation.StateVector`, `Trajectory`, `OrbitElements`
+- `Orbital.Foundation.Spacecraft`, `SurfaceSite`, `CentralBody`, `Pointing`
+- `Orbital.Foundation.Units`, `Arguments`, `RuntimeTelemetry`
+
+## Workspace dependencies
+
+`orbital_artifact`
+
+The allowed set is declared in `packages.exs` and checked by `mix orbital.packages`.
+
+## Extension points
+
+None registered or consumed.
+
+## Tests
 
 ```sh
 tools/gate orbital_foundation

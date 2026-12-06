@@ -1,23 +1,27 @@
 # orbital_studies
 
-Namespace `Orbital.Studies`. Studies and their execution: `Study`, the JSON
-`Study.Manifest` loader, `StudyRunner`, `StudyRun`, `StudyCheckpoint`, `ResultSet`,
-`MissionPlan` and `StudyResultArtifact`, plus the `manifest.lint` and `study.report` mix tasks.
+Namespace `Orbital.Studies`.
+
+Studies and their execution: the study struct, JSON manifest loader, runner, run records, checkpoints, result sets, mission plans and result artifacts, plus the `orbital.studies.run`, `orbital.study.lint` and `orbital.study.report` tasks.
+
+## Main modules
+
+- `Orbital.Studies.Study`, `Manifest`, `Runner`, `Run`
+- `Orbital.Studies.ResultSet`, `ResultArtifact`, `Checkpoint`, `MissionPlan`
+
+## Workspace dependencies
+
+`orbital_activity`, `orbital_artifact`, `orbital_assurance`, `orbital_astro`, `orbital_events`, `orbital_foundation`, `orbital_optimization`, `orbital_orbit_data`, `orbital_resources`
+
+The allowed set is declared in `packages.exs` and checked by `mix orbital.packages`.
 
 ## Extension points
 
-Both are registered through application environment keys that every loaded application is read for.
+- Provides `:artifact_catalogs`: `Orbital.Studies.ArtifactCatalog`, the contract modules this package owns.
+- Consumes `:study_manifest_sections`: modules implementing `Orbital.Studies.Manifest.Section` (e.g. campaign candidate refresh).
+- Consumes `:study_result_artifact_extensions`: modules implementing `ResultArtifact.Extension`.
 
-- `:study_manifest_sections`: modules implementing `Orbital.Studies.Manifest.Section`. The
-  core manifest handles explicit scenarios, mission plans, campaigns, search and Monte Carlo; any
-  other top-level section (for example `candidate_refresh`, owned by `orbital_dynamics`)
-  contributes scenarios, study metadata and optional ground station and target catalogs.
-- `:study_result_artifact_extensions`: modules implementing
-  `Orbital.Studies.ResultArtifact.Extension`. They add result-artifact sections (campaign
-  plan, candidate refresh, constraint results) and validate artifacts against the contract catalogue.
-
-Depends on: orbital_assurance, orbital_astro, orbital_events, orbital_foundation,
-orbital_optimization, orbital_orbit_data, orbital_activity and orbital_resources.
+## Tests
 
 ```sh
 tools/gate orbital_studies

@@ -4,7 +4,7 @@ The reference application over `orbital_mission_analysis`: `ReferenceMission` ma
 decoders, the J2 sampler and refined screening, plan revision, operations scenarios, the Orekit
 verification baselines, the `orbital.mission.*` mix tasks and all study manifests in
 `priv/studies/` (plus `priv/validation/`). **It is not the official mission format** and may change
-freely. Modules keep the `OrbitalDynamics.*` namespace until the rename barrier.
+freely. Namespace: `Orbital.MissionReference`.
 
 Depends on: orbital_mission_analysis, orbital_reflector, nothing else directly (foundation, astro and events arrive transitively).
 Library code reads data with `Application.app_dir/2`; the commands below run from
@@ -26,7 +26,7 @@ Run either case and inspect its sampled checks, opportunities, and schedule:
 ```sh
 mix orbital.mission.run --manifest priv/studies/reference_illumination.json --output tmp/illumination.json
 mix orbital.mission.run --manifest priv/studies/reference_imaging.json --output tmp/imaging.json
-mix test test/orbital_dynamics/mission_analysis
+mix test test/orbital/mission_reference
 ```
 
 These are unvalidated analytic estimates and analysis-only schedules. See

@@ -2,7 +2,28 @@
 
 Namespace `Orbital.Campaign`.
 
-Depends on: orbital_campaign_evidence, orbital_optimization, orbital_review, orbital_studies.
+The campaign planner for LEO constellation studies and its report families: the deterministic planner, hard-feasibility and constraint evaluation, candidate refresh (`candidate_refresh.v2`), and the campaign-side study manifest and result sections. Largest by module count because it owns the per-artifact contract modules of the campaign families.
+
+## Main modules
+
+- `Orbital.Campaign.Planner` (and `Planner.HardFeasibility`, `Planner.GreedyOptimizerContract`)
+- `Orbital.Campaign.Constraint` behaviour and `Constraints.*`
+- `Orbital.Campaign.CandidateRefresh`
+- `Orbital.Campaign.ResultArtifactExtension`, `CandidateRefresh.ManifestSection`
+
+## Workspace dependencies
+
+`orbital_campaign_evidence`, `orbital_optimization`, `orbital_review`, `orbital_studies`
+
+The allowed set is declared in `packages.exs` and checked by `mix orbital.packages`.
+
+## Extension points
+
+- Provides `:artifact_catalogs`: `Orbital.Campaign.ArtifactCatalog`, the contract modules this package owns.
+- Provides `:study_result_artifact_extensions`: `Orbital.Campaign.ResultArtifactExtension`.
+- Provides `:study_manifest_sections`: `Orbital.Campaign.CandidateRefresh.ManifestSection`.
+
+## Tests
 
 ```sh
 tools/gate orbital_campaign

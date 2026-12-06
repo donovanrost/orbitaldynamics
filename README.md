@@ -2,30 +2,152 @@
 
 A standalone Elixir mission-analysis library and a Phoenix application for configuring spacecraft, running studies, and exploring their results.
 
-```text
-packages/orbital_foundation/   Math, time, frames and state; the base of the astrodynamics packages (see also orbital_astro, orbital_events, orbital_orbit_data, orbital_optimization, orbital_assurance)
-packages/orbital_mission_analysis/  The generic MissionAnalysis engine; depends on orbital_events
-packages/orbital_reflector/    Specular-reflection payload plugin (illumination model, reflected-beam check); depends on the engine
-packages/orbital_mission_reference/  Reference application: manifests, studies, mission mix tasks, plan revision, operations; depends on the engine and the reflector
-packages/orbital_mission_verification/  Independent plan checker; depends on orbital_foundation only
-packages/orbital_bench/        Dev/test-only benchmarks and cross-check tests
-packages/orbital_activity/     Activities, lifecycle, templates and the shared timeline vocabulary
-packages/orbital_governance/   Policy, authority context and approval requirements
-packages/orbital_timeline/     Operational timelines, transitions and feedback reconciliation
-packages/orbital_link/         Link budget (the future radio/antenna component home)
-packages/orbital_resources/    Resource summary, filter, projection and state trace
-packages/orbital_contacts/     Ground network and contact planning
-packages/orbital_campaign_evidence/  Campaign evidence: source reports, pressure branches, candidate-refresh feedback, objective helpers
-packages/orbital_review/       Operator review, operational readiness, scheduler handoff manifest, timeline feedback report
-packages/orbital_cadence/      Cadence scheduler adapter (consumer conformance, outer admission)
-packages/orbital_campaign/     V1 campaign planner, candidate refresh, campaign constraints and their artifact contracts
-packages/orbital_replanning/   V2 rolling repair and V3 strategy planners (Replanning entry points) and their artifact contracts
-packages/orbital_studies/      The study pipeline (manifests, study runs, checkpoints, result sets, mission plans)
-packages/orbital_dynamics/     Campaign planning, artifact contracts, validation evidence and the public OrbitalDynamics facade; depends on both
-apps/orbital_workbench/        Phoenix LiveView application and SQLite persistence; depends on the astrodynamics packages, orbital_mission_analysis and orbital_mission_reference
-```
+## Package map
 
-The app depends on `orbital_foundation`, `orbital_astro` and `orbital_mission_analysis` through path dependencies. The libraries have no Phoenix or Ecto dependency, and each depends only on the packages below it. Workspace checks enforce the library/application direction. Each project has its own dependencies, lockfile and build directory.
+The library is split into 28 packages under `packages/` (plus the `apps/orbital_workbench` demo application). The allowed dependencies between them are declared in [`packages.exs`](packages.exs), checked by `mix orbital.packages` (`--strict` is the end-state check) and described in [`refactor/PLAN.md`](refactor/PLAN.md). Each package has a README with its purpose, main modules, dependencies, extension points and test command. A package `orbital_<name>` owns the namespace `Orbital.<Name>`; the distribution package `orbital_dynamics` keeps `OrbitalDynamics`.
+
+| layer | packages |
+|---|---|
+| Kernel | [`orbital_artifact`](packages/orbital_artifact/README.md), [`orbital_lineage`](packages/orbital_lineage/README.md), [`orbital_assurance`](packages/orbital_assurance/README.md) |
+| Astrodynamics | [`orbital_foundation`](packages/orbital_foundation/README.md), [`orbital_astro`](packages/orbital_astro/README.md), [`orbital_events`](packages/orbital_events/README.md), [`orbital_orbit_data`](packages/orbital_orbit_data/README.md), [`orbital_optimization`](packages/orbital_optimization/README.md), [`orbital_propagators_nx`](packages/orbital_propagators_nx/README.md) |
+| Mission analysis | [`orbital_mission_analysis`](packages/orbital_mission_analysis/README.md), [`orbital_reflector`](packages/orbital_reflector/README.md), [`orbital_mission_reference`](packages/orbital_mission_reference/README.md), [`orbital_mission_verification`](packages/orbital_mission_verification/README.md) |
+| Operations | [`orbital_activity`](packages/orbital_activity/README.md), [`orbital_governance`](packages/orbital_governance/README.md), [`orbital_timeline`](packages/orbital_timeline/README.md), [`orbital_link`](packages/orbital_link/README.md), [`orbital_resources`](packages/orbital_resources/README.md), [`orbital_contacts`](packages/orbital_contacts/README.md) |
+| Studies and campaigns | [`orbital_studies`](packages/orbital_studies/README.md), [`orbital_campaign_evidence`](packages/orbital_campaign_evidence/README.md), [`orbital_review`](packages/orbital_review/README.md), [`orbital_cadence`](packages/orbital_cadence/README.md), [`orbital_campaign`](packages/orbital_campaign/README.md), [`orbital_replanning`](packages/orbital_replanning/README.md) |
+| Distribution | [`orbital_dynamics`](packages/orbital_dynamics/README.md): bundles every runtime package, the `OrbitalDynamics` facade, schema export and lint |
+| Dev/test only | [`orbital_evidence`](packages/orbital_evidence/README.md), [`orbital_bench`](packages/orbital_bench/README.md) |
+| Application | `apps/orbital_workbench`: Phoenix LiveView demo and SQLite persistence |
+
+Dependency graph (`mix orbital.packages --graph`; dashed arrows are dev/test-only edges, hexagons are dev/test-only packages):
+
+```mermaid
+graph TD
+  orbital_activity[orbital_activity]
+  orbital_artifact[orbital_artifact]
+  orbital_assurance[orbital_assurance]
+  orbital_astro[orbital_astro]
+  orbital_bench{{orbital_bench}}
+  orbital_cadence[orbital_cadence]
+  orbital_campaign[orbital_campaign]
+  orbital_campaign_evidence[orbital_campaign_evidence]
+  orbital_contacts[orbital_contacts]
+  orbital_dynamics[orbital_dynamics]
+  orbital_events[orbital_events]
+  orbital_evidence{{orbital_evidence}}
+  orbital_foundation[orbital_foundation]
+  orbital_governance[orbital_governance]
+  orbital_lineage[orbital_lineage]
+  orbital_link[orbital_link]
+  orbital_mission_analysis[orbital_mission_analysis]
+  orbital_mission_reference[orbital_mission_reference]
+  orbital_mission_verification[orbital_mission_verification]
+  orbital_optimization[orbital_optimization]
+  orbital_orbit_data[orbital_orbit_data]
+  orbital_propagators_nx[orbital_propagators_nx]
+  orbital_reflector[orbital_reflector]
+  orbital_replanning[orbital_replanning]
+  orbital_resources[orbital_resources]
+  orbital_review[orbital_review]
+  orbital_studies[orbital_studies]
+  orbital_timeline[orbital_timeline]
+  orbital_workbench([orbital_workbench])
+  orbital_activity --> orbital_artifact
+  orbital_activity --> orbital_foundation
+  orbital_assurance --> orbital_artifact
+  orbital_astro --> orbital_assurance
+  orbital_astro --> orbital_foundation
+  orbital_bench --> orbital_artifact
+  orbital_bench --> orbital_astro
+  orbital_bench --> orbital_contacts
+  orbital_bench --> orbital_foundation
+  orbital_bench --> orbital_mission_analysis
+  orbital_bench --> orbital_mission_reference
+  orbital_bench --> orbital_mission_verification
+  orbital_bench --> orbital_propagators_nx
+  orbital_bench --> orbital_reflector
+  orbital_bench --> orbital_studies
+  orbital_cadence --> orbital_review
+  orbital_campaign --> orbital_campaign_evidence
+  orbital_campaign --> orbital_optimization
+  orbital_campaign --> orbital_review
+  orbital_campaign --> orbital_studies
+  orbital_campaign_evidence --> orbital_contacts
+  orbital_campaign_evidence --> orbital_lineage
+  orbital_campaign_evidence --> orbital_orbit_data
+  orbital_campaign_evidence --> orbital_timeline
+  orbital_contacts --> orbital_resources
+  orbital_dynamics --> orbital_activity
+  orbital_dynamics --> orbital_artifact
+  orbital_dynamics --> orbital_assurance
+  orbital_dynamics --> orbital_astro
+  orbital_dynamics -.-> orbital_bench
+  orbital_dynamics --> orbital_cadence
+  orbital_dynamics --> orbital_campaign
+  orbital_dynamics --> orbital_contacts
+  orbital_dynamics --> orbital_events
+  orbital_dynamics -.-> orbital_evidence
+  orbital_dynamics --> orbital_foundation
+  orbital_dynamics --> orbital_governance
+  orbital_dynamics --> orbital_link
+  orbital_dynamics --> orbital_mission_analysis
+  orbital_dynamics -.-> orbital_mission_reference
+  orbital_dynamics --> orbital_optimization
+  orbital_dynamics --> orbital_orbit_data
+  orbital_dynamics --> orbital_propagators_nx
+  orbital_dynamics --> orbital_replanning
+  orbital_dynamics --> orbital_resources
+  orbital_dynamics --> orbital_review
+  orbital_dynamics --> orbital_studies
+  orbital_dynamics --> orbital_timeline
+  orbital_events --> orbital_assurance
+  orbital_events --> orbital_astro
+  orbital_evidence --> orbital_artifact
+  orbital_evidence --> orbital_astro
+  orbital_evidence --> orbital_events
+  orbital_evidence --> orbital_foundation
+  orbital_evidence --> orbital_mission_analysis
+  orbital_foundation --> orbital_artifact
+  orbital_governance --> orbital_activity
+  orbital_lineage --> orbital_artifact
+  orbital_link --> orbital_artifact
+  orbital_link --> orbital_foundation
+  orbital_mission_analysis --> orbital_artifact
+  orbital_mission_analysis --> orbital_events
+  orbital_mission_reference --> orbital_mission_analysis
+  orbital_mission_reference --> orbital_reflector
+  orbital_mission_verification --> orbital_foundation
+  orbital_optimization --> orbital_artifact
+  orbital_optimization --> orbital_astro
+  orbital_optimization --> orbital_foundation
+  orbital_orbit_data --> orbital_artifact
+  orbital_orbit_data --> orbital_assurance
+  orbital_orbit_data --> orbital_astro
+  orbital_orbit_data --> orbital_foundation
+  orbital_propagators_nx --> orbital_assurance
+  orbital_propagators_nx --> orbital_astro
+  orbital_reflector --> orbital_mission_analysis
+  orbital_replanning --> orbital_campaign
+  orbital_resources --> orbital_activity
+  orbital_resources --> orbital_governance
+  orbital_resources --> orbital_link
+  orbital_review --> orbital_campaign_evidence
+  orbital_review --> orbital_optimization
+  orbital_studies --> orbital_activity
+  orbital_studies --> orbital_artifact
+  orbital_studies --> orbital_assurance
+  orbital_studies --> orbital_astro
+  orbital_studies --> orbital_events
+  orbital_studies --> orbital_foundation
+  orbital_studies --> orbital_optimization
+  orbital_studies --> orbital_orbit_data
+  orbital_studies --> orbital_resources
+  orbital_timeline --> orbital_activity
+  orbital_timeline --> orbital_governance
+  orbital_workbench --> orbital_astro
+  orbital_workbench --> orbital_events
+  orbital_workbench --> orbital_foundation
+  orbital_workbench --> orbital_mission_analysis
+  orbital_workbench --> orbital_mission_reference
+```
 
 ## Start the workbench
 
@@ -102,7 +224,7 @@ Checks one package's internal layering against its `layers.exs` (bottom layer fi
 
 ### `packages.exs` and `mix orbital.packages`
 
-`packages.exs` at the root lists every package with the packages it may depend on (`deps:`), following `refactor/PLAN.md`; a direct dependency must lie in the transitive closure of that list. Entries may be `legacy: true` (the three pre-decomposition packages), `dev_only: true`, `app: true`, or carry `transitional: [{dep, "removed by <NODE>"}]` for temporary edges. Keep it sorted, one entry per line.
+`packages.exs` at the root lists every package with the packages it may depend on (`deps:`), following `refactor/PLAN.md`; a direct dependency must lie in the transitive closure of that list. Entries may be `legacy: true` (a package of the pre-decomposition layout; none remain), `dev_only: true`, `app: true`, or carry `transitional: [{dep, "removed by <NODE>"}]` for temporary edges. Keep it sorted, one entry per line.
 
 ```sh
 mix orbital.packages            # fail on disallowed dependencies and cycles; warn on unlisted packages
