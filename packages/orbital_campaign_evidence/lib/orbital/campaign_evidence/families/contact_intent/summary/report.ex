@@ -1,6 +1,8 @@
 defmodule Orbital.CampaignEvidence.Families.ContactIntent.Summary.Report do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.Direction
   # Reads values out of one contact intent input: a raw `contact_intent.v2` intent, or a
   # compact `contact_intent_summary.v2` summary.
@@ -9,7 +11,6 @@ defmodule Orbital.CampaignEvidence.Families.ContactIntent.Summary.Report do
   alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.NumericValue
   alias Orbital.CampaignEvidence.CandidateRefresh.StationAvailability
   alias Orbital.CampaignEvidence.CandidateRefresh.StationCapacity
-  alias Orbital.CampaignEvidence.CandidateRefresh.ValueEncoding
   alias Orbital.Contacts.ContactPlanning.ContactIntent, as: CommunicationsContactIntent
 
   ## Raw contact intents
@@ -48,7 +49,7 @@ defmodule Orbital.CampaignEvidence.Families.ContactIntent.Summary.Report do
       get_in(intent, ["source_activity", "id"]),
       get_in(intent, ["source_activity", "contact_id"])
     ]
-    |> Enum.map(&ValueEncoding.stable_id_or_nil/1)
+    |> Enum.map(&Encoding.stable_id_or_nil/1)
     |> Enum.find(&(&1 not in [nil, ""]))
   end
 

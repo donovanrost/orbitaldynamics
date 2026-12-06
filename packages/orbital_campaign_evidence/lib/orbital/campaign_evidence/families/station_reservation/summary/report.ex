@@ -1,6 +1,8 @@
 defmodule Orbital.CampaignEvidence.Families.StationReservation.Summary.Report do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.Direction
   # Values read from one `station_reservation_report.v2`: its affected-contact and
   # provider-contention rows, the reservations, owners, expirations and directions
@@ -246,7 +248,7 @@ defmodule Orbital.CampaignEvidence.Families.StationReservation.Summary.Report do
   defp row_values(row, fields) do
     fields
     |> Enum.flat_map(&(row |> Map.get(&1) |> List.wrap()))
-    |> Enum.map(&ValueEncoding.encode_value/1)
+    |> Enum.map(&Encoding.encode_value/1)
     |> Enum.reject(&(&1 in [nil, ""]))
   end
 
@@ -458,7 +460,7 @@ defmodule Orbital.CampaignEvidence.Families.StationReservation.Summary.Report do
     value_map
     |> Enum.map(fn {key, values} ->
       values = values |> List.wrap() |> sorted_string_values()
-      {ValueEncoding.encode_value(key), values}
+      {Encoding.encode_value(key), values}
     end)
     |> Map.new()
     |> non_empty_map()
@@ -469,7 +471,7 @@ defmodule Orbital.CampaignEvidence.Families.StationReservation.Summary.Report do
   defp normalize_direction_count_map(%{} = counts) do
     counts
     |> Enum.reduce(%{}, fn {direction, count}, acc ->
-      case {Direction.normalize(direction), ValueEncoding.numeric_value(count)} do
+      case {Direction.normalize(direction), Encoding.numeric_or_nil(count)} do
         {nil, _count} -> acc
         {_direction, nil} -> acc
         {direction, count} -> Map.update(acc, direction, trunc(count), &(&1 + trunc(count)))
@@ -491,7 +493,7 @@ defmodule Orbital.CampaignEvidence.Families.StationReservation.Summary.Report do
 
   defp sorted_string_values(values) when is_list(values) do
     values
-    |> Enum.map(&ValueEncoding.encode_value/1)
+    |> Enum.map(&Encoding.encode_value/1)
     |> Enum.reject(&(&1 in [nil, ""]))
     |> Enum.uniq()
     |> Enum.sort()
@@ -500,7 +502,7 @@ defmodule Orbital.CampaignEvidence.Families.StationReservation.Summary.Report do
   defp normalize_number_list(values) do
     values
     |> List.flatten()
-    |> Enum.map(&ValueEncoding.numeric_value/1)
+    |> Enum.map(&Encoding.numeric_or_nil/1)
     |> Enum.reject(&is_nil/1)
     |> Enum.uniq()
     |> Enum.sort()
@@ -517,6 +519,6 @@ defmodule Orbital.CampaignEvidence.Families.StationReservation.Summary.Report do
   defp non_empty_map(map) when map_size(map) == 0, do: nil
   defp non_empty_map(map), do: map
 
-  defp stable_id_or_nil(value), do: ValueEncoding.stable_id_or_nil(value)
-  defp stringify_keys(value), do: ValueEncoding.stringify_keys(value)
+  defp stable_id_or_nil(value), do: Encoding.stable_id_or_nil(value)
+  defp stringify_keys(value), do: Encoding.stringify_keys(value)
 end

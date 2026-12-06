@@ -281,7 +281,7 @@ defmodule Orbital.Campaign.CandidateRefresh.StationCalendarReportStationFeedback
   defp normalize_number_list(value), do: normalize_number_list([value])
 
   defp compact_map(map), do: Encoding.compact_map(map)
-  defp stringify_keys(value), do: ValueEncoding.stringify_keys_preserving_lists(value)
+  defp stringify_keys(value), do: Encoding.stringify_keys(value)
 
   defp numeric_value(value), do: Encoding.numeric_or_nil(value)
 

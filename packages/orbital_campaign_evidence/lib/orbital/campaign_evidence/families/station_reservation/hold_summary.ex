@@ -11,6 +11,8 @@ defmodule Orbital.CampaignEvidence.Families.StationReservation.HoldSummary do
   import Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common,
     only: [compact_map: 1, sorted_string_values: 1]
 
+  alias Orbital.Artifact.Encoding
+
   alias Orbital.Lineage.Aggregate
   alias Orbital.CampaignEvidence.CandidateRefresh.ValueEncoding
 
@@ -128,7 +130,7 @@ defmodule Orbital.CampaignEvidence.Families.StationReservation.HoldSummary do
     rows
     |> Enum.flat_map(&row_values(&1, @expires_at_fields))
     |> List.flatten()
-    |> Enum.map(&ValueEncoding.numeric_value/1)
+    |> Enum.map(&Encoding.numeric_or_nil/1)
     |> Enum.reject(&is_nil/1)
     |> Enum.min(fn -> nil end)
   end
@@ -145,7 +147,7 @@ defmodule Orbital.CampaignEvidence.Families.StationReservation.HoldSummary do
       groups =
         row
         |> row_values(grouping_fields)
-        |> Enum.map(&ValueEncoding.stable_id_or_nil/1)
+        |> Enum.map(&Encoding.stable_id_or_nil/1)
         |> Enum.reject(&is_nil/1)
         |> Enum.uniq()
 
@@ -171,7 +173,7 @@ defmodule Orbital.CampaignEvidence.Families.StationReservation.HoldSummary do
 
   defp stable_ids(values) do
     values
-    |> Enum.map(&ValueEncoding.stable_id_or_nil/1)
+    |> Enum.map(&Encoding.stable_id_or_nil/1)
     |> Enum.reject(&is_nil/1)
     |> Enum.uniq()
     |> Enum.sort()

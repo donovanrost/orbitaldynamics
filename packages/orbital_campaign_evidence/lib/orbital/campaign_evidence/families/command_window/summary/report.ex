@@ -1,6 +1,8 @@
 defmodule Orbital.CampaignEvidence.Families.CommandWindow.Summary.Report do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.Direction
   # Reads values out of one `command_window_report.v2` or `maneuver_review_report.v2`
   # input: its feedback rows and the directions its activities and windows route.
@@ -8,7 +10,6 @@ defmodule Orbital.CampaignEvidence.Families.CommandWindow.Summary.Report do
   alias Orbital.CampaignEvidence.CandidateRefresh.OperationalFeedback
   alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.EncodedValue
   alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.NumericValue
-  alias Orbital.CampaignEvidence.CandidateRefresh.ValueEncoding
 
   import Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common,
     only: [count_source_report_values: 1, sorted_string_values: 1]
@@ -145,7 +146,7 @@ defmodule Orbital.CampaignEvidence.Families.CommandWindow.Summary.Report do
 
   defp first_stable_id(values) do
     values
-    |> Enum.map(&ValueEncoding.stable_id_or_nil/1)
+    |> Enum.map(&Encoding.stable_id_or_nil/1)
     |> Enum.find(&(&1 not in [nil, ""]))
   end
 

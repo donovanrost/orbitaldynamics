@@ -47,7 +47,7 @@ defmodule Orbital.Campaign.CandidateRefresh.Build do
     refresh =
       prepared_refresh
       |> Map.fetch!(:refresh)
-      |> ValueEncoding.stringify_keys()
+      |> Encoding.stringify_keys()
 
     generated_at = Keyword.get_lazy(opts, :generated_at, &DateTime.utc_now/0)
     policy = Map.get(refresh, "scoring_policy", %{})
@@ -180,7 +180,7 @@ defmodule Orbital.Campaign.CandidateRefresh.Build do
           &BuildGroundNetwork.build/1,
           &SourceObjectives.objectives/1
         ),
-      "study_id" => ValueEncoding.encode_value(result_set.study_id),
+      "study_id" => Encoding.encode_value(result_set.study_id),
       "snapshot_id" => BuildContext.snapshot_id(refresh),
       "current_epoch_s" => BuildContext.current_epoch_s(refresh, &Encoding.numeric_or_nil/1),
       "remaining_horizon" => BuildContext.remaining_horizon(refresh, &Encoding.numeric_or_nil/1),

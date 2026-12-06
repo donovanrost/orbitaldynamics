@@ -1,6 +1,8 @@
 defmodule Orbital.CampaignEvidence.Families.ContactContentionResolution.Summary.Report do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.Direction
   # Values read from one `contact_contention_resolution_report.v2`: its
   # recommendations, the selected and deferred contacts they name, their
@@ -8,8 +10,6 @@ defmodule Orbital.CampaignEvidence.Families.ContactContentionResolution.Summary.
   # need. Explicit report fields are used when recommendations are absent.
   #
   # `status` is `:selected` or `:deferred`; capacity values also accept `:all`.
-
-  alias Orbital.CampaignEvidence.CandidateRefresh.ValueEncoding
 
   @stable_id_pattern ~r/^[A-Za-z0-9][A-Za-z0-9._:@-]*$/
 
@@ -516,12 +516,12 @@ defmodule Orbital.CampaignEvidence.Families.ContactContentionResolution.Summary.
 
   defp numeric_report_count(report, field), do: numeric_value(Map.get(report, field)) || 0
 
-  defp numeric_value(value), do: ValueEncoding.numeric_value(value)
+  defp numeric_value(value), do: Encoding.numeric_or_nil(value)
 
-  defp stringify_keys(value), do: ValueEncoding.stringify_keys(value)
+  defp stringify_keys(value), do: Encoding.stringify_keys(value)
 
   defp normalize_count_token(value) do
-    case ValueEncoding.encode_value(value) do
+    case Encoding.encode_value(value) do
       nil -> nil
       value when is_binary(value) -> value |> String.trim() |> String.downcase()
       value -> value

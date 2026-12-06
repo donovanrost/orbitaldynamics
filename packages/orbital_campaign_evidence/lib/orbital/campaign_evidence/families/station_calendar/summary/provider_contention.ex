@@ -1,6 +1,8 @@
 defmodule Orbital.CampaignEvidence.Families.StationCalendar.Summary.ProviderContention do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.Direction
   # Values read from the provider calendar contention groups of one station calendar
   # (or station reservation) report: their providers, ground stations, directions,
@@ -8,7 +10,6 @@ defmodule Orbital.CampaignEvidence.Families.StationCalendar.Summary.ProviderCont
 
   alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Counts
   alias Orbital.CampaignEvidence.Families.StationCalendar.Summary.Report
-  alias Orbital.CampaignEvidence.CandidateRefresh.ValueEncoding
 
   import Report, only: [nested_station_id: 1, normalize_number_list: 1]
 
@@ -143,7 +144,7 @@ defmodule Orbital.CampaignEvidence.Families.StationCalendar.Summary.ProviderCont
     |> Map.get("provider_ids")
     |> List.wrap()
     |> Enum.reject(&is_nil/1)
-    |> Enum.map(&ValueEncoding.encode_value/1)
+    |> Enum.map(&Encoding.encode_value/1)
     |> Enum.reject(&(&1 in [nil, ""]))
     |> Enum.map(&stable_id_or_nil/1)
     |> Enum.reject(&is_nil/1)
@@ -213,7 +214,7 @@ defmodule Orbital.CampaignEvidence.Families.StationCalendar.Summary.ProviderCont
          |> Enum.map(&entry_capacity_fraction/1))
 
     candidates
-    |> Enum.map(&ValueEncoding.numeric_value/1)
+    |> Enum.map(&Encoding.numeric_or_nil/1)
     |> Enum.filter(&is_number/1)
     |> case do
       [] -> nil
@@ -233,7 +234,7 @@ defmodule Orbital.CampaignEvidence.Families.StationCalendar.Summary.ProviderCont
       get_in(entry, ["source_station_calendar_entry", "capacity_pack_capacity_fraction"])
     ]
     |> Enum.find_value(fn value ->
-      case ValueEncoding.numeric_value(value) do
+      case Encoding.numeric_or_nil(value) do
         value when is_number(value) and value >= 0.0 and value <= 1.0 -> value
         _value -> nil
       end
@@ -254,7 +255,7 @@ defmodule Orbital.CampaignEvidence.Families.StationCalendar.Summary.ProviderCont
       |> Enum.flat_map(&Report.station_directions/1)
     ]
     |> List.flatten()
-    |> Enum.map(&ValueEncoding.encode_value/1)
+    |> Enum.map(&Encoding.encode_value/1)
     |> Enum.map(&Direction.normalize/1)
     |> Enum.reject(&is_nil/1)
     |> Enum.uniq()
@@ -285,8 +286,8 @@ defmodule Orbital.CampaignEvidence.Families.StationCalendar.Summary.ProviderCont
     |> Enum.sort()
   end
 
-  defp stable_id_or_nil(value), do: ValueEncoding.stable_id_or_nil(value)
-  defp stringify_keys(value), do: ValueEncoding.stringify_keys(value)
+  defp stable_id_or_nil(value), do: Encoding.stable_id_or_nil(value)
+  defp stringify_keys(value), do: Encoding.stringify_keys(value)
 
   defp non_empty_map(map) when map_size(map) == 0, do: nil
   defp non_empty_map(map), do: map

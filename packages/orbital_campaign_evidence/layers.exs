@@ -7,7 +7,6 @@
    [
      # BUG-G2-1 (kept, see its entry for the cycles and the plan): `candidate_refresh` and
      # `families` call each other, plus five small single-file cycles.
-     namespace_cycles: false,
      paths: ["orbital"]
    ]}
 ]

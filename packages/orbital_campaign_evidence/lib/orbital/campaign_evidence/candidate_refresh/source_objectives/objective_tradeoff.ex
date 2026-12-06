@@ -3,8 +3,6 @@ defmodule Orbital.CampaignEvidence.CandidateRefresh.SourceObjectives.ObjectiveTr
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.ValueEncoding
-
   def objectives(source_reports) when is_list(source_reports) do
     Enum.flat_map(source_reports, fn {path, report} ->
       report
@@ -558,7 +556,7 @@ defmodule Orbital.CampaignEvidence.CandidateRefresh.SourceObjectives.ObjectiveTr
   defp positive_number_value?(value), do: is_number(value) and value > 0.0
 
   defp stable_id_or_nil(value), do: Encoding.stable_id_or_nil(value)
-  defp stringify_keys(value), do: ValueEncoding.stringify_keys(value)
+  defp stringify_keys(value), do: Encoding.stringify_keys(value)
   defp numeric_value(value), do: Encoding.numeric_or_nil(value)
   defp compact_map(map), do: Encoding.compact_map(map)
 end

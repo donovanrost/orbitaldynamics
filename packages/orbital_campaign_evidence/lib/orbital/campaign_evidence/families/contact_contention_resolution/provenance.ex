@@ -3,12 +3,12 @@ defmodule Orbital.CampaignEvidence.Families.ContactContentionResolution.Provenan
   The provenance stage of the family (see `Orbital.CampaignEvidence.Families.Provenance`).
   """
 
+  alias Orbital.Artifact.Encoding
+
   alias Orbital.Lineage.Project
 
   alias Orbital.CampaignEvidence.Families.ContactContentionResolution.Summary,
     as: ContactContentionResolutionSummary
-
-  alias Orbital.CampaignEvidence.CandidateRefresh.ValueEncoding
 
   @source_count_fields ~w(source_summary_model_counts source_summary_schema_contract_counts source_artifact_type_counts)
 
@@ -381,7 +381,7 @@ defmodule Orbital.CampaignEvidence.Families.ContactContentionResolution.Provenan
 
   defp positive_count?(count), do: is_integer(count) and count > 0
 
-  defp numeric_value(value), do: ValueEncoding.numeric_value(value)
+  defp numeric_value(value), do: Encoding.numeric_or_nil(value)
 
   defp positive_or_nil(count) when count > 0, do: count
   defp positive_or_nil(_count), do: nil

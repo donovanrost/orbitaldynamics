@@ -340,7 +340,7 @@ defmodule Orbital.Campaign.CandidateRefresh.SourceObjectives.ContactAllocation d
   defp positive_number_value?(value), do: is_number(value) and value > 0.0
 
   defp stable_id_or_nil(value), do: Encoding.stable_id_or_nil(value)
-  defp stringify_keys(value), do: ValueEncoding.stringify_keys(value)
+  defp stringify_keys(value), do: Encoding.stringify_keys(value)
   defp normalized_token(value), do: ValueEncoding.normalized_token(value)
   defp numeric_value(value), do: Encoding.numeric_or_nil(value)
   defp compact_map(map), do: Encoding.compact_map(map)

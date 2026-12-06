@@ -3,8 +3,9 @@ defmodule Orbital.CampaignEvidence.Families.StationReservation.Provenance do
   The provenance stage of the family (see `Orbital.CampaignEvidence.Families.Provenance`).
   """
 
+  alias Orbital.Artifact.Encoding
+
   alias Orbital.Lineage.Project
-  alias Orbital.CampaignEvidence.CandidateRefresh.ValueEncoding
 
   @reservation_lists ~w(affected_contact_ids reservation_expires_at_s reservation_ids)
 
@@ -365,7 +366,7 @@ defmodule Orbital.CampaignEvidence.Families.StationReservation.Provenance do
   defp normalize_route_list(nil), do: []
   defp normalize_route_list(value), do: [value]
 
-  defp numeric_value(value), do: ValueEncoding.numeric_value(value)
+  defp numeric_value(value), do: Encoding.numeric_or_nil(value)
 
   defp non_empty_map(map) when map_size(map) == 0, do: nil
   defp non_empty_map(map), do: map

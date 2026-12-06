@@ -1,13 +1,14 @@
 defmodule Orbital.CampaignEvidence.Families.ContactFilter.Summary.Report do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.Direction
   # Values read from one `contact_filter_report.v2`: suppressed candidate rows,
   # their contacts, directions and suppression reasons, and the ground-station
   # suppression they imply. Explicit report fields are used when rows are absent.
 
   alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Counts
-  alias Orbital.CampaignEvidence.CandidateRefresh.ValueEncoding
 
   @stable_id_pattern ~r/^[A-Za-z0-9][A-Za-z0-9._:@-]*$/
 
@@ -199,7 +200,7 @@ defmodule Orbital.CampaignEvidence.Families.ContactFilter.Summary.Report do
   defp suppressed_candidate_rows(report) do
     report
     |> Map.get("suppressed_candidates", [])
-    |> Enum.map(&ValueEncoding.stringify_keys/1)
+    |> Enum.map(&Encoding.stringify_keys/1)
   end
 
   defp station_suppression_rows(report) do
@@ -209,7 +210,7 @@ defmodule Orbital.CampaignEvidence.Families.ContactFilter.Summary.Report do
   end
 
   defp invalid_input_row?(row) do
-    row = ValueEncoding.stringify_keys(row)
+    row = Encoding.stringify_keys(row)
 
     row["invalid_contact_input"] == true or
       row["suppressed_reason"] == "invalid_contact_input" or
@@ -293,7 +294,7 @@ defmodule Orbital.CampaignEvidence.Families.ContactFilter.Summary.Report do
     |> Enum.flat_map(&List.wrap/1)
     |> List.flatten()
     |> Enum.filter(&is_map/1)
-    |> Enum.map(&ValueEncoding.stringify_keys/1)
+    |> Enum.map(&Encoding.stringify_keys/1)
   end
 
   defp source_contact_with(row, selector) do
@@ -356,7 +357,7 @@ defmodule Orbital.CampaignEvidence.Families.ContactFilter.Summary.Report do
 
   defp numeric_report_count(report, field), do: numeric_value(Map.get(report, field)) || 0
 
-  defp numeric_value(value), do: ValueEncoding.numeric_value(value)
+  defp numeric_value(value), do: Encoding.numeric_or_nil(value)
 
   defp non_empty_map(nil), do: nil
   defp non_empty_map(map) when map_size(map) == 0, do: nil
@@ -380,7 +381,7 @@ defmodule Orbital.CampaignEvidence.Families.ContactFilter.Summary.Report do
   defp stable_id?(value) when is_binary(value), do: Regex.match?(@stable_id_pattern, value)
 
   defp normalized_token(value) do
-    case ValueEncoding.encode_value(value) do
+    case Encoding.encode_value(value) do
       nil ->
         nil
 

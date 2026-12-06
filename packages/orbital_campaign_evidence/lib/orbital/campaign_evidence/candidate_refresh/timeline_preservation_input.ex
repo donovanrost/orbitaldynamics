@@ -5,9 +5,10 @@ defmodule Orbital.CampaignEvidence.CandidateRefresh.TimelinePreservationInput do
   `Families.TimelinePreservation.Provenance` then reads as data.
   """
 
+  alias Orbital.Artifact.Encoding
+
   alias Orbital.CampaignEvidence.Families.TimelinePreservation.Provenance
   alias Orbital.CampaignEvidence.Families.TimelinePreservation.Rows
-  alias Orbital.CampaignEvidence.CandidateRefresh.ValueEncoding
 
   @doc "The provenance projection of the timeline preservation rows of `refresh_or_artifact`."
   def replay(refresh_or_artifact), do: refresh_or_artifact |> packages() |> Provenance.replay()
@@ -25,7 +26,7 @@ defmodule Orbital.CampaignEvidence.CandidateRefresh.TimelinePreservationInput do
   def input?(value) when is_list(value), do: Enum.any?(value, &input?/1)
 
   def input?(%{} = value) do
-    artifact = ValueEncoding.stringify_keys(value)
+    artifact = Encoding.stringify_keys(value)
 
     Map.get(artifact, "schema_contract") in [
       "timeline_preservation_report.v1",
@@ -64,7 +65,7 @@ defmodule Orbital.CampaignEvidence.CandidateRefresh.TimelinePreservationInput do
   defp value?(_value), do: false
 
   defp candidate_source(refresh_or_artifact) do
-    artifact = ValueEncoding.stringify_keys(refresh_or_artifact)
+    artifact = Encoding.stringify_keys(refresh_or_artifact)
     candidate_source = Map.get(artifact, "candidate_source")
 
     cond do
@@ -84,7 +85,7 @@ defmodule Orbital.CampaignEvidence.CandidateRefresh.TimelinePreservationInput do
 
   # The review rows of the artifact, as a package-shaped map the stage reads as data.
   defp package(refresh_or_artifact) do
-    artifact = ValueEncoding.stringify_keys(refresh_or_artifact)
+    artifact = Encoding.stringify_keys(refresh_or_artifact)
 
     rows =
       case Map.get(artifact, "schema_contract") do

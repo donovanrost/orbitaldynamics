@@ -6,6 +6,8 @@ defmodule Orbital.CampaignEvidence.Families.ContactAllocation.Provenance do
   # their counts, contact ids and routes correlated, and the branch-local pressure
   # they imply.
 
+  alias Orbital.Artifact.Encoding
+
   alias Orbital.CampaignEvidence.Families.ContactAllocation.Summary.{
     BlockedInputIdentityCorrelation,
     CountMapCorrelation,
@@ -21,7 +23,6 @@ defmodule Orbital.CampaignEvidence.Families.ContactAllocation.Provenance do
   }
 
   alias Orbital.Lineage.Project
-  alias Orbital.CampaignEvidence.CandidateRefresh.ValueEncoding
 
   import Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common,
     only: [merge_nested_string_list_maps: 1]
@@ -962,7 +963,7 @@ defmodule Orbital.CampaignEvidence.Families.ContactAllocation.Provenance do
   end
 
   defp numeric_report_count(summary, field),
-    do: ValueEncoding.numeric_value(Map.get(summary, field)) || 0
+    do: Encoding.numeric_or_nil(Map.get(summary, field)) || 0
 
   defp list_value(values) when is_list(values), do: values
   defp list_value(_values), do: []

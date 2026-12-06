@@ -8,6 +8,8 @@ defmodule Orbital.CampaignEvidence.Families.ContactAllocation.Summary.CapacityPa
   # Unlike the other contact allocation readers, contact id lists here are compared
   # as strings (`sorted_strings/1`), and fallback id maps drop blank keys.
 
+  alias Orbital.Artifact.Encoding
+
   alias Orbital.CampaignEvidence.Families.ContactAllocation.Summary.Report
   alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Counts
   alias Orbital.CampaignEvidence.CandidateRefresh.ValueEncoding
@@ -259,7 +261,7 @@ defmodule Orbital.CampaignEvidence.Families.ContactAllocation.Summary.CapacityPa
   # Rows and groups
 
   defp rows(report),
-    do: report |> Map.get("rows", []) |> Enum.map(&ValueEncoding.stringify_keys/1)
+    do: report |> Map.get("rows", []) |> Enum.map(&Encoding.stringify_keys/1)
 
   # Rows a capacity pack placed: with a pack status and a numeric required fraction.
   defp capacity_pack_rows(report) do
@@ -276,7 +278,7 @@ defmodule Orbital.CampaignEvidence.Families.ContactAllocation.Summary.CapacityPa
     |> Map.get("reduced_capacity_pack_groups", [])
     |> List.wrap()
     |> Enum.filter(&is_map/1)
-    |> Enum.map(&ValueEncoding.stringify_keys/1)
+    |> Enum.map(&Encoding.stringify_keys/1)
   end
 
   defp pack_group_id(group) do
@@ -412,7 +414,7 @@ defmodule Orbital.CampaignEvidence.Families.ContactAllocation.Summary.CapacityPa
     end
   end
 
-  defp numeric_value(value), do: ValueEncoding.numeric_value(value)
+  defp numeric_value(value), do: Encoding.numeric_or_nil(value)
   defp normalized_token(value), do: ValueEncoding.normalized_token(value)
-  defp stable_id_or_nil(value), do: ValueEncoding.stable_id_or_nil(value)
+  defp stable_id_or_nil(value), do: Encoding.stable_id_or_nil(value)
 end

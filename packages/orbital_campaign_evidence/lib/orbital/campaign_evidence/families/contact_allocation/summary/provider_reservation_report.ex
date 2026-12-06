@@ -9,6 +9,8 @@ defmodule Orbital.CampaignEvidence.Families.ContactAllocation.Summary.ProviderRe
   # present derives every value from the rows. Otherwise explicit report fields are
   # used when no row qualifies. Contact id lists are compared as strings.
 
+  alias Orbital.Artifact.Encoding
+
   alias Orbital.CampaignEvidence.Families.ContactAllocation.Summary.Report
   alias Orbital.CampaignEvidence.CandidateRefresh.ValueEncoding
 
@@ -271,7 +273,7 @@ defmodule Orbital.CampaignEvidence.Families.ContactAllocation.Summary.ProviderRe
   defp station_reservation_ids(row) do
     [row["station_reservation_id"], row["station_calendar_reservation_ids"]]
     |> List.flatten()
-    |> Enum.map(&ValueEncoding.stable_id_or_nil/1)
+    |> Enum.map(&Encoding.stable_id_or_nil/1)
     |> Enum.reject(&is_nil/1)
     |> Enum.uniq()
     |> Enum.sort()

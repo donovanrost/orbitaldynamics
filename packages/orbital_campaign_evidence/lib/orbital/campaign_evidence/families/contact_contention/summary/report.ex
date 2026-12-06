@@ -3,10 +3,11 @@ defmodule Orbital.CampaignEvidence.Families.ContactContention.Summary.Report do
   # Reads one contact contention report: its invalid contact inputs and the
   # (direction, contact id) pairs of its conflict groups.
 
+  alias Orbital.Artifact.Encoding
+
   alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.Direction
   alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.EncodedValue
   alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.NormalizedToken
-  alias Orbital.CampaignEvidence.CandidateRefresh.ValueEncoding
 
   import Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common,
     only: [numeric_report_count: 2, sorted_string_values: 1]
@@ -30,7 +31,7 @@ defmodule Orbital.CampaignEvidence.Families.ContactContention.Summary.Report do
       |> rows()
       |> Enum.map(&EncodedValue.stringify_keys/1)
       |> Enum.map(
-        &ValueEncoding.stable_id_or_nil(&1["contact_id"] || &1["id"] || &1["subject_id"])
+        &Encoding.stable_id_or_nil(&1["contact_id"] || &1["id"] || &1["subject_id"])
       )
 
     sorted_string_values(explicit_ids ++ row_ids)
@@ -102,7 +103,7 @@ defmodule Orbital.CampaignEvidence.Families.ContactContention.Summary.Report do
     |> Map.get("contact_ids", [])
     |> List.wrap()
     |> List.flatten()
-    |> Enum.map(&ValueEncoding.stable_id_or_nil/1)
+    |> Enum.map(&Encoding.stable_id_or_nil/1)
     |> Enum.reject(&is_nil/1)
   end
 
@@ -125,7 +126,7 @@ defmodule Orbital.CampaignEvidence.Families.ContactContention.Summary.Report do
         get_in(contact, ["activity_context", "contact_id"]),
         get_in(contact, ["activity_context", "id"])
       ]
-      |> Enum.map(&ValueEncoding.stable_id_or_nil/1)
+      |> Enum.map(&Encoding.stable_id_or_nil/1)
       |> Enum.find(&(&1 not in [nil, ""]))
 
     {direction, contact_id}

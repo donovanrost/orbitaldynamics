@@ -5,7 +5,9 @@ defmodule Orbital.CampaignEvidence.Families.TimelineDiff.Summary.Report do
   # operational feedback changes they carry. Explicit report fields are used when
   # the report has no rows.
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.{OperationalFeedback, ValueEncoding}
+  alias Orbital.Artifact.Encoding
+
+  alias Orbital.CampaignEvidence.CandidateRefresh.{OperationalFeedback}
 
   alias Orbital.CampaignEvidence.CandidateRefresh.SourceObjectives.TimelineDiff,
     as: SourceObjectives
@@ -123,7 +125,7 @@ defmodule Orbital.CampaignEvidence.Families.TimelineDiff.Summary.Report do
       path -> List.wrap(Map.get(row, path))
     end)
     |> List.flatten()
-    |> Enum.map(&ValueEncoding.stable_id_or_nil/1)
+    |> Enum.map(&Encoding.stable_id_or_nil/1)
     |> Enum.reject(&(&1 in [nil, ""]))
     |> Enum.uniq()
   end

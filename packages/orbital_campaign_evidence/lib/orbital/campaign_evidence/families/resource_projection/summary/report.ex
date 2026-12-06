@@ -1,6 +1,8 @@
 defmodule Orbital.CampaignEvidence.Families.ResourceProjection.Summary.Report do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.Direction
   # Values read from one `resource_projection_report.v2`: its counts, invalid inputs
   # and trust boundaries, and the identities, pressure and direction each projected
@@ -10,7 +12,6 @@ defmodule Orbital.CampaignEvidence.Families.ResourceProjection.Summary.Report do
 
   alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.EncodedValue
   alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.NormalizedToken
-  alias Orbital.CampaignEvidence.CandidateRefresh.ValueEncoding
 
   import Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common,
     only: [
@@ -252,7 +253,7 @@ defmodule Orbital.CampaignEvidence.Families.ResourceProjection.Summary.Report do
     (row["first_resource_pressure_ground_station_id"] || row["ground_station_id"] ||
        row["station_id"] || nested_entity_id(row, @nested_station_sources) ||
        stable_entity_id(row, ["ground_station_id", "station_id"], @entity_station_sources))
-    |> ValueEncoding.stable_id_or_nil()
+    |> Encoding.stable_id_or_nil()
   end
 
   def spacecraft_id(row) do
@@ -260,7 +261,7 @@ defmodule Orbital.CampaignEvidence.Families.ResourceProjection.Summary.Report do
 
     (row["spacecraft_id"] || nested_entity_id(row, @nested_spacecraft_sources) ||
        stable_entity_id(row, @spacecraft_id_fields, @entity_spacecraft_sources))
-    |> ValueEncoding.stable_id_or_nil()
+    |> Encoding.stable_id_or_nil()
   end
 
   def ground_station_ids(row), do: row |> station_id() |> List.wrap() |> sorted_string_values()
@@ -279,7 +280,7 @@ defmodule Orbital.CampaignEvidence.Families.ResourceProjection.Summary.Report do
       row |> Map.take(@objective_activity_id_fields) |> Map.values()
     ]
     |> List.flatten()
-    |> Enum.map(&ValueEncoding.stable_id_or_nil/1)
+    |> Enum.map(&Encoding.stable_id_or_nil/1)
     |> Enum.reject(&(&1 in [nil, ""]))
     |> Enum.uniq()
     |> Enum.sort()
@@ -305,7 +306,7 @@ defmodule Orbital.CampaignEvidence.Families.ResourceProjection.Summary.Report do
 
   defp stable_entity_id(row, direct_fields, sources) do
     (Enum.find_value(direct_fields, &Map.get(row, &1)) || nested_entity_id(row, sources))
-    |> ValueEncoding.stable_id_or_nil()
+    |> Encoding.stable_id_or_nil()
   end
 
   defp nested_entity_id(row, sources) when is_map(row) and is_list(sources) do

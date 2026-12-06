@@ -1,6 +1,8 @@
 defmodule Orbital.CampaignEvidence.Families.StationCalendar.Summary.Report do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.Direction
   # Values read from one `station_calendar_report.v2`: its affected contact rows and
   # the stations, availabilities, directions, reservations and capacities they carry.
@@ -9,7 +11,6 @@ defmodule Orbital.CampaignEvidence.Families.StationCalendar.Summary.Report do
   alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Counts
   alias Orbital.CampaignEvidence.CandidateRefresh.StationAvailability
   alias Orbital.CampaignEvidence.CandidateRefresh.StationCapacity
-  alias Orbital.CampaignEvidence.CandidateRefresh.ValueEncoding
 
   import Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common,
     only: [merge_count_maps: 1, merge_string_list_maps: 1, sorted_string_values: 1]
@@ -171,7 +172,7 @@ defmodule Orbital.CampaignEvidence.Families.StationCalendar.Summary.Report do
       get_in(station, ["source_station_calendar_entry", "direction"])
     ]
     |> List.flatten()
-    |> Enum.map(&ValueEncoding.encode_value/1)
+    |> Enum.map(&Encoding.encode_value/1)
     |> Enum.map(&Direction.normalize/1)
     |> Enum.reject(&is_nil/1)
     |> Enum.uniq()
@@ -195,7 +196,7 @@ defmodule Orbital.CampaignEvidence.Families.StationCalendar.Summary.Report do
   def normalize_number_list(values) when is_list(values) do
     values
     |> List.flatten()
-    |> Enum.map(&ValueEncoding.numeric_value/1)
+    |> Enum.map(&Encoding.numeric_or_nil/1)
     |> Enum.reject(&is_nil/1)
     |> Enum.uniq()
     |> Enum.sort()
@@ -304,7 +305,7 @@ defmodule Orbital.CampaignEvidence.Families.StationCalendar.Summary.Report do
   defp row_values(row, fields) do
     fields
     |> Enum.flat_map(&(row |> Map.get(&1) |> List.wrap()))
-    |> Enum.map(&ValueEncoding.encode_value/1)
+    |> Enum.map(&Encoding.encode_value/1)
     |> Enum.reject(&(&1 in [nil, ""]))
   end
 
@@ -318,7 +319,7 @@ defmodule Orbital.CampaignEvidence.Families.StationCalendar.Summary.Report do
       row["status"]
     ]
     |> Enum.find_value(fn value ->
-      value = value |> ValueEncoding.encode_value() |> StationAvailability.normalized_token()
+      value = value |> Encoding.encode_value() |> StationAvailability.normalized_token()
       if value in ["unavailable", "maintenance", "reserved", "reduced_capacity"], do: value
     end)
   end
@@ -350,7 +351,7 @@ defmodule Orbital.CampaignEvidence.Families.StationCalendar.Summary.Report do
   end
 
   defp row_capacity_fractions(row) do
-    numeric_value = &ValueEncoding.numeric_value/1
+    numeric_value = &Encoding.numeric_or_nil/1
 
     row
     |> stringify_keys()
@@ -409,8 +410,8 @@ defmodule Orbital.CampaignEvidence.Families.StationCalendar.Summary.Report do
 
   defp summary_integer(_summary, _field), do: 0
 
-  defp stable_id_or_nil(value), do: ValueEncoding.stable_id_or_nil(value)
-  defp stringify_keys(value), do: ValueEncoding.stringify_keys(value)
+  defp stable_id_or_nil(value), do: Encoding.stable_id_or_nil(value)
+  defp stringify_keys(value), do: Encoding.stringify_keys(value)
 
   defp non_empty_map(map) when map_size(map) == 0, do: nil
   defp non_empty_map(map), do: map

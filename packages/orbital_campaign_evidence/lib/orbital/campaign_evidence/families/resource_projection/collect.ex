@@ -7,7 +7,6 @@ defmodule Orbital.CampaignEvidence.Families.ResourceProjection.Collect do
   alias Orbital.Artifact.Encoding
   alias Orbital.CampaignEvidence.Families.Collect
   alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common
-  alias Orbital.CampaignEvidence.CandidateRefresh.ValueEncoding
 
   @pressure_fields ~w(resource_pressure_status resource_pressure_types
                       resource_pressure_ground_station_ids_by_type
@@ -186,7 +185,7 @@ defmodule Orbital.CampaignEvidence.Families.ResourceProjection.Collect do
   defp positive_number?(value), do: is_number(value) and value > 0.0
 
   defp station_id(flow_row) do
-    ValueEncoding.stable_id_or_nil(
+    Encoding.stable_id_or_nil(
       flow_row["ground_station_id"] || flow_row["station_id"] || window_station_id(flow_row)
     )
   end

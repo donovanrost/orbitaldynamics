@@ -150,7 +150,7 @@ defmodule Orbital.CampaignEvidence.CandidateRefresh.SourceObjectives.TimelineDif
   defp target_identity_value(value), do: encode_value(value)
 
   defp stable_id_or_nil(value), do: Encoding.stable_id_or_nil(value)
-  defp stringify_keys(value), do: ValueEncoding.stringify_keys_preserving_lists(value)
+  defp stringify_keys(value), do: Encoding.stringify_keys(value)
   defp numeric_value(value), do: Encoding.numeric_or_nil(value)
   defp compact_map(map), do: Encoding.compact_map(map)
 

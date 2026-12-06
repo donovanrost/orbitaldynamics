@@ -1,6 +1,8 @@
 defmodule Orbital.CampaignEvidence.Families.ContactAllocation.Summary.Report do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.Direction
 
   # Values read from one `contact_allocation_report.v2`: the allocation rows and the
@@ -253,7 +255,7 @@ defmodule Orbital.CampaignEvidence.Families.ContactAllocation.Summary.Report do
   @doc "The report rows with string keys and normalized status fields."
   def rows(report),
     do:
-      report |> Map.get("rows", []) |> Enum.map(&normalize_row(ValueEncoding.stringify_keys(&1)))
+      report |> Map.get("rows", []) |> Enum.map(&normalize_row(Encoding.stringify_keys(&1)))
 
   def resource_blocked_rows(report), do: report |> rows() |> Enum.filter(&resource_blocked_row?/1)
 
@@ -475,7 +477,7 @@ defmodule Orbital.CampaignEvidence.Families.ContactAllocation.Summary.Report do
   defp normalize_policy_decision(%{"policy_decision" => %{} = decision} = row) do
     decision =
       decision
-      |> ValueEncoding.stringify_keys()
+      |> Encoding.stringify_keys()
       |> normalize_status_field("classification")
 
     Map.put(row, "policy_decision", decision)
@@ -483,6 +485,6 @@ defmodule Orbital.CampaignEvidence.Families.ContactAllocation.Summary.Report do
 
   defp normalize_policy_decision(row), do: row
 
-  defp stable_id_or_nil(value), do: ValueEncoding.stable_id_or_nil(value)
+  defp stable_id_or_nil(value), do: Encoding.stable_id_or_nil(value)
   defp normalized_token(value), do: ValueEncoding.normalized_token(value)
 end

@@ -1,15 +1,16 @@
 defmodule Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Assembly
-  alias Orbital.CampaignEvidence.CandidateRefresh.ValueEncoding
   alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.EncodedValue
   alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.NumericValue
 
   def build(refresh_or_artifact) when is_map(refresh_or_artifact) do
     source_reports =
       refresh_or_artifact
-      |> ValueEncoding.stringify_keys()
+      |> Encoding.stringify_keys()
       |> source_reports(&Orbital.CampaignEvidence.Families.Summary.input_provenance/1)
 
     Assembly.build(refresh_or_artifact, source_reports)

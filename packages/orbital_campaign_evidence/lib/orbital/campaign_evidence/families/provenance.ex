@@ -25,9 +25,10 @@ defmodule Orbital.CampaignEvidence.Families.Provenance do
   and/or `fields_fun: fn refresh, source_reports -> map`.
   """
 
+  alias Orbital.Artifact.Encoding
+
   alias Orbital.CampaignEvidence.Families.Summary
   alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary
-  alias Orbital.CampaignEvidence.CandidateRefresh.ValueEncoding
   alias Orbital.Lineage.Provenance
 
   @families %{
@@ -134,7 +135,7 @@ defmodule Orbital.CampaignEvidence.Families.Provenance do
   @doc "The source reports (`%{summary key => summary}`) of a refresh."
   def source_reports(refresh_or_artifact) when is_map(refresh_or_artifact) do
     refresh_or_artifact
-    |> ValueEncoding.stringify_keys()
+    |> Encoding.stringify_keys()
     |> SourceReportSummary.source_reports(&Summary.input_provenance/1)
   end
 

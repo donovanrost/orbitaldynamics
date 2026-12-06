@@ -1,6 +1,8 @@
 defmodule Orbital.CampaignEvidence.CandidateRefresh.OperationalFeedback.Provenance do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias Orbital.CampaignEvidence.CandidateRefresh.CandidateDiffReport
   alias Orbital.CampaignEvidence.CandidateRefresh.OperationalFeedback
   alias Orbital.CampaignEvidence.CandidateRefresh.OperationalFeedback.Assembly
@@ -10,7 +12,6 @@ defmodule Orbital.CampaignEvidence.CandidateRefresh.OperationalFeedback.Provenan
   alias Orbital.CampaignEvidence.CandidateRefresh.OperationalFeedback.SourceDetails
   alias Orbital.CampaignEvidence.CandidateRefresh.OperationalFeedback.SourceReports
   alias Orbital.CampaignEvidence.CandidateRefresh.ResultArtifactTrustBoundary
-  alias Orbital.CampaignEvidence.CandidateRefresh.ValueEncoding
 
   def build(refresh) do
     feedback = Assembly.build(refresh)
@@ -25,7 +26,7 @@ defmodule Orbital.CampaignEvidence.CandidateRefresh.OperationalFeedback.Provenan
           "invalid_operational_feedback_input_reason" => "operational_feedback_must_be_object",
           "source_path" => Input.source_path(refresh),
           "source_operational_feedback" => %{
-            "invalid_feedback_shape" => ValueEncoding.encode_value(Input.raw(refresh))
+            "invalid_feedback_shape" => Encoding.encode_value(Input.raw(refresh))
           }
         }
 
@@ -138,7 +139,7 @@ defmodule Orbital.CampaignEvidence.CandidateRefresh.OperationalFeedback.Provenan
     feedback =
       refresh
       |> Input.raw()
-      |> ValueEncoding.stringify_keys()
+      |> Encoding.stringify_keys()
 
     case Map.get(feedback, "realized_activities") do
       rows when is_list(rows) and rows != [] ->

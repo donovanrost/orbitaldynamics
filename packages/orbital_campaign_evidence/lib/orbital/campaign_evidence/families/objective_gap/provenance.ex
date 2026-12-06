@@ -5,6 +5,8 @@ defmodule Orbital.CampaignEvidence.Families.ObjectiveGap.Provenance do
   `replay_fun` and `fields_fun` (see `Orbital.CampaignEvidence.Families.Provenance`).
   """
 
+  alias Orbital.Artifact.Encoding
+
   alias Orbital.Lineage.Project
   alias Orbital.CampaignEvidence.Families.Provenance
   alias Orbital.CampaignEvidence.CandidateRefresh.ValueEncoding
@@ -105,7 +107,7 @@ defmodule Orbital.CampaignEvidence.Families.ObjectiveGap.Provenance do
     |> Map.merge(tradeoff_counts)
     |> Map.merge(score_term_counts)
     |> Map.merge(routing_counts)
-    |> ValueEncoding.compact_nil_values()
+    |> Encoding.compact_map()
   end
 
   @doc """

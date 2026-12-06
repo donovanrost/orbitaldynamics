@@ -1,6 +1,8 @@
 defmodule Orbital.CampaignEvidence.Families.LinkCapacity.Summary.Report do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.Direction
   # Values read from one link capacity input: a `link_capacity_report.v2` report or a
   # `link_capacity_summary.v2` / `relay_data_path_summary.v1` summary. Values come from
@@ -705,7 +707,7 @@ defmodule Orbital.CampaignEvidence.Families.LinkCapacity.Summary.Report do
 
   # Normalization
 
-  defp stringify_keys(value), do: ValueEncoding.stringify_keys(value)
-  defp stable_id_or_nil(value), do: ValueEncoding.stable_id_or_nil(value)
-  defp numeric_value(value), do: ValueEncoding.numeric_value(value)
+  defp stringify_keys(value), do: Encoding.stringify_keys(value)
+  defp stable_id_or_nil(value), do: Encoding.stable_id_or_nil(value)
+  defp numeric_value(value), do: Encoding.numeric_or_nil(value)
 end

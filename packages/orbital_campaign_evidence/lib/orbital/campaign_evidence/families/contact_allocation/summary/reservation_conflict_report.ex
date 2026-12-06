@@ -5,6 +5,8 @@ defmodule Orbital.CampaignEvidence.Families.ContactAllocation.Summary.Reservatio
   # status and direction. Explicit report fields are used when the report has no
   # such rows.
 
+  alias Orbital.Artifact.Encoding
+
   alias Orbital.CampaignEvidence.Families.ContactAllocation.Summary.Report
   alias Orbital.CampaignEvidence.Families.ContactIntent.Summary, as: ContactIntent
   alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Counts
@@ -75,7 +77,7 @@ defmodule Orbital.CampaignEvidence.Families.ContactAllocation.Summary.Reservatio
         rows
         |> Enum.map(fn row ->
           {group_key(row, "station_reservation_match_status"),
-           ValueEncoding.stable_id_or_nil(row["station_reservation_id"])}
+           Encoding.stable_id_or_nil(row["station_reservation_id"])}
         end)
         |> grouped_ids()
     end
@@ -149,7 +151,7 @@ defmodule Orbital.CampaignEvidence.Families.ContactAllocation.Summary.Reservatio
     report
     |> Map.get("rows", [])
     |> Enum.filter(&is_map/1)
-    |> Enum.map(&Report.normalize_row(ValueEncoding.stringify_keys(&1)))
+    |> Enum.map(&Report.normalize_row(Encoding.stringify_keys(&1)))
     |> Enum.filter(fn row ->
       ValueEncoding.normalized_token(row["station_reservation_match_status"]) not in [
         nil,

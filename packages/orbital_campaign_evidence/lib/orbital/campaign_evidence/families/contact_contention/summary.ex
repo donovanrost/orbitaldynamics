@@ -8,12 +8,13 @@ defmodule Orbital.CampaignEvidence.Families.ContactContention.Summary do
   one report need once (the `prepare` step), and the fields read it.
   """
 
+  alias Orbital.Artifact.Encoding
+
   alias __MODULE__.Correlation
   alias __MODULE__.Report
   alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.Direction
   alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.NormalizedToken
   alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.NumericValue
-  alias Orbital.CampaignEvidence.CandidateRefresh.ValueEncoding
 
   import Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common,
     only: [numeric_report_count: 2, sorted_string_values: 1]
@@ -199,7 +200,7 @@ defmodule Orbital.CampaignEvidence.Families.ContactContention.Summary do
           acc
 
         {direction, count} when direction not in ["mixed", "contact"] ->
-          direction = ValueEncoding.stable_id_or_nil(direction)
+          direction = Encoding.stable_id_or_nil(direction)
           count = trunc(count)
 
           if direction && count > 0,
@@ -250,7 +251,7 @@ defmodule Orbital.CampaignEvidence.Families.ContactContention.Summary do
   defp conflict_group_stable_id_counts(report, field) do
     report
     |> conflict_groups()
-    |> Enum.map(&ValueEncoding.stable_id_or_nil(Map.get(&1, field)))
+    |> Enum.map(&Encoding.stable_id_or_nil(Map.get(&1, field)))
     |> Enum.reject(&is_nil/1)
     |> frequencies()
   end
@@ -259,7 +260,7 @@ defmodule Orbital.CampaignEvidence.Families.ContactContention.Summary do
     report
     |> conflict_groups()
     |> Enum.flat_map(&(&1 |> Map.get("contact_ids", []) |> List.wrap()))
-    |> Enum.map(&ValueEncoding.stable_id_or_nil/1)
+    |> Enum.map(&Encoding.stable_id_or_nil/1)
     |> Enum.reject(&is_nil/1)
     |> frequencies()
   end
