@@ -3,7 +3,11 @@ defmodule Orbital.Replanning.Contracts.CampaignStrategyObjectiveTradeoffContract
 
   import Orbital.Artifact.PrimitiveValidation, only: [error: 2]
 
-  alias Orbital.{CampaignEvidence.ActivityIdentity, CampaignEvidence.DownlinkActivityNormalization, Replanning.StrategyReport}
+  alias Orbital.{
+    CampaignEvidence.ActivityIdentity,
+    CampaignEvidence.DownlinkActivityNormalization,
+    Replanning.StrategyReport
+  }
 
   @report_fields ~w(model objective ranking_count score_term_keys policy)
   @assumption_fields ~w(source scenario_id_represents score_delta_from_selected)

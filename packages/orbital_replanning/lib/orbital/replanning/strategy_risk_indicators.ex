@@ -6,7 +6,12 @@ defmodule Orbital.Replanning.StrategyRiskIndicators do
   alias Orbital.CampaignEvidence.Families.Risk
   alias Orbital.CampaignEvidence.CandidateRefresh.AcceptedStateEvidenceAuthority
 
-  alias Orbital.{CampaignEvidence.DownlinkActivityNormalization, CampaignEvidence.EventRiskIndicator, Campaign.Planner.PriorityCommitmentSatisfaction, CampaignEvidence.ResourceProjectionRisk}
+  alias Orbital.{
+    CampaignEvidence.DownlinkActivityNormalization,
+    CampaignEvidence.EventRiskIndicator,
+    Campaign.Planner.PriorityCommitmentSatisfaction,
+    CampaignEvidence.ResourceProjectionRisk
+  }
 
   def build(
         branch,

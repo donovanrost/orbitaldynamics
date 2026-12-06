@@ -3,7 +3,11 @@ defmodule Orbital.CampaignEvidence.OperationalTimelineFeedbackTrustBoundaries do
 
   alias Orbital.CampaignEvidence.Feedback.TrustBoundaries
 
-  alias Orbital.CampaignEvidence.{ContactThroughputFields, RealizedFeedbackContext, RealizedFeedbackRows}
+  alias Orbital.CampaignEvidence.{
+    ContactThroughputFields,
+    RealizedFeedbackContext,
+    RealizedFeedbackRows
+  }
 
   def feedback_boundaries(rows) do
     rows

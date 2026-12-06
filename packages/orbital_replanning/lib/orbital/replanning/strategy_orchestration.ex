@@ -1,7 +1,20 @@
 defmodule Orbital.Replanning.StrategyOrchestration do
   @moduledoc false
 
-  alias Orbital.{CampaignEvidence.ActivityIdentity, Replanning.BranchComparisonReport, CampaignEvidence.DownlinkActivityNormalization, CampaignEvidence.ModelLimits, Replanning.RepairMetadata, Replanning.RepairOrchestration, Replanning.StrategyArtifact, Replanning.StrategyBranchEvaluation, CampaignEvidence.StrategyPolicyNormalization, Replanning.StrategyRecommendationEligibility, Replanning.StrategyRecommendationBuilder, Replanning.StrategyReport}
+  alias Orbital.{
+    CampaignEvidence.ActivityIdentity,
+    Replanning.BranchComparisonReport,
+    CampaignEvidence.DownlinkActivityNormalization,
+    CampaignEvidence.ModelLimits,
+    Replanning.RepairMetadata,
+    Replanning.RepairOrchestration,
+    Replanning.StrategyArtifact,
+    Replanning.StrategyBranchEvaluation,
+    CampaignEvidence.StrategyPolicyNormalization,
+    Replanning.StrategyRecommendationEligibility,
+    Replanning.StrategyRecommendationBuilder,
+    Replanning.StrategyReport
+  }
 
   alias Orbital.Review.{HandoffManifest, OperatorReview}
 

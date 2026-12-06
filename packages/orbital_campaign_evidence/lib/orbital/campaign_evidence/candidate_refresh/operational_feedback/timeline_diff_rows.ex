@@ -1,7 +1,14 @@
 defmodule Orbital.CampaignEvidence.CandidateRefresh.OperationalFeedback.TimelineDiffRows do
   @moduledoc false
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.OperationalFeedback.{RowValues, TimelineDiffCommandRows, TimelineDiffContactRows, TimelineDiffDownlinkRows, TimelineDiffManeuverRows, TimelineDiffObservationRows}
+  alias Orbital.CampaignEvidence.CandidateRefresh.OperationalFeedback.{
+    RowValues,
+    TimelineDiffCommandRows,
+    TimelineDiffContactRows,
+    TimelineDiffDownlinkRows,
+    TimelineDiffManeuverRows,
+    TimelineDiffObservationRows
+  }
 
   def report_feedback(%{} = report) do
     report

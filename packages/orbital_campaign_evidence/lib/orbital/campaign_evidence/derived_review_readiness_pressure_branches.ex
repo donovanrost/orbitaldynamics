@@ -1,7 +1,26 @@
 defmodule Orbital.CampaignEvidence.DerivedReviewReadinessPressureBranches do
   @moduledoc false
 
-  alias Orbital.CampaignEvidence.{CandidateDiffPressureEvents, CandidateRejectionPressureEvents, CandidateReviewSourceReports, ModelAcceptancePressureEvents, ModelAcceptanceSourceReports, OperationalReadinessPressureEvents, OperationalReadinessSourceReports, ProviderCounterofferPressureEvents, ProviderCounterofferSourceReports, QualityGatePressureEvents, QualityGateSourceReports, RefreshBudgetPressureEvents, RefreshFreshnessPressureEvents, RefreshSourceReports, SchemaValidationPressureEvents, SchemaValidationSourceReports, ValidationSafetyCasePressureEvents, ValidationSafetyCaseSourceReports}
+  alias Orbital.CampaignEvidence.{
+    CandidateDiffPressureEvents,
+    CandidateRejectionPressureEvents,
+    CandidateReviewSourceReports,
+    ModelAcceptancePressureEvents,
+    ModelAcceptanceSourceReports,
+    OperationalReadinessPressureEvents,
+    OperationalReadinessSourceReports,
+    ProviderCounterofferPressureEvents,
+    ProviderCounterofferSourceReports,
+    QualityGatePressureEvents,
+    QualityGateSourceReports,
+    RefreshBudgetPressureEvents,
+    RefreshFreshnessPressureEvents,
+    RefreshSourceReports,
+    SchemaValidationPressureEvents,
+    SchemaValidationSourceReports,
+    ValidationSafetyCasePressureEvents,
+    ValidationSafetyCaseSourceReports
+  }
 
   def build(prior_plan, mission_state) do
     []

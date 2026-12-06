@@ -29,7 +29,9 @@ defmodule Orbital.Campaign.CandidateRefresh.CandidateRefreshSpec.Rows do
         )
 
   field :approval_rule_matches,
-        list_of(nested(Orbital.Campaign.CandidateRefresh.CandidateRefreshSpec.ApprovalRuleMatches))
+        list_of(
+          nested(Orbital.Campaign.CandidateRefresh.CandidateRefreshSpec.ApprovalRuleMatches)
+        )
 
   field :approval_status,
         enum(["auto_approvable", "operator_review_required", "blocked_by_policy"])

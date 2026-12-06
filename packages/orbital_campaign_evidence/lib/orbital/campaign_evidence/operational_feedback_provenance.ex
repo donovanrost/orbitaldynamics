@@ -1,7 +1,13 @@
 defmodule Orbital.CampaignEvidence.OperationalFeedbackProvenance do
   @moduledoc false
 
-  alias Orbital.CampaignEvidence.{CandidateRefreshOperationalFeedback, DirectOperationalFeedback, OperationalFeedbackSourceMetadata, OperationalFeedbackSources, RealizedActivitiesFeedbackSource}
+  alias Orbital.CampaignEvidence.{
+    CandidateRefreshOperationalFeedback,
+    DirectOperationalFeedback,
+    OperationalFeedbackSourceMetadata,
+    OperationalFeedbackSources,
+    RealizedActivitiesFeedbackSource
+  }
 
   @merge_order [
     "prior_plan.source_timeline_feedback_report.operational_feedback",

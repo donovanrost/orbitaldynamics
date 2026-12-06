@@ -1,7 +1,12 @@
 defmodule Orbital.Campaign.Planner.BranchApprovalRequirements do
   @moduledoc false
 
-  alias Orbital.{CampaignEvidence.ActivityIdentity, CampaignEvidence.CandidateDiffMetadata, Campaign.Planner.RepairAccumulator, Campaign.Planner.StrategicAdditionActivityContext}
+  alias Orbital.{
+    CampaignEvidence.ActivityIdentity,
+    CampaignEvidence.CandidateDiffMetadata,
+    Campaign.Planner.RepairAccumulator,
+    Campaign.Planner.StrategicAdditionActivityContext
+  }
 
   def build(repair_result, candidate_plan) do
     repair_requirements = Map.get(repair_result, "approval_requirements", [])

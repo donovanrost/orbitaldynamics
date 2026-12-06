@@ -6,7 +6,7 @@ defmodule Orbital.Replanning.Contracts.SchemaOperationsValidation do
   alias Orbital.Artifact.Catalog
 
   # `schema_validation_report.v1` and `schema_validation_batch_report.v1` are spec-backed
-  # (`OrbitalDynamics.Schema.Validation*ReportSpec`); embedded copies resolve through the catalogue.
+  # (the schema validation report specs of the top package); embedded copies resolve through the catalogue.
   def validate_optional_schema_validation_report(issues, _path, nil), do: issues
 
   def validate_optional_schema_validation_report(issues, path, %{} = report),

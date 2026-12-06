@@ -266,7 +266,9 @@ defmodule Orbital.Campaign.CandidateRefresh.ContactContentionResolutionCapacityP
     assert CandidateRefresh.contact_contention_resolution_replay_summary(artifact) ==
              replay_summary
 
-    assert Orbital.Campaign.CandidateRefresh.contact_contention_resolution_replay_summary(artifact) ==
+    assert Orbital.Campaign.CandidateRefresh.contact_contention_resolution_replay_summary(
+             artifact
+           ) ==
              replay_summary
   end
 

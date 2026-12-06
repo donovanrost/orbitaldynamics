@@ -5,7 +5,14 @@ defmodule Orbital.CampaignEvidence.TimelineDiffContactCommandIdentity do
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.CampaignEvidence.{ScalarValues, TimelineDiffCommandFeedbackEvents, TimelineDiffContactFeedbackEvents, TimelineDiffDownlinkFeedbackEvents, TimelineDiffFields, TimelineDiffLinkQuality}
+  alias Orbital.CampaignEvidence.{
+    ScalarValues,
+    TimelineDiffCommandFeedbackEvents,
+    TimelineDiffContactFeedbackEvents,
+    TimelineDiffDownlinkFeedbackEvents,
+    TimelineDiffFields,
+    TimelineDiffLinkQuality
+  }
 
   defp contact_identity_reasons(row) do
     [

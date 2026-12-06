@@ -5,7 +5,17 @@ defmodule Orbital.CampaignEvidence.TimelineDiffObservationEvents do
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.CampaignEvidence.{FeedbackNumericValues, ObservationFeedbackEvents, ProviderResultValues, RealizedActivitySuccessValues, ScalarValues, TargetPriorityFeedbackEvents, TimelineDiffFields, TimelineDiffObservationFeedbackEvents, TimelineDiffObservationFields}
+  alias Orbital.CampaignEvidence.{
+    FeedbackNumericValues,
+    ObservationFeedbackEvents,
+    ProviderResultValues,
+    RealizedActivitySuccessValues,
+    ScalarValues,
+    TargetPriorityFeedbackEvents,
+    TimelineDiffFields,
+    TimelineDiffObservationFeedbackEvents,
+    TimelineDiffObservationFields
+  }
 
   def timeline_diff_changed_observation_lighting_gap?(row) do
     target_id = TimelineDiffObservationFeedbackEvents.target_id(row)

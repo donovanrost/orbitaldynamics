@@ -90,9 +90,7 @@ defmodule Orbital.Replanning.CampaignStrategySpec.HardFeasibility do
   end
 
   field :threshold_evaluations,
-        list_of(
-          nested(Orbital.Replanning.CampaignStrategySpec.ThresholdEvaluations)
-        ),
+        list_of(nested(Orbital.Replanning.CampaignStrategySpec.ThresholdEvaluations)),
         required: true
 
   field :blocker_reasons, list_of(:string), required: true

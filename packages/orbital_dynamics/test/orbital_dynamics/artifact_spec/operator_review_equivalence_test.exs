@@ -21,9 +21,21 @@ defmodule OrbitalDynamics.ArtifactSpec.OperatorReviewEquivalenceTest do
 
   alias Orbital.Replanning.StrategyRecommendationSpec
 
-  alias Orbital.Campaign.OperationalReadiness.{ExecutionBoundarySummarySpec, GateSummarySpec, ImportEligibilitySummarySpec, QualityGateImportReadinessSummarySpec, QualityGateOperatorTrainingSummarySpec, QualityGateSchemaValidationSummarySpec, QualityGateSummarySpec, QualityGateUnavailableResourceSummarySpec}
+  alias Orbital.Campaign.OperationalReadiness.{
+    ExecutionBoundarySummarySpec,
+    GateSummarySpec,
+    ImportEligibilitySummarySpec,
+    QualityGateImportReadinessSummarySpec,
+    QualityGateOperatorTrainingSummarySpec,
+    QualityGateSchemaValidationSummarySpec,
+    QualityGateSummarySpec,
+    QualityGateUnavailableResourceSummarySpec
+  }
 
-  alias Orbital.{Campaign.OperatorReview.ExecutionReportSpec, Replanning.OperatorReview.PackageSpec}
+  alias Orbital.{
+    Campaign.OperatorReview.ExecutionReportSpec,
+    Replanning.OperatorReview.PackageSpec
+  }
 
   import Orbital.Artifact.TestHelpers
 

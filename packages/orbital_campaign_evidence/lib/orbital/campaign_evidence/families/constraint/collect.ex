@@ -4,7 +4,9 @@ defmodule Orbital.CampaignEvidence.Families.Constraint.Collect do
   """
 
   alias Orbital.CampaignEvidence.Families.Collect
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceObjectives.Constraint, as: ConstraintObjectives
+
+  alias Orbital.CampaignEvidence.CandidateRefresh.SourceObjectives.Constraint,
+    as: ConstraintObjectives
 
   @doc "The collect declaration of the family (see `Orbital.CampaignEvidence.Families.Collect`)."
   def declaration do

@@ -5,7 +5,12 @@ defmodule Orbital.Campaign.CandidateRefresh.StationCalendarReportStationFeedback
 
   alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.Direction
 
-  alias Orbital.{CampaignEvidence.CandidateRefresh.StationAvailability, CampaignEvidence.CandidateRefresh.StationCapacity, Campaign.CandidateRefresh.StationState, CampaignEvidence.CandidateRefresh.ValueEncoding}
+  alias Orbital.{
+    CampaignEvidence.CandidateRefresh.StationAvailability,
+    CampaignEvidence.CandidateRefresh.StationCapacity,
+    Campaign.CandidateRefresh.StationState,
+    CampaignEvidence.CandidateRefresh.ValueEncoding
+  }
 
   def ground_network_entry(path, %{} = group, %{} = report) do
     report = stringify_keys(report)

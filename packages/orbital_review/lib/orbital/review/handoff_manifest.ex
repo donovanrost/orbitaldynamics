@@ -8,7 +8,27 @@ defmodule Orbital.Review.HandoffManifest do
   scheduler APIs or mutate schedules.
   """
 
-  alias Orbital.Review.HandoffManifest.{ActivityResultImport, CampaignArtifactImport, CampaignReviewPackageImport, Capability, CandidateEvaluationImport, ContactContentionImport, ContactPlanningImport, ConstraintObjectiveImport, ManeuverReviewImport, ManifestRouter, OperationalTimelineImport, ProposedContactImport, ResourceProjectionImport, ReviewPackageImport, StationOperationsImport, StrategyArtifactImport, StrategyDecisionImport, TimelineReviewImport, ValidationReadinessImport}
+  alias Orbital.Review.HandoffManifest.{
+    ActivityResultImport,
+    CampaignArtifactImport,
+    CampaignReviewPackageImport,
+    Capability,
+    CandidateEvaluationImport,
+    ContactContentionImport,
+    ContactPlanningImport,
+    ConstraintObjectiveImport,
+    ManeuverReviewImport,
+    ManifestRouter,
+    OperationalTimelineImport,
+    ProposedContactImport,
+    ResourceProjectionImport,
+    ReviewPackageImport,
+    StationOperationsImport,
+    StrategyArtifactImport,
+    StrategyDecisionImport,
+    TimelineReviewImport,
+    ValidationReadinessImport
+  }
 
   @doc """
   Declares the artifact-only import-manifest model and known limits.

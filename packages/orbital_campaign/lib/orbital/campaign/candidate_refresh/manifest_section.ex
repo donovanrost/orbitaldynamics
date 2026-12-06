@@ -11,7 +11,11 @@ defmodule Orbital.Campaign.CandidateRefresh.ManifestSection do
 
   @behaviour Orbital.Studies.Manifest.Section
 
-  alias Orbital.Campaign.CandidateRefresh.ManifestSection.{Catalogs, PlanningState, RunInputSources}
+  alias Orbital.Campaign.CandidateRefresh.ManifestSection.{
+    Catalogs,
+    PlanningState,
+    RunInputSources
+  }
 
   alias Orbital.{Foundation.Epoch, Astro.Scenario, Foundation.Spacecraft, Foundation.StateVector}
   alias Orbital.Artifact.Encoding

@@ -405,6 +405,5 @@ defmodule Orbital.Replanning.PlanDeltaSpec.Checks do
     do: ExecutionMetricContracts.validate_optional_execution_uncertainty(issues, path, map, field)
 
   defp validate_realized_activity(issues, path, activity),
-    do:
-      Orbital.Campaign.Planner.RealizedActivitySpec.Checks.validate(issues, path, activity)
+    do: Orbital.Campaign.Planner.RealizedActivitySpec.Checks.validate(issues, path, activity)
 end

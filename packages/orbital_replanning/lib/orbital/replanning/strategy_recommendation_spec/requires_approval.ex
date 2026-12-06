@@ -12,9 +12,7 @@ defmodule Orbital.Replanning.StrategyRecommendationSpec.RequiresApproval do
         nested(Orbital.Replanning.StrategyRecommendationSpec.ActivityContext)
 
   field :approval_rule_matches,
-        list_of(
-          nested(Orbital.Replanning.StrategyRecommendationSpec.ApprovalRuleMatches)
-        )
+        list_of(nested(Orbital.Replanning.StrategyRecommendationSpec.ApprovalRuleMatches))
 
   field :policy_bundle_id, :stable_id
 

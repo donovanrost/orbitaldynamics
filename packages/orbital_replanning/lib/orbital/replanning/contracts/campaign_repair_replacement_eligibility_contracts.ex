@@ -1,7 +1,11 @@
 defmodule Orbital.Replanning.Contracts.CampaignRepairReplacementEligibilityContracts do
   @moduledoc false
 
-  alias Orbital.{CampaignEvidence.ActivityIdentity, Replanning.RepairPolicySemantics, Replanning.RepairReplacementIntent}
+  alias Orbital.{
+    CampaignEvidence.ActivityIdentity,
+    Replanning.RepairPolicySemantics,
+    Replanning.RepairReplacementIntent
+  }
 
   alias Orbital.Replanning.Contracts.CampaignRepairReplacementRankingVersion
 

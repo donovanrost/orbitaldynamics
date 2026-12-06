@@ -26,9 +26,7 @@ defmodule OrbitalDynamics.CampaignPlanner.FileBackedFacadeTest do
 
   test "repair accepts checked-in JSON request with source plan reference" do
     artifact =
-      Orbital.Replanning.repair_from_file!(
-        "studies/leo_constellation_campaign_repair_v2.json"
-      )
+      Orbital.Replanning.repair_from_file!("studies/leo_constellation_campaign_repair_v2.json")
 
     assert artifact["schema_version"] == 3
 

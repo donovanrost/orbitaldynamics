@@ -5,7 +5,10 @@ defmodule Orbital.CampaignEvidence.ActivitySourceMetadata do
 
   alias Orbital.CampaignEvidence.Feedback.TrustBoundaries
 
-  alias Orbital.CampaignEvidence.{OperationalTimelineFeedbackTrustBoundaries, RealizedFeedbackWeights}
+  alias Orbital.CampaignEvidence.{
+    OperationalTimelineFeedbackTrustBoundaries,
+    RealizedFeedbackWeights
+  }
 
   def metadata(rows_with_sources, source_report_contract) do
     {rows, source_paths} = rows_and_source_paths(rows_with_sources)

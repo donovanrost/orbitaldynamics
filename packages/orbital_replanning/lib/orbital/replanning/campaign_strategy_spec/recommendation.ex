@@ -145,9 +145,7 @@ defmodule Orbital.Replanning.CampaignStrategySpec.Recommendation do
         required: true
 
   field :requires_approval,
-        list_of(
-          nested(Orbital.Replanning.CampaignStrategySpec.ApprovalRequirements)
-        ),
+        list_of(nested(Orbital.Replanning.CampaignStrategySpec.ApprovalRequirements)),
         required: true
 
   field :authority_context,

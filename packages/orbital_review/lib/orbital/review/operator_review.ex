@@ -8,7 +8,45 @@ defmodule Orbital.Review.OperatorReview do
   work, reserve provider resources, mutate schedules, or execute commands.
   """
 
-  alias Orbital.Review.OperatorReview.{BranchComparison, CandidateDiff, CandidateRejection, Capabilities, CommandWindow, CompositeArtifact, ConstraintObjective, ContactContention, ContactIntent, ExecutionReport, FilterReview, ManeuverExecutionDelta, ManeuverReview, ModelAcceptance, OperationalReadiness, OperationalTimeline, OptimizationReview, PolicyApproval, ProviderCounteroffer, QualityGate, RealizedActivity, RealizedStateSnapshot, RefreshState, ResourceProjection, ResultArtifact, SchemaValidation, StationCalendar, StationReservation, TimelineDiff, TimelineFeedback, TimelineIntegrity, TimelineLifecycleState, TimelinePrecondition, TimelinePreservation, TimelinePublication, TimelineTransitionApplication, ValidationSafetyCase}
+  alias Orbital.Review.OperatorReview.{
+    BranchComparison,
+    CandidateDiff,
+    CandidateRejection,
+    Capabilities,
+    CommandWindow,
+    CompositeArtifact,
+    ConstraintObjective,
+    ContactContention,
+    ContactIntent,
+    ExecutionReport,
+    FilterReview,
+    ManeuverExecutionDelta,
+    ManeuverReview,
+    ModelAcceptance,
+    OperationalReadiness,
+    OperationalTimeline,
+    OptimizationReview,
+    PolicyApproval,
+    ProviderCounteroffer,
+    QualityGate,
+    RealizedActivity,
+    RealizedStateSnapshot,
+    RefreshState,
+    ResourceProjection,
+    ResultArtifact,
+    SchemaValidation,
+    StationCalendar,
+    StationReservation,
+    TimelineDiff,
+    TimelineFeedback,
+    TimelineIntegrity,
+    TimelineLifecycleState,
+    TimelinePrecondition,
+    TimelinePreservation,
+    TimelinePublication,
+    TimelineTransitionApplication,
+    ValidationSafetyCase
+  }
 
   alias Orbital.Review.Families.ReviewRows
 

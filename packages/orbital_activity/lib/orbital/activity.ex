@@ -604,7 +604,7 @@ defmodule Orbital.Activity do
         raise ArgumentError, "delta_v_km_s must be a numeric {x, y, z} tuple"
 
       not (is_nil(frame) or match?(%Frame{}, frame)) ->
-        raise ArgumentError, "frame must be nil or an OrbitalDynamics.Frame"
+        raise ArgumentError, "frame must be nil or an Orbital.Foundation.Frame"
 
       not is_map(metadata) ->
         raise ArgumentError, "metadata must be a map"
@@ -1212,7 +1212,7 @@ defmodule Orbital.Activity do
   defp frame_from_input!("eci_j2000"), do: Frame.earth_inertial_j2000()
 
   defp frame_from_input!(_frame),
-    do: raise(ArgumentError, "frame must be nil, eci_j2000, or an OrbitalDynamics.Frame")
+    do: raise(ArgumentError, "frame must be nil, eci_j2000, or an Orbital.Foundation.Frame")
 
   defp activity_type_field(source) do
     case field(source, :type) do

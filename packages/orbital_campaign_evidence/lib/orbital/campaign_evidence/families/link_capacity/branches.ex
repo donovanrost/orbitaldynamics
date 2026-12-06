@@ -13,7 +13,7 @@ defmodule Orbital.CampaignEvidence.Families.LinkCapacity.Branches do
 
   alias Orbital.Artifact.Encoding
   alias Orbital.Lineage.{Branch, Rows}
-  alias OrbitalDynamics.CampaignEvidence.Families.ContactAllocation
+  alias Orbital.CampaignEvidence.Families.ContactAllocation
 
   alias Orbital.CampaignEvidence.{ActivityTiming, DownlinkActivityNormalization, ScalarValues}
 
@@ -317,7 +317,10 @@ defmodule Orbital.CampaignEvidence.Families.LinkCapacity.Branches do
   defp source_contact_values(row), do: @contact_fields |> Enum.map(&row[&1]) |> List.flatten()
 
   defp contact_id(%{} = contact),
-    do: contact |> Encoding.encode_value() |> Orbital.CampaignEvidence.Families.ContactAllocation.Branches.contact_identity()
+    do:
+      contact
+      |> Encoding.encode_value()
+      |> Orbital.CampaignEvidence.Families.ContactAllocation.Branches.contact_identity()
 
   defp contact_id(value), do: value
 

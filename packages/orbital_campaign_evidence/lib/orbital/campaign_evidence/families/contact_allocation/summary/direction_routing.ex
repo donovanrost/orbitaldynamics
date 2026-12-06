@@ -4,7 +4,14 @@ defmodule Orbital.CampaignEvidence.Families.ContactAllocation.Summary.DirectionR
   # allocation, station pressure, reservation conflict and provider reservation
   # contacts (and counts) that go that way.
 
-  alias Orbital.CampaignEvidence.Families.ContactAllocation.Summary.{ProviderReservationReport, Report, ReservationConflictCorrelation, ReservationConflictReport, StationPressureReport, StationPressureRoutingCorrelation}
+  alias Orbital.CampaignEvidence.Families.ContactAllocation.Summary.{
+    ProviderReservationReport,
+    Report,
+    ReservationConflictCorrelation,
+    ReservationConflictReport,
+    StationPressureReport,
+    StationPressureRoutingCorrelation
+  }
 
   alias __MODULE__.Correlation
 

@@ -1,7 +1,12 @@
 defmodule Orbital.CampaignEvidence.CollectionLatencyBranches do
   @moduledoc false
 
-  alias Orbital.CampaignEvidence.{CollectionLatencyGaps, CollectionLatencyMaps, CollectionLatencyObjectives, PriorActivityContext}
+  alias Orbital.CampaignEvidence.{
+    CollectionLatencyGaps,
+    CollectionLatencyMaps,
+    CollectionLatencyObjectives,
+    PriorActivityContext
+  }
 
   def build(mission_state, prior_plan) do
     activities =

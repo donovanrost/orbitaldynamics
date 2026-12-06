@@ -80,11 +80,7 @@ defmodule Orbital.Replanning.StrategyRecommendationSpec do
     field :branch_source_window_bound_count, :integer, min: 0
 
     field :branch_source_window_bounds,
-          list_of(
-            nested(
-              Orbital.Replanning.StrategyRecommendationSpec.BranchSourceWindowBounds
-            )
-          )
+          list_of(nested(Orbital.Replanning.StrategyRecommendationSpec.BranchSourceWindowBounds))
 
     field :branch_source_window_count, :integer, min: 0
     field :branch_source_window_ids, list_of(:stable_id)
@@ -205,9 +201,7 @@ defmodule Orbital.Replanning.StrategyRecommendationSpec do
   end
 
   field :requires_approval,
-        list_of(
-          nested(Orbital.Replanning.StrategyRecommendationSpec.RequiresApproval)
-        ),
+        list_of(nested(Orbital.Replanning.StrategyRecommendationSpec.RequiresApproval)),
         required: true
 
   field :status, :string
@@ -381,11 +375,7 @@ defmodule Orbital.Replanning.StrategyRecommendationSpec do
       end
 
       field :threshold_evaluations,
-            list_of(
-              nested(
-                Orbital.Replanning.StrategyRecommendationSpec.ThresholdEvaluations
-              )
-            ),
+            list_of(nested(Orbital.Replanning.StrategyRecommendationSpec.ThresholdEvaluations)),
             required: true
 
       field :blocker_reasons, list_of(:string), required: true

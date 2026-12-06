@@ -212,9 +212,7 @@ defmodule Orbital.Replanning.CampaignStrategySpec.SourceOperationalTimeline do
         )
 
   field :timeline_integrity_issues,
-        list_of(
-          nested(Orbital.Replanning.CampaignStrategySpec.TimelineIntegrityIssues)
-        )
+        list_of(nested(Orbital.Replanning.CampaignStrategySpec.TimelineIntegrityIssues))
 
   field :timeline_integrity_status, :string
   field :yaw_deg, :number

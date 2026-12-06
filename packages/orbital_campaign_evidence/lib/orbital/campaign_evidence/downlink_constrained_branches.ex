@@ -3,7 +3,20 @@ defmodule Orbital.CampaignEvidence.DownlinkConstrainedBranches do
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.CampaignEvidence.{ActivityTiming, CollectionLatencyIdentity, DownlinkActivityNormalization, DownlinkCompletionCandidates, DownlinkConstrainedBranchIds, DownlinkObjectiveRequirements, MissionStateResourceSources, ObjectiveWindowBounds, PriorActivityContext, ProviderResultValues, RealizedDownlinkEvents, ResourceMarginPressureEvents}
+  alias Orbital.CampaignEvidence.{
+    ActivityTiming,
+    CollectionLatencyIdentity,
+    DownlinkActivityNormalization,
+    DownlinkCompletionCandidates,
+    DownlinkConstrainedBranchIds,
+    DownlinkObjectiveRequirements,
+    MissionStateResourceSources,
+    ObjectiveWindowBounds,
+    PriorActivityContext,
+    ProviderResultValues,
+    RealizedDownlinkEvents,
+    ResourceMarginPressureEvents
+  }
 
   def build(mission_state, prior_plan, policy) do
     mission_state

@@ -448,7 +448,7 @@ defmodule Orbital.Activity.Normalize do
   end
 
   def normalize_activity(_activity, _opts),
-    do: raise(ArgumentError, "activity must be a map or an OrbitalDynamics.Activity struct")
+    do: raise(ArgumentError, "activity must be a map or an Orbital.Activity struct")
 
   @doc false
   def normalize_valid_activity(activity, opts) do

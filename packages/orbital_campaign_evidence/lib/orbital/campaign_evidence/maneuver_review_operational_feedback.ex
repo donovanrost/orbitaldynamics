@@ -5,7 +5,16 @@ defmodule Orbital.CampaignEvidence.ManeuverReviewOperationalFeedback do
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.CampaignEvidence.{ActivityTiming, FeedbackNumericValues, ManeuverReviewExecutionUncertainty, ManeuverReviewFeedbackRows, ProviderResultValues, RealizedFeedbackAggregation, RealizedFeedbackContext, ScalarValues}
+  alias Orbital.CampaignEvidence.{
+    ActivityTiming,
+    FeedbackNumericValues,
+    ManeuverReviewExecutionUncertainty,
+    ManeuverReviewFeedbackRows,
+    ProviderResultValues,
+    RealizedFeedbackAggregation,
+    RealizedFeedbackContext,
+    ScalarValues
+  }
 
   def from_rows(rows) do
     rates =

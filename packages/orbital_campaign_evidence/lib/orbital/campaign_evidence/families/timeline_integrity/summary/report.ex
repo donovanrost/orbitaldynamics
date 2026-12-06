@@ -5,7 +5,10 @@ defmodule Orbital.CampaignEvidence.Families.TimelineIntegrity.Summary.Report do
   # and group ids those issues name. Explicit report fields are used when the report
   # has no rows (or its rows record no issues).
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.{EncodedValue, NormalizedToken}
+  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.{
+    EncodedValue,
+    NormalizedToken
+  }
 
   import Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common,
     only: [

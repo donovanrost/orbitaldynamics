@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.Schema.CadenceRowContractsTest do
+defmodule OrbitalDynamics.Schema.SchedulerHandoffRowContractsTest do
   use ExUnit.Case, async: true
 
   alias Orbital.Campaign.Planner, as: CampaignPlanner

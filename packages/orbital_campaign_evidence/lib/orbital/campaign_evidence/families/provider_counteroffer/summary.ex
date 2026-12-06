@@ -8,7 +8,8 @@ defmodule Orbital.CampaignEvidence.Families.ProviderCounteroffer.Summary do
 
   alias __MODULE__.Report
 
-  import Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common, only: [count_values: 1]
+  import Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common,
+    only: [count_values: 1]
 
   @import_readiness_model "artifact_only_provider_counteroffer_import_readiness_summary"
   @plan_impact_model "artifact_only_provider_counteroffer_plan_impact_summary"

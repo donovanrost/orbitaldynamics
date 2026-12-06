@@ -5,7 +5,26 @@ defmodule Orbital.CampaignEvidence.OperatorReviewPressureBranches do
 
   alias Orbital.CampaignEvidence.Families.LinkCapacity.Branches, as: LinkCapacityBranches
 
-  alias Orbital.CampaignEvidence.{SchedulerHandoffDirectPressureBranches, CandidateDiffPressureEvents, CommandWindowOperationalFeedback, ConstraintPressureBranches, ContactIntentPressureBranches, ManeuverReviewOperationalFeedback, ObjectiveSatisfactionPressureBranches, ObjectiveTradeoffPressureBranches, OperationalTimelinePressureEvents, OperatorReviewSourceReports, RealizedFeedbackPressureEvents, RefreshBudgetPressureEvents, RefreshFreshnessPressureEvents, ReviewRowSources, ScoreTermPressureBranches, StationCalendarReviewRows, TimelineDiffPressureEvents, TimelineDiffReviewRows}
+  alias Orbital.CampaignEvidence.{
+    SchedulerHandoffDirectPressureBranches,
+    CandidateDiffPressureEvents,
+    CommandWindowOperationalFeedback,
+    ConstraintPressureBranches,
+    ContactIntentPressureBranches,
+    ManeuverReviewOperationalFeedback,
+    ObjectiveSatisfactionPressureBranches,
+    ObjectiveTradeoffPressureBranches,
+    OperationalTimelinePressureEvents,
+    OperatorReviewSourceReports,
+    RealizedFeedbackPressureEvents,
+    RefreshBudgetPressureEvents,
+    RefreshFreshnessPressureEvents,
+    ReviewRowSources,
+    ScoreTermPressureBranches,
+    StationCalendarReviewRows,
+    TimelineDiffPressureEvents,
+    TimelineDiffReviewRows
+  }
 
   alias Orbital.CampaignEvidence.Families.ContactFilter.Branches,
     as: ContactFilterBranches

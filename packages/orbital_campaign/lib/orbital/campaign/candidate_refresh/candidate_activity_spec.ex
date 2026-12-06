@@ -79,5 +79,6 @@ defmodule Orbital.Campaign.CandidateRefresh.CandidateActivitySpec do
 
   # Bridge (SPEC_GUIDE "Bridging"): the hand validator still owns the cross-field checks.
   def semantic_checks(artifact, path),
-    do: Orbital.Campaign.CandidateRefresh.CandidateActivitySpec.Checks.validate([], path, artifact)
+    do:
+      Orbital.Campaign.CandidateRefresh.CandidateActivitySpec.Checks.validate([], path, artifact)
 end

@@ -3,7 +3,16 @@ defmodule Orbital.Replanning.RepairActivityDispatch do
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.{CampaignEvidence.ActivityIdentity, CampaignEvidence.ActivityTiming, CampaignEvidence.DownlinkActivityNormalization, Replanning.RepairActivityStateTransitions, Replanning.RepairManeuverTransitions, Replanning.RepairPolicySemantics, CampaignEvidence.RepairRealizedState, Replanning.RepairReplacementTransitions}
+  alias Orbital.{
+    CampaignEvidence.ActivityIdentity,
+    CampaignEvidence.ActivityTiming,
+    CampaignEvidence.DownlinkActivityNormalization,
+    Replanning.RepairActivityStateTransitions,
+    Replanning.RepairManeuverTransitions,
+    Replanning.RepairPolicySemantics,
+    CampaignEvidence.RepairRealizedState,
+    Replanning.RepairReplacementTransitions
+  }
 
   alias Orbital.Timeline
 

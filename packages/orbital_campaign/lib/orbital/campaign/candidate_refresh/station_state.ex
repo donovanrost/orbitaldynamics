@@ -3,7 +3,11 @@ defmodule Orbital.Campaign.CandidateRefresh.StationState do
 
   alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.Direction
 
-  alias Orbital.{CampaignEvidence.CandidateRefresh.StationAvailability, CampaignEvidence.CandidateRefresh.StationCapacity, Campaign.CandidateRefresh.StationProviderContention}
+  alias Orbital.{
+    CampaignEvidence.CandidateRefresh.StationAvailability,
+    CampaignEvidence.CandidateRefresh.StationCapacity,
+    Campaign.CandidateRefresh.StationProviderContention
+  }
 
   def state(refresh, ground_station_id, starts_at_s, ends_at_s, direction, refresh_ground_network) do
     refresh

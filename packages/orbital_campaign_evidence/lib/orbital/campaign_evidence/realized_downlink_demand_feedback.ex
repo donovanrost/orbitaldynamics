@@ -5,7 +5,14 @@ defmodule Orbital.CampaignEvidence.RealizedDownlinkDemandFeedback do
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.CampaignEvidence.{ContactThroughputFields, DownlinkActivityNormalization, FeedbackNumericValues, ProviderResultValues, RealizedFeedbackWeights, ScalarValues}
+  alias Orbital.CampaignEvidence.{
+    ContactThroughputFields,
+    DownlinkActivityNormalization,
+    FeedbackNumericValues,
+    ProviderResultValues,
+    RealizedFeedbackWeights,
+    ScalarValues
+  }
 
   def observation_feedback(activities) do
     demand_mb =

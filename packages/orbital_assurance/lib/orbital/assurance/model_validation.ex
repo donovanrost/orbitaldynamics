@@ -5,8 +5,8 @@ defmodule Orbital.Assurance.ModelValidation do
   The registry is evidence-oriented, not certification. It records the trust
   level, covered regime, tolerances and known limits that current tests and
   benchmark fixtures support, and the vocabulary that model-acceptance,
-  safety-case and schema-migration reports use. `OrbitalDynamics.Validation`
-  builds those reports and the reference-fixture checks on top of it.
+  safety-case and schema-migration reports use. the validation module of the top package
+  (`orbital_dynamics`) builds those reports and the reference-fixture checks on top of it.
   """
 
   alias Orbital.Assurance.ModelValidation.{

@@ -7,7 +7,8 @@ defmodule Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.CommandM
   alias Orbital.CampaignEvidence.Families.CommandWindow.Summary.Report
   alias Orbital.CampaignEvidence.CandidateRefresh.OperationalFeedback
 
-  import Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common, only: [compact_map: 1]
+  import Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common,
+    only: [compact_map: 1]
 
   def command_window_report_source(%{} = report) do
     rows = Map.get(report, "rows", [])

@@ -15,7 +15,19 @@ defmodule Orbital.Campaign.Planner.BuildOrchestration do
 
   alias Orbital.Campaign.Constraints.CampaignLocal, as: CampaignLocalConstraint
 
-  alias Orbital.{Campaign.Planner.ActivityCandidate, Campaign.Planner.BuildArtifact, Campaign.Planner.ContactContentionResolutionPolicy, CampaignEvidence.DownlinkActivityNormalization, CampaignEvidence.DownlinkObjectiveRequirements, CampaignEvidence.ModelLimits, Campaign.Planner.ObjectiveSatisfactionReports, Campaign.Planner.PlanMetadata, CampaignEvidence.ScalarValues, Campaign.Planner.ScoreReports, Campaign.Planner.TimelineRanking}
+  alias Orbital.{
+    Campaign.Planner.ActivityCandidate,
+    Campaign.Planner.BuildArtifact,
+    Campaign.Planner.ContactContentionResolutionPolicy,
+    CampaignEvidence.DownlinkActivityNormalization,
+    CampaignEvidence.DownlinkObjectiveRequirements,
+    CampaignEvidence.ModelLimits,
+    Campaign.Planner.ObjectiveSatisfactionReports,
+    Campaign.Planner.PlanMetadata,
+    CampaignEvidence.ScalarValues,
+    Campaign.Planner.ScoreReports,
+    Campaign.Planner.TimelineRanking
+  }
 
   alias Orbital.Resources.ResourceFilter
   alias Orbital.Resources.ResourceProjection

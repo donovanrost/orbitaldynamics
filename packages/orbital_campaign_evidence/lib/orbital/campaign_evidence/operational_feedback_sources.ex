@@ -3,7 +3,21 @@ defmodule Orbital.CampaignEvidence.OperationalFeedbackSources do
 
   alias Orbital.CampaignEvidence.SourceEntries
 
-  alias Orbital.CampaignEvidence.{ActivitySourceMetadata, ActivitySourceRows, BranchRefreshSourceInputs, SchedulerHandoffSourceReports, CommandWindowOperationalFeedback, ManeuverReviewFeedbackRows, ManeuverReviewOperationalFeedback, ManeuverReviewResultArtifactRows, OperationalTimelineSourceRows, OperatorReviewOperationalFeedback, OperatorReviewSourceReports, RealizedActivitiesOperationalFeedback, ReviewSourceReports}
+  alias Orbital.CampaignEvidence.{
+    ActivitySourceMetadata,
+    ActivitySourceRows,
+    BranchRefreshSourceInputs,
+    SchedulerHandoffSourceReports,
+    CommandWindowOperationalFeedback,
+    ManeuverReviewFeedbackRows,
+    ManeuverReviewOperationalFeedback,
+    ManeuverReviewResultArtifactRows,
+    OperationalTimelineSourceRows,
+    OperatorReviewOperationalFeedback,
+    OperatorReviewSourceReports,
+    RealizedActivitiesOperationalFeedback,
+    ReviewSourceReports
+  }
 
   alias Orbital.CampaignEvidence.Feedback.Normalization
 

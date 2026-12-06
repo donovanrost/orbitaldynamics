@@ -5,7 +5,21 @@ defmodule Orbital.CampaignEvidence.RealizedFeedbackPressureEvents do
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.CampaignEvidence.{ActivityTiming, CommandWindowOperationalFeedback, ContactThroughputFields, FeedbackNumericValues, ManeuverReviewExecutionUncertainty, ManeuverReviewFeedbackRows, ManeuverReviewOperationalFeedback, ObservationQualityValues, OperatorReviewFeedbackRows, ProviderResultValues, RealizedActivitySuccessValues, RealizedFeedbackContext, RealizedFeedbackRows}
+  alias Orbital.CampaignEvidence.{
+    ActivityTiming,
+    CommandWindowOperationalFeedback,
+    ContactThroughputFields,
+    FeedbackNumericValues,
+    ManeuverReviewExecutionUncertainty,
+    ManeuverReviewFeedbackRows,
+    ManeuverReviewOperationalFeedback,
+    ObservationQualityValues,
+    OperatorReviewFeedbackRows,
+    ProviderResultValues,
+    RealizedActivitySuccessValues,
+    RealizedFeedbackContext,
+    RealizedFeedbackRows
+  }
 
   def source(%{"source_feedback" => %{} = source} = row) when map_size(source) > 0 do
     {review_row(source, row), "source_feedback"}

@@ -52,9 +52,7 @@ defmodule Orbital.Replanning.CampaignStrategySpec do
     required: true
 
   field :operational_feedback,
-        nested(
-          Orbital.Campaign.Planner.SpecFragments.SourceCandidateRefreshOperationalFeedback
-        ),
+        nested(Orbital.Campaign.Planner.SpecFragments.SourceCandidateRefreshOperationalFeedback),
         required: true
 
   field :assumptions, :map, required: true

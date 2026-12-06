@@ -247,7 +247,9 @@ defmodule Orbital.Campaign.CandidateRefresh.TimelineActivityPreconditionReplaySu
              }
            } = replay_summary
 
-    assert Orbital.Campaign.CandidateRefresh.timeline_activity_precondition_replay_summary(refresh) ==
+    assert Orbital.Campaign.CandidateRefresh.timeline_activity_precondition_replay_summary(
+             refresh
+           ) ==
              replay_summary
 
     row_only_review =

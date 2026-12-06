@@ -5,7 +5,17 @@ defmodule Orbital.Campaign.Planner.DownlinkCompletionStaging do
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.{CampaignEvidence.ActivityIdentity, CampaignEvidence.ActivityTiming, CampaignEvidence.DownlinkActivityNormalization, Campaign.Planner.DownlinkCompletionAddition, CampaignEvidence.DownlinkCompletionCandidates, CampaignEvidence.DownlinkObjectiveRequirements, CampaignEvidence.ProviderResultValues, Campaign.Planner.RepairCandidateDiff, CampaignEvidence.ScoreTermIdentifiers}
+  alias Orbital.{
+    CampaignEvidence.ActivityIdentity,
+    CampaignEvidence.ActivityTiming,
+    CampaignEvidence.DownlinkActivityNormalization,
+    Campaign.Planner.DownlinkCompletionAddition,
+    CampaignEvidence.DownlinkCompletionCandidates,
+    CampaignEvidence.DownlinkObjectiveRequirements,
+    CampaignEvidence.ProviderResultValues,
+    Campaign.Planner.RepairCandidateDiff,
+    CampaignEvidence.ScoreTermIdentifiers
+  }
 
   def stage(
         candidate_plan,

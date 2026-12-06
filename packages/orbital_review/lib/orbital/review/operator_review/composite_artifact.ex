@@ -4,7 +4,47 @@ defmodule Orbital.Review.OperatorReview.CompositeArtifact do
   alias Orbital.Artifact.Encoding
   import Orbital.Review.OperatorReview.RowSupport, only: [stringify_keys: 1]
 
-  alias Orbital.Review.OperatorReview.{BranchComparison, CandidateDiff, CandidateRejection, Capabilities, CommandWindow, ConstraintObjective, ContactContention, ContactIntent, FilterReview, ManeuverReview, ModelAcceptance, OperationalReadiness, OperationalTimeline, OptimizationReview, PackageBuilder, PolicyApproval, ProviderCounteroffer, QualityGate, RealizedStateSnapshot, RefreshState, RepairReview, ResourceProjection, RiskReview, SchemaValidation, StationCalendar, StationReservation, StrategyBranch, StrategyRecommendation, Suppression, TimelineDiff, TimelineFeedback, TimelineIntegrity, TimelineLifecycleState, TimelinePrecondition, TimelinePreservation, TimelinePublication, TimelineTransitionApplication, ValidationSafetyCase, WarningReview}
+  alias Orbital.Review.OperatorReview.{
+    BranchComparison,
+    CandidateDiff,
+    CandidateRejection,
+    Capabilities,
+    CommandWindow,
+    ConstraintObjective,
+    ContactContention,
+    ContactIntent,
+    FilterReview,
+    ManeuverReview,
+    ModelAcceptance,
+    OperationalReadiness,
+    OperationalTimeline,
+    OptimizationReview,
+    PackageBuilder,
+    PolicyApproval,
+    ProviderCounteroffer,
+    QualityGate,
+    RealizedStateSnapshot,
+    RefreshState,
+    RepairReview,
+    ResourceProjection,
+    RiskReview,
+    SchemaValidation,
+    StationCalendar,
+    StationReservation,
+    StrategyBranch,
+    StrategyRecommendation,
+    Suppression,
+    TimelineDiff,
+    TimelineFeedback,
+    TimelineIntegrity,
+    TimelineLifecycleState,
+    TimelinePrecondition,
+    TimelinePreservation,
+    TimelinePublication,
+    TimelineTransitionApplication,
+    ValidationSafetyCase,
+    WarningReview
+  }
 
   alias Orbital.Review.Families.ContactAllocation.ReviewRows,
     as: ContactAllocation

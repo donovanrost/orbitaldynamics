@@ -12,9 +12,9 @@ defmodule Orbital.CampaignEvidence.Families.ContactAllocation.Fanout do
   alias Orbital.Artifact.Encoding
   alias Orbital.Lineage.Rows
   alias Orbital.CampaignEvidence.Families.BranchRows
-  alias OrbitalDynamics.CampaignEvidence.Families.ContactAllocation
-  alias OrbitalDynamics.CampaignEvidence.Families.ContactFilter
-  alias OrbitalDynamics.CampaignEvidence.Families.{ProviderReservationRequest, ResourceFilter}
+  alias Orbital.CampaignEvidence.Families.ContactAllocation
+  alias Orbital.CampaignEvidence.Families.ContactFilter
+  alias Orbital.CampaignEvidence.Families.{ProviderReservationRequest, ResourceFilter}
   alias Orbital.CampaignEvidence.ScalarValues
 
   @status_fields ~w(allocation_status effective_allocation_status review_status approval_status)
@@ -58,7 +58,10 @@ defmodule Orbital.CampaignEvidence.Families.ContactAllocation.Fanout do
     row = normalize(row)
 
     Orbital.CampaignEvidence.Families.ContactAllocation.Branches.build(row, source_path) ++
-      Orbital.CampaignEvidence.Families.ProviderReservationRequest.Branches.build(row, source_path) ++
+      Orbital.CampaignEvidence.Families.ProviderReservationRequest.Branches.build(
+        row,
+        source_path
+      ) ++
       suppression(
         row,
         source_path,

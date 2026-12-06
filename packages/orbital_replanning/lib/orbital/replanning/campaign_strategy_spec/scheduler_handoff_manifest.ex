@@ -92,8 +92,7 @@ defmodule Orbital.Replanning.CampaignStrategySpec.SchedulerHandoffManifest do
   field :blocked_count, :integer, required: true, min: 0
   field :missing_import_count, :integer, required: true, min: 0
 
-  field :rows, list_of(nested(Orbital.Replanning.CampaignStrategySpec.Rows)),
-    required: true
+  field :rows, list_of(nested(Orbital.Replanning.CampaignStrategySpec.Rows)), required: true
 
   field :provenance, :map, required: true
   field :assumptions, :map, required: true

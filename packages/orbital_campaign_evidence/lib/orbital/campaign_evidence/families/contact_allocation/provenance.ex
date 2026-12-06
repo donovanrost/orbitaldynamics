@@ -6,7 +6,19 @@ defmodule Orbital.CampaignEvidence.Families.ContactAllocation.Provenance do
   # their counts, contact ids and routes correlated, and the branch-local pressure
   # they imply.
 
-  alias Orbital.CampaignEvidence.Families.ContactAllocation.Summary.{BlockedInputIdentityCorrelation, CountMapCorrelation, DirectionRouting, OutcomeIdentityCorrelation, ReasonIdentityCorrelation, ReservationConflictCorrelation, ResourceBlockingCorrelation, ReviewIdentityCorrelation, RowCountCorrelation, StationPressureReviewCorrelation, StationPressureRoutingCorrelation}
+  alias Orbital.CampaignEvidence.Families.ContactAllocation.Summary.{
+    BlockedInputIdentityCorrelation,
+    CountMapCorrelation,
+    DirectionRouting,
+    OutcomeIdentityCorrelation,
+    ReasonIdentityCorrelation,
+    ReservationConflictCorrelation,
+    ResourceBlockingCorrelation,
+    ReviewIdentityCorrelation,
+    RowCountCorrelation,
+    StationPressureReviewCorrelation,
+    StationPressureRoutingCorrelation
+  }
 
   alias Orbital.Lineage.Project
   alias Orbital.CampaignEvidence.CandidateRefresh.ValueEncoding

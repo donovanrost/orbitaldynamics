@@ -3,7 +3,14 @@ defmodule Orbital.CampaignEvidence.TimelineDiffManeuverFeedbackEvents do
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.CampaignEvidence.{FeedbackNumericValues, ManeuverReviewExecutionUncertainty, ProviderResultValues, RealizedActivitySuccessValues, ScalarValues, TimelineDiffFields}
+  alias Orbital.CampaignEvidence.{
+    FeedbackNumericValues,
+    ManeuverReviewExecutionUncertainty,
+    ProviderResultValues,
+    RealizedActivitySuccessValues,
+    ScalarValues,
+    TimelineDiffFields
+  }
 
   def pressure_row?(row) do
     row["diff_status"] == "changed" and maneuver?(row) and

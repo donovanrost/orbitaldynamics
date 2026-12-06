@@ -6,7 +6,35 @@ defmodule Orbital.CampaignEvidence.SchedulerHandoffDirectPressureBranches do
 
   alias Orbital.CampaignEvidence.Families.LinkCapacity.Branches, as: LinkCapacityBranches
 
-  alias Orbital.CampaignEvidence.{SchedulerHandoffSourceReports, CandidateDiffPressureEvents, CommandWindowOperationalFeedback, ConstraintPressureBranches, ConstraintReviewRows, ContactAllocationReviewRows, ContactIntentPressureBranches, ContactIntentReviewRows, LinkCapacityReviewRows, ManeuverReviewOperationalFeedback, ObjectiveReviewRows, ObjectiveSatisfactionPressureBranches, ObjectiveTradeoffPressureBranches, OperationalTimelinePressureEvents, RealizedFeedbackPressureEvents, RefreshBudgetPressureEvents, RefreshFreshnessPressureEvents, ResourceProjectionReviewRows, ReviewRowSources, ScalarValues, ScoreTermPressureBranches, ScoreTermReviewRows, StationCalendarReviewRows, SuppressionReviewRows, TimelineDiffPressureEvents, TimelineDiffReviewRows, TimelineSourceReports}
+  alias Orbital.CampaignEvidence.{
+    SchedulerHandoffSourceReports,
+    CandidateDiffPressureEvents,
+    CommandWindowOperationalFeedback,
+    ConstraintPressureBranches,
+    ConstraintReviewRows,
+    ContactAllocationReviewRows,
+    ContactIntentPressureBranches,
+    ContactIntentReviewRows,
+    LinkCapacityReviewRows,
+    ManeuverReviewOperationalFeedback,
+    ObjectiveReviewRows,
+    ObjectiveSatisfactionPressureBranches,
+    ObjectiveTradeoffPressureBranches,
+    OperationalTimelinePressureEvents,
+    RealizedFeedbackPressureEvents,
+    RefreshBudgetPressureEvents,
+    RefreshFreshnessPressureEvents,
+    ResourceProjectionReviewRows,
+    ReviewRowSources,
+    ScalarValues,
+    ScoreTermPressureBranches,
+    ScoreTermReviewRows,
+    StationCalendarReviewRows,
+    SuppressionReviewRows,
+    TimelineDiffPressureEvents,
+    TimelineDiffReviewRows,
+    TimelineSourceReports
+  }
 
   alias Orbital.CampaignEvidence.Families.ContactFilter.Branches,
     as: ContactFilterBranches

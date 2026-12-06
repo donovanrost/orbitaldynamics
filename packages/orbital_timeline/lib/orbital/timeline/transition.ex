@@ -81,7 +81,7 @@ defmodule Orbital.Timeline.Transition do
 
   @doc false
   def transition_activity_status(_activity, _status, _opts),
-    do: raise(ArgumentError, "activity must be a map or an OrbitalDynamics.Activity struct")
+    do: raise(ArgumentError, "activity must be a map or an Orbital.Activity struct")
 
   @doc """
   Returns a normalized timeline activity row with a safe lifecycle status transition.
@@ -158,7 +158,7 @@ defmodule Orbital.Timeline.Transition do
 
   @doc false
   def transition_activity_approval_status(_activity, _approval_status, _opts),
-    do: raise(ArgumentError, "activity must be a map or an OrbitalDynamics.Activity struct")
+    do: raise(ArgumentError, "activity must be a map or an Orbital.Activity struct")
 
   @doc """
   Returns a normalized timeline activity row with a safe approval-status transition.
@@ -243,7 +243,7 @@ defmodule Orbital.Timeline.Transition do
 
   @doc false
   def apply_lifecycle_event(_activity, _event, _opts),
-    do: raise(ArgumentError, "activity must be a map or an OrbitalDynamics.Activity struct")
+    do: raise(ArgumentError, "activity must be a map or an Orbital.Activity struct")
 
   @doc """
   Applies a normalized lifecycle event to one timeline activity row.

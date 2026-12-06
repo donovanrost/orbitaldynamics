@@ -3,7 +3,16 @@ defmodule Orbital.Replanning.BranchCandidatePlan do
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.{CampaignEvidence.ActivityIdentity, CampaignEvidence.ActivityTiming, CampaignEvidence.BranchRefreshGroundNetwork, Replanning.CandidateDiffReplacementAddition, Campaign.Planner.DownlinkCompletionStaging, CampaignEvidence.PriorActivityContext, Campaign.Planner.RepairCandidateDiff, Campaign.Planner.UrgentTargetAdditions}
+  alias Orbital.{
+    CampaignEvidence.ActivityIdentity,
+    CampaignEvidence.ActivityTiming,
+    CampaignEvidence.BranchRefreshGroundNetwork,
+    Replanning.CandidateDiffReplacementAddition,
+    Campaign.Planner.DownlinkCompletionStaging,
+    CampaignEvidence.PriorActivityContext,
+    Campaign.Planner.RepairCandidateDiff,
+    Campaign.Planner.UrgentTargetAdditions
+  }
 
   defp branch_event_invalid?(event, reason) do
     reason in List.wrap(Map.get(event, "invalid_branch_event_input_reasons", []))

@@ -48,12 +48,9 @@ defmodule Orbital.CampaignEvidence.Families.Provenance do
     maneuver_review: Orbital.CampaignEvidence.Families.ManeuverReview.Provenance,
     model_acceptance: Orbital.CampaignEvidence.Families.ModelAcceptance.Provenance,
     objective_gap: Orbital.CampaignEvidence.Families.ObjectiveGap.Provenance,
-    operational_readiness:
-      Orbital.CampaignEvidence.Families.OperationalReadiness.Provenance,
-    operational_timeline:
-      Orbital.CampaignEvidence.Families.OperationalTimeline.Provenance,
-    provider_counteroffer:
-      Orbital.CampaignEvidence.Families.ProviderCounteroffer.Provenance,
+    operational_readiness: Orbital.CampaignEvidence.Families.OperationalReadiness.Provenance,
+    operational_timeline: Orbital.CampaignEvidence.Families.OperationalTimeline.Provenance,
+    provider_counteroffer: Orbital.CampaignEvidence.Families.ProviderCounteroffer.Provenance,
     quality_gate: Orbital.CampaignEvidence.Families.QualityGate.Provenance,
     refresh_budget: Orbital.CampaignEvidence.Families.RefreshBudget.Provenance,
     resource_filter: Orbital.CampaignEvidence.Families.ResourceFilter.Provenance,
@@ -69,8 +66,7 @@ defmodule Orbital.CampaignEvidence.Families.Provenance do
       Orbital.CampaignEvidence.Families.TimelineActivityLifecycleState.Provenance,
     timeline_activity_precondition:
       Orbital.CampaignEvidence.Families.TimelineActivityPrecondition.Provenance,
-    timeline_activity_state:
-      Orbital.CampaignEvidence.Families.TimelineActivityState.Provenance,
+    timeline_activity_state: Orbital.CampaignEvidence.Families.TimelineActivityState.Provenance,
     timeline_activity_status_state:
       Orbital.CampaignEvidence.Families.TimelineActivityStatusState.Provenance,
     timeline_dependency_impact:
@@ -78,14 +74,11 @@ defmodule Orbital.CampaignEvidence.Families.Provenance do
     timeline_diff: Orbital.CampaignEvidence.Families.TimelineDiff.Provenance,
     timeline_feedback: Orbital.CampaignEvidence.Families.TimelineFeedback.Provenance,
     timeline_integrity: Orbital.CampaignEvidence.Families.TimelineIntegrity.Provenance,
-    timeline_lifecycle_state:
-      Orbital.CampaignEvidence.Families.TimelineLifecycleState.Provenance,
-    timeline_publication:
-      Orbital.CampaignEvidence.Families.TimelinePublication.Provenance,
+    timeline_lifecycle_state: Orbital.CampaignEvidence.Families.TimelineLifecycleState.Provenance,
+    timeline_publication: Orbital.CampaignEvidence.Families.TimelinePublication.Provenance,
     timeline_transition_application:
       Orbital.CampaignEvidence.Families.TimelineTransitionApplication.Provenance,
-    validation_safety_case:
-      Orbital.CampaignEvidence.Families.ValidationSafetyCase.Provenance
+    validation_safety_case: Orbital.CampaignEvidence.Families.ValidationSafetyCase.Provenance
   }
 
   @doc "The provenance projection of `family` for a candidate refresh or a refresh artifact."

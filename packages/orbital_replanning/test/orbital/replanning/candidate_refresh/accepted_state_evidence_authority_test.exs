@@ -6,7 +6,11 @@ defmodule Orbital.Replanning.CandidateRefresh.AcceptedStateEvidenceAuthorityTest
   @scan_node_budget 8_192
   @scan_depth_budget 16
 
-  alias Orbital.{CampaignEvidence.PlanBranch, CampaignEvidence.RepairSourceReports, Replanning.StrategyRecommendationBuilder}
+  alias Orbital.{
+    CampaignEvidence.PlanBranch,
+    CampaignEvidence.RepairSourceReports,
+    Replanning.StrategyRecommendationBuilder
+  }
 
   alias Orbital.Campaign.CandidateRefresh
   alias Orbital.CampaignEvidence.CandidateRefresh.AcceptedStateEvidenceAuthority

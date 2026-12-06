@@ -5,7 +5,12 @@ defmodule Orbital.CampaignEvidence.DerivedDegradedSpacecraftBranches do
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.CampaignEvidence.{BranchOperationalFeedback, MissionStateResourceSources, RepairRealizedState, ScalarValues}
+  alias Orbital.CampaignEvidence.{
+    BranchOperationalFeedback,
+    MissionStateResourceSources,
+    RepairRealizedState,
+    ScalarValues
+  }
 
   alias Orbital.CampaignEvidence.Feedback.Normalization
 

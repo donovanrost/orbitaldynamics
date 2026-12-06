@@ -3,7 +3,13 @@ defmodule Orbital.Campaign.CandidateRefresh.DownlinkStationContext do
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.{CampaignEvidence.CandidateRefresh.StationAvailability, CampaignEvidence.CandidateRefresh.StationCapacity, Campaign.CandidateRefresh.StationProviderContention, Campaign.CandidateRefresh.StationThroughput, Campaign.CandidateRefresh.StationState}
+  alias Orbital.{
+    CampaignEvidence.CandidateRefresh.StationAvailability,
+    CampaignEvidence.CandidateRefresh.StationCapacity,
+    Campaign.CandidateRefresh.StationProviderContention,
+    Campaign.CandidateRefresh.StationThroughput,
+    Campaign.CandidateRefresh.StationState
+  }
 
   def build(
         refresh,

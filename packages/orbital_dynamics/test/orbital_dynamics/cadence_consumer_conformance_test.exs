@@ -912,8 +912,7 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
     refute Process.alive?(worker)
     assert Process.alive?(self())
 
-    refute_receive {{Orbital.Cadence.ConsumerConformance, :bounded_callback, _ref},
-                    _outcome},
+    refute_receive {{Orbital.Cadence.ConsumerConformance, :bounded_callback, _ref}, _outcome},
                    20
 
     refute_receive {:DOWN, _ref, :process, ^worker, _reason}, 20
@@ -1051,8 +1050,7 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
     assert_process_dead(retry_capabilities_worker)
     assert_process_dead(retry_dry_run_worker)
 
-    refute_receive {{Orbital.Cadence.ConsumerConformance, :bounded_callback, _ref},
-                    _outcome},
+    refute_receive {{Orbital.Cadence.ConsumerConformance, :bounded_callback, _ref}, _outcome},
                    50
 
     startup_role_baseline = lifecycle_role_pids()

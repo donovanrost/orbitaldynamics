@@ -60,15 +60,11 @@ defmodule Orbital.Campaign.OperationalReadiness.QualityGateSummarySpec do
   field :non_passed_quality_gate_row_ids, list_of(:stable_id), required: true
 
   field :non_passed_rows,
-        list_of(
-          nested(Orbital.Review.OperationalReadiness.QualityGateSummarySpec.NonPassedRows)
-        ),
+        list_of(nested(Orbital.Review.OperationalReadiness.QualityGateSummarySpec.NonPassedRows)),
         required: true
 
   field :rows,
-        list_of(
-          nested(Orbital.Review.OperationalReadiness.QualityGateSummarySpec.NonPassedRows)
-        ),
+        list_of(nested(Orbital.Review.OperationalReadiness.QualityGateSummarySpec.NonPassedRows)),
         required: true
 
   field :assumptions, :map, required: true, schema: %{"additionalProperties" => true}
@@ -76,8 +72,7 @@ defmodule Orbital.Campaign.OperationalReadiness.QualityGateSummarySpec do
   field :model_limits,
         list_of(
           enum(
-            {Orbital.Review.OperationalReadiness, :artifact_model_limits,
-             [:quality_gate_summary]}
+            {Orbital.Review.OperationalReadiness, :artifact_model_limits, [:quality_gate_summary]}
           )
         ),
         required: true,

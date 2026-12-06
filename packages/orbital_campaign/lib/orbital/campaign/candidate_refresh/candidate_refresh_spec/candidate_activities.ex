@@ -14,7 +14,8 @@ defmodule Orbital.Campaign.CandidateRefresh.CandidateRefreshSpec.CandidateActivi
   field :source_window_id, :stable_id, required: true
 
   field :source_window,
-        nested(Orbital.Campaign.CandidateRefresh.CandidateRefreshSpec.SourceWindow), required: true
+        nested(Orbital.Campaign.CandidateRefresh.CandidateRefreshSpec.SourceWindow),
+        required: true
 
   field :activity_context,
         nested(Orbital.Campaign.CandidateRefresh.CandidateRefreshSpec.ActivityContext)

@@ -10,8 +10,9 @@ defmodule Orbital.Campaign.OperatorReview.ExecutionReportSpec do
   schema_contract_field()
   field :study_id, :stable_id, required: true
 
-  field :status, enum({Orbital.Campaign.OperatorReview.ExecutionReportSpec.Checks, :statuses, []}),
-    required: true
+  field :status,
+        enum({Orbital.Campaign.OperatorReview.ExecutionReportSpec.Checks, :statuses, []}),
+        required: true
 
   field :execution_mode, :string, required: true
   field :scenario_count, :integer, required: true, min: 0

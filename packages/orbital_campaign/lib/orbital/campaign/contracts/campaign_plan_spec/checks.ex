@@ -7,7 +7,25 @@ defmodule Orbital.Campaign.Contracts.CampaignPlanSpec.Checks do
   import Orbital.Artifact.CollectionValidation, only: [validate_rows: 4]
   import Orbital.Artifact.PrimitiveValidation, only: [expect_equal: 5]
 
-  alias Orbital.{Campaign.Contracts.CampaignPlanActivityContracts, Campaign.Contracts.CampaignPlanActivitySnapshotContracts, Campaign.Contracts.CampaignPlanAssumptionContracts, Review.Contracts.CampaignPlanSchedulerHandoffContracts, Campaign.Contracts.CampaignPlanCommandWindowContracts, Campaign.Contracts.CampaignPlanConstraintContracts, Campaign.Contracts.CampaignPlanContactAllocationContracts, Campaign.Contracts.CampaignPlanContactIntentContracts, Campaign.Contracts.CampaignPlanHorizonContracts, Campaign.Contracts.CampaignPlanIdentityContracts, Campaign.Contracts.CampaignPlanOptimizerContracts, Campaign.Contracts.CampaignPlanProposedContactContracts, Campaign.Contracts.CampaignPlanProvenanceContracts, Campaign.Contracts.CampaignPlanScoreContracts, Campaign.Contracts.CampaignPlanTargetCommitmentContracts, Campaign.Contracts.CampaignPlanTradeoffContracts, Campaign.Contracts.CampaignPlanWarningContracts}
+  alias Orbital.{
+    Campaign.Contracts.CampaignPlanActivityContracts,
+    Campaign.Contracts.CampaignPlanActivitySnapshotContracts,
+    Campaign.Contracts.CampaignPlanAssumptionContracts,
+    Review.Contracts.CampaignPlanSchedulerHandoffContracts,
+    Campaign.Contracts.CampaignPlanCommandWindowContracts,
+    Campaign.Contracts.CampaignPlanConstraintContracts,
+    Campaign.Contracts.CampaignPlanContactAllocationContracts,
+    Campaign.Contracts.CampaignPlanContactIntentContracts,
+    Campaign.Contracts.CampaignPlanHorizonContracts,
+    Campaign.Contracts.CampaignPlanIdentityContracts,
+    Campaign.Contracts.CampaignPlanOptimizerContracts,
+    Campaign.Contracts.CampaignPlanProposedContactContracts,
+    Campaign.Contracts.CampaignPlanProvenanceContracts,
+    Campaign.Contracts.CampaignPlanScoreContracts,
+    Campaign.Contracts.CampaignPlanTargetCommitmentContracts,
+    Campaign.Contracts.CampaignPlanTradeoffContracts,
+    Campaign.Contracts.CampaignPlanWarningContracts
+  }
 
   def validate(issues, artifact) when is_map(artifact) do
     issues

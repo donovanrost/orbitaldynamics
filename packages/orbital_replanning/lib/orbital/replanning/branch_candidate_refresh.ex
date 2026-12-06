@@ -3,7 +3,22 @@ defmodule Orbital.Replanning.BranchCandidateRefresh do
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.{CampaignEvidence.BranchOperationalFeedback, Replanning.BranchRefreshAcceptedState, CampaignEvidence.BranchRefreshGroundNetwork, Replanning.BranchRefreshPolicies, Replanning.BranchRefreshRequestBuilder, Replanning.BranchRefreshRequestOptions, Replanning.BranchRefreshResourceSummaries, CampaignEvidence.BranchRefreshSourceInputs, CampaignEvidence.BranchRefreshTargets, Campaign.Planner.CandidateRefreshRequest, CampaignEvidence.MissionStateCandidateRefreshSourceReports, CampaignEvidence.MissionStateResourceSources, CampaignEvidence.PriorActivityContext, CampaignEvidence.RepairRealizedState}
+  alias Orbital.{
+    CampaignEvidence.BranchOperationalFeedback,
+    Replanning.BranchRefreshAcceptedState,
+    CampaignEvidence.BranchRefreshGroundNetwork,
+    Replanning.BranchRefreshPolicies,
+    Replanning.BranchRefreshRequestBuilder,
+    Replanning.BranchRefreshRequestOptions,
+    Replanning.BranchRefreshResourceSummaries,
+    CampaignEvidence.BranchRefreshSourceInputs,
+    CampaignEvidence.BranchRefreshTargets,
+    Campaign.Planner.CandidateRefreshRequest,
+    CampaignEvidence.MissionStateCandidateRefreshSourceReports,
+    CampaignEvidence.MissionStateResourceSources,
+    CampaignEvidence.PriorActivityContext,
+    CampaignEvidence.RepairRealizedState
+  }
 
   alias Orbital.Studies.Manifest
 

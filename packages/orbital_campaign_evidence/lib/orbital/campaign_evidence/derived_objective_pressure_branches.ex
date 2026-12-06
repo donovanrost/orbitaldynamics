@@ -1,7 +1,13 @@
 defmodule Orbital.CampaignEvidence.DerivedObjectivePressureBranches do
   @moduledoc false
 
-  alias Orbital.CampaignEvidence.{ConstraintPressureBranches, ObjectiveConstraintSourceReports, ObjectiveSatisfactionPressureBranches, ObjectiveTradeoffPressureBranches, ScoreTermPressureBranches}
+  alias Orbital.CampaignEvidence.{
+    ConstraintPressureBranches,
+    ObjectiveConstraintSourceReports,
+    ObjectiveSatisfactionPressureBranches,
+    ObjectiveTradeoffPressureBranches,
+    ScoreTermPressureBranches
+  }
 
   def build(prior_plan, mission_state) do
     []

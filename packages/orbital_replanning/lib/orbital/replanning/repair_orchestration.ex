@@ -4,7 +4,24 @@ defmodule Orbital.Replanning.RepairOrchestration do
   alias Orbital.Contacts.ContactPlanning.{ContactAllocation, LinkCapacity}
   alias Orbital.Campaign.Constraints.CampaignLocal, as: CampaignLocalConstraint
 
-  alias Orbital.{CampaignEvidence.ApprovalPolicy, Campaign.Planner.ContactContentionResolutionPolicy, CampaignEvidence.ModelLimits, Replanning.RepairArtifact, Campaign.Planner.RepairCandidateDiff, Replanning.RepairCandidateInputs, Replanning.RepairExecution, Replanning.RepairLinkCapacityPolicy, Replanning.RepairMetadata, Replanning.RepairRequestNormalization, CampaignEvidence.ReplanRequest, Replanning.RepairScoreTerms, CampaignEvidence.RepairSourceReports, Replanning.RepairTimelineSummary, Campaign.Planner.ScoreReports, CampaignEvidence.StrategyPolicyNormalization}
+  alias Orbital.{
+    CampaignEvidence.ApprovalPolicy,
+    Campaign.Planner.ContactContentionResolutionPolicy,
+    CampaignEvidence.ModelLimits,
+    Replanning.RepairArtifact,
+    Campaign.Planner.RepairCandidateDiff,
+    Replanning.RepairCandidateInputs,
+    Replanning.RepairExecution,
+    Replanning.RepairLinkCapacityPolicy,
+    Replanning.RepairMetadata,
+    Replanning.RepairRequestNormalization,
+    CampaignEvidence.ReplanRequest,
+    Replanning.RepairScoreTerms,
+    CampaignEvidence.RepairSourceReports,
+    Replanning.RepairTimelineSummary,
+    Campaign.Planner.ScoreReports,
+    CampaignEvidence.StrategyPolicyNormalization
+  }
 
   alias Orbital.Governance.Policy
   alias Orbital.Resources.ResourceProjection

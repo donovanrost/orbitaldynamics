@@ -22,11 +22,9 @@ defmodule Orbital.CampaignEvidence.Families.Summary do
       {"candidate_rejection_report", :deduplicated,
        Orbital.CampaignEvidence.Families.CandidateRejection.Summary},
     command_window:
-      {"command_window_report", :plain,
-       Orbital.CampaignEvidence.Families.CommandWindow.Summary},
+      {"command_window_report", :plain, Orbital.CampaignEvidence.Families.CommandWindow.Summary},
     constraint:
-      {"constraint_report", :deduplicated,
-       Orbital.CampaignEvidence.Families.Constraint.Summary},
+      {"constraint_report", :deduplicated, Orbital.CampaignEvidence.Families.Constraint.Summary},
     contact_allocation:
       {"contact_allocation_report", :deduplicated,
        Orbital.CampaignEvidence.Families.ContactAllocation.Summary},
@@ -37,18 +35,15 @@ defmodule Orbital.CampaignEvidence.Families.Summary do
       {"contact_contention_resolution_report", :deduplicated,
        Orbital.CampaignEvidence.Families.ContactContentionResolution.Summary},
     contact_filter:
-      {"contact_filter_report", :plain,
-       Orbital.CampaignEvidence.Families.ContactFilter.Summary},
+      {"contact_filter_report", :plain, Orbital.CampaignEvidence.Families.ContactFilter.Summary},
     contact_intent:
       {"contact_intent", :plain, Orbital.CampaignEvidence.Families.ContactIntent.Summary},
-    freshness:
-      {"freshness_report", :plain, Orbital.CampaignEvidence.Families.Freshness.Summary},
+    freshness: {"freshness_report", :plain, Orbital.CampaignEvidence.Families.Freshness.Summary},
     link_capacity:
       {"link_capacity_report", :deduplicated,
        Orbital.CampaignEvidence.Families.LinkCapacity.Summary},
     maneuver_review:
-      {"maneuver_review_report", :plain,
-       Orbital.CampaignEvidence.Families.ManeuverReview.Summary},
+      {"maneuver_review_report", :plain, Orbital.CampaignEvidence.Families.ManeuverReview.Summary},
     model_acceptance:
       {"model_acceptance_report", :plain,
        Orbital.CampaignEvidence.Families.ModelAcceptance.Summary},
@@ -68,11 +63,9 @@ defmodule Orbital.CampaignEvidence.Families.Summary do
       {"provider_counteroffer_report", :deduplicated,
        Orbital.CampaignEvidence.Families.ProviderCounteroffer.Summary},
     quality_gate:
-      {"quality_gate_report", :plain,
-       Orbital.CampaignEvidence.Families.QualityGate.Summary},
+      {"quality_gate_report", :plain, Orbital.CampaignEvidence.Families.QualityGate.Summary},
     refresh_budget:
-      {"refresh_budget_report", :plain,
-       Orbital.CampaignEvidence.Families.RefreshBudget.Summary},
+      {"refresh_budget_report", :plain, Orbital.CampaignEvidence.Families.RefreshBudget.Summary},
     resource_filter:
       {"resource_filter_report", :deduplicated,
        Orbital.CampaignEvidence.Families.ResourceFilter.Summary},
@@ -83,8 +76,7 @@ defmodule Orbital.CampaignEvidence.Families.Summary do
       {"schema_validation_report", :plain,
        Orbital.CampaignEvidence.Families.SchemaValidation.Summary},
     score_term:
-      {"score_term_report", :deduplicated,
-       Orbital.CampaignEvidence.Families.ScoreTerm.Summary},
+      {"score_term_report", :deduplicated, Orbital.CampaignEvidence.Families.ScoreTerm.Summary},
     station_calendar:
       {"station_calendar_report", :deduplicated,
        Orbital.CampaignEvidence.Families.StationCalendar.Summary},

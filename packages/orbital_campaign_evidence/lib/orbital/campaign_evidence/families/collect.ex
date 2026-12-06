@@ -40,21 +40,18 @@ defmodule Orbital.CampaignEvidence.Families.Collect do
       Orbital.CampaignEvidence.Families.ContactContentionResolution.Collect,
     contact_filter: Orbital.CampaignEvidence.Families.ContactFilter.Collect,
     contact_intent: Orbital.CampaignEvidence.Families.ContactIntent.Collect,
-    contact_intent_summary:
-      Orbital.CampaignEvidence.Families.ContactIntentSummary.Collect,
+    contact_intent_summary: Orbital.CampaignEvidence.Families.ContactIntentSummary.Collect,
     freshness: Orbital.CampaignEvidence.Families.Freshness.Collect,
     link_capacity: Orbital.CampaignEvidence.Families.LinkCapacity.Collect,
     maneuver_review: Orbital.CampaignEvidence.Families.ManeuverReview.Collect,
     model_acceptance: Orbital.CampaignEvidence.Families.ModelAcceptance.Collect,
-    objective_satisfaction:
-      Orbital.CampaignEvidence.Families.ObjectiveSatisfaction.Collect,
+    objective_satisfaction: Orbital.CampaignEvidence.Families.ObjectiveSatisfaction.Collect,
     objective_tradeoff: Orbital.CampaignEvidence.Families.ObjectiveTradeoff.Collect,
     operational_readiness: Orbital.CampaignEvidence.Families.OperationalReadiness.Collect,
     operational_readiness_gate_summary:
       Orbital.CampaignEvidence.Families.OperationalReadinessGateSummary.Collect,
     operational_timeline: Orbital.CampaignEvidence.Families.OperationalTimeline.Collect,
-    operator_review_package:
-      Orbital.CampaignEvidence.Families.OperatorReviewPackage.Collect,
+    operator_review_package: Orbital.CampaignEvidence.Families.OperatorReviewPackage.Collect,
     provider_counteroffer: Orbital.CampaignEvidence.Families.ProviderCounteroffer.Collect,
     provider_counteroffer_import_readiness:
       Orbital.CampaignEvidence.Families.ProviderCounterofferImportReadiness.Collect,
@@ -73,15 +70,13 @@ defmodule Orbital.CampaignEvidence.Families.Collect do
       Orbital.CampaignEvidence.Families.TimelineActivityLifecycleState.Collect,
     timeline_activity_precondition:
       Orbital.CampaignEvidence.Families.TimelineActivityPrecondition.Collect,
-    timeline_activity_state:
-      Orbital.CampaignEvidence.Families.TimelineActivityState.Collect,
+    timeline_activity_state: Orbital.CampaignEvidence.Families.TimelineActivityState.Collect,
     timeline_dependency_impact:
       Orbital.CampaignEvidence.Families.TimelineDependencyImpact.Collect,
     timeline_diff: Orbital.CampaignEvidence.Families.TimelineDiff.Collect,
     timeline_feedback: Orbital.CampaignEvidence.Families.TimelineFeedback.Collect,
     timeline_integrity: Orbital.CampaignEvidence.Families.TimelineIntegrity.Collect,
-    timeline_lifecycle_state:
-      Orbital.CampaignEvidence.Families.TimelineLifecycleState.Collect,
+    timeline_lifecycle_state: Orbital.CampaignEvidence.Families.TimelineLifecycleState.Collect,
     timeline_preservation_report:
       Orbital.CampaignEvidence.Families.TimelinePreservationReport.Collect,
     timeline_preservation_status:

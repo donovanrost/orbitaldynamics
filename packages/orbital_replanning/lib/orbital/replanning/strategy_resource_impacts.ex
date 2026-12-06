@@ -3,7 +3,14 @@ defmodule Orbital.Replanning.StrategyResourceImpacts do
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.{CampaignEvidence.BranchOperationalFeedback, CampaignEvidence.DownlinkActivityNormalization, CampaignEvidence.DownlinkObjectiveRequirements, CampaignEvidence.MissionStateResourceSources, CampaignEvidence.ScalarValues, Campaign.Planner.StrategyMetrics}
+  alias Orbital.{
+    CampaignEvidence.BranchOperationalFeedback,
+    CampaignEvidence.DownlinkActivityNormalization,
+    CampaignEvidence.DownlinkObjectiveRequirements,
+    CampaignEvidence.MissionStateResourceSources,
+    CampaignEvidence.ScalarValues,
+    Campaign.Planner.StrategyMetrics
+  }
 
   alias Orbital.CampaignEvidence.Feedback.Normalization
 

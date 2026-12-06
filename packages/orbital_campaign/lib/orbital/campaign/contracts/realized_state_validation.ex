@@ -24,8 +24,7 @@ defmodule Orbital.Campaign.Contracts.RealizedStateValidation do
   end
 
   defp validate_artifact(issues, path, artifact, "realized_activity.v1"),
-    do:
-      Orbital.Campaign.Planner.RealizedActivitySpec.Checks.validate(issues, path, artifact)
+    do: Orbital.Campaign.Planner.RealizedActivitySpec.Checks.validate(issues, path, artifact)
 
   defp validate_artifact(issues, path, artifact, "realized_state_snapshot.v2"),
     do:

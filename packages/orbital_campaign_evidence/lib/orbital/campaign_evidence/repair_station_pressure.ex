@@ -1,7 +1,10 @@
 defmodule Orbital.CampaignEvidence.RepairStationPressure do
   @moduledoc false
 
-  alias Orbital.CampaignEvidence.{RepairContactAllocationPressure, StationCalendarPressureBranches}
+  alias Orbital.CampaignEvidence.{
+    RepairContactAllocationPressure,
+    StationCalendarPressureBranches
+  }
 
   @allocation_source "campaign_repair.source_contact_allocation_report.rows"
   @calendar_source "campaign_repair.source_station_calendar_report.affected_contacts"

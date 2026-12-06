@@ -4,7 +4,16 @@ defmodule Orbital.Replanning.DerivedBranchCollection do
   alias Orbital.CampaignEvidence.Families.ContactAllocation.Branches,
     as: ContactAllocationBranches
 
-  alias Orbital.{Replanning.BranchCollection, CampaignEvidence.DerivedCombinedBranches, CampaignEvidence.DerivedDegradedSpacecraftBranches, CampaignEvidence.DerivedGroundNetworkBranches, CampaignEvidence.MissionStateResourceConstraintBranches, CampaignEvidence.ObjectivePressureBranchIds, CampaignEvidence.StrategyBranchNormalization, CampaignEvidence.TimelinePressureBranchIds}
+  alias Orbital.{
+    Replanning.BranchCollection,
+    CampaignEvidence.DerivedCombinedBranches,
+    CampaignEvidence.DerivedDegradedSpacecraftBranches,
+    CampaignEvidence.DerivedGroundNetworkBranches,
+    CampaignEvidence.MissionStateResourceConstraintBranches,
+    CampaignEvidence.ObjectivePressureBranchIds,
+    CampaignEvidence.StrategyBranchNormalization,
+    CampaignEvidence.TimelinePressureBranchIds
+  }
 
   alias Orbital.CampaignEvidence.Families.ContactFilter.Branches,
     as: ContactFilterBranches

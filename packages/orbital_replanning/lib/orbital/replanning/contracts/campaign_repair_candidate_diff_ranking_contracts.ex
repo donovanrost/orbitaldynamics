@@ -1,7 +1,11 @@
 defmodule Orbital.Replanning.Contracts.CampaignRepairCandidateDiffRankingContracts do
   @moduledoc false
 
-  alias Orbital.{CampaignEvidence.CandidateDiffMetadata, CampaignEvidence.RepairActivityIdentity, Campaign.Planner.RepairCandidateDiff}
+  alias Orbital.{
+    CampaignEvidence.CandidateDiffMetadata,
+    CampaignEvidence.RepairActivityIdentity,
+    Campaign.Planner.RepairCandidateDiff
+  }
 
   alias Orbital.Replanning.Contracts.CampaignRepairReplacementRankingVersion
 

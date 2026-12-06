@@ -12,31 +12,33 @@ defmodule Orbital.Review.Families.HandoffRows do
 
   alias Orbital.Contacts.ProviderResult
 
-  alias Orbital.Review.HandoffManifest.{CandidateDiffFields, GenericReviewActionPolicy, ImportReadinessPolicy, ManifestMapNormalization, OperationalReadinessContext, ReviewRowMetadata}
+  alias Orbital.Review.HandoffManifest.{
+    CandidateDiffFields,
+    GenericReviewActionPolicy,
+    ImportReadinessPolicy,
+    ManifestMapNormalization,
+    OperationalReadinessContext,
+    ReviewRowMetadata
+  }
 
   @families %{
-    approval_requirement:
-      Orbital.Review.Families.ApprovalRequirement.HandoffRows,
+    approval_requirement: Orbital.Review.Families.ApprovalRequirement.HandoffRows,
     candidate_diff: Orbital.Review.Families.CandidateDiff.HandoffRows,
     command_window: Orbital.Review.Families.CommandWindow.HandoffRows,
     constraint: Orbital.Review.Families.Constraint.HandoffRows,
     contact_allocation: Orbital.Review.Families.ContactAllocation.HandoffRows,
     contact_contention: Orbital.Review.Families.ContactContention.HandoffRows,
     contact_intent: Orbital.Review.Families.ContactIntent.HandoffRows,
-    contact_suppression:
-      {Orbital.Review.Families.Suppression.HandoffRows, "contact"},
+    contact_suppression: {Orbital.Review.Families.Suppression.HandoffRows, "contact"},
     execution: Orbital.Review.Families.Execution.HandoffRows,
     freshness: Orbital.Review.Families.Freshness.HandoffRows,
     generic: Orbital.Review.Families.GenericReview.HandoffRows,
     link_capacity: Orbital.Review.Families.LinkCapacity.HandoffRows,
     maneuver_review: Orbital.Review.Families.ManeuverReview.HandoffRows,
-    objective_satisfaction:
-      Orbital.Review.Families.ObjectiveSatisfaction.HandoffRows,
+    objective_satisfaction: Orbital.Review.Families.ObjectiveSatisfaction.HandoffRows,
     objective_tradeoff: Orbital.Review.Families.ObjectiveTradeoff.HandoffRows,
-    operational_readiness:
-      Orbital.Review.Families.OperationalReadiness.HandoffRows,
-    operational_timeline:
-      Orbital.Review.Families.OperationalTimeline.HandoffRows,
+    operational_readiness: Orbital.Review.Families.OperationalReadiness.HandoffRows,
+    operational_timeline: Orbital.Review.Families.OperationalTimeline.HandoffRows,
     pareto_frontier: Orbital.Review.Families.ParetoFrontier.HandoffRows,
     plan_delta: Orbital.Review.Families.PlanDelta.HandoffRows,
     policy_escalation: Orbital.Review.Families.PolicyEscalation.HandoffRows,
@@ -46,15 +48,13 @@ defmodule Orbital.Review.Families.HandoffRows do
     realized_feedback: Orbital.Review.Families.RealizedFeedback.HandoffRows,
     refresh_budget: Orbital.Review.Families.RefreshBudget.HandoffRows,
     resource_projection: Orbital.Review.Families.ResourceProjection.HandoffRows,
-    resource_suppression:
-      {Orbital.Review.Families.Suppression.HandoffRows, "resource"},
+    resource_suppression: {Orbital.Review.Families.Suppression.HandoffRows, "resource"},
     risk_explanation: Orbital.Review.Families.RiskExplanation.HandoffRows,
     schema_validation: Orbital.Review.Families.SchemaValidation.HandoffRows,
     score_term: Orbital.Review.Families.ScoreTerm.HandoffRows,
     station_calendar: Orbital.Review.Families.StationCalendar.HandoffRows,
     station_reservation: Orbital.Review.Families.StationReservation.HandoffRows,
-    strategy_recommendation:
-      Orbital.Review.Families.StrategyRecommendation.HandoffRows,
+    strategy_recommendation: Orbital.Review.Families.StrategyRecommendation.HandoffRows,
     strategy_tradeoff: Orbital.Review.Families.StrategyTradeoff.HandoffRows,
     strategy_branch: Orbital.Review.Families.StrategyBranch.HandoffRows,
     timeline_diff: Orbital.Review.Families.TimelineDiff.HandoffRows,

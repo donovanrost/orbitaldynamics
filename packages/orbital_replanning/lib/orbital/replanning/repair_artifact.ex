@@ -3,7 +3,15 @@ defmodule Orbital.Replanning.RepairArtifact do
 
   alias Orbital.Contacts.ContactPlanning.CommandWindow
 
-  alias Orbital.{Campaign.Planner.RepairCandidateDiff, Replanning.RepairCandidateInputs, Replanning.RepairMetadata, Replanning.RepairPolicySemantics, CampaignEvidence.RepairSourceReports, Replanning.RepairTimelineSummary, CampaignEvidence.StrategyPolicyNormalization}
+  alias Orbital.{
+    Campaign.Planner.RepairCandidateDiff,
+    Replanning.RepairCandidateInputs,
+    Replanning.RepairMetadata,
+    Replanning.RepairPolicySemantics,
+    CampaignEvidence.RepairSourceReports,
+    Replanning.RepairTimelineSummary,
+    CampaignEvidence.StrategyPolicyNormalization
+  }
 
   alias Orbital.Review.HandoffManifest
   alias Orbital.Review.OperatorReview

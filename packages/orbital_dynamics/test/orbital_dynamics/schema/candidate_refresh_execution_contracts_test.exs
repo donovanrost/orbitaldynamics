@@ -3,7 +3,12 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshExecutionContractsTest do
 
   alias Orbital.Campaign.CandidateRefresh
 
-  alias Orbital.Campaign.CandidateRefresh.{BuildGroundNetwork, BuildRefreshId, ExecutionPolicy, SourceObjectives}
+  alias Orbital.Campaign.CandidateRefresh.{
+    BuildGroundNetwork,
+    BuildRefreshId,
+    ExecutionPolicy,
+    SourceObjectives
+  }
 
   alias OrbitalDynamics.Schema
 
@@ -730,7 +735,9 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshExecutionContractsTest do
   end
 
   defp recomputed_lineage(artifact) do
-    Orbital.CampaignEvidence.CandidateRefresh.SourceWindowLineage.build(artifact["candidate_activities"])
+    Orbital.CampaignEvidence.CandidateRefresh.SourceWindowLineage.build(
+      artifact["candidate_activities"]
+    )
   end
 
   defp repin_policy(policy, artifact) do

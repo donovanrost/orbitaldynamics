@@ -5,7 +5,18 @@ defmodule Orbital.CampaignEvidence.ObjectiveSatisfactionPressureBranches do
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.CampaignEvidence.{ObjectiveActivityIdentifiers, ObjectivePressureRows, ObjectiveSatisfactionMetrics, ObjectiveSatisfactionTargets, ObjectiveTargetIdentifiers, ObservationFeedbackEvents, ObservationQualityValues, ProviderResultValues, ScalarValues, ScoreTermIdentifiers}
+  alias Orbital.CampaignEvidence.{
+    ObjectiveActivityIdentifiers,
+    ObjectivePressureRows,
+    ObjectiveSatisfactionMetrics,
+    ObjectiveSatisfactionTargets,
+    ObjectiveTargetIdentifiers,
+    ObservationFeedbackEvents,
+    ObservationQualityValues,
+    ProviderResultValues,
+    ScalarValues,
+    ScoreTermIdentifiers
+  }
 
   alias Orbital.CampaignEvidence.CollectionLatencyObjectiveType
   alias Orbital.CampaignEvidence.TargetObservationObjectiveType

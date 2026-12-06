@@ -1,7 +1,11 @@
 defmodule Orbital.CampaignEvidence.ManeuverReviewFeedbackRows do
   @moduledoc false
 
-  alias Orbital.CampaignEvidence.{FeedbackNumericValues, RealizedActivitySuccessValues, RealizedFeedbackContext}
+  alias Orbital.CampaignEvidence.{
+    FeedbackNumericValues,
+    RealizedActivitySuccessValues,
+    RealizedFeedbackContext
+  }
 
   def normalize(row) do
     row =

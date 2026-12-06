@@ -4,7 +4,25 @@ defmodule Orbital.Replanning.StrategyRequestNormalization do
   alias Orbital.Artifact.Encoding
   alias Orbital.CampaignEvidence.RowFields
 
-  alias Orbital.{CampaignEvidence.ActivityTiming, Replanning.BranchGenerationPolicy, CampaignEvidence.CandidateRefreshNormalization, CampaignEvidence.CandidateRefreshOperationalFeedback, Replanning.DerivedBranchOrchestration, CampaignEvidence.MissionStateNormalization, CampaignEvidence.OperationalFeedbackAggregation, CampaignEvidence.OperationalFeedbackProvenance, CampaignEvidence.RealizedActivitiesOperationalFeedback, Replanning.RepairPolicySemantics, CampaignEvidence.RepairRealizedState, Replanning.RepairRequestNormalization, CampaignEvidence.ScalarValues, CampaignEvidence.StrategyBranchNormalization, CampaignEvidence.StrategyPolicyNormalization, CampaignEvidence.StrategyPriorPlanCandidates, Replanning.StrategyRecommendationEligibility}
+  alias Orbital.{
+    CampaignEvidence.ActivityTiming,
+    Replanning.BranchGenerationPolicy,
+    CampaignEvidence.CandidateRefreshNormalization,
+    CampaignEvidence.CandidateRefreshOperationalFeedback,
+    Replanning.DerivedBranchOrchestration,
+    CampaignEvidence.MissionStateNormalization,
+    CampaignEvidence.OperationalFeedbackAggregation,
+    CampaignEvidence.OperationalFeedbackProvenance,
+    CampaignEvidence.RealizedActivitiesOperationalFeedback,
+    Replanning.RepairPolicySemantics,
+    CampaignEvidence.RepairRealizedState,
+    Replanning.RepairRequestNormalization,
+    CampaignEvidence.ScalarValues,
+    CampaignEvidence.StrategyBranchNormalization,
+    CampaignEvidence.StrategyPolicyNormalization,
+    CampaignEvidence.StrategyPriorPlanCandidates,
+    Replanning.StrategyRecommendationEligibility
+  }
 
   alias Orbital.CampaignEvidence.Feedback.Normalization
 

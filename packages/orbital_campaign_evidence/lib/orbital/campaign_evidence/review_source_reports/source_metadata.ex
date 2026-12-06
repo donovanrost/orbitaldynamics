@@ -5,7 +5,12 @@ defmodule Orbital.CampaignEvidence.ReviewSourceReports.SourceMetadata do
 
   alias __MODULE__.TimelineFeedback
 
-  alias Orbital.CampaignEvidence.{CommandWindowOperationalFeedback, ManeuverReviewExecutionUncertainty, OperationalTimelineFeedbackTrustBoundaries, RealizedFeedbackWeights}
+  alias Orbital.CampaignEvidence.{
+    CommandWindowOperationalFeedback,
+    ManeuverReviewExecutionUncertainty,
+    OperationalTimelineFeedbackTrustBoundaries,
+    RealizedFeedbackWeights
+  }
 
   def command_window_source_metadata(reports_with_sources, feedback_rows) do
     {reports, source_paths} = reports_and_source_paths(reports_with_sources)

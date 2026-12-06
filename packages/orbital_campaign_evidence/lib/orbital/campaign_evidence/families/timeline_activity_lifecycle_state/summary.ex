@@ -5,7 +5,7 @@ defmodule Orbital.CampaignEvidence.Families.TimelineActivityLifecycleState.Summa
   of `Families.TimelineActivityState.Summary.Report`.
   """
 
-  alias OrbitalDynamics.CampaignEvidence.Families.TimelineActivityState
+  alias Orbital.CampaignEvidence.Families.TimelineActivityState
   alias Orbital.CampaignEvidence.Families.TimelineActivityState.Summary.Report
 
   import Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common,
@@ -41,7 +41,8 @@ defmodule Orbital.CampaignEvidence.Families.TimelineActivityLifecycleState.Summa
     %{
       header: %{contract: {:constant, nil}, trust: :report, counts: false},
       steps: [
-        {:put, "contract", &Orbital.CampaignEvidence.Families.TimelineActivityState.Summary.contract/1},
+        {:put, "contract",
+         &Orbital.CampaignEvidence.Families.TimelineActivityState.Summary.contract/1},
         {:put, "row_count", &length/1},
         {:fields,
          [

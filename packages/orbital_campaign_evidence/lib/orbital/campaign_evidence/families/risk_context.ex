@@ -26,11 +26,9 @@ defmodule Orbital.CampaignEvidence.Families.RiskContext do
     maneuver_execution_uncertainty:
       Orbital.CampaignEvidence.Families.ManeuverExecutionUncertainty.RiskContext,
     model_acceptance: Orbital.CampaignEvidence.Families.ModelAcceptance.RiskContext,
-    objective_satisfaction:
-      Orbital.CampaignEvidence.Families.ObjectiveSatisfaction.RiskContext,
+    objective_satisfaction: Orbital.CampaignEvidence.Families.ObjectiveSatisfaction.RiskContext,
     objective_tradeoff: Orbital.CampaignEvidence.Families.ObjectiveTradeoff.RiskContext,
-    operational_feedback:
-      Orbital.CampaignEvidence.Families.OperationalFeedback.RiskContext,
+    operational_feedback: Orbital.CampaignEvidence.Families.OperationalFeedback.RiskContext,
     provider_reservation_request:
       Orbital.CampaignEvidence.Families.ProviderReservationRequest.RiskContext,
     refresh_budget: Orbital.CampaignEvidence.Families.RefreshBudget.RiskContext,
@@ -54,12 +52,9 @@ defmodule Orbital.CampaignEvidence.Families.RiskContext do
     timeline_integrity: Orbital.CampaignEvidence.Families.TimelineIntegrity.RiskContext,
     timeline_lifecycle_state:
       Orbital.CampaignEvidence.Families.TimelineLifecycleState.RiskContext,
-    timeline_preservation:
-      Orbital.CampaignEvidence.Families.TimelinePreservation.RiskContext,
-    timeline_publication:
-      Orbital.CampaignEvidence.Families.TimelinePublication.RiskContext,
-    validation_safety_case:
-      Orbital.CampaignEvidence.Families.ValidationSafetyCase.RiskContext
+    timeline_preservation: Orbital.CampaignEvidence.Families.TimelinePreservation.RiskContext,
+    timeline_publication: Orbital.CampaignEvidence.Families.TimelinePublication.RiskContext,
+    validation_safety_case: Orbital.CampaignEvidence.Families.ValidationSafetyCase.RiskContext
   }
 
   # Contexts the contracts and the manifest rows treat as one unit.

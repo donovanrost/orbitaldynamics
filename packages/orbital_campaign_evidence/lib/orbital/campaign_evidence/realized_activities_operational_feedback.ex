@@ -5,7 +5,16 @@ defmodule Orbital.CampaignEvidence.RealizedActivitiesOperationalFeedback do
 
   alias Orbital.CampaignEvidence.Feedback.Validation
 
-  alias Orbital.CampaignEvidence.{ContactThroughputFields, ObservationQualityValues, PriorActivityContext, RealizedActivitySuccessValues, RealizedDownlinkDemandFeedback, RealizedFeedbackAggregation, RealizedFeedbackRows, RealizedResourceFeedback}
+  alias Orbital.CampaignEvidence.{
+    ContactThroughputFields,
+    ObservationQualityValues,
+    PriorActivityContext,
+    RealizedActivitySuccessValues,
+    RealizedDownlinkDemandFeedback,
+    RealizedFeedbackAggregation,
+    RealizedFeedbackRows,
+    RealizedResourceFeedback
+  }
 
   def feedback(mission_state, prior_plan) do
     raw_realized_activities =

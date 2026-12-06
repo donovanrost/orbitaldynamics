@@ -7,7 +7,15 @@ defmodule Orbital.CampaignEvidence.CommandWindowOperationalFeedback do
 
   alias Orbital.CampaignEvidence.Feedback.TrustBoundaries
 
-  alias Orbital.CampaignEvidence.{ActivityTiming, CommandActivityClassification, FeedbackNumericValues, ProviderResultValues, RealizedActivitySuccessValues, RealizedFeedbackAggregation, RealizedFeedbackContext}
+  alias Orbital.CampaignEvidence.{
+    ActivityTiming,
+    CommandActivityClassification,
+    FeedbackNumericValues,
+    ProviderResultValues,
+    RealizedActivitySuccessValues,
+    RealizedFeedbackAggregation,
+    RealizedFeedbackContext
+  }
 
   def from_reports(reports_with_sources) do
     reports_with_sources

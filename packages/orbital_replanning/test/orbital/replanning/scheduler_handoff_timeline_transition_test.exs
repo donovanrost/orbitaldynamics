@@ -258,9 +258,7 @@ defmodule Orbital.Replanning.SchedulerHandoffTimelineTransitionTest do
 
     assert Orbital.Review.HandoffManifest.manifest(atom_key_summary) == manifest
 
-    assert Orbital.Review.HandoffManifest.manifest(
-             Map.delete(atom_key_summary, :schema_contract)
-           ) ==
+    assert Orbital.Review.HandoffManifest.manifest(Map.delete(atom_key_summary, :schema_contract)) ==
              manifest
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
@@ -374,9 +372,7 @@ defmodule Orbital.Replanning.SchedulerHandoffTimelineTransitionTest do
 
     assert Orbital.Review.HandoffManifest.manifest(atom_key_summary) == manifest
 
-    assert Orbital.Review.HandoffManifest.manifest(
-             Map.delete(atom_key_summary, :schema_contract)
-           ) ==
+    assert Orbital.Review.HandoffManifest.manifest(Map.delete(atom_key_summary, :schema_contract)) ==
              manifest
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =

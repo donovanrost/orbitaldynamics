@@ -11,7 +11,11 @@ defmodule Orbital.CampaignEvidence.TimelinePressureBranches do
   alias __MODULE__.LifecycleState
   alias __MODULE__.Preservation
 
-  alias Orbital.CampaignEvidence.{OperationalTimelinePressureEvents, RealizedFeedbackContext, ScalarValues}
+  alias Orbital.CampaignEvidence.{
+    OperationalTimelinePressureEvents,
+    RealizedFeedbackContext,
+    ScalarValues
+  }
 
   def timeline_integrity_pressure_branch(row, source_path, index) do
     case timeline_integrity_pressure_event(row, source_path) do

@@ -13,8 +13,7 @@ defmodule Orbital.Replanning.BranchComparisonReportSpec do
   field :branch_count, :integer, required: true, min: 0
   field :recommended_branch_id, :stable_id, required: true, nullable: true
 
-  field :rows, list_of(nested(Orbital.Replanning.BranchComparisonReportSpec.Rows)),
-    required: true
+  field :rows, list_of(nested(Orbital.Replanning.BranchComparisonReportSpec.Rows)), required: true
 
   field :assumptions, :map, required: true
 

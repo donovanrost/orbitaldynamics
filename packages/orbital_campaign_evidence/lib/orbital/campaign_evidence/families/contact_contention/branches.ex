@@ -11,7 +11,7 @@ defmodule Orbital.CampaignEvidence.Families.ContactContention.Branches do
   alias Orbital.Artifact.Encoding
   alias Orbital.Lineage.{Branch, Rows}
   alias Orbital.CampaignEvidence.Families.BranchRows
-  alias OrbitalDynamics.CampaignEvidence.Families.ContactAllocation
+  alias Orbital.CampaignEvidence.Families.ContactAllocation
 
   alias Orbital.CampaignEvidence.{ActivityTiming, DownlinkActivityNormalization, ScalarValues}
 
@@ -192,7 +192,10 @@ defmodule Orbital.CampaignEvidence.Families.ContactContention.Branches do
     group
     |> conflict_contacts()
     |> Enum.flat_map(fn source_contact ->
-      contact_id = Orbital.CampaignEvidence.Families.ContactAllocation.Branches.contact_identity(source_contact)
+      contact_id =
+        Orbital.CampaignEvidence.Families.ContactAllocation.Branches.contact_identity(
+          source_contact
+        )
 
       if ScalarValues.stable_id_string?(contact_id) and deferred_downlink?(group, source_contact) do
         env = %{source_path: source_path, bound: %{contact: source_contact}}
@@ -290,7 +293,9 @@ defmodule Orbital.CampaignEvidence.Families.ContactContention.Branches do
     candidate_ids =
       Enum.map(
         contacts,
-        &(&1 |> Orbital.CampaignEvidence.Families.ContactAllocation.Branches.contact_identity() |> Encoding.encode_value())
+        &(&1
+          |> Orbital.CampaignEvidence.Families.ContactAllocation.Branches.contact_identity()
+          |> Encoding.encode_value())
       )
 
     Enum.all?(contact_ids ++ candidate_ids, &ScalarValues.stable_id_string?/1) and
@@ -407,7 +412,8 @@ defmodule Orbital.CampaignEvidence.Families.ContactContention.Branches do
       Enum.find(
         candidates(recommendation),
         %{},
-        &(Orbital.CampaignEvidence.Families.ContactAllocation.Branches.contact_identity(&1) == contact_id)
+        &(Orbital.CampaignEvidence.Families.ContactAllocation.Branches.contact_identity(&1) ==
+            contact_id)
       )
 
   defp requirement(recommendation, contact_id) do
@@ -416,7 +422,11 @@ defmodule Orbital.CampaignEvidence.Families.ContactContention.Branches do
     |> List.wrap()
     |> Enum.filter(&is_map/1)
     |> Enum.map(&Encoding.encode_value/1)
-    |> Enum.find(%{}, &(Orbital.CampaignEvidence.Families.ContactAllocation.Branches.contact_identity(&1) == contact_id))
+    |> Enum.find(
+      %{},
+      &(Orbital.CampaignEvidence.Families.ContactAllocation.Branches.contact_identity(&1) ==
+          contact_id)
+    )
   end
 
   defp identity_correlated?(recommendation) do

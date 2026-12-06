@@ -11,7 +11,8 @@ defmodule Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Timeline
 
   alias Orbital.CampaignEvidence.CandidateRefresh.OperationalFeedback
 
-  import Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common, only: [compact_map: 1]
+  import Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common,
+    only: [compact_map: 1]
 
   def timeline_diff_report_source(%{} = report) do
     trust_boundaries = OperationalFeedback.source_timeline_diff_trust_boundaries(report)

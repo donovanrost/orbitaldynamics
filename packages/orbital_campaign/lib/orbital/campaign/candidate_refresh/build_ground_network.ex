@@ -5,7 +5,12 @@ defmodule Orbital.Campaign.CandidateRefresh.BuildGroundNetwork do
 
   alias Orbital.CampaignEvidence.Families.Collect
 
-  alias Orbital.Campaign.CandidateRefresh.{ContactIntentStationFeedback, ContactReportStationFeedback, StationCalendarReportStationFeedback, StationState}
+  alias Orbital.Campaign.CandidateRefresh.{
+    ContactIntentStationFeedback,
+    ContactReportStationFeedback,
+    StationCalendarReportStationFeedback,
+    StationState
+  }
 
   alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.EncodedValue
 

@@ -3,7 +3,13 @@ defmodule Orbital.CampaignEvidence.StrategyFeedbackAdjustments do
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.CampaignEvidence.{ActivityIdentity, BranchOperationalFeedback, CommandActivityClassification, DownlinkActivityNormalization, RealizedFeedbackContext}
+  alias Orbital.CampaignEvidence.{
+    ActivityIdentity,
+    BranchOperationalFeedback,
+    CommandActivityClassification,
+    DownlinkActivityNormalization,
+    RealizedFeedbackContext
+  }
 
   def build(candidate_plan, repair_result, branch, feedback) do
     activities = branch_feedback_plan_activities(candidate_plan)

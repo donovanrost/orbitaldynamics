@@ -6,7 +6,7 @@ defmodule Orbital.CampaignEvidence.Families.StationReservation.Summary do
   """
 
   alias __MODULE__.Report
-  alias OrbitalDynamics.CampaignEvidence.Families.StationCalendar
+  alias Orbital.CampaignEvidence.Families.StationCalendar
   alias Orbital.CampaignEvidence.Families.StationCalendar.Summary.ProviderContention
   alias Orbital.CampaignEvidence.CandidateRefresh.ValueEncoding
 
@@ -55,7 +55,12 @@ defmodule Orbital.CampaignEvidence.Families.StationReservation.Summary do
     %{
       header: %{
         contract: {:constant, "station_reservation_report.v2"},
-        trust: {:report, [{:fun, &Orbital.CampaignEvidence.Families.StationCalendar.Summary.row_trust_boundaries/1}]}
+        trust:
+          {:report,
+           [
+             {:fun,
+              &Orbital.CampaignEvidence.Families.StationCalendar.Summary.row_trust_boundaries/1}
+           ]}
       },
       steps: [
         {:fields,

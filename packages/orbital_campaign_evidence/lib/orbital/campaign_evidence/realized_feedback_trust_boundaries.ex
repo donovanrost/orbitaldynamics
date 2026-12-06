@@ -1,7 +1,15 @@
 defmodule Orbital.CampaignEvidence.RealizedFeedbackTrustBoundaries do
   @moduledoc false
 
-  alias Orbital.CampaignEvidence.{ContactThroughputFields, DownlinkActivityNormalization, ObservationQualityValues, RealizedActivitySuccessValues, RealizedDownlinkDemandFeedback, RealizedFeedbackContext, RealizedResourceFeedback}
+  alias Orbital.CampaignEvidence.{
+    ContactThroughputFields,
+    DownlinkActivityNormalization,
+    ObservationQualityValues,
+    RealizedActivitySuccessValues,
+    RealizedDownlinkDemandFeedback,
+    RealizedFeedbackContext,
+    RealizedResourceFeedback
+  }
 
   alias Orbital.CampaignEvidence.Feedback.TrustBoundaries
 

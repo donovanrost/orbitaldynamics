@@ -1,7 +1,12 @@
 defmodule Orbital.CampaignEvidence.TimelineDiffRemovedFeedbackEvents do
   @moduledoc false
 
-  alias Orbital.CampaignEvidence.{ProviderResultValues, ScalarValues, ScoreTermIdentifiers, TimelineDiffFields}
+  alias Orbital.CampaignEvidence.{
+    ProviderResultValues,
+    ScalarValues,
+    ScoreTermIdentifiers,
+    TimelineDiffFields
+  }
 
   @realized_completion_statuses ~w(completed executed)
 

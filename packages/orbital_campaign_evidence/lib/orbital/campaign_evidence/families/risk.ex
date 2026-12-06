@@ -34,13 +34,11 @@ defmodule Orbital.CampaignEvidence.Families.Risk do
     validation_safety_case: Orbital.CampaignEvidence.Families.ValidationSafetyCase.Risk,
     model_acceptance: Orbital.CampaignEvidence.Families.ModelAcceptance.Risk,
     timeline_activity_state: Orbital.CampaignEvidence.Families.TimelineActivityState.Risk,
-    timeline_dependency_impact:
-      Orbital.CampaignEvidence.Families.TimelineDependencyImpact.Risk,
+    timeline_dependency_impact: Orbital.CampaignEvidence.Families.TimelineDependencyImpact.Risk,
     timeline_activity_precondition:
       Orbital.CampaignEvidence.Families.TimelineActivityPrecondition.Risk,
     timeline_integrity: Orbital.CampaignEvidence.Families.TimelineIntegrity.Risk,
-    timeline_lifecycle_state:
-      Orbital.CampaignEvidence.Families.TimelineLifecycleState.Risk,
+    timeline_lifecycle_state: Orbital.CampaignEvidence.Families.TimelineLifecycleState.Risk,
     timeline_publication: Orbital.CampaignEvidence.Families.TimelinePublication.Risk,
     timeline_transition_application:
       Orbital.CampaignEvidence.Families.TimelineTransitionApplication.Risk

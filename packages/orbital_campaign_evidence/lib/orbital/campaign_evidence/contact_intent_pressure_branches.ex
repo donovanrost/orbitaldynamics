@@ -5,7 +5,13 @@ defmodule Orbital.CampaignEvidence.ContactIntentPressureBranches do
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.CampaignEvidence.{ActivityTiming, DownlinkActivityNormalization, RealizedFeedbackContext, ReviewRowSources, ScalarValues}
+  alias Orbital.CampaignEvidence.{
+    ActivityTiming,
+    DownlinkActivityNormalization,
+    RealizedFeedbackContext,
+    ReviewRowSources,
+    ScalarValues
+  }
 
   def from_rows_with_source(rows_with_source) do
     Enum.flat_map(rows_with_source, fn {source_path, row} ->

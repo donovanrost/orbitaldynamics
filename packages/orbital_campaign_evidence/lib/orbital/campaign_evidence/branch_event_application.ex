@@ -3,7 +3,19 @@ defmodule Orbital.CampaignEvidence.BranchEventApplication do
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.CampaignEvidence.{ActivityIdentity, ActivityTiming, BranchEventNormalizer, BranchOperationalFeedback, BranchRefreshGroundNetwork, DerivedDegradedSpacecraftBranches, DownlinkActivityNormalization, PriorActivityContext, RepairActivityIdentity, RepairRealizedState, ScalarValues}
+  alias Orbital.CampaignEvidence.{
+    ActivityIdentity,
+    ActivityTiming,
+    BranchEventNormalizer,
+    BranchOperationalFeedback,
+    BranchRefreshGroundNetwork,
+    DerivedDegradedSpacecraftBranches,
+    DownlinkActivityNormalization,
+    PriorActivityContext,
+    RepairActivityIdentity,
+    RepairRealizedState,
+    ScalarValues
+  }
 
   def apply_plan(prior_plan, branch) do
     Enum.reduce(branch["events"], prior_plan, fn event, plan ->

@@ -3,7 +3,14 @@ defmodule Orbital.Replanning.Contracts.CampaignRepairScoreContracts do
 
   alias Orbital.CampaignEvidence.Families.LinkCapacity.Branches, as: LinkCapacityBranches
 
-  alias Orbital.CampaignEvidence.{RepairContactAllocationPressure, RepairReadinessPressure, RepairRefreshPressure, RepairSourceFilterPressure, ResourceProjectionRisk, ScalarValues}
+  alias Orbital.CampaignEvidence.{
+    RepairContactAllocationPressure,
+    RepairReadinessPressure,
+    RepairRefreshPressure,
+    RepairSourceFilterPressure,
+    ResourceProjectionRisk,
+    ScalarValues
+  }
 
   @churn_actions ["moved", "replaced", "canceled", "suppressed"]
 

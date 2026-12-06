@@ -3,7 +3,12 @@ defmodule Orbital.Replanning.StrategyReport do
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.CampaignEvidence.{PlanBranch, StrategyRecommendation, StrategyPolicyNormalization, StrategicScoringPolicy}
+  alias Orbital.CampaignEvidence.{
+    PlanBranch,
+    StrategyRecommendation,
+    StrategyPolicyNormalization,
+    StrategicScoringPolicy
+  }
 
   def score_term_report(
         branches,

@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.Contracts.Inference do
+defmodule OrbitalDynamics.SpecCatalog.Inference do
   @moduledoc false
 
   @accepted_planning_state "accepted_planning_state.v1"

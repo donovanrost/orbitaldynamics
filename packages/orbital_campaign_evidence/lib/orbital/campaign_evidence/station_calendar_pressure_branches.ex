@@ -5,7 +5,12 @@ defmodule Orbital.CampaignEvidence.StationCalendarPressureBranches do
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.CampaignEvidence.{ActivityTiming, DownlinkActivityNormalization, MissionStateNormalization, ScalarValues}
+  alias Orbital.CampaignEvidence.{
+    ActivityTiming,
+    DownlinkActivityNormalization,
+    MissionStateNormalization,
+    ScalarValues
+  }
 
   @unavailable_station_tokens ~w(unavailable maintenance outage offline down)
 

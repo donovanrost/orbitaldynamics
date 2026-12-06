@@ -4,7 +4,11 @@ defmodule Orbital.CampaignEvidence.DerivedGroundNetworkBranches do
   alias Orbital.Artifact.Encoding
   alias Orbital.Lineage.Branch
 
-  alias Orbital.CampaignEvidence.{BranchRefreshGroundNetwork, MissionStateNormalization, ScalarValues}
+  alias Orbital.CampaignEvidence.{
+    BranchRefreshGroundNetwork,
+    MissionStateNormalization,
+    ScalarValues
+  }
 
   @unavailable_station_tokens ~w(unavailable maintenance outage offline down)
 

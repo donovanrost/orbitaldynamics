@@ -3,7 +3,11 @@ defmodule Orbital.Replanning.RepairActivityStateTransitions do
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.{CampaignEvidence.ActivityIdentity, Campaign.Planner.RepairAccumulator, CampaignEvidence.RepairRealizedState}
+  alias Orbital.{
+    CampaignEvidence.ActivityIdentity,
+    Campaign.Planner.RepairAccumulator,
+    CampaignEvidence.RepairRealizedState
+  }
 
   def review_ambiguous(activity, realized_rows, acc) do
     reason = "ambiguous_realized_activity_feedback"

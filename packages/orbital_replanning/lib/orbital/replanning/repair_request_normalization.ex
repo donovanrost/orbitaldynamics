@@ -9,7 +9,19 @@ defmodule Orbital.Replanning.RepairRequestNormalization do
 
   alias Orbital.Artifact.Catalog
 
-  alias Orbital.{CampaignEvidence.ActivityTiming, CampaignEvidence.CandidateRefreshNormalization, Campaign.Planner.CandidateRefreshRequest, CampaignEvidence.MissionStateNormalization, Replanning.RepairCandidateRefreshInheritance, Replanning.RepairMetadata, Replanning.RepairPolicySemantics, CampaignEvidence.RepairRealizedState, CampaignEvidence.ReplanRequest, CampaignEvidence.ScalarValues, CampaignEvidence.StrategyPolicyNormalization}
+  alias Orbital.{
+    CampaignEvidence.ActivityTiming,
+    CampaignEvidence.CandidateRefreshNormalization,
+    Campaign.Planner.CandidateRefreshRequest,
+    CampaignEvidence.MissionStateNormalization,
+    Replanning.RepairCandidateRefreshInheritance,
+    Replanning.RepairMetadata,
+    Replanning.RepairPolicySemantics,
+    CampaignEvidence.RepairRealizedState,
+    CampaignEvidence.ReplanRequest,
+    CampaignEvidence.ScalarValues,
+    CampaignEvidence.StrategyPolicyNormalization
+  }
 
   alias Orbital.Campaign.CandidateRefresh
   alias Orbital.Studies.Runner, as: StudyRunner

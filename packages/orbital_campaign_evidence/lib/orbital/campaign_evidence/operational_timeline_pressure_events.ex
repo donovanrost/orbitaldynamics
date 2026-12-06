@@ -5,7 +5,21 @@ defmodule Orbital.CampaignEvidence.OperationalTimelinePressureEvents do
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.CampaignEvidence.{ActivityTiming, CommandWindowOperationalFeedback, FeedbackNumericValues, ManeuverReviewExecutionUncertainty, ManeuverReviewOperationalFeedback, ObservationQualityValues, OperatorReviewFeedbackRows, ProviderResultValues, RowFields, RealizedActivitySuccessValues, RealizedFeedbackContext, RealizedFeedbackPressureEvents, RealizedFeedbackRows}
+  alias Orbital.CampaignEvidence.{
+    ActivityTiming,
+    CommandWindowOperationalFeedback,
+    FeedbackNumericValues,
+    ManeuverReviewExecutionUncertainty,
+    ManeuverReviewOperationalFeedback,
+    ObservationQualityValues,
+    OperatorReviewFeedbackRows,
+    ProviderResultValues,
+    RowFields,
+    RealizedActivitySuccessValues,
+    RealizedFeedbackContext,
+    RealizedFeedbackPressureEvents,
+    RealizedFeedbackRows
+  }
 
   def review_row?(row) do
     (row["source_review_type"] == "operational_timeline_review" or

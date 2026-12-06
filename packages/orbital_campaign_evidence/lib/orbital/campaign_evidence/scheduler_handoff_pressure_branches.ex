@@ -3,7 +3,11 @@ defmodule Orbital.CampaignEvidence.SchedulerHandoffPressureBranches do
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.CampaignEvidence.{SchedulerHandoffDirectPressureBranches, SchedulerHandoffSourceReports, OperatorReviewPressureBranches}
+  alias Orbital.CampaignEvidence.{
+    SchedulerHandoffDirectPressureBranches,
+    SchedulerHandoffSourceReports,
+    OperatorReviewPressureBranches
+  }
 
   def from_prior_plan(prior_plan, policy) do
     prior_plan

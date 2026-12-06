@@ -1,7 +1,11 @@
 defmodule Orbital.CampaignEvidence.CandidateRefresh.CandidateDiffReport.Invalidation do
   @moduledoc false
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.CandidateDiffReport.{PriorCandidates, Rows, SemanticChanges}
+  alias Orbital.CampaignEvidence.CandidateRefresh.CandidateDiffReport.{
+    PriorCandidates,
+    Rows,
+    SemanticChanges
+  }
 
   def build(refresh, refreshed_candidates, dropped_candidates) do
     {invalid_prior_candidates, prior_candidates} =

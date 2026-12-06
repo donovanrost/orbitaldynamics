@@ -5,7 +5,12 @@ defmodule Orbital.CampaignEvidence.TimelineDiffLinkQuality do
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.CampaignEvidence.{ScalarValues, TimelineDiffContactFeedbackEvents, TimelineDiffDownlinkFeedbackEvents, TimelineDiffFields}
+  alias Orbital.CampaignEvidence.{
+    ScalarValues,
+    TimelineDiffContactFeedbackEvents,
+    TimelineDiffDownlinkFeedbackEvents,
+    TimelineDiffFields
+  }
 
   defp link_profile_value(row, field) do
     realized_link_profile_value(row, field) ||

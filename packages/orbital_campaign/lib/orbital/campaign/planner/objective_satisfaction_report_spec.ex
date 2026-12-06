@@ -46,11 +46,8 @@ defmodule Orbital.Campaign.Planner.ObjectiveSatisfactionReportSpec do
   field :assumptions, :map, required: true
 
   field :model_limits,
-        list_of(
-          enum({Orbital.Campaign.Planner, :objective_satisfaction_model_limits, []})
-        ),
-        const:
-          {:source, {Orbital.Campaign.Planner, :objective_satisfaction_model_limits, []}},
+        list_of(enum({Orbital.Campaign.Planner, :objective_satisfaction_model_limits, []})),
+        const: {:source, {Orbital.Campaign.Planner, :objective_satisfaction_model_limits, []}},
         const_message: "must match objective satisfaction model limits"
 
   def semantic_checks(artifact, path),

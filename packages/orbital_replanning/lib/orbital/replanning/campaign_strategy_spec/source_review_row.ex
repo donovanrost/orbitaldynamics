@@ -770,9 +770,7 @@ defmodule Orbital.Replanning.CampaignStrategySpec.SourceReviewRow do
   field :replacement_source_window_id, :stable_id
 
   field :replacement_source_window_lineage,
-        nested(
-          Orbital.Replanning.CampaignStrategySpec.ReplacementSourceWindowLineage
-        )
+        nested(Orbital.Replanning.CampaignStrategySpec.ReplacementSourceWindowLineage)
 
   field :replacement_source_window_type, :string
 
@@ -1050,9 +1048,7 @@ defmodule Orbital.Replanning.CampaignStrategySpec.SourceReviewRow do
         nested(Orbital.Replanning.CampaignStrategySpec.Gates)
 
   field :source_operational_readiness_report,
-        nested(
-          Orbital.Replanning.CampaignStrategySpec.SourceOperationalReadinessReport
-        )
+        nested(Orbital.Replanning.CampaignStrategySpec.SourceOperationalReadinessReport)
 
   field :source_operational_timeline,
         nested(Orbital.Replanning.CampaignStrategySpec.SourceOperationalTimeline)
@@ -1106,9 +1102,7 @@ defmodule Orbital.Replanning.CampaignStrategySpec.SourceReviewRow do
   field :source_target_id, :stable_id
 
   field :source_timeline_activity_precondition_summary,
-        nested(
-          Orbital.Replanning.CampaignStrategySpec.SourceTimelineActivityPreconditionSummary
-        )
+        nested(Orbital.Replanning.CampaignStrategySpec.SourceTimelineActivityPreconditionSummary)
 
   field :source_timeline_activity_state,
         nested(Orbital.Replanning.CampaignStrategySpec.SourceTimelineActivityState)
@@ -1117,9 +1111,7 @@ defmodule Orbital.Replanning.CampaignStrategySpec.SourceReviewRow do
         nested(Orbital.Campaign.Planner.SpecFragments.Applications)
 
   field :source_timeline_dependency_impact,
-        nested(
-          Orbital.Replanning.CampaignStrategySpec.SourceTimelineDependencyImpact
-        )
+        nested(Orbital.Replanning.CampaignStrategySpec.SourceTimelineDependencyImpact)
 
   field :source_timeline_diff,
         nested(Orbital.Replanning.CampaignStrategySpec.SourceCommandWindow)
@@ -1149,22 +1141,16 @@ defmodule Orbital.Replanning.CampaignStrategySpec.SourceReviewRow do
         nested(Orbital.Replanning.CampaignStrategySpec.SourceTimelineProtection)
 
   field :source_timeline_publication_summary,
-        nested(
-          Orbital.Replanning.CampaignStrategySpec.SourceTimelinePublicationSummary
-        )
+        nested(Orbital.Replanning.CampaignStrategySpec.SourceTimelinePublicationSummary)
 
   field :source_timeline_transition_application_summary,
-        nested(
-          Orbital.Replanning.CampaignStrategySpec.SourceTimelineTransitionApplicationSummary
-        )
+        nested(Orbital.Replanning.CampaignStrategySpec.SourceTimelineTransitionApplicationSummary)
 
   field :source_window, nested(Orbital.Campaign.Planner.SpecFragments.SourceWindow)
   field :source_window_id, :stable_id
 
   field :source_window_lineage,
-        nested(
-          Orbital.Replanning.CampaignStrategySpec.ReplacementSourceWindowLineage
-        )
+        nested(Orbital.Replanning.CampaignStrategySpec.ReplacementSourceWindowLineage)
 
   field :source_window_type, :string
   field :spacecraft_available, :boolean

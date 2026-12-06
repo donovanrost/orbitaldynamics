@@ -1,7 +1,14 @@
 defmodule Orbital.Replanning.RepairReplacementTransitions do
   @moduledoc false
 
-  alias Orbital.{CampaignEvidence.ActivityIdentity, CampaignEvidence.ActivityTiming, CampaignEvidence.CandidateDiffMetadata, Campaign.Planner.RepairAccumulator, CampaignEvidence.RepairActivityIdentity, Replanning.RepairReplacementSelection}
+  alias Orbital.{
+    CampaignEvidence.ActivityIdentity,
+    CampaignEvidence.ActivityTiming,
+    CampaignEvidence.CandidateDiffMetadata,
+    Campaign.Planner.RepairAccumulator,
+    CampaignEvidence.RepairActivityIdentity,
+    Replanning.RepairReplacementSelection
+  }
 
   def move_missed_downlink(activity, realized, acc, context) do
     case RepairReplacementSelection.downlink_candidate(activity, acc, context) do

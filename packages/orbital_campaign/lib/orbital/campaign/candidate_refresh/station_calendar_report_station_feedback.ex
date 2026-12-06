@@ -3,7 +3,11 @@ defmodule Orbital.Campaign.CandidateRefresh.StationCalendarReportStationFeedback
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.{StationAvailability, StationCapacity, ValueEncoding}
+  alias Orbital.CampaignEvidence.CandidateRefresh.{
+    StationAvailability,
+    StationCapacity,
+    ValueEncoding
+  }
 
   alias Orbital.Campaign.CandidateRefresh.StationCalendarReportStationFeedback.ProviderContention
 

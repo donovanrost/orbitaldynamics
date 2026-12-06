@@ -5,7 +5,21 @@ defmodule Orbital.Replanning.RepairExecution do
 
   alias Orbital.Contacts.GroundNetwork.StationCalendar
 
-  alias Orbital.{CampaignEvidence.ActivityIdentity, CampaignEvidence.ActivityTiming, CampaignEvidence.ContactIntentPressureBranches, CampaignEvidence.DownlinkActivityNormalization, Replanning.RepairActivityDispatch, Campaign.Planner.RepairCandidateDiff, Replanning.RepairCandidateInputs, CampaignEvidence.RepairContactContentionResolutionPressure, Replanning.RepairManeuverTransitions, Replanning.RepairPolicySemantics, CampaignEvidence.RepairRealizedState, CampaignEvidence.RepairSourceReports, CampaignEvidence.RepairStationPressure}
+  alias Orbital.{
+    CampaignEvidence.ActivityIdentity,
+    CampaignEvidence.ActivityTiming,
+    CampaignEvidence.ContactIntentPressureBranches,
+    CampaignEvidence.DownlinkActivityNormalization,
+    Replanning.RepairActivityDispatch,
+    Campaign.Planner.RepairCandidateDiff,
+    Replanning.RepairCandidateInputs,
+    CampaignEvidence.RepairContactContentionResolutionPressure,
+    Replanning.RepairManeuverTransitions,
+    Replanning.RepairPolicySemantics,
+    CampaignEvidence.RepairRealizedState,
+    CampaignEvidence.RepairSourceReports,
+    CampaignEvidence.RepairStationPressure
+  }
 
   def run(%{} = request, link_capacity_policy, source_resource_summaries) do
     planned_activities = planned_activities(request.prior_plan)

@@ -1,7 +1,12 @@
 defmodule Orbital.CampaignEvidence.TimelineDiffObservationFeedbackEvents do
   @moduledoc false
 
-  alias Orbital.CampaignEvidence.{ScalarValues, ScoreTermIdentifiers, TimelineDiffObservationEvents, TimelineDiffObservationIdentity}
+  alias Orbital.CampaignEvidence.{
+    ScalarValues,
+    ScoreTermIdentifiers,
+    TimelineDiffObservationEvents,
+    TimelineDiffObservationIdentity
+  }
 
   def pressure_row?(row, policy) do
     row["diff_status"] == "changed" and observation?(row) and

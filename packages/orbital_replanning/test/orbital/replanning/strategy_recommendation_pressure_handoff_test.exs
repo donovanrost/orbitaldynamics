@@ -1,8 +1,6 @@
 Code.ensure_loaded!(Orbital.Campaign.Planner.StrategyRecommendationPressureEventsFixture)
 
-Code.ensure_loaded!(
-  Orbital.Campaign.Planner.StrategyRecommendationPressureExpectedHandoffFixture
-)
+Code.ensure_loaded!(Orbital.Campaign.Planner.StrategyRecommendationPressureExpectedHandoffFixture)
 
 defmodule Orbital.Replanning.StrategyRecommendationPressureHandoffTest do
   use ExUnit.Case, async: true

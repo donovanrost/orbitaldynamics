@@ -3,7 +3,11 @@ defmodule Orbital.Review.Families.ApprovalRequirement.HandoffRows do
 
   alias Orbital.Review.Families.HandoffRows
 
-  alias Orbital.Review.HandoffManifest.{ApprovalContextPolicy, CandidateDiffFields, JsonNormalization}
+  alias Orbital.Review.HandoffManifest.{
+    ApprovalContextPolicy,
+    CandidateDiffFields,
+    JsonNormalization
+  }
 
   @doc "The row spec (see `Orbital.Lineage.Rows`)."
   def spec do

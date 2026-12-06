@@ -7,7 +7,12 @@ defmodule Orbital.CampaignEvidence.RealizedActivitiesFeedbackSource do
 
   alias Orbital.CampaignEvidence.Feedback.Validation
 
-  alias Orbital.CampaignEvidence.{OperationalFeedbackSourceMetadata, PriorActivityContext, RealizedFeedbackTrustBoundaries, RealizedFeedbackWeights}
+  alias Orbital.CampaignEvidence.{
+    OperationalFeedbackSourceMetadata,
+    PriorActivityContext,
+    RealizedFeedbackTrustBoundaries,
+    RealizedFeedbackWeights
+  }
 
   def source(realized_activities, feedback, prior_plan)
       when is_list(realized_activities) do

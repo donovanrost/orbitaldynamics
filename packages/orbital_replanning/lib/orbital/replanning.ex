@@ -14,7 +14,14 @@ defmodule Orbital.Replanning do
   The V1 plan builder is `Orbital.Campaign.Planner` (package `orbital_campaign`).
   """
 
-  alias Orbital.{Replanning.RepairOrchestration, Replanning.RepairRequestNormalization, CampaignEvidence.ReplanRequest, Campaign.Planner.RequestIO, Replanning.StrategyOrchestration, Replanning.StrategyRequestNormalization}
+  alias Orbital.{
+    Replanning.RepairOrchestration,
+    Replanning.RepairRequestNormalization,
+    CampaignEvidence.ReplanRequest,
+    Campaign.Planner.RequestIO,
+    Replanning.StrategyOrchestration,
+    Replanning.StrategyRequestNormalization
+  }
 
   @doc """
   Repairs a prior campaign plan against realized operations.

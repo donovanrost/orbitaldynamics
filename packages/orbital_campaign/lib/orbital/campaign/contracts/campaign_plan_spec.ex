@@ -84,7 +84,8 @@ defmodule Orbital.Campaign.Contracts.CampaignPlanSpec do
   end
 
   field :contact_intents,
-        list_of(nested(Orbital.Campaign.Contracts.CampaignPlanSpec.ContactIntents)), required: true
+        list_of(nested(Orbital.Campaign.Contracts.CampaignPlanSpec.ContactIntents)),
+        required: true
 
   field :candidate_activities,
         list_of(nested(Orbital.Campaign.Contracts.CampaignPlanSpec.Activities)), required: true

@@ -11,7 +11,11 @@ defmodule Orbital.Campaign.Planner do
   `Orbital.Replanning` (package `orbital_replanning`).
   """
 
-  alias Orbital.{Campaign.Planner.BuildOrchestration, Campaign.Planner.LocalSearchSelection, CampaignEvidence.ModelLimits}
+  alias Orbital.{
+    Campaign.Planner.BuildOrchestration,
+    Campaign.Planner.LocalSearchSelection,
+    CampaignEvidence.ModelLimits
+  }
 
   alias Orbital.Studies.ResultSet
 

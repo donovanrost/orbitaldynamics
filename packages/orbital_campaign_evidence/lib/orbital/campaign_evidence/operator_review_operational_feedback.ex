@@ -1,7 +1,18 @@
 defmodule Orbital.CampaignEvidence.OperatorReviewOperationalFeedback do
   @moduledoc false
 
-  alias Orbital.CampaignEvidence.{CommandWindowOperationalFeedback, ContactThroughputFields, FeedbackNumericValues, ManeuverReviewOperationalFeedback, ObservationQualityValues, OperatorReviewFeedbackRows, RealizedActivitySuccessValues, RealizedDownlinkDemandFeedback, RealizedFeedbackAggregation, RealizedFeedbackRows}
+  alias Orbital.CampaignEvidence.{
+    CommandWindowOperationalFeedback,
+    ContactThroughputFields,
+    FeedbackNumericValues,
+    ManeuverReviewOperationalFeedback,
+    ObservationQualityValues,
+    OperatorReviewFeedbackRows,
+    RealizedActivitySuccessValues,
+    RealizedDownlinkDemandFeedback,
+    RealizedFeedbackAggregation,
+    RealizedFeedbackRows
+  }
 
   def from_rows(rows) do
     operational_timeline_rows = OperatorReviewFeedbackRows.operational_timeline_rows(rows)

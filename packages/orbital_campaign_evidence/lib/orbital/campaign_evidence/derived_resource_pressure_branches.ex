@@ -1,7 +1,11 @@
 defmodule Orbital.CampaignEvidence.DerivedResourcePressureBranches do
   @moduledoc false
 
-  alias Orbital.CampaignEvidence.{MissionStateResourceConstraintBranches, ResourceFilterSourceReports, ResourceProjectionSourceReports}
+  alias Orbital.CampaignEvidence.{
+    MissionStateResourceConstraintBranches,
+    ResourceFilterSourceReports,
+    ResourceProjectionSourceReports
+  }
 
   alias Orbital.CampaignEvidence.Families.ResourceFilter.Branches,
     as: ResourceFilterBranches

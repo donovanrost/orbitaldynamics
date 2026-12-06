@@ -19,11 +19,15 @@ defmodule Orbital.Campaign.CandidateRefresh.CandidateRefreshSpec.CandidateDiffRe
   field :invalidated_candidate_count, :integer, required: true, min: 0
 
   field :retained_candidates,
-        list_of(nested(Orbital.Campaign.CandidateRefresh.CandidateRefreshSpec.RetainedCandidates)),
+        list_of(
+          nested(Orbital.Campaign.CandidateRefresh.CandidateRefreshSpec.RetainedCandidates)
+        ),
         required: true
 
   field :new_candidates,
-        list_of(nested(Orbital.Campaign.CandidateRefresh.CandidateRefreshSpec.RetainedCandidates)),
+        list_of(
+          nested(Orbital.Campaign.CandidateRefresh.CandidateRefreshSpec.RetainedCandidates)
+        ),
         required: true
 
   field :invalidated_candidates,
@@ -39,7 +43,9 @@ defmodule Orbital.Campaign.CandidateRefresh.CandidateRefreshSpec.CandidateDiffRe
         list_of(enum({Orbital.CampaignEvidence.CandidateRefresh.ModelLimits, :strings, []}))
 
   field :source_window_lineage,
-        list_of(nested(Orbital.Campaign.CandidateRefresh.CandidateRefreshSpec.SourceWindowLineage))
+        list_of(
+          nested(Orbital.Campaign.CandidateRefresh.CandidateRefreshSpec.SourceWindowLineage)
+        )
 
   field :valid_prior_candidate_count, :integer, min: 0
 end

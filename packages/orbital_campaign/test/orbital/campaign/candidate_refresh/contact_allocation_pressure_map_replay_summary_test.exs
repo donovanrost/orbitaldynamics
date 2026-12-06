@@ -3,7 +3,12 @@ defmodule Orbital.Campaign.CandidateRefresh.ContactAllocationPressureMapReplaySu
 
   alias Orbital.Campaign.CandidateRefresh
 
-  alias Orbital.CampaignEvidence.Families.ContactAllocation.Summary.{BlockedInputIdentityCorrelation, CountMapCorrelation, OutcomeIdentityCorrelation, RowCountCorrelation}
+  alias Orbital.CampaignEvidence.Families.ContactAllocation.Summary.{
+    BlockedInputIdentityCorrelation,
+    CountMapCorrelation,
+    OutcomeIdentityCorrelation,
+    RowCountCorrelation
+  }
 
   test "allocation count maps merge string-equivalent positive entries" do
     counts = %{

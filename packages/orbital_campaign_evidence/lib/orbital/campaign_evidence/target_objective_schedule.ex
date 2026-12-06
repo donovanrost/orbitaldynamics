@@ -3,7 +3,11 @@ defmodule Orbital.CampaignEvidence.TargetObjectiveSchedule do
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.CampaignEvidence.{PriorActivityContext, TargetObjectiveRealizedObservations, UrgentTargetCandidateWindows}
+  alias Orbital.CampaignEvidence.{
+    PriorActivityContext,
+    TargetObjectiveRealizedObservations,
+    UrgentTargetCandidateWindows
+  }
 
   def scheduled_counts(prior_plan, mission_state) do
     missed_by_target =

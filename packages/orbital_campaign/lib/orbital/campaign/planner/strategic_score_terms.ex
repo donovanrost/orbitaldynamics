@@ -3,7 +3,11 @@ defmodule Orbital.Campaign.Planner.StrategicScoreTerms do
 
   alias Orbital.CampaignEvidence.Families.RiskKinds
 
-  alias Orbital.{Campaign.Planner.BranchApprovalRequirements, CampaignEvidence.ScalarValues, Campaign.Planner.StrategyMetrics}
+  alias Orbital.{
+    Campaign.Planner.BranchApprovalRequirements,
+    CampaignEvidence.ScalarValues,
+    Campaign.Planner.StrategyMetrics
+  }
 
   def build(
         candidate_plan,

@@ -1,7 +1,11 @@
 defmodule Orbital.Replanning.RepairReplacementIntent do
   @moduledoc false
 
-  alias Orbital.CampaignEvidence.{ActivityIdentity, DownlinkActivityNormalization, RepairActivityIdentity}
+  alias Orbital.CampaignEvidence.{
+    ActivityIdentity,
+    DownlinkActivityNormalization,
+    RepairActivityIdentity
+  }
 
   def eligible?(source, candidate) do
     source = normalize_source_context(source)

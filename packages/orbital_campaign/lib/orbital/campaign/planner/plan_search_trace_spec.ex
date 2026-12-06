@@ -126,9 +126,9 @@ defmodule Orbital.Campaign.Planner.PlanSearchTraceSpec do
     field :feasibility_transition, :map, required: true, nullable: true
 
     field :alternatives,
-          list_of(
-            nested(Orbital.Campaign.Planner.PlanSearchTraceSpec.SelectedAlternative)
-          ), required: true, min: 1
+          list_of(nested(Orbital.Campaign.Planner.PlanSearchTraceSpec.SelectedAlternative)),
+          required: true,
+          min: 1
 
     field :rejected_moves, list_of(:map), required: true
     field :neighborhood, :map, required: true

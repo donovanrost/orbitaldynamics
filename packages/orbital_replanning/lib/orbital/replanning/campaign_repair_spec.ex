@@ -108,13 +108,10 @@ defmodule Orbital.Replanning.CampaignRepairSpec do
         required: true
 
   field :source_candidate_activities,
-        list_of(
-          nested(Orbital.Replanning.CampaignRepairSpec.SourceCandidateActivities)
-        ),
+        list_of(nested(Orbital.Replanning.CampaignRepairSpec.SourceCandidateActivities)),
         required: true
 
-  field :deltas, list_of(nested(Orbital.Replanning.CampaignRepairSpec.Deltas)),
-    required: true
+  field :deltas, list_of(nested(Orbital.Replanning.CampaignRepairSpec.Deltas)), required: true
 
   field :approval_requirements,
         list_of(nested(Orbital.Replanning.CampaignRepairSpec.ApprovalRequirements)),
@@ -146,9 +143,7 @@ defmodule Orbital.Replanning.CampaignRepairSpec do
   field :operational_timeline_report, contract("operational_timeline_report.v2")
 
   field :timeline_transition_application_report,
-        nested(
-          Orbital.Replanning.CampaignRepairSpec.TimelineTransitionApplicationReport
-        )
+        nested(Orbital.Replanning.CampaignRepairSpec.TimelineTransitionApplicationReport)
 
   field :command_window_report, contract("command_window_report.v2")
   field :operator_review_package, contract("operator_review_package.v2")
@@ -169,9 +164,7 @@ defmodule Orbital.Replanning.CampaignRepairSpec do
   field :source_resource_summaries, :list
 
   field :source_suppressed_candidate_activities,
-        list_of(
-          nested(Orbital.Replanning.CampaignRepairSpec.SourceCandidateActivities)
-        )
+        list_of(nested(Orbital.Replanning.CampaignRepairSpec.SourceCandidateActivities))
 
   field :source_candidate_diff_report, :map
 
@@ -223,17 +216,13 @@ defmodule Orbital.Replanning.CampaignRepairSpec do
   end
 
   field :source_candidate_refresh_operational_feedback,
-        nested(
-          Orbital.Campaign.Planner.SpecFragments.SourceCandidateRefreshOperationalFeedback
-        ),
+        nested(Orbital.Campaign.Planner.SpecFragments.SourceCandidateRefreshOperationalFeedback),
         message: "must be an object"
 
   field :source_candidate_refresh_warnings, list_of(:string)
 
   field :source_validation_records,
-        list_of(
-          nested(Orbital.Replanning.CampaignRepairSpec.SourceValidationRecords)
-        )
+        list_of(nested(Orbital.Replanning.CampaignRepairSpec.SourceValidationRecords))
 
   field :source_refreshed_windows, :map
   field :source_window_lineage, :list

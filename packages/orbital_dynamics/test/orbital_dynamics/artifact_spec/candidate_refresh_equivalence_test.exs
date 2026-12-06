@@ -13,9 +13,26 @@ defmodule OrbitalDynamics.ArtifactSpec.CandidateRefreshEquivalenceTest do
 
   alias Orbital.Artifact.Spec.Equivalence
 
-  alias Orbital.{Replanning.PlanDeltaSpec, Campaign.Planner.RealizedActivitySpec, Campaign.Planner.RealizedStateSnapshotSpec}
+  alias Orbital.{
+    Replanning.PlanDeltaSpec,
+    Campaign.Planner.RealizedActivitySpec,
+    Campaign.Planner.RealizedStateSnapshotSpec
+  }
 
-  alias Orbital.{Campaign.CandidateRefresh.CandidateActivitySpec, Campaign.CandidateRefresh.CandidateDiffReportSpec, Campaign.CandidateRefresh.CandidateDiffRowSpec, Campaign.CandidateRefresh.CandidateRefreshExecutionSpec, Campaign.CandidateRefresh.CandidateRefreshSpec, Campaign.CandidateRefresh.CandidateRejectionReportSpec, Campaign.CandidateRefresh.FreshnessReportSpec, Replanning.CandidateRefresh.InvalidatedCandidateSpec, Campaign.CandidateRefresh.RefreshBudgetReportSpec, Campaign.CandidateRefresh.RefreshedWindowSpec, Campaign.CandidateRefresh.RemainingHorizonSpec, Campaign.CandidateRefresh.SourceWindowLineageSpec}
+  alias Orbital.{
+    Campaign.CandidateRefresh.CandidateActivitySpec,
+    Campaign.CandidateRefresh.CandidateDiffReportSpec,
+    Campaign.CandidateRefresh.CandidateDiffRowSpec,
+    Campaign.CandidateRefresh.CandidateRefreshExecutionSpec,
+    Campaign.CandidateRefresh.CandidateRefreshSpec,
+    Campaign.CandidateRefresh.CandidateRejectionReportSpec,
+    Campaign.CandidateRefresh.FreshnessReportSpec,
+    Replanning.CandidateRefresh.InvalidatedCandidateSpec,
+    Campaign.CandidateRefresh.RefreshBudgetReportSpec,
+    Campaign.CandidateRefresh.RefreshedWindowSpec,
+    Campaign.CandidateRefresh.RemainingHorizonSpec,
+    Campaign.CandidateRefresh.SourceWindowLineageSpec
+  }
 
   import Orbital.Artifact.TestHelpers
 

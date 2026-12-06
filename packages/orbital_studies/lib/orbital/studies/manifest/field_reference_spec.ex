@@ -69,6 +69,5 @@ defmodule Orbital.Studies.Manifest.FieldReferenceSpec do
   field :identity_policy, :map
 
   def semantic_checks(artifact, path),
-    do:
-      Orbital.Studies.Manifest.FieldReferenceSpec.Checks.validate([], path, artifact)
+    do: Orbital.Studies.Manifest.FieldReferenceSpec.Checks.validate([], path, artifact)
 end

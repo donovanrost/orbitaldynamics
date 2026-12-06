@@ -1,7 +1,12 @@
 defmodule Orbital.Replanning.RepairManeuverTransitions do
   @moduledoc false
 
-  alias Orbital.{CampaignEvidence.ActivityIdentity, CampaignEvidence.ActivityTiming, Campaign.Planner.RepairAccumulator, CampaignEvidence.ScalarValues}
+  alias Orbital.{
+    CampaignEvidence.ActivityIdentity,
+    CampaignEvidence.ActivityTiming,
+    Campaign.Planner.RepairAccumulator,
+    CampaignEvidence.ScalarValues
+  }
 
   def move_delayed(activity, realized, acc) do
     actual_start = realized["actual_starts_at_s"] || realized["actual_start_s"]

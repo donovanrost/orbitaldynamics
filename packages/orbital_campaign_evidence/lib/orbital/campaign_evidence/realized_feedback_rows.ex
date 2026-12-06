@@ -4,7 +4,15 @@ defmodule Orbital.CampaignEvidence.RealizedFeedbackRows do
   alias Orbital.CampaignEvidence.ObservationQualityValues
   alias Orbital.CampaignEvidence.RealizedDownlinkDemandFeedback
 
-  alias Orbital.CampaignEvidence.{CommandActivityClassification, ContactThroughputFields, DownlinkActivityNormalization, FeedbackNumericValues, ManeuverReviewExecutionUncertainty, RealizedActivitySuccessValues, RealizedFeedbackContext}
+  alias Orbital.CampaignEvidence.{
+    CommandActivityClassification,
+    ContactThroughputFields,
+    DownlinkActivityNormalization,
+    FeedbackNumericValues,
+    ManeuverReviewExecutionUncertainty,
+    RealizedActivitySuccessValues,
+    RealizedFeedbackContext
+  }
 
   def realized_contact?(activity) do
     type = Map.get(activity, "type") || Map.get(activity, "activity_type")

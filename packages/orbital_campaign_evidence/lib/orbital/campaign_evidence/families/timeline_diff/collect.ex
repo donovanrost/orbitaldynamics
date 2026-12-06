@@ -10,7 +10,7 @@ defmodule Orbital.CampaignEvidence.Families.TimelineDiff.Collect do
   alias Orbital.Lineage.Collect, as: Engine
   alias Orbital.Lineage.Profile
   alias Orbital.CampaignEvidence.Families.Collect
-  alias OrbitalDynamics.CampaignEvidence.Families.TimelineTransitionApplication
+  alias Orbital.CampaignEvidence.Families.TimelineTransitionApplication
 
   @summary "timeline_diff_summary.v1"
   @review %{type: "timeline_diff_review", action: "review_timeline_diff"}
@@ -84,7 +84,12 @@ defmodule Orbital.CampaignEvidence.Families.TimelineDiff.Collect do
   defp top_level_trust_boundary(report, _artifact), do: report
 
   defp application_entries(path, value),
-    do: Orbital.CampaignEvidence.Families.TimelineTransitionApplication.Collect.timeline_diff_entries(path, value, &row/1)
+    do:
+      Orbital.CampaignEvidence.Families.TimelineTransitionApplication.Collect.timeline_diff_entries(
+        path,
+        value,
+        &row/1
+      )
 
   ## Review rows
 
@@ -133,7 +138,9 @@ defmodule Orbital.CampaignEvidence.Families.TimelineDiff.Collect do
 
   defp row(%{} = row) do
     application =
-      row |> Orbital.CampaignEvidence.Families.TimelineTransitionApplication.Collect.source_application() |> Encoding.encode_value()
+      row
+      |> Orbital.CampaignEvidence.Families.TimelineTransitionApplication.Collect.source_application()
+      |> Encoding.encode_value()
 
     embedded =
       Enum.find_value(

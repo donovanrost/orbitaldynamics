@@ -1,7 +1,11 @@
 defmodule Orbital.Replanning.Contracts.CampaignRepairApprovalRequirementActivityContracts do
   @moduledoc false
 
-  alias Orbital.{CampaignEvidence.ActivityIdentity, Campaign.Planner.RepairAccumulator, CampaignEvidence.RepairActivityIdentity}
+  alias Orbital.{
+    CampaignEvidence.ActivityIdentity,
+    Campaign.Planner.RepairAccumulator,
+    CampaignEvidence.RepairActivityIdentity
+  }
 
   import Orbital.Artifact.PrimitiveValidation, only: [error: 2]
 

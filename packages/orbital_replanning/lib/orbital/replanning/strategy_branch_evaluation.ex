@@ -3,7 +3,27 @@ defmodule Orbital.Replanning.StrategyBranchEvaluation do
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.{CampaignEvidence.ActivityIdentity, Campaign.Planner.BranchApprovalRequirements, Replanning.BranchCandidatePlan, Replanning.BranchCandidateRefresh, CampaignEvidence.BranchEventApplication, CampaignEvidence.BranchEventNormalizer, Campaign.Planner.CollectionLatencySatisfaction, CampaignEvidence.PlanBranch, Campaign.Planner.PriorityCommitmentSatisfaction, Replanning.RepairMetadata, Replanning.RepairPolicySemantics, CampaignEvidence.ReplanRequest, Campaign.Planner.StrategicScoreTerms, CampaignEvidence.StrategyCandidateSource, CampaignEvidence.StrategyFeedbackAdjustments, Campaign.Planner.StrategyMetrics, CampaignEvidence.StrategyPolicyNormalization, Replanning.StrategyResourceImpacts, Replanning.StrategyRiskIndicators}
+  alias Orbital.{
+    CampaignEvidence.ActivityIdentity,
+    Campaign.Planner.BranchApprovalRequirements,
+    Replanning.BranchCandidatePlan,
+    Replanning.BranchCandidateRefresh,
+    CampaignEvidence.BranchEventApplication,
+    CampaignEvidence.BranchEventNormalizer,
+    Campaign.Planner.CollectionLatencySatisfaction,
+    CampaignEvidence.PlanBranch,
+    Campaign.Planner.PriorityCommitmentSatisfaction,
+    Replanning.RepairMetadata,
+    Replanning.RepairPolicySemantics,
+    CampaignEvidence.ReplanRequest,
+    Campaign.Planner.StrategicScoreTerms,
+    CampaignEvidence.StrategyCandidateSource,
+    CampaignEvidence.StrategyFeedbackAdjustments,
+    Campaign.Planner.StrategyMetrics,
+    CampaignEvidence.StrategyPolicyNormalization,
+    Replanning.StrategyResourceImpacts,
+    Replanning.StrategyRiskIndicators
+  }
 
   alias Orbital.{Governance.Policy, Resources.ResourceProjection}
 

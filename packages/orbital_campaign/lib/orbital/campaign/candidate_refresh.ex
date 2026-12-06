@@ -8,7 +8,14 @@ defmodule Orbital.Campaign.CandidateRefresh do
   scoring conventions as campaign V1.
   """
 
-  alias Orbital.{Campaign.CandidateRefresh.Build, Campaign.CandidateRefresh.Capabilities, CampaignEvidence.CandidateRefresh.ModelLimits, Campaign.CandidateRefresh.Runner, CampaignEvidence.CandidateRefresh.SourceReportSummary, CampaignEvidence.CandidateRefresh.TimelinePreservationInput}
+  alias Orbital.{
+    Campaign.CandidateRefresh.Build,
+    Campaign.CandidateRefresh.Capabilities,
+    CampaignEvidence.CandidateRefresh.ModelLimits,
+    Campaign.CandidateRefresh.Runner,
+    CampaignEvidence.CandidateRefresh.SourceReportSummary,
+    CampaignEvidence.CandidateRefresh.TimelinePreservationInput
+  }
 
   alias Orbital.CampaignEvidence.Families.Provenance
 

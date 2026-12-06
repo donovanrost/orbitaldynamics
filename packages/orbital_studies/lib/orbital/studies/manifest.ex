@@ -195,7 +195,7 @@ defmodule Orbital.Studies.Manifest do
   def from_map(_source), do: {:error, {:invalid_manifest, :expected_object}}
 
   @doc false
-  # Inputs for OrbitalDynamics.Schema.StudyManifest, which exports the manifest JSON Schema.
+  # Inputs for the central schema exporter in orbital_dynamics, which exports the manifest JSON Schema.
   def schema_parameters do
     %{
       schema_version: @schema_version,

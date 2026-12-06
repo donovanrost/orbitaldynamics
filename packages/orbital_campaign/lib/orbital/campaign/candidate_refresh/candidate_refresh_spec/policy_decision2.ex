@@ -42,5 +42,7 @@ defmodule Orbital.Campaign.CandidateRefresh.CandidateRefreshSpec.PolicyDecision2
   field :risk_count, :integer, min: 0
 
   field :rule_matches,
-        list_of(nested(Orbital.Campaign.CandidateRefresh.CandidateRefreshSpec.ApprovalRuleMatches))
+        list_of(
+          nested(Orbital.Campaign.CandidateRefresh.CandidateRefreshSpec.ApprovalRuleMatches)
+        )
 end

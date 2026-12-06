@@ -1,7 +1,13 @@
 defmodule Orbital.Replanning.BranchComparisonReport do
   @moduledoc false
 
-  alias Orbital.{Replanning.BranchComparisonContext, Replanning.BranchComparisonResourceProjection, Replanning.BranchComparisonRowFields, Replanning.StrategyRecommendationEligibility, CampaignEvidence.StrategyRecommendation}
+  alias Orbital.{
+    Replanning.BranchComparisonContext,
+    Replanning.BranchComparisonResourceProjection,
+    Replanning.BranchComparisonRowFields,
+    Replanning.StrategyRecommendationEligibility,
+    CampaignEvidence.StrategyRecommendation
+  }
 
   alias Orbital.Optimization.Comparison
 

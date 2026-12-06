@@ -6,7 +6,9 @@ defmodule Orbital.CampaignEvidence.Families.TimelineDiff.Summary.Report do
   # the report has no rows.
 
   alias Orbital.CampaignEvidence.CandidateRefresh.{OperationalFeedback, ValueEncoding}
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceObjectives.TimelineDiff, as: SourceObjectives
+
+  alias Orbital.CampaignEvidence.CandidateRefresh.SourceObjectives.TimelineDiff,
+    as: SourceObjectives
 
   import Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common,
     only: [count_source_report_values: 1, numeric_report_count: 2, source_rows: 1]

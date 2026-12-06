@@ -3,7 +3,13 @@ defmodule Orbital.CampaignEvidence.StrategyBranchNormalization do
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.CampaignEvidence.{BranchEventNormalizer, CandidateRefreshNormalization, ScalarValues, StrategyBranchEventAliases, WhatIfScenario}
+  alias Orbital.CampaignEvidence.{
+    BranchEventNormalizer,
+    CandidateRefreshNormalization,
+    ScalarValues,
+    StrategyBranchEventAliases,
+    WhatIfScenario
+  }
 
   def normalize_branches(nil), do: []
 

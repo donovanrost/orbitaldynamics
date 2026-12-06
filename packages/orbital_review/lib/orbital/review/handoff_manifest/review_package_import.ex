@@ -3,7 +3,14 @@ defmodule Orbital.Review.HandoffManifest.ReviewPackageImport do
 
   alias Orbital.Review.Families.HandoffRows
 
-  alias Orbital.Review.HandoffManifest.{JsonNormalization, ManifestBuilder, ReviewPackageRowSourcePolicy, ReviewRowMetadata, ReviewSummaryContext, ReviewTypePolicy}
+  alias Orbital.Review.HandoffManifest.{
+    JsonNormalization,
+    ManifestBuilder,
+    ReviewPackageRowSourcePolicy,
+    ReviewRowMetadata,
+    ReviewSummaryContext,
+    ReviewTypePolicy
+  }
 
   def from_review_report(review_package, opts, source_artifact_type, source_artifact_id) do
     build(

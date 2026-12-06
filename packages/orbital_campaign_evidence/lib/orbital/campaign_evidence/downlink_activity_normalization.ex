@@ -3,7 +3,12 @@ defmodule Orbital.CampaignEvidence.DownlinkActivityNormalization do
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.CampaignEvidence.{ActivityIdentity, ActivityTiming, CollectionLatencyIdentity, ScalarValues}
+  alias Orbital.CampaignEvidence.{
+    ActivityIdentity,
+    ActivityTiming,
+    CollectionLatencyIdentity,
+    ScalarValues
+  }
 
   def proposed_contacts(candidates) do
     candidates

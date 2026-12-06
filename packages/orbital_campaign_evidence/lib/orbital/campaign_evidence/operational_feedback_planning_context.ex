@@ -3,7 +3,13 @@ defmodule Orbital.CampaignEvidence.OperationalFeedbackPlanningContext do
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.CampaignEvidence.{BranchRefreshGroundNetwork, CommandActivityClassification, PriorActivityContext, RealizedFeedbackContext, ScalarValues}
+  alias Orbital.CampaignEvidence.{
+    BranchRefreshGroundNetwork,
+    CommandActivityClassification,
+    PriorActivityContext,
+    RealizedFeedbackContext,
+    ScalarValues
+  }
 
   def ground_station_ids(mission_state, prior_plan) do
     mission_state_ids =

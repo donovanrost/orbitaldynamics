@@ -3,7 +3,16 @@ defmodule Orbital.CampaignEvidence.OperationalFeedbackBranches do
 
   alias Orbital.CampaignEvidence.Feedback.TrustBoundaries
 
-  alias Orbital.CampaignEvidence.{ActivitySuccessFeedbackEvents, DownlinkDemandFeedbackEvents, ManeuverExecutionUncertaintyFeedbackEvents, ObservationFeedbackEvents, OperationalFeedbackPlanningContext, SpacecraftResourceFeedbackEvents, StationFeedbackEvents, TargetPriorityFeedbackEvents}
+  alias Orbital.CampaignEvidence.{
+    ActivitySuccessFeedbackEvents,
+    DownlinkDemandFeedbackEvents,
+    ManeuverExecutionUncertaintyFeedbackEvents,
+    ObservationFeedbackEvents,
+    OperationalFeedbackPlanningContext,
+    SpacecraftResourceFeedbackEvents,
+    StationFeedbackEvents,
+    TargetPriorityFeedbackEvents
+  }
 
   def branches(
         mission_state,

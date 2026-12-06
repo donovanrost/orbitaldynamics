@@ -1,7 +1,14 @@
 defmodule Orbital.Campaign.CandidateRefresh.CandidateRefreshExecutionSpec.Checks do
   @moduledoc false
 
-  alias Orbital.{Campaign.CandidateRefresh.BuildGroundNetwork, Campaign.CandidateRefresh.BuildRefreshId, Campaign.CandidateRefresh.CandidateActivityFields, Campaign.CandidateRefresh.ExecutionPolicy, Campaign.CandidateRefresh.SourceObjectives, CampaignEvidence.CandidateRefresh.SourceWindowLineage}
+  alias Orbital.{
+    Campaign.CandidateRefresh.BuildGroundNetwork,
+    Campaign.CandidateRefresh.BuildRefreshId,
+    Campaign.CandidateRefresh.CandidateActivityFields,
+    Campaign.CandidateRefresh.ExecutionPolicy,
+    Campaign.CandidateRefresh.SourceObjectives,
+    CampaignEvidence.CandidateRefresh.SourceWindowLineage
+  }
 
   import Orbital.Artifact.PrimitiveValidation,
     only: [error: 2, expect_non_negative_integer: 4, expect_type: 5, require_fields: 4]

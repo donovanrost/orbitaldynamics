@@ -4,7 +4,7 @@ defmodule Orbital.Review.Families.StationReservation.HandoffRows do
   with its own id, import action and source reservation.
   """
 
-  alias OrbitalDynamics.CampaignEvidence.Families.StationCalendar
+  alias Orbital.CampaignEvidence.Families.StationCalendar
 
   @doc "The row spec (see `Orbital.Lineage.Rows`)."
   def spec do

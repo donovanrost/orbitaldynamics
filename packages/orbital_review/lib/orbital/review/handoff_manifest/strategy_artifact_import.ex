@@ -4,7 +4,13 @@ defmodule Orbital.Review.HandoffManifest.StrategyArtifactImport do
   alias Orbital.Review.Families.HandoffRows
   alias Orbital.Review.OperatorReview.StrategyRecommendationJson
 
-  alias Orbital.Review.HandoffManifest.{JsonNormalization, ManifestBuilder, OperationalFeedbackManifestContext, ReviewSummaryContext, StrategyReview}
+  alias Orbital.Review.HandoffManifest.{
+    JsonNormalization,
+    ManifestBuilder,
+    OperationalFeedbackManifestContext,
+    ReviewSummaryContext,
+    StrategyReview
+  }
 
   def build(artifact, opts) do
     artifact = JsonNormalization.stringify_keys(artifact)

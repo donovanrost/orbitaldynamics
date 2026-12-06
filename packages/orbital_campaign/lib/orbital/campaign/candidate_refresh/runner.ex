@@ -1,7 +1,15 @@
 defmodule Orbital.Campaign.CandidateRefresh.Runner do
   @moduledoc false
 
-  alias Orbital.Campaign.CandidateRefresh.{Build, BuildGroundNetwork, BuildRefreshId, CandidateActivityFields, ExecutionPolicy, RefreshedWindows, SourceObjectives}
+  alias Orbital.Campaign.CandidateRefresh.{
+    Build,
+    BuildGroundNetwork,
+    BuildRefreshId,
+    CandidateActivityFields,
+    ExecutionPolicy,
+    RefreshedWindows,
+    SourceObjectives
+  }
 
   alias Orbital.Artifact.Catalog
 

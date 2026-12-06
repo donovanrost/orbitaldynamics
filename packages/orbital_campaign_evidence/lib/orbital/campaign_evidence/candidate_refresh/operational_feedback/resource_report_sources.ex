@@ -1,7 +1,7 @@
 defmodule Orbital.CampaignEvidence.CandidateRefresh.OperationalFeedback.ResourceReportSources do
   @moduledoc false
 
-  alias OrbitalDynamics.CampaignEvidence.Families
+  alias Orbital.CampaignEvidence.Families
   alias Orbital.CampaignEvidence.CandidateRefresh.OperationalFeedback
   alias Orbital.CampaignEvidence.CandidateRefresh.OperationalFeedback.RowValues
 

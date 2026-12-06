@@ -8,7 +8,16 @@ defmodule Orbital.Replanning.RepairReplacementSelection do
   alias Orbital.Contacts.ContactPlanning.LinkCapacity
   alias Orbital.Resources.ResourceProjection
 
-  alias Orbital.{CampaignEvidence.ActivityIdentity, CampaignEvidence.ActivityTiming, CampaignEvidence.RepairActivityIdentity, Campaign.Planner.RepairCandidateDiff, Replanning.RepairPolicySemantics, Replanning.RepairReplacementIntent, CampaignEvidence.ResourceProjectionRisk, CampaignEvidence.ScalarValues}
+  alias Orbital.{
+    CampaignEvidence.ActivityIdentity,
+    CampaignEvidence.ActivityTiming,
+    CampaignEvidence.RepairActivityIdentity,
+    Campaign.Planner.RepairCandidateDiff,
+    Replanning.RepairPolicySemantics,
+    Replanning.RepairReplacementIntent,
+    CampaignEvidence.ResourceProjectionRisk,
+    CampaignEvidence.ScalarValues
+  }
 
   def candidate(activity, type, acc, context) do
     select(activity, type, acc, context)

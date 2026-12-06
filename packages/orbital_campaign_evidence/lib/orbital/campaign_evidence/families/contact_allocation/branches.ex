@@ -15,7 +15,12 @@ defmodule Orbital.CampaignEvidence.Families.ContactAllocation.Branches do
   alias Orbital.Artifact.Encoding
   alias Orbital.Lineage.{Branch, Rows}
 
-  alias Orbital.CampaignEvidence.{ActivityTiming, ContactAllocationSummaryPressureRows, DownlinkActivityNormalization, ScalarValues}
+  alias Orbital.CampaignEvidence.{
+    ActivityTiming,
+    ContactAllocationSummaryPressureRows,
+    DownlinkActivityNormalization,
+    ScalarValues
+  }
 
   alias Orbital.CampaignEvidence.Families.ContactAllocation.Fanout,
     as: ContactAllocationFanout

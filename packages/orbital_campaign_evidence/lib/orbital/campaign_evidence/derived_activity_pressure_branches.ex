@@ -1,7 +1,13 @@
 defmodule Orbital.CampaignEvidence.DerivedActivityPressureBranches do
   @moduledoc false
 
-  alias Orbital.CampaignEvidence.{ActivitySourceRows, ContactIntentPressureBranches, ContactIntentSourceReports, OperationalTimelinePressureEvents, RealizedFeedbackPressureEvents}
+  alias Orbital.CampaignEvidence.{
+    ActivitySourceRows,
+    ContactIntentPressureBranches,
+    ContactIntentSourceReports,
+    OperationalTimelinePressureEvents,
+    RealizedFeedbackPressureEvents
+  }
 
   def build(prior_plan, mission_state) do
     []

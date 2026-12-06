@@ -224,7 +224,10 @@ defmodule Orbital.Campaign.CandidateRefresh.CandidateRefreshSpec.ActivityContext
   field :source_target, :map, schema: %{"additionalProperties" => true}
   field :source_target_id, :stable_id
   field :source_timeline_id, :stable_id
-  field :source_window, nested(Orbital.Campaign.CandidateRefresh.CandidateRefreshSpec.SourceWindow)
+
+  field :source_window,
+        nested(Orbital.Campaign.CandidateRefresh.CandidateRefreshSpec.SourceWindow)
+
   field :source_window_id, :stable_id
   field :source_window_type, :string
   field :spacecraft_available, :boolean

@@ -48,8 +48,7 @@ defmodule Orbital.Campaign.Planner.QualityGateReportSpec do
   field :gate_status_counts, map_of(integer(min: 0)), required: true
   field :gate_classification_counts, map_of(integer(min: 0)), required: true
 
-  field :rows, list_of(nested(Orbital.Review.QualityGateReportSpec.Rows)),
-    required: true
+  field :rows, list_of(nested(Orbital.Review.QualityGateReportSpec.Rows)), required: true
 
   field :assumptions, :map, required: true, schema: %{"additionalProperties" => true}
 

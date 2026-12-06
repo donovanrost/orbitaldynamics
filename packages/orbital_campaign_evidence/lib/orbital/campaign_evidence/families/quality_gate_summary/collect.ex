@@ -4,8 +4,14 @@ defmodule Orbital.CampaignEvidence.Families.QualityGateSummary.Collect do
   candidate refresh request preserves them as `QualityGate` reports).
   """
 
-  alias OrbitalDynamics.CampaignEvidence.Families.QualityGate
+  alias Orbital.CampaignEvidence.Families.QualityGate
 
   @doc "The collect declaration of the family (see `Orbital.CampaignEvidence.Families.Collect`)."
-  def declaration, do: %{planner: %{prior_lists: true, keys: Orbital.CampaignEvidence.Families.QualityGate.Collect.summary_keys()}}
+  def declaration,
+    do: %{
+      planner: %{
+        prior_lists: true,
+        keys: Orbital.CampaignEvidence.Families.QualityGate.Collect.summary_keys()
+      }
+    }
 end

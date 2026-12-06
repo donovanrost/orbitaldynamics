@@ -5,7 +5,12 @@ defmodule Orbital.CampaignEvidence.TimelineDiffObservationFields do
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.CampaignEvidence.{FeedbackNumericValues, ScalarValues, TimelineDiffFields, TimelineDiffObservationFeedbackEvents}
+  alias Orbital.CampaignEvidence.{
+    FeedbackNumericValues,
+    ScalarValues,
+    TimelineDiffFields,
+    TimelineDiffObservationFeedbackEvents
+  }
 
   def observation_lighting_factor(row) do
     overlap_fraction = eclipse_overlap_fraction(row)

@@ -13,7 +13,13 @@ defmodule Orbital.Campaign.CandidateRefresh.RunnerTest do
 
   alias Orbital.Campaign.CandidateRefresh
 
-  alias Orbital.Campaign.CandidateRefresh.{Build, BuildGroundNetwork, BuildRefreshId, ExecutionPolicy, SourceObjectives}
+  alias Orbital.Campaign.CandidateRefresh.{
+    Build,
+    BuildGroundNetwork,
+    BuildRefreshId,
+    ExecutionPolicy,
+    SourceObjectives
+  }
 
   alias Orbital.Astro.Environment.ExponentialAtmosphereProvider
 

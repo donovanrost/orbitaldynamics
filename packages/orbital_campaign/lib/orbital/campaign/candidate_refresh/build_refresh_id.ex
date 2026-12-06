@@ -3,7 +3,13 @@ defmodule Orbital.Campaign.CandidateRefresh.BuildRefreshId do
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.{Campaign.CandidateRefresh.BuildContext, CampaignEvidence.CandidateRefresh.OperationalFeedback.Input, Campaign.CandidateRefresh.ResourceFiltering, CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.EncodedValue, Campaign.CandidateRefresh.TargetLookup}
+  alias Orbital.{
+    Campaign.CandidateRefresh.BuildContext,
+    CampaignEvidence.CandidateRefresh.OperationalFeedback.Input,
+    Campaign.CandidateRefresh.ResourceFiltering,
+    CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.EncodedValue,
+    Campaign.CandidateRefresh.TargetLookup
+  }
 
   def build(
         refresh,

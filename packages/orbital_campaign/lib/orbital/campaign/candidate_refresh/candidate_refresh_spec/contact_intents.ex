@@ -22,7 +22,9 @@ defmodule Orbital.Campaign.CandidateRefresh.CandidateRefreshSpec.ContactIntents 
         )
 
   field :approval_rule_matches,
-        list_of(nested(Orbital.Campaign.CandidateRefresh.CandidateRefreshSpec.ApprovalRuleMatches))
+        list_of(
+          nested(Orbital.Campaign.CandidateRefresh.CandidateRefreshSpec.ApprovalRuleMatches)
+        )
 
   # Passive intents (no policy decision) carry "not_evaluated"; the old validator only checked the
   # three policy classifications when a policy decision was present (BUG-INT-4).

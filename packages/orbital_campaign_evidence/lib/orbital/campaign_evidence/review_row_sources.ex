@@ -1,7 +1,23 @@
 defmodule Orbital.CampaignEvidence.ReviewRowSources do
   @moduledoc false
 
-  alias Orbital.CampaignEvidence.{CandidateDiffPressureEvents, CommandWindowOperationalFeedback, ConstraintReviewRows, ContactAllocationReviewRows, ContactIntentReviewRows, LinkCapacityReviewRows, ManeuverReviewOperationalFeedback, ObjectiveReviewRows, OperatorReviewFeedbackRows, RealizedFeedbackPressureEvents, RefreshBudgetPressureEvents, RefreshFreshnessPressureEvents, ResourceProjectionReviewRows, ScoreTermReviewRows, SuppressionReviewRows}
+  alias Orbital.CampaignEvidence.{
+    CandidateDiffPressureEvents,
+    CommandWindowOperationalFeedback,
+    ConstraintReviewRows,
+    ContactAllocationReviewRows,
+    ContactIntentReviewRows,
+    LinkCapacityReviewRows,
+    ManeuverReviewOperationalFeedback,
+    ObjectiveReviewRows,
+    OperatorReviewFeedbackRows,
+    RealizedFeedbackPressureEvents,
+    RefreshBudgetPressureEvents,
+    RefreshFreshnessPressureEvents,
+    ResourceProjectionReviewRows,
+    ScoreTermReviewRows,
+    SuppressionReviewRows
+  }
 
   def operational_timeline(%{"source_operational_timeline" => %{} = source} = row)
       when map_size(source) > 0 do

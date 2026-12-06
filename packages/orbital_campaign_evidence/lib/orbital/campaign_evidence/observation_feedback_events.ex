@@ -5,7 +5,11 @@ defmodule Orbital.CampaignEvidence.ObservationFeedbackEvents do
 
   alias Orbital.CampaignEvidence.Feedback.TrustBoundaries
 
-  alias Orbital.CampaignEvidence.{FeedbackNumericValues, OperationalFeedbackSourceMetadata, ScalarValues}
+  alias Orbital.CampaignEvidence.{
+    FeedbackNumericValues,
+    OperationalFeedbackSourceMetadata,
+    ScalarValues
+  }
 
   def success(
         factors,

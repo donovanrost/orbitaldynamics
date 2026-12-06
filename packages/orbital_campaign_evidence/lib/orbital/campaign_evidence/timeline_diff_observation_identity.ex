@@ -5,7 +5,12 @@ defmodule Orbital.CampaignEvidence.TimelineDiffObservationIdentity do
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.CampaignEvidence.{ScalarValues, ScoreTermIdentifiers, TimelineDiffFields, TimelineDiffObservationEvents}
+  alias Orbital.CampaignEvidence.{
+    ScalarValues,
+    ScoreTermIdentifiers,
+    TimelineDiffFields,
+    TimelineDiffObservationEvents
+  }
 
   defp observation_product_identity_reasons(row) do
     [

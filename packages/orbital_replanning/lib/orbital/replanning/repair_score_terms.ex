@@ -5,7 +5,21 @@ defmodule Orbital.Replanning.RepairScoreTerms do
 
   alias Orbital.CampaignEvidence.Families.LinkCapacity.Branches, as: LinkCapacityBranches
 
-  alias Orbital.CampaignEvidence.{ActivityIdentity, ContactIntentPressureBranches, DownlinkActivityNormalization, OperationalReadinessPressureEvents, QualityGatePressureEvents, RepairContactAllocationPressure, RepairContactContentionResolutionPressure, RepairReadinessPressure, RepairRefreshPressure, RepairSourceFilterPressure, ResourceProjectionRisk, ScalarValues, StationCalendarPressureBranches}
+  alias Orbital.CampaignEvidence.{
+    ActivityIdentity,
+    ContactIntentPressureBranches,
+    DownlinkActivityNormalization,
+    OperationalReadinessPressureEvents,
+    QualityGatePressureEvents,
+    RepairContactAllocationPressure,
+    RepairContactContentionResolutionPressure,
+    RepairReadinessPressure,
+    RepairRefreshPressure,
+    RepairSourceFilterPressure,
+    ResourceProjectionRisk,
+    ScalarValues,
+    StationCalendarPressureBranches
+  }
 
   def build(
         activities,

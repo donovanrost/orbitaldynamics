@@ -11,8 +11,7 @@ defmodule Orbital.Replanning.StrategyBranchSpec do
   field :branch_id, :stable_id, required: true
   field :probability, :number, required: true, min: 0.0, max: 1.0
 
-  field :events, list_of(nested(Orbital.Campaign.Planner.SpecFragments.Events)),
-    required: true
+  field :events, list_of(nested(Orbital.Campaign.Planner.SpecFragments.Events)), required: true
 
   field :candidate_plan, :map, required: true, schema: %{"additionalProperties" => true}
   field :repair_result, :map, required: true, schema: %{"additionalProperties" => true}

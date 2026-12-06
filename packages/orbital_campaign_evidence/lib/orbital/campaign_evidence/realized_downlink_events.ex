@@ -5,7 +5,11 @@ defmodule Orbital.CampaignEvidence.RealizedDownlinkEvents do
 
   alias Orbital.CampaignEvidence.RealizedStatuses
 
-  alias Orbital.CampaignEvidence.{DownlinkActivityNormalization, ProviderResultValues, RepairRealizedState}
+  alias Orbital.CampaignEvidence.{
+    DownlinkActivityNormalization,
+    ProviderResultValues,
+    RepairRealizedState
+  }
 
   alias Orbital.CampaignEvidence.ActivityMatching
 

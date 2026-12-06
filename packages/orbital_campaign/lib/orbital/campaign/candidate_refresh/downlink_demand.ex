@@ -3,7 +3,8 @@ defmodule Orbital.Campaign.CandidateRefresh.DownlinkDemand do
 
   alias Orbital.Artifact.Encoding
 
-  import Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common, only: [compact_map: 1]
+  import Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common,
+    only: [compact_map: 1]
 
   alias Orbital.Campaign.CandidateRefresh.CollectionLatencyObjectives
   alias Orbital.Campaign.CandidateRefresh.DownlinkCompletionObjectives

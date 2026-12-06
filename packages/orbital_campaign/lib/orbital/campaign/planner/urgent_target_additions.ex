@@ -3,7 +3,17 @@ defmodule Orbital.Campaign.Planner.UrgentTargetAdditions do
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.{CampaignEvidence.ActivityIdentity, CampaignEvidence.ActivityTiming, CampaignEvidence.CandidateDiffMetadata, Campaign.Planner.EventFeasibilityContext, Campaign.Planner.RepairCandidateDiff, CampaignEvidence.ScalarValues, CampaignEvidence.TargetObjectiveSchedule, Campaign.Planner.UrgentTargetAdditionFields, CampaignEvidence.UrgentTargetCandidateWindows}
+  alias Orbital.{
+    CampaignEvidence.ActivityIdentity,
+    CampaignEvidence.ActivityTiming,
+    CampaignEvidence.CandidateDiffMetadata,
+    Campaign.Planner.EventFeasibilityContext,
+    Campaign.Planner.RepairCandidateDiff,
+    CampaignEvidence.ScalarValues,
+    CampaignEvidence.TargetObjectiveSchedule,
+    Campaign.Planner.UrgentTargetAdditionFields,
+    CampaignEvidence.UrgentTargetCandidateWindows
+  }
 
   def stage(
         candidate_plan,

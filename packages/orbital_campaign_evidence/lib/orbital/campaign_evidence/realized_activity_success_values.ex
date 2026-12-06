@@ -1,7 +1,12 @@
 defmodule Orbital.CampaignEvidence.RealizedActivitySuccessValues do
   @moduledoc false
 
-  alias Orbital.CampaignEvidence.{CommandSuccessValue, ContactSuccessValue, ManeuverSuccessValue, ObservationSuccessValue}
+  alias Orbital.CampaignEvidence.{
+    CommandSuccessValue,
+    ContactSuccessValue,
+    ManeuverSuccessValue,
+    ObservationSuccessValue
+  }
 
   def contact(activity), do: ContactSuccessValue.value(activity)
 

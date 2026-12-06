@@ -5,7 +5,15 @@ defmodule Orbital.CampaignEvidence.ObjectiveTradeoffPressureBranches do
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.CampaignEvidence.{ObjectiveActivityIdentifiers, ObjectivePressureRows, ObjectiveTargetIdentifiers, ObjectiveTradeoffMetrics, ObjectiveTradeoffTargets, ScalarValues, ScoreTermIdentifiers}
+  alias Orbital.CampaignEvidence.{
+    ObjectiveActivityIdentifiers,
+    ObjectivePressureRows,
+    ObjectiveTargetIdentifiers,
+    ObjectiveTradeoffMetrics,
+    ObjectiveTradeoffTargets,
+    ScalarValues,
+    ScoreTermIdentifiers
+  }
 
   def branch(row, source_path, index) do
     row = normalize_row(row)

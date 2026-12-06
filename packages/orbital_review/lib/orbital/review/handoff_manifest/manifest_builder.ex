@@ -1,7 +1,13 @@
 defmodule Orbital.Review.HandoffManifest.ManifestBuilder do
   @moduledoc false
 
-  alias Orbital.Review.HandoffManifest.{Capability, ManifestMapNormalization, ManifestRowNormalization, ManifestStatistics, SourceIdentifierPolicy}
+  alias Orbital.Review.HandoffManifest.{
+    Capability,
+    ManifestMapNormalization,
+    ManifestRowNormalization,
+    ManifestStatistics,
+    SourceIdentifierPolicy
+  }
 
   def build(rows, provenance, context) do
     schema_contract = Capability.schema_contract()

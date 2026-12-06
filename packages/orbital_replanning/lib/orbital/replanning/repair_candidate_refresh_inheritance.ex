@@ -3,7 +3,11 @@ defmodule Orbital.Replanning.RepairCandidateRefreshInheritance do
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.{Replanning.BranchRefreshAcceptedState, CampaignEvidence.BranchRefreshGroundNetwork, CampaignEvidence.BranchRefreshTargets}
+  alias Orbital.{
+    Replanning.BranchRefreshAcceptedState,
+    CampaignEvidence.BranchRefreshGroundNetwork,
+    CampaignEvidence.BranchRefreshTargets
+  }
 
   def inherit(request, approval_policy, mission_state, prior_plan) do
     # Normalization fills optional report fields with nil. They are not inputs

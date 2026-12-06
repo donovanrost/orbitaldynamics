@@ -3,7 +3,14 @@ defmodule Orbital.Replanning.RepairCandidateInputs do
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.CampaignEvidence.{ActivityIdentity, ActivityTiming, DownlinkActivityNormalization, PriorActivityContext, RepairSourceReports, ScalarValues}
+  alias Orbital.CampaignEvidence.{
+    ActivityIdentity,
+    ActivityTiming,
+    DownlinkActivityNormalization,
+    PriorActivityContext,
+    RepairSourceReports,
+    ScalarValues
+  }
 
   def candidates(prior_plan, nil) do
     prior_plan

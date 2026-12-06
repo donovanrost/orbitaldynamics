@@ -3,7 +3,11 @@ defmodule Orbital.Campaign.Planner.ObjectiveSatisfactionReports do
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.CampaignEvidence.{DownlinkActivityNormalization, DownlinkCompletionCandidates, DownlinkObjectiveRequirements}
+  alias Orbital.CampaignEvidence.{
+    DownlinkActivityNormalization,
+    DownlinkCompletionCandidates,
+    DownlinkObjectiveRequirements
+  }
 
   def target_commitments(campaign, candidates, selected_activities) do
     campaign

@@ -3,7 +3,13 @@ defmodule Orbital.Campaign.Planner.StrategyMetrics do
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.{CampaignEvidence.ActivityTiming, CampaignEvidence.DownlinkActivityNormalization, CampaignEvidence.DownlinkObjectiveRequirements, Campaign.Planner.PriorityCommitmentSatisfaction, CampaignEvidence.ScalarValues}
+  alias Orbital.{
+    CampaignEvidence.ActivityTiming,
+    CampaignEvidence.DownlinkActivityNormalization,
+    CampaignEvidence.DownlinkObjectiveRequirements,
+    Campaign.Planner.PriorityCommitmentSatisfaction,
+    CampaignEvidence.ScalarValues
+  }
 
   def target_count(activities) do
     activities

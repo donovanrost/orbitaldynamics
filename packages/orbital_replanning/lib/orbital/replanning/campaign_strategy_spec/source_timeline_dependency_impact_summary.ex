@@ -29,11 +29,7 @@ defmodule Orbital.Replanning.CampaignStrategySpec.SourceTimelineDependencyImpact
   field :impacted_exclusive_with_timeline_ids, list_of(:stable_id), required: true
 
   field :dependency_impact_rows,
-        list_of(
-          nested(
-            Orbital.Replanning.CampaignStrategySpec.SourceTimelineDependencyImpact
-          )
-        ),
+        list_of(nested(Orbital.Replanning.CampaignStrategySpec.SourceTimelineDependencyImpact)),
         required: true
 
   field :assumptions, :map, required: true, schema: %{"additionalProperties" => true}

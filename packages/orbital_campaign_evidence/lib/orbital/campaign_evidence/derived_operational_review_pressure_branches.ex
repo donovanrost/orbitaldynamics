@@ -1,7 +1,13 @@
 defmodule Orbital.CampaignEvidence.DerivedOperationalReviewPressureBranches do
   @moduledoc false
 
-  alias Orbital.CampaignEvidence.{OperationalTimelinePressureEvents, OperationalTimelineSourceRows, OperatorReviewPressureBranches, OperatorReviewSourceReports, ReviewSourceReports}
+  alias Orbital.CampaignEvidence.{
+    OperationalTimelinePressureEvents,
+    OperationalTimelineSourceRows,
+    OperatorReviewPressureBranches,
+    OperatorReviewSourceReports,
+    ReviewSourceReports
+  }
 
   def build(prior_plan, mission_state, policy) do
     []

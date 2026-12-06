@@ -3,7 +3,13 @@ defmodule Orbital.Campaign.Planner.TimelineRanking do
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.CampaignEvidence.{ActivityTiming, DownlinkActivityNormalization, DownlinkObjectiveRequirements, ResourceProjectionRisk, ScalarValues}
+  alias Orbital.CampaignEvidence.{
+    ActivityTiming,
+    DownlinkActivityNormalization,
+    DownlinkObjectiveRequirements,
+    ResourceProjectionRisk,
+    ScalarValues
+  }
 
   alias Orbital.Resources.ResourceProjection
   alias Orbital.Timeline

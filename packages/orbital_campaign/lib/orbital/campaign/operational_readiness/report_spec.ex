@@ -40,9 +40,7 @@ defmodule Orbital.Campaign.OperationalReadiness.ReportSpec do
           required: true
 
     field :classification,
-          enum(
-            {Orbital.Review.OperationalReadiness, :capabilities, [], :import_classifications}
-          ),
+          enum({Orbital.Review.OperationalReadiness, :capabilities, [], :import_classifications}),
           required: true
 
     field :reason, :string, required: true
@@ -220,8 +218,7 @@ defmodule Orbital.Campaign.OperationalReadiness.ReportSpec do
   field :model_limits,
         list_of(enum({Orbital.Review.OperationalReadiness, :capabilities, [], :known_limits})),
         required: true,
-        const:
-          {:source, {Orbital.Review.OperationalReadiness, :capabilities, [], :known_limits}},
+        const: {:source, {Orbital.Review.OperationalReadiness, :capabilities, [], :known_limits}},
         const_message: "must match operational readiness model limits"
 
   # Transitional bridge (SPEC_GUIDE, "Bridging"): the cross-field and replay checks still live in

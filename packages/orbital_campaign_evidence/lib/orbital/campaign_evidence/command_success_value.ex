@@ -1,7 +1,12 @@
 defmodule Orbital.CampaignEvidence.CommandSuccessValue do
   @moduledoc false
 
-  alias Orbital.CampaignEvidence.{FeedbackNumericValues, ProviderResultValues, RealizedStatuses, ScalarValues}
+  alias Orbital.CampaignEvidence.{
+    FeedbackNumericValues,
+    ProviderResultValues,
+    RealizedStatuses,
+    ScalarValues
+  }
 
   def value(%{} = activity) do
     cond do

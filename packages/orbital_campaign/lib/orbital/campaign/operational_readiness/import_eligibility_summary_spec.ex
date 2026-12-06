@@ -41,9 +41,7 @@ defmodule Orbital.Campaign.OperationalReadiness.ImportEligibilitySummarySpec do
           required: true
 
     field :classification,
-          enum(
-            {Orbital.Review.OperationalReadiness, :capabilities, [], :import_classifications}
-          ),
+          enum({Orbital.Review.OperationalReadiness, :capabilities, [], :import_classifications}),
           required: true
 
     field :reason, :string, required: true

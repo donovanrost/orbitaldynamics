@@ -3,7 +3,10 @@ defmodule Orbital.Campaign.Planner.StrategySourceReportRegistryTest do
 
   alias Orbital.Campaign.CandidateRefresh
 
-  alias Orbital.CampaignEvidence.{MissionStateCandidateRefreshSourceReports, StrategyCandidateSource}
+  alias Orbital.CampaignEvidence.{
+    MissionStateCandidateRefreshSourceReports,
+    StrategyCandidateSource
+  }
 
   test "branch refresh source report registry matches the mission-state request builder" do
     duplicate_keys = fn keys ->

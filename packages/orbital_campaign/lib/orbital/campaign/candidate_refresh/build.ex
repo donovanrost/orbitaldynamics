@@ -5,7 +5,28 @@ defmodule Orbital.Campaign.CandidateRefresh.Build do
 
   alias Orbital.Contacts.ContactPlanning.ContactIntent
 
-  alias Orbital.{Campaign.CandidateRefresh.BuildAssumptions, Campaign.CandidateRefresh.BuildContext, Campaign.CandidateRefresh.BuildGroundNetwork, Campaign.CandidateRefresh.BuildOperationalFeedback, Campaign.CandidateRefresh.BuildProvenance, Campaign.CandidateRefresh.BuildRefreshId, Campaign.CandidateRefresh.BuildWarnings, Campaign.CandidateRefresh.CandidateActivities, Campaign.CandidateRefresh.CandidateActivityContext, Campaign.CandidateRefresh.CandidateActivityFields, Campaign.CandidateRefresh.CandidateBudget, CampaignEvidence.CandidateRefresh.CandidateDiffReport, Campaign.CandidateRefresh.ContactGate, Campaign.CandidateRefresh.ObjectiveMatching, Campaign.CandidateRefresh.RefreshedWindows, Campaign.CandidateRefresh.ResourceFiltering, Campaign.CandidateRefresh.SourceObjectives, CampaignEvidence.CandidateRefresh.SourceWindowLineage, Campaign.CandidateRefresh.UnavailableResourceCandidateFilter, CampaignEvidence.CandidateRefresh.ValueEncoding}
+  alias Orbital.{
+    Campaign.CandidateRefresh.BuildAssumptions,
+    Campaign.CandidateRefresh.BuildContext,
+    Campaign.CandidateRefresh.BuildGroundNetwork,
+    Campaign.CandidateRefresh.BuildOperationalFeedback,
+    Campaign.CandidateRefresh.BuildProvenance,
+    Campaign.CandidateRefresh.BuildRefreshId,
+    Campaign.CandidateRefresh.BuildWarnings,
+    Campaign.CandidateRefresh.CandidateActivities,
+    Campaign.CandidateRefresh.CandidateActivityContext,
+    Campaign.CandidateRefresh.CandidateActivityFields,
+    Campaign.CandidateRefresh.CandidateBudget,
+    CampaignEvidence.CandidateRefresh.CandidateDiffReport,
+    Campaign.CandidateRefresh.ContactGate,
+    Campaign.CandidateRefresh.ObjectiveMatching,
+    Campaign.CandidateRefresh.RefreshedWindows,
+    Campaign.CandidateRefresh.ResourceFiltering,
+    Campaign.CandidateRefresh.SourceObjectives,
+    CampaignEvidence.CandidateRefresh.SourceWindowLineage,
+    Campaign.CandidateRefresh.UnavailableResourceCandidateFilter,
+    CampaignEvidence.CandidateRefresh.ValueEncoding
+  }
 
   alias Orbital.CampaignEvidence.CandidateRefresh.OperationalFeedback.Assembly,
     as: OperationalFeedbackAssembly

@@ -3,7 +3,12 @@ defmodule Orbital.CampaignEvidence.DownlinkObjectiveRequirements do
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.CampaignEvidence.{DownlinkActivityNormalization, DownlinkCompletionCandidates, PriorActivityContext, ScalarValues}
+  alias Orbital.CampaignEvidence.{
+    DownlinkActivityNormalization,
+    DownlinkCompletionCandidates,
+    PriorActivityContext,
+    ScalarValues
+  }
 
   @objective_types ["downlink_completion", "required_downlink_completion"]
 

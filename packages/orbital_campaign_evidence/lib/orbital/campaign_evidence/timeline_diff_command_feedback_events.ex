@@ -1,7 +1,13 @@
 defmodule Orbital.CampaignEvidence.TimelineDiffCommandFeedbackEvents do
   @moduledoc false
 
-  alias Orbital.CampaignEvidence.{FeedbackNumericValues, ProviderResultValues, RealizedActivitySuccessValues, ScalarValues, TimelineDiffFields}
+  alias Orbital.CampaignEvidence.{
+    FeedbackNumericValues,
+    ProviderResultValues,
+    RealizedActivitySuccessValues,
+    ScalarValues,
+    TimelineDiffFields
+  }
 
   def pressure_row?(row) do
     row["diff_status"] == "changed" and command?(row) and gap?(row)

@@ -1,7 +1,24 @@
 defmodule Orbital.Replanning.StrategyRecommendationBuilder do
   @moduledoc false
 
-  alias Orbital.{Replanning.BranchComparisonContext, CampaignEvidence.PlanBranch, CampaignEvidence.PressureRiskFields, Replanning.RecommendationApproval, Replanning.RecommendationBranchEvent, CampaignEvidence.RecommendationFeedback, Replanning.RecommendationObjective, Replanning.RecommendationPlanChange, CampaignEvidence.RecommendationPressureRiskContext, CampaignEvidence.RecommendationReadinessPressure, Replanning.RecommendationRepairLink, Replanning.RecommendationResourceMargin, CampaignEvidence.RecommendationResourcePressure, Replanning.RecommendationRiskDriver, Replanning.RecommendationTradeoff, CampaignEvidence.StrategyRecommendation}
+  alias Orbital.{
+    Replanning.BranchComparisonContext,
+    CampaignEvidence.PlanBranch,
+    CampaignEvidence.PressureRiskFields,
+    Replanning.RecommendationApproval,
+    Replanning.RecommendationBranchEvent,
+    CampaignEvidence.RecommendationFeedback,
+    Replanning.RecommendationObjective,
+    Replanning.RecommendationPlanChange,
+    CampaignEvidence.RecommendationPressureRiskContext,
+    CampaignEvidence.RecommendationReadinessPressure,
+    Replanning.RecommendationRepairLink,
+    Replanning.RecommendationResourceMargin,
+    CampaignEvidence.RecommendationResourcePressure,
+    Replanning.RecommendationRiskDriver,
+    Replanning.RecommendationTradeoff,
+    CampaignEvidence.StrategyRecommendation
+  }
 
   def build(branches) when is_list(branches) do
     selectable = Enum.reject(branches, &(&1.approval_status == "blocked_by_policy"))

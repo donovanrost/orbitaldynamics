@@ -12,7 +12,9 @@ defmodule Orbital.Campaign.CandidateRefresh.CandidateRefreshSpec.ApprovalRequire
         nested(Orbital.Campaign.CandidateRefresh.CandidateRefreshSpec.ActivityContext)
 
   field :approval_rule_matches,
-        list_of(nested(Orbital.Campaign.CandidateRefresh.CandidateRefreshSpec.ApprovalRuleMatches))
+        list_of(
+          nested(Orbital.Campaign.CandidateRefresh.CandidateRefreshSpec.ApprovalRuleMatches)
+        )
 
   field :policy_bundle_id, :stable_id
 

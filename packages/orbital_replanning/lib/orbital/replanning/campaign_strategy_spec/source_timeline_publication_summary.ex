@@ -64,9 +64,7 @@ defmodule Orbital.Replanning.CampaignStrategySpec.SourceTimelinePublicationSumma
   field :source_dependent_timeline_ids, list_of(:stable_id)
 
   field :source_timeline_dependency_impact_summary,
-        nested(
-          Orbital.Replanning.CampaignStrategySpec.SourceTimelineDependencyImpactSummary
-        )
+        nested(Orbital.Replanning.CampaignStrategySpec.SourceTimelineDependencyImpactSummary)
 
   field :source_timeline_diff_summary,
         nested(Orbital.Replanning.CampaignStrategySpec.SourceTimelineDiffSummary)
