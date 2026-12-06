@@ -1,7 +1,7 @@
 {
   "fixture.artifact.policy_bundle.command_contact_authority": {
     "evidence": [
-      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
+      "checked by Orbital.Evidence.verify_reference_fixture/2",
       "schema-linted by mix orbital_dynamics.schema.lint"
     ],
     "expected": {
@@ -82,7 +82,7 @@
   },
   "fixture.artifact.policy_bundle.conservative_ops": {
     "evidence": [
-      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
+      "checked by Orbital.Evidence.verify_reference_fixture/2",
       "schema-linted by mix orbital_dynamics.schema.lint"
     ],
     "expected": {
@@ -138,7 +138,7 @@
   },
   "fixture.artifact.policy_bundle.contact_command_review": {
     "evidence": [
-      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
+      "checked by Orbital.Evidence.verify_reference_fixture/2",
       "schema-linted by mix orbital_dynamics.schema.lint"
     ],
     "expected": {
@@ -192,7 +192,7 @@
   },
   "fixture.artifact.policy_bundle.default": {
     "evidence": [
-      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
+      "checked by Orbital.Evidence.verify_reference_fixture/2",
       "schema-linted by mix orbital_dynamics.schema.lint"
     ],
     "expected": {
@@ -238,7 +238,7 @@
   },
   "fixture.artifact.policy_bundle.degraded_payload_guard": {
     "evidence": [
-      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
+      "checked by Orbital.Evidence.verify_reference_fixture/2",
       "schema-linted by mix orbital_dynamics.schema.lint"
     ],
     "expected": {
@@ -302,7 +302,7 @@
   },
   "fixture.artifact.policy_bundle.ground_network_allocation": {
     "evidence": [
-      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
+      "checked by Orbital.Evidence.verify_reference_fixture/2",
       "schema-linted by mix orbital_dynamics.schema.lint"
     ],
     "expected": {
@@ -391,7 +391,7 @@
   },
   "fixture.artifact.policy_bundle.maneuver_authority": {
     "evidence": [
-      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
+      "checked by Orbital.Evidence.verify_reference_fixture/2",
       "schema-linted by mix orbital_dynamics.schema.lint"
     ],
     "expected": {
@@ -452,7 +452,7 @@
   },
   "fixture.artifact.policy_bundle.operator_review_queue_authority": {
     "evidence": [
-      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
+      "checked by Orbital.Evidence.verify_reference_fixture/2",
       "schema-linted by mix orbital_dynamics.schema.lint"
     ],
     "expected": {
@@ -521,7 +521,7 @@
   },
   "fixture.artifact.policy_bundle.organization_adapter": {
     "evidence": [
-      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
+      "checked by Orbital.Evidence.verify_reference_fixture/2",
       "schema-linted by mix orbital_dynamics.schema.lint"
     ],
     "expected": {
@@ -575,7 +575,7 @@
   },
   "fixture.artifact.policy_bundle.resource_projection_authority": {
     "evidence": [
-      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
+      "checked by Orbital.Evidence.verify_reference_fixture/2",
       "schema-linted by mix orbital_dynamics.schema.lint"
     ],
     "expected": {
@@ -643,7 +643,7 @@
   },
   "fixture.artifact.policy_bundle.timeline_protection": {
     "evidence": [
-      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
+      "checked by Orbital.Evidence.verify_reference_fixture/2",
       "schema-linted by mix orbital_dynamics.schema.lint"
     ],
     "expected": {
@@ -712,7 +712,7 @@
   },
   "fixture.artifact.policy_bundle.v2": {
     "evidence": [
-      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
+      "checked by Orbital.Evidence.verify_reference_fixture/2",
       "schema-linted by mix orbital_dynamics.schema.lint"
     ],
     "expected": {

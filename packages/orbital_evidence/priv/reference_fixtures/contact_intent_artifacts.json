@@ -1,7 +1,7 @@
 {
   "fixture.artifact.contact_intent.v2": {
     "evidence": [
-      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
+      "checked by Orbital.Evidence.verify_reference_fixture/2",
       "schema-linted by mix orbital_dynamics.schema.lint"
     ],
     "expected": {
@@ -55,7 +55,7 @@
   },
   "fixture.artifact.contact_intent_summary.v2": {
     "evidence": [
-      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
+      "checked by Orbital.Evidence.verify_reference_fixture/2",
       "schema-linted by contact_intent_summary.v2 validation tests"
     ],
     "expected": {

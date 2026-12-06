@@ -1,9 +1,9 @@
 {
   "fixture.artifact.authority_context.v1": {
     "evidence": [
-      "generated through OrbitalDynamics.AuthorityContext.new!/1",
+      "generated through Orbital.Governance.AuthorityContext.new!/1",
       "content identity and deterministic effective-time validation are re-evaluated by the observation builder",
-      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2"
+      "checked by Orbital.Evidence.verify_reference_fixture/2"
     ],
     "expected": {
       "authority_context_id": "authority_context:b558e497b2879009d0b400b04173519ccff07f599bb4c8646f6daa485ac4d70a",
@@ -35,10 +35,10 @@
   },
   "fixture.artifact.campaign_plan_search_trace.v1": {
     "evidence": [
-      "generated through OrbitalDynamics.campaign_plan_with_local_search/2",
+      "generated through Orbital.Campaign.Planner.build_with_local_search/2",
       "pins the exact trace identity, enclosing plan identity, and their required binding",
       "pins feasibility-aware selection and content-addressed source-evidence registry identity",
-      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2"
+      "checked by Orbital.Evidence.verify_reference_fixture/2"
     ],
     "expected": {
       "alternative_count": 3,
@@ -89,10 +89,10 @@
   },
   "fixture.artifact.candidate_refresh_execution.v1": {
     "evidence": [
-      "generated through OrbitalDynamics.CandidateRefresh.run/2",
+      "generated through Orbital.Campaign.CandidateRefresh.run/2",
       "pins executable policy identity and access, eclipse, and source-window evidence digests",
       "external validation is referenced but explicitly not evaluated by the runner",
-      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2"
+      "checked by Orbital.Evidence.verify_reference_fixture/2"
     ],
     "expected": {
       "access_boundary_refinement": "shared_scalar_bisection",
@@ -146,10 +146,10 @@
   },
   "fixture.artifact.downlink_link_budget.v1": {
     "evidence": [
-      "generated through OrbitalDynamics.downlink_link_budget/2",
+      "generated through Orbital.Link.DownlinkLinkBudget.build/2",
       "pins contact and access-window identity plus derived FSPL-based link evidence",
       "content identity is recomputed by the observation builder",
-      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2"
+      "checked by Orbital.Evidence.verify_reference_fixture/2"
     ],
     "expected": {
       "c_n0_db_hz": 92.32353024816979,
@@ -199,10 +199,10 @@
   },
   "fixture.artifact.local_search_optimization_certificate.v1": {
     "evidence": [
-      "generated through OrbitalDynamics.certified_local_search/4",
+      "generated through Orbital.Optimization.LocalSearchCertificate",
       "content identity is recomputed by the observation builder",
       "executable schema validation checks the complete certificate",
-      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2"
+      "checked by Orbital.Evidence.verify_reference_fixture/2"
     ],
     "expected": {
       "budget_limited": false,
@@ -259,10 +259,10 @@
   },
   "fixture.artifact.resource_state_trace.v1": {
     "evidence": [
-      "generated through OrbitalDynamics.resource_state_trace/3",
+      "generated through Orbital.Resources.ResourceStateTrace.trace/3",
       "pins bounded state plus retained depletion and overflow evidence",
       "content identity is recomputed by the observation builder",
-      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2"
+      "checked by Orbital.Evidence.verify_reference_fixture/2"
     ],
     "expected": {
       "applied_activity_count": 1,
@@ -318,9 +318,9 @@
   },
   "fixture.artifact.timeline_revision.v1": {
     "evidence": [
-      "generated through OrbitalDynamics.Timeline.transition_application_report/3",
+      "generated through Orbital.Timeline.Transitions.TransitionApplication.transition_application_report/3",
       "pins canonical prior, transition-batch, and replacement content identities",
-      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2"
+      "checked by Orbital.Evidence.verify_reference_fixture/2"
     ],
     "expected": {
       "canonicalization": "timeline_revision_content.v1",

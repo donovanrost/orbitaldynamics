@@ -1,8 +1,8 @@
 {
   "fixture.artifact.environment_model_capability.constant_earth_rotation": {
     "evidence": [
-      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
-      "schema-validated from OrbitalDynamics.Environment.model_capabilities/0"
+      "checked by Orbital.Evidence.verify_reference_fixture/2",
+      "schema-validated from Orbital.Astro.Environment.model_capabilities/0"
     ],
     "expected": {
       "category": "body_rotation",
@@ -44,8 +44,8 @@
   },
   "fixture.artifact.environment_model_capability.fixed_sun": {
     "evidence": [
-      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
-      "schema-validated from OrbitalDynamics.Environment.model_capabilities/0"
+      "checked by Orbital.Evidence.verify_reference_fixture/2",
+      "schema-validated from Orbital.Astro.Environment.model_capabilities/0"
     ],
     "expected": {
       "category": "solar_direction",
@@ -87,8 +87,8 @@
   },
   "fixture.artifact.environment_provider_capability.constant_earth_rotation": {
     "evidence": [
-      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
-      "schema-validated from OrbitalDynamics.Environment.provider_capabilities/0"
+      "checked by Orbital.Evidence.verify_reference_fixture/2",
+      "schema-validated from Orbital.Astro.Environment.provider_capabilities/0"
     ],
     "expected": {
       "category": "body_rotation",
@@ -129,8 +129,8 @@
   },
   "fixture.artifact.environment_provider_capability.exponential_atmosphere": {
     "evidence": [
-      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
-      "schema-validated from OrbitalDynamics.Environment.provider_capabilities/0"
+      "checked by Orbital.Evidence.verify_reference_fixture/2",
+      "schema-validated from Orbital.Astro.Environment.provider_capabilities/0"
     ],
     "expected": {
       "category": "atmosphere_density",
@@ -171,8 +171,8 @@
   },
   "fixture.artifact.environment_provider_capability.fixed_sun": {
     "evidence": [
-      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
-      "schema-validated from OrbitalDynamics.Environment.provider_capabilities/0"
+      "checked by Orbital.Evidence.verify_reference_fixture/2",
+      "schema-validated from Orbital.Astro.Environment.provider_capabilities/0"
     ],
     "expected": {
       "category": "solar_direction",
@@ -213,8 +213,8 @@
   },
   "fixture.artifact.environment_provider_capability.tabular_earth_orientation": {
     "evidence": [
-      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
-      "schema-validated from OrbitalDynamics.Environment.provider_capabilities/0"
+      "checked by Orbital.Evidence.verify_reference_fixture/2",
+      "schema-validated from Orbital.Astro.Environment.provider_capabilities/0"
     ],
     "expected": {
       "category": "body_rotation",

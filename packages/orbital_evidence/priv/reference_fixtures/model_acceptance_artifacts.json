@@ -1,7 +1,7 @@
 {
   "fixture.artifact.model_acceptance_report.operational_import": {
     "evidence": [
-      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
+      "checked by Orbital.Evidence.verify_reference_fixture/2",
       "schema-linted by model_acceptance_report.v1 validation tests"
     ],
     "expected": {
@@ -68,7 +68,7 @@
   },
   "fixture.artifact.validation_safety_case_summary.v2": {
     "evidence": [
-      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
+      "checked by Orbital.Evidence.verify_reference_fixture/2",
       "schema-linted by validation_safety_case_summary.v2 validation tests"
     ],
     "expected": {
