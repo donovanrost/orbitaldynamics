@@ -113,8 +113,7 @@ defmodule Orbital.CampaignEvidence.Families.Provenance do
       branch ->
         {branch,
          "candidate_refresh.candidate_source.candidate_refresh_request_source_report_summary." <>
-           key,
-         "#{name}_candidate_source_report_summary_only"}
+           key, "#{name}_candidate_source_report_summary_only"}
     end
   end
 
