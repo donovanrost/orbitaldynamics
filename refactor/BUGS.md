@@ -160,6 +160,7 @@ Append entries in the format given in AGENT_GUIDE.md. Fixed in batches after mil
 - Symptom: `schema/campaign_strategy_produced_surface_contracts_test.exs:655` hit the 60 s ExUnit timeout in the full suite with three suites running concurrently; alone it passes in 31 s.
 - BF-3 note: profile and sibling timeouts in BUG-M2-2.
 - Status: fixed in BF-1 (timeout, not speed). The test runs seven full strategy validations (~31 s alone, module already `@moduletag :exhaustive`); added `@tag timeout: 180_000` with a comment. The work is real validation, so it was not reduced.
+- BF-4: profiled with `:tprof` (available in OTP 29; `:eprof` is not). Speed fixed (DEC-BF4-3): validation of `campaign_strategy_v3.json` 241.8M -> 125.5M reductions, 3.2 s -> 1.8 s warm (see nodes/BF4.md).
 - Previous status: open (flaky under contention; give it a larger `@tag timeout` or reduce the loop over shadow strategies)
 
 ## BUG-M1-9: CampaignEnvironmentValidationReuseTest reads the pre-rename source path
