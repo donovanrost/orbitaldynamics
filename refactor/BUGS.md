@@ -28,6 +28,7 @@ Append entries in the format given in AGENT_GUIDE.md. Fixed in batches after mil
 - Symptom: names recorded in refactor/BASELINE.md (this is BUG-PRE-2); the three tests compare the checked-in campaign, repair V2 and strategy V3 artifacts with freshly generated ones.
 - Status: open (same as BUG-PRE-2; duplicated here only to point at the baseline)
 - Status: fixed in BF5a (duplicate of BUG-PRE-2, fixed in BF-3; verified: `golden_artifact_test.exs` 12 passed).
+- Status: fixed in BF-3 (same as BUG-PRE-2; GoldenArtifactTest green at M3 and M4a)
 
 ## BUG-A1-1: checked-in `study_results/leo_constellation_campaign.json` is stale against current event timing
 - Node: A1  | Tags: orbital_dynamics, [test]
@@ -57,7 +58,7 @@ Append entries in the format given in AGENT_GUIDE.md. Fixed in batches after mil
 - Symptom: `schema/validation_evidence_contracts_test.exs:173`, `report["status"] == "pass"` fails (report schema validates; a hand-written fixture observation does not match). Seen when running `mix test test/orbital_dynamics/schema` (1196/1197). Oracle is identical to integration, and C1 touched no fixture or validation code, so believed pre-existing (not re-run on the integration tip).
 - Suspected cause: observation literals in the test out of date against current reference fixtures (A1 regenerated validation_reference_fixtures).
 - Files: packages/orbital_dynamics/test/orbital_dynamics/schema/validation_evidence_contracts_test.exs
-- Status: open (confirmed at M1 on the integration tip: line 173 fails in the full suite; pre-existing relative to C1, probably the same root cause as BUG-E4c-1; recheck after that is fixed)
+- Status: fixed (M4a: ValidationEvidenceContractsTest passes in the full run; resolved with BUG-E4c-1 in BF-1)
 - BF-1 update: `schema/validation_evidence_contracts_test.exs` now passes (3/3) after the BUG-E4c-1 pin fix, so it shared that root cause. Status: fixed in BF-1 (by the E4c-1 pin update).
 - BF-2 update: BF-1's pin fix was not the whole story. The remaining failures were the study_checkpoint fixture without observations, the `$`-terminated stable-id pattern and the 155 batch count in the reference fixtures (see BUG-C5g-1). `validation_evidence_contracts_test.exs` passes. Status: fixed in BF-2.
 
@@ -263,12 +264,14 @@ Append entries in the format given in AGENT_GUIDE.md. Fixed in batches after mil
 - Status: fixed in BF-4 (see Resolution below). Confirmed at M2: `campaign_contact_intents_test.exs:9` fails with `$.assumptions.downlink_rate_mb_s` "must be a number".
 - M3 update: still open at M3 (same test, same error).
 - Resolution: fixed in BF-4 (DEC-BF4-1). The error came from the embedded `link_capacity_report` (`assumptions.downlink_rate_mb_s`), not the plan: the test's policy carries `"2.0"` as a string, the planner parses it, `LinkCapacity.report` copied the raw string. Producer fixed to report the numeric effective rate.
+- M4a: confirmed fixed, `campaign_contact_intents_test.exs` passes in the full dynamics run.
 ## BUG-C7-1: certificate observation test expects `$.claim` error path (pre-existing)
 - Node: C7  | Tags: orbital_dynamics, [test]
 - Symptom: `LocalSearchOptimizationCertificateFixtureTest` "canonical bounded certificate fixture..." fails identically on the integration tip: struct carrier yields `$.claim.__struct__`-style paths, the test wants `$.claim`. Also 3 `OptimizerLocalSearchCertificateTest` failures at the tip.
 - Suspected cause: spec-engine error paths changed by C6/C6u.
 - Files: packages/orbital_dynamics/test/orbital_dynamics/validation/local_search_optimization_certificate_fixture_test.exs
 - Status: fixed in BF-4 (see Resolution below). Confirmed at M2: 4 tests fail (fixture test:23, certificate tests :851, :900, :1088); the error carriers are `$.claim.__struct__`, `$.evaluations[0].score` rows without the typed path, and a missing "issue budget exhausted" envelope message, so more than the error path changed (spec-engine behaviour for struct carriers and the issue budget).
+- M4a: confirmed fixed; the four certificate tests and the fixture test pass in the full dynamics run.
 - M3 update: still open at M3, the same four tests fail with the same errors. Status stays open.
 - Resolution: fixed in BF-4 (DEC-BF4-2). Struct carriers now report `$.claim` `must be a map` (engine fix in `Spec.Validator`); the other expectations were pre-C5a cascade/envelope assumptions and were updated with justification.
 
@@ -319,7 +322,7 @@ Append entries in the format given in AGENT_GUIDE.md. Fixed in batches after mil
 - Symptom: fail on current integration: `resource_state_trace_test` (:resource_state_trace/2), `communications/downlink_link_budget_test` (:downlink_link_budget/2), `timeline_test` "advertised activity-state facade" (:timeline_activity_state/3) assert `function_exported?(OrbitalDynamics, ...)`; `mix/tasks/orbital_dynamics.level5_workflow_test` expects remediation text "orbital_dynamics.campaign.lint" but G4a changed it to "mix orbital.replanning.lint".
 - Suspected cause: G4a rewrote only call syntax; these tests reference facade names as atoms / expect old task text. Belong to G4b2 (resources, link, timeline) and G4b3 (replanning).
 - Files: packages/orbital_dynamics/test/orbital_dynamics/{resource_state_trace,timeline}_test.exs, communications/downlink_link_budget_test.exs, test/mix/tasks/orbital_dynamics.level5_workflow_test.exs
-- Status: open (G4b1 fixed the same pattern in optimizer_local_search_output_budget_test: dropped the removed `OrbitalDynamics.certified_local_search` facade row; the two builder rows already cover `LocalSearchCertificate.build`)
+- Status: fixed (resource_state_trace, downlink_link_budget and timeline tests retargeted in G4b2/G4b3; Level5 remediation text fixed in G4b3; all green at M4a. Level5WorkflowTest has a new, separate failure, BUG-M4-3)
 
 ## BUG-R3-1: candidate-refresh ids depend on the BEAM md5 of the executable modules
 - Node: R3  | Tags: orbital_campaign, orbital_astro, [oracle], [test]
@@ -334,3 +337,31 @@ Append entries in the format given in AGENT_GUIDE.md. Fixed in batches after mil
 - Symptom: 4 artifact-visible strings (see DEC-R3-3) plus 2 Scenario error messages still say `OrbitalDynamics.*`; they need a content-change node that regenerates fixtures.
 - Status: open
 - Status: fixed in BF5a. `grep -rn "OrbitalDynamics\." packages/*/lib | grep -v "^packages/orbital_dynamics/"` is empty. Scenario errors now name `Orbital.Foundation.CentralBody` / `Orbital.Foundation.Maneuver.ImpulsiveBurn`; artifact strings use declared ids or prose (see oracle_expected BF5a). Left as recorded: frozen equivalence corpus `orbital_assurance/test/fixtures/equivalence/model_acceptance_report.v1.artifacts.json`, and hand-written evidence prose in `orbital_evidence/priv/reference_fixtures/*.json` ("generated by OrbitalDynamics...", not generated by lib code).
+
+## BUG-M4-1: lighting_summary_consumer_totality_test reads the pre-R3 source paths
+- Node: M4a (caused by R3 path moves) | Tags: orbital_campaign, test
+- Symptom: `Orbital.Campaign.CandidateRefresh.LightingSummaryConsumerTotalityTest` "consumer lighting summary wrappers do not suppress unexpected helper shapes" (`packages/orbital_campaign/test/orbital/campaign/candidate_refresh/lighting_summary_consumer_totality_test.exs:333`) raises `File.Error`: could not read `lib/orbital_dynamics/candidate_refresh/observation_candidate.ex`.
+- Suspected cause: the test reads two source files by package-relative path; R3 moved them. Same class as BUG-M1-9. Fix: use `lib/orbital/campaign/candidate_refresh/observation_candidate.ex` and `lib/orbital/campaign/planner/activity_candidate.ex` (both exist).
+- Files: the test above
+- Status: open
+
+## BUG-M4-2: StudyTest "rejects invalid scenario maneuvers" expects the renamed module in an error message the lib still spells the old way
+- Node: M4a (caused by R3 keeping `Scenario` error text, BUG-R3-2) | Tags: orbital_studies, orbital_astro, test
+- Symptom: `Orbital.Studies.StudyTest` (`packages/orbital_studies/test/orbital/studies/study_test.exs:91`) expects "maneuvers must be a list of Orbital.Foundation.Maneuver.ImpulsiveBurn structs"; `packages/orbital_astro/lib/orbital/astro/scenario.ex:67` still raises "... OrbitalDynamics.Maneuver.ImpulsiveBurn structs".
+- Suspected cause: R3's namespace rename rewrote the test literal but the lib string was deliberately kept (ca3ae6132: the Scenario module's BEAM digest is part of candidate-refresh ids). Fix belongs with BUG-R3-2 (change the string, regenerate the refresh-id fixtures), or, if that is deferred, restore the old literal in the test.
+- Files: orbital_studies test above, orbital_astro `scenario.ex:57,67`
+- Status: open
+
+## BUG-M4-3: Level5WorkflowTest pins the pre-R3 builder name
+- Node: M4a (caused by R3 renames) | Tags: orbital_dynamics, test
+- Symptom: `Mix.Tasks.OrbitalDynamics.Level5WorkflowTest` "checked JSON index links and executes the bounded V1 V2 V3 workflow" (`packages/orbital_dynamics/test/mix/tasks/orbital_dynamics.level5_workflow_test.exs:57`, assertion at line 434) expects `hard_eligibility["builder"] == "OrbitalDynamics.CampaignPlanner.LocalSearchSupport.hard_feasibility/1"`; the producer now reports `Orbital.Campaign.Planner.LocalSearchSupport.hard_feasibility/1`.
+- Suspected cause: R3 renamed the module (and its string) but the dynamics-side test literal was not in the R3 rename map or targeted run. Fix: update the literal in the test (the value is a module-name string in the materialization output; the oracle corpus does not contain it).
+- Files: the test above
+- Status: open
+
+## BUG-M4-4: campaign_equivalence_test "campaign_strategy.v4: validator agrees with the recorded old validator" exceeds its 30 minute timeout
+- Node: M4a (known since C5f/C6u2/G4b4) | Tags: orbital_dynamics, test, performance
+- Symptom: the test times out after 1_800_000 ms in the full dynamics suite; `campaign_repair.v3` (same kind, `@tag slow`) completes. It is the only reason the dynamics suite takes 2578 s at all with 2964 tests.
+- Suspected cause: the test validates every recorded strategy artifact against the recorded old validator snapshots on one process; the cost is the spec validator on very large `campaign_strategy.v4` artifacts (BUG-M2-2 profile). BF-4 sped the validator up, not enough for this corpus.
+- Files: packages/orbital_dynamics/test/orbital_dynamics/artifact_spec/campaign_equivalence_test.exs
+- Status: open (known slow; run it separately or `--exclude slow:true`)
