@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CandidateRefreshNormalization do
 
   alias Orbital.Artifact.Encoding
 
-  alias OrbitalDynamics.CandidateRefresh
+  alias OrbitalDynamics.CandidateRefresh.ModelLimits
 
   alias Orbital.Artifact.Catalog
 
@@ -56,7 +56,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CandidateRefreshNormalization do
     |> Map.put("status", freshness_status(stale_reasons, unknown_reasons))
     |> Map.put("state_quality_status", state_quality_status)
     |> Map.put_new("allowed_state_quality_levels", freshness_allowed_quality_levels(report))
-    |> Map.put_new("model_limits", CandidateRefresh.model_limits())
+    |> Map.put_new("model_limits", ModelLimits.strings())
   end
 
   defp freshness_stale_reasons(report, state_quality_status) do

@@ -24,7 +24,8 @@
      :orbital_studies,
      :orbital_timeline
    ]},
-  {:orbital_campaign_evidence, deps: [:orbital_campaign]},
+  {:orbital_campaign_evidence,
+   deps: [:orbital_contacts, :orbital_lineage, :orbital_orbit_data, :orbital_timeline]},
   {:orbital_contacts,
    deps: [:orbital_resources],
    transitional: [

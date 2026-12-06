@@ -789,3 +789,14 @@ The generator reads the exported schema, which was typed by the global `FieldTyp
 - `CandidateRefresh.ValueEncoding` (private copy of Artifact.Encoding, float-returning
   `numeric_value/1`) is a BF candidate requiring an oracle run.
 
+
+## DEC-G2-1: ReviewServices behaviour and registration (U3)
+- `OrbitalDynamics.CampaignEvidence.ReviewServices` (renamed `Orbital.CampaignEvidence.ReviewServices` by R3) declares `operational_readiness_report/1` and `timeline_feedback_report/3` and dispatches to the module listed under the `:campaign_evidence_review_services` app env key of any loaded application (first by application name; same scan as `Orbital.Artifact.Catalog.catalogs/0`). It raises `ArgumentError` with the registration hint when none is registered.
+- Until orbital_review exists, `orbital_dynamics` registers `OrbitalDynamics.ReviewServices` (lib/orbital_dynamics/review_services.ex), which calls `OperationalReadiness.report/1` and `TimelineFeedbackReport.reconcile/3`. G3 moves it to orbital_review and changes the env owner.
+- Consequence: evidence's own test suite has no implementation loaded; none of its 70 moved tests exercises these two paths (all 159 pass). Tests that do belong to dynamics/review.
+
+## DEC-G2-2: evidence package registers no artifact catalogue
+- The move map assigns evidence only five hand-written contract helper files (`Contracts.SourceEvidenceContracts`, ...), no `Orbital.Artifact.Catalog` spec modules (the `CentralCatalog` entries are all campaign, replanning or dynamics). So no `ArtifactCatalog` or `:artifact_catalogs` env was created; `CentralCatalog` is unchanged and no schema bundle changes.
+
+## DEC-G2-3: single layer, namespace cycles allowed (BUG-G2-1)
+- The package `layers.exs` has one layer covering `orbital_dynamics/` with `namespace_cycles: false`; see BUG-G2-1.

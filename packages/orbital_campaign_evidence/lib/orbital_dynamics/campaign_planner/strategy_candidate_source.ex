@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyCandidateSource do
 
   alias Orbital.Artifact.Encoding
 
-  alias OrbitalDynamics.CandidateRefresh
+  alias OrbitalDynamics.CandidateRefresh.SourceReportSummary
 
   def branch_source(branch, request, repair_result, derive_refresh_request_fun) do
     base_source =
@@ -50,7 +50,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyCandidateSource do
   def report_provenance_inputs(source, %{} = candidate_refresh) do
     paths =
       candidate_refresh
-      |> CandidateRefresh.source_report_summary()
+      |> SourceReportSummary.build()
       |> Map.get("source_report_paths", [])
 
     put_report_input_paths(source, paths)
@@ -101,7 +101,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyCandidateSource do
     request = Encoding.stringify_keys(candidate_refresh_request || %{})
     refresh = Map.get(request, "candidate_refresh", request)
 
-    CandidateRefresh.source_report_summary(refresh)
+    SourceReportSummary.build(refresh)
   end
 
   defp maybe_put_candidate_source_request_report_summary(
@@ -156,7 +156,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyCandidateSource do
 
     normalized_paths =
       refresh
-      |> CandidateRefresh.source_report_summary()
+      |> SourceReportSummary.build()
       |> Map.get("source_report_paths", [])
 
     (direct_paths ++

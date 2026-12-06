@@ -7,7 +7,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.OperationalReadiness.Collect
   alias Orbital.Artifact.Encoding
   alias Orbital.Lineage.Collect, as: Engine
   alias OrbitalDynamics.CampaignEvidence.Families.Collect
-  alias OrbitalDynamics.OperationalReadiness, as: OperationalReadinessReport
+  alias OrbitalDynamics.CampaignEvidence.ReviewServices
 
   @summaries [
     {"artifact_only_import_eligibility_summary", "operational_import_eligibility_summary.v2"},
@@ -74,8 +74,11 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.OperationalReadiness.Collect
       rows ->
         report =
           case Engine.embedded_reports(rows, "source_operational_readiness_report") do
-            [embedded | _reports] -> Encoding.encode_value(embedded)
-            [] -> container |> Map.put("rows", rows) |> OperationalReadinessReport.report()
+            [embedded | _reports] ->
+              Encoding.encode_value(embedded)
+
+            [] ->
+              container |> Map.put("rows", rows) |> ReviewServices.operational_readiness_report()
           end
 
         {"#{path}.rows.source_operational_readiness_report",
