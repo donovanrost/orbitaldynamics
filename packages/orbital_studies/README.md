@@ -17,7 +17,7 @@ Both are registered through application environment keys that every loaded appli
   plan, candidate refresh, constraint results) and validate artifacts against the contract catalogue.
 
 Depends on: orbital_assurance, orbital_astro, orbital_events, orbital_foundation,
-orbital_optimization, orbital_orbit_data, and (transitionally, removed by F7) orbital_planning.
+orbital_optimization, orbital_orbit_data, orbital_activity and orbital_resources.
 
 ```sh
 tools/gate orbital_studies

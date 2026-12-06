@@ -30,6 +30,7 @@ defmodule OrbitalStudies.MixProject do
 
   defp deps do
     [
+      {:orbital_activity, path: "../orbital_activity"},
       {:orbital_artifact, path: "../orbital_artifact"},
       {:orbital_assurance, path: "../orbital_assurance"},
       {:orbital_astro, path: "../orbital_astro"},
@@ -37,9 +38,7 @@ defmodule OrbitalStudies.MixProject do
       {:orbital_foundation, path: "../orbital_foundation"},
       {:orbital_optimization, path: "../orbital_optimization"},
       {:orbital_orbit_data, path: "../orbital_orbit_data"},
-      # Transitional: MissionPlan and the manifest activity inputs use planning's Activity,
-      # ResourceSummary and ManeuverReview (removed by F7).
-      {:orbital_planning, path: "../orbital_planning"},
+      {:orbital_resources, path: "../orbital_resources"},
       {:orbital_workspace_tools,
        path: "../../tools/orbital_workspace_tools", only: [:dev, :test], runtime: false}
     ]

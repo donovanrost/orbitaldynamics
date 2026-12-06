@@ -2,8 +2,6 @@
   ignore_paths: [
     "deps",
     "tmp",
-    "packages/orbital_planning/deps",
-    "packages/orbital_planning/tmp",
     "packages/orbital_dynamics/deps",
     "packages/orbital_dynamics/tmp",
     "apps/orbital_workbench/deps",

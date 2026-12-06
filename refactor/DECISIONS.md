@@ -701,3 +701,24 @@ The generator reads the exported schema, which was typed by the global `FieldTyp
 - Context: dropped every Timeline-owned and Lifecycle callback (`drop_callbacks.exs`, `drop_callback_keywords.exs`).
 - Left: `Timeline.*Checks` (spec validators receive Contracts validators as arguments; Contracts sit above), `Activity.Normalize.*` internal first_number/first_value/stable_activity_id? captures and `PreconditionContext` `callbacks` (F2c area).
 - Choice: out of scope for F3.
+
+## DEC-F7-1: orbital_governance depends on orbital_activity (PLAN said artifact only)
+- Context: Policy rules match activities (`Policy.ActivityMatcher`), and `ApprovalRequirement`/`PolicyDecision` specs nest the `activity_context` fragment and `ActivityContextContracts`. Activity itself never uses Policy.
+- Choice: governance deps `[:orbital_activity]`; activity stays at `[artifact, foundation]`. packages.exs updated. Timeline/resources still reach governance and activity as PLAN says.
+- Consequence: the dependency table in PLAN.md should read `governance | activity`.
+
+## DEC-F7-2: the lower layer of the timeline vocabulary lives in orbital_activity
+- Context: `Activity.Normalize`, the lifecycle policies and the activity contracts call `Timeline.Rows`, `Model`, `Integrity`, `IntegrityAnnotation`, `ActivityState`, `Preservation`, `Report`, `CandidateRejectionVocabulary`, `CadenceImportPolicy`, `OperationalActionPolicy` and `SourceWindowNormalizationPolicy`; PLAN's activity -> timeline direction would be a cycle.
+- Choice: those 11 modules (plus the new `Timeline.RevisionIdentity`, split from `RevisionReplay`) move to orbital_activity under their current names; Diff, Transition, TransitionApplication, TransitionIntegrity, Publication, RevisionReplay, feedback, checks and specs stay in orbital_timeline. `Rows.maybe_preserve_transition_application_provenance/2` moved from TransitionApplication; `CadenceImportPolicy.statuses/0` now owns the cadence status list (Policy delegates); `Timeline.Model.capabilities` is called directly instead of the `Timeline` facade from activity/governance code.
+- Consequence: R2 maps them to `Orbital.Activity.Timeline.*`. A later node can fold them into Activity proper.
+
+## DEC-F7-3: ContactDirection moved from orbital_foundation to orbital_activity
+- No foundation or astro code uses it; users are activity, resources and contacts. Rename map entry `Orbital.Foundation.ContactDirection` -> `Orbital.Activity.ContactDirection` (the module was already renamed by R1).
+
+## DEC-F7-4: ManeuverReview specs go to orbital_governance
+- They are specs plus checks over policy decisions (`Policy` capabilities, `RuleMatches` fragment); the review package (G3) does not exist yet and sits above replanning. G3 may move them.
+
+## DEC-F7-5: shared contract helpers and fragments live in the lowest package that uses them
+- `Contracts.{Change,Branch,Execution,ScopedContext,ScopedDownlinkContext,ActivityContext,TimelineIntegrityEvidence}*` and the `activity_context`/`source_window` fragments: activity. `RuleMatches` fragment, `PolicyFieldGroups`, `SchemaContractField`: governance. FilterReportCount, SourceWindowLineage, SuppressedCandidate, resource_*: resources. PriorityOverride, contact/station/link_capacity contracts: contacts. Timeline contracts, protection/lifecycle/reconciliation/handoff contracts and the remaining fragments: timeline.
+- Catalogues: `OrbitalDynamics.{Activity,Governance,Timeline,Link,Resources,Contacts}.ArtifactCatalog` replace `Planning.ArtifactCatalog`.
+- Files keep their `lib/orbital_dynamics/...` paths; R2 moves them. `Policy` reads `priv/policy_bundles` through a path relative to its source file (`../../priv`), which R2 must adjust when it moves the file.
