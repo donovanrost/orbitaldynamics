@@ -119,8 +119,8 @@ defmodule OrbitalDynamics.Communications.DownlinkLinkBudget do
   the exported contract.
   """
   def build(contact, params) when is_map(contact) and is_map(params) do
-    contact = stringify_keys(contact)
-    params = stringify_keys(params)
+    contact = Encoding.stringify_keys(contact)
+    params = Encoding.stringify_keys(params)
 
     normalized = %{
       contact_binding: normalize_contact_binding!(contact),
@@ -170,14 +170,14 @@ defmodule OrbitalDynamics.Communications.DownlinkLinkBudget do
   consuming contact exactly.
   """
   def evidence_for_contact(contact) when is_map(contact) do
-    contact = stringify_keys(contact)
+    contact = Encoding.stringify_keys(contact)
 
     case Map.get(contact, "downlink_link_budget") do
       nil ->
         nil
 
       %{} = evidence ->
-        evidence = stringify_keys(evidence)
+        evidence = Encoding.stringify_keys(evidence)
 
         case validate_artifact(evidence) do
           :ok ->
@@ -220,7 +220,7 @@ defmodule OrbitalDynamics.Communications.DownlinkLinkBudget do
 
   @doc false
   def validate_artifact(artifact) when is_map(artifact) do
-    artifact = stringify_keys(artifact)
+    artifact = Encoding.stringify_keys(artifact)
 
     try do
       validate_artifact!(artifact)
@@ -235,7 +235,7 @@ defmodule OrbitalDynamics.Communications.DownlinkLinkBudget do
 
   @doc false
   def artifact_id(core) when is_map(core) do
-    "downlink_link_budget:" <> Encoding.term_digest(stringify_keys(core))
+    "downlink_link_budget:" <> Encoding.term_digest(Encoding.stringify_keys(core))
   end
 
   defp validate_artifact!(artifact) do
@@ -805,20 +805,4 @@ defmodule OrbitalDynamics.Communications.DownlinkLinkBudget do
       raise ArgumentError, "#{field} must equal #{inspect(expected)}"
     end
   end
-
-  defp stringify_keys(%_struct{} = struct), do: struct |> Map.from_struct() |> stringify_keys()
-
-  defp stringify_keys(%{} = map) do
-    map
-    |> Enum.sort_by(fn {key, _value} -> {to_string(key), key_precedence(key)} end)
-    |> Map.new(fn {key, value} -> {to_string(key), stringify_keys(value)} end)
-  end
-
-  defp stringify_keys(values) when is_list(values), do: Enum.map(values, &stringify_keys/1)
-  defp stringify_keys(value) when is_boolean(value), do: value
-  defp stringify_keys(value) when is_atom(value) and not is_nil(value), do: Atom.to_string(value)
-  defp stringify_keys(value), do: value
-
-  defp key_precedence(key) when is_atom(key), do: 0
-  defp key_precedence(_key), do: 1
 end

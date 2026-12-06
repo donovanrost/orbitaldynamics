@@ -678,3 +678,8 @@ The generator reads the exported schema, which was typed by the global `FieldTyp
 - Context: F2a introduced the Activity core and facets, and deferred the nested-JSON switch (DEC-F2a-3). The plan was nested facets in JSON with version bumps for every embedding artifact.
 - Choice (orchestrator): keep the flat wire format through the codec. Activities are an interchange format (scheduler handoff, studies, timelines). Nesting would bump many artifact versions and regenerate most fixtures for little consumer benefit. Facets stay an internal modelling and validation structure.
 - Consequence: F2b1/F2b2/F2b3 collapse into F2c. The compatibility API (`Activity.get/put`, 20 test call sites) is removed. `to_map`/`from_map!` stay as the documented JSON boundary, not as compatibility.
+
+## DEC-F6-1: Roll-forward moves to ResourceProjection; ResourceSummary owns the alias tables
+- Context: ResourceSummary called ResourceProjection (`flow_report`, `capabilities`), and ResourceProjection re-normalized summary input in a separate 597-line module with its own copies of the alias tables.
+- Choice: `ResourceProjection.roll_forward/3` and `ResourceProjection.summary_roll_forward_capabilities/0` replace `ResourceSummary.roll_forward/3` and the `roll_forward_*`/`public_facades` keys of `ResourceSummary.capabilities/0`. The top-package catalogue merges the two maps, so `capability_catalog` is unchanged. `ResourceSummary.alias_tables/0` is the single source of alias/token tables; `ResourceSummary.normalize_inputs/1` (non-raising) replaces `ResourceSummaryInput`.
+- Consequence: dependency direction is projection -> summary. Facade `OrbitalDynamics.resource_summary_roll_forward` unchanged.

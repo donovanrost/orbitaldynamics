@@ -197,7 +197,11 @@ defmodule OrbitalDynamics do
         downlink_link_budget: DownlinkLinkBudget.capabilities(),
         link_capacity: LinkCapacity.capabilities(),
         contact_filter: ContactFilter.capabilities(),
-        resource_summary: ResourceSummary.capabilities(),
+        resource_summary:
+          Map.merge(
+            ResourceSummary.capabilities(),
+            ResourceProjection.summary_roll_forward_capabilities()
+          ),
         resource_filter: ResourceFilter.capabilities(),
         resource_projection: ResourceProjection.capabilities(),
         resource_state_trace: ResourceStateTrace.capabilities(),
@@ -2192,7 +2196,7 @@ defmodule OrbitalDynamics do
   Projects one planning-grade resource summary across selected activities.
   """
   def resource_summary_roll_forward(summary, selected_activities, opts \\ []) do
-    ResourceSummary.roll_forward(summary, selected_activities, opts)
+    ResourceProjection.roll_forward(summary, selected_activities, opts)
   end
 
   @doc """

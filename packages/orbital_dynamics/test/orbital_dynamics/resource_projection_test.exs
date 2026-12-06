@@ -683,13 +683,13 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
     ]
 
     assert ["leo_1"] ==
-             OrbitalDynamics.ResourceProjection.ResourceSummaryInput.projection_scope_ids(
+             OrbitalDynamics.ResourceSummary.projection_scope_ids(
                %{id: :obs_1, type: :observe, scenario_id: :leo_1},
                summaries
              )
 
     assert [] ==
-             OrbitalDynamics.ResourceProjection.ResourceSummaryInput.projection_scope_ids(
+             OrbitalDynamics.ResourceSummary.projection_scope_ids(
                %{id: :obs_2, type: :observe, scenario_id: :leo_2},
                summaries
              )
@@ -4596,13 +4596,13 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
     ]
 
     assert ["leo_1"] ==
-             OrbitalDynamics.ResourceProjection.ResourceSummaryInput.projection_scope_ids(
+             OrbitalDynamics.ResourceSummary.projection_scope_ids(
                hd(activities),
                summaries
              )
 
     assert ["leo_2"] ==
-             OrbitalDynamics.ResourceProjection.ResourceSummaryInput.projection_scope_ids(
+             OrbitalDynamics.ResourceSummary.projection_scope_ids(
                List.last(activities),
                summaries
              )
@@ -4689,7 +4689,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
       )
 
     assert ["all_spacecraft"] ==
-             OrbitalDynamics.ResourceProjection.ResourceSummaryInput.projection_scope_ids(
+             OrbitalDynamics.ResourceSummary.projection_scope_ids(
                %{id: :obs_1, type: :observe, scenario_id: :leo_1, spacecraft_id: :sat_1},
                summaries
              )

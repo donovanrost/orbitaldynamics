@@ -10,6 +10,7 @@ defmodule OrbitalDynamics.ResourceProjection do
 
   alias Orbital.Artifact.Encoding
   alias Orbital.Foundation.ContactDirection
+  alias OrbitalDynamics.ResourceSummary
 
   @schema_contract "resource_projection_report.v1"
   @flow_summary_schema_contract "resource_projection_flow_summary.v1"
@@ -20,37 +21,31 @@ defmodule OrbitalDynamics.ResourceProjection do
     target_id
     source_window_id
   )
-  @resource_availability_value_aliases %{
-    "payload_available" => ["payload_available?"],
-    "antenna_available" => ["antenna_available?"],
-    "spacecraft_available" => ["spacecraft_available?", "spacecraft_availability"]
-  }
-  @resource_availability_status_aliases %{
-    "payload_available" => ["payload_status"],
-    "antenna_available" => ["antenna_status"],
-    "spacecraft_available" => ["spacecraft_status"]
-  }
-  @resource_availability_aliases Map.new(@resource_availability_value_aliases, fn {field, aliases} ->
-                                   {field,
-                                    aliases ++
-                                      Map.fetch!(@resource_availability_status_aliases, field)}
-                                 end)
-  @resource_degraded_aliases ["degraded?"]
-  @resource_margin_aliases %{
-    "storage_margin" => ["storage_capacity_margin"],
-    "downlink_margin" => ["downlink_capacity_margin"],
-    "battery_state_of_charge" => ["battery_soc"]
-  }
-  @resource_source_quality_aliases [
-    ["resource_source_quality"],
-    ["provenance", "source_quality"],
-    ["provenance", "resource_source_quality"],
-    ["provenance", "quality"]
-  ]
-  @resource_trust_boundary_aliases [
-    ["resource_trust_boundary"],
-    ["provenance", "trust_boundary"],
-    ["provenance", "resource_trust_boundary"]
+  @roll_forward_flow_statuses ~w(clear review_required)
+  @roll_forward_pressure_statuses ~w(clear review_required)
+  @roll_forward_pressure_types ~w(
+    activity_type_incompatible_with_resource_summary
+    activity_type_suppressed_by_resource_summary
+    antenna_unavailable
+    battery_depletion
+    downlink_shortfall
+    payload_unavailable
+    spacecraft_degraded_payload_unavailable
+    spacecraft_unavailable
+    storage_overflow
+    thermal_margin_below_limit
+  )
+  @roll_forward_resource_effect_statuses ~w(projected ignored)
+  @roll_forward_ignored_effect_reason_families [
+    "activity_status_*",
+    "approval_status_rejected",
+    "contact_allocation_*",
+    "activity_type_suppressed_by_resource_summary",
+    "activity_type_incompatible_with_resource_summary",
+    "spacecraft_unavailable",
+    "payload_unavailable",
+    "spacecraft_degraded_payload_unavailable",
+    "antenna_unavailable"
   ]
   @planned_data_volume_paths [
     ["planned_data_volume_mb"],
@@ -91,33 +86,10 @@ defmodule OrbitalDynamics.ResourceProjection do
     ["metadata", "planned_energy_generated_wh"],
     ["metadata", "battery_energy_generated_wh"]
   ]
-  @resource_availability_true_tokens ~w(true yes y available nominal operational enabled 1)
-  @resource_availability_false_tokens ~w(false no n unavailable offline down outage maintenance disabled 0)
   @provider_direction_aliases ContactDirection.aliases()
-  @station_calendar_direction_aliases %{
-    "cmd" => "command",
-    "commanding" => "command",
-    "commands" => "command",
-    "sband_command" => "command",
-    "s_band_command" => "command",
-    "uplink" => "command",
-    "up" => "command",
-    "up_link" => "command",
-    "dl" => "downlink",
-    "down" => "downlink",
-    "downlinking" => "downlink",
-    "down_link" => "downlink",
-    "x_band_downlink" => "downlink",
-    "track" => "tracking",
-    "track_ing" => "tracking",
-    "tracking_pass" => "tracking",
-    "health" => "health_check",
-    "healthcheck" => "health_check",
-    "health_check_window" => "health_check"
-  }
-  @resource_activity_type_aliases Map.merge(@station_calendar_direction_aliases, %{
-                                    "uplink_command" => "command"
-                                  })
+  @tables ResourceSummary.alias_tables()
+  @station_calendar_direction_aliases @tables.station_calendar_direction_aliases
+  @resource_activity_type_aliases @tables.activity_type_aliases
   alias OrbitalDynamics.Policy.Approval
   alias OrbitalDynamics.ResourceProjection.PressureRisks
   alias OrbitalDynamics.ResourceProjection.ApprovalRequirements
@@ -127,7 +99,6 @@ defmodule OrbitalDynamics.ResourceProjection do
   alias OrbitalDynamics.ResourceProjection.FlowSummary
   alias OrbitalDynamics.ResourceProjection.MarginProjection
   alias OrbitalDynamics.ResourceProjection.PressureClassification
-  alias OrbitalDynamics.ResourceProjection.ResourceSummaryInput
   alias OrbitalDynamics.ResourceProjection.StationCapacityEvidence
   alias OrbitalDynamics.Communications.DownlinkLinkBudget
 
@@ -156,18 +127,18 @@ defmodule OrbitalDynamics.ResourceProjection do
       subsystem_model_capability_contract: "subsystem_model_capability.v1",
       subsystem_model_capability_ids: subsystem_model_capability_ids(),
       subsystem_model_capability_ids_by_resource: subsystem_model_capability_ids_by_resource(),
-      resource_availability_aliases: @resource_availability_aliases,
-      resource_degraded_aliases: @resource_degraded_aliases,
-      resource_margin_aliases: @resource_margin_aliases,
-      resource_source_quality_aliases: @resource_source_quality_aliases,
-      resource_trust_boundary_aliases: @resource_trust_boundary_aliases,
+      resource_availability_aliases: @tables.availability_aliases,
+      resource_degraded_aliases: @tables.degraded_aliases,
+      resource_margin_aliases: @tables.margin_aliases,
+      resource_source_quality_aliases: @tables.source_quality_paths,
+      resource_trust_boundary_aliases: @tables.trust_boundary_paths,
       planned_data_volume_paths: @planned_data_volume_paths,
       actual_data_volume_paths: ActivityInputValidation.actual_data_volume_paths(),
       estimated_downlink_throughput_paths: @estimated_downlink_throughput_paths,
       battery_energy_consumed_paths: @battery_energy_consumed_paths,
       battery_energy_generated_paths: @battery_energy_generated_paths,
-      resource_availability_true_tokens: @resource_availability_true_tokens,
-      resource_availability_false_tokens: @resource_availability_false_tokens,
+      resource_availability_true_tokens: @tables.availability_true_tokens,
+      resource_availability_false_tokens: @tables.availability_false_tokens,
       provider_direction_aliases: @provider_direction_aliases,
       station_calendar_direction_aliases: @station_calendar_direction_aliases,
       station_capacity_fraction_paths: StationCapacityEvidence.station_capacity_fraction_paths(),
@@ -259,6 +230,84 @@ defmodule OrbitalDynamics.ResourceProjection do
     }
   end
 
+  @doc """
+  Declares the roll-forward facet of the resource summary model: the
+  roll-forward vocabularies and path tables, merged into
+  `ResourceSummary.capabilities/0` at the catalogue boundary.
+  """
+  def summary_roll_forward_capabilities do
+    projection_capabilities = capabilities()
+
+    %{
+      roll_forward_planned_data_volume_paths: projection_capabilities.planned_data_volume_paths,
+      roll_forward_actual_data_volume_paths: projection_capabilities.actual_data_volume_paths,
+      roll_forward_downlink_throughput_paths:
+        projection_capabilities.estimated_downlink_throughput_paths,
+      roll_forward_battery_energy_consumed_paths:
+        projection_capabilities.battery_energy_consumed_paths,
+      roll_forward_battery_energy_generated_paths:
+        projection_capabilities.battery_energy_generated_paths,
+      roll_forward_subsystem_model_capability_contract:
+        projection_capabilities.subsystem_model_capability_contract,
+      roll_forward_subsystem_model_capability_ids:
+        projection_capabilities.subsystem_model_capability_ids,
+      roll_forward_subsystem_model_capability_ids_by_resource:
+        projection_capabilities.subsystem_model_capability_ids_by_resource,
+      roll_forward_flow_statuses: @roll_forward_flow_statuses,
+      roll_forward_pressure_statuses: @roll_forward_pressure_statuses,
+      roll_forward_pressure_types: @roll_forward_pressure_types,
+      roll_forward_resource_effect_statuses: @roll_forward_resource_effect_statuses,
+      roll_forward_ignored_effect_reason_families: @roll_forward_ignored_effect_reason_families,
+      roll_forward_helpers: [:roll_forward],
+      roll_forward_contract: %{
+        input_contracts: ["resource_summary.v1", "selected_activity_rows"],
+        output_contract: "resource_projection_flow_summary.v1",
+        validation_level: :schema_validated_artifact,
+        boundary: :thin_selected_activity_projection,
+        model: :resource_projection_flow_report,
+        execution_boundary: :artifact_only_no_schedule_mutation
+      },
+      public_facades: [:resource_summary_roll_forward]
+    }
+  end
+
+  @doc """
+  Projects one resource summary across selected activities.
+
+  This is a convenience boundary over the schema-validated
+  `flow_report/3` roll-forward model. It normalizes the
+  summary through `resource_summary.v1`, then returns compact
+  storage/downlink/battery flow evidence without mutating schedules,
+  reconciling realized state, or claiming Cadence import authority.
+  """
+  def roll_forward(summary, selected_activities, opts \\ [])
+
+  def roll_forward(summary, selected_activities, opts)
+      when is_list(selected_activities) and is_list(opts) do
+    summary
+    |> roll_forward_summary_map()
+    |> then(fn summary_map ->
+      flow_report(selected_activities, [summary_map], opts)
+    end)
+  end
+
+  def roll_forward(_summary, selected_activities, _opts) when not is_list(selected_activities),
+    do: raise(ArgumentError, "selected activities must be a list")
+
+  def roll_forward(_summary, _selected_activities, _opts),
+    do: raise(ArgumentError, "roll-forward options must be a keyword list")
+
+  defp roll_forward_summary_map(%ResourceSummary{} = summary), do: ResourceSummary.to_map(summary)
+
+  defp roll_forward_summary_map(%{} = summary) do
+    summary
+    |> ResourceSummary.from_map!()
+    |> ResourceSummary.to_map()
+  end
+
+  defp roll_forward_summary_map(_summary),
+    do: raise(ArgumentError, "resource summary must be a map or ResourceSummary struct")
+
   defp subsystem_model_capability_ids do
     [
       subsystem_model_capability_ids_by_resource().battery,
@@ -319,7 +368,7 @@ defmodule OrbitalDynamics.ResourceProjection do
       |> Enum.map(&normalize_activity_input/1)
       |> Enum.split_with(&invalid_activity_input?/1)
 
-    {invalid_summaries, summaries} = ResourceSummaryInput.normalize(summaries)
+    {invalid_summaries, summaries} = ResourceSummary.normalize_inputs(summaries)
 
     input_summary_count = length(summaries) + length(invalid_summaries)
     summary_count = length(summaries)
@@ -885,7 +934,7 @@ defmodule OrbitalDynamics.ResourceProjection do
 
   defp resource_projection_row(summary, activities, summary_count) do
     matched_activities =
-      ResourceSummaryInput.projection_activities(summary, activities, summary_count)
+      ResourceSummary.projection_activities(summary, activities, summary_count)
       |> Enum.sort_by(&activity_sort_key/1)
 
     resource_effect_context = resource_effect_context(summary)
@@ -986,7 +1035,7 @@ defmodule OrbitalDynamics.ResourceProjection do
       |> Enum.reject(&is_nil/1)
 
     %{
-      "spacecraft_id" => ResourceSummaryInput.projection_spacecraft_id(summary, summary_count),
+      "spacecraft_id" => ResourceSummary.projection_spacecraft_id(summary, summary_count),
       "activity_count" => length(matched_activities),
       "effective_activity_count" => length(effective_activities),
       "ignored_activity_count" => length(ignored_activity_ids),

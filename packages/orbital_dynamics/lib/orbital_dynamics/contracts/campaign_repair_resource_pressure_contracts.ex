@@ -2,7 +2,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairResourcePressureContracts do
   @moduledoc false
 
   alias OrbitalDynamics.CampaignPlanner.ScalarValues
-  alias OrbitalDynamics.ResourceProjection.ResourceSummaryInput
+  alias OrbitalDynamics.ResourceSummary
 
   import Orbital.Artifact.PrimitiveValidation, only: [error: 2]
 
@@ -185,7 +185,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairResourcePressureContracts do
         Map.put(
           acc,
           candidate_id,
-          ResourceSummaryInput.projection_scope_ids(candidate, summaries)
+          ResourceSummary.projection_scope_ids(candidate, summaries)
         )
 
       {_candidate_id, _candidates}, acc ->
