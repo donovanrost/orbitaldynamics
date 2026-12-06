@@ -1,5 +1,7 @@
 defmodule OrbitalDynamics.Timeline.TransitionIntegrity do
-  @moduledoc false
+  @moduledoc """
+  Gates transition applications on timeline integrity of the selected activities.
+  """
 
   def gate_single(
         %{"selected_activity" => %{} = selected_activity} = application,

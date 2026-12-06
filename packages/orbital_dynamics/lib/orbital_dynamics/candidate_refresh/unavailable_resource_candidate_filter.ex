@@ -10,7 +10,6 @@ defmodule OrbitalDynamics.CandidateRefresh.UnavailableResourceCandidateFilter do
   alias OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.Summary.Report,
     as: ContactAllocationReport
 
-
   @quality_summary_contract "operational_quality_gate_unavailable_resource_summary.v1"
   @quality_summary_model "artifact_only_quality_gate_unavailable_resource_summary"
   @quality_gate_contract "quality_gate_report.v1"

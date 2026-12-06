@@ -1,5 +1,7 @@
 defmodule OrbitalDynamics.Timeline.CandidateRejectionVocabulary do
-  @moduledoc false
+  @moduledoc """
+  Declared candidate-rejection reasons plus the station, condition and declared-reason normalization used by candidate rejection reports.
+  """
 
   def locked_overlap?(activity) do
     status =

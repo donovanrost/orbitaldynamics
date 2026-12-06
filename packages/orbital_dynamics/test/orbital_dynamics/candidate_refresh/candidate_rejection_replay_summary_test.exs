@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CandidateRefresh.CandidateRejectionReplaySummaryTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{CandidateRefresh, Schema, Timeline}
+  alias OrbitalDynamics.{CandidateRefresh, Schema}
 
   test "source report summary derives candidate rejection routing maps from rows" do
     refresh = %{

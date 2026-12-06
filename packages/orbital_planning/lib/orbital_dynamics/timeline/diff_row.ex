@@ -1,5 +1,7 @@
 defmodule OrbitalDynamics.Timeline.DiffRow do
-  @moduledoc false
+  @moduledoc """
+  Builds one timeline diff row (added, removed, changed or duplicate-identity) with its review and protection context.
+  """
 
   @executed_statuses ~w(completed partial executed)
   @protected_approval_statuses ~w(approved auto_approvable locked)

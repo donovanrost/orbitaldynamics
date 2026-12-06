@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRejectionFilterTest do
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
 
-  alias OrbitalDynamics.{Schema, Timeline}
+  alias OrbitalDynamics.Schema
 
   test "repair excludes mission-state rejected replacement candidates" do
     available_candidate =

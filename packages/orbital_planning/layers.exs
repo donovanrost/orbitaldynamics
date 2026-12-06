@@ -24,7 +24,8 @@
        "orbital_dynamics/resource_state_trace",
        "orbital_dynamics/resource_summary",
        "orbital_dynamics/subsystem_model",
-       "orbital_dynamics/timeline"
+       "orbital_dynamics/timeline",
+       "orbital_dynamics/timeline_feedback"
      ]
    ]},
   # Hand-written contract validators the bridged specs still call (C5 follow-up: split them).

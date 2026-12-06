@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.TimelineCandidateRejectionTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{Schema, Timeline}
+  alias OrbitalDynamics.Schema
 
   test "builds candidate rejection reports from declared and derived evidence" do
     report =

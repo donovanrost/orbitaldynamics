@@ -1,5 +1,7 @@
 defmodule OrbitalDynamics.Timeline.IntegrityAnnotation do
-  @moduledoc false
+  @moduledoc """
+  Annotates timeline rows with dependency, exclusivity and duplicate-identity integrity issues.
+  """
 
   def annotate(rows, validate_missing_dependencies?) do
     by_activity_id = Map.new(rows, &{&1["activity_id"], &1})
