@@ -4,11 +4,7 @@ defmodule OrbitalWorkbench.StudyRunner do
   alias OrbitalWorkbench.Missions.Commanding
   alias OrbitalWorkbench.Events.StationContacts
 
-  alias Orbital.{
-    MissionReference.ReferenceMission,
-    MissionAnalysis.Attitude,
-    MissionAnalysis.Scheduling
-  }
+  alias Orbital.MissionReference.ReferenceMission
 
   alias Orbital.MissionReference.Operations.Scenario
 
