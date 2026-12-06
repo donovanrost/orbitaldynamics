@@ -22,7 +22,11 @@ defmodule OrbitalDynamics.Timeline do
   defdelegate approval_transition(arg0, arg1), to: OrbitalDynamics.Timeline.Transition
   defdelegate capabilities(), to: OrbitalDynamics.Timeline.Model
   defdelegate command_timeline_row?(arg0), to: OrbitalDynamics.Timeline.Report
-  defdelegate contact_timeline_row?(arg0), to: OrbitalDynamics.Timeline.Report
+
+  defdelegate contact_timeline_row?(arg0),
+    to: OrbitalDynamics.Timeline.OperationalRowClassificationPolicy,
+    as: :contact?
+
   defdelegate dependency_impact_summary(arg0, arg1, arg2 \\ []), to: OrbitalDynamics.Timeline.Diff
   defdelegate diff_report(arg0), to: OrbitalDynamics.Timeline.Diff
   defdelegate diff_report(arg0, arg1, arg2 \\ []), to: OrbitalDynamics.Timeline.Diff

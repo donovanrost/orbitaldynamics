@@ -8,16 +8,19 @@ defmodule OrbitalDynamics.Timeline.TransitionDecisionIntegrityPolicy do
         opts
       ) do
     source =
-      OrbitalDynamics.Timeline.Transition.transition_application_activity(source_activity, opts)
+      OrbitalDynamics.Timeline.TransitionApplicationActivityPolicy.transition_application_activity(
+        source_activity,
+        opts
+      )
 
     replacement =
-      OrbitalDynamics.Timeline.Transition.transition_application_activity(
+      OrbitalDynamics.Timeline.TransitionApplicationActivityPolicy.transition_application_activity(
         replacement_activity,
         opts
       )
 
     decision
-    |> OrbitalDynamics.Timeline.Transition.transition_application_selection(source, replacement)
+    |> OrbitalDynamics.Timeline.TransitionApplicationPolicy.selection(source, replacement)
     |> Map.get("selected_activity")
     |> case do
       %{} = selected_activity ->
@@ -52,23 +55,21 @@ defmodule OrbitalDynamics.Timeline.TransitionDecisionIntegrityPolicy do
          transition_decision,
          selected_activity
        ) do
-    if OrbitalDynamics.Timeline.Rows.timeline_integrity_review?(selected_activity) do
+    if OrbitalDynamics.Timeline.RowStateClassificationPolicy.integrity_review?(selected_activity) do
       issue_types =
         OrbitalDynamics.Activity.Normalize.list_value(
           selected_activity,
           "timeline_integrity_issue_types"
         )
 
-      reason = OrbitalDynamics.Timeline.Transition.selected_integrity_reason(issue_types)
+      reason = OrbitalDynamics.Timeline.SelectedIntegrityPolicy.reason(issue_types)
 
       transition_decision
       |> Map.put("transition_decision", "review")
       |> Map.put("transition_decision_reason", reason)
       |> Map.put("requires_operator_review", true)
       |> Map.put("required_operator_action", "review_timeline_integrity")
-      |> Map.merge(
-        OrbitalDynamics.Timeline.Transition.selected_integrity_context(selected_activity)
-      )
+      |> Map.merge(OrbitalDynamics.Timeline.SelectedIntegrityPolicy.context(selected_activity))
       |> Map.update("reason", reason, fn current_reason ->
         if current_reason in [nil, "no_timeline_change"], do: reason, else: current_reason
       end)

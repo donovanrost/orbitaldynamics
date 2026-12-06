@@ -69,7 +69,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CandidateRejection do
       "candidate_id_sets_by_rejection_reason" => candidate_id_sets_by_rejection_reason(rows),
       "candidate_ids_by_required_operator_action" =>
         candidate_ids_by_required_operator_action(rows),
-      "required_operator_action_counts" => OrbitalDynamics.Timeline.Rows.count_by(rows, "required_operator_action"),
+      "required_operator_action_counts" => OrbitalDynamics.Timeline.CountSummaryPolicy.count_by(rows, "required_operator_action"),
       "model_limits" => [
         "artifact_only",
         "does_not_select_candidates",

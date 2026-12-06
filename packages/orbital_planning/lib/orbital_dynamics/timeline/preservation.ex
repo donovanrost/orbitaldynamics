@@ -62,19 +62,46 @@ defmodule OrbitalDynamics.Timeline.Preservation do
       "review_change_activity_count" => review_count,
       "preservation_sensitive_activity_count" => preserve_count + review_count,
       "timeline_preservation_status" =>
-        preservation_status_from_counts(preserve_count, review_count),
+        OrbitalDynamics.Timeline.ProtectionSummaryPolicy.preservation_status_from_counts(
+          preserve_count,
+          review_count
+        ),
       "protection_decision_counts" =>
-        OrbitalDynamics.Timeline.Rows.count_by(rows, "protection_decision"),
+        OrbitalDynamics.Timeline.CountSummaryPolicy.count_by(rows, "protection_decision"),
       "protection_category_counts" =>
-        OrbitalDynamics.Timeline.Rows.count_by(rows, "protection_category"),
-      "protection_reason_counts" => OrbitalDynamics.Timeline.Rows.count_by(rows, "reason"),
-      "preserve_activity_ids" => protection_decision_ids(rows, "preserve", "activity_id"),
-      "preserve_timeline_ids" => protection_decision_ids(rows, "preserve", "timeline_id"),
+        OrbitalDynamics.Timeline.CountSummaryPolicy.count_by(rows, "protection_category"),
+      "protection_reason_counts" =>
+        OrbitalDynamics.Timeline.CountSummaryPolicy.count_by(rows, "reason"),
+      "preserve_activity_ids" =>
+        OrbitalDynamics.Timeline.ProtectionSummaryPolicy.protection_decision_ids(
+          rows,
+          "preserve",
+          "activity_id"
+        ),
+      "preserve_timeline_ids" =>
+        OrbitalDynamics.Timeline.ProtectionSummaryPolicy.protection_decision_ids(
+          rows,
+          "preserve",
+          "timeline_id"
+        ),
       "review_change_activity_ids" =>
-        protection_decision_ids(rows, "review_change", "activity_id"),
+        OrbitalDynamics.Timeline.ProtectionSummaryPolicy.protection_decision_ids(
+          rows,
+          "review_change",
+          "activity_id"
+        ),
       "review_change_timeline_ids" =>
-        protection_decision_ids(rows, "review_change", "timeline_id"),
-      "mutable_activity_ids" => protection_decision_ids(rows, "mutable", "activity_id"),
+        OrbitalDynamics.Timeline.ProtectionSummaryPolicy.protection_decision_ids(
+          rows,
+          "review_change",
+          "timeline_id"
+        ),
+      "mutable_activity_ids" =>
+        OrbitalDynamics.Timeline.ProtectionSummaryPolicy.protection_decision_ids(
+          rows,
+          "mutable",
+          "activity_id"
+        ),
       "preservation_sensitive_activity_ids" =>
         preservation_rows
         |> Enum.map(& &1["activity_id"])
@@ -84,16 +111,37 @@ defmodule OrbitalDynamics.Timeline.Preservation do
         |> Enum.map(& &1["timeline_id"])
         |> OrbitalDynamics.Timeline.Rows.sorted_uniq(),
       "activity_id_sets_by_protection_decision" =>
-        protection_id_sets_by_field(rows, "protection_decision", "activity_id"),
+        OrbitalDynamics.Timeline.ProtectionSummaryPolicy.protection_id_sets_by_field(
+          rows,
+          "protection_decision",
+          "activity_id"
+        ),
       "timeline_id_sets_by_protection_decision" =>
-        protection_id_sets_by_field(rows, "protection_decision", "timeline_id"),
-      "activity_id_sets_by_protection_category" => protection_category_activity_ids(rows),
+        OrbitalDynamics.Timeline.ProtectionSummaryPolicy.protection_id_sets_by_field(
+          rows,
+          "protection_decision",
+          "timeline_id"
+        ),
+      "activity_id_sets_by_protection_category" =>
+        OrbitalDynamics.Timeline.ProtectionSummaryPolicy.protection_category_activity_ids(rows),
       "timeline_id_sets_by_protection_category" =>
-        protection_id_sets_by_field(rows, "protection_category", "timeline_id"),
+        OrbitalDynamics.Timeline.ProtectionSummaryPolicy.protection_id_sets_by_field(
+          rows,
+          "protection_category",
+          "timeline_id"
+        ),
       "activity_id_sets_by_protection_reason" =>
-        protection_id_sets_by_field(rows, "reason", "activity_id"),
+        OrbitalDynamics.Timeline.ProtectionSummaryPolicy.protection_id_sets_by_field(
+          rows,
+          "reason",
+          "activity_id"
+        ),
       "timeline_id_sets_by_protection_reason" =>
-        protection_id_sets_by_field(rows, "reason", "timeline_id"),
+        OrbitalDynamics.Timeline.ProtectionSummaryPolicy.protection_id_sets_by_field(
+          rows,
+          "reason",
+          "timeline_id"
+        ),
       "model_limits" => OrbitalDynamics.Timeline.Model.model_limits(),
       "rows" => preservation_rows,
       "assumptions" => %{
@@ -174,26 +222,6 @@ defmodule OrbitalDynamics.Timeline.Preservation do
     |> Encoding.compact_map()
   end
 
-  defp protection_decision_ids(rows, decision, field) do
-    OrbitalDynamics.Timeline.ProtectionSummaryPolicy.protection_decision_ids(
-      rows,
-      decision,
-      field
-    )
-  end
-
-  defp protection_category_activity_ids(rows) do
-    OrbitalDynamics.Timeline.ProtectionSummaryPolicy.protection_category_activity_ids(rows)
-  end
-
-  defp protection_id_sets_by_field(rows, group_field, id_field) do
-    OrbitalDynamics.Timeline.ProtectionSummaryPolicy.protection_id_sets_by_field(
-      rows,
-      group_field,
-      id_field
-    )
-  end
-
   @doc """
   Classifies whether an activity should be preserved, reviewed, or left mutable.
 
@@ -204,7 +232,7 @@ defmodule OrbitalDynamics.Timeline.Preservation do
     sequence = Keyword.get(opts, :sequence, 1)
 
     cond do
-      OrbitalDynamics.Timeline.Rows.invalid_activity_state_row?(activity) ->
+      OrbitalDynamics.Activity.Lifecycle.InvalidStateInputPolicy.invalid_row?(activity) ->
         activity
         |> OrbitalDynamics.Activity.Normalize.activity_to_map()
         |> OrbitalDynamics.Timeline.Rows.invalid_activity_protection_decision()
@@ -218,12 +246,5 @@ defmodule OrbitalDynamics.Timeline.Preservation do
             OrbitalDynamics.Timeline.Rows.invalid_activity_protection_decision(row)
         end
     end
-  end
-
-  defp preservation_status_from_counts(preserve_count, review_count) do
-    OrbitalDynamics.Timeline.ProtectionSummaryPolicy.preservation_status_from_counts(
-      preserve_count,
-      review_count
-    )
   end
 end

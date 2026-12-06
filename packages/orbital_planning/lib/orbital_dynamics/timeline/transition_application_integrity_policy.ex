@@ -11,7 +11,7 @@ defmodule OrbitalDynamics.Timeline.TransitionApplicationIntegrityPolicy do
       [%{} = selected_with_integrity] ->
         application
         |> Map.put("selected_activity", selected_with_integrity)
-        |> OrbitalDynamics.Timeline.Transition.maybe_gate_selected_activity_integrity(
+        |> OrbitalDynamics.Timeline.SelectedIntegrityPolicy.gate_application(
           selected_with_integrity
         )
 
@@ -42,7 +42,7 @@ defmodule OrbitalDynamics.Timeline.TransitionApplicationIntegrityPolicy do
             selected_with_integrity ->
               application
               |> Map.put("selected_activity", selected_with_integrity)
-              |> OrbitalDynamics.Timeline.Transition.maybe_gate_selected_activity_integrity(
+              |> OrbitalDynamics.Timeline.SelectedIntegrityPolicy.gate_application(
                 selected_with_integrity
               )
           end

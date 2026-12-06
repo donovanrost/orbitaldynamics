@@ -21,11 +21,32 @@ defmodule OrbitalDynamics.Timeline.Publication do
   @doc false
   def publication_summary(%{} = source_artifact, opts) when is_list(opts) do
     source_artifact = Encoding.stringify_keys(source_artifact)
-    source_artifact_id = publication_source_artifact_id(source_artifact, opts)
-    source_artifact_type = publication_source_artifact_type(source_artifact)
-    supersedes_artifact_ids = publication_stable_id_list(opts, :supersedes_artifact_ids)
-    downstream_product_ids = publication_stable_id_list(opts, :downstream_product_ids)
-    publication_sequence = publication_sequence!(opts)
+
+    source_artifact_id =
+      OrbitalDynamics.Timeline.PublicationIdentifierPolicy.publication_source_artifact_id(
+        source_artifact,
+        opts
+      )
+
+    source_artifact_type =
+      OrbitalDynamics.Timeline.PublicationScalarInputPolicy.publication_source_artifact_type(
+        source_artifact
+      )
+
+    supersedes_artifact_ids =
+      OrbitalDynamics.Timeline.PublicationIdentifierPolicy.publication_stable_id_list(
+        opts,
+        :supersedes_artifact_ids
+      )
+
+    downstream_product_ids =
+      OrbitalDynamics.Timeline.PublicationIdentifierPolicy.publication_stable_id_list(
+        opts,
+        :downstream_product_ids
+      )
+
+    publication_sequence =
+      OrbitalDynamics.Timeline.PublicationScalarInputPolicy.publication_sequence!(opts)
 
     dependency_impact_summary =
       opts
@@ -39,22 +60,24 @@ defmodule OrbitalDynamics.Timeline.Publication do
 
     invalidated_downstream_product_ids =
       opts
-      |> publication_stable_id_list(:invalidated_downstream_product_ids)
-      |> publication_invalidation_ids(
+      |> OrbitalDynamics.Timeline.PublicationIdentifierPolicy.publication_stable_id_list(
+        :invalidated_downstream_product_ids
+      )
+      |> OrbitalDynamics.Timeline.PublicationInvalidationPolicy.publication_invalidation_ids(
         downstream_product_ids,
         dependency_impact_summary,
         supersedes_artifact_ids
       )
 
     invalidation_reason =
-      publication_invalidation_reason(
+      OrbitalDynamics.Timeline.PublicationInvalidationPolicy.publication_invalidation_reason(
         invalidated_downstream_product_ids,
         dependency_impact_summary,
         supersedes_artifact_ids
       )
 
     invalidated_downstream_product_ids_by_reason =
-      publication_invalidation_ids_by_reason(
+      OrbitalDynamics.Timeline.PublicationInvalidationPolicy.publication_invalidation_ids_by_reason(
         invalidated_downstream_product_ids,
         invalidation_reason
       )
@@ -70,12 +93,21 @@ defmodule OrbitalDynamics.Timeline.Publication do
       "validation_level" => "artifact_contract",
       "source" => source_artifact_type,
       "publication_id" =>
-        publication_summary_id(source_artifact_id, publication_sequence, supersedes_artifact_ids),
+        OrbitalDynamics.Timeline.PublicationInvalidationPolicy.publication_summary_id(
+          source_artifact_id,
+          publication_sequence,
+          supersedes_artifact_ids
+        ),
       "publication_sequence" => publication_sequence,
       "publication_status" =>
-        publication_status(invalidated_downstream_product_ids, dependency_impact_summary),
+        OrbitalDynamics.Timeline.PublicationInvalidationPolicy.publication_status(
+          invalidated_downstream_product_ids,
+          dependency_impact_summary
+        ),
       "downstream_invalidation_status" =>
-        publication_downstream_invalidation_status(invalidated_downstream_product_ids),
+        OrbitalDynamics.Timeline.PublicationInvalidationPolicy.publication_downstream_invalidation_status(
+          invalidated_downstream_product_ids
+        ),
       "publication_authority" => publication_authority,
       "source_artifact_id" => source_artifact_id,
       "source_artifact_type" => source_artifact_type,
@@ -83,7 +115,9 @@ defmodule OrbitalDynamics.Timeline.Publication do
       "downstream_product_ids" => downstream_product_ids,
       "invalidated_downstream_product_ids" => invalidated_downstream_product_ids,
       "downstream_invalidation_reason_counts" =>
-        publication_invalidation_reason_counts(invalidated_downstream_product_ids_by_reason),
+        OrbitalDynamics.Timeline.PublicationInvalidationPolicy.publication_invalidation_reason_counts(
+          invalidated_downstream_product_ids_by_reason
+        ),
       "invalidated_downstream_product_ids_by_reason" =>
         invalidated_downstream_product_ids_by_reason,
       "dependency_impact_status" =>
@@ -91,7 +125,9 @@ defmodule OrbitalDynamics.Timeline.Publication do
       "dependency_impact_row_count" =>
         dependency_impact_summary |> Map.get("dependency_impact_rows", []) |> length(),
       "source_timeline_dependency_impact_summary" =>
-        publication_optional_source_timeline_dependency_impact_summary(dependency_impact_summary),
+        OrbitalDynamics.Timeline.PublicationSourceSummaryPolicy.publication_optional_source_timeline_dependency_impact_summary(
+          dependency_impact_summary
+        ),
       "impacted_source_activity_ids" =>
         Map.get(dependency_impact_summary, "impacted_source_activity_ids", []),
       "impacted_source_timeline_ids" =>
@@ -117,20 +153,26 @@ defmodule OrbitalDynamics.Timeline.Publication do
       "impacted_exclusive_with_timeline_ids" =>
         Map.get(dependency_impact_summary, "impacted_exclusive_with_timeline_ids", []),
       "source_timeline_diff_summary" =>
-        publication_optional_source_timeline_diff_summary(timeline_diff_summary),
+        OrbitalDynamics.Timeline.PublicationSourceSummaryPolicy.publication_optional_source_timeline_diff_summary(
+          timeline_diff_summary
+        ),
       "timeline_diff_row_count" => Map.get(timeline_diff_summary, "row_count"),
       "timeline_diff_changed_count" => Map.get(timeline_diff_summary, "changed_count"),
       "timeline_diff_review_required_count" =>
         Map.get(timeline_diff_summary, "review_required_count"),
       "changed_field_counts" => Map.get(timeline_diff_summary, "changed_field_counts"),
       "changed_timeline_ids" =>
-        timeline_diff_summary |> Map.get("changed_timeline_ids") |> publication_id_list(),
+        timeline_diff_summary
+        |> Map.get("changed_timeline_ids")
+        |> OrbitalDynamics.Timeline.PublicationIdentifierPolicy.publication_id_list(),
       "review_timeline_ids" =>
-        timeline_diff_summary |> Map.get("review_timeline_ids") |> publication_id_list(),
+        timeline_diff_summary
+        |> Map.get("review_timeline_ids")
+        |> OrbitalDynamics.Timeline.PublicationIdentifierPolicy.publication_id_list(),
       "timeline_ids_by_changed_field" =>
         timeline_diff_summary
         |> Map.get("timeline_ids_by_changed_field")
-        |> publication_id_array_map(),
+        |> OrbitalDynamics.Timeline.PublicationIdentifierPolicy.publication_id_array_map(),
       "assumptions" => %{
         "execution_boundary" => "artifact_only_no_schedule_mutation",
         "notification_delivery" => "host_system_owned",
@@ -146,30 +188,6 @@ defmodule OrbitalDynamics.Timeline.Publication do
   def publication_summary(_source_artifact, _opts),
     do: raise(ArgumentError, "source artifact must be a map")
 
-  defp publication_source_artifact_id(source_artifact, opts) do
-    OrbitalDynamics.Timeline.PublicationIdentifierPolicy.publication_source_artifact_id(
-      source_artifact,
-      opts
-    )
-  end
-
-  defp publication_source_artifact_type(source_artifact) do
-    OrbitalDynamics.Timeline.PublicationScalarInputPolicy.publication_source_artifact_type(
-      source_artifact
-    )
-  end
-
-  defp publication_sequence!(opts) do
-    OrbitalDynamics.Timeline.PublicationScalarInputPolicy.publication_sequence!(opts)
-  end
-
-  defp publication_stable_id_list(opts, key) do
-    OrbitalDynamics.Timeline.PublicationIdentifierPolicy.publication_stable_id_list(
-      opts,
-      key
-    )
-  end
-
   defp publication_dependency_impact_summary(summary) do
     OrbitalDynamics.Timeline.PublicationSourceSummaryPolicy.publication_dependency_impact_summary(
       summary,
@@ -177,86 +195,10 @@ defmodule OrbitalDynamics.Timeline.Publication do
     )
   end
 
-  defp publication_optional_source_timeline_dependency_impact_summary(summary) do
-    OrbitalDynamics.Timeline.PublicationSourceSummaryPolicy.publication_optional_source_timeline_dependency_impact_summary(
-      summary
-    )
-  end
-
   defp publication_timeline_diff_summary(summary) do
     OrbitalDynamics.Timeline.PublicationSourceSummaryPolicy.publication_timeline_diff_summary(
       summary,
       @diff_summary_schema_contract
-    )
-  end
-
-  defp publication_optional_source_timeline_diff_summary(summary) do
-    OrbitalDynamics.Timeline.PublicationSourceSummaryPolicy.publication_optional_source_timeline_diff_summary(
-      summary
-    )
-  end
-
-  defp publication_id_list(values) do
-    OrbitalDynamics.Timeline.PublicationIdentifierPolicy.publication_id_list(values)
-  end
-
-  defp publication_id_array_map(values) do
-    OrbitalDynamics.Timeline.PublicationIdentifierPolicy.publication_id_array_map(values)
-  end
-
-  defp publication_invalidation_ids(
-         invalidated,
-         downstream_product_ids,
-         dependency_impact_summary,
-         supersedes
-       ) do
-    OrbitalDynamics.Timeline.PublicationInvalidationPolicy.publication_invalidation_ids(
-      invalidated,
-      downstream_product_ids,
-      dependency_impact_summary,
-      supersedes
-    )
-  end
-
-  defp publication_invalidation_reason(invalidated, dependency_impact_summary, supersedes) do
-    OrbitalDynamics.Timeline.PublicationInvalidationPolicy.publication_invalidation_reason(
-      invalidated,
-      dependency_impact_summary,
-      supersedes
-    )
-  end
-
-  defp publication_invalidation_ids_by_reason(invalidated, reason) do
-    OrbitalDynamics.Timeline.PublicationInvalidationPolicy.publication_invalidation_ids_by_reason(
-      invalidated,
-      reason
-    )
-  end
-
-  defp publication_invalidation_reason_counts(ids_by_reason) do
-    OrbitalDynamics.Timeline.PublicationInvalidationPolicy.publication_invalidation_reason_counts(
-      ids_by_reason
-    )
-  end
-
-  defp publication_status(invalidated_downstream_product_ids, dependency_impact_summary) do
-    OrbitalDynamics.Timeline.PublicationInvalidationPolicy.publication_status(
-      invalidated_downstream_product_ids,
-      dependency_impact_summary
-    )
-  end
-
-  defp publication_downstream_invalidation_status(invalidated_downstream_product_ids) do
-    OrbitalDynamics.Timeline.PublicationInvalidationPolicy.publication_downstream_invalidation_status(
-      invalidated_downstream_product_ids
-    )
-  end
-
-  defp publication_summary_id(source_artifact_id, publication_sequence, supersedes_artifact_ids) do
-    OrbitalDynamics.Timeline.PublicationInvalidationPolicy.publication_summary_id(
-      source_artifact_id,
-      publication_sequence,
-      supersedes_artifact_ids
     )
   end
 end

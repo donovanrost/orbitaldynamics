@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.Timeline.SelectedIntegrityPolicy do
         application,
         selected_activity
       ) do
-    if OrbitalDynamics.Timeline.Rows.timeline_integrity_review?(selected_activity) do
+    if OrbitalDynamics.Timeline.RowStateClassificationPolicy.integrity_review?(selected_activity) do
       issue_types =
         OrbitalDynamics.Activity.Normalize.list_value(
           selected_activity,

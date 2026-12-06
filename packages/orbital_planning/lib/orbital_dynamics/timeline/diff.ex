@@ -54,11 +54,16 @@ defmodule OrbitalDynamics.Timeline.Diff do
         validate_missing_dependencies?
       )
 
-    invalid_source_rows = invalid_activity_input_rows(source_rows)
-    invalid_replacement_rows = invalid_activity_input_rows(replacement_rows)
+    invalid_source_rows = OrbitalDynamics.Activity.Normalize.InputPolicy.invalid_rows(source_rows)
 
-    source_by_timeline = OrbitalDynamics.Timeline.Rows.rows_by_timeline_id(source_rows)
-    replacement_by_timeline = OrbitalDynamics.Timeline.Rows.rows_by_timeline_id(replacement_rows)
+    invalid_replacement_rows =
+      OrbitalDynamics.Activity.Normalize.InputPolicy.invalid_rows(replacement_rows)
+
+    source_by_timeline =
+      OrbitalDynamics.Timeline.IdentityGroupingPolicy.rows_by_timeline_id(source_rows)
+
+    replacement_by_timeline =
+      OrbitalDynamics.Timeline.IdentityGroupingPolicy.rows_by_timeline_id(replacement_rows)
 
     rows =
       (Map.keys(source_by_timeline) ++ Map.keys(replacement_by_timeline))
@@ -69,14 +74,14 @@ defmodule OrbitalDynamics.Timeline.Diff do
         source_matches = Map.get(source_by_timeline, timeline_id, [])
         replacement_matches = Map.get(replacement_by_timeline, timeline_id, [])
 
-        timeline_diff_row(
+        OrbitalDynamics.Timeline.DiffRow.build(
           timeline_id,
           rank,
           source_matches,
           replacement_matches
         )
       end)
-      |> Enum.map(&put_transition_decision/1)
+      |> Enum.map(&OrbitalDynamics.Timeline.DiffRow.put_transition_decision/1)
 
     %{
       "schema_contract" => @diff_schema_contract,
@@ -97,24 +102,34 @@ defmodule OrbitalDynamics.Timeline.Diff do
       "removed_count" => Enum.count(rows, &(&1["diff_status"] == "removed")),
       "changed_count" => Enum.count(rows, &(&1["diff_status"] == "changed")),
       "unchanged_count" => Enum.count(rows, &(&1["diff_status"] == "unchanged")),
-      "diff_status_counts" => OrbitalDynamics.Timeline.Rows.count_by(rows, "diff_status"),
+      "diff_status_counts" =>
+        OrbitalDynamics.Timeline.CountSummaryPolicy.count_by(rows, "diff_status"),
       "required_operator_action_counts" =>
-        OrbitalDynamics.Timeline.Rows.count_by(rows, "required_operator_action"),
+        OrbitalDynamics.Timeline.CountSummaryPolicy.count_by(rows, "required_operator_action"),
       "transition_decision_counts" =>
-        OrbitalDynamics.Timeline.Rows.count_by(rows, "transition_decision"),
-      "changed_field_counts" => changed_field_counts(rows),
-      "status_transition_counts" => transition_counts(rows, "status_transition"),
-      "approval_transition_counts" => transition_counts(rows, "approval_transition"),
+        OrbitalDynamics.Timeline.CountSummaryPolicy.count_by(rows, "transition_decision"),
+      "changed_field_counts" =>
+        OrbitalDynamics.Timeline.CountSummaryPolicy.changed_field_counts(rows),
+      "status_transition_counts" =>
+        OrbitalDynamics.Timeline.CountSummaryPolicy.transition_counts(rows, "status_transition"),
+      "approval_transition_counts" =>
+        OrbitalDynamics.Timeline.CountSummaryPolicy.transition_counts(rows, "approval_transition"),
       "status_transition_category_counts" =>
-        transition_category_counts(rows, "status_transition"),
+        OrbitalDynamics.Timeline.CountSummaryPolicy.transition_category_counts(
+          rows,
+          "status_transition"
+        ),
       "approval_transition_category_counts" =>
-        transition_category_counts(rows, "approval_transition"),
+        OrbitalDynamics.Timeline.CountSummaryPolicy.transition_category_counts(
+          rows,
+          "approval_transition"
+        ),
       "duplicate_timeline_identity_count" =>
         Enum.count(rows, & &1["timeline_identity_collision"]),
       "duplicate_source_timeline_identity_count" =>
-        OrbitalDynamics.Timeline.Rows.duplicate_group_count(source_by_timeline),
+        OrbitalDynamics.Timeline.CountSummaryPolicy.duplicate_group_count(source_by_timeline),
       "duplicate_replacement_timeline_identity_count" =>
-        OrbitalDynamics.Timeline.Rows.duplicate_group_count(replacement_by_timeline),
+        OrbitalDynamics.Timeline.CountSummaryPolicy.duplicate_group_count(replacement_by_timeline),
       "review_required_count" => Enum.count(rows, & &1["requires_operator_review"]),
       "model_limits" => OrbitalDynamics.Timeline.Model.model_limits(),
       "rows" => rows,
@@ -189,19 +204,35 @@ defmodule OrbitalDynamics.Timeline.Diff do
       "status_transition_category_counts" => report["status_transition_category_counts"] || %{},
       "approval_transition_category_counts" =>
         report["approval_transition_category_counts"] || %{},
-      "added_timeline_ids" => timeline_diff_status_ids(rows, "added"),
-      "removed_timeline_ids" => timeline_diff_status_ids(rows, "removed"),
-      "changed_timeline_ids" => timeline_diff_status_ids(rows, "changed"),
-      "unchanged_timeline_ids" => timeline_diff_status_ids(rows, "unchanged"),
+      "added_timeline_ids" =>
+        OrbitalDynamics.Timeline.IntegrityIdGroupingPolicy.timeline_diff_status_ids(rows, "added"),
+      "removed_timeline_ids" =>
+        OrbitalDynamics.Timeline.IntegrityIdGroupingPolicy.timeline_diff_status_ids(
+          rows,
+          "removed"
+        ),
+      "changed_timeline_ids" =>
+        OrbitalDynamics.Timeline.IntegrityIdGroupingPolicy.timeline_diff_status_ids(
+          rows,
+          "changed"
+        ),
+      "unchanged_timeline_ids" =>
+        OrbitalDynamics.Timeline.IntegrityIdGroupingPolicy.timeline_diff_status_ids(
+          rows,
+          "unchanged"
+        ),
       "duplicate_timeline_identity_ids" =>
         rows
         |> Enum.filter(&(&1["timeline_identity_collision"] == true))
-        |> OrbitalDynamics.Timeline.Integrity.timeline_row_ids("timeline_id"),
+        |> OrbitalDynamics.Timeline.IntegrityIdGroupingPolicy.timeline_row_ids("timeline_id"),
       "invalid_source_activity_input_ids" => report["invalid_source_activity_input_ids"] || [],
       "invalid_replacement_activity_input_ids" =>
         report["invalid_replacement_activity_input_ids"] || [],
       "review_timeline_ids" =>
-        OrbitalDynamics.Timeline.Integrity.timeline_row_ids(review_rows, "timeline_id"),
+        OrbitalDynamics.Timeline.IntegrityIdGroupingPolicy.timeline_row_ids(
+          review_rows,
+          "timeline_id"
+        ),
       "review_timeline_ids_by_required_operator_action" =>
         timeline_ids_by(
           review_rows,
@@ -301,10 +332,6 @@ defmodule OrbitalDynamics.Timeline.Diff do
     )
   end
 
-  defp invalid_activity_input_rows(rows) do
-    OrbitalDynamics.Activity.Normalize.InputPolicy.invalid_rows(rows)
-  end
-
   @doc """
   Builds a stable source-to-replacement timeline link for repair and diff rows.
   """
@@ -337,76 +364,5 @@ defmodule OrbitalDynamics.Timeline.Diff do
         }
         |> Encoding.compact_map()
     end
-  end
-
-  defp changed_field_counts(rows) do
-    OrbitalDynamics.Timeline.CountSummaryPolicy.changed_field_counts(rows)
-  end
-
-  @doc false
-  def transition_counts(rows, field) do
-    OrbitalDynamics.Timeline.CountSummaryPolicy.transition_counts(rows, field)
-  end
-
-  @doc false
-  def transition_category_counts(rows, field) do
-    OrbitalDynamics.Timeline.CountSummaryPolicy.transition_category_counts(rows, field)
-  end
-
-  defp timeline_diff_row(timeline_id, rank, source_matches, replacement_matches) do
-    OrbitalDynamics.Timeline.DiffRow.build(timeline_id, rank, source_matches, replacement_matches)
-  end
-
-  defp put_transition_decision(row) do
-    OrbitalDynamics.Timeline.DiffRow.put_transition_decision(row)
-  end
-
-  defp timeline_diff_status_ids(rows, status) do
-    OrbitalDynamics.Timeline.IntegrityIdGroupingPolicy.timeline_diff_status_ids(
-      rows,
-      status
-    )
-  end
-
-  defp diff_dependency_context(prefix, row) do
-    OrbitalDynamics.Timeline.DiffRelationshipContextPolicy.dependency(prefix, row)
-  end
-
-  defp diff_schedule_context(prefix, row) do
-    OrbitalDynamics.Timeline.DiffRelationshipContextPolicy.schedule(prefix, row)
-  end
-
-  defp diff_protection_context(prefix, row) do
-    OrbitalDynamics.Timeline.DiffProtectionContextPolicy.build(
-      prefix,
-      row
-    )
-  end
-
-  defp diff_invalid_activity_input_context(prefix, row) do
-    OrbitalDynamics.Timeline.DiffInvalidInputContextPolicy.build(prefix, row)
-  end
-
-  defp diff_required_operator_action(diff_status, requires_review) do
-    OrbitalDynamics.Timeline.DiffPresentationPolicy.required_operator_action(
-      diff_status,
-      requires_review
-    )
-  end
-
-  defp diff_reason(diff_status, source, replacement, changed_fields) do
-    OrbitalDynamics.Timeline.DiffPresentationPolicy.reason(
-      diff_status,
-      source,
-      replacement,
-      changed_fields
-    )
-  end
-
-  @doc false
-  def transition_requires_operator_review?(transition) do
-    OrbitalDynamics.Activity.Lifecycle.TransitionReviewPolicy.requires_operator_review?(
-      transition
-    )
   end
 end

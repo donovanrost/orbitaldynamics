@@ -45,28 +45,37 @@ defmodule OrbitalDynamics.Timeline.DiffRow do
       "replacement_timeline_identity" => first_present(replacement_matches, "timeline_identity")
     }
     |> Map.merge(
-      OrbitalDynamics.Timeline.Diff.diff_dependency_context("source", first_row(source_matches))
+      OrbitalDynamics.Timeline.DiffRelationshipContextPolicy.dependency(
+        "source",
+        first_row(source_matches)
+      )
     )
     |> Map.merge(
-      OrbitalDynamics.Timeline.Diff.diff_dependency_context(
+      OrbitalDynamics.Timeline.DiffRelationshipContextPolicy.dependency(
         "replacement",
         first_row(replacement_matches)
       )
     )
     |> Map.merge(
-      OrbitalDynamics.Timeline.Diff.diff_schedule_context("source", first_row(source_matches))
+      OrbitalDynamics.Timeline.DiffRelationshipContextPolicy.schedule(
+        "source",
+        first_row(source_matches)
+      )
     )
     |> Map.merge(
-      OrbitalDynamics.Timeline.Diff.diff_schedule_context(
+      OrbitalDynamics.Timeline.DiffRelationshipContextPolicy.schedule(
         "replacement",
         first_row(replacement_matches)
       )
     )
     |> Map.merge(
-      OrbitalDynamics.Timeline.Diff.diff_protection_context("source", first_row(source_matches))
+      OrbitalDynamics.Timeline.DiffProtectionContextPolicy.build(
+        "source",
+        first_row(source_matches)
+      )
     )
     |> Map.merge(
-      OrbitalDynamics.Timeline.Diff.diff_protection_context(
+      OrbitalDynamics.Timeline.DiffProtectionContextPolicy.build(
         "replacement",
         first_row(replacement_matches)
       )
@@ -106,14 +115,19 @@ defmodule OrbitalDynamics.Timeline.DiffRow do
       "replacement_timeline_identity" => replacement["timeline_identity"]
     }
     |> Map.merge(
-      OrbitalDynamics.Timeline.Diff.diff_dependency_context("replacement", replacement)
+      OrbitalDynamics.Timeline.DiffRelationshipContextPolicy.dependency(
+        "replacement",
+        replacement
+      )
     )
-    |> Map.merge(OrbitalDynamics.Timeline.Diff.diff_schedule_context("replacement", replacement))
     |> Map.merge(
-      OrbitalDynamics.Timeline.Diff.diff_protection_context("replacement", replacement)
+      OrbitalDynamics.Timeline.DiffRelationshipContextPolicy.schedule("replacement", replacement)
     )
     |> Map.merge(
-      OrbitalDynamics.Timeline.Diff.diff_invalid_activity_input_context(
+      OrbitalDynamics.Timeline.DiffProtectionContextPolicy.build("replacement", replacement)
+    )
+    |> Map.merge(
+      OrbitalDynamics.Timeline.DiffInvalidInputContextPolicy.build(
         "replacement",
         replacement
       )
@@ -151,12 +165,14 @@ defmodule OrbitalDynamics.Timeline.DiffRow do
       "source_activity_context" => diff_activity_context(source),
       "source_timeline_identity" => source["timeline_identity"]
     }
-    |> Map.merge(OrbitalDynamics.Timeline.Diff.diff_dependency_context("source", source))
-    |> Map.merge(OrbitalDynamics.Timeline.Diff.diff_schedule_context("source", source))
-    |> Map.merge(OrbitalDynamics.Timeline.Diff.diff_protection_context("source", source))
     |> Map.merge(
-      OrbitalDynamics.Timeline.Diff.diff_invalid_activity_input_context("source", source)
+      OrbitalDynamics.Timeline.DiffRelationshipContextPolicy.dependency("source", source)
     )
+    |> Map.merge(
+      OrbitalDynamics.Timeline.DiffRelationshipContextPolicy.schedule("source", source)
+    )
+    |> Map.merge(OrbitalDynamics.Timeline.DiffProtectionContextPolicy.build("source", source))
+    |> Map.merge(OrbitalDynamics.Timeline.DiffInvalidInputContextPolicy.build("source", source))
     |> Orbital.Artifact.Encoding.compact_map()
   end
 
@@ -169,8 +185,8 @@ defmodule OrbitalDynamics.Timeline.DiffRow do
       OrbitalDynamics.Timeline.Transition.approval_transition(source, replacement)
 
     integrity_review? =
-      OrbitalDynamics.Timeline.Rows.timeline_integrity_review?(source) or
-        OrbitalDynamics.Timeline.Rows.timeline_integrity_review?(replacement)
+      OrbitalDynamics.Timeline.RowStateClassificationPolicy.integrity_review?(source) or
+        OrbitalDynamics.Timeline.RowStateClassificationPolicy.integrity_review?(replacement)
 
     helper_application? =
       not OrbitalDynamics.Timeline.Rows.preservation_sensitive_source?(source) and
@@ -249,21 +265,28 @@ defmodule OrbitalDynamics.Timeline.DiffRow do
       "source_timeline_identity" => source["timeline_identity"],
       "replacement_timeline_identity" => replacement["timeline_identity"]
     }
-    |> Map.merge(OrbitalDynamics.Timeline.Diff.diff_dependency_context("source", source))
     |> Map.merge(
-      OrbitalDynamics.Timeline.Diff.diff_dependency_context("replacement", replacement)
-    )
-    |> Map.merge(OrbitalDynamics.Timeline.Diff.diff_schedule_context("source", source))
-    |> Map.merge(OrbitalDynamics.Timeline.Diff.diff_schedule_context("replacement", replacement))
-    |> Map.merge(OrbitalDynamics.Timeline.Diff.diff_protection_context("source", source))
-    |> Map.merge(
-      OrbitalDynamics.Timeline.Diff.diff_protection_context("replacement", replacement)
+      OrbitalDynamics.Timeline.DiffRelationshipContextPolicy.dependency("source", source)
     )
     |> Map.merge(
-      OrbitalDynamics.Timeline.Diff.diff_invalid_activity_input_context("source", source)
+      OrbitalDynamics.Timeline.DiffRelationshipContextPolicy.dependency(
+        "replacement",
+        replacement
+      )
     )
     |> Map.merge(
-      OrbitalDynamics.Timeline.Diff.diff_invalid_activity_input_context(
+      OrbitalDynamics.Timeline.DiffRelationshipContextPolicy.schedule("source", source)
+    )
+    |> Map.merge(
+      OrbitalDynamics.Timeline.DiffRelationshipContextPolicy.schedule("replacement", replacement)
+    )
+    |> Map.merge(OrbitalDynamics.Timeline.DiffProtectionContextPolicy.build("source", source))
+    |> Map.merge(
+      OrbitalDynamics.Timeline.DiffProtectionContextPolicy.build("replacement", replacement)
+    )
+    |> Map.merge(OrbitalDynamics.Timeline.DiffInvalidInputContextPolicy.build("source", source))
+    |> Map.merge(
+      OrbitalDynamics.Timeline.DiffInvalidInputContextPolicy.build(
         "replacement",
         replacement
       )
@@ -330,8 +353,16 @@ defmodule OrbitalDynamics.Timeline.DiffRow do
          changed_fields
        ) do
     {
-      OrbitalDynamics.Timeline.Diff.diff_required_operator_action("unchanged", false),
-      OrbitalDynamics.Timeline.Diff.diff_reason("unchanged", source, replacement, changed_fields)
+      OrbitalDynamics.Timeline.DiffPresentationPolicy.required_operator_action(
+        "unchanged",
+        false
+      ),
+      OrbitalDynamics.Timeline.DiffPresentationPolicy.reason(
+        "unchanged",
+        source,
+        replacement,
+        changed_fields
+      )
     }
   end
 
@@ -365,8 +396,11 @@ defmodule OrbitalDynamics.Timeline.DiffRow do
 
       true ->
         {
-          OrbitalDynamics.Timeline.Diff.diff_required_operator_action("changed", true),
-          OrbitalDynamics.Timeline.Diff.diff_reason(
+          OrbitalDynamics.Timeline.DiffPresentationPolicy.required_operator_action(
+            "changed",
+            true
+          ),
+          OrbitalDynamics.Timeline.DiffPresentationPolicy.reason(
             "changed",
             source,
             replacement,
@@ -378,8 +412,13 @@ defmodule OrbitalDynamics.Timeline.DiffRow do
 
   defp changed_activity_review("changed", false, source, replacement, changed_fields) do
     {
-      OrbitalDynamics.Timeline.Diff.diff_required_operator_action("changed", false),
-      OrbitalDynamics.Timeline.Diff.diff_reason("changed", source, replacement, changed_fields)
+      OrbitalDynamics.Timeline.DiffPresentationPolicy.required_operator_action("changed", false),
+      OrbitalDynamics.Timeline.DiffPresentationPolicy.reason(
+        "changed",
+        source,
+        replacement,
+        changed_fields
+      )
     }
   end
 
@@ -460,8 +499,12 @@ defmodule OrbitalDynamics.Timeline.DiffRow do
          approval_transition,
          changed_fields
        ) do
-    not OrbitalDynamics.Timeline.Diff.transition_requires_operator_review?(status_transition) and
-      not OrbitalDynamics.Timeline.Diff.transition_requires_operator_review?(approval_transition) and
+    not OrbitalDynamics.Activity.Lifecycle.TransitionReviewPolicy.requires_operator_review?(
+      status_transition
+    ) and
+      not OrbitalDynamics.Activity.Lifecycle.TransitionReviewPolicy.requires_operator_review?(
+        approval_transition
+      ) and
       lifecycle_event_provenance_matches_transition?(
         provenance,
         status_transition,
@@ -550,8 +593,10 @@ defmodule OrbitalDynamics.Timeline.DiffRow do
   end
 
   defp diff_timeline_integrity_reason(source, replacement) do
-    source? = OrbitalDynamics.Timeline.Rows.timeline_integrity_review?(source)
-    replacement? = OrbitalDynamics.Timeline.Rows.timeline_integrity_review?(replacement)
+    source? = OrbitalDynamics.Timeline.RowStateClassificationPolicy.integrity_review?(source)
+
+    replacement? =
+      OrbitalDynamics.Timeline.RowStateClassificationPolicy.integrity_review?(replacement)
 
     cond do
       source? and replacement? ->

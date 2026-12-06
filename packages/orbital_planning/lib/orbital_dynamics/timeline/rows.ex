@@ -51,26 +51,6 @@ defmodule OrbitalDynamics.Timeline.Rows do
   end
 
   @doc false
-  def rows_by_timeline_id(rows) do
-    OrbitalDynamics.Timeline.IdentityGroupingPolicy.rows_by_timeline_id(rows)
-  end
-
-  @doc false
-  def duplicate_group_count(groups) do
-    OrbitalDynamics.Timeline.CountSummaryPolicy.duplicate_group_count(groups)
-  end
-
-  @doc false
-  def count_by(rows, field) do
-    OrbitalDynamics.Timeline.CountSummaryPolicy.count_by(rows, field)
-  end
-
-  @doc false
-  def optional_activity_to_map(activity) do
-    OrbitalDynamics.Activity.Normalize.OptionalInputPolicy.convert(activity)
-  end
-
-  @doc false
   def preservation_sensitive_source?(%{"status" => status}) when status in @executed_statuses,
     do: true
 
@@ -106,20 +86,5 @@ defmodule OrbitalDynamics.Timeline.Rows do
       changed_fields,
       @diff_compare_fields
     )
-  end
-
-  @doc false
-  def timeline_integrity_review?(row) do
-    OrbitalDynamics.Timeline.RowStateClassificationPolicy.integrity_review?(row)
-  end
-
-  @doc false
-  def timeline_integrity_issue_count(rows) do
-    OrbitalDynamics.Timeline.IntegrityCountPolicy.timeline_integrity_issue_count(rows)
-  end
-
-  @doc false
-  def invalid_activity_state_row?(activity) do
-    OrbitalDynamics.Activity.Lifecycle.InvalidStateInputPolicy.invalid_row?(activity)
   end
 end

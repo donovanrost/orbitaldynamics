@@ -5,13 +5,11 @@ defmodule OrbitalDynamics.Activity.Lifecycle.EventPolicy do
         source_activity,
         event
       ) do
-    case OrbitalDynamics.Timeline.Transition.timeline_lifecycle_event!(event) do
+    case OrbitalDynamics.Activity.Lifecycle.event_string!(event) do
       "approve" ->
         source_activity
         |> Map.put("approval_status", "approved")
-        |> OrbitalDynamics.Timeline.Transition.maybe_put_lifecycle_status_unless_preserved(
-          "approved"
-        )
+        |> OrbitalDynamics.Activity.Lifecycle.put_status_unless_preserved("approved")
 
       "reject" ->
         Map.put(source_activity, "approval_status", "rejected")
@@ -20,9 +18,7 @@ defmodule OrbitalDynamics.Activity.Lifecycle.EventPolicy do
         source_activity
         |> Map.put("approval_status", "locked")
         |> Map.put("locked", true)
-        |> OrbitalDynamics.Timeline.Transition.maybe_put_lifecycle_status_unless_preserved(
-          "locked"
-        )
+        |> OrbitalDynamics.Activity.Lifecycle.put_status_unless_preserved("locked")
 
       "start_execution" ->
         Map.put(source_activity, "status", "executing")
@@ -53,7 +49,7 @@ defmodule OrbitalDynamics.Activity.Lifecycle.EventPolicy do
   def review_transition(status_transition, approval_transition) do
     Enum.find(
       [status_transition, approval_transition],
-      &OrbitalDynamics.Timeline.Diff.transition_requires_operator_review?/1
+      &OrbitalDynamics.Activity.Lifecycle.TransitionReviewPolicy.requires_operator_review?/1
     )
   end
 

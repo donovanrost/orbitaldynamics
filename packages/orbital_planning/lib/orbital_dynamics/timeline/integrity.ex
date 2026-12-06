@@ -51,7 +51,11 @@ defmodule OrbitalDynamics.Timeline.Integrity do
         validate_missing_dependencies?
       )
 
-    review_rows = Enum.filter(rows, &OrbitalDynamics.Timeline.Rows.timeline_integrity_review?/1)
+    review_rows =
+      Enum.filter(
+        rows,
+        &OrbitalDynamics.Timeline.RowStateClassificationPolicy.integrity_review?/1
+      )
 
     %{
       "schema_contract" => @integrity_report_schema_contract,
@@ -64,67 +68,169 @@ defmodule OrbitalDynamics.Timeline.Integrity do
       "timeline_integrity_status" => if(review_rows == [], do: "clear", else: "review_required"),
       "timeline_integrity_review_count" => length(review_rows),
       "timeline_integrity_issue_count" =>
-        OrbitalDynamics.Timeline.Rows.timeline_integrity_issue_count(rows),
-      "timeline_integrity_issue_types" => timeline_integrity_issue_types(rows),
-      "timeline_integrity_issue_type_counts" => timeline_integrity_issue_type_counts(rows),
+        OrbitalDynamics.Timeline.IntegrityCountPolicy.timeline_integrity_issue_count(rows),
+      "timeline_integrity_issue_types" =>
+        OrbitalDynamics.Timeline.IntegrityCountPolicy.timeline_integrity_issue_types(rows),
+      "timeline_integrity_issue_type_counts" =>
+        OrbitalDynamics.Timeline.IntegrityCountPolicy.timeline_integrity_issue_type_counts(rows),
       "required_operator_action_counts" =>
-        OrbitalDynamics.Timeline.Rows.count_by(review_rows, "required_operator_action"),
+        OrbitalDynamics.Timeline.CountSummaryPolicy.count_by(
+          review_rows,
+          "required_operator_action"
+        ),
       "operator_action_reason_counts" =>
-        OrbitalDynamics.Timeline.Rows.count_by(review_rows, "operator_action_reason"),
-      "dependency_issue_count" => dependency_issue_count(rows),
-      "exclusivity_issue_count" => exclusivity_issue_count(rows),
-      "review_activity_ids" => timeline_row_ids(review_rows, "activity_id"),
-      "review_timeline_ids" => timeline_row_ids(review_rows, "timeline_id"),
+        OrbitalDynamics.Timeline.CountSummaryPolicy.count_by(
+          review_rows,
+          "operator_action_reason"
+        ),
+      "dependency_issue_count" =>
+        OrbitalDynamics.Timeline.IntegrityCountPolicy.dependency_issue_count(rows),
+      "exclusivity_issue_count" =>
+        OrbitalDynamics.Timeline.IntegrityCountPolicy.exclusivity_issue_count(rows),
+      "review_activity_ids" =>
+        OrbitalDynamics.Timeline.IntegrityIdGroupingPolicy.timeline_row_ids(
+          review_rows,
+          "activity_id"
+        ),
+      "review_timeline_ids" =>
+        OrbitalDynamics.Timeline.IntegrityIdGroupingPolicy.timeline_row_ids(
+          review_rows,
+          "timeline_id"
+        ),
       "review_activity_ids_by_issue_type" =>
-        timeline_integrity_ids_by_issue_type(review_rows, "activity_id"),
+        OrbitalDynamics.Timeline.IntegrityIdGroupingPolicy.timeline_integrity_ids_by_issue_type(
+          review_rows,
+          "activity_id"
+        ),
       "review_timeline_ids_by_issue_type" =>
-        timeline_integrity_ids_by_issue_type(review_rows, "timeline_id"),
+        OrbitalDynamics.Timeline.IntegrityIdGroupingPolicy.timeline_integrity_ids_by_issue_type(
+          review_rows,
+          "timeline_id"
+        ),
       "review_activity_ids_by_required_operator_action" =>
-        timeline_integrity_ids_by_field(review_rows, "required_operator_action", "activity_id"),
+        OrbitalDynamics.Timeline.IntegrityIdGroupingPolicy.timeline_integrity_ids_by_field(
+          review_rows,
+          "required_operator_action",
+          "activity_id"
+        ),
       "review_timeline_ids_by_required_operator_action" =>
-        timeline_integrity_ids_by_field(review_rows, "required_operator_action", "timeline_id"),
+        OrbitalDynamics.Timeline.IntegrityIdGroupingPolicy.timeline_integrity_ids_by_field(
+          review_rows,
+          "required_operator_action",
+          "timeline_id"
+        ),
       "review_activity_ids_by_operator_action_reason" =>
-        timeline_integrity_ids_by_field(review_rows, "operator_action_reason", "activity_id"),
+        OrbitalDynamics.Timeline.IntegrityIdGroupingPolicy.timeline_integrity_ids_by_field(
+          review_rows,
+          "operator_action_reason",
+          "activity_id"
+        ),
       "review_timeline_ids_by_operator_action_reason" =>
-        timeline_integrity_ids_by_field(review_rows, "operator_action_reason", "timeline_id"),
+        OrbitalDynamics.Timeline.IntegrityIdGroupingPolicy.timeline_integrity_ids_by_field(
+          review_rows,
+          "operator_action_reason",
+          "timeline_id"
+        ),
       "dependency_review_activity_ids" =>
-        timeline_integrity_scope_ids(review_rows, "dependency", "activity_id"),
+        OrbitalDynamics.Timeline.IntegrityIdGroupingPolicy.timeline_integrity_scope_ids(
+          review_rows,
+          "dependency",
+          "activity_id"
+        ),
       "dependency_review_timeline_ids" =>
-        timeline_integrity_scope_ids(review_rows, "dependency", "timeline_id"),
+        OrbitalDynamics.Timeline.IntegrityIdGroupingPolicy.timeline_integrity_scope_ids(
+          review_rows,
+          "dependency",
+          "timeline_id"
+        ),
       "exclusivity_review_activity_ids" =>
-        timeline_integrity_scope_ids(review_rows, "exclusivity", "activity_id"),
+        OrbitalDynamics.Timeline.IntegrityIdGroupingPolicy.timeline_integrity_scope_ids(
+          review_rows,
+          "exclusivity",
+          "activity_id"
+        ),
       "exclusivity_review_timeline_ids" =>
-        timeline_integrity_scope_ids(review_rows, "exclusivity", "timeline_id"),
+        OrbitalDynamics.Timeline.IntegrityIdGroupingPolicy.timeline_integrity_scope_ids(
+          review_rows,
+          "exclusivity",
+          "timeline_id"
+        ),
       "invalid_activity_input_ids" =>
-        timeline_integrity_scope_ids(review_rows, "invalid_activity_input", "activity_id"),
+        OrbitalDynamics.Timeline.IntegrityIdGroupingPolicy.timeline_integrity_scope_ids(
+          review_rows,
+          "invalid_activity_input",
+          "activity_id"
+        ),
       "missing_dependency_activity_ids" =>
-        timeline_integrity_row_list_ids(review_rows, "missing_dependency_activity_ids"),
+        OrbitalDynamics.Timeline.IntegrityIdGroupingPolicy.timeline_integrity_row_list_ids(
+          review_rows,
+          "missing_dependency_activity_ids"
+        ),
       "missing_dependency_timeline_ids" =>
-        timeline_integrity_row_list_ids(review_rows, "missing_dependency_timeline_ids"),
+        OrbitalDynamics.Timeline.IntegrityIdGroupingPolicy.timeline_integrity_row_list_ids(
+          review_rows,
+          "missing_dependency_timeline_ids"
+        ),
       "self_dependency_activity_ids" =>
-        timeline_integrity_row_list_ids(review_rows, "self_dependency_activity_ids"),
+        OrbitalDynamics.Timeline.IntegrityIdGroupingPolicy.timeline_integrity_row_list_ids(
+          review_rows,
+          "self_dependency_activity_ids"
+        ),
       "self_dependency_timeline_ids" =>
-        timeline_integrity_row_list_ids(review_rows, "self_dependency_timeline_ids"),
+        OrbitalDynamics.Timeline.IntegrityIdGroupingPolicy.timeline_integrity_row_list_ids(
+          review_rows,
+          "self_dependency_timeline_ids"
+        ),
       "duplicate_dependency_activity_ids" =>
-        timeline_integrity_row_list_ids(review_rows, "duplicate_dependency_activity_ids"),
+        OrbitalDynamics.Timeline.IntegrityIdGroupingPolicy.timeline_integrity_row_list_ids(
+          review_rows,
+          "duplicate_dependency_activity_ids"
+        ),
       "duplicate_dependency_timeline_ids" =>
-        timeline_integrity_row_list_ids(review_rows, "duplicate_dependency_timeline_ids"),
+        OrbitalDynamics.Timeline.IntegrityIdGroupingPolicy.timeline_integrity_row_list_ids(
+          review_rows,
+          "duplicate_dependency_timeline_ids"
+        ),
       "duplicate_exclusivity_activity_ids" =>
-        timeline_integrity_row_list_ids(review_rows, "duplicate_exclusivity_activity_ids"),
+        OrbitalDynamics.Timeline.IntegrityIdGroupingPolicy.timeline_integrity_row_list_ids(
+          review_rows,
+          "duplicate_exclusivity_activity_ids"
+        ),
       "duplicate_exclusivity_timeline_ids" =>
-        timeline_integrity_row_list_ids(review_rows, "duplicate_exclusivity_timeline_ids"),
+        OrbitalDynamics.Timeline.IntegrityIdGroupingPolicy.timeline_integrity_row_list_ids(
+          review_rows,
+          "duplicate_exclusivity_timeline_ids"
+        ),
       "dependency_cycle_activity_ids" =>
-        timeline_integrity_row_list_ids(review_rows, "dependency_cycle_activity_ids"),
+        OrbitalDynamics.Timeline.IntegrityIdGroupingPolicy.timeline_integrity_row_list_ids(
+          review_rows,
+          "dependency_cycle_activity_ids"
+        ),
       "dependency_cycle_timeline_ids" =>
-        timeline_integrity_row_list_ids(review_rows, "dependency_cycle_timeline_ids"),
+        OrbitalDynamics.Timeline.IntegrityIdGroupingPolicy.timeline_integrity_row_list_ids(
+          review_rows,
+          "dependency_cycle_timeline_ids"
+        ),
       "dependency_order_violation_activity_ids" =>
-        timeline_integrity_row_list_ids(review_rows, "dependency_order_violation_activity_ids"),
+        OrbitalDynamics.Timeline.IntegrityIdGroupingPolicy.timeline_integrity_row_list_ids(
+          review_rows,
+          "dependency_order_violation_activity_ids"
+        ),
       "dependency_order_violation_timeline_ids" =>
-        timeline_integrity_row_list_ids(review_rows, "dependency_order_violation_timeline_ids"),
+        OrbitalDynamics.Timeline.IntegrityIdGroupingPolicy.timeline_integrity_row_list_ids(
+          review_rows,
+          "dependency_order_violation_timeline_ids"
+        ),
       "exclusivity_violation_activity_ids" =>
-        timeline_integrity_row_list_ids(review_rows, "exclusivity_violation_activity_ids"),
+        OrbitalDynamics.Timeline.IntegrityIdGroupingPolicy.timeline_integrity_row_list_ids(
+          review_rows,
+          "exclusivity_violation_activity_ids"
+        ),
       "exclusivity_violation_timeline_ids" =>
-        timeline_integrity_row_list_ids(review_rows, "exclusivity_violation_timeline_ids"),
+        OrbitalDynamics.Timeline.IntegrityIdGroupingPolicy.timeline_integrity_row_list_ids(
+          review_rows,
+          "exclusivity_violation_timeline_ids"
+        ),
       "rows" => review_rows,
       "assumptions" => %{
         "execution_boundary" => "artifact_only_no_schedule_mutation",
@@ -140,67 +246,4 @@ defmodule OrbitalDynamics.Timeline.Integrity do
   @doc false
   def integrity_report(_activities, _opts),
     do: raise(ArgumentError, "activities must be a list")
-
-  @doc false
-  def sort_count_map(counts) do
-    OrbitalDynamics.Timeline.CountSummaryPolicy.sort_count_map(counts)
-  end
-
-  @doc false
-  def timeline_integrity_issue_types(rows) do
-    OrbitalDynamics.Timeline.IntegrityCountPolicy.timeline_integrity_issue_types(rows)
-  end
-
-  defp timeline_integrity_issue_type_counts(rows) do
-    OrbitalDynamics.Timeline.IntegrityCountPolicy.timeline_integrity_issue_type_counts(rows)
-  end
-
-  @doc false
-  def timeline_row_ids(rows, field) do
-    OrbitalDynamics.Timeline.IntegrityIdGroupingPolicy.timeline_row_ids(
-      rows,
-      field
-    )
-  end
-
-  defp timeline_integrity_scope_ids(rows, issue_type_fragment, field) do
-    OrbitalDynamics.Timeline.IntegrityIdGroupingPolicy.timeline_integrity_scope_ids(
-      rows,
-      issue_type_fragment,
-      field
-    )
-  end
-
-  defp timeline_integrity_ids_by_issue_type(rows, id_field) do
-    OrbitalDynamics.Timeline.IntegrityIdGroupingPolicy.timeline_integrity_ids_by_issue_type(
-      rows,
-      id_field
-    )
-  end
-
-  defp timeline_integrity_ids_by_field(rows, group_field, id_field) do
-    OrbitalDynamics.Timeline.IntegrityIdGroupingPolicy.timeline_integrity_ids_by_field(
-      rows,
-      group_field,
-      id_field
-    )
-  end
-
-  @doc false
-  def timeline_integrity_row_list_ids(rows, field) do
-    OrbitalDynamics.Timeline.IntegrityIdGroupingPolicy.timeline_integrity_row_list_ids(
-      rows,
-      field
-    )
-  end
-
-  @doc false
-  def dependency_issue_count(rows) do
-    OrbitalDynamics.Timeline.IntegrityCountPolicy.dependency_issue_count(rows)
-  end
-
-  @doc false
-  def exclusivity_issue_count(rows) do
-    OrbitalDynamics.Timeline.IntegrityCountPolicy.exclusivity_issue_count(rows)
-  end
 end

@@ -11,7 +11,9 @@ defmodule OrbitalDynamics.Timeline.TransitionHelperIntegrityPolicy do
       |> OrbitalDynamics.Timeline.Transition.annotate_transition_selected_activities(opts)
       |> case do
         [%{} = selected_with_integrity] ->
-          if OrbitalDynamics.Timeline.Rows.timeline_integrity_review?(selected_with_integrity) do
+          if OrbitalDynamics.Timeline.RowStateClassificationPolicy.integrity_review?(
+               selected_with_integrity
+             ) do
             {:error, selected_integrity_error(selected_with_integrity)}
           else
             {:ok, selected_with_integrity}
@@ -62,16 +64,14 @@ defmodule OrbitalDynamics.Timeline.TransitionHelperIntegrityPolicy do
       "requires_operator_review" => true,
       "required_operator_action" => "review_timeline_integrity",
       "operator_action_reason" =>
-        OrbitalDynamics.Timeline.Transition.selected_integrity_reason(
+        OrbitalDynamics.Timeline.SelectedIntegrityPolicy.reason(
           OrbitalDynamics.Activity.Normalize.list_value(
             selected_activity,
             "timeline_integrity_issue_types"
           )
         )
     }
-    |> Map.merge(
-      OrbitalDynamics.Timeline.Transition.selected_integrity_context(selected_activity)
-    )
+    |> Map.merge(OrbitalDynamics.Timeline.SelectedIntegrityPolicy.context(selected_activity))
     |> Orbital.Artifact.Encoding.compact_map()
   end
 end

@@ -27,10 +27,11 @@ defmodule OrbitalDynamics.Timeline.Transition do
   Builds the status and approval transition objects for a source/replacement pair.
   """
   def activity_transition(source_activity, replacement_activity) do
-    source_activity = OrbitalDynamics.Timeline.Rows.optional_activity_to_map(source_activity)
+    source_activity =
+      OrbitalDynamics.Activity.Normalize.OptionalInputPolicy.convert(source_activity)
 
     replacement_activity =
-      OrbitalDynamics.Timeline.Rows.optional_activity_to_map(replacement_activity)
+      OrbitalDynamics.Activity.Normalize.OptionalInputPolicy.convert(replacement_activity)
 
     %{
       "status_transition" => status_transition(source_activity, replacement_activity),
@@ -43,10 +44,11 @@ defmodule OrbitalDynamics.Timeline.Transition do
   Builds the typed activity-status transition object for a source/replacement pair.
   """
   def status_transition(source_activity, replacement_activity) do
-    source_activity = OrbitalDynamics.Timeline.Rows.optional_activity_to_map(source_activity)
+    source_activity =
+      OrbitalDynamics.Activity.Normalize.OptionalInputPolicy.convert(source_activity)
 
     replacement_activity =
-      OrbitalDynamics.Timeline.Rows.optional_activity_to_map(replacement_activity)
+      OrbitalDynamics.Activity.Normalize.OptionalInputPolicy.convert(replacement_activity)
 
     OrbitalDynamics.Activity.Lifecycle.TransitionPolicy.build(
       "status",
@@ -73,25 +75,27 @@ defmodule OrbitalDynamics.Timeline.Transition do
 
     transition =
       source_activity
-      |> OrbitalDynamics.Timeline.ActivityState.optional_activity_state_input(1)
+      |> OrbitalDynamics.Activity.Lifecycle.InvalidStateInputPolicy.optional_input(1)
       |> OrbitalDynamics.Timeline.ActivityState.activity_state_status_transition(
-        OrbitalDynamics.Timeline.ActivityState.optional_activity_state_input(
+        OrbitalDynamics.Activity.Lifecycle.InvalidStateInputPolicy.optional_input(
           replacement_activity,
           2
         )
       )
 
-    if OrbitalDynamics.Timeline.Diff.transition_requires_operator_review?(transition) do
+    if OrbitalDynamics.Activity.Lifecycle.TransitionReviewPolicy.requires_operator_review?(
+         transition
+       ) do
       {:error, transition}
     else
       replacement_activity
-      |> put_transition_application_provenance(
+      |> OrbitalDynamics.Timeline.TransitionApplicationPolicy.put_provenance(
         "transition_activity_status",
         "status",
         transition
       )
       |> OrbitalDynamics.Activity.Normalize.normalize_activity()
-      |> maybe_validate_transition_helper_selected_integrity(opts)
+      |> OrbitalDynamics.Timeline.TransitionHelperIntegrityPolicy.validate(opts)
     end
   end
 
@@ -110,7 +114,7 @@ defmodule OrbitalDynamics.Timeline.Transition do
         activity
 
       {:error, transition} ->
-        raise_transition_activity_status_error(transition)
+        OrbitalDynamics.Timeline.TransitionHelperIntegrityPolicy.raise_status_error!(transition)
     end
   end
 
@@ -118,10 +122,11 @@ defmodule OrbitalDynamics.Timeline.Transition do
   Builds the typed approval-status transition object for a source/replacement pair.
   """
   def approval_transition(source_activity, replacement_activity) do
-    source_activity = OrbitalDynamics.Timeline.Rows.optional_activity_to_map(source_activity)
+    source_activity =
+      OrbitalDynamics.Activity.Normalize.OptionalInputPolicy.convert(source_activity)
 
     replacement_activity =
-      OrbitalDynamics.Timeline.Rows.optional_activity_to_map(replacement_activity)
+      OrbitalDynamics.Activity.Normalize.OptionalInputPolicy.convert(replacement_activity)
 
     OrbitalDynamics.Activity.Lifecycle.TransitionPolicy.build(
       "approval_status",
@@ -149,25 +154,27 @@ defmodule OrbitalDynamics.Timeline.Transition do
 
     transition =
       source_activity
-      |> OrbitalDynamics.Timeline.ActivityState.optional_activity_state_input(1)
+      |> OrbitalDynamics.Activity.Lifecycle.InvalidStateInputPolicy.optional_input(1)
       |> OrbitalDynamics.Timeline.ActivityState.activity_state_approval_transition(
-        OrbitalDynamics.Timeline.ActivityState.optional_activity_state_input(
+        OrbitalDynamics.Activity.Lifecycle.InvalidStateInputPolicy.optional_input(
           replacement_activity,
           2
         )
       )
 
-    if OrbitalDynamics.Timeline.Diff.transition_requires_operator_review?(transition) do
+    if OrbitalDynamics.Activity.Lifecycle.TransitionReviewPolicy.requires_operator_review?(
+         transition
+       ) do
       {:error, transition}
     else
       replacement_activity
-      |> put_transition_application_provenance(
+      |> OrbitalDynamics.Timeline.TransitionApplicationPolicy.put_provenance(
         "transition_activity_approval_status",
         "approval_status",
         transition
       )
       |> OrbitalDynamics.Activity.Normalize.normalize_activity()
-      |> maybe_validate_transition_helper_selected_integrity(opts)
+      |> OrbitalDynamics.Timeline.TransitionHelperIntegrityPolicy.validate(opts)
     end
   end
 
@@ -186,7 +193,9 @@ defmodule OrbitalDynamics.Timeline.Transition do
         activity
 
       {:error, transition} ->
-        raise_transition_activity_approval_status_error(transition)
+        OrbitalDynamics.Timeline.TransitionHelperIntegrityPolicy.raise_approval_status_error!(
+          transition
+        )
     end
   end
 
@@ -203,13 +212,18 @@ defmodule OrbitalDynamics.Timeline.Transition do
   @doc false
   def apply_lifecycle_event(activity, event, opts) when is_map(activity) and is_list(opts) do
     source_activity = OrbitalDynamics.Activity.Normalize.activity_to_map(activity)
-    replacement_activity = lifecycle_event_replacement_activity!(source_activity, event)
+
+    replacement_activity =
+      OrbitalDynamics.Activity.Lifecycle.EventPolicy.replacement_activity!(source_activity, event)
 
     source_state =
-      OrbitalDynamics.Timeline.ActivityState.optional_activity_state_input(source_activity, 1)
+      OrbitalDynamics.Activity.Lifecycle.InvalidStateInputPolicy.optional_input(
+        source_activity,
+        1
+      )
 
     replacement_state =
-      OrbitalDynamics.Timeline.ActivityState.optional_activity_state_input(
+      OrbitalDynamics.Activity.Lifecycle.InvalidStateInputPolicy.optional_input(
         replacement_activity,
         2
       )
@@ -226,16 +240,25 @@ defmodule OrbitalDynamics.Timeline.Transition do
         replacement_state
       )
 
-    case lifecycle_event_review_transition(status_transition, approval_transition) do
+    case OrbitalDynamics.Activity.Lifecycle.EventPolicy.review_transition(
+           status_transition,
+           approval_transition
+         ) do
       nil ->
         replacement_activity
-        |> put_transition_application_provenance(
+        |> OrbitalDynamics.Timeline.TransitionApplicationPolicy.put_provenance(
           "apply_lifecycle_event",
-          lifecycle_event_provenance_field(status_transition, approval_transition),
-          lifecycle_event_provenance_transition(status_transition, approval_transition)
+          OrbitalDynamics.Activity.Lifecycle.EventPolicy.provenance_field(
+            status_transition,
+            approval_transition
+          ),
+          OrbitalDynamics.Activity.Lifecycle.EventPolicy.provenance_transition(
+            status_transition,
+            approval_transition
+          )
         )
         |> OrbitalDynamics.Activity.Normalize.normalize_activity()
-        |> maybe_validate_transition_helper_selected_integrity(opts)
+        |> OrbitalDynamics.Timeline.TransitionHelperIntegrityPolicy.validate(opts)
 
       transition ->
         {:error, transition}
@@ -258,7 +281,9 @@ defmodule OrbitalDynamics.Timeline.Transition do
         activity
 
       {:error, transition} ->
-        raise_apply_lifecycle_event_error(transition)
+        OrbitalDynamics.Timeline.TransitionHelperIntegrityPolicy.raise_lifecycle_event_error!(
+          transition
+        )
     end
   end
 
@@ -272,16 +297,8 @@ defmodule OrbitalDynamics.Timeline.Transition do
   """
   def transition_decision(source_activity, replacement_activity, opts \\ []) do
     source_activity
-    |> base_transition_decision(replacement_activity, opts)
-    |> maybe_gate_single_transition_decision_integrity(
-      source_activity,
-      replacement_activity,
-      opts
-    )
-  end
-
-  defp base_transition_decision(source_activity, replacement_activity, opts) do
-    OrbitalDynamics.Timeline.TransitionDecisionPolicy.build(
+    |> OrbitalDynamics.Timeline.TransitionDecisionPolicy.build(replacement_activity, opts)
+    |> OrbitalDynamics.Timeline.TransitionDecisionIntegrityPolicy.gate(
       source_activity,
       replacement_activity,
       opts
@@ -297,19 +314,34 @@ defmodule OrbitalDynamics.Timeline.Transition do
   safe action is preserving an existing protected source activity.
   """
   def transition_application(source_activity, replacement_activity, opts \\ []) do
-    decision = base_transition_decision(source_activity, replacement_activity, opts)
-    source = transition_application_activity(source_activity, opts)
-    replacement = transition_application_activity(replacement_activity, opts)
+    decision =
+      OrbitalDynamics.Timeline.TransitionDecisionPolicy.build(
+        source_activity,
+        replacement_activity,
+        opts
+      )
+
+    source =
+      OrbitalDynamics.Timeline.TransitionApplicationActivityPolicy.transition_application_activity(
+        source_activity,
+        opts
+      )
+
+    replacement =
+      OrbitalDynamics.Timeline.TransitionApplicationActivityPolicy.transition_application_activity(
+        replacement_activity,
+        opts
+      )
 
     decision
     |> Map.merge(
-      transition_application_selection(
+      OrbitalDynamics.Timeline.TransitionApplicationPolicy.selection(
         Map.get(decision, "transition_decision"),
         source,
         replacement
       )
     )
-    |> maybe_gate_single_transition_selected_activity(opts)
+    |> OrbitalDynamics.Timeline.TransitionApplicationIntegrityPolicy.gate_single(opts)
     |> Encoding.compact_map()
   end
 
@@ -354,8 +386,17 @@ defmodule OrbitalDynamics.Timeline.Transition do
     diff_report =
       OrbitalDynamics.Timeline.Diff.diff_report(source_activities, replacement_activities, opts)
 
-    source_by_timeline = normalized_activity_groups(source_activities, opts)
-    replacement_by_timeline = normalized_activity_groups(replacement_activities, opts)
+    source_by_timeline =
+      OrbitalDynamics.Timeline.IdentityGroupingPolicy.normalized_activity_groups(
+        source_activities,
+        opts
+      )
+
+    replacement_by_timeline =
+      OrbitalDynamics.Timeline.IdentityGroupingPolicy.normalized_activity_groups(
+        replacement_activities,
+        opts
+      )
 
     applications =
       diff_report
@@ -371,10 +412,15 @@ defmodule OrbitalDynamics.Timeline.Transition do
       |> annotate_transition_selected_activities(opts)
 
     applications =
-      put_transition_selected_activity_integrity(applications, selected_activities)
+      OrbitalDynamics.Timeline.TransitionApplicationIntegrityPolicy.put_batch(
+        applications,
+        selected_activities
+      )
 
     selected_integrity_issue_types =
-      OrbitalDynamics.Timeline.Integrity.timeline_integrity_issue_types(selected_activities)
+      OrbitalDynamics.Timeline.IntegrityCountPolicy.timeline_integrity_issue_types(
+        selected_activities
+      )
 
     %{
       "schema_contract" => @transition_application_schema_contract,
@@ -396,32 +442,43 @@ defmodule OrbitalDynamics.Timeline.Transition do
       "withheld_review_count" =>
         Enum.count(applications, &(&1["application_status"] == "operator_review_required")),
       "application_status_counts" =>
-        OrbitalDynamics.Timeline.Rows.count_by(applications, "application_status"),
+        OrbitalDynamics.Timeline.CountSummaryPolicy.count_by(applications, "application_status"),
       "transition_decision_counts" =>
-        OrbitalDynamics.Timeline.Rows.count_by(applications, "transition_decision"),
+        OrbitalDynamics.Timeline.CountSummaryPolicy.count_by(applications, "transition_decision"),
       "required_operator_action_counts" =>
-        OrbitalDynamics.Timeline.Rows.count_by(applications, "required_operator_action"),
+        OrbitalDynamics.Timeline.CountSummaryPolicy.count_by(
+          applications,
+          "required_operator_action"
+        ),
       "status_transition_counts" =>
-        OrbitalDynamics.Timeline.Diff.transition_counts(applications, "status_transition"),
+        OrbitalDynamics.Timeline.CountSummaryPolicy.transition_counts(
+          applications,
+          "status_transition"
+        ),
       "approval_transition_counts" =>
-        OrbitalDynamics.Timeline.Diff.transition_counts(applications, "approval_transition"),
+        OrbitalDynamics.Timeline.CountSummaryPolicy.transition_counts(
+          applications,
+          "approval_transition"
+        ),
       "status_transition_category_counts" =>
-        OrbitalDynamics.Timeline.Diff.transition_category_counts(
+        OrbitalDynamics.Timeline.CountSummaryPolicy.transition_category_counts(
           applications,
           "status_transition"
         ),
       "approval_transition_category_counts" =>
-        OrbitalDynamics.Timeline.Diff.transition_category_counts(
+        OrbitalDynamics.Timeline.CountSummaryPolicy.transition_category_counts(
           applications,
           "approval_transition"
         ),
       "selected_timeline_integrity_review_count" =>
         Enum.count(
           selected_activities,
-          &OrbitalDynamics.Timeline.Rows.timeline_integrity_review?/1
+          &OrbitalDynamics.Timeline.RowStateClassificationPolicy.integrity_review?/1
         ),
       "selected_timeline_integrity_issue_count" =>
-        OrbitalDynamics.Timeline.Rows.timeline_integrity_issue_count(selected_activities),
+        OrbitalDynamics.Timeline.IntegrityCountPolicy.timeline_integrity_issue_count(
+          selected_activities
+        ),
       "selected_timeline_integrity_issue_types" => selected_integrity_issue_types,
       "selected_activities" => selected_activities,
       "applications" => applications,
@@ -532,25 +589,32 @@ defmodule OrbitalDynamics.Timeline.Transition do
       "selected_timeline_integrity_review_count" =>
         Enum.count(
           selected_activities,
-          &OrbitalDynamics.Timeline.Rows.timeline_integrity_review?/1
+          &OrbitalDynamics.Timeline.RowStateClassificationPolicy.integrity_review?/1
         ),
       "selected_timeline_integrity_issue_count" =>
-        OrbitalDynamics.Timeline.Rows.timeline_integrity_issue_count(selected_activities),
+        OrbitalDynamics.Timeline.IntegrityCountPolicy.timeline_integrity_issue_count(
+          selected_activities
+        ),
       "selected_timeline_integrity_issue_types" =>
-        OrbitalDynamics.Timeline.Integrity.timeline_integrity_issue_types(selected_activities),
+        OrbitalDynamics.Timeline.IntegrityCountPolicy.timeline_integrity_issue_types(
+          selected_activities
+        ),
       "application_status_counts" =>
-        OrbitalDynamics.Timeline.Rows.count_by(applications, "application_status"),
+        OrbitalDynamics.Timeline.CountSummaryPolicy.count_by(applications, "application_status"),
       "transition_decision_counts" =>
-        OrbitalDynamics.Timeline.Rows.count_by(applications, "transition_decision"),
+        OrbitalDynamics.Timeline.CountSummaryPolicy.count_by(applications, "transition_decision"),
       "required_operator_action_counts" =>
-        OrbitalDynamics.Timeline.Rows.count_by(applications, "required_operator_action"),
+        OrbitalDynamics.Timeline.CountSummaryPolicy.count_by(
+          applications,
+          "required_operator_action"
+        ),
       "status_transition_category_counts" =>
-        OrbitalDynamics.Timeline.Diff.transition_category_counts(
+        OrbitalDynamics.Timeline.CountSummaryPolicy.transition_category_counts(
           applications,
           "status_transition"
         ),
       "approval_transition_category_counts" =>
-        OrbitalDynamics.Timeline.Diff.transition_category_counts(
+        OrbitalDynamics.Timeline.CountSummaryPolicy.transition_category_counts(
           applications,
           "approval_transition"
         ),
@@ -658,61 +722,6 @@ defmodule OrbitalDynamics.Timeline.Transition do
     do: raise(ArgumentError, "source and replacement activities must be lists")
 
   @doc false
-  def transition_application_activity(activity, opts) do
-    OrbitalDynamics.Timeline.TransitionApplicationActivityPolicy.transition_application_activity(
-      activity,
-      opts
-    )
-  end
-
-  defp maybe_gate_single_transition_selected_activity(
-         application,
-         opts
-       ) do
-    OrbitalDynamics.Timeline.TransitionApplicationIntegrityPolicy.gate_single(
-      application,
-      opts
-    )
-  end
-
-  defp maybe_validate_transition_helper_selected_integrity(activity, opts) do
-    OrbitalDynamics.Timeline.TransitionHelperIntegrityPolicy.validate(
-      activity,
-      opts
-    )
-  end
-
-  defp raise_transition_activity_status_error(transition) do
-    OrbitalDynamics.Timeline.TransitionHelperIntegrityPolicy.raise_status_error!(transition)
-  end
-
-  defp raise_transition_activity_approval_status_error(transition) do
-    OrbitalDynamics.Timeline.TransitionHelperIntegrityPolicy.raise_approval_status_error!(
-      transition
-    )
-  end
-
-  defp raise_apply_lifecycle_event_error(transition) do
-    OrbitalDynamics.Timeline.TransitionHelperIntegrityPolicy.raise_lifecycle_event_error!(
-      transition
-    )
-  end
-
-  defp maybe_gate_single_transition_decision_integrity(
-         transition_decision,
-         source_activity,
-         replacement_activity,
-         opts
-       ) do
-    OrbitalDynamics.Timeline.TransitionDecisionIntegrityPolicy.gate(
-      transition_decision,
-      source_activity,
-      replacement_activity,
-      opts
-    )
-  end
-
-  @doc false
   def annotate_transition_selected_activities(selected_activities, opts) do
     validate_selected_dependencies? = Keyword.get(opts, :validate_selected_dependencies?, true)
 
@@ -722,87 +731,18 @@ defmodule OrbitalDynamics.Timeline.Transition do
     )
   end
 
-  defp put_transition_selected_activity_integrity(applications, selected_activities) do
-    OrbitalDynamics.Timeline.TransitionApplicationIntegrityPolicy.put_batch(
-      applications,
-      selected_activities
-    )
-  end
-
-  @doc false
-  def maybe_gate_selected_activity_integrity(application, selected_activity) do
-    OrbitalDynamics.Timeline.SelectedIntegrityPolicy.gate_application(
-      application,
-      selected_activity
-    )
-  end
-
-  @doc false
-  def selected_integrity_context(selected_activity) do
-    OrbitalDynamics.Timeline.SelectedIntegrityPolicy.context(selected_activity)
-  end
-
-  @doc false
-  def selected_integrity_reason(issue_types) do
-    OrbitalDynamics.Timeline.SelectedIntegrityPolicy.reason(issue_types)
-  end
-
-  @doc false
-  def transition_application_selection(decision, source, replacement) do
-    OrbitalDynamics.Timeline.TransitionApplicationPolicy.selection(
-      decision,
-      source,
-      replacement
-    )
-  end
-
-  defp put_transition_application_provenance(activity, helper, field, transition) do
-    OrbitalDynamics.Timeline.TransitionApplicationPolicy.put_provenance(
-      activity,
-      helper,
-      field,
-      transition
-    )
-  end
-
-  defp lifecycle_event_replacement_activity!(source_activity, event) do
-    OrbitalDynamics.Activity.Lifecycle.EventPolicy.replacement_activity!(
-      source_activity,
-      event
-    )
-  end
-
-  defp lifecycle_event_review_transition(status_transition, approval_transition) do
-    OrbitalDynamics.Activity.Lifecycle.EventPolicy.review_transition(
-      status_transition,
-      approval_transition
-    )
-  end
-
-  defp lifecycle_event_provenance_field(status_transition, approval_transition) do
-    OrbitalDynamics.Activity.Lifecycle.EventPolicy.provenance_field(
-      status_transition,
-      approval_transition
-    )
-  end
-
-  defp lifecycle_event_provenance_transition(status_transition, approval_transition) do
-    OrbitalDynamics.Activity.Lifecycle.EventPolicy.provenance_transition(
-      status_transition,
-      approval_transition
-    )
-  end
-
-  defp normalized_activity_groups(activities, opts) do
-    OrbitalDynamics.Timeline.IdentityGroupingPolicy.normalized_activity_groups(
-      activities,
-      opts
-    )
-  end
-
   defp transition_application_from_diff_row(row, source_by_timeline, replacement_by_timeline) do
-    source = unique_timeline_activity(source_by_timeline, row["timeline_id"])
-    replacement = unique_timeline_activity(replacement_by_timeline, row["timeline_id"])
+    source =
+      OrbitalDynamics.Timeline.IdentityGroupingPolicy.unique_timeline_activity(
+        source_by_timeline,
+        row["timeline_id"]
+      )
+
+    replacement =
+      OrbitalDynamics.Timeline.IdentityGroupingPolicy.unique_timeline_activity(
+        replacement_by_timeline,
+        row["timeline_id"]
+      )
 
     row
     |> Map.take([
@@ -835,7 +775,7 @@ defmodule OrbitalDynamics.Timeline.Transition do
       "replacement_duplicate_activities"
     ])
     |> Map.merge(
-      transition_application_selection(
+      OrbitalDynamics.Timeline.TransitionApplicationPolicy.selection(
         row["transition_decision"],
         source,
         replacement
@@ -844,16 +784,4 @@ defmodule OrbitalDynamics.Timeline.Transition do
     |> Map.put("source_timeline_diff", row)
     |> Encoding.compact_map()
   end
-
-  defp unique_timeline_activity(groups, timeline_id) do
-    OrbitalDynamics.Timeline.IdentityGroupingPolicy.unique_timeline_activity(groups, timeline_id)
-  end
-
-  @doc false
-  def timeline_lifecycle_event!(event),
-    do: OrbitalDynamics.Activity.Lifecycle.event_string!(event)
-
-  @doc false
-  def maybe_put_lifecycle_status_unless_preserved(activity, status),
-    do: OrbitalDynamics.Activity.Lifecycle.put_status_unless_preserved(activity, status)
 end

@@ -83,8 +83,17 @@ defmodule OrbitalDynamics.Timeline.ActivityState do
   commands.
   """
   def activity_status_state(planned_activity, realized_activity) do
-    planned_activity = optional_activity_state_input(planned_activity, 1)
-    realized_activity = optional_activity_state_input(realized_activity, 2)
+    planned_activity =
+      OrbitalDynamics.Activity.Lifecycle.InvalidStateInputPolicy.optional_input(
+        planned_activity,
+        1
+      )
+
+    realized_activity =
+      OrbitalDynamics.Activity.Lifecycle.InvalidStateInputPolicy.optional_input(
+        realized_activity,
+        2
+      )
 
     if is_nil(planned_activity) and is_nil(realized_activity) do
       raise ArgumentError, "planned or realized activity is required"
@@ -97,19 +106,47 @@ defmodule OrbitalDynamics.Timeline.ActivityState do
       realized_activity && OrbitalDynamics.Activity.Lifecycle.row_status(realized_activity)
 
     status_transition = activity_state_status_transition(planned_activity, realized_activity)
-    transition_decision = status_state_transition_decision(status_transition)
+
+    transition_decision =
+      OrbitalDynamics.Activity.Lifecycle.StatePolicy.status_state_transition_decision(
+        status_transition
+      )
 
     %{
       "schema_contract" => @activity_status_state_schema_contract,
       "model" => "artifact_only_timeline_activity_status_state",
       "model_limits" => OrbitalDynamics.Timeline.Model.model_limits(),
       "validation_level" => "artifact_contract",
-      "activity_id" => status_state_activity_id(planned_activity, realized_activity),
-      "planned_activity_id" => planned_activity && state_activity_id(planned_activity),
-      "realized_activity_id" => realized_activity && state_activity_id(realized_activity),
-      "timeline_id" => status_state_timeline_id(planned_activity, realized_activity),
-      "planned_timeline_id" => planned_activity && state_timeline_id(planned_activity),
-      "realized_timeline_id" => realized_activity && state_timeline_id(realized_activity),
+      "activity_id" =>
+        OrbitalDynamics.Activity.Lifecycle.InvalidStateInputPolicy.status_state_activity_id(
+          planned_activity,
+          realized_activity
+        ),
+      "planned_activity_id" =>
+        planned_activity &&
+          OrbitalDynamics.Activity.Lifecycle.InvalidStateInputPolicy.state_activity_id(
+            planned_activity
+          ),
+      "realized_activity_id" =>
+        realized_activity &&
+          OrbitalDynamics.Activity.Lifecycle.InvalidStateInputPolicy.state_activity_id(
+            realized_activity
+          ),
+      "timeline_id" =>
+        OrbitalDynamics.Activity.Lifecycle.InvalidStateInputPolicy.status_state_timeline_id(
+          planned_activity,
+          realized_activity
+        ),
+      "planned_timeline_id" =>
+        planned_activity &&
+          OrbitalDynamics.Activity.Lifecycle.InvalidStateInputPolicy.state_timeline_id(
+            planned_activity
+          ),
+      "realized_timeline_id" =>
+        realized_activity &&
+          OrbitalDynamics.Activity.Lifecycle.InvalidStateInputPolicy.state_timeline_id(
+            realized_activity
+          ),
       "planned_status" => planned_status,
       "realized_status" => realized_status,
       "planned_status_category" =>
@@ -118,15 +155,37 @@ defmodule OrbitalDynamics.Timeline.ActivityState do
         OrbitalDynamics.Activity.Lifecycle.row_status_category(realized_status),
       "status_transition" => status_transition,
       "transition_decision" => transition_decision,
-      "review_required" => status_state_review_required?(status_transition),
-      "required_operator_action" => status_state_required_operator_action(transition_decision),
-      "operator_action_reason" => status_state_operator_action_reason(status_transition),
-      "import_action" => status_state_import_action(transition_decision),
-      "invalid_activity_input" => invalid_activity_state?(planned_activity, realized_activity),
+      "review_required" =>
+        OrbitalDynamics.Activity.Lifecycle.StatePolicy.status_state_review_required?(
+          status_transition
+        ),
+      "required_operator_action" =>
+        OrbitalDynamics.Activity.Lifecycle.StatePolicy.status_state_required_operator_action(
+          transition_decision
+        ),
+      "operator_action_reason" =>
+        OrbitalDynamics.Activity.Lifecycle.StatePolicy.status_state_operator_action_reason(
+          status_transition
+        ),
+      "import_action" =>
+        OrbitalDynamics.Activity.Lifecycle.StatePolicy.status_state_import_action(
+          transition_decision
+        ),
+      "invalid_activity_input" =>
+        OrbitalDynamics.Activity.Lifecycle.InvalidStateInputPolicy.invalid?(
+          planned_activity,
+          realized_activity
+        ),
       "invalid_activity_input_count" =>
-        invalid_activity_state_count(planned_activity, realized_activity),
+        OrbitalDynamics.Activity.Lifecycle.InvalidStateInputPolicy.invalid_count(
+          planned_activity,
+          realized_activity
+        ),
       "invalid_activity_input_reasons" =>
-        invalid_activity_state_reasons(planned_activity, realized_activity),
+        OrbitalDynamics.Activity.Lifecycle.InvalidStateInputPolicy.invalid_reasons(
+          planned_activity,
+          realized_activity
+        ),
       "planned_activity_context" =>
         planned_activity && OrbitalDynamics.Activity.Normalize.activity_context(planned_activity),
       "realized_activity_context" =>
@@ -151,8 +210,17 @@ defmodule OrbitalDynamics.Timeline.ActivityState do
   executing commands.
   """
   def activity_approval_state(planned_activity, realized_activity) do
-    planned_activity = optional_activity_state_input(planned_activity, 1)
-    realized_activity = optional_activity_state_input(realized_activity, 2)
+    planned_activity =
+      OrbitalDynamics.Activity.Lifecycle.InvalidStateInputPolicy.optional_input(
+        planned_activity,
+        1
+      )
+
+    realized_activity =
+      OrbitalDynamics.Activity.Lifecycle.InvalidStateInputPolicy.optional_input(
+        realized_activity,
+        2
+      )
 
     if is_nil(planned_activity) and is_nil(realized_activity) do
       raise ArgumentError, "planned or realized activity is required"
@@ -168,19 +236,46 @@ defmodule OrbitalDynamics.Timeline.ActivityState do
 
     approval_transition = activity_state_approval_transition(planned_activity, realized_activity)
 
-    transition_decision = status_state_transition_decision(approval_transition)
+    transition_decision =
+      OrbitalDynamics.Activity.Lifecycle.StatePolicy.status_state_transition_decision(
+        approval_transition
+      )
 
     %{
       "schema_contract" => @activity_approval_state_schema_contract,
       "model" => "artifact_only_timeline_activity_approval_state",
       "model_limits" => OrbitalDynamics.Timeline.Model.model_limits(),
       "validation_level" => "artifact_contract",
-      "activity_id" => status_state_activity_id(planned_activity, realized_activity),
-      "planned_activity_id" => planned_activity && state_activity_id(planned_activity),
-      "realized_activity_id" => realized_activity && state_activity_id(realized_activity),
-      "timeline_id" => status_state_timeline_id(planned_activity, realized_activity),
-      "planned_timeline_id" => planned_activity && state_timeline_id(planned_activity),
-      "realized_timeline_id" => realized_activity && state_timeline_id(realized_activity),
+      "activity_id" =>
+        OrbitalDynamics.Activity.Lifecycle.InvalidStateInputPolicy.status_state_activity_id(
+          planned_activity,
+          realized_activity
+        ),
+      "planned_activity_id" =>
+        planned_activity &&
+          OrbitalDynamics.Activity.Lifecycle.InvalidStateInputPolicy.state_activity_id(
+            planned_activity
+          ),
+      "realized_activity_id" =>
+        realized_activity &&
+          OrbitalDynamics.Activity.Lifecycle.InvalidStateInputPolicy.state_activity_id(
+            realized_activity
+          ),
+      "timeline_id" =>
+        OrbitalDynamics.Activity.Lifecycle.InvalidStateInputPolicy.status_state_timeline_id(
+          planned_activity,
+          realized_activity
+        ),
+      "planned_timeline_id" =>
+        planned_activity &&
+          OrbitalDynamics.Activity.Lifecycle.InvalidStateInputPolicy.state_timeline_id(
+            planned_activity
+          ),
+      "realized_timeline_id" =>
+        realized_activity &&
+          OrbitalDynamics.Activity.Lifecycle.InvalidStateInputPolicy.state_timeline_id(
+            realized_activity
+          ),
       "planned_approval_status" => planned_approval_status,
       "realized_approval_status" => realized_approval_status,
       "planned_approval_category" =>
@@ -189,15 +284,37 @@ defmodule OrbitalDynamics.Timeline.ActivityState do
         OrbitalDynamics.Activity.Lifecycle.row_approval_category(realized_approval_status),
       "approval_transition" => approval_transition,
       "transition_decision" => transition_decision,
-      "review_required" => status_state_review_required?(approval_transition),
-      "required_operator_action" => approval_state_required_operator_action(transition_decision),
-      "operator_action_reason" => approval_state_operator_action_reason(approval_transition),
-      "import_action" => status_state_import_action(transition_decision),
-      "invalid_activity_input" => invalid_activity_state?(planned_activity, realized_activity),
+      "review_required" =>
+        OrbitalDynamics.Activity.Lifecycle.StatePolicy.status_state_review_required?(
+          approval_transition
+        ),
+      "required_operator_action" =>
+        OrbitalDynamics.Activity.Lifecycle.StatePolicy.approval_state_required_operator_action(
+          transition_decision
+        ),
+      "operator_action_reason" =>
+        OrbitalDynamics.Activity.Lifecycle.StatePolicy.approval_state_operator_action_reason(
+          approval_transition
+        ),
+      "import_action" =>
+        OrbitalDynamics.Activity.Lifecycle.StatePolicy.status_state_import_action(
+          transition_decision
+        ),
+      "invalid_activity_input" =>
+        OrbitalDynamics.Activity.Lifecycle.InvalidStateInputPolicy.invalid?(
+          planned_activity,
+          realized_activity
+        ),
       "invalid_activity_input_count" =>
-        invalid_activity_state_count(planned_activity, realized_activity),
+        OrbitalDynamics.Activity.Lifecycle.InvalidStateInputPolicy.invalid_count(
+          planned_activity,
+          realized_activity
+        ),
       "invalid_activity_input_reasons" =>
-        invalid_activity_state_reasons(planned_activity, realized_activity),
+        OrbitalDynamics.Activity.Lifecycle.InvalidStateInputPolicy.invalid_reasons(
+          planned_activity,
+          realized_activity
+        ),
       "planned_activity_context" =>
         planned_activity && OrbitalDynamics.Activity.Normalize.activity_context(planned_activity),
       "realized_activity_context" =>
@@ -222,8 +339,17 @@ defmodule OrbitalDynamics.Timeline.ActivityState do
   execute commands.
   """
   def activity_lifecycle_state(planned_activity, realized_activity) do
-    planned_activity = optional_activity_state_input(planned_activity, 1)
-    realized_activity = optional_activity_state_input(realized_activity, 2)
+    planned_activity =
+      OrbitalDynamics.Activity.Lifecycle.InvalidStateInputPolicy.optional_input(
+        planned_activity,
+        1
+      )
+
+    realized_activity =
+      OrbitalDynamics.Activity.Lifecycle.InvalidStateInputPolicy.optional_input(
+        realized_activity,
+        2
+      )
 
     if is_nil(planned_activity) and is_nil(realized_activity) do
       raise ArgumentError, "planned or realized activity is required"
@@ -255,13 +381,17 @@ defmodule OrbitalDynamics.Timeline.ActivityState do
         OrbitalDynamics.Timeline.Preservation.protection_decision(realized_activity)
 
     transition_decision =
-      lifecycle_state_transition_decision(status_state, approval_state, [
-        planned_protection,
-        realized_protection
-      ])
+      OrbitalDynamics.Activity.Lifecycle.StatePolicy.lifecycle_state_transition_decision(
+        status_state,
+        approval_state,
+        [
+          planned_protection,
+          realized_protection
+        ]
+      )
 
     required_operator_actions =
-      lifecycle_state_required_operator_actions(
+      OrbitalDynamics.Activity.Lifecycle.StatePolicy.lifecycle_state_required_operator_actions(
         status_state,
         approval_state,
         [planned_protection, realized_protection],
@@ -273,12 +403,36 @@ defmodule OrbitalDynamics.Timeline.ActivityState do
       "model" => "artifact_only_timeline_activity_lifecycle_state",
       "model_limits" => OrbitalDynamics.Timeline.Model.model_limits(),
       "validation_level" => "artifact_contract",
-      "activity_id" => status_state_activity_id(planned_activity, realized_activity),
-      "planned_activity_id" => planned_activity && state_activity_id(planned_activity),
-      "realized_activity_id" => realized_activity && state_activity_id(realized_activity),
-      "timeline_id" => status_state_timeline_id(planned_activity, realized_activity),
-      "planned_timeline_id" => planned_activity && state_timeline_id(planned_activity),
-      "realized_timeline_id" => realized_activity && state_timeline_id(realized_activity),
+      "activity_id" =>
+        OrbitalDynamics.Activity.Lifecycle.InvalidStateInputPolicy.status_state_activity_id(
+          planned_activity,
+          realized_activity
+        ),
+      "planned_activity_id" =>
+        planned_activity &&
+          OrbitalDynamics.Activity.Lifecycle.InvalidStateInputPolicy.state_activity_id(
+            planned_activity
+          ),
+      "realized_activity_id" =>
+        realized_activity &&
+          OrbitalDynamics.Activity.Lifecycle.InvalidStateInputPolicy.state_activity_id(
+            realized_activity
+          ),
+      "timeline_id" =>
+        OrbitalDynamics.Activity.Lifecycle.InvalidStateInputPolicy.status_state_timeline_id(
+          planned_activity,
+          realized_activity
+        ),
+      "planned_timeline_id" =>
+        planned_activity &&
+          OrbitalDynamics.Activity.Lifecycle.InvalidStateInputPolicy.state_timeline_id(
+            planned_activity
+          ),
+      "realized_timeline_id" =>
+        realized_activity &&
+          OrbitalDynamics.Activity.Lifecycle.InvalidStateInputPolicy.state_timeline_id(
+            realized_activity
+          ),
       "planned_status" => planned_status,
       "realized_status" => realized_status,
       "planned_status_category" =>
@@ -307,20 +461,36 @@ defmodule OrbitalDynamics.Timeline.ActivityState do
       "transition_decision" => transition_decision,
       "review_required" => transition_decision == "review",
       "required_operator_action" =>
-        lifecycle_state_required_operator_action(required_operator_actions, transition_decision),
+        OrbitalDynamics.Activity.Lifecycle.StatePolicy.lifecycle_state_required_operator_action(
+          required_operator_actions,
+          transition_decision
+        ),
       "required_operator_actions" => required_operator_actions,
       "operator_action_reasons" =>
-        lifecycle_state_operator_action_reasons(
+        OrbitalDynamics.Activity.Lifecycle.StatePolicy.lifecycle_state_operator_action_reasons(
           status_state,
           approval_state,
           [planned_protection, realized_protection]
         ),
-      "import_action" => status_state_import_action(transition_decision),
-      "invalid_activity_input" => invalid_activity_state?(planned_activity, realized_activity),
+      "import_action" =>
+        OrbitalDynamics.Activity.Lifecycle.StatePolicy.status_state_import_action(
+          transition_decision
+        ),
+      "invalid_activity_input" =>
+        OrbitalDynamics.Activity.Lifecycle.InvalidStateInputPolicy.invalid?(
+          planned_activity,
+          realized_activity
+        ),
       "invalid_activity_input_count" =>
-        invalid_activity_state_count(planned_activity, realized_activity),
+        OrbitalDynamics.Activity.Lifecycle.InvalidStateInputPolicy.invalid_count(
+          planned_activity,
+          realized_activity
+        ),
       "invalid_activity_input_reasons" =>
-        invalid_activity_state_reasons(planned_activity, realized_activity),
+        OrbitalDynamics.Activity.Lifecycle.InvalidStateInputPolicy.invalid_reasons(
+          planned_activity,
+          realized_activity
+        ),
       "planned_protection_decision" => planned_protection,
       "realized_protection_decision" => realized_protection,
       "planned_activity_context" =>
@@ -353,8 +523,12 @@ defmodule OrbitalDynamics.Timeline.ActivityState do
   def lifecycle_state_summary(planned_activities, realized_activities, opts)
       when is_list(planned_activities) and is_list(realized_activities) do
     source = opts |> Keyword.get(:source, "timeline.lifecycle_state") |> to_string()
-    {planned_rows, planned_by_timeline} = lifecycle_state_input_groups(planned_activities)
-    {realized_rows, realized_by_timeline} = lifecycle_state_input_groups(realized_activities)
+
+    {planned_rows, planned_by_timeline} =
+      OrbitalDynamics.Activity.Lifecycle.StateInputPolicy.groups(planned_activities)
+
+    {realized_rows, realized_by_timeline} =
+      OrbitalDynamics.Activity.Lifecycle.StateInputPolicy.groups(realized_activities)
 
     rows =
       (Map.keys(planned_by_timeline) ++ Map.keys(realized_by_timeline))
@@ -385,10 +559,6 @@ defmodule OrbitalDynamics.Timeline.ActivityState do
   def lifecycle_state_summary(_planned_activities, _realized_activities, _opts),
     do: raise(ArgumentError, "planned and realized activities must be lists")
 
-  defp lifecycle_state_input_groups(activities) do
-    OrbitalDynamics.Activity.Lifecycle.StateInputPolicy.groups(activities)
-  end
-
   @doc false
   def activity_state_status_transition(planned_activity, realized_activity) do
     planned_status =
@@ -397,7 +567,10 @@ defmodule OrbitalDynamics.Timeline.ActivityState do
     realized_status =
       realized_activity && OrbitalDynamics.Activity.Lifecycle.row_status(realized_activity)
 
-    if invalid_activity_state?(planned_activity, realized_activity) do
+    if OrbitalDynamics.Activity.Lifecycle.InvalidStateInputPolicy.invalid?(
+         planned_activity,
+         realized_activity
+       ) do
       invalid_activity_state_transition(
         "status",
         planned_status,
@@ -423,7 +596,10 @@ defmodule OrbitalDynamics.Timeline.ActivityState do
       realized_activity &&
         OrbitalDynamics.Activity.Lifecycle.row_approval_status(realized_activity)
 
-    if invalid_activity_state?(planned_activity, realized_activity) do
+    if OrbitalDynamics.Activity.Lifecycle.InvalidStateInputPolicy.invalid?(
+         planned_activity,
+         realized_activity
+       ) do
       invalid_activity_state_transition(
         "approval_status",
         planned_approval_status,
@@ -458,133 +634,5 @@ defmodule OrbitalDynamics.Timeline.ActivityState do
     }
     |> Map.merge(values)
     |> Encoding.compact_map()
-  end
-
-  @doc false
-  def optional_activity_state_input(activity, sequence) do
-    OrbitalDynamics.Activity.Lifecycle.InvalidStateInputPolicy.optional_input(
-      activity,
-      sequence
-    )
-  end
-
-  defp invalid_activity_state?(planned_activity, realized_activity) do
-    OrbitalDynamics.Activity.Lifecycle.InvalidStateInputPolicy.invalid?(
-      planned_activity,
-      realized_activity
-    )
-  end
-
-  defp invalid_activity_state_count(planned_activity, realized_activity) do
-    OrbitalDynamics.Activity.Lifecycle.InvalidStateInputPolicy.invalid_count(
-      planned_activity,
-      realized_activity
-    )
-  end
-
-  defp invalid_activity_state_reasons(planned_activity, realized_activity) do
-    OrbitalDynamics.Activity.Lifecycle.InvalidStateInputPolicy.invalid_reasons(
-      planned_activity,
-      realized_activity
-    )
-  end
-
-  defp state_activity_id(activity) do
-    OrbitalDynamics.Activity.Lifecycle.InvalidStateInputPolicy.state_activity_id(activity)
-  end
-
-  defp state_timeline_id(activity) do
-    OrbitalDynamics.Activity.Lifecycle.InvalidStateInputPolicy.state_timeline_id(activity)
-  end
-
-  defp status_state_activity_id(planned_activity, realized_activity) do
-    OrbitalDynamics.Activity.Lifecycle.InvalidStateInputPolicy.status_state_activity_id(
-      planned_activity,
-      realized_activity
-    )
-  end
-
-  defp status_state_timeline_id(planned_activity, realized_activity) do
-    OrbitalDynamics.Activity.Lifecycle.InvalidStateInputPolicy.status_state_timeline_id(
-      planned_activity,
-      realized_activity
-    )
-  end
-
-  defp status_state_transition_decision(status_transition) do
-    OrbitalDynamics.Activity.Lifecycle.StatePolicy.status_state_transition_decision(
-      status_transition
-    )
-  end
-
-  defp status_state_review_required?(status_transition) do
-    OrbitalDynamics.Activity.Lifecycle.StatePolicy.status_state_review_required?(
-      status_transition
-    )
-  end
-
-  defp status_state_required_operator_action(transition_decision) do
-    OrbitalDynamics.Activity.Lifecycle.StatePolicy.status_state_required_operator_action(
-      transition_decision
-    )
-  end
-
-  defp status_state_operator_action_reason(status_transition) do
-    OrbitalDynamics.Activity.Lifecycle.StatePolicy.status_state_operator_action_reason(
-      status_transition
-    )
-  end
-
-  defp status_state_import_action(transition_decision) do
-    OrbitalDynamics.Activity.Lifecycle.StatePolicy.status_state_import_action(transition_decision)
-  end
-
-  defp approval_state_required_operator_action(transition_decision) do
-    OrbitalDynamics.Activity.Lifecycle.StatePolicy.approval_state_required_operator_action(
-      transition_decision
-    )
-  end
-
-  defp approval_state_operator_action_reason(approval_transition) do
-    OrbitalDynamics.Activity.Lifecycle.StatePolicy.approval_state_operator_action_reason(
-      approval_transition
-    )
-  end
-
-  defp lifecycle_state_transition_decision(status_state, approval_state, protections) do
-    OrbitalDynamics.Activity.Lifecycle.StatePolicy.lifecycle_state_transition_decision(
-      status_state,
-      approval_state,
-      protections
-    )
-  end
-
-  defp lifecycle_state_required_operator_actions(
-         status_state,
-         approval_state,
-         protections,
-         transition_decision
-       ) do
-    OrbitalDynamics.Activity.Lifecycle.StatePolicy.lifecycle_state_required_operator_actions(
-      status_state,
-      approval_state,
-      protections,
-      transition_decision
-    )
-  end
-
-  defp lifecycle_state_required_operator_action(actions, transition_decision) do
-    OrbitalDynamics.Activity.Lifecycle.StatePolicy.lifecycle_state_required_operator_action(
-      actions,
-      transition_decision
-    )
-  end
-
-  defp lifecycle_state_operator_action_reasons(status_state, approval_state, protections) do
-    OrbitalDynamics.Activity.Lifecycle.StatePolicy.lifecycle_state_operator_action_reasons(
-      status_state,
-      approval_state,
-      protections
-    )
   end
 end
