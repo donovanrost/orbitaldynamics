@@ -7,11 +7,8 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateRefreshSpec.Checks do
   alias OrbitalDynamics.Contracts.CandidateRefreshModelLimitContracts
   alias OrbitalDynamics.Contracts.CandidateRefreshLineageFields
   alias OrbitalDynamics.Contracts.CandidateRefreshReportContracts
-  alias OrbitalDynamics.Contracts.ContactFilterReportContracts
   alias OrbitalDynamics.Contracts.ContactIntentContracts
   alias OrbitalDynamics.Contracts.OperationalFeedbackContracts
-  alias Orbital.Resources.Contracts.ResourceFilterReportContracts
-  alias Orbital.Resources.Contracts.SuppressedCandidateContracts
   alias OrbitalDynamics.Contracts.ValidationRecordContracts
 
   import Orbital.Artifact.CollectionValidation, only: [validate_rows: 4]
@@ -21,7 +18,6 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateRefreshSpec.Checks do
       error: 2,
       expect_equal: 5,
       expect_number: 4,
-      expect_optional_one_of: 5,
       expect_optional_type: 5,
       expect_type: 5,
       require_fields: 4,
@@ -193,7 +189,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateRefreshSpec.Checks do
     |> validate_rows(
       "$.source_window_lineage",
       Map.get(artifact, "source_window_lineage", []),
-      &Orbital.Resources.Contracts.SourceWindowLineageContracts.validate_source_window_lineage/3
+      &Orbital.Resources.SourceWindowLineage.Checks.validate_source_window_lineage/3
     )
     |> OrbitalDynamics.CandidateRefresh.CandidateRefreshExecutionSpec.Checks.validate_optional(
       artifact
@@ -246,39 +242,29 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateRefreshSpec.Checks do
 
   defp validate_optional_contact_filter_report(issues, nil), do: issues
 
-  defp validate_optional_contact_filter_report(issues, %{} = report) do
-    ContactFilterReportContracts.validate(
-      issues,
-      "$.contact_filter_report",
-      report,
-      &SuppressedCandidateContracts.validate/3
-    )
-  end
+  defp validate_optional_contact_filter_report(issues, %{} = report),
+    do:
+      Orbital.Artifact.Catalog.validate_embedded(
+        issues,
+        "$.contact_filter_report",
+        "contact_filter_report.v2",
+        report
+      )
 
   defp validate_optional_contact_filter_report(issues, _report),
     do: [error("$.contact_filter_report", "must be an object") | issues]
 
   defp validate_optional_resource_filter_report(issues, nil), do: issues
 
-  defp validate_optional_resource_filter_report(issues, %{} = report) do
-    ResourceFilterReportContracts.validate(
-      issues,
-      "$.resource_filter_report",
-      report,
-      &validate_invalid_resource_summary_input/3,
-      &SuppressedCandidateContracts.validate/3
-    )
-  end
+  defp validate_optional_resource_filter_report(issues, %{} = report),
+    do:
+      Orbital.Artifact.Catalog.validate_embedded(
+        issues,
+        "$.resource_filter_report",
+        "resource_filter_report.v2",
+        report
+      )
 
   defp validate_optional_resource_filter_report(issues, _report),
     do: [error("$.resource_filter_report", "must be an object") | issues]
-
-  defp validate_invalid_resource_summary_input(issues, path, row) do
-    expect_optional_one_of(issues, path, row, "review_status", [
-      "operator_review_required",
-      "review_required",
-      "pending_operator_review",
-      "ready_for_review"
-    ])
-  end
 end

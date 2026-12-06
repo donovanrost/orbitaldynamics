@@ -1,7 +1,10 @@
-defmodule Orbital.Resources.Contracts.ResourceFilterReportContracts do
-  @moduledoc false
+defmodule Orbital.Resources.ResourceFilter.ReportSpec.Checks do
+  @moduledoc """
+  Checks of `resource_filter_report.v2` beyond the shapes `ResourceFilter.ReportSpec` derives:
+  assumptions, input and suppressed candidate rows, and count consistency.
+  """
 
-  alias Orbital.Resources.Contracts.FilterReportCountContracts
+  alias Orbital.Resources.ResourceFilter.ReportCounts
 
   import Orbital.Artifact.CollectionValidation,
     only: [validate_optional_rows: 4, validate_rows: 4]
@@ -9,150 +12,23 @@ defmodule Orbital.Resources.Contracts.ResourceFilterReportContracts do
   import Orbital.Artifact.PrimitiveValidation,
     only: [
       expect_equal: 5,
-      expect_non_negative_integer: 4,
-      expect_optional_field_equals: 6,
-      expect_optional_non_negative_integer: 4,
-      expect_optional_type: 5,
-      expect_type: 5,
-      require_fields: 4,
-      validate_optional_exact_model_limits: 5,
-      validate_string_list_items: 4
+      expect_optional_field_equals: 6
     ]
 
-  import Orbital.Artifact.StableIdValidation,
-    only: [validate_optional_stable_id_list: 4, validate_stable_id_array_map: 3]
-
-  def validate(
-        issues,
-        path,
-        report,
-        invalid_resource_summary_input_validator,
-        suppressed_candidate_validator
-      )
-      when is_function(invalid_resource_summary_input_validator, 3) and
-             is_function(suppressed_candidate_validator, 3) do
+  def validate(issues, path, report) do
     issues
-    |> require_fields(path, report, [
-      "schema_contract",
-      "model",
-      "input_candidate_count",
-      "kept_candidate_count",
-      "suppressed_candidate_count",
-      "suppressed_candidates"
-    ])
-    |> expect_equal(path, report, "schema_contract", "resource_filter_report.v2")
-    |> expect_equal(
-      path,
-      report,
-      "model",
-      "resource_summary_availability_and_margin_filter"
-    )
-    |> expect_non_negative_integer(path, report, "input_candidate_count")
-    |> expect_non_negative_integer(path, report, "kept_candidate_count")
-    |> expect_non_negative_integer(path, report, "suppressed_candidate_count")
-    |> expect_type(path, report, "suppressed_candidates", :list)
-    |> expect_optional_type(path, report, "policy", :map)
-    |> expect_optional_non_negative_integer(
-      path,
-      report,
-      "input_resource_summary_count"
-    )
-    |> expect_optional_non_negative_integer(
-      path,
-      report,
-      "valid_resource_summary_count"
-    )
-    |> expect_optional_non_negative_integer(
-      path,
-      report,
-      "invalid_resource_summary_input_count"
-    )
-    |> expect_optional_type(path, report, "invalid_resource_summary_input_ids", :list)
-    |> validate_optional_stable_id_list(
-      path,
-      report,
-      "invalid_resource_summary_input_ids"
-    )
-    |> expect_optional_type(path, report, "invalid_resource_summary_inputs", :list)
-    |> expect_optional_type(path, report, "resource_source_quality_counts", :map)
-    |> expect_optional_type(
-      path,
-      report,
-      "resource_trust_boundary_status_counts",
-      :map
-    )
-    |> expect_optional_type(
-      path,
-      report,
-      "suppressed_resource_source_quality_counts",
-      :map
-    )
-    |> expect_optional_type(
-      path,
-      report,
-      "suppressed_candidate_ids_by_resource_source_quality",
-      :map
-    )
-    |> validate_optional_stable_id_array_map(
-      path,
-      report,
-      "suppressed_candidate_ids_by_resource_source_quality"
-    )
-    |> expect_optional_type(
-      path,
-      report,
-      "suppressed_resource_trust_boundary_status_counts",
-      :map
-    )
-    |> expect_optional_type(
-      path,
-      report,
-      "suppressed_candidate_ids_by_resource_trust_boundary_status",
-      :map
-    )
-    |> validate_optional_stable_id_array_map(
-      path,
-      report,
-      "suppressed_candidate_ids_by_resource_trust_boundary_status"
-    )
-    |> expect_optional_non_negative_integer(
-      path,
-      report,
-      "invalid_candidate_input_count"
-    )
-    |> expect_optional_type(path, report, "invalid_candidate_input_ids", :list)
-    |> validate_optional_stable_id_list(path, report, "invalid_candidate_input_ids")
-    |> expect_optional_non_negative_integer(
-      path,
-      report,
-      "duplicate_suppressed_candidate_row_count"
-    )
-    |> expect_optional_non_negative_integer(
-      path,
-      report,
-      "duplicate_suppressed_candidate_id_count"
-    )
-    |> expect_optional_type(path, report, "model_limits", :list)
-    |> expect_optional_type(path, report, "assumptions", :map)
-    |> validate_string_list_items(path, report, "model_limits")
-    |> validate_optional_exact_model_limits(
-      path,
-      report,
-      resource_filter_report_model_limits(),
-      "must match resource filter report model limits"
-    )
     |> validate_assumptions(path, report)
     |> validate_optional_rows(
       path <> ".invalid_resource_summary_inputs",
       Map.get(report, "invalid_resource_summary_inputs"),
-      invalid_resource_summary_input_validator
+      &Orbital.Resources.Contracts.InvalidInputChecks.validate/3
     )
     |> validate_rows(
       path <> ".suppressed_candidates",
       Map.get(report, "suppressed_candidates", []),
-      suppressed_candidate_validator
+      &Orbital.Resources.Contracts.SuppressedCandidateContracts.validate/3
     )
-    |> FilterReportCountContracts.validate_counts(path, report, "resource")
+    |> ReportCounts.validate_counts(path, report, "resource")
   end
 
   defp validate_assumptions(issues, path, report) do
@@ -290,9 +166,6 @@ defmodule Orbital.Resources.Contracts.ResourceFilterReportContracts do
   defp capability_value(key),
     do: Orbital.Resources.ResourceFilter.capabilities() |> Map.fetch!(key)
 
-  defp resource_filter_report_model_limits,
-    do: :known_limits |> capability_value() |> Enum.map(&Atom.to_string/1)
-
   defp resource_filter_policy_fields, do: capability_value(:resource_filter_policy_fields)
   defp resource_filter_availability_aliases, do: capability_value(:resource_availability_aliases)
   defp resource_filter_degraded_aliases, do: capability_value(:resource_degraded_aliases)
@@ -324,10 +197,4 @@ defmodule Orbital.Resources.Contracts.ResourceFilterReportContracts do
 
   defp resource_filter_suppression_reasons, do: capability_value(:suppression_reasons)
   defp resource_filter_row_review_statuses, do: capability_value(:row_review_statuses)
-
-  defp validate_optional_stable_id_array_map(issues, path, report, field) do
-    issues
-    |> expect_optional_type(path, report, field, :map)
-    |> validate_stable_id_array_map(path <> ".#{field}", Map.get(report, field))
-  end
 end

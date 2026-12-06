@@ -1,5 +1,9 @@
-defmodule OrbitalDynamics.Contracts.CampaignStrategyContracts do
-  @moduledoc false
+defmodule OrbitalDynamics.Contracts.CampaignStrategySpec.Checks do
+  @moduledoc """
+  Cross-field and replay checks of `campaign_strategy.v4`: boundary and propagation rules,
+  operational feedback, every branch and the recommendation. The embedded review package and
+  comparison reports are `contract/1` fields of the spec.
+  """
 
   import Orbital.Artifact.CollectionValidation,
     only: [sanitize_list_field: 4, validate_rows: 4]
@@ -9,22 +13,7 @@ defmodule OrbitalDynamics.Contracts.CampaignStrategyContracts do
 
   import Orbital.Artifact.StableIdValidation, only: [validate_stable_ids: 4]
 
-  def validate(
-        issues,
-        artifact,
-        operational_feedback_validator,
-        branch_validator,
-        recommendation_validator,
-        branch_comparison_validator,
-        ranking_comparison_validator,
-        operator_review_package_validator
-      )
-      when is_function(operational_feedback_validator, 3) and
-             is_function(branch_validator, 3) and
-             is_function(recommendation_validator, 3) and
-             is_function(branch_comparison_validator, 2) and
-             is_function(ranking_comparison_validator, 2) and
-             is_function(operator_review_package_validator, 2) do
+  def validate(issues, artifact) do
     {issues, artifact} = sanitize_strategy_collections(issues, artifact)
 
     issues
@@ -33,22 +22,19 @@ defmodule OrbitalDynamics.Contracts.CampaignStrategyContracts do
       "$",
       artifact
     )
-    |> operational_feedback_validator.(
+    |> OrbitalDynamics.Contracts.OperationalFeedbackContracts.validate(
       "$",
       Map.get(artifact, "operational_feedback")
     )
     |> validate_rows(
       "$.branches",
       Map.get(artifact, "branches", []),
-      branch_validator
+      &OrbitalDynamics.CampaignPlanner.StrategyBranchSpec.Checks.validate/3
     )
-    |> recommendation_validator.(
+    |> OrbitalDynamics.CampaignPlanner.StrategyRecommendationSpec.Checks.validate(
       "$.recommendation",
       Map.get(artifact, "recommendation", %{})
     )
-    |> branch_comparison_validator.(Map.get(artifact, "branch_comparison_report"))
-    |> ranking_comparison_validator.(Map.get(artifact, "ranking_comparison_report"))
-    |> operator_review_package_validator.(Map.get(artifact, "operator_review_package"))
     |> require_nested(
       "$.strategy_metadata",
       Map.get(artifact, "strategy_metadata", %{}),

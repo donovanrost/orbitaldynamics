@@ -205,14 +205,7 @@ defmodule Orbital.Resources.ResourceFilter.ReportSpec do
   field(:duplicate_suppressed_candidate_row_count, :integer, min: 0)
   field(:duplicate_suppressed_candidate_id_count, :integer, min: 0)
 
-  # Bridge (SPEC_GUIDE "Bridging"): the cross-field checks still live in the hand-written
-  # validator. Primitive field checks are derived above and run first, so this only runs on
-  # artifacts that pass them.
+  # Cross-field checks the declarations above cannot express.
   def semantic_checks(artifact, path),
-    do:
-      Orbital.Resources.Contracts.ResourceValidation.validate_resource_filter_report(
-        [],
-        path,
-        artifact
-      )
+    do: Orbital.Resources.ResourceFilter.ReportSpec.Checks.validate([], path, artifact)
 end

@@ -585,12 +585,10 @@ defmodule OrbitalDynamics.OperatorReview.PackageSpec do
   field :station_reservation_status_counts, map_of(integer(min: 0))
   field :station_reserved_by_counts, map_of(integer(min: 0))
 
-  # Transitional bridge (SPEC_GUIDE, "Bridging"): the cross-field and replay checks still live in
-  # the hand-written validator. Primitive field checks are derived above and run first, so this
-  # only runs on artifacts that pass them.
+  # Cross-field and replay checks the declarations above cannot express.
   def semantic_checks(artifact, path),
     do:
-      OrbitalDynamics.Contracts.OperatorReviewValidation.validate_package_semantics(
+      OrbitalDynamics.OperatorReview.PackageSpec.Checks.validate_package_semantics(
         [],
         path,
         artifact

@@ -17,12 +17,18 @@ defmodule OrbitalDynamics.Contracts.CampaignPlanActivitySchedulerHandoffContract
 
   def validate(issues, path, activity) when is_map(activity) do
     issues
-    |> require_fields(path, activity, required_envelope_fields(activity))
+    |> require_fields(
+      path,
+      activity,
+      required_envelope_fields(activity, activity["scheduler_handoff"])
+    )
     |> validate_envelope(path, activity, Map.fetch(activity, "scheduler_handoff"))
   end
 
-  defp required_envelope_fields(%{"type" => "downlink"}), do: []
-  defp required_envelope_fields(_activity), do: ["scheduler_handoff"]
+  defp required_envelope_fields(%{"type" => "downlink"}, _envelope), do: []
+  # A present value of the wrong type is reported by the spec; only absence is added here.
+  defp required_envelope_fields(_activity, envelope) when is_list(envelope), do: []
+  defp required_envelope_fields(_activity, _envelope), do: ["scheduler_handoff"]
 
   defp validate_envelope(issues, _path, _activity, :error), do: issues
 
@@ -33,6 +39,10 @@ defmodule OrbitalDynamics.Contracts.CampaignPlanActivitySchedulerHandoffContract
     |> validate_activity_type_mapping(path, activity, scheduler_handoff)
     |> validate_external_identity(path, activity, scheduler_handoff)
   end
+
+  # A null envelope is reported by the spec (`is required`); the checks only add to it.
+  defp validate_envelope(issues, _path, _activity, {:ok, value}) when value in [nil, :null],
+    do: issues
 
   defp validate_envelope(issues, _path, %{"type" => "downlink"}, {:ok, _value}),
     do: issues

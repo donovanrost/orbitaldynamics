@@ -98,7 +98,7 @@ defmodule OrbitalDynamics.CandidateRefresh.DiffChecks do
       path <> ".source_window_lineage",
       Map.get(report, "source_window_lineage"),
       fn acc, row_path, row ->
-        Orbital.Resources.Contracts.SourceWindowLineageContracts.validate_source_window_lineage(
+        Orbital.Resources.SourceWindowLineage.Checks.validate_source_window_lineage(
           acc,
           row_path,
           row
@@ -137,7 +137,7 @@ defmodule OrbitalDynamics.CandidateRefresh.DiffChecks do
       path <> ".source_window_lineage",
       Map.get(report, "source_window_lineage"),
       fn acc, row_path, row ->
-        Orbital.Resources.Contracts.SourceWindowLineageContracts.validate_source_window_lineage_semantics(
+        Orbital.Resources.SourceWindowLineage.Checks.validate_source_window_lineage_semantics(
           acc,
           row_path,
           row

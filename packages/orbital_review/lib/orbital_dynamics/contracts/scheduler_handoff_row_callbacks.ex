@@ -54,10 +54,10 @@ defmodule OrbitalDynamics.Contracts.SchedulerHandoffRowCallbacks do
       validate_execution_source_status_matches:
         fetch!(local, :validate_execution_source_status_matches),
       validate_optional_source_window:
-        &Orbital.Resources.Contracts.SourceWindowLineageContracts.validate_optional_source_window/4,
+        &Orbital.Resources.SourceWindowLineage.Checks.validate_optional_source_window/4,
       validate_nested_id_match: fetch!(local, :validate_nested_id_match),
       validate_optional_source_window_lineage:
-        &Orbital.Resources.Contracts.SourceWindowLineageContracts.validate_optional_source_window_lineage/4,
+        &Orbital.Resources.SourceWindowLineage.Checks.validate_optional_source_window_lineage/4,
       validate_optional_activity_context: fetch!(local, :validate_optional_activity_context),
       validate_optional_timeline_link: fetch!(local, :validate_optional_timeline_link),
       validate_optional_timeline_identity: fetch!(local, :validate_optional_timeline_identity),

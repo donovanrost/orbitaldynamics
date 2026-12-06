@@ -75,14 +75,16 @@ defmodule Orbital.Resources.Contracts.ResourceProjectionFlowRowContracts do
     "battery_energy_delta_wh"
   ]
 
-  def validate(issues, path, row, source_window_validator, nested_id_match_validator)
-      when is_function(source_window_validator, 4) and
-             is_function(nested_id_match_validator, 7) do
+  def validate(issues, path, row) do
     issues
     |> validate_stable_ids(path, row, @stable_id_fields)
     |> expect_optional_type(path, row, "source_window_type", :binary)
-    |> source_window_validator.(path, row, "source_window")
-    |> nested_id_match_validator.(
+    |> Orbital.Resources.SourceWindowLineage.Checks.validate_optional_source_window(
+      path,
+      row,
+      "source_window"
+    )
+    |> Orbital.Artifact.StableIdValidation.validate_nested_id_match(
       path,
       row,
       "source_window",

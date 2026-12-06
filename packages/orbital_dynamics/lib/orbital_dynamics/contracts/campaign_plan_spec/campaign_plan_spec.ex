@@ -5,6 +5,7 @@ defmodule OrbitalDynamics.Contracts.CampaignPlanSpec do
     contract: "campaign_plan.v2",
     family: "campaign_plan",
     version: 2,
+    semantic_checks: :after_own_primitives,
     nested_contracts: [
       "planned_activity.v2",
       "proposed_contact.v2",
@@ -140,16 +141,16 @@ defmodule OrbitalDynamics.Contracts.CampaignPlanSpec do
     field :policy, :map, required: true, schema: %{"additionalProperties" => true}
   end
 
-  field :optimizer_contract, :map
-  field :score_term_report, :map
-  field :objective_tradeoff_report, :map
-  field :constraint_report, :map
-  field :contact_allocation_report, :map
-  field :scheduler_handoff_manifest, :map
-  field :command_window_report, :map
-  field :link_capacity_report, :map
-  field :contact_filter_report, :map
-  field :station_calendar_report, :map
+  field :optimizer_contract, contract("optimizer_contract.v1")
+  field :score_term_report, contract("score_term_report.v1")
+  field :objective_tradeoff_report, contract("objective_tradeoff_report.v1")
+  field :constraint_report, contract("constraint_report.v1")
+  field :contact_allocation_report, contract("contact_allocation_report.v2")
+  field :scheduler_handoff_manifest, contract("scheduler_handoff_manifest.v2")
+  field :command_window_report, contract("command_window_report.v2")
+  field :link_capacity_report, contract("link_capacity_report.v2")
+  field :contact_filter_report, contract("contact_filter_report.v2")
+  field :station_calendar_report, contract("station_calendar_report.v2")
 
   field :target_commitments, list_of(:object) do
     field :target_id, :stable_id, required: true
@@ -168,16 +169,16 @@ defmodule OrbitalDynamics.Contracts.CampaignPlanSpec do
     field :priority, :json_term, schema: %{"type" => ["number", "string"]}
   end
 
-  field :contact_contention_report, :map
-  field :contact_contention_resolution_report, :map
-  field :resource_filter_report, :map
-  field :resource_projection_report, :map
-  field :resource_projection_flow_summary, :map
+  field :contact_contention_report, contract("contact_contention_report.v2")
+  field :contact_contention_resolution_report, contract("contact_contention_resolution_report.v2")
+  field :resource_filter_report, contract("resource_filter_report.v2")
+  field :resource_projection_report, contract("resource_projection_report.v2")
+  field :resource_projection_flow_summary, contract("resource_projection_flow_summary.v2")
   field :timeline_activity_precondition_summaries, :list
-  field :timeline_integrity_report, :map
-  field :objective_satisfaction_report, :map
-  field :operational_timeline_report, :map
-  field :operator_review_package, :map
+  field :timeline_integrity_report, contract("timeline_integrity_report.v2")
+  field :objective_satisfaction_report, contract("objective_satisfaction_report.v1")
+  field :operational_timeline_report, contract("operational_timeline_report.v2")
+  field :operator_review_package, contract("operator_review_package.v2")
 
   field :optimizer_search_trace, :object do
     field :schema_contract, :string, required: true, const: "campaign_plan_search_trace.v1"
@@ -312,12 +313,11 @@ defmodule OrbitalDynamics.Contracts.CampaignPlanSpec do
     end
   end
 
-  field :operational_readiness_report, :map
-  field :quality_gate_report, :map
+  field :operational_readiness_report, contract("operational_readiness_report.v2")
+  field :quality_gate_report, contract("quality_gate_report.v2")
 
-  # Transitional bridge (SPEC_GUIDE, "Bridging"): the cross-field, replay and nested-contract
-  # checks still live in the hand-written validator. Primitive field checks are derived above
-  # and run first, so this only runs on artifacts that pass them.
+  # Cross-field, replay and identity checks the declarations cannot express. Embedded
+  # artifacts validate through their own contracts, so the checks tolerate invalid ones.
   def semantic_checks(artifact, _path),
-    do: OrbitalDynamics.Contracts.CampaignArtifactValidation.validate_plan([], artifact)
+    do: OrbitalDynamics.Contracts.CampaignPlanSpec.Checks.validate([], artifact)
 end

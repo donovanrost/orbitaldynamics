@@ -8,7 +8,6 @@ defmodule OrbitalDynamics.TimelineFeedback.ReportSpec.Checks do
   import Orbital.Artifact.PrimitiveValidation, only: [error: 2, require_fields: 4]
 
   alias OrbitalDynamics.Contracts.{
-    OperatorReviewValidation,
     TimelineFeedbackReportContracts
   }
 
@@ -25,7 +24,7 @@ defmodule OrbitalDynamics.TimelineFeedback.ReportSpec.Checks do
     issues
     |> require_fields(path, artifact, required_fields())
     |> validate_semantics(path, artifact)
-    |> OperatorReviewValidation.validate_optional_package_at(
+    |> OrbitalDynamics.OperatorReview.PackageSpec.Checks.validate_optional_package_at(
       path <> ".operator_review_package",
       Map.get(artifact, "operator_review_package")
     )

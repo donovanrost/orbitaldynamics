@@ -1,5 +1,8 @@
-defmodule Orbital.Resources.Contracts.FilterReportCountContracts do
-  @moduledoc false
+defmodule Orbital.Resources.ResourceFilter.ReportCounts do
+  @moduledoc """
+  Count and row-derived index consistency of a filter report (`resource_filter_report` and
+  `contact_filter_report`), shared by both specs. `kind` is `"resource"` or `"contact"`.
+  """
 
   alias Orbital.Artifact.CollectionAggregation
 

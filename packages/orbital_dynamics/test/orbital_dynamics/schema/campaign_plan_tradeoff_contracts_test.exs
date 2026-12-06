@@ -204,10 +204,18 @@ defmodule OrbitalDynamics.Schema.CampaignPlanTradeoffContractsTest do
       put_in(artifact, ["objective_tradeoff_report", "assumptions"], [])
 
     assert {:error, rows_report} = Schema.validate_artifact(invalid_rows)
-    assert Enum.any?(rows_report["errors"], &(&1["path"] == "$.tradeoffs[0]"))
+
+    assert Enum.any?(
+             rows_report["errors"],
+             &(&1["path"] == "$.objective_tradeoff_report.tradeoffs[0]")
+           )
 
     assert {:error, assumptions_report} = Schema.validate_artifact(invalid_assumptions)
-    assert Enum.any?(assumptions_report["errors"], &(&1["path"] == "$.assumptions"))
+
+    assert Enum.any?(
+             assumptions_report["errors"],
+             &(&1["path"] == "$.objective_tradeoff_report.assumptions")
+           )
   end
 
   defp read_json!(path) do

@@ -119,14 +119,7 @@ defmodule Orbital.Resources.ResourceProjection.FlowSummarySpec do
   field(:max_planned_latency_s, :number)
   field(:max_actual_latency_s, :number)
 
-  # Bridge (SPEC_GUIDE "Bridging"): the cross-field checks still live in the hand-written
-  # validator. Primitive field checks are derived above and run first, so this only runs on
-  # artifacts that pass them.
+  # Cross-field checks the declarations above cannot express.
   def semantic_checks(artifact, path),
-    do:
-      Orbital.Resources.Contracts.ResourceValidation.validate_resource_projection_flow_summary(
-        [],
-        path,
-        artifact
-      )
+    do: Orbital.Resources.ResourceProjection.FlowSummarySpec.Checks.validate([], path, artifact)
 end

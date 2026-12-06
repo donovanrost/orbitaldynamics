@@ -10,7 +10,7 @@ defmodule Orbital.Contacts.GroundNetwork.ContactFilter.ReportSpec do
   alias Orbital.Contacts.GroundNetwork.ContactFilter
   alias Orbital.Contacts.GroundNetwork.ContactFilter.ReportSpec.ContactCapacityValuePaths
   alias Orbital.Contacts.GroundNetwork.ContactFilter.ReportSpec.SuppressedCandidates
-  alias Orbital.Resources.Contracts.FilterReportCountContracts
+  alias Orbital.Resources.ResourceFilter.ReportCounts
 
   @assumptions {ContactFilter, :capability_assumptions, []}
   @model_limits {ContactFilter, :capabilities, [], :known_limits}
@@ -99,6 +99,5 @@ defmodule Orbital.Contacts.GroundNetwork.ContactFilter.ReportSpec do
 
   # Counts and row-derived indexes must agree with the suppressed candidates.
   def semantic_checks(report, path),
-    do:
-      [] |> FilterReportCountContracts.validate_counts(path, report, "contact") |> Enum.reverse()
+    do: [] |> ReportCounts.validate_counts(path, report, "contact") |> Enum.reverse()
 end

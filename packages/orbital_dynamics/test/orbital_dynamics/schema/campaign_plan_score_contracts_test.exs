@@ -584,7 +584,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanScoreContractsTest do
     invalid = put_in(artifact, ["score_term_report", "rows"], ["not-a-row"])
 
     assert {:error, report} = Schema.validate_artifact(invalid)
-    assert Enum.any?(report["errors"], &(&1["path"] == "$.rows[0]"))
+    assert Enum.any?(report["errors"], &(&1["path"] == "$.score_term_report.rows[0]"))
   end
 
   defp read_json!(path) do

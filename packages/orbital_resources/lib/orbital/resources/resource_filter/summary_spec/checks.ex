@@ -1,5 +1,8 @@
-defmodule Orbital.Resources.Contracts.ResourceFilterSummaryContracts do
-  @moduledoc false
+defmodule Orbital.Resources.ResourceFilter.SummarySpec.Checks do
+  @moduledoc """
+  Checks of `resource_filter_summary.v2` beyond the shapes `ResourceFilter.SummarySpec` derives:
+  review rows, assumptions and count consistency.
+  """
 
   alias Orbital.Artifact.CollectionAggregation
 
@@ -11,53 +14,26 @@ defmodule Orbital.Resources.Contracts.ResourceFilterSummaryContracts do
       expect_field_equals: 6,
       expect_non_negative_integer: 4,
       expect_one_of: 5,
-      expect_optional_type: 5,
       expect_type: 5,
-      validate_non_negative_integer_count_map: 3,
-      validate_optional_exact_model_limits: 5,
-      validate_string_list_items: 4
+      validate_non_negative_integer_count_map: 3
     ]
 
   import Orbital.Artifact.StableIdValidation,
     only: [validate_stable_id_array_map: 3, validate_stable_id_list: 3]
 
-  def validate(
-        issues,
-        path,
-        summary,
-        resource_filter_report_model_limits,
-        suppressed_candidate_validator,
-        invalid_resource_summary_input_validator
-      )
-      when is_list(resource_filter_report_model_limits) and
-             is_function(suppressed_candidate_validator, 3) and
-             is_function(invalid_resource_summary_input_validator, 3) do
+  def validate(issues, path, summary) do
     issues
-    |> expect_equal(path, summary, "schema_contract", "resource_filter_summary.v2")
-    |> expect_equal(path, summary, "model", "artifact_only_resource_filter_summary")
-    |> expect_equal(path, summary, "source_artifact_type", "resource_filter_report.v2")
-    |> expect_optional_type(path, summary, "model_limits", :list)
-    |> validate_string_list_items(path, summary, "model_limits")
-    |> validate_optional_exact_model_limits(
-      path,
-      summary,
-      resource_filter_report_model_limits,
-      "must match resource filter report model limits"
-    )
     |> validate_field_types(path, summary)
-    |> expect_type(path, summary, "review_rows", :list)
     |> validate_rows(
       path <> ".review_rows",
       Map.get(summary, "review_rows", []),
-      suppressed_candidate_validator
+      &Orbital.Resources.Contracts.SuppressedCandidateContracts.validate/3
     )
-    |> expect_type(path, summary, "invalid_resource_summary_inputs", :list)
     |> validate_rows(
       path <> ".invalid_resource_summary_inputs",
       Map.get(summary, "invalid_resource_summary_inputs", []),
-      invalid_resource_summary_input_validator
+      &Orbital.Resources.Contracts.InvalidInputChecks.validate/3
     )
-    |> expect_type(path, summary, "assumptions", :map)
     |> validate_assumptions(path, summary)
     |> validate_counts(path, summary)
   end
