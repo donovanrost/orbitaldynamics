@@ -721,9 +721,9 @@ defmodule OrbitalDynamics.TimelineTest do
                "executed" => true,
                "execution_status" => "completed"
              }
-           } = OrbitalDynamics.FacadeCompat.timeline_activity_state(planned, realized)
+           } = Orbital.Timeline.Feedback.activity_state(planned, realized)
 
-    assert OrbitalDynamics.FacadeCompat.timeline_activity_state(planned, realized) == state
+    assert Orbital.Timeline.Feedback.activity_state(planned, realized) == state
 
     assert {:ok, %{"schema_contract" => "timeline_activity_state.v2"}} =
              Schema.validate_artifact(state)
@@ -966,7 +966,7 @@ defmodule OrbitalDynamics.TimelineTest do
              Orbital.Activity.Normalize.normalize_activities([%{type: :command}])
              |> List.first()
 
-    assert OrbitalDynamics.FacadeCompat.normalize_timeline_activity(%{type: :command},
+    assert Orbital.Activity.Normalize.normalize_activity(%{type: :command},
              sequence: 7
            ) ==
              Orbital.Activity.Normalize.normalize_activity(%{type: :command}, sequence: 7)
@@ -1000,13 +1000,13 @@ defmodule OrbitalDynamics.TimelineTest do
              "reason" => "missing_activity_id"
            } = Timeline.protection_decision(invalid_activity, sequence: 3)
 
-    assert OrbitalDynamics.FacadeCompat.timeline_identity(invalid_activity) ==
+    assert Orbital.Activity.Normalize.timeline_identity(invalid_activity) ==
              Orbital.Activity.Normalize.timeline_identity(invalid_activity)
 
-    assert OrbitalDynamics.FacadeCompat.timeline_activity_context(invalid_activity) ==
+    assert Orbital.Activity.Normalize.activity_context(invalid_activity) ==
              Orbital.Activity.Normalize.activity_context(invalid_activity)
 
-    assert OrbitalDynamics.FacadeCompat.timeline_protection_decision(invalid_activity,
+    assert Orbital.Timeline.protection_decision(invalid_activity,
              sequence: 3
            ) ==
              Timeline.protection_decision(invalid_activity, sequence: 3)
@@ -1038,7 +1038,7 @@ defmodule OrbitalDynamics.TimelineTest do
              "replacement_activity" => %{"type" => "downlink"}
            } = Timeline.timeline_link(replacement, %{type: :downlink})
 
-    assert OrbitalDynamics.FacadeCompat.timeline_link(%{type: :command}, replacement) ==
+    assert Orbital.Timeline.timeline_link(%{type: :command}, replacement) ==
              Timeline.timeline_link(%{type: :command}, replacement)
   end
 
@@ -3283,7 +3283,7 @@ defmodule OrbitalDynamics.TimelineTest do
 
     assert "no_schedule_mutation" in model_limits
     assert "no_command_execution" in model_limits
-    assert OrbitalDynamics.FacadeCompat.timeline_integrity_report(activities) == integrity_report
+    assert Orbital.Timeline.integrity_report(activities) == integrity_report
 
     assert {:ok, %{"schema_contract" => "timeline_integrity_report.v2"}} =
              Schema.validate_artifact(integrity_report)
@@ -3296,7 +3296,7 @@ defmodule OrbitalDynamics.TimelineTest do
     assert Timeline.integrity_report(integrity_report) == integrity_report
     assert Timeline.integrity_report(atom_key_integrity_report) == integrity_report
 
-    assert OrbitalDynamics.FacadeCompat.timeline_integrity_report(integrity_report) ==
+    assert Orbital.Timeline.integrity_report(integrity_report) ==
              integrity_report
 
     invalid_template_report =
@@ -3594,7 +3594,7 @@ defmodule OrbitalDynamics.TimelineTest do
 
     assert "artifact_level_only" in model_limits
 
-    assert OrbitalDynamics.FacadeCompat.timeline_dependency_impact_summary(source, replacement) ==
+    assert Orbital.Timeline.dependency_impact_summary(source, replacement) ==
              summary
 
     assert read_json!("study_results/timeline_dependency_impact_summary_v2.json") == summary
@@ -3733,7 +3733,7 @@ defmodule OrbitalDynamics.TimelineTest do
              ]
            } = summary = Timeline.dependency_impact_summary(source, replacement)
 
-    assert OrbitalDynamics.FacadeCompat.timeline_dependency_impact_summary(source, replacement) ==
+    assert Orbital.Timeline.dependency_impact_summary(source, replacement) ==
              summary
   end
 
@@ -3850,7 +3850,7 @@ defmodule OrbitalDynamics.TimelineTest do
 
     assert summary["dependency_impact_status"] in advertised_statuses.publication_dependency_impact_statuses
 
-    assert OrbitalDynamics.FacadeCompat.timeline_publication_summary(source_artifact,
+    assert Orbital.Timeline.publication_summary(source_artifact,
              publication_sequence: 7,
              publication_authority: :mission_operations,
              supersedes_artifact_ids: ["timeline:published_plan:v1"],
@@ -5480,7 +5480,7 @@ defmodule OrbitalDynamics.TimelineTest do
 
     refute Map.has_key?(Orbital.Activity.Normalize.normalize_activity(activity), "id")
 
-    assert OrbitalDynamics.FacadeCompat.normalize_timeline_activity(activity) ==
+    assert Orbital.Activity.Normalize.normalize_activity(activity) ==
              Orbital.Activity.Normalize.normalize_activity(activity)
 
     assert_raise ArgumentError,
@@ -5536,7 +5536,7 @@ defmodule OrbitalDynamics.TimelineTest do
              &Map.has_key?(&1, "id")
            )
 
-    assert OrbitalDynamics.FacadeCompat.normalize_timeline_activities(activities) ==
+    assert Orbital.Activity.Normalize.normalize_activities(activities) ==
              Orbital.Activity.Normalize.normalize_activities(activities)
 
     assert_raise ArgumentError, ~r/activities must be a list/, fn ->
@@ -5617,7 +5617,7 @@ defmodule OrbitalDynamics.TimelineTest do
              &("missing_dependency_activity" in Map.get(&1, "timeline_integrity_issue_types", []))
            )
 
-    assert OrbitalDynamics.FacadeCompat.normalize_timeline_activities(
+    assert Orbital.Activity.Normalize.normalize_activities(
              activities,
              validate_missing_dependencies?: true
            ) == normalized
@@ -5797,7 +5797,7 @@ defmodule OrbitalDynamics.TimelineTest do
 
     assert model_limits == Timeline.model_limits()
 
-    assert OrbitalDynamics.FacadeCompat.timeline_preservation_report(activities,
+    assert Orbital.Timeline.preservation_report(activities,
              source: "selected_activities"
            ) ==
              preservation_report
@@ -5813,7 +5813,7 @@ defmodule OrbitalDynamics.TimelineTest do
     assert Timeline.preservation_report(preservation_report) == preservation_report
     assert Timeline.preservation_report(atom_key_preservation_report) == preservation_report
 
-    assert OrbitalDynamics.FacadeCompat.timeline_preservation_report(preservation_report) ==
+    assert Orbital.Timeline.preservation_report(preservation_report) ==
              preservation_report
 
     stale_model_limits =
@@ -5910,7 +5910,7 @@ defmodule OrbitalDynamics.TimelineTest do
 
     assert locked_model_limits == Timeline.model_limits()
 
-    assert OrbitalDynamics.FacadeCompat.timeline_preservation_status(locked) ==
+    assert Orbital.Timeline.preservation_status(locked) ==
              preservation_status
 
     assert {:ok, %{"schema_contract" => "timeline_preservation_status.v1"}} =
@@ -5924,7 +5924,7 @@ defmodule OrbitalDynamics.TimelineTest do
     assert Timeline.preservation_status(preservation_status) == preservation_status
     assert Timeline.preservation_status(atom_key_preservation_status) == preservation_status
 
-    assert OrbitalDynamics.FacadeCompat.timeline_preservation_status(preservation_status) ==
+    assert Orbital.Timeline.preservation_status(preservation_status) ==
              preservation_status
 
     stale_model_limits =
@@ -6248,7 +6248,7 @@ defmodule OrbitalDynamics.TimelineTest do
 
     assert model_limits == Timeline.model_limits()
 
-    assert OrbitalDynamics.FacadeCompat.timeline_activity_precondition_summary(source) ==
+    assert Orbital.Timeline.activity_precondition_summary(source) ==
              precondition_summary
 
     assert {:ok, %{"schema_contract" => "timeline_activity_precondition_summary.v1"}} =
@@ -6468,13 +6468,13 @@ defmodule OrbitalDynamics.TimelineTest do
              "replacement_activity_id" => "cmd_replacement"
            } = Timeline.timeline_link(source, replacement)
 
-    assert OrbitalDynamics.FacadeCompat.timeline_activity_context(source) ==
+    assert Orbital.Activity.Normalize.activity_context(source) ==
              Orbital.Activity.Normalize.activity_context(source)
 
-    assert OrbitalDynamics.FacadeCompat.timeline_identity(source) ==
+    assert Orbital.Activity.Normalize.timeline_identity(source) ==
              Orbital.Activity.Normalize.timeline_identity(source)
 
-    assert OrbitalDynamics.FacadeCompat.timeline_link(source, replacement) ==
+    assert Orbital.Timeline.timeline_link(source, replacement) ==
              Timeline.timeline_link(source, replacement)
   end
 
@@ -6757,7 +6757,7 @@ defmodule OrbitalDynamics.TimelineTest do
              "reason" => "no_timeline_protection"
            } = Timeline.protection_decision(%{id: :obs_open, type: :observe, status: :planned})
 
-    assert OrbitalDynamics.FacadeCompat.timeline_protection_decision(locked,
+    assert Orbital.Timeline.protection_decision(locked,
              realized_status: :planned
            ) ==
              Timeline.protection_decision(locked, realized_status: :planned)
@@ -6765,20 +6765,20 @@ defmodule OrbitalDynamics.TimelineTest do
 
   test "public facade builds operational timeline reports" do
     report =
-      OrbitalDynamics.FacadeCompat.operational_timeline_report([
+      Orbital.Timeline.operational_report([
         %{id: "health_1", type: "health_check", starts_at_s: 0.0, ends_at_s: 5.0}
       ])
 
     assert report["command_count"] == 1
     assert [%{"activity_type" => "health_check"}] = report["rows"]
     assert Timeline.operational_report(report) == report
-    assert OrbitalDynamics.FacadeCompat.operational_timeline_report(report) == report
+    assert Orbital.Timeline.operational_report(report) == report
 
     atom_keyed_report =
       Map.new(report, fn {key, value} -> {String.to_atom(key), value} end)
 
     assert Timeline.operational_report(atom_keyed_report) == report
-    assert OrbitalDynamics.FacadeCompat.operational_timeline_report(atom_keyed_report) == report
+    assert Orbital.Timeline.operational_report(atom_keyed_report) == report
   end
 
   test "builds timeline diff reports from source and replacement activities" do
@@ -7020,13 +7020,13 @@ defmodule OrbitalDynamics.TimelineTest do
            )
 
     assert Timeline.diff_report(report) == report
-    assert OrbitalDynamics.FacadeCompat.timeline_diff_report(report) == report
+    assert Orbital.Timeline.diff_report(report) == report
 
     atom_keyed_report =
       Map.new(report, fn {key, value} -> {String.to_atom(key), value} end)
 
     assert Timeline.diff_report(atom_keyed_report) == report
-    assert OrbitalDynamics.FacadeCompat.timeline_diff_report(atom_keyed_report) == report
+    assert Orbital.Timeline.diff_report(atom_keyed_report) == report
 
     review = OperatorReview.from_timeline_diff_report(report)
     import = HandoffManifest.from_timeline_diff_report(report)
@@ -7124,7 +7124,7 @@ defmodule OrbitalDynamics.TimelineTest do
 
     assert Timeline.diff_summary(summary) == summary
     assert Timeline.diff_summary(atom_keyed_summary) == summary
-    assert OrbitalDynamics.FacadeCompat.timeline_diff_summary(summary) == summary
+    assert Orbital.Timeline.diff_summary(summary) == summary
 
     stale_review_count = Map.put(summary, "review_required_count", 2)
 
@@ -7149,11 +7149,9 @@ defmodule OrbitalDynamics.TimelineTest do
     assert Timeline.diff_summary(source, replacement, source: "repair.activities") ==
              summary
 
-    assert OrbitalDynamics.FacadeCompat.timeline_diff_summary(report) == summary
+    assert Orbital.Timeline.diff_summary(report) == summary
 
-    assert OrbitalDynamics.FacadeCompat.timeline_diff_summary(source, replacement,
-             source: "repair.activities"
-           ) ==
+    assert Orbital.Timeline.diff_summary(source, replacement, source: "repair.activities") ==
              summary
 
     assert read_json!("study_results/timeline_diff_summary_v1.json") == summary
@@ -7401,7 +7399,7 @@ defmodule OrbitalDynamics.TimelineTest do
 
   test "public facade builds timeline diff reports" do
     report =
-      OrbitalDynamics.FacadeCompat.timeline_diff_report(
+      Orbital.Timeline.diff_report(
         [%{id: "health_1", type: "health_check", starts_at_s: 0.0, ends_at_s: 5.0}],
         [%{id: "health_1", type: "health_check", starts_at_s: 0.0, ends_at_s: 5.0}]
       )

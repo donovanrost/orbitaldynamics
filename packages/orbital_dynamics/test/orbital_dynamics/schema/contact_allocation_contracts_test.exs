@@ -9,7 +9,7 @@ defmodule OrbitalDynamics.Schema.ContactAllocationContractsTest do
 
     report = contact_allocation_summary_fixture_report("validation.contact_allocation_summary")
 
-    generated_summary = OrbitalDynamics.FacadeCompat.contact_allocation_summary(report)
+    generated_summary = Orbital.Contacts.ContactPlanning.ContactAllocation.summary(report)
 
     assert generated_summary == summary
 
@@ -92,7 +92,7 @@ defmodule OrbitalDynamics.Schema.ContactAllocationContractsTest do
       )
 
     generated_summary =
-      OrbitalDynamics.FacadeCompat.contact_allocation_station_pressure_summary(report)
+      Orbital.Contacts.ContactPlanning.ContactAllocation.station_pressure_summary(report)
 
     assert generated_summary == summary
 
@@ -202,7 +202,7 @@ defmodule OrbitalDynamics.Schema.ContactAllocationContractsTest do
     report = contact_allocation_capacity_pack_summary_fixture_report()
 
     generated_summary =
-      OrbitalDynamics.FacadeCompat.contact_allocation_capacity_pack_summary(report)
+      Orbital.Contacts.ContactPlanning.ContactAllocation.capacity_pack_summary(report)
 
     expected_capability_assumptions = contact_allocation_capacity_pack_capability_assumptions()
     expected_capacity_pack_statuses = expected_capability_assumptions["capacity_pack_statuses"]
@@ -379,7 +379,7 @@ defmodule OrbitalDynamics.Schema.ContactAllocationContractsTest do
     report = contact_allocation_reservation_conflict_summary_fixture_report()
 
     generated_summary =
-      OrbitalDynamics.FacadeCompat.contact_allocation_reservation_conflict_summary(report,
+      Orbital.Contacts.ContactPlanning.ContactAllocation.reservation_conflict_summary(report,
         now_s: 400.0
       )
 
@@ -576,7 +576,7 @@ defmodule OrbitalDynamics.Schema.ContactAllocationContractsTest do
     ]
 
     generated_summary =
-      OrbitalDynamics.FacadeCompat.contact_allocation_provider_reservation_request_summary(
+      Orbital.Contacts.ContactPlanning.ContactAllocation.provider_reservation_request_summary(
         contacts,
         ground_network,
         source: "validation.provider_reservation_request_summary"

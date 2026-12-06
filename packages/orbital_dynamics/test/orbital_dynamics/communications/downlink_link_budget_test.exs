@@ -84,7 +84,7 @@ defmodule OrbitalDynamics.Communications.DownlinkLinkBudgetTest do
   end
 
   test "derives received power, C/N0, Eb/N0, fixed-mode rate, bounded volume, and margin" do
-    budget = OrbitalDynamics.FacadeCompat.downlink_link_budget(contact(), parameters())
+    budget = Orbital.Link.DownlinkLinkBudget.build(contact(), parameters())
 
     assert %{
              "schema_contract" => "downlink_link_budget.v1",

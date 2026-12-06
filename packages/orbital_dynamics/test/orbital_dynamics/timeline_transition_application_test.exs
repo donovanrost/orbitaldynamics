@@ -132,7 +132,7 @@ defmodule OrbitalDynamics.TimelineTransitionApplicationTest do
                validate_selected_dependencies?: false
              )
 
-    assert OrbitalDynamics.FacadeCompat.timeline_transition_decision(source, replacement) ==
+    assert Orbital.Timeline.transition_decision(source, replacement) ==
              Timeline.transition_decision(source, replacement)
   end
 
@@ -291,7 +291,7 @@ defmodule OrbitalDynamics.TimelineTransitionApplicationTest do
              "application_status" => "no_activity"
            } = Timeline.transition_application(nil, nil)
 
-    assert OrbitalDynamics.FacadeCompat.timeline_transition_application(
+    assert Orbital.Timeline.transition_application(
              protected_source,
              protected_replacement
            ) ==
@@ -505,8 +505,8 @@ defmodule OrbitalDynamics.TimelineTransitionApplicationTest do
              Schema.validate_artifact(Timeline.transition_application_report(source, replacement))
 
     transition_report = Timeline.transition_application_report(source, replacement)
-    review = OrbitalDynamics.FacadeCompat.operator_review_package(transition_report)
-    manifest = OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(transition_report)
+    review = OrbitalDynamics.OperatorReview.from_artifact(transition_report)
+    manifest = OrbitalDynamics.HandoffManifest.manifest(transition_report)
 
     assert %{
              "source_artifact_type" => "timeline_transition_application_report.v2",
@@ -558,7 +558,7 @@ defmodule OrbitalDynamics.TimelineTransitionApplicationTest do
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
 
-    assert OrbitalDynamics.FacadeCompat.timeline_transition_application_report(
+    assert Orbital.Timeline.transition_application_report(
              source,
              replacement
            ) ==
@@ -611,14 +611,14 @@ defmodule OrbitalDynamics.TimelineTransitionApplicationTest do
     summary = Timeline.transition_application_summary(report)
 
     assert Timeline.transition_application_report(report) == report
-    assert OrbitalDynamics.FacadeCompat.timeline_transition_application_report(report) == report
+    assert Orbital.Timeline.transition_application_report(report) == report
 
     atom_keyed_report =
       Map.new(report, fn {key, value} -> {String.to_atom(key), value} end)
 
     assert Timeline.transition_application_report(atom_keyed_report) == report
 
-    assert OrbitalDynamics.FacadeCompat.timeline_transition_application_report(atom_keyed_report) ==
+    assert Orbital.Timeline.transition_application_report(atom_keyed_report) ==
              report
 
     assert %{
@@ -686,7 +686,7 @@ defmodule OrbitalDynamics.TimelineTransitionApplicationTest do
     assert Timeline.transition_application_summary(summary) == summary
     assert Timeline.transition_application_summary(atom_keyed_summary) == summary
 
-    assert OrbitalDynamics.FacadeCompat.timeline_transition_application_summary(summary) ==
+    assert Orbital.Timeline.transition_application_summary(summary) ==
              summary
 
     stale_review_count = Map.put(summary, "review_required_count", 1)
@@ -733,9 +733,9 @@ defmodule OrbitalDynamics.TimelineTransitionApplicationTest do
            )
 
     assert Timeline.transition_application_summary(source, replacement) == summary
-    assert OrbitalDynamics.FacadeCompat.timeline_transition_application_summary(report) == summary
+    assert Orbital.Timeline.transition_application_summary(report) == summary
 
-    assert OrbitalDynamics.FacadeCompat.timeline_transition_application_summary(
+    assert Orbital.Timeline.transition_application_summary(
              source,
              replacement
            ) == summary
@@ -859,13 +859,13 @@ defmodule OrbitalDynamics.TimelineTransitionApplicationTest do
     assert Timeline.transition_selected_activities(source, replacement) ==
              Timeline.transition_selected_activities(report)
 
-    assert OrbitalDynamics.FacadeCompat.timeline_transition_selected_activities(
+    assert Orbital.Timeline.transition_selected_activities(
              source,
              replacement
            ) ==
              Timeline.transition_selected_activities(report)
 
-    assert OrbitalDynamics.FacadeCompat.timeline_transition_selected_activities(%{
+    assert Orbital.Timeline.transition_selected_activities(%{
              selected_activities: report["selected_activities"]
            }) == Timeline.transition_selected_activities(report)
 
@@ -993,7 +993,7 @@ defmodule OrbitalDynamics.TimelineTransitionApplicationTest do
              "selected_missing_dependency_activity_ids" => ["missing_gate"]
            } = List.first(gated_report["applications"])
 
-    review = OrbitalDynamics.FacadeCompat.operator_review_package(gated_report)
+    review = OrbitalDynamics.OperatorReview.from_artifact(gated_report)
 
     assert %{
              "review_count" => 1,
@@ -1083,7 +1083,7 @@ defmodule OrbitalDynamics.TimelineTransitionApplicationTest do
            } = List.first(duplicate_exclusivity_report["applications"])
 
     duplicate_exclusivity_review =
-      OrbitalDynamics.FacadeCompat.operator_review_package(duplicate_exclusivity_report)
+      OrbitalDynamics.OperatorReview.from_artifact(duplicate_exclusivity_report)
 
     assert [duplicate_exclusivity_review_row] = duplicate_exclusivity_review["rows"]
 

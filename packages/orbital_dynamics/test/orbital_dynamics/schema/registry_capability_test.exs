@@ -447,16 +447,16 @@ defmodule OrbitalDynamics.Schema.RegistryCapabilityTest do
   end
 
   test "validates subsystem model capability contract and checked-in fixture" do
-    capability = OrbitalDynamics.FacadeCompat.battery_energy_storage_model()
-    storage_capability = OrbitalDynamics.FacadeCompat.data_storage_buffer_model()
+    capability = Orbital.Resources.SubsystemModel.battery_energy_storage()
+    storage_capability = Orbital.Resources.SubsystemModel.data_storage_buffer()
 
     assert [^capability, ^storage_capability] =
-             OrbitalDynamics.FacadeCompat.subsystem_model_capabilities()
+             Orbital.Resources.SubsystemModel.capabilities()
 
-    assert :ok = OrbitalDynamics.FacadeCompat.validate_subsystem_model_capability(capability)
+    assert :ok = Orbital.Resources.SubsystemModel.validate_capability(capability)
 
     assert :ok =
-             OrbitalDynamics.FacadeCompat.validate_subsystem_model_capability(storage_capability)
+             Orbital.Resources.SubsystemModel.validate_capability(storage_capability)
 
     assert {:ok, %{"schema_contract" => "subsystem_model_capability.v1", "status" => "pass"}} =
              Schema.validate_artifact(capability)
@@ -495,7 +495,7 @@ defmodule OrbitalDynamics.Schema.RegistryCapabilityTest do
         invalid = Map.put(capability, field, value)
 
         assert {:error, {:invalid_field, ^field}} =
-                 OrbitalDynamics.FacadeCompat.validate_subsystem_model_capability(invalid)
+                 Orbital.Resources.SubsystemModel.validate_capability(invalid)
 
         assert {:error, invalid_report} =
                  Schema.validate_artifact(invalid,

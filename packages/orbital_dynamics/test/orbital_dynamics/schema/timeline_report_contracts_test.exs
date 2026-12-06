@@ -296,9 +296,7 @@ defmodule OrbitalDynamics.Schema.TimelineReportContractsTest do
     ]
 
     generated_report =
-      OrbitalDynamics.FacadeCompat.timeline_diff_report(source, replacement,
-        source: "repair.activities"
-      )
+      Orbital.Timeline.diff_report(source, replacement, source: "repair.activities")
 
     assert generated_report == report
 
@@ -858,7 +856,7 @@ defmodule OrbitalDynamics.Schema.TimelineReportContractsTest do
     }
 
     generated_report =
-      OrbitalDynamics.FacadeCompat.timeline_transition_application_report(
+      Orbital.Timeline.transition_application_report(
         [protected_source, unchanged, removed],
         [protected_replacement, unchanged, added],
         source: "fixture.timeline.transition_application"
@@ -1033,7 +1031,7 @@ defmodule OrbitalDynamics.Schema.TimelineReportContractsTest do
     }
 
     generated_report =
-      OrbitalDynamics.FacadeCompat.timeline_transition_application_report(
+      Orbital.Timeline.transition_application_report(
         [dependency, protected_source],
         [protected_replacement],
         source: "fixture.timeline.transition_application.selected_integrity"

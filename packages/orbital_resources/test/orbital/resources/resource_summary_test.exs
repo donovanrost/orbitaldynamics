@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.ResourceSummaryTest do
+defmodule Orbital.Resources.ResourceSummaryTest do
   use ExUnit.Case, async: true
 
   alias Orbital.Resources.ResourceProjection
@@ -266,7 +266,7 @@ defmodule OrbitalDynamics.ResourceSummaryTest do
              %{spacecraft_id: :leo_1}
              |> ResourceSummary.from_map!()
              |> ResourceSummary.to_map()
-             |> OrbitalDynamics.Schema.validate_artifact()
+             |> Orbital.Artifact.Catalog.validate()
 
     assert %{"spacecraft_id" => "leo_2"} =
              %ResourceSummary{spacecraft_id: :leo_2}
@@ -326,12 +326,12 @@ defmodule OrbitalDynamics.ResourceSummaryTest do
            } = summary_map
 
     assert {:ok, %{"schema_contract" => "resource_summary.v1"}} =
-             OrbitalDynamics.Schema.validate_artifact(summary_map)
+             Orbital.Artifact.Catalog.validate(summary_map)
 
     invalid_generated = Map.put(summary_map, "battery_energy_generated_wh", -1.0)
 
     assert {:error, invalid_generated_report} =
-             OrbitalDynamics.Schema.validate_artifact(invalid_generated)
+             Orbital.Artifact.Catalog.validate(invalid_generated)
 
     assert Enum.any?(
              invalid_generated_report["errors"],
@@ -480,7 +480,7 @@ defmodule OrbitalDynamics.ResourceSummaryTest do
              }
              |> ResourceSummary.from_map!()
              |> ResourceSummary.to_map()
-             |> OrbitalDynamics.Schema.validate_artifact()
+             |> Orbital.Artifact.Catalog.validate()
   end
 
   test "rejects malformed activity-type suppression declarations" do
@@ -607,11 +607,11 @@ defmodule OrbitalDynamics.ResourceSummaryTest do
       provenance: %{source: "ops"}
     }
 
-    summary = OrbitalDynamics.FacadeCompat.resource_summary_from_map!(source)
+    summary = Orbital.Resources.ResourceSummary.from_map!(source)
 
     assert summary == ResourceSummary.from_map!(source)
 
-    assert OrbitalDynamics.FacadeCompat.resource_summary_to_map(summary) ==
+    assert Orbital.Resources.ResourceSummary.to_map(summary) ==
              ResourceSummary.to_map(summary)
 
     assert [
@@ -621,7 +621,7 @@ defmodule OrbitalDynamics.ResourceSummaryTest do
                "storage_margin" => 0.75,
                "source_quality" => "operator_supplied"
              }
-           ] = OrbitalDynamics.FacadeCompat.resource_summaries_to_maps([source])
+           ] = Orbital.Resources.ResourceSummary.to_maps([source])
   end
 
   test "preserves top-level resource trust boundary" do
@@ -815,7 +815,7 @@ defmodule OrbitalDynamics.ResourceSummaryTest do
                source: "resource_summary_roll_forward_test"
              )
 
-    assert OrbitalDynamics.FacadeCompat.resource_summary_roll_forward(
+    assert Orbital.Resources.ResourceProjection.roll_forward(
              ResourceSummary.from_map!(summary),
              selected_activities,
              source: "resource_summary_roll_forward_test"
@@ -830,7 +830,7 @@ defmodule OrbitalDynamics.ResourceSummaryTest do
              []
 
     assert {:ok, %{"schema_contract" => "resource_projection_flow_summary.v2"}} =
-             OrbitalDynamics.Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert_raise ArgumentError,
                  ~r/resource summary must be a map or ResourceSummary struct/,
@@ -899,7 +899,7 @@ defmodule OrbitalDynamics.ResourceSummaryTest do
            } = report
 
     assert {:ok, %{"schema_contract" => "resource_projection_flow_summary.v2"}} =
-             OrbitalDynamics.Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     [
       {
@@ -947,7 +947,7 @@ defmodule OrbitalDynamics.ResourceSummaryTest do
       stale_report = Map.put(report, field, stale_value)
 
       assert {:error, validation_report} =
-               OrbitalDynamics.Schema.validate_artifact(stale_report)
+               Orbital.Artifact.Catalog.validate(stale_report)
 
       assert Enum.any?(
                validation_report["errors"],
@@ -1094,7 +1094,7 @@ defmodule OrbitalDynamics.ResourceSummaryTest do
       )
 
     assert {:error, invalid_effect_status_report} =
-             OrbitalDynamics.Schema.validate_artifact(invalid_effect_status)
+             Orbital.Artifact.Catalog.validate(invalid_effect_status)
 
     assert Enum.any?(
              invalid_effect_status_report["errors"],
@@ -1109,6 +1109,6 @@ defmodule OrbitalDynamics.ResourceSummaryTest do
            end)
 
     assert {:ok, %{"schema_contract" => "resource_projection_flow_summary.v2"}} =
-             OrbitalDynamics.Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 end
