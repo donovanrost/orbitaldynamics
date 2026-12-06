@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.Activity.Normalize do
   Normalizes planned activities into operational timeline activity rows.
 
   Accepts `OrbitalDynamics.Activity` structs and string- or atom-keyed maps
-  (including provider and cadence-import shapes), validates the lifecycle and
+  (including provider and scheduler-handoff shapes), validates the lifecycle and
   identity fields, and builds the typed activity payload used by repair,
   approval, review and import code. The facet contexts live in
   `OrbitalDynamics.Activity.Normalize.*` and `OrbitalDynamics.Activity.Facet.*`.

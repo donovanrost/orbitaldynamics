@@ -72,7 +72,7 @@ defmodule OrbitalDynamics.Communications.ContactIntent.Spec do
 
   field(:model_limits, list_of(enum(@model_limits)))
 
-  # Checks the schema does not declare: capacity evidence, cadence identity, policy identity
+  # Checks the schema does not declare: capacity evidence, scheduler handoff identity, policy identity
   # and the contact counts the evidence lists imply.
   def semantic_checks(intent, path) do
     []

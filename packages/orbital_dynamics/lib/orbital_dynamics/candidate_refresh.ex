@@ -71,7 +71,7 @@ defmodule OrbitalDynamics.CandidateRefresh do
   preferring branch-local candidate-source summary metadata when present and
   falling back to provenance. It does not replay refresh generation, mutate
   candidates, select candidates, import rejected candidates, or write to
-  Cadence.
+  the scheduler.
   """
   def candidate_rejection_replay_summary(refresh_or_artifact) do
     Provenance.replay(:candidate_rejection, refresh_or_artifact)
@@ -253,7 +253,7 @@ defmodule OrbitalDynamics.CandidateRefresh do
   preferring branch-local candidate-source summary metadata when present and
   falling back to provenance. It does not apply activity-state changes, mutate
   timelines, select candidates, approve imports, execute commands, or write to
-  Cadence.
+  the scheduler.
   """
   def timeline_activity_state_replay_summary(refresh_or_artifact) do
     Provenance.replay(:timeline_activity_state, refresh_or_artifact)
@@ -266,7 +266,7 @@ defmodule OrbitalDynamics.CandidateRefresh do
   preferring branch-local candidate-source summary metadata when present and
   falling back to provenance. It does not apply status changes, mutate
   timelines, select candidates, approve imports, execute commands, or write to
-  Cadence.
+  the scheduler.
   """
   def timeline_activity_status_state_replay_summary(refresh_or_artifact) do
     Provenance.replay(:timeline_activity_status_state, refresh_or_artifact)
@@ -279,7 +279,7 @@ defmodule OrbitalDynamics.CandidateRefresh do
   preferring branch-local candidate-source summary metadata when present and
   falling back to provenance. It does not apply approval changes, mutate
   timelines, select candidates, approve imports, execute commands, or write to
-  Cadence.
+  the scheduler.
   """
   def timeline_activity_approval_state_replay_summary(refresh_or_artifact) do
     Provenance.replay(:timeline_activity_approval_state, refresh_or_artifact)
@@ -292,7 +292,7 @@ defmodule OrbitalDynamics.CandidateRefresh do
   preferring branch-local candidate-source summary metadata when present and
   falling back to provenance. It does not apply lifecycle-state changes, mutate
   timelines, select candidates, approve imports, execute commands, or write to
-  Cadence.
+  the scheduler.
   """
   def timeline_activity_lifecycle_state_replay_summary(refresh_or_artifact) do
     Provenance.replay(:timeline_activity_lifecycle_state, refresh_or_artifact)

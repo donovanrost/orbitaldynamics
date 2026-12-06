@@ -11,7 +11,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignStrategySpec.SchedulerHandoffM
   field :schema_version, :integer,
     required: true,
     description: "Artifact schema version",
-    const: 1
+    const: 2
 
   field :model, :string, required: true, const: "artifact_only_scheduler_handoff_manifest"
   field :manifest_id, :stable_id, required: true
