@@ -17,8 +17,6 @@ defmodule Orbital.CampaignEvidence.Families.Provenance do
     * `input_fun: fn refresh -> {summary, source, scope} end` selects the summary to replay itself.
     * `plain_name` names the scope of a summary read from the source reports when it differs
       from `name`.
-    * `branch_source_key` names the `source` of a summary read from the candidate source when it
-      differs from `key` (BUG-D2c-1).
     * `projection` is the engine's projection declaration; with `branch: true` its flags are read
       from the candidate source's own summary when the refresh carries one.
     * `also: fn source_reports -> map end` adds fields that are not a projection of the summary.
@@ -115,8 +113,7 @@ defmodule Orbital.CampaignEvidence.Families.Provenance do
       branch ->
         {branch,
          "candidate_refresh.candidate_source.candidate_refresh_request_source_report_summary." <>
-           Map.get(declaration, :branch_source_key, key),
-         "#{name}_candidate_source_report_summary_only"}
+           key, "#{name}_candidate_source_report_summary_only"}
     end
   end
 

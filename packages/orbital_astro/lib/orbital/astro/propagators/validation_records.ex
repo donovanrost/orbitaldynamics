@@ -29,7 +29,7 @@ defmodule Orbital.Astro.Propagators.ValidationRecords do
       },
       "evidence" => [
         "unit tests check atmosphere-relative direction, SI conversion, provider identity, and invalid-input boundaries",
-        "curated 400 km reference fixture is evaluated through OrbitalDynamics.atmospheric_drag_acceleration/4"
+        "curated 400 km reference fixture is evaluated through the atmospheric_drag force model acceleration"
       ],
       "known_limits" => AtmosphericDrag.model_limits()
     },

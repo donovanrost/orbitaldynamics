@@ -145,7 +145,7 @@ defmodule Orbital.Replanning.StrategyProviderCounterofferSourceReportTest do
 
     assert %{
              "source" =>
-               "candidate_refresh.candidate_source.candidate_refresh_request_source_report_summary.timeline_activity_state",
+               "candidate_refresh.candidate_source.candidate_refresh_request_source_report_summary.provider_counteroffer_report",
              "source_report_count" => 4,
              "source_report_row_count" => 4,
              "source_report_paths" => replay_source_paths,

@@ -21,11 +21,13 @@ Append entries in the format given in AGENT_GUIDE.md. Fixed in batches after mil
 - Suspected cause: manifest validation gained a timeline-integrity rule after the checked-in artifact was produced.
 - Files: packages/orbital_dynamics/studies/mission_plan_checkout.json
 - Status: open (M1 and M2: oracle still records the same error)
+- Status: fixed in BF5a. The study file was wrong, not the integrity check: `downlink_pass` depends on `timeline:target_pass` but `target_pass` declared no `timeline_id`. Added `"timeline_id": "timeline:target_pass"` to `studies/mission_plan_checkout.json` and regenerated `study_results/mission_plan_checkout.json` with the README command. The oracle job `study_mission_plan_checkout` now succeeds; pinned `payload_metrics_artifact_body_bytes` 49676 -> 48359 in `campaign_artifacts.json` and `validation_reference_fixtures.json`.
 
 ## BUG-S1-2: three GoldenArtifactTest regenerations differ from checked-in artifacts
 - Node: S1 | Tags: orbital_dynamics, test
 - Symptom: names recorded in refactor/BASELINE.md (this is BUG-PRE-2); the three tests compare the checked-in campaign, repair V2 and strategy V3 artifacts with freshly generated ones.
 - Status: open (same as BUG-PRE-2; duplicated here only to point at the baseline)
+- Status: fixed in BF5a (duplicate of BUG-PRE-2, fixed in BF-3; verified: `golden_artifact_test.exs` 12 passed).
 
 ## BUG-A1-1: checked-in `study_results/leo_constellation_campaign.json` is stale against current event timing
 - Node: A1  | Tags: orbital_dynamics, [test]
@@ -93,6 +95,7 @@ Append entries in the format given in AGENT_GUIDE.md. Fixed in batches after mil
 - Suspected cause: report content depends on the hash of generator scripts (module names are in those scripts).
 - Files: packages/orbital_mission_reference/priv/validation/{mission_analysis_orekit/export_inputs.exs,attitude_path_orekit/export_phases.exs}
 - Status: open (left byte-identical so reports and the oracle are unchanged; fix = rewrite the scripts, regenerate SHA256SUMS, update the two pins, declare the `source_manifest_sha256` change)
+- Status: fixed in BF5a. Both scripts now alias `Orbital.MissionAnalysis.Motion`, `Orbital.MissionReference.ReferenceMission` and `Orbital.Artifact.JsonSafety`; both were run and reproduce the checked-in `inputs.json`/`case.properties`/`environment.csv` and `phase-input.csv` exactly. SHA256SUMS regenerated; `@manifest_sha256` pins now `19c95a68...` (BaselineCheck) and `bd22a715...` (AttitudePathCheck). Declared in oracle_expected.md.
 
 ## BUG-R1-3: ManifestTest "checked-in study manifest JSON Schema matches the exporter" fails
 - Node: R1  | Tags: orbital_dynamics, [test]
@@ -238,7 +241,7 @@ Append entries in the format given in AGENT_GUIDE.md. Fixed in batches after mil
 - Suspected cause: copy-paste in the old `ReplaySummary.ProviderCounteroffer`; kept as `branch_source_key` in `Families.ProviderCounteroffer.Provenance`.
 - Files: `families/provider_counteroffer/provenance.ex`, the test above
 - Status: open
-
+- Status: fixed in BF5a. Dropped `branch_source_key` from the provider counteroffer provenance declaration (and from the family engine, no other user); the candidate-source summary now names `...candidate_refresh_request_source_report_summary.provider_counteroffer_report`. Test expectation in `strategy_provider_counteroffer_source_report_test.exs` updated.
 
 ## BUG-D2d-1: integer zero counts count as pressure in the readiness and validation kinds
 - Node: D2d | Tags: orbital_dynamics, [oracle]
@@ -294,6 +297,7 @@ Append entries in the format given in AGENT_GUIDE.md. Fixed in batches after mil
 - Symptom: the validation report of `ground_track_crossings` (which fails at baseline too, "must sum to scenario_count" and "must equal 2") now reports its error paths as `$.execution_report.node_distribution` / `.scenario_count` instead of `$.node_distribution` / `$.scenario_count` (4 paths: 2 errors, 2 remediations). The new path is the correct location; the old validator reported it relative to the embedded report.
 - Cause: `execution_report_spec` (C5g) validates the embedded report with a path prefix.
 - Status: benign, not declared at C5g; declared retroactively in oracle_expected (M2). The underlying baseline failure of that artifact is unchanged.
+- Status: wontfix (declared). The new error paths are the correct locations and the change is declared in oracle_expected (M2); the underlying baseline failure of that artifact is unchanged.
 
 ## BUG-G2-1: orbital_campaign_evidence namespaces cycle (`namespace_cycles: false`)
 - Node: G2  | Tags: orbital_campaign_evidence
@@ -308,6 +312,7 @@ Append entries in the format given in AGENT_GUIDE.md. Fixed in batches after mil
 - Suspected cause: lower packages declare `public_facades: [...]` capability metadata (including `optimizer_capabilities` in the top facade) naming functions that only existed on the facade. Artifact content, so changing it is a capability-shape change.
 - Files: packages/orbital_dynamics/test/orbital_dynamics/capabilities_test.exs; `public_facades` in the package capability modules
 - Status: resolved by G4b4 (DEC-G4b4-1: names kept as operation identifiers; test checks shape; FacadeCompat clause removed)
+- Status: fixed in G4b4.
 
 ## BUG-G4b1-1: tests assert removed facade functions via function_exported?(OrbitalDynamics, ...) (G4a missed non-call references)
 - Node: G4b1  | Tags: orbital_dynamics, [test]
@@ -322,8 +327,10 @@ Append entries in the format given in AGENT_GUIDE.md. Fixed in batches after mil
 - Suspected cause: `ExecutionPolicy.Executables` digests compiled modules; any source edit of those modules (including renames) changes ids baked into fixtures.
 - Files: packages/orbital_campaign/lib/orbital/campaign/candidate_refresh/execution_policy/executables.ex
 - Status: open (design smell; no artifact change in R3)
+- Status: fixed in BF5a. `BuildRefreshId` now hashes the captured execution policy without `executable_beam_digests` (the policy keeps its declared `module_allowlist` and `policy_fingerprint`, which already excluded digests, BUG-INT-7). Digests stay in the policy only for drift verification (`verify_executable_modules/1`, tests unchanged). New test in runner_test. Fixture refresh_id `candidate_refresh:scenario_a:10b6864f770aff6b` -> `...:f97ebaef78190182` in `level5_contract_artifacts.json` and `validation_reference_fixtures.json`.
 
 ## BUG-R3-2: top-package prose and strings still name OrbitalDynamics modules
 - Node: R3  | Tags: orbital_assurance, orbital_astro, orbital_evidence
 - Symptom: 4 artifact-visible strings (see DEC-R3-3) plus 2 Scenario error messages still say `OrbitalDynamics.*`; they need a content-change node that regenerates fixtures.
 - Status: open
+- Status: fixed in BF5a. `grep -rn "OrbitalDynamics\." packages/*/lib | grep -v "^packages/orbital_dynamics/"` is empty. Scenario errors now name `Orbital.Foundation.CentralBody` / `Orbital.Foundation.Maneuver.ImpulsiveBurn`; artifact strings use declared ids or prose (see oracle_expected BF5a). Left as recorded: frozen equivalence corpus `orbital_assurance/test/fixtures/equivalence/model_acceptance_report.v1.artifacts.json`, and hand-written evidence prose in `orbital_evidence/priv/reference_fixtures/*.json` ("generated by OrbitalDynamics...", not generated by lib code).

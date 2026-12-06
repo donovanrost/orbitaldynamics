@@ -10,7 +10,7 @@ defmodule Orbital.MissionReference.BaselineCheck do
   alias Orbital.MissionReference.ReferenceMission
   alias Orbital.Astro.SphericalScene
 
-  @manifest_sha256 "a587256419216a4b0c5cf80374756181783206e9ba74c0f2c994004a2d5fe624"
+  @manifest_sha256 "19c95a686e356ffb436895effbe207331e7fc188fbe7df0597287bb8bbce1ce0"
   @files ~w(MissionBaseline.java generate.sh export_inputs.exs dependencies.lock case.properties environment.csv inputs.json reference-output.csv)
   @header "elapsed_s,x_m,y_m,z_m,vx_m_s,vy_m_s,vz_m_s,range_m,elevation_deg,target_sun_elevation_deg,off_nadir_deg,sunlit"
   @tolerances %{
