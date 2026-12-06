@@ -8,7 +8,7 @@ defmodule Orbital.CampaignEvidence.Families.TimelineActivityPrecondition.Collect
   alias Orbital.Lineage.Collect, as: Engine
   alias Orbital.Lineage.Profile
   alias Orbital.CampaignEvidence.Families.Collect
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common
+  alias Orbital.CampaignEvidence.Common.SourceReport, as: Common
 
   @contract "timeline_activity_precondition_summary.v1"
   @model "artifact_only_timeline_activity_precondition_summary"

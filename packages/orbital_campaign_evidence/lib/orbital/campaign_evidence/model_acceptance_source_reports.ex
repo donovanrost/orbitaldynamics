@@ -4,7 +4,7 @@ defmodule Orbital.CampaignEvidence.ModelAcceptanceSourceReports do
   # Model acceptance reports.
 
   alias __MODULE__.PressureRows
-  alias Orbital.CampaignEvidence.SourceEntries
+  alias Orbital.CampaignEvidence.Families.SourceEntries
 
   def model_acceptance_reports(mission_state),
     do: SourceEntries.mission_state(:model_acceptance, mission_state)

@@ -3,7 +3,7 @@ defmodule Orbital.Campaign.CandidateRefresh.ObjectiveMatching do
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.EncodedValue
+  alias Orbital.CampaignEvidence.Common.SourceReport.EncodedValue
 
   def matches_downlink_candidate?(objective, refresh, scenario_id, ground_station_id) do
     matches_station?(objective, ground_station_id) and

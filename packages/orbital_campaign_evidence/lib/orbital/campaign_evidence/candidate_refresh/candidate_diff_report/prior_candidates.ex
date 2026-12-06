@@ -3,9 +3,9 @@ defmodule Orbital.CampaignEvidence.CandidateRefresh.CandidateDiffReport.PriorCan
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.Direction
+  alias Orbital.CampaignEvidence.Common.SourceReport.Direction
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.{Common}
+  alias Orbital.CampaignEvidence.Common.SourceReport, as: Common
 
   @stable_id_pattern ~r/^[A-Za-z0-9][A-Za-z0-9._:@-]*$/
   @optional_stable_identity_fields ~w(

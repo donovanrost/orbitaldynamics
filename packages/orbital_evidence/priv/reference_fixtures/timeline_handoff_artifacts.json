@@ -1,7 +1,7 @@
 {
   "fixture.artifact.scheduler_handoff_manifest.v2": {
     "evidence": [
-      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
+      "checked by Orbital.Evidence.verify_reference_fixture/2",
       "schema-linted by mix orbital_dynamics.schema.lint"
     ],
     "expected": {
@@ -107,7 +107,7 @@
   },
   "fixture.artifact.timeline_diff_report.v2": {
     "evidence": [
-      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
+      "checked by Orbital.Evidence.verify_reference_fixture/2",
       "schema-linted by mix orbital_dynamics.schema.lint"
     ],
     "expected": {
@@ -240,7 +240,7 @@
   },
   "fixture.artifact.timeline_feedback_report.v2": {
     "evidence": [
-      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
+      "checked by Orbital.Evidence.verify_reference_fixture/2",
       "schema-linted by mix orbital_dynamics.schema.lint"
     ],
     "expected": {

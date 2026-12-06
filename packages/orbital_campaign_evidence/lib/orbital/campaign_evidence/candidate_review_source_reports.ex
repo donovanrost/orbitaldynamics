@@ -2,7 +2,7 @@ defmodule Orbital.CampaignEvidence.CandidateReviewSourceReports do
   @moduledoc false
 
   alias __MODULE__.PressureRows
-  alias Orbital.CampaignEvidence.SourceEntries
+  alias Orbital.CampaignEvidence.Families.SourceEntries
 
   def candidate_diff_reports(mission_state),
     do: SourceEntries.mission_state(:candidate_diff, mission_state)

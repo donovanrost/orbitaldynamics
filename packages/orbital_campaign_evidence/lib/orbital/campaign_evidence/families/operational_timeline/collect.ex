@@ -4,7 +4,7 @@ defmodule Orbital.CampaignEvidence.Families.OperationalTimeline.Collect do
   """
 
   alias Orbital.CampaignEvidence.Families.Collect
-  alias Orbital.CampaignEvidence.CandidateRefresh.OperationalFeedback
+  alias Orbital.CampaignEvidence.Common.OperationalFeedback
 
   @row_defaults ~w(activity_type operational_kind direction ground_station_id target_id
                    contact_success_factor command_success_factor maneuver_success_factor

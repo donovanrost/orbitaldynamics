@@ -5,11 +5,12 @@ defmodule Orbital.CampaignEvidence.Families.ContactAllocation.Summary.StationRes
   # when each reservation expires relative to the report's expiration time. Explicit
   # report fields are used when the report has no reservation rows.
 
-  alias Orbital.CampaignEvidence.Families.ContactAllocation.Summary.Report
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Counts
-  alias Orbital.CampaignEvidence.CandidateRefresh.ValueEncoding
+  alias Orbital.Artifact.Encoding
 
-  import Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common,
+  alias Orbital.CampaignEvidence.Families.ContactAllocation.Summary.Report
+  alias Orbital.CampaignEvidence.Common.SourceReport.Counts
+
+  import Orbital.CampaignEvidence.Common.SourceReport,
     only: [numeric_report_count: 2]
 
   import Report,
@@ -56,7 +57,7 @@ defmodule Orbital.CampaignEvidence.Families.ContactAllocation.Summary.StationRes
 
       rows ->
         rows
-        |> Enum.map(&ValueEncoding.stable_id_or_nil(&1["station_reservation_id"]))
+        |> Enum.map(&Encoding.stable_id_or_nil(&1["station_reservation_id"]))
         |> sorted_values()
     end
   end
@@ -115,7 +116,7 @@ defmodule Orbital.CampaignEvidence.Families.ContactAllocation.Summary.StationRes
   end
 
   def expiration_now_s(report),
-    do: ValueEncoding.numeric_value(Map.get(report, "station_reservation_expiration_now_s"))
+    do: Encoding.numeric_or_nil(Map.get(report, "station_reservation_expiration_now_s"))
 
   def expiration_status_counts(report) do
     case expiration_rows(report) do
@@ -141,7 +142,7 @@ defmodule Orbital.CampaignEvidence.Families.ContactAllocation.Summary.StationRes
   def earliest_expires_at_s(report) do
     case expiration_rows(report) do
       [] ->
-        ValueEncoding.numeric_value(Map.get(report, "earliest_station_reservation_expires_at_s")) ||
+        Encoding.numeric_or_nil(Map.get(report, "earliest_station_reservation_expires_at_s")) ||
           report
           |> Map.get("station_reservation_expires_at_s")
           |> number_list()
@@ -179,7 +180,7 @@ defmodule Orbital.CampaignEvidence.Families.ContactAllocation.Summary.StationRes
         rows
         |> Enum.map(fn row ->
           {row["station_reservation_expiration_status"],
-           ValueEncoding.stable_id_or_nil(row["station_reservation_id"])}
+           Encoding.stable_id_or_nil(row["station_reservation_id"])}
         end)
         |> grouped_ids()
     end
@@ -191,7 +192,7 @@ defmodule Orbital.CampaignEvidence.Families.ContactAllocation.Summary.StationRes
     report
     |> Map.get("rows", [])
     |> Enum.filter(&is_map/1)
-    |> Enum.map(&Report.normalize_row(ValueEncoding.stringify_keys(&1)))
+    |> Enum.map(&Report.normalize_row(Encoding.stringify_keys(&1)))
     |> Enum.filter(&station_reservation?/1)
   end
 
@@ -228,7 +229,7 @@ defmodule Orbital.CampaignEvidence.Families.ContactAllocation.Summary.StationRes
     entry_fields = Enum.map(@expiration_fields, &["source_station_calendar_entry", &1])
 
     (Enum.map(@expiration_fields, &Map.get(row, &1)) ++ Enum.map(entry_fields, &get_in(row, &1)))
-    |> Enum.find_value(&ValueEncoding.numeric_value/1)
+    |> Enum.find_value(&Encoding.numeric_or_nil/1)
   end
 
   defp expiration_status(nil, _now_s), do: "missing"
@@ -251,8 +252,7 @@ defmodule Orbital.CampaignEvidence.Families.ContactAllocation.Summary.StationRes
       rows ->
         rows
         |> Enum.map(fn row ->
-          {group_key(row, row_field),
-           ValueEncoding.stable_id_or_nil(row["station_reservation_id"])}
+          {group_key(row, row_field), Encoding.stable_id_or_nil(row["station_reservation_id"])}
         end)
         |> grouped_ids()
     end
@@ -270,7 +270,7 @@ defmodule Orbital.CampaignEvidence.Families.ContactAllocation.Summary.StationRes
 
   defp number_list(values) when is_list(values) do
     values
-    |> Enum.map(&ValueEncoding.numeric_value/1)
+    |> Enum.map(&Encoding.numeric_or_nil/1)
     |> Enum.reject(&is_nil/1)
     |> Enum.uniq()
     |> Enum.sort()

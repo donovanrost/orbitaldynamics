@@ -2,7 +2,7 @@ defmodule Orbital.CampaignEvidence.ProviderCounterofferSourceReports do
   @moduledoc false
 
   alias __MODULE__.PressureRows
-  alias Orbital.CampaignEvidence.SourceEntries
+  alias Orbital.CampaignEvidence.Families.SourceEntries
 
   def reports(mission_state),
     do: SourceEntries.mission_state(:provider_counteroffer, mission_state)

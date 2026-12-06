@@ -1,19 +1,20 @@
 defmodule Orbital.CampaignEvidence.Families.ResourceFilter.Summary.Report do
   @moduledoc false
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.Direction
+  alias Orbital.Artifact.Encoding
+
+  alias Orbital.CampaignEvidence.Common.SourceReport.Direction
   # Values read from one `resource_filter_report.v2`: its counts, invalid inputs and
   # trust boundaries, and the suppressed candidates grouped by reason, spacecraft,
   # resource, blocking dimension and direction. A suppressed candidate row also
   # stands for the source contacts it carries; reports whose rows give no pairs fall
   # back to the grouped maps they already record.
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceObjectives.ObjectiveSatisfaction
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.EncodedValue
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.NormalizedToken
-  alias Orbital.CampaignEvidence.CandidateRefresh.ValueEncoding
+  alias Orbital.CampaignEvidence.Common.SourceObjectives.ObjectiveSatisfaction
+  alias Orbital.CampaignEvidence.Common.SourceReport.EncodedValue
+  alias Orbital.CampaignEvidence.Common.SourceReport.NormalizedToken
 
-  import Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common,
+  import Orbital.CampaignEvidence.Common.SourceReport,
     only: [
       count_source_report_values: 1,
       normalize_trust_boundaries: 1,
@@ -191,7 +192,7 @@ defmodule Orbital.CampaignEvidence.Families.ResourceFilter.Summary.Report do
   defp spacecraft_id(row), do: ObjectiveSatisfaction.spacecraft_id(row)
 
   defp resource_id(row),
-    do: @resource_id_fields |> Enum.find_value(&row[&1]) |> ValueEncoding.stable_id_or_nil()
+    do: @resource_id_fields |> Enum.find_value(&row[&1]) |> Encoding.stable_id_or_nil()
 
   defp field_counts(report, field) do
     report
@@ -235,7 +236,7 @@ defmodule Orbital.CampaignEvidence.Families.ResourceFilter.Summary.Report do
   defp candidate_id(row) do
     @candidate_id_paths
     |> Enum.map(&get_in(row, &1))
-    |> Enum.map(&ValueEncoding.stable_id_or_nil/1)
+    |> Enum.map(&Encoding.stable_id_or_nil/1)
     |> Enum.find(&(&1 not in [nil, ""]))
   end
 
@@ -277,7 +278,7 @@ defmodule Orbital.CampaignEvidence.Families.ResourceFilter.Summary.Report do
   defp recorded_direction_counts(%{} = counts) do
     counts
     |> Enum.reduce(%{}, fn {direction, count}, acc ->
-      case {Direction.normalize(direction), ValueEncoding.numeric_value(count)} do
+      case {Direction.normalize(direction), Encoding.numeric_or_nil(count)} do
         {nil, _count} -> acc
         {_direction, nil} -> acc
         {direction, count} -> Map.update(acc, direction, trunc(count), &(&1 + trunc(count)))

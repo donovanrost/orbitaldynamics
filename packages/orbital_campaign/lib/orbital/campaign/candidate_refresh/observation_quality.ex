@@ -1,10 +1,10 @@
 defmodule Orbital.Campaign.CandidateRefresh.ObservationQuality do
   @moduledoc false
 
-  import Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common,
+  import Orbital.CampaignEvidence.Common.SourceReport,
     only: [compact_map: 1]
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.EncodedValue
+  alias Orbital.CampaignEvidence.Common.SourceReport.EncodedValue
   alias Orbital.Campaign.CandidateRefresh.ObservationObjectives
 
   def success_factor(

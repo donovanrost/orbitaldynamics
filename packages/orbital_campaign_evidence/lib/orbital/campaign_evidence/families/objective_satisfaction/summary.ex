@@ -6,9 +6,9 @@ defmodule Orbital.CampaignEvidence.Families.ObjectiveSatisfaction.Summary do
   """
 
   alias Orbital.CampaignEvidence.Families.SourceRows
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceObjectives.ObjectiveSatisfaction
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.NormalizedToken
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Counts
+  alias Orbital.CampaignEvidence.Common.SourceObjectives.ObjectiveSatisfaction
+  alias Orbital.CampaignEvidence.Common.SourceReport.NormalizedToken
+  alias Orbital.CampaignEvidence.Common.SourceReport.Counts
   alias Orbital.CampaignEvidence.CollectionLatencyObjectiveType
   alias Orbital.CampaignEvidence.TargetObservationObjectiveType
 

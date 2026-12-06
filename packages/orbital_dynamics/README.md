@@ -283,8 +283,10 @@ mix test --failed
 For broader feedback during development, `mix test.fast` runs unit and contract
 tests, excluding CLI, end-to-end golden-artifact, and remote-node integration
 tests (`:integration`) and the two exhaustive strategy/handoff mutation matrices
-(`:exhaustive`). All remain enabled by default in `mix test`; no tests are skipped
-in the complete run. Use `mix test.fast --stale` to combine this selection with
+(`:exhaustive`). All remain enabled by default in `mix test`, except the tests tagged
+`:slow` (the equivalence corpora of `campaign_repair.v3` and `campaign_strategy.v4`, which take
+tens of minutes because every mutation re-validates a 35 MB artifact); run those with
+`mix test --include slow`. Use `mix test.fast --stale` to combine this selection with
 dependency tracking. The first `--stale` invocation initializes its tracking
 manifest and can run the entire selected suite. Run just the complementary
 checks with `mix test --only integration --only exhaustive`.
@@ -297,10 +299,12 @@ focused runs do not recompile the validation helper collection on every launch.
 The first run after checkout or changing compiler configuration still pays the
 initial compilation cost.
 
-Run the complete suite, including numerical, integration, and CLI checks:
+Run the complete suite, including numerical, integration, and CLI checks (not the `:slow`
+equivalence corpora):
 
 ```bash
 mix test
+mix test --include slow   # adds the multi-minute equivalence corpora
 ```
 
 ### Layering

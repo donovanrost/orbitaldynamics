@@ -3,13 +3,13 @@ defmodule Orbital.Campaign.CandidateRefresh.DownlinkDemand do
 
   alias Orbital.Artifact.Encoding
 
-  import Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common,
+  import Orbital.CampaignEvidence.Common.SourceReport,
     only: [compact_map: 1]
 
   alias Orbital.Campaign.CandidateRefresh.CollectionLatencyObjectives
   alias Orbital.Campaign.CandidateRefresh.DownlinkCompletionObjectives
   alias Orbital.Campaign.CandidateRefresh.ObjectiveMatching
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.EncodedValue
+  alias Orbital.CampaignEvidence.Common.SourceReport.EncodedValue
 
   def context(refresh, ground_station_id, operational_feedback) do
     feedback = operational_feedback.(refresh)

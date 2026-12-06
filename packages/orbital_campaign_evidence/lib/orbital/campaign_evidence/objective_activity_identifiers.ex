@@ -2,7 +2,7 @@ defmodule Orbital.CampaignEvidence.ObjectiveActivityIdentifiers do
   @moduledoc false
 
   alias Orbital.CampaignEvidence.ScalarValues
-  alias Orbital.CampaignEvidence.ScoreTermIdentifiers
+  alias Orbital.CampaignEvidence.ObjectivePressure.ScoreTermIdentifiers
 
   def source_observation_ids(row) do
     [

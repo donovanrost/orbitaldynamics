@@ -1,10 +1,8 @@
 defmodule Orbital.CampaignEvidence.CandidateRefresh.CandidateDiffReport.Rows do
   @moduledoc false
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.{
-    SourceReportSummary.Common,
-    SourceWindowLineage
-  }
+  alias Orbital.CampaignEvidence.Common.SourceReport, as: Common
+  alias Orbital.CampaignEvidence.CandidateRefresh.SourceWindowLineage
 
   def match_by_id_occurrence(prior_candidates, refreshed_candidates) do
     indexed_prior_candidates = Enum.with_index(prior_candidates)

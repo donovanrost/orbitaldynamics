@@ -5,8 +5,9 @@ defmodule Orbital.CampaignEvidence.Families.StorageDownlinkPressure.Provenance d
   `replay_fun` and `fields_fun` (see `Orbital.CampaignEvidence.Families.Provenance`).
   """
 
+  alias Orbital.Artifact.Encoding
+
   alias Orbital.Lineage.Project
-  alias Orbital.CampaignEvidence.CandidateRefresh.ValueEncoding
   alias Orbital.CampaignEvidence.Families.Provenance
 
   @families ~w(contact_allocation_report link_capacity_report resource_projection_report)
@@ -201,7 +202,7 @@ defmodule Orbital.CampaignEvidence.Families.StorageDownlinkPressure.Provenance d
     |> Map.merge(source_report_fields(reports))
     |> Map.merge(pressure(fields))
     |> Map.merge(fields)
-    |> ValueEncoding.compact_nil_values()
+    |> Encoding.compact_map()
   end
 
   defp pressure(fields) do
@@ -334,7 +335,7 @@ defmodule Orbital.CampaignEvidence.Families.StorageDownlinkPressure.Provenance d
            |> Enum.map(&Map.get(summary, &1))
            |> Enum.filter(&is_map/1) do
         [] ->
-          ValueEncoding.numeric_value(Map.get(summary, "capacity_pack_contact_count")) || 0
+          Encoding.numeric_or_nil(Map.get(summary, "capacity_pack_contact_count")) || 0
 
         maps ->
           maps
@@ -386,7 +387,7 @@ defmodule Orbital.CampaignEvidence.Families.StorageDownlinkPressure.Provenance d
   end
 
   defp numeric_or_zero(summary, field),
-    do: ValueEncoding.numeric_value(Map.get(summary, field)) || 0.0
+    do: Encoding.numeric_or_nil(Map.get(summary, field)) || 0.0
 
   defp present?(value) when is_map(value), do: map_size(value) > 0
   defp present?(value) when is_list(value), do: value != []

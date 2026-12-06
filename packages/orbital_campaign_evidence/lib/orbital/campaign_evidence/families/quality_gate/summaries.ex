@@ -11,7 +11,7 @@ defmodule Orbital.CampaignEvidence.Families.QualityGate.Summaries do
 
   alias Orbital.Artifact.Catalog
 
-  import Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common,
+  import Orbital.CampaignEvidence.Common.SourceReport,
     only: [compact_map: 1, merge_count_maps: 1, numeric_report_count: 2, sorted_string_values: 1]
 
   @summaries [

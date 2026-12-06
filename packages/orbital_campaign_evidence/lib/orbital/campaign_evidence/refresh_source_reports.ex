@@ -4,7 +4,7 @@ defmodule Orbital.CampaignEvidence.RefreshSourceReports do
   # Freshness and refresh budget reports.
 
   alias __MODULE__.PressureRows
-  alias Orbital.CampaignEvidence.SourceEntries
+  alias Orbital.CampaignEvidence.Families.SourceEntries
 
   def freshness_reports(mission_state), do: SourceEntries.mission_state(:freshness, mission_state)
 

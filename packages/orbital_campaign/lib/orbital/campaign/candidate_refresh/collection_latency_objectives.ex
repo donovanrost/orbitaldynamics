@@ -1,12 +1,12 @@
 defmodule Orbital.Campaign.CandidateRefresh.CollectionLatencyObjectives do
   @moduledoc false
 
-  import Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common,
+  import Orbital.CampaignEvidence.Common.SourceReport,
     only: [compact_map: 1]
 
   alias Orbital.Campaign.CandidateRefresh.ObservationObjectives
   alias Orbital.Campaign.CandidateRefresh.ObjectiveMatching
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.EncodedValue
+  alias Orbital.CampaignEvidence.Common.SourceReport.EncodedValue
   alias Orbital.CampaignEvidence.CollectionLatencyObjectiveType
 
   def objectives(refresh, refresh_objectives) do

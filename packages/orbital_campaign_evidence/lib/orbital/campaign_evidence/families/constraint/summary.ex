@@ -8,7 +8,7 @@ defmodule Orbital.CampaignEvidence.Families.Constraint.Summary do
   alias Orbital.Artifact.Encoding
   alias Orbital.Lineage.Aggregate
   alias Orbital.CampaignEvidence.Families.SourceRows
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceObjectives.Constraint, as: Objectives
+  alias Orbital.CampaignEvidence.Common.SourceObjectives.Constraint, as: Objectives
 
   # {summary field, source objective reader}; `{:each, reader}` counts every value of a
   # reader returning a list.

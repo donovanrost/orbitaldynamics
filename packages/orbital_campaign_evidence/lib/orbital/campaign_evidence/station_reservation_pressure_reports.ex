@@ -3,7 +3,7 @@ defmodule Orbital.CampaignEvidence.StationReservationPressureReports do
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.CampaignEvidence.SourceEntries
+  alias Orbital.CampaignEvidence.Families.SourceEntries
 
   @review_summary_contract "station_reservation_review_summary.v2"
   @hold_summary_contract "station_reservation_hold_summary.v2"

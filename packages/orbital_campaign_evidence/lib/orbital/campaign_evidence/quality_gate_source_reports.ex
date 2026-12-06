@@ -2,7 +2,7 @@ defmodule Orbital.CampaignEvidence.QualityGateSourceReports do
   @moduledoc false
 
   alias __MODULE__.{PressureRows, SummaryRows}
-  alias Orbital.CampaignEvidence.SourceEntries
+  alias Orbital.CampaignEvidence.Families.SourceEntries
 
   def quality_gate_reports(mission_state),
     do: SourceEntries.mission_state(:quality_gate, mission_state)

@@ -8,7 +8,7 @@ defmodule Orbital.CampaignEvidence.Families.TimelineActivityState.Summary do
 
   alias __MODULE__.Report
 
-  import Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common,
+  import Orbital.CampaignEvidence.Common.SourceReport,
     only: [sorted_string_values: 1]
 
   # Activity state row values counted by value: {summary field, row path}.

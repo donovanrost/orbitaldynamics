@@ -5,7 +5,10 @@ defmodule Orbital.CampaignEvidence.SpacecraftResourceFeedbackEvents do
 
   alias Orbital.CampaignEvidence.Feedback.TrustBoundaries
 
-  alias Orbital.CampaignEvidence.{BranchOperationalFeedback, ScalarValues}
+  alias Orbital.CampaignEvidence.DegradedSpacecraftBranches.OperationalFeedback,
+    as: BranchOperationalFeedback
+
+  alias Orbital.CampaignEvidence.ScalarValues
 
   def margin(overrides, policy, horizon_end_s, trust_boundary)
       when is_map(overrides) do

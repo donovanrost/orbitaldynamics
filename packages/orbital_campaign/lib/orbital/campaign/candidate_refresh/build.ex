@@ -5,33 +5,30 @@ defmodule Orbital.Campaign.CandidateRefresh.Build do
 
   alias Orbital.Contacts.ContactPlanning.ContactIntent
 
-  alias Orbital.{
-    Campaign.CandidateRefresh.BuildAssumptions,
-    Campaign.CandidateRefresh.BuildContext,
-    Campaign.CandidateRefresh.BuildGroundNetwork,
-    Campaign.CandidateRefresh.BuildOperationalFeedback,
-    Campaign.CandidateRefresh.BuildProvenance,
-    Campaign.CandidateRefresh.BuildRefreshId,
-    Campaign.CandidateRefresh.BuildWarnings,
-    Campaign.CandidateRefresh.CandidateActivities,
-    Campaign.CandidateRefresh.CandidateActivityContext,
-    Campaign.CandidateRefresh.CandidateActivityFields,
-    Campaign.CandidateRefresh.CandidateBudget,
-    CampaignEvidence.CandidateRefresh.CandidateDiffReport,
-    Campaign.CandidateRefresh.ContactGate,
-    Campaign.CandidateRefresh.ObjectiveMatching,
-    Campaign.CandidateRefresh.RefreshedWindows,
-    Campaign.CandidateRefresh.ResourceFiltering,
-    Campaign.CandidateRefresh.SourceObjectives,
-    CampaignEvidence.CandidateRefresh.SourceWindowLineage,
-    Campaign.CandidateRefresh.UnavailableResourceCandidateFilter,
-    CampaignEvidence.CandidateRefresh.ValueEncoding
-  }
+  alias Orbital.Campaign.CandidateRefresh.BuildAssumptions
+  alias Orbital.Campaign.CandidateRefresh.BuildContext
+  alias Orbital.Campaign.CandidateRefresh.BuildGroundNetwork
+  alias Orbital.Campaign.CandidateRefresh.BuildOperationalFeedback
+  alias Orbital.Campaign.CandidateRefresh.BuildProvenance
+  alias Orbital.Campaign.CandidateRefresh.BuildRefreshId
+  alias Orbital.Campaign.CandidateRefresh.BuildWarnings
+  alias Orbital.Campaign.CandidateRefresh.CandidateActivities
+  alias Orbital.Campaign.CandidateRefresh.CandidateActivityContext
+  alias Orbital.Campaign.CandidateRefresh.CandidateActivityFields
+  alias Orbital.Campaign.CandidateRefresh.CandidateBudget
+  alias Orbital.CampaignEvidence.CandidateRefresh.CandidateDiffReport
+  alias Orbital.Campaign.CandidateRefresh.ContactGate
+  alias Orbital.Campaign.CandidateRefresh.ObjectiveMatching
+  alias Orbital.Campaign.CandidateRefresh.RefreshedWindows
+  alias Orbital.Campaign.CandidateRefresh.ResourceFiltering
+  alias Orbital.Campaign.CandidateRefresh.SourceObjectives
+  alias Orbital.CampaignEvidence.CandidateRefresh.SourceWindowLineage
+  alias Orbital.Campaign.CandidateRefresh.UnavailableResourceCandidateFilter
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.OperationalFeedback.Assembly,
+  alias Orbital.CampaignEvidence.CandidateRefresh.FeedbackSources.Assembly,
     as: OperationalFeedbackAssembly
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.OperationalFeedback.Provenance,
+  alias Orbital.CampaignEvidence.CandidateRefresh.FeedbackSources.Provenance,
     as: OperationalFeedbackProvenance
 
   alias Orbital.Studies.ResultSet
@@ -47,7 +44,7 @@ defmodule Orbital.Campaign.CandidateRefresh.Build do
     refresh =
       prepared_refresh
       |> Map.fetch!(:refresh)
-      |> ValueEncoding.stringify_keys()
+      |> Encoding.stringify_keys()
 
     generated_at = Keyword.get_lazy(opts, :generated_at, &DateTime.utc_now/0)
     policy = Map.get(refresh, "scoring_policy", %{})
@@ -180,7 +177,7 @@ defmodule Orbital.Campaign.CandidateRefresh.Build do
           &BuildGroundNetwork.build/1,
           &SourceObjectives.objectives/1
         ),
-      "study_id" => ValueEncoding.encode_value(result_set.study_id),
+      "study_id" => Encoding.encode_value(result_set.study_id),
       "snapshot_id" => BuildContext.snapshot_id(refresh),
       "current_epoch_s" => BuildContext.current_epoch_s(refresh, &Encoding.numeric_or_nil/1),
       "remaining_horizon" => BuildContext.remaining_horizon(refresh, &Encoding.numeric_or_nil/1),

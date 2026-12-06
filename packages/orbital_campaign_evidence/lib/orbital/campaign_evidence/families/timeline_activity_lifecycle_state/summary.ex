@@ -7,7 +7,7 @@ defmodule Orbital.CampaignEvidence.Families.TimelineActivityLifecycleState.Summa
 
   alias Orbital.CampaignEvidence.Families.TimelineActivityState.Summary.Report
 
-  import Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common,
+  import Orbital.CampaignEvidence.Common.SourceReport,
     only: [sorted_string_values: 1]
 
   # Lifecycle state values counted by value: {summary field, state path}.

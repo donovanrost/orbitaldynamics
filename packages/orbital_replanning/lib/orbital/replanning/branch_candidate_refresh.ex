@@ -3,22 +3,22 @@ defmodule Orbital.Replanning.BranchCandidateRefresh do
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.{
-    CampaignEvidence.BranchOperationalFeedback,
-    Replanning.BranchRefreshAcceptedState,
-    CampaignEvidence.BranchRefreshGroundNetwork,
-    Replanning.BranchRefreshPolicies,
-    Replanning.BranchRefreshRequestBuilder,
-    Replanning.BranchRefreshRequestOptions,
-    Replanning.BranchRefreshResourceSummaries,
-    CampaignEvidence.BranchRefreshSourceInputs,
-    CampaignEvidence.BranchRefreshTargets,
-    Campaign.Planner.CandidateRefreshRequest,
-    CampaignEvidence.MissionStateCandidateRefreshSourceReports,
-    CampaignEvidence.MissionStateResourceSources,
-    CampaignEvidence.PriorActivityContext,
-    CampaignEvidence.RepairRealizedState
-  }
+  alias Orbital.CampaignEvidence.DegradedSpacecraftBranches.OperationalFeedback,
+    as: BranchOperationalFeedback
+
+  alias Orbital.Replanning.BranchRefreshAcceptedState
+  alias Orbital.CampaignEvidence.BranchRefreshGroundNetwork
+  alias Orbital.Replanning.BranchRefreshPolicies
+  alias Orbital.Replanning.BranchRefreshRequestBuilder
+  alias Orbital.Replanning.BranchRefreshRequestOptions
+  alias Orbital.Replanning.BranchRefreshResourceSummaries
+  alias Orbital.CampaignEvidence.BranchRefreshSourceInputs
+  alias Orbital.CampaignEvidence.BranchRefreshTargets
+  alias Orbital.Campaign.Planner.CandidateRefreshRequest
+  alias Orbital.CampaignEvidence.MissionStateCandidateRefreshSourceReports
+  alias Orbital.CampaignEvidence.MissionStateResourceSources
+  alias Orbital.CampaignEvidence.PriorActivityContext
+  alias Orbital.CampaignEvidence.RepairRealizedState
 
   alias Orbital.Studies.Manifest
 

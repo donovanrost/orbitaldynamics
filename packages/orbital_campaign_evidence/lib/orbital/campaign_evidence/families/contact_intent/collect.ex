@@ -8,7 +8,7 @@ defmodule Orbital.CampaignEvidence.Families.ContactIntent.Collect do
   alias Orbital.Artifact.Encoding
   alias Orbital.Lineage.Collect, as: Engine
   alias Orbital.CampaignEvidence.Families.Collect
-  alias Orbital.CampaignEvidence.CandidateRefresh.ResultArtifactTrustBoundary
+  alias Orbital.CampaignEvidence.Common.ResultArtifactTrustBoundary
 
   @review %{
     type: "contact_intent_review",

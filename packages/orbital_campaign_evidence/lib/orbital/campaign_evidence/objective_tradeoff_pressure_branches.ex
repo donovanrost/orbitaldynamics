@@ -12,7 +12,7 @@ defmodule Orbital.CampaignEvidence.ObjectiveTradeoffPressureBranches do
     ObjectiveTradeoffMetrics,
     ObjectiveTradeoffTargets,
     ScalarValues,
-    ScoreTermIdentifiers
+    ObjectivePressure.ScoreTermIdentifiers
   }
 
   def branch(row, source_path, index) do

@@ -1,7 +1,7 @@
 defmodule Orbital.CampaignEvidence.StationSourceReports do
   @moduledoc false
 
-  alias Orbital.CampaignEvidence.SourceEntries
+  alias Orbital.CampaignEvidence.Families.SourceEntries
 
   def station_calendar_reports(mission_state),
     do: SourceEntries.mission_state(:station_calendar, mission_state)

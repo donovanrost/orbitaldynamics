@@ -5,11 +5,11 @@ defmodule Orbital.CampaignEvidence.Families.TimelineTransitionApplication.Summar
   # top-level fields; otherwise its `applications` rows are counted, falling back to
   # the top-level fields when it has none.
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.EncodedValue
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.NormalizedToken
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.StableIds
+  alias Orbital.CampaignEvidence.Common.SourceReport.EncodedValue
+  alias Orbital.CampaignEvidence.Common.SourceReport.NormalizedToken
+  alias Orbital.CampaignEvidence.Common.SourceReport.StableIds
 
-  import Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common,
+  import Orbital.CampaignEvidence.Common.SourceReport,
     only: [
       compact_map: 1,
       count_source_report_values: 1,

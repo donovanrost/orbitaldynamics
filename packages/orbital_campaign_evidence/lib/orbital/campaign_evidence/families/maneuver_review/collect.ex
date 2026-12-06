@@ -4,7 +4,7 @@ defmodule Orbital.CampaignEvidence.Families.ManeuverReview.Collect do
   """
 
   alias Orbital.CampaignEvidence.Families.Collect
-  alias Orbital.CampaignEvidence.CandidateRefresh.OperationalFeedback
+  alias Orbital.CampaignEvidence.Common.OperationalFeedback
 
   @row_defaults ~w(scenario_id maneuver_type maneuver_success maneuver_result
                    maneuver_success_factor maneuver_success_factor_source

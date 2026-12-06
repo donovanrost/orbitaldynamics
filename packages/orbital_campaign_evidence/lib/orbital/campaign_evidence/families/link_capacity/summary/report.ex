@@ -1,18 +1,20 @@
 defmodule Orbital.CampaignEvidence.Families.LinkCapacity.Summary.Report do
   @moduledoc false
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.Direction
+  alias Orbital.Artifact.Encoding
+
+  alias Orbital.CampaignEvidence.Common.SourceReport.Direction
   # Values read from one link capacity input: a `link_capacity_report.v2` report or a
   # `link_capacity_summary.v2` / `relay_data_path_summary.v1` summary. Values come from
   # the report's rows (the report itself when it has none) and fall back to the
   # report's own fields; a link capacity summary is read from its fields.
 
-  import Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common,
+  import Orbital.CampaignEvidence.Common.SourceReport,
     only: [merge_count_maps: 1, merge_string_list_maps: 1]
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.EncodedValue
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Counts
-  alias Orbital.CampaignEvidence.CandidateRefresh.ValueEncoding
+  alias Orbital.CampaignEvidence.Common.SourceReport.EncodedValue
+  alias Orbital.CampaignEvidence.Common.SourceReport.Counts
+  alias Orbital.CampaignEvidence.Common.TokenEncoding
   alias Orbital.Contacts.ContactPlanning.LinkCapacity, as: CommunicationsLinkCapacity
 
   @link_capacity_summary "link_capacity_summary.v2"
@@ -316,7 +318,7 @@ defmodule Orbital.CampaignEvidence.Families.LinkCapacity.Summary.Report do
        status_ids(row, "actual_throughput", identifier)}
     ]
     |> Enum.flat_map(fn {status, ids} ->
-      status = ValueEncoding.normalized_token(status)
+      status = TokenEncoding.normalized_token(status)
       ids |> List.wrap() |> Enum.map(&{status, &1})
     end)
     |> unique_pairs()
@@ -588,7 +590,7 @@ defmodule Orbital.CampaignEvidence.Families.LinkCapacity.Summary.Report do
     report
     |> rows()
     |> Enum.flat_map(fn row ->
-      status = ValueEncoding.normalized_token(Map.get(row, field))
+      status = TokenEncoding.normalized_token(Map.get(row, field))
       row |> Map.get("route_id") |> List.wrap() |> Enum.map(&{status, &1})
     end)
     |> Enum.reject(fn {status, id} -> status in [nil, ""] or id in [nil, ""] end)
@@ -705,7 +707,7 @@ defmodule Orbital.CampaignEvidence.Families.LinkCapacity.Summary.Report do
 
   # Normalization
 
-  defp stringify_keys(value), do: ValueEncoding.stringify_keys(value)
-  defp stable_id_or_nil(value), do: ValueEncoding.stable_id_or_nil(value)
-  defp numeric_value(value), do: ValueEncoding.numeric_value(value)
+  defp stringify_keys(value), do: Encoding.stringify_keys(value)
+  defp stable_id_or_nil(value), do: Encoding.stable_id_or_nil(value)
+  defp numeric_value(value), do: Encoding.numeric_or_nil(value)
 end

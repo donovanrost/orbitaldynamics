@@ -12,7 +12,7 @@ defmodule Orbital.Campaign.CandidateRefresh.BuildGroundNetwork do
     StationState
   }
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.EncodedValue
+  alias Orbital.CampaignEvidence.Common.SourceReport.EncodedValue
 
   alias Orbital.Contacts.GroundNetwork.StationCalendar
 

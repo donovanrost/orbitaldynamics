@@ -3,7 +3,7 @@ defmodule Orbital.CampaignEvidence.ObjectiveTargetIdentifiers do
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.CampaignEvidence.ObjectivePressureContexts
+  alias Orbital.CampaignEvidence.ObjectivePressure.Contexts, as: ObjectivePressureContexts
   alias Orbital.CampaignEvidence.ScalarValues
 
   def target_id_values(row, fields) do

@@ -4,11 +4,12 @@ defmodule Orbital.CampaignEvidence.Families.CandidateDiff.Summary.Report do
   # invalidated candidate rows: why candidates changed, which candidates and
   # ground stations they name, and the trust boundaries they declare.
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.EncodedValue
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.NormalizedToken
-  alias Orbital.CampaignEvidence.CandidateRefresh.ValueEncoding
+  alias Orbital.Artifact.Encoding
 
-  import Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common,
+  alias Orbital.CampaignEvidence.Common.SourceReport.EncodedValue
+  alias Orbital.CampaignEvidence.Common.SourceReport.NormalizedToken
+
+  import Orbital.CampaignEvidence.Common.SourceReport,
     only: [count_source_report_values: 1]
 
   @candidate_lists ["retained_candidates", "new_candidates", "invalidated_candidates"]
@@ -52,7 +53,7 @@ defmodule Orbital.CampaignEvidence.Families.CandidateDiff.Summary.Report do
   end
 
   def candidate_id(%{} = row) do
-    ValueEncoding.stable_id_or_nil(
+    Encoding.stable_id_or_nil(
       Map.get(row, "candidate_id") ||
         Map.get(row, "id") ||
         Map.get(row, "activity_id") ||
@@ -63,7 +64,7 @@ defmodule Orbital.CampaignEvidence.Families.CandidateDiff.Summary.Report do
   def candidate_id(_row), do: nil
 
   def ground_station_id(%{} = row) do
-    ValueEncoding.stable_id_or_nil(
+    Encoding.stable_id_or_nil(
       Map.get(row, "ground_station_id") ||
         Map.get(row, "station_id") ||
         nested_station_id(row) ||

@@ -1,11 +1,11 @@
 defmodule Orbital.Campaign.CandidateRefresh.StationState do
   @moduledoc false
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.Direction
+  alias Orbital.CampaignEvidence.Common.SourceReport.Direction
 
   alias Orbital.{
-    CampaignEvidence.CandidateRefresh.StationAvailability,
-    CampaignEvidence.CandidateRefresh.StationCapacity,
+    CampaignEvidence.Common.StationAvailability,
+    CampaignEvidence.Common.StationCapacity,
     Campaign.CandidateRefresh.StationProviderContention
   }
 

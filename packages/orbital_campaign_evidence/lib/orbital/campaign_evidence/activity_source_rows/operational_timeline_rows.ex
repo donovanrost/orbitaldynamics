@@ -2,7 +2,7 @@ defmodule Orbital.CampaignEvidence.ActivitySourceRows.OperationalTimelineRows do
   @moduledoc false
 
   alias Orbital.Artifact.Encoding
-  alias Orbital.CampaignEvidence.SourceEntries
+  alias Orbital.CampaignEvidence.Families.SourceEntries
 
   @planned_activity_source_keys [
     "source_planned_activity",

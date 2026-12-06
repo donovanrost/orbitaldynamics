@@ -7,7 +7,7 @@ defmodule Orbital.CampaignEvidence.Families.QualityGate.Collect do
 
   alias Orbital.CampaignEvidence.Families.Collect
   alias Orbital.CampaignEvidence.Families.QualityGate.Summaries
-  alias Orbital.CampaignEvidence.CandidateRefresh.ResultArtifactTrustBoundary
+  alias Orbital.CampaignEvidence.Common.ResultArtifactTrustBoundary
 
   @gate_counts ~w(gate_count passed_gate_count review_gate_count analysis_gate_count
                   blocked_gate_count gate_status_counts gate_classification_counts)

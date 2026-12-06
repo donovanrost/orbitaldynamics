@@ -5,7 +5,7 @@ defmodule Orbital.CampaignEvidence.DirectOperationalFeedback do
 
   alias Orbital.CampaignEvidence.Feedback.TrustBoundaries
 
-  alias Orbital.CampaignEvidence.SourceEntries
+  alias Orbital.CampaignEvidence.Families.SourceEntries
 
   alias Orbital.CampaignEvidence.Feedback.Normalization
 

@@ -1,7 +1,7 @@
 defmodule Orbital.CampaignEvidence.CandidateRefresh.EncodedValueTest do
   use ExUnit.Case, async: true
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.EncodedValue
+  alias Orbital.CampaignEvidence.Common.SourceReport.EncodedValue
 
   defmodule SampleStruct do
     defstruct [:status, :nested]

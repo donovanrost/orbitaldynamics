@@ -14,7 +14,7 @@ defmodule Orbital.Campaign.Planner.DownlinkCompletionStaging do
     CampaignEvidence.DownlinkObjectiveRequirements,
     CampaignEvidence.ProviderResultValues,
     Campaign.Planner.RepairCandidateDiff,
-    CampaignEvidence.ScoreTermIdentifiers
+    CampaignEvidence.ObjectivePressure.ScoreTermIdentifiers
   }
 
   def stage(

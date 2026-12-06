@@ -3,8 +3,8 @@ defmodule Orbital.CampaignEvidence.Families.ContactIntent.Summary.DirectionRouti
   # Routes per direction: the contacts that want it, the capacity pack demand recorded
   # against it, and both again per ground station.
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.EncodedValue
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.NumericValue
+  alias Orbital.CampaignEvidence.Common.SourceReport.EncodedValue
+  alias Orbital.CampaignEvidence.Common.SourceReport.NumericValue
 
   def build(
         direction_counts,

@@ -15,7 +15,7 @@ defmodule Orbital.CampaignEvidence.Families.ContactAllocation.Summary.DirectionR
 
   alias __MODULE__.Correlation
 
-  import Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common,
+  import Orbital.CampaignEvidence.Common.SourceReport,
     only: [compact_map: 1, merge_count_maps: 1, merge_string_list_maps: 1]
 
   # Direction-keyed inputs: {field, merge, report reader}, in reading order.

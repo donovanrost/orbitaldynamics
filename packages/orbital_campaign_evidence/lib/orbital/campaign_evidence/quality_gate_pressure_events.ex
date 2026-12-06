@@ -5,7 +5,10 @@ defmodule Orbital.CampaignEvidence.QualityGatePressureEvents do
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.CampaignEvidence.{OperationalReadinessSourceReports, QualityGateSourceReports}
+  alias Orbital.CampaignEvidence.Families.OperationalReadiness.SourceReports,
+    as: OperationalReadinessSourceReports
+
+  alias Orbital.CampaignEvidence.QualityGateSourceReports
 
   def pressure_branch(row, source_path, index) do
     case pressure_event(row, source_path) do

@@ -1,7 +1,7 @@
 defmodule Orbital.Campaign.CandidateRefresh.BuildAssumptions do
   @moduledoc false
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.EncodedValue
+  alias Orbital.CampaignEvidence.Common.SourceReport.EncodedValue
 
   def build(refresh, result_set_assumptions) do
     %{

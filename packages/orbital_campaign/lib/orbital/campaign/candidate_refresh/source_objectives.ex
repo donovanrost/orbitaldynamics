@@ -1,8 +1,9 @@
 defmodule Orbital.Campaign.CandidateRefresh.SourceObjectives do
   @moduledoc false
 
+  alias Orbital.Artifact.Encoding
+
   alias Orbital.CampaignEvidence.Families.Collect
-  alias Orbital.CampaignEvidence.CandidateRefresh.ValueEncoding
 
   alias __MODULE__.{
     ContactAllocation,
@@ -11,7 +12,7 @@ defmodule Orbital.Campaign.CandidateRefresh.SourceObjectives do
     ResourceProjection
   }
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceObjectives.{
+  alias Orbital.CampaignEvidence.Common.SourceObjectives.{
     Constraint,
     ObjectiveSatisfaction,
     ObjectiveTradeoff,
@@ -27,7 +28,7 @@ defmodule Orbital.Campaign.CandidateRefresh.SourceObjectives do
       source_report_objectives(refresh)
     ]
     |> List.flatten()
-    |> Enum.map(&ValueEncoding.stringify_keys/1)
+    |> Enum.map(&Encoding.stringify_keys/1)
   end
 
   defp source_report_objectives(refresh) do

@@ -7,7 +7,7 @@ defmodule Orbital.CampaignEvidence.ReviewSourceReports do
   # are not found).
 
   alias __MODULE__.SourceMetadata
-  alias Orbital.CampaignEvidence.SourceEntries
+  alias Orbital.CampaignEvidence.Families.SourceEntries
 
   def command_window_reports(mission_state),
     do: SourceEntries.mission_state(:command_window, mission_state)

@@ -5,9 +5,10 @@ defmodule Orbital.CampaignEvidence.Families.ProviderCounteroffer.Collect do
   for the planner.
   """
 
+  alias Orbital.Artifact.Encoding
+
   alias Orbital.CampaignEvidence.Families.Collect
   alias Orbital.CampaignEvidence.Families.ProviderCounteroffer.Summaries
-  alias Orbital.CampaignEvidence.CandidateRefresh.ValueEncoding
 
   @doc "The collect declaration of the family (see `Orbital.CampaignEvidence.Families.Collect`)."
   def declaration do
@@ -91,7 +92,7 @@ defmodule Orbital.CampaignEvidence.Families.ProviderCounteroffer.Collect do
 
     deadlines =
       rows
-      |> Enum.map(&ValueEncoding.numeric_value(&1["provider_counteroffer_lock_deadline_s"]))
+      |> Enum.map(&Encoding.numeric_or_nil(&1["provider_counteroffer_lock_deadline_s"]))
       |> Enum.reject(&is_nil/1)
 
     %{

@@ -2,7 +2,7 @@ defmodule Orbital.CampaignEvidence.ValidationSafetyCaseSourceReports do
   @moduledoc false
 
   alias __MODULE__.PressureRows
-  alias Orbital.CampaignEvidence.SourceEntries
+  alias Orbital.CampaignEvidence.Families.SourceEntries
 
   def validation_safety_case_summaries(mission_state),
     do: SourceEntries.mission_state(:validation_safety_case, mission_state)

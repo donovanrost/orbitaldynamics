@@ -3,7 +3,9 @@ defmodule Orbital.CampaignEvidence.QualityGateSourceReports.SummaryRows.ReportRo
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.CampaignEvidence.OperationalReadinessSourceReports
+  alias Orbital.CampaignEvidence.Families.OperationalReadiness.SourceReports,
+    as: OperationalReadinessSourceReports
+
   alias Orbital.CampaignEvidence.QualityGateSourceReports.SummaryRows.Context
 
   def operational_quality_gate_summary(summary) do

@@ -5,26 +5,27 @@ defmodule Orbital.Replanning.DerivedBranchOrchestration do
 
   alias Orbital.CampaignEvidence.Families.Collect
 
-  alias Orbital.{
-    Replanning.BranchCollection,
-    CampaignEvidence.SchedulerHandoffPressureBranches,
-    CampaignEvidence.CollectionLatencyBranches,
-    CampaignEvidence.DerivedActivityPressureBranches,
-    Replanning.DerivedBranchCollection,
-    CampaignEvidence.DerivedContactPressureBranches,
-    CampaignEvidence.DerivedDegradedSpacecraftBranches,
-    CampaignEvidence.DerivedGroundNetworkBranches,
-    CampaignEvidence.DerivedObjectivePressureBranches,
-    CampaignEvidence.DerivedOperationalReviewPressureBranches,
-    CampaignEvidence.DerivedResourcePressureBranches,
-    CampaignEvidence.DerivedReviewReadinessPressureBranches,
-    CampaignEvidence.DerivedStationPressureBranches,
-    CampaignEvidence.DerivedTimelinePressureBranches,
-    CampaignEvidence.DownlinkConstrainedBranches,
-    CampaignEvidence.FuelPreservationBranches,
-    CampaignEvidence.OperationalFeedbackBranches,
-    CampaignEvidence.TargetObjectiveBranches
-  }
+  alias Orbital.Replanning.BranchCollection
+  alias Orbital.CampaignEvidence.SchedulerHandoffPressureBranches
+  alias Orbital.CampaignEvidence.CollectionLatencyBranches
+  alias Orbital.CampaignEvidence.DerivedActivityPressureBranches
+  alias Orbital.Replanning.DerivedBranchCollection
+  alias Orbital.CampaignEvidence.DerivedContactPressureBranches
+
+  alias Orbital.CampaignEvidence.DegradedSpacecraftBranches.Derived,
+    as: DerivedDegradedSpacecraftBranches
+
+  alias Orbital.CampaignEvidence.DerivedGroundNetworkBranches
+  alias Orbital.CampaignEvidence.DerivedObjectivePressureBranches
+  alias Orbital.CampaignEvidence.DerivedOperationalReviewPressureBranches
+  alias Orbital.CampaignEvidence.DerivedResourcePressureBranches
+  alias Orbital.CampaignEvidence.DerivedReviewReadinessPressureBranches
+  alias Orbital.CampaignEvidence.DerivedStationPressureBranches
+  alias Orbital.CampaignEvidence.DerivedTimelinePressureBranches
+  alias Orbital.CampaignEvidence.DownlinkConstrainedBranches
+  alias Orbital.CampaignEvidence.FuelPreservationBranches
+  alias Orbital.CampaignEvidence.OperationalFeedbackBranches
+  alias Orbital.CampaignEvidence.TargetObjectiveBranches
 
   def merge(
         branches,

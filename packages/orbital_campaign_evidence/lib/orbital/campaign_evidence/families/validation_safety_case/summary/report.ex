@@ -4,9 +4,9 @@ defmodule Orbital.CampaignEvidence.Families.ValidationSafetyCase.Summary.Report 
   # evidence statuses, input contracts and refs, and the per-field counts the rows
   # carry. Summaries without evidence rows fall back to their own aggregate fields.
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.EncodedValue
+  alias Orbital.CampaignEvidence.Common.SourceReport.EncodedValue
 
-  import Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common,
+  import Orbital.CampaignEvidence.Common.SourceReport,
     only: [
       compact_map: 1,
       count_source_report_values: 1,

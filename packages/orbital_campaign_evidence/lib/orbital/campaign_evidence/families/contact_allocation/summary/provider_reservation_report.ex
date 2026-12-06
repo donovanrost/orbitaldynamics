@@ -9,10 +9,12 @@ defmodule Orbital.CampaignEvidence.Families.ContactAllocation.Summary.ProviderRe
   # present derives every value from the rows. Otherwise explicit report fields are
   # used when no row qualifies. Contact id lists are compared as strings.
 
-  alias Orbital.CampaignEvidence.Families.ContactAllocation.Summary.Report
-  alias Orbital.CampaignEvidence.CandidateRefresh.ValueEncoding
+  alias Orbital.Artifact.Encoding
 
-  import Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common,
+  alias Orbital.CampaignEvidence.Families.ContactAllocation.Summary.Report
+  alias Orbital.CampaignEvidence.Common.TokenEncoding
+
+  import Orbital.CampaignEvidence.Common.SourceReport,
     only: [numeric_report_count: 2]
 
   import Report,
@@ -253,7 +255,7 @@ defmodule Orbital.CampaignEvidence.Families.ContactAllocation.Summary.ProviderRe
   defp review_row?(row), do: candidate_row?(row) and not request_ready_row?(row)
 
   defp request_ready_row?(row) do
-    ValueEncoding.normalized_token(row["station_reservation_match_status"]) in [
+    TokenEncoding.normalized_token(row["station_reservation_match_status"]) in [
       "matched",
       "owner_matched"
     ] and station_reservation_ids(row) != []
@@ -271,7 +273,7 @@ defmodule Orbital.CampaignEvidence.Families.ContactAllocation.Summary.ProviderRe
   defp station_reservation_ids(row) do
     [row["station_reservation_id"], row["station_calendar_reservation_ids"]]
     |> List.flatten()
-    |> Enum.map(&ValueEncoding.stable_id_or_nil/1)
+    |> Enum.map(&Encoding.stable_id_or_nil/1)
     |> Enum.reject(&is_nil/1)
     |> Enum.uniq()
     |> Enum.sort()
@@ -279,16 +281,16 @@ defmodule Orbital.CampaignEvidence.Families.ContactAllocation.Summary.ProviderRe
 
   defp effective_allocation_status(%{"effective_allocation_status" => status})
        when is_binary(status) and status != "",
-       do: ValueEncoding.normalized_token(status)
+       do: TokenEncoding.normalized_token(status)
 
   defp effective_allocation_status(%{"allocation_status" => "allocated"} = row) do
-    if ValueEncoding.normalized_token(row["approval_status"]) == "blocked_by_policy",
+    if TokenEncoding.normalized_token(row["approval_status"]) == "blocked_by_policy",
       do: "policy_blocked",
       else: "allocated"
   end
 
   defp effective_allocation_status(row),
-    do: ValueEncoding.normalized_token(row["allocation_status"])
+    do: TokenEncoding.normalized_token(row["allocation_status"])
 
   defp station_reservation?(row) do
     Enum.any?(

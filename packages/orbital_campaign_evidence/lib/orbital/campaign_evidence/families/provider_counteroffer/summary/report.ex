@@ -3,12 +3,13 @@ defmodule Orbital.CampaignEvidence.Families.ProviderCounteroffer.Summary.Report 
   # Reads values out of one `provider_counteroffer_report.v2` input: its declared counts,
   # or else what its counteroffer rows say.
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.EncodedValue
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.NormalizedToken
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.NumericValue
-  alias Orbital.CampaignEvidence.CandidateRefresh.ValueEncoding
+  alias Orbital.Artifact.Encoding
 
-  import Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common,
+  alias Orbital.CampaignEvidence.Common.SourceReport.EncodedValue
+  alias Orbital.CampaignEvidence.Common.SourceReport.NormalizedToken
+  alias Orbital.CampaignEvidence.Common.SourceReport.NumericValue
+
+  import Orbital.CampaignEvidence.Common.SourceReport,
     only: [numeric_report_count: 2, sorted_string_values: 1]
 
   # The first of these that holds any row maps holds the report's rows.
@@ -131,7 +132,7 @@ defmodule Orbital.CampaignEvidence.Families.ProviderCounteroffer.Summary.Report 
     |> encoded_rows()
     |> Enum.flat_map(fn row ->
       status = NormalizedToken.value(Map.get(row, row_field))
-      counteroffer_id = ValueEncoding.stable_id_or_nil(Map.get(row, "provider_counteroffer_id"))
+      counteroffer_id = Encoding.stable_id_or_nil(Map.get(row, "provider_counteroffer_id"))
 
       if status in [nil, ""] or counteroffer_id in [nil, ""],
         do: [],

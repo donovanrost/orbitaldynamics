@@ -5,11 +5,12 @@ defmodule Orbital.CampaignEvidence.Families.StationReservation.Summary do
   readers are those of `Families.StationCalendar.Summary.ProviderContention`.
   """
 
+  alias Orbital.Artifact.Encoding
+
   alias __MODULE__.Report
   alias Orbital.CampaignEvidence.Families.StationCalendar.Summary.ProviderContention
-  alias Orbital.CampaignEvidence.CandidateRefresh.ValueEncoding
 
-  import Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common,
+  import Orbital.CampaignEvidence.Common.SourceReport,
     only: [numeric_report_count: 2, report_count: 1]
 
   # Hold identifiers the reports carry as explicit fields: {summary field, merge, report field}.
@@ -71,7 +72,7 @@ defmodule Orbital.CampaignEvidence.Families.StationReservation.Summary do
            {"earliest_reservation_hold_expires_at_s", :min_number,
             &(&1
               |> Map.get("earliest_reservation_hold_expires_at_s")
-              |> ValueEncoding.numeric_value())},
+              |> Encoding.numeric_or_nil())},
            {"reservation_hold_ids_by_direction", :string_lists, &Report.hold_ids_by_direction/1},
            {"reservation_hold_contact_ids_by_direction", :string_lists,
             &Report.hold_contact_ids_by_direction/1},
