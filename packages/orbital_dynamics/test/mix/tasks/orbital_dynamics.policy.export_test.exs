@@ -5,7 +5,8 @@ defmodule Mix.Tasks.OrbitalDynamics.Policy.ExportTest do
 
   import ExUnit.CaptureIO
 
-  alias OrbitalDynamics.{Policy, Schema}
+  alias Orbital.Governance.Policy
+  alias OrbitalDynamics.Schema
 
   test "exports a single built-in policy bundle artifact" do
     output_root =

@@ -4,14 +4,7 @@ defmodule OrbitalDynamics.CampaignPlanner.BuildOrchestration do
   alias Orbital.Artifact.Encoding
   alias OrbitalDynamics.CampaignPlanner.RowFields
 
-  alias OrbitalDynamics.Communications.{
-    ContactAllocation,
-    ContactContention,
-    ContactFilter,
-    ContactIntent,
-    LinkCapacity,
-    StationCalendar
-  }
+  alias Orbital.Contacts.{ContactPlanning.ContactAllocation, ContactPlanning.ContactContention, GroundNetwork.ContactFilter, ContactPlanning.ContactIntent, ContactPlanning.LinkCapacity, GroundNetwork.StationCalendar}
 
   alias OrbitalDynamics.Constraints.CampaignLocal, as: CampaignLocalConstraint
 
@@ -29,10 +22,10 @@ defmodule OrbitalDynamics.CampaignPlanner.BuildOrchestration do
     TimelineRanking
   }
 
-  alias OrbitalDynamics.ResourceFilter
-  alias OrbitalDynamics.ResourceProjection
+  alias Orbital.Resources.ResourceFilter
+  alias Orbital.Resources.ResourceProjection
   alias Orbital.Studies.ResultSet
-  alias OrbitalDynamics.Timeline
+  alias Orbital.Timeline
   alias OrbitalDynamics.CampaignPlanner.GreedyOptimizerContract
 
   def build(%ResultSet{} = result_set, campaign, generated_at) do

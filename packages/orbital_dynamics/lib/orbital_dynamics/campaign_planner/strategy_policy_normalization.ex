@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyPolicyNormalization do
 
   alias OrbitalDynamics.CampaignPlanner.{ApprovalPolicy, ScalarValues, StrategicScoringPolicy}
 
-  alias OrbitalDynamics.Policy
+  alias Orbital.Governance.Policy
 
   def strategy(%StrategicScoringPolicy{} = policy), do: policy
 

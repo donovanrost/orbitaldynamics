@@ -3,7 +3,8 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedback.RealizedActivityR
 
   alias OrbitalDynamics.CampaignEvidence.Feedback.Validation
   alias Orbital.Artifact.Encoding
-  alias OrbitalDynamics.{TimelineFeedback, TimelineFeedbackReport}
+  alias Orbital.Timeline.Feedback, as: TimelineFeedback
+  alias OrbitalDynamics.TimelineFeedbackReport
 
   def sanitize_realized_activity_rows(rows) do
     Enum.map(rows, &sanitize_realized_activity_row/1)

@@ -4,8 +4,8 @@ defmodule OrbitalDynamics.Schema.CommunicationsContractsTest do
   alias Orbital.Evidence
 
   alias OrbitalDynamics.CampaignPlanner
-  alias OrbitalDynamics.Communications.ContactContention
-  alias OrbitalDynamics.Communications.LinkCapacity
+  alias Orbital.Contacts.ContactPlanning.ContactContention
+  alias Orbital.Contacts.ContactPlanning.LinkCapacity
   alias Orbital.Foundation.Epoch
   alias Orbital.Studies.ResultSet
   alias OrbitalDynamics.Schema

@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchSpec.Checks do
   module runs after them (spec `semantic_checks/2`) and from the strategy hub.
   """
 
-  alias OrbitalDynamics.Contracts.{PolicyValidation, ResourceValidation}
+  alias Orbital.{Governance.Contracts.PolicyValidation, Resources.Contracts.ResourceValidation}
 
   import Orbital.Artifact.CollectionValidation, only: [validate_rows: 4]
   import Orbital.Artifact.PrimitiveValidation, only: [error: 2, expect_field_equals: 6]
@@ -18,7 +18,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchSpec.Checks do
     |> validate_rows(
       path <> ".events",
       Map.get(branch, "events", []),
-      &OrbitalDynamics.Contracts.BranchEventContracts.validate_event/3
+      &Orbital.Activity.Contracts.BranchEventContracts.validate_event/3
     )
     |> ResourceValidation.validate_optional_resource_projection_report(
       path <> ".resource_projection_report",

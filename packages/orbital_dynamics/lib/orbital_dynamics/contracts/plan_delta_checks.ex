@@ -14,12 +14,7 @@ defmodule OrbitalDynamics.CampaignPlanner.PlanDeltaSpec.Checks do
       validate_interval: 3
     ]
 
-  alias OrbitalDynamics.Contracts.{
-    ActivityContextContracts,
-    ExecutionMetricContracts,
-    SchemaContractField,
-    TimelineIdentityContracts
-  }
+  alias Orbital.{Activity.Contracts.ActivityContextContracts, Activity.Contracts.ExecutionMetricContracts, Governance.Contracts.SchemaContractField, Timeline.Contracts.TimelineIdentityContracts}
 
   def validate(issues, path, delta) do
     issues

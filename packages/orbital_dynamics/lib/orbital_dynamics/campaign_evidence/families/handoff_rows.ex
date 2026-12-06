@@ -10,7 +10,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.HandoffRows do
 
   alias Orbital.Lineage.Rows
 
-  alias OrbitalDynamics.Communications.ProviderResult
+  alias Orbital.Contacts.ProviderResult
 
   alias OrbitalDynamics.HandoffManifest.{
     CandidateDiffFields,

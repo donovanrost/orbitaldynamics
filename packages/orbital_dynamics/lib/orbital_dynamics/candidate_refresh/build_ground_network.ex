@@ -14,7 +14,7 @@ defmodule OrbitalDynamics.CandidateRefresh.BuildGroundNetwork do
 
   alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common.EncodedValue
 
-  alias OrbitalDynamics.Communications.StationCalendar
+  alias Orbital.Contacts.GroundNetwork.StationCalendar
 
   def build(refresh) do
     raw_entries =

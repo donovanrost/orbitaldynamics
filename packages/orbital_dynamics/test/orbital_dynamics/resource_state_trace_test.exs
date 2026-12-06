@@ -1,7 +1,9 @@
 defmodule OrbitalDynamics.ResourceStateTraceTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{ResourceProjection, ResourceStateTrace, Schema}
+  alias Orbital.Resources.ResourceProjection
+  alias Orbital.Resources.ResourceStateTrace
+  alias OrbitalDynamics.Schema
 
   test "declares a separate Tier 1 public artifact without changing projection defaults" do
     assert %{

@@ -14,21 +14,21 @@ defmodule OrbitalDynamics.Contracts.SchedulerHandoffSourceReviewRowCallbacks do
       validate_source_quality_gate_report_handoff_matches:
         &OrbitalDynamics.Contracts.QualityGateHandoffContracts.validate_report_matches_source/3,
       validate_branch_event_summary_fields:
-        &OrbitalDynamics.Contracts.BranchEventContracts.validate_summary_fields/3,
+        &Orbital.Activity.Contracts.BranchEventContracts.validate_summary_fields/3,
       validate_observation_quality_handoff_fields:
-        &OrbitalDynamics.Contracts.HandoffFieldContracts.validate_observation_quality_handoff_fields/3,
+        &Orbital.Timeline.Contracts.HandoffFieldContracts.validate_observation_quality_handoff_fields/3,
       validate_feedback_maneuver_handoff_fields:
-        &OrbitalDynamics.Contracts.HandoffFieldContracts.validate_feedback_maneuver_handoff_fields/3,
+        &Orbital.Timeline.Contracts.HandoffFieldContracts.validate_feedback_maneuver_handoff_fields/3,
       validate_link_handoff_fields:
-        &OrbitalDynamics.Contracts.HandoffFieldContracts.validate_link_handoff_fields/3,
+        &Orbital.Timeline.Contracts.HandoffFieldContracts.validate_link_handoff_fields/3,
       validate_resource_availability_variance_fields:
-        &OrbitalDynamics.Contracts.HandoffFieldContracts.validate_resource_availability_variance_fields/3,
+        &Orbital.Timeline.Contracts.HandoffFieldContracts.validate_resource_availability_variance_fields/3,
       validate_completion_fraction_fields:
-        &OrbitalDynamics.Contracts.HandoffFieldContracts.validate_completion_fraction_fields/3,
+        &Orbital.Timeline.Contracts.HandoffFieldContracts.validate_completion_fraction_fields/3,
       validate_eclipse_lighting_handoff_fields:
-        &OrbitalDynamics.Contracts.HandoffFieldContracts.validate_eclipse_lighting_handoff_fields/3,
+        &Orbital.Timeline.Contracts.HandoffFieldContracts.validate_eclipse_lighting_handoff_fields/3,
       validate_thermal_handoff_fields:
-        &OrbitalDynamics.Contracts.HandoffFieldContracts.validate_thermal_handoff_fields/3,
+        &Orbital.Timeline.Contracts.HandoffFieldContracts.validate_thermal_handoff_fields/3,
       expect_optional_probability: fetch!(local, :expect_optional_probability),
       validate_selected_timeline_integrity_fields:
         fetch!(local, :validate_selected_timeline_integrity_fields),
@@ -36,9 +36,9 @@ defmodule OrbitalDynamics.Contracts.SchedulerHandoffSourceReviewRowCallbacks do
       expect_optional_number: fetch!(local, :expect_optional_number),
       validate_optional_stable_id_list: fetch!(local, :validate_optional_stable_id_list),
       validate_semantic_change_details:
-        &OrbitalDynamics.Contracts.ChangeFieldContracts.validate_semantic_change_details/3,
+        &Orbital.Activity.Contracts.ChangeFieldContracts.validate_semantic_change_details/3,
       validate_candidate_diff_changed_fields:
-        &OrbitalDynamics.Contracts.ChangeFieldContracts.validate_changed_fields/3,
+        &Orbital.Activity.Contracts.ChangeFieldContracts.validate_changed_fields/3,
       validate_optional_policy_decision_evidence:
         fetch!(local, :validate_optional_policy_decision_evidence),
       validate_optional_policy_escalation: fetch!(local, :validate_optional_policy_escalation),
@@ -124,11 +124,11 @@ defmodule OrbitalDynamics.Contracts.SchedulerHandoffSourceReviewRowCallbacks do
       validate_contact_intent_handoff_matches_source:
         &OrbitalDynamics.Contracts.ContactReviewHandoffContracts.validate_contact_intent_matches_source/3,
       validate_station_calendar_handoff_matches_source:
-        &OrbitalDynamics.Contracts.StationCalendarHandoffContracts.validate_matches_source/3,
+        &Orbital.Contacts.Contracts.StationCalendarHandoffContracts.validate_matches_source/3,
       validate_provider_calendar_contention_handoff_matches_source:
         &OrbitalDynamics.Contracts.ContactAllocationHandoffContracts.validate_provider_calendar_contention_matches_source/3,
       validate_station_calendar_handoff_count_lists:
-        &OrbitalDynamics.Contracts.StationCalendarHandoffContracts.validate_count_lists/3,
+        &Orbital.Contacts.Contracts.StationCalendarHandoffContracts.validate_count_lists/3,
       validate_suppression_duplicate_handoff_row_fields:
         &OrbitalDynamics.Contracts.SuppressionHandoffContracts.validate_duplicate_row_fields/3,
       validate_suppression_handoff_matches_source:
@@ -136,16 +136,16 @@ defmodule OrbitalDynamics.Contracts.SchedulerHandoffSourceReviewRowCallbacks do
       validate_contact_contention_handoff_matches_source:
         &OrbitalDynamics.Contracts.ContactContentionHandoffContracts.validate_matches_source/3,
       validate_optional_source_window:
-        &OrbitalDynamics.Contracts.SourceWindowLineageContracts.validate_optional_source_window/4,
+        &Orbital.Resources.Contracts.SourceWindowLineageContracts.validate_optional_source_window/4,
       validate_optional_source_window_lineage:
-        &OrbitalDynamics.Contracts.SourceWindowLineageContracts.validate_optional_source_window_lineage/4,
+        &Orbital.Resources.Contracts.SourceWindowLineageContracts.validate_optional_source_window_lineage/4,
       validate_operator_review_row_links: fetch!(local, :validate_operator_review_row_links),
       validate_contact_allocation_capacity_pack_group:
         fetch!(local, :validate_contact_allocation_capacity_pack_group),
       validate_contact_allocation_capacity_pack_handoff_matches_source:
         &OrbitalDynamics.Contracts.ContactAllocationHandoffContracts.validate_capacity_pack_matches_source/3,
       validate_station_capacity_fraction_fields:
-        &OrbitalDynamics.Contracts.HandoffFieldContracts.validate_station_capacity_fraction_fields/3,
+        &Orbital.Timeline.Contracts.HandoffFieldContracts.validate_station_capacity_fraction_fields/3,
       validate_optional_timeline_link: fetch!(local, :validate_optional_timeline_link),
       validate_optional_timeline_identity: fetch!(local, :validate_optional_timeline_identity),
       validate_optional_timeline_protection_summary:

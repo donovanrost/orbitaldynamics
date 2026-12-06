@@ -16,7 +16,7 @@ defmodule OrbitalDynamics.OperatorReview.RealizedActivity do
     activity = Encoding.stringify_keys(activity || %{})
 
     report =
-      OrbitalDynamics.TimelineFeedback.reconciliation([], [activity])
+      Orbital.Timeline.Feedback.reconciliation([], [activity])
 
     rows =
       report

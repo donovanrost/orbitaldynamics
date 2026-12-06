@@ -434,28 +434,28 @@ defmodule OrbitalDynamics.Schema.ContactFeedbackSchemaContractsTest do
              "status_counts",
              "propertyNames",
              "enum"
-           ]) == OrbitalDynamics.TimelineFeedback.capabilities().report_statuses
+           ]) == Orbital.Timeline.Feedback.capabilities().report_statuses
 
     assert get_in(feedback_schema, [
              "properties",
              "feedback_kind_counts",
              "propertyNames",
              "enum"
-           ]) == OrbitalDynamics.TimelineFeedback.capabilities().feedback_kinds
+           ]) == Orbital.Timeline.Feedback.capabilities().feedback_kinds
 
     assert get_in(feedback_schema, [
              "properties",
              "match_strategy_counts",
              "propertyNames",
              "enum"
-           ]) == OrbitalDynamics.TimelineFeedback.capabilities().match_strategies
+           ]) == Orbital.Timeline.Feedback.capabilities().match_strategies
 
     assert get_in(feedback_schema, [
              "properties",
              "scheduler_handoff_status_counts",
              "propertyNames",
              "enum"
-           ]) == OrbitalDynamics.TimelineFeedback.capabilities().scheduler_handoff_statuses
+           ]) == Orbital.Timeline.Feedback.capabilities().scheduler_handoff_statuses
 
     assert get_in(feedback_schema, [
              "properties",
@@ -574,15 +574,15 @@ defmodule OrbitalDynamics.Schema.ContactFeedbackSchemaContractsTest do
              Schema.identity_policy()["stable_id_pattern"]
 
     assert get_in(row_schema, ["properties", "status", "enum"]) ==
-             OrbitalDynamics.TimelineFeedback.capabilities().report_statuses
+             Orbital.Timeline.Feedback.capabilities().report_statuses
 
     assert get_in(row_schema, ["properties", "start_delta_s", "type"]) == "number"
 
     assert get_in(row_schema, ["properties", "match_strategy", "enum"]) ==
-             OrbitalDynamics.TimelineFeedback.capabilities().match_strategies
+             Orbital.Timeline.Feedback.capabilities().match_strategies
 
     assert get_in(row_schema, ["properties", "feedback_kind", "enum"]) ==
-             OrbitalDynamics.TimelineFeedback.capabilities().feedback_kinds
+             Orbital.Timeline.Feedback.capabilities().feedback_kinds
 
     assert get_in(row_schema, ["properties", "planned_timeline_id", "pattern"]) ==
              Schema.identity_policy()["stable_id_pattern"]
@@ -945,7 +945,7 @@ defmodule OrbitalDynamics.Schema.ContactFeedbackSchemaContractsTest do
   end
 
   defp timeline_feedback_report_model_limits do
-    OrbitalDynamics.TimelineFeedback.capabilities()
+    Orbital.Timeline.Feedback.capabilities()
     |> Map.fetch!(:known_limits)
     |> Enum.map(&Atom.to_string/1)
   end

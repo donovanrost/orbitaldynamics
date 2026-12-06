@@ -4,7 +4,9 @@ defmodule OrbitalDynamics.Validation.Level5ContractFixtures do
   alias Orbital.Evidence
 
   alias OrbitalDynamics.CampaignPlanner.LocalSearchSupport
-  alias OrbitalDynamics.{AuthorityContext, CandidateRefresh, Timeline}
+  alias Orbital.Governance.AuthorityContext
+  alias OrbitalDynamics.CandidateRefresh
+  alias Orbital.Timeline
   alias OrbitalDynamics.Validation.RuntimeObservations
 
   @generated_at ~U[2026-05-14 00:00:00Z]

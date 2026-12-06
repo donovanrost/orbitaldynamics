@@ -53,13 +53,13 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
     assert Map.has_key?(schemas, "contact_contention_resolution_summary.v2")
     assert Map.has_key?(schemas, "contact_intent_summary.v2")
 
-    link_capacity_capabilities = OrbitalDynamics.Communications.LinkCapacity.capabilities()
+    link_capacity_capabilities = Orbital.Contacts.ContactPlanning.LinkCapacity.capabilities()
 
     link_capacity_model_limits =
       Enum.map(link_capacity_capabilities.known_limits, &Atom.to_string/1)
 
     link_capacity_budget_model_limits =
-      OrbitalDynamics.Communications.LinkCapacity.report_model_limits([:present])
+      Orbital.Contacts.ContactPlanning.LinkCapacity.report_model_limits([:present])
 
     link_capacity_report_model_limits =
       get_in(schemas, ["link_capacity_report.v2", "properties", "model_limits"])
@@ -97,7 +97,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "resource_filter_report.v2"
 
     resource_filter_model_limits =
-      OrbitalDynamics.ResourceFilter.capabilities().known_limits
+      Orbital.Resources.ResourceFilter.capabilities().known_limits
       |> Enum.map(&Atom.to_string/1)
 
     assert get_in(schemas, [
@@ -130,7 +130,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "model_limits",
              "const"
            ]) ==
-             OrbitalDynamics.Communications.ContactIntent.capabilities().known_limits
+             Orbital.Contacts.ContactPlanning.ContactIntent.capabilities().known_limits
              |> Enum.map(&Atom.to_string/1)
              |> Enum.sort()
 
@@ -1077,7 +1077,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "propertyNames",
              "enum"
            ]) ==
-             OrbitalDynamics.Communications.StationCalendar.capabilities().provider_counteroffer_actions
+             Orbital.Contacts.GroundNetwork.StationCalendar.capabilities().provider_counteroffer_actions
 
     assert get_in(candidate_refresh_provider_counteroffer_source_report, [
              "required_operator_action_counts",
@@ -2640,7 +2640,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "model_limits",
              "const"
            ]) ==
-             OrbitalDynamics.Communications.ContactAllocation.capabilities().known_limits
+             Orbital.Contacts.ContactPlanning.ContactAllocation.capabilities().known_limits
              |> Enum.map(&Atom.to_string/1)
 
     assert get_in(schemas, [
@@ -2656,7 +2656,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "model_limits",
              "const"
            ]) ==
-             OrbitalDynamics.Communications.ContactAllocation.capabilities().known_limits
+             Orbital.Contacts.ContactPlanning.ContactAllocation.capabilities().known_limits
              |> Enum.map(&Atom.to_string/1)
 
     assert get_in(schemas, [
@@ -2672,7 +2672,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "model_limits",
              "const"
            ]) ==
-             OrbitalDynamics.Communications.ContactAllocation.capabilities().known_limits
+             Orbital.Contacts.ContactPlanning.ContactAllocation.capabilities().known_limits
              |> Enum.map(&Atom.to_string/1)
 
     assert get_in(schemas, [
@@ -2688,7 +2688,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "model_limits",
              "const"
            ]) ==
-             OrbitalDynamics.Communications.ContactAllocation.capabilities().known_limits
+             Orbital.Contacts.ContactPlanning.ContactAllocation.capabilities().known_limits
              |> Enum.map(&Atom.to_string/1)
 
     assert get_in(schemas, [
@@ -2704,7 +2704,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "model_limits",
              "const"
            ]) ==
-             OrbitalDynamics.Communications.ContactAllocation.capabilities().known_limits
+             Orbital.Contacts.ContactPlanning.ContactAllocation.capabilities().known_limits
              |> Enum.map(&Atom.to_string/1)
 
     provider_reservation_request_schema =
@@ -2727,7 +2727,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "model_limits",
              "const"
            ]) ==
-             OrbitalDynamics.Communications.ContactAllocation.capabilities().known_limits
+             Orbital.Contacts.ContactPlanning.ContactAllocation.capabilities().known_limits
              |> Enum.map(&Atom.to_string/1)
 
     Enum.each(
@@ -2792,7 +2792,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "model_limits",
              "const"
            ]) ==
-             OrbitalDynamics.Communications.StationCalendar.capabilities().known_limits
+             Orbital.Contacts.GroundNetwork.StationCalendar.capabilities().known_limits
              |> Enum.map(&Atom.to_string/1)
 
     assert Map.has_key?(schemas, "operational_readiness_report.v2")
@@ -2896,7 +2896,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "timeline_identity_activity_diff"
 
     assert get_in(timeline_diff_report_schema, ["properties", "model_limits", "const"]) ==
-             OrbitalDynamics.Timeline.model_limits()
+             Orbital.Timeline.model_limits()
 
     assert Map.has_key?(schemas, "command_window_report.v2")
 
@@ -2925,7 +2925,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "timeline_diff_report.v2"
 
     assert get_in(timeline_diff_summary_schema, ["properties", "model_limits", "const"]) ==
-             OrbitalDynamics.Timeline.model_limits()
+             Orbital.Timeline.model_limits()
 
     assert get_in(timeline_diff_summary_schema, [
              "properties",
@@ -2975,14 +2975,14 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "string"
 
     assert get_in(transition_application_summary_schema, ["properties", "model_limits", "const"]) ==
-             OrbitalDynamics.Timeline.model_limits()
+             Orbital.Timeline.model_limits()
 
     assert get_in(transition_application_summary_schema, [
              "properties",
              "selected_timeline_integrity_issue_types",
              "items",
              "enum"
-           ]) == OrbitalDynamics.Timeline.capabilities().timeline_integrity_issue_types
+           ]) == Orbital.Timeline.capabilities().timeline_integrity_issue_types
 
     assert get_in(transition_application_summary_schema, [
              "properties",
@@ -3070,14 +3070,14 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "string"
 
     assert get_in(transition_application_report_schema, ["properties", "model_limits", "const"]) ==
-             OrbitalDynamics.Timeline.model_limits()
+             Orbital.Timeline.model_limits()
 
     assert get_in(transition_application_report_schema, [
              "properties",
              "selected_timeline_integrity_issue_types",
              "items",
              "enum"
-           ]) == OrbitalDynamics.Timeline.capabilities().timeline_integrity_issue_types
+           ]) == Orbital.Timeline.capabilities().timeline_integrity_issue_types
 
     assert get_in(transition_application_report_schema, [
              "properties",
@@ -3131,14 +3131,14 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
     assert get_in(timeline_integrity_schema, ["properties", "source", "type"]) == "string"
 
     assert get_in(timeline_integrity_schema, ["properties", "model_limits", "const"]) ==
-             OrbitalDynamics.Timeline.model_limits()
+             Orbital.Timeline.model_limits()
 
     assert get_in(timeline_integrity_schema, [
              "properties",
              "timeline_integrity_issue_types",
              "items",
              "enum"
-           ]) == OrbitalDynamics.Timeline.capabilities().timeline_integrity_issue_types
+           ]) == Orbital.Timeline.capabilities().timeline_integrity_issue_types
 
     assert get_in(timeline_integrity_schema, [
              "properties",
@@ -3178,7 +3178,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "timeline_diff_report.v2"
 
     assert get_in(dependency_impact_schema, ["properties", "model_limits", "const"]) ==
-             OrbitalDynamics.Timeline.model_limits()
+             Orbital.Timeline.model_limits()
 
     assert get_in(dependency_impact_schema, [
              "properties",
@@ -3232,7 +3232,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]
 
     assert get_in(publication_schema, ["properties", "model_limits", "const"]) ==
-             OrbitalDynamics.Timeline.model_limits()
+             Orbital.Timeline.model_limits()
 
     assert Map.has_key?(schemas, "timeline_activity_state.v2")
 
@@ -3246,7 +3246,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
 
     assert get_in(activity_state_schema, ["properties", "model_limits", "const"]) ==
              Enum.map(
-               OrbitalDynamics.TimelineFeedback.capabilities().known_limits,
+               Orbital.Timeline.Feedback.capabilities().known_limits,
                &Atom.to_string/1
              )
 
@@ -3258,7 +3258,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
     assert Map.has_key?(schemas, "timeline_activity_precondition_summary.v1")
 
     precondition_summary_schema = schemas["timeline_activity_precondition_summary.v1"]
-    precondition_capabilities = OrbitalDynamics.Timeline.capabilities()
+    precondition_capabilities = Orbital.Timeline.capabilities()
 
     assert get_in(precondition_summary_schema, ["properties", "model", "const"]) ==
              "artifact_only_timeline_activity_precondition_summary"
@@ -3267,7 +3267,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "artifact_contract"
 
     assert get_in(precondition_summary_schema, ["properties", "model_limits", "const"]) ==
-             OrbitalDynamics.Timeline.model_limits()
+             Orbital.Timeline.model_limits()
 
     assert get_in(precondition_summary_schema, ["properties", "precondition_status", "enum"]) ==
              precondition_capabilities.activity_precondition_statuses
@@ -3330,7 +3330,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "artifact_contract"
 
     assert get_in(status_state_schema, ["properties", "model_limits", "const"]) ==
-             OrbitalDynamics.Timeline.model_limits()
+             Orbital.Timeline.model_limits()
 
     assert get_in(status_state_schema, ["properties", "operator_action_reason", "type"]) ==
              "string"
@@ -3352,7 +3352,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "artifact_contract"
 
     assert get_in(approval_state_schema, ["properties", "model_limits", "const"]) ==
-             OrbitalDynamics.Timeline.model_limits()
+             Orbital.Timeline.model_limits()
 
     assert get_in(approval_state_schema, ["properties", "operator_action_reason", "type"]) ==
              "string"
@@ -3374,7 +3374,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "artifact_contract"
 
     assert get_in(lifecycle_state_schema, ["properties", "model_limits", "const"]) ==
-             OrbitalDynamics.Timeline.model_limits()
+             Orbital.Timeline.model_limits()
 
     assert get_in(lifecycle_state_schema, ["properties", "import_action", "type"]) == "string"
 
@@ -3444,7 +3444,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "artifact_only_lifecycle_preservation_summary"
 
     assert get_in(preservation_report_schema, ["properties", "model_limits", "const"]) ==
-             OrbitalDynamics.Timeline.model_limits()
+             Orbital.Timeline.model_limits()
 
     assert get_in(preservation_report_schema, ["properties", "source", "type"]) == "string"
 
@@ -3452,7 +3452,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "artifact_only_lifecycle_preservation_status"
 
     assert get_in(preservation_status_schema, ["properties", "model_limits", "const"]) ==
-             OrbitalDynamics.Timeline.model_limits()
+             Orbital.Timeline.model_limits()
 
     assert Map.has_key?(schemas, "candidate_rejection_report.v2")
 
@@ -3475,7 +3475,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "candidate_ids_by_required_operator_action",
              "propertyNames",
              "enum"
-           ]) == OrbitalDynamics.Timeline.capabilities().candidate_rejection_actions
+           ]) == Orbital.Timeline.capabilities().candidate_rejection_actions
 
     assert Map.has_key?(schemas, "result_artifact.v2")
     assert Map.has_key?(schemas, "validation_tolerance_policy.v1")
@@ -3999,7 +3999,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "artifact_only_station_reservation_review_summary"
 
     station_calendar_model_limits =
-      OrbitalDynamics.Communications.StationCalendar.capabilities().known_limits
+      Orbital.Contacts.GroundNetwork.StationCalendar.capabilities().known_limits
       |> Enum.map(&Atom.to_string/1)
 
     assert get_in(schemas, [
@@ -4663,7 +4663,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "properties",
              "scheduler_handoff_status",
              "enum"
-           ]) == OrbitalDynamics.Policy.capabilities().scheduler_handoff_statuses
+           ]) == Orbital.Governance.Policy.capabilities().scheduler_handoff_statuses
 
     assert get_in(schemas, [
              "policy_bundle.v2",
@@ -4676,7 +4676,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "scheduler_handoff_statuses",
              "items",
              "enum"
-           ]) == OrbitalDynamics.Policy.capabilities().scheduler_handoff_statuses
+           ]) == Orbital.Governance.Policy.capabilities().scheduler_handoff_statuses
 
     assert get_in(schemas, [
              "policy_bundle.v2",
@@ -4805,7 +4805,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "properties",
              "scheduler_handoff_status",
              "enum"
-           ]) == OrbitalDynamics.Policy.capabilities().scheduler_handoff_statuses
+           ]) == Orbital.Governance.Policy.capabilities().scheduler_handoff_statuses
 
     assert get_in(schemas, [
              "policy_decision.v2",
@@ -5143,7 +5143,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              )
     end)
 
-    Enum.each(OrbitalDynamics.SubsystemModel.capabilities(), fn subsystem ->
+    Enum.each(Orbital.Resources.SubsystemModel.capabilities(), fn subsystem ->
       assert Enum.any?(
                schemas["subsystem_model_capability.v1"]["allOf"],
                &(get_in(&1, ["if", "properties", "id", "const"]) == subsystem["id"] and
@@ -5546,7 +5546,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "model_limits",
              "const"
            ]) ==
-             OrbitalDynamics.ResourceProjection.capabilities().known_limits
+             Orbital.Resources.ResourceProjection.capabilities().known_limits
              |> Enum.map(&Atom.to_string/1)
 
     assert get_in(schemas, [
@@ -5579,7 +5579,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "resource_effect_status",
              "enum"
            ]) ==
-             OrbitalDynamics.ResourceProjection.summary_roll_forward_capabilities().roll_forward_resource_effect_statuses
+             Orbital.Resources.ResourceProjection.summary_roll_forward_capabilities().roll_forward_resource_effect_statuses
 
     assert get_in(schemas, [
              "resource_projection_flow_summary.v2",
@@ -6132,7 +6132,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "model_limits",
              "const"
            ]) ==
-             OrbitalDynamics.Communications.ContactContention.capabilities().known_limits
+             Orbital.Contacts.ContactPlanning.ContactContention.capabilities().known_limits
              |> Enum.map(&Atom.to_string/1)
 
     Enum.each(row_policy_decision_paths, fn {contract_name, path} ->

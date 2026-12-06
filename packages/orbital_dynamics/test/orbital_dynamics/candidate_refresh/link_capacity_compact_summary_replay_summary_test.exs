@@ -2,7 +2,7 @@ defmodule OrbitalDynamics.CandidateRefresh.LinkCapacityCompactSummaryReplaySumma
   use ExUnit.Case, async: true
 
   alias OrbitalDynamics.CandidateRefresh
-  alias OrbitalDynamics.Communications.LinkCapacity
+  alias Orbital.Contacts.ContactPlanning.LinkCapacity
 
   test "source report summary replays compact link capacity summaries" do
     link_capacity_report = %{

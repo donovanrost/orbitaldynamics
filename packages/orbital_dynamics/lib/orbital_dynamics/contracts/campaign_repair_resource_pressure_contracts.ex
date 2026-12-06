@@ -2,7 +2,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairResourcePressureContracts do
   @moduledoc false
 
   alias OrbitalDynamics.CampaignPlanner.ScalarValues
-  alias OrbitalDynamics.ResourceSummary
+  alias Orbital.Resources.ResourceSummary
 
   import Orbital.Artifact.PrimitiveValidation, only: [error: 2]
 

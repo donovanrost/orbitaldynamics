@@ -90,5 +90,6 @@
   {"OrbitalDynamics.Timeline.Report", "Orbital.Activity.Timeline.Report"},
   {"OrbitalDynamics.Timeline.RevisionIdentity", "Orbital.Activity.Timeline.RevisionIdentity"},
   {"OrbitalDynamics.Timeline.Rows", "Orbital.Activity.Timeline.Rows"},
-  {"OrbitalDynamics.Timeline.SourceWindowNormalizationPolicy", "Orbital.Activity.Timeline.SourceWindowNormalizationPolicy"}
+  {"OrbitalDynamics.Timeline.SourceWindowNormalizationPolicy", "Orbital.Activity.Timeline.SourceWindowNormalizationPolicy"},
+  {"OrbitalDynamics.ActivityArtifactSpecsTest", "Orbital.Activity.ActivityArtifactSpecsTest"}
 ]

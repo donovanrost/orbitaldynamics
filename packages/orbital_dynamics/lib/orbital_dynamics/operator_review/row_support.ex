@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.OperatorReview.RowSupport do
   """
 
   alias Orbital.Artifact.Encoding
-  alias OrbitalDynamics.Communications.ProviderResult
+  alias Orbital.Contacts.ProviderResult
   alias OrbitalDynamics.OperatorReview.{Capabilities, PackageBuilder}
 
   @schema_contract "operator_review_package.v2"

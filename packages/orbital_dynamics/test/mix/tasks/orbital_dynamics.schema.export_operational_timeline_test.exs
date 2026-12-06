@@ -41,7 +41,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportOperationalTimelineTest do
              "selected_activity_operational_context_summary"
 
     assert get_in(operational_timeline_schema, ["properties", "model_limits", "const"]) ==
-             OrbitalDynamics.Timeline.model_limits()
+             Orbital.Timeline.model_limits()
 
     operational_timeline_row_properties =
       get_in(operational_timeline_schema, ["properties", "rows", "items", "properties"])
@@ -72,7 +72,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportOperationalTimelineTest do
              "properties",
              "model_limits",
              "const"
-           ]) == OrbitalDynamics.Timeline.model_limits()
+           ]) == Orbital.Timeline.model_limits()
 
     assert get_in(schemas, [
              "operational_timeline_report.v2",
@@ -123,7 +123,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportOperationalTimelineTest do
              "activity_status_counts",
              "propertyNames",
              "enum"
-           ]) == OrbitalDynamics.Timeline.capabilities().activity_statuses
+           ]) == Orbital.Timeline.capabilities().activity_statuses
 
     assert get_in(schemas, [
              "operational_timeline_report.v2",
@@ -131,7 +131,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportOperationalTimelineTest do
              "required_operator_action_counts",
              "propertyNames",
              "enum"
-           ]) == OrbitalDynamics.Timeline.capabilities().required_operator_actions
+           ]) == Orbital.Timeline.capabilities().required_operator_actions
 
     assert get_in(schemas, [
              "operational_timeline_report.v2",

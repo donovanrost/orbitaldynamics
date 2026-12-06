@@ -230,7 +230,7 @@ defmodule OrbitalDynamics.OptimizerHardFeasibilityTest do
       Map.put(
         rebound_core,
         "id",
-        OrbitalDynamics.ResourceStateTrace.artifact_id(rebound_core)
+        Orbital.Resources.ResourceStateTrace.artifact_id(rebound_core)
       )
 
     assert rebound["id"] != seed_trace["id"]
@@ -266,7 +266,7 @@ defmodule OrbitalDynamics.OptimizerHardFeasibilityTest do
              )
 
     assert :ok =
-             OrbitalDynamics.Communications.DownlinkLinkBudget.validate_artifact(budget)
+             Orbital.Link.DownlinkLinkBudget.validate_artifact(budget)
 
     assert registry["schema_contract"] == "local_search_source_evidence_registry.v1"
     assert registry["trust_boundary"] == "caller_supplied_trusted_composition_snapshot"
@@ -362,7 +362,7 @@ defmodule OrbitalDynamics.OptimizerHardFeasibilityTest do
           |> Map.delete("id")
 
         forged =
-          Map.put(core, "id", OrbitalDynamics.ResourceStateTrace.artifact_id(core))
+          Map.put(core, "id", Orbital.Resources.ResourceStateTrace.artifact_id(core))
 
         Map.put(candidate, "resource_state_trace", forged)
       end)
@@ -395,7 +395,7 @@ defmodule OrbitalDynamics.OptimizerHardFeasibilityTest do
           |> put_in(["final_state", "battery_state_of_charge"], 0.1)
           |> Map.delete("id")
 
-        forged = Map.put(core, "id", OrbitalDynamics.ResourceStateTrace.artifact_id(core))
+        forged = Map.put(core, "id", Orbital.Resources.ResourceStateTrace.artifact_id(core))
         Map.put(candidate, "resource_state_trace", forged)
       end)
 

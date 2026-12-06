@@ -2,7 +2,7 @@ defmodule OrbitalDynamics.Communications.ContactIntentTest do
   use ExUnit.Case, async: true
 
   alias OrbitalDynamics.{HandoffManifest, OperatorReview, Schema}
-  alias OrbitalDynamics.Communications.ContactIntent
+  alias Orbital.Contacts.ContactPlanning.ContactIntent
 
   test "declares contact intent capabilities" do
     assert %{

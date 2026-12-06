@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedback.TimelineReportSou
 
   alias OrbitalDynamics.CampaignEvidence.Feedback.TrustBoundaries
   alias OrbitalDynamics.CandidateRefresh.OperationalFeedback
-  alias OrbitalDynamics.TimelineFeedback
+  alias Orbital.Timeline.Feedback, as: TimelineFeedback
 
   def operational_timeline_feedback(reports) when is_list(reports) do
     reports

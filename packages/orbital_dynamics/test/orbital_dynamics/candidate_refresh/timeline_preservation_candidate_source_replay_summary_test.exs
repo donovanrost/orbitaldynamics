@@ -1,7 +1,8 @@
 defmodule OrbitalDynamics.CandidateRefresh.TimelinePreservationCandidateSourceReplaySummaryTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{CandidateRefresh, Timeline}
+  alias OrbitalDynamics.CandidateRefresh
+  alias Orbital.Timeline
 
   test "timeline preservation replay reads branch candidate-source preservation rows" do
     branch_report =

@@ -1,7 +1,9 @@
 defmodule OrbitalDynamics.OperatorReview.TimelineDependencyImpactTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{OperatorReview, Schema, Timeline}
+  alias OrbitalDynamics.OperatorReview
+  alias OrbitalDynamics.Schema
+  alias Orbital.Timeline
 
   test "timeline dependency impact summaries become operator review rows" do
     source = [

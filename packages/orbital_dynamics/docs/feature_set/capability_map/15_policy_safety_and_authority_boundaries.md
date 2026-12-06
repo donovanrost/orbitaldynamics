@@ -22,7 +22,7 @@ Status: **implemented**.
 
 ### Classification engine
 
-- `OrbitalDynamics.Policy` normalizes approval policy maps and classifies branch
+- `Orbital.Governance.Policy` normalizes approval policy maps and classifies branch
   decisions as `auto_approvable`, `operator_review_required`, or
   `blocked_by_policy`.
 - V3 branch artifacts carry executable `policy_decision.v2` records with rule
@@ -33,7 +33,7 @@ Status: **implemented**.
 
 ### Versioned authority context
 
-- `OrbitalDynamics.AuthorityContext` builds and validates immutable
+- `Orbital.Governance.AuthorityContext` builds and validates immutable
   `authority_context.v1` evidence with a content-derived stable identity,
   authority source, immutable source revision, effective-from and valid-until
   bounds, and a caller-supplied evaluation time.
@@ -121,7 +121,7 @@ non-direction identifiers verbatim.
 
 ### Built-in policy bundles
 
-`OrbitalDynamics.Policy` exposes executable/exported `policy_bundle.v2` rows for
+`Orbital.Governance.Policy` exposes executable/exported `policy_bundle.v2` rows for
 versioned built-in approval policy bundles:
 
 - `default_v1`
@@ -140,7 +140,7 @@ These rows carry schema-validated `model_limits` copied from
 `Policy.capabilities/0`, and the selected `policy_bundle_id` is carried on
 `policy_decision.v2` rows.
 
-`OrbitalDynamics.Policy.capabilities/0` declares the supported classifications,
+`Orbital.Governance.Policy.capabilities/0` declares the supported classifications,
 match dimensions, adapter hooks, fallback fields, policy bundle IDs, and
 artifact-only limits.
 

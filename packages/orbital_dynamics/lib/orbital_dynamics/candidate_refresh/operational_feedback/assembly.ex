@@ -20,7 +20,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedback.Assembly do
   alias OrbitalDynamics.CandidateRefresh.OperationalFeedback.TimelineReportSources,
     as: TimelineReportOperationalFeedbackSources
 
-  alias OrbitalDynamics.TimelineFeedback
+  alias Orbital.Timeline.Feedback, as: TimelineFeedback
 
   def build(refresh) do
     case Input.normalized(refresh) do

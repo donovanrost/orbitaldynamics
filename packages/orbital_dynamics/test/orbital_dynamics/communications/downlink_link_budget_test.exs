@@ -1,8 +1,10 @@
 defmodule OrbitalDynamics.Communications.DownlinkLinkBudgetTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.Communications.{ContactAllocation, DownlinkLinkBudget, LinkCapacity}
-  alias OrbitalDynamics.{ResourceProjection, ResourceStateTrace, Schema}
+  alias Orbital.{Contacts.ContactPlanning.ContactAllocation, Link.DownlinkLinkBudget, Contacts.ContactPlanning.LinkCapacity}
+  alias Orbital.Resources.ResourceProjection
+  alias Orbital.Resources.ResourceStateTrace
+  alias OrbitalDynamics.Schema
 
   test "publishes a schema-backed one-way fixed-mode capability" do
     assert %{

@@ -15,7 +15,7 @@ defmodule OrbitalDynamics.TimelineFeedback.ReportSpec do
 
   field :status_counts, map_of(integer(min: 0)),
     required: true,
-    keys: {OrbitalDynamics.TimelineFeedback, :capabilities, [], :report_statuses}
+    keys: {Orbital.Timeline.Feedback, :capabilities, [], :report_statuses}
 
   field :rows, list_of(nested(OrbitalDynamics.TimelineFeedback.ReportSpec.Rows)), required: true
   field :assumptions, :map, required: true
@@ -32,14 +32,14 @@ defmodule OrbitalDynamics.TimelineFeedback.ReportSpec do
   field :execution_uncertainty_missing_count, :integer, min: 0
 
   field :feedback_kind_counts, map_of(integer(min: 0)),
-    keys: {OrbitalDynamics.TimelineFeedback, :capabilities, [], :feedback_kinds}
+    keys: {Orbital.Timeline.Feedback, :capabilities, [], :feedback_kinds}
 
   field :match_strategy_counts, map_of(integer(min: 0)),
-    keys: {OrbitalDynamics.TimelineFeedback, :capabilities, [], :match_strategies}
+    keys: {Orbital.Timeline.Feedback, :capabilities, [], :match_strategies}
 
   field :model_limits,
-        list_of(enum({OrbitalDynamics.Timeline.FeedbackVocabulary, :model_limits, []})),
-        const: {:source, {OrbitalDynamics.Timeline.FeedbackVocabulary, :model_limits, []}},
+        list_of(enum({Orbital.Timeline.FeedbackVocabulary, :model_limits, []})),
+        const: {:source, {Orbital.Timeline.FeedbackVocabulary, :model_limits, []}},
         const_message: "must match timeline feedback report model limits"
 
   field :operational_feedback,
@@ -79,7 +79,7 @@ defmodule OrbitalDynamics.TimelineFeedback.ReportSpec do
   field :operator_review_package, :map
 
   field :planned_protection_decision_counts, map_of(integer(min: 0)),
-    keys: {OrbitalDynamics.TimelineFeedback, :capabilities, [], :planned_protection_decisions}
+    keys: {Orbital.Timeline.Feedback, :capabilities, [], :planned_protection_decisions}
 
   # Transitional bridge (SPEC_GUIDE, "Bridging"): the cross-field and replay checks still live in
   # the hand-written validator. Primitive field checks are derived above and run first, so this

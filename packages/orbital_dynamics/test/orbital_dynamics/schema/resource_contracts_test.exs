@@ -1,7 +1,9 @@
 defmodule OrbitalDynamics.Schema.ResourceContractsTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{ResourceFilter, ResourceProjection, Schema}
+  alias Orbital.Resources.ResourceFilter
+  alias Orbital.Resources.ResourceProjection
+  alias OrbitalDynamics.Schema
 
   test "exports nested resource projection report row schema" do
     assert {:ok, schema} = Schema.json_schema("resource_projection_report.v2")
@@ -221,7 +223,7 @@ defmodule OrbitalDynamics.Schema.ResourceContractsTest do
              Schema.identity_policy()["stable_id_pattern"]
 
     assert get_in(schema, ["properties", "model_limits", "const"]) ==
-             OrbitalDynamics.ResourceProjection.capabilities().known_limits
+             Orbital.Resources.ResourceProjection.capabilities().known_limits
              |> Enum.map(&Atom.to_string/1)
 
     resource_projection_report = read_json!("study_results/resource_projection_report_v2.json")

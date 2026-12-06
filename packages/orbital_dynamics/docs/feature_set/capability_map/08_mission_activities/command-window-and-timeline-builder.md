@@ -78,7 +78,7 @@ Direct operator-review and scheduler-handoff builders flatten list- or map-value
 
 ## Operational timeline report builder
 
-`OrbitalDynamics.Timeline` provides a reusable artifact-only `operational_timeline_report.v2` builder, public facade, and `normalize_activity/2` and `normalize_activities/2` typed activity normalizers for planned activities.
+`Orbital.Timeline` provides a reusable artifact-only `operational_timeline_report.v2` builder, public facade, and `normalize_activity/2` and `normalize_activities/2` typed activity normalizers for planned activities.
 `Timeline.capabilities/0` advertises the top-level `operational_timeline_report` facade alongside those normalization helpers, so adapters can discover the root report-builder entry point without depending on module-specific helper names.
 
 It includes:

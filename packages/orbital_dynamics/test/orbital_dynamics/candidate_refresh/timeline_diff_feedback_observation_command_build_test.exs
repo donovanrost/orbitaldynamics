@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineDiffFeedbackObservationComman
   alias Orbital.Foundation.Epoch
   alias Orbital.Studies.ResultSet
   alias OrbitalDynamics.Schema
-  alias OrbitalDynamics.Timeline
+  alias Orbital.Timeline
 
   test "derives target revisit objectives from changed observation failure rows in source timeline diff reports" do
     diff_report =

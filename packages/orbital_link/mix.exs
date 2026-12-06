@@ -20,7 +20,7 @@ defmodule OrbitalLink.MixProject do
   def application do
     [
       extra_applications: [:logger],
-      env: [artifact_catalogs: [OrbitalDynamics.Link.ArtifactCatalog]]
+      env: [artifact_catalogs: [Orbital.Link.ArtifactCatalog]]
     ]
   end
 

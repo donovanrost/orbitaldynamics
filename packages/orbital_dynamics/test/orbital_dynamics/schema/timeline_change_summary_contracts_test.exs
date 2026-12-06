@@ -72,10 +72,10 @@ defmodule OrbitalDynamics.Schema.TimelineChangeSummaryContractsTest do
            ]) == stable_id_pattern
 
     assert get_in(schema, ["properties", "model_limits", "const"]) ==
-             OrbitalDynamics.Timeline.model_limits()
+             Orbital.Timeline.model_limits()
 
     timeline_diff_summary =
-      OrbitalDynamics.Timeline.diff_summary(
+      Orbital.Timeline.diff_summary(
         [
           %{
             id: :health_gate,
@@ -95,7 +95,7 @@ defmodule OrbitalDynamics.Schema.TimelineChangeSummaryContractsTest do
       )
 
     summary =
-      OrbitalDynamics.Timeline.publication_summary(
+      Orbital.Timeline.publication_summary(
         %{
           "schema_contract" => "operational_timeline_report.v2",
           "id" => "timeline:published_plan:v2"
@@ -319,7 +319,7 @@ defmodule OrbitalDynamics.Schema.TimelineChangeSummaryContractsTest do
     assert get_in(schema, ["properties", "source", "const"]) == "timeline_diff_report.v2"
 
     assert get_in(schema, ["properties", "model_limits", "const"]) ==
-             OrbitalDynamics.Timeline.model_limits()
+             Orbital.Timeline.model_limits()
 
     assert get_in(schema, ["properties", "dependency_impact_status", "enum"]) == [
              "clear",
@@ -389,7 +389,7 @@ defmodule OrbitalDynamics.Schema.TimelineChangeSummaryContractsTest do
       }
     ]
 
-    summary = OrbitalDynamics.Timeline.dependency_impact_summary(source, replacement)
+    summary = Orbital.Timeline.dependency_impact_summary(source, replacement)
 
     assert {:ok, %{"schema_contract" => "timeline_dependency_impact_summary.v2"}} =
              Schema.validate_artifact(summary)
@@ -605,7 +605,7 @@ defmodule OrbitalDynamics.Schema.TimelineChangeSummaryContractsTest do
     assert Enum.map(summary["dependency_impact_rows"], & &1["required_operator_action"])
            |> Enum.uniq() == ["review_timeline_integrity"]
 
-    assert summary["model_limits"] == OrbitalDynamics.Timeline.model_limits()
+    assert summary["model_limits"] == Orbital.Timeline.model_limits()
   end
 
   test "exports and validates timeline integrity report fields" do
@@ -621,14 +621,14 @@ defmodule OrbitalDynamics.Schema.TimelineChangeSummaryContractsTest do
     assert get_in(schema, ["properties", "source", "type"]) == "string"
 
     assert get_in(schema, ["properties", "model_limits", "const"]) ==
-             OrbitalDynamics.Timeline.model_limits()
+             Orbital.Timeline.model_limits()
 
     assert get_in(schema, [
              "properties",
              "timeline_integrity_issue_types",
              "items",
              "enum"
-           ]) == OrbitalDynamics.Timeline.capabilities().timeline_integrity_issue_types
+           ]) == Orbital.Timeline.capabilities().timeline_integrity_issue_types
 
     assert get_in(schema, [
              "properties",
@@ -670,7 +670,7 @@ defmodule OrbitalDynamics.Schema.TimelineChangeSummaryContractsTest do
              "properties",
              "type",
              "enum"
-           ]) == OrbitalDynamics.Timeline.capabilities().timeline_integrity_issue_types
+           ]) == Orbital.Timeline.capabilities().timeline_integrity_issue_types
 
     assert get_in(row_properties, [
              "timeline_integrity_issues",
@@ -698,7 +698,7 @@ defmodule OrbitalDynamics.Schema.TimelineChangeSummaryContractsTest do
       }
     ]
 
-    report = OrbitalDynamics.Timeline.integrity_report(activities, source: "repair.activities")
+    report = Orbital.Timeline.integrity_report(activities, source: "repair.activities")
 
     assert {:ok, %{"schema_contract" => "timeline_integrity_report.v2"}} =
              Schema.validate_artifact(report)
@@ -1009,14 +1009,14 @@ defmodule OrbitalDynamics.Schema.TimelineChangeSummaryContractsTest do
              "timeline_diff_report.v2"
 
     assert get_in(schema, ["properties", "model_limits", "const"]) ==
-             OrbitalDynamics.Timeline.model_limits()
+             Orbital.Timeline.model_limits()
 
     assert get_in(schema, [
              "properties",
              "diff_status_counts",
              "propertyNames",
              "enum"
-           ]) == OrbitalDynamics.Timeline.capabilities().timeline_diff_statuses
+           ]) == Orbital.Timeline.capabilities().timeline_diff_statuses
 
     assert get_in(schema, [
              "properties",
@@ -1092,7 +1092,7 @@ defmodule OrbitalDynamics.Schema.TimelineChangeSummaryContractsTest do
     }
 
     summary =
-      OrbitalDynamics.Timeline.diff_summary(
+      Orbital.Timeline.diff_summary(
         [protected_source],
         [protected_replacement, added],
         source: "repair.activities"
@@ -1323,7 +1323,7 @@ defmodule OrbitalDynamics.Schema.TimelineChangeSummaryContractsTest do
              "timeline:obs_1"
            ]
 
-    assert summary["model_limits"] == OrbitalDynamics.Timeline.model_limits()
+    assert summary["model_limits"] == Orbital.Timeline.model_limits()
   end
 
   defp read_json!(path) do

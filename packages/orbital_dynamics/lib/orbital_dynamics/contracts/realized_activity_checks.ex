@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CampaignPlanner.RealizedActivitySpec.Checks do
   @moduledoc false
 
-  import OrbitalDynamics.Contracts.ExecutionMetricContracts,
+  import Orbital.Activity.Contracts.ExecutionMetricContracts,
     only: [validate_optional_execution_uncertainty: 4]
 
   import Orbital.Artifact.StableIdValidation,

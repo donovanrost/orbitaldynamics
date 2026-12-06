@@ -16,10 +16,10 @@ defmodule OrbitalDynamics.Schema.TimelineSummaryContractsTest do
     assert get_in(report_schema, ["properties", "source", "type"]) == "string"
 
     assert get_in(report_schema, ["properties", "model_limits", "const"]) ==
-             OrbitalDynamics.Timeline.model_limits()
+             Orbital.Timeline.model_limits()
 
     assert get_in(report_schema, ["properties", "model_limits", "items", "enum"]) ==
-             OrbitalDynamics.Timeline.model_limits()
+             Orbital.Timeline.model_limits()
 
     assert_timeline_string_assumptions_schema(
       report_schema,
@@ -33,10 +33,10 @@ defmodule OrbitalDynamics.Schema.TimelineSummaryContractsTest do
              "artifact_only_lifecycle_preservation_status"
 
     assert get_in(status_schema, ["properties", "model_limits", "const"]) ==
-             OrbitalDynamics.Timeline.model_limits()
+             Orbital.Timeline.model_limits()
 
     assert get_in(status_schema, ["properties", "model_limits", "items", "enum"]) ==
-             OrbitalDynamics.Timeline.model_limits()
+             Orbital.Timeline.model_limits()
 
     assert_timeline_string_assumptions_schema(
       status_schema,
@@ -44,7 +44,7 @@ defmodule OrbitalDynamics.Schema.TimelineSummaryContractsTest do
     )
 
     preservation_report =
-      OrbitalDynamics.Timeline.preservation_report(
+      Orbital.Timeline.preservation_report(
         [
           %{id: :contact_locked, type: :planned_contact, locked: true},
           %{id: :cmd_mutable, type: :command, approval_status: :pending}
@@ -88,7 +88,7 @@ defmodule OrbitalDynamics.Schema.TimelineSummaryContractsTest do
            )
 
     preservation_status =
-      OrbitalDynamics.Timeline.preservation_status(%{
+      Orbital.Timeline.preservation_status(%{
         id: :contact_locked,
         type: :planned_contact,
         locked: true
@@ -336,7 +336,7 @@ defmodule OrbitalDynamics.Schema.TimelineSummaryContractsTest do
              }
            } = preservation_status
 
-    assert preservation_status["model_limits"] == OrbitalDynamics.Timeline.model_limits()
+    assert preservation_status["model_limits"] == Orbital.Timeline.model_limits()
   end
 
   test "exports and validates timeline transition-application summary fields" do
@@ -356,28 +356,28 @@ defmodule OrbitalDynamics.Schema.TimelineSummaryContractsTest do
     assert get_in(schema, ["properties", "source", "type"]) == "string"
 
     assert get_in(schema, ["properties", "model_limits", "const"]) ==
-             OrbitalDynamics.Timeline.model_limits()
+             Orbital.Timeline.model_limits()
 
     assert get_in(schema, [
              "properties",
              "application_status_counts",
              "propertyNames",
              "enum"
-           ]) == OrbitalDynamics.Timeline.capabilities().transition_application_statuses
+           ]) == Orbital.Timeline.capabilities().transition_application_statuses
 
     assert get_in(schema, [
              "properties",
              "status_transition_category_counts",
              "propertyNames",
              "enum"
-           ]) == OrbitalDynamics.Timeline.capabilities().status_transition_categories
+           ]) == Orbital.Timeline.capabilities().status_transition_categories
 
     assert get_in(schema, [
              "properties",
              "selected_timeline_integrity_issue_types",
              "items",
              "enum"
-           ]) == OrbitalDynamics.Timeline.capabilities().timeline_integrity_issue_types
+           ]) == Orbital.Timeline.capabilities().timeline_integrity_issue_types
 
     assert get_in(schema, [
              "properties",
@@ -483,7 +483,7 @@ defmodule OrbitalDynamics.Schema.TimelineSummaryContractsTest do
     }
 
     summary =
-      OrbitalDynamics.Timeline.transition_application_summary(
+      Orbital.Timeline.transition_application_summary(
         [protected_source, unchanged],
         [protected_replacement, unchanged, added]
       )
@@ -704,7 +704,7 @@ defmodule OrbitalDynamics.Schema.TimelineSummaryContractsTest do
              "timeline:new_cmd"
            ]
 
-    assert summary["model_limits"] == OrbitalDynamics.Timeline.model_limits()
+    assert summary["model_limits"] == Orbital.Timeline.model_limits()
   end
 
   test "validates checked-in timeline transition application selected integrity summary fixture" do
@@ -828,12 +828,12 @@ defmodule OrbitalDynamics.Schema.TimelineSummaryContractsTest do
     assert get_in(schema, ["properties", "validation_level", "const"]) == "artifact_contract"
 
     assert get_in(schema, ["properties", "model_limits", "const"]) ==
-             OrbitalDynamics.Timeline.model_limits()
+             Orbital.Timeline.model_limits()
 
     assert get_in(schema, ["properties", "model_limits", "items", "enum"]) ==
-             OrbitalDynamics.Timeline.model_limits()
+             Orbital.Timeline.model_limits()
 
-    capabilities = OrbitalDynamics.Timeline.capabilities()
+    capabilities = Orbital.Timeline.capabilities()
 
     assert get_in(schema, ["properties", "precondition_status", "enum"]) ==
              capabilities.activity_precondition_statuses
@@ -951,7 +951,7 @@ defmodule OrbitalDynamics.Schema.TimelineSummaryContractsTest do
              }
            } = summary
 
-    assert model_limits == OrbitalDynamics.Timeline.model_limits()
+    assert model_limits == Orbital.Timeline.model_limits()
   end
 
   test "validates timeline activity precondition summary artifact fields" do
@@ -959,7 +959,7 @@ defmodule OrbitalDynamics.Schema.TimelineSummaryContractsTest do
       "schema_contract" => "timeline_activity_precondition_summary.v1",
       "model" => "artifact_only_timeline_activity_precondition_summary",
       "validation_level" => "artifact_contract",
-      "model_limits" => OrbitalDynamics.Timeline.model_limits(),
+      "model_limits" => Orbital.Timeline.model_limits(),
       "activity_id" => "cmd_source",
       "timeline_id" => "timeline:cmd_source",
       "activity_type" => "command",

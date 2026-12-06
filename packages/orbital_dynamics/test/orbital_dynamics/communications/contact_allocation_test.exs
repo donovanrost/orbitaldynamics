@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
 
   alias OrbitalDynamics.OperatorReview
   alias OrbitalDynamics.HandoffManifest
-  alias OrbitalDynamics.Communications.{ContactAllocation, ContactContention}
+  alias Orbital.Contacts.ContactPlanning.{ContactAllocation, ContactContention}
   alias OrbitalDynamics.Schema
 
   test "declares contact allocation capabilities" do

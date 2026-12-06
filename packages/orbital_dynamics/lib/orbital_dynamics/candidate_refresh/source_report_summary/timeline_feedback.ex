@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.TimelineFeedback 
 
   alias OrbitalDynamics.CandidateRefresh.OperationalFeedback
   alias OrbitalDynamics.CampaignEvidence.Families.TimelineFeedback.Summary.Report
-  alias OrbitalDynamics.TimelineFeedback, as: TimelineFeedbackReport
+  alias Orbital.Timeline.Feedback, as: TimelineFeedbackReport
 
   import OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common,
     only: [

@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.CampaignPlanner.BuildArtifact do
 
   alias Orbital.Artifact.Encoding
 
-  alias OrbitalDynamics.Communications.CommandWindow
+  alias Orbital.Contacts.ContactPlanning.CommandWindow
   alias OrbitalDynamics.HandoffManifest
   alias OrbitalDynamics.OperatorReview
   alias OrbitalDynamics.OperationalReadiness

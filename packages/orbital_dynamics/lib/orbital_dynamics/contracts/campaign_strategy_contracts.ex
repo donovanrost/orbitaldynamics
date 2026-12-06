@@ -29,7 +29,7 @@ defmodule OrbitalDynamics.Contracts.CampaignStrategyContracts do
 
     issues
     |> OrbitalDynamics.Contracts.StrategyRecommendationEligibilityContracts.validate(artifact)
-    |> OrbitalDynamics.AuthorityContext.ContextSpec.Checks.validate_campaign_boundary(
+    |> Orbital.Governance.AuthorityContext.ContextSpec.Checks.validate_campaign_boundary(
       "$",
       artifact
     )
@@ -60,7 +60,7 @@ defmodule OrbitalDynamics.Contracts.CampaignStrategyContracts do
       ["strategy_id", "baseline_branch_id"]
     )
     |> OrbitalDynamics.Contracts.CampaignStrategyProducedSurfaceContracts.validate(artifact)
-    |> OrbitalDynamics.AuthorityContext.ContextSpec.Checks.validate_strategy_propagation(artifact)
+    |> Orbital.Governance.AuthorityContext.ContextSpec.Checks.validate_strategy_propagation(artifact)
   end
 
   defp sanitize_strategy_collections(issues, artifact) do

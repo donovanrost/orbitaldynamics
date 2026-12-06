@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.Validation.ResourceSafetyFixtures do
 
   alias Orbital.Evidence
 
-  alias OrbitalDynamics.{ResourceFilter, ResourceProjection}
+  alias Orbital.Resources.{ResourceFilter, ResourceProjection}
 
   def resource_projection_battery_handoff_fixture_observations do
     "resource_projection_report.v2"

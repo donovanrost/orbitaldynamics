@@ -96,7 +96,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationSpec do
     field :branch_transition_types, list_of(:string)
     field :branch_untimed_source_window_count, :integer, min: 0
     field :branch_untimed_source_window_ids, list_of(:stable_id)
-    field :classification, enum({OrbitalDynamics.Policy, :capabilities, [], :classifications})
+    field :classification, enum({Orbital.Governance.Policy, :capabilities, [], :classifications})
     field :combined_source_branch_ids, list_of(:stable_id)
     field :degraded, :boolean
     field :direction, :string

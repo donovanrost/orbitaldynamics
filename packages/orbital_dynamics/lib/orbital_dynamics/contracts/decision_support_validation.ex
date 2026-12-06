@@ -50,11 +50,11 @@ defmodule OrbitalDynamics.Contracts.DecisionSupportValidation do
         issues,
         path,
         maneuver,
-        OrbitalDynamics.ManeuverReview.recommendation_model_limits()
+        Orbital.Governance.ManeuverReview.recommendation_model_limits()
       )
 
   def validate_maneuver_recommendation(issues, path, maneuver, model_limits) do
-    OrbitalDynamics.ManeuverReview.RecommendationSpec.Checks.validate(
+    Orbital.Governance.ManeuverReview.RecommendationSpec.Checks.validate(
       issues,
       path,
       maneuver,
@@ -68,11 +68,11 @@ defmodule OrbitalDynamics.Contracts.DecisionSupportValidation do
         issues,
         path,
         report,
-        OrbitalDynamics.ManeuverReview.report_model_limits()
+        Orbital.Governance.ManeuverReview.report_model_limits()
       )
 
   def validate_maneuver_review_report(issues, path, report, model_limits) do
-    OrbitalDynamics.ManeuverReview.ReportSpec.Checks.validate(
+    Orbital.Governance.ManeuverReview.ReportSpec.Checks.validate(
       issues,
       path,
       report,
@@ -116,7 +116,7 @@ defmodule OrbitalDynamics.Contracts.DecisionSupportValidation do
     |> expect_optional_non_negative_integer(path, row, "downlink_completion_planned_contacts")
     |> expect_optional_probability(path, row, "downlink_completion_ratio")
     |> expect_optional_probability(path, row, "observation_success_factor")
-    |> OrbitalDynamics.Contracts.BranchComparisonRowContracts.validate_row_counts(
+    |> Orbital.Activity.Contracts.BranchComparisonRowContracts.validate_row_counts(
       path,
       row
     )

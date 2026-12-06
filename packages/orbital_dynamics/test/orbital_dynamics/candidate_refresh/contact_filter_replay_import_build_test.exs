@@ -6,7 +6,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactFilterReplayImportBuildTest do
   alias Orbital.Foundation.Epoch
   alias Orbital.Studies.ResultSet
   alias OrbitalDynamics.Schema
-  alias OrbitalDynamics.Communications.ContactFilter
+  alias Orbital.Contacts.GroundNetwork.ContactFilter
 
   test "replays contact filter reserved station suppressions from scheduler handoff manifests" do
     report = %{

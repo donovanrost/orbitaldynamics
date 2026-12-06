@@ -7,7 +7,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.TimelineFeedback.Summary do
   alias __MODULE__.Report
   alias OrbitalDynamics.CampaignEvidence.Feedback.TrustBoundaries
   alias OrbitalDynamics.CandidateRefresh.OperationalFeedback
-  alias OrbitalDynamics.TimelineFeedback, as: TimelineFeedbackReport
+  alias Orbital.Timeline.Feedback, as: TimelineFeedbackReport
 
   import OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common,
     only: [

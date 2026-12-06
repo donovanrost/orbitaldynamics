@@ -1,7 +1,10 @@
 defmodule OrbitalDynamics.CandidateRefresh.TimelineActivityPreconditionReplaySummaryTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{HandoffManifest, CandidateRefresh, OperatorReview, Timeline}
+  alias OrbitalDynamics.HandoffManifest
+  alias OrbitalDynamics.CandidateRefresh
+  alias OrbitalDynamics.OperatorReview
+  alias Orbital.Timeline
 
   test "source report summary replays timeline activity precondition summaries from direct review and import handoffs" do
     summary =

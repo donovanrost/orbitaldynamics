@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.CampaignPlanner.MissionStateResourceSources do
 
   alias Orbital.Artifact.Encoding
 
-  alias OrbitalDynamics.ResourceSummary
+  alias Orbital.Resources.ResourceSummary
 
   alias OrbitalDynamics.CampaignPlanner.ScalarValues
 

@@ -1,20 +1,18 @@
 defmodule OrbitalDynamics.Contracts.SchedulerHandoffValidation do
   @moduledoc false
 
-  alias OrbitalDynamics.Contracts.{
-    SchedulerHandoffManifestContracts,
-    SchedulerHandoffRowCallbacks,
-    SchedulerHandoffRowContracts,
-    SchedulerHandoffRowHandoffCallbacks,
-    SchedulerHandoffSourceReviewRowCallbacks,
-    SchedulerHandoffSourceReviewRowContracts,
-    DecisionSupportValidation,
-    OperatorReviewValidation,
-    PolicyValidation,
-    SourceEvidenceValidation,
-    TimelineContextValidation,
-    TimelineSourceValidation
-  }
+  alias OrbitalDynamics.Contracts.SchedulerHandoffManifestContracts
+  alias OrbitalDynamics.Contracts.SchedulerHandoffRowCallbacks
+  alias OrbitalDynamics.Contracts.SchedulerHandoffRowContracts
+  alias OrbitalDynamics.Contracts.SchedulerHandoffRowHandoffCallbacks
+  alias OrbitalDynamics.Contracts.SchedulerHandoffSourceReviewRowCallbacks
+  alias OrbitalDynamics.Contracts.SchedulerHandoffSourceReviewRowContracts
+  alias OrbitalDynamics.Contracts.DecisionSupportValidation
+  alias OrbitalDynamics.Contracts.OperatorReviewValidation
+  alias Orbital.Governance.Contracts.PolicyValidation
+  alias OrbitalDynamics.Contracts.SourceEvidenceValidation
+  alias Orbital.Timeline.Contracts.TimelineContextValidation
+  alias OrbitalDynamics.Contracts.TimelineSourceValidation
 
   alias Orbital.Artifact.{PrimitiveValidation, StableIdValidation}
 
@@ -40,7 +38,7 @@ defmodule OrbitalDynamics.Contracts.SchedulerHandoffValidation do
   """
   def validate_manifest_semantics(issues, path, manifest) do
     issues
-    |> OrbitalDynamics.AuthorityContext.ContextSpec.Checks.validate_scheduler_handoff_manifest_boundary(
+    |> Orbital.Governance.AuthorityContext.ContextSpec.Checks.validate_scheduler_handoff_manifest_boundary(
       path,
       manifest
     )
@@ -76,7 +74,7 @@ defmodule OrbitalDynamics.Contracts.SchedulerHandoffValidation do
     callbacks = row_callbacks()
 
     issues
-    |> OrbitalDynamics.AuthorityContext.ContextSpec.Checks.validate_scheduler_handoff_row_boundary(
+    |> Orbital.Governance.AuthorityContext.ContextSpec.Checks.validate_scheduler_handoff_row_boundary(
       path,
       row
     )
@@ -106,7 +104,7 @@ defmodule OrbitalDynamics.Contracts.SchedulerHandoffValidation do
   defp row_callbacks do
     SchedulerHandoffRowCallbacks.build(
       validate_contact_allocation_capacity_pack_group:
-        &OrbitalDynamics.Communications.ContactAllocation.Checks.validate_capacity_pack_group/3,
+        &Orbital.Contacts.ContactPlanning.ContactAllocation.Checks.validate_capacity_pack_group/3,
       validate_optional_policy_decision_evidence:
         &PolicyValidation.validate_optional_decision_evidence/3,
       validate_optional_policy_escalation: &PolicyValidation.validate_optional_escalation/4,
@@ -143,7 +141,7 @@ defmodule OrbitalDynamics.Contracts.SchedulerHandoffValidation do
       expect_optional_type: &PrimitiveValidation.expect_optional_type/5,
       expect_optional_probability: &PrimitiveValidation.expect_optional_probability/4,
       validate_selected_timeline_integrity_fields:
-        &OrbitalDynamics.Timeline.TransitionApplicationChecks.validate_selected_timeline_integrity_fields/3,
+        &Orbital.Timeline.TransitionApplicationChecks.validate_selected_timeline_integrity_fields/3,
       validate_stable_ids: &StableIdValidation.validate_stable_ids/4,
       expect_optional_number: &PrimitiveValidation.expect_optional_number/4,
       validate_optional_stable_id_list: &StableIdValidation.validate_optional_stable_id_list/4,
@@ -169,7 +167,7 @@ defmodule OrbitalDynamics.Contracts.SchedulerHandoffValidation do
         &OrbitalDynamics.Contracts.ContactAllocationHandoffContracts.validate_allocation_fields/3,
       validate_operator_review_row_links: &OperatorReviewValidation.validate_row_links/3,
       validate_contact_allocation_capacity_pack_group:
-        &OrbitalDynamics.Communications.ContactAllocation.Checks.validate_capacity_pack_group/3,
+        &Orbital.Contacts.ContactPlanning.ContactAllocation.Checks.validate_capacity_pack_group/3,
       validate_optional_timeline_link:
         &TimelineContextValidation.validate_optional_timeline_link/4,
       validate_optional_timeline_identity:
@@ -189,11 +187,11 @@ defmodule OrbitalDynamics.Contracts.SchedulerHandoffValidation do
       validate_optional_timeline_diff_summary_source:
         &TimelineSourceValidation.validate_optional_timeline_diff_summary_source/3,
       validate_optional_timeline_transition_application_summary_source:
-        &OrbitalDynamics.Timeline.TransitionApplicationChecks.validate_optional_timeline_transition_application_summary_source/3,
+        &Orbital.Timeline.TransitionApplicationChecks.validate_optional_timeline_transition_application_summary_source/3,
       validate_optional_timeline_transition_application_row:
-        &OrbitalDynamics.Timeline.TransitionApplicationChecks.validate_optional_timeline_transition_application_row/3,
+        &Orbital.Timeline.TransitionApplicationChecks.validate_optional_timeline_transition_application_row/3,
       validate_optional_timeline_integrity_source_row:
-        &OrbitalDynamics.Timeline.TransitionApplicationChecks.validate_optional_timeline_integrity_source_row/3,
+        &Orbital.Timeline.TransitionApplicationChecks.validate_optional_timeline_integrity_source_row/3,
       error: &PrimitiveValidation.error/2
     )
   end
@@ -212,7 +210,7 @@ defmodule OrbitalDynamics.Contracts.SchedulerHandoffValidation do
       validate_optional_timeline_diff_summary_source:
         &TimelineSourceValidation.validate_optional_timeline_diff_summary_source/3,
       validate_optional_timeline_integrity_source_row:
-        &OrbitalDynamics.Timeline.TransitionApplicationChecks.validate_optional_timeline_integrity_source_row/3,
+        &Orbital.Timeline.TransitionApplicationChecks.validate_optional_timeline_integrity_source_row/3,
       validate_optional_timeline_lifecycle_state_source_row:
         &TimelineSourceValidation.validate_optional_timeline_lifecycle_state_source_row/3,
       validate_optional_timeline_preservation_source_row:
@@ -220,11 +218,11 @@ defmodule OrbitalDynamics.Contracts.SchedulerHandoffValidation do
       validate_optional_timeline_protection_summary:
         &TimelineContextValidation.validate_optional_timeline_protection_summary/4,
       validate_optional_timeline_transition_application_row:
-        &OrbitalDynamics.Timeline.TransitionApplicationChecks.validate_optional_timeline_transition_application_row/3,
+        &Orbital.Timeline.TransitionApplicationChecks.validate_optional_timeline_transition_application_row/3,
       validate_optional_timeline_transition_application_summary_source:
-        &OrbitalDynamics.Timeline.TransitionApplicationChecks.validate_optional_timeline_transition_application_summary_source/3,
+        &Orbital.Timeline.TransitionApplicationChecks.validate_optional_timeline_transition_application_summary_source/3,
       validate_selected_timeline_integrity_fields:
-        &OrbitalDynamics.Timeline.TransitionApplicationChecks.validate_selected_timeline_integrity_fields/3
+        &Orbital.Timeline.TransitionApplicationChecks.validate_selected_timeline_integrity_fields/3
     )
   end
 

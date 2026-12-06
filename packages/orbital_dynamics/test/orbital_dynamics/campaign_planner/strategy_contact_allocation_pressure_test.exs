@@ -9,7 +9,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactAllocationPressureTest 
   import OrbitalDynamics.CampaignPlanner.ContactAllocationPressureFixtures
 
   alias OrbitalDynamics.{HandoffManifest, Schema}
-  alias OrbitalDynamics.Communications.ContactAllocation
+  alias Orbital.Contacts.ContactPlanning.ContactAllocation
 
   test "strategy replays allocation-embedded provider calendar contention from scheduler handoff rows" do
     {_allocated, allocation_report} =

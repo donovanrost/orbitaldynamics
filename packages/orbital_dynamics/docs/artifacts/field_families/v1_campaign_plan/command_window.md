@@ -8,7 +8,7 @@ required operator action, scheduler handoff status, source-window lineage, optio
 approval-policy classification evidence, derived timeline identity, and
 dependency/exclusivity stable-ID arrays from the source activity. Executable
 validation checks report-level `model_limits` against
-`OrbitalDynamics.Communications.CommandWindow.capabilities/0`, so command-window
+`Orbital.Contacts.ContactPlanning.CommandWindow.capabilities/0`, so command-window
 artifacts cannot drift from the no-command-execution/no-provider-reservation
 boundary while still passing schema lint. Rows also
 carry the reusable `activity_context` shape used by operational timeline,

@@ -103,7 +103,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.TimelinePublication.Collect 
           "publication_authority" => source_row["publication_authority"],
           "operator_authority" => "not_granted_by_summary"
         },
-        "model_limits" => OrbitalDynamics.Timeline.model_limits()
+        "model_limits" => Orbital.Timeline.model_limits()
       }
       |> Map.merge(Map.take(source_row, @source_row_fields ++ @replay_detail_keys))
       |> Encoding.compact_map()

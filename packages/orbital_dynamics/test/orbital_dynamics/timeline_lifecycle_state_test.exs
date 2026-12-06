@@ -1,7 +1,8 @@
 defmodule OrbitalDynamics.TimelineLifecycleStateTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{Schema, Timeline}
+  alias OrbitalDynamics.Schema
+  alias Orbital.Timeline
 
   test "builds reusable status and approval transition helpers" do
     source = %{

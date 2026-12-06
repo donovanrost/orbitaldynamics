@@ -317,7 +317,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateRefreshSpec do
         [],
         artifact,
         [],
-        &OrbitalDynamics.Communications.ContactAllocation.Checks.validate_optional_report/2,
+        &Orbital.Contacts.ContactPlanning.ContactAllocation.Checks.validate_optional_report/2,
         &OrbitalDynamics.CandidateRefresh.CandidateRejectionReportSpec.Checks.validate_optional_report/3
       )
 end

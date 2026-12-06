@@ -1,7 +1,9 @@
 defmodule OrbitalDynamics.SchedulerHandoffWrappedTimelineSummariesTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{HandoffManifest, Schema, Timeline}
+  alias OrbitalDynamics.HandoffManifest
+  alias OrbitalDynamics.Schema
+  alias Orbital.Timeline
 
   test "candidate refresh import preserves wrapped timeline dependency-impact summaries" do
     artifact = %{

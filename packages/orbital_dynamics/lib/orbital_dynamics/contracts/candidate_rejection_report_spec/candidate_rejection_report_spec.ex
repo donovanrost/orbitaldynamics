@@ -18,7 +18,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateRejectionReportSpec do
 
   field :rejection_reason_counts, map_of(integer(min: 0)),
     required: true,
-    keys: {OrbitalDynamics.Timeline, :capabilities, [], :candidate_rejection_reasons}
+    keys: {Orbital.Timeline, :capabilities, [], :candidate_rejection_reasons}
 
   field :rows,
         list_of(nested(OrbitalDynamics.CandidateRefresh.CandidateRejectionReportSpec.Rows)),
@@ -50,13 +50,13 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateRejectionReportSpec do
   field :invalid_candidate_input_ids, list_of(:stable_id)
 
   field :candidate_id_sets_by_rejection_reason, map_of(list_of(:stable_id)),
-    keys: {OrbitalDynamics.Timeline, :capabilities, [], :candidate_rejection_reasons}
+    keys: {Orbital.Timeline, :capabilities, [], :candidate_rejection_reasons}
 
   field :candidate_ids_by_required_operator_action, map_of(list_of(:stable_id)),
-    keys: {OrbitalDynamics.Timeline, :capabilities, [], :candidate_rejection_actions}
+    keys: {Orbital.Timeline, :capabilities, [], :candidate_rejection_actions}
 
   field :required_operator_action_counts, map_of(integer(min: 0)),
-    keys: {OrbitalDynamics.Timeline, :capabilities, [], :candidate_rejection_actions}
+    keys: {Orbital.Timeline, :capabilities, [], :candidate_rejection_actions}
 
   # Bridge (SPEC_GUIDE "Bridging"): the hand validator still owns the cross-field checks.
   def semantic_checks(artifact, path),

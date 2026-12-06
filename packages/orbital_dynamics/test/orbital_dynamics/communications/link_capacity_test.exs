@@ -4,7 +4,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacityTest do
   alias OrbitalDynamics.HandoffManifest
   alias OrbitalDynamics.OperatorReview
   alias OrbitalDynamics.Schema
-  alias OrbitalDynamics.Communications.LinkCapacity
+  alias Orbital.Contacts.ContactPlanning.LinkCapacity
 
   test "declares link capacity capabilities" do
     assert %{

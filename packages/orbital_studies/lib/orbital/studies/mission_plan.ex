@@ -8,13 +8,13 @@ defmodule Orbital.Studies.MissionPlan do
   """
 
   alias Orbital.Foundation.Maneuver.ImpulsiveBurn
-  alias OrbitalDynamics.Activity
+  alias Orbital.Activity
   alias Orbital.Foundation.CentralBody
   alias Orbital.Foundation.Epoch
   alias Orbital.Astro.Scenario
   alias Orbital.Foundation.Spacecraft
   alias Orbital.Foundation.StateVector
-  alias OrbitalDynamics.Timeline.Integrity
+  alias Orbital.Activity.Timeline.Integrity
 
   @enforce_keys [:id, :spacecraft, :initial_state, :horizon_s, :output_step_s, :central_body]
   defstruct [

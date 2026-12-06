@@ -9,7 +9,7 @@ defmodule OrbitalDynamics.CampaignPlanner.MissionStateNormalization do
     RepairRealizedState
   }
 
-  alias OrbitalDynamics.Communications.StationCalendar
+  alias Orbital.Contacts.GroundNetwork.StationCalendar
   alias OrbitalDynamics.CollectionLatencyObjectiveType
   alias OrbitalDynamics.TargetObservationObjectiveType
 

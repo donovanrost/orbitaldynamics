@@ -332,7 +332,7 @@ schema-type their stable IDs, invalid-input flags, and protected/change counts.
   pressure. Multiple diff rows remain one aggregate unit, and empty or absent
   reports omit the term.
   The same projection model is available through
-  `OrbitalDynamics.ResourceProjection` and
+  `Orbital.Resources.ResourceProjection` and
   `OrbitalDynamics.resource_projection_report/3` for standalone selected
   activity lists. Projection rows distinguish planned downlink capacity from
   storage-limited data relief and warn when a scheduled downlink has more

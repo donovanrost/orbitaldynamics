@@ -142,7 +142,7 @@ defmodule OrbitalDynamics.Schema.ReviewImportHandoffContractsTest do
   end
 
   test "exports operational timeline precondition handoff fields on review and import row schemas" do
-    capabilities = OrbitalDynamics.Timeline.capabilities()
+    capabilities = Orbital.Timeline.capabilities()
 
     assert_precondition_handoff_schema = fn properties ->
       assert get_in(properties, ["precondition_status", "enum"]) ==

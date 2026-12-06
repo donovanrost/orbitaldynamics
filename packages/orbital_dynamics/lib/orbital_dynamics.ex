@@ -21,24 +21,24 @@ defmodule OrbitalDynamics do
     PropagatorsNx.TwoBodyNxCompiled
   }
 
-  alias OrbitalDynamics.ActivityTemplateCatalog
+  alias Orbital.Activity.TemplateCatalog, as: ActivityTemplateCatalog
   alias OrbitalDynamics.CandidateRefresh
   alias OrbitalDynamics.HandoffManifest
   alias OrbitalDynamics.CampaignPlanner
-  alias OrbitalDynamics.Communications.CommandWindow
-  alias OrbitalDynamics.Communications.ContactAllocation
-  alias OrbitalDynamics.Communications.ContactContention
-  alias OrbitalDynamics.Communications.ContactFilter
-  alias OrbitalDynamics.Communications.ContactIntent
-  alias OrbitalDynamics.Communications.DownlinkLinkBudget
-  alias OrbitalDynamics.Communications.LinkCapacity
-  alias OrbitalDynamics.Communications.StationCalendar
+  alias Orbital.Contacts.ContactPlanning.CommandWindow
+  alias Orbital.Contacts.ContactPlanning.ContactAllocation
+  alias Orbital.Contacts.ContactPlanning.ContactContention
+  alias Orbital.Contacts.GroundNetwork.ContactFilter
+  alias Orbital.Contacts.ContactPlanning.ContactIntent
+  alias Orbital.Link.DownlinkLinkBudget
+  alias Orbital.Contacts.ContactPlanning.LinkCapacity
+  alias Orbital.Contacts.GroundNetwork.StationCalendar
   alias OrbitalDynamics.Constraints.{ArtifactMetric, CampaignLocal}
   alias Orbital.Astro.Environment
   alias Orbital.Astro.FrameTransform
   alias Orbital.Astro.ForceModels.AtmosphericDrag
-  alias OrbitalDynamics.ManeuverReview
-  alias OrbitalDynamics.Activity
+  alias Orbital.Governance.ManeuverReview
+  alias Orbital.Activity
   alias Orbital.Studies.MissionPlan
   alias OrbitalDynamics.OperationalScale
   alias OrbitalDynamics.OperationalReadiness
@@ -47,11 +47,11 @@ defmodule OrbitalDynamics do
   alias Orbital.Optimization.{Comparison, LocalSearch, LocalSearchCertificate}
   alias Orbital.OrbitData
   alias Orbital.Foundation.OrbitElements
-  alias OrbitalDynamics.Policy
-  alias OrbitalDynamics.ResourceFilter
-  alias OrbitalDynamics.ResourceProjection
-  alias OrbitalDynamics.ResourceStateTrace
-  alias OrbitalDynamics.ResourceSummary
+  alias Orbital.Governance.Policy
+  alias Orbital.Resources.ResourceFilter
+  alias Orbital.Resources.ResourceProjection
+  alias Orbital.Resources.ResourceStateTrace
+  alias Orbital.Resources.ResourceSummary
   alias Orbital.Studies.ResultSet.Report, as: ResultSetReport
   alias OrbitalDynamics.Schema
   alias Orbital.Astro.ScenarioRunner
@@ -61,9 +61,10 @@ defmodule OrbitalDynamics do
   alias Orbital.Studies.Study
   alias OrbitalDynamics.Benchmark.Study.Report, as: StudyBenchmarkReport
   alias Orbital.Studies.Runner, as: StudyRunner
-  alias OrbitalDynamics.SubsystemModel
-  alias OrbitalDynamics.Timeline
-  alias OrbitalDynamics.{TimelineFeedback, TimelineFeedbackReport}
+  alias Orbital.Resources.SubsystemModel
+  alias Orbital.Timeline
+  alias Orbital.Timeline.Feedback, as: TimelineFeedback
+  alias OrbitalDynamics.TimelineFeedbackReport
   alias Orbital.Foundation.Units
   alias OrbitalDynamics.Validation
 
@@ -1547,14 +1548,14 @@ defmodule OrbitalDynamics do
   Normalizes one planned activity into the shared operational timeline shape.
   """
   def normalize_timeline_activity(activity, opts \\ []) do
-    OrbitalDynamics.Activity.Normalize.normalize_activity(activity, opts)
+    Orbital.Activity.Normalize.normalize_activity(activity, opts)
   end
 
   @doc """
   Normalizes planned activities into shared operational timeline activity rows.
   """
   def normalize_timeline_activities(activities, opts \\ []) do
-    OrbitalDynamics.Activity.Normalize.normalize_activities(activities, opts)
+    Orbital.Activity.Normalize.normalize_activities(activities, opts)
   end
 
   @doc """
@@ -1611,14 +1612,14 @@ defmodule OrbitalDynamics do
   Returns the persistent or derived timeline identity for one activity.
   """
   def timeline_identity(activity) do
-    OrbitalDynamics.Activity.Normalize.timeline_identity(activity)
+    Orbital.Activity.Normalize.timeline_identity(activity)
   end
 
   @doc """
   Returns the durable timeline identity and operational context for one activity.
   """
   def timeline_activity_context(activity) do
-    OrbitalDynamics.Activity.Normalize.activity_context(activity)
+    Orbital.Activity.Normalize.activity_context(activity)
   end
 
   @doc """

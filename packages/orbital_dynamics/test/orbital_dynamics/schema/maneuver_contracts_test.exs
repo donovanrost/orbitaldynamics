@@ -16,7 +16,7 @@ defmodule OrbitalDynamics.Schema.ManeuverContractsTest do
       "delta_v_magnitude_km_s" => 0.01,
       "maneuver_model" => "impulsive_burns",
       "validation_level" => "artifact_contract",
-      "model_limits" => OrbitalDynamics.ManeuverReview.recommendation_model_limits(),
+      "model_limits" => Orbital.Governance.ManeuverReview.recommendation_model_limits(),
       "assumptions" => %{"execution_boundary" => "recommendation_only_no_command_execution"}
     }
 
@@ -53,7 +53,7 @@ defmodule OrbitalDynamics.Schema.ManeuverContractsTest do
     assert get_in(recommendation_schema, ["properties", "validation_level", "type"]) == "string"
 
     assert get_in(recommendation_schema, ["properties", "model_limits", "items", "enum"]) ==
-             OrbitalDynamics.ManeuverReview.recommendation_model_limits()
+             Orbital.Governance.ManeuverReview.recommendation_model_limits()
 
     assert {:ok, review_schema} = Schema.json_schema("maneuver_review_report.v2")
 
@@ -153,7 +153,7 @@ defmodule OrbitalDynamics.Schema.ManeuverContractsTest do
   end
 
   test "rejects duplicate maneuver review row and semantic identities" do
-    report = OrbitalDynamics.ManeuverReview.report([valid_recommendation()])
+    report = Orbital.Governance.ManeuverReview.report([valid_recommendation()])
     row = List.first(report["rows"])
 
     duplicate_report =
@@ -185,7 +185,7 @@ defmodule OrbitalDynamics.Schema.ManeuverContractsTest do
   end
 
   test "rejects colliding semantic projections and public row IDs unbound from their identity" do
-    report = OrbitalDynamics.ManeuverReview.report([valid_recommendation()])
+    report = Orbital.Governance.ManeuverReview.report([valid_recommendation()])
     row = List.first(report["rows"])
 
     collision_report =
@@ -235,7 +235,7 @@ defmodule OrbitalDynamics.Schema.ManeuverContractsTest do
   end
 
   test "rejects external maneuver review artifacts at the JSON boundary before row traversal" do
-    report = OrbitalDynamics.ManeuverReview.report([valid_recommendation()])
+    report = Orbital.Governance.ManeuverReview.report([valid_recommendation()])
 
     repeated_identity = %{
       "id" => "maneuver_review:external:duplicate",
@@ -290,7 +290,7 @@ defmodule OrbitalDynamics.Schema.ManeuverContractsTest do
   end
 
   defp maneuver_review_report_model_limits do
-    OrbitalDynamics.ManeuverReview.capabilities()
+    Orbital.Governance.ManeuverReview.capabilities()
     |> Map.fetch!(:known_limits)
     |> Enum.map(&Atom.to_string/1)
   end

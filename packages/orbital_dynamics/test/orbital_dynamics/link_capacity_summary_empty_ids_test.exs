@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.LinkCapacitySummaryEmptyIdsTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.Communications.LinkCapacity
+  alias Orbital.Contacts.ContactPlanning.LinkCapacity
 
   # BUG-INT-5: the summary omitted `contact_ids` / `selected_contact_ids` when they were empty,
   # but the contract (old registry and spec alike) requires both lists.

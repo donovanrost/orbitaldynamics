@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Contracts.ContactFilterReportContracts do
   @moduledoc false
 
-  alias OrbitalDynamics.Contracts.FilterReportCountContracts
+  alias Orbital.Resources.Contracts.FilterReportCountContracts
 
   import Orbital.Artifact.CollectionValidation, only: [validate_rows: 4]
 
@@ -244,7 +244,7 @@ defmodule OrbitalDynamics.Contracts.ContactFilterReportContracts do
   end
 
   defp capability_value(key),
-    do: OrbitalDynamics.Communications.ContactFilter.capabilities() |> Map.fetch!(key)
+    do: Orbital.Contacts.GroundNetwork.ContactFilter.capabilities() |> Map.fetch!(key)
 
   defp validate_optional_stable_id_array_map(issues, path, report, field) do
     issues

@@ -17,7 +17,7 @@ scheduler-handoff handoff.
 The filter remains a planning artifact only; it does not simulate subsystem
 state or mutate schedules. Its
 `resource_filter_report.v2` artifact emits a top-level `model_limits` array
-copied from `OrbitalDynamics.ResourceFilter.capabilities/0` so import gates can
+copied from `Orbital.Resources.ResourceFilter.capabilities/0` so import gates can
 inspect those boundaries directly; executable validation checks the list
 against the same capability metadata so stale subsystem-simulation or
 schedule-mutation claims fail schema lint. The same capability metadata advertises row
@@ -192,7 +192,7 @@ type or direction, including nested `station` / `ground_station` identity
 objects, count toward planned contacts, MB totals, completion ratios, and staged
 branch-local candidates after normalization; command/uplink planned contacts do
 not satisfy downlink objectives.
-`OrbitalDynamics.ResourceProjection` and the public
+`Orbital.Resources.ResourceProjection` and the public
 `OrbitalDynamics.resource_projection_report/3` facade expose the same thin
 projection model for standalone selected-activity lists. The report remains a
 planning artifact only; the roll-forward is deterministic arithmetic over

@@ -5,7 +5,9 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelinePublicationSourceRepor
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
 
-  alias OrbitalDynamics.{CandidateRefresh, Schema, Timeline}
+  alias OrbitalDynamics.CandidateRefresh
+  alias OrbitalDynamics.Schema
+  alias Orbital.Timeline
 
   test "strategy derives branch pressure from timeline publication summaries" do
     source = [

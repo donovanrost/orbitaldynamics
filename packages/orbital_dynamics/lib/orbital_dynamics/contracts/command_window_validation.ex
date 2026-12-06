@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Contracts.CommandWindowValidation do
   @moduledoc false
 
-  # The report contract is the spec `OrbitalDynamics.Communications.CommandWindow.ReportSpec`;
+  # The report contract is the spec `Orbital.Contacts.ContactPlanning.CommandWindow.ReportSpec`;
   # these helpers let other artifacts' hand validators check an embedded report through the
   # catalogue. (Shared with the campaign validators until C5b/C5f/C6 convert them.)
 

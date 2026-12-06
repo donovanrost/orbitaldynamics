@@ -1,7 +1,11 @@
 defmodule OrbitalDynamics.CandidateRefresh.TimelineActivityLifecycleStateReplaySummaryTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{HandoffManifest, CandidateRefresh, OperatorReview, Schema, Timeline}
+  alias OrbitalDynamics.HandoffManifest
+  alias OrbitalDynamics.CandidateRefresh
+  alias OrbitalDynamics.OperatorReview
+  alias OrbitalDynamics.Schema
+  alias Orbital.Timeline
 
   test "operator review and import lift timeline activity lifecycle states from candidate refresh artifacts" do
     lifecycle_state = fn prefix ->

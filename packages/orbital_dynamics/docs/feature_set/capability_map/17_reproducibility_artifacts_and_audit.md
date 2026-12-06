@@ -608,7 +608,7 @@ work, a **partial** executable-schema track, and **near-term** / **later** /
   optional numeric strings and booleans as missing typed evidence.
 - `operational_timeline_report.v2` now has a checked-in fixture for import-gate
   compatibility checks with executable `model_limits` validation against
-  `OrbitalDynamics.Timeline.model_limits/0`.
+  `Orbital.Timeline.model_limits/0`.
 
 ## Operator-review / scheduler-handoff row families (implemented)
 

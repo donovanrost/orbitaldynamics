@@ -1,7 +1,10 @@
 defmodule OrbitalDynamics.ResourceFilterTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{HandoffManifest, OperatorReview, ResourceFilter, Schema}
+  alias OrbitalDynamics.HandoffManifest
+  alias OrbitalDynamics.OperatorReview
+  alias Orbital.Resources.ResourceFilter
+  alias OrbitalDynamics.Schema
 
   test "declares resource filter capabilities" do
     assert %{

@@ -4,7 +4,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairRequestNormalization do
   alias Orbital.Artifact.Encoding
   alias OrbitalDynamics.CampaignPlanner.RowFields
 
-  alias OrbitalDynamics.Communications.StationCalendar
+  alias Orbital.Contacts.GroundNetwork.StationCalendar
   alias Orbital.Studies.Manifest
 
   alias Orbital.Artifact.Catalog

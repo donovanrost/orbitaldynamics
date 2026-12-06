@@ -7,43 +7,43 @@ defmodule OrbitalDynamics.Contracts.OperatorReviewRowCallbacks do
       validate_optional_protection_decision:
         fetch!(local, :validate_optional_protection_decision),
       validate_scoped_downlink_context_fields:
-        &OrbitalDynamics.Contracts.ScopedDownlinkContextContracts.validate/3,
+        &Orbital.Activity.Contracts.ScopedDownlinkContextContracts.validate/3,
       validate_observation_quality_handoff_fields:
-        &OrbitalDynamics.Contracts.HandoffFieldContracts.validate_observation_quality_handoff_fields/3,
+        &Orbital.Timeline.Contracts.HandoffFieldContracts.validate_observation_quality_handoff_fields/3,
       validate_feedback_maneuver_handoff_fields:
-        &OrbitalDynamics.Contracts.HandoffFieldContracts.validate_feedback_maneuver_handoff_fields/3,
+        &Orbital.Timeline.Contracts.HandoffFieldContracts.validate_feedback_maneuver_handoff_fields/3,
       validate_link_handoff_fields:
-        &OrbitalDynamics.Contracts.HandoffFieldContracts.validate_link_handoff_fields/3,
+        &Orbital.Timeline.Contracts.HandoffFieldContracts.validate_link_handoff_fields/3,
       validate_completion_fraction_fields:
-        &OrbitalDynamics.Contracts.HandoffFieldContracts.validate_completion_fraction_fields/3,
+        &Orbital.Timeline.Contracts.HandoffFieldContracts.validate_completion_fraction_fields/3,
       validate_eclipse_lighting_handoff_fields:
-        &OrbitalDynamics.Contracts.HandoffFieldContracts.validate_eclipse_lighting_handoff_fields/3,
+        &Orbital.Timeline.Contracts.HandoffFieldContracts.validate_eclipse_lighting_handoff_fields/3,
       validate_thermal_handoff_fields:
-        &OrbitalDynamics.Contracts.HandoffFieldContracts.validate_thermal_handoff_fields/3,
+        &Orbital.Timeline.Contracts.HandoffFieldContracts.validate_thermal_handoff_fields/3,
       validate_semantic_change_details:
-        &OrbitalDynamics.Contracts.ChangeFieldContracts.validate_semantic_change_details/3,
+        &Orbital.Activity.Contracts.ChangeFieldContracts.validate_semantic_change_details/3,
       validate_candidate_diff_changed_fields:
-        &OrbitalDynamics.Contracts.ChangeFieldContracts.validate_changed_fields/3,
+        &Orbital.Activity.Contracts.ChangeFieldContracts.validate_changed_fields/3,
       validate_optional_source_window:
-        &OrbitalDynamics.Contracts.SourceWindowLineageContracts.validate_optional_source_window/4,
+        &Orbital.Resources.Contracts.SourceWindowLineageContracts.validate_optional_source_window/4,
       validate_optional_source_window_lineage:
-        &OrbitalDynamics.Contracts.SourceWindowLineageContracts.validate_optional_source_window_lineage/4,
+        &Orbital.Resources.Contracts.SourceWindowLineageContracts.validate_optional_source_window_lineage/4,
       validate_contact_allocation_capacity_pack_group:
         fetch!(local, :validate_contact_allocation_capacity_pack_group),
       validate_contact_allocation_capacity_pack_handoff_matches_source:
         &OrbitalDynamics.Contracts.ContactAllocationHandoffContracts.validate_capacity_pack_matches_source/3,
       validate_station_capacity_fraction_fields:
-        &OrbitalDynamics.Contracts.HandoffFieldContracts.validate_station_capacity_fraction_fields/3,
+        &Orbital.Timeline.Contracts.HandoffFieldContracts.validate_station_capacity_fraction_fields/3,
       validate_resource_availability_variance_fields:
-        &OrbitalDynamics.Contracts.HandoffFieldContracts.validate_resource_availability_variance_fields/3,
+        &Orbital.Timeline.Contracts.HandoffFieldContracts.validate_resource_availability_variance_fields/3,
       validate_optional_actual_data_rate_throughput_derivation:
         fetch!(local, :validate_optional_actual_data_rate_throughput_derivation),
       validate_optional_lifecycle_transition:
         fetch!(local, :validate_optional_lifecycle_transition),
       validate_contact_contention_deferred_priority:
-        &OrbitalDynamics.Contracts.ContactContentionReportContracts.validate_deferred_priority/3,
+        &Orbital.Contacts.Contracts.ContactContentionReportContracts.validate_deferred_priority/3,
       validate_priority_field_evidence_counts:
-        &OrbitalDynamics.Contracts.PriorityOverrideContracts.validate_field_evidence_counts/3,
+        &Orbital.Contacts.Contracts.PriorityOverrideContracts.validate_field_evidence_counts/3,
       validate_optional_branch_comparison_source_row:
         fetch!(local, :validate_optional_branch_comparison_source_row),
       validate_optional_policy_decision_evidence:
@@ -87,7 +87,7 @@ defmodule OrbitalDynamics.Contracts.OperatorReviewRowCallbacks do
       validate_optional_timeline_preservation_source_row:
         fetch!(local, :validate_optional_timeline_preservation_source_row),
       validate_branch_event_summary_fields:
-        &OrbitalDynamics.Contracts.BranchEventContracts.validate_summary_fields/3,
+        &Orbital.Activity.Contracts.BranchEventContracts.validate_summary_fields/3,
       validate_optional_timeline_identity: fetch!(local, :validate_optional_timeline_identity),
       validate_optional_timeline_link: fetch!(local, :validate_optional_timeline_link),
       validate_optional_timeline_protection_summary:
@@ -157,11 +157,11 @@ defmodule OrbitalDynamics.Contracts.OperatorReviewRowCallbacks do
       validate_contact_intent_handoff_matches_source:
         &OrbitalDynamics.Contracts.ContactReviewHandoffContracts.validate_contact_intent_matches_source/3,
       validate_station_calendar_handoff_matches_source:
-        &OrbitalDynamics.Contracts.StationCalendarHandoffContracts.validate_matches_source/3,
+        &Orbital.Contacts.Contracts.StationCalendarHandoffContracts.validate_matches_source/3,
       validate_provider_calendar_contention_handoff_matches_source:
         &OrbitalDynamics.Contracts.ContactAllocationHandoffContracts.validate_provider_calendar_contention_matches_source/3,
       validate_station_calendar_handoff_count_lists:
-        &OrbitalDynamics.Contracts.StationCalendarHandoffContracts.validate_count_lists/3,
+        &Orbital.Contacts.Contracts.StationCalendarHandoffContracts.validate_count_lists/3,
       validate_suppression_duplicate_handoff_row_fields:
         &OrbitalDynamics.Contracts.SuppressionHandoffContracts.validate_duplicate_row_fields/3,
       validate_suppression_handoff_matches_source:

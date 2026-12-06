@@ -241,7 +241,7 @@ in timeline-feedback/operator-review/scheduler-handoff rows but marked review-on
 for `operational_feedback`, preventing mismatched provider telemetry from
 silently changing strategy feedback maps.
 Executable validation enforces non-negative integer top-level counts and checks
-`model_limits` against `OrbitalDynamics.TimelineFeedback.capabilities/0`, so
+`model_limits` against `Orbital.Timeline.Feedback.capabilities/0`, so
 stale feedback boundary claims fail schema lint instead of drifting silently. It
 also checks `status_counts` against the emitted row statuses plus planned,
 realized, row, duplicate, and ambiguity totals against the emitted feedback

@@ -4,7 +4,7 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
   alias OrbitalDynamics.HandoffManifest
   alias OrbitalDynamics.OperatorReview
   alias OrbitalDynamics.Schema
-  alias OrbitalDynamics.Communications.ContactContention
+  alias Orbital.Contacts.ContactPlanning.ContactContention
 
   test "declares contact contention capabilities" do
     assert %{

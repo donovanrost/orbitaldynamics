@@ -14,7 +14,7 @@ validation checks the same typed transition fields rather than treating
 transition objects as opaque maps, including after timeline-diff rows are lifted
 into operator-review and scheduler-handoff handoff rows. It also checks
 `timeline_diff_report.v2` report-level `model_limits` against
-`OrbitalDynamics.Timeline.model_limits/0`. Dependency or exclusivity
+`Orbital.Timeline.model_limits/0`. Dependency or exclusivity
 metadata changes are treated as reviewable changed fields and preserve source
 and replacement stable-ID arrays. Source and replacement dependency/exclusivity
 integrity evidence from the same typed activity normalizer is also preserved:

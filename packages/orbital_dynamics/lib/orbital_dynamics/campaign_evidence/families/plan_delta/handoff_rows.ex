@@ -2,7 +2,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.PlanDelta.HandoffRows do
   @moduledoc "The scheduler handoff manifest row of a plan delta review row."
 
   alias OrbitalDynamics.CampaignEvidence.Families.HandoffRows
-  alias OrbitalDynamics.Communications.ProviderResult
+  alias Orbital.Contacts.ProviderResult
 
   @doc "The row spec (see `Orbital.Lineage.Rows`)."
   def spec do

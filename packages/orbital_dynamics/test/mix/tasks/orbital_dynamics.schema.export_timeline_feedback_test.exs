@@ -133,7 +133,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTimelineFeedbackTest do
   end
 
   defp timeline_feedback_report_model_limits do
-    OrbitalDynamics.TimelineFeedback.capabilities()
+    Orbital.Timeline.Feedback.capabilities()
     |> Map.fetch!(:known_limits)
     |> Enum.map(&Atom.to_string/1)
   end

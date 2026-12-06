@@ -8,7 +8,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common.Direction 
   are kept as their normalized token.
   """
 
-  alias Orbital.Foundation.ContactDirection
+  alias Orbital.Activity.ContactDirection
 
   alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common.EncodedValue
 

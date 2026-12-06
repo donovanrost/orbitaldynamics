@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ManeuverFeedbackBuildTest do
   alias Orbital.Foundation.Epoch
   alias Orbital.Studies.ResultSet
   alias OrbitalDynamics.Schema
-  alias OrbitalDynamics.Timeline
+  alias Orbital.Timeline
 
   test "derives maneuver success feedback from changed maneuver failure rows in source timeline diff reports" do
     diff_report =

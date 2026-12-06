@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceResourceFilterSummaryHandof
 
   alias OrbitalDynamics.CampaignPlanner.TestSupport
   alias OrbitalDynamics.OperatorReview.FilterReview
-  alias OrbitalDynamics.ResourceFilter
+  alias Orbital.Resources.ResourceFilter
   alias OrbitalDynamics.Schema
 
   @source_prefix "campaign_repair.source_resource_filter_summary"

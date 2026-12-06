@@ -96,13 +96,13 @@
   direct and wrapper-aware orbit-data import/export facades, TLE and CCSDS OMM
   metadata preflight facades, and future
   external orbit-data interchange adapters.
-- `OrbitalDynamics.Timeline` for operational activity products independent of
+- `Orbital.Timeline` for operational activity products independent of
   raw propagation scenarios, including top-level timeline identity, context,
   link, transition, and protection helper facades.
-- `OrbitalDynamics.ResourceSummary` for thin fuel, power, storage, downlink,
+- `Orbital.Resources.ResourceSummary` for thin fuel, power, storage, downlink,
   payload, antenna, degraded-mode, assumptions, and provenance rows, with
   top-level normalization and JSON-row conversion facades.
-- `OrbitalDynamics.Communications.ContactIntent` for contact intent,
+- `Orbital.Contacts.ContactPlanning.ContactIntent` for contact intent,
   directionality, throughput estimates, station availability, conflict status,
   conservative station capacity context, source-window lineage, and scheduler handoff metadata, with top-level
   `OrbitalDynamics.contact_intents_from_activities/2` and
@@ -169,10 +169,10 @@
   import gates while completed runs produce empty handoff artifacts; embedded
   constraint and maneuver-review sections are lifted through the same wrapper
   path with result-artifact provenance.
-- `OrbitalDynamics.Communications.StationCalendar` for declared
+- `Orbital.Contacts.GroundNetwork.StationCalendar` for declared
   station-calendar provider artifacts that normalize into repair-time
   ground-network intervals without direct provider calls.
-- `OrbitalDynamics.Communications.ContactAllocation` for deterministic
+- `Orbital.Contacts.ContactPlanning.ContactAllocation` for deterministic
   artifact-only allocated/deferred/blocked contact rows from declared
   ground-network filters and same-station contention recommendations.
 - `OrbitalDynamics.Validation` for model capability and evidence declarations,
@@ -182,7 +182,7 @@
 - `OrbitalDynamics.Schema` for manifest/artifact schema validation, linting, and
   JSON Schema export, with top-level validation and compatibility-schema
   facades for import-gate callers.
-- `OrbitalDynamics.Policy` for approval and authority classification artifacts,
+- `Orbital.Governance.Policy` for approval and authority classification artifacts,
   with top-level policy bundle, policy-bundle artifact, normalization, and
   decision facades.
 - `OrbitalDynamics.CandidateRefresh` for mission-state-to-opportunity

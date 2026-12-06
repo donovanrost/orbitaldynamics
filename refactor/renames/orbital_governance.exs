@@ -1,7 +1,6 @@
 # Recorded by F7; applied by the rename barrier (R2). Explicit entries cover every module of the package.
 [
   {"Mix.Tasks.OrbitalDynamics.Policy.Export", "Mix.Tasks.Orbital.Policy.Export"},
-  {"Orbital.Governance", "Orbital.Governance.ce"},
   {"OrbitalDynamics.AuthorityContext", "Orbital.Governance.AuthorityContext"},
   {"OrbitalDynamics.AuthorityContext.ContextSpec", "Orbital.Governance.AuthorityContext.ContextSpec"},
   {"OrbitalDynamics.AuthorityContext.ContextSpec.Checks", "Orbital.Governance.AuthorityContext.ContextSpec.Checks"},
@@ -38,5 +37,5 @@
   {"OrbitalDynamics.Policy.RequirementMatcher", "Orbital.Governance.Policy.RequirementMatcher"},
   {"OrbitalDynamics.Policy.RiskMatcher", "Orbital.Governance.Policy.RiskMatcher"},
   {"OrbitalDynamics.Policy.RuleMatchBuilder", "Orbital.Governance.Policy.RuleMatchBuilder"},
-  {"UnsupportedEvidence", "Orbital.Governance.nce"}
+  {"OrbitalDynamics.GovernanceArtifactSpecsTest", "Orbital.Governance.GovernanceArtifactSpecsTest"}
 ]

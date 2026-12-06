@@ -1,7 +1,9 @@
 defmodule OrbitalDynamics.OperatorReview.PolicyApprovalTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{OperatorReview, Policy, Schema}
+  alias OrbitalDynamics.OperatorReview
+  alias Orbital.Governance.Policy
+  alias OrbitalDynamics.Schema
 
   test "policy decision source ids fall back through defaults" do
     assert %{"source_artifact_id" => "policy:decision"} =

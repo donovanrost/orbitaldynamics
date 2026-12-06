@@ -8,7 +8,7 @@ defmodule OrbitalDynamics.CandidateRefresh.LinkCapacityReplaySummaryTest do
   alias Orbital.Studies.ResultSet
   alias OrbitalDynamics.Schema
 
-  alias OrbitalDynamics.Communications.LinkCapacity
+  alias Orbital.Contacts.ContactPlanning.LinkCapacity
 
   test "derives downlink completion objectives from source link capacity reports" do
     report = %{

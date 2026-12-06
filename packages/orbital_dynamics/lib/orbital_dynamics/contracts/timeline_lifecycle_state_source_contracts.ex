@@ -12,11 +12,7 @@ defmodule OrbitalDynamics.Contracts.TimelineLifecycleStateSourceContracts do
   import Orbital.Artifact.StableIdValidation,
     only: [validate_optional_stable_id_list: 4, validate_stable_ids: 4]
 
-  alias OrbitalDynamics.Contracts.{
-    ActivityContextContracts,
-    LifecycleTransitionContracts,
-    ProtectionDecisionContracts
-  }
+  alias Orbital.{Activity.Contracts.ActivityContextContracts, Timeline.Contracts.LifecycleTransitionContracts, Timeline.Contracts.ProtectionDecisionContracts}
 
   alias Orbital.Artifact.CollectionValidation
 
@@ -101,7 +97,7 @@ defmodule OrbitalDynamics.Contracts.TimelineLifecycleStateSourceContracts do
     [error(path, "must be an object") | issues]
   end
 
-  defp timeline_capability, do: OrbitalDynamics.Timeline.capabilities()
+  defp timeline_capability, do: Orbital.Timeline.capabilities()
 
   defp validate_optional_lifecycle_state_source_protection_decision(
          issues,

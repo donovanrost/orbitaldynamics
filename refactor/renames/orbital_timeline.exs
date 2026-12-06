@@ -99,5 +99,6 @@
   {"OrbitalDynamics.TimelineFeedback.StationCalendarContext", "Orbital.Timeline.Feedback.StationCalendarContext"},
   {"OrbitalDynamics.TimelineFeedback.SuccessFactor", "Orbital.Timeline.Feedback.SuccessFactor"},
   {"OrbitalDynamics.TimelineFeedback.ThermalContext", "Orbital.Timeline.Feedback.ThermalContext"},
-  {"OrbitalDynamics.TimelineFeedback.Throughput", "Orbital.Timeline.Feedback.Throughput"}
+  {"OrbitalDynamics.TimelineFeedback.Throughput", "Orbital.Timeline.Feedback.Throughput"},
+  {"OrbitalDynamics.TimelineArtifactSpecsTest", "Orbital.Timeline.TimelineArtifactSpecsTest"}
 ]

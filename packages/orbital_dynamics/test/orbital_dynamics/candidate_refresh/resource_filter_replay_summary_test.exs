@@ -1,13 +1,11 @@
 defmodule OrbitalDynamics.CandidateRefresh.ResourceFilterReplaySummaryTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{
-    HandoffManifest,
-    CandidateRefresh,
-    OperatorReview,
-    ResourceFilter,
-    Schema
-  }
+  alias OrbitalDynamics.HandoffManifest
+  alias OrbitalDynamics.CandidateRefresh
+  alias OrbitalDynamics.OperatorReview
+  alias Orbital.Resources.ResourceFilter
+  alias OrbitalDynamics.Schema
 
   test "resource filter replay treats preserved suppression maps and invalid IDs as pressure" do
     artifact = %{

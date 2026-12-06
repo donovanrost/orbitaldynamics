@@ -1,7 +1,10 @@
 defmodule OrbitalDynamics.OperatorReview.TimelineTransitionApplicationTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{HandoffManifest, OperatorReview, Schema, Timeline}
+  alias OrbitalDynamics.HandoffManifest
+  alias OrbitalDynamics.OperatorReview
+  alias OrbitalDynamics.Schema
+  alias Orbital.Timeline
 
   test "candidate refresh source timeline transition application reports become operator review rows" do
     artifact = %{
@@ -149,7 +152,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineTransitionApplicationTest do
     ]
 
     report =
-      OrbitalDynamics.Timeline.transition_application_report(source, replacement,
+      Orbital.Timeline.transition_application_report(source, replacement,
         source: "timeline_transition_application_report"
       )
 
@@ -750,7 +753,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineTransitionApplicationTest do
 
     package =
       source
-      |> OrbitalDynamics.Timeline.transition_application_report(replacement,
+      |> Orbital.Timeline.transition_application_report(replacement,
         source: "timeline_transition_application_report"
       )
       |> OperatorReview.from_timeline_transition_application_report()

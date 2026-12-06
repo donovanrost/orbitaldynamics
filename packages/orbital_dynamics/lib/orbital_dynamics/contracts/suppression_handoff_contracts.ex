@@ -175,7 +175,7 @@ defmodule OrbitalDynamics.Contracts.SuppressionHandoffContracts do
       issues,
       path,
       row,
-      &OrbitalDynamics.Contracts.SuppressedCandidateContracts.validate_duplicate_evidence/3
+      &Orbital.Resources.Contracts.SuppressedCandidateContracts.validate_duplicate_evidence/3
     )
   end
 

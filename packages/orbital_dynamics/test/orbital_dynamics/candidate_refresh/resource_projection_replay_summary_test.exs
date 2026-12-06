@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceProjectionReplaySummaryTest d
   alias OrbitalDynamics.CandidateRefresh
   alias Orbital.Foundation.Epoch
   alias OrbitalDynamics.OperatorReview
-  alias OrbitalDynamics.ResourceProjection
+  alias Orbital.Resources.ResourceProjection
   alias Orbital.Studies.ResultSet
   alias OrbitalDynamics.Schema
 

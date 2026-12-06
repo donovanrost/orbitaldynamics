@@ -1,8 +1,8 @@
 defmodule OrbitalDynamics.ResourceSummaryTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.ResourceProjection
-  alias OrbitalDynamics.ResourceSummary
+  alias Orbital.Resources.ResourceProjection
+  alias Orbital.Resources.ResourceSummary
 
   test "declares resource summary capabilities" do
     assert %{

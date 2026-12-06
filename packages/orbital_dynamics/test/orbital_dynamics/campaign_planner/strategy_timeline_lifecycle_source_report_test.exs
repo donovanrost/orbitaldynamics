@@ -5,7 +5,9 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineLifecycleSourceReportT
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
 
-  alias OrbitalDynamics.{CandidateRefresh, Schema, Timeline}
+  alias OrbitalDynamics.CandidateRefresh
+  alias OrbitalDynamics.Schema
+  alias Orbital.Timeline
 
   test "strategy carries mission-state timeline activity lifecycle states into branch refresh requests" do
     lifecycle_state = fn prefix ->

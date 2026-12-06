@@ -21,7 +21,7 @@ defmodule OrbitalDynamics.OperatorReview.ManeuverExecutionDelta do
       |> Map.put_new("type", "impulsive_burn")
 
     report =
-      OrbitalDynamics.TimelineFeedback.reconciliation([], [realized_activity])
+      Orbital.Timeline.Feedback.reconciliation([], [realized_activity])
 
     rows =
       report

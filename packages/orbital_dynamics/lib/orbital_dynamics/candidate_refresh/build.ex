@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.CandidateRefresh.Build do
 
   alias Orbital.Artifact.Encoding
 
-  alias OrbitalDynamics.Communications.ContactIntent
+  alias Orbital.Contacts.ContactPlanning.ContactIntent
 
   alias OrbitalDynamics.CandidateRefresh.{
     BuildAssumptions,

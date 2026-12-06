@@ -20,7 +20,7 @@ defmodule OrbitalTimeline.MixProject do
   def application do
     [
       extra_applications: [:logger],
-      env: [artifact_catalogs: [OrbitalDynamics.Timeline.ArtifactCatalog]]
+      env: [artifact_catalogs: [Orbital.Timeline.ArtifactCatalog]]
     ]
   end
 

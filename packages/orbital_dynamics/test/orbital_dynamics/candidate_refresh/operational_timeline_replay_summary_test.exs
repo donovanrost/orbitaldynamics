@@ -1,7 +1,9 @@
 defmodule OrbitalDynamics.CandidateRefresh.OperationalTimelineReplaySummaryTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{CandidateRefresh, Schema, Timeline}
+  alias OrbitalDynamics.CandidateRefresh
+  alias OrbitalDynamics.Schema
+  alias Orbital.Timeline
 
   test "source report summary derives operational timeline replay maps from rows" do
     report =

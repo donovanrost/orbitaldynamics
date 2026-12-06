@@ -1,7 +1,10 @@
 defmodule OrbitalDynamics.OperatorReview.TimelineLifecycleStateTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{HandoffManifest, OperatorReview, Schema, Timeline}
+  alias OrbitalDynamics.HandoffManifest
+  alias OrbitalDynamics.OperatorReview
+  alias OrbitalDynamics.Schema
+  alias Orbital.Timeline
 
   test "timeline lifecycle-state summaries become operator review rows" do
     planned = [

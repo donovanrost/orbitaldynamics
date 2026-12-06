@@ -1,7 +1,10 @@
 defmodule OrbitalDynamics.CandidateRefresh.TimelinePublicationReplaySummaryTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{HandoffManifest, CandidateRefresh, OperatorReview, Timeline}
+  alias OrbitalDynamics.HandoffManifest
+  alias OrbitalDynamics.CandidateRefresh
+  alias OrbitalDynamics.OperatorReview
+  alias Orbital.Timeline
 
   test "timeline publication replay summary preserves publication provenance without publishing" do
     source = [

@@ -9,7 +9,7 @@ defmodule Orbital.Studies.ResultArtifact do
   alias Orbital.Studies.ResultSet.ExecutionReport
 
   alias Orbital.Astro.Environment
-  alias OrbitalDynamics.ManeuverReview
+  alias Orbital.Governance.ManeuverReview
   alias Orbital.Assurance.ModelValidation
   alias Orbital.Foundation.OrbitElements
   alias Orbital.Studies.ResultArtifact.Extension
