@@ -277,7 +277,9 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineActivityStateReplaySummaryTes
            } = replay_summary
 
     assert replay_summary ==
-             OrbitalDynamics.FacadeCompat.candidate_refresh_timeline_activity_state_replay_summary(artifact)
+             OrbitalDynamics.FacadeCompat.candidate_refresh_timeline_activity_state_replay_summary(
+               artifact
+             )
 
     provenance_artifact = %{
       "schema_contract" => "candidate_refresh.v2",

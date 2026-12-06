@@ -561,7 +561,9 @@ defmodule OrbitalDynamics.EnvironmentTest do
     assert rotation_record == Environment.constant_earth_rotation()
 
     assert :ok = OrbitalDynamics.FacadeCompat.validate_environment_model_capability(sun_record)
-    assert :ok = OrbitalDynamics.FacadeCompat.validate_environment_model_capability(rotation_record)
+
+    assert :ok =
+             OrbitalDynamics.FacadeCompat.validate_environment_model_capability(rotation_record)
 
     assert {:ok, %{"schema_contract" => "environment_model_capability.v1"}} =
              Schema.validate_artifact(sun_record)

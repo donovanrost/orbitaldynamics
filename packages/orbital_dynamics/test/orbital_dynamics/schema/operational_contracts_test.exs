@@ -139,7 +139,8 @@ defmodule OrbitalDynamics.Schema.OperationalContractsTest do
     report = read_json!("study_results/operational_readiness_report_v2.json")
     summary = read_json!("study_results/operational_execution_boundary_summary_v2.json")
 
-    generated_summary = OrbitalDynamics.FacadeCompat.operational_execution_boundary_summary(report)
+    generated_summary =
+      OrbitalDynamics.FacadeCompat.operational_execution_boundary_summary(report)
 
     assert generated_summary == summary
 
@@ -422,7 +423,8 @@ defmodule OrbitalDynamics.Schema.OperationalContractsTest do
     summary =
       read_json!("study_results/operational_quality_gate_operator_training_summary_v2.json")
 
-    generated_summary = OrbitalDynamics.FacadeCompat.operational_quality_gate_operator_training_summary(source)
+    generated_summary =
+      OrbitalDynamics.FacadeCompat.operational_quality_gate_operator_training_summary(source)
 
     assert generated_summary == summary
 
@@ -550,7 +552,8 @@ defmodule OrbitalDynamics.Schema.OperationalContractsTest do
     summary =
       read_json!("study_results/operational_quality_gate_schema_validation_summary_v2.json")
 
-    generated_summary = OrbitalDynamics.FacadeCompat.operational_quality_gate_schema_validation_summary(source)
+    generated_summary =
+      OrbitalDynamics.FacadeCompat.operational_quality_gate_schema_validation_summary(source)
 
     assert generated_summary == summary
 
@@ -649,7 +652,8 @@ defmodule OrbitalDynamics.Schema.OperationalContractsTest do
     summary =
       read_json!("study_results/operational_quality_gate_import_readiness_summary_v2.json")
 
-    generated_summary = OrbitalDynamics.FacadeCompat.operational_quality_gate_import_readiness_summary(source)
+    generated_summary =
+      OrbitalDynamics.FacadeCompat.operational_quality_gate_import_readiness_summary(source)
 
     assert generated_summary == summary
 

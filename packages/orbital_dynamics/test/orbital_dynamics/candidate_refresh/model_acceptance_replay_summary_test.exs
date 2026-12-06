@@ -205,7 +205,9 @@ defmodule OrbitalDynamics.CandidateRefresh.ModelAcceptanceReplaySummaryTest do
 
     assert CandidateRefresh.model_acceptance_replay_summary(artifact) == replay_summary
 
-    assert OrbitalDynamics.FacadeCompat.candidate_refresh_model_acceptance_replay_summary(artifact) ==
+    assert OrbitalDynamics.FacadeCompat.candidate_refresh_model_acceptance_replay_summary(
+             artifact
+           ) ==
              replay_summary
   end
 

@@ -183,7 +183,9 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineIntegrityReplaySummaryTest do
              "branch_local_exclusivity_integrity_pressure" => true
            } = replay_summary
 
-    assert OrbitalDynamics.FacadeCompat.candidate_refresh_timeline_integrity_replay_summary(refresh) ==
+    assert OrbitalDynamics.FacadeCompat.candidate_refresh_timeline_integrity_replay_summary(
+             refresh
+           ) ==
              replay_summary
 
     artifact = %{

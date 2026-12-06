@@ -209,8 +209,11 @@ defmodule OrbitalDynamics.OptimizerTest do
 
     opts = [steps: %{x: 1.0}, bounds: %{x: {0.0, 5.0}}, id_prefix: "repeatable"]
 
-    first = OrbitalDynamics.FacadeCompat.explainable_local_search(%{x: 3.0}, score_terms_fun, opts)
-    second = OrbitalDynamics.FacadeCompat.explainable_local_search(%{"x" => 3.0}, score_terms_fun, opts)
+    first =
+      OrbitalDynamics.FacadeCompat.explainable_local_search(%{x: 3.0}, score_terms_fun, opts)
+
+    second =
+      OrbitalDynamics.FacadeCompat.explainable_local_search(%{"x" => 3.0}, score_terms_fun, opts)
 
     assert first == second
     assert first["selected_id"] == "repeatable:x:increase"

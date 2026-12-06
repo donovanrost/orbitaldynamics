@@ -301,7 +301,8 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
              ]
            } = importable
 
-    assert OrbitalDynamics.FacadeCompat.operational_import_eligibility(ready_manifest()) == importable
+    assert OrbitalDynamics.FacadeCompat.operational_import_eligibility(ready_manifest()) ==
+             importable
 
     assert {:ok, %{"schema_contract" => "operational_import_eligibility_summary.v2"}} =
              Schema.validate_artifact(importable)
@@ -469,7 +470,8 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
              "scheduler_handoff"
            ]
 
-    assert OrbitalDynamics.FacadeCompat.operational_readiness_gate_summary(analysis_report) == summary
+    assert OrbitalDynamics.FacadeCompat.operational_readiness_gate_summary(analysis_report) ==
+             summary
 
     assert {:ok, %{"schema_contract" => "operational_readiness_gate_summary.v2"}} =
              Schema.validate_artifact(summary)
@@ -1170,7 +1172,9 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
 
     report = OperationalReadiness.quality_gate_report(readiness_report)
 
-    assert OrbitalDynamics.FacadeCompat.operational_quality_gate_report(readiness_report) == report
+    assert OrbitalDynamics.FacadeCompat.operational_quality_gate_report(readiness_report) ==
+             report
+
     assert OperationalReadiness.quality_gate_report(report) == report
     assert OrbitalDynamics.FacadeCompat.operational_quality_gate_report(report) == report
 
@@ -1178,7 +1182,9 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
       Map.new(report, fn {key, value} -> {String.to_atom(key), value} end)
 
     assert OperationalReadiness.quality_gate_report(atom_keyed_report) == report
-    assert OrbitalDynamics.FacadeCompat.operational_quality_gate_report(atom_keyed_report) == report
+
+    assert OrbitalDynamics.FacadeCompat.operational_quality_gate_report(atom_keyed_report) ==
+             report
 
     assert %{
              "schema_contract" => "quality_gate_report.v2",
@@ -1387,7 +1393,8 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
              ]
            } = quality_gate_summary = OperationalReadiness.quality_gate_summary(report)
 
-    assert OrbitalDynamics.FacadeCompat.operational_quality_gate_summary(report) == quality_gate_summary
+    assert OrbitalDynamics.FacadeCompat.operational_quality_gate_summary(report) ==
+             quality_gate_summary
 
     assert OrbitalDynamics.FacadeCompat.operational_quality_gate_summary(readiness_report) ==
              quality_gate_summary
@@ -3108,7 +3115,9 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
              quality_gate_report
            ) == quality_summary
 
-    assert OrbitalDynamics.FacadeCompat.operational_quality_gate_unavailable_resource_summary(readiness_report) ==
+    assert OrbitalDynamics.FacadeCompat.operational_quality_gate_unavailable_resource_summary(
+             readiness_report
+           ) ==
              quality_summary
 
     assert {:ok,
@@ -3366,7 +3375,9 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
              stale_quality_gate_report
            ) == import_readiness_summary
 
-    assert OrbitalDynamics.FacadeCompat.operational_quality_gate_import_readiness_summary(stale_ready_report) ==
+    assert OrbitalDynamics.FacadeCompat.operational_quality_gate_import_readiness_summary(
+             stale_ready_report
+           ) ==
              import_readiness_summary
 
     assert {:ok, %{"schema_contract" => "operational_quality_gate_import_readiness_summary.v2"}} =

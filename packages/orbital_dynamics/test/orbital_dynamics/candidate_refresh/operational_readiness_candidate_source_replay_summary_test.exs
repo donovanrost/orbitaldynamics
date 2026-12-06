@@ -124,7 +124,9 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessCandidateSourceRe
                false
            } = CandidateRefresh.source_report_summary(artifact)
 
-    assert OrbitalDynamics.FacadeCompat.candidate_refresh_operational_readiness_replay_summary(artifact) ==
+    assert OrbitalDynamics.FacadeCompat.candidate_refresh_operational_readiness_replay_summary(
+             artifact
+           ) ==
              summary
   end
 

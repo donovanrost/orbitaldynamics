@@ -1016,7 +1016,9 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
     assert OrbitalDynamics.FacadeCompat.contact_allocation_station_pressure_summary(report) ==
              station_pressure_summary
 
-    assert OrbitalDynamics.FacadeCompat.contact_allocation_station_pressure_summary(contacts, ground_network,
+    assert OrbitalDynamics.FacadeCompat.contact_allocation_station_pressure_summary(
+             contacts,
+             ground_network,
              source: "unit_test.contacts",
              approval_policy: %{policy_bundle_id: "ground_network_allocation_v1"}
            ) == station_pressure_summary
@@ -2661,7 +2663,9 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
       &ContactAllocation.reservation_conflict_summary/1,
       &ContactAllocation.reservation_conflict_summary(&1, now_s: 999.0),
       &OrbitalDynamics.FacadeCompat.contact_allocation_reservation_conflict_summary/1,
-      &OrbitalDynamics.FacadeCompat.contact_allocation_reservation_conflict_summary(&1, now_s: 999.0)
+      &OrbitalDynamics.FacadeCompat.contact_allocation_reservation_conflict_summary(&1,
+        now_s: 999.0
+      )
     )
 
     assert OrbitalDynamics.FacadeCompat.contact_allocation_reservation_conflict_summary(report,
@@ -3030,7 +3034,9 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
       )
     )
 
-    assert OrbitalDynamics.FacadeCompat.contact_allocation_provider_reservation_request_summary(report) ==
+    assert OrbitalDynamics.FacadeCompat.contact_allocation_provider_reservation_request_summary(
+             report
+           ) ==
              summary
 
     assert ContactAllocation.provider_reservation_request_summary(contacts, ground_network,

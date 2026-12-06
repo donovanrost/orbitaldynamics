@@ -1629,7 +1629,8 @@ defmodule OrbitalDynamics.ActivityTest do
              "provider" => "cadence"
            }
 
-    normalized = OrbitalDynamics.FacadeCompat.normalize_timeline_activity(Activity.to_artifact_map(activity))
+    normalized =
+      OrbitalDynamics.FacadeCompat.normalize_timeline_activity(Activity.to_artifact_map(activity))
 
     assert normalized["timeline_identity"]["timeline_id"] == "timeline:dl_1"
     assert normalized["timeline_identity"]["scenario_id"] == "leo_1"
@@ -2214,10 +2215,17 @@ defmodule OrbitalDynamics.ActivityTest do
     assert %Activity{status: :missed} =
              OrbitalDynamics.FacadeCompat.mission_plan_activity_record_miss!(activity)
 
-    assert %Activity{status: :delayed} = OrbitalDynamics.FacadeCompat.mission_plan_activity_delay(activity)
-    assert %Activity{status: :delayed} = OrbitalDynamics.FacadeCompat.mission_plan_activity_delay!(activity)
-    assert %Activity{status: :canceled} = OrbitalDynamics.FacadeCompat.mission_plan_activity_cancel(activity)
-    assert %Activity{status: :canceled} = OrbitalDynamics.FacadeCompat.mission_plan_activity_cancel!(activity)
+    assert %Activity{status: :delayed} =
+             OrbitalDynamics.FacadeCompat.mission_plan_activity_delay(activity)
+
+    assert %Activity{status: :delayed} =
+             OrbitalDynamics.FacadeCompat.mission_plan_activity_delay!(activity)
+
+    assert %Activity{status: :canceled} =
+             OrbitalDynamics.FacadeCompat.mission_plan_activity_cancel(activity)
+
+    assert %Activity{status: :canceled} =
+             OrbitalDynamics.FacadeCompat.mission_plan_activity_cancel!(activity)
 
     assert %Activity{status: :completed} =
              OrbitalDynamics.FacadeCompat.mission_plan_activity_apply_lifecycle_event(
@@ -2232,22 +2240,40 @@ defmodule OrbitalDynamics.ActivityTest do
              )
 
     assert %Activity{status: :executed} =
-             OrbitalDynamics.FacadeCompat.mission_plan_activity_apply_lifecycle_event!(activity, :executed)
+             OrbitalDynamics.FacadeCompat.mission_plan_activity_apply_lifecycle_event!(
+               activity,
+               :executed
+             )
 
     assert %Activity{status: :canceled} =
-             OrbitalDynamics.FacadeCompat.mission_plan_activity_apply_lifecycle_event!(activity, "cancelled")
+             OrbitalDynamics.FacadeCompat.mission_plan_activity_apply_lifecycle_event!(
+               activity,
+               "cancelled"
+             )
 
     assert %Activity{status: :executing} =
-             OrbitalDynamics.FacadeCompat.mission_plan_activity_apply_lifecycle_event!(activity, "in progress")
+             OrbitalDynamics.FacadeCompat.mission_plan_activity_apply_lifecycle_event!(
+               activity,
+               "in progress"
+             )
 
     assert %Activity{status: :failed} =
-             OrbitalDynamics.FacadeCompat.mission_plan_activity_apply_lifecycle_event!(activity, "timed out")
+             OrbitalDynamics.FacadeCompat.mission_plan_activity_apply_lifecycle_event!(
+               activity,
+               "timed out"
+             )
 
     assert %Activity{status: :completed} =
-             OrbitalDynamics.FacadeCompat.mission_plan_activity_apply_lifecycle_event!(activity, "succeeded")
+             OrbitalDynamics.FacadeCompat.mission_plan_activity_apply_lifecycle_event!(
+               activity,
+               "succeeded"
+             )
 
     assert %Activity{status: :missed} =
-             OrbitalDynamics.FacadeCompat.mission_plan_activity_apply_lifecycle_event!(activity, "skipped")
+             OrbitalDynamics.FacadeCompat.mission_plan_activity_apply_lifecycle_event!(
+               activity,
+               "skipped"
+             )
 
     assert %Activity{status: :failed} =
              OrbitalDynamics.FacadeCompat.mission_plan_activity_put_status(activity, :failed)
@@ -2265,13 +2291,23 @@ defmodule OrbitalDynamics.ActivityTest do
              "from" => "planned",
              "to" => "executing",
              "safe_to_apply" => true
-           } = OrbitalDynamics.FacadeCompat.mission_plan_activity_status_transition(activity, "In Progress")
+           } =
+             OrbitalDynamics.FacadeCompat.mission_plan_activity_status_transition(
+               activity,
+               "In Progress"
+             )
 
     assert %Activity{status: :executing} =
-             OrbitalDynamics.FacadeCompat.mission_plan_activity_transition_status(activity, "In Progress")
+             OrbitalDynamics.FacadeCompat.mission_plan_activity_transition_status(
+               activity,
+               "In Progress"
+             )
 
     assert %Activity{status: :executing} =
-             OrbitalDynamics.FacadeCompat.mission_plan_activity_transition_status!(activity, "In Progress")
+             OrbitalDynamics.FacadeCompat.mission_plan_activity_transition_status!(
+               activity,
+               "In Progress"
+             )
 
     completed_activity = Map.put(activity, "status", "completed")
 
@@ -2281,7 +2317,10 @@ defmodule OrbitalDynamics.ActivityTest do
              "safe_to_apply" => false,
              "operator_action_reason" => "terminal_or_executed_status_change_requires_review"
            } =
-             OrbitalDynamics.FacadeCompat.mission_plan_activity_status_transition(completed_activity, :planned)
+             OrbitalDynamics.FacadeCompat.mission_plan_activity_status_transition(
+               completed_activity,
+               :planned
+             )
 
     assert_raise ArgumentError,
                  ~r/unsafe lifecycle status transition completed -> planned/,

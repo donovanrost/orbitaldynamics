@@ -992,7 +992,9 @@ defmodule OrbitalDynamics.Schema.CommunicationsContractsTest do
     summary = read_json!("study_results/relay_data_path_summary_v1.json")
 
     generated_summary =
-      OrbitalDynamics.FacadeCompat.relay_data_path_summary(summary["rows"], source: summary["source"])
+      OrbitalDynamics.FacadeCompat.relay_data_path_summary(summary["rows"],
+        source: summary["source"]
+      )
 
     assert generated_summary == summary
 

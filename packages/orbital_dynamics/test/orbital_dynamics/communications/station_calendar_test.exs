@@ -502,7 +502,9 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
 
     assert OrbitalDynamics.FacadeCompat.station_reservation_report(report) == reservation_report
     assert StationCalendar.reservation_report(reservation_report) == reservation_report
-    assert OrbitalDynamics.FacadeCompat.station_reservation_report(reservation_report) == reservation_report
+
+    assert OrbitalDynamics.FacadeCompat.station_reservation_report(reservation_report) ==
+             reservation_report
 
     assert StationCalendar.reservation_report(%{
              schema_contract: "station_reservation_report.v2",
@@ -737,7 +739,9 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
 
     summary = StationCalendar.reservation_review_summary(reservation_report, now_s: 300.0)
 
-    assert OrbitalDynamics.FacadeCompat.station_reservation_review_summary(reservation_report, now_s: 300.0) ==
+    assert OrbitalDynamics.FacadeCompat.station_reservation_review_summary(reservation_report,
+             now_s: 300.0
+           ) ==
              summary
 
     assert %{
@@ -859,7 +863,9 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
 
     hold_summary = StationCalendar.reservation_hold_summary(reservation_report, now_s: 300.0)
 
-    assert OrbitalDynamics.FacadeCompat.station_reservation_hold_summary(reservation_report, now_s: 300.0) ==
+    assert OrbitalDynamics.FacadeCompat.station_reservation_hold_summary(reservation_report,
+             now_s: 300.0
+           ) ==
              hold_summary
 
     assert %{
@@ -1193,7 +1199,9 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
       &StationCalendar.reservation_hold_import_readiness_summary/1,
       &StationCalendar.reservation_hold_import_readiness_summary(&1, now_s: 999.0),
       &OrbitalDynamics.FacadeCompat.station_reservation_hold_import_readiness_summary/1,
-      &OrbitalDynamics.FacadeCompat.station_reservation_hold_import_readiness_summary(&1, now_s: 999.0)
+      &OrbitalDynamics.FacadeCompat.station_reservation_hold_import_readiness_summary(&1,
+        now_s: 999.0
+      )
     )
   end
 
@@ -2900,7 +2908,8 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
              StationCalendar.capabilities().known_limits
              |> Enum.map(&Atom.to_string/1)
 
-    assert OrbitalDynamics.FacadeCompat.station_calendar_precedence_summary(report) == precedence_summary
+    assert OrbitalDynamics.FacadeCompat.station_calendar_precedence_summary(report) ==
+             precedence_summary
 
     assert StationCalendar.precedence_summary(contacts, provider, source: "ops_calendar") ==
              precedence_summary
@@ -4383,7 +4392,8 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
 
     counteroffer_report = StationCalendar.provider_counteroffer_report(report)
 
-    assert OrbitalDynamics.FacadeCompat.provider_counteroffer_report(report) == counteroffer_report
+    assert OrbitalDynamics.FacadeCompat.provider_counteroffer_report(report) ==
+             counteroffer_report
 
     assert StationCalendar.provider_counteroffer_report(counteroffer_report) ==
              counteroffer_report
@@ -4397,7 +4407,9 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
     assert StationCalendar.provider_counteroffer_report(atom_keyed_counteroffer_report) ==
              counteroffer_report
 
-    assert OrbitalDynamics.FacadeCompat.provider_counteroffer_report(atom_keyed_counteroffer_report) ==
+    assert OrbitalDynamics.FacadeCompat.provider_counteroffer_report(
+             atom_keyed_counteroffer_report
+           ) ==
              counteroffer_report
 
     assert %{
@@ -4535,7 +4547,8 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
         now_s: 160.0
       )
 
-    assert OrbitalDynamics.FacadeCompat.provider_counteroffer_import_readiness_summary(counteroffer_report,
+    assert OrbitalDynamics.FacadeCompat.provider_counteroffer_import_readiness_summary(
+             counteroffer_report,
              now_s: 160.0
            ) == import_readiness_summary
 
@@ -4634,7 +4647,8 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
     impact_summary =
       StationCalendar.provider_counteroffer_plan_impact_summary(counteroffer_report, now_s: 120.0)
 
-    assert OrbitalDynamics.FacadeCompat.provider_counteroffer_plan_impact_summary(counteroffer_report,
+    assert OrbitalDynamics.FacadeCompat.provider_counteroffer_plan_impact_summary(
+             counteroffer_report,
              now_s: 120.0
            ) == impact_summary
 
@@ -4973,7 +4987,9 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
       &StationCalendar.provider_counteroffer_import_readiness_summary/1,
       &StationCalendar.provider_counteroffer_import_readiness_summary(&1, now_s: 999.0),
       &OrbitalDynamics.FacadeCompat.provider_counteroffer_import_readiness_summary/1,
-      &OrbitalDynamics.FacadeCompat.provider_counteroffer_import_readiness_summary(&1, now_s: 999.0)
+      &OrbitalDynamics.FacadeCompat.provider_counteroffer_import_readiness_summary(&1,
+        now_s: 999.0
+      )
     )
 
     assert_summary_handoff(

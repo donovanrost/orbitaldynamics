@@ -124,7 +124,8 @@ defmodule OrbitalDynamics.Validation.TimelinePreservationFixtures do
       downstream_product_ids: ["operator_review:plan:v1", "scheduler_handoff:plan:v1"],
       dependency_impact_summary:
         OrbitalDynamics.FacadeCompat.timeline_dependency_impact_summary(source, replacement),
-      timeline_diff_summary: OrbitalDynamics.FacadeCompat.timeline_diff_summary(source, replacement)
+      timeline_diff_summary:
+        OrbitalDynamics.FacadeCompat.timeline_diff_summary(source, replacement)
     )
   end
 

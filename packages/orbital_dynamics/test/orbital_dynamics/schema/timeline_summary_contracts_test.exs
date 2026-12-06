@@ -894,7 +894,8 @@ defmodule OrbitalDynamics.Schema.TimelineSummaryContractsTest do
       "degraded" => true
     }
 
-    generated_summary = OrbitalDynamics.FacadeCompat.timeline_activity_precondition_summary(source_activity)
+    generated_summary =
+      OrbitalDynamics.FacadeCompat.timeline_activity_precondition_summary(source_activity)
 
     assert generated_summary == summary
 

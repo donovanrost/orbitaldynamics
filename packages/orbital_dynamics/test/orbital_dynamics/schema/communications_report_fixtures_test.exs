@@ -55,7 +55,8 @@ defmodule OrbitalDynamics.Schema.CommunicationsReportFixturesTest do
       }
     ]
 
-    generated_report = OrbitalDynamics.FacadeCompat.contact_filter_report(candidates, ground_network)
+    generated_report =
+      OrbitalDynamics.FacadeCompat.contact_filter_report(candidates, ground_network)
 
     assert generated_report == report
 
@@ -211,7 +212,9 @@ defmodule OrbitalDynamics.Schema.CommunicationsReportFixturesTest do
     }
 
     generated_report =
-      OrbitalDynamics.FacadeCompat.station_calendar_report(contacts, provider, source: "ops_calendar")
+      OrbitalDynamics.FacadeCompat.station_calendar_report(contacts, provider,
+        source: "ops_calendar"
+      )
 
     assert generated_report == report
 

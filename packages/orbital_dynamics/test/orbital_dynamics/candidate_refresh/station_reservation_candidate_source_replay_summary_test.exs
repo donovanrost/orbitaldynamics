@@ -120,7 +120,9 @@ defmodule OrbitalDynamics.CandidateRefresh.StationReservationCandidateSourceRepl
     assert summary["assumptions"]["replay_scope"] ==
              "station_reservation_candidate_source_report_summary_only"
 
-    assert OrbitalDynamics.FacadeCompat.candidate_refresh_station_reservation_replay_summary(artifact) ==
+    assert OrbitalDynamics.FacadeCompat.candidate_refresh_station_reservation_replay_summary(
+             artifact
+           ) ==
              summary
   end
 

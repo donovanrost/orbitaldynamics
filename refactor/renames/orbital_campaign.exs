@@ -300,5 +300,7 @@
   {"OrbitalDynamics.Validation.CandidateRefreshFreshnessBudgetReplayFixtures", "Orbital.Campaign.Validation.CandidateRefreshFreshnessBudgetReplayFixtures"},
   {"OrbitalDynamics.Validation.CandidateRefreshPlanningFeedbackReplayFixtures", "Orbital.Campaign.Validation.CandidateRefreshPlanningFeedbackReplayFixtures"},
   {"OrbitalDynamics.Validation.CandidateRefreshStationAllocationReplayFixtures", "Orbital.Campaign.Validation.CandidateRefreshStationAllocationReplayFixtures"},
-  {"OrbitalDynamics.Campaign.ArtifactCatalog", "Orbital.Campaign.ArtifactCatalog"}
+  {"OrbitalDynamics.Campaign.ArtifactCatalog", "Orbital.Campaign.ArtifactCatalog"},
+  # G4a: modules moved out of orbital_dynamics.
+  {"OrbitalDynamics.StudyResultArtifact.DynamicsExtension", "Orbital.Campaign.ResultArtifactExtension"}
 ]

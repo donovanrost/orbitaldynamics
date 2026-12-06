@@ -468,7 +468,10 @@ defmodule OrbitalDynamics.Communications.LinkCapacityTest do
            } = summary
 
     assert model_limits == LinkCapacity.capabilities().relay_data_path_model_limits
-    assert OrbitalDynamics.FacadeCompat.relay_data_path_summary(routes, source: "relay_ops") == summary
+
+    assert OrbitalDynamics.FacadeCompat.relay_data_path_summary(routes, source: "relay_ops") ==
+             summary
+
     assert LinkCapacity.relay_data_path_summary(summary) == summary
     assert read_json!("study_results/relay_data_path_summary_v1.json") == summary
 

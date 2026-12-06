@@ -218,7 +218,9 @@ defmodule OrbitalDynamics.Schema.StationProviderContractsTest do
     reservation_report = station_reservation_summary_fixture_report()
 
     generated_review_summary =
-      OrbitalDynamics.FacadeCompat.station_reservation_review_summary(reservation_report, now_s: 300.0)
+      OrbitalDynamics.FacadeCompat.station_reservation_review_summary(reservation_report,
+        now_s: 300.0
+      )
 
     assert generated_review_summary == review_summary
 
@@ -327,7 +329,9 @@ defmodule OrbitalDynamics.Schema.StationProviderContractsTest do
     counteroffer_report = provider_counteroffer_summary_fixture_report()
 
     generated_review_summary =
-      OrbitalDynamics.FacadeCompat.provider_counteroffer_review_summary(counteroffer_report, now_s: 160.0)
+      OrbitalDynamics.FacadeCompat.provider_counteroffer_review_summary(counteroffer_report,
+        now_s: 160.0
+      )
 
     generated_import_readiness_summary =
       OrbitalDynamics.FacadeCompat.provider_counteroffer_import_readiness_summary(
@@ -438,7 +442,9 @@ defmodule OrbitalDynamics.Schema.StationProviderContractsTest do
     reservation_report = station_reservation_summary_fixture_report()
 
     generated_hold_summary =
-      OrbitalDynamics.FacadeCompat.station_reservation_hold_summary(reservation_report, now_s: 300.0)
+      OrbitalDynamics.FacadeCompat.station_reservation_hold_summary(reservation_report,
+        now_s: 300.0
+      )
 
     generated_hold_import_readiness_summary =
       OrbitalDynamics.FacadeCompat.station_reservation_hold_import_readiness_summary(
@@ -567,7 +573,9 @@ defmodule OrbitalDynamics.Schema.StationProviderContractsTest do
       ]
     }
 
-    OrbitalDynamics.FacadeCompat.station_calendar_report(contacts, provider, source: "ops_calendar")
+    OrbitalDynamics.FacadeCompat.station_calendar_report(contacts, provider,
+      source: "ops_calendar"
+    )
   end
 
   defp provider_counteroffer_summary_fixture_report do
@@ -606,7 +614,9 @@ defmodule OrbitalDynamics.Schema.StationProviderContractsTest do
     }
 
     contacts
-    |> OrbitalDynamics.FacadeCompat.station_calendar_report(provider, source: "provider_counteroffers")
+    |> OrbitalDynamics.FacadeCompat.station_calendar_report(provider,
+      source: "provider_counteroffers"
+    )
     |> OrbitalDynamics.FacadeCompat.provider_counteroffer_report()
   end
 

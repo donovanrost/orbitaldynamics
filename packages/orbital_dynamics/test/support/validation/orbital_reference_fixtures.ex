@@ -105,7 +105,11 @@ defmodule OrbitalDynamics.Validation.OrbitalReferenceFixtures do
       )
 
     assert {:ok, result} =
-             OrbitalDynamics.FacadeCompat.atmospheric_drag_acceleration(state, spacecraft, central_body)
+             OrbitalDynamics.FacadeCompat.atmospheric_drag_acceleration(
+               state,
+               spacecraft,
+               central_body
+             )
 
     %{
       "altitude_km" => result.altitude_km,

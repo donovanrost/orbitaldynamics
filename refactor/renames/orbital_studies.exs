@@ -29,5 +29,9 @@
   {"OrbitalDynamics.StudyRun", "Orbital.Studies.Run"},
   {"OrbitalDynamics.StudyRunTest", "Orbital.Studies.StudyRunTest"},
   {"OrbitalDynamics.StudyRunner", "Orbital.Studies.Runner"},
-  {"OrbitalDynamics.StudyRunner.ManifestLint", "Orbital.Studies.Runner.ManifestLint"}
+  {"OrbitalDynamics.StudyRunner.ManifestLint", "Orbital.Studies.Runner.ManifestLint"},
+  # G4a: modules moved out of orbital_dynamics.
+  {"OrbitalDynamics.Schema.StudyManifest.FieldReference", "Orbital.Studies.Manifest.FieldReference"},
+  {"OrbitalDynamics.Schema.StudyManifest.FieldReferenceSpec", "Orbital.Studies.Manifest.FieldReferenceSpec"},
+  {"OrbitalDynamics.Schema.StudyManifest.FieldReferenceSpec.Checks", "Orbital.Studies.Manifest.FieldReferenceSpec.Checks"}
 ]

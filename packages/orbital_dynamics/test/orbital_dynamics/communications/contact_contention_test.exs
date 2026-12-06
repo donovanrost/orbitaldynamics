@@ -1532,8 +1532,12 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
            ]) == expected_model_limits
 
     assert ContactContention.resolution_summary(contacts, report) == summary
-    assert OrbitalDynamics.FacadeCompat.contact_contention_resolution_summary(resolution) == summary
-    assert OrbitalDynamics.FacadeCompat.contact_contention_resolution_summary(contacts, report) == summary
+
+    assert OrbitalDynamics.FacadeCompat.contact_contention_resolution_summary(resolution) ==
+             summary
+
+    assert OrbitalDynamics.FacadeCompat.contact_contention_resolution_summary(contacts, report) ==
+             summary
 
     stale_summary_model_limits = Map.put(summary, "model_limits", ["artifact_level_only"])
 
@@ -1821,7 +1825,9 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
       Map.new(summary, fn {key, value} -> {String.to_atom(key), value} end)
 
     assert ContactContention.resolution_summary(atom_keyed_summary) == summary
-    assert OrbitalDynamics.FacadeCompat.contact_contention_resolution_summary(atom_keyed_summary) == summary
+
+    assert OrbitalDynamics.FacadeCompat.contact_contention_resolution_summary(atom_keyed_summary) ==
+             summary
 
     assert {:ok, %{"schema_contract" => "contact_contention_resolution_report.v2"}} =
              Schema.validate_artifact(resolution)
@@ -4418,14 +4424,18 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
       )
 
     assert ContactContention.resolution_report(resolution) == resolution
-    assert OrbitalDynamics.FacadeCompat.contact_contention_resolution_report(resolution) == resolution
+
+    assert OrbitalDynamics.FacadeCompat.contact_contention_resolution_report(resolution) ==
+             resolution
 
     atom_keyed_resolution =
       Map.new(resolution, fn {key, value} -> {String.to_atom(key), value} end)
 
     assert ContactContention.resolution_report(atom_keyed_resolution) == resolution
 
-    assert OrbitalDynamics.FacadeCompat.contact_contention_resolution_report(atom_keyed_resolution) ==
+    assert OrbitalDynamics.FacadeCompat.contact_contention_resolution_report(
+             atom_keyed_resolution
+           ) ==
              resolution
 
     assert [

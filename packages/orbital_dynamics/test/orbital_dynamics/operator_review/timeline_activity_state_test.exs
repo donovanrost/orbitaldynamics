@@ -147,17 +147,27 @@ defmodule OrbitalDynamics.OperatorReview.TimelineActivityStateTest do
 
     assert OrbitalDynamics.FacadeCompat.operator_review_package(status_state) == status_package
 
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(Map.delete(status_state, "schema_contract")) ==
+    assert OrbitalDynamics.FacadeCompat.operator_review_package(
+             Map.delete(status_state, "schema_contract")
+           ) ==
              status_package
 
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(activity_state) == activity_state_package
-
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(Map.delete(activity_state, "schema_contract")) ==
+    assert OrbitalDynamics.FacadeCompat.operator_review_package(activity_state) ==
              activity_state_package
 
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(approval_state) == approval_package
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(lifecycle_state) == lifecycle_package
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(atom_key_lifecycle_state) == lifecycle_package
+    assert OrbitalDynamics.FacadeCompat.operator_review_package(
+             Map.delete(activity_state, "schema_contract")
+           ) ==
+             activity_state_package
+
+    assert OrbitalDynamics.FacadeCompat.operator_review_package(approval_state) ==
+             approval_package
+
+    assert OrbitalDynamics.FacadeCompat.operator_review_package(lifecycle_state) ==
+             lifecycle_package
+
+    assert OrbitalDynamics.FacadeCompat.operator_review_package(atom_key_lifecycle_state) ==
+             lifecycle_package
 
     assert OrbitalDynamics.FacadeCompat.operator_review_package(
              Map.delete(atom_key_lifecycle_state, :schema_contract)

@@ -2385,7 +2385,9 @@ defmodule OrbitalDynamics.HandoffManifestTest do
     }
 
     freshness_manifest = HandoffManifest.from_freshness_report(stale_freshness)
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(stale_freshness) == freshness_manifest
+
+    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(stale_freshness) ==
+             freshness_manifest
 
     assert %{
              "source_artifact_type" => "freshness_report.v1",
@@ -11018,7 +11020,9 @@ defmodule OrbitalDynamics.HandoffManifestTest do
 
     assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(summary) == manifest
 
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(Map.delete(summary, "schema_contract")) ==
+    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(
+             Map.delete(summary, "schema_contract")
+           ) ==
              manifest
 
     assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(atom_key_summary) == manifest
@@ -11224,7 +11228,9 @@ defmodule OrbitalDynamics.HandoffManifestTest do
 
     assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(summary) == manifest
 
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(Map.delete(summary, "schema_contract")) ==
+    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(
+             Map.delete(summary, "schema_contract")
+           ) ==
              manifest
 
     assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(atom_key_summary) == manifest
@@ -11335,7 +11341,9 @@ defmodule OrbitalDynamics.HandoffManifestTest do
 
     assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(summary) == manifest
 
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(Map.delete(summary, "schema_contract")) ==
+    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(
+             Map.delete(summary, "schema_contract")
+           ) ==
              manifest
 
     assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(atom_key_summary) == manifest
@@ -11473,7 +11481,9 @@ defmodule OrbitalDynamics.HandoffManifestTest do
     assert HandoffManifest.manifest(Map.delete(summary, "schema_contract")) == manifest
     assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(summary) == manifest
 
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(Map.delete(summary, "schema_contract")) ==
+    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(
+             Map.delete(summary, "schema_contract")
+           ) ==
              manifest
 
     assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(atom_key_summary) == manifest
@@ -11835,7 +11845,8 @@ defmodule OrbitalDynamics.HandoffManifestTest do
     assert HandoffManifest.manifest(Map.delete(activity_state, "schema_contract")) ==
              activity_state_manifest
 
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(activity_state) == activity_state_manifest
+    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(activity_state) ==
+             activity_state_manifest
 
     assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(
              Map.delete(activity_state, "schema_contract")
@@ -11863,7 +11874,9 @@ defmodule OrbitalDynamics.HandoffManifestTest do
 
         assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(state) == manifest
 
-        assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(Map.delete(state, "schema_contract")) ==
+        assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(
+                 Map.delete(state, "schema_contract")
+               ) ==
                  manifest
 
         assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(atom_key_state) == manifest
@@ -12079,7 +12092,9 @@ defmodule OrbitalDynamics.HandoffManifestTest do
     assert HandoffManifest.manifest(Map.delete(report, "schema_contract")) == manifest
     assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(report) == manifest
 
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(Map.delete(report, "schema_contract")) ==
+    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(
+             Map.delete(report, "schema_contract")
+           ) ==
              manifest
 
     assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(atom_key_report) == manifest
@@ -12104,10 +12119,13 @@ defmodule OrbitalDynamics.HandoffManifestTest do
     assert HandoffManifest.manifest(Map.delete(status, "schema_contract")) == status_manifest
     assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(status) == status_manifest
 
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(Map.delete(status, "schema_contract")) ==
+    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(
+             Map.delete(status, "schema_contract")
+           ) ==
              status_manifest
 
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(atom_key_status) == status_manifest
+    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(atom_key_status) ==
+             status_manifest
 
     assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(
              Map.delete(atom_key_status, :schema_contract)
@@ -12299,7 +12317,9 @@ defmodule OrbitalDynamics.HandoffManifestTest do
     assert HandoffManifest.manifest(atom_key_report) == manifest
     assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(report) == manifest
 
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(Map.delete(report, "schema_contract")) ==
+    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(
+             Map.delete(report, "schema_contract")
+           ) ==
              manifest
 
     assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(atom_key_report) == manifest
@@ -13427,7 +13447,9 @@ defmodule OrbitalDynamics.HandoffManifestTest do
       }
     ]
 
-    OrbitalDynamics.FacadeCompat.resource_projection_flow_report(activities, summaries, source: "flow_handoff")
+    OrbitalDynamics.FacadeCompat.resource_projection_flow_report(activities, summaries,
+      source: "flow_handoff"
+    )
   end
 
   defp cadence_supported_source_fixture!(fixtures, source) do

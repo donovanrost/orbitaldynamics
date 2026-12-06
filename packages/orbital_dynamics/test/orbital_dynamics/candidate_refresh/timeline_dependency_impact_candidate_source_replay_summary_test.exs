@@ -86,7 +86,9 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineDependencyImpactCandidateSour
     assert summary["assumptions"]["replay_scope"] ==
              "timeline_dependency_impact_candidate_source_report_summary_only"
 
-    assert OrbitalDynamics.FacadeCompat.candidate_refresh_timeline_dependency_impact_replay_summary(artifact) ==
+    assert OrbitalDynamics.FacadeCompat.candidate_refresh_timeline_dependency_impact_replay_summary(
+             artifact
+           ) ==
              summary
   end
 

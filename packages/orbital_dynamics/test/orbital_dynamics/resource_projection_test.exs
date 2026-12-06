@@ -5193,10 +5193,18 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
     assert ResourceProjection.flow_report(flow_report) == flow_report
     assert ResourceProjection.flow_summary(projection_report) == flow_report
     assert ResourceProjection.flow_summary(flow_report) == flow_report
-    assert OrbitalDynamics.FacadeCompat.resource_projection_flow_report(projection_report) == flow_report
-    assert OrbitalDynamics.FacadeCompat.resource_projection_flow_report(flow_report) == flow_report
-    assert OrbitalDynamics.FacadeCompat.resource_projection_flow_summary(projection_report) == flow_report
-    assert OrbitalDynamics.FacadeCompat.resource_projection_flow_summary(flow_report) == flow_report
+
+    assert OrbitalDynamics.FacadeCompat.resource_projection_flow_report(projection_report) ==
+             flow_report
+
+    assert OrbitalDynamics.FacadeCompat.resource_projection_flow_report(flow_report) ==
+             flow_report
+
+    assert OrbitalDynamics.FacadeCompat.resource_projection_flow_summary(projection_report) ==
+             flow_report
+
+    assert OrbitalDynamics.FacadeCompat.resource_projection_flow_summary(flow_report) ==
+             flow_report
 
     assert ResourceProjection.flow_summary(%{
              schema_contract: "resource_projection_flow_summary.v2",

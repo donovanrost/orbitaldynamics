@@ -296,7 +296,9 @@ defmodule OrbitalDynamics.Schema.TimelineReportContractsTest do
     ]
 
     generated_report =
-      OrbitalDynamics.FacadeCompat.timeline_diff_report(source, replacement, source: "repair.activities")
+      OrbitalDynamics.FacadeCompat.timeline_diff_report(source, replacement,
+        source: "repair.activities"
+      )
 
     assert generated_report == report
 

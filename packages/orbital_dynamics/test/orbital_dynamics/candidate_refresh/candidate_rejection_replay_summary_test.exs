@@ -129,7 +129,9 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateRejectionReplaySummaryTest d
 
     assert CandidateRefresh.candidate_rejection_replay_summary(refresh) == replay_summary
 
-    assert OrbitalDynamics.FacadeCompat.candidate_refresh_candidate_rejection_replay_summary(refresh) ==
+    assert OrbitalDynamics.FacadeCompat.candidate_refresh_candidate_rejection_replay_summary(
+             refresh
+           ) ==
              replay_summary
 
     artifact = %{
@@ -174,7 +176,9 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateRejectionReplaySummaryTest d
 
     assert CandidateRefresh.candidate_rejection_replay_summary(artifact) == replay_summary
 
-    assert OrbitalDynamics.FacadeCompat.candidate_refresh_candidate_rejection_replay_summary(artifact) ==
+    assert OrbitalDynamics.FacadeCompat.candidate_refresh_candidate_rejection_replay_summary(
+             artifact
+           ) ==
              replay_summary
   end
 

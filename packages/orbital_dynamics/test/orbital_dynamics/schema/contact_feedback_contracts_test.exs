@@ -17,7 +17,10 @@ defmodule OrbitalDynamics.Schema.ContactFeedbackContractsTest do
       |> Enum.reject(&is_nil/1)
 
     generated_report =
-      OrbitalDynamics.FacadeCompat.reconcile_timeline_feedback(planned_activities, realized_activities)
+      OrbitalDynamics.FacadeCompat.reconcile_timeline_feedback(
+        planned_activities,
+        realized_activities
+      )
 
     assert generated_report == report
 

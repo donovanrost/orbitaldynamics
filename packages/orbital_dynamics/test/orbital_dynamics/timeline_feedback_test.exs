@@ -511,7 +511,8 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              normalized =
              TimelineFeedback.normalize_realized_activity(activity)
 
-    assert OrbitalDynamics.FacadeCompat.normalize_realized_timeline_activity(activity) == normalized
+    assert OrbitalDynamics.FacadeCompat.normalize_realized_timeline_activity(activity) ==
+             normalized
 
     normalized_rows =
       TimelineFeedback.normalize_realized_activities([
@@ -528,7 +529,9 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              "status" => "invalid"
            } = Enum.find(normalized_rows, &(&1["realized_activity_id"] == "missing_status"))
 
-    assert OrbitalDynamics.FacadeCompat.normalize_realized_timeline_activities([activity]) == [normalized]
+    assert OrbitalDynamics.FacadeCompat.normalize_realized_timeline_activities([activity]) == [
+             normalized
+           ]
 
     assert_raise ArgumentError, ~r/realized activity must be a map/, fn ->
       TimelineFeedback.normalize_realized_activity(:not_a_map)
@@ -566,7 +569,9 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              normalized =
              TimelineFeedback.normalize_realized_activity(activity)
 
-    assert OrbitalDynamics.FacadeCompat.normalize_realized_timeline_activity(activity) == normalized
+    assert OrbitalDynamics.FacadeCompat.normalize_realized_timeline_activity(activity) ==
+             normalized
+
     assert normalized["direction"] == Timeline.normalize_contact_direction("s-band command")
 
     normalized_directions =

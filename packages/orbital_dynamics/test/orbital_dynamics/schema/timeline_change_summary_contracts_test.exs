@@ -240,7 +240,9 @@ defmodule OrbitalDynamics.Schema.TimelineChangeSummaryContractsTest do
       }
     ]
 
-    dependency_impact = OrbitalDynamics.FacadeCompat.timeline_dependency_impact_summary(source, replacement)
+    dependency_impact =
+      OrbitalDynamics.FacadeCompat.timeline_dependency_impact_summary(source, replacement)
+
     diff_summary = OrbitalDynamics.FacadeCompat.timeline_diff_summary(source, replacement)
 
     generated_publication_summary =
@@ -545,7 +547,8 @@ defmodule OrbitalDynamics.Schema.TimelineChangeSummaryContractsTest do
       }
     ]
 
-    generated_summary = OrbitalDynamics.FacadeCompat.timeline_dependency_impact_summary(source, replacement)
+    generated_summary =
+      OrbitalDynamics.FacadeCompat.timeline_dependency_impact_summary(source, replacement)
 
     assert generated_summary == summary
 
@@ -1233,7 +1236,9 @@ defmodule OrbitalDynamics.Schema.TimelineChangeSummaryContractsTest do
     ]
 
     generated_summary =
-      OrbitalDynamics.FacadeCompat.timeline_diff_summary(source, replacement, source: "repair.activities")
+      OrbitalDynamics.FacadeCompat.timeline_diff_summary(source, replacement,
+        source: "repair.activities"
+      )
 
     assert generated_summary == summary
 

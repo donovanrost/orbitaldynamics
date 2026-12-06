@@ -165,9 +165,12 @@ defmodule OrbitalDynamics.Validation.CorePolicyTest do
     assert OrbitalDynamics.FacadeCompat.validation_record("propagator.two_body") ==
              Validation.record("propagator.two_body")
 
-    assert OrbitalDynamics.FacadeCompat.validation_tolerance_policy() == Validation.tolerance_policy()
+    assert OrbitalDynamics.FacadeCompat.validation_tolerance_policy() ==
+             Validation.tolerance_policy()
 
-    assert OrbitalDynamics.FacadeCompat.validation_model_acceptance_report(["event.access_windows"]) ==
+    assert OrbitalDynamics.FacadeCompat.validation_model_acceptance_report([
+             "event.access_windows"
+           ]) ==
              Validation.model_acceptance_report(["event.access_windows"])
 
     assert OrbitalDynamics.FacadeCompat.validation_safety_case_summary([]) ==
@@ -220,7 +223,8 @@ defmodule OrbitalDynamics.Validation.CorePolicyTest do
     assert Map.keys(schema_migration_report["migration_action_counts"]) --
              schema_migration_capabilities.schema_migration_actions == []
 
-    assert OrbitalDynamics.FacadeCompat.backend_acceptance_policy() == Validation.backend_acceptance_policy()
+    assert OrbitalDynamics.FacadeCompat.backend_acceptance_policy() ==
+             Validation.backend_acceptance_policy()
 
     assert OrbitalDynamics.FacadeCompat.backend_acceptance_evidence(TwoBody) ==
              Validation.backend_acceptance_evidence(TwoBody)

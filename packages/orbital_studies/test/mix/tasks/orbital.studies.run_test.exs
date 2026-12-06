@@ -301,7 +301,7 @@ defmodule Mix.Tasks.Orbital.Studies.RunTest do
              Orbital.Studies.ResultSet.ExecutionReport.checkpoint_execution_report_model_limits()
 
     assert {:ok, %{"schema_contract" => "result_artifact.v2"}} =
-             OrbitalDynamics.Schema.validate_artifact(resumed_artifact,
+             Orbital.Artifact.Catalog.validate(resumed_artifact,
                contract: "result_artifact.v2"
              )
 
@@ -507,7 +507,7 @@ defmodule Mix.Tasks.Orbital.Studies.RunTest do
     assert source_artifact["execution_report"]["failed_scenario_count"] == 2
 
     assert {:ok, %{"schema_contract" => "result_artifact.v2"}} =
-             OrbitalDynamics.Schema.validate_artifact(source_artifact,
+             Orbital.Artifact.Catalog.validate(source_artifact,
                contract: "result_artifact.v2"
              )
 
@@ -633,7 +633,7 @@ defmodule Mix.Tasks.Orbital.Studies.RunTest do
     assert retry_plan["source_failed_scenario_indexes"] == [1, 3]
 
     assert {:ok, %{"schema_contract" => "result_artifact.v2"}} =
-             OrbitalDynamics.Schema.validate_artifact(retry_artifact,
+             Orbital.Artifact.Catalog.validate(retry_artifact,
                contract: "result_artifact.v2"
              )
 
@@ -645,7 +645,7 @@ defmodule Mix.Tasks.Orbital.Studies.RunTest do
       put_in(source_artifact, ["execution_report", "failed_scenarios"], Enum.reverse(failed_rows))
 
     assert {:ok, %{"schema_contract" => "result_artifact.v2"}} =
-             OrbitalDynamics.Schema.validate_artifact(reordered_report_artifact,
+             Orbital.Artifact.Catalog.validate(reordered_report_artifact,
                contract: "result_artifact.v2"
              )
 
@@ -680,7 +680,7 @@ defmodule Mix.Tasks.Orbital.Studies.RunTest do
       )
 
     assert {:ok, %{"schema_contract" => "result_artifact.v2"}} =
-             OrbitalDynamics.Schema.validate_artifact(tampered_report_artifact,
+             Orbital.Artifact.Catalog.validate(tampered_report_artifact,
                contract: "result_artifact.v2"
              )
 
@@ -771,7 +771,7 @@ defmodule Mix.Tasks.Orbital.Studies.RunTest do
            ) == [0, 1]
 
     assert {:ok, %{"schema_contract" => "result_artifact.v2"}} =
-             OrbitalDynamics.Schema.validate_artifact(source_artifact,
+             Orbital.Artifact.Catalog.validate(source_artifact,
                contract: "result_artifact.v2"
              )
 
@@ -822,7 +822,7 @@ defmodule Mix.Tasks.Orbital.Studies.RunTest do
     assert retry_artifact["execution_report"]["failed_scenario_count"] == 2
 
     assert {:ok, %{"schema_contract" => "result_artifact.v2"}} =
-             OrbitalDynamics.Schema.validate_artifact(retry_artifact,
+             Orbital.Artifact.Catalog.validate(retry_artifact,
                contract: "result_artifact.v2"
              )
 

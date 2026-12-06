@@ -149,7 +149,9 @@ defmodule OrbitalDynamics.TimelineCandidateRejectionTest do
 
     assert OrbitalDynamics.FacadeCompat.candidate_rejection_report(atom_keyed_report) == report
 
-    assert OrbitalDynamics.FacadeCompat.candidate_rejection_report([%{id: :dl_reserved, type: :downlink}])[
+    assert OrbitalDynamics.FacadeCompat.candidate_rejection_report([
+             %{id: :dl_reserved, type: :downlink}
+           ])[
              "schema_contract"
            ] == "candidate_rejection_report.v2"
   end

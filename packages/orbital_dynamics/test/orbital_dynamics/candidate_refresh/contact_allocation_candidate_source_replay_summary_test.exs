@@ -163,7 +163,9 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationCandidateSourceRepla
     assert summary["assumptions"]["replay_scope"] ==
              "contact_allocation_candidate_source_report_summary_only"
 
-    assert OrbitalDynamics.FacadeCompat.candidate_refresh_contact_allocation_replay_summary(artifact) ==
+    assert OrbitalDynamics.FacadeCompat.candidate_refresh_contact_allocation_replay_summary(
+             artifact
+           ) ==
              summary
   end
 

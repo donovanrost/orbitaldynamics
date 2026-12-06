@@ -176,7 +176,9 @@ defmodule OrbitalDynamics.EventDetectors.EclipsesTest do
     assert entry.assumptions.after_epoch_s == 60.0
 
     assert {:ok, exit_boundary} =
-             OrbitalDynamics.FacadeCompat.refine_eclipse_boundary(after_entry, sunward(earth, 120.0),
+             OrbitalDynamics.FacadeCompat.refine_eclipse_boundary(
+               after_entry,
+               sunward(earth, 120.0),
                central_body: earth,
                sun_direction: {1.0, 0.0, 0.0}
              )

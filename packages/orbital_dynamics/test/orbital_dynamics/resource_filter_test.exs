@@ -3461,7 +3461,8 @@ defmodule OrbitalDynamics.ResourceFilterTest do
 
     summaries = [%{payload_available: false, antenna_available: true}]
 
-    {kept, report} = OrbitalDynamics.FacadeCompat.filter_resource_candidates(candidates, summaries)
+    {kept, report} =
+      OrbitalDynamics.FacadeCompat.filter_resource_candidates(candidates, summaries)
 
     assert Enum.map(kept, & &1["id"]) == ["dl_1"]
     assert report["suppressed_candidate_count"] == 1

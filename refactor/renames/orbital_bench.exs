@@ -26,5 +26,21 @@
   {"OrbitalDynamics.MissionAnalysis.Scheduling.AvailabilityTest", "Orbital.Bench.Scheduling.AvailabilityTest"},
   {"OrbitalDynamics.MissionAnalysis.Scheduling.MaintenanceReferenceTest", "Orbital.Bench.Scheduling.MaintenanceReferenceTest"},
   {"OrbitalDynamics.MissionAnalysis.ServiceWorkload", "Orbital.Bench.ServiceWorkload"},
-  {"OrbitalDynamics.MissionAnalysis.ServiceWorkloadTest", "Orbital.Bench.ServiceWorkloadTest"}
+  {"OrbitalDynamics.MissionAnalysis.ServiceWorkloadTest", "Orbital.Bench.ServiceWorkloadTest"},
+  # G4a: modules moved out of orbital_dynamics.
+  {"OrbitalDynamics.Benchmark", "Orbital.Bench.Benchmark"},
+  {"OrbitalDynamics.Benchmark.Artifact", "Orbital.Bench.Benchmark.Artifact"},
+  {"OrbitalDynamics.Benchmark.ArtifactCatalog", "Orbital.Bench.ArtifactCatalog"},
+  {"OrbitalDynamics.Benchmark.ArtifactTest", "Orbital.Bench.Benchmark.ArtifactTest"},
+  {"OrbitalDynamics.Benchmark.Report", "Orbital.Bench.Benchmark.Report"},
+  {"OrbitalDynamics.Benchmark.ReportTest", "Orbital.Bench.Benchmark.ReportTest"},
+  {"OrbitalDynamics.Benchmark.Result", "Orbital.Bench.Benchmark.Result"},
+  {"OrbitalDynamics.Benchmark.ResultTest", "Orbital.Bench.Benchmark.ResultTest"},
+  {"OrbitalDynamics.Benchmark.Study", "Orbital.Bench.Benchmark.Study"},
+  {"OrbitalDynamics.Benchmark.Study.Report", "Orbital.Bench.Benchmark.Study.Report"},
+  {"OrbitalDynamics.Benchmark.Study.ReportSpec", "Orbital.Bench.Benchmark.Study.ReportSpec"},
+  {"OrbitalDynamics.Benchmark.StudyTest", "Orbital.Bench.Benchmark.StudyTest"},
+  {"OrbitalDynamics.BenchmarkTest", "Orbital.Bench.BenchmarkTest"},
+  {"OrbitalDynamics.OperationalScale", "Orbital.Bench.OperationalScale"},
+  {"OrbitalDynamics.OperationalScaleTest", "Orbital.Bench.OperationalScaleTest"}
 ]

@@ -643,11 +643,15 @@ defmodule OrbitalDynamics.OrbitDataTest do
     assert oem_icrf =~ "\nREF_FRAME = ICRF\n"
     assert oem_icrf =~ "\nCOV_REF_FRAME = ICRF\n"
 
-    assert {:ok, facade_opm_icrf} = OrbitalDynamics.FacadeCompat.export_ccsds_opm(legacy, ref_frame: "ICRF")
+    assert {:ok, facade_opm_icrf} =
+             OrbitalDynamics.FacadeCompat.export_ccsds_opm(legacy, ref_frame: "ICRF")
+
     assert facade_opm_icrf =~ "\nREF_FRAME = ICRF\n"
     assert facade_opm_icrf =~ "\nCOV_REF_FRAME = ICRF\n"
 
-    assert {:ok, facade_oem_icrf} = OrbitalDynamics.FacadeCompat.export_ccsds_oem(legacy, ref_frame: "ICRF")
+    assert {:ok, facade_oem_icrf} =
+             OrbitalDynamics.FacadeCompat.export_ccsds_oem(legacy, ref_frame: "ICRF")
+
     assert facade_oem_icrf =~ "\nREF_FRAME = ICRF\n"
     assert facade_oem_icrf =~ "\nCOV_REF_FRAME = ICRF\n"
 
@@ -1805,7 +1809,9 @@ defmodule OrbitalDynamics.OrbitDataTest do
     assert opm_artifact["snapshot_id"] == "ccsds_opm:1998-067A:120.0"
     assert opm_artifact["provenance"]["input_format"] == "ccsds_opm_kvn"
 
-    assert {:ok, oem_artifact} = OrbitalDynamics.FacadeCompat.import_ccsds_oem(oem_kvn(), sample: :last)
+    assert {:ok, oem_artifact} =
+             OrbitalDynamics.FacadeCompat.import_ccsds_oem(oem_kvn(), sample: :last)
+
     assert oem_artifact["snapshot_id"] == "ccsds_oem:1998-067A:180.0"
     assert oem_artifact["provenance"]["sample_index"] == 1
 

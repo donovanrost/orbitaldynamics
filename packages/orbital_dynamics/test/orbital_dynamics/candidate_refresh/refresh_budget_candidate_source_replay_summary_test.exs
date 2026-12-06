@@ -89,6 +89,7 @@ defmodule OrbitalDynamics.CandidateRefresh.RefreshBudgetCandidateSourceReplaySum
              "source_report_refresh_budget_branch_local_candidate_limit_applied" => true
            } = CandidateRefresh.source_report_summary(artifact)
 
-    assert OrbitalDynamics.FacadeCompat.candidate_refresh_refresh_budget_replay_summary(artifact) == summary
+    assert OrbitalDynamics.FacadeCompat.candidate_refresh_refresh_budget_replay_summary(artifact) ==
+             summary
   end
 end

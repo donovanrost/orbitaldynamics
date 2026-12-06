@@ -254,7 +254,9 @@ defmodule OrbitalDynamics.PolicyTest do
     assert Policy.organization_policy_bundle("org_ops_v1", %{})["model_limits"] ==
              Policy.capabilities().known_limits |> Enum.map(&to_string/1)
 
-    assert OrbitalDynamics.FacadeCompat.normalize_approval_policy(%{bundle: "ground_network_allocation_v1"}) ==
+    assert OrbitalDynamics.FacadeCompat.normalize_approval_policy(%{
+             bundle: "ground_network_allocation_v1"
+           }) ==
              Policy.normalize_approval_policy(%{bundle: "ground_network_allocation_v1"})
 
     assert OrbitalDynamics.FacadeCompat.policy_decision(

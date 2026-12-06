@@ -610,7 +610,9 @@ defmodule OrbitalDynamics.ResourceSummaryTest do
     summary = OrbitalDynamics.FacadeCompat.resource_summary_from_map!(source)
 
     assert summary == ResourceSummary.from_map!(source)
-    assert OrbitalDynamics.FacadeCompat.resource_summary_to_map(summary) == ResourceSummary.to_map(summary)
+
+    assert OrbitalDynamics.FacadeCompat.resource_summary_to_map(summary) ==
+             ResourceSummary.to_map(summary)
 
     assert [
              %{

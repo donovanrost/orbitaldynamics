@@ -79,7 +79,9 @@ defmodule OrbitalDynamics.EventDetectors.TargetVisibilityTest do
     trajectory = trajectory([above_target(earth, 0.0), above_target(earth, 60.0)])
 
     assert {:ok, [%{type: :target_visibility}]} =
-             OrbitalDynamics.FacadeCompat.target_visibility_windows(trajectory, target, central_body: earth)
+             OrbitalDynamics.FacadeCompat.target_visibility_windows(trajectory, target,
+               central_body: earth
+             )
   end
 
   test "refines bracketed target visibility boundaries" do

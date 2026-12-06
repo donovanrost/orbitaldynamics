@@ -309,8 +309,11 @@ defmodule OrbitalDynamics.Propagators.J2DragTest do
   test "propagates deterministically with exact initial-state and output-cadence semantics" do
     scenario = scenario(duration_s: 65.0, output_step_s: 30.0)
 
-    assert {:ok, trajectory} = OrbitalDynamics.FacadeCompat.propagate_j2_drag(scenario, max_step_s: 10.0)
-    assert OrbitalDynamics.FacadeCompat.propagate_j2_drag(scenario, max_step_s: 10.0) == {:ok, trajectory}
+    assert {:ok, trajectory} =
+             OrbitalDynamics.FacadeCompat.propagate_j2_drag(scenario, max_step_s: 10.0)
+
+    assert OrbitalDynamics.FacadeCompat.propagate_j2_drag(scenario, max_step_s: 10.0) ==
+             {:ok, trajectory}
 
     assert hd(trajectory.states) == scenario.initial_state
 

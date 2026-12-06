@@ -156,7 +156,9 @@ defmodule OrbitalDynamics.ResourceStateTraceTest do
     assert trace["model_limits"] == ResourceStateTrace.model_limits()
 
     assert trace ==
-             OrbitalDynamics.FacadeCompat.resource_state_trace(Enum.reverse(activities), initial_summary(),
+             OrbitalDynamics.FacadeCompat.resource_state_trace(
+               Enum.reverse(activities),
+               initial_summary(),
                as_of_s: 5,
                source: "selected_timeline_revision:7",
                provenance: %{timeline_revision: 7}
@@ -306,12 +308,18 @@ defmodule OrbitalDynamics.ResourceStateTraceTest do
     assert Enum.any?(invalid_activities, &(&1["reason_codes"] == ["invalid_activity_shape"]))
 
     assert trace ==
-             OrbitalDynamics.FacadeCompat.resource_state_trace(Enum.reverse(activities), initial_summary())
+             OrbitalDynamics.FacadeCompat.resource_state_trace(
+               Enum.reverse(activities),
+               initial_summary()
+             )
 
     assert {:ok, _report} = Schema.validate_artifact(trace)
 
     assert_raise ArgumentError, ~r/invalid initial resource summary.*must not exceed/, fn ->
-      OrbitalDynamics.FacadeCompat.resource_state_trace([], initial_summary(%{storage_used_mb: 101}))
+      OrbitalDynamics.FacadeCompat.resource_state_trace(
+        [],
+        initial_summary(%{storage_used_mb: 101})
+      )
     end
   end
 

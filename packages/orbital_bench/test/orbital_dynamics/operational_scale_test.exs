@@ -215,6 +215,7 @@ defmodule OrbitalDynamics.OperationalScaleTest do
              "trend_status" => "regressed"
            } = Enum.find(rows, &(&1["propagator"] == "j2"))
 
-    assert %{} = OperationalScale.compare_benchmark_trend(:v1_campaign, trend_summary)
+    assert {_status, %{"schema_contract" => "operational_scale_trend_comparison.v1"}} =
+             OperationalScale.compare_benchmark_trend(:v1_campaign, trend_summary)
   end
 end

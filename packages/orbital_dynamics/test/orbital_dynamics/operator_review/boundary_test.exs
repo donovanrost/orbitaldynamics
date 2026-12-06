@@ -58,7 +58,9 @@ defmodule OrbitalDynamics.OperatorReview.BoundaryTest do
     assert_raise ArgumentError,
                  ~r/supported contracts: .*campaign_plan\.v2.*execution_report\.v1/s,
                  fn ->
-                   OrbitalDynamics.FacadeCompat.operator_review_package(%{schema_contract: :unknown_contract})
+                   OrbitalDynamics.FacadeCompat.operator_review_package(%{
+                     schema_contract: :unknown_contract
+                   })
                  end
 
     assert_raise ArgumentError, ~r/operator review artifact must be a map/, fn ->

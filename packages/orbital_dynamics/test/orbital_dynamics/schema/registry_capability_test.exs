@@ -450,9 +450,13 @@ defmodule OrbitalDynamics.Schema.RegistryCapabilityTest do
     capability = OrbitalDynamics.FacadeCompat.battery_energy_storage_model()
     storage_capability = OrbitalDynamics.FacadeCompat.data_storage_buffer_model()
 
-    assert [^capability, ^storage_capability] = OrbitalDynamics.FacadeCompat.subsystem_model_capabilities()
+    assert [^capability, ^storage_capability] =
+             OrbitalDynamics.FacadeCompat.subsystem_model_capabilities()
+
     assert :ok = OrbitalDynamics.FacadeCompat.validate_subsystem_model_capability(capability)
-    assert :ok = OrbitalDynamics.FacadeCompat.validate_subsystem_model_capability(storage_capability)
+
+    assert :ok =
+             OrbitalDynamics.FacadeCompat.validate_subsystem_model_capability(storage_capability)
 
     assert {:ok, %{"schema_contract" => "subsystem_model_capability.v1", "status" => "pass"}} =
              Schema.validate_artifact(capability)
