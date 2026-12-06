@@ -33,6 +33,7 @@ defmodule OrbitalDynamics.Campaign.ArtifactCatalog do
       OrbitalDynamics.CandidateRefresh.RefreshedWindowSpec,
       OrbitalDynamics.CandidateRefresh.RemainingHorizonSpec,
       OrbitalDynamics.CandidateRefresh.SourceWindowLineageSpec,
+      OrbitalDynamics.Contracts.CampaignPlanSpec,
       OrbitalDynamics.OperationalReadiness.ExecutionBoundarySummarySpec,
       OrbitalDynamics.OperationalReadiness.GateSummarySpec,
       OrbitalDynamics.OperationalReadiness.ImportEligibilitySummarySpec,

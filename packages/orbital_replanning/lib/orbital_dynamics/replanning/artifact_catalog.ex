@@ -12,8 +12,11 @@ defmodule OrbitalDynamics.Replanning.ArtifactCatalog do
   def contract_modules do
     [
       OrbitalDynamics.CampaignPlanner.BranchComparisonReportSpec,
+      OrbitalDynamics.CampaignPlanner.CampaignRepairSpec,
+      OrbitalDynamics.CampaignPlanner.CampaignStrategySpec,
       OrbitalDynamics.CampaignPlanner.PlanDeltaSpec,
       OrbitalDynamics.CampaignPlanner.StrategyBranchSpec,
+      OrbitalDynamics.CampaignPlanner.StrategyRecommendationSpec,
       OrbitalDynamics.CandidateRefresh.InvalidatedCandidateSpec,
       OrbitalDynamics.HandoffManifest.ManifestSpec,
       OrbitalDynamics.OperatorReview.PackageSpec,
