@@ -49,6 +49,7 @@
           "type": "observe",
           "start_s": 240.0,
           "end_s": 360.0,
+          "timeline_id": "timeline:target_pass",
           "target_id": "target_a",
           "pointing_mode": "target_track",
           "pointing_target_id": "target_a",
