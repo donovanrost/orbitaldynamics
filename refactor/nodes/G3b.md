@@ -8,7 +8,7 @@ Status: DONE
 - DEC-G3b-3: shared `source_reports.schema.json` moved to orbital_campaign `priv/schemas`, read via `Application.app_dir/2`.
 - `refactor/renames/orbital_campaign.exs` (313 entries) and `orbital_replanning.exs` (~250, incl. `OrbitalDynamics.Replanning` => `Orbital.Replanning` and the catalogues). Not applied.
 ## Gate
-`tools/gate orbital_artifact` (includes every package above it, orbital_dynamics and packages check): see result below.
+`tools/gate orbital_artifact` (includes every package above it, orbital_dynamics and packages check): PASS, 113 steps.
 ## Targeted tests
 - orbital_campaign: 180 passed. orbital_replanning: 5 passed.
 - orbital_dynamics subset (18 files: file_backed_facade, repair_determinism, repair_shifted_access, strategy baseline/branch/eligibility/urgent/approval/capacity-pack/pressure-events, repair_artifact_input_validation, campaign_planner_test, v1 local search, schema repair/strategy contracts and handoff tests, schema_validation replay): 90 passed.
