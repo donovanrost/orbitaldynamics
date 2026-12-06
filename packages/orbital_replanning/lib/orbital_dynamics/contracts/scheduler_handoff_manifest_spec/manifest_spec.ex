@@ -547,12 +547,10 @@ defmodule OrbitalDynamics.HandoffManifest.ManifestSpec do
   field :station_reservation_status_counts, map_of(integer(min: 0))
   field :station_reserved_by_counts, map_of(integer(min: 0))
 
-  # Transitional bridge (SPEC_GUIDE, "Bridging"): the cross-field and replay checks still live in
-  # the hand-written validator. Primitive field checks are derived above and run first, so this
-  # only runs on artifacts that pass them.
+  # Cross-field and replay checks the declarations above cannot express.
   def semantic_checks(artifact, path),
     do:
-      OrbitalDynamics.Contracts.SchedulerHandoffValidation.validate_manifest_semantics(
+      OrbitalDynamics.HandoffManifest.ManifestSpec.Checks.validate_manifest_semantics(
         [],
         path,
         artifact

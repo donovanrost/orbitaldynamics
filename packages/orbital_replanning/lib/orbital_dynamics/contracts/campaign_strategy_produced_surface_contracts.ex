@@ -4,7 +4,6 @@ defmodule OrbitalDynamics.Contracts.CampaignStrategyProducedSurfaceContracts do
   alias OrbitalDynamics.CampaignPlanner.BranchComparisonReport
 
   alias OrbitalDynamics.Contracts.{
-    SchedulerHandoffValidation,
     CampaignDecisionSupportValidation,
     DecisionSupportValidation
   }
@@ -3689,7 +3688,7 @@ defmodule OrbitalDynamics.Contracts.CampaignStrategyProducedSurfaceContracts do
     do: issues
 
   defp validate_optional_scheduler_handoff_manifest(issues, %{} = manifest) do
-    SchedulerHandoffValidation.validate_manifest_artifact(
+    OrbitalDynamics.HandoffManifest.ManifestSpec.Checks.validate_manifest_artifact(
       issues,
       "$.scheduler_handoff_manifest",
       manifest

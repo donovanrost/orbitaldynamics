@@ -25,9 +25,9 @@ defmodule OrbitalDynamics.Contracts.OperatorReviewRowCallbacks do
       validate_candidate_diff_changed_fields:
         &Orbital.Activity.Contracts.ChangeFieldContracts.validate_changed_fields/3,
       validate_optional_source_window:
-        &Orbital.Resources.Contracts.SourceWindowLineageContracts.validate_optional_source_window/4,
+        &Orbital.Resources.SourceWindowLineage.Checks.validate_optional_source_window/4,
       validate_optional_source_window_lineage:
-        &Orbital.Resources.Contracts.SourceWindowLineageContracts.validate_optional_source_window_lineage/4,
+        &Orbital.Resources.SourceWindowLineage.Checks.validate_optional_source_window_lineage/4,
       validate_contact_allocation_capacity_pack_group:
         fetch!(local, :validate_contact_allocation_capacity_pack_group),
       validate_contact_allocation_capacity_pack_handoff_matches_source:

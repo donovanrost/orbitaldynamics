@@ -5,6 +5,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignStrategySpec do
     contract: "campaign_strategy.v4",
     family: "campaign_strategy",
     version: 4,
+    semantic_checks: :after_own_primitives,
     nested_contracts: [
       "strategy_branch.v2",
       "strategy_recommendation.v2",
@@ -59,9 +60,9 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignStrategySpec do
   field :assumptions, :map, required: true
   field :provenance, :map, required: true
   field :strategy_metadata, :map, required: true
-  field :branch_comparison_report, :map
-  field :ranking_comparison_report, :map
-  field :operator_review_package, :map
+  field :branch_comparison_report, contract("branch_comparison_report.v1")
+  field :ranking_comparison_report, contract("ranking_comparison_report.v1")
+  field :operator_review_package, contract("operator_review_package.v2")
   field :source_repair_id, :stable_id, nullable: true
 
   field :score_term_report, :object do
@@ -538,8 +539,8 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignStrategySpec do
   field :scheduler_handoff_manifest,
         nested(OrbitalDynamics.CampaignPlanner.CampaignStrategySpec.SchedulerHandoffManifest)
 
-  # Transitional bridge (SPEC_GUIDE, "Bridging"): cross-field and replay checks stay in the
-  # hand-written validator; primitive field checks are derived above and run first.
+  # Cross-field and replay checks the declarations cannot express. Embedded artifacts validate
+  # through their own contracts, so the checks tolerate invalid ones.
   def semantic_checks(artifact, _path),
-    do: OrbitalDynamics.Contracts.CampaignArtifactValidation.validate_strategy([], artifact)
+    do: OrbitalDynamics.Contracts.CampaignStrategySpec.Checks.validate([], artifact)
 end

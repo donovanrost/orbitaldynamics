@@ -84,14 +84,7 @@ defmodule Orbital.Resources.ResourceProjection.ReportSpec do
   field(:resource_spacecraft_ids_by_trust_boundary_status, map_of(list_of(:stable_id)))
   field(:warnings, :list)
 
-  # Bridge (SPEC_GUIDE "Bridging"): the cross-field checks still live in the hand-written
-  # validator. Primitive field checks are derived above and run first, so this only runs on
-  # artifacts that pass them.
+  # Cross-field checks the declarations above cannot express.
   def semantic_checks(artifact, path),
-    do:
-      Orbital.Resources.Contracts.ResourceValidation.validate_resource_projection_report(
-        [],
-        path,
-        artifact
-      )
+    do: Orbital.Resources.ResourceProjection.ReportSpec.Checks.validate([], path, artifact)
 end

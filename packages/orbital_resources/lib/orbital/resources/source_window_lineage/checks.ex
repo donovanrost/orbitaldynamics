@@ -1,6 +1,6 @@
-defmodule Orbital.Resources.Contracts.SourceWindowLineageContracts do
+defmodule Orbital.Resources.SourceWindowLineage.Checks do
   @moduledoc """
-  Generic validation of `source_window` and `source_window_lineage` rows embedded in planning and campaign artifacts. It knows nothing about campaign producers.
+  Validation of `source_window` and `source_window_lineage` rows embedded in planning and campaign artifacts. It knows nothing about campaign producers.
   """
 
   import Orbital.Artifact.CollectionValidation, only: [validate_rows: 4]

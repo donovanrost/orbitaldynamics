@@ -137,3 +137,6 @@ Every intentional change to artifact/report content, by node. tools/oracle diff 
 ## G4a: moved mix task names appear in two artifact texts
 - Artifacts affected: `study_results/campaign_request_lint_v1.json` (field `lint_task`) and any corpus artifact built by `campaign_request_validation_report` (oracle job `campaign_lint`); the checked-in `validation_reference_fixtures.json` and `packages/orbital_evidence/priv/reference_fixtures/campaign_planning.json` that quote it.
 - Change: `"mix orbital_dynamics.campaign.lint --type repair --request PATH"` is now `"mix orbital.replanning.lint --type repair --request PATH"` (DEC-G4a-2). Also the `lint_task` usage strings in `campaign_planner/request_io.ex`. Nothing else changes.
+## C6u2: remove the remaining spec bridges
+- Artifacts affected: none. `tools/oracle check` is identical to the integration corpus (397 files). Validation messages for malformed embedded artifacts inside campaign plans changed paths (see DEC-C6u2-3) but the corpus contains only valid artifacts.
+- Change: validators only; schemas and artifact content unchanged.

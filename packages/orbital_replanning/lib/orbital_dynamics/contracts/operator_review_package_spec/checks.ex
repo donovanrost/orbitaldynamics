@@ -1,18 +1,13 @@
-defmodule OrbitalDynamics.Contracts.OperatorReviewValidation do
-  @moduledoc false
+defmodule OrbitalDynamics.OperatorReview.PackageSpec.Checks do
+  @moduledoc """
+  Checks of `operator_review_package.v2` beyond the shapes `OperatorReview.PackageSpec` derives:
+  authority boundary, package counts and every review row.
+  """
 
   import Orbital.Artifact.PrimitiveValidation, only: [error: 2, require_fields: 4]
   import Orbital.Artifact.CollectionValidation, only: [sanitize_list_field: 4]
 
   @operator_review_package "operator_review_package.v2"
-
-  def validate_optional_package(issues, nil), do: issues
-
-  def validate_optional_package(issues, %{} = package),
-    do: validate_package([], "$", package) ++ issues
-
-  def validate_optional_package(issues, _package),
-    do: [error("$.operator_review_package", "must be an object") | issues]
 
   def validate_optional_package_at(issues, _path, nil), do: issues
 
@@ -21,14 +16,6 @@ defmodule OrbitalDynamics.Contracts.OperatorReviewValidation do
 
   def validate_optional_package_at(issues, path, _package),
     do: [error(path, "must be an object") | issues]
-
-  def validate_optional_package(issues, nil, _validate_contract), do: issues
-
-  def validate_optional_package(issues, %{} = package, validate_contract),
-    do: validate_contract.(package) ++ issues
-
-  def validate_optional_package(issues, _package, _validate_contract),
-    do: [error("$.operator_review_package", "must be an object") | issues]
 
   def validate_package(issues, path, package) do
     {issues, package} = sanitize_list_field(issues, path, package, "rows")

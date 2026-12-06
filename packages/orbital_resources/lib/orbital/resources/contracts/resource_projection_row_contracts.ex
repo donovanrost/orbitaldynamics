@@ -23,21 +23,7 @@ defmodule Orbital.Resources.Contracts.ResourceProjectionRowContracts do
   import Orbital.Artifact.StableIdValidation,
     only: [validate_optional_stable_id_list: 4, validate_stable_ids: 4]
 
-  def validate(
-        issues,
-        path,
-        row,
-        approval_requirement_validator,
-        policy_rule_match_validator,
-        source_window_validator,
-        nested_id_match_validator,
-        flow_row_validator
-      )
-      when is_function(approval_requirement_validator, 3) and
-             is_function(policy_rule_match_validator, 3) and
-             is_function(source_window_validator, 4) and
-             is_function(nested_id_match_validator, 7) and
-             is_function(flow_row_validator, 3) do
+  def validate(issues, path, row) do
     issues
     |> require_fields(path, row, [
       "spacecraft_id",
@@ -109,17 +95,13 @@ defmodule Orbital.Resources.Contracts.ResourceProjectionRowContracts do
     |> validate_optional_rows(
       path <> ".approval_requirements",
       Map.get(row, "approval_requirements"),
-      fn acc, row_path, requirement ->
-        approval_requirement_validator.(acc, row_path, requirement)
-      end
+      &Orbital.Governance.Contracts.PolicyValidation.validate_approval_requirement/3
     )
     |> expect_optional_type(path, row, "approval_rule_matches", :list)
     |> validate_optional_rows(
       path <> ".approval_rule_matches",
       Map.get(row, "approval_rule_matches"),
-      fn acc, row_path, match ->
-        policy_rule_match_validator.(acc, row_path, match)
-      end
+      &Orbital.Governance.Contracts.PolicyValidation.validate_rule_match/3
     )
     |> expect_optional_non_negative_integer(path, row, "ignored_activity_count")
     |> expect_optional_type(path, row, "ignored_activity_ids", :list)
@@ -139,14 +121,18 @@ defmodule Orbital.Resources.Contracts.ResourceProjectionRowContracts do
       "first_resource_pressure_source_window_type",
       :binary
     )
-    |> source_window_validator.(
+    |> Orbital.Resources.SourceWindowLineage.Checks.validate_optional_source_window(
       path,
       row,
       "first_resource_pressure_source_window"
     )
     |> expect_optional_type(path, row, "source_window_type", :binary)
-    |> source_window_validator.(path, row, "source_window")
-    |> nested_id_match_validator.(
+    |> Orbital.Resources.SourceWindowLineage.Checks.validate_optional_source_window(
+      path,
+      row,
+      "source_window"
+    )
+    |> Orbital.Artifact.StableIdValidation.validate_nested_id_match(
       path,
       row,
       "first_resource_pressure_source_window",
@@ -154,7 +140,7 @@ defmodule Orbital.Resources.Contracts.ResourceProjectionRowContracts do
       "first_resource_pressure_source_window_id",
       "must match first_resource_pressure_source_window_id"
     )
-    |> nested_id_match_validator.(
+    |> Orbital.Artifact.StableIdValidation.validate_nested_id_match(
       path,
       row,
       "source_window",
@@ -182,9 +168,7 @@ defmodule Orbital.Resources.Contracts.ResourceProjectionRowContracts do
     |> validate_rows(
       path <> ".activity_resource_flow",
       Map.get(row, "activity_resource_flow", []),
-      fn acc, row_path, flow_row ->
-        flow_row_validator.(acc, row_path, flow_row)
-      end
+      &Orbital.Resources.Contracts.ResourceProjectionFlowRowContracts.validate/3
     )
     |> validate_flow_budget_spacecraft_binding(path, row)
     |> validate_counts(path, row)

@@ -423,12 +423,10 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationSpec do
     field :importable, :boolean, required: true, const: false
   end
 
-  # Transitional bridge (SPEC_GUIDE, "Bridging"): the cross-field and replay checks still live in
-  # the hand-written validator. Primitive field checks are derived above and run first, so this
-  # only runs on artifacts that pass them.
+  # Cross-field and replay checks the declarations cannot express.
   def semantic_checks(artifact, path),
     do:
-      OrbitalDynamics.Contracts.CampaignArtifactValidation.validate_recommendation(
+      OrbitalDynamics.CampaignPlanner.StrategyRecommendationSpec.Checks.validate(
         [],
         path,
         artifact

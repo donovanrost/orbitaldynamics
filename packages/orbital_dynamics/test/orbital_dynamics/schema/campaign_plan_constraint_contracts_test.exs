@@ -54,16 +54,16 @@ defmodule OrbitalDynamics.Schema.CampaignPlanConstraintContractsTest do
 
   test "rejects internally inconsistent constraint reports", %{artifact: artifact} do
     invalid_cases = [
-      {"$.row_count", put_in(artifact, ["constraint_report", "row_count"], 99)},
-      {"$.status_counts",
+      {"$.constraint_report.row_count", put_in(artifact, ["constraint_report", "row_count"], 99)},
+      {"$.constraint_report.status_counts",
        put_in(
          artifact,
          ["constraint_report", "status_counts"],
          %{"pass" => 0, "fail" => 4, "warning" => 0}
        )},
-      {"$.rows[0].operator",
+      {"$.constraint_report.rows[0].operator",
        put_in(artifact, ["constraint_report", "rows", Access.at(0), "operator"], "~=")},
-      {"$.model_limits",
+      {"$.constraint_report.model_limits",
        put_in(artifact, ["constraint_report", "model_limits"], ["legacy_limit"])}
     ]
 
@@ -83,7 +83,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanConstraintContractsTest do
     assert Enum.any?(report_shape["errors"], &(&1["path"] == "$.constraint_report"))
 
     assert {:error, row_shape} = Schema.validate_artifact(invalid_row)
-    assert Enum.any?(row_shape["errors"], &(&1["path"] == "$.rows[0]"))
+    assert Enum.any?(row_shape["errors"], &(&1["path"] == "$.constraint_report.rows[0]"))
   end
 
   defp read_json!(path) do

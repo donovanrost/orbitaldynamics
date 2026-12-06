@@ -11,10 +11,15 @@
      paths: [
        "orbital/resources/contracts",
        "orbital/resources/resource_filter",
+       "orbital/resources/resource_filter/report_spec/checks",
+       "orbital/resources/resource_filter/summary_spec/checks",
        "orbital/resources/resource_projection",
+       "orbital/resources/resource_projection/flow_summary_spec/checks",
+       "orbital/resources/resource_projection/report_spec/checks",
        "orbital/resources/resource_state_trace",
        "orbital/resources/resource_summary",
        "orbital/resources/resource_summary/report_spec/checks",
+       "orbital/resources/source_window_lineage",
        "orbital/resources/subsystem_model"
      ]
    ]},

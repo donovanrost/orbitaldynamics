@@ -114,7 +114,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanOptimizerContractsTest do
     invalid = put_in(artifact, ["optimizer_contract", "assumptions"], [])
 
     assert {:error, report} = Schema.validate_artifact(invalid)
-    assert Enum.any?(report["errors"], &(&1["path"] == "$.assumptions"))
+    assert Enum.any?(report["errors"], &(&1["path"] == "$.optimizer_contract.assumptions"))
   end
 
   defp read_json!(path) do

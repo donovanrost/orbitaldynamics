@@ -136,9 +136,9 @@ defmodule OrbitalDynamics.Contracts.SchedulerHandoffSourceReviewRowCallbacks do
       validate_contact_contention_handoff_matches_source:
         &OrbitalDynamics.Contracts.ContactContentionHandoffContracts.validate_matches_source/3,
       validate_optional_source_window:
-        &Orbital.Resources.Contracts.SourceWindowLineageContracts.validate_optional_source_window/4,
+        &Orbital.Resources.SourceWindowLineage.Checks.validate_optional_source_window/4,
       validate_optional_source_window_lineage:
-        &Orbital.Resources.Contracts.SourceWindowLineageContracts.validate_optional_source_window_lineage/4,
+        &Orbital.Resources.SourceWindowLineage.Checks.validate_optional_source_window_lineage/4,
       validate_operator_review_row_links: fetch!(local, :validate_operator_review_row_links),
       validate_contact_allocation_capacity_pack_group:
         fetch!(local, :validate_contact_allocation_capacity_pack_group),

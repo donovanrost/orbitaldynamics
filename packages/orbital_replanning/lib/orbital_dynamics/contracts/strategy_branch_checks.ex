@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchSpec.Checks do
   module runs after them (spec `semantic_checks/2`) and from the strategy hub.
   """
 
-  alias Orbital.{Governance.Contracts.PolicyValidation, Resources.Contracts.ResourceValidation}
+  alias Orbital.Governance.Contracts.PolicyValidation
 
   import Orbital.Artifact.CollectionValidation, only: [validate_rows: 4]
   import Orbital.Artifact.PrimitiveValidation, only: [error: 2, expect_field_equals: 6]
@@ -20,7 +20,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchSpec.Checks do
       Map.get(branch, "events", []),
       &Orbital.Activity.Contracts.BranchEventContracts.validate_event/3
     )
-    |> ResourceValidation.validate_optional_resource_projection_report(
+    |> validate_optional_resource_projection_report(
       path <> ".resource_projection_report",
       Map.get(branch, "resource_projection_report")
     )
@@ -35,6 +35,20 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchSpec.Checks do
       &PolicyValidation.validate_approval_requirement/3
     )
   end
+
+  defp validate_optional_resource_projection_report(issues, _path, nil), do: issues
+
+  defp validate_optional_resource_projection_report(issues, path, %{} = report),
+    do:
+      Orbital.Artifact.Catalog.validate_embedded(
+        issues,
+        path,
+        "resource_projection_report.v2",
+        report
+      )
+
+  defp validate_optional_resource_projection_report(issues, path, _report),
+    do: [error(path, "must be an object") | issues]
 
   defp validate_summary_consistency(issues, path, branch) do
     policy_decision =

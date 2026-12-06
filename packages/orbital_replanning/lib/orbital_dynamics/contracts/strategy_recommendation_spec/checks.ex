@@ -1,5 +1,8 @@
-defmodule OrbitalDynamics.Contracts.StrategyRecommendationContracts do
-  @moduledoc false
+defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationSpec.Checks do
+  @moduledoc """
+  Checks of `strategy_recommendation.v2` (also run on the recommendation embedded in a
+  campaign strategy) beyond the shapes the specs derive.
+  """
 
   alias Orbital.Governance.Contracts.SchemaContractField
 
@@ -17,15 +20,7 @@ defmodule OrbitalDynamics.Contracts.StrategyRecommendationContracts do
   import Orbital.Artifact.StableIdValidation,
     only: [validate_optional_stable_ids: 4, validate_stable_id_list: 3]
 
-  def validate(
-        issues,
-        path,
-        recommendation,
-        branch_event_summary_validator,
-        scoped_downlink_context_validator
-      )
-      when is_function(branch_event_summary_validator, 3) and
-             is_function(scoped_downlink_context_validator, 3) do
+  def validate(issues, path, recommendation) do
     issues
     |> require_fields(path, recommendation, [
       "recommended_branch_id",
@@ -71,14 +66,14 @@ defmodule OrbitalDynamics.Contracts.StrategyRecommendationContracts do
       path <> ".explanation",
       Map.get(recommendation, "explanation"),
       fn acc, row_path, row ->
-        validate_explanation(acc, row_path, row, branch_event_summary_validator)
+        validate_explanation(acc, row_path, row)
       end
     )
     |> validate_optional_rows(
       path <> ".risks_remaining",
       Map.get(recommendation, "risks_remaining"),
       fn acc, row_path, row ->
-        validate_risk(acc, row_path, row, scoped_downlink_context_validator)
+        validate_risk(acc, row_path, row)
       end
     )
   end
@@ -260,16 +255,16 @@ defmodule OrbitalDynamics.Contracts.StrategyRecommendationContracts do
 
   defp validate_tradeoff_delta(issues, _path, _row), do: issues
 
-  defp validate_explanation(issues, path, row, branch_event_summary_validator) do
+  defp validate_explanation(issues, path, row) do
     issues
     |> require_fields(path, row, ["type"])
-    |> branch_event_summary_validator.(path, row)
+    |> Orbital.Activity.Contracts.BranchEventContracts.validate_summary_fields(path, row)
   end
 
-  defp validate_risk(issues, path, risk, scoped_downlink_context_validator) do
+  defp validate_risk(issues, path, risk) do
     issues
     |> require_fields(path, risk, ["type", "severity", "reason"])
-    |> scoped_downlink_context_validator.(path, risk)
+    |> Orbital.Activity.Contracts.ScopedDownlinkContextContracts.validate(path, risk)
   end
 
   defp ensure(issues, true, _path, _message), do: issues

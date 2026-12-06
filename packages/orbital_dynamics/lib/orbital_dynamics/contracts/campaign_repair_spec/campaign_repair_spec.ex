@@ -5,6 +5,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignRepairSpec do
     contract: "campaign_repair.v3",
     family: "campaign_repair",
     version: 3,
+    semantic_checks: :after_own_primitives,
     nested_contracts: [
       "planned_activity.v2",
       "plan_delta.v2",
@@ -142,16 +143,16 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignRepairSpec do
   field :change_summary, :map
   field :preserved_activities, :list
   field :approval_rule_matches, :list
-  field :operational_timeline_report, :map
+  field :operational_timeline_report, contract("operational_timeline_report.v2")
 
   field :timeline_transition_application_report,
         nested(
           OrbitalDynamics.CampaignPlanner.CampaignRepairSpec.TimelineTransitionApplicationReport
         )
 
-  field :command_window_report, :map
-  field :operator_review_package, :map
-  field :scheduler_handoff_manifest, :map
+  field :command_window_report, contract("command_window_report.v2")
+  field :operator_review_package, contract("operator_review_package.v2")
+  field :scheduler_handoff_manifest, contract("scheduler_handoff_manifest.v2")
   field :source_operational_readiness_report, :map
   field :source_operational_import_eligibility_summary, :map
   field :source_operational_readiness_gate_summary, :map
@@ -290,11 +291,11 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignRepairSpec do
   field :source_station_calendar_provider, :map
   field :source_station_calendar_report, :map
   field :source_station_calendar_precedence_summary, :map
-  field :source_contact_filter_report, :map
-  field :source_resource_filter_report, :map
-  field :source_resource_filter_summary, :map
-  field :source_resource_projection_report, :map
-  field :source_resource_projection_flow_summary, :map
+  field :source_contact_filter_report, contract("contact_filter_report.v2")
+  field :source_resource_filter_report, contract("resource_filter_report.v2")
+  field :source_resource_filter_summary, contract("resource_filter_summary.v2")
+  field :source_resource_projection_report, contract("resource_projection_report.v2")
+  field :source_resource_projection_flow_summary, contract("resource_projection_flow_summary.v2")
   field :source_timeline_feedback_report, :map
   field :objective_tradeoff_report, :map
   field :constraint_report, :map
@@ -303,8 +304,8 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignRepairSpec do
   field :link_capacity_report, :map
   field :source_candidate_rejection_report, :map
 
-  # Transitional bridge (SPEC_GUIDE, "Bridging"): cross-field and replay checks stay in the
-  # hand-written validator; primitive field checks are derived above and run first.
+  # Cross-field and replay checks the declarations cannot express. Embedded artifacts validate
+  # through their own contracts, so the checks tolerate invalid ones.
   def semantic_checks(artifact, _path),
-    do: OrbitalDynamics.Contracts.CampaignArtifactValidation.validate_repair([], artifact)
+    do: OrbitalDynamics.Contracts.CampaignRepairSpec.Checks.validate([], artifact)
 end

@@ -123,10 +123,11 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceWindowLineageSpec do
   field :downlink_completion_source, :string
   field :downlink_completion_sources, list_of(:string)
 
-  # Bridge (SPEC_GUIDE "Bridging"): the hand validator still owns the cross-field checks.
+  # Cross-field checks: source-window type identity and agreement of the embedded
+  # source_window with the lineage.
   def semantic_checks(artifact, path),
     do:
-      Orbital.Resources.Contracts.SourceWindowLineageContracts.validate_source_window_lineage_semantics(
+      Orbital.Resources.SourceWindowLineage.Checks.validate_source_window_lineage_semantics(
         [],
         path,
         artifact

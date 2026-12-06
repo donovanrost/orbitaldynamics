@@ -1,5 +1,8 @@
-defmodule OrbitalDynamics.Contracts.SchedulerHandoffValidation do
-  @moduledoc false
+defmodule OrbitalDynamics.HandoffManifest.ManifestSpec.Checks do
+  @moduledoc """
+  Checks of `scheduler_handoff_manifest.v2` beyond the shapes `HandoffManifest.ManifestSpec`
+  derives: authority boundary, manifest counts and every handoff row.
+  """
 
   alias OrbitalDynamics.Contracts.SchedulerHandoffManifestContracts
   alias OrbitalDynamics.Contracts.SchedulerHandoffRowCallbacks
@@ -8,7 +11,6 @@ defmodule OrbitalDynamics.Contracts.SchedulerHandoffValidation do
   alias OrbitalDynamics.Contracts.SchedulerHandoffSourceReviewRowCallbacks
   alias OrbitalDynamics.Contracts.SchedulerHandoffSourceReviewRowContracts
   alias OrbitalDynamics.Contracts.DecisionSupportValidation
-  alias OrbitalDynamics.Contracts.OperatorReviewValidation
   alias Orbital.Governance.Contracts.PolicyValidation
   alias OrbitalDynamics.Contracts.SourceEvidenceValidation
   alias Orbital.Timeline.Contracts.TimelineContextValidation
@@ -43,16 +45,6 @@ defmodule OrbitalDynamics.Contracts.SchedulerHandoffValidation do
       manifest
     )
     |> validate_manifest(path, manifest)
-  end
-
-  def validate_optional_manifest(issues, nil), do: issues
-
-  def validate_optional_manifest(issues, %{} = manifest) do
-    validate_manifest_artifact(issues, "$.scheduler_handoff_manifest", manifest)
-  end
-
-  def validate_optional_manifest(issues, _manifest) do
-    [PrimitiveValidation.error("$.scheduler_handoff_manifest", "must be an object") | issues]
   end
 
   def validate_manifest(issues, path, manifest) do
@@ -165,7 +157,8 @@ defmodule OrbitalDynamics.Contracts.SchedulerHandoffValidation do
         &OrbitalDynamics.OperationalReadiness.Checks.validate_operational_readiness_resource_context/3,
       validate_contact_allocation_handoff_fields:
         &OrbitalDynamics.Contracts.ContactAllocationHandoffContracts.validate_allocation_fields/3,
-      validate_operator_review_row_links: &OperatorReviewValidation.validate_row_links/3,
+      validate_operator_review_row_links:
+        &OrbitalDynamics.OperatorReview.PackageSpec.Checks.validate_row_links/3,
       validate_contact_allocation_capacity_pack_group:
         &Orbital.Contacts.ContactPlanning.ContactAllocation.Checks.validate_capacity_pack_group/3,
       validate_optional_timeline_link:
@@ -200,7 +193,8 @@ defmodule OrbitalDynamics.Contracts.SchedulerHandoffValidation do
     SchedulerHandoffRowHandoffCallbacks.build(
       validate_contact_allocation_handoff_fields:
         &OrbitalDynamics.Contracts.ContactAllocationHandoffContracts.validate_allocation_fields/3,
-      validate_operator_review_row_links: &OperatorReviewValidation.validate_row_links/3,
+      validate_operator_review_row_links:
+        &OrbitalDynamics.OperatorReview.PackageSpec.Checks.validate_row_links/3,
       validate_optional_timeline_activity_precondition_summary_source:
         &TimelineSourceValidation.validate_optional_timeline_activity_precondition_summary_source/3,
       validate_optional_timeline_activity_state_source:

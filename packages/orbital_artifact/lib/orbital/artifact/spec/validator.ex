@@ -106,8 +106,10 @@ defmodule Orbital.Artifact.Spec.Validator do
   defp root_issues(spec, artifact, path, context, mode) do
     issues = object_issues(spec, artifact, path, context, mode)
 
+    # An issue the semantic checks repeat (same path and message) is reported once: with
+    # `:after_own_primitives` they run beside failing nested values they also inspect.
     if run_semantic?(spec, issues),
-      do: issues ++ semantic(spec, artifact, path),
+      do: Enum.uniq_by(issues ++ semantic(spec, artifact, path), &Map.delete(&1, @nested_tag)),
       else: issues
   end
 
