@@ -132,7 +132,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationRoutingReplaySummary
              "branch_local_contact_allocation_pressure" => true
            } = replay_summary = CandidateRefresh.contact_allocation_replay_summary(refresh)
 
-    assert OrbitalDynamics.candidate_refresh_contact_allocation_replay_summary(refresh) ==
+    assert OrbitalDynamics.FacadeCompat.candidate_refresh_contact_allocation_replay_summary(refresh) ==
              replay_summary
 
     artifact = %{
@@ -216,7 +216,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationRoutingReplaySummary
              "branch_local_contact_allocation_pressure" => true
            } = replay_summary = CandidateRefresh.contact_allocation_replay_summary(refresh)
 
-    assert OrbitalDynamics.candidate_refresh_contact_allocation_replay_summary(refresh) ==
+    assert OrbitalDynamics.FacadeCompat.candidate_refresh_contact_allocation_replay_summary(refresh) ==
              replay_summary
 
     artifact = %{

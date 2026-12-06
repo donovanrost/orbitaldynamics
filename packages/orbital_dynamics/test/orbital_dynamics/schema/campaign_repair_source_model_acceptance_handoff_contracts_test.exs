@@ -131,7 +131,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceModelAcceptanceHandoffContr
       Map.put(
         repair,
         "source_model_acceptance_report",
-        OrbitalDynamics.validation_model_acceptance_report(
+        OrbitalDynamics.FacadeCompat.validation_model_acceptance_report(
           ["orbit_data.simple_json"],
           intended_use: :operational_import
         )
@@ -155,7 +155,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceModelAcceptanceHandoffContr
   end
 
   defp source_report do
-    OrbitalDynamics.validation_model_acceptance_report(
+    OrbitalDynamics.FacadeCompat.validation_model_acceptance_report(
       ["orbit_data.simple_json", "event.access_windows", "propagator.two_body"],
       intended_use: :operational_import
     )

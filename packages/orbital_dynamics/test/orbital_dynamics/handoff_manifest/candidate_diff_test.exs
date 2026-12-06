@@ -63,7 +63,7 @@ defmodule OrbitalDynamics.HandoffManifest.CandidateDiffTest do
     }
 
     manifest = HandoffManifest.from_candidate_diff_report(report)
-    assert OrbitalDynamics.scheduler_handoff_manifest(report) == manifest
+    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(report) == manifest
 
     assert %{
              "source_artifact_type" => "candidate_diff_report.v1",

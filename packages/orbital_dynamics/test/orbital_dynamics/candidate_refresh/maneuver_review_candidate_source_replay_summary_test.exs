@@ -68,7 +68,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ManeuverReviewCandidateSourceReplaySu
     assert summary["assumptions"]["replay_scope"] ==
              "maneuver_review_candidate_source_report_summary_only"
 
-    assert OrbitalDynamics.candidate_refresh_maneuver_review_replay_summary(artifact) ==
+    assert OrbitalDynamics.FacadeCompat.candidate_refresh_maneuver_review_replay_summary(artifact) ==
              summary
   end
 

@@ -4957,10 +4957,10 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
   end
 
   test "public facade builds projection reports and empty summaries remain optional" do
-    assert OrbitalDynamics.resource_projection_report([], []) == nil
+    assert OrbitalDynamics.FacadeCompat.resource_projection_report([], []) == nil
 
     report =
-      OrbitalDynamics.resource_projection_report(
+      OrbitalDynamics.FacadeCompat.resource_projection_report(
         [%{id: :obs_1, type: :observe, scenario_id: :leo_1, estimated_storage_mb: 5.0}],
         [%{spacecraft_id: :leo_1, storage_capacity_mb: 10.0, storage_used_mb: 0.0}],
         source: "facade_test"
@@ -4972,13 +4972,13 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
            } = report
 
     assert ResourceProjection.report(report) == report
-    assert OrbitalDynamics.resource_projection_report(report) == report
+    assert OrbitalDynamics.FacadeCompat.resource_projection_report(report) == report
 
     atom_keyed_report =
       Map.new(report, fn {key, value} -> {String.to_atom(key), value} end)
 
     assert ResourceProjection.report(atom_keyed_report) == report
-    assert OrbitalDynamics.resource_projection_report(atom_keyed_report) == report
+    assert OrbitalDynamics.FacadeCompat.resource_projection_report(atom_keyed_report) == report
   end
 
   test "builds public flow summaries from selected activity resource projection rows" do
@@ -5193,10 +5193,10 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
     assert ResourceProjection.flow_report(flow_report) == flow_report
     assert ResourceProjection.flow_summary(projection_report) == flow_report
     assert ResourceProjection.flow_summary(flow_report) == flow_report
-    assert OrbitalDynamics.resource_projection_flow_report(projection_report) == flow_report
-    assert OrbitalDynamics.resource_projection_flow_report(flow_report) == flow_report
-    assert OrbitalDynamics.resource_projection_flow_summary(projection_report) == flow_report
-    assert OrbitalDynamics.resource_projection_flow_summary(flow_report) == flow_report
+    assert OrbitalDynamics.FacadeCompat.resource_projection_flow_report(projection_report) == flow_report
+    assert OrbitalDynamics.FacadeCompat.resource_projection_flow_report(flow_report) == flow_report
+    assert OrbitalDynamics.FacadeCompat.resource_projection_flow_summary(projection_report) == flow_report
+    assert OrbitalDynamics.FacadeCompat.resource_projection_flow_summary(flow_report) == flow_report
 
     assert ResourceProjection.flow_summary(%{
              schema_contract: "resource_projection_flow_summary.v2",
@@ -5466,7 +5466,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
                  &1["message"] == "must be non-negative")
            )
 
-    assert OrbitalDynamics.resource_projection_flow_report(activities, summaries,
+    assert OrbitalDynamics.FacadeCompat.resource_projection_flow_report(activities, summaries,
              source: "flow_test"
            ) ==
              flow_report
@@ -5493,7 +5493,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
                [%{spacecraft_id: :leo_1, storage_capacity_mb: 10.0, storage_used_mb: 0.0}]
              )
 
-    assert OrbitalDynamics.resource_projection_flow_report([], []) == nil
+    assert OrbitalDynamics.FacadeCompat.resource_projection_flow_report([], []) == nil
 
     stale_invalid_counts =
       projection_report

@@ -28,7 +28,7 @@ defmodule OrbitalDynamics.OperatorReview.RealizedActivityTest do
     }
 
     package = OperatorReview.from_realized_activity(activity)
-    assert OrbitalDynamics.operator_review_package(activity) == package
+    assert OrbitalDynamics.FacadeCompat.operator_review_package(activity) == package
 
     alias_package =
       activity

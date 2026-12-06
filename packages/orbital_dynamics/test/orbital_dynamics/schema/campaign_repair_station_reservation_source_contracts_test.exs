@@ -12,7 +12,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairStationReservationSourceContracts
     source_report =
       "study_results/station_calendar_report_v2.json"
       |> read_json!()
-      |> OrbitalDynamics.station_reservation_report()
+      |> OrbitalDynamics.FacadeCompat.station_reservation_report()
 
     %{artifact: Map.put(artifact, "source_station_reservation_report", source_report)}
   end

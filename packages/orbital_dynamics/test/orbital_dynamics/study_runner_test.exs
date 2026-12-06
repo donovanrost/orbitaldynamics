@@ -685,7 +685,7 @@ defmodule OrbitalDynamics.StudyRunnerTest do
     assert metadata.earth_rotation_provider_sample_count == 2
 
     assert :ok =
-             OrbitalDynamics.validate_study_run_inputs(study,
+             OrbitalDynamics.FacadeCompat.validate_study_run_inputs(study,
                ground_track_crossings: valid_ground_track_crossings
              )
 

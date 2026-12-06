@@ -131,7 +131,7 @@ work, a **partial** executable-schema track, and **near-term** / **later** /
 
 ## Study run and resume tooling (implemented)
 
-- `mix orbital_dynamics.study.run` accepts `--run-id` plus `--generated-at` so
+- `mix orbital.studies.run` accepts `--run-id` plus `--generated-at` so
   checked-in result artifacts can be regenerated **without changing stable run
   identity**, `--format json` for machine-readable generation summaries, and a
   guarded `--resume` mode that reuses an existing result artifact only after

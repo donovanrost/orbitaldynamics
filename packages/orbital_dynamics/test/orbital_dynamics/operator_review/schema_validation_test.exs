@@ -35,7 +35,7 @@ defmodule OrbitalDynamics.OperatorReview.SchemaValidationTest do
 
     package = OperatorReview.from_schema_validation_report(report)
 
-    assert OrbitalDynamics.operator_review_package(report) == package
+    assert OrbitalDynamics.FacadeCompat.operator_review_package(report) == package
 
     assert %{
              "source_artifact_type" => "schema_validation_report.v1",
@@ -129,7 +129,7 @@ defmodule OrbitalDynamics.OperatorReview.SchemaValidationTest do
 
     package = OperatorReview.from_schema_validation_batch_report(batch)
 
-    assert OrbitalDynamics.operator_review_package(batch) == package
+    assert OrbitalDynamics.FacadeCompat.operator_review_package(batch) == package
 
     assert %{
              "source_artifact_type" => "schema_validation_batch_report.v1",

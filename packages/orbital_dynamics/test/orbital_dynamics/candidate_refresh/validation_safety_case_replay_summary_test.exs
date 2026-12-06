@@ -173,7 +173,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ValidationSafetyCaseReplaySummaryTest
              }
            } = replay_summary = CandidateRefresh.validation_safety_case_replay_summary(refresh)
 
-    assert OrbitalDynamics.candidate_refresh_validation_safety_case_replay_summary(refresh) ==
+    assert OrbitalDynamics.FacadeCompat.candidate_refresh_validation_safety_case_replay_summary(refresh) ==
              replay_summary
 
     artifact = %{
@@ -219,7 +219,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ValidationSafetyCaseReplaySummaryTest
 
     assert CandidateRefresh.validation_safety_case_replay_summary(artifact) == replay_summary
 
-    assert OrbitalDynamics.candidate_refresh_validation_safety_case_replay_summary(artifact) ==
+    assert OrbitalDynamics.FacadeCompat.candidate_refresh_validation_safety_case_replay_summary(artifact) ==
              replay_summary
   end
 
@@ -335,7 +335,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ValidationSafetyCaseReplaySummaryTest
              "source_report_validation_safety_case_branch_local_fixture_pressure" => true
            } = CandidateRefresh.source_report_summary(artifact)
 
-    assert OrbitalDynamics.candidate_refresh_validation_safety_case_replay_summary(artifact) ==
+    assert OrbitalDynamics.FacadeCompat.candidate_refresh_validation_safety_case_replay_summary(artifact) ==
              summary
   end
 end

@@ -18,7 +18,10 @@ defmodule OrbitalBench.MixProject do
   end
 
   def application do
-    [extra_applications: [:logger]]
+    [
+      extra_applications: [:logger],
+      env: [artifact_catalogs: [OrbitalDynamics.Benchmark.ArtifactCatalog]]
+    ]
   end
 
   def cli do
@@ -27,10 +30,14 @@ defmodule OrbitalBench.MixProject do
 
   defp deps do
     [
+      {:orbital_artifact, path: "../orbital_artifact"},
+      {:orbital_astro, path: "../orbital_astro"},
+      {:orbital_foundation, path: "../orbital_foundation"},
       {:orbital_mission_analysis, path: "../orbital_mission_analysis"},
       {:orbital_mission_reference, path: "../orbital_mission_reference"},
       {:orbital_mission_verification, path: "../orbital_mission_verification"},
       {:orbital_reflector, path: "../orbital_reflector"},
+      {:orbital_studies, path: "../orbital_studies"},
       {:orbital_workspace_tools,
        path: "../../tools/orbital_workspace_tools", only: [:dev, :test], runtime: false}
     ]

@@ -26,7 +26,7 @@ defmodule OrbitalDynamics.CampaignPlanner.FileBackedFacadeTest do
 
   test "repair accepts checked-in JSON request with source plan reference" do
     artifact =
-      OrbitalDynamics.campaign_repair_from_file!(
+      OrbitalDynamics.FacadeCompat.campaign_repair_from_file!(
         "studies/leo_constellation_campaign_repair_v2.json"
       )
 
@@ -43,7 +43,7 @@ defmodule OrbitalDynamics.CampaignPlanner.FileBackedFacadeTest do
   @tag timeout: 180_000
   test "strategy accepts checked-in JSON request with embedded branch candidate refresh" do
     artifact =
-      OrbitalDynamics.campaign_strategy_from_file!(
+      OrbitalDynamics.FacadeCompat.campaign_strategy_from_file!(
         "studies/leo_constellation_campaign_strategy_v3.json"
       )
 
@@ -145,7 +145,7 @@ defmodule OrbitalDynamics.CampaignPlanner.FileBackedFacadeTest do
 
     plan_opts = [generated_at: ~U[2026-05-14 00:00:00Z], campaign: campaign]
 
-    assert OrbitalDynamics.campaign_plan(result_set, plan_opts) ==
+    assert OrbitalDynamics.FacadeCompat.campaign_plan(result_set, plan_opts) ==
              CampaignPlanner.build(result_set, plan_opts)
 
     repair_request = %ReplanRequest{
@@ -159,7 +159,7 @@ defmodule OrbitalDynamics.CampaignPlanner.FileBackedFacadeTest do
       generated_at: ~U[2026-05-14 00:00:00Z]
     }
 
-    assert OrbitalDynamics.campaign_repair(repair_request) ==
+    assert OrbitalDynamics.FacadeCompat.campaign_repair(repair_request) ==
              Replanning.repair(repair_request)
 
     strategy_request = %{
@@ -171,7 +171,7 @@ defmodule OrbitalDynamics.CampaignPlanner.FileBackedFacadeTest do
       generated_at: ~U[2026-05-14 00:00:00Z]
     }
 
-    assert OrbitalDynamics.campaign_strategy(strategy_request) ==
+    assert OrbitalDynamics.FacadeCompat.campaign_strategy(strategy_request) ==
              Replanning.strategy(strategy_request)
   end
 

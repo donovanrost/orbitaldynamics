@@ -100,7 +100,7 @@ defmodule OrbitalDynamics.Constraints.CampaignLocalTest do
 
   test "evaluates link-capacity constraints through top-level public API" do
     report =
-      OrbitalDynamics.campaign_local_constraint_report(
+      OrbitalDynamics.FacadeCompat.campaign_local_constraint_report(
         [],
         [],
         %{
@@ -174,7 +174,7 @@ defmodule OrbitalDynamics.Constraints.CampaignLocalTest do
 
   test "normalizes clean numeric string campaign-local constraint thresholds" do
     report =
-      OrbitalDynamics.campaign_local_constraint_report(
+      OrbitalDynamics.FacadeCompat.campaign_local_constraint_report(
         [
           %{
             id: :short_activity,

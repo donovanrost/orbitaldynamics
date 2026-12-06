@@ -209,8 +209,8 @@ defmodule OrbitalDynamics.OptimizerTest do
 
     opts = [steps: %{x: 1.0}, bounds: %{x: {0.0, 5.0}}, id_prefix: "repeatable"]
 
-    first = OrbitalDynamics.explainable_local_search(%{x: 3.0}, score_terms_fun, opts)
-    second = OrbitalDynamics.explainable_local_search(%{"x" => 3.0}, score_terms_fun, opts)
+    first = OrbitalDynamics.FacadeCompat.explainable_local_search(%{x: 3.0}, score_terms_fun, opts)
+    second = OrbitalDynamics.FacadeCompat.explainable_local_search(%{"x" => 3.0}, score_terms_fun, opts)
 
     assert first == second
     assert first["selected_id"] == "repeatable:x:increase"
@@ -301,7 +301,7 @@ defmodule OrbitalDynamics.OptimizerTest do
              %{"scenario_id" => "burn_a", "status" => "left_only"}
            ] = comparison["rows"]
 
-    api_comparison = OrbitalDynamics.compare_scenario_rankings(left, right)
+    api_comparison = OrbitalDynamics.FacadeCompat.compare_scenario_rankings(left, right)
 
     assert get_in(api_comparison, ["winner", "changed"]) == true
   end
@@ -362,7 +362,7 @@ defmodule OrbitalDynamics.OptimizerTest do
              Schema.validate_artifact(report)
 
     api_report =
-      OrbitalDynamics.ranking_comparison_report(
+      OrbitalDynamics.FacadeCompat.ranking_comparison_report(
         [%{scenario_id: "burn_a", value: 7010.0}],
         [%{scenario_id: "burn_a", value: 7011.0}]
       )
@@ -424,7 +424,7 @@ defmodule OrbitalDynamics.OptimizerTest do
     assert {:ok, %{"schema_contract" => "pareto_frontier_report.v1"}} =
              Schema.validate_artifact(report)
 
-    assert OrbitalDynamics.pareto_frontier_report(rows,
+    assert OrbitalDynamics.FacadeCompat.pareto_frontier_report(rows,
              objective_directions: %{coverage: "maximize", risk: "minimize"}
            )["frontier_count"] == 3
   end

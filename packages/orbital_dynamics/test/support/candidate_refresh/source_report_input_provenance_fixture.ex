@@ -195,6 +195,6 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportInputProvenanceFixture do
         uncertainty -> Map.put(recommendation, :execution_uncertainty, uncertainty)
       end
 
-    OrbitalDynamics.maneuver_review_report([recommendation])
+    OrbitalDynamics.FacadeCompat.maneuver_review_report([recommendation])
   end
 end

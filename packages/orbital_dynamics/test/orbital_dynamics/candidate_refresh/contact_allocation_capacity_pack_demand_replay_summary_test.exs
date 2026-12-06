@@ -759,7 +759,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationCapacityPackDemandRe
 
     assert CandidateRefresh.contact_allocation_replay_summary(refresh) == replay_summary
 
-    assert OrbitalDynamics.candidate_refresh_contact_allocation_replay_summary(refresh) ==
+    assert OrbitalDynamics.FacadeCompat.candidate_refresh_contact_allocation_replay_summary(refresh) ==
              replay_summary
 
     artifact = %{
@@ -904,7 +904,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationCapacityPackDemandRe
 
     assert CandidateRefresh.contact_allocation_replay_summary(artifact) == replay_summary
 
-    assert OrbitalDynamics.candidate_refresh_contact_allocation_replay_summary(artifact) ==
+    assert OrbitalDynamics.FacadeCompat.candidate_refresh_contact_allocation_replay_summary(artifact) ==
              replay_summary
   end
 end

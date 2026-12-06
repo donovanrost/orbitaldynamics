@@ -12,7 +12,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceStationReservationHandoffCo
     source_report =
       "study_results/station_calendar_report_v2.json"
       |> read_json!()
-      |> OrbitalDynamics.station_reservation_report()
+      |> OrbitalDynamics.FacadeCompat.station_reservation_report()
 
     repair =
       "study_results/leo_constellation_campaign_repair_v2.json"

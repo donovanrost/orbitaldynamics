@@ -370,7 +370,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationReservationConflictA
 
     assert replay_summary["branch_local_station_reservation_pressure"]
 
-    assert OrbitalDynamics.candidate_refresh_contact_allocation_replay_summary(refresh) ==
+    assert OrbitalDynamics.FacadeCompat.candidate_refresh_contact_allocation_replay_summary(refresh) ==
              replay_summary
 
     artifact = %{

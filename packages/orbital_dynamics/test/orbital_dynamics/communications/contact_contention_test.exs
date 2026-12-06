@@ -1532,8 +1532,8 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
            ]) == expected_model_limits
 
     assert ContactContention.resolution_summary(contacts, report) == summary
-    assert OrbitalDynamics.contact_contention_resolution_summary(resolution) == summary
-    assert OrbitalDynamics.contact_contention_resolution_summary(contacts, report) == summary
+    assert OrbitalDynamics.FacadeCompat.contact_contention_resolution_summary(resolution) == summary
+    assert OrbitalDynamics.FacadeCompat.contact_contention_resolution_summary(contacts, report) == summary
 
     stale_summary_model_limits = Map.put(summary, "model_limits", ["artifact_level_only"])
 
@@ -1815,13 +1815,13 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
            } = ContactContention.resolution_summary(stale_summary_resolution)
 
     assert ContactContention.resolution_summary(summary) == summary
-    assert OrbitalDynamics.contact_contention_resolution_summary(summary) == summary
+    assert OrbitalDynamics.FacadeCompat.contact_contention_resolution_summary(summary) == summary
 
     atom_keyed_summary =
       Map.new(summary, fn {key, value} -> {String.to_atom(key), value} end)
 
     assert ContactContention.resolution_summary(atom_keyed_summary) == summary
-    assert OrbitalDynamics.contact_contention_resolution_summary(atom_keyed_summary) == summary
+    assert OrbitalDynamics.FacadeCompat.contact_contention_resolution_summary(atom_keyed_summary) == summary
 
     assert {:ok, %{"schema_contract" => "contact_contention_resolution_report.v2"}} =
              Schema.validate_artifact(resolution)
@@ -4401,31 +4401,31 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
       }
     ]
 
-    report = OrbitalDynamics.contact_contention_report(contacts)
+    report = OrbitalDynamics.FacadeCompat.contact_contention_report(contacts)
 
     assert ContactContention.report(report) == report
-    assert OrbitalDynamics.contact_contention_report(report) == report
+    assert OrbitalDynamics.FacadeCompat.contact_contention_report(report) == report
 
     atom_keyed_report =
       Map.new(report, fn {key, value} -> {String.to_atom(key), value} end)
 
     assert ContactContention.report(atom_keyed_report) == report
-    assert OrbitalDynamics.contact_contention_report(atom_keyed_report) == report
+    assert OrbitalDynamics.FacadeCompat.contact_contention_report(atom_keyed_report) == report
 
     resolution =
-      OrbitalDynamics.contact_contention_resolution_report(contacts, report,
+      OrbitalDynamics.FacadeCompat.contact_contention_resolution_report(contacts, report,
         policy: %{selection_rule: :earliest_start_highest_score}
       )
 
     assert ContactContention.resolution_report(resolution) == resolution
-    assert OrbitalDynamics.contact_contention_resolution_report(resolution) == resolution
+    assert OrbitalDynamics.FacadeCompat.contact_contention_resolution_report(resolution) == resolution
 
     atom_keyed_resolution =
       Map.new(resolution, fn {key, value} -> {String.to_atom(key), value} end)
 
     assert ContactContention.resolution_report(atom_keyed_resolution) == resolution
 
-    assert OrbitalDynamics.contact_contention_resolution_report(atom_keyed_resolution) ==
+    assert OrbitalDynamics.FacadeCompat.contact_contention_resolution_report(atom_keyed_resolution) ==
              resolution
 
     assert [

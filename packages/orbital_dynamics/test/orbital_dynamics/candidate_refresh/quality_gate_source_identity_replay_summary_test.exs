@@ -143,7 +143,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateSourceIdentityReplaySummar
                true
            } = CandidateRefresh.source_report_summary(artifact)
 
-    assert OrbitalDynamics.candidate_refresh_quality_gate_replay_summary(artifact) ==
+    assert OrbitalDynamics.FacadeCompat.candidate_refresh_quality_gate_replay_summary(artifact) ==
              summary
   end
 

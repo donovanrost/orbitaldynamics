@@ -357,6 +357,6 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedResourcePlanningTest do
       }
     ]
 
-    OrbitalDynamics.resource_projection_flow_report(activities, summaries, source: "flow_handoff")
+    OrbitalDynamics.FacadeCompat.resource_projection_flow_report(activities, summaries, source: "flow_handoff")
   end
 end

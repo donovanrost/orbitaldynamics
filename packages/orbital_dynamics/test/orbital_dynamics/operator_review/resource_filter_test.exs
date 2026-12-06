@@ -57,7 +57,7 @@ defmodule OrbitalDynamics.OperatorReview.ResourceFilterTest do
 
     package = OperatorReview.from_resource_filter_report(report)
 
-    assert OrbitalDynamics.operator_review_package(report) == package
+    assert OrbitalDynamics.FacadeCompat.operator_review_package(report) == package
 
     assert %{
              "source_artifact_type" => "resource_filter_report.v2",

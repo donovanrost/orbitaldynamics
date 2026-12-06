@@ -1,4 +1,4 @@
-defmodule Mix.Tasks.OrbitalDynamics.Study.DemoTest do
+defmodule Mix.Tasks.Orbital.Studies.DemoTest do
   use ExUnit.Case, async: false
 
   @moduletag :integration
@@ -14,12 +14,12 @@ defmodule Mix.Tasks.OrbitalDynamics.Study.DemoTest do
 
     on_exit(fn ->
       File.rm(output_path)
-      Mix.Task.reenable("orbital_dynamics.study.demo")
+      Mix.Task.reenable("orbital.studies.demo")
     end)
 
     output =
       capture_io(fn ->
-        Mix.Task.run("orbital_dynamics.study.demo", [
+        Mix.Task.run("orbital.studies.demo", [
           "--output",
           output_path,
           "--run-id",
@@ -63,10 +63,10 @@ defmodule Mix.Tasks.OrbitalDynamics.Study.DemoTest do
   end
 
   test "rejects invalid generated timestamps" do
-    on_exit(fn -> Mix.Task.reenable("orbital_dynamics.study.demo") end)
+    on_exit(fn -> Mix.Task.reenable("orbital.studies.demo") end)
 
     assert_raise Mix.Error, ~r/invalid --generated-at/, fn ->
-      Mix.Task.run("orbital_dynamics.study.demo", [
+      Mix.Task.run("orbital.studies.demo", [
         "--generated-at",
         "not-a-date"
       ])

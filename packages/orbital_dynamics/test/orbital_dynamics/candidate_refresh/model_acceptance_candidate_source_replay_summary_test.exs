@@ -108,7 +108,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ModelAcceptanceCandidateSourceReplayS
              "source_report_model_acceptance_branch_local_unknown_model_pressure" => true
            } = CandidateRefresh.source_report_summary(artifact)
 
-    assert OrbitalDynamics.candidate_refresh_model_acceptance_replay_summary(artifact) ==
+    assert OrbitalDynamics.FacadeCompat.candidate_refresh_model_acceptance_replay_summary(artifact) ==
              summary
   end
 end

@@ -1,12 +1,12 @@
-defmodule Mix.Tasks.OrbitalDynamics.Study.Demo do
+defmodule Mix.Tasks.Orbital.Studies.Demo do
   @moduledoc """
   Runs a small LEO access-window and eclipse demo study.
 
   Usage:
 
-      mix orbital_dynamics.study.demo
-      mix orbital_dynamics.study.demo --output study_results/leo_access_demo.json
-      mix orbital_dynamics.study.demo --output study_results/leo_access_demo.json --run-id leo_access_demo-20260514 --generated-at 2026-05-14T00:00:00Z
+      mix orbital.studies.demo
+      mix orbital.studies.demo --output study_results/leo_access_demo.json
+      mix orbital.studies.demo --output study_results/leo_access_demo.json --run-id leo_access_demo-20260514 --generated-at 2026-05-14T00:00:00Z
   """
 
   use Mix.Task
@@ -51,7 +51,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Study.Demo do
 
     {:ok, result_set} =
       study
-      |> OrbitalDynamics.run_study(
+      |> Orbital.Studies.Runner.run(
         run_opts(opts,
           ground_stations: stations,
           central_body: earth,

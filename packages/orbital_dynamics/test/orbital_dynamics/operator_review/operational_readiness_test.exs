@@ -22,7 +22,7 @@ defmodule OrbitalDynamics.OperatorReview.OperationalReadinessTest do
     report = operational_readiness_resource_report()
     package = OperatorReview.from_operational_readiness_report(report)
 
-    assert OrbitalDynamics.operator_review_package(report) == package
+    assert OrbitalDynamics.FacadeCompat.operator_review_package(report) == package
 
     assert %{
              "source_artifact_type" => "operational_readiness_report.v2",

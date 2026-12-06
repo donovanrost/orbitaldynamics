@@ -102,21 +102,21 @@ defmodule OrbitalDynamics.OperatorReview.TimelinePreservationTest do
              }
            ] = package["rows"]
 
-    assert OrbitalDynamics.operator_review_package(report) == package
+    assert OrbitalDynamics.FacadeCompat.operator_review_package(report) == package
 
-    assert OrbitalDynamics.operator_review_package(Map.delete(report, "schema_contract")) ==
+    assert OrbitalDynamics.FacadeCompat.operator_review_package(Map.delete(report, "schema_contract")) ==
              package
 
-    assert OrbitalDynamics.operator_review_package(atom_key_report) == package
+    assert OrbitalDynamics.FacadeCompat.operator_review_package(atom_key_report) == package
 
-    assert OrbitalDynamics.operator_review_package(Map.delete(atom_key_report, :schema_contract)) ==
+    assert OrbitalDynamics.FacadeCompat.operator_review_package(Map.delete(atom_key_report, :schema_contract)) ==
              package
 
-    status_package = OrbitalDynamics.operator_review_package(atom_key_status)
+    status_package = OrbitalDynamics.FacadeCompat.operator_review_package(atom_key_status)
 
-    assert OrbitalDynamics.operator_review_package(status) == status_package
+    assert OrbitalDynamics.FacadeCompat.operator_review_package(status) == status_package
 
-    assert OrbitalDynamics.operator_review_package(Map.delete(status, "schema_contract")) ==
+    assert OrbitalDynamics.FacadeCompat.operator_review_package(Map.delete(status, "schema_contract")) ==
              status_package
 
     assert %{
@@ -136,7 +136,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelinePreservationTest do
              }
            ] = status_package["rows"]
 
-    assert OrbitalDynamics.operator_review_package(Map.delete(atom_key_status, :schema_contract)) ==
+    assert OrbitalDynamics.FacadeCompat.operator_review_package(Map.delete(atom_key_status, :schema_contract)) ==
              status_package
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =

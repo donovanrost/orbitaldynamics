@@ -22,7 +22,7 @@ defmodule OrbitalDynamics.Validation.TimelineActivityStateFixtures do
       "resource_blocking_dimension" => "power",
       "degraded" => true
     }
-    |> OrbitalDynamics.timeline_activity_precondition_summary()
+    |> OrbitalDynamics.FacadeCompat.timeline_activity_precondition_summary()
   end
 
   def timeline_activity_state_fixture_observations do
@@ -55,7 +55,7 @@ defmodule OrbitalDynamics.Validation.TimelineActivityStateFixtures do
       metadata: %{timeline_id: :"timeline:cmd_new"}
     }
 
-    OrbitalDynamics.timeline_activity_state(planned, realized)
+    OrbitalDynamics.FacadeCompat.timeline_activity_state(planned, realized)
   end
 
   def timeline_activity_approval_state_fixture_observations do
@@ -92,7 +92,7 @@ defmodule OrbitalDynamics.Validation.TimelineActivityStateFixtures do
       metadata: %{timeline_id: :"timeline:cmd_provider"}
     }
 
-    OrbitalDynamics.timeline_activity_approval_state(planned, realized)
+    OrbitalDynamics.FacadeCompat.timeline_activity_approval_state(planned, realized)
   end
 
   def timeline_activity_status_state_fixture_observations do
@@ -125,7 +125,7 @@ defmodule OrbitalDynamics.Validation.TimelineActivityStateFixtures do
       metadata: %{timeline_id: :"timeline:obs_provider"}
     }
 
-    OrbitalDynamics.timeline_activity_status_state(planned, realized)
+    OrbitalDynamics.FacadeCompat.timeline_activity_status_state(planned, realized)
   end
 
   def timeline_activity_lifecycle_state_fixture_observations do
@@ -164,7 +164,7 @@ defmodule OrbitalDynamics.Validation.TimelineActivityStateFixtures do
       metadata: %{timeline_id: :"timeline:cmd_provider"}
     }
 
-    OrbitalDynamics.timeline_activity_lifecycle_state(planned, realized)
+    OrbitalDynamics.FacadeCompat.timeline_activity_lifecycle_state(planned, realized)
   end
 
   def timeline_lifecycle_state_summary_fixture_observations do
@@ -247,7 +247,7 @@ defmodule OrbitalDynamics.Validation.TimelineActivityStateFixtures do
       }
     ]
 
-    OrbitalDynamics.timeline_lifecycle_state_summary(
+    OrbitalDynamics.FacadeCompat.timeline_lifecycle_state_summary(
       planned,
       realized,
       source: "validation.timeline_lifecycle_state_summary"

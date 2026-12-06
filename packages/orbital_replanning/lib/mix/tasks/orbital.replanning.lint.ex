@@ -1,13 +1,13 @@
-defmodule Mix.Tasks.OrbitalDynamics.Campaign.Lint do
+defmodule Mix.Tasks.Orbital.Replanning.Lint do
   @moduledoc """
   Validates campaign repair or strategy request JSON without running planning.
 
   Usage:
 
-      mix orbital_dynamics.campaign.lint --type repair --request studies/leo_constellation_campaign_repair_v2.json
-      mix orbital_dynamics.campaign.lint --type strategy --request studies/leo_constellation_campaign_strategy_v3.json --format json
-      mix orbital_dynamics.campaign.lint --type repair --request studies/leo_constellation_campaign_repair_v2.json --output study_results/campaign_request_lint_v1.json
-      mix orbital_dynamics.campaign.lint --type strategy --request /tmp/request.json --base-path /tmp
+      mix orbital.replanning.lint --type repair --request studies/leo_constellation_campaign_repair_v2.json
+      mix orbital.replanning.lint --type strategy --request studies/leo_constellation_campaign_strategy_v3.json --format json
+      mix orbital.replanning.lint --type repair --request studies/leo_constellation_campaign_repair_v2.json --output study_results/campaign_request_lint_v1.json
+      mix orbital.replanning.lint --type strategy --request /tmp/request.json --base-path /tmp
   """
 
   use Mix.Task
@@ -22,7 +22,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Campaign.Lint do
     format = Keyword.fetch!(opts, :format)
 
     report =
-      OrbitalDynamics.campaign_request_validation_report(
+      OrbitalDynamics.Replanning.request_validation_report(
         type,
         request_path,
         Keyword.take(opts, [:base_path])

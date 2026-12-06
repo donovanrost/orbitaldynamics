@@ -212,7 +212,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceLinkCapacitySummaryHandoffC
   end
 
   defp source_summary do
-    OrbitalDynamics.link_capacity_summary(
+    OrbitalDynamics.FacadeCompat.link_capacity_summary(
       [
         %{
           id: :contact_1,
@@ -248,7 +248,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceLinkCapacitySummaryHandoffC
   end
 
   defp empty_summary do
-    OrbitalDynamics.link_capacity_summary([], [], source: "timeline_feedback")
+    OrbitalDynamics.FacadeCompat.link_capacity_summary([], [], source: "timeline_feedback")
     |> Map.put("contact_ids", [])
     |> Map.put("selected_contact_ids", [])
   end

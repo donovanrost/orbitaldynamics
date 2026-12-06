@@ -20,7 +20,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRejectionTest do
 
   test "builds candidate rejection review package from reviewable rejected candidates" do
     report =
-      OrbitalDynamics.candidate_rejection_report(
+      OrbitalDynamics.FacadeCompat.candidate_rejection_report(
         [
           %{
             id: :dl_reserved,
@@ -47,7 +47,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRejectionTest do
       )
 
     package = OperatorReview.from_candidate_rejection_report(report)
-    assert OrbitalDynamics.operator_review_package(report) == package
+    assert OrbitalDynamics.FacadeCompat.operator_review_package(report) == package
 
     assert %{
              "source_artifact_type" => "candidate_rejection_report.v2",

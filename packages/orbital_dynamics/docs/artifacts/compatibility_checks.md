@@ -1920,7 +1920,7 @@ track `OrbitalDynamics.Validation.reference_fixtures/0`.
 
 V1 campaign manifests plus V2 repair and V3 strategy request JSON files are
 executable request surfaces, not only documentation examples. Use the
-deterministic `mix orbital_dynamics.study.run` path for V1 result artifacts and
+deterministic `mix orbital.studies.run` path for V1 result artifacts and
 `OrbitalDynamics.campaign_repair_from_file!/2` and
 `OrbitalDynamics.campaign_strategy_from_file!/2` to resolve `source_plan_ref`
 and build artifacts from the checked-in request files.
@@ -2116,12 +2116,12 @@ handoff together with their current pressure markers and source context.
 For repeatable file-to-file generation, use the campaign run task:
 
 ```bash
-mix orbital_dynamics.campaign.lint --type repair --request studies/leo_constellation_campaign_repair_v2.json
-mix orbital_dynamics.campaign.lint --type strategy --request studies/leo_constellation_campaign_strategy_v3.json --format json
-mix orbital_dynamics.campaign.lint --type repair --request studies/leo_constellation_campaign_repair_v2.json --output study_results/campaign_request_lint_v1.json
-mix orbital_dynamics.campaign.run --type repair --request studies/leo_constellation_campaign_repair_v2.json --output study_results/leo_constellation_campaign_repair_v2.json
-mix orbital_dynamics.campaign.run --type strategy --request studies/leo_constellation_campaign_strategy_v3.json --output study_results/leo_constellation_campaign_strategy_v3.json
-mix orbital_dynamics.campaign.run --type strategy --request studies/leo_constellation_campaign_strategy_v3.json --output /tmp/strategy.json --format json
+mix orbital.replanning.lint --type repair --request studies/leo_constellation_campaign_repair_v2.json
+mix orbital.replanning.lint --type strategy --request studies/leo_constellation_campaign_strategy_v3.json --format json
+mix orbital.replanning.lint --type repair --request studies/leo_constellation_campaign_repair_v2.json --output study_results/campaign_request_lint_v1.json
+mix orbital.replanning.run --type repair --request studies/leo_constellation_campaign_repair_v2.json --output study_results/leo_constellation_campaign_repair_v2.json
+mix orbital.replanning.run --type strategy --request studies/leo_constellation_campaign_strategy_v3.json --output study_results/leo_constellation_campaign_strategy_v3.json
+mix orbital.replanning.run --type strategy --request studies/leo_constellation_campaign_strategy_v3.json --output /tmp/strategy.json --format json
 ```
 
 `campaign_request_lint.v1` executable validation treats `error_count` as a

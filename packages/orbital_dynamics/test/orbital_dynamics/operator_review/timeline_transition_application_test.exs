@@ -171,7 +171,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineTransitionApplicationTest do
     }
 
     package =
-      OrbitalDynamics.operator_review_package(report, approval_policy: approval_policy)
+      OrbitalDynamics.FacadeCompat.operator_review_package(report, approval_policy: approval_policy)
 
     assert %{
              "source_artifact_type" => "timeline_transition_application_report.v2",
@@ -424,14 +424,14 @@ defmodule OrbitalDynamics.OperatorReview.TimelineTransitionApplicationTest do
              }
            } = Enum.find(package["rows"], &(&1["timeline_id"] == "timeline:obs_self_dependency"))
 
-    assert OrbitalDynamics.operator_review_package(summary) == package
+    assert OrbitalDynamics.FacadeCompat.operator_review_package(summary) == package
 
-    assert OrbitalDynamics.operator_review_package(Map.delete(summary, "schema_contract")) ==
+    assert OrbitalDynamics.FacadeCompat.operator_review_package(Map.delete(summary, "schema_contract")) ==
              package
 
-    assert OrbitalDynamics.operator_review_package(atom_key_summary) == package
+    assert OrbitalDynamics.FacadeCompat.operator_review_package(atom_key_summary) == package
 
-    assert OrbitalDynamics.operator_review_package(Map.delete(atom_key_summary, :schema_contract)) ==
+    assert OrbitalDynamics.FacadeCompat.operator_review_package(Map.delete(atom_key_summary, :schema_contract)) ==
              package
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =

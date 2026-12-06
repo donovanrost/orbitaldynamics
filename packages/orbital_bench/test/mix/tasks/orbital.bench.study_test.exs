@@ -1,4 +1,4 @@
-defmodule Mix.Tasks.OrbitalDynamics.Study.BenchmarkTest do
+defmodule Mix.Tasks.Orbital.Bench.StudyTest do
   use ExUnit.Case, async: false
 
   @moduletag :integration
@@ -15,14 +15,14 @@ defmodule Mix.Tasks.OrbitalDynamics.Study.BenchmarkTest do
     on_exit(fn ->
       File.rm(manifest_path)
       File.rm(output_path)
-      Mix.Task.reenable("orbital_dynamics.study.benchmark")
+      Mix.Task.reenable("orbital.bench.study")
     end)
 
     File.write!(manifest_path, :json.encode(manifest()) |> IO.iodata_to_binary())
 
     output =
       capture_io(fn ->
-        Mix.Task.run("orbital_dynamics.study.benchmark", [
+        Mix.Task.run("orbital.bench.study", [
           "--manifest",
           manifest_path,
           "--mode",
@@ -57,14 +57,14 @@ defmodule Mix.Tasks.OrbitalDynamics.Study.BenchmarkTest do
 
     on_exit(fn ->
       File.rm(manifest_path)
-      Mix.Task.reenable("orbital_dynamics.study.benchmark")
+      Mix.Task.reenable("orbital.bench.study")
     end)
 
     File.write!(manifest_path, :json.encode(monte_carlo_manifest()) |> IO.iodata_to_binary())
 
     output =
       capture_io(fn ->
-        Mix.Task.run("orbital_dynamics.study.benchmark", [
+        Mix.Task.run("orbital.bench.study", [
           "--manifest",
           manifest_path,
           "--mode",
@@ -100,14 +100,14 @@ defmodule Mix.Tasks.OrbitalDynamics.Study.BenchmarkTest do
 
     on_exit(fn ->
       File.rm(manifest_path)
-      Mix.Task.reenable("orbital_dynamics.study.benchmark")
+      Mix.Task.reenable("orbital.bench.study")
     end)
 
     File.write!(manifest_path, :json.encode(manifest()) |> IO.iodata_to_binary())
 
     assert_raise Mix.Error, ~r/unsupported_modes.*bogus/, fn ->
       capture_io(fn ->
-        Mix.Task.run("orbital_dynamics.study.benchmark", [
+        Mix.Task.run("orbital.bench.study", [
           "--manifest",
           manifest_path,
           "--mode",

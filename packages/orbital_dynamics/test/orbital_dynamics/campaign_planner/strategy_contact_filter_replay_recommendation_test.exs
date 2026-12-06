@@ -128,7 +128,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactFilterReplayRecommendat
   end
 
   defp contact_filter_report(station_status, boundary) do
-    OrbitalDynamics.contact_filter_report(
+    OrbitalDynamics.FacadeCompat.contact_filter_report(
       [
         %{
           id: :dl_contact_filter,

@@ -147,7 +147,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshSourceReportsTes
       "study_results/station_calendar_report_v2.json"
       |> File.read!()
       |> :json.decode()
-      |> OrbitalDynamics.station_reservation_report()
+      |> OrbitalDynamics.FacadeCompat.station_reservation_report()
 
     source_station_reservation_review_summary =
       "study_results/station_reservation_review_summary_v2.json"
@@ -367,7 +367,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshSourceReportsTes
       })
 
     source_model_acceptance_report =
-      OrbitalDynamics.validation_model_acceptance_report(
+      OrbitalDynamics.FacadeCompat.validation_model_acceptance_report(
         ["orbit_data.simple_json", "event.access_windows", "propagator.two_body"],
         intended_use: :operational_import
       )
@@ -378,7 +378,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshSourceReportsTes
       |> :json.decode()
 
     source_provider_counteroffer_report =
-      OrbitalDynamics.provider_counteroffer_report(
+      OrbitalDynamics.FacadeCompat.provider_counteroffer_report(
         [
           %{
             id: :provider_counteroffer_window,
@@ -5889,7 +5889,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshSourceReportsTes
   end
 
   defp passive_quality_gate_report do
-    OrbitalDynamics.operational_quality_gate_report(passive_readiness_report())
+    OrbitalDynamics.FacadeCompat.operational_quality_gate_report(passive_readiness_report())
   end
 
   defp passive_readiness_report do

@@ -503,7 +503,7 @@ defmodule OrbitalDynamics.ManeuverReviewTest do
 
   test "public facade builds maneuver review reports" do
     report =
-      OrbitalDynamics.maneuver_review_report([
+      OrbitalDynamics.FacadeCompat.maneuver_review_report([
         %{
           "id" => "burn",
           "scenario_id" => "leo_1",

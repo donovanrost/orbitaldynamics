@@ -201,8 +201,8 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceContactAllocationReservatio
 
     empty_summary =
       []
-      |> OrbitalDynamics.contact_allocation_report([])
-      |> OrbitalDynamics.contact_allocation_reservation_conflict_summary()
+      |> OrbitalDynamics.FacadeCompat.contact_allocation_report([])
+      |> OrbitalDynamics.FacadeCompat.contact_allocation_reservation_conflict_summary()
 
     eligibility_drift =
       repair

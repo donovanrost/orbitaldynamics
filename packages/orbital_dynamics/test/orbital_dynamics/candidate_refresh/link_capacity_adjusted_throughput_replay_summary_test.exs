@@ -711,7 +711,7 @@ defmodule OrbitalDynamics.CandidateRefresh.LinkCapacityAdjustedThroughputReplayS
 
     assert CandidateRefresh.link_capacity_replay_summary(refresh) == replay_summary
 
-    assert OrbitalDynamics.candidate_refresh_link_capacity_replay_summary(refresh) ==
+    assert OrbitalDynamics.FacadeCompat.candidate_refresh_link_capacity_replay_summary(refresh) ==
              replay_summary
 
     artifact = %{
@@ -866,7 +866,7 @@ defmodule OrbitalDynamics.CandidateRefresh.LinkCapacityAdjustedThroughputReplayS
 
     assert CandidateRefresh.link_capacity_replay_summary(artifact) == replay_summary
 
-    assert OrbitalDynamics.candidate_refresh_link_capacity_replay_summary(artifact) ==
+    assert OrbitalDynamics.FacadeCompat.candidate_refresh_link_capacity_replay_summary(artifact) ==
              replay_summary
   end
 end

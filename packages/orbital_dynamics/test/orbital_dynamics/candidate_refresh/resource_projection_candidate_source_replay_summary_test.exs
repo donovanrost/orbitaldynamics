@@ -205,7 +205,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceProjectionCandidateSourceRepl
     assert summary["assumptions"]["replay_scope"] ==
              "resource_projection_candidate_source_report_summary_only"
 
-    assert OrbitalDynamics.candidate_refresh_resource_projection_replay_summary(artifact) ==
+    assert OrbitalDynamics.FacadeCompat.candidate_refresh_resource_projection_replay_summary(artifact) ==
              summary
   end
 

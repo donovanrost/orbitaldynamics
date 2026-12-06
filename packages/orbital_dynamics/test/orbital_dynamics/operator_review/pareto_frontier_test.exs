@@ -55,7 +55,7 @@ defmodule OrbitalDynamics.OperatorReview.ParetoFrontierTest do
 
     package = OperatorReview.from_pareto_frontier_report(report)
 
-    assert OrbitalDynamics.operator_review_package(report) == package
+    assert OrbitalDynamics.FacadeCompat.operator_review_package(report) == package
 
     assert %{
              "source_artifact_type" => "pareto_frontier_report.v1",

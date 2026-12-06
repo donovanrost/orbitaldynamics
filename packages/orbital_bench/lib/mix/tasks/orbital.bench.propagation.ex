@@ -1,4 +1,4 @@
-defmodule Mix.Tasks.OrbitalDynamics.Benchmark do
+defmodule Mix.Tasks.Orbital.Bench.Propagation do
   @moduledoc """
   Runs baseline OrbitalDynamics propagation benchmarks.
 
@@ -19,7 +19,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Benchmark do
 
   Example:
 
-      mix orbital_dynamics.benchmark --counts 1,100,1000 --duration-s 600 --output benchmark_results/baseline.json
+      mix orbital.bench.propagation --counts 1,100,1000 --duration-s 600 --output benchmark_results/baseline.json
   """
 
   use Mix.Task

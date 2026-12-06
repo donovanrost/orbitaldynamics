@@ -33,9 +33,9 @@ defmodule OrbitalDynamics.OperatorReview.BoundaryTest do
   test "public facade rejects unsupported operator review inputs with boundary errors" do
     package = OperatorReview.from_constraint_report(constraint_report())
 
-    assert OrbitalDynamics.operator_review_package(package) == package
+    assert OrbitalDynamics.FacadeCompat.operator_review_package(package) == package
 
-    assert OrbitalDynamics.operator_review_package(%{
+    assert OrbitalDynamics.FacadeCompat.operator_review_package(%{
              schema_contract: "operator_review_package.v2",
              source_artifact_type: "constraint_report.v1",
              source_artifact_id: "constraint_report:test",
@@ -50,7 +50,7 @@ defmodule OrbitalDynamics.OperatorReview.BoundaryTest do
     assert_raise ArgumentError,
                  ~r/unsupported operator review artifact contract "unknown_contract.v1"/,
                  fn ->
-                   OrbitalDynamics.operator_review_package(%{
+                   OrbitalDynamics.FacadeCompat.operator_review_package(%{
                      "schema_contract" => "unknown_contract.v1"
                    })
                  end
@@ -58,11 +58,11 @@ defmodule OrbitalDynamics.OperatorReview.BoundaryTest do
     assert_raise ArgumentError,
                  ~r/supported contracts: .*campaign_plan\.v2.*execution_report\.v1/s,
                  fn ->
-                   OrbitalDynamics.operator_review_package(%{schema_contract: :unknown_contract})
+                   OrbitalDynamics.FacadeCompat.operator_review_package(%{schema_contract: :unknown_contract})
                  end
 
     assert_raise ArgumentError, ~r/operator review artifact must be a map/, fn ->
-      OrbitalDynamics.operator_review_package(:not_an_artifact)
+      OrbitalDynamics.FacadeCompat.operator_review_package(:not_an_artifact)
     end
   end
 

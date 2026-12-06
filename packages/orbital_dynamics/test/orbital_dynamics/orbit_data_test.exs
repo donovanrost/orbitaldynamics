@@ -643,11 +643,11 @@ defmodule OrbitalDynamics.OrbitDataTest do
     assert oem_icrf =~ "\nREF_FRAME = ICRF\n"
     assert oem_icrf =~ "\nCOV_REF_FRAME = ICRF\n"
 
-    assert {:ok, facade_opm_icrf} = OrbitalDynamics.export_ccsds_opm(legacy, ref_frame: "ICRF")
+    assert {:ok, facade_opm_icrf} = OrbitalDynamics.FacadeCompat.export_ccsds_opm(legacy, ref_frame: "ICRF")
     assert facade_opm_icrf =~ "\nREF_FRAME = ICRF\n"
     assert facade_opm_icrf =~ "\nCOV_REF_FRAME = ICRF\n"
 
-    assert {:ok, facade_oem_icrf} = OrbitalDynamics.export_ccsds_oem(legacy, ref_frame: "ICRF")
+    assert {:ok, facade_oem_icrf} = OrbitalDynamics.FacadeCompat.export_ccsds_oem(legacy, ref_frame: "ICRF")
     assert facade_oem_icrf =~ "\nREF_FRAME = ICRF\n"
     assert facade_oem_icrf =~ "\nCOV_REF_FRAME = ICRF\n"
 
@@ -736,10 +736,10 @@ defmodule OrbitalDynamics.OrbitDataTest do
              OrbitData.export_ccsds_oem(legacy, ref_frame: " EME2000 ")
 
     assert {:error, {:invalid_field, "covariance_frame_binding"}} =
-             OrbitalDynamics.export_ccsds_opm(legacy, ref_frame: " EME2000 ")
+             OrbitalDynamics.FacadeCompat.export_ccsds_opm(legacy, ref_frame: " EME2000 ")
 
     assert {:error, {:invalid_field, "covariance_frame_binding"}} =
-             OrbitalDynamics.export_ccsds_oem(legacy, ref_frame: " EME2000 ")
+             OrbitalDynamics.FacadeCompat.export_ccsds_oem(legacy, ref_frame: " EME2000 ")
 
     for ref_frame <- [
           42,
@@ -765,10 +765,10 @@ defmodule OrbitalDynamics.OrbitDataTest do
       OrbitData.export_ccsds_oem(legacy, opts)
       |> assert_ref_frame_option_rejected()
 
-      OrbitalDynamics.export_ccsds_opm(legacy, opts)
+      OrbitalDynamics.FacadeCompat.export_ccsds_opm(legacy, opts)
       |> assert_ref_frame_option_rejected()
 
-      OrbitalDynamics.export_ccsds_oem(legacy, opts)
+      OrbitalDynamics.FacadeCompat.export_ccsds_oem(legacy, opts)
       |> assert_ref_frame_option_rejected()
     end
 
@@ -782,12 +782,12 @@ defmodule OrbitalDynamics.OrbitDataTest do
              OrbitData.export_ccsds_oem(legacy, covariance_epoch: "2000-01-01T12:02:00Z")
 
     assert {:error, {:invalid_field, "covariance_epoch_binding"}} =
-             OrbitalDynamics.export_ccsds_opm(legacy,
+             OrbitalDynamics.FacadeCompat.export_ccsds_opm(legacy,
                covariance_epoch: "2000-01-01T12:02:00Z"
              )
 
     assert {:error, {:invalid_field, "covariance_epoch_binding"}} =
-             OrbitalDynamics.export_ccsds_oem(legacy,
+             OrbitalDynamics.FacadeCompat.export_ccsds_oem(legacy,
                covariance_epoch: "2000-01-01T12:02:00Z"
              )
 
@@ -1042,11 +1042,11 @@ defmodule OrbitalDynamics.OrbitDataTest do
         }
       )
 
-    assert {:ok, json} = OrbitalDynamics.export_orbit_data_json(artifact)
+    assert {:ok, json} = OrbitalDynamics.FacadeCompat.export_orbit_data_json(artifact)
     assert %{"snapshot_id" => "ops-state-facade-export"} = :json.decode(json)
 
     assert {:ok, opm} =
-             OrbitalDynamics.export_ccsds_opm(artifact,
+             OrbitalDynamics.FacadeCompat.export_ccsds_opm(artifact,
                creation_date: "2026-05-14T00:00:00Z",
                object_id: "SAT-1"
              )
@@ -1055,7 +1055,7 @@ defmodule OrbitalDynamics.OrbitDataTest do
     assert opm =~ "MASS = 420.5 [kg]"
 
     assert {:ok, oem} =
-             OrbitalDynamics.export_ccsds_oem(artifact,
+             OrbitalDynamics.FacadeCompat.export_ccsds_oem(artifact,
                creation_date: "2026-05-14T00:00:00Z",
                object_id: "SAT-1"
              )
@@ -1647,7 +1647,7 @@ defmodule OrbitalDynamics.OrbitDataTest do
              })
 
     assert {:error, {:invalid_field, "source_identity"}} =
-             OrbitalDynamics.import_ccsds_oem(oem_covariance_kvn(),
+             OrbitalDynamics.FacadeCompat.import_ccsds_oem(oem_covariance_kvn(),
                sample: :last,
                source: %{"format" => "ccsds_oem_kvn"}
              )
@@ -1713,10 +1713,10 @@ defmodule OrbitalDynamics.OrbitDataTest do
                OrbitData.export_ccsds_oem(artifact)
 
       assert {:error, {:invalid_field, "epoch.time_scale"}} =
-               OrbitalDynamics.export_ccsds_opm(artifact)
+               OrbitalDynamics.FacadeCompat.export_ccsds_opm(artifact)
 
       assert {:error, {:invalid_field, "epoch.time_scale"}} =
-               OrbitalDynamics.export_ccsds_oem(artifact)
+               OrbitalDynamics.FacadeCompat.export_ccsds_oem(artifact)
     end
 
     # Mistyped scales fail the accepted_planning_state contract before any export check
@@ -1727,8 +1727,8 @@ defmodule OrbitalDynamics.OrbitDataTest do
       for result <- [
             OrbitData.export_ccsds_opm(artifact),
             OrbitData.export_ccsds_oem(artifact),
-            OrbitalDynamics.export_ccsds_opm(artifact),
-            OrbitalDynamics.export_ccsds_oem(artifact)
+            OrbitalDynamics.FacadeCompat.export_ccsds_opm(artifact),
+            OrbitalDynamics.FacadeCompat.export_ccsds_oem(artifact)
           ] do
         assert {:error, {:invalid_accepted_planning_state, %{"errors" => errors}}} = result
 
@@ -1777,7 +1777,7 @@ defmodule OrbitalDynamics.OrbitDataTest do
 
   test "top-level orbit-data facade imports wrapper formats" do
     assert {:ok, artifact} =
-             OrbitalDynamics.import_orbit_data(%{
+             OrbitalDynamics.FacadeCompat.import_orbit_data(%{
                "format" => "ccsds_oem_kvn",
                "content" => oem_kvn(),
                "sample" => "last",
@@ -1801,11 +1801,11 @@ defmodule OrbitalDynamics.OrbitDataTest do
   end
 
   test "top-level facades import direct OPM and OEM KVN formats" do
-    assert {:ok, opm_artifact} = OrbitalDynamics.import_ccsds_opm(opm_kvn())
+    assert {:ok, opm_artifact} = OrbitalDynamics.FacadeCompat.import_ccsds_opm(opm_kvn())
     assert opm_artifact["snapshot_id"] == "ccsds_opm:1998-067A:120.0"
     assert opm_artifact["provenance"]["input_format"] == "ccsds_opm_kvn"
 
-    assert {:ok, oem_artifact} = OrbitalDynamics.import_ccsds_oem(oem_kvn(), sample: :last)
+    assert {:ok, oem_artifact} = OrbitalDynamics.FacadeCompat.import_ccsds_oem(oem_kvn(), sample: :last)
     assert oem_artifact["snapshot_id"] == "ccsds_oem:1998-067A:180.0"
     assert oem_artifact["provenance"]["sample_index"] == 1
 
@@ -1869,7 +1869,7 @@ defmodule OrbitalDynamics.OrbitDataTest do
 
   test "inspects CCSDS OMM metadata without generating accepted Cartesian state" do
     assert {:ok, metadata} =
-             OrbitalDynamics.inspect_ccsds_omm(omm_kvn(),
+             OrbitalDynamics.FacadeCompat.inspect_ccsds_omm(omm_kvn(),
                source: %{"system" => "catalog_drop"},
                provenance: %{"received_by" => "operator"}
              )

@@ -447,6 +447,6 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshResourceProjectionTest 
       }
     ]
 
-    OrbitalDynamics.resource_projection_flow_report(activities, summaries, source: "flow_handoff")
+    OrbitalDynamics.FacadeCompat.resource_projection_flow_report(activities, summaries, source: "flow_handoff")
   end
 end

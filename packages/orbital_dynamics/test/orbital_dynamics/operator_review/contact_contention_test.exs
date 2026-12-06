@@ -87,7 +87,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactContentionTest do
 
     package = OperatorReview.from_contact_contention_report(report)
 
-    assert OrbitalDynamics.operator_review_package(report) == package
+    assert OrbitalDynamics.FacadeCompat.operator_review_package(report) == package
 
     assert %{
              "source_artifact_type" => "contact_contention_report.v2",

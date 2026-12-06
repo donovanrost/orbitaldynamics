@@ -272,7 +272,7 @@ The fenced block is the source of truth consumed by the focused workflow test.
       "failure": {
         "diagnostic": "source_plan_ref.path does not exist",
         "exception": "campaign request lint failed",
-        "remediation": "Restore the pinned source_plan_ref.path study_results/leo_constellation_campaign.json, then run mix orbital_dynamics.campaign.lint --type repair --request studies/leo_constellation_campaign_repair_v2.json before retrying."
+        "remediation": "Restore the pinned source_plan_ref.path study_results/leo_constellation_campaign.json, then run mix orbital.replanning.lint --type repair --request studies/leo_constellation_campaign_repair_v2.json before retrying."
       }
     },
     {
@@ -521,7 +521,7 @@ The fenced block is the source of truth consumed by the focused workflow test.
       },
       "failure": {
         "diagnostic": "source_plan_ref.path does not exist",
-        "remediation": "Restore the pinned source_plan_ref.path study_results/leo_constellation_campaign.json, materialize the indexed request under ${OUTPUT_ROOT}, then run mix orbital_dynamics.campaign.lint --type strategy --request ${OUTPUT_ROOT}/v3_campaign_strategy_request.json before retrying."
+        "remediation": "Restore the pinned source_plan_ref.path study_results/leo_constellation_campaign.json, materialize the indexed request under ${OUTPUT_ROOT}, then run mix orbital.replanning.lint --type strategy --request ${OUTPUT_ROOT}/v3_campaign_strategy_request.json before retrying."
       }
     }
   ]

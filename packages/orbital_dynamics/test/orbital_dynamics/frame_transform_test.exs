@@ -160,7 +160,7 @@ defmodule OrbitalDynamics.FrameTransformTest do
     samples = quarter_rotation_samples()
 
     assert {:ok, %ProviderPolicy{} = policy} =
-             OrbitalDynamics.frame_transform_provider_policy(
+             OrbitalDynamics.FacadeCompat.frame_transform_provider_policy(
                TabularEarthOrientationProvider,
                provider_opts: [samples: samples, source: "checked_in_test_fixture"],
                source_revision: "quarter-rotation-fixture.v1"
@@ -176,7 +176,7 @@ defmodule OrbitalDynamics.FrameTransformTest do
     assert Regex.match?(~r/\A[0-9a-f]{64}\z/, policy.integrity_sha256)
 
     assert {:ok, repeated_policy} =
-             OrbitalDynamics.frame_transform_provider_policy(
+             OrbitalDynamics.FacadeCompat.frame_transform_provider_policy(
                TabularEarthOrientationProvider,
                provider_opts: [samples: samples, source: "checked_in_test_fixture"],
                source_revision: "quarter-rotation-fixture.v1"
@@ -660,7 +660,7 @@ defmodule OrbitalDynamics.FrameTransformTest do
       )
 
     assert {:ok, result} =
-             OrbitalDynamics.transform_state_frame(
+             OrbitalDynamics.FacadeCompat.transform_state_frame(
                state,
                Frame.earth_fixed(),
                earth,

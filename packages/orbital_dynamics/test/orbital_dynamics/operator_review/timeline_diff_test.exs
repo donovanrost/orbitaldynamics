@@ -98,8 +98,8 @@ defmodule OrbitalDynamics.OperatorReview.TimelineDiffTest do
 
     package = OperatorReview.from_timeline_diff_report(report)
 
-    assert OrbitalDynamics.operator_review_package(report) == package
-    assert OrbitalDynamics.operator_review_package(atom_key_report) == package
+    assert OrbitalDynamics.FacadeCompat.operator_review_package(report) == package
+    assert OrbitalDynamics.FacadeCompat.operator_review_package(atom_key_report) == package
 
     assert %{
              "source_artifact_type" => "timeline_diff_report.v2",
@@ -233,14 +233,14 @@ defmodule OrbitalDynamics.OperatorReview.TimelineDiffTest do
              "required_operator_action" => "review_added_activity"
            } = Enum.find(package["rows"], &(&1["timeline_id"] == "timeline:cmd_added"))
 
-    assert OrbitalDynamics.operator_review_package(summary) == package
+    assert OrbitalDynamics.FacadeCompat.operator_review_package(summary) == package
 
-    assert OrbitalDynamics.operator_review_package(Map.delete(summary, "schema_contract")) ==
+    assert OrbitalDynamics.FacadeCompat.operator_review_package(Map.delete(summary, "schema_contract")) ==
              package
 
-    assert OrbitalDynamics.operator_review_package(atom_key_summary) == package
+    assert OrbitalDynamics.FacadeCompat.operator_review_package(atom_key_summary) == package
 
-    assert OrbitalDynamics.operator_review_package(Map.delete(atom_key_summary, :schema_contract)) ==
+    assert OrbitalDynamics.FacadeCompat.operator_review_package(Map.delete(atom_key_summary, :schema_contract)) ==
              package
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =

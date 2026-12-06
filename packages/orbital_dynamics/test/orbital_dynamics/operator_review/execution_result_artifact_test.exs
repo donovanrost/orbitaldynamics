@@ -19,7 +19,7 @@ defmodule OrbitalDynamics.OperatorReview.ExecutionResultArtifactTest do
 
     package = OperatorReview.from_execution_report(report)
 
-    assert OrbitalDynamics.operator_review_package(report) == package
+    assert OrbitalDynamics.FacadeCompat.operator_review_package(report) == package
 
     assert %{
              "source_artifact_type" => "execution_report.v1",
@@ -88,7 +88,7 @@ defmodule OrbitalDynamics.OperatorReview.ExecutionResultArtifactTest do
 
     package = OperatorReview.from_result_artifact(artifact)
 
-    assert OrbitalDynamics.operator_review_package(artifact) == package
+    assert OrbitalDynamics.FacadeCompat.operator_review_package(artifact) == package
 
     assert %{
              "source_artifact_type" => "result_artifact.v2",

@@ -46,7 +46,7 @@ defmodule OrbitalDynamics.CampaignPlanner.V1LocalSearchSelectionTest do
     assert Enum.map(root["source_candidate_evidence"], & &1["alternative_id"]) ==
              Enum.sort(entry_ids)
 
-    assert OrbitalDynamics.campaign_plan_with_local_search(
+    assert OrbitalDynamics.FacadeCompat.campaign_plan_with_local_search(
              Support.result_set(),
              build_opts()
            ) == plan
@@ -339,7 +339,7 @@ defmodule OrbitalDynamics.CampaignPlanner.V1LocalSearchSelectionTest do
     opts = [campaign: Support.campaign(), generated_at: Support.generated_at()]
     expected = CampaignPlanner.build(Support.result_set(), opts)
 
-    assert OrbitalDynamics.campaign_plan(Support.result_set(), opts) == expected
+    assert OrbitalDynamics.FacadeCompat.campaign_plan(Support.result_set(), opts) == expected
 
     assert BuildOrchestration.build(
              Support.result_set(),

@@ -646,7 +646,7 @@ defmodule OrbitalDynamics.OptimizerHardFeasibilityTest do
   defp feasibility(result, id), do: candidate(result, id)["candidate_feasibility"]
 
   defp resource_trace(alternative) do
-    OrbitalDynamics.resource_state_trace([], initial_resource_summary(),
+    OrbitalDynamics.FacadeCompat.resource_state_trace([], initial_resource_summary(),
       provenance: %{
         resource_state_trace_revision: "trace-r1:#{alternative["generation_index"]}"
       }
@@ -671,7 +671,7 @@ defmodule OrbitalDynamics.OptimizerHardFeasibilityTest do
   defp downlink_budget(alternative) do
     index = alternative["generation_index"]
 
-    OrbitalDynamics.downlink_link_budget(
+    OrbitalDynamics.FacadeCompat.downlink_link_budget(
       %{
         id: "dl_#{index}",
         type: "downlink",

@@ -99,7 +99,7 @@ defmodule OrbitalDynamics.EventDetectors.AccessWindowsTest do
     trajectory = trajectory([above_station(earth, 0.0), above_station(earth, 60.0)])
 
     assert {:ok, [%{type: :ground_station_access}]} =
-             OrbitalDynamics.access_windows(trajectory, station, central_body: earth)
+             OrbitalDynamics.FacadeCompat.access_windows(trajectory, station, central_body: earth)
   end
 
   test "refines bracketed AOS and LOS boundaries" do
@@ -126,7 +126,7 @@ defmodule OrbitalDynamics.EventDetectors.AccessWindowsTest do
     assert aos.assumptions.after_epoch_s == 60.0
 
     assert {:ok, los} =
-             OrbitalDynamics.refine_access_boundary(
+             OrbitalDynamics.FacadeCompat.refine_access_boundary(
                after_aos,
                opposite_earth(earth, 120.0),
                station,
@@ -163,7 +163,7 @@ defmodule OrbitalDynamics.EventDetectors.AccessWindowsTest do
     ]
 
     assert {:ok, root} =
-             OrbitalDynamics.refine_access_boundary(
+             OrbitalDynamics.FacadeCompat.refine_access_boundary(
                before_state,
                after_state,
                station,

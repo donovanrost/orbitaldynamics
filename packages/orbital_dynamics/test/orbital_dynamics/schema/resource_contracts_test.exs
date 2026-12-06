@@ -492,8 +492,8 @@ defmodule OrbitalDynamics.Schema.ResourceContractsTest do
 
     generated_summary =
       summary
-      |> OrbitalDynamics.resource_summary_from_map!()
-      |> OrbitalDynamics.resource_summary_to_map()
+      |> OrbitalDynamics.FacadeCompat.resource_summary_from_map!()
+      |> OrbitalDynamics.FacadeCompat.resource_summary_to_map()
 
     assert generated_summary == summary
 
@@ -538,7 +538,7 @@ defmodule OrbitalDynamics.Schema.ResourceContractsTest do
     report = read_json!("study_results/resource_filter_report_v2.json")
     summary = read_json!("study_results/resource_filter_summary_v2.json")
 
-    generated_summary = OrbitalDynamics.resource_filter_summary(report)
+    generated_summary = OrbitalDynamics.FacadeCompat.resource_filter_summary(report)
 
     assert generated_summary == summary
 
@@ -648,7 +648,7 @@ defmodule OrbitalDynamics.Schema.ResourceContractsTest do
     ]
 
     generated_report =
-      OrbitalDynamics.resource_filter_report(candidates, resource_summaries,
+      OrbitalDynamics.FacadeCompat.resource_filter_report(candidates, resource_summaries,
         policy: %{
           min_activity_fuel_margin: 0.1,
           min_observe_storage_margin: 0.2,
@@ -749,7 +749,7 @@ defmodule OrbitalDynamics.Schema.ResourceContractsTest do
     report = read_json!("study_results/resource_projection_report_v2.json")
     summary = read_json!("study_results/resource_projection_flow_summary_v2.json")
 
-    generated_summary = OrbitalDynamics.resource_projection_flow_summary(report)
+    generated_summary = OrbitalDynamics.FacadeCompat.resource_projection_flow_summary(report)
 
     assert generated_summary == summary
 

@@ -31,7 +31,7 @@ defmodule OrbitalDynamics.UnitsTest do
   end
 
   test "top-level helper exposes the same unit policy" do
-    assert OrbitalDynamics.units_policy() == Units.policy()
+    assert OrbitalDynamics.FacadeCompat.units_policy() == Units.policy()
   end
 
   test "raises for unknown unit fields when using bang lookup" do

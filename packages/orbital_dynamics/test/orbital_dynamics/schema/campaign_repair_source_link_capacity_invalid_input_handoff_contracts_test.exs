@@ -202,7 +202,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceLinkCapacityInvalidInputHan
   end
 
   defp source_report do
-    OrbitalDynamics.link_capacity_report(
+    OrbitalDynamics.FacadeCompat.link_capacity_report(
       [
         %{
           id: :valid_dl,

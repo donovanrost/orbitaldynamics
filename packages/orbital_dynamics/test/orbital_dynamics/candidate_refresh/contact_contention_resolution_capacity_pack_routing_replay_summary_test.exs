@@ -212,7 +212,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionResolutionCapacityPa
     assert CandidateRefresh.contact_contention_resolution_replay_summary(refresh) ==
              replay_summary
 
-    assert OrbitalDynamics.candidate_refresh_contact_contention_resolution_replay_summary(refresh) ==
+    assert OrbitalDynamics.FacadeCompat.candidate_refresh_contact_contention_resolution_replay_summary(refresh) ==
              replay_summary
 
     artifact = %{
@@ -266,7 +266,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionResolutionCapacityPa
     assert CandidateRefresh.contact_contention_resolution_replay_summary(artifact) ==
              replay_summary
 
-    assert OrbitalDynamics.candidate_refresh_contact_contention_resolution_replay_summary(
+    assert OrbitalDynamics.FacadeCompat.candidate_refresh_contact_contention_resolution_replay_summary(
              artifact
            ) ==
              replay_summary

@@ -19,7 +19,8 @@
   {:manifest,
    [
      paths: [
-       "orbital/studies/manifest"
+       "orbital/studies/manifest",
+       "orbital_dynamics/schema/study_manifest"
      ]
    ]},
   # Execution, result artifacts and manifest lint.

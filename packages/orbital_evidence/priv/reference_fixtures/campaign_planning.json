@@ -60,7 +60,7 @@
     "expected": {
       "error_count": 0,
       "error_row_count": 0,
-      "lint_task": "mix orbital_dynamics.campaign.lint --type repair --request PATH",
+      "lint_task": "mix orbital.replanning.lint --type repair --request PATH",
       "request_type": "repair",
       "schema_contract": "campaign_request_lint.v1",
       "semantic_validator": "campaign_planner.request_validation_report",

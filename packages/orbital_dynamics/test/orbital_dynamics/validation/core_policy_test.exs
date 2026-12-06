@@ -160,20 +160,20 @@ defmodule OrbitalDynamics.Validation.CorePolicyTest do
   end
 
   test "public facades expose validation records policies and fixture verification" do
-    assert OrbitalDynamics.validation_registry() == Validation.registry()
+    assert OrbitalDynamics.FacadeCompat.validation_registry() == Validation.registry()
 
-    assert OrbitalDynamics.validation_record("propagator.two_body") ==
+    assert OrbitalDynamics.FacadeCompat.validation_record("propagator.two_body") ==
              Validation.record("propagator.two_body")
 
-    assert OrbitalDynamics.validation_tolerance_policy() == Validation.tolerance_policy()
+    assert OrbitalDynamics.FacadeCompat.validation_tolerance_policy() == Validation.tolerance_policy()
 
-    assert OrbitalDynamics.validation_model_acceptance_report(["event.access_windows"]) ==
+    assert OrbitalDynamics.FacadeCompat.validation_model_acceptance_report(["event.access_windows"]) ==
              Validation.model_acceptance_report(["event.access_windows"])
 
-    assert OrbitalDynamics.validation_safety_case_summary([]) ==
+    assert OrbitalDynamics.FacadeCompat.validation_safety_case_summary([]) ==
              Validation.safety_case_summary([])
 
-    assert OrbitalDynamics.validation_schema_migration_report() ==
+    assert OrbitalDynamics.FacadeCompat.validation_schema_migration_report() ==
              Validation.schema_migration_report()
 
     schema_migration_opts = [
@@ -192,7 +192,7 @@ defmodule OrbitalDynamics.Validation.CorePolicyTest do
     ]
 
     schema_migration_report =
-      OrbitalDynamics.validation_schema_migration_report(schema_migration_opts)
+      OrbitalDynamics.FacadeCompat.validation_schema_migration_report(schema_migration_opts)
 
     assert schema_migration_report == Validation.schema_migration_report(schema_migration_opts)
 
@@ -220,12 +220,12 @@ defmodule OrbitalDynamics.Validation.CorePolicyTest do
     assert Map.keys(schema_migration_report["migration_action_counts"]) --
              schema_migration_capabilities.schema_migration_actions == []
 
-    assert OrbitalDynamics.backend_acceptance_policy() == Validation.backend_acceptance_policy()
+    assert OrbitalDynamics.FacadeCompat.backend_acceptance_policy() == Validation.backend_acceptance_policy()
 
-    assert OrbitalDynamics.backend_acceptance_evidence(TwoBody) ==
+    assert OrbitalDynamics.FacadeCompat.backend_acceptance_evidence(TwoBody) ==
              Validation.backend_acceptance_evidence(TwoBody)
 
-    assert OrbitalDynamics.dependency_policy() == Validation.dependency_policy()
+    assert OrbitalDynamics.FacadeCompat.dependency_policy() == Validation.dependency_policy()
     fixture_id = "fixture.two_body.circular_leo_600s"
 
     assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
@@ -393,7 +393,7 @@ defmodule OrbitalDynamics.Validation.CorePolicyTest do
              "event.eclipses"
            ]
 
-    assert OrbitalDynamics.validation_records_for_result_set(result_set) ==
+    assert OrbitalDynamics.FacadeCompat.validation_records_for_result_set(result_set) ==
              Validation.records_for_result_set(result_set)
 
     assert ["propagator.j2_drag"] ==

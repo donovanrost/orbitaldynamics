@@ -352,7 +352,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairMissedDownlinkReplacementTest do
              "timeline_id" => "timeline:contact:leo_1:equator_prime:daily-pass"
            } =
              List.first(
-               OrbitalDynamics.timeline_transition_selected_activities(
+               OrbitalDynamics.FacadeCompat.timeline_transition_selected_activities(
                  artifact["timeline_transition_application_report"]
                )
              )

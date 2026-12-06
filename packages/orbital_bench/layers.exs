@@ -5,7 +5,8 @@
   {:studies,
    [
      paths: [
-       "orbital/bench"
+       "orbital/bench",
+       "orbital_dynamics"
      ]
    ]},
   # Benchmark mix tasks.

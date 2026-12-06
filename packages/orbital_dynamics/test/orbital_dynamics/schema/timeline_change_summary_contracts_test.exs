@@ -240,11 +240,11 @@ defmodule OrbitalDynamics.Schema.TimelineChangeSummaryContractsTest do
       }
     ]
 
-    dependency_impact = OrbitalDynamics.timeline_dependency_impact_summary(source, replacement)
-    diff_summary = OrbitalDynamics.timeline_diff_summary(source, replacement)
+    dependency_impact = OrbitalDynamics.FacadeCompat.timeline_dependency_impact_summary(source, replacement)
+    diff_summary = OrbitalDynamics.FacadeCompat.timeline_diff_summary(source, replacement)
 
     generated_publication_summary =
-      OrbitalDynamics.timeline_publication_summary(
+      OrbitalDynamics.FacadeCompat.timeline_publication_summary(
         %{
           "schema_contract" => "operational_timeline_report.v2",
           "id" => "timeline:published_plan:v2"
@@ -545,7 +545,7 @@ defmodule OrbitalDynamics.Schema.TimelineChangeSummaryContractsTest do
       }
     ]
 
-    generated_summary = OrbitalDynamics.timeline_dependency_impact_summary(source, replacement)
+    generated_summary = OrbitalDynamics.FacadeCompat.timeline_dependency_impact_summary(source, replacement)
 
     assert generated_summary == summary
 
@@ -854,7 +854,7 @@ defmodule OrbitalDynamics.Schema.TimelineChangeSummaryContractsTest do
       }
     ]
 
-    generated_report = OrbitalDynamics.timeline_integrity_report(activities, [])
+    generated_report = OrbitalDynamics.FacadeCompat.timeline_integrity_report(activities, [])
 
     assert generated_report == report
 
@@ -1233,7 +1233,7 @@ defmodule OrbitalDynamics.Schema.TimelineChangeSummaryContractsTest do
     ]
 
     generated_summary =
-      OrbitalDynamics.timeline_diff_summary(source, replacement, source: "repair.activities")
+      OrbitalDynamics.FacadeCompat.timeline_diff_summary(source, replacement, source: "repair.activities")
 
     assert generated_summary == summary
 

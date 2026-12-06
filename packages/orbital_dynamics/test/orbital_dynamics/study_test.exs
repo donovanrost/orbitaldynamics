@@ -38,7 +38,7 @@ defmodule OrbitalDynamics.StudyTest do
     study =
       Study.new!(:leo_access, [scenario(:a), scenario(:b)], propagator_opts: [max_step_s: 10.0])
 
-    results = OrbitalDynamics.analyze_study(study)
+    results = OrbitalDynamics.FacadeCompat.analyze_study(study)
 
     assert Enum.map(results, & &1.scenario_id) == [:a, :b]
     assert Enum.all?(results, &(&1.status == :ok))

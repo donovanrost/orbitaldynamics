@@ -1,17 +1,17 @@
-defmodule Mix.Tasks.OrbitalDynamics.Study.Benchmark do
+defmodule Mix.Tasks.Orbital.Bench.Study do
   @moduledoc """
   Benchmarks complete study manifest execution modes.
 
   Usage:
 
-      mix orbital_dynamics.study.benchmark --manifest studies/raise_apogee_search.json --mode local --repetitions 3
-      mix orbital_dynamics.study.benchmark --manifest studies/raise_apogee_search.json --mode local --mode remote --task-supervisor-node worker@127.0.0.1
-      mix orbital_dynamics.study.benchmark --manifest studies/leo_dispersion_monte_carlo.json --mode local --mode distributed --task-supervisor-node worker@127.0.0.1 --monte-carlo-counts 200,2000
-      mix orbital_dynamics.study.benchmark --manifest studies/leo_dispersion_monte_carlo.json --mode local --mode distributed --task-supervisor-node worker@127.0.0.1 --task-chunk-size 100 --monte-carlo-counts 200,2000
-      mix orbital_dynamics.study.benchmark --manifest studies/leo_dispersion_monte_carlo.json --mode local --mode distributed --task-supervisor-node worker@127.0.0.1 --task-chunk-sizes 1,10,100 --monte-carlo-counts 200,2000
-      mix orbital_dynamics.study.benchmark --manifest studies/leo_dispersion_monte_carlo.json --mode local --mode distributed --task-supervisor-node worker@127.0.0.1 --task-chunk-sizes 50,100,250 --max-concurrencies 4,8,16 --monte-carlo-counts 2000,20000
-      mix orbital_dynamics.study.benchmark --manifest studies/leo_dispersion_monte_carlo.json --mode local --propagators two_body,two_body_nx_compiled,two_body_exla_cpu --monte-carlo-counts 2000,20000
-      mix orbital_dynamics.study.benchmark --manifest studies/leo_dispersion_monte_carlo.json --mode local --repetitions 3 --monte-carlo-counts 20,200,2000
+      mix orbital.bench.study --manifest studies/raise_apogee_search.json --mode local --repetitions 3
+      mix orbital.bench.study --manifest studies/raise_apogee_search.json --mode local --mode remote --task-supervisor-node worker@127.0.0.1
+      mix orbital.bench.study --manifest studies/leo_dispersion_monte_carlo.json --mode local --mode distributed --task-supervisor-node worker@127.0.0.1 --monte-carlo-counts 200,2000
+      mix orbital.bench.study --manifest studies/leo_dispersion_monte_carlo.json --mode local --mode distributed --task-supervisor-node worker@127.0.0.1 --task-chunk-size 100 --monte-carlo-counts 200,2000
+      mix orbital.bench.study --manifest studies/leo_dispersion_monte_carlo.json --mode local --mode distributed --task-supervisor-node worker@127.0.0.1 --task-chunk-sizes 1,10,100 --monte-carlo-counts 200,2000
+      mix orbital.bench.study --manifest studies/leo_dispersion_monte_carlo.json --mode local --mode distributed --task-supervisor-node worker@127.0.0.1 --task-chunk-sizes 50,100,250 --max-concurrencies 4,8,16 --monte-carlo-counts 2000,20000
+      mix orbital.bench.study --manifest studies/leo_dispersion_monte_carlo.json --mode local --propagators two_body,two_body_nx_compiled,two_body_exla_cpu --monte-carlo-counts 2000,20000
+      mix orbital.bench.study --manifest studies/leo_dispersion_monte_carlo.json --mode local --repetitions 3 --monte-carlo-counts 20,200,2000
   """
 
   use Mix.Task

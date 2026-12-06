@@ -10,8 +10,6 @@ defmodule OrbitalDynamics.SpecCatalog do
   @impl true
   def contract_modules do
     [
-      OrbitalDynamics.Benchmark.Study.ReportSpec,
-      OrbitalDynamics.Schema.StudyManifest.FieldReferenceSpec,
       OrbitalDynamics.Schema.ValidationBatchReportSpec,
       OrbitalDynamics.Schema.ValidationReportSpec,
       OrbitalDynamics.CapabilityCatalogSpec,

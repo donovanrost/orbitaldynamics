@@ -224,14 +224,14 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceProviderCounterofferPlanImp
 
   defp source_summary do
     source_report()
-    |> OrbitalDynamics.provider_counteroffer_plan_impact_summary(now_s: 360.0)
+    |> OrbitalDynamics.FacadeCompat.provider_counteroffer_plan_impact_summary(now_s: 360.0)
   end
 
   defp no_impact_summary do
     source_report()
     |> mark_ineligible(0)
     |> mark_ineligible(2)
-    |> OrbitalDynamics.provider_counteroffer_plan_impact_summary(now_s: 360.0)
+    |> OrbitalDynamics.FacadeCompat.provider_counteroffer_plan_impact_summary(now_s: 360.0)
   end
 
   defp source_report do
@@ -279,7 +279,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceProviderCounterofferPlanImp
         counteroffer_ends_at_s: 390.0
       }
     ]
-    |> OrbitalDynamics.provider_counteroffer_report(source: :candidate_refresh_v2_handoff)
+    |> OrbitalDynamics.FacadeCompat.provider_counteroffer_report(source: :candidate_refresh_v2_handoff)
     |> mark_ineligible(1)
   end
 

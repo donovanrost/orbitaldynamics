@@ -156,12 +156,12 @@ defmodule OrbitalDynamics.Constraints.ArtifactMetricTest do
     ]
 
     assert {:ok, rows} =
-             OrbitalDynamics.evaluate_artifact_metric_constraints(artifact(), constraints)
+             OrbitalDynamics.FacadeCompat.evaluate_artifact_metric_constraints(artifact(), constraints)
 
     assert Enum.map(rows, & &1.status) == [:pass, :fail]
 
     assert {:ok, report} =
-             OrbitalDynamics.artifact_metric_constraint_report(artifact(), constraints)
+             OrbitalDynamics.FacadeCompat.artifact_metric_constraint_report(artifact(), constraints)
 
     assert %{
              "schema_contract" => "constraint_report.v1",
@@ -169,7 +169,7 @@ defmodule OrbitalDynamics.Constraints.ArtifactMetricTest do
            } = report
 
     assert {:error, {:invalid_field, "constraints"}} =
-             OrbitalDynamics.artifact_metric_constraint_report(artifact(), :bad_constraints)
+             OrbitalDynamics.FacadeCompat.artifact_metric_constraint_report(artifact(), :bad_constraints)
 
     assert {:ok, %{"schema_contract" => "constraint_report.v1"}} =
              Schema.validate_artifact(report)

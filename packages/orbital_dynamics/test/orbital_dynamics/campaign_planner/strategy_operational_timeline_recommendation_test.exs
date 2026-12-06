@@ -36,7 +36,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineRecommendat
     }
 
     blocked_timeline_report =
-      OrbitalDynamics.operational_timeline_report(
+      OrbitalDynamics.FacadeCompat.operational_timeline_report(
         [
           %{
             id: :cmd_blocked,
@@ -54,7 +54,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineRecommendat
       )
 
     review_timeline_report =
-      OrbitalDynamics.operational_timeline_report(
+      OrbitalDynamics.FacadeCompat.operational_timeline_report(
         [
           %{
             id: :cmd_review,

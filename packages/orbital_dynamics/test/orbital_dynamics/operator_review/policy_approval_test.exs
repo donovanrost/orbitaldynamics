@@ -59,7 +59,7 @@ defmodule OrbitalDynamics.OperatorReview.PolicyApprovalTest do
 
     package = OperatorReview.from_policy_decision(decision)
 
-    assert OrbitalDynamics.operator_review_package(decision) == package
+    assert OrbitalDynamics.FacadeCompat.operator_review_package(decision) == package
 
     assert %{
              "source_artifact_type" => "policy_decision.v2",
@@ -143,7 +143,7 @@ defmodule OrbitalDynamics.OperatorReview.PolicyApprovalTest do
 
     package = OperatorReview.from_approval_requirement(requirement)
 
-    assert OrbitalDynamics.operator_review_package(requirement) == package
+    assert OrbitalDynamics.FacadeCompat.operator_review_package(requirement) == package
 
     assert %{
              "source_artifact_type" => "approval_requirement.v2",

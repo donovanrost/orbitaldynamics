@@ -22,8 +22,8 @@ defmodule Mix.Tasks.OrbitalDynamics.Level5WorkflowTest do
     "orbital_dynamics.capabilities" => Mix.Tasks.OrbitalDynamics.Capabilities,
     "orbital_dynamics.schema.export" => Mix.Tasks.OrbitalDynamics.Schema.Export,
     "orbital_dynamics.manifest.schema.export" => Mix.Tasks.OrbitalDynamics.Manifest.Schema.Export,
-    "orbital_dynamics.study.run" => Mix.Tasks.OrbitalDynamics.Study.Run,
-    "orbital_dynamics.campaign.run" => Mix.Tasks.OrbitalDynamics.Campaign.Run
+    "orbital_dynamics.study.run" => Mix.Tasks.Orbital.Studies.Run,
+    "orbital_dynamics.campaign.run" => Mix.Tasks.Orbital.Replanning.Run
   }
 
   defmodule ExactNoWriteAdapter do
@@ -489,7 +489,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Level5WorkflowTest do
           assert source["request_type"] == input["request_type"]
 
           assert %{"status" => "pass", "type" => campaign_type} =
-                   OrbitalDynamics.campaign_request_validation_report(
+                   OrbitalDynamics.FacadeCompat.campaign_request_validation_report(
                      workflow["campaign_type"],
                      path
                    )

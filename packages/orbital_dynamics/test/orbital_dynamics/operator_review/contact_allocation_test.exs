@@ -280,7 +280,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationTest do
     capacity_pack_package =
       OperatorReview.from_contact_allocation_capacity_pack_summary(capacity_pack_summary)
 
-    assert OrbitalDynamics.operator_review_package(capacity_pack_summary) ==
+    assert OrbitalDynamics.FacadeCompat.operator_review_package(capacity_pack_summary) ==
              capacity_pack_package
 
     assert %{
@@ -346,7 +346,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationTest do
         reservation_conflict_summary
       )
 
-    assert OrbitalDynamics.operator_review_package(reservation_conflict_summary) ==
+    assert OrbitalDynamics.FacadeCompat.operator_review_package(reservation_conflict_summary) ==
              reservation_conflict_package
 
     assert %{
@@ -868,7 +868,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationTest do
 
     package = OperatorReview.from_contact_allocation_report(report)
 
-    assert OrbitalDynamics.operator_review_package(report) == package
+    assert OrbitalDynamics.FacadeCompat.operator_review_package(report) == package
 
     assert %{
              "source_artifact_type" => "contact_allocation_report.v2",

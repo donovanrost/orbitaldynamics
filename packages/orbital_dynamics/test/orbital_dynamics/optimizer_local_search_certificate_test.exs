@@ -551,7 +551,7 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
         Orbital.Optimization.LocalSearchCertificate.build(@seed, :not_a_map, &evaluator/2, @opts)
       end,
       fn ->
-        OrbitalDynamics.certified_local_search(@seed, %{}, :not_an_evaluator, @opts)
+        OrbitalDynamics.FacadeCompat.certified_local_search(@seed, %{}, :not_an_evaluator, @opts)
       end,
       fn ->
         Orbital.Optimization.LocalSearchCertificate.build(@seed, %{}, &evaluator/2, :not_options)
@@ -833,7 +833,7 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
   end
 
   test "legacy executable contracts retain their own nil rejection without route relaxation" do
-    assert {:ok, template} = OrbitalDynamics.activity_template("observe")
+    assert {:ok, template} = OrbitalDynamics.FacadeCompat.activity_template("observe")
     catalog = OrbitalDynamics.capability_catalog_artifact()
 
     probes = [
@@ -1424,7 +1424,7 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
     facades = [
       &LocalSearchCertificate.verify/5,
       &Orbital.Optimization.LocalSearchCertificate.verify/5,
-      &OrbitalDynamics.verify_local_search_certificate/5
+      &OrbitalDynamics.FacadeCompat.verify_local_search_certificate/5
     ]
 
     Enum.each(invalid_replays, fn {_kind, invoke} ->

@@ -59,7 +59,7 @@ defmodule OrbitalDynamics.Validation.TimelinePreservationFixtures do
         direction: :downlink
       }
     ]
-    |> OrbitalDynamics.timeline_integrity_report()
+    |> OrbitalDynamics.FacadeCompat.timeline_integrity_report()
   end
 
   def timeline_dependency_impact_summary_fixture_observations do
@@ -117,14 +117,14 @@ defmodule OrbitalDynamics.Validation.TimelinePreservationFixtures do
       "id" => "timeline:published_plan:v2"
     }
 
-    OrbitalDynamics.timeline_publication_summary(source_artifact,
+    OrbitalDynamics.FacadeCompat.timeline_publication_summary(source_artifact,
       publication_sequence: 7,
       publication_authority: :mission_operations,
       supersedes_artifact_ids: ["timeline:published_plan:v1"],
       downstream_product_ids: ["operator_review:plan:v1", "scheduler_handoff:plan:v1"],
       dependency_impact_summary:
-        OrbitalDynamics.timeline_dependency_impact_summary(source, replacement),
-      timeline_diff_summary: OrbitalDynamics.timeline_diff_summary(source, replacement)
+        OrbitalDynamics.FacadeCompat.timeline_dependency_impact_summary(source, replacement),
+      timeline_diff_summary: OrbitalDynamics.FacadeCompat.timeline_diff_summary(source, replacement)
     )
   end
 

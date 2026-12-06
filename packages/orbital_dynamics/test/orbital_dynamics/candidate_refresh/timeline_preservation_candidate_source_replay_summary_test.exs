@@ -81,7 +81,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelinePreservationCandidateSourceRe
     assert summary["assumptions"]["replay_scope"] ==
              "timeline_preservation_candidate_source_review_provenance_only"
 
-    assert OrbitalDynamics.candidate_refresh_timeline_preservation_replay_summary(artifact) ==
+    assert OrbitalDynamics.FacadeCompat.candidate_refresh_timeline_preservation_replay_summary(artifact) ==
              summary
   end
 

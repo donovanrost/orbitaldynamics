@@ -128,7 +128,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationCalendarRecommendationT
   end
 
   defp station_calendar_report(station_status, boundary) do
-    OrbitalDynamics.station_calendar_report(
+    OrbitalDynamics.FacadeCompat.station_calendar_report(
       [
         %{
           id: :dl_station_calendar,

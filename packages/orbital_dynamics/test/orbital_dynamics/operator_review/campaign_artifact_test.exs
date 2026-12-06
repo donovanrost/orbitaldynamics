@@ -31,7 +31,7 @@ defmodule OrbitalDynamics.OperatorReview.CampaignArtifactTest do
 
     package = OperatorReview.from_campaign_artifact(artifact)
 
-    assert OrbitalDynamics.operator_review_package(artifact) == package
+    assert OrbitalDynamics.FacadeCompat.operator_review_package(artifact) == package
 
     assert %{
              "source_artifact_type" => "campaign_plan.v2",

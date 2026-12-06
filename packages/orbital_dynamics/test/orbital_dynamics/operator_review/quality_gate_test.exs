@@ -20,11 +20,11 @@ defmodule OrbitalDynamics.OperatorReview.QualityGateTest do
   test "builds quality gate review rows with resource reason context" do
     report =
       operational_readiness_resource_report()
-      |> OrbitalDynamics.operational_quality_gate_report()
+      |> OrbitalDynamics.FacadeCompat.operational_quality_gate_report()
 
     package = OperatorReview.from_quality_gate_report(report)
 
-    assert OrbitalDynamics.operator_review_package(report) == package
+    assert OrbitalDynamics.FacadeCompat.operator_review_package(report) == package
 
     assert %{
              "source_artifact_type" => "quality_gate_report.v2",
@@ -331,7 +331,7 @@ defmodule OrbitalDynamics.OperatorReview.QualityGateTest do
         "scheduler_handoff_status_counts" => %{"present" => 1}
       }
     })
-    |> OrbitalDynamics.operational_quality_gate_report()
+    |> OrbitalDynamics.FacadeCompat.operational_quality_gate_report()
   end
 
   defp analysis_only_quality_gate_report do
@@ -350,6 +350,6 @@ defmodule OrbitalDynamics.OperatorReview.QualityGateTest do
         "reason" => "resource availability gate is analysis-only before execution"
       })
     end)
-    |> OrbitalDynamics.operational_quality_gate_report()
+    |> OrbitalDynamics.FacadeCompat.operational_quality_gate_report()
   end
 end

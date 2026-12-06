@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshValidationSafetyCaseTes
 
   test "candidate refresh source validation safety-case summaries become operator review rows" do
     model_acceptance_report =
-      OrbitalDynamics.validation_model_acceptance_report(["missing.model"],
+      OrbitalDynamics.FacadeCompat.validation_model_acceptance_report(["missing.model"],
         intended_use: :operational_import
       )
 
@@ -19,7 +19,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshValidationSafetyCaseTes
     }
 
     summary =
-      OrbitalDynamics.validation_safety_case_summary(
+      OrbitalDynamics.FacadeCompat.validation_safety_case_summary(
         [model_acceptance_report, quality_gate_report],
         case_id: "case:branch-refresh"
       )
@@ -74,7 +74,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshValidationSafetyCaseTes
 
   test "candidate refresh result artifact validation safety-case summaries become operator review rows" do
     model_acceptance_report =
-      OrbitalDynamics.validation_model_acceptance_report(["missing.model"],
+      OrbitalDynamics.FacadeCompat.validation_model_acceptance_report(["missing.model"],
         intended_use: :operational_import
       )
 
@@ -88,7 +88,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshValidationSafetyCaseTes
     }
 
     summary =
-      OrbitalDynamics.validation_safety_case_summary(
+      OrbitalDynamics.FacadeCompat.validation_safety_case_summary(
         [model_acceptance_report, quality_gate_report],
         case_id: "case:wrapped-refresh"
       )
@@ -143,7 +143,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshValidationSafetyCaseTes
 
   test "candidate refresh state-scoped validation safety-case summaries become operator review rows" do
     model_acceptance_report =
-      OrbitalDynamics.validation_model_acceptance_report(["missing.model"],
+      OrbitalDynamics.FacadeCompat.validation_model_acceptance_report(["missing.model"],
         intended_use: :operational_import
       )
 
@@ -157,7 +157,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshValidationSafetyCaseTes
     }
 
     summary =
-      OrbitalDynamics.validation_safety_case_summary(
+      OrbitalDynamics.FacadeCompat.validation_safety_case_summary(
         [model_acceptance_report, quality_gate_report],
         case_id: "case:state-refresh"
       )

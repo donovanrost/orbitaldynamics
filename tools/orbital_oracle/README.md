@@ -28,12 +28,12 @@ export (about 10-20 s) dominates.
 |---|---|
 | `schemas/*.json`, `schemas/orbital_dynamics.schema_bundle.v1.json` | `mix orbital_dynamics.schema.export --all --directory D --output F` |
 | `schemas/study_manifest.schema.json` | `mix orbital_dynamics.manifest.schema.export --output F` |
-| `study_results/<study>.json` (one per `packages/orbital_dynamics/studies/*.json` manifest) | `mix orbital_dynamics.study.run --manifest M --output F --run-id <name>-oracle --generated-at 2026-05-14T00:00:00Z` |
-| `study_results/leo_constellation_campaign_{repair_v2,strategy_v3}.json` | `mix orbital_dynamics.campaign.run --type repair\|strategy --request R --output F` |
-| `study_results/campaign_request_lint_v1.json` | `mix orbital_dynamics.campaign.lint --type repair --request R --output F` |
+| `study_results/<study>.json` (one per `packages/orbital_dynamics/studies/*.json` manifest) | `mix orbital.studies.run --manifest M --output F --run-id <name>-oracle --generated-at 2026-05-14T00:00:00Z` |
+| `study_results/leo_constellation_campaign_{repair_v2,strategy_v3}.json` | `mix orbital.replanning.run --type repair\|strategy --request R --output F` |
+| `study_results/campaign_request_lint_v1.json` | `mix orbital.replanning.lint --type repair --request R --output F` |
 | `study_results/policy_bundle_*.json` | `mix orbital.policy.export --all --directory D` |
 | `study_results/manifest_field_reference.json` | `mix orbital_dynamics.manifest.reference --output F --format json` |
-| `study_results/leo_access_demo.json` | `mix orbital_dynamics.study.demo --output F --run-id ... --generated-at ...` |
+| `study_results/leo_access_demo.json` | `mix orbital.studies.demo --output F --run-id ... --generated-at ...` |
 | `validation/{checked_in,generated}/*.json` | `OrbitalDynamics.Schema.lint_file_report/1` over every checked-in `study_results/*.json` and every generated one (input path scrubbed) |
 | `mission/run_*.json` | `mix orbital.mission.run --manifest priv/studies/X.json --output F --compact` (orbital_mission_reference priv/studies) |
 | `mission/operations_*/`, `attitude_*/`, `resolution_*/` | `mix orbital.mission.{operations,attitude,resolution}` (orbital_mission_reference priv/studies) |

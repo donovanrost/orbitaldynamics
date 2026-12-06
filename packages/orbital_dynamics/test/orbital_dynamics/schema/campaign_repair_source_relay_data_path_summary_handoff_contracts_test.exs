@@ -196,7 +196,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceRelayDataPathSummaryHandoff
       Map.put(
         repair,
         "source_relay_data_path_summary",
-        OrbitalDynamics.relay_data_path_summary([], source: "relay_ops")
+        OrbitalDynamics.FacadeCompat.relay_data_path_summary([], source: "relay_ops")
       )
 
     invalid_cases = [

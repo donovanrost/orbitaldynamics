@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.OperatorReview.OperationalTimelineTest do
 
   test "builds review package from operator-relevant operational timeline rows" do
     report =
-      OrbitalDynamics.operational_timeline_report(
+      OrbitalDynamics.FacadeCompat.operational_timeline_report(
         [
           %{
             "id" => "cmd_1",
@@ -158,7 +158,7 @@ defmodule OrbitalDynamics.OperatorReview.OperationalTimelineTest do
 
     package = OperatorReview.from_operational_timeline_report(report)
 
-    assert OrbitalDynamics.operator_review_package(report) == package
+    assert OrbitalDynamics.FacadeCompat.operator_review_package(report) == package
 
     assert %{
              "source_artifact_type" => "operational_timeline_report.v2",
@@ -328,7 +328,7 @@ defmodule OrbitalDynamics.OperatorReview.OperationalTimelineTest do
 
   test "normalizes map-valued provider results in operational timeline review rows" do
     report =
-      OrbitalDynamics.operational_timeline_report(
+      OrbitalDynamics.FacadeCompat.operational_timeline_report(
         [
           %{
             "id" => "cmd_provider_map",

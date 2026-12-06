@@ -13,6 +13,7 @@ defmodule Orbital.Studies.ArtifactCatalog do
     [
       Orbital.Studies.CheckpointSpec,
       Orbital.Studies.Manifest.LintReportSpec,
+      OrbitalDynamics.Schema.StudyManifest.FieldReferenceSpec,
       Orbital.Studies.ResultArtifact.MonteCarloReproducibilityReportSpec,
       Orbital.Studies.ResultArtifact.Spec
     ]

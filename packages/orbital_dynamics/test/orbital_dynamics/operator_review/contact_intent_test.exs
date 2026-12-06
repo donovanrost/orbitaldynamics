@@ -51,7 +51,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactIntentTest do
     }
 
     package = OperatorReview.from_contact_intent(intent)
-    assert OrbitalDynamics.operator_review_package(intent) == package
+    assert OrbitalDynamics.FacadeCompat.operator_review_package(intent) == package
 
     assert %{
              "source_artifact_type" => "contact_intent.v2",

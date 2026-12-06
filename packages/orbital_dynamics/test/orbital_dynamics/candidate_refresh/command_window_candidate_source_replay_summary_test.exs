@@ -74,7 +74,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CommandWindowCandidateSourceReplaySum
     assert summary["assumptions"]["replay_scope"] ==
              "command_window_candidate_source_report_summary_only"
 
-    assert OrbitalDynamics.candidate_refresh_command_window_replay_summary(artifact) ==
+    assert OrbitalDynamics.FacadeCompat.candidate_refresh_command_window_replay_summary(artifact) ==
              summary
   end
 

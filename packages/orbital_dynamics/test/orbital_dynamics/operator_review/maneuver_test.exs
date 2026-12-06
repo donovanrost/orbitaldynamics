@@ -64,7 +64,7 @@ defmodule OrbitalDynamics.OperatorReview.ManeuverTest do
 
     package = OperatorReview.from_maneuver_review_report(report)
 
-    assert OrbitalDynamics.operator_review_package(report) == package
+    assert OrbitalDynamics.FacadeCompat.operator_review_package(report) == package
 
     assert %{
              "source_artifact_type" => "maneuver_review_report.v2",
@@ -113,7 +113,7 @@ defmodule OrbitalDynamics.OperatorReview.ManeuverTest do
 
   test "maneuver review packages reject stale source maneuver evidence" do
     report =
-      OrbitalDynamics.maneuver_review_report([
+      OrbitalDynamics.FacadeCompat.maneuver_review_report([
         %{
           "id" => "trim_burn",
           "scenario_id" => "leo_1",
@@ -161,7 +161,7 @@ defmodule OrbitalDynamics.OperatorReview.ManeuverTest do
     }
 
     package = OperatorReview.from_maneuver_recommendation(recommendation)
-    assert OrbitalDynamics.operator_review_package(recommendation) == package
+    assert OrbitalDynamics.FacadeCompat.operator_review_package(recommendation) == package
 
     assert %{
              "source_artifact_type" => "maneuver_recommendation.v1",
@@ -239,7 +239,7 @@ defmodule OrbitalDynamics.OperatorReview.ManeuverTest do
     }
 
     package = OperatorReview.from_maneuver_execution_delta(delta)
-    assert OrbitalDynamics.operator_review_package(delta) == package
+    assert OrbitalDynamics.FacadeCompat.operator_review_package(delta) == package
 
     assert %{
              "source_artifact_type" => "maneuver_execution_delta.v1",

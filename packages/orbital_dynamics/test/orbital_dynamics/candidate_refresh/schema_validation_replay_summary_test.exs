@@ -146,7 +146,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SchemaValidationReplaySummaryTest do
              }
            } = replay_summary = CandidateRefresh.schema_validation_replay_summary(refresh)
 
-    assert OrbitalDynamics.candidate_refresh_schema_validation_replay_summary(refresh) ==
+    assert OrbitalDynamics.FacadeCompat.candidate_refresh_schema_validation_replay_summary(refresh) ==
              replay_summary
 
     artifact = %{
@@ -189,7 +189,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SchemaValidationReplaySummaryTest do
 
     assert CandidateRefresh.schema_validation_replay_summary(artifact) == replay_summary
 
-    assert OrbitalDynamics.candidate_refresh_schema_validation_replay_summary(artifact) ==
+    assert OrbitalDynamics.FacadeCompat.candidate_refresh_schema_validation_replay_summary(artifact) ==
              replay_summary
   end
 
@@ -561,7 +561,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SchemaValidationReplaySummaryTest do
              "source_report_schema_validation_branch_local_remediation_pressure" => true
            } = CandidateRefresh.source_report_summary(artifact)
 
-    assert OrbitalDynamics.candidate_refresh_schema_validation_replay_summary(artifact) ==
+    assert OrbitalDynamics.FacadeCompat.candidate_refresh_schema_validation_replay_summary(artifact) ==
              summary
   end
 

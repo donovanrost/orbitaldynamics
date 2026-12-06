@@ -364,38 +364,38 @@ regenerate them when code or tests change materially.
 Run the scalar and BEAM-concurrent baseline benchmark:
 
 ```bash
-mix orbital_dynamics.benchmark --counts 1,10,100 --duration-s 3600 --output-step-s 60 --max-step-s 10
+mix orbital.bench.propagation --counts 1,10,100 --duration-s 3600 --output-step-s 60 --max-step-s 10
 ```
 
 Include the experimental Nx batched backend:
 
 ```bash
-mix orbital_dynamics.benchmark --counts 1,10,100 --include-nx
+mix orbital.bench.propagation --counts 1,10,100 --include-nx
 ```
 
 Include the compiled Nx batched backend:
 
 ```bash
-mix orbital_dynamics.benchmark --counts 1,10,100 --include-nx-compiled
+mix orbital.bench.propagation --counts 1,10,100 --include-nx-compiled
 ```
 
 Include the EXLA host CPU backend:
 
 ```bash
-mix orbital_dynamics.benchmark --counts 100,1000 --duration-s 3600 --include-exla-cpu --warmup-runs 1 --repetitions 3
+mix orbital.bench.propagation --counts 100,1000 --duration-s 3600 --include-exla-cpu --warmup-runs 1 --repetitions 3
 ```
 
 Write a JSON artifact for backend comparisons:
 
 ```bash
-mix orbital_dynamics.benchmark --counts 1,10,100 --include-nx --include-nx-compiled --include-exla-cpu --output benchmark_results/baseline.json
+mix orbital.bench.propagation --counts 1,10,100 --include-nx --include-nx-compiled --include-exla-cpu --output benchmark_results/baseline.json
 ```
 
 Report a saved benchmark artifact, optionally comparing rows with an
 operational scale target:
 
 ```bash
-mix orbital_dynamics.benchmark.report benchmark_results/baseline.json --scale-target v1_campaign
+mix orbital.bench.propagation.report benchmark_results/baseline.json --scale-target v1_campaign
 ```
 
 ## Demo Study
@@ -404,22 +404,22 @@ Run a small J2 LEO access-window and eclipse study and write a compact JSON
 artifact:
 
 ```bash
-mix orbital_dynamics.study.demo --output study_results/leo_access_demo.json
+mix orbital.studies.demo --output study_results/leo_access_demo.json
 ```
 
 Run the same workflow from a reproducible JSON manifest:
 
 ```bash
-mix orbital_dynamics.study.run --manifest studies/leo_access_demo.json --output study_results/leo_access_demo_manifest.json
+mix orbital.studies.run --manifest studies/leo_access_demo.json --output study_results/leo_access_demo_manifest.json
 ```
 
 Use both `--run-id` and `--generated-at` when refreshing checked-in artifacts
 that downstream campaign or golden-artifact tests identify by stable IDs:
 
 ```bash
-mix orbital_dynamics.study.demo --output study_results/leo_access_demo.json --run-id leo_access_demo-20260514 --generated-at 2026-05-14T00:00:00Z
-mix orbital_dynamics.study.run --manifest studies/leo_access_demo.json --output study_results/leo_access_demo_manifest.json --run-id leo_access_demo-20260514 --generated-at 2026-05-14T00:00:00Z
-mix orbital_dynamics.study.run --manifest studies/leo_access_demo.json --output /tmp/leo_access_demo_manifest.json --run-id leo_access_demo-20260514 --generated-at 2026-05-14T00:00:00Z --format json
+mix orbital.studies.demo --output study_results/leo_access_demo.json --run-id leo_access_demo-20260514 --generated-at 2026-05-14T00:00:00Z
+mix orbital.studies.run --manifest studies/leo_access_demo.json --output study_results/leo_access_demo_manifest.json --run-id leo_access_demo-20260514 --generated-at 2026-05-14T00:00:00Z
+mix orbital.studies.run --manifest studies/leo_access_demo.json --output /tmp/leo_access_demo_manifest.json --run-id leo_access_demo-20260514 --generated-at 2026-05-14T00:00:00Z --format json
 ```
 
 When resuming an operator or CI run, add `--resume` to reuse an existing output
@@ -427,7 +427,7 @@ only when it validates as `result_artifact.v2`, matches the manifest SHA, and
 matches the requested `--run-id` if one is supplied:
 
 ```bash
-mix orbital_dynamics.study.run --manifest studies/leo_access_demo.json --output study_results/leo_access_demo_manifest.json --run-id leo_access_demo-20260514 --resume --format json
+mix orbital.studies.run --manifest studies/leo_access_demo.json --output study_results/leo_access_demo_manifest.json --run-id leo_access_demo-20260514 --resume --format json
 ```
 
 The same guard is available to Elixir callers as
@@ -438,8 +438,8 @@ for a new checkpoint and repeat the run with `--resume-checkpoint` after an
 interruption:
 
 ```bash
-mix orbital_dynamics.study.run --manifest studies/leo_access_demo.json --output /tmp/leo_access_demo.json --checkpoint /tmp/leo_access_demo.checkpoint.json --format json
-mix orbital_dynamics.study.run --manifest studies/leo_access_demo.json --output /tmp/leo_access_demo.json --resume-checkpoint /tmp/leo_access_demo.checkpoint.json --format json
+mix orbital.studies.run --manifest studies/leo_access_demo.json --output /tmp/leo_access_demo.json --checkpoint /tmp/leo_access_demo.checkpoint.json --format json
+mix orbital.studies.run --manifest studies/leo_access_demo.json --output /tmp/leo_access_demo.json --resume-checkpoint /tmp/leo_access_demo.checkpoint.json --format json
 ```
 
 Checkpoint recovery is local and opt-in. It validates the checkpoint contract,
@@ -465,7 +465,7 @@ mix orbital.study.report --input study_results/leo_access_demo.json --compare st
 Run and rank a deterministic maneuver search:
 
 ```bash
-mix orbital_dynamics.study.run --manifest studies/raise_apogee_search.json --output study_results/raise_apogee_search.json --run-id raise_apogee_search-20260514 --generated-at 2026-05-14T00:00:00Z
+mix orbital.studies.run --manifest studies/raise_apogee_search.json --output study_results/raise_apogee_search.json --run-id raise_apogee_search-20260514 --generated-at 2026-05-14T00:00:00Z
 mix orbital.study.report --input study_results/raise_apogee_search.json
 mix orbital.study.report --input study_results/raise_apogee_search.json --rank final_radius_km --limit 3
 ```
@@ -474,7 +474,7 @@ Run a seeded Monte Carlo dispersion study with minimum-altitude constraint
 statistics:
 
 ```bash
-mix orbital_dynamics.study.run --manifest studies/leo_dispersion_monte_carlo.json --output study_results/leo_dispersion_monte_carlo.json --run-id leo_dispersion_monte_carlo-20260514 --generated-at 2026-05-14T00:00:00Z
+mix orbital.studies.run --manifest studies/leo_dispersion_monte_carlo.json --output study_results/leo_dispersion_monte_carlo.json --run-id leo_dispersion_monte_carlo-20260514 --generated-at 2026-05-14T00:00:00Z
 mix orbital.study.report --input study_results/leo_dispersion_monte_carlo.json
 ```
 
@@ -482,7 +482,7 @@ Run a mission-plan activity timeline that compiles into a propagation scenario
 and archives plan metadata in the result artifact:
 
 ```bash
-mix orbital_dynamics.study.run --manifest studies/mission_plan_checkout.json --output study_results/mission_plan_checkout.json --run-id mission_plan_checkout-20260514 --generated-at 2026-05-14T00:00:00Z
+mix orbital.studies.run --manifest studies/mission_plan_checkout.json --output study_results/mission_plan_checkout.json --run-id mission_plan_checkout-20260514 --generated-at 2026-05-14T00:00:00Z
 mix orbital.study.report --input study_results/mission_plan_checkout.json
 ```
 
@@ -491,7 +491,7 @@ manifest:
 
 ```bash
 mix orbital.study.lint --manifest studies/two_body_drag_demo.json
-mix orbital_dynamics.study.run --manifest studies/two_body_drag_demo.json --output study_results/two_body_drag_demo.json --run-id two_body_drag_demo-20260720 --generated-at 2026-07-20T00:00:00Z
+mix orbital.studies.run --manifest studies/two_body_drag_demo.json --output study_results/two_body_drag_demo.json --run-id two_body_drag_demo-20260720 --generated-at 2026-07-20T00:00:00Z
 ```
 
 The JSON manifest accepts only the built-in, network-free
@@ -547,7 +547,7 @@ default downlink-demand feedback for later candidate refresh or V3 strategy
 handoff:
 
 ```bash
-mix orbital_dynamics.study.run --manifest studies/leo_constellation_campaign.json --output study_results/leo_constellation_campaign.json --run-id leo_constellation_campaign-1778976392512956 --generated-at 2026-05-14T00:00:00Z
+mix orbital.studies.run --manifest studies/leo_constellation_campaign.json --output study_results/leo_constellation_campaign.json --run-id leo_constellation_campaign-1778976392512956 --generated-at 2026-05-14T00:00:00Z
 ```
 
 The V2 rolling planner repairs a prior `campaign_plan` against realized
@@ -602,10 +602,10 @@ OrbitalDynamics.campaign_repair_from_file!("studies/leo_constellation_campaign_r
 or from the command line:
 
 ```bash
-mix orbital_dynamics.campaign.lint --type repair --request studies/leo_constellation_campaign_repair_v2.json
-mix orbital_dynamics.campaign.lint --type repair --request studies/leo_constellation_campaign_repair_v2.json --output study_results/campaign_request_lint_v1.json
-mix orbital_dynamics.campaign.run --type repair --request studies/leo_constellation_campaign_repair_v2.json --output study_results/leo_constellation_campaign_repair_v2.json
-mix orbital_dynamics.campaign.run --type repair --request studies/leo_constellation_campaign_repair_v2.json --output /tmp/repair.json --format json
+mix orbital.replanning.lint --type repair --request studies/leo_constellation_campaign_repair_v2.json
+mix orbital.replanning.lint --type repair --request studies/leo_constellation_campaign_repair_v2.json --output study_results/campaign_request_lint_v1.json
+mix orbital.replanning.run --type repair --request studies/leo_constellation_campaign_repair_v2.json --output study_results/leo_constellation_campaign_repair_v2.json
+mix orbital.replanning.run --type repair --request studies/leo_constellation_campaign_repair_v2.json --output /tmp/repair.json --format json
 ```
 
 The V3 strategy planner compares explicit and mission-state-derived what-if
@@ -688,10 +688,10 @@ OrbitalDynamics.campaign_strategy_from_file!("studies/leo_constellation_campaign
 or from the command line:
 
 ```bash
-mix orbital_dynamics.campaign.lint --type strategy --request studies/leo_constellation_campaign_strategy_v3.json --format json
-mix orbital_dynamics.campaign.lint --type strategy --request studies/leo_constellation_campaign_strategy_v3.json --output study_results/campaign_request_lint_v1.json
-mix orbital_dynamics.campaign.run --type strategy --request studies/leo_constellation_campaign_strategy_v3.json --output study_results/leo_constellation_campaign_strategy_v3.json
-mix orbital_dynamics.campaign.run --type strategy --request studies/leo_constellation_campaign_strategy_v3.json --output /tmp/strategy.json --format json
+mix orbital.replanning.lint --type strategy --request studies/leo_constellation_campaign_strategy_v3.json --format json
+mix orbital.replanning.lint --type strategy --request studies/leo_constellation_campaign_strategy_v3.json --output study_results/campaign_request_lint_v1.json
+mix orbital.replanning.run --type strategy --request studies/leo_constellation_campaign_strategy_v3.json --output study_results/leo_constellation_campaign_strategy_v3.json
+mix orbital.replanning.run --type strategy --request studies/leo_constellation_campaign_strategy_v3.json --output /tmp/strategy.json --format json
 ```
 
 Built-in policy bundles are artifact-only approval classifiers. The current
@@ -829,9 +829,9 @@ demand, producing required-downlink evidence and a deterministic
 `downlink_completion_value` score term in the refreshed downlink row:
 
 ```bash
-mix orbital_dynamics.study.run --manifest studies/candidate_refresh_v1.json --output study_results/candidate_refresh_v1.json --run-id candidate_refresh_v1-20260514 --generated-at 2026-05-14T00:00:00Z
+mix orbital.studies.run --manifest studies/candidate_refresh_v1.json --output study_results/candidate_refresh_v1.json --run-id candidate_refresh_v1-20260514 --generated-at 2026-05-14T00:00:00Z
 mix orbital_dynamics.schema.lint --input study_results/candidate_refresh_v1.json --contract candidate_refresh.v2
-mix orbital_dynamics.study.run --manifest studies/candidate_refresh_orbit_data_v1.json --output study_results/candidate_refresh_orbit_data_v1.json --run-id candidate_refresh_orbit_data_v1-20260514 --generated-at 2026-05-14T00:00:00Z
+mix orbital.studies.run --manifest studies/candidate_refresh_orbit_data_v1.json --output study_results/candidate_refresh_orbit_data_v1.json --run-id candidate_refresh_orbit_data_v1-20260514 --generated-at 2026-05-14T00:00:00Z
 mix orbital_dynamics.schema.lint --input study_results/candidate_refresh_orbit_data_v1.json --contract candidate_refresh.v2
 ```
 
@@ -901,7 +901,7 @@ campaign V1, repair V2, and strategy V3 artifact contract fixtures:
 study_results/validation_reference_fixtures.json
 mix orbital_dynamics.schema.lint --input study_results/validation_reference_fixtures.json --contract validation_reference_fixture_report.v1
 study_results/campaign_request_lint_v1.json
-mix orbital_dynamics.campaign.lint --type repair --request studies/leo_constellation_campaign_repair_v2.json --output study_results/campaign_request_lint_v1.json
+mix orbital.replanning.lint --type repair --request studies/leo_constellation_campaign_repair_v2.json --output study_results/campaign_request_lint_v1.json
 mix orbital_dynamics.schema.lint --input study_results/campaign_request_lint_v1.json --contract campaign_request_lint.v1
 ```
 
@@ -1121,7 +1121,7 @@ artifacts emit `ground_track_crossings` rows with timing and coordinate-model
 assumptions.
 
 ```bash
-mix orbital_dynamics.study.run --manifest studies/ground_track_crossings.json --output study_results/ground_track_crossings.json --run-id ground_track_crossings-20260514 --generated-at 2026-05-14T00:00:00Z
+mix orbital.studies.run --manifest studies/ground_track_crossings.json --output study_results/ground_track_crossings.json --run-id ground_track_crossings-20260514 --generated-at 2026-05-14T00:00:00Z
 ```
 
 Result artifacts also archive `environment_models` capability records for
@@ -1151,29 +1151,29 @@ each trajectory.
 Benchmark complete study execution modes:
 
 ```bash
-mix orbital_dynamics.study.benchmark --manifest studies/raise_apogee_search.json --mode local --repetitions 3 --output study_results/study_benchmark.json
-mix orbital_dynamics.study.benchmark --manifest studies/raise_apogee_search.json --mode local --mode remote --task-supervisor-node worker@127.0.0.1 --repetitions 3
+mix orbital.bench.study --manifest studies/raise_apogee_search.json --mode local --repetitions 3 --output study_results/study_benchmark.json
+mix orbital.bench.study --manifest studies/raise_apogee_search.json --mode local --mode remote --task-supervisor-node worker@127.0.0.1 --repetitions 3
 ```
 
 Benchmark Monte Carlo scaling by overriding the manifest sample count:
 
 ```bash
-mix orbital_dynamics.study.benchmark --manifest studies/leo_dispersion_monte_carlo.json --mode local --repetitions 3 --monte-carlo-counts 20,200,2000 --output study_results/monte_carlo_scaling.json
-mix orbital_dynamics.study.benchmark --manifest studies/leo_dispersion_monte_carlo.json --mode local --mode remote --task-supervisor-node worker@127.0.0.1 --repetitions 3 --monte-carlo-counts 20,200,2000
-mix orbital_dynamics.study.benchmark --manifest studies/leo_dispersion_monte_carlo.json --mode local --mode distributed --task-supervisor-node worker@127.0.0.1 --repetitions 3 --monte-carlo-counts 200,2000,20000
-mix orbital_dynamics.study.benchmark --manifest studies/leo_dispersion_monte_carlo.json --mode local --mode distributed --task-supervisor-node worker@127.0.0.1 --task-chunk-size 100 --repetitions 3 --monte-carlo-counts 200,2000,20000 --output study_results/distributed_monte_carlo_chunked.json
-mix orbital_dynamics.study.benchmark --manifest studies/leo_dispersion_monte_carlo.json --mode local --mode distributed --task-supervisor-node worker@127.0.0.1 --task-chunk-sizes 1,10,50,100,250,500 --repetitions 3 --monte-carlo-counts 2000,20000 --output study_results/distributed_chunk_sweep.json
-mix orbital_dynamics.study.benchmark --manifest studies/leo_dispersion_monte_carlo.json --mode local --mode distributed --task-supervisor-node worker@127.0.0.1 --task-chunk-sizes 50,100,250,500 --max-concurrencies 4,8,16 --repetitions 3 --monte-carlo-counts 2000,20000 --output study_results/distributed_concurrency_sweep.json
-mix orbital_dynamics.study.benchmark --manifest studies/leo_dispersion_monte_carlo.json --mode local --propagators two_body,two_body_nx_compiled,two_body_exla_cpu --max-concurrency 8 --repetitions 2 --monte-carlo-counts 200,2000 --output study_results/nx_study_benchmark.json
+mix orbital.bench.study --manifest studies/leo_dispersion_monte_carlo.json --mode local --repetitions 3 --monte-carlo-counts 20,200,2000 --output study_results/monte_carlo_scaling.json
+mix orbital.bench.study --manifest studies/leo_dispersion_monte_carlo.json --mode local --mode remote --task-supervisor-node worker@127.0.0.1 --repetitions 3 --monte-carlo-counts 20,200,2000
+mix orbital.bench.study --manifest studies/leo_dispersion_monte_carlo.json --mode local --mode distributed --task-supervisor-node worker@127.0.0.1 --repetitions 3 --monte-carlo-counts 200,2000,20000
+mix orbital.bench.study --manifest studies/leo_dispersion_monte_carlo.json --mode local --mode distributed --task-supervisor-node worker@127.0.0.1 --task-chunk-size 100 --repetitions 3 --monte-carlo-counts 200,2000,20000 --output study_results/distributed_monte_carlo_chunked.json
+mix orbital.bench.study --manifest studies/leo_dispersion_monte_carlo.json --mode local --mode distributed --task-supervisor-node worker@127.0.0.1 --task-chunk-sizes 1,10,50,100,250,500 --repetitions 3 --monte-carlo-counts 2000,20000 --output study_results/distributed_chunk_sweep.json
+mix orbital.bench.study --manifest studies/leo_dispersion_monte_carlo.json --mode local --mode distributed --task-supervisor-node worker@127.0.0.1 --task-chunk-sizes 50,100,250,500 --max-concurrencies 4,8,16 --repetitions 3 --monte-carlo-counts 2000,20000 --output study_results/distributed_concurrency_sweep.json
+mix orbital.bench.study --manifest studies/leo_dispersion_monte_carlo.json --mode local --propagators two_body,two_body_nx_compiled,two_body_exla_cpu --max-concurrency 8 --repetitions 2 --monte-carlo-counts 200,2000 --output study_results/nx_study_benchmark.json
 ```
 
 Report a saved study benchmark artifact:
 
 ```bash
-mix orbital_dynamics.study.benchmark.report study_results/monte_carlo_scaling.json
-mix orbital_dynamics.study.benchmark.report study_results/distributed_chunk_sweep.json --scale-target v2_repair
-mix orbital_dynamics.study.benchmark.report study_results/distributed_chunk_sweep.json study_results/distributed_concurrency_sweep.json --scale-target v2_repair
-mix orbital_dynamics.study.benchmark.report study_results/distributed_chunk_sweep.json study_results/distributed_concurrency_sweep.json --scale-target v2_repair --format json
+mix orbital.bench.study.report study_results/monte_carlo_scaling.json
+mix orbital.bench.study.report study_results/distributed_chunk_sweep.json --scale-target v2_repair
+mix orbital.bench.study.report study_results/distributed_chunk_sweep.json study_results/distributed_concurrency_sweep.json --scale-target v2_repair
+mix orbital.bench.study.report study_results/distributed_chunk_sweep.json study_results/distributed_concurrency_sweep.json --scale-target v2_repair --format json
 ```
 
 The study benchmark report prints median timings, local speedup, scheduler

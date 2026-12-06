@@ -281,7 +281,7 @@ defmodule OrbitalDynamics.OperatorReview.BranchComparisonTest do
 
     package = OperatorReview.from_branch_comparison_report(report)
 
-    assert OrbitalDynamics.operator_review_package(report) == package
+    assert OrbitalDynamics.FacadeCompat.operator_review_package(report) == package
 
     assert %{
              "source_artifact_type" => "branch_comparison_report.v1",

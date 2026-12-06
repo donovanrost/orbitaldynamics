@@ -247,7 +247,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineActivityPreconditionReplaySum
              }
            } = replay_summary
 
-    assert OrbitalDynamics.candidate_refresh_timeline_activity_precondition_replay_summary(
+    assert OrbitalDynamics.FacadeCompat.candidate_refresh_timeline_activity_precondition_replay_summary(
              refresh
            ) == replay_summary
 
@@ -315,7 +315,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineActivityPreconditionReplaySum
     assert CandidateRefresh.timeline_activity_precondition_replay_summary(artifact) ==
              replay_summary
 
-    assert OrbitalDynamics.candidate_refresh_timeline_activity_precondition_replay_summary(
+    assert OrbitalDynamics.FacadeCompat.candidate_refresh_timeline_activity_precondition_replay_summary(
              artifact
            ) == replay_summary
   end

@@ -29,7 +29,7 @@ defmodule OrbitalDynamics.HandoffManifest.RealizedActivityTest do
     }
 
     manifest = HandoffManifest.from_realized_activity(activity)
-    assert OrbitalDynamics.scheduler_handoff_manifest(activity) == manifest
+    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(activity) == manifest
 
     alias_manifest =
       activity
@@ -151,7 +151,7 @@ defmodule OrbitalDynamics.HandoffManifest.RealizedActivityTest do
     snapshot = read_json!("study_results/realized_state_snapshot_v2.json")
 
     manifest = HandoffManifest.from_realized_state_snapshot(snapshot)
-    assert OrbitalDynamics.scheduler_handoff_manifest(snapshot) == manifest
+    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(snapshot) == manifest
 
     assert %{
              "source_artifact_type" => "realized_state_snapshot.v2",

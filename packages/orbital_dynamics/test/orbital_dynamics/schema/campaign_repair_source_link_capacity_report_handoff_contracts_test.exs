@@ -162,7 +162,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceLinkCapacityReportHandoffCo
       Map.put(
         repair,
         "source_link_capacity_report",
-        OrbitalDynamics.link_capacity_report([], [], source: "candidate_refresh")
+        OrbitalDynamics.FacadeCompat.link_capacity_report([], [], source: "candidate_refresh")
       )
 
     invalid_cases = [

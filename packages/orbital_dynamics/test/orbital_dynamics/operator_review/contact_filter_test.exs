@@ -63,7 +63,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactFilterTest do
 
     package = OperatorReview.from_contact_filter_report(report)
 
-    assert OrbitalDynamics.operator_review_package(report) == package
+    assert OrbitalDynamics.FacadeCompat.operator_review_package(report) == package
 
     assert %{
              "source_artifact_type" => "contact_filter_report.v2",

@@ -130,7 +130,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionCandidateSourceRepla
              "source_report_contact_contention_branch_local_review_pressure" => true
            } = CandidateRefresh.source_report_summary(artifact)
 
-    assert OrbitalDynamics.candidate_refresh_contact_contention_replay_summary(artifact) ==
+    assert OrbitalDynamics.FacadeCompat.candidate_refresh_contact_contention_replay_summary(artifact) ==
              summary
   end
 

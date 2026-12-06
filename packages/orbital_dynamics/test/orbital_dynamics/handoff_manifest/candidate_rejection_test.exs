@@ -6,7 +6,7 @@ defmodule OrbitalDynamics.HandoffManifest.CandidateRejectionTest do
 
   test "builds import manifest from standalone candidate rejection report" do
     report =
-      OrbitalDynamics.candidate_rejection_report(
+      OrbitalDynamics.FacadeCompat.candidate_rejection_report(
         [
           %{
             id: :dl_reserved,
@@ -28,7 +28,7 @@ defmodule OrbitalDynamics.HandoffManifest.CandidateRejectionTest do
 
     manifest = HandoffManifest.from_candidate_rejection_report(report)
     assert HandoffManifest.manifest(report) == manifest
-    assert OrbitalDynamics.scheduler_handoff_manifest(report) == manifest
+    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(report) == manifest
 
     assert %{
              "source_artifact_type" => "candidate_rejection_report.v2",
@@ -173,7 +173,7 @@ defmodule OrbitalDynamics.HandoffManifest.CandidateRejectionTest do
     }
 
     manifest = HandoffManifest.from_invalidated_candidate(candidate)
-    assert OrbitalDynamics.scheduler_handoff_manifest(candidate) == manifest
+    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(candidate) == manifest
 
     assert %{
              "source_artifact_type" => "invalidated_candidate.v1",

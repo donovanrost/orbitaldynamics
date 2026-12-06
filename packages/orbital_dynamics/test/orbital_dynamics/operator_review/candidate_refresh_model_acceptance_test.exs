@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshModelAcceptanceTest do
 
   test "candidate refresh source model acceptance reports become operator review rows" do
     report =
-      OrbitalDynamics.validation_model_acceptance_report(
+      OrbitalDynamics.FacadeCompat.validation_model_acceptance_report(
         ["orbit_data.simple_json", "event.access_windows", "propagator.two_body"],
         intended_use: :operational_import
       )
@@ -63,7 +63,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshModelAcceptanceTest do
 
   test "candidate refresh result artifact model acceptance reports become operator review rows" do
     report =
-      OrbitalDynamics.validation_model_acceptance_report(
+      OrbitalDynamics.FacadeCompat.validation_model_acceptance_report(
         ["orbit_data.simple_json", "event.access_windows", "propagator.two_body"],
         intended_use: :operational_import
       )
@@ -117,7 +117,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshModelAcceptanceTest do
 
   test "candidate refresh state-scoped model acceptance reports become operator review rows" do
     report =
-      OrbitalDynamics.validation_model_acceptance_report(
+      OrbitalDynamics.FacadeCompat.validation_model_acceptance_report(
         ["orbit_data.simple_json", "event.access_windows", "propagator.two_body"],
         intended_use: :operational_import
       )

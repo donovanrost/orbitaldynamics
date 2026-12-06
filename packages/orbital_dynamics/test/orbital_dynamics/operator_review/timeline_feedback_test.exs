@@ -61,8 +61,8 @@ defmodule OrbitalDynamics.OperatorReview.TimelineFeedbackTest do
 
     package = OperatorReview.from_timeline_feedback_report(report)
 
-    assert OrbitalDynamics.operator_review_package(report) == package
-    assert OrbitalDynamics.operator_review_package(string_key_report) == package
+    assert OrbitalDynamics.FacadeCompat.operator_review_package(report) == package
+    assert OrbitalDynamics.FacadeCompat.operator_review_package(string_key_report) == package
 
     assert %{
              "source_artifact_type" => "timeline_feedback_report.v2",

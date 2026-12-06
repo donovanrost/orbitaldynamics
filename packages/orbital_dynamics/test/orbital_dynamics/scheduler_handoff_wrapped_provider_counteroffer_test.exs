@@ -132,7 +132,7 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedProviderCounterofferTest do
   end
 
   defp provider_counteroffer_report do
-    OrbitalDynamics.provider_counteroffer_report(
+    OrbitalDynamics.FacadeCompat.provider_counteroffer_report(
       [
         %{
           id: :provider_counteroffer_window,

@@ -34,7 +34,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineActivityStateReplaySummaryTes
 
     activity_state = fn prefix ->
       {planned, realized} = state_pair.(prefix)
-      OrbitalDynamics.timeline_activity_state(planned, realized)
+      OrbitalDynamics.FacadeCompat.timeline_activity_state(planned, realized)
     end
 
     status_state = fn prefix ->
@@ -277,7 +277,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineActivityStateReplaySummaryTes
            } = replay_summary
 
     assert replay_summary ==
-             OrbitalDynamics.candidate_refresh_timeline_activity_state_replay_summary(artifact)
+             OrbitalDynamics.FacadeCompat.candidate_refresh_timeline_activity_state_replay_summary(artifact)
 
     provenance_artifact = %{
       "schema_contract" => "candidate_refresh.v2",
@@ -359,7 +359,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineActivityStateReplaySummaryTes
            } = status_replay_summary
 
     assert status_replay_summary ==
-             OrbitalDynamics.candidate_refresh_timeline_activity_status_state_replay_summary(
+             OrbitalDynamics.FacadeCompat.candidate_refresh_timeline_activity_status_state_replay_summary(
                artifact
              )
 
@@ -421,7 +421,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineActivityStateReplaySummaryTes
            } = approval_replay_summary
 
     assert approval_replay_summary ==
-             OrbitalDynamics.candidate_refresh_timeline_activity_approval_state_replay_summary(
+             OrbitalDynamics.FacadeCompat.candidate_refresh_timeline_activity_approval_state_replay_summary(
                artifact
              )
 
@@ -786,17 +786,17 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineActivityStateReplaySummaryTes
            } = lifecycle_replay_summary
 
     assert status_replay_summary ==
-             OrbitalDynamics.candidate_refresh_timeline_activity_status_state_replay_summary(
+             OrbitalDynamics.FacadeCompat.candidate_refresh_timeline_activity_status_state_replay_summary(
                artifact
              )
 
     assert approval_replay_summary ==
-             OrbitalDynamics.candidate_refresh_timeline_activity_approval_state_replay_summary(
+             OrbitalDynamics.FacadeCompat.candidate_refresh_timeline_activity_approval_state_replay_summary(
                artifact
              )
 
     assert lifecycle_replay_summary ==
-             OrbitalDynamics.candidate_refresh_timeline_activity_lifecycle_state_replay_summary(
+             OrbitalDynamics.FacadeCompat.candidate_refresh_timeline_activity_lifecycle_state_replay_summary(
                artifact
              )
   end

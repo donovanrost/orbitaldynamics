@@ -227,7 +227,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceLinkCapacityActualResolutio
   end
 
   defp source_report do
-    OrbitalDynamics.link_capacity_report(
+    OrbitalDynamics.FacadeCompat.link_capacity_report(
       [
         %{
           id: :unique_downlink,
@@ -279,7 +279,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceLinkCapacityActualResolutio
   end
 
   defp clean_resolution_report do
-    OrbitalDynamics.link_capacity_report(
+    OrbitalDynamics.FacadeCompat.link_capacity_report(
       [
         %{
           id: :unique_downlink,

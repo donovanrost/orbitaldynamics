@@ -42,7 +42,7 @@ defmodule OrbitalDynamics.Validation.Level5ContractFixtures do
 
   def campaign_plan_search_trace_fixture do
     LocalSearchSupport.result_set()
-    |> OrbitalDynamics.campaign_plan_with_local_search(
+    |> OrbitalDynamics.FacadeCompat.campaign_plan_with_local_search(
       campaign: LocalSearchSupport.campaign(),
       generated_at: LocalSearchSupport.generated_at(),
       local_search: LocalSearchSupport.local_search()
@@ -91,7 +91,7 @@ defmodule OrbitalDynamics.Validation.Level5ContractFixtures do
       }
     end
 
-    case OrbitalDynamics.certified_local_search(seed, evidence, evaluator,
+    case OrbitalDynamics.FacadeCompat.certified_local_search(seed, evidence, evaluator,
            steps: %{"x" => 1, "y" => 1},
            bounds: %{"x" => {0, 2}, "y" => {0, 2}},
            id_prefix: "fixture_certificate"
@@ -120,7 +120,7 @@ defmodule OrbitalDynamics.Validation.Level5ContractFixtures do
   end
 
   def downlink_link_budget_fixture do
-    OrbitalDynamics.downlink_link_budget(downlink_contact(), downlink_parameters())
+    OrbitalDynamics.FacadeCompat.downlink_link_budget(downlink_contact(), downlink_parameters())
   end
 
   def resource_state_trace_fixture_observations do
@@ -128,7 +128,7 @@ defmodule OrbitalDynamics.Validation.Level5ContractFixtures do
   end
 
   def resource_state_trace_fixture do
-    OrbitalDynamics.resource_state_trace(
+    OrbitalDynamics.FacadeCompat.resource_state_trace(
       [
         %{
           id: "limit_crossing",

@@ -1,4 +1,4 @@
-defmodule Mix.Tasks.OrbitalDynamics.Study.Benchmark.ReportTest do
+defmodule Mix.Tasks.Orbital.Bench.Study.ReportTest do
   use ExUnit.Case, async: false
 
   @moduletag :integration
@@ -10,14 +10,14 @@ defmodule Mix.Tasks.OrbitalDynamics.Study.Benchmark.ReportTest do
 
     on_exit(fn ->
       File.rm(path)
-      Mix.Task.reenable("orbital_dynamics.study.benchmark.report")
+      Mix.Task.reenable("orbital.bench.study.report")
     end)
 
     File.write!(path, :json.encode(artifact()))
 
     output =
       capture_io(fn ->
-        Mix.Task.run("orbital_dynamics.study.benchmark.report", [path])
+        Mix.Task.run("orbital.bench.study.report", [path])
       end)
 
     assert output =~ "OrbitalDynamics study benchmark report"
@@ -42,14 +42,14 @@ defmodule Mix.Tasks.OrbitalDynamics.Study.Benchmark.ReportTest do
 
     on_exit(fn ->
       File.rm(path)
-      Mix.Task.reenable("orbital_dynamics.study.benchmark.report")
+      Mix.Task.reenable("orbital.bench.study.report")
     end)
 
     File.write!(path, :json.encode(artifact()))
 
     output =
       capture_io(fn ->
-        Mix.Task.run("orbital_dynamics.study.benchmark.report", [
+        Mix.Task.run("orbital.bench.study.report", [
           path,
           "--scale-target",
           "v1_campaign"
@@ -67,14 +67,14 @@ defmodule Mix.Tasks.OrbitalDynamics.Study.Benchmark.ReportTest do
 
     on_exit(fn ->
       File.rm(path)
-      Mix.Task.reenable("orbital_dynamics.study.benchmark.report")
+      Mix.Task.reenable("orbital.bench.study.report")
     end)
 
     File.write!(path, :json.encode(artifact()))
 
     output =
       capture_io(fn ->
-        Mix.Task.run("orbital_dynamics.study.benchmark.report", [
+        Mix.Task.run("orbital.bench.study.report", [
           path,
           "--scale-target",
           "v1_campaign",
@@ -106,7 +106,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Study.Benchmark.ReportTest do
     on_exit(fn ->
       File.rm(first_path)
       File.rm(latest_path)
-      Mix.Task.reenable("orbital_dynamics.study.benchmark.report")
+      Mix.Task.reenable("orbital.bench.study.report")
     end)
 
     File.write!(first_path, :json.encode(artifact()))
@@ -129,7 +129,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Study.Benchmark.ReportTest do
 
     output =
       capture_io(fn ->
-        Mix.Task.run("orbital_dynamics.study.benchmark.report", [
+        Mix.Task.run("orbital.bench.study.report", [
           first_path,
           latest_path,
           "--scale-target",
@@ -157,7 +157,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Study.Benchmark.ReportTest do
     on_exit(fn ->
       File.rm(first_path)
       File.rm(latest_path)
-      Mix.Task.reenable("orbital_dynamics.study.benchmark.report")
+      Mix.Task.reenable("orbital.bench.study.report")
     end)
 
     File.write!(first_path, :json.encode(artifact()))
@@ -171,7 +171,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Study.Benchmark.ReportTest do
 
     output =
       capture_io(fn ->
-        Mix.Task.run("orbital_dynamics.study.benchmark.report", [
+        Mix.Task.run("orbital.bench.study.report", [
           first_path,
           latest_path,
           "--scale-target",

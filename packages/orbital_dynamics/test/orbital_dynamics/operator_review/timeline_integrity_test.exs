@@ -101,14 +101,14 @@ defmodule OrbitalDynamics.OperatorReview.TimelineIntegrityTest do
 
     assert "exclusivity_overlap" in hd(tl(package["rows"]))["timeline_integrity_issue_types"]
 
-    assert OrbitalDynamics.operator_review_package(report) == package
+    assert OrbitalDynamics.FacadeCompat.operator_review_package(report) == package
 
-    assert OrbitalDynamics.operator_review_package(Map.delete(report, "schema_contract")) ==
+    assert OrbitalDynamics.FacadeCompat.operator_review_package(Map.delete(report, "schema_contract")) ==
              package
 
-    assert OrbitalDynamics.operator_review_package(atom_key_report) == package
+    assert OrbitalDynamics.FacadeCompat.operator_review_package(atom_key_report) == package
 
-    assert OrbitalDynamics.operator_review_package(Map.delete(atom_key_report, :schema_contract)) ==
+    assert OrbitalDynamics.FacadeCompat.operator_review_package(Map.delete(atom_key_report, :schema_contract)) ==
              package
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =

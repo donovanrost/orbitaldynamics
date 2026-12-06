@@ -16,15 +16,15 @@
 
 ### Campaign lint and run tasks
 
-- **`mix orbital_dynamics.campaign.lint --type repair|strategy`** — validates V2/V3 campaign request JSON files without running planning, including:
+- **`mix orbital.replanning.lint --type repair|strategy`** — validates V2/V3 campaign request JSON files without running planning, including:
   - request type,
   - JSON object shape,
   - `source_plan_ref` resolution,
   - artifact-key lookup,
   - and source campaign-plan contract checks,
   - with text or JSON reports.
-- **`mix orbital_dynamics.campaign.lint --output`** — writes `campaign_request_lint.v1` reports for import-gate pipelines, with executable integer `error_count`, `lint_task`, and `semantic_validator` validation matching the exported JSON Schema.
-- **`mix orbital_dynamics.campaign.run --type repair|strategy`** — executes checked-in V2/V3 campaign request JSON files:
+- **`mix orbital.replanning.lint --output`** — writes `campaign_request_lint.v1` reports for import-gate pipelines, with executable integer `error_count`, `lint_task`, and `semantic_validator` validation matching the exported JSON Schema.
+- **`mix orbital.replanning.run --type repair|strategy`** — executes checked-in V2/V3 campaign request JSON files:
   - resolves `source_plan_ref`,
   - preflights the request through the same campaign lint path before planning,
   - validates the generated artifact contract,
@@ -158,13 +158,13 @@ The `study_manifest.v2` JSON Schema export includes nested coverage for:
 
 ### Refresh and automation tasks
 
-- **`mix orbital_dynamics.study.run --run-id`** and **`mix orbital_dynamics.study.demo --run-id`** support repeatable artifact refreshes.
-- **`mix orbital_dynamics.study.run --retry-failed-from SOURCE --output NEW`**
+- **`mix orbital.studies.run --run-id`** and **`mix orbital.studies.demo --run-id`** support repeatable artifact refreshes.
+- **`mix orbital.studies.run --retry-failed-from SOURCE --output NEW`**
   validates the source result artifact against the current manifest, retries
   only its failed scenario IDs/indexes in source-manifest order, records source
   path/SHA/run provenance, and requires a separate output so failure evidence is
   not overwritten. It is mutually exclusive with checked-artifact `--resume`.
-- **`mix orbital_dynamics.study.run --checkpoint PATH`** creates an opt-in local
+- **`mix orbital.studies.run --checkpoint PATH`** creates an opt-in local
   between-scenario checkpoint; **`--resume-checkpoint PATH`** integrity-checks
   and reuses completed outcomes, runs only missing manifest indexes, and reports
   exact reuse/run counts. Both are separate from whole-artifact resume and

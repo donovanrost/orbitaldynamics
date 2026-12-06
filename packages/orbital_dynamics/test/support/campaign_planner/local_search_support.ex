@@ -156,7 +156,7 @@ defmodule OrbitalDynamics.CampaignPlanner.LocalSearchSupport do
   end
 
   defp resource_trace(alternative) do
-    OrbitalDynamics.resource_state_trace([], initial_resource_summary(),
+    OrbitalDynamics.FacadeCompat.resource_state_trace([], initial_resource_summary(),
       provenance: %{
         resource_state_trace_revision: "trace-r1:#{alternative["generation_index"]}"
       }
@@ -181,7 +181,7 @@ defmodule OrbitalDynamics.CampaignPlanner.LocalSearchSupport do
   defp downlink_budget(alternative) do
     index = alternative["generation_index"]
 
-    OrbitalDynamics.downlink_link_budget(
+    OrbitalDynamics.FacadeCompat.downlink_link_budget(
       %{
         id: "dl_#{index}",
         type: "downlink",

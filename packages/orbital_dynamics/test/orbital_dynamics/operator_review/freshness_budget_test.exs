@@ -67,7 +67,7 @@ defmodule OrbitalDynamics.OperatorReview.FreshnessBudgetTest do
     empty_budget = %{budget | "dropped_candidate_count" => 0, "dropped_candidate_ids" => []}
 
     freshness_package = OperatorReview.from_freshness_report(stale_freshness)
-    assert OrbitalDynamics.operator_review_package(stale_freshness) == freshness_package
+    assert OrbitalDynamics.FacadeCompat.operator_review_package(stale_freshness) == freshness_package
 
     assert %{
              "source_artifact_type" => "freshness_report.v1",
@@ -87,7 +87,7 @@ defmodule OrbitalDynamics.OperatorReview.FreshnessBudgetTest do
              OperatorReview.from_freshness_report(current_freshness)
 
     budget_package = OperatorReview.from_refresh_budget_report(budget)
-    assert OrbitalDynamics.operator_review_package(budget) == budget_package
+    assert OrbitalDynamics.FacadeCompat.operator_review_package(budget) == budget_package
 
     assert %{
              "source_artifact_type" => "refresh_budget_report.v1",
