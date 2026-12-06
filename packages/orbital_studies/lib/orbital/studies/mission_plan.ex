@@ -14,7 +14,7 @@ defmodule Orbital.Studies.MissionPlan do
   alias Orbital.Astro.Scenario
   alias Orbital.Foundation.Spacecraft
   alias Orbital.Foundation.StateVector
-  alias OrbitalDynamics.Timeline
+  alias OrbitalDynamics.Timeline.Integrity
 
   @enforce_keys [:id, :spacecraft, :initial_state, :horizon_s, :output_step_s, :central_body]
   defstruct [
@@ -212,7 +212,7 @@ defmodule Orbital.Studies.MissionPlan do
   defp validate_activity_integrity(activities) do
     report =
       activities
-      |> Timeline.integrity_report(validate_missing_dependencies?: true)
+      |> Integrity.integrity_report(validate_missing_dependencies?: true)
 
     review_rows = Map.get(report, "rows", [])
 

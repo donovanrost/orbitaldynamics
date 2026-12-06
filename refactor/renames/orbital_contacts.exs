@@ -131,5 +131,27 @@
   {"OrbitalDynamics.Communications.StationCalendar.ReservationSourceEvidence", "Orbital.Contacts.GroundNetwork.StationCalendar.ReservationSourceEvidence"},
   {"OrbitalDynamics.Communications.StationCalendar.ReservationSummaryValues", "Orbital.Contacts.GroundNetwork.StationCalendar.ReservationSummaryValues"},
   {"OrbitalDynamics.Communications.StationCalendar.StationMatching", "Orbital.Contacts.GroundNetwork.StationCalendar.StationMatching"},
-  {"OrbitalDynamics.Communications.StationCalendarTest", "Orbital.Contacts.GroundNetwork.StationCalendarTest"}
+  {"OrbitalDynamics.Communications.StationCalendarTest", "Orbital.Contacts.GroundNetwork.StationCalendarTest"},
+  # Added by F7 (modules created or moved by the carve)
+  {"OrbitalDynamics.Contacts.ArtifactCatalog", "Orbital.Contacts.ArtifactCatalog"},
+  {"OrbitalDynamics.Contracts.ContactAllocationCapacityPackSummaryContracts", "Orbital.Contacts.Contracts.ContactAllocationCapacityPackSummaryContracts"},
+  {"OrbitalDynamics.Contracts.ContactAllocationProviderReservationRequestSummaryContracts", "Orbital.Contacts.Contracts.ContactAllocationProviderReservationRequestSummaryContracts"},
+  {"OrbitalDynamics.Contracts.ContactAllocationReportContracts", "Orbital.Contacts.Contracts.ContactAllocationReportContracts"},
+  {"OrbitalDynamics.Contracts.ContactAllocationReservationConflictSummaryContracts", "Orbital.Contacts.Contracts.ContactAllocationReservationConflictSummaryContracts"},
+  {"OrbitalDynamics.Contracts.ContactAllocationStationPressureSummaryContracts", "Orbital.Contacts.Contracts.ContactAllocationStationPressureSummaryContracts"},
+  {"OrbitalDynamics.Contracts.ContactAllocationSummaryContracts", "Orbital.Contacts.Contracts.ContactAllocationSummaryContracts"},
+  {"OrbitalDynamics.Contracts.ContactContentionReportContracts", "Orbital.Contacts.Contracts.ContactContentionReportContracts"},
+  {"OrbitalDynamics.Contracts.ContactContentionResolutionSummaryContracts", "Orbital.Contacts.Contracts.ContactContentionResolutionSummaryContracts"},
+  {"OrbitalDynamics.Contracts.ContactIntentRoutingContracts", "Orbital.Contacts.Contracts.ContactIntentRoutingContracts"},
+  {"OrbitalDynamics.Contracts.LinkCapacityReportContracts", "Orbital.Contacts.Contracts.LinkCapacityReportContracts"},
+  {"OrbitalDynamics.Contracts.LinkCapacitySummaryContracts", "Orbital.Contacts.Contracts.LinkCapacitySummaryContracts"},
+  {"OrbitalDynamics.Contracts.PriorityOverrideContracts", "Orbital.Contacts.Contracts.PriorityOverrideContracts"},
+  {"OrbitalDynamics.Contracts.StationCalendarContactCountContracts", "Orbital.Contacts.Contracts.StationCalendarContactCountContracts"},
+  {"OrbitalDynamics.Contracts.StationCalendarHandoffContracts", "Orbital.Contacts.Contracts.StationCalendarHandoffContracts"},
+  {"OrbitalDynamics.Contracts.StationCalendarPrecedenceSummaryContracts", "Orbital.Contacts.Contracts.StationCalendarPrecedenceSummaryContracts"},
+  {"OrbitalDynamics.Contracts.StationCalendarProviderContentionContracts", "Orbital.Contacts.Contracts.StationCalendarProviderContentionContracts"},
+  {"OrbitalDynamics.Contracts.StationCalendarProviderContracts", "Orbital.Contacts.Contracts.StationCalendarProviderContracts"},
+  {"OrbitalDynamics.Contracts.StationCalendarReportContracts", "Orbital.Contacts.Contracts.StationCalendarReportContracts"},
+  {"OrbitalDynamics.Contracts.StationReservationReportContracts", "Orbital.Contacts.Contracts.StationReservationReportContracts"},
+  {"OrbitalDynamics.Contracts.StationReservationSummaryContracts", "Orbital.Contacts.Contracts.StationReservationSummaryContracts"}
 ]

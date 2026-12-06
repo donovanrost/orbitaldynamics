@@ -40,5 +40,27 @@
   {"OrbitalDynamics.ResourceSummary.ReportSpec", "Orbital.Resources.ResourceSummary.ReportSpec"},
   {"OrbitalDynamics.ResourceSummary.ReportSpec.Checks", "Orbital.Resources.ResourceSummary.ReportSpec.Checks"},
   {"OrbitalDynamics.SubsystemModel", "Orbital.Resources.SubsystemModel"},
-  {"OrbitalDynamics.SubsystemModel.CapabilitySpec", "Orbital.Resources.SubsystemModel.CapabilitySpec"}
+  {"OrbitalDynamics.SubsystemModel.CapabilitySpec", "Orbital.Resources.SubsystemModel.CapabilitySpec"},
+  # Added by F7 (modules created or moved by the carve)
+  {"OrbitalDynamics.Contracts.FilterReportCountContracts", "Orbital.Resources.Contracts.FilterReportCountContracts"},
+  {"OrbitalDynamics.Contracts.ResourceFilterReportContracts", "Orbital.Resources.Contracts.ResourceFilterReportContracts"},
+  {"OrbitalDynamics.Contracts.ResourceFilterSummaryContracts", "Orbital.Resources.Contracts.ResourceFilterSummaryContracts"},
+  {"OrbitalDynamics.Contracts.ResourceProjectionAssumptionsContracts", "Orbital.Resources.Contracts.ResourceProjectionAssumptionsContracts"},
+  {"OrbitalDynamics.Contracts.ResourceProjectionFlowProjectedResourceContracts", "Orbital.Resources.Contracts.ResourceProjectionFlowProjectedResourceContracts"},
+  {"OrbitalDynamics.Contracts.ResourceProjectionFlowRowContracts", "Orbital.Resources.Contracts.ResourceProjectionFlowRowContracts"},
+  {"OrbitalDynamics.Contracts.ResourceProjectionFlowSummaryContracts", "Orbital.Resources.Contracts.ResourceProjectionFlowSummaryContracts"},
+  {"OrbitalDynamics.Contracts.ResourceProjectionFlowSummaryCountContracts", "Orbital.Resources.Contracts.ResourceProjectionFlowSummaryCountContracts"},
+  {"OrbitalDynamics.Contracts.ResourceProjectionFlowSummaryDataVolumeContracts", "Orbital.Resources.Contracts.ResourceProjectionFlowSummaryDataVolumeContracts"},
+  {"OrbitalDynamics.Contracts.ResourceProjectionFlowSummaryIgnoredContracts", "Orbital.Resources.Contracts.ResourceProjectionFlowSummaryIgnoredContracts"},
+  {"OrbitalDynamics.Contracts.ResourceProjectionFlowSummaryLatencyContracts", "Orbital.Resources.Contracts.ResourceProjectionFlowSummaryLatencyContracts"},
+  {"OrbitalDynamics.Contracts.ResourceProjectionNumericContracts", "Orbital.Resources.Contracts.ResourceProjectionNumericContracts"},
+  {"OrbitalDynamics.Contracts.ResourceProjectionPressureContracts", "Orbital.Resources.Contracts.ResourceProjectionPressureContracts"},
+  {"OrbitalDynamics.Contracts.ResourceProjectionReportContracts", "Orbital.Resources.Contracts.ResourceProjectionReportContracts"},
+  {"OrbitalDynamics.Contracts.ResourceProjectionReportCountContracts", "Orbital.Resources.Contracts.ResourceProjectionReportCountContracts"},
+  {"OrbitalDynamics.Contracts.ResourceProjectionRowContracts", "Orbital.Resources.Contracts.ResourceProjectionRowContracts"},
+  {"OrbitalDynamics.Contracts.ResourceProjectionStationCalendarContextContracts", "Orbital.Resources.Contracts.ResourceProjectionStationCalendarContextContracts"},
+  {"OrbitalDynamics.Contracts.ResourceValidation", "Orbital.Resources.Contracts.ResourceValidation"},
+  {"OrbitalDynamics.Contracts.SourceWindowLineageContracts", "Orbital.Resources.Contracts.SourceWindowLineageContracts"},
+  {"OrbitalDynamics.Contracts.SuppressedCandidateContracts", "Orbital.Resources.Contracts.SuppressedCandidateContracts"},
+  {"OrbitalDynamics.Resources.ArtifactCatalog", "Orbital.Resources.ArtifactCatalog"}
 ]

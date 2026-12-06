@@ -9,7 +9,12 @@ packages/orbital_reflector/    Specular-reflection payload plugin (illumination 
 packages/orbital_mission_reference/  Reference application: manifests, studies, mission mix tasks, plan revision, operations; depends on the engine and the reflector
 packages/orbital_mission_verification/  Independent plan checker; depends on orbital_foundation only
 packages/orbital_bench/        Dev/test-only benchmarks and cross-check tests
-packages/orbital_planning/     Operations planning (activities, timelines, policy, resources)
+packages/orbital_activity/     Activities, lifecycle, templates and the shared timeline vocabulary
+packages/orbital_governance/   Policy, authority context and approval requirements
+packages/orbital_timeline/     Operational timelines, transitions and feedback reconciliation
+packages/orbital_link/         Link budget (the future radio/antenna component home)
+packages/orbital_resources/    Resource summary, filter, projection and state trace
+packages/orbital_contacts/     Ground network and contact planning
 packages/orbital_studies/      The study pipeline (manifests, study runs, checkpoints, result sets, mission plans)
 packages/orbital_dynamics/     Campaign planning, artifact contracts, validation evidence and the public OrbitalDynamics facade; depends on both
 apps/orbital_workbench/        Phoenix LiveView application and SQLite persistence; depends on the astrodynamics packages, orbital_mission_analysis and orbital_mission_reference
@@ -55,7 +60,7 @@ mix orbital.mission.verify --output-dir tmp/verification_baseline
 mix test.fast
 ```
 
-Study runs, campaign planning, schema export and the other library commands run from `packages/orbital_dynamics`. See the [orbital_mission_analysis README](packages/orbital_mission_analysis/README.md), the [orbital_mission_reference README](packages/orbital_mission_reference/README.md), the [mission-planning documentation](packages/orbital_mission_analysis/docs/mission_planning/README.md), the [orbital_planning README](packages/orbital_planning/README.md) and the [orbital_dynamics README](packages/orbital_dynamics/README.md).
+Study runs, campaign planning, schema export and the other library commands run from `packages/orbital_dynamics`. See the [orbital_mission_analysis README](packages/orbital_mission_analysis/README.md), the [orbital_mission_reference README](packages/orbital_mission_reference/README.md), the [mission-planning documentation](packages/orbital_mission_analysis/docs/mission_planning/README.md) and the [orbital_dynamics README](packages/orbital_dynamics/README.md).
 
 ## Workspace checks
 
@@ -65,7 +70,7 @@ mix workspace.graph
 mix workspace.check
 mix workspace.run -p orbital_workbench -t precommit
 mix workspace.run -p orbital_foundation -t precommit
-mix workspace.run -p orbital_planning -t precommit
+mix workspace.run -p orbital_activity -t precommit
 mix workspace.run -p orbital_dynamics -t precommit
 ```
 
@@ -79,8 +84,8 @@ The tools live in `tools/orbital_workspace_tools` (a plain mix project, no depen
 
 ```sh
 tools/gate orbital_foundation                  # works from any directory of the worktree
-tools/gate orbital_foundation orbital_planning
-tools/gate --no-dependents orbital_planning
+tools/gate orbital_foundation orbital_activity
+tools/gate --no-dependents orbital_activity
 tools/gate --dry-run orbital_foundation        # print the plan only
 ```
 

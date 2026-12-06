@@ -298,7 +298,7 @@ mix test
 
 The Orbital Dynamics libraries are three packages, each depending only on the
 ones below it: [`orbital_core`](../orbital_core/README.md) (foundation, dynamics,
-analysis, mission analysis), [`orbital_planning`](../orbital_planning/README.md)
+analysis, mission analysis), the operations packages ([`orbital_activity`](../orbital_activity/README.md), `orbital_governance`, `orbital_timeline`, `orbital_link`, `orbital_resources`, `orbital_contacts`)
 (ops planning, study pipeline) and this package (campaign, contracts, harness).
 Every module keeps the `OrbitalDynamics.*` namespace.
 

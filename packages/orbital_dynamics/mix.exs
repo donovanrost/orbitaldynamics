@@ -48,20 +48,25 @@ defmodule OrbitalDynamics.MixProject do
 
   defp deps do
     [
+      {:orbital_activity, path: "../orbital_activity"},
       {:orbital_artifact, path: "../orbital_artifact"},
-      {:orbital_astro, path: "../orbital_astro"},
       {:orbital_assurance, path: "../orbital_assurance"},
+      {:orbital_astro, path: "../orbital_astro"},
+      {:orbital_contacts, path: "../orbital_contacts"},
       {:orbital_events, path: "../orbital_events"},
       {:orbital_evidence, path: "../orbital_evidence", only: :test},
       {:orbital_foundation, path: "../orbital_foundation"},
+      {:orbital_governance, path: "../orbital_governance"},
       {:orbital_lineage, path: "../orbital_lineage"},
+      {:orbital_link, path: "../orbital_link"},
       {:orbital_mission_analysis, path: "../orbital_mission_analysis"},
       {:orbital_mission_reference, path: "../orbital_mission_reference", only: :test},
       {:orbital_optimization, path: "../orbital_optimization"},
       {:orbital_orbit_data, path: "../orbital_orbit_data"},
-      {:orbital_planning, path: "../orbital_planning"},
       {:orbital_propagators_nx, path: "../orbital_propagators_nx"},
+      {:orbital_resources, path: "../orbital_resources"},
       {:orbital_studies, path: "../orbital_studies"},
+      {:orbital_timeline, path: "../orbital_timeline"},
       # Optional dependencies of a path dependency are not built unless the top project lists them.
       {:exla, "~> 0.11", optional: true},
       {:orbital_workspace_tools,
