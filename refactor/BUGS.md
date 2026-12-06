@@ -308,3 +308,10 @@ Append entries in the format given in AGENT_GUIDE.md. Fixed in batches after mil
 - Suspected cause: lower packages declare `public_facades: [...]` capability metadata (including `optimizer_capabilities` in the top facade) naming functions that only existed on the facade. Artifact content, so changing it is a capability-shape change.
 - Files: packages/orbital_dynamics/test/orbital_dynamics/capabilities_test.exs; `public_facades` in the package capability modules
 - Status: open (G4b: replace `public_facades` with the owning package API names, regenerate `study_results/capability_catalog_v1.json`, then drop the FacadeCompat clause)
+
+## BUG-G4b1-1: tests assert removed facade functions via function_exported?(OrbitalDynamics, ...) (G4a missed non-call references)
+- Node: G4b1  | Tags: orbital_dynamics, [test]
+- Symptom: fail on current integration: `resource_state_trace_test` (:resource_state_trace/2), `communications/downlink_link_budget_test` (:downlink_link_budget/2), `timeline_test` "advertised activity-state facade" (:timeline_activity_state/3) assert `function_exported?(OrbitalDynamics, ...)`; `mix/tasks/orbital_dynamics.level5_workflow_test` expects remediation text "orbital_dynamics.campaign.lint" but G4a changed it to "mix orbital.replanning.lint".
+- Suspected cause: G4a rewrote only call syntax; these tests reference facade names as atoms / expect old task text. Belong to G4b2 (resources, link, timeline) and G4b3 (replanning).
+- Files: packages/orbital_dynamics/test/orbital_dynamics/{resource_state_trace,timeline}_test.exs, communications/downlink_link_budget_test.exs, test/mix/tasks/orbital_dynamics.level5_workflow_test.exs
+- Status: open (G4b1 fixed the same pattern in optimizer_local_search_output_budget_test: dropped the removed `OrbitalDynamics.certified_local_search` facade row; the two builder rows already cover `LocalSearchCertificate.build`)
