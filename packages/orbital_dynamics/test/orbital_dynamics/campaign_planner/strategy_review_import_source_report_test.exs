@@ -134,8 +134,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewImportSourceReportTest d
            } = schema_validation_replay_summary
 
     assert Enum.sort(schema_validation_source_paths) == [
-             "mission_state.source_scheduler_handoff_manifest.rows.source_schema_validation_report",
-             "mission_state.source_operator_review_package.rows.source_schema_validation_report"
+             "mission_state.source_operator_review_package.rows.source_schema_validation_report",
+             "mission_state.source_scheduler_handoff_manifest.rows.source_schema_validation_report"
            ]
 
     assert %{
@@ -158,8 +158,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewImportSourceReportTest d
              ])
 
     assert Enum.sort(contact_intent_summary["paths"]) == [
-             "mission_state.source_scheduler_handoff_manifest.rows.source_contact_intent[0]",
-             "mission_state.source_operator_review_package.rows.source_contact_intent[0]"
+             "mission_state.source_operator_review_package.rows.source_contact_intent[0]",
+             "mission_state.source_scheduler_handoff_manifest.rows.source_contact_intent[0]"
            ]
 
     contact_intent_replay_summary =
@@ -208,8 +208,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewImportSourceReportTest d
            }
 
     assert Enum.sort(contact_intent_source_paths) == [
-             "mission_state.source_scheduler_handoff_manifest.rows.source_contact_intent[0]",
-             "mission_state.source_operator_review_package.rows.source_contact_intent[0]"
+             "mission_state.source_operator_review_package.rows.source_contact_intent[0]",
+             "mission_state.source_scheduler_handoff_manifest.rows.source_contact_intent[0]"
            ]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =

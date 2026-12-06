@@ -31,7 +31,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceModelAcceptanceHandoffContr
     repair: repair,
     source_report: source_report
   } do
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(repair)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(repair)
 
     expected = [
       {@repair_source, "event.access_windows", "review_required"},
@@ -67,7 +67,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceModelAcceptanceHandoffContr
   end
 
   test "keeps additive source model-acceptance handoffs optional", %{repair: repair} do
-    assert {:ok, %{"schema_version" => 2}} =
+    assert {:ok, %{"schema_version" => 3}} =
              repair
              |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
              |> Schema.validate_artifact()
@@ -83,7 +83,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceModelAcceptanceHandoffContr
         end)
       end)
 
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(older)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(older)
   end
 
   test "rejects Repair source model-acceptance handoff drift", %{repair: repair} do

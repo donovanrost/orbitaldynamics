@@ -33,7 +33,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceStationCalendarPrecedenceSu
     repair: repair,
     expected_rows: expected_rows
   } do
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(repair)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(repair)
 
     assert [%{"source" => @source, "subject_id" => "ops_calendar"} = review_row] =
              source_review_rows(repair)
@@ -52,7 +52,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceStationCalendarPrecedenceSu
   end
 
   test "keeps additive review packages and source copies optional", %{repair: repair} do
-    assert {:ok, %{"schema_version" => 2}} =
+    assert {:ok, %{"schema_version" => 3}} =
              repair
              |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
              |> Schema.validate_artifact()
@@ -74,7 +74,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceStationCalendarPrecedenceSu
         end)
       end)
 
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(older)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(older)
   end
 
   test "rejects source precedence-summary identity drift at every produced path", %{

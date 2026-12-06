@@ -51,11 +51,11 @@ defmodule OrbitalDynamics.Schema.CampaignRepairCommandWindowHandoffContractsTest
   end
 
   test "validates generated Repair command-window review handoffs", %{repair: repair} do
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(repair)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(repair)
   end
 
   test "keeps additive generated command-window handoffs optional", %{repair: repair} do
-    assert {:ok, %{"schema_version" => 2}} =
+    assert {:ok, %{"schema_version" => 3}} =
              repair
              |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
              |> Schema.validate_artifact()
@@ -78,7 +78,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairCommandWindowHandoffContractsTest
         end
       )
 
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(older)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(older)
   end
 
   test "rejects generated Repair command-window review handoff drift", %{repair: repair} do
@@ -150,7 +150,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairCommandWindowHandoffContractsTest
   test "validates source Repair command-window review handoffs", %{
     source_repair: repair
   } do
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(repair)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(repair)
 
     assert ["cmd_window", "uplink_contact"] ==
              repair
@@ -166,7 +166,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairCommandWindowHandoffContractsTest
   end
 
   test "keeps additive source command-window handoffs optional", %{source_repair: repair} do
-    assert {:ok, %{"schema_version" => 2}} =
+    assert {:ok, %{"schema_version" => 3}} =
              repair
              |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
              |> Schema.validate_artifact()
@@ -192,7 +192,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairCommandWindowHandoffContractsTest
         end)
       end)
 
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(older)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(older)
   end
 
   test "rejects source Repair command-window review handoff drift", %{

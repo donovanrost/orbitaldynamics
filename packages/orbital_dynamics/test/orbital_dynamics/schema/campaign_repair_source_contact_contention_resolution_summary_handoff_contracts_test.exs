@@ -34,7 +34,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceContactContentionResolution
   test "validates synthesized source resolution-summary handoffs in producer order", %{
     repair: repair
   } do
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(repair)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(repair)
 
     reviews = source_review_rows(repair)
     imports = source_import_rows(repair)
@@ -77,7 +77,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceContactContentionResolution
   test "keeps additive source resolution-summary handoffs and copies optional", %{
     repair: repair
   } do
-    assert {:ok, %{"schema_version" => 2}} =
+    assert {:ok, %{"schema_version" => 3}} =
              repair
              |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
              |> Schema.validate_artifact()
@@ -99,7 +99,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceContactContentionResolution
         end)
       end)
 
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(older)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(older)
   end
 
   test "rejects source resolution-summary identity drift", %{repair: repair} do

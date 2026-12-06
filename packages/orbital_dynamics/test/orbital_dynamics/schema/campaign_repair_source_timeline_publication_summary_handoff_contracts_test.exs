@@ -44,7 +44,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceTimelinePublicationSummaryH
   test "validates Repair source timeline publication-summary handoffs in producer order", %{
     repair: repair
   } do
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(repair)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(repair)
 
     expected = [
       {"#{@repair_source_prefix}[0]",
@@ -69,7 +69,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceTimelinePublicationSummaryH
   test "keeps additive source timeline publication-summary packages optional", %{
     repair: repair
   } do
-    assert {:ok, %{"schema_version" => 2}} =
+    assert {:ok, %{"schema_version" => 3}} =
              repair
              |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
              |> Schema.validate_artifact()

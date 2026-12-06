@@ -33,7 +33,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceSchemaValidationBatchHandof
   test "validates Repair source schema-validation-batch handoffs in producer order", %{
     repair: repair
   } do
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(repair)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(repair)
 
     expected = [
       {
@@ -73,7 +73,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceSchemaValidationBatchHandof
   end
 
   test "keeps additive source schema-validation-batch handoffs optional", %{repair: repair} do
-    assert {:ok, %{"schema_version" => 2}} =
+    assert {:ok, %{"schema_version" => 3}} =
              repair
              |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
              |> Schema.validate_artifact()
@@ -95,7 +95,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceSchemaValidationBatchHandof
         end)
       end)
 
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(older)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(older)
   end
 
   test "rejects Repair source schema-validation-batch handoff drift", %{repair: repair} do

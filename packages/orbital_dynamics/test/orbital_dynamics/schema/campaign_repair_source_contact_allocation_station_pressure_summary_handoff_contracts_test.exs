@@ -49,7 +49,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceContactAllocationStationPre
     repair: repair,
     source_summary: source_summary
   } do
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(repair)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(repair)
 
     review_rows = source_review_rows(repair, @plural_source)
     import_rows = source_import_rows(repair, @plural_source)
@@ -76,7 +76,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceContactAllocationStationPre
     singular_repair: repair,
     source_summary: source_summary
   } do
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(repair)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(repair)
 
     review_rows = source_review_rows(repair, @singular_source)
     import_rows = source_import_rows(repair, @singular_source)
@@ -91,7 +91,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceContactAllocationStationPre
   test "keeps additive source station-pressure-summary handoffs optional", %{
     repair: repair
   } do
-    assert {:ok, %{"schema_version" => 2}} =
+    assert {:ok, %{"schema_version" => 3}} =
              repair
              |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
              |> Schema.validate_artifact()
@@ -117,7 +117,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceContactAllocationStationPre
         end)
       end)
 
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(older)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(older)
   end
 
   test "rejects Repair source station-pressure-summary handoff drift", %{

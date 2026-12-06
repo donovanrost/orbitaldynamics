@@ -31,7 +31,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceScoreTermHandoffContractsTe
     repair: repair,
     source_rows: source_rows
   } do
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(repair)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(repair)
 
     expected = Enum.map(source_rows, &{&1["id"], &1["rank"], &1["term_key"]})
 
@@ -49,7 +49,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceScoreTermHandoffContractsTe
   end
 
   test "keeps additive source score-term handoffs optional", %{repair: repair} do
-    assert {:ok, %{"schema_version" => 2}} =
+    assert {:ok, %{"schema_version" => 3}} =
              repair
              |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
              |> Schema.validate_artifact()
@@ -75,7 +75,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceScoreTermHandoffContractsTe
         end)
       end)
 
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(older)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(older)
   end
 
   test "rejects Repair source score-term handoff drift", %{repair: repair} do

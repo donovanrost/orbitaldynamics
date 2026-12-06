@@ -33,7 +33,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceTimelinePreservationReportH
   test "validates Repair source timeline preservation-report handoffs in producer order", %{
     repair: repair
   } do
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(repair)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(repair)
 
     expected = [
       {@repair_source, "contact_locked"},
@@ -57,7 +57,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceTimelinePreservationReportH
   test "keeps additive source timeline preservation-report handoffs optional", %{
     repair: repair
   } do
-    assert {:ok, %{"schema_version" => 2}} =
+    assert {:ok, %{"schema_version" => 3}} =
              repair
              |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
              |> Schema.validate_artifact()
@@ -86,7 +86,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceTimelinePreservationReportH
         end)
       end)
 
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(older)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(older)
   end
 
   test "rejects Repair source timeline preservation-report handoff drift", %{

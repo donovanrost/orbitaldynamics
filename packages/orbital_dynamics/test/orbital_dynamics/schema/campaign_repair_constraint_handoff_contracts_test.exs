@@ -28,7 +28,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairConstraintHandoffContractsTest do
   end
 
   test "validates Repair source constraint handoffs in producer order", %{repair: repair} do
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(repair)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(repair)
 
     expected = [
       {"minimum_operational_altitude", "fail"},
@@ -49,7 +49,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairConstraintHandoffContractsTest do
   end
 
   test "keeps additive source constraint handoffs optional", %{repair: repair} do
-    assert {:ok, %{"schema_version" => 2}} =
+    assert {:ok, %{"schema_version" => 3}} =
              repair
              |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
              |> Schema.validate_artifact()
@@ -75,7 +75,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairConstraintHandoffContractsTest do
         end)
       end)
 
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(older)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(older)
   end
 
   test "rejects Repair source constraint handoff drift", %{repair: repair} do

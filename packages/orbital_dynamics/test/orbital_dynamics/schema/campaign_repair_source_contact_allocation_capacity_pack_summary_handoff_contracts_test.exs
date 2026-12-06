@@ -52,7 +52,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceContactAllocationCapacityPa
     repair: repair,
     source_summary: source_summary
   } do
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(repair)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(repair)
 
     allocation_reviews = source_review_rows(repair, @plural_allocation_source)
     allocation_imports = source_import_rows(repair, @plural_allocation_source)
@@ -108,7 +108,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceContactAllocationCapacityPa
     singular_repair: repair,
     source_summary: source_summary
   } do
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(repair)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(repair)
 
     allocation_reviews = source_review_rows(repair, @singular_allocation_source)
     allocation_imports = source_import_rows(repair, @singular_allocation_source)
@@ -127,7 +127,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceContactAllocationCapacityPa
   test "keeps additive source capacity-pack-summary handoffs optional", %{
     repair: repair
   } do
-    assert {:ok, %{"schema_version" => 2}} =
+    assert {:ok, %{"schema_version" => 3}} =
              repair
              |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
              |> Schema.validate_artifact()
@@ -151,7 +151,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceContactAllocationCapacityPa
         end)
       end)
 
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(older)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(older)
   end
 
   test "rejects Repair source capacity-pack allocation-row handoff drift", %{

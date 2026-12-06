@@ -33,7 +33,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairObjectiveSatisfactionHandoffContr
   test "validates Repair source objective-satisfaction handoffs in producer order", %{
     repair: repair
   } do
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(repair)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(repair)
 
     expected = [
       {"target_coverage", "partial", nil},
@@ -55,7 +55,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairObjectiveSatisfactionHandoffContr
   end
 
   test "keeps additive source objective-satisfaction handoffs optional", %{repair: repair} do
-    assert {:ok, %{"schema_version" => 2}} =
+    assert {:ok, %{"schema_version" => 3}} =
              repair
              |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
              |> Schema.validate_artifact()
@@ -84,7 +84,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairObjectiveSatisfactionHandoffContr
         end)
       end)
 
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(older)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(older)
   end
 
   test "rejects Repair source objective-satisfaction handoff drift", %{repair: repair} do

@@ -56,7 +56,7 @@ defmodule OrbitalDynamics.OperatorReview.BoundaryTest do
                  end
 
     assert_raise ArgumentError,
-                 ~r/supported contracts: .*campaign_plan\.v1.*execution_report\.v1/s,
+                 ~r/supported contracts: .*campaign_plan\.v2.*execution_report\.v1/s,
                  fn ->
                    OrbitalDynamics.operator_review_package(%{schema_contract: :unknown_contract})
                  end

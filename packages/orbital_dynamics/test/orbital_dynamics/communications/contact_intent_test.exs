@@ -1386,7 +1386,7 @@ defmodule OrbitalDynamics.Communications.ContactIntentTest do
                  &1["message"] == "must match contact intent model limits")
            )
 
-    stale_source_summary = Map.put(summary, "source_artifact_type", "contact_intent.v2")
+    stale_source_summary = Map.put(summary, "source_artifact_type", "contact_intent.v1")
 
     assert {:error, stale_source_summary_validation} =
              Schema.validate_artifact(stale_source_summary)

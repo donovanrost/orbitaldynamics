@@ -39,7 +39,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceStationReservationProviderC
     repair: repair,
     expected_rows: expected_rows
   } do
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(repair)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(repair)
 
     assert [%{"source" => @source} = review_row] = source_review_rows(repair)
     assert [import_row] = source_import_rows(repair)
@@ -56,7 +56,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceStationReservationProviderC
   end
 
   test "keeps additive review packages and source copies optional", %{repair: repair} do
-    assert {:ok, %{"schema_version" => 2}} =
+    assert {:ok, %{"schema_version" => 3}} =
              repair
              |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
              |> Schema.validate_artifact()
@@ -78,7 +78,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceStationReservationProviderC
         end)
       end)
 
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(older)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(older)
   end
 
   test "rejects source provider-contention identity drift at every produced path", %{

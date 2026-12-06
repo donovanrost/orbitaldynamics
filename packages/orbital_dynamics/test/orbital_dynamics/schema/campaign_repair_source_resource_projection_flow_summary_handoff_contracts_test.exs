@@ -28,7 +28,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceResourceProjectionFlowSumma
   end
 
   test "replays normalized resource-flow projections", %{repair: repair, expected: expected} do
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(repair)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(repair)
     review = source_rows(repair, "operator_review_package")
     imports = source_rows(repair, "scheduler_handoff_manifest")
     ids = Enum.map(expected, & &1["subject_id"])
@@ -44,7 +44,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceResourceProjectionFlowSumma
   end
 
   test "keeps additive packages and projection copies optional", %{repair: repair} do
-    assert {:ok, %{"schema_version" => 2}} =
+    assert {:ok, %{"schema_version" => 3}} =
              repair
              |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
              |> Schema.validate_artifact()
@@ -60,7 +60,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceResourceProjectionFlowSumma
         &Enum.map(&1, fn row -> drop_copy(row, true) end)
       )
 
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(older)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(older)
   end
 
   test "rejects flow-summary identity drift at every produced path", %{repair: repair} do

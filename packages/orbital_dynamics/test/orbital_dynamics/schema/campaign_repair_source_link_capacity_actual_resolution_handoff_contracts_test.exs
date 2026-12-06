@@ -43,7 +43,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceLinkCapacityActualResolutio
     repair: repair,
     source_report: source_report
   } do
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(repair)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(repair)
 
     for {id_field, count_field, expected_ids} <- @resolution_fields do
       source = source(id_field)
@@ -69,7 +69,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceLinkCapacityActualResolutio
   test "keeps additive source link-capacity actual-resolution handoffs optional", %{
     repair: repair
   } do
-    assert {:ok, %{"schema_version" => 2}} =
+    assert {:ok, %{"schema_version" => 3}} =
              repair
              |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
              |> Schema.validate_artifact()
@@ -95,7 +95,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceLinkCapacityActualResolutio
         end)
       end)
 
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(older)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(older)
   end
 
   test "rejects Repair source link-capacity actual-resolution handoff drift", %{

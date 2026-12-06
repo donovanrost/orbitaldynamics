@@ -111,8 +111,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelinePublicationSourceRepor
              "downstream_invalidation_status" => "invalidated",
              "dependency_impact_status" => "review_required",
              "invalidated_downstream_product_ids" => [
-               "scheduler_handoff:plan:v1",
-               "operator_review:plan:v1"
+               "operator_review:plan:v1",
+               "scheduler_handoff:plan:v1"
              ],
              "downstream_invalidation_reasons" => ["dependency_impact_review_required"],
              "changed_fields" => ["timeline_presence"],
@@ -153,7 +153,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelinePublicationSourceRepor
 
     assert prior_source_row[
              "branch_timeline_publication_invalidated_downstream_product_ids"
-           ] == ["scheduler_handoff:plan:v1", "operator_review:plan:v1"]
+           ] == ["operator_review:plan:v1", "scheduler_handoff:plan:v1"]
 
     assert prior_source_row["branch_timeline_publication_changed_fields"] == [
              "timeline_presence"
@@ -182,7 +182,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelinePublicationSourceRepor
 
     assert publication_review_row[
              "branch_timeline_publication_invalidated_downstream_product_ids"
-           ] == ["scheduler_handoff:plan:v1", "operator_review:plan:v1"]
+           ] == ["operator_review:plan:v1", "scheduler_handoff:plan:v1"]
 
     assert publication_review_row["branch_timeline_publication_review_timeline_ids"] == [
              "timeline:health_check:0.0",
@@ -211,7 +211,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelinePublicationSourceRepor
 
     assert publication_import_row[
              "branch_timeline_publication_invalidated_downstream_product_ids"
-           ] == ["scheduler_handoff:plan:v1", "operator_review:plan:v1"]
+           ] == ["operator_review:plan:v1", "scheduler_handoff:plan:v1"]
 
     assert publication_import_row["branch_timeline_publication_review_timeline_ids"] == [
              "timeline:health_check:0.0",
@@ -367,8 +367,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelinePublicationSourceRepor
                "timeline_publication:11:timeline:published_plan:replay:timeline:published_plan:previous"
              ],
              "invalidated_downstream_product_ids" => [
-               "scheduler_handoff:plan:previous",
-               "operator_review:plan:previous"
+               "operator_review:plan:previous",
+               "scheduler_handoff:plan:previous"
              ],
              "review_timeline_ids" => [
                "timeline:health_check:0.0",
@@ -390,7 +390,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelinePublicationSourceRepor
 
     assert urgent_row[
              "branch_timeline_publication_invalidated_downstream_product_ids"
-           ] == ["scheduler_handoff:plan:previous", "operator_review:plan:previous"]
+           ] == ["operator_review:plan:previous", "scheduler_handoff:plan:previous"]
 
     assert urgent_row["branch_timeline_publication_changed_timeline_ids"] == [
              "timeline:health_check:0.0",

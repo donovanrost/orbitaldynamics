@@ -44,7 +44,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceTimelineActivityPreconditio
   test "validates Repair source timeline activity-precondition handoffs in producer order", %{
     repair: repair
   } do
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(repair)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(repair)
 
     expected = [
       {"#{@repair_source_prefix}[0].summary", "timeline:cmd_source"},
@@ -67,7 +67,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceTimelineActivityPreconditio
   test "keeps additive source timeline activity-precondition handoffs optional", %{
     repair: repair
   } do
-    assert {:ok, %{"schema_version" => 2}} =
+    assert {:ok, %{"schema_version" => 3}} =
              repair
              |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
              |> Schema.validate_artifact()
@@ -96,7 +96,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceTimelineActivityPreconditio
         end)
       end)
 
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(older)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(older)
   end
 
   test "rejects Repair source timeline activity-precondition handoff drift", %{

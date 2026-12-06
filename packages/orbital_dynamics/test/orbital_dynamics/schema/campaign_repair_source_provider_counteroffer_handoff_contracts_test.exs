@@ -34,7 +34,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceProviderCounterofferHandoff
     repair: repair,
     source_report: source_report
   } do
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(repair)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(repair)
 
     expected_source_rows = eligible_rows(source_report)
     review_rows = source_review_rows(repair)
@@ -63,7 +63,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceProviderCounterofferHandoff
   end
 
   test "keeps additive source provider-counteroffer handoffs optional", %{repair: repair} do
-    assert {:ok, %{"schema_version" => 2}} =
+    assert {:ok, %{"schema_version" => 3}} =
              repair
              |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
              |> Schema.validate_artifact()
@@ -89,7 +89,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceProviderCounterofferHandoff
         end)
       end)
 
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(older)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(older)
   end
 
   test "rejects Repair source provider-counteroffer handoff drift", %{

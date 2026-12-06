@@ -29,7 +29,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceOperationalQualityGateImpor
   end
 
   test "replays the normalized import-readiness quality-gate row", context do
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(context.repair)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(context.repair)
 
     review_rows = source_rows(context.repair, "operator_review_package")
     import_rows = source_rows(context.repair, "scheduler_handoff_manifest")
@@ -54,7 +54,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceOperationalQualityGateImpor
   end
 
   test "keeps additive packages and normalized evidence copies optional", %{repair: repair} do
-    assert {:ok, %{"schema_version" => 2}} =
+    assert {:ok, %{"schema_version" => 3}} =
              repair
              |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
              |> Schema.validate_artifact()
@@ -70,7 +70,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceOperationalQualityGateImpor
         &Enum.map(&1, fn row -> drop_copies(row, true) end)
       )
 
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(older)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(older)
   end
 
   test "rejects import-readiness source identity drift at every produced path", %{repair: repair} do

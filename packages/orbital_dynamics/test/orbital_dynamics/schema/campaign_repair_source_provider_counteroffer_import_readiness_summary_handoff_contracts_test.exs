@@ -58,7 +58,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceProviderCounterofferImportR
 
   test "validates Repair source provider-counteroffer import-readiness-summary handoffs in producer order",
        %{repair: repair, source_summary: source_summary} do
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(repair)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(repair)
 
     expected_source_rows = enriched_import_readiness_rows(source_summary)
     review_rows = source_review_rows(repair)
@@ -89,7 +89,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceProviderCounterofferImportR
        %{
          repair: repair
        } do
-    assert {:ok, %{"schema_version" => 2}} =
+    assert {:ok, %{"schema_version" => 3}} =
              repair
              |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
              |> Schema.validate_artifact()
@@ -115,7 +115,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceProviderCounterofferImportR
         end)
       end)
 
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(older)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(older)
   end
 
   test "rejects Repair source provider-counteroffer import-readiness-summary handoff drift", %{

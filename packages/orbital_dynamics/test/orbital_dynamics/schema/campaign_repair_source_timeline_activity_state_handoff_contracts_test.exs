@@ -55,7 +55,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceTimelineActivityStateHandof
 
   test "validates heterogeneous Repair source timeline activity-state handoffs in producer order",
        %{repair: repair} do
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(repair)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(repair)
 
     expected = [
       {"#{@repair_source_prefix}[0].state", "timeline:cmd_lock"},
@@ -80,7 +80,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceTimelineActivityStateHandof
   test "keeps additive heterogeneous source timeline activity-state handoffs optional", %{
     repair: repair
   } do
-    assert {:ok, %{"schema_version" => 2}} =
+    assert {:ok, %{"schema_version" => 3}} =
              repair
              |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
              |> Schema.validate_artifact()
@@ -102,7 +102,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceTimelineActivityStateHandof
         end)
       end)
 
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(older)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(older)
   end
 
   test "rejects heterogeneous Repair source timeline activity-state handoff drift", %{

@@ -25,7 +25,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairGeneratedConstraintHandoffContrac
   end
 
   test "validates Repair generated constraint handoffs in producer order", %{repair: repair} do
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(repair)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(repair)
 
     expected = [{"campaign:max_timeline_activities", "warning"}]
 
@@ -43,7 +43,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairGeneratedConstraintHandoffContrac
   end
 
   test "keeps additive generated constraint handoffs optional", %{repair: repair} do
-    assert {:ok, %{"schema_version" => 2}} =
+    assert {:ok, %{"schema_version" => 3}} =
              repair
              |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
              |> Schema.validate_artifact()
@@ -69,7 +69,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairGeneratedConstraintHandoffContrac
         end)
       end)
 
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(older)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(older)
   end
 
   test "rejects Repair generated constraint handoff drift", %{repair: repair} do

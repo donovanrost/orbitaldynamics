@@ -65,7 +65,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceLinkCapacitySummaryHandoffC
     repair: repair,
     source_summary: source_summary
   } do
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(repair)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(repair)
 
     expected_source_rows = source_summary_rows(source_summary)
     review_rows = source_review_rows(repair)
@@ -85,7 +85,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceLinkCapacitySummaryHandoffC
   end
 
   test "keeps additive source link-capacity-summary handoffs optional", %{repair: repair} do
-    assert {:ok, %{"schema_version" => 2}} =
+    assert {:ok, %{"schema_version" => 3}} =
              repair
              |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
              |> Schema.validate_artifact()
@@ -111,7 +111,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceLinkCapacitySummaryHandoffC
         end)
       end)
 
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(older)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(older)
   end
 
   test "rejects Repair source link-capacity-summary handoff drift", %{repair: repair} do

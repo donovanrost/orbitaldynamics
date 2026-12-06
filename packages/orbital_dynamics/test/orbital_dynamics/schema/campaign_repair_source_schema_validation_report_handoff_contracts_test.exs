@@ -31,7 +31,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceSchemaValidationReportHando
     repair: repair,
     source_report: source_report
   } do
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(repair)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(repair)
 
     expected = [
       {@repair_source_prefix <> ".errors", "$.plan_id", "missing_required_field"},
@@ -66,7 +66,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceSchemaValidationReportHando
   end
 
   test "keeps additive source schema-validation-report handoffs optional", %{repair: repair} do
-    assert {:ok, %{"schema_version" => 2}} =
+    assert {:ok, %{"schema_version" => 3}} =
              repair
              |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
              |> Schema.validate_artifact()
@@ -88,7 +88,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceSchemaValidationReportHando
         end)
       end)
 
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(older)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(older)
   end
 
   test "rejects Repair source schema-validation-report handoff drift", %{

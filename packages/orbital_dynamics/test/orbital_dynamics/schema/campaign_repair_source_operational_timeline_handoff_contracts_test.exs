@@ -33,7 +33,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceOperationalTimelineHandoffC
     repair: repair,
     expected_rows: expected_rows
   } do
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(repair)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(repair)
 
     review_rows = source_review_rows(repair)
     import_rows = source_import_rows(repair)
@@ -57,7 +57,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceOperationalTimelineHandoffC
   test "keeps additive packages and operational-timeline evidence copies optional", %{
     repair: repair
   } do
-    assert {:ok, %{"schema_version" => 2}} =
+    assert {:ok, %{"schema_version" => 3}} =
              repair
              |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
              |> Schema.validate_artifact()
@@ -79,7 +79,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceOperationalTimelineHandoffC
         end)
       end)
 
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(older)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(older)
   end
 
   test "rejects source operational-timeline identity drift at every produced path", %{

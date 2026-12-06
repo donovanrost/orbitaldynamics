@@ -35,7 +35,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceContactContentionReportHand
     repair: repair,
     source_report: source_report
   } do
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(repair)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(repair)
 
     assert [invalid_review] = source_review_rows(repair, @invalid_source)
     assert [invalid_import] = source_import_rows(repair, @invalid_source)
@@ -71,7 +71,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceContactContentionReportHand
   test "keeps additive source contention-report handoffs and copies optional", %{
     repair: repair
   } do
-    assert {:ok, %{"schema_version" => 2}} =
+    assert {:ok, %{"schema_version" => 3}} =
              repair
              |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
              |> Schema.validate_artifact()
@@ -93,7 +93,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceContactContentionReportHand
         end)
       end)
 
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(older)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(older)
   end
 
   test "rejects both source contention-report surface identities", %{
