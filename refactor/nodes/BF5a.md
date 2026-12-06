@@ -8,7 +8,7 @@ Status: DONE
 - BUG-D2c-1: removed `branch_source_key` (provider counteroffer declaration and the family engine); test expectation corrected.
 - Housekeeping: S1-2 verified (GoldenArtifactTest 12 passed) and marked fixed; G4a-1 `fixed in G4b4`; M2-3 `wontfix (declared)`.
 ## Gate
-`tools/gate orbital_artifact` after deleting stale builds: see report (PASS).
+`tools/gate orbital_artifact` after deleting stale builds: GATE PASS, 113 steps, 383 s (first run caught a format error in `families/provenance.ex`, fixed).
 ## Targeted tests
 orbital_campaign runner_test (21), orbital_mission_reference baseline/attitude_path check (4), orbital_replanning strategy_provider_counteroffer_source_report_test (2), orbital_dynamics validation_test + validation_evidence_contracts_test + campaign_artifact_fixture_test + candidate_refresh_execution_contracts_test + candidate_refresh_equivalence_test + golden_artifact_test, orbital_studies study_test, orbital_assurance and orbital_astro full suites: all pass.
 ## Oracle
