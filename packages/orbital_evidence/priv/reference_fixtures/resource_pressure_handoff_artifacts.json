@@ -1,7 +1,7 @@
 {
   "fixture.artifact.scheduler_handoff_manifest.resource_pressure_v1": {
     "evidence": [
-      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
+      "checked by Orbital.Evidence.verify_reference_fixture/2",
       "schema-linted by mix orbital_dynamics.schema.lint"
     ],
     "expected": {
@@ -103,7 +103,7 @@
   },
   "fixture.artifact.operational_readiness_report.resource_pressure_v1": {
     "evidence": [
-      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
+      "checked by Orbital.Evidence.verify_reference_fixture/2",
       "schema-linted by mix orbital_dynamics.schema.lint"
     ],
     "expected": {
@@ -199,7 +199,7 @@
   },
   "fixture.artifact.operator_review_package.resource_pressure_v1": {
     "evidence": [
-      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
+      "checked by Orbital.Evidence.verify_reference_fixture/2",
       "schema-linted by mix orbital_dynamics.schema.lint"
     ],
     "expected": {
@@ -255,7 +255,7 @@
   },
   "fixture.artifact.quality_gate_report.resource_pressure_v1": {
     "evidence": [
-      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
+      "checked by Orbital.Evidence.verify_reference_fixture/2",
       "schema-linted by mix orbital_dynamics.schema.lint"
     ],
     "expected": {

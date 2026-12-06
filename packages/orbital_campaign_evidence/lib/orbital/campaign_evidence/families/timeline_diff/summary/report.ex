@@ -5,12 +5,14 @@ defmodule Orbital.CampaignEvidence.Families.TimelineDiff.Summary.Report do
   # operational feedback changes they carry. Explicit report fields are used when
   # the report has no rows.
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.{OperationalFeedback, ValueEncoding}
+  alias Orbital.Artifact.Encoding
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceObjectives.TimelineDiff,
+  alias Orbital.CampaignEvidence.Common.{OperationalFeedback}
+
+  alias Orbital.CampaignEvidence.Common.SourceObjectives.TimelineDiff,
     as: SourceObjectives
 
-  import Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common,
+  import Orbital.CampaignEvidence.Common.SourceReport,
     only: [count_source_report_values: 1, numeric_report_count: 2, source_rows: 1]
 
   # Activity ids by side: the report's fallback count map and the row fields (or
@@ -123,7 +125,7 @@ defmodule Orbital.CampaignEvidence.Families.TimelineDiff.Summary.Report do
       path -> List.wrap(Map.get(row, path))
     end)
     |> List.flatten()
-    |> Enum.map(&ValueEncoding.stable_id_or_nil/1)
+    |> Enum.map(&Encoding.stable_id_or_nil/1)
     |> Enum.reject(&(&1 in [nil, ""]))
     |> Enum.uniq()
   end

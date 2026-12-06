@@ -5,11 +5,12 @@ defmodule Orbital.CampaignEvidence.Families.ContactContentionResolution.Summary 
   maps are kept only for the groups, counts and contact ids the report's lineage vouches for.
   """
 
-  alias __MODULE__.Report
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.EncodedValue
-  alias Orbital.CampaignEvidence.CandidateRefresh.ValueEncoding
+  alias Orbital.Artifact.Encoding
 
-  import Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common,
+  alias __MODULE__.Report
+  alias Orbital.CampaignEvidence.Common.SourceReport.EncodedValue
+
+  import Orbital.CampaignEvidence.Common.SourceReport,
     only: [compact_map: 1, numeric_report_count: 2]
 
   # Contact id maps keep only the keys a report's lineage vouches for, and only
@@ -275,7 +276,7 @@ defmodule Orbital.CampaignEvidence.Families.ContactContentionResolution.Summary 
 
   defp numeric_map(%{} = values, allowed_keys) do
     Enum.reduce(values, %{}, fn {key, value}, normalized ->
-      value = ValueEncoding.numeric_value(value)
+      value = Encoding.numeric_or_nil(value)
 
       if (allowed_keys == :all_keys or key in allowed_keys) and is_number(value) and value >= 0 do
         Map.put(normalized, key, value)

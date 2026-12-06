@@ -1,7 +1,7 @@
 {
   "fixture.artifact.campaign_plan.leo_constellation_v1": {
     "evidence": [
-      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
+      "checked by Orbital.Evidence.verify_reference_fixture/2",
       "schema-linted by mix orbital_dynamics.schema.lint"
     ],
     "expected": {
@@ -40,7 +40,7 @@
   },
   "fixture.artifact.result_artifact.candidate_refresh_orbit_data_v1": {
     "evidence": [
-      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
+      "checked by Orbital.Evidence.verify_reference_fixture/2",
       "schema-linted by mix orbital_dynamics.schema.lint"
     ],
     "expected": {
@@ -105,7 +105,7 @@
   },
   "fixture.artifact.result_artifact.candidate_refresh_v1": {
     "evidence": [
-      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
+      "checked by Orbital.Evidence.verify_reference_fixture/2",
       "schema-linted by mix orbital_dynamics.schema.lint"
     ],
     "expected": {
@@ -170,7 +170,7 @@
   },
   "fixture.artifact.result_artifact.ground_track_crossings": {
     "evidence": [
-      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
+      "checked by Orbital.Evidence.verify_reference_fixture/2",
       "schema-linted by mix orbital_dynamics.schema.lint"
     ],
     "expected": {
@@ -233,7 +233,7 @@
   },
   "fixture.artifact.result_artifact.leo_access_demo": {
     "evidence": [
-      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
+      "checked by Orbital.Evidence.verify_reference_fixture/2",
       "schema-linted by mix orbital_dynamics.schema.lint"
     ],
     "expected": {
@@ -296,7 +296,7 @@
   },
   "fixture.artifact.result_artifact.leo_access_demo_manifest": {
     "evidence": [
-      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
+      "checked by Orbital.Evidence.verify_reference_fixture/2",
       "schema-linted by mix orbital_dynamics.schema.lint"
     ],
     "expected": {
@@ -358,7 +358,7 @@
   },
   "fixture.artifact.result_artifact.leo_constellation_campaign": {
     "evidence": [
-      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
+      "checked by Orbital.Evidence.verify_reference_fixture/2",
       "schema-linted by mix orbital_dynamics.schema.lint"
     ],
     "expected": {
@@ -419,7 +419,7 @@
   },
   "fixture.artifact.result_artifact.leo_dispersion_monte_carlo": {
     "evidence": [
-      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
+      "checked by Orbital.Evidence.verify_reference_fixture/2",
       "schema-linted by mix orbital_dynamics.schema.lint"
     ],
     "expected": {
@@ -477,7 +477,7 @@
   },
   "fixture.artifact.result_artifact.mission_plan_checkout": {
     "evidence": [
-      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
+      "checked by Orbital.Evidence.verify_reference_fixture/2",
       "schema-linted by mix orbital_dynamics.schema.lint"
     ],
     "expected": {
@@ -536,7 +536,7 @@
   },
   "fixture.artifact.result_artifact.raise_apogee_search": {
     "evidence": [
-      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
+      "checked by Orbital.Evidence.verify_reference_fixture/2",
       "schema-linted by mix orbital_dynamics.schema.lint"
     ],
     "expected": {

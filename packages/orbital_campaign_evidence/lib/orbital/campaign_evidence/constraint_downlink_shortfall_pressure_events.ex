@@ -5,7 +5,7 @@ defmodule Orbital.CampaignEvidence.ConstraintDownlinkShortfallPressureEvents do
 
   alias Orbital.CampaignEvidence.ConstraintPressureContext
   alias Orbital.CampaignEvidence.ScalarValues
-  alias Orbital.CampaignEvidence.ScoreTermIdentifiers
+  alias Orbital.CampaignEvidence.ObjectivePressure.ScoreTermIdentifiers
 
   def events(row, source_path) do
     if shortfall_metric?(row["metric"]) do

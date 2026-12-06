@@ -9,6 +9,8 @@ defmodule Orbital.CampaignEvidence.Families.ContactAllocation.Summary do
   # provider reservation request), merged across reports per field, then correlated
   # so that counts, contact ids and routes agree.
 
+  alias Orbital.Artifact.Encoding
+
   alias __MODULE__.{
     BlockedInputIdentityCorrelation,
     CapacityPackReport,
@@ -29,11 +31,10 @@ defmodule Orbital.CampaignEvidence.Families.ContactAllocation.Summary do
     StationReservationReport
   }
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.EncodedValue
-  alias Orbital.CampaignEvidence.CandidateRefresh.ValueEncoding
+  alias Orbital.CampaignEvidence.Common.SourceReport.EncodedValue
   alias Orbital.Contacts.ContactPlanning.ContactAllocation, as: CommunicationsContactAllocation
 
-  import Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common,
+  import Orbital.CampaignEvidence.Common.SourceReport,
     only: [
       compact_map: 1,
       merge_nested_string_list_maps: 1,
@@ -654,7 +655,7 @@ defmodule Orbital.CampaignEvidence.Families.ContactAllocation.Summary do
   defp preserved(:count, summary, field), do: numeric_report_count(summary, field)
 
   defp preserved(:number, summary, field),
-    do: ValueEncoding.numeric_value(Map.get(summary, field))
+    do: Encoding.numeric_or_nil(Map.get(summary, field))
 
   defp preserved(:numbers, summary, field), do: summary |> Map.get(field) |> number_list()
   defp preserved(:strings, summary, field), do: sorted_string_values(Map.get(summary, field, []))
@@ -702,7 +703,7 @@ defmodule Orbital.CampaignEvidence.Families.ContactAllocation.Summary do
   defp number_list(values) when is_list(values) do
     values
     |> List.flatten()
-    |> Enum.map(&ValueEncoding.numeric_value/1)
+    |> Enum.map(&Encoding.numeric_or_nil/1)
     |> Enum.reject(&is_nil/1)
     |> Enum.uniq()
     |> Enum.sort()

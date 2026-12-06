@@ -8,10 +8,8 @@ defmodule Orbital.CampaignEvidence.Families.ProviderCounteroffer.Summaries do
   # counteroffer review, import readiness and plan impact summaries. Counts come
   # from the summary's rows, falling back to the summary's own counts.
 
-  import Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common,
+  import Orbital.CampaignEvidence.Common.SourceReport,
     only: [compact_map: 1, count_values: 1, numeric_report_count: 2, sorted_string_values: 1]
-
-  alias Orbital.CampaignEvidence.CandidateRefresh.ValueEncoding
 
   @summaries [
     {:review, "provider_counteroffer_review_summary.v1",
@@ -157,7 +155,7 @@ defmodule Orbital.CampaignEvidence.Families.ProviderCounteroffer.Summaries do
       "reviewable_count" => reviewable_count(summary, rows),
       "counteroffer_cost_delta_count" => counteroffer_cost_delta_count(summary, rows),
       "counteroffer_cost_delta_total" =>
-        ValueEncoding.numeric_value(Map.get(summary, "counteroffer_cost_delta_total")) ||
+        Encoding.numeric_or_nil(Map.get(summary, "counteroffer_cost_delta_total")) ||
           numeric_value_sum(rows, "provider_counteroffer_cost_delta"),
       "timing_shift_counteroffer_count" => timing_shift_counteroffer_count(summary, rows),
       "counteroffer_lock_deadline_count" =>
@@ -231,7 +229,7 @@ defmodule Orbital.CampaignEvidence.Families.ProviderCounteroffer.Summaries do
   end
 
   defp row_counteroffer_cost_delta_total(summary, []),
-    do: ValueEncoding.numeric_value(Map.get(summary, "counteroffer_cost_delta_total")) || 0.0
+    do: Encoding.numeric_or_nil(Map.get(summary, "counteroffer_cost_delta_total")) || 0.0
 
   defp row_counteroffer_cost_delta_total(_summary, rows),
     do: numeric_value_sum(rows, "provider_counteroffer_cost_delta")
@@ -240,7 +238,7 @@ defmodule Orbital.CampaignEvidence.Families.ProviderCounteroffer.Summaries do
     timing_shift_rows =
       Enum.filter(rows, fn row ->
         Enum.any?(@timing_shift_fields, fn field ->
-          case ValueEncoding.numeric_value(Map.get(row, field)) do
+          case Encoding.numeric_or_nil(Map.get(row, field)) do
             nil -> false
             value -> value != 0.0
           end
@@ -290,7 +288,7 @@ defmodule Orbital.CampaignEvidence.Families.ProviderCounteroffer.Summaries do
 
   defp numeric_values(rows, field) do
     rows
-    |> Enum.map(&(Map.get(&1, field) |> ValueEncoding.numeric_value()))
+    |> Enum.map(&(Map.get(&1, field) |> Encoding.numeric_or_nil()))
     |> Enum.reject(&is_nil/1)
   end
 
@@ -312,7 +310,7 @@ defmodule Orbital.CampaignEvidence.Families.ProviderCounteroffer.Summaries do
     rows
     |> Enum.flat_map(fn row ->
       status = Aggregate.token(Map.get(row, row_field))
-      counteroffer_id = ValueEncoding.stable_id_or_nil(Map.get(row, "provider_counteroffer_id"))
+      counteroffer_id = Encoding.stable_id_or_nil(Map.get(row, "provider_counteroffer_id"))
 
       if status in [nil, ""] or counteroffer_id in [nil, ""] do
         []

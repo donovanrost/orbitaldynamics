@@ -4,9 +4,9 @@ defmodule Orbital.CampaignEvidence.Families.TimelineActivityState.Summary.Report
   # An activity state either carries `rows` or is itself the single row; a
   # lifecycle state is always read as one row.
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.EncodedValue
+  alias Orbital.CampaignEvidence.Common.SourceReport.EncodedValue
 
-  import Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common,
+  import Orbital.CampaignEvidence.Common.SourceReport,
     only: [sorted_string_values: 1]
 
   def rows(%{"rows" => rows} = state) when is_list(rows) do

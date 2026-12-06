@@ -8,7 +8,7 @@ defmodule Orbital.CampaignEvidence.SchedulerHandoffSourceReports do
 
   alias Orbital.CampaignEvidence.{SchedulerHandoffFeedbackRows, OperationalFeedbackSourceMetadata}
 
-  alias Orbital.CampaignEvidence.SourceEntries
+  alias Orbital.CampaignEvidence.Families.SourceEntries
   alias __MODULE__.Rows
 
   def scheduler_handoff_manifests(mission_state),

@@ -1,7 +1,7 @@
 {
   "fixture.artifact.operational_quality_gate_import_readiness_summary.v2": {
     "evidence": [
-      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
+      "checked by Orbital.Evidence.verify_reference_fixture/2",
       "schema-linted by operational_quality_gate_import_readiness_summary.v2 validation tests"
     ],
     "expected": {
@@ -95,7 +95,7 @@
   },
   "fixture.artifact.operational_quality_gate_operator_training_summary.v2": {
     "evidence": [
-      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
+      "checked by Orbital.Evidence.verify_reference_fixture/2",
       "schema-linted by operational_quality_gate_operator_training_summary.v2 validation tests"
     ],
     "expected": {
@@ -170,7 +170,7 @@
   },
   "fixture.artifact.operational_quality_gate_schema_validation_summary.v2": {
     "evidence": [
-      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
+      "checked by Orbital.Evidence.verify_reference_fixture/2",
       "schema-linted by operational_quality_gate_schema_validation_summary.v2 validation tests"
     ],
     "expected": {
@@ -242,7 +242,7 @@
   },
   "fixture.artifact.operational_quality_gate_summary.v2": {
     "evidence": [
-      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
+      "checked by Orbital.Evidence.verify_reference_fixture/2",
       "schema-linted by operational_quality_gate_summary.v2 validation tests"
     ],
     "expected": {
@@ -347,7 +347,7 @@
   },
   "fixture.artifact.operational_quality_gate_unavailable_resource_summary.resource_projection_v1": {
     "evidence": [
-      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
+      "checked by Orbital.Evidence.verify_reference_fixture/2",
       "schema-linted by mix orbital_dynamics.schema.lint"
     ],
     "expected": {
@@ -418,7 +418,7 @@
   },
   "fixture.artifact.operational_quality_gate_unavailable_resource_summary.v2": {
     "evidence": [
-      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
+      "checked by Orbital.Evidence.verify_reference_fixture/2",
       "schema-linted by operational_quality_gate_unavailable_resource_summary.v2 validation tests"
     ],
     "expected": {
@@ -498,7 +498,7 @@
   },
   "fixture.artifact.quality_gate_report.v2": {
     "evidence": [
-      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
+      "checked by Orbital.Evidence.verify_reference_fixture/2",
       "schema-linted by quality_gate_report.v2 validation tests"
     ],
     "expected": {

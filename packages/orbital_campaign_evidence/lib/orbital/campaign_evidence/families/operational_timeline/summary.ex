@@ -7,7 +7,7 @@ defmodule Orbital.CampaignEvidence.Families.OperationalTimeline.Summary do
   alias __MODULE__.Report
   alias Orbital.CampaignEvidence.Feedback.TrustBoundaries
 
-  import Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common,
+  import Orbital.CampaignEvidence.Common.SourceReport,
     only: [
       report_station_reservation_evidence_count: 1,
       report_station_reservation_expiration_evidence_count: 1

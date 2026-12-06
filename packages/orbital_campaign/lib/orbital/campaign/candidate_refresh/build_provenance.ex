@@ -2,7 +2,7 @@ defmodule Orbital.Campaign.CandidateRefresh.BuildProvenance do
   @moduledoc false
 
   alias Orbital.Campaign.CandidateRefresh.BuildContext
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.EncodedValue
+  alias Orbital.CampaignEvidence.Common.SourceReport.EncodedValue
 
   def build(
         refresh,

@@ -9,7 +9,7 @@ defmodule Orbital.CampaignEvidence.Families.TimelineDependencyImpact.Collect do
   alias Orbital.Lineage.Collect, as: Engine
   alias Orbital.Lineage.Profile
   alias Orbital.CampaignEvidence.Families.Collect
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common
+  alias Orbital.CampaignEvidence.Common.SourceReport, as: Common
 
   @contract "timeline_dependency_impact_summary.v2"
   @review %{

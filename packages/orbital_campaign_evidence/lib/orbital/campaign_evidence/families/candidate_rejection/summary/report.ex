@@ -5,11 +5,12 @@ defmodule Orbital.CampaignEvidence.Families.CandidateRejection.Summary.Report do
   # and ground stations they name and the trust boundaries they declare. Explicit
   # report fields are used when the report has no rows.
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.EncodedValue
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.NormalizedToken
-  alias Orbital.CampaignEvidence.CandidateRefresh.ValueEncoding
+  alias Orbital.Artifact.Encoding
 
-  import Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common,
+  alias Orbital.CampaignEvidence.Common.SourceReport.EncodedValue
+  alias Orbital.CampaignEvidence.Common.SourceReport.NormalizedToken
+
+  import Orbital.CampaignEvidence.Common.SourceReport,
     only: [count_source_report_values: 1, numeric_report_count: 2]
 
   def row_count(report) do
@@ -52,7 +53,7 @@ defmodule Orbital.CampaignEvidence.Families.CandidateRejection.Summary.Report do
   def candidate_id_counts(report) do
     report
     |> rows()
-    |> Enum.map(&(&1 |> Map.get("candidate_id") |> ValueEncoding.stable_id_or_nil()))
+    |> Enum.map(&(&1 |> Map.get("candidate_id") |> Encoding.stable_id_or_nil()))
     |> frequencies()
   end
 
@@ -66,7 +67,7 @@ defmodule Orbital.CampaignEvidence.Families.CandidateRejection.Summary.Report do
             Map.get(row, "ground_station_id"),
             get_in(row, ["activity_context", "ground_station_id"])
           ],
-          &ValueEncoding.stable_id_or_nil/1
+          &Encoding.stable_id_or_nil/1
         )
 
       _row ->

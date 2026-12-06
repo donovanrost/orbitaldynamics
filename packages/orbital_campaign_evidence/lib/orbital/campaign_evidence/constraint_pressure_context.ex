@@ -4,7 +4,7 @@ defmodule Orbital.CampaignEvidence.ConstraintPressureContext do
   alias Orbital.Artifact.Encoding
 
   alias Orbital.CampaignEvidence.ScalarValues
-  alias Orbital.CampaignEvidence.ScoreTermIdentifiers
+  alias Orbital.CampaignEvidence.ObjectivePressure.ScoreTermIdentifiers
 
   def contact_downlink_field_values(row, fields) do
     [

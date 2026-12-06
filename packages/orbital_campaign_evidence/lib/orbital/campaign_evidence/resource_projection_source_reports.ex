@@ -7,7 +7,7 @@ defmodule Orbital.CampaignEvidence.ResourceProjectionSourceReports do
   # wrappers that carry candidate refresh source reports.
 
   alias Orbital.CampaignEvidence.StrategyCandidateSource
-  alias Orbital.CampaignEvidence.SourceEntries
+  alias Orbital.CampaignEvidence.Families.SourceEntries
 
   @artifact_keys ["source_result_artifact", "result_artifact"]
 

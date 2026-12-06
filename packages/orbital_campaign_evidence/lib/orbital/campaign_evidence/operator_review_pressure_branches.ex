@@ -5,26 +5,27 @@ defmodule Orbital.CampaignEvidence.OperatorReviewPressureBranches do
 
   alias Orbital.CampaignEvidence.Families.LinkCapacity.Branches, as: LinkCapacityBranches
 
-  alias Orbital.CampaignEvidence.{
-    SchedulerHandoffDirectPressureBranches,
-    CandidateDiffPressureEvents,
-    CommandWindowOperationalFeedback,
-    ConstraintPressureBranches,
-    ContactIntentPressureBranches,
-    ManeuverReviewOperationalFeedback,
-    ObjectiveSatisfactionPressureBranches,
-    ObjectiveTradeoffPressureBranches,
-    OperationalTimelinePressureEvents,
-    OperatorReviewSourceReports,
-    RealizedFeedbackPressureEvents,
-    RefreshBudgetPressureEvents,
-    RefreshFreshnessPressureEvents,
-    ReviewRowSources,
-    ScoreTermPressureBranches,
-    StationCalendarReviewRows,
-    TimelineDiffPressureEvents,
-    TimelineDiffReviewRows
-  }
+  alias Orbital.CampaignEvidence.SchedulerHandoffDirectPressureBranches
+  alias Orbital.CampaignEvidence.CandidateDiffPressureEvents
+  alias Orbital.CampaignEvidence.CommandWindowOperationalFeedback
+  alias Orbital.CampaignEvidence.ConstraintPressureBranches
+
+  alias Orbital.CampaignEvidence.ContactIntentRows.PressureBranches,
+    as: ContactIntentPressureBranches
+
+  alias Orbital.CampaignEvidence.ManeuverReviewOperationalFeedback
+  alias Orbital.CampaignEvidence.ObjectiveSatisfactionPressureBranches
+  alias Orbital.CampaignEvidence.ObjectiveTradeoffPressureBranches
+  alias Orbital.CampaignEvidence.OperationalTimelinePressureEvents
+  alias Orbital.CampaignEvidence.OperatorReviewSourceReports
+  alias Orbital.CampaignEvidence.RealizedFeedbackPressureEvents
+  alias Orbital.CampaignEvidence.RefreshBudgetPressureEvents
+  alias Orbital.CampaignEvidence.RefreshFreshnessPressureEvents
+  alias Orbital.CampaignEvidence.ContactIntentRows.ReviewRowSources
+  alias Orbital.CampaignEvidence.ScoreTermPressureBranches
+  alias Orbital.CampaignEvidence.StationCalendarReviewRows
+  alias Orbital.CampaignEvidence.TimelineDiffPressureEvents
+  alias Orbital.CampaignEvidence.TimelineDiffReviewRows
 
   alias Orbital.CampaignEvidence.Families.ContactFilter.Branches,
     as: ContactFilterBranches

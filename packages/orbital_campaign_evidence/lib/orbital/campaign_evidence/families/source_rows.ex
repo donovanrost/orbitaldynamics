@@ -6,7 +6,7 @@ defmodule Orbital.CampaignEvidence.Families.SourceRows do
 
   alias Orbital.Artifact.Encoding
   alias Orbital.Lineage.Aggregate
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceObjectives.ObjectiveSatisfaction
+  alias Orbital.CampaignEvidence.Common.SourceObjectives.ObjectiveSatisfaction
 
   @doc """
   The trust boundaries of `rows`, each row defaulting to the boundary its `report` declares

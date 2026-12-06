@@ -3,7 +3,7 @@ defmodule Orbital.CampaignEvidence.StrategyPriorPlanCandidates do
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.CampaignEvidence.SourceEntries
+  alias Orbital.CampaignEvidence.Families.SourceEntries
 
   def normalize(prior_plan) do
     prior_plan = Encoding.stringify_keys(prior_plan || %{})

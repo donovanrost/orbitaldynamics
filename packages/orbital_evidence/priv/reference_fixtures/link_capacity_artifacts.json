@@ -1,7 +1,7 @@
 {
   "fixture.artifact.link_capacity_report.v2": {
     "evidence": [
-      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
+      "checked by Orbital.Evidence.verify_reference_fixture/2",
       "schema-linted by mix orbital_dynamics.schema.lint"
     ],
     "expected": {
@@ -80,7 +80,7 @@
   },
   "fixture.artifact.link_capacity_summary.v2": {
     "evidence": [
-      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
+      "checked by Orbital.Evidence.verify_reference_fixture/2",
       "schema-linted by link_capacity_summary.v2 validation tests"
     ],
     "expected": {
@@ -172,7 +172,7 @@
   },
   "fixture.artifact.relay_data_path_summary.v1": {
     "evidence": [
-      "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
+      "checked by Orbital.Evidence.verify_reference_fixture/2",
       "schema-linted by mix orbital_dynamics.schema.lint"
     ],
     "expected": {

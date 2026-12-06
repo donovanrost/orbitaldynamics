@@ -7,7 +7,7 @@ defmodule Orbital.Campaign.CandidateRefresh.ObservationCandidate do
   alias Orbital.Campaign.CandidateRefresh.CollectionLatencyObjectives
   alias Orbital.Campaign.CandidateRefresh.ObservationObjectives
   alias Orbital.Campaign.CandidateRefresh.ObservationQuality
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common
+  alias Orbital.CampaignEvidence.Common.SourceReport, as: Common
   alias Orbital.Campaign.CandidateRefresh.TargetLookup
   alias Orbital.Campaign.CandidateRefresh.TargetPriority
   alias Orbital.Campaign.AccessEventResultAdmission

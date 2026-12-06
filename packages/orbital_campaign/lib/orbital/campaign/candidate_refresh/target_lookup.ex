@@ -2,7 +2,7 @@ defmodule Orbital.Campaign.CandidateRefresh.TargetLookup do
   @moduledoc false
 
   alias Orbital.Campaign.CandidateRefresh.ObservationObjectives
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.EncodedValue
+  alias Orbital.CampaignEvidence.Common.SourceReport.EncodedValue
 
   def targets(refresh) do
     [

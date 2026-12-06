@@ -4,10 +4,11 @@ defmodule Orbital.CampaignEvidence.Families.ContactContention.Summary.Correlatio
   # when they correlate with the conflict group and invalid input counts it declares.
   # Shared by the summary, the replay summary and the communication pressure contracts.
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.Direction
-  alias Orbital.CampaignEvidence.CandidateRefresh.ValueEncoding
+  alias Orbital.Artifact.Encoding
 
-  import Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common,
+  alias Orbital.CampaignEvidence.Common.SourceReport.Direction
+
+  import Orbital.CampaignEvidence.Common.SourceReport,
     only: [compact_map: 1, sorted_string_values: 1]
 
   # Correlates contact contention direction counts, contact ids by direction and contact
@@ -116,7 +117,7 @@ defmodule Orbital.CampaignEvidence.Families.ContactContention.Summary.Correlatio
     |> Direction.normalize()
     |> case do
       direction when direction in [nil, "", "mixed", "contact"] -> nil
-      direction -> ValueEncoding.stable_id_or_nil(direction)
+      direction -> Encoding.stable_id_or_nil(direction)
     end
   end
 
@@ -140,7 +141,7 @@ defmodule Orbital.CampaignEvidence.Families.ContactContention.Summary.Correlatio
 
     correlated =
       Enum.reduce(counts, %{}, fn {ground_station_id, count}, acc ->
-        ground_station_id = ValueEncoding.stable_id_or_nil(ground_station_id)
+        ground_station_id = Encoding.stable_id_or_nil(ground_station_id)
 
         if ground_station_id && is_integer(count) && count > 0 do
           Map.update(acc, ground_station_id, count, &(&1 + count))

@@ -2,7 +2,7 @@ defmodule Orbital.CampaignEvidence.ObjectiveConstraintSourceReports do
   @moduledoc false
 
   alias __MODULE__.PressureRows
-  alias Orbital.CampaignEvidence.SourceEntries
+  alias Orbital.CampaignEvidence.Families.SourceEntries
 
   def constraint_reports(mission_state),
     do: SourceEntries.mission_state(:constraint, mission_state)

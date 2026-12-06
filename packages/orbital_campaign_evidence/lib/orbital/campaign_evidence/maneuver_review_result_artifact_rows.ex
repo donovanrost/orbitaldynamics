@@ -1,7 +1,7 @@
 defmodule Orbital.CampaignEvidence.ManeuverReviewResultArtifactRows do
   @moduledoc false
 
-  alias Orbital.CampaignEvidence.SourceEntries
+  alias Orbital.CampaignEvidence.Families.SourceEntries
 
   alias Orbital.Artifact.Encoding
 

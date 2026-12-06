@@ -4,9 +4,9 @@ defmodule Orbital.CampaignEvidence.Families.TimelineLifecycleState.Summary.Repor
   # carries lifecycle rows (`rows`, or else `review_rows`) has its row-derived
   # fields recomputed from them.
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.EncodedValue
+  alias Orbital.CampaignEvidence.Common.SourceReport.EncodedValue
 
-  import Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common,
+  import Orbital.CampaignEvidence.Common.SourceReport,
     only: [count_source_report_values: 1, sorted_string_values: 1]
 
   # Row values counted by value: {summary field, row path}.

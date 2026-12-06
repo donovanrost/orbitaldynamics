@@ -1,7 +1,7 @@
 defmodule Orbital.CampaignEvidence.ContactIntentSourceReports do
   @moduledoc false
 
-  alias Orbital.CampaignEvidence.SourceEntries
+  alias Orbital.CampaignEvidence.Families.SourceEntries
 
   def prior_plan_rows_with_source(prior_plan),
     do: SourceEntries.prior_plan(:contact_intent, prior_plan)

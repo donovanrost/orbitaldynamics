@@ -5,7 +5,8 @@ defmodule Orbital.CampaignEvidence.OperationalReadinessPressureEvents do
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.CampaignEvidence.OperationalReadinessSourceReports
+  alias Orbital.CampaignEvidence.Families.OperationalReadiness.SourceReports,
+    as: OperationalReadinessSourceReports
 
   def pressure_branch(row, source_path, index) do
     case pressure_event(row, source_path) do

@@ -8,7 +8,7 @@ defmodule Orbital.Campaign.CandidateRefresh.DownlinkCandidate do
   alias Orbital.Campaign.CandidateRefresh.DownlinkCompletionObjectives
   alias Orbital.Campaign.CandidateRefresh.DownlinkDemand
   alias Orbital.Campaign.CandidateRefresh.DownlinkStationContext
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common
+  alias Orbital.CampaignEvidence.Common.SourceReport, as: Common
 
   def build(
         result,

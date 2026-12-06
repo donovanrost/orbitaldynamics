@@ -7,7 +7,7 @@ defmodule Orbital.CampaignEvidence.BranchRefreshSourceInputs do
   # inputs no family found.
 
   alias Orbital.CampaignEvidence.{ReviewSourceReports, StrategyCandidateSource}
-  alias Orbital.CampaignEvidence.SourceEntries
+  alias Orbital.CampaignEvidence.Families.SourceEntries
 
   def timeline_feedback_source_report(mission_state),
     do: merged_report(mission_state, "source_timeline_feedback_report")

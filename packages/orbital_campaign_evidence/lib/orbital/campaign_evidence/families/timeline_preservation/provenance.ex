@@ -6,11 +6,13 @@ defmodule Orbital.CampaignEvidence.Families.TimelinePreservation.Provenance do
   them as data: the input is `%{"package" => review package, "branch_package" => review package
   or nil}` (`operator_review_package.v2` maps; the branch package is the one built from the
   candidate source of a refresh). Building the packages is the caller's job
-  (`Orbital.CampaignEvidence.CandidateRefresh.TimelinePreservationInput`), so this module has no code
+  (`Orbital.CampaignEvidence.Families.TimelinePreservation.Input`), so this module has no code
   dependency on operator review.
   """
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.ValueEncoding
+  alias Orbital.Artifact.Encoding
+
+  alias Orbital.CampaignEvidence.Common.TokenEncoding
 
   # {output field, row field}: normalized token counts over the review rows
   @count_fields [
@@ -154,7 +156,7 @@ defmodule Orbital.CampaignEvidence.Families.TimelinePreservation.Provenance do
   defp rows(%{} = package) do
     package
     |> Map.get("rows", [])
-    |> Enum.map(&ValueEncoding.stringify_keys/1)
+    |> Enum.map(&Encoding.stringify_keys/1)
     |> Enum.filter(&(&1["review_type"] == "timeline_preservation_review"))
   end
 
@@ -264,16 +266,16 @@ defmodule Orbital.CampaignEvidence.Families.TimelinePreservation.Provenance do
 
   defp count_values(values) do
     values
-    |> Enum.map(&ValueEncoding.normalized_token/1)
+    |> Enum.map(&TokenEncoding.normalized_token/1)
     |> Enum.reject(&(&1 in [nil, ""]))
     |> Enum.frequencies()
   end
 
   # Unlike SourceReportProjection's string lists, values are encoded with
-  # ValueEncoding.encode_value/1 (integers stay integers) rather than to_string/1.
+  # Encoding.encode_value/1 (integers stay integers) rather than to_string/1.
   defp sorted_string_values(values) do
     values
-    |> Enum.map(&ValueEncoding.encode_value/1)
+    |> Enum.map(&Encoding.encode_value/1)
     |> Enum.reject(&(&1 in [nil, ""]))
     |> Enum.uniq()
     |> Enum.sort()

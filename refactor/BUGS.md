@@ -187,6 +187,8 @@ Append entries in the format given in AGENT_GUIDE.md. Fixed in batches after mil
 - Files: packages/orbital_dynamics/layers.exs (campaign layer carries `namespace_cycles: false`)
 - Status: open after D4. D4 removed `recommendation_risk_context` from the cycle; the rest (cadence_import, campaign_evidence, campaign_planner, candidate_refresh, operational_readiness, operator_review, timeline_feedback_report) needs the G2/G3 split. 612 upward edges are listed in `refactor/analysis/campaign_back_edges.txt`; remove the option when G2/G3 land.
 - Update (BF5b): fixed for orbital_campaign, orbital_replanning and orbital_review (flag removed). Their cycles were contract validators reading producers while spec checks read contracts; layers are now producers < contracts < spec checks < specs < catalog. In orbital_review the row families and the operator-review/handoff-manifest helpers were merged (`Orbital.Review.Families.Support.*`, `Families.<Family>.OperatorPackage`). Remaining: orbital_campaign_evidence, see BUG-G2-1.
+- Status: fixed in BF5c. Nothing remains: the last campaign-layer flag (orbital_campaign_evidence) was removed with BUG-G2-1.
+
 
 ## BUG-C5d-1: orbital_planning ops_planning layer has a namespace cycle after the resource validator move
 - Node: C5d | Tags: orbital_planning, [layering]
@@ -314,6 +316,8 @@ Append entries in the format given in AGENT_GUIDE.md. Fixed in batches after mil
 - Update (BF5b): flag kept in orbital_campaign_evidence. Cycles (6): (1) `candidate_refresh <-> families <-> operational_readiness_source_reports <-> source_entries`: ~200 file edges, `families/*` call the shared helpers under `candidate_refresh` (`source_report_summary/common*`, `value_encoding`, `source_objectives/*`, `operational_feedback`, `station_availability`, `station_capacity`, `result_artifact_trust_boundary`) while `candidate_refresh/*` dispatches into `families/*`; (2) `branch_event_application <-> branch_operational_feedback <-> derived_degraded_spacecraft_branches`; (3) `contact_intent_pressure_branches <-> contact_intent_review_rows <-> review_row_sources`; (4) `objective_pressure_contexts <-> score_term_identifiers`; (5) `timeline_diff_contact_feedback_events <-> timeline_diff_link_quality`; (6) `timeline_diff_observation_{events,feedback_events,fields,identity}`.
   Plan: for (1) rename the shared helpers into a new lowest namespace (`Orbital.CampaignEvidence.Common.*`, about 20 modules; a rename map under refactor/scripts/BF5b and `mix orbital.rename`, no logic change) so `families` and `candidate_refresh` both depend on it only; the `source_entries -> families/collect` back edge then goes through the dispatch layer. For (2) to (6) merge each group into one directory namespace (group by file-name prefix, e.g. `timeline_diff/observation_*`), which is a pure rename. Expect about 60 module renames and ~600 reference rewrites; do it as one node.
 - Status: open (BF5b)
+- Status: fixed in BF5c. The shared helpers moved into `Orbital.CampaignEvidence.Common.*` (operational feedback rows, source objectives, source report helpers, station availability/capacity, result artifact trust boundary, token encoding); the dispatching side (`SourceReportSummary`, `OperationalReadiness.SourceReports`, `SourceEntries`, `TimelinePreservation.Input`) moved into `Families`; the five single-file cycles merged into `DegradedSpacecraftBranches`, `ContactIntentRows`, `ObjectivePressure`, `TimelineDiffContact`, `TimelineDiffObservation` (76 renames, `refactor/scripts/BF5c/`). `namespace_cycles: false` is gone; layers are common < producers < contracts.
+
 
 ## BUG-G4a-1: capability catalogue `public_facades` lists name removed `OrbitalDynamics` functions
 - Node: G4a  | Tags: orbital_dynamics, [test]
@@ -350,6 +354,8 @@ Append entries in the format given in AGENT_GUIDE.md. Fixed in batches after mil
 - Suspected cause: the test reads two source files by package-relative path; R3 moved them. Same class as BUG-M1-9. Fix: use `lib/orbital/campaign/candidate_refresh/observation_candidate.ex` and `lib/orbital/campaign/planner/activity_candidate.ex` (both exist).
 - Files: the test above
 - Status: open
+- Status: fixed in BF5c. The test resolves the two sources through `module_info(:compile)[:source]`, so file moves no longer break it.
+
 
 ## BUG-M4-2: StudyTest "rejects invalid scenario maneuvers" expects the renamed module in an error message the lib still spells the old way
 - Node: M4a (caused by R3 keeping `Scenario` error text, BUG-R3-2) | Tags: orbital_studies, orbital_astro, test
@@ -357,6 +363,8 @@ Append entries in the format given in AGENT_GUIDE.md. Fixed in batches after mil
 - Suspected cause: R3's namespace rename rewrote the test literal but the lib string was deliberately kept (ca3ae6132: the Scenario module's BEAM digest is part of candidate-refresh ids). Fix belongs with BUG-R3-2 (change the string, regenerate the refresh-id fixtures), or, if that is deferred, restore the old literal in the test.
 - Files: orbital_studies test above, orbital_astro `scenario.ex:57,67`
 - Status: open
+- Status: fixed in BF5c. `StudyTest` is green (BF5a changed the Scenario message); no change needed.
+
 
 ## BUG-M4-3: Level5WorkflowTest pins the pre-R3 builder name
 - Node: M4a (caused by R3 renames) | Tags: orbital_dynamics, test
@@ -364,6 +372,8 @@ Append entries in the format given in AGENT_GUIDE.md. Fixed in batches after mil
 - Suspected cause: R3 renamed the module (and its string) but the dynamics-side test literal was not in the R3 rename map or targeted run. Fix: update the literal in the test (the value is a module-name string in the materialization output; the oracle corpus does not contain it).
 - Files: the test above
 - Status: open
+- Status: fixed in BF5c. Literal updated to `Orbital.Campaign.Planner.LocalSearchSupport.hard_feasibility/1`. The string is the hand-written `builder` descriptor of the indexed request in `docs/feature_set/level5_workflow.md` (it names a test-support function), not generated artifact content, so it stays a plain descriptor.
+
 
 ## BUG-M4-4: campaign_equivalence_test "campaign_strategy.v4: validator agrees with the recorded old validator" exceeds its 30 minute timeout
 - Node: M4a (known since C5f/C6u2/G4b4) | Tags: orbital_dynamics, test, performance
@@ -371,6 +381,8 @@ Append entries in the format given in AGENT_GUIDE.md. Fixed in batches after mil
 - Suspected cause: the test validates every recorded strategy artifact against the recorded old validator snapshots on one process; the cost is the spec validator on very large `campaign_strategy.v4` artifacts (BUG-M2-2 profile). BF-4 sped the validator up, not enough for this corpus.
 - Files: packages/orbital_dynamics/test/orbital_dynamics/artifact_spec/campaign_equivalence_test.exs
 - Status: open (known slow; run it separately or `--exclude slow:true`)
+- Status: fixed in BF5c. `test_helper.exs` excludes `slow: true` by default; `mix test --include slow` runs them (README). Profile: the corpus validates a 35 MB strategy artifact about 800 times at ~1.6 s each (linear in artifact size, no quadratic found), so ~22+ minutes is inherent to the corpus.
+
 
 ## BUG-BF5b-1: lighting_summary_consumer_totality_test reads a pre-rename source path
 - Node: BF5b  | Tags: orbital_campaign, [test]
@@ -378,3 +390,4 @@ Append entries in the format given in AGENT_GUIDE.md. Fixed in batches after mil
 - Suspected cause: test lists source files by old `lib/orbital_dynamics/...` paths.
 - Files: the test above
 - Status: open
+- Status: fixed in BF5c. Same fix as BUG-M4-1.

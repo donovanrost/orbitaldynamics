@@ -115,7 +115,8 @@ defmodule OrbitalDynamics.ArtifactSpec.CampaignEquivalenceTest do
       assert {:ok, unquote(spec), _contract} = Orbital.Artifact.Catalog.fetch(unquote(name))
     end
 
-    # `mix test --exclude slow:true skips the two artifacts whose corpus takes ~30 minutes.
+    # Excluded by default (test_helper.exs); `mix test --include slow` runs the two artifacts whose
+    # corpus takes ~30 minutes.
     @tag slow: name in ["campaign_repair.v3", "campaign_strategy.v4"]
     test "#{name}: validator agrees with the recorded old validator" do
       name = unquote(name)

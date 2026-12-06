@@ -4,7 +4,12 @@ defmodule Orbital.CampaignEvidence.TimelineDiffFields do
   """
 
   alias Orbital.Artifact.Encoding
-  alias Orbital.CampaignEvidence.{RepairRealizedState, ScalarValues, ScoreTermIdentifiers}
+
+  alias Orbital.CampaignEvidence.{
+    RepairRealizedState,
+    ScalarValues,
+    ObjectivePressure.ScoreTermIdentifiers
+  }
 
   def match_status(planned, realized)
       when planned in [nil, ""] and realized in [nil, ""],

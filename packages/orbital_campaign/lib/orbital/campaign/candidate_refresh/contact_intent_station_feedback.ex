@@ -3,11 +3,9 @@ defmodule Orbital.Campaign.CandidateRefresh.ContactIntentStationFeedback do
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.{
-    StationAvailability,
-    StationCapacity,
-    ValueEncoding
-  }
+  alias Orbital.CampaignEvidence.Common.StationAvailability
+  alias Orbital.CampaignEvidence.Common.StationCapacity
+  alias Orbital.CampaignEvidence.Common.TokenEncoding
 
   def entries(source_contact_intents) do
     source_contact_intents
@@ -66,7 +64,7 @@ defmodule Orbital.Campaign.CandidateRefresh.ContactIntentStationFeedback do
       |> Enum.find_value(fn value ->
         normalized =
           value
-          |> ValueEncoding.encode_value_preserving_lists()
+          |> TokenEncoding.encode_value_preserving_lists()
           |> StationAvailability.normalized_token()
 
         if normalized in ["unavailable", "maintenance", "reserved"], do: normalized
@@ -133,7 +131,7 @@ defmodule Orbital.Campaign.CandidateRefresh.ContactIntentStationFeedback do
   end
 
   defp compact_map(map), do: Encoding.compact_map(map)
-  defp stringify_keys(value), do: ValueEncoding.stringify_keys_preserving_lists(value)
+  defp stringify_keys(value), do: Encoding.stringify_keys(value)
 
   defp numeric_or_nil(value), do: Encoding.numeric_or_nil(value)
 end

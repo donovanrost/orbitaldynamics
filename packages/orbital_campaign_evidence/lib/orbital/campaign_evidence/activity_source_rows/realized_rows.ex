@@ -2,7 +2,7 @@ defmodule Orbital.CampaignEvidence.ActivitySourceRows.RealizedRows do
   @moduledoc false
 
   alias Orbital.Artifact.Encoding
-  alias Orbital.CampaignEvidence.{PriorActivityContext, SourceEntries}
+  alias Orbital.CampaignEvidence.{PriorActivityContext, Families.SourceEntries}
 
   @realized_activity_source_keys [
     "source_realized_activity",

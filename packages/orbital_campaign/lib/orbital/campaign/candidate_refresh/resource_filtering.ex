@@ -140,7 +140,7 @@ defmodule Orbital.Campaign.CandidateRefresh.ResourceFiltering do
     margin_override =
       margin_overrides
       |> Map.get(spacecraft_id, %{})
-      |> Orbital.CampaignEvidence.CandidateRefresh.OperationalFeedback.normalize_resource_margin_aliases()
+      |> Orbital.CampaignEvidence.Common.OperationalFeedback.normalize_resource_margin_aliases()
 
     availability_override = Map.get(availability_overrides, spacecraft_id, %{})
 

@@ -5,7 +5,7 @@ defmodule Orbital.CampaignEvidence.TimelineSourceReports do
   # `Families.Timeline*` declarations in the collect registry.
 
   alias __MODULE__.PressureRows
-  alias Orbital.CampaignEvidence.SourceEntries
+  alias Orbital.CampaignEvidence.Families.SourceEntries
 
   def mission_state_timeline_diff_reports(mission_state),
     do: SourceEntries.mission_state(:timeline_diff, mission_state)

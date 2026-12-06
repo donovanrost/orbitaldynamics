@@ -5,9 +5,11 @@ defmodule Orbital.CampaignEvidence.Families.ObjectiveGap.Provenance do
   `replay_fun` and `fields_fun` (see `Orbital.CampaignEvidence.Families.Provenance`).
   """
 
+  alias Orbital.Artifact.Encoding
+
   alias Orbital.Lineage.Project
   alias Orbital.CampaignEvidence.Families.Provenance
-  alias Orbital.CampaignEvidence.CandidateRefresh.ValueEncoding
+  alias Orbital.CampaignEvidence.Common.TokenEncoding
 
   @gap_row_fields ~w(downlink_gap_row_count target_gap_row_count collection_latency_gap_row_count)
 
@@ -105,7 +107,7 @@ defmodule Orbital.CampaignEvidence.Families.ObjectiveGap.Provenance do
     |> Map.merge(tradeoff_counts)
     |> Map.merge(score_term_counts)
     |> Map.merge(routing_counts)
-    |> ValueEncoding.compact_nil_values()
+    |> Encoding.compact_map()
   end
 
   @doc """
@@ -130,7 +132,7 @@ defmodule Orbital.CampaignEvidence.Families.ObjectiveGap.Provenance do
   @doc "Encoded values without `nil` or `\"\"`, de-duplicated and sorted."
   def sorted_string_values(values) do
     values
-    |> Enum.map(&ValueEncoding.encode_value_preserving_lists/1)
+    |> Enum.map(&TokenEncoding.encode_value_preserving_lists/1)
     |> Enum.reject(&(&1 in [nil, ""]))
     |> Enum.uniq()
     |> Enum.sort()

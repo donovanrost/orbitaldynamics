@@ -3,14 +3,12 @@ defmodule Orbital.Campaign.CandidateRefresh.StationCalendarReportStationFeedback
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.Direction
+  alias Orbital.CampaignEvidence.Common.SourceReport.Direction
 
-  alias Orbital.{
-    CampaignEvidence.CandidateRefresh.StationAvailability,
-    CampaignEvidence.CandidateRefresh.StationCapacity,
-    Campaign.CandidateRefresh.StationState,
-    CampaignEvidence.CandidateRefresh.ValueEncoding
-  }
+  alias Orbital.CampaignEvidence.Common.StationAvailability
+  alias Orbital.CampaignEvidence.Common.StationCapacity
+  alias Orbital.Campaign.CandidateRefresh.StationState
+  alias Orbital.CampaignEvidence.Common.TokenEncoding
 
   def ground_network_entry(path, %{} = group, %{} = report) do
     report = stringify_keys(report)
@@ -281,11 +279,11 @@ defmodule Orbital.Campaign.CandidateRefresh.StationCalendarReportStationFeedback
   defp normalize_number_list(value), do: normalize_number_list([value])
 
   defp compact_map(map), do: Encoding.compact_map(map)
-  defp stringify_keys(value), do: ValueEncoding.stringify_keys_preserving_lists(value)
+  defp stringify_keys(value), do: Encoding.stringify_keys(value)
 
   defp numeric_value(value), do: Encoding.numeric_or_nil(value)
 
   defp numeric_or_nil(value), do: numeric_value(value)
 
-  defp encode_value(value), do: ValueEncoding.encode_value_preserving_lists(value)
+  defp encode_value(value), do: TokenEncoding.encode_value_preserving_lists(value)
 end

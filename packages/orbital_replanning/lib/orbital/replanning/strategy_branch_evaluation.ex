@@ -3,27 +3,28 @@ defmodule Orbital.Replanning.StrategyBranchEvaluation do
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.{
-    CampaignEvidence.ActivityIdentity,
-    Campaign.Planner.BranchApprovalRequirements,
-    Replanning.BranchCandidatePlan,
-    Replanning.BranchCandidateRefresh,
-    CampaignEvidence.BranchEventApplication,
-    CampaignEvidence.BranchEventNormalizer,
-    Campaign.Planner.CollectionLatencySatisfaction,
-    CampaignEvidence.PlanBranch,
-    Campaign.Planner.PriorityCommitmentSatisfaction,
-    Replanning.RepairMetadata,
-    Replanning.RepairPolicySemantics,
-    CampaignEvidence.ReplanRequest,
-    Campaign.Planner.StrategicScoreTerms,
-    CampaignEvidence.StrategyCandidateSource,
-    CampaignEvidence.StrategyFeedbackAdjustments,
-    Campaign.Planner.StrategyMetrics,
-    CampaignEvidence.StrategyPolicyNormalization,
-    Replanning.StrategyResourceImpacts,
-    Replanning.StrategyRiskIndicators
-  }
+  alias Orbital.CampaignEvidence.ActivityIdentity
+  alias Orbital.Campaign.Planner.BranchApprovalRequirements
+  alias Orbital.Replanning.BranchCandidatePlan
+  alias Orbital.Replanning.BranchCandidateRefresh
+
+  alias Orbital.CampaignEvidence.DegradedSpacecraftBranches.EventApplication,
+    as: BranchEventApplication
+
+  alias Orbital.CampaignEvidence.BranchEventNormalizer
+  alias Orbital.Campaign.Planner.CollectionLatencySatisfaction
+  alias Orbital.CampaignEvidence.PlanBranch
+  alias Orbital.Campaign.Planner.PriorityCommitmentSatisfaction
+  alias Orbital.Replanning.RepairMetadata
+  alias Orbital.Replanning.RepairPolicySemantics
+  alias Orbital.CampaignEvidence.ReplanRequest
+  alias Orbital.Campaign.Planner.StrategicScoreTerms
+  alias Orbital.CampaignEvidence.StrategyCandidateSource
+  alias Orbital.CampaignEvidence.StrategyFeedbackAdjustments
+  alias Orbital.Campaign.Planner.StrategyMetrics
+  alias Orbital.CampaignEvidence.StrategyPolicyNormalization
+  alias Orbital.Replanning.StrategyResourceImpacts
+  alias Orbital.Replanning.StrategyRiskIndicators
 
   alias Orbital.{Governance.Policy, Resources.ResourceProjection}
 

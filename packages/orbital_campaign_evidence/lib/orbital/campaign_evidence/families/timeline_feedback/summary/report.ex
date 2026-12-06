@@ -2,10 +2,11 @@ defmodule Orbital.CampaignEvidence.Families.TimelineFeedback.Summary.Report do
   @moduledoc false
   # Reads values out of one `timeline_feedback_report.v2`.
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.EncodedValue
-  alias Orbital.CampaignEvidence.CandidateRefresh.ValueEncoding
+  alias Orbital.Artifact.Encoding
 
-  import Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common,
+  alias Orbital.CampaignEvidence.Common.SourceReport.EncodedValue
+
+  import Orbital.CampaignEvidence.Common.SourceReport,
     only: [count_source_report_values: 1]
 
   @activity_id_paths [
@@ -37,7 +38,7 @@ defmodule Orbital.CampaignEvidence.Families.TimelineFeedback.Summary.Report do
         |> Enum.map(fn row ->
           @activity_id_paths
           |> Enum.map(&get_in(row, &1))
-          |> Enum.map(&ValueEncoding.stable_id_or_nil/1)
+          |> Enum.map(&Encoding.stable_id_or_nil/1)
           |> Enum.find(&(&1 not in [nil, ""]))
         end)
         |> count_source_report_values()

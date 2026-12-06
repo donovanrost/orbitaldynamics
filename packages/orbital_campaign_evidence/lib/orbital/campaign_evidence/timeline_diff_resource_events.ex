@@ -8,18 +8,21 @@ defmodule Orbital.CampaignEvidence.TimelineDiffResourceEvents do
   alias Orbital.Artifact.Encoding
   alias Orbital.CampaignEvidence.Feedback.Normalization, as: FeedbackNormalization
 
-  alias Orbital.CampaignEvidence.{
-    ContactThroughputFields,
-    FeedbackNumericValues,
-    ScalarValues,
-    StrategyPolicyNormalization,
-    TimelineDiffCommandFeedbackEvents,
-    TimelineDiffContactFeedbackEvents,
-    TimelineDiffDownlinkFeedbackEvents,
-    TimelineDiffFields,
-    TimelineDiffManeuverFeedbackEvents,
-    TimelineDiffObservationFeedbackEvents
-  }
+  alias Orbital.CampaignEvidence.ContactThroughputFields
+  alias Orbital.CampaignEvidence.FeedbackNumericValues
+  alias Orbital.CampaignEvidence.ScalarValues
+  alias Orbital.CampaignEvidence.StrategyPolicyNormalization
+  alias Orbital.CampaignEvidence.TimelineDiffCommandFeedbackEvents
+
+  alias Orbital.CampaignEvidence.TimelineDiffContact.FeedbackEvents,
+    as: TimelineDiffContactFeedbackEvents
+
+  alias Orbital.CampaignEvidence.TimelineDiffDownlinkFeedbackEvents
+  alias Orbital.CampaignEvidence.TimelineDiffFields
+  alias Orbital.CampaignEvidence.TimelineDiffManeuverFeedbackEvents
+
+  alias Orbital.CampaignEvidence.TimelineDiffObservation.FeedbackEvents,
+    as: TimelineDiffObservationFeedbackEvents
 
   defp evidence(row) do
     [

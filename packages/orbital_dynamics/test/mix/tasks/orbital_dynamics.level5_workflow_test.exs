@@ -432,7 +432,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Level5WorkflowTest do
       hard_eligibility = materialization["hard_eligibility"]
 
       assert hard_eligibility["builder"] ==
-               "OrbitalDynamics.CampaignPlanner.LocalSearchSupport.hard_feasibility/1"
+               "Orbital.Campaign.Planner.LocalSearchSupport.hard_feasibility/1"
 
       alternatives =
         Enum.map(hard_eligibility["alternatives"], fn alternative ->

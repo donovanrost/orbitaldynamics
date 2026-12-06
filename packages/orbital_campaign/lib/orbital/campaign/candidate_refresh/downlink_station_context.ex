@@ -4,8 +4,8 @@ defmodule Orbital.Campaign.CandidateRefresh.DownlinkStationContext do
   alias Orbital.Artifact.Encoding
 
   alias Orbital.{
-    CampaignEvidence.CandidateRefresh.StationAvailability,
-    CampaignEvidence.CandidateRefresh.StationCapacity,
+    CampaignEvidence.Common.StationAvailability,
+    CampaignEvidence.Common.StationCapacity,
     Campaign.CandidateRefresh.StationProviderContention,
     Campaign.CandidateRefresh.StationThroughput,
     Campaign.CandidateRefresh.StationState
