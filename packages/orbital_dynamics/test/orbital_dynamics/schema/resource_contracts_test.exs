@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.ResourceContractsTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{ResourceFilter, ResourceSummary, Schema}
+  alias OrbitalDynamics.{ResourceFilter, ResourceProjection, Schema}
 
   test "exports nested resource projection report row schema" do
     assert {:ok, schema} = Schema.json_schema("resource_projection_report.v1")
@@ -173,7 +173,7 @@ defmodule OrbitalDynamics.Schema.ResourceContractsTest do
            ]
 
     assert get_in(flow_row_schema, ["properties", "resource_effect_status", "enum"]) ==
-             ResourceSummary.capabilities().roll_forward_resource_effect_statuses
+             ResourceProjection.summary_roll_forward_capabilities().roll_forward_resource_effect_statuses
 
     assert get_in(flow_summary_schema, ["properties", "source"]) == %{"type" => "string"}
 

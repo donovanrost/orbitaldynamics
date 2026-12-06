@@ -245,6 +245,6 @@ defmodule OrbitalDynamics.Contracts.ResourceProjectionFlowRowContracts do
   end
 
   defp resource_effect_statuses do
-    OrbitalDynamics.ResourceSummary.capabilities().roll_forward_resource_effect_statuses
+    OrbitalDynamics.ResourceProjection.summary_roll_forward_capabilities().roll_forward_resource_effect_statuses
   end
 end

@@ -1,6 +1,7 @@
 defmodule OrbitalDynamics.ResourceSummaryTest do
   use ExUnit.Case, async: true
 
+  alias OrbitalDynamics.ResourceProjection
   alias OrbitalDynamics.ResourceSummary
 
   test "declares resource summary capabilities" do
@@ -46,7 +47,11 @@ defmodule OrbitalDynamics.ResourceSummaryTest do
              public_facades: public_facades,
              spacecraft_stable_identity_fields: spacecraft_stable_identity_fields,
              row_semantics: row_semantics
-           } = ResourceSummary.capabilities()
+           } =
+             Map.merge(
+               ResourceSummary.capabilities(),
+               ResourceProjection.summary_roll_forward_capabilities()
+             )
 
     assert :no_subsystem_simulation in known_limits
     assert :no_resource_time_propagation in known_limits
@@ -804,7 +809,7 @@ defmodule OrbitalDynamics.ResourceSummaryTest do
              }
            } =
              report =
-             ResourceSummary.roll_forward(summary, selected_activities,
+             ResourceProjection.roll_forward(summary, selected_activities,
                source: "resource_summary_roll_forward_test"
              )
 
@@ -814,12 +819,12 @@ defmodule OrbitalDynamics.ResourceSummaryTest do
              source: "resource_summary_roll_forward_test"
            ) == report
 
-    assert report["resource_flow_status"] in ResourceSummary.capabilities().roll_forward_flow_statuses
+    assert report["resource_flow_status"] in ResourceProjection.summary_roll_forward_capabilities().roll_forward_flow_statuses
 
-    assert report["resource_pressure_status"] in ResourceSummary.capabilities().roll_forward_pressure_statuses
+    assert report["resource_pressure_status"] in ResourceProjection.summary_roll_forward_capabilities().roll_forward_pressure_statuses
 
     assert report["resource_pressure_types"] --
-             ResourceSummary.capabilities().roll_forward_pressure_types ==
+             ResourceProjection.summary_roll_forward_capabilities().roll_forward_pressure_types ==
              []
 
     assert {:ok, %{"schema_contract" => "resource_projection_flow_summary.v1"}} =
@@ -828,11 +833,11 @@ defmodule OrbitalDynamics.ResourceSummaryTest do
     assert_raise ArgumentError,
                  ~r/resource summary must be a map or ResourceSummary struct/,
                  fn ->
-                   ResourceSummary.roll_forward(:bad_summary, selected_activities)
+                   ResourceProjection.roll_forward(:bad_summary, selected_activities)
                  end
 
     assert_raise ArgumentError, ~r/selected activities must be a list/, fn ->
-      ResourceSummary.roll_forward(summary, :bad_activities)
+      ResourceProjection.roll_forward(summary, :bad_activities)
     end
   end
 
@@ -861,7 +866,7 @@ defmodule OrbitalDynamics.ResourceSummaryTest do
       }
     ]
 
-    report = ResourceSummary.roll_forward(summary, selected_activities)
+    report = ResourceProjection.roll_forward(summary, selected_activities)
 
     assert %{
              "resource_pressure_types" => ["downlink_shortfall"],
@@ -1070,13 +1075,13 @@ defmodule OrbitalDynamics.ResourceSummaryTest do
                "activity_status_model" =>
                  "terminal_or_approval_rejected_activities_are_audited_with_zero_projected_resource_effect"
              }
-           } = report = ResourceSummary.roll_forward(summary, selected_activities)
+           } = report = ResourceProjection.roll_forward(summary, selected_activities)
 
     assert report["activity_resource_flow"]
            |> Enum.map(& &1["resource_effect_status"])
            |> Enum.uniq()
            |> Enum.all?(
-             &(&1 in ResourceSummary.capabilities().roll_forward_resource_effect_statuses)
+             &(&1 in ResourceProjection.summary_roll_forward_capabilities().roll_forward_resource_effect_statuses)
            )
 
     invalid_effect_status =
@@ -1097,7 +1102,7 @@ defmodule OrbitalDynamics.ResourceSummaryTest do
     assert report["ignored_activity_reason_counts"]
            |> Map.keys()
            |> Enum.all?(fn reason ->
-             reason in ResourceSummary.capabilities().roll_forward_ignored_effect_reason_families or
+             reason in ResourceProjection.summary_roll_forward_capabilities().roll_forward_ignored_effect_reason_families or
                String.starts_with?(reason, "activity_status_")
            end)
 

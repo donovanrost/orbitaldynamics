@@ -5579,7 +5579,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "resource_effect_status",
              "enum"
            ]) ==
-             OrbitalDynamics.ResourceSummary.capabilities().roll_forward_resource_effect_statuses
+             OrbitalDynamics.ResourceProjection.summary_roll_forward_capabilities().roll_forward_resource_effect_statuses
 
     assert get_in(schemas, [
              "resource_projection_flow_summary.v1",
