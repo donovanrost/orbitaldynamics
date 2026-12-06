@@ -800,3 +800,12 @@ The generator reads the exported schema, which was typed by the global `FieldTyp
 
 ## DEC-G2-3: single layer, namespace cycles allowed (BUG-G2-1)
 - The package `layers.exs` has one layer covering `orbital_dynamics/` with `namespace_cycles: false`; see BUG-G2-1.
+
+## DEC-G3-1: review and cadence register no artifact catalogue
+- The move map assigns review and cadence only helper/check/row modules; every catalogued `*Spec` module of the review artifacts (`OperatorReview.PackageSpec`, `OperationalReadiness.ReportSpec`, `HandoffManifest.ManifestSpec`, `TimelineFeedback.ReportSpec`, ...) is placed in campaign or replanning (contracts rise to the highest package they call, DEC-G1-3). So no `ArtifactCatalog` was created and `CentralCatalog` is unchanged; G3b creates the catalogues where those specs land. Schemas regenerate unchanged.
+
+## DEC-G3-2: ReviewServices implementation lives in orbital_review; registered from its mix.exs
+- `OrbitalDynamics.ReviewServices` moved to `packages/orbital_review` (renamed `Orbital.Review.ReviewServices` by R3; entry added to `refactor/renames/orbital_review.exs`). `:campaign_evidence_review_services` is now set in orbital_review's `mix.exs`; orbital_dynamics no longer sets it and depends on orbital_review and orbital_cadence.
+
+## DEC-G3-3: review deps are evidence and optimization only
+- `packages.exs`: `orbital_review` deps changed from `[:orbital_replanning]` to `[:orbital_campaign_evidence, :orbital_optimization]` (G1 report section 7); compiles and gates green with just those.

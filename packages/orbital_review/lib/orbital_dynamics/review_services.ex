@@ -3,8 +3,7 @@ defmodule OrbitalDynamics.ReviewServices do
   The review services campaign evidence calls (`OrbitalDynamics.CampaignEvidence.ReviewServices`),
   implemented with the operational readiness and timeline feedback report builders.
 
-  Registered under `:campaign_evidence_review_services` in `mix.exs`. This moves to
-  `orbital_review` when that package is carved (G3).
+  Registered under `:campaign_evidence_review_services` in orbital_review's `mix.exs`.
   """
 
   @behaviour OrbitalDynamics.CampaignEvidence.ReviewServices

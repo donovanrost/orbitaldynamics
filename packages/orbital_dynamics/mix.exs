@@ -31,7 +31,6 @@ defmodule OrbitalDynamics.MixProject do
           OrbitalDynamics.Contracts.CentralCatalog,
           OrbitalDynamics.SpecCatalog
         ],
-        campaign_evidence_review_services: [OrbitalDynamics.ReviewServices],
         study_manifest_sections: [OrbitalDynamics.CandidateRefresh.ManifestSection],
         study_result_artifact_extensions: [OrbitalDynamics.StudyResultArtifact.DynamicsExtension]
       ]
@@ -53,6 +52,7 @@ defmodule OrbitalDynamics.MixProject do
       {:orbital_artifact, path: "../orbital_artifact"},
       {:orbital_assurance, path: "../orbital_assurance"},
       {:orbital_astro, path: "../orbital_astro"},
+      {:orbital_cadence, path: "../orbital_cadence"},
       {:orbital_campaign_evidence, path: "../orbital_campaign_evidence"},
       {:orbital_contacts, path: "../orbital_contacts"},
       {:orbital_events, path: "../orbital_events"},
@@ -67,6 +67,7 @@ defmodule OrbitalDynamics.MixProject do
       {:orbital_orbit_data, path: "../orbital_orbit_data"},
       {:orbital_propagators_nx, path: "../orbital_propagators_nx"},
       {:orbital_resources, path: "../orbital_resources"},
+      {:orbital_review, path: "../orbital_review"},
       {:orbital_studies, path: "../orbital_studies"},
       {:orbital_timeline, path: "../orbital_timeline"},
       # Optional dependencies of a path dependency are not built unless the top project lists them.
