@@ -12,7 +12,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceLinkCapacityReportHandoffCo
     source_report = read_json!("study_results/link_capacity_report_v2.json")
 
     candidate_refresh =
-      "study_results/candidate_refresh_v2.json"
+      "study_results/candidate_refresh_v1.json"
       |> read_json!()
       |> put_in(
         ["candidate_refresh", "source_link_capacity_report"],

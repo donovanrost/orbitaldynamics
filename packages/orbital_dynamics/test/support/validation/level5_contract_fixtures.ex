@@ -199,7 +199,7 @@ defmodule OrbitalDynamics.Validation.Level5ContractFixtures do
           }
         ],
         "maneuver_execution_deltas" => [],
-        "source" => %{"system" => "scheduler_handoff_snapshot", "source_id" => "snapshot_a"},
+        "source" => %{"system" => "cadence_snapshot", "source_id" => "snapshot_a"},
         "quality" => %{"level" => "planning_accepted"},
         "provenance" => %{"created_by" => "validation_reference_fixture"}
       },

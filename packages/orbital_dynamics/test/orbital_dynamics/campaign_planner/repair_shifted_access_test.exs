@@ -423,7 +423,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairShiftedAccessTest do
         }
       ],
       "maneuver_execution_deltas" => [],
-      "source" => %{"system" => "scheduler_handoff_snapshot", "source_id" => snapshot_id},
+      "source" => %{"system" => "cadence_snapshot", "source_id" => snapshot_id},
       "quality" => %{"level" => "planning_accepted"},
       "provenance" => %{
         "created_by" => "repair_shifted_access_test",

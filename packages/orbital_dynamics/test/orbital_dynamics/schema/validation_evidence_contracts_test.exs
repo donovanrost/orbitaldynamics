@@ -299,7 +299,7 @@ defmodule OrbitalDynamics.Schema.ValidationEvidenceContractsTest do
   end
 
   defp candidate_refresh_fixture_observations do
-    "study_results/candidate_refresh_v2.json"
+    "study_results/candidate_refresh_v1.json"
     |> read_json!()
     |> Map.fetch!("candidate_refresh")
     |> then(&Evidence.artifact_observations("candidate_refresh.v2", &1))

@@ -12,7 +12,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceValidationSafetyCaseHandoff
     source_summary = read_json!("study_results/validation_safety_case_summary_v2.json")
 
     candidate_refresh =
-      "study_results/candidate_refresh_v2.json"
+      "study_results/candidate_refresh_v1.json"
       |> read_json!()
       |> put_in(
         ["candidate_refresh", "source_validation_safety_case_summary"],

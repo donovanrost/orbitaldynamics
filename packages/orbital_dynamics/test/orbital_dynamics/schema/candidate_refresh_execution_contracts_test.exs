@@ -810,7 +810,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshExecutionContractsTest do
           }
         ],
         "maneuver_execution_deltas" => [],
-        "source" => %{"system" => "scheduler_handoff_snapshot", "source_id" => "snapshot_a"},
+        "source" => %{"system" => "cadence_snapshot", "source_id" => "snapshot_a"},
         "quality" => %{"level" => "planning_accepted"},
         "provenance" => %{"created_by" => "test"}
       },

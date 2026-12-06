@@ -63,7 +63,7 @@ defmodule OrbitalDynamics.Validation.CampaignArtifactFixtures do
   end
 
   def candidate_refresh_result_artifact_fixture do
-    read_json!("study_results/candidate_refresh_v2.json")
+    read_json!("study_results/candidate_refresh_v1.json")
   end
 
   def candidate_refresh_orbit_data_result_artifact_fixture_observations do

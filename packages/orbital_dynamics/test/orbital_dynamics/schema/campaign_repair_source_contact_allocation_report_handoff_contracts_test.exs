@@ -9,7 +9,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceContactAllocationReportHand
   @repair_source "campaign_repair.source_contact_allocation_report.rows"
 
   setup_all do
-    candidate_refresh = read_json!("study_results/candidate_refresh_v2.json")
+    candidate_refresh = read_json!("study_results/candidate_refresh_v1.json")
 
     repair =
       TestSupport.repair(

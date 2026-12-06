@@ -35,7 +35,7 @@ defmodule OrbitalDynamics.Schema.CadenceRowContractsTest do
       "antenna_available" => true,
       "degraded" => false,
       "assumptions" => %{"model" => "operator_summary"},
-      "provenance" => %{"source" => "scheduler_handoff_snapshot"}
+      "provenance" => %{"source" => "cadence_snapshot"}
     }
 
     planned_activity = %{

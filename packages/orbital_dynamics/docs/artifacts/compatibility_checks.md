@@ -412,7 +412,7 @@ Additional `result_artifact.v2` wrapper fixtures now cover
 `study_results/leo_access_demo_manifest.json`,
 `study_results/ground_track_crossings.json`,
 `study_results/raise_apogee_search.json`,
-`study_results/candidate_refresh_v2.json`,
+`study_results/candidate_refresh_v1.json`,
 `study_results/candidate_refresh_orbit_data_v1.json`,
 `study_results/leo_dispersion_monte_carlo.json`, and
 `study_results/mission_plan_checkout.json`. These observations check event-rich
@@ -807,7 +807,7 @@ existing operator-review and the scheduler adapters derive direction-scoped revi
 rows. This handoff does not allocate or reserve provider capacity, mutate a
 schedule, write to the scheduler, or grant operator authority.
 
-`study_results/candidate_refresh_v2.json` now feeds a curated
+`study_results/candidate_refresh_v1.json` now feeds a curated
 `candidate_refresh.v2` validation-reference fixture. The observations check the
 checked-in refresh artifact's candidate, contact-intent, refreshed-window,
 warning, source-report provenance counts, and embedded validation-record

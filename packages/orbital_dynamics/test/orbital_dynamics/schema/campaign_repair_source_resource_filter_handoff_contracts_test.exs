@@ -13,7 +13,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceResourceFilterHandoffContra
     resource_filter_report = read_json!("study_results/resource_filter_report_v2.json")
 
     candidate_refresh =
-      "study_results/candidate_refresh_v2.json"
+      "study_results/candidate_refresh_v1.json"
       |> read_json!()
       |> put_in(["candidate_refresh", "resource_filter_report"], resource_filter_report)
 

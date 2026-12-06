@@ -1362,7 +1362,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
         "warning_count" => 0,
         "errors" => [],
         "warnings" => [],
-        "artifact_path" => "study_results/candidate_refresh_v2.json",
+        "artifact_path" => "study_results/candidate_refresh_v1.json",
         "remediation_count" => 0,
         "remediation" => []
     }
@@ -1380,7 +1380,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
       "warning_count" => 0,
       "reports" => [
         %{"path" => "study_results/bad_campaign.json", "report" => failing_report},
-        %{"path" => "study_results/candidate_refresh_v2.json", "report" => passing_report}
+        %{"path" => "study_results/candidate_refresh_v1.json", "report" => passing_report}
       ]
     }
 
@@ -12674,7 +12674,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
         "warning_count" => 0,
         "errors" => [],
         "warnings" => [],
-        "artifact_path" => "study_results/candidate_refresh_v2.json",
+        "artifact_path" => "study_results/candidate_refresh_v1.json",
         "remediation_count" => 0,
         "remediation" => []
       })
@@ -12692,7 +12692,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
       "warning_count" => 0,
       "reports" => [
         %{"path" => "study_results/bad_campaign.json", "report" => failing_report},
-        %{"path" => "study_results/candidate_refresh_v2.json", "report" => passing_report}
+        %{"path" => "study_results/candidate_refresh_v1.json", "report" => passing_report}
       ]
     }
   end
@@ -12703,7 +12703,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
       "campaign_repair.v3" => {:path, "study_results/leo_constellation_campaign_repair_v2.json"},
       "campaign_strategy.v4" =>
         {:path, "study_results/leo_constellation_campaign_strategy_v3.json"},
-      "candidate_refresh.v2" => {:path, "study_results/candidate_refresh_v2.json"},
+      "candidate_refresh.v2" => {:path, "study_results/candidate_refresh_v1.json"},
       "proposed_contact.v2" => {:path, "study_results/proposed_contact_v2.json"},
       "planned_activity.v2" => {:path, "study_results/planned_activity_v2.json"},
       "realized_activity.v1" => {:path, "study_results/realized_activity_v1.json"},

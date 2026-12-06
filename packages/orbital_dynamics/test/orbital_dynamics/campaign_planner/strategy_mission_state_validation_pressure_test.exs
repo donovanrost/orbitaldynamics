@@ -305,7 +305,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyMissionStateValidationPressure
             "action" => "Populate this required field"
           }
         ],
-        "artifact_path" => "study_results/candidate_refresh_v2.json",
+        "artifact_path" => "study_results/candidate_refresh_v1.json",
         "provenance" => %{"trust_boundary" => "mission_state_schema_validation_report"}
       }
 

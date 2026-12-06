@@ -15,7 +15,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceResourceFilterSummaryHandof
     resource_filter_summary = read_json!("study_results/resource_filter_summary_v2.json")
 
     candidate_refresh =
-      "study_results/candidate_refresh_v2.json"
+      "study_results/candidate_refresh_v1.json"
       |> read_json!()
       |> put_in(
         ["candidate_refresh", "source_resource_filter_summary"],
@@ -96,7 +96,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceResourceFilterSummaryHandof
       |> ResourceFilter.summary()
 
     candidate_refresh =
-      "study_results/candidate_refresh_v2.json"
+      "study_results/candidate_refresh_v1.json"
       |> read_json!()
       |> put_in(
         ["candidate_refresh", "source_resource_filter_summary"],

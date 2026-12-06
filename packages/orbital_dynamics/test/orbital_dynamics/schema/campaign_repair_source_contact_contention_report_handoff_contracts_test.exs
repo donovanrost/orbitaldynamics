@@ -13,7 +13,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceContactContentionReportHand
     source_report = source_report()
 
     candidate_refresh =
-      "study_results/candidate_refresh_v2.json"
+      "study_results/candidate_refresh_v1.json"
       |> read_json!()
       |> put_in(
         ["candidate_refresh", "source_contact_contention_report"],

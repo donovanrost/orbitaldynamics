@@ -10,7 +10,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceCandidateDiffHandoffContrac
   @source_prefix "campaign_repair.source_candidate_diff_report"
 
   setup_all do
-    candidate_refresh = read_json!("study_results/candidate_refresh_v2.json")
+    candidate_refresh = read_json!("study_results/candidate_refresh_v1.json")
 
     repair =
       TestSupport.repair(

@@ -19,7 +19,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceTimelinePreservationStatusH
       |> :json.decode()
 
     candidate_refresh =
-      "study_results/candidate_refresh_v2.json"
+      "study_results/candidate_refresh_v1.json"
       |> read_json!()
       |> put_in(
         ["candidate_refresh", "source_timeline_preservation_status"],

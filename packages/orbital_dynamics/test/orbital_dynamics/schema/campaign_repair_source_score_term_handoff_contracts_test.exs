@@ -12,7 +12,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceScoreTermHandoffContractsTe
     source_report = read_json!("study_results/score_term_report_v1.json")
 
     candidate_refresh =
-      "study_results/candidate_refresh_v2.json"
+      "study_results/candidate_refresh_v1.json"
       |> read_json!()
       |> put_in(["candidate_refresh", "source_score_term_report"], source_report)
 

@@ -32,7 +32,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairCommandWindowHandoffContractsTest
     source_command_window_report = read_json!("study_results/command_window_report_v2.json")
 
     candidate_refresh =
-      "study_results/candidate_refresh_v2.json"
+      "study_results/candidate_refresh_v1.json"
       |> read_json!()
       |> put_in(
         ["candidate_refresh", "source_command_window_report"],

@@ -9,7 +9,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairRefreshedWindowsSourceContractsTe
     artifact = read_json!("study_results/leo_constellation_campaign_repair_v2.json")
 
     source_windows =
-      "study_results/candidate_refresh_v2.json"
+      "study_results/candidate_refresh_v1.json"
       |> read_json!()
       |> get_in(["candidate_refresh", "refreshed_windows"])
 

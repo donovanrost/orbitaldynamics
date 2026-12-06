@@ -7,7 +7,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshBaseFixtures do
   end
 
   def candidate_refresh_fixture do
-    "study_results/candidate_refresh_v2.json"
+    "study_results/candidate_refresh_v1.json"
     |> read_json!()
     |> Map.fetch!("candidate_refresh")
   end

@@ -70,7 +70,7 @@
       ],
       "maneuver_execution_deltas": [],
       "source": {
-        "system": "scheduler_handoff_snapshot",
+        "system": "cadence_snapshot",
         "source_id": "snapshot-1"
       },
       "quality": {

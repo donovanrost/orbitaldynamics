@@ -46,7 +46,7 @@ CODE_RULES = [
     (r"unsupported_cadence\b", "unsupported_scheduler"),
     (r"validate_cadence_handoff", "validate_scheduler_handoff_fields"),
     (r"cadence_activity_type", "handoff_activity_type"),
-    (r"(?<![A-Za-z0-9])cadence_(id|status|integration|manifest|rows|type|branch_targets|authority_targets|approval_source|snapshot|strategy_sources|policy_and_repair_fields|handoff)\b", r"scheduler_handoff_\1"),
+    (r"(?<![A-Za-z0-9])cadence_(id|status|integration|manifest|rows|type|branch_targets|authority_targets|approval_source|strategy_sources|policy_and_repair_fields|handoff)\b", r"scheduler_handoff_\1"),
     (r"validate_cadence_", "validate_scheduler_handoff_"),
     (r"required_cadence_strategy", "required_scheduler_handoff_strategy"),
     (r"optional_cadence_repair", "optional_scheduler_handoff_repair"),

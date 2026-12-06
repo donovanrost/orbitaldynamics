@@ -829,8 +829,8 @@ demand, producing required-downlink evidence and a deterministic
 `downlink_completion_value` score term in the refreshed downlink row:
 
 ```bash
-mix orbital_dynamics.study.run --manifest studies/candidate_refresh_v2.json --output study_results/candidate_refresh_v2.json --run-id candidate_refresh_v1-20260514 --generated-at 2026-05-14T00:00:00Z
-mix orbital_dynamics.schema.lint --input study_results/candidate_refresh_v2.json --contract candidate_refresh.v2
+mix orbital_dynamics.study.run --manifest studies/candidate_refresh_v1.json --output study_results/candidate_refresh_v1.json --run-id candidate_refresh_v1-20260514 --generated-at 2026-05-14T00:00:00Z
+mix orbital_dynamics.schema.lint --input study_results/candidate_refresh_v1.json --contract candidate_refresh.v2
 mix orbital_dynamics.study.run --manifest studies/candidate_refresh_orbit_data_v1.json --output study_results/candidate_refresh_orbit_data_v1.json --run-id candidate_refresh_orbit_data_v1-20260514 --generated-at 2026-05-14T00:00:00Z
 mix orbital_dynamics.schema.lint --input study_results/candidate_refresh_orbit_data_v1.json --contract candidate_refresh.v2
 ```

@@ -85,7 +85,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshSchemaValidationTest do
         "warning_count" => 0,
         "errors" => [],
         "warnings" => [],
-        "artifact_path" => "study_results/candidate_refresh_v2.json",
+        "artifact_path" => "study_results/candidate_refresh_v1.json",
         "remediation_count" => 0,
         "remediation" => []
     }
@@ -101,7 +101,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshSchemaValidationTest do
       "warning_count" => 0,
       "reports" => [
         %{"path" => "study_results/bad_campaign.json", "report" => failing_report},
-        %{"path" => "study_results/candidate_refresh_v2.json", "report" => passing_report}
+        %{"path" => "study_results/candidate_refresh_v1.json", "report" => passing_report}
       ]
     }
 

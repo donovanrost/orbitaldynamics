@@ -13,7 +13,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceTimelineTransitionApplicati
       read_json!("study_results/timeline_transition_application_summary_v2.json")
 
     candidate_refresh =
-      "study_results/candidate_refresh_v2.json"
+      "study_results/candidate_refresh_v1.json"
       |> read_json!()
       |> put_in(
         ["candidate_refresh", "source_timeline_transition_application_summary"],

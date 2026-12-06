@@ -2860,7 +2860,7 @@ defmodule OrbitalDynamics.Study.ManifestTest do
             }
           ],
           "maneuver_execution_deltas" => [],
-          "source" => %{"system" => "scheduler_handoff_snapshot", "source_id" => "snapshot-1"},
+          "source" => %{"system" => "cadence_snapshot", "source_id" => "snapshot-1"},
           "quality" => %{"level" => "planning_accepted"},
           "provenance" => %{
             "created_by" => "manifest_test",

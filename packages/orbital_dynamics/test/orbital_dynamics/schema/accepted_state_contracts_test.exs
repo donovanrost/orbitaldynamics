@@ -285,7 +285,7 @@ defmodule OrbitalDynamics.Schema.AcceptedStateContractsTest do
           "quality" => %{"level" => "operator_reported"}
         }
       ],
-      "source" => %{"system" => "scheduler_handoff_snapshot", "source_id" => "snapshot_1"},
+      "source" => %{"system" => "cadence_snapshot", "source_id" => "snapshot_1"},
       "quality" => %{"level" => "planning_accepted"},
       "provenance" => %{"created_by" => "test"}
     }

@@ -176,7 +176,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TestSupport do
             }
           ],
           "maneuver_execution_deltas" => [],
-          "source" => %{"system" => "scheduler_handoff_snapshot"},
+          "source" => %{"system" => "cadence_snapshot"},
           "quality" => %{"level" => "planning_accepted"},
           "provenance" => %{"created_by" => "campaign_planner_test"}
         },

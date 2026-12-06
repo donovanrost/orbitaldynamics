@@ -63,7 +63,7 @@
     "fixture_type": "curated_internal_artifact_regression",
     "id": "fixture.artifact.candidate_refresh.v2",
     "inputs": {
-      "artifact_path": "study_results/candidate_refresh_v2.json",
+      "artifact_path": "study_results/candidate_refresh_v1.json",
       "contract": "candidate_refresh.v2"
     },
     "known_limits": [

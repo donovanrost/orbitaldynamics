@@ -534,7 +534,7 @@ defmodule OrbitalDynamics.ResourceSummary do
   defp infer_source_quality(source) when is_binary(source) do
     cond do
       source in [
-        "scheduler_handoff_snapshot",
+        "cadence_snapshot",
         "operator_import",
         "operator_planning_input",
         "operator_summary",
