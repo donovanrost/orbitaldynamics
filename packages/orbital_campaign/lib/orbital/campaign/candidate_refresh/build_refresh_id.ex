@@ -5,6 +5,7 @@ defmodule Orbital.Campaign.CandidateRefresh.BuildRefreshId do
 
   alias Orbital.{
     Campaign.CandidateRefresh.BuildContext,
+    Campaign.CandidateRefresh.ExecutionPolicy,
     CampaignEvidence.CandidateRefresh.OperationalFeedback.Input,
     Campaign.CandidateRefresh.ResourceFiltering,
     CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.EncodedValue,
@@ -56,11 +57,29 @@ defmodule Orbital.Campaign.CandidateRefresh.BuildRefreshId do
       Map.get(refresh, "contact_allocation_policy", %{}),
       Map.get(refresh, "approval_policy", %{}),
       Input.raw(refresh),
-      Map.get(refresh, "model_assumptions", %{}),
+      refresh |> Map.get("model_assumptions", %{}) |> declared_identity(),
       Map.get(refresh, "constraints", %{}),
       Map.get(refresh, "scoring_policy", %{})
     }
   end
+
+  # The captured execution policy carries `executable_beam_digests`, the compiled-code identity
+  # used only for drift detection (`ExecutionPolicy.verify_executable_modules/1`). Refresh identity
+  # is derived from declared data (the policy's declared module allowlist and fingerprint), never
+  # from the BEAM md5 of the executable modules, so source edits do not change refresh ids (BUG-R3-1).
+  defp declared_identity(%{} = assumptions) do
+    key = ExecutionPolicy.reserved_key()
+
+    case assumptions do
+      %{^key => %{} = policy} ->
+        Map.put(assumptions, key, Map.delete(policy, "executable_beam_digests"))
+
+      _other ->
+        assumptions
+    end
+  end
+
+  defp declared_identity(assumptions), do: assumptions
 
   defp refresh_spacecraft_states(refresh) do
     [

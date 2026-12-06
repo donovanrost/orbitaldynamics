@@ -437,7 +437,7 @@ defmodule Orbital.Evidence.ExternalTruth.OrekitLeoCase do
       },
       "evidence" => [
         "content-bound Apache Orekit 13.1.7 raw output",
-        "independent executable comparison through OrbitalDynamics.Propagators.J2Drag, AccessWindows, and Eclipses"
+        "independent executable comparison through the j2_drag propagator and the access_windows and eclipses detectors"
       ],
       "intended_uses" => ["numerical_regression", "bounded_analysis_evidence"],
       "known_limits" => [

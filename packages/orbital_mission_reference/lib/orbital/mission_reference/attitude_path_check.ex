@@ -17,7 +17,7 @@ defmodule Orbital.MissionReference.AttitudePathCheck do
   alias Orbital.{MissionAnalysis.Path.Result, Reflector.Path.Checks.ReflectedBeam}
   alias Orbital.Astro.Environment.FixedEnvironment
 
-  @manifest_sha256 "bae8ba6dbead1e89ea69f81d236c17c32da6616b5809d7f0df6c1a8f62451d77"
+  @manifest_sha256 "bd22a715ce9313f4453576e24bc16932e1b7e1719060d9baa2955b770f1bd8e7"
   @files ~w(AttitudePathReference.java dependencies.lock make_inputs.py export_phases.exs generate.sh orientation-input.csv motion-input.csv beam-input.csv profile-input.csv phase-input.csv orientation-reference.csv motion-reference.csv motion-samples.csv beam-reference.csv profile-reference.csv mission.json attitude-study.json path-study.json unknown-study.json scenarios.json)
   @tolerances %{
     "orientation_quaternion_norm" => 1.0e-12,

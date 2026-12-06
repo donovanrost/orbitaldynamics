@@ -319,7 +319,7 @@ defmodule Orbital.Evidence.ExternalTruth.OrekitJ2DragEnvelope do
       "tolerances" => @expected_tolerances,
       "evidence" => [
         "content-bound Apache Orekit 13.1.7 envelope corpus generated only through upstream NumericalPropagator force models",
-        "offline executable comparison of every sampled state through OrbitalDynamics.Propagators.J2Drag",
+        "offline executable comparison of every sampled state through the j2_drag propagator",
         "counterfactual tests perturb position and velocity observations beyond tolerance on combined and controlled force branches"
       ],
       "intended_uses" => ["numerical_regression", "bounded_analysis_evidence"],

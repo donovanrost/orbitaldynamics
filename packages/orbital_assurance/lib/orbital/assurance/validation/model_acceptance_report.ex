@@ -97,7 +97,7 @@ defmodule Orbital.Assurance.Validation.ModelAcceptanceReport do
           "model_id" => id,
           "validation_level" => "unknown",
           "status" => "blocked",
-          "reason" => "model is not registered in OrbitalDynamics.Validation"
+          "reason" => "model is not registered in the model validation registry"
         }
     end
   end
