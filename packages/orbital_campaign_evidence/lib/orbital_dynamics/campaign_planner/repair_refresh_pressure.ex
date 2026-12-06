@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CampaignPlanner.RepairRefreshPressure do
   @moduledoc false
 
-  alias OrbitalDynamics.CandidateRefresh
+  alias OrbitalDynamics.CampaignEvidence.Families.Provenance
 
   alias OrbitalDynamics.CampaignPlanner.{
     RefreshFreshnessPressureEvents,
@@ -9,7 +9,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairRefreshPressure do
   }
 
   def candidate_diff_count(%{} = report) do
-    case CandidateRefresh.candidate_diff_replay_summary(%{"candidate_diff_report" => report}) do
+    case Provenance.replay(:candidate_diff, %{"candidate_diff_report" => report}) do
       %{"branch_local_diff_pressure" => true} -> 1
       _summary -> 0
     end

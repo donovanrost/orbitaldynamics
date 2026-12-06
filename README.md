@@ -15,6 +15,7 @@ packages/orbital_timeline/     Operational timelines, transitions and feedback r
 packages/orbital_link/         Link budget (the future radio/antenna component home)
 packages/orbital_resources/    Resource summary, filter, projection and state trace
 packages/orbital_contacts/     Ground network and contact planning
+packages/orbital_campaign_evidence/  Campaign evidence: source reports, pressure branches, candidate-refresh feedback, objective helpers
 packages/orbital_studies/      The study pipeline (manifests, study runs, checkpoints, result sets, mission plans)
 packages/orbital_dynamics/     Campaign planning, artifact contracts, validation evidence and the public OrbitalDynamics facade; depends on both
 apps/orbital_workbench/        Phoenix LiveView application and SQLite persistence; depends on the astrodynamics packages, orbital_mission_analysis and orbital_mission_reference

@@ -289,3 +289,10 @@ Append entries in the format given in AGENT_GUIDE.md. Fixed in batches after mil
 - Symptom: the validation report of `ground_track_crossings` (which fails at baseline too, "must sum to scenario_count" and "must equal 2") now reports its error paths as `$.execution_report.node_distribution` / `.scenario_count` instead of `$.node_distribution` / `$.scenario_count` (4 paths: 2 errors, 2 remediations). The new path is the correct location; the old validator reported it relative to the embedded report.
 - Cause: `execution_report_spec` (C5g) validates the embedded report with a path prefix.
 - Status: benign, not declared at C5g; declared retroactively in oracle_expected (M2). The underlying baseline failure of that artifact is unchanged.
+
+## BUG-G2-1: orbital_campaign_evidence namespaces cycle (`namespace_cycles: false`)
+- Node: G2  | Tags: orbital_campaign_evidence
+- Symptom: `mix orbital.layers` reports `campaign_evidence <-> campaign_planner <-> candidate_refresh` as a namespace cycle in the package's single layer (the pressure-branch, source-report and feedback code spans the three namespaces). The package opts out with `namespace_cycles: false` in its `layers.exs`.
+- Suspected cause: the three namespaces were one campaign layer; the carve cut by package, not by namespace. R3 renames them (`Orbital.CampaignEvidence.*`); a follow-up should split them into layers (helpers < families < branches) or sub-namespaces.
+- Files: packages/orbital_campaign_evidence/layers.exs
+- Status: open

@@ -31,6 +31,7 @@ defmodule OrbitalDynamics.MixProject do
           OrbitalDynamics.Contracts.CentralCatalog,
           OrbitalDynamics.SpecCatalog
         ],
+        campaign_evidence_review_services: [OrbitalDynamics.ReviewServices],
         study_manifest_sections: [OrbitalDynamics.CandidateRefresh.ManifestSection],
         study_result_artifact_extensions: [OrbitalDynamics.StudyResultArtifact.DynamicsExtension]
       ]
@@ -52,6 +53,7 @@ defmodule OrbitalDynamics.MixProject do
       {:orbital_artifact, path: "../orbital_artifact"},
       {:orbital_assurance, path: "../orbital_assurance"},
       {:orbital_astro, path: "../orbital_astro"},
+      {:orbital_campaign_evidence, path: "../orbital_campaign_evidence"},
       {:orbital_contacts, path: "../orbital_contacts"},
       {:orbital_events, path: "../orbital_events"},
       {:orbital_evidence, path: "../orbital_evidence", only: :test},

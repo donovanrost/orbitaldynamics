@@ -20,14 +20,13 @@
        "orbital_dynamics/campaign_evidence",
        "orbital_dynamics/campaign_planner",
        "orbital_dynamics/candidate_refresh",
-       "orbital_dynamics/collection_latency_objective_type",
        "orbital_dynamics/constraint",
        "orbital_dynamics/constraints",
        "orbital_dynamics/handoff_manifest",
        "orbital_dynamics/operational_readiness",
        "orbital_dynamics/operator_review",
        "orbital_dynamics/recommendation_risk_context",
-       "orbital_dynamics/target_observation_objective_type",
+       "orbital_dynamics/review_services",
        "orbital_dynamics/timeline_feedback",
        "orbital_dynamics/timeline_feedback_report"
      ]

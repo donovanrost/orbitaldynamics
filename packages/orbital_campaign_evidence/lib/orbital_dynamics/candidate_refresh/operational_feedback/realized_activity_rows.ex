@@ -4,7 +4,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedback.RealizedActivityR
   alias OrbitalDynamics.CampaignEvidence.Feedback.Validation
   alias Orbital.Artifact.Encoding
   alias Orbital.Timeline.Feedback, as: TimelineFeedback
-  alias OrbitalDynamics.TimelineFeedbackReport
+  alias OrbitalDynamics.CampaignEvidence.ReviewServices
 
   def sanitize_realized_activity_rows(rows) do
     Enum.map(rows, &sanitize_realized_activity_row/1)
@@ -51,7 +51,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedback.RealizedActivityR
   def realized_activity_report_for_rows(rows, prior_candidates) when is_list(rows) do
     realized_rows = sanitize_realized_activity_rows(rows)
 
-    TimelineFeedbackReport.reconcile(prior_candidates, realized_rows)
+    ReviewServices.timeline_feedback_report(prior_candidates, realized_rows)
   end
 
   def realized_activity_source(%{
