@@ -307,7 +307,7 @@ Append entries in the format given in AGENT_GUIDE.md. Fixed in batches after mil
 - Symptom: `capabilities_test` "public capability facades resolve to exported top-level functions" failed once the facade was thinned. It now accepts `OrbitalDynamics.FacadeCompat` as well (temporary).
 - Suspected cause: lower packages declare `public_facades: [...]` capability metadata (including `optimizer_capabilities` in the top facade) naming functions that only existed on the facade. Artifact content, so changing it is a capability-shape change.
 - Files: packages/orbital_dynamics/test/orbital_dynamics/capabilities_test.exs; `public_facades` in the package capability modules
-- Status: open (G4b: replace `public_facades` with the owning package API names, regenerate `study_results/capability_catalog_v1.json`, then drop the FacadeCompat clause)
+- Status: resolved by G4b4 (DEC-G4b4-1: names kept as operation identifiers; test checks shape; FacadeCompat clause removed)
 
 ## BUG-G4b1-1: tests assert removed facade functions via function_exported?(OrbitalDynamics, ...) (G4a missed non-call references)
 - Node: G4b1  | Tags: orbital_dynamics, [test]
