@@ -13,10 +13,10 @@ defmodule OrbitalDynamics.InputIntegrityTest do
     content_identity = %{"sha256" => sha256}
 
     assert {:ok, artifact} =
-             OrbitalDynamics.FacadeCompat.import_orbit_data_from_file(path, content_identity)
+             Orbital.OrbitData.import_orbit_data_from_file(path, content_identity)
 
     assert {:ok, repeated} =
-             OrbitalDynamics.FacadeCompat.import_orbit_data_from_file(path, content_identity)
+             Orbital.OrbitData.import_orbit_data_from_file(path, content_identity)
 
     assert repeated == artifact
     assert artifact["snapshot_id"] == "integrity-orbit-state"
@@ -61,14 +61,14 @@ defmodule OrbitalDynamics.InputIntegrityTest do
     opts = [seconds_since_j2000: 50.0]
 
     assert {:ok, product} =
-             OrbitalDynamics.FacadeCompat.fetch_tabular_earth_orientation_from_file(
+             Orbital.Astro.Environment.fetch_tabular_earth_orientation_from_file(
                path,
                content_identity,
                opts
              )
 
     assert {:ok, repeated} =
-             OrbitalDynamics.FacadeCompat.fetch_tabular_earth_orientation_from_file(
+             Orbital.Astro.Environment.fetch_tabular_earth_orientation_from_file(
                path,
                content_identity,
                opts
@@ -161,7 +161,7 @@ defmodule OrbitalDynamics.InputIntegrityTest do
     sha256 = sha256(bytes)
 
     assert {:ok, product} =
-             OrbitalDynamics.FacadeCompat.fetch_tabular_earth_orientation_from_file(
+             Orbital.Astro.Environment.fetch_tabular_earth_orientation_from_file(
                path,
                %{"sha256" => sha256},
                seconds_since_j2000: 50.0

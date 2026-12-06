@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.SourceBoundProviderTest do
+defmodule Orbital.Astro.Environment.SourceBoundProviderTest do
   use ExUnit.Case, async: true
 
   alias Orbital.Astro.Environment

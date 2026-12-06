@@ -1,7 +1,8 @@
-defmodule OrbitalDynamics.StudyTest do
+defmodule Orbital.Studies.StudyTest do
   use ExUnit.Case, async: true
 
   alias Orbital.Astro.Propagators.TwoBody
+  alias Orbital.Astro.ScenarioRunner
   alias Orbital.Foundation.Maneuver.ImpulsiveBurn
 
   alias Orbital.{
@@ -38,7 +39,11 @@ defmodule OrbitalDynamics.StudyTest do
     study =
       Study.new!(:leo_access, [scenario(:a), scenario(:b)], propagator_opts: [max_step_s: 10.0])
 
-    results = OrbitalDynamics.FacadeCompat.analyze_study(study)
+    results =
+      ScenarioRunner.run(study.scenarios,
+        propagator: study.propagator,
+        propagator_opts: study.propagator_opts
+      )
 
     assert Enum.map(results, & &1.scenario_id) == [:a, :b]
     assert Enum.all?(results, &(&1.status == :ok))

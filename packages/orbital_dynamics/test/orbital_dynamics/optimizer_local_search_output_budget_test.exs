@@ -29,8 +29,7 @@ defmodule OrbitalDynamics.OptimizerLocalSearchOutputBudgetTest do
 
   @facades [
     {"direct builder", LocalSearchCertificate, :build},
-    {"certificate builder", LocalSearchCertificate, :build},
-    {"public facade", OrbitalDynamics, :certified_local_search}
+    {"certificate builder", LocalSearchCertificate, :build}
   ]
 
   test "JSON safety limit classifier exact-matches all published resource messages" do

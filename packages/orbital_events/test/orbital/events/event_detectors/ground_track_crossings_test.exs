@@ -1,7 +1,8 @@
-defmodule OrbitalDynamics.EventDetectors.GroundTrackCrossingsTest do
+defmodule Orbital.Events.EventDetectors.GroundTrackCrossingsTest do
   use ExUnit.Case, async: true
 
   alias Orbital.Events.EventDetectors.GroundTrackCrossings
+  alias Orbital.Events.Events.Products
   alias Orbital.Foundation.{Epoch, Frame, StateVector, Trajectory}
 
   @safe_number_bound 1_000_000_000_000_000
@@ -490,7 +491,7 @@ defmodule OrbitalDynamics.EventDetectors.GroundTrackCrossingsTest do
     after_longitude = state(from_lon_lat(10.0, 0.0), 60.0)
 
     assert {:ok, longitude} =
-             OrbitalDynamics.FacadeCompat.refine_ground_track_crossing_boundary(
+             Orbital.Events.EventDetectors.GroundTrackCrossings.refine_crossing_boundary(
                before_longitude,
                after_longitude,
                crossing: :longitude,
@@ -547,7 +548,7 @@ defmodule OrbitalDynamics.EventDetectors.GroundTrackCrossingsTest do
       ])
 
     assert {:ok, [%{type: :latitude_crossing}]} =
-             OrbitalDynamics.FacadeCompat.latitude_crossings(trajectory, 0.0)
+             Products.crossing(trajectory, crossing: :latitude, latitude_deg: 0.0)
 
     trajectory =
       trajectory([
@@ -556,7 +557,7 @@ defmodule OrbitalDynamics.EventDetectors.GroundTrackCrossingsTest do
       ])
 
     assert {:ok, [%{type: :longitude_crossing}]} =
-             OrbitalDynamics.FacadeCompat.longitude_crossings(trajectory, 0.0)
+             Products.crossing(trajectory, crossing: :longitude, longitude_deg: 0.0)
   end
 
   test "rejects invalid detector options and zero-position states" do

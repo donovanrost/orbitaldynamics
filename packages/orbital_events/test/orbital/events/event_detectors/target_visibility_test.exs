@@ -1,7 +1,8 @@
-defmodule OrbitalDynamics.EventDetectors.TargetVisibilityTest do
+defmodule Orbital.Events.EventDetectors.TargetVisibilityTest do
   use ExUnit.Case, async: true
 
   alias Orbital.Events.EventDetectors.TargetVisibility
+  alias Orbital.Events.Events.Products
   alias Orbital.Foundation.{CentralBody, Epoch, Frame, StateVector, SurfaceSite, Trajectory}
 
   @safe_number_bound 1_000_000_000_000_000
@@ -79,9 +80,7 @@ defmodule OrbitalDynamics.EventDetectors.TargetVisibilityTest do
     trajectory = trajectory([above_target(earth, 0.0), above_target(earth, 60.0)])
 
     assert {:ok, [%{type: :target_visibility}]} =
-             OrbitalDynamics.FacadeCompat.target_visibility_windows(trajectory, target,
-               central_body: earth
-             )
+             Products.visibility(trajectory, target: target, central_body: earth)
   end
 
   test "refines bracketed target visibility boundaries" do
@@ -111,7 +110,7 @@ defmodule OrbitalDynamics.EventDetectors.TargetVisibilityTest do
     assert visibility_start.assumptions.after_epoch_s == 60.0
 
     assert {:ok, visibility_end} =
-             OrbitalDynamics.FacadeCompat.refine_target_visibility_boundary(
+             Orbital.Events.EventDetectors.TargetVisibility.refine_visibility_boundary(
                after_visibility,
                opposite_earth(earth, 120.0),
                target,

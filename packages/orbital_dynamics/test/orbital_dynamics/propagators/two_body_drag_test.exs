@@ -49,6 +49,7 @@ defmodule OrbitalDynamics.Propagators.TwoBodyDragTest do
   alias Orbital.Astro.Environment.ExponentialAtmosphereProvider
   alias Orbital.Foundation.Maneuver.ImpulsiveBurn
   alias Orbital.Astro.Propagators.{TwoBody, TwoBodyDrag}
+  alias Orbital.Astro.ScenarioRunner
   alias Orbital.Studies.ResultArtifact, as: StudyResultArtifact
 
   alias Orbital.Foundation.CentralBody
@@ -171,7 +172,12 @@ defmodule OrbitalDynamics.Propagators.TwoBodyDragTest do
         propagator_opts: [max_step_s: 10.0]
       )
 
-    assert [result] = OrbitalDynamics.FacadeCompat.analyze_study(study)
+    assert [result] =
+             ScenarioRunner.run(study.scenarios,
+               propagator: study.propagator,
+               propagator_opts: study.propagator_opts
+             )
+
     assert result.status == :ok
     assert result.value.assumptions.force_model == :point_mass_two_body_atmospheric_drag
 
