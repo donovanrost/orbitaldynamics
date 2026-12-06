@@ -3,8 +3,6 @@ defmodule Orbital.CampaignEvidence.Families.ContactAllocation.Collect do
   Contact allocation reports (`contact_allocation_report.v2`) and their summaries.
   """
 
-  alias Orbital.CampaignEvidence.Families.ContactAllocation
-
   @doc "The collect declaration of the family (see `Orbital.CampaignEvidence.Families.Collect`)."
   def declaration do
     summary_pairs = [

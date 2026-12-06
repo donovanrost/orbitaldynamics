@@ -13,7 +13,6 @@ defmodule Orbital.CampaignEvidence.Families.LinkCapacity.Branches do
 
   alias Orbital.Artifact.Encoding
   alias Orbital.Lineage.{Branch, Rows}
-  alias Orbital.CampaignEvidence.Families.ContactAllocation
 
   alias Orbital.CampaignEvidence.{ActivityTiming, DownlinkActivityNormalization, ScalarValues}
 

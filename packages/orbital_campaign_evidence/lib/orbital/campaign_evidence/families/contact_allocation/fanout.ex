@@ -12,9 +12,6 @@ defmodule Orbital.CampaignEvidence.Families.ContactAllocation.Fanout do
   alias Orbital.Artifact.Encoding
   alias Orbital.Lineage.Rows
   alias Orbital.CampaignEvidence.Families.BranchRows
-  alias Orbital.CampaignEvidence.Families.ContactAllocation
-  alias Orbital.CampaignEvidence.Families.ContactFilter
-  alias Orbital.CampaignEvidence.Families.{ProviderReservationRequest, ResourceFilter}
   alias Orbital.CampaignEvidence.ScalarValues
 
   @status_fields ~w(allocation_status effective_allocation_status review_status approval_status)

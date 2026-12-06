@@ -5,7 +5,6 @@ defmodule Orbital.CampaignEvidence.Families.TimelineActivityLifecycleState.Summa
   of `Families.TimelineActivityState.Summary.Report`.
   """
 
-  alias Orbital.CampaignEvidence.Families.TimelineActivityState
   alias Orbital.CampaignEvidence.Families.TimelineActivityState.Summary.Report
 
   import Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common,

@@ -6,7 +6,6 @@ defmodule Orbital.CampaignEvidence.Families.StationReservation.Summary do
   """
 
   alias __MODULE__.Report
-  alias Orbital.CampaignEvidence.Families.StationCalendar
   alias Orbital.CampaignEvidence.Families.StationCalendar.Summary.ProviderContention
   alias Orbital.CampaignEvidence.CandidateRefresh.ValueEncoding
 

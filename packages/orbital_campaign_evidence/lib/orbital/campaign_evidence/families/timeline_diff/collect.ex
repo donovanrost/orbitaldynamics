@@ -10,7 +10,6 @@ defmodule Orbital.CampaignEvidence.Families.TimelineDiff.Collect do
   alias Orbital.Lineage.Collect, as: Engine
   alias Orbital.Lineage.Profile
   alias Orbital.CampaignEvidence.Families.Collect
-  alias Orbital.CampaignEvidence.Families.TimelineTransitionApplication
 
   @summary "timeline_diff_summary.v1"
   @review %{type: "timeline_diff_review", action: "review_timeline_diff"}

@@ -4,8 +4,6 @@ defmodule Orbital.CampaignEvidence.Families.TimelineActivityStatusState.Provenan
   `Orbital.CampaignEvidence.Families.TimelineActivitySingleState.Provenance`).
   """
 
-  alias Orbital.CampaignEvidence.Families.TimelineActivitySingleState
-
   @doc "The provenance declaration."
   def declaration do
     Orbital.CampaignEvidence.Families.TimelineActivitySingleState.Provenance.declaration(%{

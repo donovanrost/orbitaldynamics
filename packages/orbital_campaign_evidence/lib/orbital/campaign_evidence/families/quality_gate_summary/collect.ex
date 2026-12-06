@@ -4,8 +4,6 @@ defmodule Orbital.CampaignEvidence.Families.QualityGateSummary.Collect do
   candidate refresh request preserves them as `QualityGate` reports).
   """
 
-  alias Orbital.CampaignEvidence.Families.QualityGate
-
   @doc "The collect declaration of the family (see `Orbital.CampaignEvidence.Families.Collect`)."
   def declaration,
     do: %{
