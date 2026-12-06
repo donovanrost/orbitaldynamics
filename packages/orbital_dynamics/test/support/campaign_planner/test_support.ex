@@ -1,5 +1,5 @@
 defmodule OrbitalDynamics.CampaignPlanner.TestSupport do
-  alias OrbitalDynamics.CampaignPlanner
+  alias OrbitalDynamics.Replanning
   alias OrbitalDynamics.CampaignPlanner.MissionState
 
   def repair(plan_overrides, opts) do
@@ -8,7 +8,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TestSupport do
       |> Map.new()
       |> Map.put(:prior_plan, base_plan(plan_overrides))
 
-    CampaignPlanner.repair(request)
+    Replanning.repair(request)
   end
 
   def strategy(prior_plan, opts) do
@@ -19,7 +19,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TestSupport do
       |> Map.put_new(:remaining_horizon, %{"starts_at_s" => 0.0, "ends_at_s" => 2_000.0})
       |> Map.put_new(:generated_at, ~U[2026-05-14 00:00:00Z])
 
-    CampaignPlanner.strategy(request)
+    Replanning.strategy(request)
   end
 
   def branch(strategy_artifact, branch_id) do

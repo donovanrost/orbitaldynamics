@@ -1,14 +1,13 @@
 defmodule OrbitalDynamics.CampaignPlanner.StrategyOrchestration do
   @moduledoc false
 
-  alias OrbitalDynamics.CampaignPlanner
-
   alias OrbitalDynamics.CampaignPlanner.{
     ActivityIdentity,
     BranchComparisonReport,
     DownlinkActivityNormalization,
     ModelLimits,
     RepairMetadata,
+    RepairOrchestration,
     StrategyArtifact,
     StrategyBranchEvaluation,
     StrategyPolicyNormalization,
@@ -40,7 +39,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOrchestration do
     input_order_branches =
       request.branches
       |> Enum.map(fn branch ->
-        StrategyBranchEvaluation.evaluate(branch, request, &CampaignPlanner.repair/1)
+        StrategyBranchEvaluation.evaluate(branch, request, &RepairOrchestration.repair/1)
       end)
 
     branches = Enum.sort_by(input_order_branches, &{-&1.score, &1.id})

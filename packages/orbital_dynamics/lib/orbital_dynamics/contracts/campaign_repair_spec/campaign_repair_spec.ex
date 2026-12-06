@@ -88,9 +88,9 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignRepairSpec do
     ]
 
   # Shared with candidate_refresh.v2 (D2a/D2b will replace the verbatim schema with a spec).
-  @source_reports_schema_path Path.expand(
-                                "../candidate_refresh_spec/source_reports.schema.json",
-                                __DIR__
+  @source_reports_schema_path Application.app_dir(
+                                :orbital_campaign,
+                                "priv/schemas/candidate_refresh_source_reports.schema.json"
                               )
   @external_resource @source_reports_schema_path
   @source_reports_schema @source_reports_schema_path |> File.read!() |> JSON.decode!()

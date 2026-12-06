@@ -20,7 +20,10 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateRefreshSpec do
     ]
 
   # The per-report summary schema is data, kept beside the spec (D2a rewrites its producers).
-  @source_reports_schema_path Path.join(__DIR__, "source_reports.schema.json")
+  @source_reports_schema_path Application.app_dir(
+                                :orbital_campaign,
+                                "priv/schemas/candidate_refresh_source_reports.schema.json"
+                              )
   @external_resource @source_reports_schema_path
   @source_reports_schema @source_reports_schema_path |> File.read!() |> JSON.decode!()
 

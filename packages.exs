@@ -18,11 +18,10 @@
   {:orbital_cadence, deps: [:orbital_review]},
   {:orbital_campaign,
    deps: [
-     :orbital_contacts,
-     :orbital_lineage,
+     :orbital_campaign_evidence,
      :orbital_optimization,
-     :orbital_studies,
-     :orbital_timeline
+     :orbital_review,
+     :orbital_studies
    ]},
   {:orbital_campaign_evidence,
    deps: [:orbital_contacts, :orbital_lineage, :orbital_orbit_data, :orbital_timeline]},
@@ -46,7 +45,7 @@
   {:orbital_orbit_data, deps: [:orbital_astro]},
   {:orbital_propagators_nx, deps: [:orbital_astro]},
   {:orbital_reflector, deps: [:orbital_mission_analysis]},
-  {:orbital_replanning, deps: [:orbital_campaign_evidence]},
+  {:orbital_replanning, deps: [:orbital_campaign]},
   {:orbital_resources, deps: [:orbital_activity, :orbital_governance, :orbital_link]},
   {:orbital_review, deps: [:orbital_campaign_evidence, :orbital_optimization]},
   {:orbital_studies,

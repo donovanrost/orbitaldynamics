@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.CampaignRepairTimelineTransitionHandoffContractsTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{CampaignPlanner, Schema}
+  alias OrbitalDynamics.{Replanning, Schema}
 
   @repair_transition_source "campaign_repair.timeline_transition_application_report.applications"
 
@@ -57,7 +57,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairTimelineTransitionHandoffContract
       |> Map.fetch!("campaign_plan")
 
     repair =
-      CampaignPlanner.repair(%{
+      Replanning.repair(%{
         prior_plan: prior_plan,
         realized_state: %{activities: []},
         current_epoch_s: 0.0,

@@ -6,6 +6,8 @@ defmodule OrbitalDynamics.CampaignPlanner.FileBackedFacadeTest do
   import OrbitalDynamics.CampaignPlanner.TestSupport
 
   alias OrbitalDynamics.CampaignPlanner
+
+  alias OrbitalDynamics.Replanning
   alias Orbital.Foundation.Epoch
   alias Orbital.Studies.ResultSet
   alias OrbitalDynamics.Schema
@@ -86,7 +88,7 @@ defmodule OrbitalDynamics.CampaignPlanner.FileBackedFacadeTest do
     )
 
     assert_raise ArgumentError, ~r/source_plan_ref.path does not exist/, fn ->
-      CampaignPlanner.strategy_from_file!(path)
+      Replanning.strategy_from_file!(path)
     end
 
     File.rm(path)
@@ -158,7 +160,7 @@ defmodule OrbitalDynamics.CampaignPlanner.FileBackedFacadeTest do
     }
 
     assert OrbitalDynamics.campaign_repair(repair_request) ==
-             CampaignPlanner.repair(repair_request)
+             Replanning.repair(repair_request)
 
     strategy_request = %{
       prior_plan: base_plan(%{"candidate_activities" => [downlink("dl_1", 100.0, 160.0)]}),
@@ -170,7 +172,7 @@ defmodule OrbitalDynamics.CampaignPlanner.FileBackedFacadeTest do
     }
 
     assert OrbitalDynamics.campaign_strategy(strategy_request) ==
-             CampaignPlanner.strategy(strategy_request)
+             Replanning.strategy(strategy_request)
   end
 
   defp campaign_result_set(event_results) do

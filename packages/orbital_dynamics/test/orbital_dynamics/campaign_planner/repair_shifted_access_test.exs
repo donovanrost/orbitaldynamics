@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairShiftedAccessTest do
 
   import OrbitalDynamics.CampaignPlanner.TestSupport, only: [base_plan: 1]
 
-  alias OrbitalDynamics.CampaignPlanner
+  alias OrbitalDynamics.Replanning
   alias OrbitalDynamics.CandidateRefresh.ExecutionPolicy
   alias OrbitalDynamics.Schema
 
@@ -50,10 +50,10 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairShiftedAccessTest do
         @shifted_velocity
       )
 
-    before = CampaignPlanner.repair(before_request)
-    shifted = CampaignPlanner.repair(shifted_request)
+    before = Replanning.repair(before_request)
+    shifted = Replanning.repair(shifted_request)
 
-    assert shifted == CampaignPlanner.repair(shifted_request)
+    assert shifted == Replanning.repair(shifted_request)
 
     atom_selected_request =
       update_in(shifted_request, [:candidate_refresh_request], fn refresh_request ->
@@ -66,7 +66,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairShiftedAccessTest do
         |> Map.put(:candidate_refresh, refresh)
       end)
 
-    assert shifted == CampaignPlanner.repair(atom_selected_request)
+    assert shifted == Replanning.repair(atom_selected_request)
 
     before_policy = captured_policy(before)
     shifted_policy = captured_policy(shifted)
@@ -216,7 +216,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairShiftedAccessTest do
 
     error =
       assert_raise ArgumentError, fn ->
-        CampaignPlanner.repair(colliding_request)
+        Replanning.repair(colliding_request)
       end
 
     assert error.message ==
@@ -239,7 +239,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairShiftedAccessTest do
 
     error =
       assert_raise ArgumentError, fn ->
-        CampaignPlanner.repair(colliding_request)
+        Replanning.repair(colliding_request)
       end
 
     assert error.message ==
@@ -256,7 +256,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairShiftedAccessTest do
 
     error =
       assert_raise ArgumentError, fn ->
-        CampaignPlanner.repair(invalid_request)
+        Replanning.repair(invalid_request)
       end
 
     assert error.message ==
@@ -286,12 +286,12 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairShiftedAccessTest do
 
     snapshot_error =
       assert_raise ArgumentError, fn ->
-        CampaignPlanner.repair(snapshot_collision_request)
+        Replanning.repair(snapshot_collision_request)
       end
 
     nil_error =
       assert_raise ArgumentError, fn ->
-        CampaignPlanner.repair(nil_collision_request)
+        Replanning.repair(nil_collision_request)
       end
 
     assert snapshot_error.message =~
@@ -312,7 +312,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairShiftedAccessTest do
 
     error =
       assert_raise ArgumentError, fn ->
-        CampaignPlanner.repair(invalid_request)
+        Replanning.repair(invalid_request)
       end
 
     assert error.message =~
@@ -339,7 +339,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairShiftedAccessTest do
 
       error =
         assert_raise ArgumentError, fn ->
-          CampaignPlanner.repair(invalid_request)
+          Replanning.repair(invalid_request)
         end
 
       assert error.message =~ "{:candidate_refresh_execution_failed, :validate_input,"

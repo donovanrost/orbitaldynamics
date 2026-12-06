@@ -14,6 +14,8 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairOrchestration do
     RepairExecution,
     RepairLinkCapacityPolicy,
     RepairMetadata,
+    RepairRequestNormalization,
+    ReplanRequest,
     RepairScoreTerms,
     RepairSourceReports,
     RepairTimelineSummary,
@@ -25,6 +27,14 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairOrchestration do
   alias Orbital.Resources.ResourceProjection
   alias Orbital.Timeline
   alias OrbitalDynamics.TimelineFeedbackReport
+
+  @doc false
+  # Normalizes a typed repair request and runs the V2 repair pass.
+  def repair(%ReplanRequest{} = request) do
+    request
+    |> RepairRequestNormalization.normalize()
+    |> run()
+  end
 
   def run(%{} = request) do
     prior_plan = request.prior_plan

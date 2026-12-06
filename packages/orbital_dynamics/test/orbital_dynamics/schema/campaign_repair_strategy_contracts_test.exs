@@ -2,6 +2,8 @@ defmodule OrbitalDynamics.Schema.CampaignRepairStrategyContractsTest do
   use ExUnit.Case, async: true
 
   alias OrbitalDynamics.CampaignPlanner
+
+  alias OrbitalDynamics.Replanning
   alias Orbital.Foundation.Epoch
   alias Orbital.Studies.ResultSet
   alias OrbitalDynamics.Schema
@@ -1145,7 +1147,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairStrategyContractsTest do
   end
 
   defp repair_artifact do
-    CampaignPlanner.repair(%{
+    Replanning.repair(%{
       prior_plan: campaign_artifact(),
       realized_state: %{activities: []},
       current_epoch_s: 0.0,
@@ -1155,7 +1157,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairStrategyContractsTest do
   end
 
   defp strategy_artifact(repair) do
-    CampaignPlanner.strategy(%{
+    Replanning.strategy(%{
       prior_plan: repair,
       mission_state: %{snapshot_id: "ops-snapshot"},
       branches: [
