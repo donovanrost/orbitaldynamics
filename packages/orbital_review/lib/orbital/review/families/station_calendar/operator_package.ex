@@ -1,8 +1,8 @@
-defmodule Orbital.Review.OperatorReview.StationCalendar do
+defmodule Orbital.Review.Families.StationCalendar.OperatorPackage do
   @moduledoc false
 
   alias Orbital.Artifact.Encoding
-  alias Orbital.Review.OperatorReview.CandidateRefreshWalk
+  alias Orbital.Review.Families.Support.CandidateRefreshWalk
 
   alias Orbital.Review.Families.StationCalendar.ProviderContentionReviewRows,
     as: FamilyProviderContentionReviewRows
@@ -10,7 +10,7 @@ defmodule Orbital.Review.OperatorReview.StationCalendar do
   alias Orbital.Lineage.Rows
   alias Orbital.Review.Families.StationCalendar.ReviewRows, as: FamilyReviewRows
 
-  import Orbital.Review.OperatorReview.RowSupport,
+  import Orbital.Review.Families.Support.RowSupport,
     only: [
       stable_id_fragment: 1,
       build_package: 4,

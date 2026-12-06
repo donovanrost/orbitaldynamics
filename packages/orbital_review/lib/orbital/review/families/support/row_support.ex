@@ -1,4 +1,4 @@
-defmodule Orbital.Review.OperatorReview.RowSupport do
+defmodule Orbital.Review.Families.Support.RowSupport do
   @moduledoc """
   The helpers every operator review row builder shares: encoding, row ids, the approval policy
   context of a source row (`policy_bound/1`), provider results and the package wrapper.
@@ -6,7 +6,7 @@ defmodule Orbital.Review.OperatorReview.RowSupport do
 
   alias Orbital.Artifact.Encoding
   alias Orbital.Contacts.ProviderResult
-  alias Orbital.Review.OperatorReview.{Capabilities, PackageBuilder}
+  alias Orbital.Review.Families.Support.{Capabilities, PackageBuilder}
 
   @schema_contract "operator_review_package.v2"
 

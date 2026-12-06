@@ -1,13 +1,13 @@
-defmodule Orbital.Review.OperatorReview.OperationalTimeline do
+defmodule Orbital.Review.Families.OperationalTimeline.OperatorPackage do
   @moduledoc false
 
-  alias Orbital.Review.OperatorReview.CandidateRefreshWalk
+  alias Orbital.Review.Families.Support.CandidateRefreshWalk
   alias Orbital.Lineage.Rows
 
   alias Orbital.Review.Families.OperationalTimeline.ReviewRows,
     as: FamilyReviewRows
 
-  import Orbital.Review.OperatorReview.RowSupport,
+  import Orbital.Review.Families.Support.RowSupport,
     only: [
       build_package: 4,
       matched_policy_escalation: 1,

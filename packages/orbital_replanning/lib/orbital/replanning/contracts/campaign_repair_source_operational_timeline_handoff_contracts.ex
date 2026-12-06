@@ -1,7 +1,7 @@
 defmodule Orbital.Replanning.Contracts.CampaignRepairSourceOperationalTimelineHandoffContracts do
   @moduledoc false
 
-  alias Orbital.Review.OperatorReview.OperationalTimeline
+  alias Orbital.Review.Families.OperationalTimeline.OperatorPackage, as: OperationalTimeline
 
   import Orbital.Replanning.Contracts.CampaignRepairHandoffValidation,
     only: [

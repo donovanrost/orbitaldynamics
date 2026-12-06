@@ -1,4 +1,4 @@
-defmodule Orbital.Review.OperatorReview.CandidateRefreshWalk do
+defmodule Orbital.Review.Families.Support.CandidateRefreshWalk do
   @moduledoc """
   The walk over a candidate refresh artifact that every operator review family repeats: read the
   family's reports from declared paths of the artifact (and of the artifact's embedded result
@@ -16,7 +16,7 @@ defmodule Orbital.Review.OperatorReview.CandidateRefreshWalk do
   `row_fn` is `fn report_or_reports, source -> rows end`.
   """
 
-  alias Orbital.Review.OperatorReview.RowSupport
+  alias Orbital.Review.Families.Support.RowSupport
 
   @result_keys ["source_result_artifact", "result_artifact"]
 

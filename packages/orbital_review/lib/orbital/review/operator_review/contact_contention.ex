@@ -2,9 +2,9 @@ defmodule Orbital.Review.OperatorReview.ContactContention do
   @moduledoc false
 
   alias Orbital.Artifact.Encoding
-  alias Orbital.Review.OperatorReview.CandidateRefreshWalk
+  alias Orbital.Review.Families.Support.CandidateRefreshWalk
 
-  import Orbital.Review.OperatorReview.RowSupport,
+  import Orbital.Review.Families.Support.RowSupport,
     only: [
       build_package: 4,
       compact_map: 1,

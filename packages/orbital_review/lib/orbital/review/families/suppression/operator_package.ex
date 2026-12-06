@@ -1,4 +1,4 @@
-defmodule Orbital.Review.OperatorReview.Suppression do
+defmodule Orbital.Review.Families.Suppression.OperatorPackage do
   @moduledoc false
 
   alias Orbital.Review.Families.Suppression.ContactReviewRows,
@@ -7,7 +7,7 @@ defmodule Orbital.Review.OperatorReview.Suppression do
   alias Orbital.Lineage.Rows
   alias Orbital.Review.Families.Suppression.ReviewRows, as: FamilyReviewRows
 
-  import Orbital.Review.OperatorReview.RowSupport,
+  import Orbital.Review.Families.Support.RowSupport,
     only: [
       compact_map: 1,
       encode_value: 1,

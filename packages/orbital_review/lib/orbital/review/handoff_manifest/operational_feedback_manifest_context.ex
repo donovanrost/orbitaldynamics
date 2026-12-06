@@ -2,7 +2,7 @@ defmodule Orbital.Review.HandoffManifest.OperationalFeedbackManifestContext do
   @moduledoc false
 
   alias Orbital.Artifact.Encoding
-  alias Orbital.Review.HandoffManifest.JsonNormalization
+  alias Orbital.Review.Families.Support.JsonNormalization
   import JsonNormalization, only: [stringify_keys: 1, encode_json_value: 1]
 
   def build(%{} = provenance) do

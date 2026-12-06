@@ -1,4 +1,4 @@
-defmodule Orbital.Review.HandoffManifest.ManifestMapNormalization do
+defmodule Orbital.Review.Families.Support.ManifestMapNormalization do
   @moduledoc false
 
   def compact(map) do

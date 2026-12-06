@@ -4,7 +4,7 @@ defmodule Orbital.Review.Families.StationCalendar.ProviderContentionReviewRows d
   values its preamble computed: escalation.
   """
 
-  import Orbital.Review.OperatorReview.RowSupport, only: [review_id: 1]
+  import Orbital.Review.Families.Support.RowSupport, only: [review_id: 1]
 
   @doc "The row spec."
   def spec do
@@ -23,7 +23,9 @@ defmodule Orbital.Review.Families.StationCalendar.ProviderContentionReviewRows d
         {"reason",
          {:env_fun,
           fn row, _env ->
-            Orbital.Review.OperatorReview.StationCalendar.station_provider_contention_reason(row)
+            Orbital.Review.Families.StationCalendar.OperatorPackage.station_provider_contention_reason(
+              row
+            )
           end}},
         {"source_policy_decision", "policy_decision"},
         {"escalation_level", {:from, :escalation, "escalation_level"}},

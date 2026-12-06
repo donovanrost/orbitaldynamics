@@ -1,4 +1,4 @@
-defmodule Orbital.Review.OperatorReview.PackageBuilder do
+defmodule Orbital.Review.Families.Support.PackageBuilder do
   @moduledoc false
 
   alias Orbital.Artifact.Encoding

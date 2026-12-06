@@ -1,4 +1,4 @@
-defmodule Orbital.Review.HandoffManifest.CandidateDiffFields do
+defmodule Orbital.Review.Families.Support.CandidateDiffFields do
   @moduledoc false
 
   def derive(row) do

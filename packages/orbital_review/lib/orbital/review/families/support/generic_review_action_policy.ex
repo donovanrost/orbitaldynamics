@@ -1,4 +1,4 @@
-defmodule Orbital.Review.HandoffManifest.GenericReviewActionPolicy do
+defmodule Orbital.Review.Families.Support.GenericReviewActionPolicy do
   @moduledoc false
 
   def resolve("link_capacity_review"), do: "review_link_capacity"

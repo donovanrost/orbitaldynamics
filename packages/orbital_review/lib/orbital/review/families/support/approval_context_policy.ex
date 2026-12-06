@@ -1,7 +1,7 @@
-defmodule Orbital.Review.HandoffManifest.ApprovalContextPolicy do
+defmodule Orbital.Review.Families.Support.ApprovalContextPolicy do
   @moduledoc false
 
-  alias Orbital.Review.HandoffManifest.JsonNormalization
+  alias Orbital.Review.Families.Support.JsonNormalization
 
   def first_requirement(%{"approval_requirements" => requirements})
       when is_list(requirements) do

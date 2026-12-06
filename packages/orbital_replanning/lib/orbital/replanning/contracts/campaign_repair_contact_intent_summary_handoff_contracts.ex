@@ -1,7 +1,7 @@
 defmodule Orbital.Replanning.Contracts.CampaignRepairContactIntentSummaryHandoffContracts do
   @moduledoc false
 
-  alias Orbital.Review.OperatorReview.ContactIntent
+  alias Orbital.Review.Families.ContactIntent.OperatorPackage, as: ContactIntent
 
   import Orbital.Replanning.Contracts.CampaignRepairHandoffValidation,
     only: [

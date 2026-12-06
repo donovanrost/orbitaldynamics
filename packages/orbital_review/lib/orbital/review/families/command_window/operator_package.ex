@@ -1,11 +1,11 @@
-defmodule Orbital.Review.OperatorReview.CommandWindow do
+defmodule Orbital.Review.Families.CommandWindow.OperatorPackage do
   @moduledoc false
 
-  alias Orbital.Review.OperatorReview.CandidateRefreshWalk
+  alias Orbital.Review.Families.Support.CandidateRefreshWalk
   alias Orbital.Lineage.Rows
   alias Orbital.Review.Families.CommandWindow.ReviewRows, as: FamilyReviewRows
 
-  import Orbital.Review.OperatorReview.RowSupport,
+  import Orbital.Review.Families.Support.RowSupport,
     only: [build_package: 4, first_map: 1, matched_policy_escalation: 1, stringify_keys: 1]
 
   def package(report) do

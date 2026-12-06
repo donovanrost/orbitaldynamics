@@ -2,7 +2,7 @@ defmodule Orbital.Review.Families.ContactContention.HandoffRows do
   @moduledoc "The scheduler handoff manifest row of a contact contention review row."
 
   alias Orbital.Review.Families.HandoffRows
-  alias Orbital.Review.HandoffManifest.StationCalendarContextFields
+  alias Orbital.Review.Families.Support.StationCalendarContextFields
 
   @doc "The row spec (see `Orbital.Lineage.Rows`)."
   def spec do

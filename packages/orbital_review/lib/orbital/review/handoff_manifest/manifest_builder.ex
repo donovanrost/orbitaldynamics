@@ -1,12 +1,12 @@
 defmodule Orbital.Review.HandoffManifest.ManifestBuilder do
   @moduledoc false
 
-  alias Orbital.Review.HandoffManifest.{
-    Capability,
-    ManifestMapNormalization,
-    ManifestRowNormalization,
-    ManifestStatistics,
-    SourceIdentifierPolicy
+  alias Orbital.Review.{
+    HandoffManifest.Capability,
+    Families.Support.ManifestMapNormalization,
+    HandoffManifest.ManifestRowNormalization,
+    HandoffManifest.ManifestStatistics,
+    HandoffManifest.SourceIdentifierPolicy
   }
 
   def build(rows, provenance, context) do

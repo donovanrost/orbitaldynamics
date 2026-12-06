@@ -1,4 +1,4 @@
-defmodule Orbital.Review.OperatorReview.ResourceProjection do
+defmodule Orbital.Review.Families.ResourceProjection.OperatorPackage do
   @moduledoc false
 
   alias Orbital.Lineage.Rows
@@ -6,7 +6,7 @@ defmodule Orbital.Review.OperatorReview.ResourceProjection do
   alias Orbital.Review.Families.ResourceProjection.ReviewRows,
     as: FamilyReviewRows
 
-  import Orbital.Review.OperatorReview.RowSupport,
+  import Orbital.Review.Families.Support.RowSupport,
     only: [
       build_package: 4,
       compact_map: 1,

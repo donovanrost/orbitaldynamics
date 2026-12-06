@@ -1,4 +1,4 @@
-defmodule Orbital.Review.OperatorReview.Capabilities do
+defmodule Orbital.Review.Families.Support.Capabilities do
   @moduledoc false
 
   @schema_contract "operator_review_package.v2"

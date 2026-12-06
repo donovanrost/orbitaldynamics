@@ -3,7 +3,7 @@ defmodule Orbital.Review.HandoffManifest.ContactPlanningImport do
 
   alias Orbital.Review.HandoffManifest.ReviewPackageImport
 
-  alias Orbital.Review.HandoffManifest.JsonNormalization
+  alias Orbital.Review.Families.Support.JsonNormalization
   alias Orbital.Review.OperatorReview
 
   def from_link_capacity_report(report, opts) do

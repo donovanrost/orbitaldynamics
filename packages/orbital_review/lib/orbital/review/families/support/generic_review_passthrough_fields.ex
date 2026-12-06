@@ -1,4 +1,4 @@
-defmodule Orbital.Review.HandoffManifest.GenericReviewPassthroughFields do
+defmodule Orbital.Review.Families.Support.GenericReviewPassthroughFields do
   @moduledoc false
 
   def fields do

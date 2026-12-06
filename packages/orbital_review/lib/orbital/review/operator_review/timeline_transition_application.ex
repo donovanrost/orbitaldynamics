@@ -1,7 +1,7 @@
 defmodule Orbital.Review.OperatorReview.TimelineTransitionApplication do
   @moduledoc false
 
-  import Orbital.Review.OperatorReview.RowSupport,
+  import Orbital.Review.Families.Support.RowSupport,
     only: [build_package: 4, compact_map: 1, stringify_keys: 1]
 
   alias Orbital.Review.OperatorReview.{TimelineDiff}

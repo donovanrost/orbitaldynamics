@@ -1,7 +1,7 @@
 defmodule Orbital.Review.HandoffManifest.ManifestRowNormalization do
   @moduledoc false
 
-  alias Orbital.Review.HandoffManifest.{CandidateDiffFields, JsonNormalization}
+  alias Orbital.Review.Families.Support.{CandidateDiffFields, JsonNormalization}
 
   def normalize(%{} = row, accepted_statuses) do
     row = CandidateDiffFields.reconcile_semantic_change_reasons(row)

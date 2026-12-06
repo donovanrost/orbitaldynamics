@@ -4,7 +4,7 @@ defmodule Orbital.Review.Families.ProposedContact.HandoffRows do
   `scheduler_handoff` object decides the import status.
   """
 
-  alias Orbital.Review.HandoffManifest.JsonNormalization
+  alias Orbital.Review.Families.Support.JsonNormalization
 
   @doc "The row spec (see `Orbital.Lineage.Rows`)."
   def spec do

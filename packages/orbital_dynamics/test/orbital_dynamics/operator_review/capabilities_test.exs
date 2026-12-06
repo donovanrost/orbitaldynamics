@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.OperatorReview.CapabilitiesTest do
 
   alias Orbital.Review.OperatorReview
   alias OrbitalDynamics.Schema
-  alias Orbital.Review.OperatorReview.Capabilities
+  alias Orbital.Review.Families.Support.Capabilities
 
   test "declares artifact-only operator review capabilities" do
     assert %{

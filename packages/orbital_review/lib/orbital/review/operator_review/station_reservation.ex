@@ -1,12 +1,12 @@
 defmodule Orbital.Review.OperatorReview.StationReservation do
   @moduledoc false
 
-  alias Orbital.Review.OperatorReview.CandidateRefreshWalk
+  alias Orbital.Review.Families.Support.CandidateRefreshWalk
 
-  import Orbital.Review.OperatorReview.RowSupport,
+  import Orbital.Review.Families.Support.RowSupport,
     only: [build_package: 4, compact_map: 1, review_id: 1, stringify_keys: 1]
 
-  alias Orbital.Review.OperatorReview.StationCalendar
+  alias Orbital.Review.Families.StationCalendar.OperatorPackage, as: StationCalendar
 
   def package(report) do
     {rows, source_artifact_id, provenance} = package_input(report)

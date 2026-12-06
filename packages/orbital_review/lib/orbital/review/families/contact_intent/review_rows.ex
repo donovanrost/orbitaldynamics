@@ -4,7 +4,7 @@ defmodule Orbital.Review.Families.ContactIntent.ReviewRows do
   values its preamble computed: requirement, rule_match, policy_decision, policy_escalation, scheduler_handoff, action, subject_id.
   """
 
-  import Orbital.Review.OperatorReview.RowSupport, only: [non_empty_map: 1, review_id: 1]
+  import Orbital.Review.Families.Support.RowSupport, only: [non_empty_map: 1, review_id: 1]
 
   @doc "The row spec."
   def spec do
@@ -22,14 +22,14 @@ defmodule Orbital.Review.Families.ContactIntent.ReviewRows do
         {"contact_result",
          {:env_fun,
           fn row, _env ->
-            Orbital.Review.OperatorReview.ContactIntent.provider_result_artifact_value(
+            Orbital.Review.Families.ContactIntent.OperatorPackage.provider_result_artifact_value(
               row["contact_result"]
             )
           end}},
         {"command_result",
          {:env_fun,
           fn row, _env ->
-            Orbital.Review.OperatorReview.ContactIntent.provider_result_artifact_value(
+            Orbital.Review.Families.ContactIntent.OperatorPackage.provider_result_artifact_value(
               row["command_result"]
             )
           end}},

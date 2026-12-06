@@ -1,4 +1,4 @@
-defmodule Orbital.Review.HandoffManifest.JsonNormalization do
+defmodule Orbital.Review.Families.Support.JsonNormalization do
   @moduledoc false
 
   def stringify_keys(%{} = map) do

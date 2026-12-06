@@ -5,7 +5,7 @@ defmodule Orbital.Review.Families.StrategyBranch.HandoffRows do
   every branch row repeats.
   """
 
-  alias Orbital.Review.HandoffManifest.{BranchEvidenceFields, StrategyRecommendationContext}
+  alias Orbital.Review.Families.Support.{BranchEvidenceFields, StrategyRecommendationContext}
 
   @doc "The row spec (see `Orbital.Lineage.Rows`)."
   def spec do

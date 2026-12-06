@@ -3,7 +3,11 @@ defmodule Orbital.Review.HandoffManifest.ActivityResultImport do
 
   alias Orbital.Review.HandoffManifest.ReviewPackageImport
 
-  alias Orbital.Review.HandoffManifest.{JsonNormalization, SourceIdentifierPolicy}
+  alias Orbital.Review.{
+    Families.Support.JsonNormalization,
+    HandoffManifest.SourceIdentifierPolicy
+  }
+
   alias Orbital.Review.OperatorReview
 
   def from_planned_activity(activity, opts) do

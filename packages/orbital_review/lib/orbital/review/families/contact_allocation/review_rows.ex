@@ -1,7 +1,7 @@
 defmodule Orbital.Review.Families.ContactAllocation.ReviewRows do
   @moduledoc false
 
-  import Orbital.Review.OperatorReview.RowSupport,
+  import Orbital.Review.Families.Support.RowSupport,
     only: [
       build_package: 4,
       compact_map: 1,
@@ -19,7 +19,7 @@ defmodule Orbital.Review.Families.ContactAllocation.ReviewRows do
   alias Orbital.CampaignEvidence.Families.ContactAllocation.SummaryReviewRows,
     as: ContactAllocationSummary
 
-  alias Orbital.Review.OperatorReview.StationCalendar
+  alias Orbital.Review.Families.StationCalendar.OperatorPackage, as: StationCalendar
 
   def report_package(report) do
     {rows, source_artifact_id, provenance} = report_package_input(report)

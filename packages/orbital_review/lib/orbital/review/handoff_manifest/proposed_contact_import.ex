@@ -1,7 +1,7 @@
 defmodule Orbital.Review.HandoffManifest.ProposedContactImport do
   @moduledoc false
 
-  alias Orbital.Review.HandoffManifest.{JsonNormalization, ManifestBuilder}
+  alias Orbital.Review.{Families.Support.JsonNormalization, HandoffManifest.ManifestBuilder}
   alias Orbital.Review.Families.HandoffRows
 
   def build(contact, opts) do

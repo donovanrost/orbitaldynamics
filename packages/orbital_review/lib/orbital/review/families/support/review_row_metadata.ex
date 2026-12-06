@@ -1,4 +1,4 @@
-defmodule Orbital.Review.HandoffManifest.ReviewRowMetadata do
+defmodule Orbital.Review.Families.Support.ReviewRowMetadata do
   @moduledoc false
 
   def action(row), do: row["action"] || row["required_operator_action"]

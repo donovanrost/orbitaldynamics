@@ -12,7 +12,7 @@ defmodule Orbital.Review.Families.HandoffRows do
 
   alias Orbital.Contacts.ProviderResult
 
-  alias Orbital.Review.HandoffManifest.{
+  alias Orbital.Review.Families.Support.{
     CandidateDiffFields,
     GenericReviewActionPolicy,
     ImportReadinessPolicy,

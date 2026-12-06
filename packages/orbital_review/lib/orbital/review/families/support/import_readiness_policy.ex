@@ -1,4 +1,4 @@
-defmodule Orbital.Review.HandoffManifest.ImportReadinessPolicy do
+defmodule Orbital.Review.Families.Support.ImportReadinessPolicy do
   @moduledoc false
 
   def scheduler_handoff_present?(%{"has_scheduler_handoff" => value}, _status)

@@ -1,7 +1,7 @@
 defmodule Orbital.Review.OperatorReview.RepairReview do
   @moduledoc false
 
-  import Orbital.Review.OperatorReview.RowSupport,
+  import Orbital.Review.Families.Support.RowSupport,
     only: [compact_map: 1, encode_value: 1, review_id: 1, stringify_keys: 1]
 
   def plan_delta_rows(deltas, source) do

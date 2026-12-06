@@ -3,7 +3,11 @@ defmodule Orbital.Review.HandoffManifest.ValidationReadinessImport do
 
   alias Orbital.Review.HandoffManifest.ReviewPackageImport
 
-  alias Orbital.Review.HandoffManifest.{JsonNormalization, SourceIdentifierPolicy}
+  alias Orbital.Review.{
+    Families.Support.JsonNormalization,
+    HandoffManifest.SourceIdentifierPolicy
+  }
+
   alias Orbital.Review.OperatorReview
 
   def from_schema_validation_report(report, opts) do

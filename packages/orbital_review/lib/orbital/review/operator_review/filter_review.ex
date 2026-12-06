@@ -1,10 +1,10 @@
 defmodule Orbital.Review.OperatorReview.FilterReview do
   @moduledoc false
 
-  import Orbital.Review.OperatorReview.RowSupport,
+  import Orbital.Review.Families.Support.RowSupport,
     only: [build_package: 4, compact_map: 1, stringify_keys: 1]
 
-  alias Orbital.Review.OperatorReview.Suppression
+  alias Orbital.Review.Families.Suppression.OperatorPackage, as: Suppression
 
   def contact_package(report) do
     {rows, source_artifact_id, provenance} = contact_package_input(report)

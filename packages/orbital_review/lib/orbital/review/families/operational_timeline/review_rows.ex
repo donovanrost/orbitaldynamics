@@ -4,7 +4,7 @@ defmodule Orbital.Review.Families.OperationalTimeline.ReviewRows do
   values its preamble computed: requirement, rule_match, policy_decision, policy_escalation.
   """
 
-  import Orbital.Review.OperatorReview.RowSupport, only: [non_empty_map: 1, review_id: 1]
+  import Orbital.Review.Families.Support.RowSupport, only: [non_empty_map: 1, review_id: 1]
 
   @doc "The row spec."
   def spec do
@@ -21,7 +21,7 @@ defmodule Orbital.Review.Families.OperationalTimeline.ReviewRows do
         {"approval_status",
          {:env_fun,
           fn row, _env ->
-            Orbital.Review.OperatorReview.OperationalTimeline.operational_timeline_approval_status(
+            Orbital.Review.Families.OperationalTimeline.OperatorPackage.operational_timeline_approval_status(
               row
             )
           end}},
@@ -33,7 +33,7 @@ defmodule Orbital.Review.Families.OperationalTimeline.ReviewRows do
         {"scheduler_handoff_provider",
          {:env_fun,
           fn row, _env ->
-            Orbital.Review.OperatorReview.OperationalTimeline.row_or_scheduler_handoff_value(
+            Orbital.Review.Families.OperationalTimeline.OperatorPackage.row_or_scheduler_handoff_value(
               row,
               "scheduler_handoff_provider",
               "provider"
@@ -42,7 +42,7 @@ defmodule Orbital.Review.Families.OperationalTimeline.ReviewRows do
         {"scheduler_handoff_adapter",
          {:env_fun,
           fn row, _env ->
-            Orbital.Review.OperatorReview.OperationalTimeline.row_or_scheduler_handoff_value(
+            Orbital.Review.Families.OperationalTimeline.OperatorPackage.row_or_scheduler_handoff_value(
               row,
               "scheduler_handoff_adapter",
               "adapter"
@@ -51,7 +51,7 @@ defmodule Orbital.Review.Families.OperationalTimeline.ReviewRows do
         {"scheduler_handoff_adapter_version",
          {:env_fun,
           fn row, _env ->
-            Orbital.Review.OperatorReview.OperationalTimeline.row_or_scheduler_handoff_value(
+            Orbital.Review.Families.OperationalTimeline.OperatorPackage.row_or_scheduler_handoff_value(
               row,
               "scheduler_handoff_adapter_version",
               "adapter_version"
@@ -60,12 +60,12 @@ defmodule Orbital.Review.Families.OperationalTimeline.ReviewRows do
         {"scheduler_handoff_trust_boundary",
          {:env_fun,
           fn row, _env ->
-            Orbital.Review.OperatorReview.OperationalTimeline.row_or_scheduler_handoff_value(
+            Orbital.Review.Families.OperationalTimeline.OperatorPackage.row_or_scheduler_handoff_value(
               row,
               "scheduler_handoff_trust_boundary",
               "trust_boundary"
             ) ||
-              Orbital.Review.OperatorReview.OperationalTimeline.row_or_scheduler_handoff_value(
+              Orbital.Review.Families.OperationalTimeline.OperatorPackage.row_or_scheduler_handoff_value(
                 row,
                 "scheduler_handoff_trust_boundary",
                 ["provenance", "trust_boundary"]
@@ -74,7 +74,7 @@ defmodule Orbital.Review.Families.OperationalTimeline.ReviewRows do
         {"scheduler_handoff_provenance",
          {:env_fun,
           fn row, _env ->
-            Orbital.Review.OperatorReview.OperationalTimeline.row_or_scheduler_handoff_value(
+            Orbital.Review.Families.OperationalTimeline.OperatorPackage.row_or_scheduler_handoff_value(
               row,
               "scheduler_handoff_provenance",
               "provenance"
@@ -83,7 +83,7 @@ defmodule Orbital.Review.Families.OperationalTimeline.ReviewRows do
         {"contact_result",
          {:env_fun,
           fn row, _env ->
-            Orbital.Review.OperatorReview.OperationalTimeline.row_or_context_provider_result_value(
+            Orbital.Review.Families.OperationalTimeline.OperatorPackage.row_or_context_provider_result_value(
               row,
               "contact_result"
             )
@@ -91,7 +91,7 @@ defmodule Orbital.Review.Families.OperationalTimeline.ReviewRows do
         {"command_result",
          {:env_fun,
           fn row, _env ->
-            Orbital.Review.OperatorReview.OperationalTimeline.row_or_context_provider_result_value(
+            Orbital.Review.Families.OperationalTimeline.OperatorPackage.row_or_context_provider_result_value(
               row,
               "command_result"
             )
@@ -99,7 +99,7 @@ defmodule Orbital.Review.Families.OperationalTimeline.ReviewRows do
         {"observation_result",
          {:env_fun,
           fn row, _env ->
-            Orbital.Review.OperatorReview.OperationalTimeline.row_or_context_provider_result_value(
+            Orbital.Review.Families.OperationalTimeline.OperatorPackage.row_or_context_provider_result_value(
               row,
               "observation_result"
             )
@@ -107,7 +107,7 @@ defmodule Orbital.Review.Families.OperationalTimeline.ReviewRows do
         {"maneuver_result",
          {:env_fun,
           fn row, _env ->
-            Orbital.Review.OperatorReview.OperationalTimeline.row_or_context_provider_result_value(
+            Orbital.Review.Families.OperationalTimeline.OperatorPackage.row_or_context_provider_result_value(
               row,
               "maneuver_result"
             )
@@ -116,7 +116,7 @@ defmodule Orbital.Review.Families.OperationalTimeline.ReviewRows do
         {"required_authority",
          {:env_fun,
           fn row, env ->
-            Orbital.Review.OperatorReview.OperationalTimeline.row_or_context_value(
+            Orbital.Review.Families.OperationalTimeline.OperatorPackage.row_or_context_value(
               row,
               "required_authority"
             ) || env.bound.requirement["required_authority"] ||
@@ -166,7 +166,7 @@ defmodule Orbital.Review.Families.OperationalTimeline.ReviewRows do
         {"source_activity_context",
          {:env_fun,
           fn row, _env ->
-            Orbital.Review.OperatorReview.OperationalTimeline.normalize_provider_result_artifact_fields(
+            Orbital.Review.Families.OperationalTimeline.OperatorPackage.normalize_provider_result_artifact_fields(
               row["activity_context"]
             )
           end}},
@@ -210,7 +210,7 @@ defmodule Orbital.Review.Families.OperationalTimeline.ReviewRows do
         has_scheduler_handoff timeline_identity
       ),
       via: [
-        {&Orbital.Review.OperatorReview.OperationalTimeline.row_or_context_value/2, ~w(
+        {&Orbital.Review.Families.OperationalTimeline.OperatorPackage.row_or_context_value/2, ~w(
            pointing_mode pointing_target_id boresight_axis off_nadir_angle_deg
            slew_angle_deg slew_rate_deg_s pointing_error_deg pointing_status
            pointing_model pointing_source pointing_confidence attitude_mode

@@ -1,7 +1,7 @@
-defmodule Orbital.Review.HandoffManifest.StrategyRecommendationContext do
+defmodule Orbital.Review.Families.Support.StrategyRecommendationContext do
   @moduledoc false
 
-  alias Orbital.Review.HandoffManifest.JsonNormalization
+  alias Orbital.Review.Families.Support.JsonNormalization
   alias Orbital.CampaignEvidence.Families.RiskContext
 
   import JsonNormalization, only: [stringify_keys: 1]

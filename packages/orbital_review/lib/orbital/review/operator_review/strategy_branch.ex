@@ -1,23 +1,23 @@
 defmodule Orbital.Review.OperatorReview.StrategyBranch do
   @moduledoc false
 
-  import Orbital.Review.OperatorReview.RowSupport, only: [review_id: 1, stringify_keys: 1]
+  import Orbital.Review.Families.Support.RowSupport, only: [review_id: 1, stringify_keys: 1]
 
   alias Orbital.Review.OperatorReview.CandidateDiff
-  alias Orbital.Review.OperatorReview.CommandWindow
+  alias Orbital.Review.Families.CommandWindow.OperatorPackage, as: CommandWindow
   alias Orbital.Review.OperatorReview.ConstraintObjective
 
   alias Orbital.Review.Families.ContactAllocation.ReviewRows,
     as: ContactAllocation
 
-  alias Orbital.Review.OperatorReview.ContactIntent
+  alias Orbital.Review.Families.ContactIntent.OperatorPackage, as: ContactIntent
   alias Orbital.Review.Families.LinkCapacity.ReviewRows, as: LinkCapacity
-  alias Orbital.Review.OperatorReview.OperationalTimeline
+  alias Orbital.Review.Families.OperationalTimeline.OperatorPackage, as: OperationalTimeline
   alias Orbital.Review.OperatorReview.OptimizationReview
   alias Orbital.Review.OperatorReview.RefreshState
-  alias Orbital.Review.OperatorReview.ResourceProjection
-  alias Orbital.Review.OperatorReview.StationCalendar
-  alias Orbital.Review.OperatorReview.Suppression
+  alias Orbital.Review.Families.ResourceProjection.OperatorPackage, as: ResourceProjection
+  alias Orbital.Review.Families.StationCalendar.OperatorPackage, as: StationCalendar
+  alias Orbital.Review.Families.Suppression.OperatorPackage, as: Suppression
   alias Orbital.Review.OperatorReview.TimelineFeedback
   alias Orbital.Review.OperatorReview.WarningReview
 

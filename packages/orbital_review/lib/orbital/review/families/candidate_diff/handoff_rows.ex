@@ -2,7 +2,7 @@ defmodule Orbital.Review.Families.CandidateDiff.HandoffRows do
   @moduledoc "The scheduler handoff manifest row of a candidate diff review row."
 
   alias Orbital.Review.Families.HandoffRows
-  alias Orbital.Review.HandoffManifest.CandidateDiffFields
+  alias Orbital.Review.Families.Support.CandidateDiffFields
 
   @doc "The row spec (see `Orbital.Lineage.Rows`)."
   def spec do

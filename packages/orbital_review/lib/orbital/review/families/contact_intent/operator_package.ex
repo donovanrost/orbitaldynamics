@@ -1,10 +1,10 @@
-defmodule Orbital.Review.OperatorReview.ContactIntent do
+defmodule Orbital.Review.Families.ContactIntent.OperatorPackage do
   @moduledoc false
 
   alias Orbital.Lineage.Rows
   alias Orbital.Review.Families.ContactIntent.ReviewRows, as: FamilyReviewRows
 
-  import Orbital.Review.OperatorReview.RowSupport,
+  import Orbital.Review.Families.Support.RowSupport,
     only: [
       stable_id_fragment: 1,
       build_package: 4,

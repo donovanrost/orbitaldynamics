@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceResourceProjectionFlowSumma
 
   alias Orbital.Review.HandoffManifest
   alias Orbital.Review.OperatorReview
-  alias Orbital.Review.OperatorReview.ResourceProjection
+  alias Orbital.Review.Families.ResourceProjection.OperatorPackage, as: ResourceProjection
 
   @field "source_resource_projection_flow_summary"
   @source "campaign_repair.source_resource_projection_flow_summary.projected_resources"

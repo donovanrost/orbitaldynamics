@@ -8,45 +8,43 @@ defmodule Orbital.Review.OperatorReview do
   work, reserve provider resources, mutate schedules, or execute commands.
   """
 
-  alias Orbital.Review.OperatorReview.{
-    BranchComparison,
-    CandidateDiff,
-    CandidateRejection,
-    Capabilities,
-    CommandWindow,
-    CompositeArtifact,
-    ConstraintObjective,
-    ContactContention,
-    ContactIntent,
-    ExecutionReport,
-    FilterReview,
-    ManeuverExecutionDelta,
-    ManeuverReview,
-    ModelAcceptance,
-    OperationalReadiness,
-    OperationalTimeline,
-    OptimizationReview,
-    PolicyApproval,
-    ProviderCounteroffer,
-    QualityGate,
-    RealizedActivity,
-    RealizedStateSnapshot,
-    RefreshState,
-    ResourceProjection,
-    ResultArtifact,
-    SchemaValidation,
-    StationCalendar,
-    StationReservation,
-    TimelineDiff,
-    TimelineFeedback,
-    TimelineIntegrity,
-    TimelineLifecycleState,
-    TimelinePrecondition,
-    TimelinePreservation,
-    TimelinePublication,
-    TimelineTransitionApplication,
-    ValidationSafetyCase
-  }
+  alias Orbital.Review.OperatorReview.BranchComparison
+  alias Orbital.Review.OperatorReview.CandidateDiff
+  alias Orbital.Review.OperatorReview.CandidateRejection
+  alias Orbital.Review.Families.Support.Capabilities
+  alias Orbital.Review.Families.CommandWindow.OperatorPackage, as: CommandWindow
+  alias Orbital.Review.OperatorReview.CompositeArtifact
+  alias Orbital.Review.OperatorReview.ConstraintObjective
+  alias Orbital.Review.OperatorReview.ContactContention
+  alias Orbital.Review.Families.ContactIntent.OperatorPackage, as: ContactIntent
+  alias Orbital.Review.OperatorReview.ExecutionReport
+  alias Orbital.Review.OperatorReview.FilterReview
+  alias Orbital.Review.OperatorReview.ManeuverExecutionDelta
+  alias Orbital.Review.OperatorReview.ManeuverReview
+  alias Orbital.Review.OperatorReview.ModelAcceptance
+  alias Orbital.Review.OperatorReview.OperationalReadiness
+  alias Orbital.Review.Families.OperationalTimeline.OperatorPackage, as: OperationalTimeline
+  alias Orbital.Review.OperatorReview.OptimizationReview
+  alias Orbital.Review.OperatorReview.PolicyApproval
+  alias Orbital.Review.OperatorReview.ProviderCounteroffer
+  alias Orbital.Review.OperatorReview.QualityGate
+  alias Orbital.Review.OperatorReview.RealizedActivity
+  alias Orbital.Review.OperatorReview.RealizedStateSnapshot
+  alias Orbital.Review.OperatorReview.RefreshState
+  alias Orbital.Review.Families.ResourceProjection.OperatorPackage, as: ResourceProjection
+  alias Orbital.Review.OperatorReview.ResultArtifact
+  alias Orbital.Review.OperatorReview.SchemaValidation
+  alias Orbital.Review.Families.StationCalendar.OperatorPackage, as: StationCalendar
+  alias Orbital.Review.OperatorReview.StationReservation
+  alias Orbital.Review.OperatorReview.TimelineDiff
+  alias Orbital.Review.OperatorReview.TimelineFeedback
+  alias Orbital.Review.OperatorReview.TimelineIntegrity
+  alias Orbital.Review.OperatorReview.TimelineLifecycleState
+  alias Orbital.Review.OperatorReview.TimelinePrecondition
+  alias Orbital.Review.OperatorReview.TimelinePreservation
+  alias Orbital.Review.OperatorReview.TimelinePublication
+  alias Orbital.Review.OperatorReview.TimelineTransitionApplication
+  alias Orbital.Review.OperatorReview.ValidationSafetyCase
 
   alias Orbital.Review.Families.ReviewRows
 

@@ -1,4 +1,4 @@
-defmodule Orbital.Review.HandoffManifest.BranchEvidenceFields do
+defmodule Orbital.Review.Families.Support.BranchEvidenceFields do
   @moduledoc false
 
   def contact_allocation do

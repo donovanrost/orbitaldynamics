@@ -1,4 +1,4 @@
-defmodule Orbital.Review.HandoffManifest.OperationalReadinessContext do
+defmodule Orbital.Review.Families.Support.OperationalReadinessContext do
   @moduledoc false
 
   @adapter_boundary_fields [

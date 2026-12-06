@@ -3,7 +3,7 @@ defmodule Orbital.Review.Families.ApprovalRequirement.HandoffRows do
 
   alias Orbital.Review.Families.HandoffRows
 
-  alias Orbital.Review.HandoffManifest.{
+  alias Orbital.Review.Families.Support.{
     ApprovalContextPolicy,
     CandidateDiffFields,
     JsonNormalization

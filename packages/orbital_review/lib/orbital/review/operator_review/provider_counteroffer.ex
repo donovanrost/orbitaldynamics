@@ -3,7 +3,7 @@ defmodule Orbital.Review.OperatorReview.ProviderCounteroffer do
 
   alias Orbital.Artifact.Encoding
 
-  import Orbital.Review.OperatorReview.RowSupport,
+  import Orbital.Review.Families.Support.RowSupport,
     only: [build_package: 4, compact_map: 1, review_id: 1, stringify_keys: 1]
 
   def report_package(report) do
