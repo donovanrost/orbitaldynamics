@@ -29,7 +29,7 @@ defmodule OrbitalDynamics.Schema.ValidationScoringContractsTest do
            } = report = Schema.validation_report(artifact)
 
     assert {:ok, %{"schema_contract" => "schema_validation_report.v1"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert {:ok, schema_validation_report_schema} =
              Schema.json_schema("schema_validation_report.v1")
@@ -55,7 +55,7 @@ defmodule OrbitalDynamics.Schema.ValidationScoringContractsTest do
            } = failing
 
     assert {:ok, %{"schema_contract" => "schema_validation_report.v1"}} =
-             Schema.validate_artifact(failing)
+             Orbital.Artifact.Catalog.validate(failing)
 
     type_mismatch = Schema.validation_report(Map.put(artifact, "activities", %{}))
 
@@ -72,7 +72,7 @@ defmodule OrbitalDynamics.Schema.ValidationScoringContractsTest do
            } = type_mismatch
 
     assert {:ok, %{"schema_contract" => "schema_validation_report.v1"}} =
-             Schema.validate_artifact(type_mismatch)
+             Orbital.Artifact.Catalog.validate(type_mismatch)
 
     constant_mismatch =
       artifact
@@ -92,7 +92,7 @@ defmodule OrbitalDynamics.Schema.ValidationScoringContractsTest do
            } = constant_mismatch
 
     assert {:ok, %{"schema_contract" => "schema_validation_report.v1"}} =
-             Schema.validate_artifact(constant_mismatch)
+             Orbital.Artifact.Catalog.validate(constant_mismatch)
 
     unsupported_validation_mode =
       report
@@ -113,7 +113,7 @@ defmodule OrbitalDynamics.Schema.ValidationScoringContractsTest do
            } = unsupported_validation_mode
 
     assert {:ok, %{"schema_contract" => "schema_validation_report.v1"}} =
-             Schema.validate_artifact(unsupported_validation_mode)
+             Orbital.Artifact.Catalog.validate(unsupported_validation_mode)
 
     unknown_contract = Schema.validation_report(%{"unexpected" => "artifact"})
 
@@ -133,7 +133,7 @@ defmodule OrbitalDynamics.Schema.ValidationScoringContractsTest do
            } = unknown_contract
 
     assert {:ok, %{"schema_contract" => "schema_validation_report.v1"}} =
-             Schema.validate_artifact(unknown_contract)
+             Orbital.Artifact.Catalog.validate(unknown_contract)
 
     unsupported_contract =
       Schema.validation_report(artifact, schema_contract: "future_contract.v1")
@@ -154,22 +154,22 @@ defmodule OrbitalDynamics.Schema.ValidationScoringContractsTest do
            } = unsupported_contract
 
     assert {:ok, %{"schema_contract" => "schema_validation_report.v1"}} =
-             Schema.validate_artifact(unsupported_contract)
+             Orbital.Artifact.Catalog.validate(unsupported_contract)
 
     stale_status = Map.put(failing, "status", "pass")
-    assert {:error, stale_status_report} = Schema.validate_artifact(stale_status)
+    assert {:error, stale_status_report} = Orbital.Artifact.Catalog.validate(stale_status)
     assert Enum.any?(stale_status_report["errors"], &(&1["path"] == "$.status"))
 
     stale_model = Map.put(report, "model", "stale_schema_validation_model")
-    assert {:error, stale_model_report} = Schema.validate_artifact(stale_model)
+    assert {:error, stale_model_report} = Orbital.Artifact.Catalog.validate(stale_model)
     assert Enum.any?(stale_model_report["errors"], &(&1["path"] == "$.model"))
 
     invalid_count = Map.put(report, "error_count", 0.5)
-    assert {:error, invalid_count_report} = Schema.validate_artifact(invalid_count)
+    assert {:error, invalid_count_report} = Orbital.Artifact.Catalog.validate(invalid_count)
     assert Enum.any?(invalid_count_report["errors"], &(&1["path"] == "$.error_count"))
 
     stale_limits = Map.put(report, "model_limits", ["stale_schema_validation_boundary"])
-    assert {:error, stale_limits_report} = Schema.validate_artifact(stale_limits)
+    assert {:error, stale_limits_report} = Orbital.Artifact.Catalog.validate(stale_limits)
     assert Enum.any?(stale_limits_report["errors"], &(&1["path"] == "$.model_limits"))
 
     batch = %{
@@ -191,14 +191,17 @@ defmodule OrbitalDynamics.Schema.ValidationScoringContractsTest do
     }
 
     assert {:ok, %{"schema_contract" => "schema_validation_batch_report.v1"}} =
-             Schema.validate_artifact(batch)
+             Orbital.Artifact.Catalog.validate(batch)
 
     invalid_batch = Map.put(batch, "file_count", 1.5)
-    assert {:error, invalid_batch_report} = Schema.validate_artifact(invalid_batch)
+    assert {:error, invalid_batch_report} = Orbital.Artifact.Catalog.validate(invalid_batch)
     assert Enum.any?(invalid_batch_report["errors"], &(&1["path"] == "$.file_count"))
 
     stale_batch_model = Map.put(batch, "model", "stale_schema_validation_batch_model")
-    assert {:error, stale_batch_model_report} = Schema.validate_artifact(stale_batch_model)
+
+    assert {:error, stale_batch_model_report} =
+             Orbital.Artifact.Catalog.validate(stale_batch_model)
+
     assert Enum.any?(stale_batch_model_report["errors"], &(&1["path"] == "$.model"))
   end
 
@@ -308,11 +311,11 @@ defmodule OrbitalDynamics.Schema.ValidationScoringContractsTest do
     }
 
     assert {:ok, %{"schema_contract" => "objective_tradeoff_report.v1"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     invalid = put_in(report, ["tradeoffs", Access.at(1), "activity_ids"], ["bad id"])
 
-    assert {:error, validation_report} = Schema.validate_artifact(invalid)
+    assert {:error, validation_report} = Orbital.Artifact.Catalog.validate(invalid)
 
     assert Enum.any?(
              validation_report["errors"],
@@ -321,7 +324,8 @@ defmodule OrbitalDynamics.Schema.ValidationScoringContractsTest do
 
     invalid_activity_count = put_in(report, ["tradeoffs", Access.at(0), "activity_count"], 1.0)
 
-    assert {:error, activity_count_report} = Schema.validate_artifact(invalid_activity_count)
+    assert {:error, activity_count_report} =
+             Orbital.Artifact.Catalog.validate(invalid_activity_count)
 
     assert Enum.any?(
              activity_count_report["errors"],
@@ -332,7 +336,7 @@ defmodule OrbitalDynamics.Schema.ValidationScoringContractsTest do
       put_in(report, ["tradeoffs", Access.at(0), "selected_contact_count"], -1)
 
     assert {:error, selected_contact_count_report} =
-             Schema.validate_artifact(invalid_selected_contact_count)
+             Orbital.Artifact.Catalog.validate(invalid_selected_contact_count)
 
     assert Enum.any?(
              selected_contact_count_report["errors"],
@@ -341,7 +345,9 @@ defmodule OrbitalDynamics.Schema.ValidationScoringContractsTest do
 
     invalid_ranking_count = Map.put(report, "ranking_count", -1)
 
-    assert {:error, ranking_count_report} = Schema.validate_artifact(invalid_ranking_count)
+    assert {:error, ranking_count_report} =
+             Orbital.Artifact.Catalog.validate(invalid_ranking_count)
+
     assert Enum.any?(ranking_count_report["errors"], &(&1["path"] == "$.ranking_count"))
   end
 
@@ -381,11 +387,11 @@ defmodule OrbitalDynamics.Schema.ValidationScoringContractsTest do
     }
 
     assert {:ok, %{"schema_contract" => "ranking_comparison_report.v1"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     invalid = put_in(report, ["rows", Access.at(0), "scenario_id"], "bad id")
 
-    assert {:error, validation_report} = Schema.validate_artifact(invalid)
+    assert {:error, validation_report} = Orbital.Artifact.Catalog.validate(invalid)
 
     assert Enum.any?(
              validation_report["errors"],
@@ -394,12 +400,14 @@ defmodule OrbitalDynamics.Schema.ValidationScoringContractsTest do
 
     invalid_rank = put_in(report, ["rows", Access.at(0), "rank_delta"], 1.5)
 
-    assert {:error, rank_report} = Schema.validate_artifact(invalid_rank)
+    assert {:error, rank_report} = Orbital.Artifact.Catalog.validate(invalid_rank)
     assert Enum.any?(rank_report["errors"], &(&1["path"] == "$.rows[0].rank_delta"))
 
     invalid_left_count_shape = Map.put(report, "left_count", 2.0)
 
-    assert {:error, left_count_shape_report} = Schema.validate_artifact(invalid_left_count_shape)
+    assert {:error, left_count_shape_report} =
+             Orbital.Artifact.Catalog.validate(invalid_left_count_shape)
+
     assert Enum.any?(left_count_shape_report["errors"], &(&1["path"] == "$.left_count"))
   end
 
@@ -434,16 +442,16 @@ defmodule OrbitalDynamics.Schema.ValidationScoringContractsTest do
     }
 
     assert {:ok, %{"schema_contract" => "score_term_report.v1"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     invalid = put_in(report, ["rows", Access.at(0), "selected"], "yes")
 
-    assert {:error, validation_report} = Schema.validate_artifact(invalid)
+    assert {:error, validation_report} = Orbital.Artifact.Catalog.validate(invalid)
     assert Enum.any?(validation_report["errors"], &(&1["path"] == "$.rows[0].selected"))
 
     invalid_row_count = Map.put(report, "row_count", 2.0)
 
-    assert {:error, row_count_report} = Schema.validate_artifact(invalid_row_count)
+    assert {:error, row_count_report} = Orbital.Artifact.Catalog.validate(invalid_row_count)
     assert Enum.any?(row_count_report["errors"], &(&1["path"] == "$.row_count"))
   end
 
@@ -453,7 +461,7 @@ defmodule OrbitalDynamics.Schema.ValidationScoringContractsTest do
       |> Map.delete("plan_id")
       |> update_in(["proposed_contacts"], fn [contact] -> [Map.delete(contact, "direction")] end)
 
-    assert {:error, report} = Schema.validate_artifact(artifact)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(artifact)
 
     paths = Enum.map(report["errors"], & &1["path"])
 

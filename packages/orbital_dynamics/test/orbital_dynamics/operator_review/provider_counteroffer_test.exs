@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.OperatorReview.ProviderCounterofferTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{OperatorReview, Schema}
+  alias OrbitalDynamics.{OperatorReview}
 
   test "provider counteroffer report source ids fall back through defaults" do
     assert %{"source_artifact_id" => "provider-counteroffer:report"} =
@@ -23,7 +23,7 @@ defmodule OrbitalDynamics.OperatorReview.ProviderCounterofferTest do
 
     package = OperatorReview.from_provider_counteroffer_report(report)
 
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(report) == package
+    assert OrbitalDynamics.OperatorReview.from_artifact(report) == package
 
     assert %{
              "source_artifact_type" => "provider_counteroffer_report.v2",
@@ -51,14 +51,14 @@ defmodule OrbitalDynamics.OperatorReview.ProviderCounterofferTest do
            } = row
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
 
     invalid_source_evidence =
       update_in(package, ["rows"], fn [row] ->
         [put_in(row, ["source_provider_counteroffer", "id"], "provider source with spaces")]
       end)
 
-    assert {:error, report} = Schema.validate_artifact(invalid_source_evidence)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_source_evidence)
 
     assert Enum.any?(
              report["errors"],
@@ -74,7 +74,7 @@ defmodule OrbitalDynamics.OperatorReview.ProviderCounterofferTest do
         ]
       end)
 
-    assert {:error, report} = Schema.validate_artifact(invalid_package)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_package)
 
     assert Enum.any?(
              report["errors"],
@@ -92,7 +92,7 @@ defmodule OrbitalDynamics.OperatorReview.ProviderCounterofferTest do
   end
 
   defp provider_counteroffer_report do
-    OrbitalDynamics.FacadeCompat.provider_counteroffer_report(
+    Orbital.Contacts.GroundNetwork.StationCalendar.provider_counteroffer_report(
       [
         %{
           id: :provider_counteroffer_window,

@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.OperatorReview.CandidateRefreshContactIntentTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{HandoffManifest, OperatorReview, Schema}
+  alias OrbitalDynamics.{HandoffManifest, OperatorReview}
 
   test "candidate refresh source contact intents become operator review rows" do
     source_intent = %{
@@ -97,7 +97,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshContactIntentTest do
            ] = package["rows"]
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 
   test "candidate refresh source contact intent containers become operator review rows" do
@@ -193,7 +193,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshContactIntentTest do
            ] = package["rows"]
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 
   test "candidate refresh contact intent summaries become direction-scoped review rows" do
@@ -300,7 +300,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshContactIntentTest do
            } = Enum.find(package["rows"], &(&1["direction"] == "downlink"))
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 
   test "candidate refresh accepted planning state contact intent summaries become review rows" do
@@ -414,10 +414,10 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshContactIntentTest do
            } = Enum.find(manifest["rows"], &(&1["direction"] == "downlink"))
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "candidate refresh mission state contact intent summaries become review rows" do
@@ -520,10 +520,10 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshContactIntentTest do
            ] = manifest["rows"]
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "candidate refresh result-artifact contact intent summaries become review rows" do
@@ -724,10 +724,10 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshContactIntentTest do
       end)
 
       assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-               Schema.validate_artifact(package)
+               Orbital.Artifact.Catalog.validate(package)
 
       assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-               Schema.validate_artifact(manifest)
+               Orbital.Artifact.Catalog.validate(manifest)
     end)
   end
 end

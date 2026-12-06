@@ -4,7 +4,6 @@ defmodule OrbitalDynamics.CampaignPlannerTest do
   alias OrbitalDynamics.CampaignPlanner
   alias Orbital.Foundation.Epoch
   alias Orbital.Studies.ResultSet
-  alias OrbitalDynamics.Schema
 
   test "campaign generated IDs and ordering are stable across event result permutations" do
     event_results = [
@@ -96,7 +95,7 @@ defmodule OrbitalDynamics.CampaignPlannerTest do
              ["leo_2_downlink_equator_prime_1"]
            ]
 
-    assert {:ok, %{"status" => "pass"}} = Schema.validate_artifact(left)
+    assert {:ok, %{"status" => "pass"}} = Orbital.Artifact.Catalog.validate(left)
   end
 
   test "campaign generated IDs are stable when source events arrive unsorted" do
@@ -142,7 +141,7 @@ defmodule OrbitalDynamics.CampaignPlannerTest do
              {"leo_1_downlink_equator_prime_2", 430.0}
            ]
 
-    assert {:ok, %{"status" => "pass"}} = Schema.validate_artifact(left)
+    assert {:ok, %{"status" => "pass"}} = Orbital.Artifact.Catalog.validate(left)
   end
 
   defp campaign_result_set(event_results) do

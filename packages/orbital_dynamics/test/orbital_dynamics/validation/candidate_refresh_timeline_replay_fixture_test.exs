@@ -4,7 +4,6 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshTimelineReplayFixtureTest d
   alias Orbital.Evidence
 
   alias OrbitalDynamics.CandidateRefresh.AcceptedStateEvidenceAuthority
-  alias OrbitalDynamics.Schema
 
   import OrbitalDynamics.Validation.CandidateRefreshTimelineReplayFixtures,
     only: [
@@ -178,7 +177,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshTimelineReplayFixtureTest d
            )
 
     assert {:ok, _validated_artifact} =
-             Schema.validate_artifact(artifact, schema_contract: "candidate_refresh.v2")
+             Orbital.Artifact.Catalog.validate(artifact, schema_contract: "candidate_refresh.v2")
   end
 
   test "verifies candidate refresh timeline lifecycle state replay fixtures" do
@@ -261,7 +260,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshTimelineReplayFixtureTest d
            )
 
     assert {:ok, _validated_artifact} =
-             Schema.validate_artifact(artifact, schema_contract: "candidate_refresh.v2")
+             Orbital.Artifact.Catalog.validate(artifact, schema_contract: "candidate_refresh.v2")
   end
 
   test "verifies candidate refresh timeline activity lifecycle replay fixtures" do
@@ -356,7 +355,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshTimelineReplayFixtureTest d
            )
 
     assert {:ok, _validated_artifact} =
-             Schema.validate_artifact(artifact, schema_contract: "candidate_refresh.v2")
+             Orbital.Artifact.Catalog.validate(artifact, schema_contract: "candidate_refresh.v2")
   end
 
   test "verifies candidate refresh timeline transition application replay fixtures" do
@@ -417,7 +416,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshTimelineReplayFixtureTest d
            )
 
     assert {:ok, _validated_artifact} =
-             Schema.validate_artifact(artifact, schema_contract: "candidate_refresh.v2")
+             Orbital.Artifact.Catalog.validate(artifact, schema_contract: "candidate_refresh.v2")
   end
 
   defp input_node_count(%{} = map) do

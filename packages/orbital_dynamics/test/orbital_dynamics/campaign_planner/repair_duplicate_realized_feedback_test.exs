@@ -1,11 +1,7 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.RepairDuplicateRealizedFeedbackTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
-
-  alias OrbitalDynamics.Schema
 
   test "repair sends duplicate realized activity feedback to operator review" do
     missed_downlink = refreshed_downlink("dl_1", 100.0, 160.0)
@@ -82,6 +78,6 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairDuplicateRealizedFeedbackTest do
              )
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 end

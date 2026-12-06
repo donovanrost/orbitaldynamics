@@ -1,12 +1,9 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyRefreshBudgetSourceReportTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
 
   alias OrbitalDynamics.CandidateRefresh
-  alias OrbitalDynamics.Schema
 
   test "strategy carries mission-state refresh-budget reports into branch refresh requests" do
     refresh_budget_report = fn prefix, input_count, kept_count, dropped_count, invalid_limit? ->
@@ -199,7 +196,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRefreshBudgetSourceReportTest 
     assert_validation_refresh_pressure_score_terms(urgent, artifact, "refresh_budget")
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy challenge scores refresh-budget replay from dropped IDs when counts are stale" do
@@ -273,7 +270,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRefreshBudgetSourceReportTest 
     assert_validation_refresh_pressure_score_terms(urgent, artifact, "refresh_budget")
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   defp assert_validation_refresh_pressure_score_terms(branch, artifact, feedback_scope) do

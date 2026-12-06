@@ -1,12 +1,9 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceFilterSummaryTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
 
   alias OrbitalDynamics.CandidateRefresh
-  alias OrbitalDynamics.Schema
 
   test "strategy carries mission-state resource-filter summaries into branch refresh requests" do
     resource_filter_summary = fn prefix, trust_boundary ->
@@ -174,6 +171,6 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceFilterSummaryTest do
     end
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 end

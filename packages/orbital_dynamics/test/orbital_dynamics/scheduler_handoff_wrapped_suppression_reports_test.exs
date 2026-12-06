@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.SchedulerHandoffWrappedSuppressionReportsTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{HandoffManifest, Schema}
+  alias OrbitalDynamics.{HandoffManifest}
 
   test "candidate refresh import preserves wrapped resource filter reports" do
     artifact = %{
@@ -188,7 +188,7 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedSuppressionReportsTest do
              )
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "candidate refresh import preserves wrapped contact filter reports" do
@@ -356,6 +356,6 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedSuppressionReportsTest do
            ]) == "ground_network_allocation_v1"
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 end

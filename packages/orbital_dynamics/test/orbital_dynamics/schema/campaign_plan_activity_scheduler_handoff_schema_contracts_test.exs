@@ -65,7 +65,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanActivitySchedulerHandoffSchemaContr
           |> update_in(["scheduler_handoff"], &Map.delete(&1, "schema_contract"))
         end)
 
-      assert {:error, report} = Schema.validate_artifact(invalid)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
 
       assert [
                %{
@@ -94,14 +94,14 @@ defmodule OrbitalDynamics.Schema.CampaignPlanActivitySchedulerHandoffSchemaContr
           |> put_in(["scheduler_handoff", "schema_contract"], value)
         end)
 
-      assert {:error, report} = Schema.validate_artifact(invalid)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
       assert [%{"message" => ^message}] = schema_contract_errors(report, path)
     end
   end
 
   test "keeps observation and future import schema optional", %{artifact: artifact} do
     assert {:ok, %{"schema_contract" => "campaign_plan.v2"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
 
     future =
       update_in(
@@ -119,7 +119,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanActivitySchedulerHandoffSchemaContr
       |> Map.put("contact_intents", [])
 
     assert {:ok, %{"schema_contract" => "campaign_plan.v2"}} =
-             Schema.validate_artifact(future)
+             Orbital.Artifact.Catalog.validate(future)
   end
 
   defp contact_activity(activity, type) do

@@ -511,7 +511,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              normalized =
              TimelineFeedback.normalize_realized_activity(activity)
 
-    assert OrbitalDynamics.FacadeCompat.normalize_realized_timeline_activity(activity) ==
+    assert Orbital.Timeline.Feedback.normalize_realized_activity(activity) ==
              normalized
 
     normalized_rows =
@@ -529,7 +529,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              "status" => "invalid"
            } = Enum.find(normalized_rows, &(&1["realized_activity_id"] == "missing_status"))
 
-    assert OrbitalDynamics.FacadeCompat.normalize_realized_timeline_activities([activity]) == [
+    assert Orbital.Timeline.Feedback.normalize_realized_activities([activity]) == [
              normalized
            ]
 
@@ -569,7 +569,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              normalized =
              TimelineFeedback.normalize_realized_activity(activity)
 
-    assert OrbitalDynamics.FacadeCompat.normalize_realized_timeline_activity(activity) ==
+    assert Orbital.Timeline.Feedback.normalize_realized_activity(activity) ==
              normalized
 
     assert normalized["direction"] == Timeline.normalize_contact_direction("s-band command")
@@ -706,15 +706,15 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
 
     assert "no_schedule_mutation" in model_limits
     assert "no_command_execution" in model_limits
-    assert OrbitalDynamics.FacadeCompat.timeline_activity_state(planned, realized) == state
+    assert Orbital.Timeline.Feedback.activity_state(planned, realized) == state
 
     assert {:ok, %{"schema_contract" => "timeline_activity_state.v2"}} =
-             Schema.validate_artifact(state)
+             Orbital.Artifact.Catalog.validate(state)
 
     stale_status_counts = Map.put(state, "status_counts", %{"matched" => 2})
 
     assert {:error, stale_status_counts_validation} =
-             Schema.validate_artifact(stale_status_counts)
+             Orbital.Artifact.Catalog.validate(stale_status_counts)
 
     assert Enum.any?(
              stale_status_counts_validation["errors"],
@@ -786,7 +786,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
            } = state
 
     assert {:ok, %{"schema_contract" => "timeline_activity_state.v2"}} =
-             Schema.validate_artifact(state)
+             Orbital.Artifact.Catalog.validate(state)
   end
 
   test "activity state preserves unmatched planned and realized rows for review" do
@@ -815,7 +815,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
     assert Enum.map(rows, & &1["status"]) |> Enum.sort() == ["planned_only", "realized_only"]
 
     assert {:ok, %{"schema_contract" => "timeline_activity_state.v2"}} =
-             Schema.validate_artifact(state)
+             Orbital.Artifact.Catalog.validate(state)
 
     assert_raise ArgumentError, ~r/planned or realized activity is required/, fn ->
       TimelineFeedback.activity_state(nil, nil)
@@ -907,13 +907,13 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
            } = import_row
 
     assert {:ok, %{"schema_contract" => "timeline_feedback_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     invalid_reservation_ids =
       put_in(report, ["rows", Access.at(0), "station_calendar_reservation_ids"], ["bad id"])
 
     assert {:error, invalid_reservation_ids_report} =
-             Schema.validate_artifact(invalid_reservation_ids)
+             Orbital.Artifact.Catalog.validate(invalid_reservation_ids)
 
     assert Enum.any?(
              invalid_reservation_ids_report["errors"],
@@ -926,7 +926,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
       ])
 
     assert {:error, invalid_reservation_expirations_report} =
-             Schema.validate_artifact(invalid_reservation_expirations)
+             Orbital.Artifact.Catalog.validate(invalid_reservation_expirations)
 
     assert Enum.any?(
              invalid_reservation_expirations_report["errors"],
@@ -937,7 +937,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
       put_in(report, ["rows", Access.at(0), "station_reservation_expires_at_s"], "soon")
 
     assert {:error, invalid_reservation_expiration_report} =
-             Schema.validate_artifact(invalid_reservation_expiration)
+             Orbital.Artifact.Catalog.validate(invalid_reservation_expiration)
 
     assert Enum.any?(
              invalid_reservation_expiration_report["errors"],
@@ -945,10 +945,10 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
            )
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(report["operator_review_package"])
+             Orbital.Artifact.Catalog.validate(report["operator_review_package"])
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(report["scheduler_handoff_manifest"])
+             Orbital.Artifact.Catalog.validate(report["scheduler_handoff_manifest"])
   end
 
   test "accepts activity_type alias for realized feedback activity kind" do
@@ -992,7 +992,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
            ] = report["scheduler_handoff_manifest"]["rows"]
 
     assert {:ok, %{"schema_contract" => "timeline_feedback_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "preserves malformed realized feedback inputs for review" do
@@ -1067,13 +1067,13 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
            } = import_row
 
     assert {:ok, %{"schema_contract" => "timeline_feedback_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(report["operator_review_package"])
+             Orbital.Artifact.Catalog.validate(report["operator_review_package"])
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(report["scheduler_handoff_manifest"])
+             Orbital.Artifact.Catalog.validate(report["scheduler_handoff_manifest"])
   end
 
   test "rejects unknown realized status values in feedback artifacts" do
@@ -1085,7 +1085,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
 
     invalid_report = put_in(report, ["rows", Access.at(0), "realized_status"], "provider_custom")
 
-    assert {:error, validation_report} = Schema.validate_artifact(invalid_report)
+    assert {:error, validation_report} = Orbital.Artifact.Catalog.validate(invalid_report)
 
     assert Enum.any?(
              validation_report["errors"],
@@ -1146,7 +1146,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
            } = import_row
 
     assert {:ok, %{"schema_contract" => "timeline_feedback_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "preserves malformed provider-shaped realized identities for review" do
@@ -1212,13 +1212,13 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
            )
 
     assert {:ok, %{"schema_contract" => "timeline_feedback_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(report["operator_review_package"])
+             Orbital.Artifact.Catalog.validate(report["operator_review_package"])
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(report["scheduler_handoff_manifest"])
+             Orbital.Artifact.Catalog.validate(report["scheduler_handoff_manifest"])
   end
 
   test "preserves malformed realized scheduler handoff context for review" do
@@ -1276,13 +1276,13 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
            } = import_row
 
     assert {:ok, %{"schema_contract" => "timeline_feedback_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(report["operator_review_package"])
+             Orbital.Artifact.Catalog.validate(report["operator_review_package"])
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(report["scheduler_handoff_manifest"])
+             Orbital.Artifact.Catalog.validate(report["scheduler_handoff_manifest"])
   end
 
   test "derives operational feedback for strategy refresh handoff" do
@@ -1353,10 +1353,10 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              TimelineFeedback.operational_feedback(report)
 
     assert report["operational_feedback"] ==
-             OrbitalDynamics.FacadeCompat.timeline_operational_feedback(report)
+             Orbital.Timeline.Feedback.operational_feedback(report)
 
     assert report["operational_feedback"] ==
-             OrbitalDynamics.FacadeCompat.timeline_operational_feedback(%{rows: report["rows"]})
+             Orbital.Timeline.Feedback.operational_feedback(%{rows: report["rows"]})
 
     assert report["operational_feedback"] == %{
              "contact_success_rate" => %{"equator_prime" => 0.5},
@@ -1417,7 +1417,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
     assert provider_failed_observation_import["observation_success_factor"] == 0.0
 
     assert {:ok, %{"schema_contract" => "timeline_feedback_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "derives resource operational feedback from realized resource telemetry" do
@@ -1587,13 +1587,13 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
            } = report["operational_feedback_provenance"]
 
     assert {:ok, %{"schema_contract" => "timeline_feedback_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(report["operator_review_package"])
+             Orbital.Artifact.Catalog.validate(report["operator_review_package"])
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(report["scheduler_handoff_manifest"])
+             Orbital.Artifact.Catalog.validate(report["scheduler_handoff_manifest"])
   end
 
   test "preserves command authority and safety evidence through realized feedback review and import rows" do
@@ -1713,13 +1713,13 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              )
 
     assert {:ok, %{"schema_contract" => "timeline_feedback_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(report["operator_review_package"])
+             Orbital.Artifact.Catalog.validate(report["operator_review_package"])
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(report["scheduler_handoff_manifest"])
+             Orbital.Artifact.Catalog.validate(report["scheduler_handoff_manifest"])
   end
 
   test "preserves product identity and data volume evidence through review and import rows" do
@@ -1923,13 +1923,13 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              )
 
     assert {:ok, %{"schema_contract" => "timeline_feedback_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(report["operator_review_package"])
+             Orbital.Artifact.Catalog.validate(report["operator_review_package"])
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(report["scheduler_handoff_manifest"])
+             Orbital.Artifact.Catalog.validate(report["scheduler_handoff_manifest"])
   end
 
   test "preserves thermal evidence through realized feedback review and import rows" do
@@ -2023,13 +2023,13 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              )
 
     assert {:ok, %{"schema_contract" => "timeline_feedback_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(report["operator_review_package"])
+             Orbital.Artifact.Catalog.validate(report["operator_review_package"])
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(report["scheduler_handoff_manifest"])
+             Orbital.Artifact.Catalog.validate(report["scheduler_handoff_manifest"])
   end
 
   test "preserves lighting and eclipse evidence through realized feedback review and import rows" do
@@ -2144,13 +2144,13 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
     assert_in_delta import_row["planned_eclipse_overlap_fraction"], 0.0, 1.0e-12
 
     assert {:ok, %{"schema_contract" => "timeline_feedback_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(report["operator_review_package"])
+             Orbital.Artifact.Catalog.validate(report["operator_review_package"])
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(report["scheduler_handoff_manifest"])
+             Orbital.Artifact.Catalog.validate(report["scheduler_handoff_manifest"])
   end
 
   test "preserves observation quality evidence through realized feedback review and import rows" do
@@ -2250,13 +2250,13 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
            } = import_row
 
     assert {:ok, %{"schema_contract" => "timeline_feedback_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(report["operator_review_package"])
+             Orbital.Artifact.Catalog.validate(report["operator_review_package"])
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(report["scheduler_handoff_manifest"])
+             Orbital.Artifact.Catalog.validate(report["scheduler_handoff_manifest"])
   end
 
   test "review-gates observation feedback when pointing target differs from the plan" do
@@ -2300,13 +2300,13 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
     assert report["operational_feedback"]["observation_success_rate"] == %{}
 
     assert {:ok, %{"schema_contract" => "timeline_feedback_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(report["operator_review_package"])
+             Orbital.Artifact.Catalog.validate(report["operator_review_package"])
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(report["scheduler_handoff_manifest"])
+             Orbital.Artifact.Catalog.validate(report["scheduler_handoff_manifest"])
   end
 
   test "weights operational feedback averages from provider confidence" do
@@ -2430,13 +2430,13 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              )
 
     assert {:ok, %{"schema_contract" => "timeline_feedback_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(report["operator_review_package"])
+             Orbital.Artifact.Catalog.validate(report["operator_review_package"])
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(report["scheduler_handoff_manifest"])
+             Orbital.Artifact.Catalog.validate(report["scheduler_handoff_manifest"])
   end
 
   test "derives contact feedback throughput from actual data rate and duration" do
@@ -2505,7 +2505,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
            ) == row["actual_data_rate_throughput_derivation"]
 
     assert {:ok, %{"schema_contract" => "timeline_feedback_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "preserves invalid provider feedback scalars for review without clamping them" do
@@ -2659,13 +2659,13 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              )
 
     assert {:ok, %{"schema_contract" => "timeline_feedback_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(report["operator_review_package"])
+             Orbital.Artifact.Catalog.validate(report["operator_review_package"])
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(report["scheduler_handoff_manifest"])
+             Orbital.Artifact.Catalog.validate(report["scheduler_handoff_manifest"])
   end
 
   test "derives station throughput from required downlink when planned throughput is absent" do
@@ -2715,7 +2715,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
            }
 
     assert {:ok, %{"schema_contract" => "timeline_feedback_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "grades partial contact and command feedback instead of binary failure" do
@@ -2780,7 +2780,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
            }
 
     assert {:ok, %{"schema_contract" => "timeline_feedback_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "uses completed-fraction factors for completed contact and command feedback" do
@@ -2872,7 +2872,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              )
 
     assert {:ok, %{"schema_contract" => "timeline_feedback_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "reconciles realized feedback with planned timeline integrity review evidence" do
@@ -2927,7 +2927,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
         validate_missing_dependencies?: true
       )
 
-    assert OrbitalDynamics.FacadeCompat.reconcile_timeline_feedback(
+    assert OrbitalDynamics.TimelineFeedbackReport.reconcile(
              planned,
              realized,
              validate_missing_dependencies?: true
@@ -2981,7 +2981,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              )
 
     assert {:ok, %{"schema_contract" => "timeline_feedback_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "reconciles command and contact execution semantics" do
@@ -3188,10 +3188,10 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              )
 
     assert {:ok, %{"schema_contract" => "timeline_feedback_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(report["operator_review_package"])
+             Orbital.Artifact.Catalog.validate(report["operator_review_package"])
   end
 
   test "normalizes numeric string planned and realized feedback evidence" do
@@ -3296,13 +3296,13 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
     assert row["realized_activity_context"]["execution_uncertainty"]["timing_3sigma_s"] == 2.0
 
     assert {:ok, %{"schema_contract" => "timeline_feedback_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(report["operator_review_package"])
+             Orbital.Artifact.Catalog.validate(report["operator_review_package"])
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(report["scheduler_handoff_manifest"])
+             Orbital.Artifact.Catalog.validate(report["scheduler_handoff_manifest"])
   end
 
   test "operational feedback normalizes numeric-string row evidence" do
@@ -3513,7 +3513,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              expected_protection
 
     assert {:ok, %{"schema_contract" => "timeline_feedback_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "review-gates completed contact feedback with planned realized identity mismatch" do
@@ -3631,13 +3631,13 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              )
 
     assert {:ok, %{"schema_contract" => "timeline_feedback_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(report["operator_review_package"])
+             Orbital.Artifact.Catalog.validate(report["operator_review_package"])
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(report["scheduler_handoff_manifest"])
+             Orbital.Artifact.Catalog.validate(report["scheduler_handoff_manifest"])
   end
 
   test "normalizes megabyte-per-second link-rate aliases to megabits per second" do
@@ -3682,7 +3682,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
            } = hd(report["rows"])
 
     assert {:ok, %{"schema_contract" => "timeline_feedback_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "review-gates completed contact feedback with planned realized link profile mismatch" do
@@ -3795,13 +3795,13 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              )
 
     assert {:ok, %{"schema_contract" => "timeline_feedback_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(report["operator_review_package"])
+             Orbital.Artifact.Catalog.validate(report["operator_review_package"])
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(report["scheduler_handoff_manifest"])
+             Orbital.Artifact.Catalog.validate(report["scheduler_handoff_manifest"])
   end
 
   test "review-gates completed contact feedback with failed realized link quality" do
@@ -3904,13 +3904,13 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              )
 
     assert {:ok, %{"schema_contract" => "timeline_feedback_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(report["operator_review_package"])
+             Orbital.Artifact.Catalog.validate(report["operator_review_package"])
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(report["scheduler_handoff_manifest"])
+             Orbital.Artifact.Catalog.validate(report["scheduler_handoff_manifest"])
   end
 
   test "review-gates completed observation feedback with planned realized identity mismatch" do
@@ -4040,13 +4040,13 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              )
 
     assert {:ok, %{"schema_contract" => "timeline_feedback_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(report["operator_review_package"])
+             Orbital.Artifact.Catalog.validate(report["operator_review_package"])
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(report["scheduler_handoff_manifest"])
+             Orbital.Artifact.Catalog.validate(report["scheduler_handoff_manifest"])
   end
 
   test "review-gates completed observation feedback with resource availability variance" do
@@ -4156,13 +4156,13 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              )
 
     assert {:ok, %{"schema_contract" => "timeline_feedback_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(report["operator_review_package"])
+             Orbital.Artifact.Catalog.validate(report["operator_review_package"])
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(report["scheduler_handoff_manifest"])
+             Orbital.Artifact.Catalog.validate(report["scheduler_handoff_manifest"])
   end
 
   test "ignores malformed planned and realized product ids instead of creating phantom mismatches" do
@@ -4229,13 +4229,13 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
     refute Map.has_key?(row, "instrument_id")
 
     assert {:ok, %{"schema_contract" => "timeline_feedback_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(report["operator_review_package"])
+             Orbital.Artifact.Catalog.validate(report["operator_review_package"])
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(report["scheduler_handoff_manifest"])
+             Orbital.Artifact.Catalog.validate(report["scheduler_handoff_manifest"])
   end
 
   test "preserves command and contact success factors through feedback review and import" do
@@ -4411,13 +4411,13 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              )
 
     assert {:ok, %{"schema_contract" => "timeline_feedback_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(report["operator_review_package"])
+             Orbital.Artifact.Catalog.validate(report["operator_review_package"])
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(report["scheduler_handoff_manifest"])
+             Orbital.Artifact.Catalog.validate(report["scheduler_handoff_manifest"])
   end
 
   test "accepts executed cancelled and rejected realized provider statuses" do
@@ -4593,7 +4593,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              )
 
     assert {:ok, %{"schema_contract" => "timeline_feedback_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "matches realized feedback by planned activity id and timeline id" do
@@ -4826,7 +4826,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              )
 
     assert {:ok, %{"schema_contract" => "timeline_feedback_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "preserves provider realized activity id when feedback uses realized_activity_id" do
@@ -4983,7 +4983,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
            } = List.first(report["scheduler_handoff_manifest"]["rows"])
 
     assert {:ok, %{"schema_contract" => "timeline_feedback_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "preserves duplicate realized feedback matches for operator review" do
@@ -5073,13 +5073,13 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              )
 
     assert {:ok, %{"schema_contract" => "timeline_feedback_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(report["operator_review_package"])
+             Orbital.Artifact.Catalog.validate(report["operator_review_package"])
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(report["scheduler_handoff_manifest"])
+             Orbital.Artifact.Catalog.validate(report["scheduler_handoff_manifest"])
   end
 
   test "routes realized timeline feedback with duplicate planned timeline ids to ambiguity review" do
@@ -5178,13 +5178,13 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              )
 
     assert {:ok, %{"schema_contract" => "timeline_feedback_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(report["operator_review_package"])
+             Orbital.Artifact.Catalog.validate(report["operator_review_package"])
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(report["scheduler_handoff_manifest"])
+             Orbital.Artifact.Catalog.validate(report["scheduler_handoff_manifest"])
   end
 
   test "completed contact with throughput shortfall requires variance review" do
@@ -5249,7 +5249,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              )
 
     assert {:ok, %{"schema_contract" => "timeline_feedback_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "preserves explicit provider command and contact success flags over status defaults" do
@@ -5333,7 +5333,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              )
 
     assert {:ok, %{"schema_contract" => "timeline_feedback_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "derives failed contact success from provider contact result aliases" do
@@ -5383,7 +5383,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              )
 
     assert {:ok, %{"schema_contract" => "timeline_feedback_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "normalizes provider result aliases before deriving contact and command success" do
@@ -5447,7 +5447,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
            }
 
     assert {:ok, %{"schema_contract" => "timeline_feedback_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "normalizes provider result maps before deriving operational feedback" do
@@ -5536,7 +5536,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
            }
 
     assert {:ok, %{"schema_contract" => "timeline_feedback_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "derives failed command success from rejected provider command result" do
@@ -5598,7 +5598,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              )
 
     assert {:ok, %{"schema_contract" => "timeline_feedback_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "normalizes separator variants in realized statuses before feedback reconciliation" do
@@ -5632,7 +5632,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
            } = List.first(report["rows"])
 
     assert {:ok, %{"schema_contract" => "timeline_feedback_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "completed observation with partial completion requires variance review" do
@@ -5698,7 +5698,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              )
 
     assert {:ok, %{"schema_contract" => "timeline_feedback_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "preserves maneuver success factors in planned and realized feedback context" do
@@ -5864,13 +5864,13 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
     assert import_row["delta_v_3sigma_km_s"] == [0.0, 0.001, 0.0]
 
     assert {:ok, %{"schema_contract" => "timeline_feedback_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(report["operator_review_package"])
+             Orbital.Artifact.Catalog.validate(report["operator_review_package"])
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(report["scheduler_handoff_manifest"])
+             Orbital.Artifact.Catalog.validate(report["scheduler_handoff_manifest"])
   end
 
   test "derives maneuver success feedback from provider maneuver result aliases" do
@@ -5938,13 +5938,13 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              )
 
     assert {:ok, %{"schema_contract" => "timeline_feedback_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(report["operator_review_package"])
+             Orbital.Artifact.Catalog.validate(report["operator_review_package"])
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(report["scheduler_handoff_manifest"])
+             Orbital.Artifact.Catalog.validate(report["scheduler_handoff_manifest"])
   end
 
   test "classifies realized-only command-directed contacts as command feedback" do
@@ -5996,7 +5996,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
            } = List.first(report["scheduler_handoff_manifest"]["rows"])
 
     assert {:ok, %{"schema_contract" => "timeline_feedback_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "classifies realized-only command direction aliases as command feedback" do
@@ -6056,7 +6056,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
            } = List.first(report["scheduler_handoff_manifest"]["rows"])
 
     assert {:ok, %{"schema_contract" => "timeline_feedback_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "classifies realized-only health-check direction aliases as health-check feedback" do
@@ -6124,7 +6124,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
            } = List.first(report["scheduler_handoff_manifest"]["rows"])
 
     assert {:ok, %{"schema_contract" => "timeline_feedback_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "classifies realized-only uplink contacts as command feedback" do
@@ -6178,7 +6178,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
            } = List.first(report["scheduler_handoff_manifest"]["rows"])
 
     assert {:ok, %{"schema_contract" => "timeline_feedback_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "normalizes station-id realized provider contacts into canonical feedback rows" do
@@ -6222,7 +6222,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
            } = List.first(report["operator_review_package"]["rows"])
 
     assert {:ok, %{"schema_contract" => "timeline_feedback_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "normalizes provider-shaped realized target station and spacecraft objects into feedback rows" do
@@ -6304,7 +6304,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
            }
 
     assert {:ok, %{"schema_contract" => "timeline_feedback_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "reconciles planned and realized activity rows" do
@@ -6406,13 +6406,13 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              )
 
     assert {:ok, %{"schema_contract" => "timeline_feedback_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(report["operator_review_package"])
+             Orbital.Artifact.Catalog.validate(report["operator_review_package"])
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(report["scheduler_handoff_manifest"])
+             Orbital.Artifact.Catalog.validate(report["scheduler_handoff_manifest"])
   end
 
   test "routes completed feedback over timing variance threshold to review" do
@@ -6472,13 +6472,13 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              )
 
     assert {:ok, %{"schema_contract" => "timeline_feedback_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(report["operator_review_package"])
+             Orbital.Artifact.Catalog.validate(report["operator_review_package"])
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(report["scheduler_handoff_manifest"])
+             Orbital.Artifact.Catalog.validate(report["scheduler_handoff_manifest"])
   end
 
   test "preserves unsupported realized statuses for review" do
@@ -6531,13 +6531,13 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              )
 
     assert {:ok, %{"schema_contract" => "timeline_feedback_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(report["operator_review_package"])
+             Orbital.Artifact.Catalog.validate(report["operator_review_package"])
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(report["scheduler_handoff_manifest"])
+             Orbital.Artifact.Catalog.validate(report["scheduler_handoff_manifest"])
   end
 
   test "uses provider realized_status when feedback status is a match state" do
@@ -6586,13 +6586,13 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              )
 
     assert {:ok, %{"schema_contract" => "timeline_feedback_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(report["operator_review_package"])
+             Orbital.Artifact.Catalog.validate(report["operator_review_package"])
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(report["scheduler_handoff_manifest"])
+             Orbital.Artifact.Catalog.validate(report["scheduler_handoff_manifest"])
   end
 
   test "derives realized status from lifecycle event feedback" do
@@ -6647,7 +6647,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
            } = cmd_row
 
     assert {:ok, %{"schema_contract" => "timeline_feedback_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "keeps non-terminal lifecycle feedback events reviewable" do
@@ -6678,7 +6678,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              )
 
     assert {:ok, %{"schema_contract" => "timeline_feedback_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "preserves missing realized statuses separately from unsupported statuses" do
@@ -6716,7 +6716,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              )
 
     assert {:ok, %{"schema_contract" => "timeline_feedback_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "normalizes atom realized statuses before feedback reconciliation" do
@@ -6734,7 +6734,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
            } = Enum.find(report["rows"], &(&1["activity_id"] == "obs_1"))
 
     assert {:ok, %{"schema_contract" => "timeline_feedback_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "preserves station-calendar context through feedback review and import rows" do
@@ -6838,13 +6838,13 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
     assert Map.take(import_row["source_feedback"], Map.keys(station_context)) == station_context
 
     assert {:ok, %{"schema_contract" => "timeline_feedback_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(report["operator_review_package"])
+             Orbital.Artifact.Catalog.validate(report["operator_review_package"])
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(report["scheduler_handoff_manifest"])
+             Orbital.Artifact.Catalog.validate(report["scheduler_handoff_manifest"])
   end
 
   test "completed contact feedback with missing scheduler handoff identity remains review-gated" do
@@ -6941,13 +6941,13 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
     assert report["scheduler_handoff_manifest"]["blocked_count"] == 2
 
     assert {:ok, %{"schema_contract" => "timeline_feedback_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(report["operator_review_package"])
+             Orbital.Artifact.Catalog.validate(report["operator_review_package"])
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(report["scheduler_handoff_manifest"])
+             Orbital.Artifact.Catalog.validate(report["scheduler_handoff_manifest"])
   end
 
   test "completed feedback for blocked or rejected planned work stays review-gated" do
@@ -7105,12 +7105,12 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              )
 
     assert {:ok, %{"schema_contract" => "timeline_feedback_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(report["operator_review_package"])
+             Orbital.Artifact.Catalog.validate(report["operator_review_package"])
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(report["scheduler_handoff_manifest"])
+             Orbital.Artifact.Catalog.validate(report["scheduler_handoff_manifest"])
   end
 end

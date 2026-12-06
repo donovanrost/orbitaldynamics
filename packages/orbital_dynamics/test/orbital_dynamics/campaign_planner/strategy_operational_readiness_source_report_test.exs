@@ -1,12 +1,9 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalReadinessSourceReportTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
 
   alias OrbitalDynamics.CandidateRefresh
-  alias OrbitalDynamics.Schema
 
   test "strategy carries mission-state operational-readiness reports into branch refresh requests" do
     readiness_report = fn prefix,
@@ -280,7 +277,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalReadinessSourceRepo
            ]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   defp assert_operational_readiness_pressure_score_terms(

@@ -1,11 +1,7 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffRefreshTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
-
-  alias OrbitalDynamics.Schema
 
   test "strategy derives refresh from prior removed timeline diff rows" do
     prior_plan =
@@ -315,7 +311,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffRefreshTest do
     assert maneuver_branch["feedback_adjustments"]["maneuver_success_factor"] == 0.0
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives refresh from mission-state removed timeline diff rows" do
@@ -407,7 +403,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffRefreshTest do
            ]) == ["mission_state.source_timeline_diff_report"]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives mission-state timeline refresh from result artifact wrappers" do
@@ -515,7 +511,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffRefreshTest do
            } = List.first(application_branch["events"])
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives refresh from timeline transition application reports" do
@@ -857,7 +853,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffRefreshTest do
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy accepts source timeline transition application aliases in review and import rows" do
@@ -988,7 +984,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffRefreshTest do
            } = List.first(import_branch["events"])
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives timeline transition application refresh from mission-state reports" do
@@ -1081,7 +1077,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffRefreshTest do
            } = List.first(application_branch["events"])
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives timeline transition application refresh from result artifact reports" do
@@ -1176,7 +1172,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffRefreshTest do
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives prior result-artifact timeline refresh from source report keys" do
@@ -1311,7 +1307,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffRefreshTest do
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   defp assert_candidate_source_report_path(branch, expected_path) do

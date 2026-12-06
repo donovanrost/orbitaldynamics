@@ -1,11 +1,7 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.RepairTimelineProtectionTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
-
-  alias OrbitalDynamics.Schema
 
   test "repair preserves locked approved activities" do
     locked =
@@ -47,7 +43,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairTimelineProtectionTest do
            } = Enum.find(review_rows, &(&1["review_type"] == "timeline_protection"))
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(artifact["operator_review_package"])
+             Orbital.Artifact.Catalog.validate(artifact["operator_review_package"])
   end
 
   test "repair normalizes string false for locked activity policy" do
@@ -160,7 +156,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairTimelineProtectionTest do
            ] = artifact["deltas"]
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "repair preserves partial realization evidence on preserved executed activities" do
@@ -237,6 +233,6 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairTimelineProtectionTest do
            )
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 end

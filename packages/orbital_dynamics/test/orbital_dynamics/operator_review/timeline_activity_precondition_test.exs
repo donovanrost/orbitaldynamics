@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineActivityPreconditionTest do
 
   alias OrbitalDynamics.HandoffManifest
   alias OrbitalDynamics.OperatorReview
-  alias OrbitalDynamics.Schema
+
   alias Orbital.Timeline
 
   test "timeline activity precondition summaries become operator review rows" do
@@ -76,22 +76,20 @@ defmodule OrbitalDynamics.OperatorReview.TimelineActivityPreconditionTest do
              }
            ] = package["rows"]
 
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(summary) == package
+    assert OrbitalDynamics.OperatorReview.from_artifact(summary) == package
 
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(
-             Map.delete(summary, "schema_contract")
-           ) ==
+    assert OrbitalDynamics.OperatorReview.from_artifact(Map.delete(summary, "schema_contract")) ==
              package
 
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(atom_key_summary) == package
+    assert OrbitalDynamics.OperatorReview.from_artifact(atom_key_summary) == package
 
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(
+    assert OrbitalDynamics.OperatorReview.from_artifact(
              Map.delete(atom_key_summary, :schema_contract)
            ) ==
              package
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
 
     invalid_source =
       put_in(
@@ -105,7 +103,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineActivityPreconditionTest do
         "bad timeline id"
       )
 
-    assert {:error, invalid_source_report} = Schema.validate_artifact(invalid_source)
+    assert {:error, invalid_source_report} = Orbital.Artifact.Catalog.validate(invalid_source)
 
     assert Enum.any?(
              invalid_source_report["errors"],
@@ -195,7 +193,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineActivityPreconditionTest do
            ] = package["rows"]
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 
   test "CandidateRefresh lifts accepted planning state precondition summaries" do
@@ -276,10 +274,10 @@ defmodule OrbitalDynamics.OperatorReview.TimelineActivityPreconditionTest do
            ] = import["rows"]
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(import)
+             Orbital.Artifact.Catalog.validate(import)
   end
 
   test "CandidateRefresh lifts mission state precondition summaries" do
@@ -351,9 +349,9 @@ defmodule OrbitalDynamics.OperatorReview.TimelineActivityPreconditionTest do
            ] = import["rows"]
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(import)
+             Orbital.Artifact.Catalog.validate(import)
   end
 end

@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.SchedulerHandoffWrappedLinkCapacityTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{HandoffManifest, Schema}
+  alias OrbitalDynamics.{HandoffManifest}
 
   test "candidate refresh import preserves wrapped link-capacity reports" do
     artifact = %{
@@ -111,7 +111,7 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedLinkCapacityTest do
            ] = manifest["rows"]
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "candidate refresh import preserves list-wrapped link-capacity reports" do
@@ -218,6 +218,6 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedLinkCapacityTest do
            ] = manifest["rows"]
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 end

@@ -39,12 +39,12 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSuppressedCandidateContractsTest 
 
   test "validates the eligible and suppressed CandidateRefresh partition", %{artifact: artifact} do
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              artifact
              |> Map.delete(@suppressed_field)
-             |> Schema.validate_artifact()
+             |> Orbital.Artifact.Catalog.validate()
   end
 
   test "rejects malformed and inconsistent partition collections", %{
@@ -117,7 +117,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSuppressedCandidateContractsTest 
       |> put_in(["source_refresh_budget_report", "input_candidate_count"], 3)
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "reuses the CandidateActivity schema for both repair candidate collections" do
@@ -138,7 +138,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSuppressedCandidateContractsTest 
   end
 
   defp assert_error_path(artifact, path) do
-    assert {:error, report} = Schema.validate_artifact(artifact)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(artifact)
     assert Enum.any?(report["errors"], &(&1["path"] == path))
   end
 

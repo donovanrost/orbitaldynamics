@@ -1,11 +1,8 @@
-Code.require_file("../campaign_planner/local_search_support.exs", __DIR__)
-
 defmodule OrbitalDynamics.HandoffManifest.CampaignLocalSearchImportTest do
   use ExUnit.Case, async: true
 
   alias OrbitalDynamics.CampaignPlanner
   alias OrbitalDynamics.CampaignPlanner.LocalSearchSupport, as: Support
-  alias OrbitalDynamics.Schema
 
   test "imports exactly one review_local_search action with the entire exact trace handoff" do
     plan = local_search_plan()
@@ -39,7 +36,7 @@ defmodule OrbitalDynamics.HandoffManifest.CampaignLocalSearchImportTest do
              plan["plan_id"]
 
     assert plan["operational_readiness_report"]["source_artifact_id"] == plan["plan_id"]
-    assert {:ok, _report} = Schema.validate_artifact(plan["scheduler_handoff_manifest"])
+    assert {:ok, _report} = Orbital.Artifact.Catalog.validate(plan["scheduler_handoff_manifest"])
   end
 
   test "default campaign import remains byte-shape compatible without a local-search action" do

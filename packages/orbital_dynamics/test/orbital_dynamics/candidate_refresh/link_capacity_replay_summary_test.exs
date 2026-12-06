@@ -6,7 +6,6 @@ defmodule OrbitalDynamics.CandidateRefresh.LinkCapacityReplaySummaryTest do
   alias Orbital.Foundation.Epoch
   alias OrbitalDynamics.OperatorReview
   alias Orbital.Studies.ResultSet
-  alias OrbitalDynamics.Schema
 
   alias Orbital.Contacts.ContactPlanning.LinkCapacity
 
@@ -53,7 +52,7 @@ defmodule OrbitalDynamics.CandidateRefresh.LinkCapacityReplaySummaryTest do
              "candidate_refresh.objectives.downlink_completion"
 
     assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "derives station throughput feedback from source link capacity reports" do
@@ -106,7 +105,7 @@ defmodule OrbitalDynamics.CandidateRefresh.LinkCapacityReplaySummaryTest do
              "operational_feedback.station_throughput_factor.station"
 
     assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "replays link capacity shortfall from result artifact wrappers" do
@@ -141,7 +140,7 @@ defmodule OrbitalDynamics.CandidateRefresh.LinkCapacityReplaySummaryTest do
     assert downlink["selected_downlink_shortfall_mb"] == 60.0
 
     assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "replays link capacity shortfall from operator review packages" do
@@ -172,7 +171,7 @@ defmodule OrbitalDynamics.CandidateRefresh.LinkCapacityReplaySummaryTest do
     assert downlink["selected_downlink_shortfall_mb"] == 60.0
 
     assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "replays link capacity shortfall from scheduler handoff manifests" do
@@ -224,7 +223,7 @@ defmodule OrbitalDynamics.CandidateRefresh.LinkCapacityReplaySummaryTest do
            } = CandidateRefresh.source_report_summary(artifact)
 
     assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   defp result_set do
@@ -535,9 +534,9 @@ defmodule OrbitalDynamics.CandidateRefresh.LinkCapacityReplaySummaryTest do
            )
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(import)
+             Orbital.Artifact.Catalog.validate(import)
   end
 end

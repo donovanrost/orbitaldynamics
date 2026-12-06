@@ -1,5 +1,3 @@
-Code.require_file("local_search_support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.V1LocalSearchSelectionTest do
   use ExUnit.Case, async: true
 
@@ -7,7 +5,7 @@ defmodule OrbitalDynamics.CampaignPlanner.V1LocalSearchSelectionTest do
   alias OrbitalDynamics.CampaignPlanner.{BuildOrchestration, LocalSearchSelection}
   alias OrbitalDynamics.CampaignPlanner.LocalSearchSupport, as: Support
   alias OrbitalDynamics.CampaignPlanner.SourceEvidenceRegistry
-  alias OrbitalDynamics.Schema
+
   alias Orbital.Artifact.JsonSafety
 
   test "selects the exact feasible V1 plan and excludes the higher-scoring infeasible plan" do
@@ -46,13 +44,13 @@ defmodule OrbitalDynamics.CampaignPlanner.V1LocalSearchSelectionTest do
     assert Enum.map(root["source_candidate_evidence"], & &1["alternative_id"]) ==
              Enum.sort(entry_ids)
 
-    assert OrbitalDynamics.FacadeCompat.campaign_plan_with_local_search(
+    assert OrbitalDynamics.CampaignPlanner.build_with_local_search(
              Support.result_set(),
              build_opts()
            ) == plan
 
     assert {:ok, %{"schema_contract" => "campaign_plan.v2"}} =
-             Schema.validate_artifact(plan)
+             Orbital.Artifact.Catalog.validate(plan)
   end
 
   test "returns a typed trace and constructs no campaign or handoff artifact when all alternatives fail" do
@@ -81,7 +79,7 @@ defmodule OrbitalDynamics.CampaignPlanner.V1LocalSearchSelectionTest do
     refute Map.has_key?(trace, "quality_gate_report")
 
     assert {:ok, %{"schema_contract" => "campaign_plan_search_trace.v1"}} =
-             Schema.validate_artifact(trace)
+             Orbital.Artifact.Catalog.validate(trace)
   end
 
   test "emits lossless canonical JSON traces for success and all-infeasible outcomes" do
@@ -103,7 +101,7 @@ defmodule OrbitalDynamics.CampaignPlanner.V1LocalSearchSelectionTest do
       assert decoded == trace
 
       assert {:ok, %{"schema_contract" => "campaign_plan_search_trace.v1"}} =
-               Schema.validate_artifact(decoded)
+               Orbital.Artifact.Catalog.validate(decoded)
     end
 
     assert Enum.any?(success_trace["search_result"]["alternatives"], fn alternative ->
@@ -151,7 +149,7 @@ defmodule OrbitalDynamics.CampaignPlanner.V1LocalSearchSelectionTest do
     ]
 
     assert Map.drop(plan, derived_keys) == Map.drop(direct_v1, derived_keys)
-    assert {:ok, _report} = Schema.validate_artifact(plan)
+    assert {:ok, _report} = Orbital.Artifact.Catalog.validate(plan)
   end
 
   test "retains bounded generation, rejected moves, budget, and deterministic order in the trace" do
@@ -339,7 +337,7 @@ defmodule OrbitalDynamics.CampaignPlanner.V1LocalSearchSelectionTest do
     opts = [campaign: Support.campaign(), generated_at: Support.generated_at()]
     expected = CampaignPlanner.build(Support.result_set(), opts)
 
-    assert OrbitalDynamics.FacadeCompat.campaign_plan(Support.result_set(), opts) == expected
+    assert OrbitalDynamics.CampaignPlanner.build(Support.result_set(), opts) == expected
 
     assert BuildOrchestration.build(
              Support.result_set(),

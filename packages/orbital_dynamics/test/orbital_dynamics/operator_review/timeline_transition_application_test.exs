@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineTransitionApplicationTest do
 
   alias OrbitalDynamics.HandoffManifest
   alias OrbitalDynamics.OperatorReview
-  alias OrbitalDynamics.Schema
+
   alias Orbital.Timeline
 
   test "candidate refresh source timeline transition application reports become operator review rows" do
@@ -96,7 +96,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineTransitionApplicationTest do
            ] = package["rows"]
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 
   test "builds review package from transition application report review rows" do
@@ -171,7 +171,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineTransitionApplicationTest do
     }
 
     package =
-      OrbitalDynamics.FacadeCompat.operator_review_package(report,
+      OrbitalDynamics.OperatorReview.from_artifact(report,
         approval_policy: approval_policy
       )
 
@@ -260,7 +260,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineTransitionApplicationTest do
            } = Enum.find(package["rows"], &(&1["timeline_id"] == "timeline:obs_self_dependency"))
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 
   test "lifecycle transition application provenance survives review and import handoff" do
@@ -354,10 +354,10 @@ defmodule OrbitalDynamics.OperatorReview.TimelineTransitionApplicationTest do
            } = manifest
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "timeline transition application summaries become operator review rows" do
@@ -426,22 +426,20 @@ defmodule OrbitalDynamics.OperatorReview.TimelineTransitionApplicationTest do
              }
            } = Enum.find(package["rows"], &(&1["timeline_id"] == "timeline:obs_self_dependency"))
 
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(summary) == package
+    assert OrbitalDynamics.OperatorReview.from_artifact(summary) == package
 
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(
-             Map.delete(summary, "schema_contract")
-           ) ==
+    assert OrbitalDynamics.OperatorReview.from_artifact(Map.delete(summary, "schema_contract")) ==
              package
 
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(atom_key_summary) == package
+    assert OrbitalDynamics.OperatorReview.from_artifact(atom_key_summary) == package
 
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(
+    assert OrbitalDynamics.OperatorReview.from_artifact(
              Map.delete(atom_key_summary, :schema_contract)
            ) ==
              package
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
 
     invalid_source_summary_ids =
       put_in(
@@ -455,7 +453,8 @@ defmodule OrbitalDynamics.OperatorReview.TimelineTransitionApplicationTest do
         ["bad activity id"]
       )
 
-    assert {:error, validation_report} = Schema.validate_artifact(invalid_source_summary_ids)
+    assert {:error, validation_report} =
+             Orbital.Artifact.Catalog.validate(invalid_source_summary_ids)
 
     assert Enum.any?(
              validation_report["errors"],
@@ -576,10 +575,10 @@ defmodule OrbitalDynamics.OperatorReview.TimelineTransitionApplicationTest do
            )
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(import)
+             Orbital.Artifact.Catalog.validate(import)
   end
 
   test "CandidateRefresh lifts all nested transition application source paths" do
@@ -767,7 +766,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineTransitionApplicationTest do
         Map.put(source_row, "application_status", "operator_review_required")
       end)
 
-    assert {:error, stale_source_report} = Schema.validate_artifact(package)
+    assert {:error, stale_source_report} = Orbital.Artifact.Catalog.validate(package)
 
     assert Enum.any?(
              stale_source_report["errors"],

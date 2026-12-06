@@ -955,7 +955,7 @@ defmodule OrbitalDynamics.Study.ManifestTest do
 
     assert Keyword.fetch!(provider_opts, :source) == "manifest_declared_table"
 
-    assert {:ok, result_set} = OrbitalDynamics.run_study(manifest.study, manifest.run_opts)
+    assert {:ok, result_set} = Orbital.Studies.Runner.run(manifest.study, manifest.run_opts)
     artifact = StudyResultArtifact.build(result_set)
 
     assert [%{crossing: "longitude", frame: "body_fixed"} | _] =
@@ -989,7 +989,7 @@ defmodule OrbitalDynamics.Study.ManifestTest do
 
   test "runs a manifest study and emits manifest assumptions in the artifact" do
     assert {:ok, manifest} = Manifest.from_map(circular_leo_manifest())
-    assert {:ok, result_set} = OrbitalDynamics.run_study(manifest.study, manifest.run_opts)
+    assert {:ok, result_set} = Orbital.Studies.Runner.run(manifest.study, manifest.run_opts)
 
     artifact = StudyResultArtifact.build(result_set)
 
@@ -1191,7 +1191,7 @@ defmodule OrbitalDynamics.Study.ManifestTest do
     assert plan_metadata.id == "ops_plan"
     assert plan_metadata.activity_count == 9
 
-    assert {:ok, result_set} = OrbitalDynamics.run_study(manifest.study, manifest.run_opts)
+    assert {:ok, result_set} = Orbital.Studies.Runner.run(manifest.study, manifest.run_opts)
     artifact = StudyResultArtifact.build(result_set)
 
     assert [
@@ -1304,7 +1304,7 @@ defmodule OrbitalDynamics.Study.ManifestTest do
              }
            ] = manifest.study.metadata["campaign"]["resource_summaries"]
 
-    assert {:ok, result_set} = OrbitalDynamics.run_study(manifest.study, manifest.run_opts)
+    assert {:ok, result_set} = Orbital.Studies.Runner.run(manifest.study, manifest.run_opts)
     artifact = StudyResultArtifact.build(result_set, generated_at: ~U[2026-05-13 00:00:00Z])
 
     assert length(artifact.target_visibility_windows) > 0
@@ -1649,7 +1649,7 @@ defmodule OrbitalDynamics.Study.ManifestTest do
              "ground_stations" => ["ground_stations"]
            }
 
-    assert {:ok, result_set} = OrbitalDynamics.run_study(manifest.study, manifest.run_opts)
+    assert {:ok, result_set} = Orbital.Studies.Runner.run(manifest.study, manifest.run_opts)
     artifact = StudyResultArtifact.build(result_set, generated_at: ~U[2026-05-14 00:00:00Z])
 
     assert %{
@@ -1755,7 +1755,7 @@ defmodule OrbitalDynamics.Study.ManifestTest do
              "source_operational_timeline_report"
            ]) == operational_timeline_report
 
-    assert {:ok, result_set} = OrbitalDynamics.run_study(manifest.study, manifest.run_opts)
+    assert {:ok, result_set} = Orbital.Studies.Runner.run(manifest.study, manifest.run_opts)
     artifact = StudyResultArtifact.build(result_set, generated_at: ~U[2026-05-14 00:00:00Z])
 
     assert get_in(artifact.candidate_refresh, [
@@ -1853,7 +1853,7 @@ defmodule OrbitalDynamics.Study.ManifestTest do
              "ground_stations" => ["candidate_refresh.mission_state.ground_stations"]
            }
 
-    assert {:ok, result_set} = OrbitalDynamics.run_study(manifest.study, manifest.run_opts)
+    assert {:ok, result_set} = Orbital.Studies.Runner.run(manifest.study, manifest.run_opts)
 
     artifact =
       StudyResultArtifact.build(result_set, generated_at: ~U[2026-05-14 00:00:00Z]).candidate_refresh
@@ -1872,7 +1872,7 @@ defmodule OrbitalDynamics.Study.ManifestTest do
            }
 
     assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "runs candidate refresh manifests from mission-state objective targets and ground-network geometry" do
@@ -1929,7 +1929,7 @@ defmodule OrbitalDynamics.Study.ManifestTest do
              "ground_stations" => ["candidate_refresh.mission_state.ground_network"]
            }
 
-    assert {:ok, result_set} = OrbitalDynamics.run_study(manifest.study, manifest.run_opts)
+    assert {:ok, result_set} = Orbital.Studies.Runner.run(manifest.study, manifest.run_opts)
 
     artifact =
       StudyResultArtifact.build(result_set, generated_at: ~U[2026-05-14 00:00:00Z]).candidate_refresh
@@ -1951,7 +1951,7 @@ defmodule OrbitalDynamics.Study.ManifestTest do
            }
 
     assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "candidate refresh manifest mission-state run-input fallbacks reject malformed inputs" do
@@ -2392,7 +2392,7 @@ defmodule OrbitalDynamics.Study.ManifestTest do
              "max_candidate_activities" => 1
            }
 
-    assert {:ok, result_set} = OrbitalDynamics.run_study(manifest.study, manifest.run_opts)
+    assert {:ok, result_set} = Orbital.Studies.Runner.run(manifest.study, manifest.run_opts)
     artifact = StudyResultArtifact.build(result_set, generated_at: ~U[2026-05-14 00:00:00Z])
 
     assert %{
@@ -2421,7 +2421,7 @@ defmodule OrbitalDynamics.Study.ManifestTest do
     assert get_in(accepted_state, ["spacecraft_states", Access.at(0), "source", "system"]) ==
              "simple_json"
 
-    assert {:ok, result_set} = OrbitalDynamics.run_study(manifest.study, manifest.run_opts)
+    assert {:ok, result_set} = Orbital.Studies.Runner.run(manifest.study, manifest.run_opts)
     artifact = StudyResultArtifact.build(result_set, generated_at: ~U[2026-05-14 00:00:00Z])
 
     assert artifact.candidate_refresh["snapshot_id"] == "ops-orbit-data-1"
@@ -2574,7 +2574,7 @@ defmodule OrbitalDynamics.Study.ManifestTest do
       })
 
     assert {:ok, manifest} = Manifest.from_map(source)
-    assert {:ok, result_set} = OrbitalDynamics.run_study(manifest.study, manifest.run_opts)
+    assert {:ok, result_set} = Orbital.Studies.Runner.run(manifest.study, manifest.run_opts)
 
     assert [
              %{
@@ -2641,7 +2641,7 @@ defmodule OrbitalDynamics.Study.ManifestTest do
     assert scenario.spacecraft.area_m2 == 4.0
     assert scenario.spacecraft.drag_coefficient == 2.2
 
-    assert {:ok, result_set} = OrbitalDynamics.run_study(manifest.study, manifest.run_opts)
+    assert {:ok, result_set} = Orbital.Studies.Runner.run(manifest.study, manifest.run_opts)
     assert result_set.errors == []
 
     assert [%{trajectory: trajectory}] = result_set.trajectory_results
@@ -2658,7 +2658,9 @@ defmodule OrbitalDynamics.Study.ManifestTest do
     round_tripped_artifact = artifact |> :json.encode() |> IO.iodata_to_binary() |> :json.decode()
 
     assert {:ok, _report} =
-             Schema.validate_artifact(round_tripped_artifact, contract: "result_artifact.v2")
+             Orbital.Artifact.Catalog.validate(round_tripped_artifact,
+               contract: "result_artifact.v2"
+             )
 
     assert get_in(round_tripped_artifact, [
              "assumptions",

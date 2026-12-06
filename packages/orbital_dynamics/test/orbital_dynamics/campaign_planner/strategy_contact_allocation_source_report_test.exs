@@ -1,11 +1,9 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyContactAllocationSourceReportTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
 
-  alias OrbitalDynamics.{CandidateRefresh, Schema}
+  alias OrbitalDynamics.{CandidateRefresh}
 
   test "strategy carries mission-state contact-allocation summaries into branch refresh requests" do
     direct_summary = contact_allocation_summary_fixture("direct")
@@ -221,7 +219,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactAllocationSourceReportT
     assert "downlink_completion_gap" in comparison_row["risk_types"]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy carries mission-state contact-allocation reports into branch refresh requests" do
@@ -452,7 +450,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactAllocationSourceReportT
            ]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   defp contact_allocation_summary_fixture(prefix) do

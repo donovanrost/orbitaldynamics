@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.OperatorReview.CandidateRefreshManeuverReviewTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{OperatorReview, Schema}
+  alias OrbitalDynamics.{OperatorReview}
 
   test "candidate refresh source maneuver review reports become operator review rows" do
     artifact = %{
@@ -88,7 +88,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshManeuverReviewTest do
            ] = package["rows"]
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 
   test "candidate refresh result artifact maneuver review reports become operator review rows" do
@@ -179,6 +179,6 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshManeuverReviewTest do
            ] = package["rows"]
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 end

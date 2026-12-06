@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.OperatorReview.ContactFilterHandoffTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{HandoffManifest, OperatorReview, Schema}
+  alias OrbitalDynamics.{HandoffManifest, OperatorReview}
 
   test "schema validation rejects stale duplicate suppression handoff rows" do
     report = %{
@@ -38,23 +38,23 @@ defmodule OrbitalDynamics.OperatorReview.ContactFilterHandoffTest do
     }
 
     assert {:ok, %{"schema_contract" => "contact_filter_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     package = OperatorReview.from_contact_filter_report(report)
     manifest = HandoffManifest.from_contact_filter_report(report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
 
     invalid_package_count =
       update_in(package, ["rows", Access.at(0)], fn row ->
         Map.put(row, "duplicate_suppressed_candidate_count", 1)
       end)
 
-    assert {:error, count_report} = Schema.validate_artifact(invalid_package_count)
+    assert {:error, count_report} = Orbital.Artifact.Catalog.validate(invalid_package_count)
 
     assert Enum.any?(
              count_report["errors"],
@@ -67,7 +67,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactFilterHandoffTest do
         Map.put(row, "duplicate_suppressed_candidate_index", 1)
       end)
 
-    assert {:error, index_report} = Schema.validate_artifact(invalid_package_index)
+    assert {:error, index_report} = Orbital.Artifact.Catalog.validate(invalid_package_index)
 
     assert Enum.any?(
              index_report["errors"],
@@ -85,7 +85,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactFilterHandoffTest do
         |> put_in(["source_review_row", "duplicate_suppressed_candidate_count"], 1)
       end)
 
-    assert {:error, manifest_report} = Schema.validate_artifact(invalid_manifest)
+    assert {:error, manifest_report} = Orbital.Artifact.Catalog.validate(invalid_manifest)
 
     assert Enum.any?(
              manifest_report["errors"],
@@ -98,7 +98,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactFilterHandoffTest do
         Map.put(row, "duplicate_suppressed_candidate_count", 1)
       end)
 
-    assert {:error, mismatch_report} = Schema.validate_artifact(mismatched_source_review)
+    assert {:error, mismatch_report} = Orbital.Artifact.Catalog.validate(mismatched_source_review)
 
     assert Enum.any?(
              mismatch_report["errors"],

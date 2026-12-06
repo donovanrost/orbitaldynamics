@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.SchedulerHandoffWrappedProviderCounterofferTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{HandoffManifest, Schema}
+  alias OrbitalDynamics.{HandoffManifest}
 
   test "candidate refresh import preserves wrapped provider counteroffer reports" do
     artifact = %{
@@ -61,7 +61,7 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedProviderCounterofferTest do
            ] = manifest["rows"]
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "candidate refresh import preserves list-wrapped provider counteroffer reports" do
@@ -128,11 +128,11 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedProviderCounterofferTest do
            ] = manifest["rows"]
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   defp provider_counteroffer_report do
-    OrbitalDynamics.FacadeCompat.provider_counteroffer_report(
+    Orbital.Contacts.GroundNetwork.StationCalendar.provider_counteroffer_report(
       [
         %{
           id: :provider_counteroffer_window,

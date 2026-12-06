@@ -6,7 +6,6 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateUnavailableResourceReplayS
   alias Orbital.Foundation.Epoch
   alias OrbitalDynamics.OperatorReview
   alias Orbital.Studies.ResultSet
-  alias OrbitalDynamics.Schema
 
   test "quality gate replay accepts operational unavailable-resource summaries" do
     unavailable_resource_summary =
@@ -217,7 +216,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateUnavailableResourceReplayS
 
     assert {:ok,
             %{"schema_contract" => "operational_quality_gate_unavailable_resource_summary.v2"}} =
-             Schema.validate_artifact(unavailable_resource_summary)
+             Orbital.Artifact.Catalog.validate(unavailable_resource_summary)
 
     prior_contact = %{
       "id" => blocked_contact_id,
@@ -312,16 +311,16 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateUnavailableResourceReplayS
              )
 
     assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
 
     assert {:ok, %{"schema_contract" => "candidate_rejection_report.v2"}} =
-             Schema.validate_artifact(rejection_report)
+             Orbital.Artifact.Catalog.validate(rejection_report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(import)
+             Orbital.Artifact.Catalog.validate(import)
   end
 
   test "stale unavailable-resource summary lineage remains provenance-only" do
@@ -346,7 +345,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateUnavailableResourceReplayS
         %{"review_required" => [blocked_contact_id]}
       )
 
-    assert {:error, %{"errors" => errors}} = Schema.validate_artifact(stale_summary)
+    assert {:error, %{"errors" => errors}} = Orbital.Artifact.Catalog.validate(stale_summary)
 
     assert Enum.any?(
              errors,
@@ -391,7 +390,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateUnavailableResourceReplayS
            } = get_in(artifact, ["provenance", "source_reports", "quality_gate_report"])
 
     assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "aggregate pressure and contact ids under another spacecraft do not filter candidates" do
@@ -438,7 +437,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateUnavailableResourceReplayS
            ]
 
     assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "refreshes without unavailable-resource summaries do not add a rejection report" do
@@ -510,7 +509,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateUnavailableResourceReplayS
            } = CandidateRefresh.quality_gate_replay_summary(artifact)
 
     assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   defp result_set do

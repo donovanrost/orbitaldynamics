@@ -1,11 +1,7 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.RepairCommandWindowReviewImportTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
-
-  alias OrbitalDynamics.Schema
 
   test "repair embeds command-window review and import context" do
     artifact =
@@ -58,10 +54,10 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCommandWindowReviewImportTest do
            } = Enum.find(import_rows, &(&1["source_review_type"] == "command_window_review"))
 
     assert {:ok, %{"schema_contract" => "command_window_report.v2", "status" => "pass"}} =
-             Schema.validate_artifact(artifact["command_window_report"])
+             Orbital.Artifact.Catalog.validate(artifact["command_window_report"])
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   defp command(id, scenario_id, starts_at_s, ends_at_s) do

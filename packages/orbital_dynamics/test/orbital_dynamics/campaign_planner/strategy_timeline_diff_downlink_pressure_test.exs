@@ -1,5 +1,3 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffDownlinkPressureTest do
   use ExUnit.Case, async: true
 
@@ -7,7 +5,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffDownlinkPressureTe
 
   alias OrbitalDynamics.HandoffManifest
   alias OrbitalDynamics.OperatorReview
-  alias OrbitalDynamics.Schema
+
   alias Orbital.Timeline
   alias Orbital.Activity
 
@@ -150,7 +148,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffDownlinkPressureTe
              |> List.first()
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives timeline diff refresh from result artifact reports" do
@@ -223,7 +221,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffDownlinkPressureTe
              branch["assumptions"]["candidate_source"]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives refresh from changed timeline diff downlink shortfall rows" do
@@ -329,7 +327,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffDownlinkPressureTe
            ] = branch["candidate_plan"]["strategic_additions"]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy keeps independent timeline diff pressures for the same activity identity" do
@@ -451,7 +449,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffDownlinkPressureTe
            ) == MapSet.new([100.0, 70.0])
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives changed timeline diff downlink refresh from provider data-volume aliases" do
@@ -562,7 +560,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffDownlinkPressureTe
            ] = branch["candidate_plan"]["strategic_additions"]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives provider data-volume refresh from typed activity timeline diffs" do
@@ -687,10 +685,10 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffDownlinkPressureTe
            ] = branch["candidate_plan"]["strategic_additions"]
 
     assert {:ok, %{"schema_contract" => "timeline_diff_report.v2", "status" => "pass"}} =
-             Schema.validate_artifact(timeline_diff_report)
+             Orbital.Artifact.Catalog.validate(timeline_diff_report)
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy replays typed provider data-volume timeline diffs from scheduler handoff review rows" do
@@ -811,13 +809,13 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffDownlinkPressureTe
     assert staged_start_s < 300.0 or staged_end_s > 360.0
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2", "status" => "pass"}} =
-             Schema.validate_artifact(review_package)
+             Orbital.Artifact.Catalog.validate(review_package)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2", "status" => "pass"}} =
-             Schema.validate_artifact(import_manifest)
+             Orbital.Artifact.Catalog.validate(import_manifest)
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives changed timeline diff downlink refresh from operator review rows" do
@@ -913,7 +911,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffDownlinkPressureTe
            ] = branch["candidate_plan"]["strategic_additions"]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy ignores changed timeline diff downlink rows without unmet volume" do
@@ -962,6 +960,6 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffDownlinkPressureTe
     refute branch(artifact, "derived_timeline_diff_changed_dl_satisfied_source")
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 end

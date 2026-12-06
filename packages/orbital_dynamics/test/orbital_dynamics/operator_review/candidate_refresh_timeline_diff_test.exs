@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.OperatorReview.CandidateRefreshTimelineDiffTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{OperatorReview, Schema}
+  alias OrbitalDynamics.{OperatorReview}
 
   test "candidate refresh source timeline diff reports become operator review rows" do
     artifact = %{
@@ -76,7 +76,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshTimelineDiffTest do
            ] = package["rows"]
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 
   test "candidate refresh result artifact timeline diff reports become operator review rows" do
@@ -157,6 +157,6 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshTimelineDiffTest do
            ] = package["rows"]
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 end

@@ -1,11 +1,7 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyCommandFeedbackSourceTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
-
-  alias OrbitalDynamics.Schema
 
   test "strategy derives command success feedback branch from operational feedback" do
     prior_plan =
@@ -57,7 +53,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyCommandFeedbackSourceTest do
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives command feedback from result-artifact planned activities" do
@@ -97,7 +93,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyCommandFeedbackSourceTest do
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives command success feedback from prior command window reports" do
@@ -178,7 +174,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyCommandFeedbackSourceTest do
            } = List.first(command_branch["events"])
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives command success feedback from mission-state command window reports" do
@@ -257,7 +253,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyCommandFeedbackSourceTest do
            ]) == ["mission_state.source_command_window_report"]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives command success feedback from result artifact command window reports" do
@@ -335,7 +331,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyCommandFeedbackSourceTest do
            } = List.first(command_branch["events"])
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy matches command success operational feedback by timeline identity" do
@@ -373,7 +369,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyCommandFeedbackSourceTest do
     assert command_branch["feedback_adjustments"]["command_success_factor"] == 0.25
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives command success feedback from realized command telemetry" do
@@ -414,7 +410,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyCommandFeedbackSourceTest do
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives failed command feedback from rejected provider command result" do
@@ -459,7 +455,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyCommandFeedbackSourceTest do
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives command feedback from provider planned activity identity" do
@@ -505,7 +501,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyCommandFeedbackSourceTest do
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives command feedback from provider-shaped health-check planned contacts" do
@@ -559,7 +555,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyCommandFeedbackSourceTest do
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy keys timeline-matched provider command feedback to planned activity" do
@@ -606,7 +602,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyCommandFeedbackSourceTest do
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy does not derive command success feedback branch without command activities" do
@@ -630,7 +626,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyCommandFeedbackSourceTest do
     refute branch(artifact, "derived_command_success_feedback")
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy lifts branch command-window review rows into import packages" do
@@ -686,7 +682,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyCommandFeedbackSourceTest do
              )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   defp command(id, scenario_id, starts_at_s, ends_at_s) do

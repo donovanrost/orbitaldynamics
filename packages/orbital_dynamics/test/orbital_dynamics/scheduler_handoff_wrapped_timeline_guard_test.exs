@@ -2,7 +2,7 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedTimelineGuardTest do
   use ExUnit.Case, async: true
 
   alias OrbitalDynamics.HandoffManifest
-  alias OrbitalDynamics.Schema
+
   alias Orbital.Timeline
 
   test "candidate refresh import preserves wrapped timeline preservation reports" do
@@ -90,7 +90,7 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedTimelineGuardTest do
            ] = manifest["rows"]
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "candidate refresh import preserves wrapped timeline integrity reports" do
@@ -188,7 +188,7 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedTimelineGuardTest do
            ] = manifest["rows"]
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   defp timeline_preservation_report do

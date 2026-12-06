@@ -1,12 +1,9 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineFeedbackSourceReportTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
 
   alias OrbitalDynamics.CandidateRefresh
-  alias OrbitalDynamics.Schema
 
   test "strategy carries mission-state timeline feedback and operational timeline reports into branch refresh requests" do
     timeline_feedback_report = fn prefix, status, feedback_kind ->
@@ -456,6 +453,6 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineFeedbackSourceReportTe
            ]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 end

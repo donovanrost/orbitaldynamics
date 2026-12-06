@@ -1,11 +1,7 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshBudgetFilterTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
-
-  alias OrbitalDynamics.Schema
 
   test "repair excludes supplied candidate refresh candidates dropped by refresh budget" do
     dropped_candidate =
@@ -92,7 +88,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshBudgetFilterTest
              )
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   defp candidate_refresh_artifact(candidates, opts) do

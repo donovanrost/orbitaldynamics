@@ -1,11 +1,9 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.RepairGeneratedCandidateRefreshTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
 
-  alias OrbitalDynamics.{CandidateRefresh, Schema}
+  alias OrbitalDynamics.{CandidateRefresh}
 
   test "repair-generated candidate refresh inherits mission-state fallback inputs" do
     refresh_request =
@@ -72,7 +70,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairGeneratedCandidateRefreshTest do
            ] = artifact["source_resource_summaries"]
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "repair-generated candidate refresh preserves mission-state objective priorities" do
@@ -113,7 +111,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairGeneratedCandidateRefreshTest do
              )
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "repair-generated candidate refresh surfaces resource suppressions for review" do
@@ -188,10 +186,10 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairGeneratedCandidateRefreshTest do
     assert "resource summary filters suppressed refreshed candidates" in artifact["warnings"]
 
     assert {:ok, %{"schema_contract" => "resource_filter_report.v2"}} =
-             Schema.validate_artifact(artifact["source_resource_filter_report"])
+             Orbital.Artifact.Catalog.validate(artifact["source_resource_filter_report"])
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "repair can execute a candidate_refresh_request before selecting replacements" do
@@ -449,7 +447,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairGeneratedCandidateRefreshTest do
            } = source_review_row
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "repair records canonical candidate refresh source report input paths" do
@@ -540,7 +538,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairGeneratedCandidateRefreshTest do
     end
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   defp passive_candidate_refresh_source_reports do

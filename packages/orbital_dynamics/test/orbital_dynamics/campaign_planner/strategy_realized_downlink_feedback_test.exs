@@ -1,11 +1,7 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyRealizedDownlinkFeedbackTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
-
-  alias OrbitalDynamics.Schema
 
   test "strategy routes direct realized activity trust boundaries by feedback field" do
     mission_state =
@@ -91,7 +87,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRealizedDownlinkFeedbackTest d
            } = List.first(branch(artifact, "derived_command_success_feedback")["events"])
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives downlink demand from provider contact result failure aliases" do
@@ -153,7 +149,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRealizedDownlinkFeedbackTest d
              "operational_feedback.downlink_demand_mb.station"
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy weights provider-derived downlink demand by feedback confidence" do
@@ -209,7 +205,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRealizedDownlinkFeedbackTest d
              )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy does not derive downlink demand when provider contact result is successful" do
@@ -251,7 +247,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRealizedDownlinkFeedbackTest d
     refute branch(artifact, "derived_downlink_demand_feedback")
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives contact throughput feedback from realized downlink aliases" do
@@ -306,7 +302,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRealizedDownlinkFeedbackTest d
            } = List.first(throughput_branch["events"])
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy normalizes numeric-string realized telemetry before branch refresh" do
@@ -397,7 +393,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRealizedDownlinkFeedbackTest d
            } = List.first(branch(artifact, "derived_contact_success_feedback")["events"])
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives station throughput from delayed telemetry without contact success" do
@@ -442,6 +438,6 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRealizedDownlinkFeedbackTest d
     assert branch(artifact, "derived_downlink_demand_feedback")
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 end

@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.OperatorReview.CandidateRefreshFreshnessBudgetTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{HandoffManifest, OperatorReview, Schema}
+  alias OrbitalDynamics.{HandoffManifest, OperatorReview}
 
   test "candidate refresh source freshness and refresh budget reports become operator review rows" do
     artifact = %{
@@ -83,7 +83,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshFreshnessBudgetTest do
            } = budget_row
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 
   test "candidate refresh result artifact freshness and refresh budget reports become operator review rows" do
@@ -160,7 +160,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshFreshnessBudgetTest do
            } = budget_row
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 
   test "candidate refresh state-scoped freshness and refresh budget reports become review and import rows" do
@@ -250,9 +250,9 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshFreshnessBudgetTest do
              Enum.map(package["rows"], & &1["source"])
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 end

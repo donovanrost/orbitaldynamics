@@ -1,11 +1,7 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
-
-  alias OrbitalDynamics.Schema
 
   test "strategy operational feedback and resources create deterministic score terms and risks" do
     prior_plan =
@@ -126,7 +122,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackTest do
     ])
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy applies maneuver success feedback to maneuver activities and events" do
@@ -227,7 +223,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackTest do
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy applies command success feedback to command and health-check activities" do
@@ -269,7 +265,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackTest do
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy applies branch-authored command feedback with provider feedback key to activity scoring" do
@@ -312,7 +308,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackTest do
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   defp assert_execution_feedback_pressure_score_terms(branch, artifact, risk_types) do

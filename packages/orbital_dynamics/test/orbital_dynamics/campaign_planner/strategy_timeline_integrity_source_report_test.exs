@@ -1,12 +1,10 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineIntegritySourceReportTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
 
   alias OrbitalDynamics.CandidateRefresh
-  alias OrbitalDynamics.Schema
+
   alias Orbital.Timeline
 
   test "strategy carries mission-state timeline integrity reports into branch refresh requests" do
@@ -61,7 +59,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineIntegritySourceReportT
       |> Map.put("provenance", %{"trust_boundary" => "canonical_timeline_integrity_boundary"})
 
     assert {:ok, %{"schema_contract" => "timeline_integrity_report.v2"}} =
-             Schema.validate_artifact(integrity_report)
+             Orbital.Artifact.Catalog.validate(integrity_report)
 
     mission_state =
       mission_state_with_refresh_inputs()
@@ -254,7 +252,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineIntegritySourceReportT
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives branch pressure from timeline integrity reports" do
@@ -480,6 +478,6 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineIntegritySourceReportT
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 end

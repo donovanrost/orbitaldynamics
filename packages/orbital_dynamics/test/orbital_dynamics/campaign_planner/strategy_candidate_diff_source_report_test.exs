@@ -1,12 +1,9 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyCandidateDiffSourceReportTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
 
   alias OrbitalDynamics.CandidateRefresh
-  alias OrbitalDynamics.Schema
 
   test "strategy carries mission-state candidate-diff reports into branch refresh requests" do
     direct_report = %{
@@ -380,7 +377,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyCandidateDiffSourceReportTest 
            ]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy strategic additions preserve candidate-diff semantic context" do
@@ -589,7 +586,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyCandidateDiffSourceReportTest 
              )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   defp candidate_refresh_artifact(candidates, opts) do

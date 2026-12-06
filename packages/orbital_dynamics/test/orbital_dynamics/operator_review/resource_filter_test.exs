@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.OperatorReview.ResourceFilterTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{OperatorReview, Schema}
+  alias OrbitalDynamics.{OperatorReview}
 
   test "builds review package from standalone resource filter report suppressions" do
     report = %{
@@ -57,7 +57,7 @@ defmodule OrbitalDynamics.OperatorReview.ResourceFilterTest do
 
     package = OperatorReview.from_resource_filter_report(report)
 
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(report) == package
+    assert OrbitalDynamics.OperatorReview.from_artifact(report) == package
 
     assert %{
              "source_artifact_type" => "resource_filter_report.v2",
@@ -96,14 +96,14 @@ defmodule OrbitalDynamics.OperatorReview.ResourceFilterTest do
            } = List.first(package["rows"])
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
 
     invalid_package =
       update_in(package, ["rows"], fn [row] ->
         [Map.put(row, "payload_available", true)]
       end)
 
-    assert {:error, report} = Schema.validate_artifact(invalid_package)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_package)
 
     assert Enum.any?(
              report["errors"],
@@ -149,7 +149,7 @@ defmodule OrbitalDynamics.OperatorReview.ResourceFilterTest do
            ] = package["rows"]
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 
   test "resource filter report source ids fall back through defaults" do

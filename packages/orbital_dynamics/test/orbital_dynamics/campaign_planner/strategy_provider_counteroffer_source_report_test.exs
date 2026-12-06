@@ -1,12 +1,9 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyProviderCounterofferSourceReportTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
 
   alias OrbitalDynamics.CandidateRefresh
-  alias OrbitalDynamics.Schema
 
   test "strategy carries mission-state provider-counteroffer reports into branch refresh requests" do
     counteroffer_report = fn prefix, status, required_action, cost_delta, reviewable? ->
@@ -244,7 +241,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyProviderCounterofferSourceRepo
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy ignores shadow impact rows on provider-counteroffer reports" do

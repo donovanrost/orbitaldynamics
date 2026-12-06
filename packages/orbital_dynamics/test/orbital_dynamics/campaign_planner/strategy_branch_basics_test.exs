@@ -1,11 +1,7 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchBasicsTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
-
-  alias OrbitalDynamics.Schema
 
   test "strategy applies degraded spacecraft branch state through V2 repair" do
     prior_plan =
@@ -216,7 +212,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchBasicsTest do
              "probability_weighted_expected_score"
 
     assert {:ok, %{"schema_contract" => "branch_comparison_report.v1", "status" => "pass"}} =
-             Schema.validate_artifact(artifact["branch_comparison_report"])
+             Orbital.Artifact.Catalog.validate(artifact["branch_comparison_report"])
   end
 
   test "strategy rejects branch probabilities outside the supported range" do
@@ -392,7 +388,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchBasicsTest do
     assert lineage_row["branch_event_trust_boundary_status_counts"] == %{"declared" => 1}
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy recommends lower raw mission value when risk and approvals dominate" do
@@ -459,7 +455,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchBasicsTest do
     assert Enum.any?(comparison_rows, &(&1["risk_count"] > 0))
 
     assert {:ok, %{"schema_contract" => "branch_comparison_report.v1"}} =
-             Schema.validate_artifact(artifact["branch_comparison_report"])
+             Orbital.Artifact.Catalog.validate(artifact["branch_comparison_report"])
 
     assert %{
              "schema_contract" => "ranking_comparison_report.v1",
@@ -486,7 +482,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchBasicsTest do
              )
 
     assert {:ok, %{"schema_contract" => "ranking_comparison_report.v1"}} =
-             Schema.validate_artifact(artifact["ranking_comparison_report"])
+             Orbital.Artifact.Catalog.validate(artifact["ranking_comparison_report"])
 
     assert %{
              "schema_contract" => "pareto_frontier_report.v1",
@@ -502,7 +498,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchBasicsTest do
     assert Enum.map(pareto_rows, & &1["scenario_id"]) |> Enum.sort() == ["aaa_urgent", "baseline"]
 
     assert {:ok, %{"schema_contract" => "pareto_frontier_report.v1"}} =
-             Schema.validate_artifact(artifact["pareto_frontier_report"])
+             Orbital.Artifact.Catalog.validate(artifact["pareto_frontier_report"])
 
     assert %{
              "schema_contract" => "score_term_report.v1",
@@ -534,7 +530,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchBasicsTest do
            } = Enum.find(score_term_rows, &(&1["branch_id"] == "aaa_urgent"))
 
     assert {:ok, %{"schema_contract" => "score_term_report.v1"}} =
-             Schema.validate_artifact(artifact["score_term_report"])
+             Orbital.Artifact.Catalog.validate(artifact["score_term_report"])
 
     assert %{
              "schema_contract" => "objective_tradeoff_report.v1",
@@ -558,7 +554,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchBasicsTest do
              Enum.find(strategy_tradeoffs, &(&1["branch_id"] == "aaa_urgent"))
 
     assert {:ok, %{"schema_contract" => "objective_tradeoff_report.v1"}} =
-             Schema.validate_artifact(artifact["objective_tradeoff_report"])
+             Orbital.Artifact.Catalog.validate(artifact["objective_tradeoff_report"])
 
     assert %{
              "schema_contract" => "operator_review_package.v2",
@@ -583,7 +579,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchBasicsTest do
            )
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(artifact["operator_review_package"])
+             Orbital.Artifact.Catalog.validate(artifact["operator_review_package"])
 
     assert %{
              "schema_contract" => "scheduler_handoff_manifest.v2",
@@ -656,6 +652,6 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchBasicsTest do
            )
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(artifact["scheduler_handoff_manifest"])
+             Orbital.Artifact.Catalog.validate(artifact["scheduler_handoff_manifest"])
   end
 end

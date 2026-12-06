@@ -1,12 +1,9 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyStationCalendarSourceReportTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
 
   alias OrbitalDynamics.CandidateRefresh
-  alias OrbitalDynamics.Schema
 
   test "strategy carries mission-state station-calendar reports into branch refresh requests" do
     station_calendar_report = fn prefix, ground_station_id, availability, direction ->
@@ -287,7 +284,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationCalendarSourceReportTes
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy carries mission-state station-calendar precedence summaries into branch refresh requests" do
@@ -337,7 +334,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationCalendarSourceReportTes
       |> Map.put("provenance", %{"trust_boundary" => "wrapped_precedence_summary"})
 
     assert {:ok, %{"schema_contract" => "station_calendar_precedence_summary.v2"}} =
-             Schema.validate_artifact(direct_summary)
+             Orbital.Artifact.Catalog.validate(direct_summary)
 
     mission_state =
       mission_state_with_refresh_inputs()
@@ -432,6 +429,6 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationCalendarSourceReportTes
     end
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 end

@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.OperatorReview.TimelineFeedbackTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{OperatorReview, Schema}
+  alias OrbitalDynamics.{OperatorReview}
 
   test "builds review package from realized timeline feedback rows" do
     report = %{
@@ -61,8 +61,8 @@ defmodule OrbitalDynamics.OperatorReview.TimelineFeedbackTest do
 
     package = OperatorReview.from_timeline_feedback_report(report)
 
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(report) == package
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(string_key_report) == package
+    assert OrbitalDynamics.OperatorReview.from_artifact(report) == package
+    assert OrbitalDynamics.OperatorReview.from_artifact(string_key_report) == package
 
     assert %{
              "source_artifact_type" => "timeline_feedback_report.v2",
@@ -113,7 +113,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineFeedbackTest do
            } = Enum.find(package["rows"], &(&1["activity_id"] == "unplanned_1"))
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 
   test "timeline feedback report source id uses report id when present" do

@@ -1,11 +1,7 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkReliefBranchTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
-
-  alias OrbitalDynamics.Schema
 
   test "strategy downlink completion stages low downlink margin additions with resource-specific reason" do
     prior_plan =
@@ -50,7 +46,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkReliefBranchTest do
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy downlink-latency objective alias derives canonical collection latency branch" do
@@ -134,7 +130,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkReliefBranchTest do
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy collection latency objective accepts station-id selector" do
@@ -187,7 +183,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkReliefBranchTest do
            ] = latency_branch["candidate_plan"]["strategic_additions"]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy collection latency objective scopes source observations by data identity" do
@@ -262,7 +258,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkReliefBranchTest do
            ] = latency_branch["objective_satisfaction"]["collection_latency"]["rows"]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy collection latency objectives preserve objective identity in derived branch ids" do
@@ -350,7 +346,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkReliefBranchTest do
            ] = fast_branch["objective_satisfaction"]["collection_latency"]["rows"]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy collection latency objective can require downlink data volume" do
@@ -482,7 +478,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkReliefBranchTest do
           drift
         )
 
-      assert {:error, validation_report} = Schema.validate_artifact(invalid)
+      assert {:error, validation_report} = Orbital.Artifact.Catalog.validate(invalid)
 
       assert Enum.any?(
                validation_report["errors"],
@@ -548,7 +544,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkReliefBranchTest do
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy normalizes numeric-string collection latency objective and activity fields" do
@@ -624,7 +620,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkReliefBranchTest do
            ] = latency_branch["objective_satisfaction"]["collection_latency"]["rows"]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy normalizes provider-style collection latency objective aliases" do
@@ -686,7 +682,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkReliefBranchTest do
            ] = latency_branch["candidate_plan"]["strategic_additions"]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy normalizes provider-style collection latency data-identity selectors" do
@@ -782,7 +778,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkReliefBranchTest do
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy collection latency objective skips branch when latency data volume is met" do
@@ -821,7 +817,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkReliefBranchTest do
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy collection latency objective can stage branch-generated downlink relief" do
@@ -875,7 +871,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkReliefBranchTest do
            ] = latency_branch["candidate_plan"]["strategic_additions"]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy collection latency objective derives one branch per missing observation downlink" do
@@ -944,7 +940,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkReliefBranchTest do
            ] = second_branch["candidate_plan"]["strategic_additions"]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "branch-generated refresh accumulates multiple downlink data-volume gaps" do
@@ -1002,7 +998,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkReliefBranchTest do
     assert get_in(generated_downlink, ["activity_context", "required_downlink_mb"]) == 2_000.0
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy collection latency objective skips branch when planned downlink meets latency" do
@@ -1039,7 +1035,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkReliefBranchTest do
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy collection latency objective ignores missed realized downlinks" do
@@ -1094,7 +1090,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkReliefBranchTest do
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy collection latency objective skips missed realized observations" do
@@ -1152,7 +1148,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkReliefBranchTest do
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy collection latency objective skips completed observations with no collected data" do
@@ -1205,7 +1201,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkReliefBranchTest do
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy collection latency objective treats provider contact result failure as missed downlink" do
@@ -1266,7 +1262,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkReliefBranchTest do
            ]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy collection latency objective honors successful provider contact result over failed status" do
@@ -1303,7 +1299,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkReliefBranchTest do
     refute branch(artifact, "derived_collection_latency_obs_target_a")
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy collection latency objective normalizes successful provider result aliases" do
@@ -1340,7 +1336,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkReliefBranchTest do
     refute branch(artifact, "derived_collection_latency_obs_target_a")
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy collection latency feedback only includes downlinks in the observation latency window" do
@@ -1387,7 +1383,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkReliefBranchTest do
     refute Map.has_key?(event, "realized_status")
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy warns when downlink completion has no validated candidate" do
@@ -1463,7 +1459,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkReliefBranchTest do
            ]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy branch refresh keeps station definitions ahead of calendar geometry duplicates" do
@@ -1507,6 +1503,6 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkReliefBranchTest do
            ] = downlink_gap["candidate_plan"]["strategic_additions"]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 end

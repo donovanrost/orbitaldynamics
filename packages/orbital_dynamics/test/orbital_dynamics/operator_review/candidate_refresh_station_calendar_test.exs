@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.OperatorReview.CandidateRefreshStationCalendarTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{HandoffManifest, OperatorReview, Schema}
+  alias OrbitalDynamics.{HandoffManifest, OperatorReview}
 
   test "candidate refresh source station calendar reports become operator review rows" do
     artifact = %{
@@ -115,7 +115,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshStationCalendarTest do
              )
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 
   test "candidate refresh station calendar precedence summaries become operator review rows" do
@@ -199,10 +199,10 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshStationCalendarTest do
            ] = manifest["rows"]
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "candidate refresh result artifact station calendar precedence summaries become review rows" do
@@ -258,7 +258,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshStationCalendarTest do
              )
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 
   test "candidate refresh result artifact station calendar reports become operator review rows" do
@@ -373,7 +373,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshStationCalendarTest do
              )
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 
   defp study_result_fixture(filename) do

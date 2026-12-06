@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.CampaignRepairRealizedFeedbackHandoffContractsTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{HandoffManifest, OperatorReview, Schema}
+  alias OrbitalDynamics.{HandoffManifest, OperatorReview}
 
   @repair_feedback_source "campaign_repair.source_timeline_feedback_report.rows"
 
@@ -16,7 +16,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairRealizedFeedbackHandoffContractsT
   test "validates checked Repair realized-feedback review handoffs", context do
     for artifact <- [context.repair, context.readiness_repair] do
       assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-               Schema.validate_artifact(artifact)
+               Orbital.Artifact.Catalog.validate(artifact)
     end
   end
 
@@ -24,7 +24,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairRealizedFeedbackHandoffContractsT
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              repair
              |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
-             |> Schema.validate_artifact()
+             |> Orbital.Artifact.Catalog.validate()
 
     review_index = feedback_review_index(repair)
     cadence_index = feedback_import_index(repair)
@@ -45,7 +45,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairRealizedFeedbackHandoffContractsT
       )
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-             Schema.validate_artifact(older)
+             Orbital.Artifact.Catalog.validate(older)
   end
 
   test "does not require review handoffs for planned-only feedback rows", %{repair: repair} do
@@ -67,7 +67,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairRealizedFeedbackHandoffContractsT
     assert Enum.all?(planned_only_report["rows"], &(&1["status"] == "planned_only"))
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-             Schema.validate_artifact(compatible)
+             Orbital.Artifact.Catalog.validate(compatible)
   end
 
   test "rejects Repair realized-feedback review handoff drift", %{repair: repair} do
@@ -141,7 +141,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairRealizedFeedbackHandoffContractsT
     ]
 
     for {expected_path, invalid} <- invalid_cases do
-      assert {:error, report} = Schema.validate_artifact(invalid)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
       assert Enum.any?(report["errors"], &(&1["path"] == expected_path))
     end
   end

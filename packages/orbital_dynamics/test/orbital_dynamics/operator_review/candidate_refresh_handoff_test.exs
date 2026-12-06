@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.OperatorReview.CandidateRefreshHandoffTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{OperatorReview, Schema}
+  alias OrbitalDynamics.{OperatorReview}
 
   test "builds candidate refresh review package from contact and filter handoff rows" do
     artifact = %{
@@ -335,7 +335,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshHandoffTest do
 
     package = OperatorReview.from_candidate_refresh_artifact(artifact)
 
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(artifact) == package
+    assert OrbitalDynamics.OperatorReview.from_artifact(artifact) == package
 
     assert %{
              "source_artifact_type" => "candidate_refresh.v2",
@@ -581,7 +581,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshHandoffTest do
            } = Enum.find(package["rows"], &(&1["review_type"] == "warning"))
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
 
     candidate_diff_index =
       Enum.find_index(package["rows"], &(&1["review_type"] == "candidate_diff_review"))
@@ -594,7 +594,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshHandoffTest do
       )
 
     assert {:error, invalid_replacement_window_report} =
-             Schema.validate_artifact(invalid_replacement_window)
+             Orbital.Artifact.Catalog.validate(invalid_replacement_window)
 
     assert Enum.any?(
              invalid_replacement_window_report["errors"],

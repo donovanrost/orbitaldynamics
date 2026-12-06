@@ -1,11 +1,7 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyManeuverReviewSourceTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
-
-  alias OrbitalDynamics.Schema
 
   test "strategy derives maneuver success feedback from prior maneuver review reports" do
     prior_plan =
@@ -126,7 +122,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyManeuverReviewSourceTest do
            } = List.first(uncertainty_branch["events"])
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives maneuver success feedback from mission-state maneuver review reports" do
@@ -229,7 +225,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyManeuverReviewSourceTest do
            ]) == ["mission_state.source_maneuver_review_report"]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives maneuver feedback from result artifact maneuver review without duplicate recommendations" do
@@ -335,6 +331,6 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyManeuverReviewSourceTest do
            } = List.first(maneuver_branch["events"])
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 end

@@ -17,7 +17,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanIdentityContractsTest do
 
   test "validates the checked-in V1 plan identity", %{artifact: artifact} do
     assert {:ok, %{"schema_contract" => "campaign_plan.v2"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "validates a directly generated V1 plan identity" do
@@ -40,7 +40,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanIdentityContractsTest do
     assert artifact["plan_id"] == "campaign_plan:identity_test:2026-07-20T12:34:56Z"
 
     assert {:ok, %{"schema_contract" => "campaign_plan.v2"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "exports generated_at as a date-time string" do
@@ -59,7 +59,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanIdentityContractsTest do
     ]
 
     for invalid <- invalid_cases do
-      assert {:error, report} = Schema.validate_artifact(invalid)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
       assert Enum.any?(report["errors"], &(&1["path"] == "$.generated_at"))
     end
   end
@@ -67,7 +67,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanIdentityContractsTest do
   test "rejects a stale plan ID", %{artifact: artifact} do
     invalid = Map.put(artifact, "plan_id", "campaign_plan:stale:2026-05-14T00:00:00Z")
 
-    assert {:error, report} = Schema.validate_artifact(invalid)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
 
     assert Enum.any?(
              report["errors"],
@@ -79,7 +79,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanIdentityContractsTest do
   test "rejects a study identity that no longer matches the plan ID", %{artifact: artifact} do
     invalid = Map.put(artifact, "study_id", "replacement_study")
 
-    assert {:error, report} = Schema.validate_artifact(invalid)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
     assert Enum.any?(report["errors"], &(&1["path"] == "$.plan_id"))
   end
 
@@ -89,7 +89,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanIdentityContractsTest do
       |> Map.put("generated_at", %{})
       |> Map.put("plan_id", [])
 
-    assert {:error, report} = Schema.validate_artifact(invalid)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
     paths = Enum.map(report["errors"], & &1["path"])
 
     assert "$.generated_at" in paths
@@ -146,7 +146,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanIdentityContractsTest do
         rewrite_scenarios
       )
 
-    assert {:error, report} = Schema.validate_artifact(invalid)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
 
     assert Enum.any?(
              report["errors"],

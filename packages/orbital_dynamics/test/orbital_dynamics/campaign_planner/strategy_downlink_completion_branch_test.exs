@@ -1,11 +1,7 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkCompletionBranchTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
-
-  alias OrbitalDynamics.Schema
 
   test "strategy downlink completion objective stages matching station and window candidate" do
     prior_plan =
@@ -118,7 +114,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkCompletionBranchTest d
            } = List.first(downlink_branch["events"])
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy downlink completion objective scopes planned downlinks by data identity" do
@@ -215,7 +211,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkCompletionBranchTest d
     assert downlink_row["downlink_completion_ratio"] == 1.0
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy downlink completion preserves broad provider product selectors as plural evidence" do
@@ -275,7 +271,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkCompletionBranchTest d
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy downlink completion preserves broad collection resource selectors as plural evidence" do
@@ -406,7 +402,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkCompletionBranchTest d
     assert comparison_row["branch_instrument_ids"] == ["instrument_a", "instrument_b"]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy downlink completion ratio requires both contact count and data volume when declared" do
@@ -455,7 +451,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkCompletionBranchTest d
     assert baseline["score_terms"]["downlink_completion_score"] == 25.0
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy downlink completion risk explains both contact and data-volume gaps" do
@@ -504,7 +500,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkCompletionBranchTest d
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy normalizes numeric-string downlink completion objective fields" do
@@ -581,7 +577,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkCompletionBranchTest d
            ]) == 120.0
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy normalizes provider-style downlink contact-count objective aliases" do
@@ -635,7 +631,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkCompletionBranchTest d
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives independent branches for multiple scoped downlink objectives" do
@@ -745,7 +741,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkCompletionBranchTest d
     assert dss14_branch["score_terms"]["downlink_completion_score"] == 50.0
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy keeps scoped downlink branches when objective ids repeat" do
@@ -818,7 +814,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkCompletionBranchTest d
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy downlink completion stages planned-contact downlink candidates" do
@@ -937,7 +933,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkCompletionBranchTest d
            ] = downlink_branch["candidate_plan"]["strategic_additions"]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy downlink completion stages provider-shaped nested station contacts" do
@@ -1013,7 +1009,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkCompletionBranchTest d
            ]) == 1.0
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy downlink completion stages activity-type-only provider contacts" do
@@ -1086,7 +1082,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkCompletionBranchTest d
            ]) == 1.0
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy downlink objectives count provider-shaped selected station contacts without type" do
@@ -1148,7 +1144,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkCompletionBranchTest d
     refute Enum.any?(baseline["risk_indicators"], &(&1["type"] == "no_viable_downlink"))
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy downlink completion discounts sparse missed planned-contact downlinks" do
@@ -1210,7 +1206,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkCompletionBranchTest d
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy downlink completion discounts provider contact feedback joined to planned downlinks" do
@@ -1274,7 +1270,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkCompletionBranchTest d
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy downlink completion keeps multiple realized source IDs as stable arrays" do
@@ -1321,7 +1317,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkCompletionBranchTest d
            } = Enum.find(downlink_branch["events"], &(&1["type"] == "downlink_completion_gap"))
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy downlink completion objective can require downlink data volume" do
@@ -1449,7 +1445,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkCompletionBranchTest d
       )
 
     assert {:error, objective_required_downlink_report} =
-             Schema.validate_artifact(objective_required_downlink_invalid)
+             Orbital.Artifact.Catalog.validate(objective_required_downlink_invalid)
 
     assert Enum.any?(
              objective_required_downlink_report["errors"],
@@ -1472,7 +1468,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkCompletionBranchTest d
       )
 
     assert {:error, required_downlink_report} =
-             Schema.validate_artifact(required_downlink_invalid)
+             Orbital.Artifact.Catalog.validate(required_downlink_invalid)
 
     assert Enum.any?(
              required_downlink_report["errors"],
@@ -1508,7 +1504,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkCompletionBranchTest d
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy explicit downlink gap events inherit aggregate mission-state downlink volume demand" do
@@ -1562,7 +1558,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkCompletionBranchTest d
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy branch-generated refresh scores downlinks against required data volume gap" do
@@ -1614,7 +1610,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkCompletionBranchTest d
     assert get_in(generated_downlink, ["activity_context", "required_downlink_mb"]) == 1_000.0
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy downlink completion data volume subtracts missed realized downlinks" do
@@ -1689,7 +1685,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkCompletionBranchTest d
            ]) == 120.0
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy downlink completion treats cancelled provider spelling as failed realized downlink" do
@@ -1745,7 +1741,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkCompletionBranchTest d
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy does not infer realized downlinks from duplicate planned activity ids" do
@@ -1779,6 +1775,6 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkCompletionBranchTest d
     refute branch(artifact, "derived_downlink_constrained")
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 end

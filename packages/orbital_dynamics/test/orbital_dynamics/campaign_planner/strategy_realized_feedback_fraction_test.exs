@@ -1,11 +1,7 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyRealizedFeedbackFractionTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
-
-  alias OrbitalDynamics.Schema
 
   test "strategy uses partial completed fraction for command and maneuver feedback" do
     prior_plan =
@@ -61,7 +57,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRealizedFeedbackFractionTest d
     assert ops_confidence["score_terms"]["feedback_adjustment_score"] < 0.0
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy uses completed fraction on completed realized feedback before assuming full success" do
@@ -126,6 +122,6 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRealizedFeedbackFractionTest d
     assert ops_fraction["score_terms"]["feedback_adjustment_score"] < 0.0
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 end

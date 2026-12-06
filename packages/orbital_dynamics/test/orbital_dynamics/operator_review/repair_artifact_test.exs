@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.OperatorReview.RepairArtifactTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{HandoffManifest, OperatorReview, Schema}
+  alias OrbitalDynamics.{HandoffManifest, OperatorReview}
 
   test "builds repair review package from approval requirements and warnings" do
     artifact = %{
@@ -173,7 +173,7 @@ defmodule OrbitalDynamics.OperatorReview.RepairArtifactTest do
 
     package = OperatorReview.from_repair_artifact(artifact)
 
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(artifact) == package
+    assert OrbitalDynamics.OperatorReview.from_artifact(artifact) == package
 
     assert %{
              "schema_contract" => "operator_review_package.v2",
@@ -296,7 +296,7 @@ defmodule OrbitalDynamics.OperatorReview.RepairArtifactTest do
            } = Enum.find(package["rows"], &(&1["review_type"] == "warning"))
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
 
     stale_source_delta =
       update_in(package, ["rows"], fn rows ->
@@ -311,7 +311,8 @@ defmodule OrbitalDynamics.OperatorReview.RepairArtifactTest do
         end)
       end)
 
-    assert {:error, stale_source_delta_report} = Schema.validate_artifact(stale_source_delta)
+    assert {:error, stale_source_delta_report} =
+             Orbital.Artifact.Catalog.validate(stale_source_delta)
 
     assert Enum.any?(
              stale_source_delta_report["errors"],
@@ -405,9 +406,9 @@ defmodule OrbitalDynamics.OperatorReview.RepairArtifactTest do
            } = import_row
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 end

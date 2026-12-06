@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.OperatorReview.ContactIntentTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{OperatorReview, Schema}
+  alias OrbitalDynamics.{OperatorReview}
 
   test "builds standalone contact intent review package" do
     intent = %{
@@ -51,7 +51,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactIntentTest do
     }
 
     package = OperatorReview.from_contact_intent(intent)
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(intent) == package
+    assert OrbitalDynamics.OperatorReview.from_artifact(intent) == package
 
     assert %{
              "source_artifact_type" => "contact_intent.v2",
@@ -87,7 +87,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactIntentTest do
              })
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
 
     invalid_source_evidence =
       update_in(package, ["rows"], fn [row] ->
@@ -96,7 +96,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactIntentTest do
         ]
       end)
 
-    assert {:error, report} = Schema.validate_artifact(invalid_source_evidence)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_source_evidence)
 
     assert Enum.any?(
              report["errors"],
@@ -112,7 +112,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactIntentTest do
         ]
       end)
 
-    assert {:error, report} = Schema.validate_artifact(invalid_package)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_package)
 
     assert Enum.any?(
              report["errors"],

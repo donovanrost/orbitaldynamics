@@ -1,11 +1,7 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyTargetRevisitRefreshTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
-
-  alias OrbitalDynamics.Schema
 
   test "strategy derives branch refresh for unmet target revisit objectives" do
     mission_state =
@@ -107,7 +103,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTargetRevisitRefreshTest do
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy preserves target observation objective semantics in branch refresh" do
@@ -156,7 +152,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTargetRevisitRefreshTest do
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy canonicalizes target commitment mission objectives as target observations" do
@@ -199,7 +195,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTargetRevisitRefreshTest do
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy target revisit objectives honor inline target selector lists" do
@@ -253,7 +249,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTargetRevisitRefreshTest do
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy disambiguates multiple target objectives for the same target" do
@@ -362,6 +358,6 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTargetRevisitRefreshTest do
              )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 end

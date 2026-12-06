@@ -245,5 +245,18 @@
   {"OrbitalDynamics.CampaignPlanner.RepairSuppressedCandidateActivitiesTest", "Orbital.Replanning.RepairSuppressedCandidateActivitiesTest"},
   {"OrbitalDynamics.CampaignPlanner.StrategyRiskIndicatorsTest", "Orbital.Replanning.StrategyRiskIndicatorsTest"},
   {"OrbitalDynamics.Replanning", "Orbital.Replanning"},
-  {"OrbitalDynamics.Replanning.ArtifactCatalog", "Orbital.Replanning.ArtifactCatalog"}
+  {"OrbitalDynamics.Replanning.ArtifactCatalog", "Orbital.Replanning.ArtifactCatalog"},
+  {"OrbitalDynamics.CampaignPlanner.CampaignLocalConstraintsTest", "Orbital.Replanning.CampaignLocalConstraintsTest"},
+  {"OrbitalDynamics.CampaignPlanner.RepairArtifactInputValidationTest", "Orbital.Replanning.RepairArtifactInputValidationTest"},
+  {"OrbitalDynamics.CampaignPlanner.RepairStationCalendarProviderSourceTest", "Orbital.Replanning.RepairStationCalendarProviderSourceTest"},
+  {"OrbitalDynamics.CampaignPlanner.StrategyApprovalPolicyTest", "Orbital.Replanning.StrategyApprovalPolicyTest"},
+  {"OrbitalDynamics.CampaignPlanner.StrategyBranchDerivationTest", "Orbital.Replanning.StrategyBranchDerivationTest"},
+  {"OrbitalDynamics.CampaignPlanner.StrategyCapacityPackSourceReportTest", "Orbital.Replanning.StrategyCapacityPackSourceReportTest"},
+  {"OrbitalDynamics.CampaignPlanner.StrategyProviderReservationRequestSourceReportTest", "Orbital.Replanning.StrategyProviderReservationRequestSourceReportTest"},
+  {"OrbitalDynamics.CampaignPlanner.StrategyReservationConflictSourceReportTest", "Orbital.Replanning.StrategyReservationConflictSourceReportTest"},
+  {"OrbitalDynamics.CampaignPlanner.StrategyResourceProjectionFlowSummaryTest", "Orbital.Replanning.StrategyResourceProjectionFlowSummaryTest"},
+  {"OrbitalDynamics.CampaignPlanner.StrategyStationPressureSourceReportTest", "Orbital.Replanning.StrategyStationPressureSourceReportTest"},
+  {"OrbitalDynamics.CandidateRefresh.AcceptedStateEvidenceAuthorityTest", "Orbital.Replanning.CandidateRefresh.AcceptedStateEvidenceAuthorityTest"},
+  {"OrbitalDynamics.Schema.CampaignRepairHandoffValidationTest", "Orbital.Replanning.Schema.CampaignRepairHandoffValidationTest"},
+  {"OrbitalDynamics.Schema.StrategyRecommendationRiskContextCoverageTest", "Orbital.Replanning.Schema.StrategyRecommendationRiskContextCoverageTest"}
 ]

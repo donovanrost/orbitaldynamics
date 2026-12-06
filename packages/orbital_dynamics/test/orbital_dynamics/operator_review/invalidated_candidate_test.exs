@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.OperatorReview.InvalidatedCandidateTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{OperatorReview, Schema}
+  alias OrbitalDynamics.{OperatorReview}
 
   test "invalidated candidate source ids fall back through defaults" do
     assert %{"source_artifact_id" => "invalidated:candidate"} =
@@ -32,7 +32,7 @@ defmodule OrbitalDynamics.OperatorReview.InvalidatedCandidateTest do
     }
 
     package = OperatorReview.from_invalidated_candidate(candidate)
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(candidate) == package
+    assert OrbitalDynamics.OperatorReview.from_artifact(candidate) == package
 
     assert %{
              "source_artifact_type" => "invalidated_candidate.v1",
@@ -53,6 +53,6 @@ defmodule OrbitalDynamics.OperatorReview.InvalidatedCandidateTest do
            } = package
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 end

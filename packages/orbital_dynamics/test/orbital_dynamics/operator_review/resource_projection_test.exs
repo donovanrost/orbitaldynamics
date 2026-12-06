@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.OperatorReview.ResourceProjectionTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{OperatorReview, Schema}
+  alias OrbitalDynamics.{OperatorReview}
 
   test "resource projection report source ids fall back through report id generation" do
     assert %{"source_artifact_id" => "resource-projection:report"} =
@@ -146,7 +146,7 @@ defmodule OrbitalDynamics.OperatorReview.ResourceProjectionTest do
 
     package = OperatorReview.from_resource_projection_report(report)
 
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(report) == package
+    assert OrbitalDynamics.OperatorReview.from_artifact(report) == package
 
     assert %{
              "source_artifact_type" => "resource_projection_report.v2",
@@ -229,7 +229,7 @@ defmodule OrbitalDynamics.OperatorReview.ResourceProjectionTest do
     assert first_row["unused_downlink_capacity_mb"] == 0.0
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
 
     invalid =
       update_in(package, ["rows"], fn [row | rows] ->
@@ -245,7 +245,7 @@ defmodule OrbitalDynamics.OperatorReview.ResourceProjectionTest do
         [stale_row | rows]
       end)
 
-    assert {:error, report} = Schema.validate_artifact(invalid)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
 
     assert Enum.any?(
              report["errors"],
@@ -273,7 +273,7 @@ defmodule OrbitalDynamics.OperatorReview.ResourceProjectionTest do
 
     package = OperatorReview.from_resource_projection_flow_summary(flow_summary)
 
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(flow_summary) == package
+    assert OrbitalDynamics.OperatorReview.from_artifact(flow_summary) == package
 
     assert %{
              "source_artifact_type" => "resource_projection_flow_summary.v2",
@@ -328,7 +328,7 @@ defmodule OrbitalDynamics.OperatorReview.ResourceProjectionTest do
     assert flow_context["minimum_projected_downlink_remaining_mb"] == 0.0
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
 
     stale_source_summary =
       update_in(package, ["rows"], fn [row | rows] ->
@@ -346,7 +346,7 @@ defmodule OrbitalDynamics.OperatorReview.ResourceProjectionTest do
         [stale_row | rows]
       end)
 
-    assert {:error, report} = Schema.validate_artifact(stale_source_summary)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(stale_source_summary)
 
     assert Enum.any?(
              report["errors"],
@@ -368,7 +368,7 @@ defmodule OrbitalDynamics.OperatorReview.ResourceProjectionTest do
         [invalid_row | rows]
       end)
 
-    assert {:error, report} = Schema.validate_artifact(invalid_source_evidence_id)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_source_evidence_id)
 
     assert Enum.any?(
              report["errors"],
@@ -386,7 +386,7 @@ defmodule OrbitalDynamics.OperatorReview.ResourceProjectionTest do
         [stale_row | rows]
       end)
 
-    assert {:error, report} = Schema.validate_artifact(invalid)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
 
     assert Enum.any?(
              report["errors"],
@@ -438,7 +438,7 @@ defmodule OrbitalDynamics.OperatorReview.ResourceProjectionTest do
     }
 
     assert {:ok, %{"schema_contract" => "resource_projection_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     package = OperatorReview.from_resource_projection_report(report)
 
@@ -459,7 +459,7 @@ defmodule OrbitalDynamics.OperatorReview.ResourceProjectionTest do
            ] = package["rows"]
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 
   defp resource_projection_flow_summary do
@@ -496,7 +496,7 @@ defmodule OrbitalDynamics.OperatorReview.ResourceProjectionTest do
       }
     ]
 
-    OrbitalDynamics.FacadeCompat.resource_projection_flow_report(activities, summaries,
+    Orbital.Resources.ResourceProjection.flow_report(activities, summaries,
       source: "flow_handoff"
     )
   end

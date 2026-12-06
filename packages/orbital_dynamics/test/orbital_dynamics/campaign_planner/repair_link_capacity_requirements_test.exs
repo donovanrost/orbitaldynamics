@@ -1,11 +1,7 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.RepairLinkCapacityRequirementsTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
-
-  alias OrbitalDynamics.Schema
 
   test "repair replacement ranking internalizes calibrated projected link shortfall" do
     missed_downlink = downlink("dl_1", 100.0, 160.0)
@@ -239,10 +235,10 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairLinkCapacityRequirementsTest do
              )
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3", "status" => "pass"}} =
-             Schema.validate_artifact(satisfying_artifact)
+             Orbital.Artifact.Catalog.validate(satisfying_artifact)
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3", "status" => "pass"}} =
-             Schema.validate_artifact(shortfall_artifact)
+             Orbital.Artifact.Catalog.validate(shortfall_artifact)
 
     legacy_artifact =
       update_in(
@@ -258,7 +254,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairLinkCapacityRequirementsTest do
       )
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3", "status" => "pass"}} =
-             Schema.validate_artifact(legacy_artifact)
+             Orbital.Artifact.Catalog.validate(legacy_artifact)
 
     invalid_mixed_generation =
       update_in(
@@ -271,7 +267,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairLinkCapacityRequirementsTest do
         end
       )
 
-    assert {:error, mixed_report} = Schema.validate_artifact(invalid_mixed_generation)
+    assert {:error, mixed_report} = Orbital.Artifact.Catalog.validate(invalid_mixed_generation)
 
     assert Enum.any?(
              mixed_report["errors"],
@@ -286,7 +282,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairLinkCapacityRequirementsTest do
         &Map.delete(&1, "link_capacity_pressure_required_downlink_mb")
       )
 
-    assert {:error, partial_report} = Schema.validate_artifact(invalid_partial_evidence)
+    assert {:error, partial_report} = Orbital.Artifact.Catalog.validate(invalid_partial_evidence)
 
     assert Enum.any?(
              partial_report["errors"],
@@ -304,7 +300,8 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairLinkCapacityRequirementsTest do
         )
       )
 
-    assert {:error, throughput_report} = Schema.validate_artifact(invalid_missing_throughput)
+    assert {:error, throughput_report} =
+             Orbital.Artifact.Catalog.validate(invalid_missing_throughput)
 
     assert Enum.any?(
              throughput_report["errors"],
@@ -319,7 +316,8 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairLinkCapacityRequirementsTest do
         &Map.delete(&1, "link_capacity_pressure_shortfall_mb")
       )
 
-    assert {:error, shortfall_report} = Schema.validate_artifact(invalid_missing_shortfall)
+    assert {:error, shortfall_report} =
+             Orbital.Artifact.Catalog.validate(invalid_missing_shortfall)
 
     assert Enum.any?(
              shortfall_report["errors"],
@@ -342,7 +340,8 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairLinkCapacityRequirementsTest do
         98.0
       )
 
-    assert {:error, equation_report} = Schema.validate_artifact(invalid_projection_equation)
+    assert {:error, equation_report} =
+             Orbital.Artifact.Catalog.validate(invalid_projection_equation)
 
     assert Enum.any?(
              equation_report["errors"],
@@ -361,7 +360,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairLinkCapacityRequirementsTest do
         end
       )
 
-    assert {:error, report} = Schema.validate_artifact(invalid_ranking)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_ranking)
 
     assert Enum.any?(
              report["errors"],
@@ -423,7 +422,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairLinkCapacityRequirementsTest do
              )
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "repair scoring omits link-capacity pressure when selected capacity satisfies demand" do
@@ -464,7 +463,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairLinkCapacityRequirementsTest do
            ]
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "repair link capacity aggregates multiple mission-state downlink data volume requirements" do
@@ -502,7 +501,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairLinkCapacityRequirementsTest do
            } = artifact["link_capacity_report"]
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "repair link capacity policy overrides mission-state downlink requirement" do
@@ -537,6 +536,6 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairLinkCapacityRequirementsTest do
            } = artifact["link_capacity_report"]
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 end

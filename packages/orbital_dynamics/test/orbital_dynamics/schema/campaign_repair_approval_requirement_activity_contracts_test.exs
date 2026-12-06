@@ -1,7 +1,6 @@
 defmodule OrbitalDynamics.Schema.CampaignRepairApprovalRequirementActivityContractsTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.Schema
   alias OrbitalDynamics.Contracts.CampaignRepairApprovalRequirementActivityContracts
 
   setup do
@@ -15,7 +14,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairApprovalRequirementActivityContra
   test "validates selected-activity and cancellation approval relationships", context do
     for artifact <- [context.selected_activity_repair, context.cancellation_repair] do
       assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-               Schema.validate_artifact(artifact)
+               Orbital.Artifact.Catalog.validate(artifact)
     end
   end
 
@@ -31,7 +30,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairApprovalRequirementActivityContra
       |> drop_approval_handoffs()
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-             Schema.validate_artifact(older)
+             Orbital.Artifact.Catalog.validate(older)
   end
 
   test "keeps additive approval requirement types optional", context do
@@ -45,7 +44,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairApprovalRequirementActivityContra
         |> drop_approval_handoffs()
 
       assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-               Schema.validate_artifact(older)
+               Orbital.Artifact.Catalog.validate(older)
     end
   end
 
@@ -60,7 +59,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairApprovalRequirementActivityContra
       )
       |> drop_approval_handoffs()
 
-    assert {:error, report} = Schema.validate_artifact(invalid)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
 
     assert Enum.any?(
              report["errors"],
@@ -91,7 +90,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairApprovalRequirementActivityContra
       assert {:error, report} =
                invalid
                |> drop_approval_handoffs()
-               |> Schema.validate_artifact()
+               |> Orbital.Artifact.Catalog.validate()
 
       assert Enum.any?(report["errors"], &(&1["path"] == expected_path))
     end
@@ -107,7 +106,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairApprovalRequirementActivityContra
         )
         |> drop_approval_handoffs()
 
-      assert {:error, report} = Schema.validate_artifact(invalid)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
 
       assert Enum.any?(
                report["errors"],
@@ -126,7 +125,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairApprovalRequirementActivityContra
         )
         |> drop_approval_handoffs()
 
-      assert {:error, report} = Schema.validate_artifact(invalid)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
 
       assert Enum.any?(
                report["errors"],

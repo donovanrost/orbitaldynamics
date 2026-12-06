@@ -1,11 +1,7 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategySourceFeedbackProvenanceTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
-
-  alias OrbitalDynamics.Schema
 
   test "strategy derives operational feedback from prior operator review source feedback rows" do
     prior_plan =
@@ -77,7 +73,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySourceFeedbackProvenanceTest d
            } = List.first(branch(artifact, "derived_contact_success_feedback")["events"])
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy preserves malformed prior source feedback as invalid provenance without scoring it" do
@@ -184,7 +180,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySourceFeedbackProvenanceTest d
            ] = cadence_source["invalid_operational_feedback_sections"]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy preserves candidate-refresh warning source feedback as invalid provenance" do
@@ -305,6 +301,6 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySourceFeedbackProvenanceTest d
            ] = cadence_source["invalid_operational_feedback_sections"]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 end

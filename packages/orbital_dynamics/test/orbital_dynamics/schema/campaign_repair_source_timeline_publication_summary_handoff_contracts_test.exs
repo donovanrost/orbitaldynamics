@@ -4,7 +4,6 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceTimelinePublicationSummaryH
   use ExUnit.Case, async: true
 
   alias OrbitalDynamics.CampaignPlanner.TestSupport
-  alias OrbitalDynamics.Schema
 
   @repair_source_prefix "campaign_repair.source_timeline_publication_summaries"
 
@@ -44,7 +43,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceTimelinePublicationSummaryH
   test "validates Repair source timeline publication-summary handoffs in producer order", %{
     repair: repair
   } do
-    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(repair)
+    assert {:ok, %{"schema_version" => 3}} = Orbital.Artifact.Catalog.validate(repair)
 
     expected = [
       {"#{@repair_source_prefix}[0]",
@@ -72,7 +71,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceTimelinePublicationSummaryH
     assert {:ok, %{"schema_version" => 3}} =
              repair
              |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
-             |> Schema.validate_artifact()
+             |> Orbital.Artifact.Catalog.validate()
   end
 
   test "rejects Repair source timeline publication-summary handoff drift", %{
@@ -182,7 +181,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceTimelinePublicationSummaryH
     ]
 
     for {expected_path, invalid} <- invalid_cases do
-      assert {:error, report} = Schema.validate_artifact(invalid)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
       assert Enum.any?(report["errors"], &(&1["path"] == expected_path))
     end
   end

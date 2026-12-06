@@ -211,7 +211,7 @@ defmodule OrbitalDynamics.CapabilitiesTest do
     refute artifact |> :json.encode() |> IO.iodata_to_binary() =~ ~s("nil")
 
     assert {:ok, %{"schema_contract" => "capability_catalog.v1", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
 
     assert {:ok, capability_catalog_schema} = Schema.json_schema("capability_catalog.v1")
 
@@ -220,7 +220,7 @@ defmodule OrbitalDynamics.CapabilitiesTest do
 
     stale_model_artifact = Map.put(artifact, "model", "stale_capability_catalog")
 
-    assert {:error, stale_model_report} = Schema.validate_artifact(stale_model_artifact)
+    assert {:error, stale_model_report} = Orbital.Artifact.Catalog.validate(stale_model_artifact)
 
     assert Enum.any?(
              stale_model_report["errors"],
@@ -230,7 +230,7 @@ defmodule OrbitalDynamics.CapabilitiesTest do
   end
 
   test "public activity template helper exposes deterministic schema-valid baseline templates" do
-    templates = OrbitalDynamics.FacadeCompat.activity_templates()
+    templates = Orbital.Activity.TemplateCatalog.templates()
 
     assert Enum.map(templates, & &1["id"]) == [
              "template:observe:basic",
@@ -279,7 +279,7 @@ defmodule OrbitalDynamics.CapabilitiesTest do
       end
 
       assert {:ok, %{"schema_contract" => "activity_template.v1", "status" => "pass"}} =
-               Schema.validate_artifact(template)
+               Orbital.Artifact.Catalog.validate(template)
     end
 
     observe_template = hd(templates)
@@ -386,10 +386,10 @@ defmodule OrbitalDynamics.CapabilitiesTest do
              }
            } =
              integrity_report =
-             OrbitalDynamics.FacadeCompat.timeline_integrity_report([replacement])
+             Orbital.Timeline.integrity_report([replacement])
 
     assert {:ok, %{"schema_contract" => "timeline_integrity_report.v2"}} =
-             Schema.validate_artifact(integrity_report)
+             Orbital.Artifact.Catalog.validate(integrity_report)
 
     assert get_in(integrity_report, [
              "rows",
@@ -416,7 +416,7 @@ defmodule OrbitalDynamics.CapabilitiesTest do
              "requires_operator_review" => true,
              "required_operator_action" => "review_timeline_change",
              "changed_fields" => changed_fields
-           } = OrbitalDynamics.FacadeCompat.timeline_transition_application(source, replacement)
+           } = Orbital.Timeline.transition_application(source, replacement)
 
     assert "allow_overlap" in changed_fields
     assert "starts_at_s" in changed_fields
@@ -435,12 +435,12 @@ defmodule OrbitalDynamics.CapabilitiesTest do
              }
            } =
              report =
-             OrbitalDynamics.FacadeCompat.timeline_transition_application_report([source], [
+             Orbital.Timeline.transition_application_report([source], [
                replacement
              ])
 
     assert {:ok, %{"schema_contract" => "timeline_transition_application_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert {:ok,
             %{

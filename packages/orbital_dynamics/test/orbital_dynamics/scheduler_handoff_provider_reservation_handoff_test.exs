@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.SchedulerHandoffProviderReservationHandoffTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{HandoffManifest, Schema}
+  alias OrbitalDynamics.{HandoffManifest}
 
   test "candidate refresh import preserves provider-reservation request summary handoff rows" do
     artifact = %{
@@ -132,7 +132,7 @@ defmodule OrbitalDynamics.SchedulerHandoffProviderReservationHandoffTest do
            } = review_row
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "candidate refresh import preserves station-reservation hold import-readiness handoff rows" do
@@ -223,7 +223,7 @@ defmodule OrbitalDynamics.SchedulerHandoffProviderReservationHandoffTest do
              )
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "candidate refresh import preserves wrapped station-reservation hold import-readiness rows" do
@@ -283,7 +283,7 @@ defmodule OrbitalDynamics.SchedulerHandoffProviderReservationHandoffTest do
              )
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   defp provider_reservation_request_summary do

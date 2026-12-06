@@ -1,12 +1,9 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyStationReservationReviewPressureTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
 
   alias OrbitalDynamics.CandidateRefresh
-  alias OrbitalDynamics.Schema
 
   test "strategy derives station-reservation review summaries as branch pressure" do
     reservation_review_summary = fn prefix, station_id, direction ->
@@ -214,7 +211,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationReservationReviewPressu
     assert Enum.all?(reservation_pressure_rows, &("ground_station_reserved" in &1["risk_types"]))
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy ignores stale station-reservation review summary aggregates when deriving pressure" do
@@ -440,7 +437,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationReservationReviewPressu
     assert_station_reservation_expiration_pressure_score_terms(reserved_branch, artifact)
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy ignores station-reservation rows with undeclared row types" do

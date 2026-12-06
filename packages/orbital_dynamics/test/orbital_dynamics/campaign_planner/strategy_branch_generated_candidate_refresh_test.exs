@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchGeneratedCandidateRefres
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
 
-  alias OrbitalDynamics.{CandidateRefresh, Schema}
+  alias OrbitalDynamics.{CandidateRefresh}
 
   test "strategy can execute a branch candidate refresh request before repair" do
     prior_plan =
@@ -1919,7 +1919,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchGeneratedCandidateRefres
     assert "mission_state.source_timeline_transition_application_report" in timeline_transition_application_source_paths
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   defp passive_candidate_refresh_source_reports do

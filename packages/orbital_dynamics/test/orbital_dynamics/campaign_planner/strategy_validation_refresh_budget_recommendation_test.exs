@@ -5,8 +5,6 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyValidationRefreshBudgetRecomme
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
 
-  alias OrbitalDynamics.Schema
-
   test "strategy recommendation skips branches blocked by schema validation errors by default" do
     prior_plan =
       base_plan(%{
@@ -112,7 +110,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyValidationRefreshBudgetRecomme
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(blocked_artifact)
+             Orbital.Artifact.Catalog.validate(blocked_artifact)
 
     review_artifact =
       strategy(prior_plan,
@@ -152,7 +150,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyValidationRefreshBudgetRecomme
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(review_artifact)
+             Orbital.Artifact.Catalog.validate(review_artifact)
   end
 
   test "strategy recommendation skips branches blocked by invalid refresh budget by default" do
@@ -284,7 +282,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyValidationRefreshBudgetRecomme
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(blocked_artifact)
+             Orbital.Artifact.Catalog.validate(blocked_artifact)
 
     review_artifact =
       strategy(prior_plan,
@@ -324,7 +322,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyValidationRefreshBudgetRecomme
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(review_artifact)
+             Orbital.Artifact.Catalog.validate(review_artifact)
 
     limited_artifact =
       strategy(prior_plan,
@@ -361,6 +359,6 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyValidationRefreshBudgetRecomme
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(limited_artifact)
+             Orbital.Artifact.Catalog.validate(limited_artifact)
   end
 end

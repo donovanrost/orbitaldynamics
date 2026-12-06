@@ -1,11 +1,7 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceContactRecommendationTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
-
-  alias OrbitalDynamics.Schema
 
   test "strategy recommendation skips branches blocked by resource projection by default" do
     prior_plan =
@@ -114,7 +110,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceContactRecommendationT
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(blocked_artifact)
+             Orbital.Artifact.Catalog.validate(blocked_artifact)
 
     shortfall_artifact =
       strategy(prior_plan,
@@ -154,7 +150,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceContactRecommendationT
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(shortfall_artifact)
+             Orbital.Artifact.Catalog.validate(shortfall_artifact)
   end
 
   test "strategy recommendation skips branches blocked by contact filter by default" do
@@ -262,7 +258,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceContactRecommendationT
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(blocked_artifact)
+             Orbital.Artifact.Catalog.validate(blocked_artifact)
 
     review_artifact =
       strategy(prior_plan,
@@ -302,6 +298,6 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceContactRecommendationT
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(review_artifact)
+             Orbital.Artifact.Catalog.validate(review_artifact)
   end
 end

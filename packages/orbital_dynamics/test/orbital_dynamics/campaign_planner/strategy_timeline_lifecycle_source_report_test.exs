@@ -1,12 +1,10 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineLifecycleSourceReportTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
 
   alias OrbitalDynamics.CandidateRefresh
-  alias OrbitalDynamics.Schema
+
   alias Orbital.Timeline
 
   test "strategy carries mission-state timeline activity lifecycle states into branch refresh requests" do
@@ -144,7 +142,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineLifecycleSourceReportT
     end
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy carries mission-state timeline lifecycle-state summaries into branch refresh requests" do
@@ -224,7 +222,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineLifecycleSourceReportT
       |> Map.delete("provenance")
 
     assert {:ok, %{"schema_contract" => "timeline_lifecycle_state_summary.v1"}} =
-             Schema.validate_artifact(lifecycle_summary)
+             Orbital.Artifact.Catalog.validate(lifecycle_summary)
 
     mission_state =
       mission_state_with_refresh_inputs()
@@ -396,7 +394,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineLifecycleSourceReportT
            ]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy challenge scores timeline lifecycle replay from rows when top-level fields are stale" do
@@ -575,7 +573,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineLifecycleSourceReportT
            ]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives branch pressure from timeline lifecycle state summaries" do
@@ -640,7 +638,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineLifecycleSourceReportT
       |> Map.delete("provenance")
 
     assert {:ok, %{"schema_contract" => "timeline_lifecycle_state_summary.v1"}} =
-             Schema.validate_artifact(direct_summary)
+             Orbital.Artifact.Catalog.validate(direct_summary)
 
     mission_state =
       mission_state_with_refresh_inputs()
@@ -758,7 +756,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineLifecycleSourceReportT
            } = List.first(wrapped_branch["events"])
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives lifecycle pressure from row-local stale aggregate evidence" do
@@ -892,7 +890,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineLifecycleSourceReportT
            ]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives branch pressure from timeline activity lifecycle states" do
@@ -937,7 +935,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineLifecycleSourceReportT
       |> Map.delete("trust_boundary")
 
     assert {:ok, %{"schema_contract" => "timeline_activity_lifecycle_state.v2"}} =
-             Schema.validate_artifact(direct_state)
+             Orbital.Artifact.Catalog.validate(direct_state)
 
     mission_state =
       mission_state_with_refresh_inputs()
@@ -1044,7 +1042,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineLifecycleSourceReportT
            } = List.first(wrapped_branch["events"])
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   defp assert_timeline_lifecycle_pressure_score_terms(branch, artifact, risk_type) do

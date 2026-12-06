@@ -1,11 +1,9 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyLinkCapacitySourceReportTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
 
-  alias OrbitalDynamics.{CandidateRefresh, Schema}
+  alias OrbitalDynamics.{CandidateRefresh}
 
   test "strategy carries mission-state link-capacity reports into branch refresh requests" do
     link_capacity_report = fn prefix,
@@ -280,7 +278,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyLinkCapacitySourceReportTest d
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy carries mission-state link-capacity summaries into branch refresh requests" do
@@ -331,7 +329,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyLinkCapacitySourceReportTest d
       |> Map.put("provenance", %{"trust_boundary" => "result_wrapped_link_capacity_summary"})
 
     assert {:ok, %{"schema_contract" => "link_capacity_summary.v2"}} =
-             Schema.validate_artifact(direct_summary)
+             Orbital.Artifact.Catalog.validate(direct_summary)
 
     mission_state =
       mission_state_with_refresh_inputs()
@@ -442,7 +440,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyLinkCapacitySourceReportTest d
     end
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy challenge scores link-capacity replay from rows when top-level fields are stale" do
@@ -597,7 +595,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyLinkCapacitySourceReportTest d
     assert "downlink_completion_gap" in urgent_row["risk_types"]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives relay data-path summaries as branch-local link-capacity pressure" do
@@ -811,7 +809,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyLinkCapacitySourceReportTest d
     assert Enum.all?(relay_pressure_rows, &("relay_data_path_pressure" in &1["risk_types"]))
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   defp assert_relay_data_path_pressure_score_terms(branch, artifact) do

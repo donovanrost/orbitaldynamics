@@ -1,11 +1,9 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackTelemetryRefreshTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
 
-  alias OrbitalDynamics.{CandidateRefresh, Schema}
+  alias OrbitalDynamics.{CandidateRefresh}
 
   test "strategy derives resource margin branch from source timeline feedback report" do
     feedback_report =
@@ -81,7 +79,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackTelemetryRe
              )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives thermal margin branch from source timeline feedback report" do
@@ -154,7 +152,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackTelemetryRe
              )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives resource availability refresh branch from operational feedback" do
@@ -274,7 +272,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackTelemetryRe
            }
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives resource availability refresh branch from realized resource telemetry" do
@@ -339,7 +337,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackTelemetryRe
              )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy conservatively merges repeated realized resource telemetry" do
@@ -412,7 +410,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackTelemetryRe
              )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives degraded spacecraft refresh branch from operational availability feedback" do
@@ -522,7 +520,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackTelemetryRe
            }
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives station throughput feedback from realized contact telemetry" do
@@ -693,7 +691,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackTelemetryRe
            }
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy weights direct realized contact feedback by provider confidence" do
@@ -766,7 +764,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackTelemetryRe
              )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives contact success feedback from provider contact result aliases" do
@@ -810,7 +808,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackTelemetryRe
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy uses partial completed fraction for contact success feedback" do
@@ -849,7 +847,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackTelemetryRe
     assert get_in(downlink, ["throughput_model", "contact_success_factor"]) == 0.35
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy review-gates out-of-range direct realized unit-interval telemetry" do
@@ -971,7 +969,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackTelemetryRe
            ]) == invalid_sections
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives contact feedback from station-id planned-contact context" do
@@ -1204,7 +1202,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackTelemetryRe
     assert "contact_success_rate_low" in feedback_row["feedback_risk_types"]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy-derived refresh keeps mission-state timeline feedback report provenance" do
@@ -1311,7 +1309,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackTelemetryRe
     assert "station_throughput_factor" in timeline_feedback_input_keys
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   defp assert_resource_availability_pressure_score_terms(

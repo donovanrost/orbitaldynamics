@@ -1,11 +1,7 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.RepairResourceProjectionTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
-
-  alias OrbitalDynamics.Schema
 
   test "repair replacement ranking internalizes calibrated projected resource risk" do
     pressured_observation =
@@ -273,10 +269,10 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairResourceProjectionTest do
            )
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-             Schema.validate_artifact(nominal_artifact)
+             Orbital.Artifact.Catalog.validate(nominal_artifact)
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-             Schema.validate_artifact(pressured_artifact)
+             Orbital.Artifact.Catalog.validate(pressured_artifact)
 
     legacy_artifact =
       update_in(
@@ -298,7 +294,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairResourceProjectionTest do
       )
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-             Schema.validate_artifact(legacy_artifact)
+             Orbital.Artifact.Catalog.validate(legacy_artifact)
 
     invalid_mixed_generation =
       update_in(
@@ -311,7 +307,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairResourceProjectionTest do
         end
       )
 
-    assert {:error, mixed_report} = Schema.validate_artifact(invalid_mixed_generation)
+    assert {:error, mixed_report} = Orbital.Artifact.Catalog.validate(invalid_mixed_generation)
 
     assert Enum.any?(
              mixed_report["errors"],
@@ -330,7 +326,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairResourceProjectionTest do
         end
       )
 
-    assert {:error, report} = Schema.validate_artifact(invalid_resource_scope)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_resource_scope)
 
     assert Enum.any?(
              report["errors"],
@@ -349,7 +345,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairResourceProjectionTest do
         end
       )
 
-    assert {:error, report} = Schema.validate_artifact(invalid_ranking)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_ranking)
 
     assert Enum.any?(
              report["errors"],
@@ -437,10 +433,10 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairResourceProjectionTest do
     refute Map.has_key?(artifact["score_terms"], "resource_projection_pressure_penalty")
 
     assert {:ok, %{"schema_contract" => "resource_projection_report.v2"}} =
-             Schema.validate_artifact(artifact["source_resource_projection_report"])
+             Orbital.Artifact.Catalog.validate(artifact["source_resource_projection_report"])
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "repair resource projection uses station capacity adjusted downlink throughput" do
@@ -507,7 +503,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairResourceProjectionTest do
     assert_in_delta projected_downlink_margin, 0.94, 1.0e-12
 
     assert {:ok, %{"schema_contract" => "resource_projection_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "repair surfaces resource projection storage overflow and downlink shortfall" do
@@ -626,7 +622,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairResourceProjectionTest do
     assert "resource_projection_pressure_penalty" in score_term_keys
 
     assert {:ok, %{"schema_contract" => "resource_projection_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert %{
              "resource_projection_review_count" => 1
@@ -675,7 +671,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairResourceProjectionTest do
            ] = review_package["rows"]
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review_package)
+             Orbital.Artifact.Catalog.validate(review_package)
   end
 
   test "repair scores resource projection battery depletion pressure" do
@@ -739,7 +735,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairResourceProjectionTest do
              )
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "repair scores selected resource projection thermal-margin pressure" do
@@ -795,7 +791,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairResourceProjectionTest do
              )
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "repair scores selected resource projection payload-unavailable pressure" do
@@ -862,7 +858,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairResourceProjectionTest do
              )
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   defp candidate_refresh_artifact(candidates, opts) do

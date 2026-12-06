@@ -1,11 +1,7 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyContactFilterReplayRecommendationTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
-
-  alias OrbitalDynamics.Schema
 
   test "strategy recommendation skips unavailable-station contact-filter replay by default" do
     prior_plan =
@@ -39,10 +35,10 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactFilterReplayRecommendat
     reserved_report = contact_filter_report(:reserved, :reserved_contact_filter)
 
     assert {:ok, %{"schema_contract" => "contact_filter_report.v2"}} =
-             Schema.validate_artifact(unavailable_report)
+             Orbital.Artifact.Catalog.validate(unavailable_report)
 
     assert {:ok, %{"schema_contract" => "contact_filter_report.v2"}} =
-             Schema.validate_artifact(reserved_report)
+             Orbital.Artifact.Catalog.validate(reserved_report)
 
     blocked_artifact =
       strategy(prior_plan,
@@ -87,7 +83,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactFilterReplayRecommendat
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(blocked_artifact)
+             Orbital.Artifact.Catalog.validate(blocked_artifact)
 
     review_artifact =
       strategy(prior_plan,
@@ -124,11 +120,11 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactFilterReplayRecommendat
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(review_artifact)
+             Orbital.Artifact.Catalog.validate(review_artifact)
   end
 
   defp contact_filter_report(station_status, boundary) do
-    OrbitalDynamics.FacadeCompat.contact_filter_report(
+    Orbital.Contacts.GroundNetwork.ContactFilter.report(
       [
         %{
           id: :dl_contact_filter,

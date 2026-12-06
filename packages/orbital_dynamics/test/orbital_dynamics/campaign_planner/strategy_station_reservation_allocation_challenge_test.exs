@@ -1,5 +1,3 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyStationReservationAllocationChallengeTest do
   use ExUnit.Case, async: true
 
@@ -8,8 +6,6 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationReservationAllocationCh
   alias OrbitalDynamics.CampaignEvidence.Families.Risk
   alias OrbitalDynamics.CampaignEvidence.Families.RiskKinds
   alias OrbitalDynamics.CandidateRefresh
-
-  alias OrbitalDynamics.Schema
 
   test "candidate-source provider expiration requires exact contact routing" do
     replay_summary = %{
@@ -397,7 +393,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationReservationAllocationCh
     assert "expired" in challenge_row["branch_station_reservation_expiration_statuses"]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   defp contact_allocation_summary_fixture(prefix) do

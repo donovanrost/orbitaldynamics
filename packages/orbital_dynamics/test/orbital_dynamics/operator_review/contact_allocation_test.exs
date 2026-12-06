@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.OperatorReview.ContactAllocationTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{HandoffManifest, OperatorReview, Schema}
+  alias OrbitalDynamics.{HandoffManifest, OperatorReview}
 
   test "candidate refresh source contact allocation reports become operator review rows" do
     artifact = %{
@@ -159,7 +159,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationTest do
              )
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 
   test "candidate refresh accepted planning state contact allocation summaries become review rows" do
@@ -227,10 +227,10 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationTest do
            } = List.first(manifest["rows"])
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "candidate refresh mission state contact allocation summaries become review rows" do
@@ -270,7 +270,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationTest do
            ] = package["rows"]
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 
   test "standalone contact allocation summaries become operator review rows" do
@@ -280,7 +280,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationTest do
     capacity_pack_package =
       OperatorReview.from_contact_allocation_capacity_pack_summary(capacity_pack_summary)
 
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(capacity_pack_summary) ==
+    assert OrbitalDynamics.OperatorReview.from_artifact(capacity_pack_summary) ==
              capacity_pack_package
 
     assert %{
@@ -346,7 +346,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationTest do
         reservation_conflict_summary
       )
 
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(reservation_conflict_summary) ==
+    assert OrbitalDynamics.OperatorReview.from_artifact(reservation_conflict_summary) ==
              reservation_conflict_package
 
     assert %{
@@ -379,10 +379,10 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationTest do
            ] = reservation_conflict_package["rows"]
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(capacity_pack_package)
+             Orbital.Artifact.Catalog.validate(capacity_pack_package)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(reservation_conflict_package)
+             Orbital.Artifact.Catalog.validate(reservation_conflict_package)
   end
 
   test "candidate refresh result artifact contact allocation reports become operator review rows" do
@@ -491,7 +491,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationTest do
              )
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 
   test "lifts CandidateRefresh provider-reservation request summaries into contact allocation review rows" do
@@ -624,7 +624,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationTest do
            } = review_row
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 
   test "lifts standalone provider-reservation request summaries from CandidateRefresh result artifacts" do
@@ -716,10 +716,10 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationTest do
            )
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(import)
+             Orbital.Artifact.Catalog.validate(import)
   end
 
   test "builds review package from standalone reduced-capacity contact allocation pack fixture" do
@@ -791,7 +791,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationTest do
              )
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
 
     invalid_source_evidence =
       update_in(package, ["rows"], fn rows ->
@@ -808,7 +808,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationTest do
         end)
       end)
 
-    assert {:error, report} = Schema.validate_artifact(invalid_source_evidence)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_source_evidence)
 
     assert Enum.any?(
              report["errors"],
@@ -827,7 +827,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationTest do
         end)
       end)
 
-    assert {:error, report} = Schema.validate_artifact(invalid_package)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_package)
 
     assert Enum.any?(
              report["errors"],
@@ -849,7 +849,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationTest do
         end)
       end)
 
-    assert {:error, report} = Schema.validate_artifact(invalid_direction_map_package)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_direction_map_package)
 
     assert Enum.any?(
              report["errors"],
@@ -868,7 +868,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationTest do
 
     package = OperatorReview.from_contact_allocation_report(report)
 
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(report) == package
+    assert OrbitalDynamics.OperatorReview.from_artifact(report) == package
 
     assert %{
              "source_artifact_type" => "contact_allocation_report.v2",
@@ -923,7 +923,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationTest do
            } = Enum.find(package["rows"], &(&1["contact_id"] == "dl_resource_blocked"))
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
 
     invalid_source_evidence =
       update_in(package, ["rows"], fn rows ->
@@ -937,7 +937,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationTest do
         end)
       end)
 
-    assert {:error, report} = Schema.validate_artifact(invalid_source_evidence)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_source_evidence)
 
     assert Enum.any?(
              report["errors"],
@@ -963,7 +963,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationTest do
       end)
 
     assert {:error, report} =
-             Schema.validate_artifact(invalid_contention_recommendation_evidence)
+             Orbital.Artifact.Catalog.validate(invalid_contention_recommendation_evidence)
 
     assert Enum.any?(
              report["errors"],
@@ -985,7 +985,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationTest do
         [invalid_row | rest]
       end)
 
-    assert {:error, report} = Schema.validate_artifact(invalid_package)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_package)
 
     assert Enum.any?(
              report["errors"],

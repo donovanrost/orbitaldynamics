@@ -1,11 +1,7 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyTargetRevisitGuardRefreshTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
-
-  alias OrbitalDynamics.Schema
 
   test "strategy does not infer realized observation targets from duplicate planned activity ids" do
     mission_state =
@@ -34,7 +30,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTargetRevisitGuardRefreshTest 
     refute branch(artifact, "derived_target_revisit_target_a")
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy does not derive revisit refresh for completed observation feedback" do

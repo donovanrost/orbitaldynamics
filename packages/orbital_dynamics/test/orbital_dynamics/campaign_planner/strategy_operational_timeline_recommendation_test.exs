@@ -1,11 +1,7 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineRecommendationTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
-
-  alias OrbitalDynamics.Schema
 
   test "strategy recommendation skips policy-blocked operational timeline replay by default" do
     prior_plan =
@@ -36,7 +32,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineRecommendat
     }
 
     blocked_timeline_report =
-      OrbitalDynamics.FacadeCompat.operational_timeline_report(
+      Orbital.Timeline.operational_report(
         [
           %{
             id: :cmd_blocked,
@@ -54,7 +50,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineRecommendat
       )
 
     review_timeline_report =
-      OrbitalDynamics.FacadeCompat.operational_timeline_report(
+      Orbital.Timeline.operational_report(
         [
           %{
             id: :cmd_review,
@@ -72,10 +68,10 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineRecommendat
       )
 
     assert {:ok, %{"schema_contract" => "operational_timeline_report.v2"}} =
-             Schema.validate_artifact(blocked_timeline_report)
+             Orbital.Artifact.Catalog.validate(blocked_timeline_report)
 
     assert {:ok, %{"schema_contract" => "operational_timeline_report.v2"}} =
-             Schema.validate_artifact(review_timeline_report)
+             Orbital.Artifact.Catalog.validate(review_timeline_report)
 
     blocked_artifact =
       strategy(prior_plan,
@@ -119,7 +115,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineRecommendat
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(blocked_artifact)
+             Orbital.Artifact.Catalog.validate(blocked_artifact)
 
     review_artifact =
       strategy(prior_plan,
@@ -155,6 +151,6 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineRecommendat
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(review_artifact)
+             Orbital.Artifact.Catalog.validate(review_artifact)
   end
 end

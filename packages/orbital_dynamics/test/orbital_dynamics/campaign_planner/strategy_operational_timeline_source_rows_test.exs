@@ -1,11 +1,9 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineSourceRowsTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
 
-  alias OrbitalDynamics.{CandidateRefresh, Schema}
+  alias OrbitalDynamics.{CandidateRefresh}
 
   test "strategy derives branch-local refresh from direct operational timeline rows" do
     prior_plan =
@@ -223,7 +221,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineSourceRowsT
            } = source
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives branch-local refresh from mission-state operational timeline rows" do
@@ -421,7 +419,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineSourceRowsT
     assert "station_throughput_factor" in operational_timeline_input_keys
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives branch-local refresh from standalone planned activity rows" do
@@ -538,7 +536,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineSourceRowsT
            } = source
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives branch-local refresh from standalone proposed contact rows" do
@@ -668,7 +666,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineSourceRowsT
            } = source
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives branch-local refresh from mission-state planned and proposed source rows" do
@@ -822,7 +820,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineSourceRowsT
            } = proposed_source
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives branch-local refresh from standalone realized activity rows" do
@@ -950,7 +948,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineSourceRowsT
            } = source
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives branch-local refresh from mission-state realized activity source rows" do
@@ -1082,7 +1080,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineSourceRowsT
            } = source
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives branch-local refresh from realized state snapshot activities" do
@@ -1199,7 +1197,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineSourceRowsT
            } = source
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   defp command(id, scenario_id, starts_at_s, ends_at_s) do

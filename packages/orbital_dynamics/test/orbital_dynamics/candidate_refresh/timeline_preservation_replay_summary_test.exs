@@ -4,7 +4,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelinePreservationReplaySummaryTest
   alias OrbitalDynamics.HandoffManifest
   alias OrbitalDynamics.CandidateRefresh
   alias OrbitalDynamics.OperatorReview
-  alias OrbitalDynamics.Schema
+
   alias Orbital.Timeline
 
   test "operator review and import lift timeline preservation artifacts from candidate refresh artifacts" do
@@ -157,9 +157,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelinePreservationReplaySummaryTest
            } = replay_summary
 
     assert replay_summary ==
-             OrbitalDynamics.FacadeCompat.candidate_refresh_timeline_preservation_replay_summary(
-               artifact
-             )
+             OrbitalDynamics.CandidateRefresh.timeline_preservation_replay_summary(artifact)
 
     assert %{
              "source_report_timeline_preservation_branch_local_timeline_preservation_pressure" =>
@@ -240,10 +238,10 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelinePreservationReplaySummaryTest
            )
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(import)
+             Orbital.Artifact.Catalog.validate(import)
   end
 
   test "source report summary omits preservation branch pressure for absent preservation rows" do

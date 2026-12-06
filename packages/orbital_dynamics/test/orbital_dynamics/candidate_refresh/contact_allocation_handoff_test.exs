@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationHandoffTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{HandoffManifest, OperatorReview, Schema}
+  alias OrbitalDynamics.{HandoffManifest, OperatorReview}
 
   test "operator review and import lift contact allocation summaries from candidate refresh artifacts" do
     summary_with_contact = fn source, contact_id ->
@@ -127,10 +127,10 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationHandoffTest do
            )
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(import)
+             Orbital.Artifact.Catalog.validate(import)
   end
 
   defp contact_allocation_summary_fixture do

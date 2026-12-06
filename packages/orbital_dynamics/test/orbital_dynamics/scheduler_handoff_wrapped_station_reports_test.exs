@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.SchedulerHandoffWrappedStationReportsTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{HandoffManifest, Schema}
+  alias OrbitalDynamics.{HandoffManifest}
 
   test "candidate refresh import preserves wrapped station calendar reports" do
     artifact = %{
@@ -155,7 +155,7 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedStationReportsTest do
              )
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "candidate refresh import preserves wrapped station reservation reports" do
@@ -301,6 +301,6 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedStationReportsTest do
              provider_contention_group
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 end

@@ -2,7 +2,6 @@ defmodule OrbitalDynamics.HandoffManifest.CandidateDiffTest do
   use ExUnit.Case, async: true
 
   alias OrbitalDynamics.HandoffManifest
-  alias OrbitalDynamics.Schema
 
   test "builds import manifest from standalone candidate diff report" do
     report = %{
@@ -63,7 +62,7 @@ defmodule OrbitalDynamics.HandoffManifest.CandidateDiffTest do
     }
 
     manifest = HandoffManifest.from_candidate_diff_report(report)
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(report) == manifest
+    assert OrbitalDynamics.HandoffManifest.manifest(report) == manifest
 
     assert %{
              "source_artifact_type" => "candidate_diff_report.v1",
@@ -91,7 +90,7 @@ defmodule OrbitalDynamics.HandoffManifest.CandidateDiffTest do
            } = manifest
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
 
     invalid_source_evidence =
       update_in(manifest, ["rows"], fn [row] ->
@@ -100,7 +99,7 @@ defmodule OrbitalDynamics.HandoffManifest.CandidateDiffTest do
         ]
       end)
 
-    assert {:error, report} = Schema.validate_artifact(invalid_source_evidence)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_source_evidence)
 
     assert Enum.any?(
              report["errors"],
@@ -118,7 +117,8 @@ defmodule OrbitalDynamics.HandoffManifest.CandidateDiffTest do
         "replacement_candidate_lost_station_access"
       )
 
-    assert {:error, stale_source_review_report} = Schema.validate_artifact(stale_source_review)
+    assert {:error, stale_source_review_report} =
+             Orbital.Artifact.Catalog.validate(stale_source_review)
 
     assert Enum.any?(
              stale_source_review_report["errors"],
@@ -182,7 +182,7 @@ defmodule OrbitalDynamics.HandoffManifest.CandidateDiffTest do
     refute Map.has_key?(row, "invalidated_candidate_id")
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "builds import manifest rows for unpaired semantic new candidate diffs" do
@@ -239,7 +239,7 @@ defmodule OrbitalDynamics.HandoffManifest.CandidateDiffTest do
     refute Map.has_key?(row, "invalidated_candidate_id")
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "builds import manifest rows for ambiguous semantic new candidate diffs" do
@@ -293,6 +293,6 @@ defmodule OrbitalDynamics.HandoffManifest.CandidateDiffTest do
            } = manifest
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 end

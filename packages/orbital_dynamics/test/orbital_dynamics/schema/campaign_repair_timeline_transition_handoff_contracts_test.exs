@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.CampaignRepairTimelineTransitionHandoffContractsTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{Replanning, Schema}
+  alias OrbitalDynamics.{Replanning}
 
   @repair_transition_source "campaign_repair.timeline_transition_application_report.applications"
 
@@ -16,7 +16,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairTimelineTransitionHandoffContract
   test "validates checked Repair timeline-transition review handoffs", context do
     for artifact <- [context.repair, context.readiness_repair] do
       assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-               Schema.validate_artifact(artifact)
+               Orbital.Artifact.Catalog.validate(artifact)
     end
   end
 
@@ -26,7 +26,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairTimelineTransitionHandoffContract
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              repair
              |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
-             |> Schema.validate_artifact()
+             |> Orbital.Artifact.Catalog.validate()
 
     review_index = transition_review_index(repair)
     cadence_index = transition_import_index(repair)
@@ -47,7 +47,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairTimelineTransitionHandoffContract
       )
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-             Schema.validate_artifact(older)
+             Orbital.Artifact.Catalog.validate(older)
   end
 
   test "does not require handoffs for non-review transition applications" do
@@ -71,7 +71,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairTimelineTransitionHandoffContract
     refute Enum.any?(applications, &Map.get(&1, "requires_operator_review", false))
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-             Schema.validate_artifact(repair)
+             Orbital.Artifact.Catalog.validate(repair)
   end
 
   test "rejects Repair timeline-transition review handoff drift", %{
@@ -138,7 +138,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairTimelineTransitionHandoffContract
     ]
 
     for {expected_path, invalid} <- invalid_cases do
-      assert {:error, report} = Schema.validate_artifact(invalid)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
       assert Enum.any?(report["errors"], &(&1["path"] == expected_path))
     end
   end

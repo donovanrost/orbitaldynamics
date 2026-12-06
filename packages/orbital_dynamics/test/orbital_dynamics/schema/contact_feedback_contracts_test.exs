@@ -17,7 +17,7 @@ defmodule OrbitalDynamics.Schema.ContactFeedbackContractsTest do
       |> Enum.reject(&is_nil/1)
 
     generated_report =
-      OrbitalDynamics.FacadeCompat.reconcile_timeline_feedback(
+      OrbitalDynamics.TimelineFeedbackReport.reconcile(
         planned_activities,
         realized_activities
       )
@@ -25,7 +25,7 @@ defmodule OrbitalDynamics.Schema.ContactFeedbackContractsTest do
     assert generated_report == report
 
     assert {:ok, %{"schema_contract" => "timeline_feedback_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert %{
              "schema_contract" => "timeline_feedback_report.v2",
@@ -377,14 +377,14 @@ defmodule OrbitalDynamics.Schema.ContactFeedbackContractsTest do
     }
 
     assert {:ok, %{"schema_contract" => "realized_activity.v1"}} =
-             Schema.validate_artifact(realized_activity)
+             Orbital.Artifact.Catalog.validate(realized_activity)
 
     assert {:ok, %{"schema_contract" => "realized_state_snapshot.v2"}} =
-             Schema.validate_artifact(realized_snapshot)
+             Orbital.Artifact.Catalog.validate(realized_snapshot)
 
     invalid_snapshot = put_in(realized_snapshot, ["activities", Access.at(0), "status"], "lost")
 
-    assert {:error, report} = Schema.validate_artifact(invalid_snapshot)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_snapshot)
     assert Enum.any?(report["errors"], &(&1["path"] == "$.activities[0].status"))
 
     provider_snapshot =
@@ -394,7 +394,8 @@ defmodule OrbitalDynamics.Schema.ContactFeedbackContractsTest do
         "adapter" => "cadence_feedback_adapter"
       })
 
-    assert {:error, provider_snapshot_report} = Schema.validate_artifact(provider_snapshot)
+    assert {:error, provider_snapshot_report} =
+             Orbital.Artifact.Catalog.validate(provider_snapshot)
 
     assert Enum.any?(
              provider_snapshot_report["errors"],
@@ -411,7 +412,8 @@ defmodule OrbitalDynamics.Schema.ContactFeedbackContractsTest do
         }
       ])
 
-    assert {:error, spacecraft_report} = Schema.validate_artifact(invalid_spacecraft_snapshot)
+    assert {:error, spacecraft_report} =
+             Orbital.Artifact.Catalog.validate(invalid_spacecraft_snapshot)
 
     assert Enum.any?(
              spacecraft_report["errors"],
@@ -431,30 +433,32 @@ defmodule OrbitalDynamics.Schema.ContactFeedbackContractsTest do
     invalid_limits =
       Map.put(realized_snapshot, "model_limits", ["provider_feedback_snapshot_only"])
 
-    assert {:error, limits_report} = Schema.validate_artifact(invalid_limits)
+    assert {:error, limits_report} = Orbital.Artifact.Catalog.validate(invalid_limits)
     assert Enum.any?(limits_report["errors"], &(&1["path"] == "$.model_limits"))
 
     invalid_source_window =
       put_in(realized_activity, ["source_window_id"], "window id with spaces")
 
-    assert {:error, source_window_report} = Schema.validate_artifact(invalid_source_window)
+    assert {:error, source_window_report} =
+             Orbital.Artifact.Catalog.validate(invalid_source_window)
+
     assert Enum.any?(source_window_report["errors"], &(&1["path"] == "$.source_window_id"))
 
     invalid_timeline_id = put_in(realized_activity, ["timeline_id"], "timeline id with spaces")
 
-    assert {:error, timeline_id_report} = Schema.validate_artifact(invalid_timeline_id)
+    assert {:error, timeline_id_report} = Orbital.Artifact.Catalog.validate(invalid_timeline_id)
     assert Enum.any?(timeline_id_report["errors"], &(&1["path"] == "$.timeline_id"))
 
     invalid_resource_id = put_in(realized_activity, ["resource_id"], "resource id with spaces")
 
-    assert {:error, resource_id_report} = Schema.validate_artifact(invalid_resource_id)
+    assert {:error, resource_id_report} = Orbital.Artifact.Catalog.validate(invalid_resource_id)
     assert Enum.any?(resource_id_report["errors"], &(&1["path"] == "$.resource_id"))
 
     invalid_resource_provenance =
       put_in(realized_activity, ["resource_provenance"], "mission_database")
 
     assert {:error, resource_provenance_report} =
-             Schema.validate_artifact(invalid_resource_provenance)
+             Orbital.Artifact.Catalog.validate(invalid_resource_provenance)
 
     assert Enum.any?(
              resource_provenance_report["errors"],
@@ -465,7 +469,7 @@ defmodule OrbitalDynamics.Schema.ContactFeedbackContractsTest do
       put_in(realized_activity, ["suppressed_activity_types"], ["observe", 1])
 
     assert {:error, suppressed_activity_report} =
-             Schema.validate_artifact(invalid_suppressed_activity)
+             Orbital.Artifact.Catalog.validate(invalid_suppressed_activity)
 
     assert Enum.any?(
              suppressed_activity_report["errors"],
@@ -475,36 +479,40 @@ defmodule OrbitalDynamics.Schema.ContactFeedbackContractsTest do
     invalid_collection_id =
       put_in(realized_activity, ["collection_id"], "collection id with spaces")
 
-    assert {:error, collection_id_report} = Schema.validate_artifact(invalid_collection_id)
+    assert {:error, collection_id_report} =
+             Orbital.Artifact.Catalog.validate(invalid_collection_id)
+
     assert Enum.any?(collection_id_report["errors"], &(&1["path"] == "$.collection_id"))
 
     invalid_product_id = put_in(realized_activity, ["product_id"], "product id with spaces")
 
-    assert {:error, product_id_report} = Schema.validate_artifact(invalid_product_id)
+    assert {:error, product_id_report} = Orbital.Artifact.Catalog.validate(invalid_product_id)
     assert Enum.any?(product_id_report["errors"], &(&1["path"] == "$.product_id"))
 
     invalid_product_ids =
       put_in(realized_activity, ["product_ids"], ["image_alpha_1", "product id with spaces"])
 
-    assert {:error, product_ids_report} = Schema.validate_artifact(invalid_product_ids)
+    assert {:error, product_ids_report} = Orbital.Artifact.Catalog.validate(invalid_product_ids)
     assert Enum.any?(product_ids_report["errors"], &(&1["path"] == "$.product_ids[1]"))
 
     invalid_payload_id = put_in(realized_activity, ["payload_id"], "payload id with spaces")
 
-    assert {:error, payload_id_report} = Schema.validate_artifact(invalid_payload_id)
+    assert {:error, payload_id_report} = Orbital.Artifact.Catalog.validate(invalid_payload_id)
     assert Enum.any?(payload_id_report["errors"], &(&1["path"] == "$.payload_id"))
 
     invalid_instrument_id =
       put_in(realized_activity, ["instrument_id"], "instrument id with spaces")
 
-    assert {:error, instrument_id_report} = Schema.validate_artifact(invalid_instrument_id)
+    assert {:error, instrument_id_report} =
+             Orbital.Artifact.Catalog.validate(invalid_instrument_id)
+
     assert Enum.any?(instrument_id_report["errors"], &(&1["path"] == "$.instrument_id"))
 
     invalid_actual_data_volume =
       put_in(realized_activity, ["actual_data_volume_mb"], "sixty")
 
     assert {:error, actual_data_volume_report} =
-             Schema.validate_artifact(invalid_actual_data_volume)
+             Orbital.Artifact.Catalog.validate(invalid_actual_data_volume)
 
     assert Enum.any?(
              actual_data_volume_report["errors"],
@@ -513,17 +521,21 @@ defmodule OrbitalDynamics.Schema.ContactFeedbackContractsTest do
 
     invalid_actual_latency = put_in(realized_activity, ["actual_latency_s"], "late")
 
-    assert {:error, actual_latency_report} = Schema.validate_artifact(invalid_actual_latency)
+    assert {:error, actual_latency_report} =
+             Orbital.Artifact.Catalog.validate(invalid_actual_latency)
+
     assert Enum.any?(actual_latency_report["errors"], &(&1["path"] == "$.actual_latency_s"))
 
     invalid_actual_rate = put_in(realized_activity, ["actual_data_rate_mbps"], "fast")
 
-    assert {:error, actual_rate_report} = Schema.validate_artifact(invalid_actual_rate)
+    assert {:error, actual_rate_report} = Orbital.Artifact.Catalog.validate(invalid_actual_rate)
     assert Enum.any?(actual_rate_report["errors"], &(&1["path"] == "$.actual_data_rate_mbps"))
 
     invalid_actual_duration = put_in(realized_activity, ["actual_duration_s"], "long")
 
-    assert {:error, actual_duration_report} = Schema.validate_artifact(invalid_actual_duration)
+    assert {:error, actual_duration_report} =
+             Orbital.Artifact.Catalog.validate(invalid_actual_duration)
+
     assert Enum.any?(actual_duration_report["errors"], &(&1["path"] == "$.actual_duration_s"))
 
     Enum.each(
@@ -548,7 +560,7 @@ defmodule OrbitalDynamics.Schema.ContactFeedbackContractsTest do
         invalid_probability_field = put_in(realized_activity, [field], value)
 
         assert {:error, probability_field_report} =
-                 Schema.validate_artifact(invalid_probability_field)
+                 Orbital.Artifact.Catalog.validate(invalid_probability_field)
 
         assert Enum.any?(
                  probability_field_report["errors"],
@@ -561,7 +573,7 @@ defmodule OrbitalDynamics.Schema.ContactFeedbackContractsTest do
       put_in(realized_activity, ["observation_success"], "maybe")
 
     assert {:error, observation_success_report} =
-             Schema.validate_artifact(invalid_observation_success)
+             Orbital.Artifact.Catalog.validate(invalid_observation_success)
 
     assert Enum.any?(
              observation_success_report["errors"],
@@ -570,18 +582,20 @@ defmodule OrbitalDynamics.Schema.ContactFeedbackContractsTest do
 
     invalid_feedback_weight = put_in(realized_activity, ["feedback_weight"], "many")
 
-    assert {:error, feedback_weight_report} = Schema.validate_artifact(invalid_feedback_weight)
+    assert {:error, feedback_weight_report} =
+             Orbital.Artifact.Catalog.validate(invalid_feedback_weight)
+
     assert Enum.any?(feedback_weight_report["errors"], &(&1["path"] == "$.feedback_weight"))
 
     invalid_delta_v = put_in(realized_activity, ["delta_v_km_s"], [0.0, 0.008])
 
-    assert {:error, delta_v_report} = Schema.validate_artifact(invalid_delta_v)
+    assert {:error, delta_v_report} = Orbital.Artifact.Catalog.validate(invalid_delta_v)
     assert Enum.any?(delta_v_report["errors"], &(&1["path"] == "$.delta_v_km_s"))
 
     invalid_uncertainty =
       put_in(realized_activity, ["execution_uncertainty"], "provider_covariance")
 
-    assert {:error, uncertainty_report} = Schema.validate_artifact(invalid_uncertainty)
+    assert {:error, uncertainty_report} = Orbital.Artifact.Catalog.validate(invalid_uncertainty)
 
     assert Enum.any?(
              uncertainty_report["errors"],
@@ -592,7 +606,7 @@ defmodule OrbitalDynamics.Schema.ContactFeedbackContractsTest do
       put_in(realized_activity, ["execution_uncertainty"], %{"timing_3sigma_s" => "late"})
 
     assert {:error, uncertainty_timing_report} =
-             Schema.validate_artifact(invalid_uncertainty_timing)
+             Orbital.Artifact.Catalog.validate(invalid_uncertainty_timing)
 
     assert Enum.any?(
              uncertainty_timing_report["errors"],
@@ -602,7 +616,8 @@ defmodule OrbitalDynamics.Schema.ContactFeedbackContractsTest do
     invalid_delta_v_3sigma =
       put_in(realized_activity, ["delta_v_3sigma_km_s"], [0.0, "uncertain", 0.0])
 
-    assert {:error, delta_v_3sigma_report} = Schema.validate_artifact(invalid_delta_v_3sigma)
+    assert {:error, delta_v_3sigma_report} =
+             Orbital.Artifact.Catalog.validate(invalid_delta_v_3sigma)
 
     assert Enum.any?(
              delta_v_3sigma_report["errors"],
@@ -612,67 +627,77 @@ defmodule OrbitalDynamics.Schema.ContactFeedbackContractsTest do
     invalid_attitude_target =
       put_in(realized_activity, ["attitude_target_id"], "target id with spaces")
 
-    assert {:error, attitude_target_report} = Schema.validate_artifact(invalid_attitude_target)
+    assert {:error, attitude_target_report} =
+             Orbital.Artifact.Catalog.validate(invalid_attitude_target)
+
     assert Enum.any?(attitude_target_report["errors"], &(&1["path"] == "$.attitude_target_id"))
 
     invalid_pointing_target =
       put_in(realized_activity, ["pointing_target_id"], "target id with spaces")
 
-    assert {:error, pointing_target_report} = Schema.validate_artifact(invalid_pointing_target)
+    assert {:error, pointing_target_report} =
+             Orbital.Artifact.Catalog.validate(invalid_pointing_target)
+
     assert Enum.any?(pointing_target_report["errors"], &(&1["path"] == "$.pointing_target_id"))
 
     invalid_off_nadir = put_in(realized_activity, ["off_nadir_angle_deg"], "nadir")
 
-    assert {:error, off_nadir_report} = Schema.validate_artifact(invalid_off_nadir)
+    assert {:error, off_nadir_report} = Orbital.Artifact.Catalog.validate(invalid_off_nadir)
     assert Enum.any?(off_nadir_report["errors"], &(&1["path"] == "$.off_nadir_angle_deg"))
 
     invalid_thermal_zone =
       put_in(realized_activity, ["thermal_zone_id"], "payload deck")
 
-    assert {:error, thermal_zone_report} = Schema.validate_artifact(invalid_thermal_zone)
+    assert {:error, thermal_zone_report} = Orbital.Artifact.Catalog.validate(invalid_thermal_zone)
     assert Enum.any?(thermal_zone_report["errors"], &(&1["path"] == "$.thermal_zone_id"))
 
     invalid_temperature = put_in(realized_activity, ["actual_temperature_c"], "hot")
 
-    assert {:error, temperature_report} = Schema.validate_artifact(invalid_temperature)
+    assert {:error, temperature_report} = Orbital.Artifact.Catalog.validate(invalid_temperature)
     assert Enum.any?(temperature_report["errors"], &(&1["path"] == "$.actual_temperature_c"))
 
     invalid_eclipse_overlap =
       put_in(realized_activity, ["eclipse_overlap_fraction"], "partial")
 
-    assert {:error, eclipse_report} = Schema.validate_artifact(invalid_eclipse_overlap)
+    assert {:error, eclipse_report} = Orbital.Artifact.Catalog.validate(invalid_eclipse_overlap)
     assert Enum.any?(eclipse_report["errors"], &(&1["path"] == "$.eclipse_overlap_fraction"))
 
     invalid_lighting_confidence =
       put_in(realized_activity, ["lighting_confidence"], %{"label" => "sampled"})
 
-    assert {:error, lighting_report} = Schema.validate_artifact(invalid_lighting_confidence)
+    assert {:error, lighting_report} =
+             Orbital.Artifact.Catalog.validate(invalid_lighting_confidence)
+
     assert Enum.any?(lighting_report["errors"], &(&1["path"] == "$.lighting_confidence"))
 
     invalid_data_rate = put_in(realized_activity, ["data_rate_mbps"], "fast")
 
-    assert {:error, data_rate_report} = Schema.validate_artifact(invalid_data_rate)
+    assert {:error, data_rate_report} = Orbital.Artifact.Catalog.validate(invalid_data_rate)
     assert Enum.any?(data_rate_report["errors"], &(&1["path"] == "$.data_rate_mbps"))
 
     invalid_carrier_lock = put_in(realized_activity, ["carrier_lock"], "lost")
 
-    assert {:error, carrier_lock_report} = Schema.validate_artifact(invalid_carrier_lock)
+    assert {:error, carrier_lock_report} = Orbital.Artifact.Catalog.validate(invalid_carrier_lock)
     assert Enum.any?(carrier_lock_report["errors"], &(&1["path"] == "$.carrier_lock"))
 
     invalid_roll = put_in(realized_activity, ["roll_deg"], "nadir")
 
-    assert {:error, roll_report} = Schema.validate_artifact(invalid_roll)
+    assert {:error, roll_report} = Orbital.Artifact.Catalog.validate(invalid_roll)
     assert Enum.any?(roll_report["errors"], &(&1["path"] == "$.roll_deg"))
 
     invalid_station_object =
       put_in(realized_activity, ["station", "id"], "station id with spaces")
 
-    assert {:error, station_object_report} = Schema.validate_artifact(invalid_station_object)
+    assert {:error, station_object_report} =
+             Orbital.Artifact.Catalog.validate(invalid_station_object)
+
     assert Enum.any?(station_object_report["errors"], &(&1["path"] == "$.station.id"))
 
     invalid_target_object = put_in(realized_activity, ["target"], "target_a")
 
-    assert {:error, target_object_report} = Schema.validate_artifact(invalid_target_object)
+    assert {:error, target_object_report} =
+             Orbital.Artifact.Catalog.validate(invalid_target_object)
+
     assert Enum.any?(target_object_report["errors"], &(&1["path"] == "$.target"))
 
     provider_missing_external_id =
@@ -681,7 +706,7 @@ defmodule OrbitalDynamics.Schema.ContactFeedbackContractsTest do
       |> Map.put("trust_boundary", "operator_supplied")
 
     assert {:error, provider_missing_external_id_report} =
-             Schema.validate_artifact(provider_missing_external_id)
+             Orbital.Artifact.Catalog.validate(provider_missing_external_id)
 
     assert Enum.any?(
              provider_missing_external_id_report["errors"],
@@ -695,7 +720,7 @@ defmodule OrbitalDynamics.Schema.ContactFeedbackContractsTest do
       |> Map.put("external_id", "cadence_feedback_1")
 
     assert {:error, provider_missing_trust_boundary_report} =
-             Schema.validate_artifact(provider_missing_trust_boundary)
+             Orbital.Artifact.Catalog.validate(provider_missing_trust_boundary)
 
     assert Enum.any?(
              provider_missing_trust_boundary_report["errors"],
@@ -708,7 +733,7 @@ defmodule OrbitalDynamics.Schema.ContactFeedbackContractsTest do
       |> Map.put("provenance", %{"trust_boundary" => "operator_supplied"})
 
     assert {:ok, %{"schema_contract" => "realized_activity.v1"}} =
-             Schema.validate_artifact(provider_with_provenance_trust)
+             Orbital.Artifact.Catalog.validate(provider_with_provenance_trust)
   end
 
   test "validates checked-in realized feedback examples" do
@@ -716,7 +741,7 @@ defmodule OrbitalDynamics.Schema.ContactFeedbackContractsTest do
     realized_snapshot = read_json!("study_results/realized_state_snapshot_v2.json")
 
     assert {:ok, %{"schema_contract" => "realized_activity.v1"}} =
-             Schema.validate_artifact(realized_activity)
+             Orbital.Artifact.Catalog.validate(realized_activity)
 
     alias_realized_activity =
       realized_activity
@@ -724,12 +749,14 @@ defmodule OrbitalDynamics.Schema.ContactFeedbackContractsTest do
       |> Map.put("activity_type", "downlink")
 
     assert {:ok, %{"schema_contract" => "realized_activity.v1"}} =
-             Schema.validate_artifact(alias_realized_activity)
+             Orbital.Artifact.Catalog.validate(alias_realized_activity)
 
     invalid_alias_realized_activity =
       Map.put(alias_realized_activity, "activity_type", 42)
 
-    assert {:error, alias_report} = Schema.validate_artifact(invalid_alias_realized_activity)
+    assert {:error, alias_report} =
+             Orbital.Artifact.Catalog.validate(invalid_alias_realized_activity)
+
     assert Enum.any?(alias_report["errors"], &(&1["path"] == "$.activity_type"))
 
     assert %{
@@ -877,7 +904,7 @@ defmodule OrbitalDynamics.Schema.ContactFeedbackContractsTest do
     invalid_completed_fraction = Map.put(realized_activity, "completed_fraction", 1.2)
 
     assert {:error, completed_fraction_report} =
-             Schema.validate_artifact(invalid_completed_fraction)
+             Orbital.Artifact.Catalog.validate(invalid_completed_fraction)
 
     assert Enum.any?(
              completed_fraction_report["errors"],
@@ -886,11 +913,11 @@ defmodule OrbitalDynamics.Schema.ContactFeedbackContractsTest do
 
     invalid_ingested_at = Map.put(realized_activity, "ingested_at", 123)
 
-    assert {:error, ingested_at_report} = Schema.validate_artifact(invalid_ingested_at)
+    assert {:error, ingested_at_report} = Orbital.Artifact.Catalog.validate(invalid_ingested_at)
     assert Enum.any?(ingested_at_report["errors"], &(&1["path"] == "$.ingested_at"))
 
     assert {:ok, %{"schema_contract" => "realized_state_snapshot.v2"}} =
-             Schema.validate_artifact(realized_snapshot)
+             Orbital.Artifact.Catalog.validate(realized_snapshot)
 
     assert %{
              "activities" => [

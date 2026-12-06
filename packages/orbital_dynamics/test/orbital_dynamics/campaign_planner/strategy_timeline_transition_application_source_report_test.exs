@@ -1,12 +1,10 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineTransitionApplicationSourceReportTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
 
   alias OrbitalDynamics.CandidateRefresh
-  alias OrbitalDynamics.Schema
+
   alias Orbital.Timeline
 
   test "strategy carries mission-state timeline transition-application summaries into branch refresh requests" do
@@ -72,7 +70,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineTransitionApplicationS
       |> Map.put("provenance", %{"trust_boundary" => "canonical_transition_summary_boundary"})
 
     assert {:ok, %{"schema_contract" => "timeline_transition_application_summary.v2"}} =
-             Schema.validate_artifact(direct_summary)
+             Orbital.Artifact.Catalog.validate(direct_summary)
 
     mission_state =
       mission_state_with_refresh_inputs()
@@ -202,7 +200,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineTransitionApplicationS
     end
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy carries mission-state timeline transition-application reports into branch refresh requests" do
@@ -474,7 +472,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineTransitionApplicationS
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy scores derived timeline transition-application pressure separately" do
@@ -563,6 +561,6 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineTransitionApplicationS
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 end

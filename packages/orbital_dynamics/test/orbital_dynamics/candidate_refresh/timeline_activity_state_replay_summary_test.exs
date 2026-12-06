@@ -4,7 +4,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineActivityStateReplaySummaryTes
   alias OrbitalDynamics.HandoffManifest
   alias OrbitalDynamics.CandidateRefresh
   alias OrbitalDynamics.OperatorReview
-  alias OrbitalDynamics.Schema
+
   alias Orbital.Timeline
 
   test "operator review and import lift timeline activity state artifacts from candidate refresh artifacts" do
@@ -34,7 +34,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineActivityStateReplaySummaryTes
 
     activity_state = fn prefix ->
       {planned, realized} = state_pair.(prefix)
-      OrbitalDynamics.FacadeCompat.timeline_activity_state(planned, realized)
+      Orbital.Timeline.Feedback.activity_state(planned, realized)
     end
 
     status_state = fn prefix ->
@@ -277,9 +277,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineActivityStateReplaySummaryTes
            } = replay_summary
 
     assert replay_summary ==
-             OrbitalDynamics.FacadeCompat.candidate_refresh_timeline_activity_state_replay_summary(
-               artifact
-             )
+             OrbitalDynamics.CandidateRefresh.timeline_activity_state_replay_summary(artifact)
 
     provenance_artifact = %{
       "schema_contract" => "candidate_refresh.v2",
@@ -361,7 +359,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineActivityStateReplaySummaryTes
            } = status_replay_summary
 
     assert status_replay_summary ==
-             OrbitalDynamics.FacadeCompat.candidate_refresh_timeline_activity_status_state_replay_summary(
+             OrbitalDynamics.CandidateRefresh.timeline_activity_status_state_replay_summary(
                artifact
              )
 
@@ -423,7 +421,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineActivityStateReplaySummaryTes
            } = approval_replay_summary
 
     assert approval_replay_summary ==
-             OrbitalDynamics.FacadeCompat.candidate_refresh_timeline_activity_approval_state_replay_summary(
+             OrbitalDynamics.CandidateRefresh.timeline_activity_approval_state_replay_summary(
                artifact
              )
 
@@ -507,10 +505,10 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineActivityStateReplaySummaryTes
            )
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(import)
+             Orbital.Artifact.Catalog.validate(import)
   end
 
   test "timeline activity state replay summary omits contract when source report is absent" do
@@ -788,17 +786,17 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineActivityStateReplaySummaryTes
            } = lifecycle_replay_summary
 
     assert status_replay_summary ==
-             OrbitalDynamics.FacadeCompat.candidate_refresh_timeline_activity_status_state_replay_summary(
+             OrbitalDynamics.CandidateRefresh.timeline_activity_status_state_replay_summary(
                artifact
              )
 
     assert approval_replay_summary ==
-             OrbitalDynamics.FacadeCompat.candidate_refresh_timeline_activity_approval_state_replay_summary(
+             OrbitalDynamics.CandidateRefresh.timeline_activity_approval_state_replay_summary(
                artifact
              )
 
     assert lifecycle_replay_summary ==
-             OrbitalDynamics.FacadeCompat.candidate_refresh_timeline_activity_lifecycle_state_replay_summary(
+             OrbitalDynamics.CandidateRefresh.timeline_activity_lifecycle_state_replay_summary(
                artifact
              )
   end

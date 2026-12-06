@@ -1,12 +1,9 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyStationCalendarPressureTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
 
   alias OrbitalDynamics.CandidateRefresh
-  alias OrbitalDynamics.Schema
 
   test "strategy derives branch refresh from prior station calendar pressure" do
     review_provider_contention_group = %{
@@ -438,7 +435,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationCalendarPressureTest do
            } = List.first(import_branch["events"])
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives branch refresh from mission-state station calendar reports" do
@@ -587,7 +584,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationCalendarPressureTest do
            ] = provider_contention_branch["events"]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy ignores stale station-calendar aggregates when deriving branch pressure" do
@@ -788,7 +785,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationCalendarPressureTest do
     assert_station_calendar_pressure_score_terms(reserved_branch, artifact)
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives station calendar pressure from result artifact reports" do
@@ -923,7 +920,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationCalendarPressureTest do
     assert result_row["branch_event_trust_boundary_status_counts"] == %{"declared" => 1}
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy keeps independent station-calendar pressures for the same contact identity" do
@@ -1005,7 +1002,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationCalendarPressureTest do
            |> Enum.sort() == ["equator_prime", "polar_prime"]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   defp assert_candidate_source_report_path(branch, expected_path) do

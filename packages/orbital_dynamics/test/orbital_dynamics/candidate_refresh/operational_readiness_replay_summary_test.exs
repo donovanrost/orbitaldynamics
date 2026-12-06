@@ -7,7 +7,6 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessReplaySummaryTest
   alias OrbitalDynamics.OperationalReadiness
   alias OrbitalDynamics.OperatorReview
   alias Orbital.Studies.ResultSet
-  alias OrbitalDynamics.Schema
 
   test "replays operational-readiness source reports from review and import containers" do
     readiness_report = %{
@@ -104,7 +103,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessReplaySummaryTest
                ])
 
       assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
-               Schema.validate_artifact(artifact)
+               Orbital.Artifact.Catalog.validate(artifact)
 
       invalid_source_report_count =
         put_in(
@@ -120,7 +119,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessReplaySummaryTest
         )
 
       assert {:error, invalid_source_report_count_report} =
-               Schema.validate_artifact(invalid_source_report_count)
+               Orbital.Artifact.Catalog.validate(invalid_source_report_count)
 
       assert Enum.any?(
                invalid_source_report_count_report["errors"],
@@ -238,13 +237,13 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessReplaySummaryTest
            ]
 
     assert {:ok, %{"schema_contract" => "operational_readiness_report.v2"}} =
-             Schema.validate_artifact(readiness_report)
+             Orbital.Artifact.Catalog.validate(readiness_report)
 
     assert {:ok, %{"schema_contract" => "candidate_rejection_report.v2"}} =
-             Schema.validate_artifact(rejection_report)
+             Orbital.Artifact.Catalog.validate(rejection_report)
 
     assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
 
     stale_lineage_report =
       Map.put(
@@ -254,7 +253,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessReplaySummaryTest
       )
 
     assert {:error, %{"errors" => stale_lineage_errors}} =
-             Schema.validate_artifact(stale_lineage_report)
+             Orbital.Artifact.Catalog.validate(stale_lineage_report)
 
     assert Enum.any?(
              stale_lineage_errors,
@@ -287,7 +286,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessReplaySummaryTest
     readiness_report = candidate_readiness_report(blocked_candidate_id, :blocked)
 
     assert {:ok, %{"schema_contract" => "operational_readiness_report.v2", "status" => "pass"}} =
-             Schema.validate_artifact(readiness_report)
+             Orbital.Artifact.Catalog.validate(readiness_report)
 
     artifact =
       result_set()
@@ -378,16 +377,16 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessReplaySummaryTest
              )
 
     assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
 
     assert {:ok, %{"schema_contract" => "candidate_rejection_report.v2"}} =
-             Schema.validate_artifact(rejection_report)
+             Orbital.Artifact.Catalog.validate(rejection_report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(import)
+             Orbital.Artifact.Catalog.validate(import)
   end
 
   test "nonmatching and noncanonical readiness remains selection-neutral" do
@@ -406,10 +405,10 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessReplaySummaryTest
     compact_summary =
       candidate_id
       |> candidate_readiness_report(:blocked)
-      |> OrbitalDynamics.FacadeCompat.operational_readiness_gate_summary()
+      |> OrbitalDynamics.OperationalReadiness.gate_summary()
 
     assert {:ok, %{"schema_contract" => "operational_readiness_gate_summary.v2"}} =
-             Schema.validate_artifact(compact_summary)
+             Orbital.Artifact.Catalog.validate(compact_summary)
 
     invalid_report =
       candidate_id
@@ -417,7 +416,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessReplaySummaryTest
       |> Map.put("model", "unvalidated_readiness_fixture")
 
     assert {:error, %{"schema_contract" => "operational_readiness_report.v2", "status" => "fail"}} =
-             Schema.validate_artifact(invalid_report)
+             Orbital.Artifact.Catalog.validate(invalid_report)
 
     stale_lineage_report =
       candidate_id
@@ -428,7 +427,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessReplaySummaryTest
       )
 
     assert {:error, %{"errors" => stale_lineage_errors}} =
-             Schema.validate_artifact(stale_lineage_report)
+             Orbital.Artifact.Catalog.validate(stale_lineage_report)
 
     assert Enum.any?(
              stale_lineage_errors,
@@ -456,7 +455,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessReplaySummaryTest
              ]
 
       assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
-               Schema.validate_artifact(artifact)
+               Orbital.Artifact.Catalog.validate(artifact)
     end
 
     [nonmatching_artifact | neutral_artifacts] = artifacts
@@ -677,7 +676,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessReplaySummaryTest
         }
       ]
     }
-    |> OrbitalDynamics.FacadeCompat.operational_readiness_report()
+    |> OrbitalDynamics.OperationalReadiness.report()
     |> Map.put("provenance", %{"trust_boundary" => "candidate_readiness_fixture"})
   end
 
@@ -847,7 +846,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessReplaySummaryTest
     refute Map.has_key?(artifact, "candidate_rejection_report")
 
     assert {:ok, %{"schema_contract" => "candidate_refresh.v2"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
 
     assert get_in(artifact, [
              "provenance",
@@ -899,7 +898,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessReplaySummaryTest
       )
 
     assert {:error, stale_quality_gate_source_report_errors} =
-             Schema.validate_artifact(stale_quality_gate_source_report)
+             Orbital.Artifact.Catalog.validate(stale_quality_gate_source_report)
 
     assert Enum.any?(
              stale_quality_gate_source_report_errors["errors"],

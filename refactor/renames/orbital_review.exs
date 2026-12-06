@@ -228,5 +228,6 @@
   {"OrbitalDynamics.TimelineFeedbackReport", "Orbital.Review.TimelineFeedbackReport"},
   {"OrbitalDynamics.OperatorReview.CompositeArtifactPackageInputTest", "Orbital.Review.OperatorReview.CompositeArtifactPackageInputTest"},
   {"OrbitalDynamics.OperatorReview.ResultTimelinePackageInputTest", "Orbital.Review.OperatorReview.ResultTimelinePackageInputTest"},
-  {"OrbitalDynamics.ReviewServices", "Orbital.Review.ReviewServices"}
+  {"OrbitalDynamics.ReviewServices", "Orbital.Review.ReviewServices"},
+  {"OrbitalDynamics.PolicyTest", "Orbital.Review.PolicyTest"}
 ]

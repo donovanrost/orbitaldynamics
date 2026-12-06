@@ -1,12 +1,9 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyContactContentionResolutionSourceReportTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
 
   alias OrbitalDynamics.CandidateRefresh
-  alias OrbitalDynamics.Schema
 
   test "strategy carries mission-state contact-contention resolution summaries into branch refresh requests" do
     resolution_summary = fn prefix, required_fraction ->
@@ -322,7 +319,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactContentionResolutionSou
            ]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy carries mission-state contact-contention resolution reports into branch refresh requests" do
@@ -630,6 +627,6 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactContentionResolutionSou
            ]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 end

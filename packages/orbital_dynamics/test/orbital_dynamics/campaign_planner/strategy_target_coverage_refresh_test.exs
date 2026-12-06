@@ -1,11 +1,7 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyTargetCoverageRefreshTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
-
-  alias OrbitalDynamics.Schema
 
   test "strategy derives target coverage refresh branches for uncovered target catalog entries" do
     mission_state =
@@ -49,7 +45,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTargetCoverageRefreshTest do
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy disambiguates multiple target coverage objectives for the same target" do
@@ -136,7 +132,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTargetCoverageRefreshTest do
            } = morning_comparison
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
 
     morning_index =
       Enum.find_index(
@@ -156,7 +152,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTargetCoverageRefreshTest do
         "coverage_drift"
       )
 
-    assert {:error, validation_report} = Schema.validate_artifact(invalid)
+    assert {:error, validation_report} = Orbital.Artifact.Catalog.validate(invalid)
 
     assert Enum.any?(
              validation_report["errors"],
@@ -176,7 +172,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTargetCoverageRefreshTest do
         ["ground_station_outage"]
       )
 
-    assert {:error, event_validation_report} = Schema.validate_artifact(event_summary_invalid)
+    assert {:error, event_validation_report} =
+             Orbital.Artifact.Catalog.validate(event_summary_invalid)
 
     assert Enum.any?(
              event_validation_report["errors"],
@@ -197,7 +194,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTargetCoverageRefreshTest do
       )
 
     assert {:error, temporal_validation_report} =
-             Schema.validate_artifact(temporal_envelope_invalid)
+             Orbital.Artifact.Catalog.validate(temporal_envelope_invalid)
 
     assert Enum.any?(
              temporal_validation_report["errors"],
@@ -244,7 +241,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTargetCoverageRefreshTest do
     refute branch(artifact, "derived_target_coverage_target_a")
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy target coverage objective preserves candidate time window" do
@@ -290,7 +287,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTargetCoverageRefreshTest do
            ] = coverage["candidate_plan"]["strategic_additions"]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy target coverage objective ignores planned observations outside objective window" do
@@ -337,7 +334,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTargetCoverageRefreshTest do
            ] = coverage["candidate_plan"]["strategic_additions"]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy target coverage objective discounts sparse missed feedback inside objective window" do
@@ -388,7 +385,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTargetCoverageRefreshTest do
            ] = coverage["candidate_plan"]["strategic_additions"]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy target coverage objective preserves scenario scope when staging candidates" do
@@ -434,7 +431,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTargetCoverageRefreshTest do
            ] = coverage["candidate_plan"]["strategic_additions"]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy target coverage objective can carry inline target specs into refresh" do
@@ -491,7 +488,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTargetCoverageRefreshTest do
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy target coverage objective with singular target id does not expand to full catalog" do
@@ -535,7 +532,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTargetCoverageRefreshTest do
            } = List.first(branch(artifact, "derived_target_coverage_target_a")["events"])
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy target coverage combines explicit list selectors without empty-list masking" do
@@ -575,7 +572,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTargetCoverageRefreshTest do
     assert branch(artifact, "derived_target_coverage_target_b")
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy skips target coverage branch when requested target is already planned" do

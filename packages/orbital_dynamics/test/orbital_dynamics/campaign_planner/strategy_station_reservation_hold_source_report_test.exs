@@ -1,12 +1,9 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyStationReservationHoldSourceReportTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
 
   alias OrbitalDynamics.CandidateRefresh
-  alias OrbitalDynamics.Schema
 
   test "strategy carries mission-state station-reservation hold summaries into branch refresh requests" do
     hold_summary = fn prefix, expiration_status, direction, expires_at_s ->
@@ -310,7 +307,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationReservationHoldSourceRe
            ]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy ignores stale station-reservation hold summary aggregates when deriving pressure" do
@@ -609,7 +606,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationReservationHoldSourceRe
     assert_station_reservation_expiration_pressure_score_terms(provider_branch, artifact)
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   defp assert_candidate_source_report_path(branch, expected_path) do

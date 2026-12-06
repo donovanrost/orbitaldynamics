@@ -22,7 +22,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyAuthorityContextTest do
     assert {:ok, ^left} = AuthorityContext.validate(left)
 
     assert {:ok, %{"schema_contract" => "authority_context.v1", "status" => "pass"}} =
-             Schema.validate_artifact(left)
+             Orbital.Artifact.Catalog.validate(left)
 
     assert {:ok, schema} = Schema.json_schema("authority_context.v1")
     assert schema["required"] == AuthorityContext.required_fields()
@@ -192,19 +192,19 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyAuthorityContextTest do
     assert selected_manifest_row["authority_context_evaluation"] == evaluation
 
     assert {:ok, %{"schema_contract" => "policy_decision.v2", "status" => "pass"}} =
-             Schema.validate_artifact(decision)
+             Orbital.Artifact.Catalog.validate(decision)
 
     assert {:ok, %{"schema_contract" => "strategy_recommendation.v2", "status" => "pass"}} =
-             Schema.validate_artifact(recommendation)
+             Orbital.Artifact.Catalog.validate(recommendation)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2", "status" => "pass"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2", "status" => "pass"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(left)
+             Orbital.Artifact.Catalog.validate(left)
 
     replacement = AuthorityContext.new!(authority_attrs("authority-revision-18"))
 
@@ -219,7 +219,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyAuthorityContextTest do
         end)
       end)
 
-    assert {:error, drift_report} = Schema.validate_artifact(drifted)
+    assert {:error, drift_report} = Orbital.Artifact.Catalog.validate(drifted)
 
     assert Enum.any?(
              drift_report["errors"],
@@ -231,7 +231,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyAuthorityContextTest do
           Map.drop(review, propagation_fields()),
           Map.drop(manifest, propagation_fields())
         ] do
-      assert {:error, rootless_report} = Schema.validate_artifact(rootless)
+      assert {:error, rootless_report} = Orbital.Artifact.Catalog.validate(rootless)
 
       assert Enum.any?(
                rootless_report["errors"],
@@ -318,7 +318,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyAuthorityContextTest do
     assert manifest["ready_count"] == 0
 
     for produced <- [decision, recommendation, review, manifest, artifact] do
-      assert {:ok, %{"status" => "pass"}} = Schema.validate_artifact(produced)
+      assert {:ok, %{"status" => "pass"}} = Orbital.Artifact.Catalog.validate(produced)
     end
 
     stripped_decision =
@@ -332,7 +332,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyAuthorityContextTest do
       |> Map.put("eligibility_status", "eligible")
 
     for stripped <- [stripped_decision, stripped_recommendation] do
-      assert {:error, stripped_report} = Schema.validate_artifact(stripped)
+      assert {:error, stripped_report} = Orbital.Artifact.Catalog.validate(stripped)
 
       assert Enum.any?(stripped_report["errors"], fn issue ->
                String.ends_with?(issue["path"], ".eligibility_status") and
@@ -365,14 +365,15 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyAuthorityContextTest do
     assert fully_stripped_manifest["ready_count"] == 1
 
     assert {:error, stripped_manifest_report} =
-             Schema.validate_artifact(fully_stripped_manifest)
+             Orbital.Artifact.Catalog.validate(fully_stripped_manifest)
 
     assert Enum.any?(stripped_manifest_report["errors"], fn issue ->
              String.ends_with?(issue["path"], ".import_status") and
                String.contains?(issue["message"], "must not be ready_for_import")
            end)
 
-    assert {:error, stripped_campaign_report} = Schema.validate_artifact(fully_stripped_tamper)
+    assert {:error, stripped_campaign_report} =
+             Orbital.Artifact.Catalog.validate(fully_stripped_tamper)
 
     assert Enum.any?(stripped_campaign_report["errors"], fn issue ->
              String.ends_with?(issue["path"], ".eligibility_status") and
@@ -382,7 +383,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyAuthorityContextTest do
     assert {:error, _report} =
              review
              |> Map.put("eligibility_status", "eligible")
-             |> Schema.validate_artifact()
+             |> Orbital.Artifact.Catalog.validate()
 
     assert {:error, _report} =
              review
@@ -395,7 +396,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyAuthorityContextTest do
                    row
                end)
              end)
-             |> Schema.validate_artifact()
+             |> Orbital.Artifact.Catalog.validate()
 
     omitted_review_approval =
       review
@@ -416,7 +417,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyAuthorityContextTest do
     assert omitted_review_row["source_recommendation"]["approval_status"] == "blocked_by_policy"
     refute Map.has_key?(omitted_review_row, "approval_status")
 
-    assert {:error, omitted_review_report} = Schema.validate_artifact(omitted_review_approval)
+    assert {:error, omitted_review_report} =
+             Orbital.Artifact.Catalog.validate(omitted_review_approval)
 
     assert Enum.any?(omitted_review_report["errors"], fn issue ->
              String.ends_with?(issue["path"], ".approval_status") and
@@ -426,7 +428,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyAuthorityContextTest do
     enclosing_review_tamper =
       Map.put(artifact, "operator_review_package", omitted_review_approval)
 
-    assert {:error, enclosing_review_report} = Schema.validate_artifact(enclosing_review_tamper)
+    assert {:error, enclosing_review_report} =
+             Orbital.Artifact.Catalog.validate(enclosing_review_tamper)
 
     assert Enum.any?(enclosing_review_report["errors"], fn issue ->
              String.ends_with?(issue["path"], ".approval_status") and
@@ -444,7 +447,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyAuthorityContextTest do
         end)
       end)
 
-    assert {:error, omitted_review_state_report} = Schema.validate_artifact(omitted_review_state)
+    assert {:error, omitted_review_state_report} =
+             Orbital.Artifact.Catalog.validate(omitted_review_state)
 
     for field <- ~w(approval_status eligibility_status) do
       assert Enum.any?(omitted_review_state_report["errors"], fn issue ->
@@ -456,12 +460,12 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyAuthorityContextTest do
     assert {:error, _report} =
              artifact
              |> Map.put("operator_review_package", omitted_review_state)
-             |> Schema.validate_artifact()
+             |> Orbital.Artifact.Catalog.validate()
 
     assert {:error, _report} =
              manifest
              |> Map.put("eligibility_status", "eligible")
-             |> Schema.validate_artifact()
+             |> Orbital.Artifact.Catalog.validate()
 
     readiness_tamper =
       manifest
@@ -478,7 +482,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyAuthorityContextTest do
 
     assert readiness_tamper["ready_count"] == 1
     assert readiness_tamper["import_status_counts"]["ready_for_import"] == 1
-    assert {:error, readiness_report} = Schema.validate_artifact(readiness_tamper)
+    assert {:error, readiness_report} = Orbital.Artifact.Catalog.validate(readiness_tamper)
 
     assert Enum.any?(
              readiness_report["errors"],
@@ -588,7 +592,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyAuthorityContextTest do
     assert tampered_blocked_row["import_status"] == "ready_for_import"
 
     assert {:error, standalone_manifest_report} =
-             Schema.validate_artifact(mixed_tamper["scheduler_handoff_manifest"])
+             Orbital.Artifact.Catalog.validate(mixed_tamper["scheduler_handoff_manifest"])
 
     assert Enum.any?(standalone_manifest_report["errors"], fn issue ->
              String.ends_with?(issue["path"], ".approval_status") and
@@ -600,7 +604,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyAuthorityContextTest do
                String.contains?(issue["message"], "retained strategy source evidence")
            end)
 
-    assert {:error, enclosing_manifest_report} = Schema.validate_artifact(mixed_tamper)
+    assert {:error, enclosing_manifest_report} = Orbital.Artifact.Catalog.validate(mixed_tamper)
 
     assert Enum.any?(enclosing_manifest_report["errors"], fn issue ->
              String.ends_with?(issue["path"], ".approval_status") and
@@ -620,7 +624,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyAuthorityContextTest do
       end)
       |> recompute_import_status_counts()
 
-    assert {:error, omission_report} = Schema.validate_artifact(omitted_import_copies)
+    assert {:error, omission_report} = Orbital.Artifact.Catalog.validate(omitted_import_copies)
 
     for {field, message} <- [
           {"approval_status", "must preserve source_branch_comparison.approval_status"},
@@ -637,10 +641,10 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyAuthorityContextTest do
     assert {:error, _report} =
              artifact
              |> Map.put("scheduler_handoff_manifest", omitted_import_copies)
-             |> Schema.validate_artifact()
+             |> Orbital.Artifact.Catalog.validate()
 
     assert artifact["scheduler_handoff_manifest"]["ready_count"] > 0
-    assert {:ok, %{"status" => "pass"}} = Schema.validate_artifact(artifact)
+    assert {:ok, %{"status" => "pass"}} = Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "authority-bearing retained branch source requires its own approval status" do
@@ -658,7 +662,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyAuthorityContextTest do
 
     assert selected_row["authority_context"] == context
     assert is_binary(source["approval_status"])
-    assert {:ok, %{"status" => "pass"}} = Schema.validate_artifact(manifest)
+    assert {:ok, %{"status" => "pass"}} = Orbital.Artifact.Catalog.validate(manifest)
 
     missing_source_approval =
       update_in(manifest, ["rows"], fn rows ->
@@ -675,7 +679,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyAuthorityContextTest do
         end)
       end)
 
-    assert {:error, report} = Schema.validate_artifact(missing_source_approval)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(missing_source_approval)
 
     assert Enum.any?(report["errors"], fn issue ->
              String.ends_with?(
@@ -754,7 +758,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyAuthorityContextTest do
     assert manifest["provenance"]["source_artifact_id"] == strategy_id
     assert manifest["manifest_id"] == "scheduler_handoff_manifest:#{strategy_id}"
 
-    assert {:error, report} = Schema.validate_artifact(tampered)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(tampered)
 
     assert Enum.any?(
              report["errors"],
@@ -769,7 +773,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyAuthorityContextTest do
           tampered["operator_review_package"],
           tampered["scheduler_handoff_manifest"]
         ] do
-      assert {:error, boundary_report} = Schema.validate_artifact(produced)
+      assert {:error, boundary_report} = Orbital.Artifact.Catalog.validate(produced)
 
       assert Enum.any?(
                boundary_report["errors"],
@@ -865,7 +869,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyAuthorityContextTest do
           end)
           |> recompute_import_status_counts()
 
-        assert {:error, _report} = Schema.validate_artifact(failed_readiness_tamper)
+        assert {:error, _report} = Orbital.Artifact.Catalog.validate(failed_readiness_tamper)
 
         nested_review_tamper =
           review
@@ -891,7 +895,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyAuthorityContextTest do
                  "blocked_by_policy"
 
         assert {:error, nested_review_report} =
-                 Schema.validate_artifact(nested_review_tamper)
+                 Orbital.Artifact.Catalog.validate(nested_review_tamper)
 
         for field <- ~w(approval_status eligibility_status authority_context_evaluation) do
           assert Enum.any?(nested_review_report["errors"], fn issue ->
@@ -902,7 +906,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyAuthorityContextTest do
         assert {:error, _enclosing_review_report} =
                  artifact
                  |> Map.put("operator_review_package", nested_review_tamper)
-                 |> Schema.validate_artifact()
+                 |> Orbital.Artifact.Catalog.validate()
 
         nested_manifest_tamper =
           manifest
@@ -929,7 +933,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyAuthorityContextTest do
                  "blocked_by_policy"
 
         assert {:error, nested_manifest_report} =
-                 Schema.validate_artifact(nested_manifest_tamper)
+                 Orbital.Artifact.Catalog.validate(nested_manifest_tamper)
 
         for field <-
               ~w(approval_status eligibility_status authority_context_evaluation import_status) do
@@ -941,11 +945,11 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyAuthorityContextTest do
         assert {:error, _enclosing_manifest_report} =
                  artifact
                  |> Map.put("scheduler_handoff_manifest", nested_manifest_tamper)
-                 |> Schema.validate_artifact()
+                 |> Orbital.Artifact.Catalog.validate()
       end
 
       assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-               Schema.validate_artifact(artifact)
+               Orbital.Artifact.Catalog.validate(artifact)
     end
   end
 
@@ -991,7 +995,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyAuthorityContextTest do
       refute rejected == legacy
       assert rejected["eligibility_status"] == "non_eligible"
       assert rejected["authority_context_evaluation"]["reason_code"] == reason_code
-      assert {:ok, %{"status" => "pass"}} = Schema.validate_artifact(rejected)
+      assert {:ok, %{"status" => "pass"}} = Orbital.Artifact.Catalog.validate(rejected)
     end
 
     for opts <- [
@@ -1031,7 +1035,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyAuthorityContextTest do
       assert rejected["authority_context_evaluation"]["reason_code"] ==
                "ambiguous_authority_context_options"
 
-      assert {:ok, %{"status" => "pass"}} = Schema.validate_artifact(rejected)
+      assert {:ok, %{"status" => "pass"}} = Orbital.Artifact.Catalog.validate(rejected)
     end
 
     equivalent_aliases =
@@ -1043,7 +1047,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyAuthorityContextTest do
     assert equivalent_aliases["authority_context_evaluation"]["reason_code"] ==
              "authority_context_valid"
 
-    assert {:ok, %{"status" => "pass"}} = Schema.validate_artifact(equivalent_aliases)
+    assert {:ok, %{"status" => "pass"}} = Orbital.Artifact.Catalog.validate(equivalent_aliases)
 
     direct_equivalent_aliases =
       %{authority_context_mode: :explicit, authority_context: context}
@@ -1063,7 +1067,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyAuthorityContextTest do
     assert direct_alias_decision["authority_context_evaluation"]["reason_code"] ==
              "authority_context_valid"
 
-    assert {:ok, %{"status" => "pass"}} = Schema.validate_artifact(direct_alias_decision)
+    assert {:ok, %{"status" => "pass"}} = Orbital.Artifact.Catalog.validate(direct_alias_decision)
   end
 
   @tag :otp29_final_review
@@ -1108,7 +1112,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyAuthorityContextTest do
           {erased_review, "source_recommendation"},
           {erased_manifest, "source_branch_comparison"}
         ] do
-      assert {:error, report} = Schema.validate_artifact(standalone)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(standalone)
 
       assert Enum.any?(report["errors"], fn issue ->
                String.ends_with?(issue["path"], ".#{field}") and
@@ -1119,12 +1123,12 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyAuthorityContextTest do
     assert {:error, _report} =
              artifact
              |> Map.put("operator_review_package", erased_review)
-             |> Schema.validate_artifact()
+             |> Orbital.Artifact.Catalog.validate()
 
     assert {:error, _report} =
              artifact
              |> Map.put("scheduler_handoff_manifest", erased_manifest)
-             |> Schema.validate_artifact()
+             |> Orbital.Artifact.Catalog.validate()
   end
 
   @tag :otp29_final_review
@@ -1142,7 +1146,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyAuthorityContextTest do
     assert selected["import_status"] == "ready_for_import"
 
     for produced <- [review, manifest, legacy] do
-      assert {:ok, %{"status" => "pass"}} = Schema.validate_artifact(produced)
+      assert {:ok, %{"status" => "pass"}} = Orbital.Artifact.Catalog.validate(produced)
     end
   end
 
@@ -1182,7 +1186,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyAuthorityContextTest do
           {improper_manifest, "source_branch_comparison"},
           {improper_review, "source_recommendation"}
         ] do
-      assert {:error, report} = Schema.validate_artifact(standalone)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(standalone)
 
       assert Enum.any?(report["errors"], fn issue ->
                String.ends_with?(issue["path"], ".#{field}") and
@@ -1193,12 +1197,12 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyAuthorityContextTest do
     assert {:error, _report} =
              artifact
              |> Map.put("scheduler_handoff_manifest", improper_manifest)
-             |> Schema.validate_artifact()
+             |> Orbital.Artifact.Catalog.validate()
 
     assert {:error, _report} =
              artifact
              |> Map.put("operator_review_package", improper_review)
-             |> Schema.validate_artifact()
+             |> Orbital.Artifact.Catalog.validate()
   end
 
   @tag :otp29_final_review
@@ -1226,7 +1230,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyAuthorityContextTest do
       assert decision["classification"] == "blocked_by_policy"
       assert decision["eligibility_status"] == "non_eligible"
       assert decision["authority_context_evaluation"] == evaluation
-      assert {:ok, %{"status" => "pass"}} = Schema.validate_artifact(decision)
+      assert {:ok, %{"status" => "pass"}} = Orbital.Artifact.Catalog.validate(decision)
     end
   end
 
@@ -1241,7 +1245,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyAuthorityContextTest do
           failed["scheduler_handoff_manifest"]
         ] do
       present_null = Map.put(artifact, "authority_context", context_value)
-      assert {:error, report} = Schema.validate_artifact(present_null)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(present_null)
 
       assert Enum.any?(report["errors"], fn issue ->
                String.ends_with?(issue["path"], ".authority_context") and
@@ -1298,7 +1302,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyAuthorityContextTest do
     ]
 
     for {mutated, expected_path} <- standalone_mutations ++ enclosing_mutations do
-      assert {:error, report} = Schema.validate_artifact(mutated)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(mutated)
 
       assert Enum.any?(report["errors"], fn issue ->
                issue["path"] == expected_path and issue["message"] == "must be a proper list"
@@ -1358,7 +1362,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyAuthorityContextTest do
           spoofed_review,
           Map.put(artifact, "operator_review_package", spoofed_review)
         ] do
-      assert {:error, report} = Schema.validate_artifact(artifact_under_validation)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(artifact_under_validation)
 
       assert Enum.any?(report["errors"], fn issue ->
                String.ends_with?(issue["path"], ".source_recommendation.schema_contract")
@@ -1369,7 +1373,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyAuthorityContextTest do
           spoofed_manifest,
           Map.put(artifact, "scheduler_handoff_manifest", spoofed_manifest)
         ] do
-      assert {:error, report} = Schema.validate_artifact(artifact_under_validation)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(artifact_under_validation)
 
       assert Enum.any?(report["errors"], fn issue ->
                String.ends_with?(issue["path"], ".source_branch_comparison.id")

@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.OperatorReview.ContactFilterTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{HandoffManifest, OperatorReview, Schema}
+  alias OrbitalDynamics.{HandoffManifest, OperatorReview}
 
   test "builds review package from standalone contact filter report suppressions" do
     report = %{
@@ -63,7 +63,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactFilterTest do
 
     package = OperatorReview.from_contact_filter_report(report)
 
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(report) == package
+    assert OrbitalDynamics.OperatorReview.from_artifact(report) == package
 
     assert %{
              "source_artifact_type" => "contact_filter_report.v2",
@@ -108,12 +108,12 @@ defmodule OrbitalDynamics.OperatorReview.ContactFilterTest do
            } = List.first(package["rows"])
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
 
     manifest = HandoffManifest.from_operator_review_package(package)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
 
     assert %{
              "source_review_type" => "contact_suppression",
@@ -130,7 +130,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactFilterTest do
       end)
 
     assert {:error, source_review_report} =
-             Schema.validate_artifact(invalid_source_review_manifest)
+             Orbital.Artifact.Catalog.validate(invalid_source_review_manifest)
 
     assert Enum.any?(
              source_review_report["errors"],
@@ -143,7 +143,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactFilterTest do
         [Map.put(row, "station_reservation_id", "stale_reservation")]
       end)
 
-    assert {:error, report} = Schema.validate_artifact(invalid_package)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_package)
 
     assert Enum.any?(
              report["errors"],
@@ -187,7 +187,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactFilterTest do
            ] = package["rows"]
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 
   test "contact filter report source ids fall back through defaults" do

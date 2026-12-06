@@ -6,7 +6,6 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationPressureSourceWrappe
   alias Orbital.Foundation.Epoch
   alias OrbitalDynamics.OperatorReview
   alias Orbital.Studies.ResultSet
-  alias OrbitalDynamics.Schema
 
   alias Orbital.Contacts.ContactPlanning.ContactAllocation
 
@@ -45,7 +44,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationPressureSourceWrappe
     assert downlink["selected_downlink_shortfall_mb"] == 60.0
 
     assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "replays contact allocation pressure from operator review packages" do
@@ -79,7 +78,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationPressureSourceWrappe
     assert downlink["selected_downlink_shortfall_mb"] == 60.0
 
     assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "replays contact allocation pressure from scheduler handoff manifests" do
@@ -114,7 +113,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationPressureSourceWrappe
     assert downlink["selected_downlink_shortfall_mb"] == 60.0
 
     assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "applies exact allocation resource blocks from review and import wrappers" do
@@ -205,16 +204,16 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationPressureSourceWrappe
                )
 
         assert {:ok, %{"schema_contract" => "candidate_rejection_report.v2"}} =
-                 Schema.validate_artifact(rejection_report)
+                 Orbital.Artifact.Catalog.validate(rejection_report)
 
         assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-                 Schema.validate_artifact(handoff_review)
+                 Orbital.Artifact.Catalog.validate(handoff_review)
 
         assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-                 Schema.validate_artifact(handoff_import)
+                 Orbital.Artifact.Catalog.validate(handoff_import)
 
         assert {:ok, %{"schema_contract" => "candidate_refresh.v2"}} =
-                 Schema.validate_artifact(artifact)
+                 Orbital.Artifact.Catalog.validate(artifact)
       end
     )
 
@@ -240,13 +239,13 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationPressureSourceWrappe
     assert cross_spacecraft_artifact["candidate_rejection_report"]["rejected_count"] == 0
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(operator_review)
+             Orbital.Artifact.Catalog.validate(operator_review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(scheduler_handoff)
+             Orbital.Artifact.Catalog.validate(scheduler_handoff)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(cross_spacecraft_manifest)
+             Orbital.Artifact.Catalog.validate(cross_spacecraft_manifest)
   end
 
   defp result_set do

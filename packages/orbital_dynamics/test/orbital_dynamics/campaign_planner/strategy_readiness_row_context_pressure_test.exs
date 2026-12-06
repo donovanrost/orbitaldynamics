@@ -1,11 +1,7 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessRowContextPressureTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
-
-  alias OrbitalDynamics.Schema
 
   test "strategy derives import readiness pressure from row-status map before stale top-level arrays" do
     quality_gate_report = %{
@@ -157,7 +153,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessRowContextPressureTes
            ]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives prior-plan readiness and quality gates as branch pressure" do
@@ -422,7 +418,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessRowContextPressureTes
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy preserves operator-training readiness gate context in branch events" do
@@ -507,7 +503,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessRowContextPressureTes
     assert readiness_branch["score_terms"]["operational_readiness_pressure_penalty"] == 0.0
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy preserves import-readiness readiness gate context in branch events" do
@@ -601,7 +597,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessRowContextPressureTes
     assert readiness_branch["score_terms"]["operational_readiness_pressure_penalty"] == 0.0
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy preserves schema-validation readiness gate context in branch events" do
@@ -693,7 +689,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessRowContextPressureTes
     assert readiness_branch["score_terms"]["operational_readiness_pressure_penalty"] == 0.0
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives operational readiness gate classification from row status" do
@@ -844,7 +840,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessRowContextPressureTes
            ]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy challenge uses readiness rows when top-level readiness fields are stale" do
@@ -979,10 +975,10 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessRowContextPressureTes
     assert "quality_gate_pressure" in quality_gate_row["risk_types"]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
 
     assert {:ok, %{"schema_contract" => "branch_comparison_report.v1", "status" => "pass"}} =
-             Schema.validate_artifact(artifact["branch_comparison_report"])
+             Orbital.Artifact.Catalog.validate(artifact["branch_comparison_report"])
   end
 
   test "strategy preserves resource availability quality-gate row context in branch events" do
@@ -1091,10 +1087,10 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessRowContextPressureTes
     assert_resource_availability_pressure_score_terms(quality_gate_branch, artifact)
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
 
     assert {:ok, %{"schema_contract" => "branch_comparison_report.v1", "status" => "pass"}} =
-             Schema.validate_artifact(artifact["branch_comparison_report"])
+             Orbital.Artifact.Catalog.validate(artifact["branch_comparison_report"])
   end
 
   test "strategy preserves operator-training quality-gate row context in branch events" do
@@ -1165,7 +1161,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessRowContextPressureTes
            } = List.first(quality_gate_branch["events"])
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   defp passive_quality_gate_report do

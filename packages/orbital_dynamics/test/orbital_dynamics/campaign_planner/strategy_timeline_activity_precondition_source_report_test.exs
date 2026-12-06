@@ -1,12 +1,10 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineActivityPreconditionSourceReportTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
 
   alias OrbitalDynamics.CandidateRefresh
-  alias OrbitalDynamics.Schema
+
   alias Orbital.Timeline
 
   test "strategy carries mission-state timeline activity-precondition summaries into branch refresh requests" do
@@ -48,7 +46,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineActivityPreconditionSo
       |> Map.put("provenance", %{"trust_boundary" => "branch_precondition_boundary"})
 
     assert {:ok, %{"schema_contract" => "timeline_activity_precondition_summary.v1"}} =
-             Schema.validate_artifact(precondition_summary)
+             Orbital.Artifact.Catalog.validate(precondition_summary)
 
     artifact =
       strategy(base_plan(%{}),
@@ -165,7 +163,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineActivityPreconditionSo
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives branch pressure from timeline activity precondition summaries" do
@@ -218,7 +216,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineActivityPreconditionSo
       |> Map.delete("provenance")
 
     assert {:ok, %{"schema_contract" => "timeline_activity_precondition_summary.v1"}} =
-             Schema.validate_artifact(direct_summary)
+             Orbital.Artifact.Catalog.validate(direct_summary)
 
     mission_state =
       mission_state_with_refresh_inputs()
@@ -365,7 +363,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineActivityPreconditionSo
            ] == ["missing_activity_type"]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives activity precondition pressure from row-local stale aggregate evidence" do
@@ -500,7 +498,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineActivityPreconditionSo
            ]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   defp assert_timeline_precondition_pressure_score_terms(branch, artifact) do

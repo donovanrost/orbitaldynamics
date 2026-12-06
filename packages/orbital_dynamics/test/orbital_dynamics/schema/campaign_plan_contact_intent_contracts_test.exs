@@ -2,7 +2,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanContactIntentContractsTest do
   use ExUnit.Case, async: true
 
   alias Orbital.Contacts.ContactPlanning.ContactIntent
-  alias OrbitalDynamics.Schema
+
   alias OrbitalDynamics.Contracts.CampaignPlanContactIntentContracts
 
   setup do
@@ -17,7 +17,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanContactIntentContractsTest do
 
   test "accepts producer-derived contact intent base snapshots", %{artifact: artifact} do
     assert {:ok, %{"schema_contract" => "campaign_plan.v2"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "rejects missing and orphaned contact intent rows", %{artifact: artifact} do
@@ -29,7 +29,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanContactIntentContractsTest do
       end)
 
     for invalid <- [missing, orphaned] do
-      assert {:error, report} = Schema.validate_artifact(invalid)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
 
       assert error?(
                report,
@@ -47,7 +47,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanContactIntentContractsTest do
         "other_station"
       )
 
-    assert {:error, report} = Schema.validate_artifact(invalid)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
 
     assert error?(
              report,
@@ -115,7 +115,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanContactIntentContractsTest do
       )
 
     assert {:ok, %{"schema_contract" => "campaign_plan.v2"}} =
-             Schema.validate_artifact(enriched)
+             Orbital.Artifact.Catalog.validate(enriched)
   end
 
   test "accepts empty handoffs and leaves malformed sources to field validation", %{

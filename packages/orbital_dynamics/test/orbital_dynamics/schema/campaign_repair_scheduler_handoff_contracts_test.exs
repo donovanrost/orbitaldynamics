@@ -13,7 +13,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSchedulerHandoffContractsTest do
 
     for checked <- [artifact, older_artifact] do
       assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-               Schema.validate_artifact(checked)
+               Orbital.Artifact.Catalog.validate(checked)
     end
   end
 
@@ -21,7 +21,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSchedulerHandoffContractsTest do
     artifact = Map.delete(artifact, "scheduler_handoff_manifest")
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "rejects standalone manifest drift", %{artifact: artifact} do
@@ -39,7 +39,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSchedulerHandoffContractsTest do
     ]
 
     for {expected_path, invalid} <- invalid_cases do
-      assert {:error, report} = Schema.validate_artifact(invalid)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
       assert Enum.any?(report["errors"], &(&1["path"] == expected_path))
     end
   end
@@ -76,7 +76,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSchedulerHandoffContractsTest do
     ]
 
     for {expected_path, invalid} <- invalid_cases do
-      assert {:error, report} = Schema.validate_artifact(invalid)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
       assert Enum.any?(report["errors"], &(&1["path"] == expected_path))
     end
   end

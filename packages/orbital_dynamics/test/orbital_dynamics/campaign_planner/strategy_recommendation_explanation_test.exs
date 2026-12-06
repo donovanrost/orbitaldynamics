@@ -1,11 +1,7 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationExplanationTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
-
-  alias OrbitalDynamics.Schema
 
   test "strategy recommendation explanation names concrete changes objectives risks and approvals" do
     prior_plan =
@@ -207,7 +203,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationExplanationTest 
              )
 
     review_import =
-      OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(artifact["operator_review_package"])
+      OrbitalDynamics.HandoffManifest.manifest(artifact["operator_review_package"])
 
     assert %{
              "import_action" => "review_strategy_recommendation",
@@ -373,7 +369,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationExplanationTest 
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy recommendation explains first resource pressure contact context" do
@@ -483,7 +479,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationExplanationTest 
     assert "leo_1_downlink_equator_prime_1" in import_activity_ids
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   defp candidate_refresh_artifact(candidates, opts) do

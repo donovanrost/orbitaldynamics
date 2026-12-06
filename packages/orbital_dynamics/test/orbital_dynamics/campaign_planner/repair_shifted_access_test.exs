@@ -1,5 +1,3 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.RepairShiftedAccessTest do
   use ExUnit.Case, async: true
 
@@ -7,7 +5,6 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairShiftedAccessTest do
 
   alias OrbitalDynamics.Replanning
   alias OrbitalDynamics.CandidateRefresh.ExecutionPolicy
-  alias OrbitalDynamics.Schema
 
   @generated_at ~U[2026-05-14 00:00:00Z]
   @horizon %{
@@ -200,7 +197,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairShiftedAccessTest do
            } = get_in(shifted, ["repair_metadata", "timeline_protection"])
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-             Schema.validate_artifact(shifted)
+             Orbital.Artifact.Catalog.validate(shifted)
   end
 
   test "rejects atom/string execution-path collisions before selection" do

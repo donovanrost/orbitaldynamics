@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.OperatorReview.ModelAcceptanceTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{OperatorReview, Schema}
+  alias OrbitalDynamics.{OperatorReview}
 
   test "model acceptance report source ids fall back through report id generation" do
     assert %{"source_artifact_id" => "model-acceptance:report"} =
@@ -25,13 +25,13 @@ defmodule OrbitalDynamics.OperatorReview.ModelAcceptanceTest do
 
   test "builds standalone model acceptance review packages" do
     report =
-      OrbitalDynamics.FacadeCompat.validation_model_acceptance_report(
+      OrbitalDynamics.Validation.model_acceptance_report(
         ["orbit_data.simple_json", "event.access_windows", "missing.model"],
         intended_use: :operational_import
       )
 
     package = OperatorReview.from_model_acceptance_report(report)
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(report) == package
+    assert OrbitalDynamics.OperatorReview.from_artifact(report) == package
 
     assert %{
              "source_artifact_type" => "model_acceptance_report.v1",
@@ -64,6 +64,6 @@ defmodule OrbitalDynamics.OperatorReview.ModelAcceptanceTest do
     assert report_id == report["report_id"]
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 end

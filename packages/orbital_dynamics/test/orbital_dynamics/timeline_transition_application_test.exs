@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.TimelineTransitionApplicationTest do
 
   alias OrbitalDynamics.HandoffManifest
   alias OrbitalDynamics.OperatorReview
-  alias OrbitalDynamics.Schema
+
   alias Orbital.Timeline
 
   test "classifies reusable transition decisions for proposed activity changes" do
@@ -372,7 +372,7 @@ defmodule OrbitalDynamics.TimelineTransitionApplicationTest do
              provenance
 
     assert {:ok, %{"schema_contract" => "timeline_transition_application_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "builds batch transition application plans without selecting review gated changes" do
@@ -502,7 +502,9 @@ defmodule OrbitalDynamics.TimelineTransitionApplicationTest do
     refute Map.has_key?(added_application, "selected_activity")
 
     assert {:ok, %{"schema_contract" => "timeline_transition_application_report.v2"}} =
-             Schema.validate_artifact(Timeline.transition_application_report(source, replacement))
+             Orbital.Artifact.Catalog.validate(
+               Timeline.transition_application_report(source, replacement)
+             )
 
     transition_report = Timeline.transition_application_report(source, replacement)
     review = OrbitalDynamics.OperatorReview.from_artifact(transition_report)
@@ -553,10 +555,10 @@ defmodule OrbitalDynamics.TimelineTransitionApplicationTest do
            } = Enum.find(manifest["rows"], &(&1["timeline_id"] == "timeline:new_cmd"))
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
 
     assert Orbital.Timeline.transition_application_report(
              source,
@@ -676,7 +678,7 @@ defmodule OrbitalDynamics.TimelineTransitionApplicationTest do
            ]
 
     assert {:ok, %{"schema_contract" => "timeline_transition_application_summary.v2"}} =
-             Schema.validate_artifact(summary)
+             Orbital.Artifact.Catalog.validate(summary)
 
     atom_keyed_summary =
       summary
@@ -691,7 +693,8 @@ defmodule OrbitalDynamics.TimelineTransitionApplicationTest do
 
     stale_review_count = Map.put(summary, "review_required_count", 1)
 
-    assert {:error, stale_review_count_report} = Schema.validate_artifact(stale_review_count)
+    assert {:error, stale_review_count_report} =
+             Orbital.Artifact.Catalog.validate(stale_review_count)
 
     assert Enum.any?(
              stale_review_count_report["errors"],
@@ -702,7 +705,7 @@ defmodule OrbitalDynamics.TimelineTransitionApplicationTest do
 
     stale_review_ids = Map.put(summary, "review_timeline_ids", ["timeline:cmd_lock"])
 
-    assert {:error, stale_review_ids_report} = Schema.validate_artifact(stale_review_ids)
+    assert {:error, stale_review_ids_report} = Orbital.Artifact.Catalog.validate(stale_review_ids)
 
     assert Enum.any?(
              stale_review_ids_report["errors"],
@@ -713,7 +716,7 @@ defmodule OrbitalDynamics.TimelineTransitionApplicationTest do
     stale_review_activity_ids = Map.put(summary, "review_activity_ids", ["cmd_lock"])
 
     assert {:error, stale_review_activity_ids_report} =
-             Schema.validate_artifact(stale_review_activity_ids)
+             Orbital.Artifact.Catalog.validate(stale_review_activity_ids)
 
     assert Enum.any?(
              stale_review_activity_ids_report["errors"],
@@ -723,7 +726,8 @@ defmodule OrbitalDynamics.TimelineTransitionApplicationTest do
 
     stale_withheld_ids = Map.put(summary, "withheld_review_timeline_ids", [])
 
-    assert {:error, stale_withheld_ids_report} = Schema.validate_artifact(stale_withheld_ids)
+    assert {:error, stale_withheld_ids_report} =
+             Orbital.Artifact.Catalog.validate(stale_withheld_ids)
 
     assert Enum.any?(
              stale_withheld_ids_report["errors"],
@@ -870,7 +874,7 @@ defmodule OrbitalDynamics.TimelineTransitionApplicationTest do
            }) == Timeline.transition_selected_activities(report)
 
     assert {:ok, %{"schema_contract" => "timeline_transition_application_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "rechecks selected transition application subset for withheld dependencies" do
@@ -939,7 +943,7 @@ defmodule OrbitalDynamics.TimelineTransitionApplicationTest do
     assert report["assumptions"]["selected_missing_dependency_validation"] == "enabled"
 
     assert {:ok, %{"schema_contract" => "timeline_transition_application_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     report_without_selected_dependency_check =
       Timeline.transition_application_report(
@@ -1012,7 +1016,7 @@ defmodule OrbitalDynamics.TimelineTransitionApplicationTest do
            } = review
 
     assert {:ok, %{"schema_contract" => "timeline_transition_application_report.v2"}} =
-             Schema.validate_artifact(gated_report)
+             Orbital.Artifact.Catalog.validate(gated_report)
 
     assert_rejects_stale_transition_selected_activity_evidence(
       gated_report,
@@ -1050,7 +1054,7 @@ defmodule OrbitalDynamics.TimelineTransitionApplicationTest do
            } = List.first(self_dependency_report["applications"])
 
     assert {:ok, %{"schema_contract" => "timeline_transition_application_report.v2"}} =
-             Schema.validate_artifact(self_dependency_report)
+             Orbital.Artifact.Catalog.validate(self_dependency_report)
 
     duplicate_exclusivity_source = %{
       id: :obs_duplicate_exclusivity,
@@ -1111,13 +1115,13 @@ defmodule OrbitalDynamics.TimelineTransitionApplicationTest do
            ]) == ["dl_clear"]
 
     assert {:ok, %{"schema_contract" => "timeline_transition_application_report.v2"}} =
-             Schema.validate_artifact(duplicate_exclusivity_report)
+             Orbital.Artifact.Catalog.validate(duplicate_exclusivity_report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(duplicate_exclusivity_review)
+             Orbital.Artifact.Catalog.validate(duplicate_exclusivity_review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(duplicate_exclusivity_manifest)
+             Orbital.Artifact.Catalog.validate(duplicate_exclusivity_manifest)
 
     manifest = HandoffManifest.from_timeline_transition_application_report(gated_report)
 
@@ -1142,7 +1146,7 @@ defmodule OrbitalDynamics.TimelineTransitionApplicationTest do
            } = manifest
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "transition application handoffs preserve selected exclusivity overlap evidence" do
@@ -1222,7 +1226,7 @@ defmodule OrbitalDynamics.TimelineTransitionApplicationTest do
            } = manifest_row
 
     assert {:ok, %{"schema_contract" => "timeline_transition_application_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert_rejects_stale_transition_selected_activity_evidence(
       report,
@@ -1233,10 +1237,10 @@ defmodule OrbitalDynamics.TimelineTransitionApplicationTest do
     )
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
 
     group_obs_overlap = %{
       id: :group_obs_overlap,
@@ -1310,7 +1314,7 @@ defmodule OrbitalDynamics.TimelineTransitionApplicationTest do
            } = group_manifest_row
 
     assert {:ok, %{"schema_contract" => "timeline_transition_application_report.v2"}} =
-             Schema.validate_artifact(group_report)
+             Orbital.Artifact.Catalog.validate(group_report)
 
     assert_rejects_stale_transition_selected_activity_evidence(
       group_report,
@@ -1321,10 +1325,10 @@ defmodule OrbitalDynamics.TimelineTransitionApplicationTest do
     )
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(group_review)
+             Orbital.Artifact.Catalog.validate(group_review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(group_manifest)
+             Orbital.Artifact.Catalog.validate(group_manifest)
   end
 
   defp read_json!(path) do
@@ -1348,7 +1352,7 @@ defmodule OrbitalDynamics.TimelineTransitionApplicationTest do
         Map.put(application, field, stale_value)
       end)
 
-    assert {:error, validation_report} = Schema.validate_artifact(invalid_report)
+    assert {:error, validation_report} = Orbital.Artifact.Catalog.validate(invalid_report)
 
     assert Enum.any?(
              validation_report["errors"],

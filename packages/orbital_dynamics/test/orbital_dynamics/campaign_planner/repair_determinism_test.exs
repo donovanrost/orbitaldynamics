@@ -1,5 +1,3 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.RepairDeterminismTest do
   use ExUnit.Case, async: true
 
@@ -7,7 +5,6 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairDeterminismTest do
 
   alias OrbitalDynamics.Replanning
   alias OrbitalDynamics.CampaignPlanner.ReplanRequest
-  alias OrbitalDynamics.Schema
 
   test "repair artifacts are reproducible with fixed inputs and generated_at" do
     request = %ReplanRequest{
@@ -116,7 +113,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairDeterminismTest do
              Enum.filter(artifact["deltas"], &(&1["activity_id"] == "obs_degraded"))
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "repair generated IDs and ordering are stable across input row permutations" do

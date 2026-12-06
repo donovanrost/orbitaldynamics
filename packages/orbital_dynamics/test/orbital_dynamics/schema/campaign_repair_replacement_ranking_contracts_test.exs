@@ -2,7 +2,6 @@ defmodule OrbitalDynamics.Schema.CampaignRepairReplacementRankingContractsTest d
   use ExUnit.Case, async: true
 
   alias OrbitalDynamics.CampaignPlanner.RepairMetadata
-  alias OrbitalDynamics.Schema
 
   setup do
     artifact = read_json!("study_results/campaign_repair_readiness_source_handoff_v2.json")
@@ -19,7 +18,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairReplacementRankingContractsTest d
     activity_index: activity_index
   } do
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
 
     legacy_artifact =
       update_in(
@@ -36,7 +35,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairReplacementRankingContractsTest d
       )
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-             Schema.validate_artifact(legacy_artifact)
+             Orbital.Artifact.Catalog.validate(legacy_artifact)
 
     fully_legacy_without_source_timing =
       update_in(
@@ -60,7 +59,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairReplacementRankingContractsTest d
       )
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-             Schema.validate_artifact(fully_legacy_without_source_timing)
+             Orbital.Artifact.Catalog.validate(fully_legacy_without_source_timing)
 
     current_without_source_timing =
       update_in(
@@ -69,7 +68,8 @@ defmodule OrbitalDynamics.Schema.CampaignRepairReplacementRankingContractsTest d
         &Map.delete(&1, "source_activity_context")
       )
 
-    assert {:error, current_report} = Schema.validate_artifact(current_without_source_timing)
+    assert {:error, current_report} =
+             Orbital.Artifact.Catalog.validate(current_without_source_timing)
 
     assert Enum.any?(
              current_report["errors"],
@@ -85,7 +85,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairReplacementRankingContractsTest d
       )
       |> put_in_path(ranking_path(activity_index) <> ".rows[0].ranking_score", -194.0)
 
-    assert {:error, report} = Schema.validate_artifact(invalid_legacy_cost)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_legacy_cost)
 
     assert Enum.any?(
              report["errors"],
@@ -245,7 +245,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairReplacementRankingContractsTest d
     ]
 
     for {expected_path, invalid} <- invalid_cases do
-      assert {:error, report} = Schema.validate_artifact(invalid)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
       assert Enum.any?(report["errors"], &(&1["path"] == expected_path))
     end
   end
@@ -256,7 +256,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairReplacementRankingContractsTest d
     higher_churn_selected =
       add_unselected_candidate(context, "dl_lower_churn", 490.0, 9.9)
 
-    assert {:error, current_report} = Schema.validate_artifact(higher_churn_selected)
+    assert {:error, current_report} = Orbital.Artifact.Catalog.validate(higher_churn_selected)
 
     assert Enum.any?(
              current_report["errors"],
@@ -284,7 +284,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairReplacementRankingContractsTest d
       )
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-             Schema.validate_artifact(fully_legacy_order)
+             Orbital.Artifact.Catalog.validate(fully_legacy_order)
   end
 
   test "binds current selected activity to its source candidate snapshot", context do
@@ -302,7 +302,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairReplacementRankingContractsTest d
     expected_path = "$.activities[#{context.activity_index}]"
 
     assert {:error, current_report} =
-             Schema.validate_artifact(coordinated_source_ranking_drift)
+             Orbital.Artifact.Catalog.validate(coordinated_source_ranking_drift)
 
     assert Enum.any?(
              current_report["errors"],
@@ -327,7 +327,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairReplacementRankingContractsTest d
       )
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-             Schema.validate_artifact(legacy_drift)
+             Orbital.Artifact.Catalog.validate(legacy_drift)
   end
 
   test "binds current repair churn to the selected replacement-ranking row", context do
@@ -345,7 +345,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairReplacementRankingContractsTest d
         selected_row["schedule_churn_s"] + 1.0
       )
 
-    assert {:error, report} = Schema.validate_artifact(churn_drift)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(churn_drift)
 
     assert Enum.any?(
              report["errors"],
@@ -359,7 +359,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairReplacementRankingContractsTest d
     action_path = "$.activities[#{context.activity_index}].repair.action"
     action_drift = put_in_path(context.artifact, action_path, "replaced")
 
-    assert {:error, report} = Schema.validate_artifact(action_drift)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(action_drift)
 
     assert Enum.any?(
              report["errors"],
@@ -373,7 +373,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairReplacementRankingContractsTest d
     reason_path = "$.activities[#{context.activity_index}].repair.reason"
     reason_drift = put_in_path(context.artifact, reason_path, "stale_reason")
 
-    assert {:error, report} = Schema.validate_artifact(reason_drift)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(reason_drift)
 
     assert Enum.any?(
              report["errors"],
@@ -388,7 +388,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairReplacementRankingContractsTest d
 
     approval_drift = put_in_path(context.artifact, approval_path, false)
 
-    assert {:error, report} = Schema.validate_artifact(approval_drift)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(approval_drift)
 
     assert Enum.any?(
              report["errors"],
@@ -405,7 +405,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairReplacementRankingContractsTest d
     duration_drift =
       put_in_path(context.artifact, source_context_path <> ".duration_s", 61.0)
 
-    assert {:error, report} = Schema.validate_artifact(duration_drift)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(duration_drift)
 
     assert Enum.any?(
              report["errors"],
@@ -417,7 +417,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairReplacementRankingContractsTest d
       Map.delete(context.artifact, "source_timeline_feedback_report")
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-             Schema.validate_artifact(without_source_plan_evidence)
+             Orbital.Artifact.Catalog.validate(without_source_plan_evidence)
   end
 
   test "binds current repair source context to the corresponding producer delta", context do
@@ -429,7 +429,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairReplacementRankingContractsTest d
       |> Map.delete("source_timeline_feedback_report")
       |> put_in_path(source_context_path <> ".duration_s", 61.0)
 
-    assert {:error, report} = Schema.validate_artifact(context_drift)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(context_drift)
 
     assert Enum.any?(
              report["errors"],
@@ -448,7 +448,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairReplacementRankingContractsTest d
       |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
       |> put_in_path(replacement_context_path <> ".duration_s", 61.0)
 
-    assert {:error, report} = Schema.validate_artifact(context_drift)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(context_drift)
 
     assert Enum.any?(
              report["errors"],
@@ -466,7 +466,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairReplacementRankingContractsTest d
     outside_horizon = add_unselected_candidate(context, "dl_outside", 600.0, -100.0)
 
     for invalid <- [already_started, outside_horizon] do
-      assert {:error, report} = Schema.validate_artifact(invalid)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
       assert Enum.any?(report["errors"], &(&1["path"] == candidate_path))
     end
 
@@ -491,14 +491,14 @@ defmodule OrbitalDynamics.Schema.CampaignRepairReplacementRankingContractsTest d
       )
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-             Schema.validate_artifact(legacy_started)
+             Orbital.Artifact.Catalog.validate(legacy_started)
   end
 
   test "requires complete viable candidate membership in isolated current rankings", context do
     ranking_path = ranking_path(context.activity_index)
     omitted_candidate = add_source_candidate(context, "dl_unranked", 520.0, 9.0)
 
-    assert {:error, report} = Schema.validate_artifact(omitted_candidate)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(omitted_candidate)
 
     assert Enum.any?(
              report["errors"],
@@ -528,13 +528,13 @@ defmodule OrbitalDynamics.Schema.CampaignRepairReplacementRankingContractsTest d
       )
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-             Schema.validate_artifact(legacy_omission)
+             Orbital.Artifact.Catalog.validate(legacy_omission)
 
     without_source_plan_evidence =
       Map.delete(omitted_candidate, "source_timeline_feedback_report")
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-             Schema.validate_artifact(without_source_plan_evidence)
+             Orbital.Artifact.Catalog.validate(without_source_plan_evidence)
   end
 
   test "rejects the preserved repair source as a current replacement candidate", context do
@@ -549,7 +549,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairReplacementRankingContractsTest d
     self_replacement =
       add_unselected_candidate(context, source_activity_id, 520.0, -100.0)
 
-    assert {:error, report} = Schema.validate_artifact(self_replacement)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(self_replacement)
 
     assert Enum.any?(
              report["errors"],
@@ -579,7 +579,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairReplacementRankingContractsTest d
       )
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-             Schema.validate_artifact(legacy_self_replacement)
+             Orbital.Artifact.Catalog.validate(legacy_self_replacement)
   end
 
   test "binds current downlink candidates to the preserved repair intent", context do
@@ -608,7 +608,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairReplacementRankingContractsTest d
       )
 
     for invalid <- [wrong_scenario, wrong_station, wrong_kind] do
-      assert {:error, report} = Schema.validate_artifact(invalid)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
       assert Enum.any?(report["errors"], &(&1["path"] == candidate_path))
     end
 
@@ -634,7 +634,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairReplacementRankingContractsTest d
         )
 
       assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-               Schema.validate_artifact(legacy)
+               Orbital.Artifact.Catalog.validate(legacy)
     end
   end
 
@@ -650,14 +650,14 @@ defmodule OrbitalDynamics.Schema.CampaignRepairReplacementRankingContractsTest d
       )
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-             Schema.validate_artifact(unscored_candidate)
+             Orbital.Artifact.Catalog.validate(unscored_candidate)
 
     score_drift =
       unscored_candidate
       |> put_in_path(row_path <> ".candidate_score", -100.0)
       |> put_in_path(row_path <> ".ranking_score", -204.2)
 
-    assert {:error, report} = Schema.validate_artifact(score_drift)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(score_drift)
 
     assert Enum.any?(
              report["errors"],
@@ -672,7 +672,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairReplacementRankingContractsTest d
       |> put_in_path("$.source_candidate_activities[0].score_terms.contact_value", 999.0)
       |> put_in_path("$.activities[#{context.activity_index}].score_terms.contact_value", 999.0)
 
-    assert {:error, report} = Schema.validate_artifact(score_term_drift)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(score_term_drift)
 
     assert Enum.any?(
              report["errors"],
@@ -771,7 +771,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairReplacementRankingContractsTest d
     ]
 
     for {expected_path, invalid} <- invalid_cases do
-      assert {:error, report} = Schema.validate_artifact(invalid)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
       assert Enum.any?(report["errors"], &(&1["path"] == expected_path))
     end
   end
@@ -880,7 +880,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairReplacementRankingContractsTest d
     ]
 
     for {expected_path, invalid} <- invalid_cases do
-      assert {:error, report} = Schema.validate_artifact(invalid)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
       assert Enum.any?(report["errors"], &(&1["path"] == expected_path))
     end
   end

@@ -1,11 +1,7 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyGroundStationBranchTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
-
-  alias OrbitalDynamics.Schema
 
   test "strategy compares baseline against ground-station outage branch" do
     prior_plan =
@@ -100,7 +96,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyGroundStationBranchTest do
            ]
 
     assert {:ok, %{"schema_contract" => "branch_comparison_report.v1"}} =
-             Schema.validate_artifact(artifact["branch_comparison_report"])
+             Orbital.Artifact.Catalog.validate(artifact["branch_comparison_report"])
   end
 
   test "strategy reports repair constraint warning severity in branch comparison rows" do
@@ -201,7 +197,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyGroundStationBranchTest do
              )
 
     assert {:ok, %{"schema_contract" => "branch_comparison_report.v1"}} =
-             Schema.validate_artifact(artifact["branch_comparison_report"])
+             Orbital.Artifact.Catalog.validate(artifact["branch_comparison_report"])
   end
 
   test "strategy applies ground-station outage branch events to planned-contact downlinks" do
@@ -260,7 +256,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyGroundStationBranchTest do
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives ground-network branches from station-id mission-state entries" do
@@ -298,7 +294,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyGroundStationBranchTest do
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy preserves station-calendar source path for derived mission-state branches" do
@@ -343,7 +339,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyGroundStationBranchTest do
     assert suppressed_count > 0
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy keeps independent ground-network outages for the same station" do
@@ -396,7 +392,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyGroundStationBranchTest do
            |> Enum.sort() == [{0.0, 600.0}, {1_200.0, 1_800.0}]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy accepts mission-state station calendar provider artifacts for branch refresh" do
@@ -514,7 +510,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyGroundStationBranchTest do
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy accepts mission-state station calendar provider lists for branch refresh" do
@@ -596,7 +592,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyGroundStationBranchTest do
            end)
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy rejects invalid mission-state station calendar provider artifacts" do
@@ -680,7 +676,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyGroundStationBranchTest do
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives station maintenance outages from availability-only mission-state entries" do
@@ -739,6 +735,6 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyGroundStationBranchTest do
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 end

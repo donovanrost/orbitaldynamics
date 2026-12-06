@@ -1,11 +1,7 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchFeedbackTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
-
-  alias OrbitalDynamics.Schema
 
   test "strategy preserves branch-event conflicts with realized feedback for review" do
     prior_plan =
@@ -64,7 +60,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchFeedbackTest do
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy branch station outages affect tracking and health-check station activities" do
@@ -217,6 +213,6 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchFeedbackTest do
              )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 end

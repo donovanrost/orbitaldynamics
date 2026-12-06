@@ -1,11 +1,7 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyObjectiveSatisfactionRefreshTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
-
-  alias OrbitalDynamics.Schema
 
   test "strategy derives target refresh from prior objective satisfaction target gaps" do
     prior_plan =
@@ -97,7 +93,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObjectiveSatisfactionRefreshTe
            ] = pressure_branch["candidate_plan"]["strategic_additions"]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives observation-quality refresh from objective satisfaction rows" do
@@ -187,7 +183,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObjectiveSatisfactionRefreshTe
     assert quality_observation["blur_score"] == 0.25
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives target refresh from objective satisfaction target-gap aliases" do
@@ -274,7 +270,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObjectiveSatisfactionRefreshTe
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy scopes objective satisfaction target refresh from nested source observation metadata" do
@@ -366,7 +362,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObjectiveSatisfactionRefreshTe
            ] = branch["candidate_plan"]["strategic_additions"]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives objective satisfaction refresh from result artifact reports" do
@@ -452,7 +448,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObjectiveSatisfactionRefreshTe
              pressure_branch["assumptions"]["candidate_source"]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives target refresh observation counts from objective satisfaction target lists" do
@@ -529,7 +525,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObjectiveSatisfactionRefreshTe
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives objective satisfaction target counts from direct observation shortfall aliases" do
@@ -608,7 +604,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObjectiveSatisfactionRefreshTe
     assert length(additions) >= 2
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives target refresh from objective satisfaction missed-observation target aliases" do
@@ -689,7 +685,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObjectiveSatisfactionRefreshTe
            ]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives downlink refresh from objective satisfaction station object aliases" do
@@ -755,7 +751,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObjectiveSatisfactionRefreshTe
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives downlink refresh from objective satisfaction contact object aliases" do
@@ -825,7 +821,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObjectiveSatisfactionRefreshTe
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives objective satisfaction refresh from provider status aliases" do
@@ -963,7 +959,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObjectiveSatisfactionRefreshTe
     assert "objective_status_unmet" in latency_reasons
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives objective satisfaction refresh from status field aliases and booleans" do
@@ -1046,7 +1042,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObjectiveSatisfactionRefreshTe
     refute Map.has_key?(List.first(target_branch["events"]), "source_objective_status")
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy keeps independent objective satisfaction pressures for the same objective identity" do
@@ -1140,7 +1136,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObjectiveSatisfactionRefreshTe
            ) == MapSet.new([["dl_objective_shared_a"], ["dl_objective_shared_b"]])
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives target refresh from objective satisfaction inline target specs" do
@@ -1263,7 +1259,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObjectiveSatisfactionRefreshTe
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives target refresh from objective satisfaction singular target object aliases" do
@@ -1345,7 +1341,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObjectiveSatisfactionRefreshTe
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives refresh from objective satisfaction score-term gap evidence" do
@@ -1456,7 +1452,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObjectiveSatisfactionRefreshTe
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives target refresh from direct target commitment satisfaction rows" do
@@ -1518,7 +1514,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObjectiveSatisfactionRefreshTe
            ] = commitment_branch["candidate_plan"]["strategic_additions"]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives target refresh from objective satisfaction revisit count aliases" do
@@ -1586,7 +1582,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObjectiveSatisfactionRefreshTe
            ] = revisit_branch["candidate_plan"]["strategic_additions"]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives collection latency refresh from objective satisfaction rows" do
@@ -1737,7 +1733,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObjectiveSatisfactionRefreshTe
     assert alias_event["planned_contacts"] == 0.0
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy ignores failed provider downlinks from array lineage when staging objective satisfaction replacement" do
@@ -1809,7 +1805,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObjectiveSatisfactionRefreshTe
            ]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy scopes objective satisfaction latency refresh from nested source observation metadata" do
@@ -1979,6 +1975,6 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObjectiveSatisfactionRefreshTe
            ]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 end

@@ -875,3 +875,9 @@ The generator reads the exported schema, which was typed by the global `FieldTyp
 - Follow-up node G4c (after M4): move shared `study_results` fixtures into a dev/test-only
   fixture location that lower packages can read, and retarget `Schema.*` test helpers to
   `Orbital.Artifact.Catalog`. Then move the STAY-MINE rows of the G4b*_test_classification files.
+## DEC-G4b3-1: shared test support lives in the lowest package that needs it; higher packages add its directory to elixirc_paths(:test)
+- Node: G4b3
+- Dynamics `CampaignPlanner.TestSupport` and the pressure fixtures moved to orbital_replanning/test/support (they call `Replanning`); `LocalSearchSupport` and `SourceReportInputProvenanceFixture` to orbital_campaign/test/support. Path deps compile with the prod env, so a lower package's test/support is not visible to a higher one; replanning and dynamics therefore list the lower support directories in `elixirc_paths(:test)` as absolute `Path.expand(.., __DIR__)` entries (relative `..` paths fail in Mix). No support package was created. `Code.require_file("support.exs")` shims are dropped from moved tests; the .exs shims stay for tests still in dynamics.
+## DEC-G4b3-2: tests reading checked-in `studies/`, `study_results/`, `schemas/`, running dynamics mix tasks, or using `Schema.json_schema|identity_policy|contract(s)|lint_file`, `Validation`, `capability_catalog` stay in dynamics
+- Node: G4b3
+- Those fixtures are shared with docs, oracle and golden tests; relocating them is a separate step. `Schema.validate_artifact` and `OrbitalDynamics.validate_artifact` are retargeted to `Orbital.Artifact.Catalog.validate`, `OrbitalDynamics.run_study` to `Orbital.Studies.Runner.run`, so those tests move.

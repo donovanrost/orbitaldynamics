@@ -3,8 +3,6 @@ defmodule OrbitalDynamics.Validation.ManifestFixtureTest do
 
   alias Orbital.Evidence
 
-  alias OrbitalDynamics.Schema
-
   import OrbitalDynamics.Validation.ManifestFixtures,
     only: [
       manifest_field_reference_fixture: 0,
@@ -47,14 +45,14 @@ defmodule OrbitalDynamics.Validation.ManifestFixtureTest do
            )
 
     assert {:ok, %{"schema_contract" => "manifest_field_reference.v1"}} =
-             Schema.validate_artifact(report,
+             Orbital.Artifact.Catalog.validate(report,
                schema_contract: "manifest_field_reference.v1"
              )
 
     stale_field_count = Map.put(report, "field_count", 3719)
 
     assert {:error, stale_field_count_report} =
-             Schema.validate_artifact(stale_field_count,
+             Orbital.Artifact.Catalog.validate(stale_field_count,
                schema_contract: "manifest_field_reference.v1"
              )
 
@@ -72,7 +70,7 @@ defmodule OrbitalDynamics.Validation.ManifestFixtureTest do
     stale_duplicate_path = Map.put(report, "fields", duplicate_path_fields)
 
     assert {:error, stale_duplicate_path_report} =
-             Schema.validate_artifact(stale_duplicate_path,
+             Orbital.Artifact.Catalog.validate(stale_duplicate_path,
                schema_contract: "manifest_field_reference.v1"
              )
 
@@ -85,7 +83,7 @@ defmodule OrbitalDynamics.Validation.ManifestFixtureTest do
       Map.put(report, "top_level_required", ["schema_version", "study_id"])
 
     assert {:error, stale_top_level_required_report} =
-             Schema.validate_artifact(stale_top_level_required,
+             Orbital.Artifact.Catalog.validate(stale_top_level_required,
                schema_contract: "manifest_field_reference.v1"
              )
 
@@ -102,7 +100,7 @@ defmodule OrbitalDynamics.Validation.ManifestFixtureTest do
       )
 
     assert {:error, stale_activation_sections_report} =
-             Schema.validate_artifact(stale_activation_sections,
+             Orbital.Artifact.Catalog.validate(stale_activation_sections,
                schema_contract: "manifest_field_reference.v1"
              )
 
@@ -114,7 +112,7 @@ defmodule OrbitalDynamics.Validation.ManifestFixtureTest do
     stale_supported_outputs = put_in(report, ["supported", "outputs"], ["events"])
 
     assert {:error, stale_supported_outputs_report} =
-             Schema.validate_artifact(stale_supported_outputs,
+             Orbital.Artifact.Catalog.validate(stale_supported_outputs,
                schema_contract: "manifest_field_reference.v1"
              )
 
@@ -158,14 +156,14 @@ defmodule OrbitalDynamics.Validation.ManifestFixtureTest do
            )
 
     assert {:ok, %{"schema_contract" => "study_manifest_lint.v1"}} =
-             Schema.validate_artifact(report,
+             Orbital.Artifact.Catalog.validate(report,
                schema_contract: "study_manifest_lint.v1"
              )
 
     stale_error_count = Map.put(report, "error_count", 1)
 
     assert {:error, stale_error_count_report} =
-             Schema.validate_artifact(stale_error_count,
+             Orbital.Artifact.Catalog.validate(stale_error_count,
                schema_contract: "study_manifest_lint.v1"
              )
 
@@ -177,7 +175,7 @@ defmodule OrbitalDynamics.Validation.ManifestFixtureTest do
     stale_warning_count = Map.put(report, "warning_count", 1)
 
     assert {:error, stale_warning_count_report} =
-             Schema.validate_artifact(stale_warning_count,
+             Orbital.Artifact.Catalog.validate(stale_warning_count,
                schema_contract: "study_manifest_lint.v1"
              )
 
@@ -189,7 +187,7 @@ defmodule OrbitalDynamics.Validation.ManifestFixtureTest do
     stale_status = Map.put(report, "status", "fail")
 
     assert {:error, stale_status_report} =
-             Schema.validate_artifact(stale_status,
+             Orbital.Artifact.Catalog.validate(stale_status,
                schema_contract: "study_manifest_lint.v1"
              )
 
@@ -202,7 +200,7 @@ defmodule OrbitalDynamics.Validation.ManifestFixtureTest do
       Map.put(report, "outputs", ["trajectories", "trajectories"])
 
     assert {:error, stale_duplicate_outputs_report} =
-             Schema.validate_artifact(stale_duplicate_outputs,
+             Orbital.Artifact.Catalog.validate(stale_duplicate_outputs,
                schema_contract: "study_manifest_lint.v1"
              )
 
@@ -214,7 +212,7 @@ defmodule OrbitalDynamics.Validation.ManifestFixtureTest do
     stale_unsupported_output = Map.put(report, "outputs", ["unsupported_output"])
 
     assert {:error, stale_unsupported_output_report} =
-             Schema.validate_artifact(stale_unsupported_output,
+             Orbital.Artifact.Catalog.validate(stale_unsupported_output,
                schema_contract: "study_manifest_lint.v1"
              )
 

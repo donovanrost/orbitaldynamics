@@ -1,11 +1,7 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyOperatorReviewCommsFilterPressureTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
-
-  alias OrbitalDynamics.Schema
 
   # Full campaign_strategy.v4 validation takes several seconds, more under load (BUG-M2-2).
   @tag timeout: 180_000
@@ -700,7 +696,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperatorReviewCommsFilterPress
            } = List.first(flat_cadence_contention_branch["events"])
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives filter pressure from operator review suppression source rows" do
@@ -1005,7 +1001,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperatorReviewCommsFilterPress
            ] >= 1
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy replays allocation resource suppressions from review and scheduler handoff rows" do
@@ -1161,7 +1157,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperatorReviewCommsFilterPress
            ] >= 1
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy replays allocation contact suppressions from review and scheduler handoff rows" do
@@ -1327,6 +1323,6 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperatorReviewCommsFilterPress
            } = List.first(cadence_filter_branch["events"])
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 end

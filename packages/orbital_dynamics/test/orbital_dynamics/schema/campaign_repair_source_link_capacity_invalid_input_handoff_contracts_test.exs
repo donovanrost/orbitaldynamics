@@ -4,7 +4,6 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceLinkCapacityInvalidInputHan
   use ExUnit.Case, async: true
 
   alias OrbitalDynamics.CampaignPlanner.TestSupport
-  alias OrbitalDynamics.Schema
 
   @source_fields [
     {"invalid_contact_inputs",
@@ -39,7 +38,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceLinkCapacityInvalidInputHan
     repair: repair,
     source_report: source_report
   } do
-    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(repair)
+    assert {:ok, %{"schema_version" => 3}} = Orbital.Artifact.Catalog.validate(repair)
 
     for {field, source} <- @source_fields do
       review_rows = source_review_rows(repair, source)
@@ -68,7 +67,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceLinkCapacityInvalidInputHan
     assert {:ok, %{"schema_version" => 3}} =
              repair
              |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
-             |> Schema.validate_artifact()
+             |> Orbital.Artifact.Catalog.validate()
 
     older =
       repair
@@ -91,7 +90,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceLinkCapacityInvalidInputHan
         end)
       end)
 
-    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(older)
+    assert {:ok, %{"schema_version" => 3}} = Orbital.Artifact.Catalog.validate(older)
   end
 
   test "rejects Repair source link-capacity invalid-input handoff drift", %{
@@ -196,13 +195,13 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceLinkCapacityInvalidInputHan
         ]
 
     for {expected_path, invalid} <- invalid_cases do
-      assert {:error, report} = Schema.validate_artifact(invalid)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
       assert Enum.any?(report["errors"], &(&1["path"] == expected_path))
     end
   end
 
   defp source_report do
-    OrbitalDynamics.FacadeCompat.link_capacity_report(
+    Orbital.Contacts.ContactPlanning.LinkCapacity.report(
       [
         %{
           id: :valid_dl,

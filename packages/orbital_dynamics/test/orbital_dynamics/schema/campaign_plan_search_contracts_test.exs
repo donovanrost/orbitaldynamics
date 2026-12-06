@@ -457,7 +457,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanSearchContractsTest do
         local_search: Support.local_search()
       )
 
-    assert {:ok, _report} = Schema.validate_artifact(plan)
+    assert {:ok, _report} = Orbital.Artifact.Catalog.validate(plan)
     plan
   end
 
@@ -491,14 +491,14 @@ defmodule OrbitalDynamics.Schema.CampaignPlanSearchContractsTest do
   end
 
   defp assert_error_path(artifact, expected_path) do
-    assert {:error, report} = Schema.validate_artifact(artifact)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(artifact)
 
     assert Enum.any?(report["errors"], &(&1["path"] == expected_path)),
            "expected exact path #{inspect(expected_path)}, got: #{inspect(report["errors"])}"
   end
 
   defp assert_invalid(artifact, path_fragment) do
-    assert {:error, report} = Schema.validate_artifact(artifact)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(artifact)
 
     assert Enum.any?(report["errors"], fn error ->
              String.contains?(error["path"], path_fragment)

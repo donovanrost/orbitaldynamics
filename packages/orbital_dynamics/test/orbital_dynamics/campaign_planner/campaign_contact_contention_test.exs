@@ -4,7 +4,6 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignContactContentionTest do
   alias OrbitalDynamics.CampaignPlanner
   alias Orbital.Foundation.Epoch
   alias Orbital.Studies.ResultSet
-  alias OrbitalDynamics.Schema
 
   test "campaign reports same-station contact contention without suppressing candidates" do
     result_set =
@@ -30,7 +29,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignContactContentionTest do
         }
       )
 
-    assert {:ok, %{"status" => "pass"}} = Schema.validate_artifact(artifact)
+    assert {:ok, %{"status" => "pass"}} = Orbital.Artifact.Catalog.validate(artifact)
 
     assert %{
              "schema_contract" => "contact_contention_report.v2",
@@ -98,7 +97,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignContactContentionTest do
            } = Enum.find(allocation_rows, &(&1["contact_id"] == "leo_2_downlink_equator_prime_1"))
 
     assert {:ok, %{"schema_contract" => "contact_allocation_report.v2"}} =
-             Schema.validate_artifact(artifact["contact_allocation_report"])
+             Orbital.Artifact.Catalog.validate(artifact["contact_allocation_report"])
 
     assert %{
              "schema_contract" => "operator_review_package.v2",
@@ -212,7 +211,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignContactContentionTest do
     assert contention_review_score_delta == 0.0
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(artifact["operator_review_package"])
+             Orbital.Artifact.Catalog.validate(artifact["operator_review_package"])
 
     assert %{
              "schema_contract" => "scheduler_handoff_manifest.v2",
@@ -358,7 +357,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignContactContentionTest do
     assert contention_import_score_delta == 0.0
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(artifact["scheduler_handoff_manifest"])
+             Orbital.Artifact.Catalog.validate(artifact["scheduler_handoff_manifest"])
 
     assert %{
              "schema_contract" => "operational_readiness_report.v2",
@@ -375,7 +374,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignContactContentionTest do
     assert readiness_evidence["import_action_counts"]["review_contact_allocation"] == 3
 
     assert {:ok, %{"schema_contract" => "operational_readiness_report.v2"}} =
-             Schema.validate_artifact(artifact["operational_readiness_report"])
+             Orbital.Artifact.Catalog.validate(artifact["operational_readiness_report"])
 
     assert %{
              "schema_contract" => "quality_gate_report.v2",
@@ -397,7 +396,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignContactContentionTest do
     assert "scheduler_handoff" in review_required_gate_ids
 
     assert {:ok, %{"schema_contract" => "quality_gate_report.v2"}} =
-             Schema.validate_artifact(artifact["quality_gate_report"])
+             Orbital.Artifact.Catalog.validate(artifact["quality_gate_report"])
 
     assert %{
              "schema_contract" => "link_capacity_report.v2",
@@ -424,7 +423,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignContactContentionTest do
            } = Enum.find(link_rows, &(&1["ground_station_id"] == "equator_prime"))
 
     assert {:ok, %{"schema_contract" => "link_capacity_report.v2"}} =
-             Schema.validate_artifact(artifact["link_capacity_report"])
+             Orbital.Artifact.Catalog.validate(artifact["link_capacity_report"])
 
     conflicted =
       artifact["candidate_activities"]
@@ -443,7 +442,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignContactContentionTest do
            |> Map.has_key?("contention_group_ids")
 
     assert {:ok, %{"schema_contract" => "campaign_plan.v2", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "campaign preserves mission-specific contact priority overrides in contention policy" do
@@ -509,13 +508,14 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignContactContentionTest do
                &(&1["contact_id"] == "leo_1_downlink_equator_prime_1")
              )
 
-    assert {:ok, %{"schema_contract" => "campaign_plan.v2"}} = Schema.validate_artifact(artifact)
+    assert {:ok, %{"schema_contract" => "campaign_plan.v2"}} =
+             Orbital.Artifact.Catalog.validate(artifact)
 
     assert {:ok, %{"schema_contract" => "contact_contention_resolution_report.v2"}} =
-             Schema.validate_artifact(artifact["contact_contention_resolution_report"])
+             Orbital.Artifact.Catalog.validate(artifact["contact_contention_resolution_report"])
 
     assert {:ok, %{"schema_contract" => "contact_allocation_report.v2"}} =
-             Schema.validate_artifact(artifact["contact_allocation_report"])
+             Orbital.Artifact.Catalog.validate(artifact["contact_allocation_report"])
   end
 
   test "campaign reports same-spacecraft cross-station contention from scenario identity" do
@@ -542,7 +542,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignContactContentionTest do
         }
       )
 
-    assert {:ok, %{"status" => "pass"}} = Schema.validate_artifact(artifact)
+    assert {:ok, %{"status" => "pass"}} = Orbital.Artifact.Catalog.validate(artifact)
 
     assert %{
              "schema_contract" => "contact_contention_report.v2",
@@ -603,13 +603,13 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignContactContentionTest do
              )
 
     assert {:ok, %{"schema_contract" => "contact_contention_report.v2"}} =
-             Schema.validate_artifact(artifact["contact_contention_report"])
+             Orbital.Artifact.Catalog.validate(artifact["contact_contention_report"])
 
     assert {:ok, %{"schema_contract" => "contact_contention_resolution_report.v2"}} =
-             Schema.validate_artifact(artifact["contact_contention_resolution_report"])
+             Orbital.Artifact.Catalog.validate(artifact["contact_contention_resolution_report"])
 
     assert {:ok, %{"schema_contract" => "contact_allocation_report.v2"}} =
-             Schema.validate_artifact(artifact["contact_allocation_report"])
+             Orbital.Artifact.Catalog.validate(artifact["contact_allocation_report"])
   end
 
   defp access_result(scenario_id, ground_station_id, starts_at_s, ends_at_s) do

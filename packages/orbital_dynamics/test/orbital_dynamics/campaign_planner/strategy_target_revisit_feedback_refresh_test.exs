@@ -1,11 +1,7 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyTargetRevisitFeedbackRefreshTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
-
-  alias OrbitalDynamics.Schema
 
   test "strategy skips target revisit branches when planned observations satisfy the objective" do
     mission_state =
@@ -76,7 +72,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTargetRevisitFeedbackRefreshTe
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy target revisit keeps repeated realized observation source IDs stable" do
@@ -114,7 +110,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTargetRevisitFeedbackRefreshTe
            } = List.first(revisit["events"])
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives branch refresh when provider rejects a planned observation" do
@@ -148,7 +144,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTargetRevisitFeedbackRefreshTe
            } = List.first(revisit["events"])
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives branch refresh when direct realized status records observation failure" do
@@ -191,6 +187,6 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTargetRevisitFeedbackRefreshTe
            } = List.first(revisit["events"])
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 end

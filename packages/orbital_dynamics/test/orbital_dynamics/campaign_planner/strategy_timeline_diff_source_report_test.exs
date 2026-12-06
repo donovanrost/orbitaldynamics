@@ -1,12 +1,10 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffSourceReportTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
 
   alias OrbitalDynamics.CandidateRefresh
-  alias OrbitalDynamics.Schema
+
   alias Orbital.Timeline
 
   test "strategy carries mission-state timeline-diff reports into branch refresh requests" do
@@ -215,7 +213,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffSourceReportTest d
            ]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy carries mission-state timeline-diff summaries into branch refresh requests" do
@@ -265,7 +263,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffSourceReportTest d
       |> Timeline.diff_summary()
 
     assert {:ok, %{"schema_contract" => "timeline_diff_summary.v1"}} =
-             Schema.validate_artifact(base_diff_summary)
+             Orbital.Artifact.Catalog.validate(base_diff_summary)
 
     diff_summary = fn trust_boundary ->
       Map.put(base_diff_summary, "provenance", %{"trust_boundary" => trust_boundary})
@@ -436,6 +434,6 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffSourceReportTest d
              Enum.sort(replay_trust_boundaries)
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 end

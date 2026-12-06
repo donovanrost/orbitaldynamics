@@ -1,11 +1,7 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceProjectionPressureTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
-
-  alias OrbitalDynamics.Schema
 
   test "strategy derives branch refresh from prior resource projection pressure" do
     mission_state =
@@ -470,7 +466,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceProjectionPressureTest
     assert_resource_projection_pressure_score_terms(pressure_branch, artifact)
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives branch refresh from mission-state resource projection pressure" do
@@ -547,7 +543,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceProjectionPressureTest
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives mission-state resource pressure from result artifact wrappers" do
@@ -670,7 +666,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceProjectionPressureTest
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives resource projection pressure from result artifact reports" do
@@ -785,7 +781,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceProjectionPressureTest
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   defp assert_resource_projection_pressure_score_terms(branch, artifact) do

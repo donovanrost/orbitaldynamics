@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.OperatorReview.RealizedActivityTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{OperatorReview, Schema}
+  alias OrbitalDynamics.{OperatorReview}
 
   test "builds standalone realized activity review package" do
     activity = %{
@@ -28,7 +28,7 @@ defmodule OrbitalDynamics.OperatorReview.RealizedActivityTest do
     }
 
     package = OperatorReview.from_realized_activity(activity)
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(activity) == package
+    assert OrbitalDynamics.OperatorReview.from_artifact(activity) == package
 
     alias_package =
       activity
@@ -71,7 +71,7 @@ defmodule OrbitalDynamics.OperatorReview.RealizedActivityTest do
            } = package
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 
   test "realized feedback review rows reject stale source feedback evidence" do
@@ -95,7 +95,7 @@ defmodule OrbitalDynamics.OperatorReview.RealizedActivityTest do
       |> OperatorReview.from_realized_activity()
       |> put_in(["rows", Access.at(0), "source_feedback", "realized_status"], "completed")
 
-    assert {:error, report} = Schema.validate_artifact(package)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(package)
 
     assert Enum.any?(
              report["errors"],
@@ -143,7 +143,7 @@ defmodule OrbitalDynamics.OperatorReview.RealizedActivityTest do
            } = List.first(package["rows"])
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 
   test "standalone realized activity source id falls back through activity id and default" do

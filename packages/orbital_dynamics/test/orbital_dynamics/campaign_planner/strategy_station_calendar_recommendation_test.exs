@@ -1,11 +1,7 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyStationCalendarRecommendationTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
-
-  alias OrbitalDynamics.Schema
 
   test "strategy recommendation skips unavailable station-calendar replay by default" do
     prior_plan =
@@ -39,10 +35,10 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationCalendarRecommendationT
     reserved_report = station_calendar_report(:reserved, :reserved_station_calendar)
 
     assert {:ok, %{"schema_contract" => "station_calendar_report.v2"}} =
-             Schema.validate_artifact(unavailable_report)
+             Orbital.Artifact.Catalog.validate(unavailable_report)
 
     assert {:ok, %{"schema_contract" => "station_calendar_report.v2"}} =
-             Schema.validate_artifact(reserved_report)
+             Orbital.Artifact.Catalog.validate(reserved_report)
 
     blocked_artifact =
       strategy(prior_plan,
@@ -87,7 +83,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationCalendarRecommendationT
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(blocked_artifact)
+             Orbital.Artifact.Catalog.validate(blocked_artifact)
 
     review_artifact =
       strategy(prior_plan,
@@ -124,11 +120,11 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationCalendarRecommendationT
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(review_artifact)
+             Orbital.Artifact.Catalog.validate(review_artifact)
   end
 
   defp station_calendar_report(station_status, boundary) do
-    OrbitalDynamics.FacadeCompat.station_calendar_report(
+    Orbital.Contacts.GroundNetwork.StationCalendar.report(
       [
         %{
           id: :dl_station_calendar,

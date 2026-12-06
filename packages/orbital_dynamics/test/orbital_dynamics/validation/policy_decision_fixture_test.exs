@@ -3,8 +3,6 @@ defmodule OrbitalDynamics.Validation.PolicyDecisionFixtureTest do
 
   alias Orbital.Evidence
 
-  alias OrbitalDynamics.Schema
-
   import OrbitalDynamics.Validation.PolicyDecisionFixtures,
     only: [
       approval_requirement_fixture: 0,
@@ -47,7 +45,7 @@ defmodule OrbitalDynamics.Validation.PolicyDecisionFixtureTest do
            )
 
     assert {:ok, %{"schema_contract" => "approval_requirement.v2"}} =
-             Schema.validate_artifact(report,
+             Orbital.Artifact.Catalog.validate(report,
                schema_contract: "approval_requirement.v2"
              )
 
@@ -55,7 +53,7 @@ defmodule OrbitalDynamics.Validation.PolicyDecisionFixtureTest do
       put_in(report, ["policy_decision", "classification"], "auto_approvable")
 
     assert {:error, stale_decision_classification_report} =
-             Schema.validate_artifact(stale_decision_classification,
+             Orbital.Artifact.Catalog.validate(stale_decision_classification,
                schema_contract: "approval_requirement.v2"
              )
 
@@ -68,7 +66,7 @@ defmodule OrbitalDynamics.Validation.PolicyDecisionFixtureTest do
       put_in(report, ["policy_decision", "policy_bundle_id"], "other_policy_bundle")
 
     assert {:error, stale_decision_policy_bundle_report} =
-             Schema.validate_artifact(stale_decision_policy_bundle,
+             Orbital.Artifact.Catalog.validate(stale_decision_policy_bundle,
                schema_contract: "approval_requirement.v2"
              )
 
@@ -80,7 +78,7 @@ defmodule OrbitalDynamics.Validation.PolicyDecisionFixtureTest do
     stale_rule_matches = Map.put(report, "approval_rule_matches", [])
 
     assert {:error, stale_rule_matches_report} =
-             Schema.validate_artifact(stale_rule_matches,
+             Orbital.Artifact.Catalog.validate(stale_rule_matches,
                schema_contract: "approval_requirement.v2"
              )
 
@@ -92,7 +90,7 @@ defmodule OrbitalDynamics.Validation.PolicyDecisionFixtureTest do
     stale_escalations = put_in(report, ["policy_decision", "escalations"], [])
 
     assert {:error, stale_escalations_report} =
-             Schema.validate_artifact(stale_escalations,
+             Orbital.Artifact.Catalog.validate(stale_escalations,
                schema_contract: "approval_requirement.v2"
              )
 
@@ -136,14 +134,14 @@ defmodule OrbitalDynamics.Validation.PolicyDecisionFixtureTest do
            )
 
     assert {:ok, %{"schema_contract" => "policy_decision.v2"}} =
-             Schema.validate_artifact(report,
+             Orbital.Artifact.Catalog.validate(report,
                schema_contract: "policy_decision.v2"
              )
 
     stale_classification = Map.put(report, "classification", "auto_approvable")
 
     assert {:error, stale_classification_report} =
-             Schema.validate_artifact(stale_classification,
+             Orbital.Artifact.Catalog.validate(stale_classification,
                schema_contract: "policy_decision.v2"
              )
 
@@ -155,7 +153,7 @@ defmodule OrbitalDynamics.Validation.PolicyDecisionFixtureTest do
     stale_approval_requirement_count = Map.put(report, "approval_requirement_count", 0)
 
     assert {:error, stale_approval_requirement_count_report} =
-             Schema.validate_artifact(stale_approval_requirement_count,
+             Orbital.Artifact.Catalog.validate(stale_approval_requirement_count,
                schema_contract: "policy_decision.v2"
              )
 
@@ -167,7 +165,7 @@ defmodule OrbitalDynamics.Validation.PolicyDecisionFixtureTest do
     stale_risk_count = Map.put(report, "risk_count", 1)
 
     assert {:error, stale_risk_count_report} =
-             Schema.validate_artifact(stale_risk_count,
+             Orbital.Artifact.Catalog.validate(stale_risk_count,
                schema_contract: "policy_decision.v2"
              )
 
@@ -180,7 +178,7 @@ defmodule OrbitalDynamics.Validation.PolicyDecisionFixtureTest do
       put_in(report, ["escalations", Access.at(0), "rule_id"], "other_rule")
 
     assert {:error, stale_escalation_rule_id_report} =
-             Schema.validate_artifact(stale_escalation_rule_id,
+             Orbital.Artifact.Catalog.validate(stale_escalation_rule_id,
                schema_contract: "policy_decision.v2"
              )
 
@@ -193,7 +191,7 @@ defmodule OrbitalDynamics.Validation.PolicyDecisionFixtureTest do
       Map.put(report, "model_limits", Enum.drop(Map.fetch!(report, "model_limits"), 1))
 
     assert {:error, stale_model_limits_report} =
-             Schema.validate_artifact(stale_model_limits,
+             Orbital.Artifact.Catalog.validate(stale_model_limits,
                schema_contract: "policy_decision.v2"
              )
 

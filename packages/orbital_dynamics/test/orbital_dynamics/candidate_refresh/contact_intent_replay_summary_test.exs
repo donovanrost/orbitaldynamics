@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CandidateRefresh.ContactIntentReplaySummaryTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{HandoffManifest, CandidateRefresh, OperatorReview, Schema}
+  alias OrbitalDynamics.{HandoffManifest, CandidateRefresh, OperatorReview}
   alias Orbital.Contacts.ContactPlanning.ContactIntent
 
   test "source report summary replays compact contact intent summaries" do
@@ -535,10 +535,10 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentReplaySummaryTest do
            )
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(import)
+             Orbital.Artifact.Catalog.validate(import)
   end
 
   test "contact intent replay treats capacity-pack routing maps as family pressure" do

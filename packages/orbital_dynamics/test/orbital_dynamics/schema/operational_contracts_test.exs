@@ -7,12 +7,12 @@ defmodule OrbitalDynamics.Schema.OperationalContractsTest do
     report = read_json!("study_results/operational_readiness_report_v2.json")
     summary = read_json!("study_results/operational_import_eligibility_summary_v2.json")
 
-    generated_summary = OrbitalDynamics.FacadeCompat.operational_import_eligibility(report)
+    generated_summary = OrbitalDynamics.OperationalReadiness.import_eligibility(report)
 
     assert generated_summary == summary
 
     assert {:ok, %{"schema_contract" => "operational_import_eligibility_summary.v2"}} =
-             Schema.validate_artifact(summary)
+             Orbital.Artifact.Catalog.validate(summary)
 
     assert %{
              "schema_contract" => "operational_import_eligibility_summary.v2",
@@ -54,12 +54,12 @@ defmodule OrbitalDynamics.Schema.OperationalContractsTest do
     report = read_json!("study_results/operational_readiness_report_v2.json")
     summary = read_json!("study_results/operational_readiness_gate_summary_v2.json")
 
-    generated_summary = OrbitalDynamics.FacadeCompat.operational_readiness_gate_summary(report)
+    generated_summary = OrbitalDynamics.OperationalReadiness.gate_summary(report)
 
     assert generated_summary == summary
 
     assert {:ok, %{"schema_contract" => "operational_readiness_gate_summary.v2"}} =
-             Schema.validate_artifact(summary)
+             Orbital.Artifact.Catalog.validate(summary)
 
     assert %{
              "schema_contract" => "operational_readiness_gate_summary.v2",
@@ -140,12 +140,12 @@ defmodule OrbitalDynamics.Schema.OperationalContractsTest do
     summary = read_json!("study_results/operational_execution_boundary_summary_v2.json")
 
     generated_summary =
-      OrbitalDynamics.FacadeCompat.operational_execution_boundary_summary(report)
+      OrbitalDynamics.OperationalReadiness.execution_boundary_summary(report)
 
     assert generated_summary == summary
 
     assert {:ok, %{"schema_contract" => "operational_execution_boundary_summary.v2"}} =
-             Schema.validate_artifact(summary)
+             Orbital.Artifact.Catalog.validate(summary)
 
     assert %{
              "schema_contract" => "operational_execution_boundary_summary.v2",
@@ -201,12 +201,12 @@ defmodule OrbitalDynamics.Schema.OperationalContractsTest do
     report = read_json!("study_results/quality_gate_resource_pressure_v1.json")
     summary = read_json!("study_results/operational_quality_gate_summary_v2.json")
 
-    generated_summary = OrbitalDynamics.FacadeCompat.operational_quality_gate_summary(report)
+    generated_summary = OrbitalDynamics.OperationalReadiness.quality_gate_summary(report)
 
     assert generated_summary == summary
 
     assert {:ok, %{"schema_contract" => "operational_quality_gate_summary.v2"}} =
-             Schema.validate_artifact(summary)
+             Orbital.Artifact.Catalog.validate(summary)
 
     assert %{
              "schema_contract" => "operational_quality_gate_summary.v2",
@@ -327,14 +327,14 @@ defmodule OrbitalDynamics.Schema.OperationalContractsTest do
       read_json!("study_results/operational_quality_gate_unavailable_resource_summary_v2.json")
 
     generated_summary =
-      OrbitalDynamics.FacadeCompat.operational_quality_gate_unavailable_resource_summary(report)
+      OrbitalDynamics.OperationalReadiness.quality_gate_unavailable_resource_summary(report)
 
     assert generated_summary == summary
 
     assert {:ok,
             %{
               "schema_contract" => "operational_quality_gate_unavailable_resource_summary.v2"
-            }} = Schema.validate_artifact(summary)
+            }} = Orbital.Artifact.Catalog.validate(summary)
 
     assert %{
              "schema_contract" => "operational_quality_gate_unavailable_resource_summary.v2",
@@ -424,14 +424,14 @@ defmodule OrbitalDynamics.Schema.OperationalContractsTest do
       read_json!("study_results/operational_quality_gate_operator_training_summary_v2.json")
 
     generated_summary =
-      OrbitalDynamics.FacadeCompat.operational_quality_gate_operator_training_summary(source)
+      OrbitalDynamics.OperationalReadiness.quality_gate_operator_training_summary(source)
 
     assert generated_summary == summary
 
     assert {:ok,
             %{
               "schema_contract" => "operational_quality_gate_operator_training_summary.v2"
-            }} = Schema.validate_artifact(summary)
+            }} = Orbital.Artifact.Catalog.validate(summary)
 
     assert %{
              "schema_contract" => "operational_quality_gate_operator_training_summary.v2",
@@ -553,14 +553,14 @@ defmodule OrbitalDynamics.Schema.OperationalContractsTest do
       read_json!("study_results/operational_quality_gate_schema_validation_summary_v2.json")
 
     generated_summary =
-      OrbitalDynamics.FacadeCompat.operational_quality_gate_schema_validation_summary(source)
+      OrbitalDynamics.OperationalReadiness.quality_gate_schema_validation_summary(source)
 
     assert generated_summary == summary
 
     assert {:ok,
             %{
               "schema_contract" => "operational_quality_gate_schema_validation_summary.v2"
-            }} = Schema.validate_artifact(summary)
+            }} = Orbital.Artifact.Catalog.validate(summary)
 
     assert %{
              "schema_contract" => "operational_quality_gate_schema_validation_summary.v2",
@@ -653,12 +653,12 @@ defmodule OrbitalDynamics.Schema.OperationalContractsTest do
       read_json!("study_results/operational_quality_gate_import_readiness_summary_v2.json")
 
     generated_summary =
-      OrbitalDynamics.FacadeCompat.operational_quality_gate_import_readiness_summary(source)
+      OrbitalDynamics.OperationalReadiness.quality_gate_import_readiness_summary(source)
 
     assert generated_summary == summary
 
     assert {:ok, %{"schema_contract" => "operational_quality_gate_import_readiness_summary.v2"}} =
-             Schema.validate_artifact(summary)
+             Orbital.Artifact.Catalog.validate(summary)
 
     assert %{
              "schema_contract" => "operational_quality_gate_import_readiness_summary.v2",

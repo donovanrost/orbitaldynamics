@@ -79,11 +79,11 @@ defmodule OrbitalDynamics.Schema.TimelineReportContractsTest do
     }
 
     assert {:ok, %{"schema_contract" => "timeline_diff_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     invalid_model = Map.put(report, "model", "timeline_diff_v0")
 
-    assert {:error, invalid_model_report} = Schema.validate_artifact(invalid_model)
+    assert {:error, invalid_model_report} = Orbital.Artifact.Catalog.validate(invalid_model)
 
     assert Enum.any?(
              invalid_model_report["errors"],
@@ -93,12 +93,12 @@ defmodule OrbitalDynamics.Schema.TimelineReportContractsTest do
 
     invalid = put_in(report, ["rows", Access.at(0), "diff_status"], "mystery")
 
-    assert {:error, validation_report} = Schema.validate_artifact(invalid)
+    assert {:error, validation_report} = Orbital.Artifact.Catalog.validate(invalid)
     assert Enum.any?(validation_report["errors"], &(&1["path"] == "$.rows[0].diff_status"))
 
     invalid_context = put_in(report, ["rows", Access.at(0), "source_activity_context"], "opaque")
 
-    assert {:error, context_report} = Schema.validate_artifact(invalid_context)
+    assert {:error, context_report} = Orbital.Artifact.Catalog.validate(invalid_context)
 
     assert Enum.any?(
              context_report["errors"],
@@ -112,7 +112,7 @@ defmodule OrbitalDynamics.Schema.TimelineReportContractsTest do
         ["valid_dependency", "bad dependency"]
       )
 
-    assert {:error, context_id_report} = Schema.validate_artifact(invalid_context_id)
+    assert {:error, context_id_report} = Orbital.Artifact.Catalog.validate(invalid_context_id)
 
     assert Enum.any?(
              context_id_report["errors"],
@@ -123,7 +123,7 @@ defmodule OrbitalDynamics.Schema.TimelineReportContractsTest do
       put_in(report, ["rows", Access.at(0), "source_protection_decision", "locked"], "yes")
 
     assert {:error, protection_decision_report} =
-             Schema.validate_artifact(invalid_protection_decision)
+             Orbital.Artifact.Catalog.validate(invalid_protection_decision)
 
     assert Enum.any?(
              protection_decision_report["errors"],
@@ -136,7 +136,7 @@ defmodule OrbitalDynamics.Schema.TimelineReportContractsTest do
       })
 
     assert {:error, status_transition_report} =
-             Schema.validate_artifact(invalid_status_transition)
+             Orbital.Artifact.Catalog.validate(invalid_status_transition)
 
     assert Enum.any?(
              status_transition_report["errors"],
@@ -147,7 +147,7 @@ defmodule OrbitalDynamics.Schema.TimelineReportContractsTest do
       put_in(report, ["rows", Access.at(0), "source_timeline_identity", "timeline_id"], "bad id")
 
     assert {:error, timeline_identity_report} =
-             Schema.validate_artifact(invalid_timeline_identity)
+             Orbital.Artifact.Catalog.validate(invalid_timeline_identity)
 
     assert Enum.any?(
              timeline_identity_report["errors"],
@@ -156,14 +156,14 @@ defmodule OrbitalDynamics.Schema.TimelineReportContractsTest do
 
     invalid_counts = Map.put(report, "diff_status_counts", ["changed"])
 
-    assert {:error, counts_report} = Schema.validate_artifact(invalid_counts)
+    assert {:error, counts_report} = Orbital.Artifact.Catalog.validate(invalid_counts)
     assert Enum.any?(counts_report["errors"], &(&1["path"] == "$.diff_status_counts"))
 
     invalid_row_derived_counts =
       put_in(report, ["transition_decision_counts", "review"], 99)
 
     assert {:error, row_derived_counts_report} =
-             Schema.validate_artifact(invalid_row_derived_counts)
+             Orbital.Artifact.Catalog.validate(invalid_row_derived_counts)
 
     assert Enum.any?(
              row_derived_counts_report["errors"],
@@ -172,7 +172,8 @@ defmodule OrbitalDynamics.Schema.TimelineReportContractsTest do
 
     float_source_count = Map.put(report, "source_activity_count", 1.0)
 
-    assert {:error, float_source_count_report} = Schema.validate_artifact(float_source_count)
+    assert {:error, float_source_count_report} =
+             Orbital.Artifact.Catalog.validate(float_source_count)
 
     assert Enum.any?(
              float_source_count_report["errors"],
@@ -182,7 +183,7 @@ defmodule OrbitalDynamics.Schema.TimelineReportContractsTest do
     negative_added_count = Map.put(report, "added_count", -1)
 
     assert {:error, negative_added_count_report} =
-             Schema.validate_artifact(negative_added_count)
+             Orbital.Artifact.Catalog.validate(negative_added_count)
 
     assert Enum.any?(
              negative_added_count_report["errors"],
@@ -193,7 +194,7 @@ defmodule OrbitalDynamics.Schema.TimelineReportContractsTest do
       put_in(report, ["rows", Access.at(0), "source_duplicate_activity_count"], -1)
 
     assert {:error, negative_source_duplicate_count_report} =
-             Schema.validate_artifact(negative_source_duplicate_count)
+             Orbital.Artifact.Catalog.validate(negative_source_duplicate_count)
 
     assert Enum.any?(
              negative_source_duplicate_count_report["errors"],
@@ -204,7 +205,7 @@ defmodule OrbitalDynamics.Schema.TimelineReportContractsTest do
       Map.put(report, "duplicate_timeline_identity_count", -1)
 
     assert {:error, negative_duplicate_identity_count_report} =
-             Schema.validate_artifact(negative_duplicate_identity_count)
+             Orbital.Artifact.Catalog.validate(negative_duplicate_identity_count)
 
     assert Enum.any?(
              negative_duplicate_identity_count_report["errors"],
@@ -301,7 +302,7 @@ defmodule OrbitalDynamics.Schema.TimelineReportContractsTest do
     assert generated_report == report
 
     assert {:ok, %{"schema_contract" => "timeline_diff_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert %{
              "schema_contract" => "timeline_diff_report.v2",
@@ -597,11 +598,11 @@ defmodule OrbitalDynamics.Schema.TimelineReportContractsTest do
     }
 
     assert {:ok, %{"schema_contract" => "timeline_transition_application_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     invalid_model = Map.put(report, "model", "stale_transition_application_model")
 
-    assert {:error, model_report} = Schema.validate_artifact(invalid_model)
+    assert {:error, model_report} = Orbital.Artifact.Catalog.validate(invalid_model)
 
     assert Enum.any?(
              model_report["errors"],
@@ -612,7 +613,7 @@ defmodule OrbitalDynamics.Schema.TimelineReportContractsTest do
 
     stale_model_limits = Map.put(report, "model_limits", ["artifact_level_only"])
 
-    assert {:error, model_limits_report} = Schema.validate_artifact(stale_model_limits)
+    assert {:error, model_limits_report} = Orbital.Artifact.Catalog.validate(stale_model_limits)
 
     assert Enum.any?(
              model_limits_report["errors"],
@@ -623,7 +624,7 @@ defmodule OrbitalDynamics.Schema.TimelineReportContractsTest do
     invalid =
       put_in(report, ["applications", Access.at(0), "source_timeline_diff", "diff_status"], "x")
 
-    assert {:error, validation_report} = Schema.validate_artifact(invalid)
+    assert {:error, validation_report} = Orbital.Artifact.Catalog.validate(invalid)
 
     assert Enum.any?(
              validation_report["errors"],
@@ -633,7 +634,8 @@ defmodule OrbitalDynamics.Schema.TimelineReportContractsTest do
     invalid_protection_decision =
       put_in(report, ["applications", Access.at(0), "source_protection_decision"], "preserve")
 
-    assert {:error, protection_report} = Schema.validate_artifact(invalid_protection_decision)
+    assert {:error, protection_report} =
+             Orbital.Artifact.Catalog.validate(invalid_protection_decision)
 
     assert Enum.any?(
              protection_report["errors"],
@@ -648,7 +650,7 @@ defmodule OrbitalDynamics.Schema.TimelineReportContractsTest do
       )
 
     assert {:error, nested_protection_report} =
-             Schema.validate_artifact(invalid_nested_protection_decision)
+             Orbital.Artifact.Catalog.validate(invalid_nested_protection_decision)
 
     assert Enum.any?(
              nested_protection_report["errors"],
@@ -662,7 +664,7 @@ defmodule OrbitalDynamics.Schema.TimelineReportContractsTest do
         "yes"
       )
 
-    assert {:error, transition_report} = Schema.validate_artifact(invalid_transition)
+    assert {:error, transition_report} = Orbital.Artifact.Catalog.validate(invalid_transition)
 
     assert Enum.any?(
              transition_report["errors"],
@@ -673,7 +675,7 @@ defmodule OrbitalDynamics.Schema.TimelineReportContractsTest do
       put_in(report, ["selected_activities", Access.at(0), "timeline_identity"], "timeline:obs_1")
 
     assert {:error, selected_activity_report} =
-             Schema.validate_artifact(invalid_selected_activity)
+             Orbital.Artifact.Catalog.validate(invalid_selected_activity)
 
     assert Enum.any?(
              selected_activity_report["errors"],
@@ -684,7 +686,7 @@ defmodule OrbitalDynamics.Schema.TimelineReportContractsTest do
       put_in(report, ["selected_activities", Access.at(0), "timeline_integrity_issue_count"], -1)
 
     assert {:error, negative_selected_activity_integrity_count_report} =
-             Schema.validate_artifact(negative_selected_activity_integrity_count)
+             Orbital.Artifact.Catalog.validate(negative_selected_activity_integrity_count)
 
     assert Enum.any?(
              negative_selected_activity_integrity_count_report["errors"],
@@ -699,7 +701,7 @@ defmodule OrbitalDynamics.Schema.TimelineReportContractsTest do
       )
 
     assert {:error, negative_selected_application_integrity_count_report} =
-             Schema.validate_artifact(negative_selected_application_integrity_count)
+             Orbital.Artifact.Catalog.validate(negative_selected_application_integrity_count)
 
     assert Enum.any?(
              negative_selected_application_integrity_count_report["errors"],
@@ -710,7 +712,7 @@ defmodule OrbitalDynamics.Schema.TimelineReportContractsTest do
       Map.put(report, "selected_timeline_integrity_issue_count", -1)
 
     assert {:error, negative_selected_report_integrity_count_report} =
-             Schema.validate_artifact(negative_selected_report_integrity_count)
+             Orbital.Artifact.Catalog.validate(negative_selected_report_integrity_count)
 
     assert Enum.any?(
              negative_selected_report_integrity_count_report["errors"],
@@ -721,7 +723,7 @@ defmodule OrbitalDynamics.Schema.TimelineReportContractsTest do
       Map.put(report, "selected_timeline_integrity_issue_types", ["missing_dependency_timeline"])
 
     assert {:error, stale_selected_report_integrity_types_report} =
-             Schema.validate_artifact(stale_selected_report_integrity_types)
+             Orbital.Artifact.Catalog.validate(stale_selected_report_integrity_types)
 
     assert Enum.any?(
              stale_selected_report_integrity_types_report["errors"],
@@ -734,7 +736,7 @@ defmodule OrbitalDynamics.Schema.TimelineReportContractsTest do
       put_in(report, ["applications", Access.at(0), "source_duplicate_activity_count"], -1)
 
     assert {:error, negative_application_duplicate_count_report} =
-             Schema.validate_artifact(negative_application_duplicate_count)
+             Orbital.Artifact.Catalog.validate(negative_application_duplicate_count)
 
     assert Enum.any?(
              negative_application_duplicate_count_report["errors"],
@@ -744,7 +746,7 @@ defmodule OrbitalDynamics.Schema.TimelineReportContractsTest do
     invalid_counts =
       put_in(report, ["application_status_counts", "operator_review_required"], 99)
 
-    assert {:error, counts_report} = Schema.validate_artifact(invalid_counts)
+    assert {:error, counts_report} = Orbital.Artifact.Catalog.validate(invalid_counts)
 
     assert Enum.any?(
              counts_report["errors"],
@@ -754,7 +756,7 @@ defmodule OrbitalDynamics.Schema.TimelineReportContractsTest do
     invalid_transition_counts = put_in(report, ["status_transition_counts"], %{"changed" => 2})
 
     assert {:error, transition_counts_report} =
-             Schema.validate_artifact(invalid_transition_counts)
+             Orbital.Artifact.Catalog.validate(invalid_transition_counts)
 
     assert Enum.any?(
              transition_counts_report["errors"],
@@ -765,7 +767,7 @@ defmodule OrbitalDynamics.Schema.TimelineReportContractsTest do
       put_in(report, ["status_transition_counts"], %{"changed" => 1.0})
 
     assert {:error, float_transition_counts_report} =
-             Schema.validate_artifact(float_transition_counts)
+             Orbital.Artifact.Catalog.validate(float_transition_counts)
 
     assert Enum.any?(
              float_transition_counts_report["errors"],
@@ -776,7 +778,7 @@ defmodule OrbitalDynamics.Schema.TimelineReportContractsTest do
       put_in(report, ["application_status_counts"], %{"operator_review_required" => -1})
 
     assert {:error, negative_application_status_counts_report} =
-             Schema.validate_artifact(negative_application_status_counts)
+             Orbital.Artifact.Catalog.validate(negative_application_status_counts)
 
     assert Enum.any?(
              negative_application_status_counts_report["errors"],
@@ -786,7 +788,7 @@ defmodule OrbitalDynamics.Schema.TimelineReportContractsTest do
     float_application_count = Map.put(report, "application_count", 1.0)
 
     assert {:error, float_application_count_report} =
-             Schema.validate_artifact(float_application_count)
+             Orbital.Artifact.Catalog.validate(float_application_count)
 
     assert Enum.any?(
              float_application_count_report["errors"],
@@ -796,7 +798,7 @@ defmodule OrbitalDynamics.Schema.TimelineReportContractsTest do
     negative_preserved_source_count = Map.put(report, "preserved_source_count", -1)
 
     assert {:error, negative_preserved_source_count_report} =
-             Schema.validate_artifact(negative_preserved_source_count)
+             Orbital.Artifact.Catalog.validate(negative_preserved_source_count)
 
     assert Enum.any?(
              negative_preserved_source_count_report["errors"],
@@ -865,7 +867,7 @@ defmodule OrbitalDynamics.Schema.TimelineReportContractsTest do
     assert generated_report == report
 
     assert {:ok, %{"schema_contract" => "timeline_transition_application_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert %{
              "schema_contract" => "timeline_transition_application_report.v2",
@@ -1040,7 +1042,7 @@ defmodule OrbitalDynamics.Schema.TimelineReportContractsTest do
     assert generated_report == report
 
     assert {:ok, %{"schema_contract" => "timeline_transition_application_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert %{
              "schema_contract" => "timeline_transition_application_report.v2",
@@ -1125,15 +1127,16 @@ defmodule OrbitalDynamics.Schema.TimelineReportContractsTest do
     manifest = OrbitalDynamics.HandoffManifest.from_timeline_transition_application_report(report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
 
     invalid_manifest_counts =
       put_in(manifest, ["import_status_counts", "ready_for_import"], 99)
 
-    assert {:error, manifest_counts_report} = Schema.validate_artifact(invalid_manifest_counts)
+    assert {:error, manifest_counts_report} =
+             Orbital.Artifact.Catalog.validate(invalid_manifest_counts)
 
     assert Enum.any?(
              manifest_counts_report["errors"],
@@ -1153,7 +1156,7 @@ defmodule OrbitalDynamics.Schema.TimelineReportContractsTest do
         "x"
       )
 
-    assert {:error, review_report} = Schema.validate_artifact(invalid_review)
+    assert {:error, review_report} = Orbital.Artifact.Catalog.validate(invalid_review)
 
     assert Enum.any?(
              review_report["errors"],
@@ -1174,7 +1177,7 @@ defmodule OrbitalDynamics.Schema.TimelineReportContractsTest do
         "x"
       )
 
-    assert {:error, manifest_report} = Schema.validate_artifact(invalid_manifest)
+    assert {:error, manifest_report} = Orbital.Artifact.Catalog.validate(invalid_manifest)
 
     assert Enum.any?(
              manifest_report["errors"],
@@ -1197,7 +1200,7 @@ defmodule OrbitalDynamics.Schema.TimelineReportContractsTest do
       )
 
     assert {:error, manifest_review_copy_report} =
-             Schema.validate_artifact(invalid_manifest_review_copy)
+             Orbital.Artifact.Catalog.validate(invalid_manifest_review_copy)
 
     assert Enum.any?(
              manifest_review_copy_report["errors"],
@@ -1209,7 +1212,7 @@ defmodule OrbitalDynamics.Schema.TimelineReportContractsTest do
       put_in(review, ["rows", Access.at(0), "branch_cloud_cover_max_fraction"], 1.2)
 
     assert {:error, invalid_review_branch_quality_report} =
-             Schema.validate_artifact(invalid_review_branch_quality)
+             Orbital.Artifact.Catalog.validate(invalid_review_branch_quality)
 
     assert Enum.any?(
              invalid_review_branch_quality_report["errors"],
@@ -1220,7 +1223,7 @@ defmodule OrbitalDynamics.Schema.TimelineReportContractsTest do
       put_in(manifest, ["rows", Access.at(0), "branch_event_types"], ["timeline_diff", 42])
 
     assert {:error, invalid_manifest_branch_events_report} =
-             Schema.validate_artifact(invalid_manifest_branch_events)
+             Orbital.Artifact.Catalog.validate(invalid_manifest_branch_events)
 
     assert Enum.any?(
              invalid_manifest_branch_events_report["errors"],
@@ -1231,7 +1234,7 @@ defmodule OrbitalDynamics.Schema.TimelineReportContractsTest do
       put_in(manifest, ["rows", Access.at(0), "target_id"], "target with spaces")
 
     assert {:error, invalid_manifest_target_id_report} =
-             Schema.validate_artifact(invalid_manifest_target_id)
+             Orbital.Artifact.Catalog.validate(invalid_manifest_target_id)
 
     assert Enum.any?(
              invalid_manifest_target_id_report["errors"],
@@ -1251,7 +1254,7 @@ defmodule OrbitalDynamics.Schema.TimelineReportContractsTest do
       )
 
     assert {:error, invalid_manifest_review_branch_counts_report} =
-             Schema.validate_artifact(invalid_manifest_review_branch_counts)
+             Orbital.Artifact.Catalog.validate(invalid_manifest_review_branch_counts)
 
     assert Enum.any?(
              invalid_manifest_review_branch_counts_report["errors"],
@@ -1274,7 +1277,7 @@ defmodule OrbitalDynamics.Schema.TimelineReportContractsTest do
       )
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review_with_branch_source)
+             Orbital.Artifact.Catalog.validate(review_with_branch_source)
 
     invalid_review_source_branch =
       put_in(
@@ -1289,7 +1292,7 @@ defmodule OrbitalDynamics.Schema.TimelineReportContractsTest do
       )
 
     assert {:error, invalid_review_source_branch_report} =
-             Schema.validate_artifact(invalid_review_source_branch)
+             Orbital.Artifact.Catalog.validate(invalid_review_source_branch)
 
     assert Enum.any?(
              invalid_review_source_branch_report["errors"],
@@ -1310,7 +1313,7 @@ defmodule OrbitalDynamics.Schema.TimelineReportContractsTest do
       )
 
     assert {:error, invalid_review_source_branch_target_count_report} =
-             Schema.validate_artifact(invalid_review_source_branch_target_count)
+             Orbital.Artifact.Catalog.validate(invalid_review_source_branch_target_count)
 
     assert Enum.any?(
              invalid_review_source_branch_target_count_report["errors"],
@@ -1326,7 +1329,7 @@ defmodule OrbitalDynamics.Schema.TimelineReportContractsTest do
       )
 
     assert {:error, invalid_review_source_branch_probability_report} =
-             Schema.validate_artifact(invalid_review_source_branch_probability)
+             Orbital.Artifact.Catalog.validate(invalid_review_source_branch_probability)
 
     assert Enum.any?(
              invalid_review_source_branch_probability_report["errors"],
@@ -1341,7 +1344,7 @@ defmodule OrbitalDynamics.Schema.TimelineReportContractsTest do
       )
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest_with_branch_source)
+             Orbital.Artifact.Catalog.validate(manifest_with_branch_source)
 
     invalid_manifest_source_branch =
       put_in(
@@ -1356,7 +1359,7 @@ defmodule OrbitalDynamics.Schema.TimelineReportContractsTest do
       )
 
     assert {:error, invalid_manifest_source_branch_report} =
-             Schema.validate_artifact(invalid_manifest_source_branch)
+             Orbital.Artifact.Catalog.validate(invalid_manifest_source_branch)
 
     assert Enum.any?(
              invalid_manifest_source_branch_report["errors"],
@@ -1372,7 +1375,7 @@ defmodule OrbitalDynamics.Schema.TimelineReportContractsTest do
       )
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest_with_review_branch_source)
+             Orbital.Artifact.Catalog.validate(manifest_with_review_branch_source)
 
     invalid_manifest_review_source_branch =
       put_in(
@@ -1388,7 +1391,7 @@ defmodule OrbitalDynamics.Schema.TimelineReportContractsTest do
       )
 
     assert {:error, invalid_manifest_review_source_branch_report} =
-             Schema.validate_artifact(invalid_manifest_review_source_branch)
+             Orbital.Artifact.Catalog.validate(invalid_manifest_review_source_branch)
 
     assert Enum.any?(
              invalid_manifest_review_source_branch_report["errors"],
@@ -1410,7 +1413,9 @@ defmodule OrbitalDynamics.Schema.TimelineReportContractsTest do
       )
 
     assert {:error, invalid_manifest_review_source_branch_revisit_count_report} =
-             Schema.validate_artifact(invalid_manifest_review_source_branch_revisit_count)
+             Orbital.Artifact.Catalog.validate(
+               invalid_manifest_review_source_branch_revisit_count
+             )
 
     assert Enum.any?(
              invalid_manifest_review_source_branch_revisit_count_report["errors"],
@@ -1432,7 +1437,7 @@ defmodule OrbitalDynamics.Schema.TimelineReportContractsTest do
       )
 
     assert {:error, invalid_manifest_review_source_branch_probability_report} =
-             Schema.validate_artifact(invalid_manifest_review_source_branch_probability)
+             Orbital.Artifact.Catalog.validate(invalid_manifest_review_source_branch_probability)
 
     assert Enum.any?(
              invalid_manifest_review_source_branch_probability_report["errors"],

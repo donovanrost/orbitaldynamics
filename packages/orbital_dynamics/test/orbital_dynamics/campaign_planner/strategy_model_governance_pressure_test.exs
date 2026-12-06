@@ -1,11 +1,9 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyModelGovernancePressureTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
 
-  alias OrbitalDynamics.{CandidateRefresh, Schema}
+  alias OrbitalDynamics.{CandidateRefresh}
 
   test "strategy derives branch refresh from mission-state model acceptance reports" do
     model_acceptance_report =
@@ -105,7 +103,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyModelGovernancePressureTest do
     assert_validation_refresh_pressure_score_terms(model_branch, artifact, "model_acceptance")
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
 
     model_branch_index =
       Enum.find_index(
@@ -128,7 +126,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyModelGovernancePressureTest do
       )
 
     assert {:error, stale_model_acceptance_routing_report} =
-             Schema.validate_artifact(stale_model_acceptance_routing)
+             Orbital.Artifact.Catalog.validate(stale_model_acceptance_routing)
 
     assert Enum.any?(
              stale_model_acceptance_routing_report["errors"],
@@ -255,7 +253,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyModelGovernancePressureTest do
     assert_validation_refresh_pressure_score_terms(urgent, artifact, "model_acceptance")
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives branch refresh from mission-state validation safety-case summaries" do
@@ -427,7 +425,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyModelGovernancePressureTest do
     )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
 
     safety_case_branch_index =
       Enum.find_index(
@@ -451,7 +449,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyModelGovernancePressureTest do
       )
 
     assert {:error, stale_safety_case_counts_report} =
-             Schema.validate_artifact(stale_safety_case_counts)
+             Orbital.Artifact.Catalog.validate(stale_safety_case_counts)
 
     assert Enum.any?(
              stale_safety_case_counts_report["errors"],
@@ -758,10 +756,10 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyModelGovernancePressureTest do
     )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(replay_artifact)
+             Orbital.Artifact.Catalog.validate(replay_artifact)
   end
 
   test "strategy challenge scores validation safety-case replay from rows when top-level fields are stale" do
@@ -872,7 +870,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyModelGovernancePressureTest do
     assert_validation_refresh_pressure_score_terms(urgent, artifact, "validation_safety_case")
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives branch refresh from mission-state freshness and refresh budget reports" do
@@ -950,7 +948,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyModelGovernancePressureTest do
     assert_validation_refresh_pressure_score_terms(budget_branch, artifact, "refresh_budget")
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives branch refresh from mission-state result artifact refresh-governance reports" do
@@ -1065,7 +1063,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyModelGovernancePressureTest do
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   defp assert_candidate_refresh_request_report_path(branch, expected_path) do

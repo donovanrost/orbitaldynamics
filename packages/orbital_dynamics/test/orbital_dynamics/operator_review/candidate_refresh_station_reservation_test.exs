@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.OperatorReview.CandidateRefreshStationReservationTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{OperatorReview, Schema}
+  alias OrbitalDynamics.{OperatorReview}
 
   test "candidate refresh source station reservation reports become operator review rows" do
     artifact = %{
@@ -103,7 +103,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshStationReservationTest 
              )
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 
   test "candidate refresh station reservation summaries become operator review rows" do
@@ -189,7 +189,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshStationReservationTest 
              )
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 
   test "candidate refresh hold import-readiness summaries become station reservation review rows" do
@@ -288,7 +288,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshStationReservationTest 
              )
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 
   test "candidate refresh result artifact station reservation reports become operator review rows" do
@@ -397,7 +397,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshStationReservationTest 
              )
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 
   test "candidate refresh result artifact hold import-readiness summaries become station reservation review rows" do
@@ -460,7 +460,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshStationReservationTest 
              )
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 
   test "candidate refresh result artifact station reservation summaries become operator review rows" do
@@ -523,7 +523,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshStationReservationTest 
              )
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 
   defp station_reservation_summary_fixture(filename) do

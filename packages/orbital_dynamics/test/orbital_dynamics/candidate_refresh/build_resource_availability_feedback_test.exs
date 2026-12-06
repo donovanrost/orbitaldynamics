@@ -6,7 +6,6 @@ defmodule OrbitalDynamics.CandidateRefresh.BuildResourceAvailabilityFeedbackTest
   alias Orbital.Foundation.Epoch
   alias OrbitalDynamics.OperatorReview
   alias Orbital.Studies.ResultSet
-  alias OrbitalDynamics.Schema
 
   test "applies resource availability feedback to refreshed resource summaries" do
     refresh =
@@ -55,7 +54,7 @@ defmodule OrbitalDynamics.CandidateRefresh.BuildResourceAvailabilityFeedbackTest
            }
 
     assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "applies JSON-style boolean availability feedback before resource filtering" do
@@ -111,7 +110,7 @@ defmodule OrbitalDynamics.CandidateRefresh.BuildResourceAvailabilityFeedbackTest
            ] = artifact["resource_filter_report"]["suppressed_candidates"]
 
     assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "applies provider status-word availability feedback before resource filtering" do
@@ -158,7 +157,7 @@ defmodule OrbitalDynamics.CandidateRefresh.BuildResourceAvailabilityFeedbackTest
            ] = artifact["resource_filter_report"]["suppressed_candidates"]
 
     assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "applies resource availability feedback activity-type constraints before filtering" do
@@ -212,7 +211,7 @@ defmodule OrbitalDynamics.CandidateRefresh.BuildResourceAvailabilityFeedbackTest
            ] = artifact["resource_filter_report"]["suppressed_candidates"]
 
     assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "resource feedback summaries preserve declared feedback trust boundary" do
@@ -273,13 +272,13 @@ defmodule OrbitalDynamics.CandidateRefresh.BuildResourceAvailabilityFeedbackTest
            )
 
     assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2", "status" => "pass"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2", "status" => "pass"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "applies degraded resource availability feedback before resource filtering" do
@@ -326,7 +325,7 @@ defmodule OrbitalDynamics.CandidateRefresh.BuildResourceAvailabilityFeedbackTest
            ] = artifact["resource_filter_report"]["suppressed_candidates"]
 
     assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "applies spacecraft unavailable feedback before resource filtering" do
@@ -380,7 +379,7 @@ defmodule OrbitalDynamics.CandidateRefresh.BuildResourceAvailabilityFeedbackTest
            ] = artifact["resource_filter_report"]["suppressed_candidates"]
 
     assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
 
     review = OperatorReview.from_candidate_refresh_artifact(artifact)
 
@@ -462,7 +461,7 @@ defmodule OrbitalDynamics.CandidateRefresh.BuildResourceAvailabilityFeedbackTest
            ] = artifact["resource_filter_report"]["suppressed_candidates"]
 
     assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "canonicalizes struct-style availability feedback flags before resource filtering" do
@@ -495,7 +494,7 @@ defmodule OrbitalDynamics.CandidateRefresh.BuildResourceAvailabilityFeedbackTest
            ] = artifact["resource_filter_report"]["suppressed_candidates"]
 
     assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   defp result_set do

@@ -2,7 +2,6 @@ defmodule OrbitalDynamics.HandoffManifest.ActivityInputTest do
   use ExUnit.Case, async: true
 
   alias OrbitalDynamics.HandoffManifest
-  alias OrbitalDynamics.Schema
 
   test "builds import manifest from standalone proposed contact" do
     contact = %{
@@ -24,7 +23,7 @@ defmodule OrbitalDynamics.HandoffManifest.ActivityInputTest do
     }
 
     manifest = HandoffManifest.from_proposed_contact(contact)
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(contact) == manifest
+    assert OrbitalDynamics.HandoffManifest.manifest(contact) == manifest
 
     assert %{
              "source_artifact_type" => "proposed_contact.v2",
@@ -47,13 +46,13 @@ defmodule OrbitalDynamics.HandoffManifest.ActivityInputTest do
            } = manifest
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
 
     invalid_import_status =
       put_in(manifest, ["rows", Access.at(0), "import_status"], "provider_custom")
 
     assert {:error, invalid_import_status_report} =
-             Schema.validate_artifact(invalid_import_status)
+             Orbital.Artifact.Catalog.validate(invalid_import_status)
 
     assert Enum.any?(
              invalid_import_status_report["errors"],
@@ -65,7 +64,7 @@ defmodule OrbitalDynamics.HandoffManifest.ActivityInputTest do
       put_in(manifest, ["rows", Access.at(0), "scheduler_handoff_status"], "provider_custom")
 
     assert {:error, invalid_scheduler_handoff_status_report} =
-             Schema.validate_artifact(invalid_scheduler_handoff_status)
+             Orbital.Artifact.Catalog.validate(invalid_scheduler_handoff_status)
 
     assert Enum.any?(
              invalid_scheduler_handoff_status_report["errors"],
@@ -134,10 +133,10 @@ defmodule OrbitalDynamics.HandoffManifest.ActivityInputTest do
              station_calendar_context
 
     assert {:ok, %{"schema_contract" => "proposed_contact.v2"}} =
-             Schema.validate_artifact(contact)
+             Orbital.Artifact.Catalog.validate(contact)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "review-gates standalone proposed contact with malformed scheduler handoff context" do
@@ -189,7 +188,7 @@ defmodule OrbitalDynamics.HandoffManifest.ActivityInputTest do
            )
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "builds import manifest from standalone planned activity" do
@@ -211,7 +210,7 @@ defmodule OrbitalDynamics.HandoffManifest.ActivityInputTest do
     }
 
     manifest = HandoffManifest.from_planned_activity(activity)
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(activity) == manifest
+    assert OrbitalDynamics.HandoffManifest.manifest(activity) == manifest
 
     alias_manifest =
       activity
@@ -247,7 +246,7 @@ defmodule OrbitalDynamics.HandoffManifest.ActivityInputTest do
            } = manifest
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
 
     invalid_source_evidence =
       update_in(manifest, ["rows"], fn [row] ->
@@ -256,7 +255,7 @@ defmodule OrbitalDynamics.HandoffManifest.ActivityInputTest do
         ]
       end)
 
-    assert {:error, report} = Schema.validate_artifact(invalid_source_evidence)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_source_evidence)
 
     assert Enum.any?(
              report["errors"],
@@ -309,7 +308,7 @@ defmodule OrbitalDynamics.HandoffManifest.ActivityInputTest do
       )
 
     assert {:ok, %{"schema_contract" => "planned_activity.v2"}} =
-             Schema.validate_artifact(activity, schema_contract: "planned_activity.v2")
+             Orbital.Artifact.Catalog.validate(activity, schema_contract: "planned_activity.v2")
 
     manifest = HandoffManifest.from_planned_activity(activity)
     [row] = manifest["rows"]
@@ -323,6 +322,6 @@ defmodule OrbitalDynamics.HandoffManifest.ActivityInputTest do
              station_calendar_context
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 end

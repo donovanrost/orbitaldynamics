@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.OperatorReview.QualityGateTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{OperatorReview, Schema}
+  alias OrbitalDynamics.{OperatorReview}
 
   test "quality gate source ids and provenance use mapper package input" do
     assert %{
@@ -20,11 +20,11 @@ defmodule OrbitalDynamics.OperatorReview.QualityGateTest do
   test "builds quality gate review rows with resource reason context" do
     report =
       operational_readiness_resource_report()
-      |> OrbitalDynamics.FacadeCompat.operational_quality_gate_report()
+      |> OrbitalDynamics.OperationalReadiness.quality_gate_report()
 
     package = OperatorReview.from_quality_gate_report(report)
 
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(report) == package
+    assert OrbitalDynamics.OperatorReview.from_artifact(report) == package
 
     assert %{
              "source_artifact_type" => "quality_gate_report.v2",
@@ -96,7 +96,7 @@ defmodule OrbitalDynamics.OperatorReview.QualityGateTest do
            ] = package["rows"]
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
 
     invalid_source_evidence =
       update_in(package, ["rows"], fn rows ->
@@ -114,7 +114,7 @@ defmodule OrbitalDynamics.OperatorReview.QualityGateTest do
       end)
 
     assert {:error, invalid_source_evidence_report} =
-             Schema.validate_artifact(invalid_source_evidence)
+             Orbital.Artifact.Catalog.validate(invalid_source_evidence)
 
     assert Enum.any?(
              invalid_source_evidence_report["errors"],
@@ -126,7 +126,8 @@ defmodule OrbitalDynamics.OperatorReview.QualityGateTest do
         Map.put(report, "readiness_level", "blocked")
       end)
 
-    assert {:error, stale_source_report_result} = Schema.validate_artifact(stale_source_report)
+    assert {:error, stale_source_report_result} =
+             Orbital.Artifact.Catalog.validate(stale_source_report)
 
     assert Enum.any?(
              stale_source_report_result["errors"],
@@ -140,7 +141,7 @@ defmodule OrbitalDynamics.OperatorReview.QualityGateTest do
       end)
 
     assert {:error, stale_source_quality_gate_report} =
-             Schema.validate_artifact(stale_source_quality_gate)
+             Orbital.Artifact.Catalog.validate(stale_source_quality_gate)
 
     assert Enum.any?(
              stale_source_quality_gate_report["errors"],
@@ -157,7 +158,7 @@ defmodule OrbitalDynamics.OperatorReview.QualityGateTest do
       end)
 
     assert {:error, stale_source_quality_gate_resource_context_report} =
-             Schema.validate_artifact(stale_source_quality_gate_resource_context)
+             Orbital.Artifact.Catalog.validate(stale_source_quality_gate_resource_context)
 
     assert Enum.any?(
              stale_source_quality_gate_resource_context_report["errors"],
@@ -209,7 +210,7 @@ defmodule OrbitalDynamics.OperatorReview.QualityGateTest do
            ] = package["rows"]
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 
   test "quality gate analysis-only rows remain not-required handoffs" do
@@ -244,7 +245,7 @@ defmodule OrbitalDynamics.OperatorReview.QualityGateTest do
            ] = package["rows"]
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 
   defp operational_readiness_resource_report do
@@ -331,7 +332,7 @@ defmodule OrbitalDynamics.OperatorReview.QualityGateTest do
         "scheduler_handoff_status_counts" => %{"present" => 1}
       }
     })
-    |> OrbitalDynamics.FacadeCompat.operational_quality_gate_report()
+    |> OrbitalDynamics.OperationalReadiness.quality_gate_report()
   end
 
   defp analysis_only_quality_gate_report do
@@ -350,6 +351,6 @@ defmodule OrbitalDynamics.OperatorReview.QualityGateTest do
         "reason" => "resource availability gate is analysis-only before execution"
       })
     end)
-    |> OrbitalDynamics.FacadeCompat.operational_quality_gate_report()
+    |> OrbitalDynamics.OperationalReadiness.quality_gate_report()
   end
 end

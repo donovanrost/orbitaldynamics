@@ -1,11 +1,7 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewRowPressureTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
-
-  alias OrbitalDynamics.Schema
 
   test "strategy derives branch refresh from prior contact allocation capacity pack reviews" do
     prior_plan =
@@ -199,7 +195,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewRowPressureTest do
            ]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives branch refresh from candidate diff replacement review rows" do
@@ -489,7 +485,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewRowPressureTest do
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives branch refresh from refresh budget review rows" do
@@ -605,7 +601,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewRowPressureTest do
            } = import_branch["repair_result"]["source_refresh_budget_report"]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives branch refresh from stale freshness review rows" do
@@ -700,6 +696,6 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewRowPressureTest do
            } = unknown_branch["assumptions"]["candidate_source"]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 end

@@ -160,7 +160,7 @@ defmodule OrbitalDynamics.Validation.SafetyCaseEvidenceTest do
              )
 
     assert {:ok, %{"schema_contract" => "validation_safety_case_summary.v2"}} =
-             Schema.validate_artifact(safety_case_summary,
+             Orbital.Artifact.Catalog.validate(safety_case_summary,
                schema_contract: "validation_safety_case_summary.v2"
              )
 
@@ -211,7 +211,7 @@ defmodule OrbitalDynamics.Validation.SafetyCaseEvidenceTest do
       )
 
     assert {:error, stale_model_status_counts_report} =
-             Schema.validate_artifact(stale_model_status_counts,
+             Orbital.Artifact.Catalog.validate(stale_model_status_counts,
                schema_contract: "validation_safety_case_summary.v2"
              )
 
@@ -246,7 +246,7 @@ defmodule OrbitalDynamics.Validation.SafetyCaseEvidenceTest do
       )
 
     assert {:error, stale_readiness_evidence_report} =
-             Schema.validate_artifact(stale_readiness_evidence,
+             Orbital.Artifact.Catalog.validate(stale_readiness_evidence,
                schema_contract: "validation_safety_case_summary.v2"
              )
 
@@ -281,7 +281,7 @@ defmodule OrbitalDynamics.Validation.SafetyCaseEvidenceTest do
       )
 
     assert {:error, stale_quality_gate_evidence_report} =
-             Schema.validate_artifact(stale_quality_gate_evidence,
+             Orbital.Artifact.Catalog.validate(stale_quality_gate_evidence,
                schema_contract: "validation_safety_case_summary.v2"
              )
 
@@ -305,7 +305,7 @@ defmodule OrbitalDynamics.Validation.SafetyCaseEvidenceTest do
       |> Map.put("fixture_failed_count", 0)
 
     assert {:error, stale_fixture_evidence_report} =
-             Schema.validate_artifact(stale_fixture_evidence,
+             Orbital.Artifact.Catalog.validate(stale_fixture_evidence,
                schema_contract: "validation_safety_case_summary.v2"
              )
 
@@ -373,7 +373,7 @@ defmodule OrbitalDynamics.Validation.SafetyCaseEvidenceTest do
              )
 
     assert {:ok, %{"schema_contract" => "validation_safety_case_summary.v2"}} =
-             Schema.validate_artifact(handoff_summary,
+             Orbital.Artifact.Catalog.validate(handoff_summary,
                schema_contract: "validation_safety_case_summary.v2"
              )
 
@@ -384,7 +384,7 @@ defmodule OrbitalDynamics.Validation.SafetyCaseEvidenceTest do
       ])
 
     assert {:error, stale_handoff_input_contracts_report} =
-             Schema.validate_artifact(stale_handoff_input_contracts,
+             Orbital.Artifact.Catalog.validate(stale_handoff_input_contracts,
                schema_contract: "validation_safety_case_summary.v2"
              )
 
@@ -397,7 +397,7 @@ defmodule OrbitalDynamics.Validation.SafetyCaseEvidenceTest do
       put_in(handoff_summary, ["evidence_refs_by_contract", "operator_review_package.v2"], [])
 
     assert {:error, stale_handoff_refs_by_contract_report} =
-             Schema.validate_artifact(stale_handoff_refs_by_contract,
+             Orbital.Artifact.Catalog.validate(stale_handoff_refs_by_contract,
                schema_contract: "validation_safety_case_summary.v2"
              )
 
@@ -409,7 +409,7 @@ defmodule OrbitalDynamics.Validation.SafetyCaseEvidenceTest do
     stale_summary = Map.put(safety_case_summary, "blocked_evidence_count", 99)
 
     assert {:error, validation_report} =
-             Schema.validate_artifact(stale_summary,
+             Orbital.Artifact.Catalog.validate(stale_summary,
                schema_contract: "validation_safety_case_summary.v2"
              )
 
@@ -419,7 +419,7 @@ defmodule OrbitalDynamics.Validation.SafetyCaseEvidenceTest do
       put_in(safety_case_summary, ["evidence_status_counts", "blocked"], 99)
 
     assert {:error, stale_status_counts_report} =
-             Schema.validate_artifact(stale_status_counts,
+             Orbital.Artifact.Catalog.validate(stale_status_counts,
                schema_contract: "validation_safety_case_summary.v2"
              )
 
@@ -432,7 +432,7 @@ defmodule OrbitalDynamics.Validation.SafetyCaseEvidenceTest do
       put_in(safety_case_summary, ["evidence_refs_by_status", "review_required"], [])
 
     assert {:error, stale_refs_by_status_report} =
-             Schema.validate_artifact(stale_refs_by_status,
+             Orbital.Artifact.Catalog.validate(stale_refs_by_status,
                schema_contract: "validation_safety_case_summary.v2"
              )
 
@@ -445,7 +445,7 @@ defmodule OrbitalDynamics.Validation.SafetyCaseEvidenceTest do
       put_in(safety_case_summary, ["evidence_refs_by_contract", "quality_gate_report.v2"], [])
 
     assert {:error, stale_refs_by_contract_report} =
-             Schema.validate_artifact(stale_refs_by_contract,
+             Orbital.Artifact.Catalog.validate(stale_refs_by_contract,
                schema_contract: "validation_safety_case_summary.v2"
              )
 
@@ -461,7 +461,7 @@ defmodule OrbitalDynamics.Validation.SafetyCaseEvidenceTest do
     refute Map.has_key?(empty_summary, "evidence_refs_by_status")
 
     assert {:ok, %{"schema_contract" => "validation_safety_case_summary.v2"}} =
-             Schema.validate_artifact(empty_summary,
+             Orbital.Artifact.Catalog.validate(empty_summary,
                schema_contract: "validation_safety_case_summary.v2"
              )
 
@@ -558,7 +558,7 @@ defmodule OrbitalDynamics.Validation.SafetyCaseEvidenceTest do
              Validation.safety_case_summary(stale_top_level_model_acceptance)
 
     assert {:ok, %{"schema_contract" => "validation_safety_case_summary.v2"}} =
-             Schema.validate_artifact(safety_case_summary,
+             Orbital.Artifact.Catalog.validate(safety_case_summary,
                schema_contract: "validation_safety_case_summary.v2"
              )
   end
@@ -604,7 +604,7 @@ defmodule OrbitalDynamics.Validation.SafetyCaseEvidenceTest do
              safety_case_summary = Validation.safety_case_summary(stale_top_level_readiness)
 
     assert {:ok, %{"schema_contract" => "validation_safety_case_summary.v2"}} =
-             Schema.validate_artifact(safety_case_summary,
+             Orbital.Artifact.Catalog.validate(safety_case_summary,
                schema_contract: "validation_safety_case_summary.v2"
              )
   end
@@ -646,7 +646,7 @@ defmodule OrbitalDynamics.Validation.SafetyCaseEvidenceTest do
              safety_case_summary = Validation.safety_case_summary(stale_top_level_quality_gate)
 
     assert {:ok, %{"schema_contract" => "validation_safety_case_summary.v2"}} =
-             Schema.validate_artifact(safety_case_summary,
+             Orbital.Artifact.Catalog.validate(safety_case_summary,
                schema_contract: "validation_safety_case_summary.v2"
              )
   end
@@ -688,7 +688,7 @@ defmodule OrbitalDynamics.Validation.SafetyCaseEvidenceTest do
              Validation.safety_case_summary(stale_top_level_schema_validation)
 
     assert {:ok, %{"schema_contract" => "validation_safety_case_summary.v2"}} =
-             Schema.validate_artifact(safety_case_summary,
+             Orbital.Artifact.Catalog.validate(safety_case_summary,
                schema_contract: "validation_safety_case_summary.v2"
              )
   end
@@ -788,7 +788,7 @@ defmodule OrbitalDynamics.Validation.SafetyCaseEvidenceTest do
            } = stale_batch_summary = Validation.safety_case_summary(stale_top_level_batch)
 
     assert {:ok, %{"schema_contract" => "validation_safety_case_summary.v2"}} =
-             Schema.validate_artifact(stale_batch_summary,
+             Orbital.Artifact.Catalog.validate(stale_batch_summary,
                schema_contract: "validation_safety_case_summary.v2"
              )
 
@@ -798,7 +798,7 @@ defmodule OrbitalDynamics.Validation.SafetyCaseEvidenceTest do
       |> Map.put("schema_validation_failed_report_count", 0)
 
     assert {:error, stale_batch_evidence_report} =
-             Schema.validate_artifact(stale_batch_evidence,
+             Orbital.Artifact.Catalog.validate(stale_batch_evidence,
                schema_contract: "validation_safety_case_summary.v2"
              )
 
@@ -876,7 +876,7 @@ defmodule OrbitalDynamics.Validation.SafetyCaseEvidenceTest do
              safety_case_summary = Validation.safety_case_summary(stale_top_level_fixture_report)
 
     assert {:ok, %{"schema_contract" => "validation_safety_case_summary.v2"}} =
-             Schema.validate_artifact(safety_case_summary,
+             Orbital.Artifact.Catalog.validate(safety_case_summary,
                schema_contract: "validation_safety_case_summary.v2"
              )
   end
@@ -928,7 +928,7 @@ defmodule OrbitalDynamics.Validation.SafetyCaseEvidenceTest do
            } = safety_case_summary = Validation.safety_case_summary(wrapper)
 
     assert {:ok, %{"schema_contract" => "validation_safety_case_summary.v2"}} =
-             Schema.validate_artifact(safety_case_summary,
+             Orbital.Artifact.Catalog.validate(safety_case_summary,
                schema_contract: "validation_safety_case_summary.v2"
              )
   end

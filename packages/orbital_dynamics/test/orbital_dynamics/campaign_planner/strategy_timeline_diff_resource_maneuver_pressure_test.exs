@@ -1,11 +1,7 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffResourceManeuverPressureTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
-
-  alias OrbitalDynamics.Schema
 
   test "strategy derives changed timeline diff resource availability feedback" do
     prior_plan =
@@ -100,7 +96,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffResourceManeuverPr
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives changed timeline diff resource identity mismatch feedback" do
@@ -212,7 +208,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffResourceManeuverPr
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives changed timeline diff resource margin feedback" do
@@ -304,7 +300,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffResourceManeuverPr
     assert "power_margin_low" in comparison_row["resource_risk_types"]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives changed timeline diff thermal margin feedback from temperature bounds" do
@@ -414,7 +410,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffResourceManeuverPr
     assert "thermal_margin_low" in comparison_row["resource_risk_types"]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy ignores healthy changed timeline diff resource margins" do
@@ -462,7 +458,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffResourceManeuverPr
     refute branch(artifact, "derived_timeline_diff_changed_obs_power_healthy_source")
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy ignores healthy changed timeline diff thermal bound rows" do
@@ -513,7 +509,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffResourceManeuverPr
     refute branch(artifact, "derived_timeline_diff_changed_obs_thermal_healthy_source")
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives changed timeline diff maneuver feedback from typed impulsive burns" do
@@ -583,7 +579,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffResourceManeuverPr
     assert branch["feedback_adjustments"]["maneuver_success_factor"] == 0.0
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy ignores successful changed timeline diff maneuver rows" do
@@ -627,7 +623,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffResourceManeuverPr
     refute branch(artifact, "derived_timeline_diff_changed_burn_success_source")
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives changed timeline diff maneuver feedback from operator review rows" do
@@ -705,6 +701,6 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffResourceManeuverPr
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 end

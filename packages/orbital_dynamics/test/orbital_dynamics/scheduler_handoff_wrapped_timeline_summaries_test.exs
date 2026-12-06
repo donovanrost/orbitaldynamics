@@ -2,7 +2,7 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedTimelineSummariesTest do
   use ExUnit.Case, async: true
 
   alias OrbitalDynamics.HandoffManifest
-  alias OrbitalDynamics.Schema
+
   alias Orbital.Timeline
 
   test "candidate refresh import preserves wrapped timeline dependency-impact summaries" do
@@ -112,7 +112,7 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedTimelineSummariesTest do
              )
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "candidate refresh import preserves wrapped timeline publication summaries" do
@@ -185,7 +185,7 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedTimelineSummariesTest do
            ] = manifest["rows"]
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "candidate refresh import preserves wrapped timeline lifecycle-state summaries" do
@@ -270,7 +270,7 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedTimelineSummariesTest do
              source_lifecycle_state
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   defp timeline_dependency_impact_summary do

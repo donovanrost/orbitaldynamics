@@ -1,11 +1,7 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceMarginBranchTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
-
-  alias OrbitalDynamics.Schema
 
   test "strategy derives downlink relief branch from low storage margin" do
     mission_state =
@@ -103,7 +99,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceMarginBranchTest do
     assert_storage_downlink_pressure_score_terms(downlink_branch, artifact, 2)
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy carries low downlink capacity branch through resource-filtered refresh" do
@@ -185,7 +181,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceMarginBranchTest do
     assert_storage_downlink_pressure_score_terms(downlink_branch, artifact, 1, 1)
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy carries low fuel preservation branch through resource-filtered refresh" do
@@ -255,7 +251,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceMarginBranchTest do
     assert_resource_margin_pressure_score_terms(fuel_branch, artifact)
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives low fuel branch from explicit mission-state resource summaries" do
@@ -304,7 +300,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceMarginBranchTest do
     assert "fuel_margin_low" in fuel_row["resource_risk_types"]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy fuel preservation keeps every low-fuel resource summary" do
@@ -378,7 +374,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceMarginBranchTest do
     assert "fuel_margin_low" in fuel_row["resource_risk_types"]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives low downlink branch from explicit downlink capacity margin alias" do
@@ -431,7 +427,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceMarginBranchTest do
     assert "downlink_capacity_low" in downlink_row["resource_risk_types"]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "explicit mission-state resource summaries override raw low fuel resources for branch derivation" do
@@ -536,7 +532,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceMarginBranchTest do
     assert "power_margin_low" in power_row["resource_risk_types"]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy keeps independent power constrained branches for the same spacecraft" do
@@ -595,7 +591,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceMarginBranchTest do
            end)
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives downlink constrained branch from explicit resource summary margins" do
@@ -658,7 +654,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceMarginBranchTest do
     assert "downlink_capacity_low" in downlink_row["resource_risk_types"]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy downlink constrained branch keeps every low downlink and storage summary" do
@@ -727,7 +723,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceMarginBranchTest do
     assert downlink_row["downlink_capacity_margin"] == 0.3
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy does not derive power constrained branch above threshold" do
@@ -785,7 +781,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceMarginBranchTest do
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives thermal constrained branch from explicit resource summary margins" do
@@ -853,7 +849,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceMarginBranchTest do
     assert "thermal_margin_low" in thermal_row["resource_risk_types"]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   defp assert_storage_downlink_pressure_score_terms(

@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.OperatorReview.CandidateRefreshResourceProjectionTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{OperatorReview, Schema}
+  alias OrbitalDynamics.{OperatorReview}
 
   test "candidate refresh source resource projection reports become operator review rows" do
     artifact = %{
@@ -198,7 +198,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshResourceProjectionTest 
              )
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 
   test "candidate refresh source resource projection flow summaries become operator review rows" do
@@ -254,7 +254,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshResourceProjectionTest 
     assert length(row["source_resource_projection"]["activity_resource_flow"]) == 2
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 
   test "candidate refresh result artifact resource projection reports become operator review rows" do
@@ -368,7 +368,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshResourceProjectionTest 
              )
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 
   test "candidate refresh result artifact resource projection flow summaries become operator review rows" do
@@ -410,7 +410,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshResourceProjectionTest 
     assert length(row["source_resource_projection"]["activity_resource_flow"]) == 2
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 
   defp resource_projection_flow_summary do
@@ -447,7 +447,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshResourceProjectionTest 
       }
     ]
 
-    OrbitalDynamics.FacadeCompat.resource_projection_flow_report(activities, summaries,
+    Orbital.Resources.ResourceProjection.flow_report(activities, summaries,
       source: "flow_handoff"
     )
   end

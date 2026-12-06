@@ -1,11 +1,7 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyObservationDemandFeedbackTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
-
-  alias OrbitalDynamics.Schema
 
   test "strategy derives downlink demand refresh branch from mission-state observation data volume" do
     mission_state =
@@ -82,7 +78,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObservationDemandFeedbackTest 
              )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives observation demand and priority from delayed telemetry without observation success" do
@@ -122,7 +118,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObservationDemandFeedbackTest 
     refute branch(artifact, "derived_observation_success_feedback")
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives observation downlink demand from realized data-volume aliases" do
@@ -190,7 +186,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObservationDemandFeedbackTest 
              )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy keeps realized telemetry provenance keys separate from embedded mission feedback" do
@@ -248,7 +244,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObservationDemandFeedbackTest 
              )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives refresh branches from mission-state embedded operational feedback" do
@@ -298,6 +294,6 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObservationDemandFeedbackTest 
            }
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 end

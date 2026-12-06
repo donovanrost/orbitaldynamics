@@ -15,19 +15,19 @@ defmodule OrbitalDynamics.Schema.CampaignRepairCandidateRefreshModelLimitsContra
 
   test "validates the exact source limits and keeps the field optional", %{artifact: artifact} do
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              artifact
              |> Map.delete(@source_field)
-             |> Schema.validate_artifact()
+             |> Orbital.Artifact.Catalog.validate()
   end
 
   test "rejects a non-list source limit field", %{artifact: artifact} do
     assert {:error, report} =
              artifact
              |> Map.put(@source_field, %{})
-             |> Schema.validate_artifact()
+             |> Orbital.Artifact.Catalog.validate()
 
     assert Enum.any?(report["errors"], fn error ->
              error["path"] == "$.#{@source_field}" and
@@ -45,7 +45,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairCandidateRefreshModelLimitsContra
       assert {:error, report} =
                artifact
                |> Map.put(@source_field, model_limits)
-               |> Schema.validate_artifact()
+               |> Orbital.Artifact.Catalog.validate()
 
       assert Enum.any?(
                report["errors"],

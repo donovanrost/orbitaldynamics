@@ -4,7 +4,6 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceStationCalendarPrecedenceSu
   alias OrbitalDynamics.HandoffManifest
   alias OrbitalDynamics.OperatorReview
   alias OrbitalDynamics.OperatorReview.StationCalendar
-  alias OrbitalDynamics.Schema
 
   @source "campaign_repair.source_station_calendar_precedence_summary"
 
@@ -33,7 +32,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceStationCalendarPrecedenceSu
     repair: repair,
     expected_rows: expected_rows
   } do
-    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(repair)
+    assert {:ok, %{"schema_version" => 3}} = Orbital.Artifact.Catalog.validate(repair)
 
     assert [%{"source" => @source, "subject_id" => "ops_calendar"} = review_row] =
              source_review_rows(repair)
@@ -55,7 +54,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceStationCalendarPrecedenceSu
     assert {:ok, %{"schema_version" => 3}} =
              repair
              |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
-             |> Schema.validate_artifact()
+             |> Orbital.Artifact.Catalog.validate()
 
     older =
       repair
@@ -74,7 +73,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceStationCalendarPrecedenceSu
         end)
       end)
 
-    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(older)
+    assert {:ok, %{"schema_version" => 3}} = Orbital.Artifact.Catalog.validate(older)
   end
 
   test "rejects source precedence-summary identity drift at every produced path", %{
@@ -106,7 +105,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceStationCalendarPrecedenceSu
     ]
 
     for {expected_path, invalid} <- invalid_cases do
-      assert {:error, report} = Schema.validate_artifact(invalid)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
       assert Enum.any?(report["errors"], &(&1["path"] == expected_path))
     end
   end
@@ -133,7 +132,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceStationCalendarPrecedenceSu
     ]
 
     for {expected_path, invalid} <- invalid_cases do
-      assert {:error, report} = Schema.validate_artifact(invalid)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
       assert Enum.any?(report["errors"], &(&1["path"] == expected_path))
     end
   end
@@ -179,7 +178,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceStationCalendarPrecedenceSu
     ]
 
     for {expected_path, invalid} <- invalid_cases do
-      assert {:error, report} = Schema.validate_artifact(invalid)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
       assert Enum.any?(report["errors"], &(&1["path"] == expected_path))
     end
   end

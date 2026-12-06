@@ -1,11 +1,7 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRejectionFilterTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
-
-  alias OrbitalDynamics.Schema
 
   test "repair excludes mission-state rejected replacement candidates" do
     available_candidate =
@@ -121,7 +117,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRejectionFilterTest do
              )
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
 
     rejected_candidate_artifact =
       artifact
@@ -138,7 +134,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRejectionFilterTest do
       end)
       |> append_rejected_candidate_ranking_row()
 
-    assert {:error, report} = Schema.validate_artifact(rejected_candidate_artifact)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(rejected_candidate_artifact)
 
     assert Enum.any?(
              report["errors"],
@@ -161,7 +157,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRejectionFilterTest do
       )
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-             Schema.validate_artifact(fully_legacy_artifact)
+             Orbital.Artifact.Catalog.validate(fully_legacy_artifact)
   end
 
   defp append_rejected_candidate_ranking_row(artifact) do

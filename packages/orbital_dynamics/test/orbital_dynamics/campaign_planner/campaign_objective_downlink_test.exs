@@ -4,7 +4,6 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignObjectiveDownlinkTest do
   alias OrbitalDynamics.CampaignPlanner
   alias Orbital.Foundation.Epoch
   alias Orbital.Studies.ResultSet
-  alias OrbitalDynamics.Schema
 
   test "campaign objective satisfaction reports required downlink data volume" do
     result_set =
@@ -70,10 +69,10 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignObjectiveDownlinkTest do
     assert artifact["link_capacity_report"]["selected_downlink_shortfall_mb"] == 0.0
 
     assert {:ok, %{"schema_contract" => "objective_satisfaction_report.v1"}} =
-             Schema.validate_artifact(artifact["objective_satisfaction_report"])
+             Orbital.Artifact.Catalog.validate(artifact["objective_satisfaction_report"])
 
     assert {:ok, %{"schema_contract" => "link_capacity_report.v2"}} =
-             Schema.validate_artifact(artifact["link_capacity_report"])
+             Orbital.Artifact.Catalog.validate(artifact["link_capacity_report"])
   end
 
   test "campaign ranked timelines can score downlink completion progress" do
@@ -140,7 +139,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignObjectiveDownlinkTest do
     assert "selected_downlink_mb" in artifact["objective_tradeoff_report"]["score_term_keys"]
 
     assert {:ok, %{"schema_contract" => "campaign_plan.v2"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "campaign downlink completion weight affects greedy activity selection" do
@@ -221,7 +220,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignObjectiveDownlinkTest do
     assert weighted_activity_score == 0.0
 
     assert {:ok, %{"schema_contract" => "campaign_plan.v2"}} =
-             Schema.validate_artifact(weighted_artifact)
+             Orbital.Artifact.Catalog.validate(weighted_artifact)
   end
 
   test "campaign timeline precondition weight affects ranked timeline selection" do
@@ -308,7 +307,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignObjectiveDownlinkTest do
            )
 
     assert {:ok, %{"schema_contract" => "campaign_plan.v2"}} =
-             Schema.validate_artifact(weighted_artifact)
+             Orbital.Artifact.Catalog.validate(weighted_artifact)
   end
 
   test "campaign resource projection weight affects ranked timeline selection" do
@@ -414,7 +413,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignObjectiveDownlinkTest do
     assert clear_projection["resource_pressure_status"] == "nominal"
 
     assert {:ok, %{"schema_contract" => "campaign_plan.v2"}} =
-             Schema.validate_artifact(weighted_artifact)
+             Orbital.Artifact.Catalog.validate(weighted_artifact)
   end
 
   test "campaign objective satisfaction requires both downlink count and data volume when declared" do
@@ -465,7 +464,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignObjectiveDownlinkTest do
            } = row
 
     assert {:ok, %{"schema_contract" => "objective_satisfaction_report.v1"}} =
-             Schema.validate_artifact(artifact["objective_satisfaction_report"])
+             Orbital.Artifact.Catalog.validate(artifact["objective_satisfaction_report"])
   end
 
   test "campaign objective satisfaction aggregates multiple scoped downlink objectives" do
@@ -525,7 +524,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignObjectiveDownlinkTest do
            } = row
 
     assert {:ok, %{"schema_contract" => "objective_satisfaction_report.v1"}} =
-             Schema.validate_artifact(artifact["objective_satisfaction_report"])
+             Orbital.Artifact.Catalog.validate(artifact["objective_satisfaction_report"])
   end
 
   test "explicit link capacity policy overrides campaign downlink objective demand" do
@@ -569,7 +568,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignObjectiveDownlinkTest do
            } = artifact["link_capacity_report"]
 
     assert {:ok, %{"schema_contract" => "campaign_plan.v2"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "campaign promotes objective shortfalls to operator review and import rows" do
@@ -650,7 +649,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignObjectiveDownlinkTest do
              )
 
     assert {:ok, %{"schema_contract" => "campaign_plan.v2"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   defp target_visibility_result(scenario_id, target_id, starts_at_s, ends_at_s, priority) do

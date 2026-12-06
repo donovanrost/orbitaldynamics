@@ -6,7 +6,6 @@ defmodule OrbitalDynamics.CandidateRefresh.SchemaValidationContainerReplaySummar
   alias Orbital.Foundation.Epoch
   alias OrbitalDynamics.OperatorReview
   alias Orbital.Studies.ResultSet
-  alias OrbitalDynamics.Schema
 
   test "replays schema validation source reports from review and import containers" do
     report =
@@ -52,7 +51,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SchemaValidationContainerReplaySummar
                ])
 
       assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
-               Schema.validate_artifact(artifact)
+               Orbital.Artifact.Catalog.validate(artifact)
     end
   end
 

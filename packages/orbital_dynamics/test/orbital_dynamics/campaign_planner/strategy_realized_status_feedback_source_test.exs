@@ -1,11 +1,7 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyRealizedStatusFeedbackSourceTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
-
-  alias OrbitalDynamics.Schema
 
   test "strategy derives downlink demand from reviewed realized-status failures" do
     prior_plan =
@@ -64,7 +60,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRealizedStatusFeedbackSourceTe
            } = List.first(branch(artifact, "derived_downlink_demand_feedback")["events"])
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives non-contact confidence from reviewed realized status" do
@@ -169,6 +165,6 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRealizedStatusFeedbackSourceTe
              List.first(branch(artifact, "derived_maneuver_success_feedback")["events"])
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 end

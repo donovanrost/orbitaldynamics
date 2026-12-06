@@ -1,7 +1,6 @@
 defmodule OrbitalDynamics.Schema.CampaignRepairScoreContractsTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.Schema
   alias OrbitalDynamics.Contracts.CampaignRepairScoreContracts
 
   setup do
@@ -10,14 +9,14 @@ defmodule OrbitalDynamics.Schema.CampaignRepairScoreContractsTest do
 
   test "validates the checked-in aggregate repair score explanation", %{artifact: artifact} do
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "keeps the score-term report optional", %{artifact: artifact} do
     artifact = Map.delete(artifact, "score_term_report")
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "rejects stale aggregate score and score-term values", %{artifact: artifact} do
@@ -29,7 +28,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairScoreContractsTest do
     ]
 
     for {expected_path, invalid} <- invalid_cases do
-      assert {:error, report} = Schema.validate_artifact(invalid)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
       assert Enum.any?(report["errors"], &(&1["path"] == expected_path))
     end
   end
@@ -53,7 +52,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairScoreContractsTest do
         end)
       end)
 
-    assert {:error, report} = Schema.validate_artifact(invalid)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
 
     assert Enum.any?(
              report["errors"],
@@ -99,7 +98,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairScoreContractsTest do
     for term_key <- ["schedule_churn_penalty", "schedule_move_penalty"] do
       invalid = coordinated_term_edit(artifact, term_key, 1.0)
 
-      assert {:error, report} = Schema.validate_artifact(invalid)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
 
       assert Enum.any?(
                report["errors"],
@@ -324,7 +323,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairScoreContractsTest do
         ] do
       invalid = coordinated_term_edit(artifact, term_key, 1.0)
 
-      assert {:error, report} = Schema.validate_artifact(invalid)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
 
       assert Enum.any?(
                report["errors"],
@@ -601,7 +600,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairScoreContractsTest do
     ]
 
     for {expected_path, invalid} <- invalid_cases do
-      assert {:error, report} = Schema.validate_artifact(invalid)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
       assert Enum.any?(report["errors"], &(&1["path"] == expected_path))
     end
   end
@@ -641,7 +640,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairScoreContractsTest do
     ]
 
     for {expected_path, invalid} <- invalid_cases do
-      assert {:error, report} = Schema.validate_artifact(invalid)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
       assert Enum.any?(report["errors"], &(&1["path"] == expected_path))
     end
   end

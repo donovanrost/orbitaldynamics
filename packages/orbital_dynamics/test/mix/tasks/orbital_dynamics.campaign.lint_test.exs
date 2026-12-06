@@ -113,7 +113,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Campaign.LintTest do
       |> :json.decode()
 
     fresh =
-      OrbitalDynamics.FacadeCompat.campaign_request_validation_report(
+      OrbitalDynamics.Replanning.request_validation_report(
         "repair",
         "studies/leo_constellation_campaign_repair_v2.json"
       )

@@ -1,11 +1,7 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffContactLinkPressureTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
-
-  alias OrbitalDynamics.Schema
 
   test "strategy derives changed timeline diff contact feedback from failed contact rows" do
     prior_plan =
@@ -96,7 +92,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffContactLinkPressur
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives changed timeline diff contact feedback from failed tracking rows" do
@@ -170,7 +166,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffContactLinkPressur
     assert branch["feedback_adjustments"]["contact_success_factor"] == 0.0
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy ignores successful changed timeline diff contact rows" do
@@ -218,7 +214,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffContactLinkPressur
     refute branch(artifact, "derived_timeline_diff_changed_contact_success_source")
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives changed timeline diff contact identity mismatch feedback" do
@@ -327,7 +323,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffContactLinkPressur
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives changed timeline diff link quality feedback from degraded contact rows" do
@@ -446,7 +442,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffContactLinkPressur
     assert get_in(downlink, ["throughput_model", "contact_success_factor"]) == 0.0
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives changed timeline diff link profile mismatch feedback" do
@@ -583,7 +579,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffContactLinkPressur
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy ignores healthy changed timeline diff link quality rows" do
@@ -649,7 +645,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffContactLinkPressur
     refute branch(artifact, "derived_timeline_diff_changed_healthy_link_quality_source")
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives changed timeline diff downlink station throughput feedback from degraded throughput rows" do
@@ -731,7 +727,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffContactLinkPressur
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives changed timeline diff contact station throughput feedback from explicit degraded factors" do
@@ -802,7 +798,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffContactLinkPressur
     assert branch["feedback_adjustments"]["station_throughput_factor"] == 0.5
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy ignores healthy changed timeline diff station throughput rows" do
@@ -849,6 +845,6 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffContactLinkPressur
     refute branch(artifact, "derived_timeline_diff_changed_healthy_throughput_source")
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 end

@@ -4,7 +4,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineDependencyImpactReplaySummary
   alias OrbitalDynamics.HandoffManifest
   alias OrbitalDynamics.CandidateRefresh
   alias OrbitalDynamics.OperatorReview
-  alias OrbitalDynamics.Schema
+
   alias Orbital.Timeline
 
   test "source report summary replays timeline dependency impact summaries from direct review and import handoffs" do
@@ -182,9 +182,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineDependencyImpactReplaySummary
              }
            } = replay_summary
 
-    assert OrbitalDynamics.FacadeCompat.candidate_refresh_timeline_dependency_impact_replay_summary(
-             refresh
-           ) ==
+    assert OrbitalDynamics.CandidateRefresh.timeline_dependency_impact_replay_summary(refresh) ==
              replay_summary
 
     artifact = %{
@@ -208,9 +206,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineDependencyImpactReplaySummary
     assert CandidateRefresh.timeline_dependency_impact_replay_summary(artifact) ==
              replay_summary
 
-    assert OrbitalDynamics.FacadeCompat.candidate_refresh_timeline_dependency_impact_replay_summary(
-             artifact
-           ) ==
+    assert OrbitalDynamics.CandidateRefresh.timeline_dependency_impact_replay_summary(artifact) ==
              replay_summary
   end
 
@@ -284,10 +280,10 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineDependencyImpactReplaySummary
       |> Map.put("provenance", %{"trust_boundary" => "exact_lifecycle_boundary"})
 
     assert {:ok, %{"schema_contract" => "timeline_dependency_impact_summary.v2"}} =
-             Schema.validate_artifact(dependency_summary)
+             Orbital.Artifact.Catalog.validate(dependency_summary)
 
     assert {:ok, %{"schema_contract" => "timeline_lifecycle_state_summary.v1"}} =
-             Schema.validate_artifact(lifecycle_summary)
+             Orbital.Artifact.Catalog.validate(lifecycle_summary)
 
     refresh = %{
       "source_result_artifact" => dependency_summary,
@@ -581,9 +577,9 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineDependencyImpactReplaySummary
            )
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(import)
+             Orbital.Artifact.Catalog.validate(import)
   end
 end

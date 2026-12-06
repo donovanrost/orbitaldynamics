@@ -1,11 +1,9 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyPriorReviewObjectiveRefreshTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
 
-  alias OrbitalDynamics.{CandidateRefresh, Schema}
+  alias OrbitalDynamics.{CandidateRefresh}
 
   test "strategy derives refresh from prior operator review source rows" do
     prior_plan =
@@ -163,7 +161,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyPriorReviewObjectiveRefreshTes
            } = List.first(flat_cadence_branch["events"])
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy canonicalizes provider data-latency objective pressure into refresh" do
@@ -244,7 +242,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyPriorReviewObjectiveRefreshTes
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives refresh from prior objective tradeoff review rows" do
@@ -484,7 +482,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyPriorReviewObjectiveRefreshTes
            } = List.first(flat_cadence_target_branch["events"])
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy keeps independent objective tradeoff pressures for the same branch identity" do
@@ -582,7 +580,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyPriorReviewObjectiveRefreshTes
            ) == MapSet.new([["dl_tradeoff_a"], ["dl_tradeoff_b"]])
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives collection latency refresh from objective tradeoff rows" do
@@ -698,7 +696,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyPriorReviewObjectiveRefreshTes
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives collection latency refresh from mission-state objective tradeoff rows" do
@@ -781,7 +779,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyPriorReviewObjectiveRefreshTes
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives mission-state objective and constraint pressure from result artifact wrappers" do
@@ -1161,7 +1159,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyPriorReviewObjectiveRefreshTes
     assert score_gap_summary["trust_boundaries"] == ["live_objective_result_review"]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy replays list-valued result-artifact source reports with indexed paths" do
@@ -1314,7 +1312,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyPriorReviewObjectiveRefreshTes
              |> CandidateRefresh.constraint_replay_summary()
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives prior result-artifact objective pressure from source report keys" do
@@ -1498,7 +1496,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyPriorReviewObjectiveRefreshTes
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy scopes objective tradeoff latency refresh from nested source observation metadata" do
@@ -1594,7 +1592,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyPriorReviewObjectiveRefreshTes
            ]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   defp assert_candidate_source_report_path(branch, expected_path) do

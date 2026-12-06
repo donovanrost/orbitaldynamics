@@ -4,7 +4,6 @@ defmodule OrbitalDynamics.Schema.CampaignRepairConstraintHandoffContractsTest do
   use ExUnit.Case, async: true
 
   alias OrbitalDynamics.CampaignPlanner.TestSupport
-  alias OrbitalDynamics.Schema
 
   @repair_source_constraint "campaign_repair.source_constraint_report.rows"
 
@@ -28,7 +27,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairConstraintHandoffContractsTest do
   end
 
   test "validates Repair source constraint handoffs in producer order", %{repair: repair} do
-    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(repair)
+    assert {:ok, %{"schema_version" => 3}} = Orbital.Artifact.Catalog.validate(repair)
 
     expected = [
       {"minimum_operational_altitude", "fail"},
@@ -52,7 +51,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairConstraintHandoffContractsTest do
     assert {:ok, %{"schema_version" => 3}} =
              repair
              |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
-             |> Schema.validate_artifact()
+             |> Orbital.Artifact.Catalog.validate()
 
     older =
       repair
@@ -75,7 +74,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairConstraintHandoffContractsTest do
         end)
       end)
 
-    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(older)
+    assert {:ok, %{"schema_version" => 3}} = Orbital.Artifact.Catalog.validate(older)
   end
 
   test "rejects Repair source constraint handoff drift", %{repair: repair} do
@@ -156,7 +155,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairConstraintHandoffContractsTest do
     ]
 
     for {expected_path, invalid} <- invalid_cases do
-      assert {:error, report} = Schema.validate_artifact(invalid)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
       assert Enum.any?(report["errors"], &(&1["path"] == expected_path))
     end
   end

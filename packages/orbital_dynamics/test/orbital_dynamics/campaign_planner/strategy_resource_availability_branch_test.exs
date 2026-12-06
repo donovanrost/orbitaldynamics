@@ -1,11 +1,7 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceAvailabilityBranchTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
-
-  alias OrbitalDynamics.Schema
 
   test "strategy derives payload constrained branch through resource-filtered refresh" do
     mission_state =
@@ -92,7 +88,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceAvailabilityBranchTest
     assert "payload_availability_low" in payload_row["resource_risk_types"]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy does not derive payload constrained branch when payload is available" do
@@ -149,7 +145,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceAvailabilityBranchTest
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives antenna constrained branch through resource-filtered refresh" do
@@ -218,7 +214,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceAvailabilityBranchTest
     assert "antenna_availability_low" in antenna_row["resource_risk_types"]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives antenna constrained branch from resource summary string booleans" do
@@ -259,7 +255,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceAvailabilityBranchTest
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy branch comparison uses explicit resource summary availability" do
@@ -331,7 +327,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceAvailabilityBranchTest
     assert branch(artifact, "derived_antenna_constrained_leo_1")
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy does not derive antenna constrained branch when antenna is available" do

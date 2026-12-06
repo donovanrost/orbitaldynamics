@@ -57,7 +57,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ObservationObjectivePriorityBuildTest
            ]) == Schema.identity_policy()["stable_id_pattern"]
 
     assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "applies matched inline target-spec objective priority to refreshed observations" do
@@ -98,7 +98,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ObservationObjectivePriorityBuildTest
            } = observe
 
     assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "does not lower operational target priority with lower objective priority" do
@@ -129,7 +129,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ObservationObjectivePriorityBuildTest
     assert observe["score_terms"]["target_value"] == 1800.0
 
     assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   defp result_set do

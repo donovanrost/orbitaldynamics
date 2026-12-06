@@ -1,11 +1,7 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyScoringPolicyTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
-
-  alias OrbitalDynamics.Schema
 
   test "strategy branch scoring normalizes numeric-string selected activity scores" do
     prior_plan =
@@ -38,7 +34,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyScoringPolicyTest do
              )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy rejects non-numeric scoring policy weights before branch evaluation" do

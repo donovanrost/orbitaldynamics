@@ -1,11 +1,7 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyCandidateRefreshBranchRepairTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
-
-  alias OrbitalDynamics.Schema
 
   test "strategy passes candidate refresh candidates into branch repair" do
     prior_plan =
@@ -246,13 +242,15 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyCandidateRefreshBranchRepairTe
     assert get_in(branch(artifact, "outage"), ["policy_decision", "risk_count"]) >= 2
 
     assert {:ok, %{"schema_contract" => "resource_projection_report.v2"}} =
-             Schema.validate_artifact(branch(artifact, "outage")["resource_projection_report"])
+             Orbital.Artifact.Catalog.validate(
+               branch(artifact, "outage")["resource_projection_report"]
+             )
 
     assert {:ok, %{"schema_contract" => "branch_comparison_report.v1"}} =
-             Schema.validate_artifact(artifact["branch_comparison_report"])
+             Orbital.Artifact.Catalog.validate(artifact["branch_comparison_report"])
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
 
     outage_row_index =
       Enum.find_index(
@@ -272,7 +270,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyCandidateRefreshBranchRepairTe
         "battery_depletion"
       )
 
-    assert {:error, validation_report} = Schema.validate_artifact(invalid)
+    assert {:error, validation_report} = Orbital.Artifact.Catalog.validate(invalid)
 
     assert Enum.any?(
              validation_report["errors"],

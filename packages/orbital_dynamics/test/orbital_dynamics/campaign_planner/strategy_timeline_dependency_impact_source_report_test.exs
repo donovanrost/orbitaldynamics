@@ -1,12 +1,10 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDependencyImpactSourceReportTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
 
   alias OrbitalDynamics.CandidateRefresh
-  alias OrbitalDynamics.Schema
+
   alias Orbital.Timeline
 
   test "strategy carries mission-state timeline dependency-impact summaries into branch refresh requests" do
@@ -67,7 +65,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDependencyImpactSource
       |> Map.put("provenance", %{"trust_boundary" => "canonical_dependency_impact_boundary"})
 
     assert {:ok, %{"schema_contract" => "timeline_dependency_impact_summary.v2"}} =
-             Schema.validate_artifact(direct_summary)
+             Orbital.Artifact.Catalog.validate(direct_summary)
 
     mission_state =
       mission_state_with_refresh_inputs()
@@ -249,7 +247,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDependencyImpactSource
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives branch pressure from timeline dependency-impact summaries" do
@@ -424,7 +422,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDependencyImpactSource
            } = List.first(mission_branch["events"])
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   defp assert_timeline_dependency_impact_pressure_score_terms(branch, artifact) do

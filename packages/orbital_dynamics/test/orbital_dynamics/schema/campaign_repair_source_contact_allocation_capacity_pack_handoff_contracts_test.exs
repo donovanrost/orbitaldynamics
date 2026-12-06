@@ -7,8 +7,6 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceContactAllocationCapacityPa
   alias OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.ReviewRows,
     as: ContactAllocation
 
-  alias OrbitalDynamics.Schema
-
   @source "campaign_repair.source_contact_allocation_report.reduced_capacity_pack_groups"
 
   setup_all do
@@ -39,7 +37,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceContactAllocationCapacityPa
     repair: repair,
     expected_rows: expected_rows
   } do
-    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(repair)
+    assert {:ok, %{"schema_version" => 3}} = Orbital.Artifact.Catalog.validate(repair)
 
     assert [%{"source" => @source} = review_row] = source_review_rows(repair)
     assert [import_row] = source_import_rows(repair)
@@ -61,7 +59,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceContactAllocationCapacityPa
     assert {:ok, %{"schema_version" => 3}} =
              repair
              |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
-             |> Schema.validate_artifact()
+             |> Orbital.Artifact.Catalog.validate()
 
     older =
       repair
@@ -80,7 +78,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceContactAllocationCapacityPa
         end)
       end)
 
-    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(older)
+    assert {:ok, %{"schema_version" => 3}} = Orbital.Artifact.Catalog.validate(older)
   end
 
   test "rejects source capacity-pack identity drift at every produced path", %{
@@ -112,7 +110,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceContactAllocationCapacityPa
     ]
 
     for {expected_path, invalid} <- invalid_cases do
-      assert {:error, report} = Schema.validate_artifact(invalid)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
       assert Enum.any?(report["errors"], &(&1["path"] == expected_path))
     end
   end
@@ -141,7 +139,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceContactAllocationCapacityPa
     ]
 
     for {expected_path, invalid} <- invalid_cases do
-      assert {:error, report} = Schema.validate_artifact(invalid)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
       assert Enum.any?(report["errors"], &(&1["path"] == expected_path))
     end
   end
@@ -187,7 +185,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceContactAllocationCapacityPa
     ]
 
     for {expected_path, invalid} <- invalid_cases do
-      assert {:error, report} = Schema.validate_artifact(invalid)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
       assert Enum.any?(report["errors"], &(&1["path"] == expected_path))
     end
   end

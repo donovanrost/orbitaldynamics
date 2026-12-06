@@ -70,7 +70,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ObservationObjectiveBuildTest do
            ]) == 0
 
     assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "applies every target observation objective alias consistently" do
@@ -107,7 +107,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ObservationObjectiveBuildTest do
       assert observe["score_terms"]["observation_objective_value"] == 50.0
 
       assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
-               Schema.validate_artifact(artifact)
+               Orbital.Artifact.Catalog.validate(artifact)
     end)
   end
 
@@ -194,7 +194,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ObservationObjectiveBuildTest do
            } = observe
 
     assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "applies target-gap selector aliases to refreshed observation candidates" do
@@ -236,7 +236,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ObservationObjectiveBuildTest do
            } = observe
 
     assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "uses unique inline target spec as target metadata when target catalog omits it" do
@@ -331,7 +331,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ObservationObjectiveBuildTest do
     assert observe_id == observe["id"]
 
     assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   defp result_set do

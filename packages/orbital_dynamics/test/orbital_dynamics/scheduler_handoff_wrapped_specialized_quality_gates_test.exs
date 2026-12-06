@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.SchedulerHandoffWrappedSpecializedQualityGatesTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{HandoffManifest, Schema}
+  alias OrbitalDynamics.{HandoffManifest}
 
   test "candidate refresh import preserves wrapped specialized quality gate summaries" do
     artifact = %{
@@ -141,7 +141,7 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedSpecializedQualityGatesTest do
              )
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "candidate refresh import preserves wrapped import-readiness quality gate summaries" do
@@ -262,7 +262,7 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedSpecializedQualityGatesTest do
              )
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   defp operational_quality_gate_import_readiness_summary do

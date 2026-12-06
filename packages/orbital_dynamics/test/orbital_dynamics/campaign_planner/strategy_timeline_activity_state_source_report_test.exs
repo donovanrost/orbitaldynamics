@@ -1,12 +1,10 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineActivityStateSourceReportTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
 
   alias OrbitalDynamics.CandidateRefresh
-  alias OrbitalDynamics.Schema
+
   alias Orbital.Timeline
 
   test "strategy carries mission-state timeline activity states into branch refresh requests" do
@@ -31,7 +29,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineActivityStateSourceRep
         metadata: %{timeline_id: "timeline:#{prefix}:cmd_pending"}
       }
 
-      OrbitalDynamics.FacadeCompat.timeline_activity_state(planned, realized)
+      Orbital.Timeline.Feedback.activity_state(planned, realized)
     end
 
     direct_state =
@@ -51,7 +49,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineActivityStateSourceRep
       |> Map.put("trust_boundary", "result_wrapped_activity_state_boundary")
 
     assert {:ok, %{"schema_contract" => "timeline_activity_state.v2"}} =
-             Schema.validate_artifact(direct_state)
+             Orbital.Artifact.Catalog.validate(direct_state)
 
     mission_state =
       mission_state_with_refresh_inputs()
@@ -141,7 +139,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineActivityStateSourceRep
     end
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy carries mission-state timeline activity status states into branch refresh requests" do
@@ -184,7 +182,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineActivityStateSourceRep
       |> Map.put("trust_boundary", "result_wrapped_status_state_boundary")
 
     assert {:ok, %{"schema_contract" => "timeline_activity_status_state.v1"}} =
-             Schema.validate_artifact(direct_state)
+             Orbital.Artifact.Catalog.validate(direct_state)
 
     mission_state =
       mission_state_with_refresh_inputs()
@@ -279,7 +277,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineActivityStateSourceRep
     end
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy carries mission-state timeline activity approval states into branch refresh requests" do
@@ -322,7 +320,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineActivityStateSourceRep
       |> Map.put("trust_boundary", "result_wrapped_approval_state_boundary")
 
     assert {:ok, %{"schema_contract" => "timeline_activity_approval_state.v1"}} =
-             Schema.validate_artifact(direct_state)
+             Orbital.Artifact.Catalog.validate(direct_state)
 
     mission_state =
       mission_state_with_refresh_inputs()
@@ -465,7 +463,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineActivityStateSourceRep
            ]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   defp assert_timeline_lifecycle_pressure_score_terms(branch, artifact, risk_type) do

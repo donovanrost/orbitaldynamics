@@ -3,8 +3,6 @@ defmodule OrbitalDynamics.Validation.CoreRunReportFixtureTest do
 
   alias Orbital.Evidence
 
-  alias OrbitalDynamics.Schema
-
   import OrbitalDynamics.Validation.CoreRunReportFixtures,
     only: [
       candidate_diff_report_fixture: 0,
@@ -55,7 +53,7 @@ defmodule OrbitalDynamics.Validation.CoreRunReportFixtureTest do
            )
 
     assert {:ok, _schema_report} =
-             Schema.validate_artifact(report,
+             Orbital.Artifact.Catalog.validate(report,
                schema_contract: "validation_reference_report.v1"
              )
 
@@ -67,7 +65,7 @@ defmodule OrbitalDynamics.Validation.CoreRunReportFixtureTest do
       |> Map.put("status", "pass")
 
     assert {:error, stale_check_status_report} =
-             Schema.validate_artifact(stale_check_status,
+             Orbital.Artifact.Catalog.validate(stale_check_status,
                schema_contract: "validation_reference_report.v1"
              )
 
@@ -81,7 +79,7 @@ defmodule OrbitalDynamics.Validation.CoreRunReportFixtureTest do
     stale_status_counts = put_in(report, ["status_counts", "pass"], 2)
 
     assert {:error, stale_status_counts_report} =
-             Schema.validate_artifact(stale_status_counts,
+             Orbital.Artifact.Catalog.validate(stale_status_counts,
                schema_contract: "validation_reference_report.v1"
              )
 
@@ -126,12 +124,14 @@ defmodule OrbitalDynamics.Validation.CoreRunReportFixtureTest do
            )
 
     assert {:ok, _valid_report} =
-             Schema.validate_artifact(report, schema_contract: "candidate_diff_report.v1")
+             Orbital.Artifact.Catalog.validate(report,
+               schema_contract: "candidate_diff_report.v1"
+             )
 
     stale_new_candidate_count = Map.put(report, "new_candidate_count", 0)
 
     assert {:error, stale_new_candidate_count_report} =
-             Schema.validate_artifact(stale_new_candidate_count,
+             Orbital.Artifact.Catalog.validate(stale_new_candidate_count,
                schema_contract: "candidate_diff_report.v1"
              )
 
@@ -146,7 +146,7 @@ defmodule OrbitalDynamics.Validation.CoreRunReportFixtureTest do
       ])
 
     assert {:error, stale_changed_field_alias_report} =
-             Schema.validate_artifact(stale_changed_field_alias,
+             Orbital.Artifact.Catalog.validate(stale_changed_field_alias,
                schema_contract: "candidate_diff_report.v1"
              )
 
@@ -162,7 +162,7 @@ defmodule OrbitalDynamics.Validation.CoreRunReportFixtureTest do
       ])
 
     assert {:error, stale_semantic_reasons_report} =
-             Schema.validate_artifact(stale_semantic_reasons,
+             Orbital.Artifact.Catalog.validate(stale_semantic_reasons,
                schema_contract: "candidate_diff_report.v1"
              )
 
@@ -206,14 +206,14 @@ defmodule OrbitalDynamics.Validation.CoreRunReportFixtureTest do
            )
 
     assert {:ok, %{"schema_contract" => "refresh_budget_report.v1"}} =
-             Schema.validate_artifact(report,
+             Orbital.Artifact.Catalog.validate(report,
                schema_contract: "refresh_budget_report.v1"
              )
 
     stale_model = Map.put(report, "model", "stale_refresh_budget_model")
 
     assert {:error, stale_model_report} =
-             Schema.validate_artifact(stale_model,
+             Orbital.Artifact.Catalog.validate(stale_model,
                schema_contract: "refresh_budget_report.v1"
              )
 
@@ -227,7 +227,7 @@ defmodule OrbitalDynamics.Validation.CoreRunReportFixtureTest do
     stale_kept_candidate_count = Map.put(report, "kept_candidate_count", 2)
 
     assert {:error, stale_kept_candidate_count_report} =
-             Schema.validate_artifact(stale_kept_candidate_count,
+             Orbital.Artifact.Catalog.validate(stale_kept_candidate_count,
                schema_contract: "refresh_budget_report.v1"
              )
 
@@ -239,7 +239,7 @@ defmodule OrbitalDynamics.Validation.CoreRunReportFixtureTest do
     stale_input_candidate_count = Map.put(report, "input_candidate_count", 3)
 
     assert {:error, stale_input_candidate_count_report} =
-             Schema.validate_artifact(stale_input_candidate_count,
+             Orbital.Artifact.Catalog.validate(stale_input_candidate_count,
                schema_contract: "refresh_budget_report.v1"
              )
 
@@ -257,7 +257,7 @@ defmodule OrbitalDynamics.Validation.CoreRunReportFixtureTest do
       |> Map.put("input_candidate_count", 3)
 
     assert {:error, stale_duplicate_kept_candidate_ids_report} =
-             Schema.validate_artifact(stale_duplicate_kept_candidate_ids,
+             Orbital.Artifact.Catalog.validate(stale_duplicate_kept_candidate_ids,
                schema_contract: "refresh_budget_report.v1"
              )
 
@@ -270,7 +270,7 @@ defmodule OrbitalDynamics.Validation.CoreRunReportFixtureTest do
       Map.put(report, "dropped_candidate_ids", ["leo_1_observe_target_a_1"])
 
     assert {:error, stale_overlapping_candidate_ids_report} =
-             Schema.validate_artifact(stale_overlapping_candidate_ids,
+             Orbital.Artifact.Catalog.validate(stale_overlapping_candidate_ids,
                schema_contract: "refresh_budget_report.v1"
              )
 
@@ -314,14 +314,14 @@ defmodule OrbitalDynamics.Validation.CoreRunReportFixtureTest do
            )
 
     assert {:ok, %{"schema_contract" => "execution_report.v1"}} =
-             Schema.validate_artifact(report,
+             Orbital.Artifact.Catalog.validate(report,
                schema_contract: "execution_report.v1"
              )
 
     stale_scenario_count = Map.put(report, "scenario_count", 1999)
 
     assert {:error, stale_scenario_count_report} =
-             Schema.validate_artifact(stale_scenario_count,
+             Orbital.Artifact.Catalog.validate(stale_scenario_count,
                schema_contract: "execution_report.v1"
              )
 
@@ -333,7 +333,7 @@ defmodule OrbitalDynamics.Validation.CoreRunReportFixtureTest do
     stale_failed_scenario_count = Map.put(report, "failed_scenario_count", 0)
 
     assert {:error, stale_failed_scenario_count_report} =
-             Schema.validate_artifact(stale_failed_scenario_count,
+             Orbital.Artifact.Catalog.validate(stale_failed_scenario_count,
                schema_contract: "execution_report.v1"
              )
 
@@ -345,7 +345,7 @@ defmodule OrbitalDynamics.Validation.CoreRunReportFixtureTest do
     stale_status = Map.put(report, "status", "completed")
 
     assert {:error, stale_status_report} =
-             Schema.validate_artifact(stale_status,
+             Orbital.Artifact.Catalog.validate(stale_status,
                schema_contract: "execution_report.v1"
              )
 
@@ -357,7 +357,7 @@ defmodule OrbitalDynamics.Validation.CoreRunReportFixtureTest do
     stale_execution_plan_count = put_in(report, ["execution_plan", "scenario_count"], 1999)
 
     assert {:error, stale_execution_plan_count_report} =
-             Schema.validate_artifact(stale_execution_plan_count,
+             Orbital.Artifact.Catalog.validate(stale_execution_plan_count,
                schema_contract: "execution_report.v1"
              )
 
@@ -369,7 +369,7 @@ defmodule OrbitalDynamics.Validation.CoreRunReportFixtureTest do
     stale_node_distribution = put_in(report, ["node_distribution", "mission_ops@node_b"], 999)
 
     assert {:error, stale_node_distribution_report} =
-             Schema.validate_artifact(stale_node_distribution,
+             Orbital.Artifact.Catalog.validate(stale_node_distribution,
                schema_contract: "execution_report.v1"
              )
 
@@ -413,14 +413,14 @@ defmodule OrbitalDynamics.Validation.CoreRunReportFixtureTest do
            )
 
     assert {:ok, %{"schema_contract" => "freshness_report.v1"}} =
-             Schema.validate_artifact(report,
+             Orbital.Artifact.Catalog.validate(report,
                schema_contract: "freshness_report.v1"
              )
 
     stale_status = Map.put(report, "status", "stale")
 
     assert {:error, stale_status_report} =
-             Schema.validate_artifact(stale_status,
+             Orbital.Artifact.Catalog.validate(stale_status,
                schema_contract: "freshness_report.v1"
              )
 
@@ -432,7 +432,7 @@ defmodule OrbitalDynamics.Validation.CoreRunReportFixtureTest do
     stale_horizon_offset = Map.put(report, "horizon_start_offset_s", 2)
 
     assert {:error, stale_horizon_offset_report} =
-             Schema.validate_artifact(stale_horizon_offset,
+             Orbital.Artifact.Catalog.validate(stale_horizon_offset,
                schema_contract: "freshness_report.v1"
              )
 
@@ -444,7 +444,7 @@ defmodule OrbitalDynamics.Validation.CoreRunReportFixtureTest do
     stale_unknown_reasons = Map.put(report, "unknown_reasons", ["horizon_alignment_unknown"])
 
     assert {:error, stale_unknown_reasons_report} =
-             Schema.validate_artifact(stale_unknown_reasons,
+             Orbital.Artifact.Catalog.validate(stale_unknown_reasons,
                schema_contract: "freshness_report.v1"
              )
 
@@ -456,7 +456,7 @@ defmodule OrbitalDynamics.Validation.CoreRunReportFixtureTest do
     stale_state_quality_status = Map.put(report, "state_quality_status", "not_accepted")
 
     assert {:error, stale_state_quality_status_report} =
-             Schema.validate_artifact(stale_state_quality_status,
+             Orbital.Artifact.Catalog.validate(stale_state_quality_status,
                schema_contract: "freshness_report.v1"
              )
 
@@ -469,7 +469,7 @@ defmodule OrbitalDynamics.Validation.CoreRunReportFixtureTest do
     stale_model = Map.put(report, "model", "stale_freshness_model")
 
     assert {:error, stale_model_report} =
-             Schema.validate_artifact(stale_model,
+             Orbital.Artifact.Catalog.validate(stale_model,
                schema_contract: "freshness_report.v1"
              )
 
@@ -484,7 +484,7 @@ defmodule OrbitalDynamics.Validation.CoreRunReportFixtureTest do
       Map.put(report, "accepted_state_quality_level", "telemetry_unreviewed")
 
     assert {:error, stale_state_quality_policy_input_report} =
-             Schema.validate_artifact(stale_state_quality_policy_input,
+             Orbital.Artifact.Catalog.validate(stale_state_quality_policy_input,
                schema_contract: "freshness_report.v1"
              )
 
@@ -503,7 +503,7 @@ defmodule OrbitalDynamics.Validation.CoreRunReportFixtureTest do
       Map.put(report, "model_limits", Enum.drop(Map.fetch!(report, "model_limits"), 1))
 
     assert {:error, stale_model_limits_report} =
-             Schema.validate_artifact(stale_model_limits,
+             Orbital.Artifact.Catalog.validate(stale_model_limits,
                schema_contract: "freshness_report.v1"
              )
 

@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.OperatorReview.ContactContentionTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{OperatorReview, Schema}
+  alias OrbitalDynamics.{OperatorReview}
 
   test "contact contention report source ids fall back through defaults" do
     assert %{"source_artifact_id" => "contact-contention:report"} =
@@ -87,7 +87,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactContentionTest do
 
     package = OperatorReview.from_contact_contention_report(report)
 
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(report) == package
+    assert OrbitalDynamics.OperatorReview.from_artifact(report) == package
 
     assert %{
              "source_artifact_type" => "contact_contention_report.v2",
@@ -133,14 +133,14 @@ defmodule OrbitalDynamics.OperatorReview.ContactContentionTest do
            } = List.first(package["rows"])
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
 
     invalid_package =
       update_in(package, ["rows"], fn [row] ->
         [Map.put(row, "ground_station_id", "stale_station")]
       end)
 
-    assert {:error, report} = Schema.validate_artifact(invalid_package)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_package)
 
     assert Enum.any?(
              report["errors"],
@@ -191,14 +191,14 @@ defmodule OrbitalDynamics.OperatorReview.ContactContentionTest do
            } = List.first(package["rows"])
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
 
     invalid_package =
       update_in(package, ["rows"], fn [row] ->
         [Map.put(row, "invalid_contact_input_reason", "stale_reason")]
       end)
 
-    assert {:error, report} = Schema.validate_artifact(invalid_package)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_package)
 
     assert Enum.any?(
              report["errors"],

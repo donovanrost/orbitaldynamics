@@ -1,11 +1,7 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyScoreTermPressureTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
-
-  alias OrbitalDynamics.Schema
 
   test "readiness and quality-gate pressure penalize otherwise equal strategy branches" do
     prior_plan =
@@ -157,10 +153,10 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyScoreTermPressureTest do
     assert "quality_gate_pressure" in pressure_comparison["risk_types"]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
 
     assert {:ok, %{"schema_contract" => "branch_comparison_report.v1", "status" => "pass"}} =
-             Schema.validate_artifact(artifact["branch_comparison_report"])
+             Orbital.Artifact.Catalog.validate(artifact["branch_comparison_report"])
   end
 
   test "approval-boundary pressure uses dedicated strategy score terms" do
@@ -285,7 +281,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyScoreTermPressureTest do
     assert "approval_boundary_pressure" in pressure_comparison["risk_types"]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   defp assert_operator_training_pressure_score_terms(

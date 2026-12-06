@@ -4,7 +4,6 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceLinkCapacityReportHandoffCo
   use ExUnit.Case, async: true
 
   alias OrbitalDynamics.CampaignPlanner.TestSupport
-  alias OrbitalDynamics.Schema
 
   @repair_source "campaign_repair.source_link_capacity_report.rows"
 
@@ -34,7 +33,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceLinkCapacityReportHandoffCo
     repair: repair,
     source_report: source_report
   } do
-    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(repair)
+    assert {:ok, %{"schema_version" => 3}} = Orbital.Artifact.Catalog.validate(repair)
 
     review_rows = source_review_rows(repair)
     import_rows = source_import_rows(repair)
@@ -58,7 +57,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceLinkCapacityReportHandoffCo
     assert {:ok, %{"schema_version" => 3}} =
              repair
              |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
-             |> Schema.validate_artifact()
+             |> Orbital.Artifact.Catalog.validate()
 
     older =
       repair
@@ -81,7 +80,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceLinkCapacityReportHandoffCo
         end)
       end)
 
-    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(older)
+    assert {:ok, %{"schema_version" => 3}} = Orbital.Artifact.Catalog.validate(older)
   end
 
   test "rejects Repair source link-capacity-report primary-row handoff drift", %{
@@ -162,7 +161,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceLinkCapacityReportHandoffCo
       Map.put(
         repair,
         "source_link_capacity_report",
-        OrbitalDynamics.FacadeCompat.link_capacity_report([], [], source: "candidate_refresh")
+        Orbital.Contacts.ContactPlanning.LinkCapacity.report([], [], source: "candidate_refresh")
       )
 
     invalid_cases = [
@@ -180,7 +179,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceLinkCapacityReportHandoffCo
     ]
 
     for {expected_path, invalid} <- invalid_cases do
-      assert {:error, report} = Schema.validate_artifact(invalid)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
       assert Enum.any?(report["errors"], &(&1["path"] == expected_path))
     end
   end

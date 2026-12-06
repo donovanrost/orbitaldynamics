@@ -1,11 +1,7 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyReducedCapacityBranchTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
-
-  alias OrbitalDynamics.Schema
 
   test "strategy represents reduced capacity, missed maneuver, and fuel preservation choices" do
     prior_plan =
@@ -188,7 +184,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReducedCapacityBranchTest do
              )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy reduced capacity changes selected planned-contact throughput artifacts" do
@@ -306,7 +302,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReducedCapacityBranchTest do
       )
 
     assert {:error, actual_completion_report} =
-             Schema.validate_artifact(actual_completion_invalid)
+             Orbital.Artifact.Catalog.validate(actual_completion_invalid)
 
     assert Enum.any?(
              actual_completion_report["errors"],
@@ -467,7 +463,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReducedCapacityBranchTest do
              )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives reduced station capacity from numeric-string mission-state entries" do
@@ -514,6 +510,6 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReducedCapacityBranchTest do
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 end

@@ -6,7 +6,6 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceContactAllocationSummaryHan
   alias OrbitalDynamics.HandoffManifest
   alias OrbitalDynamics.CampaignPlanner.TestSupport
   alias OrbitalDynamics.OperatorReview
-  alias OrbitalDynamics.Schema
 
   @plural_prefix "campaign_repair.source_contact_allocation_summaries[0]"
   @plural_source @plural_prefix <> ".review_rows"
@@ -48,7 +47,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceContactAllocationSummaryHan
     repair: repair,
     source_summary: source_summary
   } do
-    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(repair)
+    assert {:ok, %{"schema_version" => 3}} = Orbital.Artifact.Catalog.validate(repair)
 
     review_rows = source_review_rows(repair, @plural_source)
     import_rows = source_import_rows(repair, @plural_source)
@@ -73,7 +72,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceContactAllocationSummaryHan
     singular_repair: repair,
     source_summary: source_summary
   } do
-    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(repair)
+    assert {:ok, %{"schema_version" => 3}} = Orbital.Artifact.Catalog.validate(repair)
 
     review_rows = source_review_rows(repair, @singular_source)
     import_rows = source_import_rows(repair, @singular_source)
@@ -91,7 +90,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceContactAllocationSummaryHan
     assert {:ok, %{"schema_version" => 3}} =
              repair
              |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
-             |> Schema.validate_artifact()
+             |> Orbital.Artifact.Catalog.validate()
 
     older =
       repair
@@ -114,7 +113,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceContactAllocationSummaryHan
         end)
       end)
 
-    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(older)
+    assert {:ok, %{"schema_version" => 3}} = Orbital.Artifact.Catalog.validate(older)
   end
 
   test "rejects Repair source compact allocation-summary handoff drift", %{
@@ -193,7 +192,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceContactAllocationSummaryHan
 
     empty_summary =
       []
-      |> OrbitalDynamics.FacadeCompat.contact_allocation_report([])
+      |> Orbital.Contacts.ContactPlanning.ContactAllocation.report([])
       |> OrbitalDynamics.FacadeCompat.contact_allocation_summary()
 
     eligibility_drift =
@@ -217,7 +216,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceContactAllocationSummaryHan
     ]
 
     for {expected_path, invalid} <- invalid_cases do
-      assert {:error, report} = Schema.validate_artifact(invalid)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
       assert Enum.any?(report["errors"], &(&1["path"] == expected_path))
     end
   end

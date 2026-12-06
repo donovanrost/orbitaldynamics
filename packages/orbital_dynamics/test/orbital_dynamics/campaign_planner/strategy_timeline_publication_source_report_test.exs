@@ -1,12 +1,10 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelinePublicationSourceReportTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
 
   alias OrbitalDynamics.CandidateRefresh
-  alias OrbitalDynamics.Schema
+
   alias Orbital.Timeline
 
   test "strategy derives branch pressure from timeline publication summaries" do
@@ -58,7 +56,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelinePublicationSourceRepor
     wrapped_summary = Map.delete(direct_summary, "provenance")
 
     assert {:ok, %{"schema_contract" => "timeline_publication_summary.v2"}} =
-             Schema.validate_artifact(direct_summary)
+             Orbital.Artifact.Catalog.validate(direct_summary)
 
     prior_plan =
       base_plan(%{
@@ -257,7 +255,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelinePublicationSourceRepor
            } = List.first(mission_branch["events"])
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
 
     clean_summary =
       %{
@@ -324,7 +322,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelinePublicationSourceRepor
       |> Map.put("provenance", %{"trust_boundary" => "replay_publication_boundary"})
 
     assert {:ok, %{"schema_contract" => "timeline_publication_summary.v2"}} =
-             Schema.validate_artifact(publication_summary)
+             Orbital.Artifact.Catalog.validate(publication_summary)
 
     mission_state =
       mission_state_with_refresh_inputs()
@@ -405,7 +403,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelinePublicationSourceRepor
            ]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   defp assert_timeline_publication_pressure_score_terms(branch, artifact) do

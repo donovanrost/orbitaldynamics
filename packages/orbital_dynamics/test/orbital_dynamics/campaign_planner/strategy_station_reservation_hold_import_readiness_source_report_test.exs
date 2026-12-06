@@ -1,12 +1,9 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyStationReservationHoldImportReadinessSourceReportTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
 
   alias OrbitalDynamics.CandidateRefresh
-  alias OrbitalDynamics.Schema
 
   test "strategy carries mission-state station-reservation hold import-readiness summaries into branch refresh requests" do
     hold_import_readiness_summary = fn prefix, affected_direction, provider_direction ->
@@ -291,7 +288,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationReservationHoldImportRe
     assert comparison_row["branch_station_reservation_ids"] == ["direct_reservation_expired"]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy ignores shadow review rows on hold import-readiness summaries" do

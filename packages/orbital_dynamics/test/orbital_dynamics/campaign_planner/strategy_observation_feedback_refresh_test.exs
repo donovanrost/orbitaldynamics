@@ -1,11 +1,8 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyObservationFeedbackRefreshTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
 
-  alias OrbitalDynamics.Schema
   alias OrbitalDynamics.CampaignPlanner.OperationalFeedback
 
   test "strategy replays mission-state review and import timeline-diff handoffs" do
@@ -154,7 +151,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObservationFeedbackRefreshTest
            ) == MapSet.new(["live_timeline_review_queue", "live_timeline_import_queue"])
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy applies default station feedback to branch-generated refresh candidates" do
@@ -245,7 +242,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObservationFeedbackRefreshTest
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy-derived refresh applies observation success feedback to generated observations" do
@@ -350,7 +347,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObservationFeedbackRefreshTest
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives observation feedback from result-artifact candidate context" do
@@ -410,7 +407,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObservationFeedbackRefreshTest
            ] == 1
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy maps branch-authored image quality evidence to observation success feedback" do
@@ -598,7 +595,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObservationFeedbackRefreshTest
              )
 
     review_import =
-      OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(artifact["operator_review_package"])
+      OrbitalDynamics.HandoffManifest.manifest(artifact["operator_review_package"])
 
     assert %{
              "branch_event_count" => 1,
@@ -621,7 +618,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObservationFeedbackRefreshTest
              )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
 
     quality_row_index =
       Enum.find_index(
@@ -642,7 +639,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObservationFeedbackRefreshTest
       )
 
     assert {:error, quality_context_report} =
-             Schema.validate_artifact(quality_context_invalid)
+             Orbital.Artifact.Catalog.validate(quality_context_invalid)
 
     assert Enum.any?(
              quality_context_report["errors"],
@@ -717,7 +714,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObservationFeedbackRefreshTest
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy accepts image quality feedback through the public OperationalFeedback struct" do
@@ -772,7 +769,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObservationFeedbackRefreshTest
            ]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives branch-local refresh from cloud and blur quality feedback" do
@@ -828,7 +825,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObservationFeedbackRefreshTest
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives branch-local refresh from terminal image quality status feedback" do
@@ -878,7 +875,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObservationFeedbackRefreshTest
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives branch-local refresh from provider-shaped result maps" do
@@ -926,7 +923,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObservationFeedbackRefreshTest
     assert observation["score_terms"]["target_value"] == 0.0
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives observation success feedback from realized observation telemetry" do
@@ -1061,7 +1058,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObservationFeedbackRefreshTest
            ] = observation_branch["candidate_plan"]["strategic_additions"]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives observation feedback by joining sparse realized rows to planned activities" do
@@ -1263,7 +1260,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObservationFeedbackRefreshTest
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives target priority refresh branch from realized observation telemetry" do
@@ -1319,7 +1316,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObservationFeedbackRefreshTest
              )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy weights direct realized observation feedback by provider confidence" do
@@ -1399,7 +1396,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObservationFeedbackRefreshTest
            } = List.first(priority_branch["events"])
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy does not derive target priority feedback from planned observation context alone" do
@@ -1442,6 +1439,6 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObservationFeedbackRefreshTest
              )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 end

@@ -6,7 +6,6 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateOperationalSummaryReplaySu
   alias Orbital.Foundation.Epoch
   alias OrbitalDynamics.OperatorReview
   alias Orbital.Studies.ResultSet
-  alias OrbitalDynamics.Schema
 
   test "quality gate replay accepts operational quality gate summaries" do
     quality_gate_summary =
@@ -342,7 +341,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateOperationalSummaryReplaySu
            } = CandidateRefresh.quality_gate_replay_summary(artifact)
 
     assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "build excludes the exact candidate named by a blocked planned-activity quality gate" do
@@ -351,7 +350,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateOperationalSummaryReplaySu
     quality_gate_report = candidate_quality_gate_report(blocked_candidate_id, :blocked)
 
     assert {:ok, %{"schema_contract" => "quality_gate_report.v2", "status" => "pass"}} =
-             Schema.validate_artifact(quality_gate_report)
+             Orbital.Artifact.Catalog.validate(quality_gate_report)
 
     artifact =
       result_set()
@@ -440,16 +439,16 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateOperationalSummaryReplaySu
              )
 
     assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
 
     assert {:ok, %{"schema_contract" => "candidate_rejection_report.v2"}} =
-             Schema.validate_artifact(rejection_report)
+             Orbital.Artifact.Catalog.validate(rejection_report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(import)
+             Orbital.Artifact.Catalog.validate(import)
   end
 
   test "nonmatching and non-blocked quality gates remain selection-neutral" do
@@ -506,10 +505,10 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateOperationalSummaryReplaySu
     compact_summary =
       candidate_id
       |> candidate_quality_gate_report(:blocked)
-      |> OrbitalDynamics.FacadeCompat.operational_quality_gate_summary()
+      |> OrbitalDynamics.OperationalReadiness.quality_gate_summary()
 
     assert {:ok, %{"schema_contract" => "operational_quality_gate_summary.v2"}} =
-             Schema.validate_artifact(compact_summary)
+             Orbital.Artifact.Catalog.validate(compact_summary)
 
     compact_summary_artifact =
       result_set()
@@ -529,7 +528,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateOperationalSummaryReplaySu
       |> Map.put("model", "unvalidated_quality_gate_fixture")
 
     assert {:error, %{"schema_contract" => "quality_gate_report.v2", "status" => "fail"}} =
-             Schema.validate_artifact(invalid_report)
+             Orbital.Artifact.Catalog.validate(invalid_report)
 
     invalid_report_artifact =
       result_set()
@@ -549,7 +548,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateOperationalSummaryReplaySu
       )
 
     assert {:error, %{"errors" => stale_lineage_errors}} =
-             Schema.validate_artifact(stale_lineage_report)
+             Orbital.Artifact.Catalog.validate(stale_lineage_report)
 
     assert Enum.any?(
              stale_lineage_errors,
@@ -587,7 +586,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateOperationalSummaryReplaySu
              ]
 
       assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
-               Schema.validate_artifact(artifact)
+               Orbital.Artifact.Catalog.validate(artifact)
     end
 
     assert nonmatching_artifact["candidate_rejection_report"]["rejected_count"] == 0
@@ -875,7 +874,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateOperationalSummaryReplaySu
         }
       ]
     }
-    |> OrbitalDynamics.FacadeCompat.operational_quality_gate_report()
+    |> OrbitalDynamics.OperationalReadiness.quality_gate_report()
     |> Map.put("provenance", %{"trust_boundary" => "candidate_quality_gate_fixture"})
   end
 end

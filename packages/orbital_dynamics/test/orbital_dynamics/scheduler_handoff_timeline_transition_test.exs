@@ -2,7 +2,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTimelineTransitionTest do
   use ExUnit.Case, async: true
 
   alias OrbitalDynamics.HandoffManifest
-  alias OrbitalDynamics.Schema
+
   alias Orbital.Timeline
 
   test "builds timeline transition application import rows for review gated changes" do
@@ -77,7 +77,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTimelineTransitionTest do
     }
 
     manifest =
-      OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(report,
+      OrbitalDynamics.HandoffManifest.manifest(report,
         approval_policy: approval_policy
       )
 
@@ -94,7 +94,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTimelineTransitionTest do
     assert manifest == direct_manifest
     assert HandoffManifest.manifest(report, approval_policy: approval_policy) == direct_manifest
 
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(atom_key_report,
+    assert OrbitalDynamics.HandoffManifest.manifest(atom_key_report,
              approval_policy: approval_policy
            ) == direct_manifest
 
@@ -178,7 +178,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTimelineTransitionTest do
            } = Enum.find(manifest["rows"], &(&1["timeline_id"] == "timeline:obs_self_dependency"))
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "timeline transition application summaries become import manifest rows" do
@@ -251,22 +251,20 @@ defmodule OrbitalDynamics.SchedulerHandoffTimelineTransitionTest do
 
     assert HandoffManifest.manifest(summary) == manifest
     assert HandoffManifest.manifest(atom_key_summary) == manifest
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(summary) == manifest
+    assert OrbitalDynamics.HandoffManifest.manifest(summary) == manifest
 
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(
-             Map.delete(summary, "schema_contract")
-           ) ==
+    assert OrbitalDynamics.HandoffManifest.manifest(Map.delete(summary, "schema_contract")) ==
              manifest
 
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(atom_key_summary) == manifest
+    assert OrbitalDynamics.HandoffManifest.manifest(atom_key_summary) == manifest
 
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(
+    assert OrbitalDynamics.HandoffManifest.manifest(
              Map.delete(atom_key_summary, :schema_contract)
            ) ==
              manifest
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
 
     invalid_source_summary_count =
       put_in(
@@ -280,7 +278,8 @@ defmodule OrbitalDynamics.SchedulerHandoffTimelineTransitionTest do
         -1
       )
 
-    assert {:error, validation_report} = Schema.validate_artifact(invalid_source_summary_count)
+    assert {:error, validation_report} =
+             Orbital.Artifact.Catalog.validate(invalid_source_summary_count)
 
     assert Enum.any?(
              validation_report["errors"],
@@ -303,7 +302,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTimelineTransitionTest do
       )
 
     assert {:error, validation_report} =
-             Schema.validate_artifact(invalid_nested_source_summary_id)
+             Orbital.Artifact.Catalog.validate(invalid_nested_source_summary_id)
 
     assert Enum.any?(
              validation_report["errors"],
@@ -368,22 +367,20 @@ defmodule OrbitalDynamics.SchedulerHandoffTimelineTransitionTest do
 
     assert HandoffManifest.manifest(summary) == manifest
     assert HandoffManifest.manifest(atom_key_summary) == manifest
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(summary) == manifest
+    assert OrbitalDynamics.HandoffManifest.manifest(summary) == manifest
 
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(
-             Map.delete(summary, "schema_contract")
-           ) ==
+    assert OrbitalDynamics.HandoffManifest.manifest(Map.delete(summary, "schema_contract")) ==
              manifest
 
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(atom_key_summary) == manifest
+    assert OrbitalDynamics.HandoffManifest.manifest(atom_key_summary) == manifest
 
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(
+    assert OrbitalDynamics.HandoffManifest.manifest(
              Map.delete(atom_key_summary, :schema_contract)
            ) ==
              manifest
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
 
     invalid_source_summary_count =
       put_in(
@@ -397,7 +394,8 @@ defmodule OrbitalDynamics.SchedulerHandoffTimelineTransitionTest do
         -1
       )
 
-    assert {:error, validation_report} = Schema.validate_artifact(invalid_source_summary_count)
+    assert {:error, validation_report} =
+             Orbital.Artifact.Catalog.validate(invalid_source_summary_count)
 
     assert Enum.any?(
              validation_report["errors"],
@@ -419,7 +417,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTimelineTransitionTest do
       )
 
     assert {:error, validation_report} =
-             Schema.validate_artifact(invalid_nested_source_summary_id)
+             Orbital.Artifact.Catalog.validate(invalid_nested_source_summary_id)
 
     assert Enum.any?(
              validation_report["errors"],
@@ -468,7 +466,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTimelineTransitionTest do
         "operator_review_required"
       )
 
-    assert {:error, stale_source_review_report} = Schema.validate_artifact(manifest)
+    assert {:error, stale_source_review_report} = Orbital.Artifact.Catalog.validate(manifest)
 
     assert Enum.any?(
              stale_source_review_report["errors"],

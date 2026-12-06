@@ -1,11 +1,7 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategySchedulerHandoffFeedbackSourceTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport, except: [maneuver: 2]
-
-  alias OrbitalDynamics.Schema
 
   test "strategy derives operational feedback from prior scheduler handoff source review rows" do
     prior_plan =
@@ -84,7 +80,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySchedulerHandoffFeedbackSource
            } = List.first(branch(artifact, "derived_contact_success_feedback")["events"])
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives operational feedback from top-level scheduler handoff feedback rows" do
@@ -213,7 +209,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySchedulerHandoffFeedbackSource
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives branch refresh from top-level scheduler handoff operational timeline rows" do
@@ -350,7 +346,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySchedulerHandoffFeedbackSource
            }
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives operational feedback from prior scheduler handoff source feedback rows" do
@@ -427,7 +423,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySchedulerHandoffFeedbackSource
            } = List.first(branch(artifact, "derived_contact_success_feedback")["events"])
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives operational feedback from nested Cadence source review rows" do
@@ -546,7 +542,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySchedulerHandoffFeedbackSource
            } = List.first(branch(artifact, "derived_contact_success_feedback")["events"])
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   defp maneuver(id, epoch_s) do

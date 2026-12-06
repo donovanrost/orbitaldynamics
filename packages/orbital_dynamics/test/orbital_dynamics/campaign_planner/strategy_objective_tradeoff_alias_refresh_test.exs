@@ -1,11 +1,7 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyObjectiveTradeoffAliasRefreshTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
-
-  alias OrbitalDynamics.Schema
 
   test "strategy derives refresh from objective tradeoff score-term gap evidence" do
     prior_plan =
@@ -124,7 +120,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObjectiveTradeoffAliasRefreshT
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives objective tradeoff target refresh from revisit score-term aliases" do
@@ -205,7 +201,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObjectiveTradeoffAliasRefreshT
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives objective tradeoff downlink refresh from station object aliases" do
@@ -269,7 +265,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObjectiveTradeoffAliasRefreshT
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives objective tradeoff refresh from result artifact reports" do
@@ -338,7 +334,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObjectiveTradeoffAliasRefreshT
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives objective tradeoff downlink refresh from contact object aliases" do
@@ -407,7 +403,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObjectiveTradeoffAliasRefreshT
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives objective tradeoff target refresh from singular target object aliases" do
@@ -485,7 +481,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObjectiveTradeoffAliasRefreshT
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy scopes objective tradeoff target refresh from nested source observation metadata" do
@@ -578,7 +574,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObjectiveTradeoffAliasRefreshT
            ] = branch["candidate_plan"]["strategic_additions"]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives objective tradeoff target refresh counts from target lists" do
@@ -667,7 +663,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObjectiveTradeoffAliasRefreshT
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives target refresh from objective tradeoff target-gap aliases" do
@@ -849,7 +845,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObjectiveTradeoffAliasRefreshT
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives objective tradeoff target counts from direct observation shortfall aliases" do
@@ -946,7 +942,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObjectiveTradeoffAliasRefreshT
     assert length(additions) >= 2
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives objective tradeoff target refresh from inline target specs" do
@@ -1092,6 +1088,6 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObjectiveTradeoffAliasRefreshT
            ) == 1
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 end

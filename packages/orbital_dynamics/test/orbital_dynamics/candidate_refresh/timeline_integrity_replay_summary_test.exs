@@ -4,7 +4,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineIntegrityReplaySummaryTest do
   alias OrbitalDynamics.HandoffManifest
   alias OrbitalDynamics.CandidateRefresh
   alias OrbitalDynamics.OperatorReview
-  alias OrbitalDynamics.Schema
+
   alias Orbital.Timeline
 
   test "source report summary replays timeline integrity reports from row evidence" do
@@ -183,9 +183,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineIntegrityReplaySummaryTest do
              "branch_local_exclusivity_integrity_pressure" => true
            } = replay_summary
 
-    assert OrbitalDynamics.FacadeCompat.candidate_refresh_timeline_integrity_replay_summary(
-             refresh
-           ) ==
+    assert OrbitalDynamics.CandidateRefresh.timeline_integrity_replay_summary(refresh) ==
              replay_summary
 
     artifact = %{
@@ -554,9 +552,9 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineIntegrityReplaySummaryTest do
            )
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(import)
+             Orbital.Artifact.Catalog.validate(import)
   end
 end

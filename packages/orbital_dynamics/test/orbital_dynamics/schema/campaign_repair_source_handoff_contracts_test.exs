@@ -1,15 +1,13 @@
 defmodule OrbitalDynamics.Schema.CampaignRepairSourceHandoffContractsTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.Schema
-
   test "validates checked-in repair readiness source handoff fixture" do
     fixture = read_json!("study_results/campaign_repair_readiness_source_handoff_v2.json")
 
     assert repair_readiness_source_handoff_fixture() == fixture
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-             Schema.validate_artifact(fixture)
+             Orbital.Artifact.Catalog.validate(fixture)
 
     assert fixture["source_operational_readiness_report"]["schema_contract"] ==
              "operational_readiness_report.v2"
@@ -115,7 +113,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceHandoffContractsTest do
   end
 
   defp repair_readiness_source_handoff_fixture do
-    OrbitalDynamics.FacadeCompat.campaign_repair(repair_readiness_source_handoff_request())
+    OrbitalDynamics.Replanning.repair(repair_readiness_source_handoff_request())
   end
 
   defp repair_readiness_source_handoff_request do
@@ -270,6 +268,6 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceHandoffContractsTest do
   end
 
   defp repair_source_quality_gate_report do
-    OrbitalDynamics.FacadeCompat.operational_quality_gate_report(repair_source_readiness_report())
+    OrbitalDynamics.OperationalReadiness.quality_gate_report(repair_source_readiness_report())
   end
 end

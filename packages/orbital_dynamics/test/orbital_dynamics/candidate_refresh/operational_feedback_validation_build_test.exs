@@ -6,7 +6,6 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedbackValidationBuildTes
   alias Orbital.Foundation.Epoch
   alias OrbitalDynamics.OperatorReview
   alias Orbital.Studies.ResultSet
-  alias OrbitalDynamics.Schema
 
   test "malformed and out-of-range scalar operational feedback entries are review gated instead of emitted" do
     artifact =
@@ -157,13 +156,13 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedbackValidationBuildTes
              Enum.find(import["rows"], &(&1["reason"] == "operational feedback input is invalid"))
 
     assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(import)
+             Orbital.Artifact.Catalog.validate(import)
   end
 
   defp result_set do

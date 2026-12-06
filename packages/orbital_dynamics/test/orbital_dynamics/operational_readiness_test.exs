@@ -198,7 +198,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
   test "classifies ready scheduler handoff evidence as importable" do
     report = OperationalReadiness.report(ready_manifest())
 
-    assert OrbitalDynamics.FacadeCompat.operational_readiness_report(ready_manifest()) == report
+    assert OrbitalDynamics.OperationalReadiness.report(ready_manifest()) == report
 
     assert %{
              "schema_contract" => "operational_readiness_report.v2",
@@ -234,7 +234,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
            ]
 
     assert {:ok, %{"schema_contract" => "operational_readiness_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     stale_report_identity =
       Map.put(
@@ -244,7 +244,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
       )
 
     assert {:error, stale_report_identity_validation} =
-             Schema.validate_artifact(stale_report_identity)
+             Orbital.Artifact.Catalog.validate(stale_report_identity)
 
     assert Enum.any?(
              stale_report_identity_validation["errors"],
@@ -254,7 +254,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
 
     stale_model = Map.put(report, "model", "stale_operational_readiness_model")
 
-    assert {:error, stale_model_report} = Schema.validate_artifact(stale_model)
+    assert {:error, stale_model_report} = Orbital.Artifact.Catalog.validate(stale_model)
 
     assert Enum.any?(
              stale_model_report["errors"],
@@ -265,7 +265,8 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
 
     stale_model_limits = Map.put(report, "model_limits", ["artifact_only"])
 
-    assert {:error, stale_model_limits_report} = Schema.validate_artifact(stale_model_limits)
+    assert {:error, stale_model_limits_report} =
+             Orbital.Artifact.Catalog.validate(stale_model_limits)
 
     assert Enum.any?(
              stale_model_limits_report["errors"],
@@ -301,11 +302,11 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
              ]
            } = importable
 
-    assert OrbitalDynamics.FacadeCompat.operational_import_eligibility(ready_manifest()) ==
+    assert OrbitalDynamics.OperationalReadiness.import_eligibility(ready_manifest()) ==
              importable
 
     assert {:ok, %{"schema_contract" => "operational_import_eligibility_summary.v2"}} =
-             Schema.validate_artifact(importable)
+             Orbital.Artifact.Catalog.validate(importable)
 
     assert {:ok, import_eligibility_schema} =
              Schema.json_schema("operational_import_eligibility_summary.v2")
@@ -321,7 +322,8 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
         "operational_import_eligibility_summary_routes_only"
       ])
 
-    assert {:error, stale_model_limits_report} = Schema.validate_artifact(stale_model_limits)
+    assert {:error, stale_model_limits_report} =
+             Orbital.Artifact.Catalog.validate(stale_model_limits)
 
     assert Enum.any?(
              stale_model_limits_report["errors"],
@@ -332,7 +334,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
 
     stale_gate_count = Map.put(importable, "gate_count", 99)
 
-    assert {:error, stale_gate_count_report} = Schema.validate_artifact(stale_gate_count)
+    assert {:error, stale_gate_count_report} = Orbital.Artifact.Catalog.validate(stale_gate_count)
 
     assert Enum.any?(
              stale_gate_count_report["errors"],
@@ -373,11 +375,12 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
     assert Enum.map(non_passed_gates, & &1["id"]) == ["scheduler_handoff"]
 
     assert {:ok, %{"schema_contract" => "operational_import_eligibility_summary.v2"}} =
-             Schema.validate_artifact(review_only)
+             Orbital.Artifact.Catalog.validate(review_only)
 
     stale_classification = Map.put(review_only, "import_classification", "importable")
 
-    assert {:error, stale_classification_report} = Schema.validate_artifact(stale_classification)
+    assert {:error, stale_classification_report} =
+             Orbital.Artifact.Catalog.validate(stale_classification)
 
     assert Enum.any?(
              stale_classification_report["errors"],
@@ -388,7 +391,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
     stale_non_passed_count = Map.put(review_only, "non_passed_gate_count", 0)
 
     assert {:error, stale_non_passed_count_report} =
-             Schema.validate_artifact(stale_non_passed_count)
+             Orbital.Artifact.Catalog.validate(stale_non_passed_count)
 
     assert Enum.any?(
              stale_non_passed_count_report["errors"],
@@ -470,11 +473,11 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
              "scheduler_handoff"
            ]
 
-    assert OrbitalDynamics.FacadeCompat.operational_readiness_gate_summary(analysis_report) ==
+    assert OrbitalDynamics.OperationalReadiness.gate_summary(analysis_report) ==
              summary
 
     assert {:ok, %{"schema_contract" => "operational_readiness_gate_summary.v2"}} =
-             Schema.validate_artifact(summary)
+             Orbital.Artifact.Catalog.validate(summary)
 
     assert {:ok, summary_schema} = Schema.json_schema("operational_readiness_gate_summary.v2")
 
@@ -487,7 +490,8 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
     stale_model_limits =
       Map.put(summary, "model_limits", ["operational_readiness_gate_summary_routes_only"])
 
-    assert {:error, stale_model_limits_report} = Schema.validate_artifact(stale_model_limits)
+    assert {:error, stale_model_limits_report} =
+             Orbital.Artifact.Catalog.validate(stale_model_limits)
 
     assert Enum.any?(
              stale_model_limits_report["errors"],
@@ -498,7 +502,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
 
     stale_gate_count = Map.put(summary, "gate_count", 99)
 
-    assert {:error, stale_gate_count_report} = Schema.validate_artifact(stale_gate_count)
+    assert {:error, stale_gate_count_report} = Orbital.Artifact.Catalog.validate(stale_gate_count)
 
     assert Enum.any?(
              stale_gate_count_report["errors"],
@@ -507,7 +511,8 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
 
     stale_classification = Map.put(summary, "import_classification", "importable")
 
-    assert {:error, stale_classification_report} = Schema.validate_artifact(stale_classification)
+    assert {:error, stale_classification_report} =
+             Orbital.Artifact.Catalog.validate(stale_classification)
 
     assert Enum.any?(
              stale_classification_report["errors"],
@@ -517,7 +522,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
 
     stale_id_map = put_in(summary, ["gate_ids_by_status", "analysis_only"], [])
 
-    assert {:error, stale_id_map_report} = Schema.validate_artifact(stale_id_map)
+    assert {:error, stale_id_map_report} = Orbital.Artifact.Catalog.validate(stale_id_map)
 
     assert Enum.any?(
              stale_id_map_report["errors"],
@@ -554,14 +559,14 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
            } = review_summary
 
     assert {:ok, %{"schema_contract" => "operational_readiness_gate_summary.v2"}} =
-             Schema.validate_artifact(review_summary)
+             Orbital.Artifact.Catalog.validate(review_summary)
   end
 
   test "builds execution-boundary summaries for analysis-only readiness evidence" do
     summary =
       OperationalReadiness.execution_boundary_summary(ready_manifest(), mode: :trade_study)
 
-    assert OrbitalDynamics.FacadeCompat.operational_execution_boundary_summary(ready_manifest(),
+    assert OrbitalDynamics.OperationalReadiness.execution_boundary_summary(ready_manifest(),
              mode: :trade_study
            ) == summary
 
@@ -607,7 +612,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
            } = summary
 
     assert {:ok, %{"schema_contract" => "operational_execution_boundary_summary.v2"}} =
-             Schema.validate_artifact(summary)
+             Orbital.Artifact.Catalog.validate(summary)
 
     assert {:ok, execution_boundary_schema} =
              Schema.json_schema("operational_execution_boundary_summary.v2")
@@ -623,7 +628,8 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
         "operational_execution_boundary_summary_routes_only"
       ])
 
-    assert {:error, stale_model_limits_report} = Schema.validate_artifact(stale_model_limits)
+    assert {:error, stale_model_limits_report} =
+             Orbital.Artifact.Catalog.validate(stale_model_limits)
 
     assert Enum.any?(
              stale_model_limits_report["errors"],
@@ -634,7 +640,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
 
     stale_gate_count = Map.put(summary, "gate_count", 99)
 
-    assert {:error, stale_gate_count_report} = Schema.validate_artifact(stale_gate_count)
+    assert {:error, stale_gate_count_report} = Orbital.Artifact.Catalog.validate(stale_gate_count)
 
     assert Enum.any?(
              stale_gate_count_report["errors"],
@@ -643,7 +649,8 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
 
     stale_analysis_mode = Map.put(summary, "analysis_mode", "simulation")
 
-    assert {:error, stale_analysis_mode_report} = Schema.validate_artifact(stale_analysis_mode)
+    assert {:error, stale_analysis_mode_report} =
+             Orbital.Artifact.Catalog.validate(stale_analysis_mode)
 
     assert Enum.any?(
              stale_analysis_mode_report["errors"],
@@ -727,16 +734,16 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
              ] = Enum.filter(quality_gate_report["rows"], &(&1["gate_id"] == "operational_mode"))
 
       assert {:ok, %{"schema_contract" => "operational_readiness_report.v2"}} =
-               Schema.validate_artifact(report)
+               Orbital.Artifact.Catalog.validate(report)
 
       assert {:ok, %{"schema_contract" => "operational_readiness_gate_summary.v2"}} =
-               Schema.validate_artifact(gate_summary)
+               Orbital.Artifact.Catalog.validate(gate_summary)
 
       assert {:ok, %{"schema_contract" => "operational_execution_boundary_summary.v2"}} =
-               Schema.validate_artifact(boundary_summary)
+               Orbital.Artifact.Catalog.validate(boundary_summary)
 
       assert {:ok, %{"schema_contract" => "quality_gate_report.v2"}} =
-               Schema.validate_artifact(quality_gate_report)
+               Orbital.Artifact.Catalog.validate(quality_gate_report)
     end
   end
 
@@ -859,7 +866,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
            } = review_summary
 
     assert {:ok, %{"schema_contract" => "operational_quality_gate_import_readiness_summary.v2"}} =
-             Schema.validate_artifact(review_summary)
+             Orbital.Artifact.Catalog.validate(review_summary)
 
     blocked_report = OperationalReadiness.report(blocked_manifest())
     blocked_quality_gate_report = OperationalReadiness.quality_gate_report(blocked_report)
@@ -907,7 +914,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
            } = blocked_summary
 
     assert {:ok, %{"schema_contract" => "operational_quality_gate_import_readiness_summary.v2"}} =
-             Schema.validate_artifact(blocked_summary)
+             Orbital.Artifact.Catalog.validate(blocked_summary)
   end
 
   test "not-for-execution inputs stay analysis only even with ready import rows" do
@@ -963,7 +970,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
            } = Enum.find(assumptions_report["gates"], &(&1["id"] == "operational_mode"))
 
     assert {:ok, %{"schema_contract" => "operational_readiness_report.v2"}} =
-             Schema.validate_artifact(assumptions_report)
+             Orbital.Artifact.Catalog.validate(assumptions_report)
   end
 
   test "operational-mode gates preserve normalized analysis mode evidence" do
@@ -1006,7 +1013,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
     invalid_gate =
       put_in(opts_report, ["gates", Access.at(1), "analysis_mode"], "flight_certified")
 
-    assert {:error, validation_report} = Schema.validate_artifact(invalid_gate)
+    assert {:error, validation_report} = Orbital.Artifact.Catalog.validate(invalid_gate)
 
     assert Enum.any?(
              validation_report["errors"],
@@ -1092,10 +1099,10 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
            } = Enum.find(manifest["rows"], &(&1["readiness_gate_id"] == "operational_mode"))
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
 
     stale_review_source_gate =
       update_in(package, ["rows"], fn rows ->
@@ -1113,7 +1120,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
       end)
 
     assert {:error, stale_review_source_gate_report} =
-             Schema.validate_artifact(stale_review_source_gate)
+             Orbital.Artifact.Catalog.validate(stale_review_source_gate)
 
     assert Enum.any?(
              stale_review_source_gate_report["errors"],
@@ -1155,10 +1162,10 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
            } = Enum.find(manifest["rows"], &(&1["readiness_gate_id"] == "adapter_boundary"))
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "builds standalone quality gate reports from readiness evidence" do
@@ -1172,18 +1179,18 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
 
     report = OperationalReadiness.quality_gate_report(readiness_report)
 
-    assert OrbitalDynamics.FacadeCompat.operational_quality_gate_report(readiness_report) ==
+    assert OrbitalDynamics.OperationalReadiness.quality_gate_report(readiness_report) ==
              report
 
     assert OperationalReadiness.quality_gate_report(report) == report
-    assert OrbitalDynamics.FacadeCompat.operational_quality_gate_report(report) == report
+    assert OrbitalDynamics.OperationalReadiness.quality_gate_report(report) == report
 
     atom_keyed_report =
       Map.new(report, fn {key, value} -> {String.to_atom(key), value} end)
 
     assert OperationalReadiness.quality_gate_report(atom_keyed_report) == report
 
-    assert OrbitalDynamics.FacadeCompat.operational_quality_gate_report(atom_keyed_report) ==
+    assert OrbitalDynamics.OperationalReadiness.quality_gate_report(atom_keyed_report) ==
              report
 
     assert %{
@@ -1393,14 +1400,14 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
              ]
            } = quality_gate_summary = OperationalReadiness.quality_gate_summary(report)
 
-    assert OrbitalDynamics.FacadeCompat.operational_quality_gate_summary(report) ==
+    assert OrbitalDynamics.OperationalReadiness.quality_gate_summary(report) ==
              quality_gate_summary
 
-    assert OrbitalDynamics.FacadeCompat.operational_quality_gate_summary(readiness_report) ==
+    assert OrbitalDynamics.OperationalReadiness.quality_gate_summary(readiness_report) ==
              quality_gate_summary
 
     assert {:ok, %{"schema_contract" => "operational_quality_gate_summary.v2"}} =
-             Schema.validate_artifact(quality_gate_summary)
+             Orbital.Artifact.Catalog.validate(quality_gate_summary)
 
     assert {:ok, quality_gate_summary_schema} =
              Schema.json_schema("operational_quality_gate_summary.v2")
@@ -1416,7 +1423,8 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
         "quality_gate_summary_derives_classification_from_gate_rows"
       ])
 
-    assert {:error, stale_model_limits_report} = Schema.validate_artifact(stale_model_limits)
+    assert {:error, stale_model_limits_report} =
+             Orbital.Artifact.Catalog.validate(stale_model_limits)
 
     assert Enum.any?(
              stale_model_limits_report["errors"],
@@ -1426,7 +1434,8 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
 
     stale_summary_count = Map.put(quality_gate_summary, "gate_count", 99)
 
-    assert {:error, stale_summary_count_report} = Schema.validate_artifact(stale_summary_count)
+    assert {:error, stale_summary_count_report} =
+             Orbital.Artifact.Catalog.validate(stale_summary_count)
 
     assert Enum.any?(
              stale_summary_count_report["errors"],
@@ -1437,7 +1446,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
       Map.put(quality_gate_summary, "import_classification", "importable")
 
     assert {:error, stale_summary_classification_report} =
-             Schema.validate_artifact(stale_summary_classification)
+             Orbital.Artifact.Catalog.validate(stale_summary_classification)
 
     assert Enum.any?(
              stale_summary_classification_report["errors"],
@@ -1448,7 +1457,8 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
     stale_summary_id_map =
       put_in(quality_gate_summary, ["quality_gate_row_ids_by_status", "review_required"], [])
 
-    assert {:error, stale_summary_id_map_report} = Schema.validate_artifact(stale_summary_id_map)
+    assert {:error, stale_summary_id_map_report} =
+             Orbital.Artifact.Catalog.validate(stale_summary_id_map)
 
     assert Enum.any?(
              stale_summary_id_map_report["errors"],
@@ -1488,7 +1498,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
              OperationalReadiness.quality_gate_report(stale_readiness_classification)
 
     assert {:ok, %{"schema_contract" => "quality_gate_report.v2"}} =
-             Schema.validate_artifact(stale_quality_gate_report)
+             Orbital.Artifact.Catalog.validate(stale_quality_gate_report)
 
     assert {:ok, quality_gate_report_schema} = Schema.json_schema("quality_gate_report.v2")
 
@@ -1541,9 +1551,9 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
       Map.put(report, "model_limits", ["quality_gate_report_does_not_approve_or_import"])
 
     assert {:ok, %{"schema_contract" => "quality_gate_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
-    assert {:error, invalid_model_report} = Schema.validate_artifact(invalid_model)
+    assert {:error, invalid_model_report} = Orbital.Artifact.Catalog.validate(invalid_model)
 
     assert Enum.any?(
              invalid_model_report["errors"],
@@ -1553,7 +1563,8 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
            )
 
     for invalid_identity <- [invalid_report_id, invalid_source_readiness_report_id] do
-      assert {:error, invalid_identity_report} = Schema.validate_artifact(invalid_identity)
+      assert {:error, invalid_identity_report} =
+               Orbital.Artifact.Catalog.validate(invalid_identity)
 
       assert Enum.any?(
                invalid_identity_report["errors"],
@@ -1563,14 +1574,15 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
     end
 
     assert {:error, invalid_gate_count_report} =
-             Schema.validate_artifact(invalid_gate_count)
+             Orbital.Artifact.Catalog.validate(invalid_gate_count)
 
     assert Enum.any?(
              invalid_gate_count_report["errors"],
              &(&1["path"] == "$.gate_count")
            )
 
-    assert {:error, invalid_model_limits_report} = Schema.validate_artifact(invalid_model_limits)
+    assert {:error, invalid_model_limits_report} =
+             Orbital.Artifact.Catalog.validate(invalid_model_limits)
 
     assert Enum.any?(
              invalid_model_limits_report["errors"],
@@ -1579,7 +1591,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
            )
 
     assert {:error, invalid_execution_boundary_report} =
-             Schema.validate_artifact(invalid_execution_boundary)
+             Orbital.Artifact.Catalog.validate(invalid_execution_boundary)
 
     assert Enum.any?(
              invalid_execution_boundary_report["errors"],
@@ -1588,7 +1600,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
            )
 
     assert {:error, invalid_gate_status_counts_report} =
-             Schema.validate_artifact(invalid_gate_status_counts)
+             Orbital.Artifact.Catalog.validate(invalid_gate_status_counts)
 
     assert Enum.any?(
              invalid_gate_status_counts_report["errors"],
@@ -1596,7 +1608,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
            )
 
     assert {:error, invalid_gate_classification_counts_report} =
-             Schema.validate_artifact(invalid_gate_classification_counts)
+             Orbital.Artifact.Catalog.validate(invalid_gate_classification_counts)
 
     assert Enum.any?(
              invalid_gate_classification_counts_report["errors"],
@@ -1604,7 +1616,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
            )
 
     assert {:error, invalid_gate_id_map_report} =
-             Schema.validate_artifact(invalid_gate_id_map)
+             Orbital.Artifact.Catalog.validate(invalid_gate_id_map)
 
     assert Enum.any?(
              invalid_gate_id_map_report["errors"],
@@ -1612,7 +1624,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
            )
 
     assert {:error, invalid_gate_classification_id_map_report} =
-             Schema.validate_artifact(invalid_gate_classification_id_map)
+             Orbital.Artifact.Catalog.validate(invalid_gate_classification_id_map)
 
     assert Enum.any?(
              invalid_gate_classification_id_map_report["errors"],
@@ -1620,7 +1632,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
            )
 
     assert {:error, invalid_quality_gate_row_id_map_report} =
-             Schema.validate_artifact(invalid_quality_gate_row_id_map)
+             Orbital.Artifact.Catalog.validate(invalid_quality_gate_row_id_map)
 
     assert Enum.any?(
              invalid_quality_gate_row_id_map_report["errors"],
@@ -1628,14 +1640,15 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
            )
 
     assert {:error, invalid_quality_gate_row_classification_id_map_report} =
-             Schema.validate_artifact(invalid_quality_gate_row_classification_id_map)
+             Orbital.Artifact.Catalog.validate(invalid_quality_gate_row_classification_id_map)
 
     assert Enum.any?(
              invalid_quality_gate_row_classification_id_map_report["errors"],
              &(&1["path"] == "$.quality_gate_row_ids_by_classification")
            )
 
-    assert {:error, stale_row_identity_report} = Schema.validate_artifact(stale_row_identity)
+    assert {:error, stale_row_identity_report} =
+             Orbital.Artifact.Catalog.validate(stale_row_identity)
 
     assert Enum.any?(
              stale_row_identity_report["errors"],
@@ -1691,13 +1704,13 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
            } = stale_report
 
     assert {:ok, %{"schema_contract" => "operational_readiness_report.v2"}} =
-             Schema.validate_artifact(stale_report)
+             Orbital.Artifact.Catalog.validate(stale_report)
 
     invalid_freshness_count =
       put_in(stale_report, ["evidence", "freshness_status_counts", "stale"], -1)
 
     assert {:error, freshness_count_report} =
-             Schema.validate_artifact(invalid_freshness_count)
+             Orbital.Artifact.Catalog.validate(invalid_freshness_count)
 
     assert Enum.any?(
              freshness_count_report["errors"],
@@ -1737,7 +1750,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
            } = failing_report
 
     assert {:ok, %{"schema_contract" => "operational_readiness_report.v2"}} =
-             Schema.validate_artifact(failing_report)
+             Orbital.Artifact.Catalog.validate(failing_report)
 
     passing_report = OperationalReadiness.report(schema_validation_report("pass"))
 
@@ -1771,7 +1784,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
            } = report
 
     assert {:ok, %{"schema_contract" => "operational_readiness_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "mission-policy evidence gates import eligibility" do
@@ -1851,13 +1864,13 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
       put_in(review_report, ["evidence", "policy_review_required_count"], 0)
 
     assert {:ok, %{"schema_contract" => "operational_readiness_report.v2"}} =
-             Schema.validate_artifact(review_report)
+             Orbital.Artifact.Catalog.validate(review_report)
 
     assert {:ok, %{"schema_contract" => "operational_readiness_report.v2"}} =
-             Schema.validate_artifact(blocked_report)
+             Orbital.Artifact.Catalog.validate(blocked_report)
 
     assert {:error, invalid_policy_count_report} =
-             Schema.validate_artifact(invalid_policy_count)
+             Orbital.Artifact.Catalog.validate(invalid_policy_count)
 
     assert Enum.any?(
              invalid_policy_count_report["errors"],
@@ -1866,7 +1879,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
            )
 
     assert {:error, stale_policy_decision_count_report} =
-             Schema.validate_artifact(stale_policy_decision_count)
+             Orbital.Artifact.Catalog.validate(stale_policy_decision_count)
 
     assert Enum.any?(
              stale_policy_decision_count_report["errors"],
@@ -1875,7 +1888,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
            )
 
     assert {:error, stale_policy_review_required_count_report} =
-             Schema.validate_artifact(stale_policy_review_required_count)
+             Orbital.Artifact.Catalog.validate(stale_policy_review_required_count)
 
     assert Enum.any?(
              stale_policy_review_required_count_report["errors"],
@@ -2007,11 +2020,11 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
              operator_training_summary =
              OperationalReadiness.quality_gate_operator_training_summary(quality_report)
 
-    assert OrbitalDynamics.FacadeCompat.operational_quality_gate_operator_training_summary(report) ==
+    assert OrbitalDynamics.OperationalReadiness.quality_gate_operator_training_summary(report) ==
              operator_training_summary
 
     assert {:ok, %{"schema_contract" => "operational_quality_gate_operator_training_summary.v2"}} =
-             Schema.validate_artifact(operator_training_summary)
+             Orbital.Artifact.Catalog.validate(operator_training_summary)
 
     assert {:ok, operator_training_schema} =
              Schema.json_schema("operational_quality_gate_operator_training_summary.v2")
@@ -2028,7 +2041,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
       ])
 
     assert {:error, stale_model_limits_report} =
-             Schema.validate_artifact(stale_model_limits)
+             Orbital.Artifact.Catalog.validate(stale_model_limits)
 
     assert Enum.any?(
              stale_model_limits_report["errors"],
@@ -2041,7 +2054,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
       Map.put(operator_training_summary, "operator_training_requirement_count", 99)
 
     assert {:error, stale_requirement_count_report} =
-             Schema.validate_artifact(stale_requirement_count)
+             Orbital.Artifact.Catalog.validate(stale_requirement_count)
 
     assert Enum.any?(
              stale_requirement_count_report["errors"],
@@ -2053,7 +2066,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
       Map.put(operator_training_summary, "operator_training_requirement_ids", [])
 
     assert {:error, stale_requirement_ids_report} =
-             Schema.validate_artifact(stale_requirement_ids)
+             Orbital.Artifact.Catalog.validate(stale_requirement_ids)
 
     assert Enum.any?(
              stale_requirement_ids_report["errors"],
@@ -2065,7 +2078,8 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
     stale_review_flag =
       Map.put(operator_training_summary, "operator_training_review_required", false)
 
-    assert {:error, stale_review_flag_report} = Schema.validate_artifact(stale_review_flag)
+    assert {:error, stale_review_flag_report} =
+             Orbital.Artifact.Catalog.validate(stale_review_flag)
 
     assert Enum.any?(
              stale_review_flag_report["errors"],
@@ -2087,7 +2101,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
              OperationalReadiness.quality_gate_operator_training_summary(ready_manifest())
 
     assert {:ok, %{"schema_contract" => "operational_quality_gate_operator_training_summary.v2"}} =
-             Schema.validate_artifact(ready_training_summary)
+             Orbital.Artifact.Catalog.validate(ready_training_summary)
 
     package = OperatorReview.from_operational_readiness_report(report)
 
@@ -2121,19 +2135,19 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
       )
 
     assert {:ok, %{"schema_contract" => "operational_readiness_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert {:ok, %{"schema_contract" => "quality_gate_report.v2"}} =
-             Schema.validate_artifact(quality_report)
+             Orbital.Artifact.Catalog.validate(quality_report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
 
     assert {:error, invalid_requirement_count_report} =
-             Schema.validate_artifact(invalid_requirement_count)
+             Orbital.Artifact.Catalog.validate(invalid_requirement_count)
 
     assert Enum.any?(
              invalid_requirement_count_report["errors"],
@@ -2181,10 +2195,10 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
       )
 
     assert {:ok, %{"schema_contract" => "operational_readiness_report.v2"}} =
-             Schema.validate_artifact(missing_boundary_report)
+             Orbital.Artifact.Catalog.validate(missing_boundary_report)
 
     assert {:error, stale_declared_boundary_report_errors} =
-             Schema.validate_artifact(stale_declared_boundary_report)
+             Orbital.Artifact.Catalog.validate(stale_declared_boundary_report)
 
     assert Enum.any?(
              stale_declared_boundary_report_errors["errors"],
@@ -2194,7 +2208,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
            )
 
     assert {:error, invalid_boundary_count_report} =
-             Schema.validate_artifact(invalid_boundary_count)
+             Orbital.Artifact.Catalog.validate(invalid_boundary_count)
 
     assert Enum.any?(
              invalid_boundary_count_report["errors"],
@@ -2243,7 +2257,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
            } = Enum.find(quality_gate["rows"], &(&1["gate_id"] == "adapter_boundary"))
 
     assert {:ok, %{"schema_contract" => "operational_readiness_report.v2"}} =
-             Schema.validate_artifact(untrusted_boundary_report)
+             Orbital.Artifact.Catalog.validate(untrusted_boundary_report)
 
     importable_report =
       ready_manifest()
@@ -2276,7 +2290,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
           ends_at_s: 40.0
         }
       ]
-      |> OrbitalDynamics.FacadeCompat.contact_allocation_report([
+      |> Orbital.Contacts.ContactPlanning.ContactAllocation.report([
         %{ground_station_id: :equator_prime, status: :reserved, starts_at_s: 0.0, ends_at_s: 60.0}
       ])
       |> OperationalReadiness.report()
@@ -2376,19 +2390,19 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
            } = resource_readiness
 
     assert {:ok, %{"schema_contract" => "operational_readiness_report.v2"}} =
-             Schema.validate_artifact(contact_readiness)
+             Orbital.Artifact.Catalog.validate(contact_readiness)
 
     assert {:ok, %{"schema_contract" => "quality_gate_report.v2"}} =
-             Schema.validate_artifact(contact_quality_gate_report)
+             Orbital.Artifact.Catalog.validate(contact_quality_gate_report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(contact_review_package)
+             Orbital.Artifact.Catalog.validate(contact_review_package)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(contact_import_manifest)
+             Orbital.Artifact.Catalog.validate(contact_import_manifest)
 
     assert {:ok, %{"schema_contract" => "operational_readiness_report.v2"}} =
-             Schema.validate_artifact(resource_readiness)
+             Orbital.Artifact.Catalog.validate(resource_readiness)
 
     invalid_evidence_count =
       put_in(
@@ -2398,7 +2412,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
       )
 
     assert {:error, invalid_evidence_count_report} =
-             Schema.validate_artifact(invalid_evidence_count)
+             Orbital.Artifact.Catalog.validate(invalid_evidence_count)
 
     assert Enum.any?(
              invalid_evidence_count_report["errors"],
@@ -2417,7 +2431,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
       end)
 
     assert {:error, stale_station_reason_report} =
-             Schema.validate_artifact(stale_station_reason_ids)
+             Orbital.Artifact.Catalog.validate(stale_station_reason_ids)
 
     assert Enum.any?(
              stale_station_reason_report["errors"],
@@ -2438,7 +2452,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
       end)
 
     assert {:error, stale_station_reason_counts_report} =
-             Schema.validate_artifact(stale_station_reason_counts)
+             Orbital.Artifact.Catalog.validate(stale_station_reason_counts)
 
     assert Enum.any?(
              stale_station_reason_counts_report["errors"],
@@ -2450,7 +2464,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
 
   test "contact-filter suppressions feed unavailable-resource quality gates" do
     contact_filter_report =
-      OrbitalDynamics.FacadeCompat.contact_filter_report(
+      Orbital.Contacts.GroundNetwork.ContactFilter.report(
         [
           %{
             id: :dl_filter_unavailable,
@@ -2544,7 +2558,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
 
     assert {:ok,
             %{"schema_contract" => "operational_quality_gate_unavailable_resource_summary.v2"}} =
-             Schema.validate_artifact(filter_unavailable_summary)
+             Orbital.Artifact.Catalog.validate(filter_unavailable_summary)
 
     assert {:ok, unavailable_resource_schema} =
              Schema.json_schema("operational_quality_gate_unavailable_resource_summary.v2")
@@ -2561,7 +2575,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
       ])
 
     assert {:error, stale_model_limits_report} =
-             Schema.validate_artifact(stale_model_limits)
+             Orbital.Artifact.Catalog.validate(stale_model_limits)
 
     assert Enum.any?(
              stale_model_limits_report["errors"],
@@ -2574,7 +2588,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
       Map.put(filter_unavailable_summary, "station_availability_reason_ids", [])
 
     assert {:error, stale_station_reason_ids_report} =
-             Schema.validate_artifact(stale_station_reason_ids)
+             Orbital.Artifact.Catalog.validate(stale_station_reason_ids)
 
     assert Enum.any?(
              stale_station_reason_ids_report["errors"],
@@ -2607,19 +2621,19 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
              )
 
     assert {:ok, %{"schema_contract" => "contact_filter_report.v2"}} =
-             Schema.validate_artifact(contact_filter_report)
+             Orbital.Artifact.Catalog.validate(contact_filter_report)
 
     assert {:ok, %{"schema_contract" => "operational_readiness_report.v2"}} =
-             Schema.validate_artifact(readiness_report)
+             Orbital.Artifact.Catalog.validate(readiness_report)
 
     assert {:ok, %{"schema_contract" => "quality_gate_report.v2"}} =
-             Schema.validate_artifact(quality_gate_report)
+             Orbital.Artifact.Catalog.validate(quality_gate_report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review_package)
+             Orbital.Artifact.Catalog.validate(review_package)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(import_manifest)
+             Orbital.Artifact.Catalog.validate(import_manifest)
   end
 
   test "resource availability pressure adds an explicit readiness quality gate" do
@@ -2806,16 +2820,16 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
              )
 
     assert {:ok, %{"schema_contract" => "operational_readiness_report.v2"}} =
-             Schema.validate_artifact(readiness_report)
+             Orbital.Artifact.Catalog.validate(readiness_report)
 
     assert {:ok, %{"schema_contract" => "quality_gate_report.v2"}} =
-             Schema.validate_artifact(quality_gate_report)
+             Orbital.Artifact.Catalog.validate(quality_gate_report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review_package)
+             Orbital.Artifact.Catalog.validate(review_package)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(import_manifest)
+             Orbital.Artifact.Catalog.validate(import_manifest)
 
     invalid_resource_count =
       put_in(
@@ -2825,7 +2839,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
       )
 
     assert {:error, invalid_resource_count_report} =
-             Schema.validate_artifact(invalid_resource_count)
+             Orbital.Artifact.Catalog.validate(invalid_resource_count)
 
     assert Enum.any?(
              invalid_resource_count_report["errors"],
@@ -2838,7 +2852,8 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
       |> put_in(["evidence", "resource_availability_reason_ids"], ["payload_unavailable"])
       |> put_in(["evidence", "unavailable_resource_reason_ids"], ["antenna_unavailable"])
 
-    assert {:error, stale_evidence_report} = Schema.validate_artifact(stale_evidence_reason_ids)
+    assert {:error, stale_evidence_report} =
+             Orbital.Artifact.Catalog.validate(stale_evidence_reason_ids)
 
     assert Enum.any?(
              stale_evidence_report["errors"],
@@ -2867,7 +2882,8 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
         end)
       end)
 
-    assert {:error, stale_readiness_report} = Schema.validate_artifact(stale_readiness_reason_ids)
+    assert {:error, stale_readiness_report} =
+             Orbital.Artifact.Catalog.validate(stale_readiness_reason_ids)
 
     assert Enum.any?(
              stale_readiness_report["errors"],
@@ -2897,7 +2913,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
       end)
 
     assert {:error, stale_quality_gate_report} =
-             Schema.validate_artifact(stale_quality_gate_reason_ids)
+             Orbital.Artifact.Catalog.validate(stale_quality_gate_reason_ids)
 
     assert Enum.any?(
              stale_quality_gate_report["errors"],
@@ -2924,7 +2940,8 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
         end)
       end)
 
-    assert {:error, stale_review_report} = Schema.validate_artifact(stale_review_reason_ids)
+    assert {:error, stale_review_report} =
+             Orbital.Artifact.Catalog.validate(stale_review_reason_ids)
 
     assert Enum.any?(
              stale_review_report["errors"],
@@ -2949,7 +2966,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
       end)
 
     assert {:error, stale_import_report} =
-             Schema.validate_artifact(stale_import_source_review_reason_ids)
+             Orbital.Artifact.Catalog.validate(stale_import_source_review_reason_ids)
 
     assert Enum.any?(
              stale_import_report["errors"],
@@ -2970,7 +2987,8 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
         end)
       end)
 
-    assert {:error, stale_provenance_report} = Schema.validate_artifact(stale_provenance_counts)
+    assert {:error, stale_provenance_report} =
+             Orbital.Artifact.Catalog.validate(stale_provenance_counts)
 
     assert Enum.any?(
              stale_provenance_report["errors"],
@@ -3111,23 +3129,23 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
              ]
            } = quality_summary
 
-    assert OrbitalDynamics.FacadeCompat.operational_quality_gate_unavailable_resource_summary(
+    assert OrbitalDynamics.OperationalReadiness.quality_gate_unavailable_resource_summary(
              quality_gate_report
            ) == quality_summary
 
-    assert OrbitalDynamics.FacadeCompat.operational_quality_gate_unavailable_resource_summary(
+    assert OrbitalDynamics.OperationalReadiness.quality_gate_unavailable_resource_summary(
              readiness_report
            ) ==
              quality_summary
 
     assert {:ok,
             %{"schema_contract" => "operational_quality_gate_unavailable_resource_summary.v2"}} =
-             Schema.validate_artifact(quality_summary)
+             Orbital.Artifact.Catalog.validate(quality_summary)
 
     stale_pressure_count = Map.put(quality_summary, "unavailable_resource_pressure_count", 99)
 
     assert {:error, stale_pressure_count_report} =
-             Schema.validate_artifact(stale_pressure_count)
+             Orbital.Artifact.Catalog.validate(stale_pressure_count)
 
     assert Enum.any?(
              stale_pressure_count_report["errors"],
@@ -3137,7 +3155,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
 
     stale_reason_ids = Map.put(quality_summary, "unavailable_resource_reason_ids", [])
 
-    assert {:error, stale_reason_ids_report} = Schema.validate_artifact(stale_reason_ids)
+    assert {:error, stale_reason_ids_report} = Orbital.Artifact.Catalog.validate(stale_reason_ids)
 
     assert Enum.any?(
              stale_reason_ids_report["errors"],
@@ -3148,7 +3166,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
 
     stale_row_ids = Map.put(quality_summary, "review_required_quality_gate_row_ids", [])
 
-    assert {:error, stale_row_ids_report} = Schema.validate_artifact(stale_row_ids)
+    assert {:error, stale_row_ids_report} = Orbital.Artifact.Catalog.validate(stale_row_ids)
 
     assert Enum.any?(
              stale_row_ids_report["errors"],
@@ -3197,16 +3215,16 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
              )
 
     assert {:ok, %{"schema_contract" => "operational_readiness_report.v2"}} =
-             Schema.validate_artifact(readiness_report)
+             Orbital.Artifact.Catalog.validate(readiness_report)
 
     assert {:ok, %{"schema_contract" => "quality_gate_report.v2"}} =
-             Schema.validate_artifact(quality_gate_report)
+             Orbital.Artifact.Catalog.validate(quality_gate_report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review_package)
+             Orbital.Artifact.Catalog.validate(review_package)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(import_manifest)
+             Orbital.Artifact.Catalog.validate(import_manifest)
 
     stale_evidence_contact_ids =
       put_in(
@@ -3216,7 +3234,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
       )
 
     assert {:error, stale_evidence_contact_ids_report} =
-             Schema.validate_artifact(stale_evidence_contact_ids)
+             Orbital.Artifact.Catalog.validate(stale_evidence_contact_ids)
 
     assert Enum.any?(
              stale_evidence_contact_ids_report["errors"],
@@ -3241,7 +3259,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
       end)
 
     assert {:error, invalid_quality_gate_contact_ids_report} =
-             Schema.validate_artifact(invalid_quality_gate_contact_ids)
+             Orbital.Artifact.Catalog.validate(invalid_quality_gate_contact_ids)
 
     assert Enum.any?(
              invalid_quality_gate_contact_ids_report["errors"],
@@ -3371,17 +3389,17 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
              Map.get(import_readiness_summary, "scheduler_handoff_status_ids", []) --
                advertised_statuses.scheduler_handoff_statuses
 
-    assert OrbitalDynamics.FacadeCompat.operational_quality_gate_import_readiness_summary(
+    assert OrbitalDynamics.OperationalReadiness.quality_gate_import_readiness_summary(
              stale_quality_gate_report
            ) == import_readiness_summary
 
-    assert OrbitalDynamics.FacadeCompat.operational_quality_gate_import_readiness_summary(
+    assert OrbitalDynamics.OperationalReadiness.quality_gate_import_readiness_summary(
              stale_ready_report
            ) ==
              import_readiness_summary
 
     assert {:ok, %{"schema_contract" => "operational_quality_gate_import_readiness_summary.v2"}} =
-             Schema.validate_artifact(import_readiness_summary)
+             Orbital.Artifact.Catalog.validate(import_readiness_summary)
 
     assert {:ok, import_readiness_schema} =
              Schema.json_schema("operational_quality_gate_import_readiness_summary.v2")
@@ -3397,7 +3415,8 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
         "quality_gate_import_readiness_summary_routes_only"
       ])
 
-    assert {:error, stale_model_limits_report} = Schema.validate_artifact(stale_model_limits)
+    assert {:error, stale_model_limits_report} =
+             Orbital.Artifact.Catalog.validate(stale_model_limits)
 
     assert Enum.any?(
              stale_model_limits_report["errors"],
@@ -3409,7 +3428,8 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
     stale_import_summary =
       Map.put(import_readiness_summary, "ready_for_import_count", 0)
 
-    assert {:error, stale_import_summary_report} = Schema.validate_artifact(stale_import_summary)
+    assert {:error, stale_import_summary_report} =
+             Orbital.Artifact.Catalog.validate(stale_import_summary)
 
     assert Enum.any?(
              stale_import_summary_report["errors"],
@@ -3421,7 +3441,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
       Map.put(import_readiness_summary, "freshness_review_required", false)
 
     assert {:error, stale_freshness_routing_report} =
-             Schema.validate_artifact(stale_freshness_routing_summary)
+             Orbital.Artifact.Catalog.validate(stale_freshness_routing_summary)
 
     assert Enum.any?(
              stale_freshness_routing_report["errors"],
@@ -3437,7 +3457,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
       )
 
     assert {:error, stale_freshness_row_report} =
-             Schema.validate_artifact(stale_freshness_row_summary)
+             Orbital.Artifact.Catalog.validate(stale_freshness_row_summary)
 
     assert Enum.any?(
              stale_freshness_row_report["errors"],
@@ -3569,22 +3589,22 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
              ]
            } = schema_summary
 
-    assert OrbitalDynamics.FacadeCompat.operational_quality_gate_schema_validation_summary(
+    assert OrbitalDynamics.OperationalReadiness.quality_gate_schema_validation_summary(
              schema_quality_gate_report
            ) == schema_summary
 
-    assert OrbitalDynamics.FacadeCompat.operational_quality_gate_schema_validation_summary(
+    assert OrbitalDynamics.OperationalReadiness.quality_gate_schema_validation_summary(
              schema_failed_ready_report
            ) == schema_summary
 
     assert {:ok, %{"schema_contract" => "operational_readiness_report.v2"}} =
-             Schema.validate_artifact(stale_ready_report)
+             Orbital.Artifact.Catalog.validate(stale_ready_report)
 
     assert {:ok, %{"schema_contract" => "quality_gate_report.v2"}} =
-             Schema.validate_artifact(schema_quality_gate_report)
+             Orbital.Artifact.Catalog.validate(schema_quality_gate_report)
 
     assert {:ok, %{"schema_contract" => "operational_quality_gate_schema_validation_summary.v2"}} =
-             Schema.validate_artifact(schema_summary)
+             Orbital.Artifact.Catalog.validate(schema_summary)
 
     assert {:ok, schema_validation_schema} =
              Schema.json_schema("operational_quality_gate_schema_validation_summary.v2")
@@ -3601,7 +3621,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
       ])
 
     assert {:error, stale_model_limits_report} =
-             Schema.validate_artifact(stale_model_limits)
+             Orbital.Artifact.Catalog.validate(stale_model_limits)
 
     assert Enum.any?(
              stale_model_limits_report["errors"],
@@ -3613,7 +3633,8 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
     stale_schema_summary =
       Map.put(schema_summary, "schema_validation_fail_count", 0)
 
-    assert {:error, stale_schema_summary_report} = Schema.validate_artifact(stale_schema_summary)
+    assert {:error, stale_schema_summary_report} =
+             Orbital.Artifact.Catalog.validate(stale_schema_summary)
 
     assert Enum.any?(
              stale_schema_summary_report["errors"],
@@ -3625,7 +3646,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
       Map.put(schema_summary, "schema_validation_import_blocked", false)
 
     assert {:error, stale_schema_blocked_report} =
-             Schema.validate_artifact(stale_schema_blocked_summary)
+             Orbital.Artifact.Catalog.validate(stale_schema_blocked_summary)
 
     assert Enum.any?(
              stale_schema_blocked_report["errors"],
@@ -3637,7 +3658,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
       Map.put(schema_summary, "failed_schema_validation_quality_gate_row_ids", ["missing_row"])
 
     assert {:error, stale_schema_failed_row_report} =
-             Schema.validate_artifact(stale_schema_failed_row_summary)
+             Orbital.Artifact.Catalog.validate(stale_schema_failed_row_summary)
 
     assert Enum.any?(
              stale_schema_failed_row_report["errors"],
@@ -3648,7 +3669,8 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
     invalid_gate_freshness_count =
       put_in(stale_ready_report, ["gates", Access.at(4), "freshness_status_counts", "stale"], -1)
 
-    assert {:error, invalid_gate_report} = Schema.validate_artifact(invalid_gate_freshness_count)
+    assert {:error, invalid_gate_report} =
+             Orbital.Artifact.Catalog.validate(invalid_gate_freshness_count)
 
     assert Enum.any?(
              invalid_gate_report["errors"],
@@ -3746,13 +3768,13 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
                advertised_statuses.scheduler_handoff_statuses
 
     assert {:ok, %{"schema_contract" => "operational_quality_gate_import_readiness_summary.v2"}} =
-             Schema.validate_artifact(import_readiness_summary)
+             Orbital.Artifact.Catalog.validate(import_readiness_summary)
 
     stale_analysis_only_rows =
       Map.put(import_readiness_summary, "analysis_only_quality_gate_row_ids", [])
 
     assert {:error, stale_analysis_only_rows_report} =
-             Schema.validate_artifact(stale_analysis_only_rows)
+             Orbital.Artifact.Catalog.validate(stale_analysis_only_rows)
 
     assert Enum.any?(
              stale_analysis_only_rows_report["errors"],
@@ -3797,7 +3819,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
            } = Enum.find(readiness_report["gates"], &(&1["id"] == "scheduler_handoff"))
 
     assert {:ok, %{"schema_contract" => "operational_readiness_report.v2"}} =
-             Schema.validate_artifact(readiness_report)
+             Orbital.Artifact.Catalog.validate(readiness_report)
   end
 
   test "derives review-only readiness from boolean-gated candidate rejection evidence" do
@@ -3824,7 +3846,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
            } = readiness_report
 
     assert {:ok, %{"schema_contract" => "operational_readiness_report.v2"}} =
-             Schema.validate_artifact(readiness_report)
+             Orbital.Artifact.Catalog.validate(readiness_report)
   end
 
   test "preserves timeline publication context across readiness quality gates" do
@@ -3863,13 +3885,13 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
       assert_publication_readiness_context(import_readiness_summary)
 
       assert {:ok, %{"schema_contract" => "operational_readiness_report.v2"}} =
-               Schema.validate_artifact(report)
+               Orbital.Artifact.Catalog.validate(report)
 
       assert {:ok, %{"schema_contract" => "quality_gate_report.v2"}} =
-               Schema.validate_artifact(quality_gate_report)
+               Orbital.Artifact.Catalog.validate(quality_gate_report)
 
       assert {:ok, %{"schema_contract" => "operational_quality_gate_import_readiness_summary.v2"}} =
-               Schema.validate_artifact(import_readiness_summary)
+               Orbital.Artifact.Catalog.validate(import_readiness_summary)
     end
   end
 
@@ -3891,7 +3913,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
         field <- ["source_quality_gate_report_id", "source_readiness_report_id"] do
       stale_summary = Map.put(summary, field, "#{field}:stale")
 
-      assert {:error, %{"errors" => errors}} = Schema.validate_artifact(stale_summary)
+      assert {:error, %{"errors" => errors}} = Orbital.Artifact.Catalog.validate(stale_summary)
 
       assert Enum.any?(
                errors,
@@ -4156,7 +4178,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
   defp assert_readiness_review_row(report, action, approval_status) do
     package = OperatorReview.from_operational_readiness_report(report)
 
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(report) == package
+    assert OrbitalDynamics.OperatorReview.from_artifact(report) == package
 
     expected_review_count = 1 + Enum.count(report["gates"], &(&1["status"] != "passed"))
 
@@ -4209,7 +4231,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
     assert source_report["report_id"] == report["report_id"]
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 
   defp assert_readiness_import_row(report, import_status) do
@@ -4271,6 +4293,6 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
     assert source_report["report_id"] == report["report_id"]
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 end

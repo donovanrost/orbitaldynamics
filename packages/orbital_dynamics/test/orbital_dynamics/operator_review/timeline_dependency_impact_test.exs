@@ -2,7 +2,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineDependencyImpactTest do
   use ExUnit.Case, async: true
 
   alias OrbitalDynamics.OperatorReview
-  alias OrbitalDynamics.Schema
+
   alias Orbital.Timeline
 
   test "timeline dependency impact summaries become operator review rows" do
@@ -102,18 +102,16 @@ defmodule OrbitalDynamics.OperatorReview.TimelineDependencyImpactTest do
            ] = package["rows"]
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
 
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(summary) == package
+    assert OrbitalDynamics.OperatorReview.from_artifact(summary) == package
 
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(
-             Map.delete(summary, "schema_contract")
-           ) ==
+    assert OrbitalDynamics.OperatorReview.from_artifact(Map.delete(summary, "schema_contract")) ==
              package
 
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(atom_key_summary) == package
+    assert OrbitalDynamics.OperatorReview.from_artifact(atom_key_summary) == package
 
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(
+    assert OrbitalDynamics.OperatorReview.from_artifact(
              Map.delete(atom_key_summary, :schema_contract)
            ) ==
              package

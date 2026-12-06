@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.OperatorReview.ContactContentionResolutionTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{OperatorReview, Schema}
+  alias OrbitalDynamics.{OperatorReview}
 
   test "contact contention resolution report source ids fall back through defaults" do
     assert %{"source_artifact_id" => "contact-contention:resolution"} =
@@ -86,7 +86,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactContentionResolutionTest do
 
     package = OperatorReview.from_contact_contention_resolution_report(report)
 
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(report) == package
+    assert OrbitalDynamics.OperatorReview.from_artifact(report) == package
 
     assert %{
              "source_artifact_type" => "contact_contention_resolution_report.v2",
@@ -123,7 +123,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactContentionResolutionTest do
            } = List.first(package["rows"])
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
 
     invalid_source_evidence =
       update_in(package, ["rows"], fn [row] ->
@@ -136,7 +136,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactContentionResolutionTest do
         ]
       end)
 
-    assert {:error, report} = Schema.validate_artifact(invalid_source_evidence)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_source_evidence)
 
     assert Enum.any?(
              report["errors"],
@@ -148,7 +148,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactContentionResolutionTest do
         [Map.put(row, "selected_contact_id", "stale_contact")]
       end)
 
-    assert {:error, report} = Schema.validate_artifact(invalid_package)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_package)
 
     assert Enum.any?(
              report["errors"],

@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.OperatorReview.CampaignSuppressionTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{OperatorReview, Schema}
+  alias OrbitalDynamics.{OperatorReview}
 
   test "builds campaign review package from contact and resource filter suppressions" do
     artifact = %{
@@ -90,6 +90,6 @@ defmodule OrbitalDynamics.OperatorReview.CampaignSuppressionTest do
            } = Enum.find(package["rows"], &(&1["review_type"] == "resource_suppression"))
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 end

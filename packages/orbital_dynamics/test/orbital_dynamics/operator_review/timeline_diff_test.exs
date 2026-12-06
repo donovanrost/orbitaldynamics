@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineDiffTest do
 
   alias OrbitalDynamics.HandoffManifest
   alias OrbitalDynamics.OperatorReview
-  alias OrbitalDynamics.Schema
+
   alias Orbital.Timeline
 
   test "builds review package from operator-relevant timeline diff rows" do
@@ -98,8 +98,8 @@ defmodule OrbitalDynamics.OperatorReview.TimelineDiffTest do
 
     package = OperatorReview.from_timeline_diff_report(report)
 
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(report) == package
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(atom_key_report) == package
+    assert OrbitalDynamics.OperatorReview.from_artifact(report) == package
+    assert OrbitalDynamics.OperatorReview.from_artifact(atom_key_report) == package
 
     assert %{
              "source_artifact_type" => "timeline_diff_report.v2",
@@ -150,7 +150,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineDiffTest do
            } = List.first(package["rows"])
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
 
     stale_source_timeline_diff =
       update_in(package, ["rows", Access.at(0), "source_timeline_diff"], fn row ->
@@ -160,7 +160,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineDiffTest do
       end)
 
     assert {:error, stale_source_timeline_diff_report} =
-             Schema.validate_artifact(stale_source_timeline_diff)
+             Orbital.Artifact.Catalog.validate(stale_source_timeline_diff)
 
     assert Enum.any?(
              stale_source_timeline_diff_report["errors"],
@@ -233,22 +233,20 @@ defmodule OrbitalDynamics.OperatorReview.TimelineDiffTest do
              "required_operator_action" => "review_added_activity"
            } = Enum.find(package["rows"], &(&1["timeline_id"] == "timeline:cmd_added"))
 
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(summary) == package
+    assert OrbitalDynamics.OperatorReview.from_artifact(summary) == package
 
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(
-             Map.delete(summary, "schema_contract")
-           ) ==
+    assert OrbitalDynamics.OperatorReview.from_artifact(Map.delete(summary, "schema_contract")) ==
              package
 
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(atom_key_summary) == package
+    assert OrbitalDynamics.OperatorReview.from_artifact(atom_key_summary) == package
 
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(
+    assert OrbitalDynamics.OperatorReview.from_artifact(
              Map.delete(atom_key_summary, :schema_contract)
            ) ==
              package
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
 
     invalid_source_summary_ids =
       put_in(
@@ -262,7 +260,8 @@ defmodule OrbitalDynamics.OperatorReview.TimelineDiffTest do
         ["bad timeline id"]
       )
 
-    assert {:error, validation_report} = Schema.validate_artifact(invalid_source_summary_ids)
+    assert {:error, validation_report} =
+             Orbital.Artifact.Catalog.validate(invalid_source_summary_ids)
 
     assert Enum.any?(
              validation_report["errors"],
@@ -381,10 +380,10 @@ defmodule OrbitalDynamics.OperatorReview.TimelineDiffTest do
            )
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(import)
+             Orbital.Artifact.Catalog.validate(import)
   end
 
   test "CandidateRefresh lifts accepted planning state timeline diff summaries" do
@@ -475,10 +474,10 @@ defmodule OrbitalDynamics.OperatorReview.TimelineDiffTest do
            } = Enum.find(import_rows, &(&1["timeline_id"] == "timeline:cmd_lock"))
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(import)
+             Orbital.Artifact.Catalog.validate(import)
   end
 
   test "CandidateRefresh lifts mission state timeline diff summaries" do
@@ -552,10 +551,10 @@ defmodule OrbitalDynamics.OperatorReview.TimelineDiffTest do
            } = Enum.find(import["rows"], &(&1["timeline_id"] == "timeline:dl_removed"))
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(import)
+             Orbital.Artifact.Catalog.validate(import)
   end
 
   defp timeline_diff_summary do

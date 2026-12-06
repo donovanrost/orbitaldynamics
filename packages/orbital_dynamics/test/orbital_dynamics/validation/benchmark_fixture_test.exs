@@ -3,8 +3,6 @@ defmodule OrbitalDynamics.Validation.BenchmarkFixtureTest do
 
   alias Orbital.Evidence
 
-  alias OrbitalDynamics.Schema
-
   import OrbitalDynamics.Validation.BenchmarkFixtures,
     only: [
       distributed_chunk_benchmark_fixture: 0,
@@ -113,13 +111,15 @@ defmodule OrbitalDynamics.Validation.BenchmarkFixtureTest do
     benchmark_report = study_benchmark_fixture()
 
     assert {:ok, _validated_report} =
-             Schema.validate_artifact(benchmark_report, schema_contract: "study_benchmark.v1")
+             Orbital.Artifact.Catalog.validate(benchmark_report,
+               schema_contract: "study_benchmark.v1"
+             )
 
     stale_scenario_count =
       put_in(benchmark_report, ["results", Access.at(0), "scenario_count"], 99)
 
     assert {:error, stale_scenario_count_report} =
-             Schema.validate_artifact(stale_scenario_count,
+             Orbital.Artifact.Catalog.validate(stale_scenario_count,
                schema_contract: "study_benchmark.v1"
              )
 

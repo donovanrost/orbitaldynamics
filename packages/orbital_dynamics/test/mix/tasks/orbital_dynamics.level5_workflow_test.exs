@@ -110,7 +110,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Level5WorkflowTest do
                   "schema_version" => expected_version,
                   "status" => "pass"
                 }} =
-                 Schema.validate_artifact(artifact,
+                 Orbital.Artifact.Catalog.validate(artifact,
                    contract: expected["validation_contract"]
                  )
 
@@ -210,7 +210,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Level5WorkflowTest do
     assert recommendation_review["source_recommendation"] == artifact["recommendation"]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
 
     assert ExactNoWriteAdapter.capabilities() == %{
              "contract" => "cadence_consumer_dry_run_adapter.v1",
@@ -489,7 +489,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Level5WorkflowTest do
           assert source["request_type"] == input["request_type"]
 
           assert %{"status" => "pass", "type" => campaign_type} =
-                   OrbitalDynamics.FacadeCompat.campaign_request_validation_report(
+                   OrbitalDynamics.Replanning.request_validation_report(
                      workflow["campaign_type"],
                      path
                    )
@@ -508,7 +508,10 @@ defmodule Mix.Tasks.OrbitalDynamics.Level5WorkflowTest do
                     "schema_contract" => input_contract,
                     "schema_version" => input_version,
                     "status" => "pass"
-                  }} = Schema.validate_artifact(artifact, contract: input["validation_contract"])
+                  }} =
+                   Orbital.Artifact.Catalog.validate(artifact,
+                     contract: input["validation_contract"]
+                   )
 
           assert input_contract == input["validation_contract"]
           assert input_version == input["schema_version"]
@@ -556,7 +559,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Level5WorkflowTest do
 
     assert output =~ failure["diagnostic"]
     assert failure["remediation"] =~ source_input["path"]
-    assert failure["remediation"] =~ "orbital_dynamics.campaign.lint"
+    assert failure["remediation"] =~ "orbital.replanning.lint"
     refute File.exists?(broken_output_path)
   end
 

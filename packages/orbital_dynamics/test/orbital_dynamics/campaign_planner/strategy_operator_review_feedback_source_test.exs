@@ -1,11 +1,7 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyOperatorReviewFeedbackSourceTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
-
-  alias OrbitalDynamics.Schema
 
   test "strategy derives contact observation command and maneuver feedback from prior operator review timeline rows" do
     prior_plan =
@@ -339,7 +335,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperatorReviewFeedbackSourceTe
     refute branch(artifact, "derived_operational_timeline_feedback_dl_reviewed_light")
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives operational feedback from prior operator review realized feedback rows" do
@@ -563,7 +559,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperatorReviewFeedbackSourceTe
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   defp assert_execution_feedback_pressure_score_terms(branch, artifact, risk_types) do

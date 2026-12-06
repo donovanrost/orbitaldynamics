@@ -13,8 +13,6 @@ defmodule OrbitalDynamics.Validation.LinkCapacityFixtureTest do
       relay_data_path_summary_fixture: 0
     ]
 
-  alias OrbitalDynamics.Schema
-
   test "verifies curated link capacity report reference fixtures" do
     fixture_id = "fixture.artifact.link_capacity_report.v2"
 
@@ -63,14 +61,14 @@ defmodule OrbitalDynamics.Validation.LinkCapacityFixtureTest do
            )
 
     assert {:ok, %{"schema_contract" => "link_capacity_report.v2"}} =
-             Schema.validate_artifact(report,
+             Orbital.Artifact.Catalog.validate(report,
                schema_contract: "link_capacity_report.v2"
              )
 
     stale_contact_count = Map.put(report, "contact_count", 2)
 
     assert {:error, stale_contact_count_report} =
-             Schema.validate_artifact(stale_contact_count,
+             Orbital.Artifact.Catalog.validate(stale_contact_count,
                schema_contract: "link_capacity_report.v2"
              )
 
@@ -82,7 +80,7 @@ defmodule OrbitalDynamics.Validation.LinkCapacityFixtureTest do
     stale_selected_count = Map.put(report, "selected_contact_count", 1)
 
     assert {:error, stale_selected_count_report} =
-             Schema.validate_artifact(stale_selected_count,
+             Orbital.Artifact.Catalog.validate(stale_selected_count,
                schema_contract: "link_capacity_report.v2"
              )
 
@@ -94,7 +92,7 @@ defmodule OrbitalDynamics.Validation.LinkCapacityFixtureTest do
     stale_throughput = Map.put(report, "estimated_throughput_mb", 0.0)
 
     assert {:error, stale_throughput_report} =
-             Schema.validate_artifact(stale_throughput,
+             Orbital.Artifact.Catalog.validate(stale_throughput,
                schema_contract: "link_capacity_report.v2"
              )
 
@@ -106,7 +104,7 @@ defmodule OrbitalDynamics.Validation.LinkCapacityFixtureTest do
     stale_ignored_ids = Map.put(report, "ignored_contact_ids", ["leo_1_downlink_equator_prime_1"])
 
     assert {:error, stale_ignored_ids_report} =
-             Schema.validate_artifact(stale_ignored_ids,
+             Orbital.Artifact.Catalog.validate(stale_ignored_ids,
                schema_contract: "link_capacity_report.v2"
              )
 
@@ -200,7 +198,9 @@ defmodule OrbitalDynamics.Validation.LinkCapacityFixtureTest do
            )
 
     assert {:ok, %{"schema_contract" => "link_capacity_summary.v2"}} =
-             Schema.validate_artifact(report, schema_contract: "link_capacity_summary.v2")
+             Orbital.Artifact.Catalog.validate(report,
+               schema_contract: "link_capacity_summary.v2"
+             )
   end
 
   test "verifies curated relay data-path summary reference fixtures" do
@@ -251,14 +251,14 @@ defmodule OrbitalDynamics.Validation.LinkCapacityFixtureTest do
            )
 
     assert {:ok, %{"schema_contract" => "relay_data_path_summary.v1"}} =
-             Schema.validate_artifact(report,
+             Orbital.Artifact.Catalog.validate(report,
                schema_contract: "relay_data_path_summary.v1"
              )
 
     stale_route_count = Map.put(report, "route_count", 1)
 
     assert {:error, stale_route_count_report} =
-             Schema.validate_artifact(stale_route_count,
+             Orbital.Artifact.Catalog.validate(stale_route_count,
                schema_contract: "relay_data_path_summary.v1"
              )
 
@@ -271,7 +271,7 @@ defmodule OrbitalDynamics.Validation.LinkCapacityFixtureTest do
       Map.put(report, "custody_status_counts", %{"confirmed" => 2, "missing_ack" => 1})
 
     assert {:error, stale_custody_counts_report} =
-             Schema.validate_artifact(stale_custody_counts,
+             Orbital.Artifact.Catalog.validate(stale_custody_counts,
                schema_contract: "relay_data_path_summary.v1"
              )
 
@@ -283,7 +283,7 @@ defmodule OrbitalDynamics.Validation.LinkCapacityFixtureTest do
     stale_relay_spacecraft_ids = Map.put(report, "relay_spacecraft_ids", ["relay_2"])
 
     assert {:error, stale_relay_spacecraft_ids_report} =
-             Schema.validate_artifact(stale_relay_spacecraft_ids,
+             Orbital.Artifact.Catalog.validate(stale_relay_spacecraft_ids,
                schema_contract: "relay_data_path_summary.v1"
              )
 
@@ -296,7 +296,7 @@ defmodule OrbitalDynamics.Validation.LinkCapacityFixtureTest do
       put_in(report, ["route_ids_by_latency_status", "within_limit"], ["route_direct"])
 
     assert {:error, stale_latency_routing_report} =
-             Schema.validate_artifact(stale_latency_routing,
+             Orbital.Artifact.Catalog.validate(stale_latency_routing,
                schema_contract: "relay_data_path_summary.v1"
              )
 

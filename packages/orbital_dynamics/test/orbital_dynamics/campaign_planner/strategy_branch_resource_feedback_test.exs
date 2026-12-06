@@ -1,11 +1,8 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchResourceFeedbackTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
 
-  alias OrbitalDynamics.Schema
   alias OrbitalDynamics.CampaignPlanner.OperationalFeedback
 
   test "strategy generated refresh carries explicit branch resource events as operational feedback" do
@@ -116,7 +113,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchResourceFeedbackTest do
     assert suppressed_count > 0
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy generated refresh carries explicit degraded spacecraft events as availability feedback" do
@@ -194,7 +191,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchResourceFeedbackTest do
     assert degraded_row["antenna_availability"] == 0.0
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives availability branch from operational feedback alias" do
@@ -228,7 +225,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchResourceFeedbackTest do
            }
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives availability branches from struct-style availability flags" do
@@ -275,7 +272,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchResourceFeedbackTest do
            }
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "top-level operational feedback overrides mission-state embedded feedback" do
@@ -303,6 +300,6 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchResourceFeedbackTest do
            }
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 end

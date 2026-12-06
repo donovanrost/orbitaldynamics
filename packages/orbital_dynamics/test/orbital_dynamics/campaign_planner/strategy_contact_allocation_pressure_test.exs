@@ -1,5 +1,3 @@
-Code.require_file("support.exs", __DIR__)
-
 Code.ensure_loaded!(OrbitalDynamics.CampaignPlanner.ContactAllocationPressureFixtures)
 
 defmodule OrbitalDynamics.CampaignPlanner.StrategyContactAllocationPressureTest do
@@ -8,7 +6,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactAllocationPressureTest 
   import OrbitalDynamics.CampaignPlanner.TestSupport
   import OrbitalDynamics.CampaignPlanner.ContactAllocationPressureFixtures
 
-  alias OrbitalDynamics.{HandoffManifest, Schema}
+  alias OrbitalDynamics.{HandoffManifest}
   alias Orbital.Contacts.ContactPlanning.ContactAllocation
 
   test "strategy replays allocation-embedded provider calendar contention from scheduler handoff rows" do
@@ -114,13 +112,13 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactAllocationPressureTest 
              "prior_plan.scheduler_handoff_manifest.rows.source_review_row.source_station_calendar_provider_contention"
 
     assert {:ok, %{"schema_contract" => "contact_allocation_report.v2", "status" => "pass"}} =
-             Schema.validate_artifact(allocation_report)
+             Orbital.Artifact.Catalog.validate(allocation_report)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2", "status" => "pass"}} =
-             Schema.validate_artifact(import_manifest)
+             Orbital.Artifact.Catalog.validate(import_manifest)
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives branch refresh from prior contact allocation pressure" do
@@ -579,7 +577,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactAllocationPressureTest 
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives branch refresh from mission-state contact allocation pressure" do
@@ -683,7 +681,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactAllocationPressureTest 
     )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives branch refresh from mission-state contact allocation summary pressure" do
@@ -1412,7 +1410,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactAllocationPressureTest 
       )
 
     assert {:error, missing_review_expiration_report} =
-             Schema.validate_artifact(missing_review_expiration)
+             Orbital.Artifact.Catalog.validate(missing_review_expiration)
 
     assert Enum.any?(
              missing_review_expiration_report["errors"],
@@ -1434,7 +1432,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactAllocationPressureTest 
         end
       )
 
-    assert {:ok, _legacy_review_expiration} = Schema.validate_artifact(legacy_review_expiration)
+    assert {:ok, _legacy_review_expiration} =
+             Orbital.Artifact.Catalog.validate(legacy_review_expiration)
 
     missing_review_window =
       update_in(
@@ -1444,7 +1443,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactAllocationPressureTest 
       )
 
     assert {:error, missing_review_window_report} =
-             Schema.validate_artifact(missing_review_window["operator_review_package"])
+             Orbital.Artifact.Catalog.validate(missing_review_window["operator_review_package"])
 
     assert Enum.any?(
              missing_review_window_report["errors"],
@@ -1462,7 +1461,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactAllocationPressureTest 
         end
       )
 
-    assert {:ok, _legacy_review_package} = Schema.validate_artifact(legacy_review_package)
+    assert {:ok, _legacy_review_package} =
+             Orbital.Artifact.Catalog.validate(legacy_review_package)
 
     provider_import_index =
       Enum.find_index(
@@ -1478,7 +1478,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactAllocationPressureTest 
       )
 
     assert {:error, stale_import_expiration_report} =
-             Schema.validate_artifact(stale_import_expiration)
+             Orbital.Artifact.Catalog.validate(stale_import_expiration)
 
     assert Enum.any?(
              stale_import_expiration_report["errors"],
@@ -1494,7 +1494,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactAllocationPressureTest 
       )
 
     assert {:error, missing_import_window_report} =
-             Schema.validate_artifact(missing_import_window)
+             Orbital.Artifact.Catalog.validate(missing_import_window)
 
     assert Enum.any?(
              missing_import_window_report["errors"],
@@ -1508,7 +1508,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactAllocationPressureTest 
         &Map.put(&1, "branch_latest_ends_at_s", 881.0)
       )
 
-    assert {:error, stale_import_window_report} = Schema.validate_artifact(stale_import_window)
+    assert {:error, stale_import_window_report} =
+             Orbital.Artifact.Catalog.validate(stale_import_window)
 
     assert Enum.any?(
              stale_import_window_report["errors"],
@@ -1526,7 +1527,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactAllocationPressureTest 
         end
       )
 
-    assert {:ok, _legacy_import_manifest} = Schema.validate_artifact(legacy_import_manifest)
+    assert {:ok, _legacy_import_manifest} =
+             Orbital.Artifact.Catalog.validate(legacy_import_manifest)
 
     risk_weight =
       get_in(artifact, ["score_term_report", "assumptions", "policy", "risk_weight"])
@@ -1575,7 +1577,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactAllocationPressureTest 
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
 
     reservation_row_index =
       Enum.find_index(
@@ -1596,7 +1598,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactAllocationPressureTest 
       )
 
     assert {:error, conflict_context_report} =
-             Schema.validate_artifact(conflict_context_invalid)
+             Orbital.Artifact.Catalog.validate(conflict_context_invalid)
 
     assert Enum.any?(
              conflict_context_report["errors"],
@@ -1750,7 +1752,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactAllocationPressureTest 
            }
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives contact allocation pressure from result artifact reports" do
@@ -1826,7 +1828,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactAllocationPressureTest 
              pressure_branch["assumptions"]["candidate_source"]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy keeps independent contact allocation pressures for the same contact" do
@@ -1954,7 +1956,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactAllocationPressureTest 
     assert canonical_branch_id in comparison_branch_ids
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy ignores reservation-conflict rows on station-pressure summaries" do

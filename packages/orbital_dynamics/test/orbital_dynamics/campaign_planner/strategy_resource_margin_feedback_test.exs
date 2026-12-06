@@ -1,11 +1,7 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceMarginFeedbackTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
-
-  alias OrbitalDynamics.{Schema}
 
   test "strategy derives resource margin refresh branch from operational feedback" do
     artifact =
@@ -79,7 +75,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceMarginFeedbackTest do
            }
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives thermal margin refresh branch from operational feedback" do
@@ -147,7 +143,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceMarginFeedbackTest do
     assert "thermal_margin_low" in resource_row["resource_risk_types"]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives power margin refresh from battery state feedback" do
@@ -212,7 +208,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceMarginFeedbackTest do
     assert "power_margin_low" in resource_row["resource_risk_types"]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives resource margin refresh branch from realized resource telemetry" do
@@ -272,7 +268,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceMarginFeedbackTest do
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy routes prior timeline resource feedback trust boundaries by resource field" do
@@ -358,7 +354,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceMarginFeedbackTest do
              )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives thermal margin refresh branch from realized resource telemetry" do
@@ -421,6 +417,6 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceMarginFeedbackTest do
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 end

@@ -1,11 +1,7 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkRefreshTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
-
-  alias OrbitalDynamics.Schema
 
   test "strategy stages downlink completion from branch-generated refresh candidates" do
     mission_state =
@@ -103,7 +99,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkRefreshTest do
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives downlink refresh when direct realized status records provider failure" do
@@ -149,7 +145,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkRefreshTest do
            } = List.first(downlink_branch["events"])
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy does not derive downlink refresh for completed contact feedback" do
@@ -218,7 +214,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkRefreshTest do
              downlink_branch["assumptions"]["candidate_source"]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy branch-generated refresh compares result-artifact prior candidates" do
@@ -261,7 +257,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkRefreshTest do
     refute "no prior candidates compared" in downlink_branch["repair_result"]["warnings"]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy does not derive downlink refresh when provider contact result is successful" do
@@ -297,7 +293,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkRefreshTest do
     refute branch(artifact, "derived_downlink_demand_feedback")
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy downlink refresh normalizes provider contact result aliases" do
@@ -333,6 +329,6 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkRefreshTest do
     refute branch(artifact, "derived_downlink_demand_feedback")
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 end

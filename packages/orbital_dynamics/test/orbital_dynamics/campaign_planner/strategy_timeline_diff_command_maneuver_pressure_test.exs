@@ -1,11 +1,7 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffCommandManeuverPressureTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
-
-  alias OrbitalDynamics.Schema
 
   test "strategy derives changed timeline diff command feedback from failed outcome rows" do
     prior_plan =
@@ -92,7 +88,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffCommandManeuverPre
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives changed timeline diff command feedback from provider-shaped health-check contacts" do
@@ -167,7 +163,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffCommandManeuverPre
     assert branch["feedback_adjustments"]["command_success_factor"] == 0.0
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives changed timeline diff command feedback from routing identity mismatch" do
@@ -283,7 +279,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffCommandManeuverPre
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives changed timeline diff command feedback from typed terminal status transitions" do
@@ -425,7 +421,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffCommandManeuverPre
              )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy disambiguates duplicate timeline diff status transitions by transition metadata" do
@@ -532,7 +528,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffCommandManeuverPre
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy ignores successful changed timeline diff command rows" do
@@ -576,7 +572,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffCommandManeuverPre
     refute branch(artifact, "derived_timeline_diff_changed_cmd_success_source")
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives changed timeline diff command feedback from operator review rows" do
@@ -657,7 +653,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffCommandManeuverPre
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives changed timeline diff maneuver feedback from failed outcome rows" do
@@ -740,7 +736,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffCommandManeuverPre
     assert_execution_feedback_pressure_score_terms(branch, artifact, "maneuver_success_rate_low")
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives changed timeline diff maneuver execution uncertainty feedback" do
@@ -855,7 +851,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffCommandManeuverPre
              )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives changed timeline diff maneuver missing uncertainty feedback" do
@@ -950,7 +946,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffCommandManeuverPre
              )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   defp assert_execution_feedback_pressure_score_terms(branch, artifact, risk_types) do

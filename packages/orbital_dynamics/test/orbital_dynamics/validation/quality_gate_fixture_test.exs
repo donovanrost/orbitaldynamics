@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.Validation.QualityGateFixtureTest do
 
   alias Orbital.Evidence
 
-  alias OrbitalDynamics.{HandoffManifest, OperatorReview, Schema}
+  alias OrbitalDynamics.{HandoffManifest, OperatorReview}
 
   import OrbitalDynamics.Validation.QualityGateFixtures,
     only: [
@@ -78,14 +78,14 @@ defmodule OrbitalDynamics.Validation.QualityGateFixtureTest do
            )
 
     assert {:ok, _schema_report} =
-             Schema.validate_artifact(report,
+             Orbital.Artifact.Catalog.validate(report,
                schema_contract: "quality_gate_report.v2"
              )
 
     stale_import_classification = Map.put(report, "import_classification", "review_only")
 
     assert {:error, stale_import_classification_report} =
-             Schema.validate_artifact(stale_import_classification,
+             Orbital.Artifact.Catalog.validate(stale_import_classification,
                schema_contract: "quality_gate_report.v2"
              )
 
@@ -97,7 +97,7 @@ defmodule OrbitalDynamics.Validation.QualityGateFixtureTest do
     stale_gate_count = Map.put(report, "gate_count", 4)
 
     assert {:error, stale_gate_count_report} =
-             Schema.validate_artifact(stale_gate_count,
+             Orbital.Artifact.Catalog.validate(stale_gate_count,
                schema_contract: "quality_gate_report.v2"
              )
 
@@ -109,7 +109,7 @@ defmodule OrbitalDynamics.Validation.QualityGateFixtureTest do
     stale_gate_status_counts = Map.put(report, "gate_status_counts", %{"passed" => 4})
 
     assert {:error, stale_gate_status_counts_report} =
-             Schema.validate_artifact(stale_gate_status_counts,
+             Orbital.Artifact.Catalog.validate(stale_gate_status_counts,
                schema_contract: "quality_gate_report.v2"
              )
 
@@ -122,7 +122,7 @@ defmodule OrbitalDynamics.Validation.QualityGateFixtureTest do
       put_in(report, ["gate_ids_by_status", "passed"], ["source_contract"])
 
     assert {:error, stale_gate_ids_by_status_report} =
-             Schema.validate_artifact(stale_gate_ids_by_status,
+             Orbital.Artifact.Catalog.validate(stale_gate_ids_by_status,
                schema_contract: "quality_gate_report.v2"
              )
 
@@ -135,7 +135,7 @@ defmodule OrbitalDynamics.Validation.QualityGateFixtureTest do
       Map.put(report, "model_limits", Enum.drop(Map.fetch!(report, "model_limits"), 1))
 
     assert {:error, stale_model_limits_report} =
-             Schema.validate_artifact(stale_model_limits,
+             Orbital.Artifact.Catalog.validate(stale_model_limits,
                schema_contract: "quality_gate_report.v2"
              )
 
@@ -148,7 +148,7 @@ defmodule OrbitalDynamics.Validation.QualityGateFixtureTest do
       put_in(report, ["assumptions", "execution_boundary"], "scheduler_write_ready")
 
     assert {:error, stale_execution_boundary_report} =
-             Schema.validate_artifact(stale_execution_boundary,
+             Orbital.Artifact.Catalog.validate(stale_execution_boundary,
                schema_contract: "quality_gate_report.v2"
              )
 
@@ -247,7 +247,7 @@ defmodule OrbitalDynamics.Validation.QualityGateFixtureTest do
            )
 
     assert {:ok, _schema_report} =
-             Schema.validate_artifact(report,
+             Orbital.Artifact.Catalog.validate(report,
                schema_contract: "operational_quality_gate_summary.v2"
              )
   end
@@ -321,7 +321,7 @@ defmodule OrbitalDynamics.Validation.QualityGateFixtureTest do
            )
 
     assert {:ok, _schema_report} =
-             Schema.validate_artifact(report,
+             Orbital.Artifact.Catalog.validate(report,
                schema_contract: "operational_quality_gate_import_readiness_summary.v2"
              )
   end
@@ -391,7 +391,7 @@ defmodule OrbitalDynamics.Validation.QualityGateFixtureTest do
            )
 
     assert {:ok, _schema_report} =
-             Schema.validate_artifact(report,
+             Orbital.Artifact.Catalog.validate(report,
                schema_contract: "operational_quality_gate_unavailable_resource_summary.v2"
              )
   end
@@ -504,7 +504,7 @@ defmodule OrbitalDynamics.Validation.QualityGateFixtureTest do
            )
 
     assert {:ok, _schema_report} =
-             Schema.validate_artifact(report,
+             Orbital.Artifact.Catalog.validate(report,
                schema_contract: "operational_quality_gate_unavailable_resource_summary.v2"
              )
   end
@@ -575,7 +575,7 @@ defmodule OrbitalDynamics.Validation.QualityGateFixtureTest do
            )
 
     assert {:ok, _schema_report} =
-             Schema.validate_artifact(report,
+             Orbital.Artifact.Catalog.validate(report,
                schema_contract: "operational_quality_gate_schema_validation_summary.v2"
              )
   end
@@ -687,7 +687,7 @@ defmodule OrbitalDynamics.Validation.QualityGateFixtureTest do
            )
 
     assert {:ok, _schema_report} =
-             Schema.validate_artifact(report,
+             Orbital.Artifact.Catalog.validate(report,
                schema_contract: "operational_quality_gate_operator_training_summary.v2"
              )
   end
@@ -700,16 +700,16 @@ defmodule OrbitalDynamics.Validation.QualityGateFixtureTest do
     quality_import = HandoffManifest.from_quality_gate_report(quality_gate)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(readiness_review)
+             Orbital.Artifact.Catalog.validate(readiness_review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(readiness_import)
+             Orbital.Artifact.Catalog.validate(readiness_import)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(quality_review)
+             Orbital.Artifact.Catalog.validate(quality_review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(quality_import)
+             Orbital.Artifact.Catalog.validate(quality_import)
 
     stale_readiness_review =
       put_in(
@@ -719,7 +719,7 @@ defmodule OrbitalDynamics.Validation.QualityGateFixtureTest do
       )
 
     assert {:error, stale_readiness_review_report} =
-             Schema.validate_artifact(stale_readiness_review)
+             Orbital.Artifact.Catalog.validate(stale_readiness_review)
 
     assert Enum.any?(
              stale_readiness_review_report["errors"],
@@ -735,7 +735,7 @@ defmodule OrbitalDynamics.Validation.QualityGateFixtureTest do
       )
 
     assert {:error, stale_readiness_import_report} =
-             Schema.validate_artifact(stale_readiness_import)
+             Orbital.Artifact.Catalog.validate(stale_readiness_import)
 
     assert Enum.any?(
              stale_readiness_import_report["errors"],
@@ -751,7 +751,7 @@ defmodule OrbitalDynamics.Validation.QualityGateFixtureTest do
       )
 
     assert {:error, stale_quality_review_report} =
-             Schema.validate_artifact(stale_quality_review)
+             Orbital.Artifact.Catalog.validate(stale_quality_review)
 
     assert Enum.any?(
              stale_quality_review_report["errors"],
@@ -767,7 +767,7 @@ defmodule OrbitalDynamics.Validation.QualityGateFixtureTest do
       )
 
     assert {:error, stale_quality_import_report} =
-             Schema.validate_artifact(stale_quality_import)
+             Orbital.Artifact.Catalog.validate(stale_quality_import)
 
     assert Enum.any?(
              stale_quality_import_report["errors"],

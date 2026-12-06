@@ -4,7 +4,6 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceProviderCounterofferHandoff
   use ExUnit.Case, async: true
 
   alias OrbitalDynamics.CampaignPlanner.TestSupport
-  alias OrbitalDynamics.Schema
 
   @repair_source "campaign_repair.source_provider_counteroffer_report.rows"
 
@@ -34,7 +33,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceProviderCounterofferHandoff
     repair: repair,
     source_report: source_report
   } do
-    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(repair)
+    assert {:ok, %{"schema_version" => 3}} = Orbital.Artifact.Catalog.validate(repair)
 
     expected_source_rows = eligible_rows(source_report)
     review_rows = source_review_rows(repair)
@@ -66,7 +65,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceProviderCounterofferHandoff
     assert {:ok, %{"schema_version" => 3}} =
              repair
              |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
-             |> Schema.validate_artifact()
+             |> Orbital.Artifact.Catalog.validate()
 
     older =
       repair
@@ -89,7 +88,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceProviderCounterofferHandoff
         end)
       end)
 
-    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(older)
+    assert {:ok, %{"schema_version" => 3}} = Orbital.Artifact.Catalog.validate(older)
   end
 
   test "rejects Repair source provider-counteroffer handoff drift", %{
@@ -193,7 +192,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceProviderCounterofferHandoff
     ]
 
     for {expected_path, invalid} <- invalid_cases do
-      assert {:error, report} = Schema.validate_artifact(invalid)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
       assert Enum.any?(report["errors"], &(&1["path"] == expected_path))
     end
   end
@@ -243,7 +242,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceProviderCounterofferHandoff
         counteroffer_ends_at_s: 390.0
       }
     ]
-    |> OrbitalDynamics.FacadeCompat.provider_counteroffer_report(
+    |> Orbital.Contacts.GroundNetwork.StationCalendar.provider_counteroffer_report(
       source: :candidate_refresh_v2_handoff
     )
     |> mark_ineligible(1)

@@ -4,7 +4,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportPassiveWrapperProvenanceT
   alias OrbitalDynamics.CandidateRefresh
   alias Orbital.Foundation.Epoch
   alias Orbital.Studies.ResultSet
-  alias OrbitalDynamics.Schema
+
   alias OrbitalDynamics.Validation
 
   test "summarizes passive source reports from result artifact wrappers" do
@@ -269,7 +269,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportPassiveWrapperProvenanceT
            } = get_in(artifact, ["provenance", "source_reports", "quality_gate_report"])
 
     assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   defp result_set do

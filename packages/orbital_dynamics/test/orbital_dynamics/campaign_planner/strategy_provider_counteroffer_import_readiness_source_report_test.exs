@@ -1,12 +1,9 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyProviderCounterofferImportReadinessSourceReportTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
 
   alias OrbitalDynamics.CandidateRefresh
-  alias OrbitalDynamics.Schema
 
   test "strategy carries mission-state provider-counteroffer import-readiness summaries into branch refresh requests" do
     import_readiness_summary = fn prefix, import_status, import_classification ->
@@ -280,7 +277,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyProviderCounterofferImportRead
     assert "provider_counteroffer_pressure" in comparison_row["risk_types"]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy challenge scores provider-counteroffer import-readiness rows when top-level fields are stale" do
@@ -423,7 +420,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyProviderCounterofferImportRead
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy ignores shadow impact rows on counteroffer import-readiness summaries" do

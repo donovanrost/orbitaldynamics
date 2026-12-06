@@ -21,8 +21,6 @@ defmodule OrbitalDynamics.Validation.ActivityArtifactFixtureTest do
       candidate_activity_fixture: 0
     ]
 
-  alias OrbitalDynamics.Schema
-
   test "verifies curated planned activity reference fixtures" do
     fixture_id = "fixture.artifact.planned_activity.v2"
 
@@ -57,13 +55,13 @@ defmodule OrbitalDynamics.Validation.ActivityArtifactFixtureTest do
            )
 
     assert {:ok, _valid_report} =
-             Schema.validate_artifact(report, schema_contract: "planned_activity.v2")
+             Orbital.Artifact.Catalog.validate(report, schema_contract: "planned_activity.v2")
 
     stale_timeline_identity =
       put_in(report, ["timeline_identity", "activity_id"], "cmd_other")
 
     assert {:error, stale_timeline_identity_report} =
-             Schema.validate_artifact(stale_timeline_identity,
+             Orbital.Artifact.Catalog.validate(stale_timeline_identity,
                schema_contract: "planned_activity.v2"
              )
 
@@ -144,7 +142,7 @@ defmodule OrbitalDynamics.Validation.ActivityArtifactFixtureTest do
            )
 
     assert {:ok, _valid_template} =
-             Schema.validate_artifact(template, schema_contract: "activity_template.v1")
+             Orbital.Artifact.Catalog.validate(template, schema_contract: "activity_template.v1")
   end
 
   test "verifies curated subsystem model capability reference fixtures" do
@@ -221,12 +219,12 @@ defmodule OrbitalDynamics.Validation.ActivityArtifactFixtureTest do
            )
 
     assert {:ok, _valid_battery_capability} =
-             Schema.validate_artifact(battery_capability,
+             Orbital.Artifact.Catalog.validate(battery_capability,
                schema_contract: "subsystem_model_capability.v1"
              )
 
     assert {:ok, _valid_storage_capability} =
-             Schema.validate_artifact(storage_capability,
+             Orbital.Artifact.Catalog.validate(storage_capability,
                schema_contract: "subsystem_model_capability.v1"
              )
   end
@@ -265,13 +263,15 @@ defmodule OrbitalDynamics.Validation.ActivityArtifactFixtureTest do
            )
 
     assert {:ok, _valid_report} =
-             Schema.validate_artifact(report, schema_contract: "realized_activity.v1")
+             Orbital.Artifact.Catalog.validate(report, schema_contract: "realized_activity.v1")
 
     stale_metadata =
       put_in(report, ["metadata", "planned_activity_id"], "other_activity")
 
     assert {:error, stale_metadata_report} =
-             Schema.validate_artifact(stale_metadata, schema_contract: "realized_activity.v1")
+             Orbital.Artifact.Catalog.validate(stale_metadata,
+               schema_contract: "realized_activity.v1"
+             )
 
     assert Enum.any?(
              stale_metadata_report["errors"],
@@ -313,13 +313,15 @@ defmodule OrbitalDynamics.Validation.ActivityArtifactFixtureTest do
            )
 
     assert {:ok, _valid_report} =
-             Schema.validate_artifact(report, schema_contract: "plan_delta.v2")
+             Orbital.Artifact.Catalog.validate(report, schema_contract: "plan_delta.v2")
 
     stale_source_identity =
       put_in(report, ["source_activity_context", "timeline_identity", "activity_id"], "other")
 
     assert {:error, stale_source_identity_report} =
-             Schema.validate_artifact(stale_source_identity, schema_contract: "plan_delta.v2")
+             Orbital.Artifact.Catalog.validate(stale_source_identity,
+               schema_contract: "plan_delta.v2"
+             )
 
     assert Enum.any?(
              stale_source_identity_report["errors"],
@@ -334,7 +336,7 @@ defmodule OrbitalDynamics.Validation.ActivityArtifactFixtureTest do
       )
 
     assert {:ok, _valid_planned_identity_report} =
-             Schema.validate_artifact(planned_identity_report,
+             Orbital.Artifact.Catalog.validate(planned_identity_report,
                schema_contract: "plan_delta.v2"
              )
 
@@ -371,7 +373,7 @@ defmodule OrbitalDynamics.Validation.ActivityArtifactFixtureTest do
 
     for {expected_path, invalid} <- invalid_planned_identities do
       assert {:error, invalid_report} =
-               Schema.validate_artifact(invalid, schema_contract: "plan_delta.v2")
+               Orbital.Artifact.Catalog.validate(invalid, schema_contract: "plan_delta.v2")
 
       assert Enum.any?(invalid_report["errors"], &(&1["path"] == expected_path))
     end
@@ -383,7 +385,7 @@ defmodule OrbitalDynamics.Validation.ActivityArtifactFixtureTest do
 
     for {expected_path, invalid} <- invalid_realized_outcomes do
       assert {:error, invalid_report} =
-               Schema.validate_artifact(invalid, schema_contract: "plan_delta.v2")
+               Orbital.Artifact.Catalog.validate(invalid, schema_contract: "plan_delta.v2")
 
       assert Enum.any?(invalid_report["errors"], &(&1["path"] == expected_path))
     end
@@ -412,7 +414,9 @@ defmodule OrbitalDynamics.Validation.ActivityArtifactFixtureTest do
       })
 
     assert {:ok, _valid_replacement_report} =
-             Schema.validate_artifact(replacement_report, schema_contract: "plan_delta.v2")
+             Orbital.Artifact.Catalog.validate(replacement_report,
+               schema_contract: "plan_delta.v2"
+             )
 
     invalid_replacement_identities = [
       {"$.replacement_activity_id",
@@ -423,7 +427,7 @@ defmodule OrbitalDynamics.Validation.ActivityArtifactFixtureTest do
 
     for {expected_path, invalid} <- invalid_replacement_identities do
       assert {:error, invalid_report} =
-               Schema.validate_artifact(invalid, schema_contract: "plan_delta.v2")
+               Orbital.Artifact.Catalog.validate(invalid, schema_contract: "plan_delta.v2")
 
       assert Enum.any?(invalid_report["errors"], &(&1["path"] == expected_path))
     end
@@ -439,7 +443,7 @@ defmodule OrbitalDynamics.Validation.ActivityArtifactFixtureTest do
       invalid = put_in(replacement_report, ["timeline_link", field], drift)
 
       assert {:error, invalid_report} =
-               Schema.validate_artifact(invalid, schema_contract: "plan_delta.v2")
+               Orbital.Artifact.Catalog.validate(invalid, schema_contract: "plan_delta.v2")
 
       assert Enum.any?(
                invalid_report["errors"],
@@ -482,12 +486,14 @@ defmodule OrbitalDynamics.Validation.ActivityArtifactFixtureTest do
            )
 
     assert {:ok, _valid_report} =
-             Schema.validate_artifact(report, schema_contract: "candidate_activity.v2")
+             Orbital.Artifact.Catalog.validate(report, schema_contract: "candidate_activity.v2")
 
     stale_score = Map.put(report, "score", 1.0)
 
     assert {:error, stale_score_report} =
-             Schema.validate_artifact(stale_score, schema_contract: "candidate_activity.v2")
+             Orbital.Artifact.Catalog.validate(stale_score,
+               schema_contract: "candidate_activity.v2"
+             )
 
     assert Enum.any?(
              stale_score_report["errors"],

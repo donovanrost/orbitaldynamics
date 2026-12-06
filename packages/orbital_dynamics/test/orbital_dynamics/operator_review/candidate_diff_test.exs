@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.OperatorReview.CandidateDiffTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{OperatorReview, Schema}
+  alias OrbitalDynamics.{OperatorReview}
 
   test "candidate diff report source ids fall back through defaults" do
     assert %{"source_artifact_id" => "candidate-diff:report"} =
@@ -90,7 +90,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateDiffTest do
     }
 
     package = OperatorReview.from_candidate_diff_report(report)
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(report) == package
+    assert OrbitalDynamics.OperatorReview.from_artifact(report) == package
 
     assert %{
              "source_artifact_type" => "candidate_diff_report.v1",
@@ -120,7 +120,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateDiffTest do
              OperatorReview.from_candidate_diff_report(ordinary_new_report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
 
     invalid_source_evidence =
       update_in(package, ["rows"], fn [row] ->
@@ -130,7 +130,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateDiffTest do
       end)
 
     assert {:error, invalid_source_evidence_report} =
-             Schema.validate_artifact(invalid_source_evidence)
+             Orbital.Artifact.Catalog.validate(invalid_source_evidence)
 
     assert Enum.any?(
              invalid_source_evidence_report["errors"],
@@ -144,7 +144,8 @@ defmodule OrbitalDynamics.OperatorReview.CandidateDiffTest do
         "replacement_candidate_lost_station_access"
       )
 
-    assert {:error, stale_source_report} = Schema.validate_artifact(stale_source_evidence)
+    assert {:error, stale_source_report} =
+             Orbital.Artifact.Catalog.validate(stale_source_evidence)
 
     assert Enum.any?(
              stale_source_report["errors"],
@@ -153,7 +154,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateDiffTest do
            )
 
     assert {:ok, %{"schema_contract" => "candidate_diff_report.v1"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     invalid_lineage_report =
       put_in(
@@ -162,7 +163,8 @@ defmodule OrbitalDynamics.OperatorReview.CandidateDiffTest do
         "window:leo_1:target_visibility:target_a:mismatch"
       )
 
-    assert {:error, invalid_lineage_validation} = Schema.validate_artifact(invalid_lineage_report)
+    assert {:error, invalid_lineage_validation} =
+             Orbital.Artifact.Catalog.validate(invalid_lineage_report)
 
     assert Enum.any?(
              invalid_lineage_validation["errors"],
@@ -225,7 +227,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateDiffTest do
     refute Map.has_key?(row, "invalidated_candidate_id")
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 
   test "builds candidate diff review rows for ambiguous semantic new candidates" do
@@ -279,7 +281,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateDiffTest do
            } = package
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 
   test "builds candidate diff review rows for retained semantic changes" do
@@ -335,6 +337,6 @@ defmodule OrbitalDynamics.OperatorReview.CandidateDiffTest do
     refute Map.has_key?(row, "invalidated_candidate_id")
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 end

@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineLifecycleStateTest do
 
   alias OrbitalDynamics.HandoffManifest
   alias OrbitalDynamics.OperatorReview
-  alias OrbitalDynamics.Schema
+
   alias Orbital.Timeline
 
   test "timeline lifecycle-state summaries become operator review rows" do
@@ -101,22 +101,20 @@ defmodule OrbitalDynamics.OperatorReview.TimelineLifecycleStateTest do
              }
            ] = package["rows"]
 
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(summary) == package
+    assert OrbitalDynamics.OperatorReview.from_artifact(summary) == package
 
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(
-             Map.delete(summary, "schema_contract")
-           ) ==
+    assert OrbitalDynamics.OperatorReview.from_artifact(Map.delete(summary, "schema_contract")) ==
              package
 
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(atom_key_summary) == package
+    assert OrbitalDynamics.OperatorReview.from_artifact(atom_key_summary) == package
 
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(
+    assert OrbitalDynamics.OperatorReview.from_artifact(
              Map.delete(atom_key_summary, :schema_contract)
            ) ==
              package
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
 
     invalid_source_lifecycle_state =
       put_in(
@@ -126,7 +124,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineLifecycleStateTest do
       )
 
     assert {:error, invalid_source_lifecycle_state_report} =
-             Schema.validate_artifact(invalid_source_lifecycle_state)
+             Orbital.Artifact.Catalog.validate(invalid_source_lifecycle_state)
 
     assert Enum.any?(
              invalid_source_lifecycle_state_report["errors"],
@@ -234,10 +232,10 @@ defmodule OrbitalDynamics.OperatorReview.TimelineLifecycleStateTest do
            ] = import["rows"]
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(import)
+             Orbital.Artifact.Catalog.validate(import)
   end
 
   test "CandidateRefresh lifts mission state lifecycle summaries" do
@@ -323,9 +321,9 @@ defmodule OrbitalDynamics.OperatorReview.TimelineLifecycleStateTest do
            ] = import["rows"]
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(import)
+             Orbital.Artifact.Catalog.validate(import)
   end
 end

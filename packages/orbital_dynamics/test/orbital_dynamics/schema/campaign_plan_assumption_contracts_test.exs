@@ -26,7 +26,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanAssumptionContractsTest do
 
   test "validates checked-in V1 assumptions", %{artifact: artifact} do
     assert {:ok, %{"schema_contract" => "campaign_plan.v2"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "validates direct generated V1 assumptions" do
@@ -49,7 +49,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanAssumptionContractsTest do
     assert Map.take(artifact["assumptions"], Map.keys(@fixed_fields)) == @fixed_fields
 
     assert {:ok, %{"schema_contract" => "campaign_plan.v2"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "exports required typed V1 assumptions" do
@@ -74,7 +74,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanAssumptionContractsTest do
     for field <- @required_fields do
       invalid = update_in(artifact, ["assumptions"], &Map.delete(&1, field))
 
-      assert {:error, report} = Schema.validate_artifact(invalid)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
 
       assert Enum.count(report["errors"], &(&1["path"] == "$.assumptions.#{field}")) == 1
     end
@@ -84,7 +84,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanAssumptionContractsTest do
     for field <- Map.keys(@fixed_fields) do
       invalid = put_in(artifact, ["assumptions", field], "legacy_model")
 
-      assert {:error, report} = Schema.validate_artifact(invalid)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
       assert Enum.any?(report["errors"], &(&1["path"] == "$.assumptions.#{field}"))
     end
   end
@@ -96,7 +96,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanAssumptionContractsTest do
     ]
 
     for {field, invalid} <- invalid_cases do
-      assert {:error, report} = Schema.validate_artifact(invalid)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
       assert Enum.any?(report["errors"], &(&1["path"] == "$.assumptions.#{field}"))
     end
   end
@@ -104,7 +104,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanAssumptionContractsTest do
   test "handles a malformed assumption object without crashing", %{artifact: artifact} do
     invalid = Map.put(artifact, "assumptions", [])
 
-    assert {:error, report} = Schema.validate_artifact(invalid)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
     assert Enum.any?(report["errors"], &(&1["path"] == "$.assumptions"))
   end
 

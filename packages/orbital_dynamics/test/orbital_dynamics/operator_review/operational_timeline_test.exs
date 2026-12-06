@@ -1,11 +1,11 @@
 defmodule OrbitalDynamics.OperatorReview.OperationalTimelineTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{HandoffManifest, OperatorReview, Schema}
+  alias OrbitalDynamics.{HandoffManifest, OperatorReview}
 
   test "builds review package from operator-relevant operational timeline rows" do
     report =
-      OrbitalDynamics.FacadeCompat.operational_timeline_report(
+      Orbital.Timeline.operational_report(
         [
           %{
             "id" => "cmd_1",
@@ -158,7 +158,7 @@ defmodule OrbitalDynamics.OperatorReview.OperationalTimelineTest do
 
     package = OperatorReview.from_operational_timeline_report(report)
 
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(report) == package
+    assert OrbitalDynamics.OperatorReview.from_artifact(report) == package
 
     assert %{
              "source_artifact_type" => "operational_timeline_report.v2",
@@ -294,7 +294,7 @@ defmodule OrbitalDynamics.OperatorReview.OperationalTimelineTest do
     refute Enum.any?(package["rows"], &(&1["activity_id"] == "obs_1"))
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
 
     stale_source_operational_timeline =
       update_in(package, ["rows"], fn rows ->
@@ -311,7 +311,7 @@ defmodule OrbitalDynamics.OperatorReview.OperationalTimelineTest do
       end)
 
     assert {:error, stale_source_operational_timeline_report} =
-             Schema.validate_artifact(stale_source_operational_timeline)
+             Orbital.Artifact.Catalog.validate(stale_source_operational_timeline)
 
     assert Enum.any?(
              stale_source_operational_timeline_report["errors"],
@@ -328,7 +328,7 @@ defmodule OrbitalDynamics.OperatorReview.OperationalTimelineTest do
 
   test "normalizes map-valued provider results in operational timeline review rows" do
     report =
-      OrbitalDynamics.FacadeCompat.operational_timeline_report(
+      Orbital.Timeline.operational_report(
         [
           %{
             "id" => "cmd_provider_map",
@@ -388,7 +388,7 @@ defmodule OrbitalDynamics.OperatorReview.OperationalTimelineTest do
            } = List.first(package["rows"])
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 
   test "preserves malformed operational activity-context scheduler handoff for review" do
@@ -436,10 +436,10 @@ defmodule OrbitalDynamics.OperatorReview.OperationalTimelineTest do
            } = List.first(manifest["rows"])
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "normalizes unsupported operational scheduler handoff statuses for review" do
@@ -483,6 +483,6 @@ defmodule OrbitalDynamics.OperatorReview.OperationalTimelineTest do
     assert package["replacement_scheduler_handoff_status_counts"] == %{"invalid" => 1}
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 end

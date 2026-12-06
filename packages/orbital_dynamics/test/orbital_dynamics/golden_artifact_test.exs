@@ -219,7 +219,7 @@ defmodule OrbitalDynamics.GoldenArtifactTest do
     summary = read_json!("study_results/relay_data_path_summary_v1.json")
 
     assert {:ok, %{"schema_contract" => "relay_data_path_summary.v1", "status" => "pass"}} =
-             OrbitalDynamics.Schema.validate_artifact(summary)
+             Orbital.Artifact.Catalog.validate(summary)
 
     assert %{
              "schema_contract" => "relay_data_path_summary.v1",
@@ -293,7 +293,7 @@ defmodule OrbitalDynamics.GoldenArtifactTest do
     run_opts =
       Keyword.put(manifest.run_opts, :run_id, "leo_constellation_campaign-1778976392512956")
 
-    {:ok, result_set} = OrbitalDynamics.run_study(manifest.study, run_opts)
+    {:ok, result_set} = Orbital.Studies.Runner.run(manifest.study, run_opts)
 
     result_set
     |> Orbital.Studies.ResultArtifact.build(generated_at: generated_at)
@@ -477,7 +477,7 @@ defmodule OrbitalDynamics.GoldenArtifactTest do
     on_exit(fn -> File.rm(output_path) end)
 
     "studies/leo_constellation_campaign_repair_v2.json"
-    |> OrbitalDynamics.FacadeCompat.campaign_repair_from_file!()
+    |> OrbitalDynamics.Replanning.repair_from_file!()
     |> Orbital.Studies.ResultArtifact.write_json!(output_path)
 
     generated_repair =
@@ -666,7 +666,7 @@ defmodule OrbitalDynamics.GoldenArtifactTest do
     on_exit(fn -> File.rm(output_path) end)
 
     "studies/leo_constellation_campaign_strategy_v3.json"
-    |> OrbitalDynamics.FacadeCompat.campaign_strategy_from_file!()
+    |> OrbitalDynamics.Replanning.strategy_from_file!()
     |> Orbital.Studies.ResultArtifact.write_json!(output_path)
 
     generated_strategy =

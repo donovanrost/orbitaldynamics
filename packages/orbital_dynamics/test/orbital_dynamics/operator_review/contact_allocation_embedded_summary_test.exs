@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.OperatorReview.ContactAllocationEmbeddedSummaryTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{OperatorReview, Schema}
+  alias OrbitalDynamics.{OperatorReview}
 
   test "lifts embedded contact-allocation summary fields from wrapper artifacts" do
     campaign_summary =
@@ -1274,7 +1274,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationEmbeddedSummaryTest do
 
     for package <- [campaign, refresh, repair, strategy] do
       assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-               Schema.validate_artifact(package)
+               Orbital.Artifact.Catalog.validate(package)
     end
   end
 
@@ -1475,7 +1475,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationEmbeddedSummaryTest do
 
     for package <- [repair, explicit_empty, routed_identity, scalar_only] do
       assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-               Schema.validate_artifact(package)
+               Orbital.Artifact.Catalog.validate(package)
     end
   end
 
@@ -1529,7 +1529,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationEmbeddedSummaryTest do
 
     for package <- [repair, explicit_empty, scalar_only] do
       assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-               Schema.validate_artifact(package)
+               Orbital.Artifact.Catalog.validate(package)
     end
   end
 
@@ -1619,7 +1619,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationEmbeddedSummaryTest do
 
     for package <- [repair, explicit_empty, scalar_only] do
       assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-               Schema.validate_artifact(package)
+               Orbital.Artifact.Catalog.validate(package)
     end
   end
 
@@ -1709,7 +1709,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationEmbeddedSummaryTest do
 
     for package <- [repair, explicit_empty, scalar_only] do
       assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-               Schema.validate_artifact(package)
+               Orbital.Artifact.Catalog.validate(package)
     end
   end
 
@@ -1788,7 +1788,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationEmbeddedSummaryTest do
 
     for package <- [repair, explicit_empty, scalar_only] do
       assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-               Schema.validate_artifact(package)
+               Orbital.Artifact.Catalog.validate(package)
     end
   end
 
@@ -1852,7 +1852,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationEmbeddedSummaryTest do
 
     for package <- [repair, explicit_empty, scalar_only] do
       assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-               Schema.validate_artifact(package)
+               Orbital.Artifact.Catalog.validate(package)
     end
   end
 
@@ -1909,7 +1909,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationEmbeddedSummaryTest do
 
     for package <- [repair, explicit_empty, count_only] do
       assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-               Schema.validate_artifact(package)
+               Orbital.Artifact.Catalog.validate(package)
     end
   end
 
@@ -1980,7 +1980,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationEmbeddedSummaryTest do
 
     for package <- [repair, explicit_empty, count_only] do
       assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-               Schema.validate_artifact(package)
+               Orbital.Artifact.Catalog.validate(package)
     end
   end
 
@@ -2051,7 +2051,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationEmbeddedSummaryTest do
 
     for package <- [repair, route_only, explicit_empty] do
       assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-               Schema.validate_artifact(package)
+               Orbital.Artifact.Catalog.validate(package)
     end
   end
 
@@ -2128,7 +2128,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationEmbeddedSummaryTest do
 
     for package <- [repair, route_only, explicit_empty] do
       assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-               Schema.validate_artifact(package)
+               Orbital.Artifact.Catalog.validate(package)
     end
   end
 
@@ -2171,7 +2171,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationEmbeddedSummaryTest do
 
     for package <- [repair, scalar_only, explicit_empty] do
       assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-               Schema.validate_artifact(package)
+               Orbital.Artifact.Catalog.validate(package)
     end
   end
 
@@ -2219,7 +2219,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationEmbeddedSummaryTest do
     refute Map.has_key?(package, "provider_reservation_review_contact_count")
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 
   test "aligns provider-reservation contact and reservation route vocabularies" do
@@ -2270,7 +2270,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationEmbeddedSummaryTest do
     assert package["provider_reservation_review_contact_count"] == 1
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 
   test "lifts and correlates station-reservation owner contact identity and counts" do
@@ -2338,7 +2338,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationEmbeddedSummaryTest do
 
     for package <- [repair, explicit_empty, count_only] do
       assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-               Schema.validate_artifact(package)
+               Orbital.Artifact.Catalog.validate(package)
     end
   end
 
@@ -2409,7 +2409,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationEmbeddedSummaryTest do
 
     for package <- [repair, explicit_empty, count_only] do
       assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-               Schema.validate_artifact(package)
+               Orbital.Artifact.Catalog.validate(package)
     end
   end
 
@@ -2492,7 +2492,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationEmbeddedSummaryTest do
 
     for package <- [repair, explicit_empty, count_only] do
       assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-               Schema.validate_artifact(package)
+               Orbital.Artifact.Catalog.validate(package)
     end
   end
 
@@ -2553,7 +2553,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationEmbeddedSummaryTest do
 
     for package <- [repair, explicit_empty, count_only] do
       assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-               Schema.validate_artifact(package)
+               Orbital.Artifact.Catalog.validate(package)
     end
   end
 

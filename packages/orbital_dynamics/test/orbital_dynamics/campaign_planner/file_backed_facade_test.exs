@@ -10,7 +10,7 @@ defmodule OrbitalDynamics.CampaignPlanner.FileBackedFacadeTest do
   alias OrbitalDynamics.Replanning
   alias Orbital.Foundation.Epoch
   alias Orbital.Studies.ResultSet
-  alias OrbitalDynamics.Schema
+
   alias OrbitalDynamics.CampaignPlanner.ReplanRequest
 
   test "strategy accepts ISO generated_at strings from JSON requests" do
@@ -26,7 +26,7 @@ defmodule OrbitalDynamics.CampaignPlanner.FileBackedFacadeTest do
 
   test "repair accepts checked-in JSON request with source plan reference" do
     artifact =
-      OrbitalDynamics.FacadeCompat.campaign_repair_from_file!(
+      OrbitalDynamics.Replanning.repair_from_file!(
         "studies/leo_constellation_campaign_repair_v2.json"
       )
 
@@ -36,14 +36,14 @@ defmodule OrbitalDynamics.CampaignPlanner.FileBackedFacadeTest do
              "campaign_plan:leo_constellation_campaign:2026-05-14T00:00:00Z"
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   # Full campaign_strategy.v4 validation takes several seconds, more under load (BUG-M2-2).
   @tag timeout: 180_000
   test "strategy accepts checked-in JSON request with embedded branch candidate refresh" do
     artifact =
-      OrbitalDynamics.FacadeCompat.campaign_strategy_from_file!(
+      OrbitalDynamics.Replanning.strategy_from_file!(
         "studies/leo_constellation_campaign_strategy_v3.json"
       )
 
@@ -67,7 +67,7 @@ defmodule OrbitalDynamics.CampaignPlanner.FileBackedFacadeTest do
            } = branch(artifact, "operator_station_outage")
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "file-backed strategy requests require a resolvable source plan reference" do
@@ -145,7 +145,7 @@ defmodule OrbitalDynamics.CampaignPlanner.FileBackedFacadeTest do
 
     plan_opts = [generated_at: ~U[2026-05-14 00:00:00Z], campaign: campaign]
 
-    assert OrbitalDynamics.FacadeCompat.campaign_plan(result_set, plan_opts) ==
+    assert OrbitalDynamics.CampaignPlanner.build(result_set, plan_opts) ==
              CampaignPlanner.build(result_set, plan_opts)
 
     repair_request = %ReplanRequest{
@@ -159,7 +159,7 @@ defmodule OrbitalDynamics.CampaignPlanner.FileBackedFacadeTest do
       generated_at: ~U[2026-05-14 00:00:00Z]
     }
 
-    assert OrbitalDynamics.FacadeCompat.campaign_repair(repair_request) ==
+    assert OrbitalDynamics.Replanning.repair(repair_request) ==
              Replanning.repair(repair_request)
 
     strategy_request = %{
@@ -171,7 +171,7 @@ defmodule OrbitalDynamics.CampaignPlanner.FileBackedFacadeTest do
       generated_at: ~U[2026-05-14 00:00:00Z]
     }
 
-    assert OrbitalDynamics.FacadeCompat.campaign_strategy(strategy_request) ==
+    assert OrbitalDynamics.Replanning.strategy(strategy_request) ==
              Replanning.strategy(strategy_request)
   end
 

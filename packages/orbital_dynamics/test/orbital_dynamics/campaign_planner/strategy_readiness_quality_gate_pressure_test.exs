@@ -1,12 +1,9 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessQualityGatePressureTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
 
   alias OrbitalDynamics.CampaignEvidence.SourceIdentity
-  alias OrbitalDynamics.Schema
 
   test "strategy derives branch refresh from mission-state operational readiness reports" do
     readiness_report =
@@ -127,7 +124,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessQualityGatePressureTe
     assert readiness_branch["score_terms"]["operational_readiness_pressure_penalty"] == 0.0
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives branch refresh from mission-state operational readiness gate summaries" do
@@ -190,7 +187,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessQualityGatePressureTe
       |> Map.delete("provenance")
 
     assert {:ok, %{"schema_contract" => "operational_readiness_gate_summary.v2"}} =
-             Schema.validate_artifact(direct_summary)
+             Orbital.Artifact.Catalog.validate(direct_summary)
 
     mission_state =
       mission_state_with_refresh_inputs()
@@ -296,7 +293,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessQualityGatePressureTe
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives branch refresh from mission-state quality gate reports" do
@@ -383,7 +380,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessQualityGatePressureTe
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives branch refresh from mission-state quality gate summaries" do
@@ -477,13 +474,13 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessQualityGatePressureTe
     wrapped_summary = quality_gate_summary.("wrapped", "analysis_only", "analysis_only")
 
     assert {:ok, %{"schema_contract" => "operational_quality_gate_summary.v2"}} =
-             Schema.validate_artifact(direct_summary)
+             Orbital.Artifact.Catalog.validate(direct_summary)
 
     assert {:ok, %{"schema_contract" => "operational_quality_gate_summary.v2"}} =
-             Schema.validate_artifact(canonical_summary)
+             Orbital.Artifact.Catalog.validate(canonical_summary)
 
     assert {:ok, %{"schema_contract" => "operational_quality_gate_summary.v2"}} =
-             Schema.validate_artifact(wrapped_summary)
+             Orbital.Artifact.Catalog.validate(wrapped_summary)
 
     mission_state =
       mission_state_with_refresh_inputs()
@@ -592,7 +589,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessQualityGatePressureTe
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives branch refresh from mission-state quality gate unavailable resource summaries" do
@@ -686,15 +683,15 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessQualityGatePressureTe
 
     assert {:ok,
             %{"schema_contract" => "operational_quality_gate_unavailable_resource_summary.v2"}} =
-             Schema.validate_artifact(direct_summary)
+             Orbital.Artifact.Catalog.validate(direct_summary)
 
     assert {:ok,
             %{"schema_contract" => "operational_quality_gate_unavailable_resource_summary.v2"}} =
-             Schema.validate_artifact(canonical_summary)
+             Orbital.Artifact.Catalog.validate(canonical_summary)
 
     assert {:ok,
             %{"schema_contract" => "operational_quality_gate_unavailable_resource_summary.v2"}} =
-             Schema.validate_artifact(wrapped_summary)
+             Orbital.Artifact.Catalog.validate(wrapped_summary)
 
     mission_state =
       mission_state_with_refresh_inputs()
@@ -832,7 +829,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessQualityGatePressureTe
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
 
     stale_lineage_summary =
       Map.put(
@@ -842,7 +839,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessQualityGatePressureTe
       )
 
     assert {:error, %{"errors" => stale_lineage_errors}} =
-             Schema.validate_artifact(stale_lineage_summary)
+             Orbital.Artifact.Catalog.validate(stale_lineage_summary)
 
     assert Enum.any?(
              stale_lineage_errors,
@@ -940,13 +937,13 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessQualityGatePressureTe
     wrapped_summary = operator_training_summary.("wrapped", "analysis_only", "analysis_only")
 
     assert {:ok, %{"schema_contract" => "operational_quality_gate_operator_training_summary.v2"}} =
-             Schema.validate_artifact(direct_summary)
+             Orbital.Artifact.Catalog.validate(direct_summary)
 
     assert {:ok, %{"schema_contract" => "operational_quality_gate_operator_training_summary.v2"}} =
-             Schema.validate_artifact(canonical_summary)
+             Orbital.Artifact.Catalog.validate(canonical_summary)
 
     assert {:ok, %{"schema_contract" => "operational_quality_gate_operator_training_summary.v2"}} =
-             Schema.validate_artifact(wrapped_summary)
+             Orbital.Artifact.Catalog.validate(wrapped_summary)
 
     mission_state =
       mission_state_with_refresh_inputs()
@@ -1094,7 +1091,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessQualityGatePressureTe
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives branch refresh from mission-state quality gate schema validation summaries" do
@@ -1172,13 +1169,13 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessQualityGatePressureTe
       schema_validation_summary.("wrapped", "analysis_only", "analysis_only", "pass")
 
     assert {:ok, %{"schema_contract" => "operational_quality_gate_schema_validation_summary.v2"}} =
-             Schema.validate_artifact(direct_summary)
+             Orbital.Artifact.Catalog.validate(direct_summary)
 
     assert {:ok, %{"schema_contract" => "operational_quality_gate_schema_validation_summary.v2"}} =
-             Schema.validate_artifact(canonical_summary)
+             Orbital.Artifact.Catalog.validate(canonical_summary)
 
     assert {:ok, %{"schema_contract" => "operational_quality_gate_schema_validation_summary.v2"}} =
-             Schema.validate_artifact(wrapped_summary)
+             Orbital.Artifact.Catalog.validate(wrapped_summary)
 
     mission_state =
       mission_state_with_refresh_inputs()
@@ -1325,7 +1322,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessQualityGatePressureTe
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives branch refresh from mission-state quality gate import readiness summaries" do
@@ -1431,13 +1428,13 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessQualityGatePressureTe
       )
 
     assert {:ok, %{"schema_contract" => "operational_quality_gate_import_readiness_summary.v2"}} =
-             Schema.validate_artifact(direct_summary)
+             Orbital.Artifact.Catalog.validate(direct_summary)
 
     assert {:ok, %{"schema_contract" => "operational_quality_gate_import_readiness_summary.v2"}} =
-             Schema.validate_artifact(canonical_summary)
+             Orbital.Artifact.Catalog.validate(canonical_summary)
 
     assert {:ok, %{"schema_contract" => "operational_quality_gate_import_readiness_summary.v2"}} =
-             Schema.validate_artifact(wrapped_summary)
+             Orbital.Artifact.Catalog.validate(wrapped_summary)
 
     mission_state =
       mission_state_with_refresh_inputs()
@@ -1604,7 +1601,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessQualityGatePressureTe
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   defp passive_quality_gate_report do

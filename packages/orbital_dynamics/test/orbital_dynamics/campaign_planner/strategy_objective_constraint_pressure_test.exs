@@ -1,11 +1,7 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyObjectiveConstraintPressureTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
-
-  alias OrbitalDynamics.Schema
 
   test "strategy derives branch refresh from prior objective satisfaction pressure" do
     prior_plan =
@@ -91,7 +87,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObjectiveConstraintPressureTes
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives branch refresh from mission-state objective satisfaction pressure" do
@@ -178,7 +174,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObjectiveConstraintPressureTes
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives target refresh from objective satisfaction missed target objects" do
@@ -255,7 +251,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObjectiveConstraintPressureTes
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives resource refresh from prior constraint pressure rows" do
@@ -542,7 +538,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObjectiveConstraintPressureTes
            } = List.first(flat_cadence_constraint_branch["events"])
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives resource and downlink refresh from mission-state constraint report rows" do
@@ -661,7 +657,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObjectiveConstraintPressureTes
     assert_candidate_source_report_path(downlink_branch, "mission_state.source_constraint_report")
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives constraint pressure from result artifact constraint reports" do
@@ -731,7 +727,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObjectiveConstraintPressureTes
              constraint_branch["assumptions"]["candidate_source"]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy keeps independent constraint pressures for the same constraint identity" do
@@ -823,7 +819,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObjectiveConstraintPressureTes
            ) == MapSet.new([0.25, 0.1])
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives routed downlink refresh from prior constraint shortfall rows" do
@@ -941,7 +937,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObjectiveConstraintPressureTes
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   defp assert_candidate_source_report_path(branch, expected_path) do

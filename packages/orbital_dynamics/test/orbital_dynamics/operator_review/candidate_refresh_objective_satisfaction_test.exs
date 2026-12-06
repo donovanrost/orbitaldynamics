@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.OperatorReview.CandidateRefreshObjectiveSatisfactionTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{OperatorReview, Schema}
+  alias OrbitalDynamics.{OperatorReview}
 
   test "candidate refresh source objective satisfaction reports become operator review rows" do
     artifact = %{
@@ -69,7 +69,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshObjectiveSatisfactionTe
     assert row["selected_downlink_mb"] == 0.0
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 
   test "candidate refresh result artifact objective satisfaction reports become operator review rows" do
@@ -141,6 +141,6 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshObjectiveSatisfactionTe
     assert row["selected_downlink_mb"] == 0.0
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 end

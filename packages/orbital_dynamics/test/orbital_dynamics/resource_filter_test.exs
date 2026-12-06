@@ -4,7 +4,6 @@ defmodule OrbitalDynamics.ResourceFilterTest do
   alias OrbitalDynamics.HandoffManifest
   alias OrbitalDynamics.OperatorReview
   alias Orbital.Resources.ResourceFilter
-  alias OrbitalDynamics.Schema
 
   test "declares resource filter capabilities" do
     assert %{
@@ -235,7 +234,7 @@ defmodule OrbitalDynamics.ResourceFilterTest do
              "degraded_payload_guard_v1"
 
     assert {:ok, %{"schema_contract" => "resource_filter_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     invalid_review_status =
       put_in(
@@ -245,7 +244,7 @@ defmodule OrbitalDynamics.ResourceFilterTest do
       )
 
     assert {:error, invalid_review_status_report} =
-             Schema.validate_artifact(invalid_review_status)
+             Orbital.Artifact.Catalog.validate(invalid_review_status)
 
     assert Enum.any?(
              invalid_review_status_report["errors"],
@@ -254,7 +253,8 @@ defmodule OrbitalDynamics.ResourceFilterTest do
 
     invalid_count_report = Map.put(report, "invalid_resource_summary_input_count", 1)
 
-    assert {:error, invalid_count_validation} = Schema.validate_artifact(invalid_count_report)
+    assert {:error, invalid_count_validation} =
+             Orbital.Artifact.Catalog.validate(invalid_count_report)
 
     assert Enum.any?(
              invalid_count_validation["errors"],
@@ -266,7 +266,7 @@ defmodule OrbitalDynamics.ResourceFilterTest do
       Map.put(report, "invalid_resource_summary_input_ids", ["resource_summary:2"])
 
     assert {:error, invalid_summary_ids_validation} =
-             Schema.validate_artifact(invalid_summary_ids)
+             Orbital.Artifact.Catalog.validate(invalid_summary_ids)
 
     assert Enum.any?(
              invalid_summary_ids_validation["errors"],
@@ -277,7 +277,7 @@ defmodule OrbitalDynamics.ResourceFilterTest do
     review = OperatorReview.from_resource_filter_report(report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert Enum.any?(
              review["rows"],
@@ -293,7 +293,7 @@ defmodule OrbitalDynamics.ResourceFilterTest do
     manifest = HandoffManifest.from_resource_filter_report(report)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
 
     assert Enum.any?(
              manifest["rows"],
@@ -403,7 +403,7 @@ defmodule OrbitalDynamics.ResourceFilterTest do
            } = Enum.find(suppressed, &(&1["id"] == "dl_power"))
 
     assert {:ok, %{"schema_contract" => "resource_filter_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "preserves stale derived-margin resource summaries without suppressing candidates" do
@@ -471,12 +471,12 @@ defmodule OrbitalDynamics.ResourceFilterTest do
            } = report
 
     assert {:ok, %{"schema_contract" => "resource_filter_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     review = OperatorReview.from_resource_filter_report(report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert Enum.any?(review["rows"], fn row ->
              row["invalid_resource_summary_input_reason"] == "stale_battery_state_of_charge" and
@@ -486,7 +486,7 @@ defmodule OrbitalDynamics.ResourceFilterTest do
     manifest = HandoffManifest.from_resource_filter_report(report)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
 
     assert Enum.any?(manifest["rows"], fn row ->
              row["invalid_resource_summary_input_reason"] == "stale_storage_margin" and
@@ -580,13 +580,13 @@ defmodule OrbitalDynamics.ResourceFilterTest do
            )
 
     assert {:ok, %{"schema_contract" => "resource_filter_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "filters candidates using a wildcard resource summary" do
@@ -751,12 +751,12 @@ defmodule OrbitalDynamics.ResourceFilterTest do
     assert Orbital.Resources.ResourceFilter.summary(atom_keyed_summary) == summary
 
     assert {:ok, %{"schema_contract" => "resource_filter_summary.v2"}} =
-             Schema.validate_artifact(summary)
+             Orbital.Artifact.Catalog.validate(summary)
 
     stale_summary_model_limits = Map.put(summary, "model_limits", ["artifact_level_only"])
 
     assert {:error, stale_summary_model_limits_report} =
-             Schema.validate_artifact(stale_summary_model_limits)
+             Orbital.Artifact.Catalog.validate(stale_summary_model_limits)
 
     assert Enum.any?(
              stale_summary_model_limits_report["errors"],
@@ -765,7 +765,8 @@ defmodule OrbitalDynamics.ResourceFilterTest do
 
     stale_summary_count = Map.put(summary, "suppressed_candidate_count", 99)
 
-    assert {:error, stale_summary_count_report} = Schema.validate_artifact(stale_summary_count)
+    assert {:error, stale_summary_count_report} =
+             Orbital.Artifact.Catalog.validate(stale_summary_count)
 
     assert Enum.any?(
              stale_summary_count_report["errors"],
@@ -781,7 +782,8 @@ defmodule OrbitalDynamics.ResourceFilterTest do
     stale_summary_map =
       put_in(summary, ["suppressed_reason_counts", "payload_unavailable"], 99)
 
-    assert {:error, stale_summary_map_report} = Schema.validate_artifact(stale_summary_map)
+    assert {:error, stale_summary_map_report} =
+             Orbital.Artifact.Catalog.validate(stale_summary_map)
 
     assert Enum.any?(
              stale_summary_map_report["errors"],
@@ -806,7 +808,7 @@ defmodule OrbitalDynamics.ResourceFilterTest do
     assert model_limits == expected_model_limits
 
     assert {:ok, %{"schema_contract" => "resource_filter_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     stale_report_assumptions = [
       {"resource_filter_policy_fields", ["min_downlink_margin"],
@@ -840,7 +842,7 @@ defmodule OrbitalDynamics.ResourceFilterTest do
     for {field, value, message} <- stale_report_assumptions do
       stale_report = put_in(report, ["assumptions", field], value)
 
-      assert {:error, stale_validation_report} = Schema.validate_artifact(stale_report)
+      assert {:error, stale_validation_report} = Orbital.Artifact.Catalog.validate(stale_report)
 
       assert Enum.any?(
                stale_validation_report["errors"],
@@ -851,17 +853,17 @@ defmodule OrbitalDynamics.ResourceFilterTest do
     compatible_report = drop_resource_filter_report_capability_assumptions(report)
 
     assert {:ok, %{"schema_contract" => "resource_filter_report.v2"}} =
-             Schema.validate_artifact(compatible_report)
+             Orbital.Artifact.Catalog.validate(compatible_report)
 
     assert {:ok, %{"schema_contract" => "resource_filter_report.v2"}} =
              report
              |> Map.delete("assumptions")
-             |> Schema.validate_artifact()
+             |> Orbital.Artifact.Catalog.validate()
 
     stale_report_model_limits = Map.put(report, "model_limits", ["artifact_level_only"])
 
     assert {:error, stale_report_model_limits_report} =
-             Schema.validate_artifact(stale_report_model_limits)
+             Orbital.Artifact.Catalog.validate(stale_report_model_limits)
 
     assert Enum.any?(
              stale_report_model_limits_report["errors"],
@@ -876,7 +878,7 @@ defmodule OrbitalDynamics.ResourceFilterTest do
       )
 
     assert {:error, invalid_review_status_report} =
-             Schema.validate_artifact(invalid_review_status)
+             Orbital.Artifact.Catalog.validate(invalid_review_status)
 
     assert Enum.any?(
              invalid_review_status_report["errors"],
@@ -885,7 +887,7 @@ defmodule OrbitalDynamics.ResourceFilterTest do
 
     invalid_kept_count = Map.put(report, "kept_candidate_count", 99)
 
-    assert {:error, kept_count_report} = Schema.validate_artifact(invalid_kept_count)
+    assert {:error, kept_count_report} = Orbital.Artifact.Catalog.validate(invalid_kept_count)
 
     assert Enum.any?(
              kept_count_report["errors"],
@@ -895,7 +897,8 @@ defmodule OrbitalDynamics.ResourceFilterTest do
     invalid_quality_counts =
       Map.put(report, "suppressed_resource_source_quality_counts", %{"unknown" => 1})
 
-    assert {:error, quality_count_report} = Schema.validate_artifact(invalid_quality_counts)
+    assert {:error, quality_count_report} =
+             Orbital.Artifact.Catalog.validate(invalid_quality_counts)
 
     assert Enum.any?(
              quality_count_report["errors"],
@@ -909,7 +912,7 @@ defmodule OrbitalDynamics.ResourceFilterTest do
         "operator_supplied" => ["obs_2"]
       })
 
-    assert {:error, quality_id_report} = Schema.validate_artifact(invalid_quality_ids)
+    assert {:error, quality_id_report} = Orbital.Artifact.Catalog.validate(invalid_quality_ids)
 
     assert Enum.any?(
              quality_id_report["errors"],
@@ -924,7 +927,7 @@ defmodule OrbitalDynamics.ResourceFilterTest do
         ] do
       invalid_id_map = Map.put(report, field, [])
 
-      assert {:error, invalid_id_map_report} = Schema.validate_artifact(invalid_id_map)
+      assert {:error, invalid_id_map_report} = Orbital.Artifact.Catalog.validate(invalid_id_map)
 
       # The old validator reported the type error twice (once per check); the spec reports one.
       assert Enum.count(
@@ -936,7 +939,7 @@ defmodule OrbitalDynamics.ResourceFilterTest do
     invalid_trust_counts =
       Map.put(report, "suppressed_resource_trust_boundary_status_counts", %{"missing" => 1})
 
-    assert {:error, trust_count_report} = Schema.validate_artifact(invalid_trust_counts)
+    assert {:error, trust_count_report} = Orbital.Artifact.Catalog.validate(invalid_trust_counts)
 
     assert Enum.any?(
              trust_count_report["errors"],
@@ -950,7 +953,7 @@ defmodule OrbitalDynamics.ResourceFilterTest do
         "declared" => ["obs_2"]
       })
 
-    assert {:error, trust_id_report} = Schema.validate_artifact(invalid_trust_ids)
+    assert {:error, trust_id_report} = Orbital.Artifact.Catalog.validate(invalid_trust_ids)
 
     assert Enum.any?(
              trust_id_report["errors"],
@@ -1041,7 +1044,7 @@ defmodule OrbitalDynamics.ResourceFilterTest do
            } = report
 
     assert {:ok, %{"schema_contract" => "resource_filter_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     review = OperatorReview.from_resource_filter_report(report)
     review_row = Enum.find(review["rows"], &(&1["review_type"] == "resource_suppression"))
@@ -1072,10 +1075,10 @@ defmodule OrbitalDynamics.ResourceFilterTest do
            } = manifest_row
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "suppresses candidates below externally supplied thermal margin policy" do
@@ -1147,12 +1150,12 @@ defmodule OrbitalDynamics.ResourceFilterTest do
            } = rows["dl_hot"]
 
     assert {:ok, %{"schema_contract" => "resource_filter_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     review = OperatorReview.from_resource_filter_report(report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert Enum.any?(
              review["rows"],
@@ -1163,7 +1166,7 @@ defmodule OrbitalDynamics.ResourceFilterTest do
     manifest = HandoffManifest.from_resource_filter_report(report)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
 
     assert Enum.any?(
              manifest["rows"],
@@ -1264,7 +1267,7 @@ defmodule OrbitalDynamics.ResourceFilterTest do
            } = rows["obs_sat_alias"]
 
     assert {:ok, %{"schema_contract" => "resource_filter_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     review = OperatorReview.from_resource_filter_report(report)
     review_rows = Map.new(review["rows"], &{&1["activity_id"], &1})
@@ -1280,7 +1283,7 @@ defmodule OrbitalDynamics.ResourceFilterTest do
            } = review_rows["obs_sat_down"]
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     manifest = HandoffManifest.from_resource_filter_report(report)
     import_rows = Map.new(manifest["rows"], &{&1["activity_id"], &1})
@@ -1293,7 +1296,7 @@ defmodule OrbitalDynamics.ResourceFilterTest do
            } = import_rows["dl_sat_down"]
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "filters command uplink and health-check contacts when antenna is unavailable" do
@@ -1472,13 +1475,13 @@ defmodule OrbitalDynamics.ResourceFilterTest do
            } = import_rows["uplink_contact"]
 
     assert {:ok, %{"schema_contract" => "resource_filter_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "preserves malformed candidate inputs for resource review" do
@@ -1541,11 +1544,12 @@ defmodule OrbitalDynamics.ResourceFilterTest do
            ] = invalid_candidate["approval_rule_matches"]
 
     assert {:ok, %{"schema_contract" => "resource_filter_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     invalid_input_count = Map.put(report, "invalid_candidate_input_count", 0)
 
-    assert {:error, invalid_input_count_report} = Schema.validate_artifact(invalid_input_count)
+    assert {:error, invalid_input_count_report} =
+             Orbital.Artifact.Catalog.validate(invalid_input_count)
 
     assert Enum.any?(
              invalid_input_count_report["errors"],
@@ -1555,7 +1559,8 @@ defmodule OrbitalDynamics.ResourceFilterTest do
 
     invalid_input_ids = Map.put(report, "invalid_candidate_input_ids", [])
 
-    assert {:error, invalid_input_id_report} = Schema.validate_artifact(invalid_input_ids)
+    assert {:error, invalid_input_id_report} =
+             Orbital.Artifact.Catalog.validate(invalid_input_ids)
 
     assert Enum.any?(
              invalid_input_id_report["errors"],
@@ -1674,13 +1679,13 @@ defmodule OrbitalDynamics.ResourceFilterTest do
            )
 
     assert {:ok, %{"schema_contract" => "resource_filter_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(import)
+             Orbital.Artifact.Catalog.validate(import)
   end
 
   test "preserves malformed resource filter stable identity fields for review" do
@@ -1752,7 +1757,7 @@ defmodule OrbitalDynamics.ResourceFilterTest do
     assert bad_source_window["station_calendar_overlap_entry_ids"] == ["overlap_1", "overlap_2"]
 
     assert {:ok, %{"schema_contract" => "resource_filter_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     review = OperatorReview.from_resource_filter_report(report)
 
@@ -1872,7 +1877,7 @@ defmodule OrbitalDynamics.ResourceFilterTest do
            ] = report["suppressed_candidates"]
 
     assert {:ok, %{"schema_contract" => "resource_filter_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "filters planned-contact command and downlink rows when antenna is unavailable" do
@@ -1955,7 +1960,7 @@ defmodule OrbitalDynamics.ResourceFilterTest do
            } = rows["planned_command"]
 
     assert {:ok, %{"schema_contract" => "resource_filter_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "passes suppressed reason and resource blocking dimension into approval policy evidence" do
@@ -2012,7 +2017,7 @@ defmodule OrbitalDynamics.ResourceFilterTest do
            } = hd(report["suppressed_candidates"])
 
     assert {:ok, %{"schema_contract" => "resource_filter_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "filters provider contact downlinks with station id aliases" do
@@ -2112,7 +2117,7 @@ defmodule OrbitalDynamics.ResourceFilterTest do
            } = rows["provider_command"]
 
     assert {:ok, %{"schema_contract" => "resource_filter_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     review = OperatorReview.from_resource_filter_report(report)
 
@@ -2323,7 +2328,7 @@ defmodule OrbitalDynamics.ResourceFilterTest do
            } = rows["provider_command"]
 
     assert {:ok, %{"schema_contract" => "resource_filter_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "suppresses provider-shaped contacts with nested station identity" do
@@ -2377,7 +2382,7 @@ defmodule OrbitalDynamics.ResourceFilterTest do
            } = rows["provider_nested_command"]
 
     assert {:ok, %{"schema_contract" => "resource_filter_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "accepts activity-type-only candidate inputs for resource suppression" do
@@ -2422,7 +2427,7 @@ defmodule OrbitalDynamics.ResourceFilterTest do
            } = rows["blank_activity_type"]
 
     assert {:ok, %{"schema_contract" => "resource_filter_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "preserves station reservation match status through resource suppression handoffs" do
@@ -2484,13 +2489,13 @@ defmodule OrbitalDynamics.ResourceFilterTest do
     assert Map.take(import_row, Map.keys(reservation_context)) == reservation_context
 
     assert {:ok, %{"schema_contract" => "resource_filter_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "flattens nested station calendar entry id through resource suppression handoffs" do
@@ -2553,13 +2558,13 @@ defmodule OrbitalDynamics.ResourceFilterTest do
            } = import_row
 
     assert {:ok, %{"schema_contract" => "resource_filter_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "falls back to scenario id when candidate spacecraft id does not match summary" do
@@ -2637,7 +2642,7 @@ defmodule OrbitalDynamics.ResourceFilterTest do
            } = report
 
     assert {:ok, %{"schema_contract" => "resource_filter_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "surfaces missing resource trust boundaries in suppression review rows" do
@@ -2677,7 +2682,7 @@ defmodule OrbitalDynamics.ResourceFilterTest do
     refute Map.has_key?(hd(report["suppressed_candidates"]), "resource_trust_boundary")
 
     assert {:ok, %{"schema_contract" => "resource_filter_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "normalizes flattened resource provenance aliases in filter summaries" do
@@ -2717,7 +2722,7 @@ defmodule OrbitalDynamics.ResourceFilterTest do
            } = report
 
     assert {:ok, %{"schema_contract" => "resource_filter_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "keeps id-less wildcard summary as fallback alongside scoped summaries" do
@@ -2757,7 +2762,7 @@ defmodule OrbitalDynamics.ResourceFilterTest do
            ]
 
     assert {:ok, %{"schema_contract" => "resource_filter_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "disambiguates duplicate suppressed candidate ids for review and import artifacts" do
@@ -2815,7 +2820,7 @@ defmodule OrbitalDynamics.ResourceFilterTest do
     assert Enum.all?(suppressed_candidates, &(&1["duplicate_suppressed_candidate_count"] == 2))
 
     assert {:ok, %{"schema_contract" => "resource_filter_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     invalid_row_duplicate_count =
       update_in(
@@ -2825,7 +2830,7 @@ defmodule OrbitalDynamics.ResourceFilterTest do
       )
 
     assert {:error, row_duplicate_count_report} =
-             Schema.validate_artifact(invalid_row_duplicate_count)
+             Orbital.Artifact.Catalog.validate(invalid_row_duplicate_count)
 
     assert Enum.any?(
              row_duplicate_count_report["errors"],
@@ -2841,7 +2846,7 @@ defmodule OrbitalDynamics.ResourceFilterTest do
       )
 
     assert {:error, duplicate_index_report} =
-             Schema.validate_artifact(duplicate_index_collision)
+             Orbital.Artifact.Catalog.validate(duplicate_index_collision)
 
     assert Enum.any?(
              duplicate_index_report["errors"],
@@ -2854,7 +2859,8 @@ defmodule OrbitalDynamics.ResourceFilterTest do
 
     invalid_duplicate_count = Map.put(report, "duplicate_suppressed_candidate_row_count", 1)
 
-    assert {:error, duplicate_count_report} = Schema.validate_artifact(invalid_duplicate_count)
+    assert {:error, duplicate_count_report} =
+             Orbital.Artifact.Catalog.validate(invalid_duplicate_count)
 
     assert Enum.any?(
              duplicate_count_report["errors"],
@@ -2954,7 +2960,7 @@ defmodule OrbitalDynamics.ResourceFilterTest do
            ] = get_in(report, ["suppressed_candidates", Access.at(0), "approval_requirements"])
 
     assert {:ok, %{"schema_contract" => "resource_filter_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     review = OperatorReview.from_resource_filter_report(report)
     review_row = Enum.find(review["rows"], &(&1["review_type"] == "resource_suppression"))
@@ -2975,7 +2981,7 @@ defmodule OrbitalDynamics.ResourceFilterTest do
            } = review_row
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     manifest = HandoffManifest.from_resource_filter_report(report)
 
@@ -2998,7 +3004,7 @@ defmodule OrbitalDynamics.ResourceFilterTest do
            } = import_row
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "carries contact feedback evidence into resource suppression policy, review, and import rows" do
@@ -3089,7 +3095,7 @@ defmodule OrbitalDynamics.ResourceFilterTest do
            )
 
     assert {:ok, %{"schema_contract" => "resource_filter_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     review = OperatorReview.from_resource_filter_report(report)
     review_row = Enum.find(review["rows"], &(&1["review_type"] == "resource_suppression"))
@@ -3112,7 +3118,7 @@ defmodule OrbitalDynamics.ResourceFilterTest do
            } = review_row
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     manifest = HandoffManifest.from_resource_filter_report(report)
 
@@ -3136,7 +3142,7 @@ defmodule OrbitalDynamics.ResourceFilterTest do
            } = import_row
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "review-gates out-of-range contact feedback confidence factors" do
@@ -3204,13 +3210,13 @@ defmodule OrbitalDynamics.ResourceFilterTest do
            )
 
     assert {:ok, %{"schema_contract" => "resource_filter_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "classifies suppressed candidates with approval policy" do
@@ -3352,10 +3358,10 @@ defmodule OrbitalDynamics.ResourceFilterTest do
            ] = pressure_report["suppressed_candidates"]
 
     assert {:ok, %{"schema_contract" => "resource_filter_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert {:ok, %{"schema_contract" => "resource_filter_report.v2"}} =
-             Schema.validate_artifact(pressure_report)
+             Orbital.Artifact.Catalog.validate(pressure_report)
   end
 
   test "preserves scoped resource risk evidence for policy decisions" do
@@ -3420,7 +3426,7 @@ defmodule OrbitalDynamics.ResourceFilterTest do
            } = rows["dl_sat_b"]
 
     assert {:ok, %{"schema_contract" => "resource_filter_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     review = OperatorReview.from_resource_filter_report(report)
     review_rows = Map.new(review["rows"], &{&1["activity_id"], &1})
@@ -3435,7 +3441,7 @@ defmodule OrbitalDynamics.ResourceFilterTest do
            } = review_rows["dl_sat_a"]
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     manifest = HandoffManifest.from_resource_filter_report(report)
     import_rows = Map.new(manifest["rows"], &{&1["activity_id"], &1})
@@ -3450,7 +3456,7 @@ defmodule OrbitalDynamics.ResourceFilterTest do
            } = import_rows["dl_sat_a"]
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "public facades filter candidates and build reports" do

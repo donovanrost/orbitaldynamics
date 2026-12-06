@@ -1,11 +1,7 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.RepairStationCalendarAnnotationTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
-
-  alias OrbitalDynamics.Schema
 
   test "repair annotates source candidates from repair-time station calendar updates" do
     artifact =
@@ -74,7 +70,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairStationCalendarAnnotationTest do
     assert get_in(annotated, ["throughput_model", "station_capacity_fraction"]) == 0.4
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "repair replacement ranking internalizes calibrated station-calendar pressure" do
@@ -221,10 +217,10 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairStationCalendarAnnotationTest do
            )
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-             Schema.validate_artifact(nominal_artifact)
+             Orbital.Artifact.Catalog.validate(nominal_artifact)
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-             Schema.validate_artifact(pressured_artifact)
+             Orbital.Artifact.Catalog.validate(pressured_artifact)
 
     assert %{
              "selected_candidate_id" => "dl_reserved",
@@ -250,7 +246,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairStationCalendarAnnotationTest do
     assert zero_station_penalty == 0.0
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-             Schema.validate_artifact(zero_weight_artifact)
+             Orbital.Artifact.Catalog.validate(zero_weight_artifact)
 
     wrong_penalty_artifact =
       pressured_artifact
@@ -279,7 +275,8 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairStationCalendarAnnotationTest do
         &(&1 + 0.25)
       )
 
-    assert {:error, wrong_penalty_report} = Schema.validate_artifact(wrong_penalty_artifact)
+    assert {:error, wrong_penalty_report} =
+             Orbital.Artifact.Catalog.validate(wrong_penalty_artifact)
 
     assert Enum.any?(
              wrong_penalty_report["errors"],
@@ -351,7 +348,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairStationCalendarAnnotationTest do
            ]
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "repair annotates reserved source candidates from repair-time station calendars" do
@@ -454,6 +451,6 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairStationCalendarAnnotationTest do
     assert annotated["station_reservation_status"] == "reserved"
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 end

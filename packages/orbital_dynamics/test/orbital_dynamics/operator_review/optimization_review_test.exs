@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.OperatorReview.OptimizationReviewTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{OperatorReview, Schema}
+  alias OrbitalDynamics.{OperatorReview}
 
   test "constraint report source ids fall back through report id generation" do
     assert %{"source_artifact_id" => "constraint_report:constraint:report"} =
@@ -63,7 +63,7 @@ defmodule OrbitalDynamics.OperatorReview.OptimizationReviewTest do
 
     package = OperatorReview.from_constraint_report(report)
 
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(
+    assert OrbitalDynamics.OperatorReview.from_artifact(
              %{schema_contract: "constraint_report.v1"}
              |> Map.merge(report)
            ) ==
@@ -106,15 +106,16 @@ defmodule OrbitalDynamics.OperatorReview.OptimizationReviewTest do
     refute Enum.any?(package["rows"], &(&1["constraint_status"] == "pass"))
 
     assert {:ok, %{"schema_contract" => "constraint_report.v1"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
 
     stale_source_evidence =
       put_in(package, ["rows", Access.at(0), "source_constraint_row", "status"], "warning")
 
-    assert {:error, stale_source_report} = Schema.validate_artifact(stale_source_evidence)
+    assert {:error, stale_source_report} =
+             Orbital.Artifact.Catalog.validate(stale_source_evidence)
 
     assert Enum.any?(
              stale_source_report["errors"],
@@ -128,7 +129,7 @@ defmodule OrbitalDynamics.OperatorReview.OptimizationReviewTest do
 
     package = OperatorReview.from_objective_satisfaction_report(report)
 
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(report) == package
+    assert OrbitalDynamics.OperatorReview.from_artifact(report) == package
 
     assert %{
              "source_artifact_type" => "objective_satisfaction_report.v1",
@@ -163,10 +164,10 @@ defmodule OrbitalDynamics.OperatorReview.OptimizationReviewTest do
     refute Enum.any?(package["rows"], &(&1["objective_status"] == "selected"))
 
     assert {:ok, %{"schema_contract" => "objective_satisfaction_report.v1"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
 
     stale_source_evidence =
       put_in(
@@ -175,7 +176,8 @@ defmodule OrbitalDynamics.OperatorReview.OptimizationReviewTest do
         "unmet"
       )
 
-    assert {:error, stale_source_report} = Schema.validate_artifact(stale_source_evidence)
+    assert {:error, stale_source_report} =
+             Orbital.Artifact.Catalog.validate(stale_source_evidence)
 
     assert Enum.any?(
              stale_source_report["errors"],
@@ -189,7 +191,7 @@ defmodule OrbitalDynamics.OperatorReview.OptimizationReviewTest do
 
     package = OperatorReview.from_score_term_report(report)
 
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(report) == package
+    assert OrbitalDynamics.OperatorReview.from_artifact(report) == package
 
     assert %{
              "source_artifact_type" => "score_term_report.v1",
@@ -214,15 +216,16 @@ defmodule OrbitalDynamics.OperatorReview.OptimizationReviewTest do
            } = List.first(package["rows"])
 
     assert {:ok, %{"schema_contract" => "score_term_report.v1"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
 
     stale_source_evidence =
       put_in(package, ["rows", Access.at(0), "source_score_term", "value"], 121.0)
 
-    assert {:error, stale_source_report} = Schema.validate_artifact(stale_source_evidence)
+    assert {:error, stale_source_report} =
+             Orbital.Artifact.Catalog.validate(stale_source_evidence)
 
     assert Enum.any?(
              stale_source_report["errors"],
@@ -236,7 +239,7 @@ defmodule OrbitalDynamics.OperatorReview.OptimizationReviewTest do
 
     package = OperatorReview.from_objective_tradeoff_report(report)
 
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(report) == package
+    assert OrbitalDynamics.OperatorReview.from_artifact(report) == package
 
     assert %{
              "source_artifact_type" => "objective_tradeoff_report.v1",
@@ -262,10 +265,10 @@ defmodule OrbitalDynamics.OperatorReview.OptimizationReviewTest do
            } = List.last(package["rows"])
 
     assert {:ok, %{"schema_contract" => "objective_tradeoff_report.v1"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
 
     stale_source_evidence =
       put_in(
@@ -274,7 +277,8 @@ defmodule OrbitalDynamics.OperatorReview.OptimizationReviewTest do
         96.0
       )
 
-    assert {:error, stale_source_report} = Schema.validate_artifact(stale_source_evidence)
+    assert {:error, stale_source_report} =
+             Orbital.Artifact.Catalog.validate(stale_source_evidence)
 
     assert Enum.any?(
              stale_source_report["errors"],

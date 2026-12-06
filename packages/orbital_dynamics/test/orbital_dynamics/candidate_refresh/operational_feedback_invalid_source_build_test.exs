@@ -6,7 +6,6 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedbackInvalidSourceBuild
   alias Orbital.Foundation.Epoch
   alias OrbitalDynamics.OperatorReview
   alias Orbital.Studies.ResultSet
-  alias OrbitalDynamics.Schema
 
   test "invalid operational feedback shape is review gated instead of raising" do
     artifact =
@@ -78,13 +77,13 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedbackInvalidSourceBuild
              Enum.find(import["rows"], &(&1["reason"] == "operational feedback input is invalid"))
 
     assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(import)
+             Orbital.Artifact.Catalog.validate(import)
   end
 
   test "invalid embedded operational feedback reports its source path" do
@@ -122,7 +121,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedbackInvalidSourceBuild
              Enum.find(review["rows"], &(&1["reason"] == "operational feedback input is invalid"))
 
     assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   defp result_set do

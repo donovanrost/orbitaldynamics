@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.OperatorReview.CandidateRejectionTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{OperatorReview, Schema}
+  alias OrbitalDynamics.{OperatorReview}
 
   test "candidate rejection report source ids fall back through defaults" do
     assert %{"source_artifact_id" => "candidate-rejection:report"} =
@@ -20,7 +20,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRejectionTest do
 
   test "builds candidate rejection review package from reviewable rejected candidates" do
     report =
-      OrbitalDynamics.FacadeCompat.candidate_rejection_report(
+      OrbitalDynamics.CampaignPlanner.CandidateRejection.candidate_rejection_report(
         [
           %{
             id: :dl_reserved,
@@ -47,7 +47,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRejectionTest do
       )
 
     package = OperatorReview.from_candidate_rejection_report(report)
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(report) == package
+    assert OrbitalDynamics.OperatorReview.from_artifact(report) == package
 
     assert %{
              "source_artifact_type" => "candidate_rejection_report.v2",
@@ -82,7 +82,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRejectionTest do
     assert "station_reserved" in row["candidate_rejection_reasons"]
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
 
     invalid_source_evidence =
       update_in(package, ["rows"], fn [row] ->
@@ -95,7 +95,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRejectionTest do
         ]
       end)
 
-    assert {:error, report} = Schema.validate_artifact(invalid_source_evidence)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_source_evidence)
 
     assert Enum.any?(
              report["errors"],
@@ -109,7 +109,8 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRejectionTest do
         "station_reserved"
       )
 
-    assert {:error, stale_source_report} = Schema.validate_artifact(stale_source_evidence)
+    assert {:error, stale_source_report} =
+             Orbital.Artifact.Catalog.validate(stale_source_evidence)
 
     assert Enum.any?(
              stale_source_report["errors"],

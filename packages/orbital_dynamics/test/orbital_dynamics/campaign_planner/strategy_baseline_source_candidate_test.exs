@@ -1,11 +1,9 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyBaselineSourceCandidateTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
 
-  alias OrbitalDynamics.{Replanning, Schema}
+  alias OrbitalDynamics.{Replanning}
   alias OrbitalDynamics.CampaignPlanner.ReplanRequest
 
   test "strategy requires at least two branches" do
@@ -144,6 +142,6 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBaselineSourceCandidateTest do
            ] = outage["repair_result"]["source_candidate_activities"]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 end

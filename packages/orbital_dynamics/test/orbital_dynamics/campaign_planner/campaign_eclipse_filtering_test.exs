@@ -6,7 +6,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignEclipseFilteringTest do
   alias Orbital.Foundation.Epoch
   alias OrbitalDynamics.OperatorReview
   alias Orbital.Studies.ResultSet
-  alias OrbitalDynamics.Schema
+
   alias Orbital.Timeline
 
   test "eclipse filtering only compares windows within the candidate scenario" do
@@ -138,7 +138,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignEclipseFilteringTest do
            } = Enum.find(objective_rows, &(&1["objective"] == "downlink_completion"))
 
     assert {:ok, %{"schema_contract" => "objective_satisfaction_report.v1"}} =
-             Schema.validate_artifact(artifact["objective_satisfaction_report"])
+             Orbital.Artifact.Catalog.validate(artifact["objective_satisfaction_report"])
 
     assert %{
              "schema_contract" => "resource_projection_report.v2",
@@ -163,7 +163,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignEclipseFilteringTest do
     assert_in_delta projected_storage_margin, 0.9, 1.0e-12
 
     assert {:ok, %{"schema_contract" => "resource_projection_report.v2"}} =
-             Schema.validate_artifact(artifact["resource_projection_report"])
+             Orbital.Artifact.Catalog.validate(artifact["resource_projection_report"])
 
     assert %{
              "schema_contract" => "resource_projection_flow_summary.v2",
@@ -199,7 +199,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignEclipseFilteringTest do
            } = artifact["resource_projection_flow_summary"]
 
     assert {:ok, %{"schema_contract" => "resource_projection_flow_summary.v2"}} =
-             Schema.validate_artifact(artifact["resource_projection_flow_summary"])
+             Orbital.Artifact.Catalog.validate(artifact["resource_projection_flow_summary"])
 
     assert [
              %{
@@ -222,7 +222,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignEclipseFilteringTest do
            ] = artifact["timeline_activity_precondition_summaries"]
 
     assert {:ok, %{"schema_contract" => "timeline_activity_precondition_summary.v1"}} =
-             Schema.validate_artifact(activity_precondition_summary)
+             Orbital.Artifact.Catalog.validate(activity_precondition_summary)
 
     assert %{
              "schema_contract" => "timeline_integrity_report.v2",
@@ -242,7 +242,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignEclipseFilteringTest do
            } = artifact["timeline_integrity_report"]
 
     assert {:ok, %{"schema_contract" => "timeline_integrity_report.v2"}} =
-             Schema.validate_artifact(artifact["timeline_integrity_report"])
+             Orbital.Artifact.Catalog.validate(artifact["timeline_integrity_report"])
 
     assert %{
              "resource_projection_review_count" => 2,
@@ -486,7 +486,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignEclipseFilteringTest do
     assert readiness_evidence["import_action_counts"]["review_timeline_precondition"] == 1
 
     assert {:ok, %{"schema_contract" => "operational_readiness_report.v2"}} =
-             Schema.validate_artifact(artifact["operational_readiness_report"])
+             Orbital.Artifact.Catalog.validate(artifact["operational_readiness_report"])
 
     assert %{
              "schema_contract" => "quality_gate_report.v2",
@@ -508,7 +508,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignEclipseFilteringTest do
     assert "scheduler_handoff" in review_required_gate_ids
 
     assert {:ok, %{"schema_contract" => "quality_gate_report.v2"}} =
-             Schema.validate_artifact(artifact["quality_gate_report"])
+             Orbital.Artifact.Catalog.validate(artifact["quality_gate_report"])
 
     assert %{
              "schema_contract" => "operational_timeline_report.v2",
@@ -542,7 +542,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignEclipseFilteringTest do
            } = artifact["operational_timeline_report"]
 
     assert {:ok, %{"schema_contract" => "operational_timeline_report.v2"}} =
-             Schema.validate_artifact(artifact["operational_timeline_report"])
+             Orbital.Artifact.Catalog.validate(artifact["operational_timeline_report"])
 
     assert [
              %{
@@ -592,7 +592,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignEclipseFilteringTest do
     assert "source_window" in preserved_lineage_fields
 
     assert {:ok, %{"schema_contract" => "optimizer_contract.v1"}} =
-             Schema.validate_artifact(artifact["optimizer_contract"])
+             Orbital.Artifact.Catalog.validate(artifact["optimizer_contract"])
 
     assert %{
              "schema_contract" => "constraint_report.v1",
@@ -617,7 +617,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignEclipseFilteringTest do
     assert constraint_row["violation_severity"] == "fail"
 
     assert {:ok, %{"schema_contract" => "constraint_report.v1"}} =
-             Schema.validate_artifact(artifact["constraint_report"])
+             Orbital.Artifact.Catalog.validate(artifact["constraint_report"])
 
     assert %{
              "schema_contract" => "score_term_report.v1",
@@ -703,7 +703,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignEclipseFilteringTest do
     assert import_score_delta == 0.0
 
     assert {:ok, %{"schema_contract" => "campaign_plan.v2", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "campaign normalizes string false for eclipse filtering" do
@@ -764,6 +764,6 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignEclipseFilteringTest do
     assert candidate["lighting_condition"] == "eclipsed"
 
     assert {:ok, %{"schema_contract" => "campaign_plan.v2", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 end

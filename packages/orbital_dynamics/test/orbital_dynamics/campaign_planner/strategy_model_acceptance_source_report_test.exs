@@ -1,12 +1,9 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyModelAcceptanceSourceReportTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
 
   alias OrbitalDynamics.CandidateRefresh
-  alias OrbitalDynamics.Schema
 
   test "strategy carries mission-state model-acceptance reports into branch refresh requests" do
     model_acceptance_report = fn prefix, review_model_id, blocked_model_id, unknown_model_id ->
@@ -309,7 +306,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyModelAcceptanceSourceReportTes
     assert_validation_refresh_pressure_score_terms(urgent, artifact, "model_acceptance")
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   defp assert_validation_refresh_pressure_score_terms(branch, artifact, feedback_scope) do

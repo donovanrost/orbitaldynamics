@@ -1,11 +1,7 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessRecommendationTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
-
-  alias OrbitalDynamics.Schema
 
   test "strategy recommendation skips branches blocked by readiness and quality gates by default" do
     prior_plan =
@@ -130,7 +126,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessRecommendationTest do
              )
 
       assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-               Schema.validate_artifact(artifact)
+               Orbital.Artifact.Catalog.validate(artifact)
     end
   end
 
@@ -264,7 +260,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessRecommendationTest do
              )
 
       assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-               Schema.validate_artifact(artifact)
+               Orbital.Artifact.Catalog.validate(artifact)
     end
 
     review_only_invalid_readiness_event = %{
@@ -326,7 +322,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessRecommendationTest do
              )
 
       assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-               Schema.validate_artifact(review_artifact)
+               Orbital.Artifact.Catalog.validate(review_artifact)
     end
   end
 end

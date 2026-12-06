@@ -2,7 +2,6 @@ defmodule OrbitalDynamics.HandoffManifest.ComparisonReportTest do
   use ExUnit.Case, async: true
 
   alias OrbitalDynamics.HandoffManifest
-  alias OrbitalDynamics.Schema
 
   test "builds import rows from Pareto frontier report review rows" do
     report = %{
@@ -65,7 +64,7 @@ defmodule OrbitalDynamics.HandoffManifest.ComparisonReportTest do
            } = Enum.find(manifest["rows"], &(&1["subject_id"] == "risky"))
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
 
     stale_source_review =
       update_in(manifest, ["rows"], fn rows ->
@@ -80,7 +79,8 @@ defmodule OrbitalDynamics.HandoffManifest.ComparisonReportTest do
         end)
       end)
 
-    assert {:error, stale_source_review_report} = Schema.validate_artifact(stale_source_review)
+    assert {:error, stale_source_review_report} =
+             Orbital.Artifact.Catalog.validate(stale_source_review)
 
     assert Enum.any?(
              stale_source_review_report["errors"],
@@ -90,7 +90,7 @@ defmodule OrbitalDynamics.HandoffManifest.ComparisonReportTest do
 
     invalid_manifest = Map.put(manifest, "import_action_counts", %{"review_pareto_frontier" => 1})
 
-    assert {:error, validation_report} = Schema.validate_artifact(invalid_manifest)
+    assert {:error, validation_report} = Orbital.Artifact.Catalog.validate(invalid_manifest)
 
     assert Enum.any?(
              validation_report["errors"],
@@ -624,7 +624,7 @@ defmodule OrbitalDynamics.HandoffManifest.ComparisonReportTest do
       end)
 
     assert {:error, stale_branch_source_review_report} =
-             Schema.validate_artifact(stale_branch_source_review)
+             Orbital.Artifact.Catalog.validate(stale_branch_source_review)
 
     assert Enum.any?(
              stale_branch_source_review_report["errors"],
@@ -685,10 +685,10 @@ defmodule OrbitalDynamics.HandoffManifest.ComparisonReportTest do
            } = ranking_manifest
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(branch_manifest)
+             Orbital.Artifact.Catalog.validate(branch_manifest)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(ranking_manifest)
+             Orbital.Artifact.Catalog.validate(ranking_manifest)
 
     stale_ranking_source_review =
       update_in(ranking_manifest, ["rows"], fn rows ->
@@ -704,7 +704,7 @@ defmodule OrbitalDynamics.HandoffManifest.ComparisonReportTest do
       end)
 
     assert {:error, stale_ranking_source_review_report} =
-             Schema.validate_artifact(stale_ranking_source_review)
+             Orbital.Artifact.Catalog.validate(stale_ranking_source_review)
 
     assert Enum.any?(
              stale_ranking_source_review_report["errors"],

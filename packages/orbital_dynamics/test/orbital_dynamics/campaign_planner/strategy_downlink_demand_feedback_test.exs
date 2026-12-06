@@ -1,11 +1,8 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkDemandFeedbackTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
 
-  alias OrbitalDynamics.{Schema}
   alias OrbitalDynamics.CampaignPlanner.MissionState
 
   test "strategy derives downlink demand refresh branch from operational feedback" do
@@ -62,7 +59,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkDemandFeedbackTest do
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives downlink demand branch from prior repair timeline feedback" do
@@ -190,7 +187,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkDemandFeedbackTest do
            } = artifact["operational_feedback_provenance"]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy replays completed-fraction command and contact feedback from prior timeline feedback" do
@@ -337,7 +334,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkDemandFeedbackTest do
              )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy preserves direct timeline feedback provenance trust boundaries" do
@@ -436,7 +433,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkDemandFeedbackTest do
            } = List.first(branch(artifact, "derived_station_throughput_feedback")["events"])
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives refresh branches from mission-state timeline feedback report" do
@@ -546,7 +543,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkDemandFeedbackTest do
            ]["merge_order"]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives downlink demand refresh branch from mission-state partial downlink telemetry" do
@@ -654,6 +651,6 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkDemandFeedbackTest do
     assert_in_delta station_throughput, 120.0 / 360.0, 1.0e-12
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 end

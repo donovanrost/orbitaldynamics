@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.OperatorReview.ManeuverTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{OperatorReview, Schema}
+  alias OrbitalDynamics.{OperatorReview}
 
   test "builds review package from maneuver review rows" do
     report = %{
@@ -64,7 +64,7 @@ defmodule OrbitalDynamics.OperatorReview.ManeuverTest do
 
     package = OperatorReview.from_maneuver_review_report(report)
 
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(report) == package
+    assert OrbitalDynamics.OperatorReview.from_artifact(report) == package
 
     assert %{
              "source_artifact_type" => "maneuver_review_report.v2",
@@ -108,12 +108,12 @@ defmodule OrbitalDynamics.OperatorReview.ManeuverTest do
     assert List.first(package["rows"])["delta_v_km_s"] == [0.0, 0.01, 0.0]
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 
   test "maneuver review packages reject stale source maneuver evidence" do
     report =
-      OrbitalDynamics.FacadeCompat.maneuver_review_report([
+      Orbital.Governance.ManeuverReview.report([
         %{
           "id" => "trim_burn",
           "scenario_id" => "leo_1",
@@ -133,7 +133,7 @@ defmodule OrbitalDynamics.OperatorReview.ManeuverTest do
         Map.put(source, "maneuver_id", "trim_burn_stale")
       end)
 
-    assert {:error, stale_source_report} = Schema.validate_artifact(package)
+    assert {:error, stale_source_report} = Orbital.Artifact.Catalog.validate(package)
 
     assert Enum.any?(
              stale_source_report["errors"],
@@ -161,7 +161,7 @@ defmodule OrbitalDynamics.OperatorReview.ManeuverTest do
     }
 
     package = OperatorReview.from_maneuver_recommendation(recommendation)
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(recommendation) == package
+    assert OrbitalDynamics.OperatorReview.from_artifact(recommendation) == package
 
     assert %{
              "source_artifact_type" => "maneuver_recommendation.v1",
@@ -187,7 +187,7 @@ defmodule OrbitalDynamics.OperatorReview.ManeuverTest do
            } = package
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 
   test "maneuver review report and recommendation source ids fall back through defaults" do
@@ -239,7 +239,7 @@ defmodule OrbitalDynamics.OperatorReview.ManeuverTest do
     }
 
     package = OperatorReview.from_maneuver_execution_delta(delta)
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(delta) == package
+    assert OrbitalDynamics.OperatorReview.from_artifact(delta) == package
 
     assert %{
              "source_artifact_type" => "maneuver_execution_delta.v1",
@@ -275,7 +275,7 @@ defmodule OrbitalDynamics.OperatorReview.ManeuverTest do
            ]
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 
   test "maneuver execution delta source id falls back through activity id and default" do

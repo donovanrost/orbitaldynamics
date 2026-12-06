@@ -18,7 +18,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanProvenanceContractsTest do
 
   test "validates checked-in file-backed V1 provenance", %{artifact: artifact} do
     assert {:ok, %{"schema_contract" => "campaign_plan.v2"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "validates nullable direct-plan provenance" do
@@ -42,7 +42,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanProvenanceContractsTest do
              Map.new(@required_fields, &{&1, nil})
 
     assert {:ok, %{"schema_contract" => "campaign_plan.v2"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "exports required nullable V1 provenance fields" do
@@ -72,7 +72,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanProvenanceContractsTest do
     for field <- @required_fields do
       invalid = update_in(artifact, ["provenance"], &Map.delete(&1, field))
 
-      assert {:error, report} = Schema.validate_artifact(invalid)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
       assert Enum.count(report["errors"], &(&1["path"] == "$.provenance.#{field}")) == 1
     end
   end
@@ -87,7 +87,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanProvenanceContractsTest do
     ]
 
     for {field, invalid} <- invalid_cases do
-      assert {:error, report} = Schema.validate_artifact(invalid)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
       assert Enum.any?(report["errors"], &(&1["path"] == "$.provenance.#{field}"))
     end
   end
@@ -100,7 +100,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanProvenanceContractsTest do
     ]
 
     for {field, invalid} <- invalid_cases do
-      assert {:error, report} = Schema.validate_artifact(invalid)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
 
       assert Enum.any?(
                report["errors"],
@@ -112,7 +112,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanProvenanceContractsTest do
   test "handles a malformed provenance object without crashing", %{artifact: artifact} do
     invalid = Map.put(artifact, "provenance", [])
 
-    assert {:error, report} = Schema.validate_artifact(invalid)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
     assert Enum.any?(report["errors"], &(&1["path"] == "$.provenance"))
   end
 

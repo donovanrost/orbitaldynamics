@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.OperatorReview.LinkCapacityTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{HandoffManifest, OperatorReview, Schema}
+  alias OrbitalDynamics.{HandoffManifest, OperatorReview}
 
   test "candidate refresh source link capacity reports become operator review rows" do
     artifact = %{
@@ -106,7 +106,7 @@ defmodule OrbitalDynamics.OperatorReview.LinkCapacityTest do
            ] = package["rows"]
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 
   test "candidate refresh result artifact link capacity reports become operator review rows" do
@@ -198,7 +198,7 @@ defmodule OrbitalDynamics.OperatorReview.LinkCapacityTest do
            ] = package["rows"]
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 
   test "candidate refresh accepted planning state link capacity summaries become review rows" do
@@ -274,10 +274,10 @@ defmodule OrbitalDynamics.OperatorReview.LinkCapacityTest do
            } = List.first(manifest["rows"])
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "candidate refresh mission state relay data path summaries become review rows" do
@@ -326,7 +326,7 @@ defmodule OrbitalDynamics.OperatorReview.LinkCapacityTest do
              )
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 
   test "candidate refresh relay data path summaries become link capacity review rows" do
@@ -390,7 +390,7 @@ defmodule OrbitalDynamics.OperatorReview.LinkCapacityTest do
              )
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 
   test "candidate refresh result artifact relay data path summaries become review rows" do
@@ -448,7 +448,7 @@ defmodule OrbitalDynamics.OperatorReview.LinkCapacityTest do
              )
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 
   defp study_result_fixture(filename) do
@@ -540,7 +540,7 @@ defmodule OrbitalDynamics.OperatorReview.LinkCapacityTest do
 
     package = OperatorReview.from_link_capacity_report(report)
 
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(report) == package
+    assert OrbitalDynamics.OperatorReview.from_artifact(report) == package
 
     assert %{
              "source_artifact_type" => "link_capacity_report.v2",
@@ -594,7 +594,7 @@ defmodule OrbitalDynamics.OperatorReview.LinkCapacityTest do
     assert first_row["selected_capacity_adjusted_throughput_mb"] == 0.0
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
 
     invalid_package =
       update_in(package, ["rows"], fn [row] ->
@@ -605,7 +605,7 @@ defmodule OrbitalDynamics.OperatorReview.LinkCapacityTest do
         ]
       end)
 
-    assert {:error, report} = Schema.validate_artifact(invalid_package)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_package)
 
     assert Enum.any?(
              report["errors"],

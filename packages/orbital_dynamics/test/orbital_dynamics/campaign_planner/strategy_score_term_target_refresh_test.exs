@@ -1,11 +1,7 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyScoreTermTargetRefreshTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
-
-  alias OrbitalDynamics.Schema
 
   test "strategy derives target refresh from operator-review score-term source rows" do
     prior_plan =
@@ -221,7 +217,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyScoreTermTargetRefreshTest do
            } = List.first(flat_import_score_branch["events"])
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives score-term target refresh from inline target specs" do
@@ -332,7 +328,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyScoreTermTargetRefreshTest do
            ) == 1
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy scopes score-term target refresh from nested source observation metadata" do
@@ -414,7 +410,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyScoreTermTargetRefreshTest do
            ] = score_branch["candidate_plan"]["strategic_additions"]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives score-term target refresh from commitment and priority aliases" do
@@ -541,7 +537,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyScoreTermTargetRefreshTest do
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives score-term target refresh from revisit count aliases" do
@@ -615,7 +611,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyScoreTermTargetRefreshTest do
     assert Enum.all?(revisit_additions, &(&1["target_id"] == "target_revisit_alias"))
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives score-term target refresh from singular target object aliases" do
@@ -675,7 +671,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyScoreTermTargetRefreshTest do
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy does not derive score-term refresh without explicit routing evidence" do
@@ -723,6 +719,6 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyScoreTermTargetRefreshTest do
     refute branch(artifact, "derived_score_term_pressure_score_gap:unrouted_target")
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 end

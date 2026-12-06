@@ -1,11 +1,7 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyPriorFeedbackSourceTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
-
-  alias OrbitalDynamics.Schema
 
   test "strategy derives prior result-artifact operational feedback from source report keys" do
     prior_plan =
@@ -211,7 +207,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyPriorFeedbackSourceTest do
            } = List.first(branch(artifact, "derived_maneuver_success_feedback")["events"])
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives command and maneuver feedback from prior operator review package rows" do
@@ -356,7 +352,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyPriorFeedbackSourceTest do
            } = List.first(uncertainty_branch["events"])
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy replays operator review packages embedded in prior result artifacts" do
@@ -446,7 +442,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyPriorFeedbackSourceTest do
            } = List.first(feedback_branch["events"])
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy replays scheduler handoff manifests embedded in prior result artifacts" do
@@ -538,6 +534,6 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyPriorFeedbackSourceTest do
            } = List.first(feedback_branch["events"])
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 end

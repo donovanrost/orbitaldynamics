@@ -3,7 +3,6 @@ defmodule OrbitalDynamics.OperatorReview.PolicyApprovalTest do
 
   alias OrbitalDynamics.OperatorReview
   alias Orbital.Governance.Policy
-  alias OrbitalDynamics.Schema
 
   test "policy decision source ids fall back through defaults" do
     assert %{"source_artifact_id" => "policy:decision"} =
@@ -59,7 +58,7 @@ defmodule OrbitalDynamics.OperatorReview.PolicyApprovalTest do
 
     package = OperatorReview.from_policy_decision(decision)
 
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(decision) == package
+    assert OrbitalDynamics.OperatorReview.from_artifact(decision) == package
 
     assert %{
              "source_artifact_type" => "policy_decision.v2",
@@ -105,7 +104,7 @@ defmodule OrbitalDynamics.OperatorReview.PolicyApprovalTest do
            } = List.first(package["rows"])
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 
   test "builds review package from standalone approval requirement" do
@@ -143,7 +142,7 @@ defmodule OrbitalDynamics.OperatorReview.PolicyApprovalTest do
 
     package = OperatorReview.from_approval_requirement(requirement)
 
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(requirement) == package
+    assert OrbitalDynamics.OperatorReview.from_artifact(requirement) == package
 
     assert %{
              "source_artifact_type" => "approval_requirement.v2",
@@ -177,7 +176,7 @@ defmodule OrbitalDynamics.OperatorReview.PolicyApprovalTest do
            } = List.first(package["rows"])
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
 
     stale_source_requirement =
       update_in(package, ["rows"], fn [row] ->
@@ -189,7 +188,7 @@ defmodule OrbitalDynamics.OperatorReview.PolicyApprovalTest do
       end)
 
     assert {:error, stale_source_requirement_report} =
-             Schema.validate_artifact(stale_source_requirement)
+             Orbital.Artifact.Catalog.validate(stale_source_requirement)
 
     assert Enum.any?(
              stale_source_requirement_report["errors"],

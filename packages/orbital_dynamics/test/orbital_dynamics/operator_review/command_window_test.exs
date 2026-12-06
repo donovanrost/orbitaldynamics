@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.OperatorReview.CommandWindowTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{OperatorReview, Schema}
+  alias OrbitalDynamics.{OperatorReview}
 
   test "builds review package from operator-relevant command window rows" do
     report = %{
@@ -127,7 +127,7 @@ defmodule OrbitalDynamics.OperatorReview.CommandWindowTest do
 
     package = OperatorReview.from_command_window_report(report)
 
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(report) == package
+    assert OrbitalDynamics.OperatorReview.from_artifact(report) == package
 
     assert %{
              "source_artifact_type" => "command_window_report.v2",
@@ -180,7 +180,7 @@ defmodule OrbitalDynamics.OperatorReview.CommandWindowTest do
            } = List.first(package["rows"])
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
 
     invalid_package =
       update_in(package, ["rows"], fn [row] ->
@@ -191,7 +191,7 @@ defmodule OrbitalDynamics.OperatorReview.CommandWindowTest do
         ]
       end)
 
-    assert {:error, report} = Schema.validate_artifact(invalid_package)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_package)
 
     assert Enum.any?(
              report["errors"],

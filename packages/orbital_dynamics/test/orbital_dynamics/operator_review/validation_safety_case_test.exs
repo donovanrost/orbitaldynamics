@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.OperatorReview.ValidationSafetyCaseTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{OperatorReview, Schema}
+  alias OrbitalDynamics.{OperatorReview}
 
   test "validation safety-case summary source ids fall back through summary id generation" do
     assert %{"source_artifact_id" => "validation-safety:summary"} =
@@ -24,7 +24,7 @@ defmodule OrbitalDynamics.OperatorReview.ValidationSafetyCaseTest do
 
   test "builds standalone validation safety-case review packages" do
     model_acceptance_report =
-      OrbitalDynamics.FacadeCompat.validation_model_acceptance_report(["missing.model"],
+      OrbitalDynamics.Validation.model_acceptance_report(["missing.model"],
         intended_use: :operational_import
       )
 
@@ -37,13 +37,13 @@ defmodule OrbitalDynamics.OperatorReview.ValidationSafetyCaseTest do
     }
 
     summary =
-      OrbitalDynamics.FacadeCompat.validation_safety_case_summary(
+      OrbitalDynamics.Validation.safety_case_summary(
         [model_acceptance_report, schema_validation_report],
         case_id: "case:standalone-import"
       )
 
     package = OperatorReview.from_validation_safety_case_summary(summary)
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(summary) == package
+    assert OrbitalDynamics.OperatorReview.from_artifact(summary) == package
 
     assert %{
              "source_artifact_type" => "validation_safety_case_summary.v2",
@@ -74,6 +74,6 @@ defmodule OrbitalDynamics.OperatorReview.ValidationSafetyCaseTest do
     assert summary_id == summary["summary_id"]
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 end

@@ -15,8 +15,6 @@ defmodule OrbitalDynamics.Validation.TimelineTransitionFixtureTest do
       timeline_transition_application_selected_integrity_fixture: 0
     ]
 
-  alias OrbitalDynamics.Schema
-
   test "verifies curated timeline transition application summary reference fixtures" do
     fixture_id = "fixture.artifact.timeline_transition_application_summary.v2"
 
@@ -66,7 +64,7 @@ defmodule OrbitalDynamics.Validation.TimelineTransitionFixtureTest do
            )
 
     assert {:ok, _valid_report} =
-             Schema.validate_artifact(report,
+             Orbital.Artifact.Catalog.validate(report,
                schema_contract: "timeline_transition_application_summary.v2"
              )
   end
@@ -167,7 +165,7 @@ defmodule OrbitalDynamics.Validation.TimelineTransitionFixtureTest do
            )
 
     assert {:ok, _valid_summary} =
-             Schema.validate_artifact(summary,
+             Orbital.Artifact.Catalog.validate(summary,
                schema_contract: "timeline_transition_application_summary.v2"
              )
   end
@@ -221,14 +219,14 @@ defmodule OrbitalDynamics.Validation.TimelineTransitionFixtureTest do
            )
 
     assert {:ok, _valid_report} =
-             Schema.validate_artifact(report,
+             Orbital.Artifact.Catalog.validate(report,
                schema_contract: "timeline_transition_application_report.v2"
              )
 
     stale_application_count = Map.put(report, "application_count", 0)
 
     assert {:error, stale_application_count_report} =
-             Schema.validate_artifact(stale_application_count,
+             Orbital.Artifact.Catalog.validate(stale_application_count,
                schema_contract: "timeline_transition_application_report.v2"
              )
 
@@ -241,7 +239,7 @@ defmodule OrbitalDynamics.Validation.TimelineTransitionFixtureTest do
       Map.put(report, "transition_decision_counts", %{"none" => 4})
 
     assert {:error, stale_transition_decision_counts_report} =
-             Schema.validate_artifact(stale_transition_decision_counts,
+             Orbital.Artifact.Catalog.validate(stale_transition_decision_counts,
                schema_contract: "timeline_transition_application_report.v2"
              )
 
@@ -253,7 +251,7 @@ defmodule OrbitalDynamics.Validation.TimelineTransitionFixtureTest do
     stale_model_limits = Map.put(report, "model_limits", ["artifact_level_only"])
 
     assert {:error, stale_model_limits_report} =
-             Schema.validate_artifact(stale_model_limits,
+             Orbital.Artifact.Catalog.validate(stale_model_limits,
                schema_contract: "timeline_transition_application_report.v2"
              )
 
@@ -359,7 +357,7 @@ defmodule OrbitalDynamics.Validation.TimelineTransitionFixtureTest do
            )
 
     assert {:ok, _valid_report} =
-             Schema.validate_artifact(report,
+             Orbital.Artifact.Catalog.validate(report,
                schema_contract: "timeline_transition_application_report.v2"
              )
   end

@@ -4,7 +4,7 @@ defmodule OrbitalDynamics.ManeuverReviewTest do
   alias OrbitalDynamics.HandoffManifest
   alias Orbital.Governance.ManeuverReview
   alias OrbitalDynamics.OperatorReview
-  alias OrbitalDynamics.Schema
+
   alias Orbital.Artifact.JsonSafety
 
   test "declares artifact-only maneuver review capabilities" do
@@ -135,7 +135,7 @@ defmodule OrbitalDynamics.ManeuverReviewTest do
     assert_in_delta first_row["delta_v_3sigma_magnitude_km_s"], 0.001, 1.0e-12
 
     assert {:ok, %{"schema_contract" => "maneuver_review_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "classifies maneuver review rows with approval policy" do
@@ -201,7 +201,7 @@ defmodule OrbitalDynamics.ManeuverReviewTest do
            )
 
     assert {:ok, %{"schema_contract" => "maneuver_review_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "normalizes clean numeric string maneuver recommendation evidence" do
@@ -282,7 +282,7 @@ defmodule OrbitalDynamics.ManeuverReviewTest do
            ] = row["approval_rule_matches"]
 
     assert {:ok, %{"schema_contract" => "maneuver_review_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "carries maneuver success confidence into approval policy context" do
@@ -340,7 +340,7 @@ defmodule OrbitalDynamics.ManeuverReviewTest do
            ] = report["rows"]
 
     assert {:ok, %{"schema_contract" => "maneuver_review_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "review gates malformed maneuver optional metadata instead of leaking invalid rows" do
@@ -492,13 +492,13 @@ defmodule OrbitalDynamics.ManeuverReviewTest do
            )
 
     assert {:ok, %{"schema_contract" => "maneuver_review_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(import)
+             Orbital.Artifact.Catalog.validate(import)
   end
 
   test "public facade builds maneuver review reports" do
@@ -532,7 +532,7 @@ defmodule OrbitalDynamics.ManeuverReviewTest do
            ]
 
     assert {:ok, %{"schema_contract" => "maneuver_review_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "preserves legacy public IDs for non-colliding colon-bearing identities" do
@@ -548,7 +548,7 @@ defmodule OrbitalDynamics.ManeuverReviewTest do
            ]
 
     assert {:ok, %{"schema_contract" => "maneuver_review_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "rejects duplicate maneuver identities before publishing colliding stable row ids" do
@@ -599,7 +599,7 @@ defmodule OrbitalDynamics.ManeuverReviewTest do
            ] = report["rows"]
 
     assert {:ok, %{"schema_contract" => "maneuver_review_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "retains canonical explicit nulls and nil caller compatibility" do
@@ -637,7 +637,7 @@ defmodule OrbitalDynamics.ManeuverReviewTest do
       assert get_in(row, ["source_recommendation", "execution_uncertainty"]) == :null
 
       assert {:ok, %{"schema_contract" => "maneuver_review_report.v2"}} =
-               Schema.validate_artifact(report)
+               Orbital.Artifact.Catalog.validate(report)
 
       assert JsonSafety.errors(report) == []
     end)
@@ -715,7 +715,7 @@ defmodule OrbitalDynamics.ManeuverReviewTest do
     assert JsonSafety.errors([recommendation]) == []
 
     assert {:ok, %{"schema_contract" => "maneuver_recommendation.v1"}} =
-             Schema.validate_artifact(recommendation)
+             Orbital.Artifact.Catalog.validate(recommendation)
 
     assert_raise ArgumentError,
                  "maneuver review report is not recursively JSON-safe at $.rows[0].source_recommendation.source_metadata: exceeds maximum aggregate JSON string byte budget of #{maximum_aggregate_bytes}",
@@ -740,7 +740,7 @@ defmodule OrbitalDynamics.ManeuverReviewTest do
     assert JsonSafety.errors(report) == []
 
     assert {:ok, %{"schema_contract" => "maneuver_review_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "review gates malformed maneuver recommendation rows instead of raising" do
@@ -806,13 +806,13 @@ defmodule OrbitalDynamics.ManeuverReviewTest do
            )
 
     assert {:ok, %{"schema_contract" => "maneuver_review_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(import)
+             Orbital.Artifact.Catalog.validate(import)
   end
 
   test "rejects non-list recommendations" do

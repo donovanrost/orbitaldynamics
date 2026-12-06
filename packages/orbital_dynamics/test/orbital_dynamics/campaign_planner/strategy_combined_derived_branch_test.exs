@@ -1,11 +1,7 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyCombinedDerivedBranchTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
-
-  alias OrbitalDynamics.Schema
 
   test "strategy can synthesize an opt-in combined derived mission-state branch" do
     mission_state =
@@ -108,7 +104,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyCombinedDerivedBranchTest do
              combined["assumptions"]["candidate_source"]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy skips combined derived branch when fewer than two branches are derived" do

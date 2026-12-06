@@ -1,11 +1,7 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyManeuverFeedbackRefreshTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
-
-  alias OrbitalDynamics.Schema
 
   test "strategy derives maneuver success refresh branch from operational feedback" do
     prior_plan =
@@ -61,7 +57,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyManeuverFeedbackRefreshTest do
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives maneuver execution uncertainty refresh branch from operational feedback" do
@@ -182,7 +178,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyManeuverFeedbackRefreshTest do
              )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy matches maneuver success operational feedback by timeline identity" do
@@ -228,7 +224,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyManeuverFeedbackRefreshTest do
     assert maneuver_branch["feedback_adjustments"]["maneuver_success_factor"] == 0.5
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives maneuver success refresh branch from realized maneuver telemetry" do
@@ -286,7 +282,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyManeuverFeedbackRefreshTest do
     assert maneuver_branch["feedback_adjustments"]["maneuver_success_factor"] == 0.2
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy does not derive maneuver success branch above feedback threshold" do
@@ -320,7 +316,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyManeuverFeedbackRefreshTest do
     refute branch(artifact, "derived_maneuver_success_feedback")
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy-derived refresh carries maneuver branch events into accepted state deltas" do
@@ -410,6 +406,6 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyManeuverFeedbackRefreshTest do
            }
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 end

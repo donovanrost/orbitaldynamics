@@ -5,8 +5,6 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshAllocationFilter
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
 
-  alias OrbitalDynamics.Schema
-
   test "repair excludes supplied candidate refresh contacts unusable by allocation report" do
     deferred_candidate =
       "dl_deferred"
@@ -318,7 +316,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshAllocationFilter
              )
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "repair replacement ranking internalizes exact reduced-capacity allocation evidence" do
@@ -335,7 +333,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshAllocationFilter
       |> put_in(["score_terms", "contact_value"], 9.8)
 
     allocation_report =
-      OrbitalDynamics.FacadeCompat.contact_allocation_report(
+      Orbital.Contacts.ContactPlanning.ContactAllocation.report(
         [reduced_candidate, nominal_candidate],
         [
           %{
@@ -505,13 +503,13 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshAllocationFilter
            )
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-             Schema.validate_artifact(nominal_artifact)
+             Orbital.Artifact.Catalog.validate(nominal_artifact)
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-             Schema.validate_artifact(pressured_artifact)
+             Orbital.Artifact.Catalog.validate(pressured_artifact)
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-             Schema.validate_artifact(deduplicated_artifact)
+             Orbital.Artifact.Catalog.validate(deduplicated_artifact)
 
     wrong_source_artifact =
       put_in(
@@ -528,7 +526,8 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshAllocationFilter
         ["campaign_repair.source_station_calendar_report.affected_contacts"]
       )
 
-    assert {:error, wrong_source_report} = Schema.validate_artifact(wrong_source_artifact)
+    assert {:error, wrong_source_report} =
+             Orbital.Artifact.Catalog.validate(wrong_source_artifact)
 
     assert Enum.any?(
              wrong_source_report["errors"],

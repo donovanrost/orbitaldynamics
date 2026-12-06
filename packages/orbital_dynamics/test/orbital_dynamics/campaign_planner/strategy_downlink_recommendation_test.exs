@@ -1,11 +1,7 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkRecommendationTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
-
-  alias OrbitalDynamics.Schema
 
   test "strategy recommendation skips branches blocked by contact intent by default" do
     prior_plan =
@@ -107,7 +103,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkRecommendationTest do
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(blocked_artifact)
+             Orbital.Artifact.Catalog.validate(blocked_artifact)
 
     missing_import_artifact =
       strategy(prior_plan,
@@ -147,7 +143,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkRecommendationTest do
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(missing_import_artifact)
+             Orbital.Artifact.Catalog.validate(missing_import_artifact)
   end
 
   test "strategy recommendation skips branches blocked by link capacity by default" do
@@ -254,7 +250,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkRecommendationTest do
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(blocked_artifact)
+             Orbital.Artifact.Catalog.validate(blocked_artifact)
 
     shortfall_artifact =
       strategy(prior_plan,
@@ -294,6 +290,6 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkRecommendationTest do
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(shortfall_artifact)
+             Orbital.Artifact.Catalog.validate(shortfall_artifact)
   end
 end

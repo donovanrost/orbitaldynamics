@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.SchedulerHandoffWrappedResourcePlanningTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{HandoffManifest, Schema}
+  alias OrbitalDynamics.{HandoffManifest}
 
   test "candidate refresh import preserves wrapped contact-allocation reports" do
     artifact = %{
@@ -148,7 +148,7 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedResourcePlanningTest do
              )
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "candidate refresh import preserves wrapped resource projection reports" do
@@ -320,7 +320,7 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedResourcePlanningTest do
              )
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   defp resource_projection_flow_summary do
@@ -357,7 +357,7 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedResourcePlanningTest do
       }
     ]
 
-    OrbitalDynamics.FacadeCompat.resource_projection_flow_report(activities, summaries,
+    Orbital.Resources.ResourceProjection.flow_report(activities, summaries,
       source: "flow_handoff"
     )
   end

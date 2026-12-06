@@ -1,11 +1,7 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategySpacecraftDegradationBranchTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
-
-  alias OrbitalDynamics.Schema
 
   test "strategy derives degraded branch from explicit mission-state resource summaries" do
     mission_state =
@@ -73,7 +69,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySpacecraftDegradationBranchTes
     assert "spacecraft_availability_low" in degraded_row["resource_risk_types"]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy branch comparison uses direct spacecraft availability resource summaries" do
@@ -108,7 +104,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySpacecraftDegradationBranchTes
            } = List.first(degraded["events"])
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy branch comparison ignores resource summaries without spacecraft availability evidence" do
@@ -154,7 +150,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySpacecraftDegradationBranchTes
            } = List.first(degraded["events"])
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives degraded branch from resource summary and spacecraft state aliases" do
@@ -217,7 +213,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySpacecraftDegradationBranchTes
     assert "spacecraft_availability_low" in baseline_row["resource_risk_types"]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy branch comparison uses spacecraft-state antenna status aliases" do
@@ -259,7 +255,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySpacecraftDegradationBranchTes
            } = List.first(degraded["events"])
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy normalizes degradation activity lists from mission-state degradations" do
@@ -309,7 +305,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySpacecraftDegradationBranchTes
     assert degraded_row["antenna_availability"] == 0.0
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy keeps independent degraded branches for the same spacecraft" do
@@ -365,6 +361,6 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySpacecraftDegradationBranchTes
     assert Enum.any?(degraded_branch_ids, &String.contains?(&1, "mission_state.degradations"))
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 end

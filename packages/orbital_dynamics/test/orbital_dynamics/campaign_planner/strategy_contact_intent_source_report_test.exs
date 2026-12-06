@@ -1,5 +1,3 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyContactIntentSourceReportTest do
   use ExUnit.Case, async: true
 
@@ -7,7 +5,6 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactIntentSourceReportTest 
 
   alias OrbitalDynamics.CandidateRefresh
   alias Orbital.Contacts.ContactPlanning.ContactIntent
-  alias OrbitalDynamics.Schema
 
   test "strategy carries mission-state contact intent summaries into branch refresh requests" do
     contact_intent_summary = fn prefix, contacts ->
@@ -72,7 +69,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactIntentSourceReportTest 
       ])
 
     assert {:ok, %{"schema_contract" => "contact_intent_summary.v2"}} =
-             Schema.validate_artifact(direct_summary)
+             Orbital.Artifact.Catalog.validate(direct_summary)
 
     mission_state =
       mission_state_with_refresh_inputs()
@@ -205,7 +202,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactIntentSourceReportTest 
     end
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy scores row-bearing contact intent summaries from row evidence" do
@@ -470,7 +467,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactIntentSourceReportTest 
     assert_contact_intent_pressure_score_terms(mirrored_branch, artifact)
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy carries mission-state contact intent rows into branch refresh requests" do
@@ -780,7 +777,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactIntentSourceReportTest 
            ]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   defp assert_contact_intent_pressure_score_terms(branch, artifact) do

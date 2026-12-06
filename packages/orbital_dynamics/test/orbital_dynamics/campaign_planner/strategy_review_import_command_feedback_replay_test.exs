@@ -1,11 +1,7 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewImportCommandFeedbackReplayTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
-
-  alias OrbitalDynamics.Schema
 
   test "strategy derives prior result-artifact activity feedback from source row keys" do
     prior_plan =
@@ -207,7 +203,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewImportCommandFeedbackRep
            } = realized_source
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy review-gates invalid review and import feedback factors before replay" do
@@ -339,7 +335,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewImportCommandFeedbackRep
            } in cadence_invalid_sections
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy keeps independent review and import command feedback for the same activity identity" do
@@ -434,7 +430,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewImportCommandFeedbackRep
            |> Enum.sort() == [0.25, 0.6]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy replays list-valued reviewed and imported command feedback from result artifacts" do
@@ -580,7 +576,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewImportCommandFeedbackRep
            }
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy replays direct list-valued reviewed and imported command feedback" do
@@ -693,7 +689,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewImportCommandFeedbackRep
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy traces direct list-valued replayed operational feedback rows" do
@@ -820,7 +816,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewImportCommandFeedbackRep
              )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy replays mission-state list-valued reviewed and imported command feedback" do
@@ -1037,7 +1033,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewImportCommandFeedbackRep
              )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy replays mission-state review and import command feedback handoffs" do
@@ -1152,7 +1148,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewImportCommandFeedbackRep
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   defp command(id, scenario_id, starts_at_s, ends_at_s) do

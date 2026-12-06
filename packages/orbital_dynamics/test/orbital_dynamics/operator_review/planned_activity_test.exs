@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.OperatorReview.PlannedActivityTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{OperatorReview, Schema}
+  alias OrbitalDynamics.{OperatorReview}
 
   test "builds standalone planned activity review package" do
     activity = %{
@@ -22,7 +22,7 @@ defmodule OrbitalDynamics.OperatorReview.PlannedActivityTest do
     }
 
     package = OperatorReview.from_planned_activity(activity)
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(activity) == package
+    assert OrbitalDynamics.OperatorReview.from_artifact(activity) == package
 
     alias_package =
       activity
@@ -71,7 +71,7 @@ defmodule OrbitalDynamics.OperatorReview.PlannedActivityTest do
              })
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
 
     invalid_source_evidence =
       update_in(package, ["rows"], fn [row] ->
@@ -80,7 +80,7 @@ defmodule OrbitalDynamics.OperatorReview.PlannedActivityTest do
         ]
       end)
 
-    assert {:error, report} = Schema.validate_artifact(invalid_source_evidence)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_source_evidence)
 
     assert Enum.any?(
              report["errors"],

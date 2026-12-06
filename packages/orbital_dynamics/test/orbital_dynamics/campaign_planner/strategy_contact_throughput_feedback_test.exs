@@ -1,11 +1,7 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyContactThroughputFeedbackTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
-
-  alias OrbitalDynamics.Schema
 
   test "strategy-derived refresh applies station throughput feedback to generated contacts" do
     artifact =
@@ -140,7 +136,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactThroughputFeedbackTest 
              )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives station throughput refresh branch from operational feedback" do
@@ -181,7 +177,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactThroughputFeedbackTest 
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy normalizes numeric-string feedback branch thresholds" do
@@ -216,6 +212,6 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactThroughputFeedbackTest 
            }
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 end

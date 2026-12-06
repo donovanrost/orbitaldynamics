@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.OperatorReview.BranchComparisonTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{OperatorReview, Schema}
+  alias OrbitalDynamics.{OperatorReview}
 
   test "branch comparison report source ids fall back through defaults" do
     assert %{"source_artifact_id" => "branch-comparison:report"} =
@@ -281,7 +281,7 @@ defmodule OrbitalDynamics.OperatorReview.BranchComparisonTest do
 
     package = OperatorReview.from_branch_comparison_report(report)
 
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(report) == package
+    assert OrbitalDynamics.OperatorReview.from_artifact(report) == package
 
     assert %{
              "source_artifact_type" => "branch_comparison_report.v1",
@@ -496,7 +496,7 @@ defmodule OrbitalDynamics.OperatorReview.BranchComparisonTest do
     assert first_row["branch_planned_downlink_mb"] == 0.0
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
 
     stale_source_evidence =
       update_in(package, ["rows"], fn rows ->
@@ -509,7 +509,8 @@ defmodule OrbitalDynamics.OperatorReview.BranchComparisonTest do
         end)
       end)
 
-    assert {:error, stale_source_report} = Schema.validate_artifact(stale_source_evidence)
+    assert {:error, stale_source_report} =
+             Orbital.Artifact.Catalog.validate(stale_source_evidence)
 
     assert Enum.any?(
              stale_source_report["errors"],

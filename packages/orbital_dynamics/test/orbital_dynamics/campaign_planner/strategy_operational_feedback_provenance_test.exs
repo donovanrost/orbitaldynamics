@@ -1,11 +1,7 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackProvenanceTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
-
-  alias OrbitalDynamics.Schema
 
   test "strategy consumes operational feedback emitted by a prior repair artifact" do
     planned_contact =
@@ -101,7 +97,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackProvenanceT
            } = selected_import
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy consumes timeline feedback embedded in prior result artifacts" do
@@ -200,7 +196,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackProvenanceT
            } = List.first(demand_branch["events"])
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy consumes timeline feedback from listed prior result artifacts with indexed provenance" do
@@ -305,7 +301,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackProvenanceT
            } = List.first(branch(artifact, "derived_downlink_demand_feedback")["events"])
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives station feedback from result-artifact proposed contacts" do
@@ -350,7 +346,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackProvenanceT
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy consumes operational feedback carried by result artifact wrappers" do
@@ -405,7 +401,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackProvenanceT
            } = List.first(contact_branch["events"])
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy consumes mission-state feedback from result artifact wrappers" do
@@ -552,7 +548,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackProvenanceT
            } = List.first(branch(artifact, "derived_command_success_feedback")["events"])
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   defp command(id, scenario_id, starts_at_s, ends_at_s) do
@@ -630,7 +626,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackProvenanceT
              )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy explicit operational feedback overrides supplied candidate refresh feedback per key" do
@@ -677,7 +673,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackProvenanceT
            }
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   defp candidate_refresh_artifact(candidates, opts) do
@@ -814,7 +810,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackProvenanceT
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy-derived operational feedback routes explicit field trust boundaries" do
@@ -931,7 +927,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackProvenanceT
     refute Map.has_key?(selected_import, "operational_feedback_trust_boundary")
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy preserves malformed explicit operational feedback as provenance" do
@@ -992,7 +988,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackProvenanceT
            ]) == "bad_feedback"
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy preserves malformed nested operational feedback sections as provenance" do
@@ -1151,7 +1147,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackProvenanceT
            ]) == invalid_sections
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy preserves malformed mission-state realized feedback identities as provenance" do
@@ -1292,6 +1288,6 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackProvenanceT
            ]) == invalid_sections
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 end

@@ -1,11 +1,8 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelinePreservationSourceReportTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
 
-  alias OrbitalDynamics.Schema
   alias Orbital.Timeline
 
   test "strategy derives branch pressure from timeline preservation reports and statuses" do
@@ -43,10 +40,10 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelinePreservationSourceRepo
       |> Map.delete("provenance")
 
     assert {:ok, %{"schema_contract" => "timeline_preservation_report.v1"}} =
-             Schema.validate_artifact(direct_report)
+             Orbital.Artifact.Catalog.validate(direct_report)
 
     assert {:ok, %{"schema_contract" => "timeline_preservation_status.v1"}} =
-             Schema.validate_artifact(wrapped_status)
+             Orbital.Artifact.Catalog.validate(wrapped_status)
 
     mission_state =
       mission_state_with_refresh_inputs()
@@ -187,7 +184,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelinePreservationSourceRepo
            ]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives timeline preservation pressure from row-local stale aggregate evidence" do
@@ -265,7 +262,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelinePreservationSourceRepo
     assert review_row["branch_timeline_preservation_protection_decisions"] == ["review_change"]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   defp assert_timeline_preservation_pressure_score_terms(branch, artifact) do

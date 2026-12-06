@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.OperatorReview.CandidateRefreshResourceFilterTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{OperatorReview, Schema}
+  alias OrbitalDynamics.{OperatorReview}
 
   test "candidate refresh source resource filter reports become operator review rows" do
     artifact = %{
@@ -146,7 +146,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshResourceFilterTest do
              )
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 
   test "candidate refresh result artifact resource filter reports become operator review rows" do
@@ -237,6 +237,6 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshResourceFilterTest do
              )
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 end

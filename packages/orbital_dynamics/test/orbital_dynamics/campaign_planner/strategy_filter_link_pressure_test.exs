@@ -1,11 +1,7 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyFilterLinkPressureTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
-
-  alias OrbitalDynamics.Schema
 
   test "strategy derives branch refresh from prior resource filter suppression pressure" do
     prior_plan =
@@ -95,7 +91,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyFilterLinkPressureTest do
     assert_resource_filter_pressure_score_terms(pressure_branch, artifact)
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives branch refresh from mission-state resource filter suppression pressure" do
@@ -176,7 +172,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyFilterLinkPressureTest do
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives resource filter pressure from result artifact reports" do
@@ -247,7 +243,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyFilterLinkPressureTest do
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy keeps independent resource filter pressures for the same candidate" do
@@ -363,7 +359,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyFilterLinkPressureTest do
     assert canonical_branch_id in comparison_branch_ids
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives branch refresh from prior thermal resource filter pressure" do
@@ -469,7 +465,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyFilterLinkPressureTest do
     assert_resource_filter_pressure_score_terms(pressure_branch, artifact)
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives branch refresh from prior contact filter suppression pressure" do
@@ -596,7 +592,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyFilterLinkPressureTest do
     assert_contact_filter_pressure_score_terms(pressure_branch, artifact)
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives branch refresh from mission-state contact filter suppression pressure" do
@@ -689,7 +685,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyFilterLinkPressureTest do
     assert_contact_filter_pressure_score_terms(pressure_branch, artifact)
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy replays source-named reports from mission-state result artifacts" do
@@ -754,7 +750,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyFilterLinkPressureTest do
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives contact filter pressure from result artifact reports" do
@@ -841,7 +837,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyFilterLinkPressureTest do
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy keeps independent contact filter pressures for the same contact" do
@@ -957,7 +953,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyFilterLinkPressureTest do
     assert canonical_branch_id in comparison_branch_ids
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives branch refresh from prior link capacity pressure" do
@@ -1188,7 +1184,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyFilterLinkPressureTest do
     assert_link_capacity_pressure_score_terms(pressure_branch, artifact)
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives branch refresh from mission-state link capacity pressure" do
@@ -1310,7 +1306,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyFilterLinkPressureTest do
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives mission-state communications pressure from result artifact wrappers" do
@@ -1417,7 +1413,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyFilterLinkPressureTest do
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives link capacity pressure from result artifact reports" do
@@ -1479,7 +1475,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyFilterLinkPressureTest do
              pressure_branch["assumptions"]["candidate_source"]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy keeps independent link capacity shortfalls for the same station" do
@@ -1560,7 +1556,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyFilterLinkPressureTest do
            } = List.first(beta_branch["events"])
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   defp assert_link_capacity_pressure_score_terms(branch, artifact) do

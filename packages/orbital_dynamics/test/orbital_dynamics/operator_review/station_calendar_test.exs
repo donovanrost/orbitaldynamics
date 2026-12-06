@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.OperatorReview.StationCalendarTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{HandoffManifest, OperatorReview, Schema}
+  alias OrbitalDynamics.{HandoffManifest, OperatorReview}
 
   test "builds review package from station calendar affected contacts" do
     report = %{
@@ -99,7 +99,7 @@ defmodule OrbitalDynamics.OperatorReview.StationCalendarTest do
 
     package = OperatorReview.from_station_calendar_report(report)
 
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(report) == package
+    assert OrbitalDynamics.OperatorReview.from_artifact(report) == package
 
     assert %{
              "source_artifact_type" => "station_calendar_report.v2",
@@ -166,7 +166,7 @@ defmodule OrbitalDynamics.OperatorReview.StationCalendarTest do
            ]) == "reserved_overlap"
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
 
     invalid_source_evidence =
       update_in(package, ["rows"], fn [row] ->
@@ -175,7 +175,7 @@ defmodule OrbitalDynamics.OperatorReview.StationCalendarTest do
         ]
       end)
 
-    assert {:error, report} = Schema.validate_artifact(invalid_source_evidence)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_source_evidence)
 
     assert Enum.any?(
              report["errors"],
@@ -193,7 +193,7 @@ defmodule OrbitalDynamics.OperatorReview.StationCalendarTest do
         ]
       end)
 
-    assert {:error, report} = Schema.validate_artifact(invalid_overlap_source_evidence)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_overlap_source_evidence)
 
     assert Enum.any?(
              report["errors"],
@@ -209,7 +209,7 @@ defmodule OrbitalDynamics.OperatorReview.StationCalendarTest do
         ]
       end)
 
-    assert {:error, report} = Schema.validate_artifact(invalid_package)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_package)
 
     assert Enum.any?(
              report["errors"],
@@ -268,7 +268,7 @@ defmodule OrbitalDynamics.OperatorReview.StationCalendarTest do
 
     package = OperatorReview.from_station_reservation_report(report)
 
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(report) == package
+    assert OrbitalDynamics.OperatorReview.from_artifact(report) == package
 
     assert %{
              "source_artifact_type" => "station_reservation_report.v2",
@@ -314,7 +314,7 @@ defmodule OrbitalDynamics.OperatorReview.StationCalendarTest do
     manifest = HandoffManifest.from_operator_review_package(package)
 
     assert HandoffManifest.from_station_reservation_report(report) == manifest
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(report) == manifest
+    assert OrbitalDynamics.HandoffManifest.manifest(report) == manifest
 
     assert %{
              "source_artifact_type" => "station_reservation_report.v2",
@@ -334,10 +334,10 @@ defmodule OrbitalDynamics.OperatorReview.StationCalendarTest do
            } = List.first(manifest["rows"])
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
 
     invalid_source_evidence_package =
       update_in(package, ["rows"], fn [reservation_row, provider_row] ->
@@ -351,7 +351,7 @@ defmodule OrbitalDynamics.OperatorReview.StationCalendarTest do
         ]
       end)
 
-    assert {:error, report} = Schema.validate_artifact(invalid_source_evidence_package)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_source_evidence_package)
 
     assert Enum.any?(
              report["errors"],
@@ -370,7 +370,7 @@ defmodule OrbitalDynamics.OperatorReview.StationCalendarTest do
         ]
       end)
 
-    assert {:error, report} = Schema.validate_artifact(invalid_source_evidence_manifest)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_source_evidence_manifest)
 
     assert Enum.any?(
              report["errors"],
@@ -387,7 +387,7 @@ defmodule OrbitalDynamics.OperatorReview.StationCalendarTest do
         ]
       end)
 
-    assert {:error, report} = Schema.validate_artifact(invalid_package)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_package)
 
     assert Enum.any?(
              report["errors"],
@@ -417,7 +417,7 @@ defmodule OrbitalDynamics.OperatorReview.StationCalendarTest do
         ]
       end)
 
-    assert {:error, report} = Schema.validate_artifact(invalid_manifest)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_manifest)
 
     assert Enum.any?(
              report["errors"],
@@ -455,7 +455,7 @@ defmodule OrbitalDynamics.OperatorReview.StationCalendarTest do
         ]
       end)
 
-    assert {:error, report} = Schema.validate_artifact(invalid_source_review_manifest)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_source_review_manifest)
 
     assert Enum.any?(
              report["errors"],

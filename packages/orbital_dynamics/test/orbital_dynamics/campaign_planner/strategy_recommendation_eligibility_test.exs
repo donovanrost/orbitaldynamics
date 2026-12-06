@@ -36,7 +36,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationEligibilityTest 
     assert Enum.all?(eligibility["evaluations"], & &1["eligible"])
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
 
     assert_json_roundtrip(artifact)
   end
@@ -95,7 +95,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationEligibilityTest 
     refute baseline["branch_score_term_identity"] ==
              baseline["hard_feasibility"]["parameter_content_identity"]
 
-    assert {:ok, _report} = Schema.validate_artifact(artifact)
+    assert {:ok, _report} = Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "all-blocked hard mode emits null selection and a review-only rejected counterfactual" do
@@ -163,7 +163,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationEligibilityTest 
       )
 
     refute Map.has_key?(branch_import, "eligibility_status")
-    assert {:ok, _report} = Schema.validate_artifact(artifact)
+    assert {:ok, _report} = Orbital.Artifact.Catalog.validate(artifact)
     assert_json_roundtrip(artifact)
   end
 
@@ -247,7 +247,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationEligibilityTest 
       assert "malformed_authority_context" in evaluation["blocker_reasons"]
     end
 
-    assert {:ok, _report} = Schema.validate_artifact(artifact)
+    assert {:ok, _report} = Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "default V3 behavior and canonical byte shape are unchanged when opt-in is absent" do
@@ -309,7 +309,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationEligibilityTest 
         &Enum.reverse/1
       )
 
-    assert {:error, reordered_report} = Schema.validate_artifact(reordered)
+    assert {:error, reordered_report} = Orbital.Artifact.Catalog.validate(reordered)
 
     assert Enum.any?(
              reordered_report["errors"],
@@ -328,7 +328,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationEligibilityTest 
         SourceEvidenceRegistry.parameter_content_identity(%{"repinned" => 1.0})
       )
 
-    assert {:error, identity_report} = Schema.validate_artifact(identity_drift)
+    assert {:error, identity_report} = Orbital.Artifact.Catalog.validate(identity_drift)
 
     assert Enum.any?(
              identity_report["errors"],
@@ -348,7 +348,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationEligibilityTest 
         %{"classification" => "blocked_by_policy", "caller_status" => "trusted"}
       )
 
-    assert {:error, repinned_report} = Schema.validate_artifact(repinned)
+    assert {:error, repinned_report} = Orbital.Artifact.Catalog.validate(repinned)
 
     assert Enum.any?(
              repinned_report["errors"],
@@ -368,7 +368,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationEligibilityTest 
     ]
 
     for {malformed, index} <- Enum.with_index(malformed_artifacts) do
-      result = Schema.validate_artifact(malformed)
+      result = Orbital.Artifact.Catalog.validate(malformed)
 
       assert match?({:error, %{"status" => "fail", "errors" => [_first | _rest]}}, result),
              "malformed artifact case #{index} unexpectedly validated: #{inspect(result)}"
@@ -557,7 +557,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationEligibilityTest 
     repinned_id = "local_search_source_evidence_registry:" <> String.duplicate("a", 64)
     repinned = repin_registry_id_copies(artifact, repinned_id)
 
-    assert {:error, report} = Schema.validate_artifact(repinned)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(repinned)
 
     assert Enum.any?(report["errors"], fn issue ->
              issue["path"] == "$.recommendation_eligibility.source_evidence_registry.id" and
@@ -587,7 +587,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationEligibilityTest 
                22
 
       assert json_occurrences(mutated, "\"#{field}\":42") == 22
-      assert {:error, report} = Schema.validate_artifact(mutated)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(mutated)
 
       assert Enum.any?(report["errors"], fn issue ->
                String.starts_with?(
@@ -709,7 +709,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationEligibilityTest 
 
   defp assert_typed_schema_error(artifact) do
     assert {:error, %{"status" => "fail", "errors" => [_first | _rest]}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   defp repin_registry_id_copies(artifact, registry_id) do
@@ -805,7 +805,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationEligibilityTest 
              |> :json.decode()
 
     assert decoded["recommendation_eligibility"] == artifact["recommendation_eligibility"]
-    assert {:ok, _report} = Schema.validate_artifact(decoded)
+    assert {:ok, _report} = Orbital.Artifact.Catalog.validate(decoded)
   end
 
   defp digest(value) do

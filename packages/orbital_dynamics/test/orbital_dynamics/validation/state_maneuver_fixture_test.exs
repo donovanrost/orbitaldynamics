@@ -17,8 +17,6 @@ defmodule OrbitalDynamics.Validation.StateManeuverFixtureTest do
       maneuver_recommendation_fixture: 0
     ]
 
-  alias OrbitalDynamics.Schema
-
   test "verifies curated spacecraft state estimate reference fixtures" do
     fixture_id = "fixture.artifact.spacecraft_state_estimate.v1"
 
@@ -53,13 +51,15 @@ defmodule OrbitalDynamics.Validation.StateManeuverFixtureTest do
            )
 
     assert {:ok, _valid_report} =
-             Schema.validate_artifact(report, schema_contract: "spacecraft_state_estimate.v1")
+             Orbital.Artifact.Catalog.validate(report,
+               schema_contract: "spacecraft_state_estimate.v1"
+             )
 
     stale_quality_sigma =
       put_in(report, ["quality", "position_sigma_km"], [0.1, 0.1])
 
     assert {:error, stale_quality_sigma_report} =
-             Schema.validate_artifact(stale_quality_sigma,
+             Orbital.Artifact.Catalog.validate(stale_quality_sigma,
                schema_contract: "spacecraft_state_estimate.v1"
              )
 
@@ -103,12 +103,14 @@ defmodule OrbitalDynamics.Validation.StateManeuverFixtureTest do
            )
 
     assert {:ok, _valid_report} =
-             Schema.validate_artifact(report, schema_contract: "realized_state_snapshot.v2")
+             Orbital.Artifact.Catalog.validate(report,
+               schema_contract: "realized_state_snapshot.v2"
+             )
 
     stale_degraded_count = Map.put(report, "degraded_count", 0)
 
     assert {:error, stale_degraded_count_report} =
-             Schema.validate_artifact(stale_degraded_count,
+             Orbital.Artifact.Catalog.validate(stale_degraded_count,
                schema_contract: "realized_state_snapshot.v2"
              )
 
@@ -152,12 +154,14 @@ defmodule OrbitalDynamics.Validation.StateManeuverFixtureTest do
            )
 
     assert {:ok, _valid_report} =
-             Schema.validate_artifact(report, schema_contract: "remaining_horizon.v1")
+             Orbital.Artifact.Catalog.validate(report, schema_contract: "remaining_horizon.v1")
 
     stale_duration = Map.put(report, "duration_s", 540)
 
     assert {:error, stale_duration_report} =
-             Schema.validate_artifact(stale_duration, schema_contract: "remaining_horizon.v1")
+             Orbital.Artifact.Catalog.validate(stale_duration,
+               schema_contract: "remaining_horizon.v1"
+             )
 
     assert Enum.any?(
              stale_duration_report["errors"],
@@ -199,12 +203,14 @@ defmodule OrbitalDynamics.Validation.StateManeuverFixtureTest do
            )
 
     assert {:ok, _valid_report} =
-             Schema.validate_artifact(report, schema_contract: "maneuver_execution_delta.v1")
+             Orbital.Artifact.Catalog.validate(report,
+               schema_contract: "maneuver_execution_delta.v1"
+             )
 
     stale_delta_v = Map.put(report, "delta_v_km_s", [0.0, 0.01])
 
     assert {:error, stale_delta_v_report} =
-             Schema.validate_artifact(stale_delta_v,
+             Orbital.Artifact.Catalog.validate(stale_delta_v,
                schema_contract: "maneuver_execution_delta.v1"
              )
 
@@ -249,12 +255,14 @@ defmodule OrbitalDynamics.Validation.StateManeuverFixtureTest do
            )
 
     assert {:ok, _valid_report} =
-             Schema.validate_artifact(report, schema_contract: "maneuver_recommendation.v1")
+             Orbital.Artifact.Catalog.validate(report,
+               schema_contract: "maneuver_recommendation.v1"
+             )
 
     stale_delta_v_magnitude = Map.put(report, "delta_v_magnitude_km_s", 0.02)
 
     assert {:error, stale_delta_v_magnitude_report} =
-             Schema.validate_artifact(stale_delta_v_magnitude,
+             Orbital.Artifact.Catalog.validate(stale_delta_v_magnitude,
                schema_contract: "maneuver_recommendation.v1"
              )
 

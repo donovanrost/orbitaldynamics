@@ -4,7 +4,6 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignStationAvailabilityTest do
   alias OrbitalDynamics.CampaignPlanner
   alias Orbital.Foundation.Epoch
   alias Orbital.Studies.ResultSet
-  alias OrbitalDynamics.Schema
 
   test "campaign resource summaries filter unavailable resource candidates before ranking" do
     result_set =
@@ -74,10 +73,11 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignStationAvailabilityTest do
              timeline["score_terms"]["selected_observation_count"] > 0
            end)
 
-    assert {:ok, %{"schema_contract" => "campaign_plan.v2"}} = Schema.validate_artifact(artifact)
+    assert {:ok, %{"schema_contract" => "campaign_plan.v2"}} =
+             Orbital.Artifact.Catalog.validate(artifact)
 
     assert {:ok, %{"schema_contract" => "resource_filter_report.v2"}} =
-             Schema.validate_artifact(artifact["resource_filter_report"])
+             Orbital.Artifact.Catalog.validate(artifact["resource_filter_report"])
   end
 
   test "campaign filters unavailable station contacts before ranking" do
@@ -121,7 +121,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignStationAvailabilityTest do
         }
       )
 
-    assert {:ok, %{"status" => "pass"}} = Schema.validate_artifact(artifact)
+    assert {:ok, %{"status" => "pass"}} = Orbital.Artifact.Catalog.validate(artifact)
 
     assert %{
              "schema_contract" => "station_calendar_report.v2",
@@ -334,7 +334,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignStationAvailabilityTest do
         }
       )
 
-    assert {:ok, %{"status" => "pass"}} = Schema.validate_artifact(artifact)
+    assert {:ok, %{"status" => "pass"}} = Orbital.Artifact.Catalog.validate(artifact)
 
     assert %{
              "schema_contract" => "station_calendar_report.v2",
@@ -458,7 +458,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignStationAvailabilityTest do
         }
       )
 
-    assert {:ok, %{"status" => "pass"}} = Schema.validate_artifact(artifact)
+    assert {:ok, %{"status" => "pass"}} = Orbital.Artifact.Catalog.validate(artifact)
 
     assert [
              %{
@@ -536,7 +536,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignStationAvailabilityTest do
         }
       )
 
-    assert {:ok, %{"status" => "pass"}} = Schema.validate_artifact(artifact)
+    assert {:ok, %{"status" => "pass"}} = Orbital.Artifact.Catalog.validate(artifact)
 
     assert [
              %{
@@ -622,7 +622,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignStationAvailabilityTest do
         }
       )
 
-    assert {:ok, %{"status" => "pass"}} = Schema.validate_artifact(artifact)
+    assert {:ok, %{"status" => "pass"}} = Orbital.Artifact.Catalog.validate(artifact)
 
     assert %{
              "affected_contact_count" => 1,

@@ -6,7 +6,6 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateBudgetInvalidPolicyBuildTest
   alias Orbital.Foundation.Epoch
   alias OrbitalDynamics.OperatorReview
   alias Orbital.Studies.ResultSet
-  alias OrbitalDynamics.Schema
 
   test "invalid candidate budget policy is review gated instead of silently ignored" do
     artifact =
@@ -54,13 +53,13 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateBudgetInvalidPolicyBuildTest
            } = Enum.find(import["rows"], &(&1["import_action"] == "review_refresh_budget"))
 
     assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(import)
+             Orbital.Artifact.Catalog.validate(import)
   end
 
   test "invalid candidate budget policy shape is review gated instead of raising" do
@@ -102,13 +101,13 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateBudgetInvalidPolicyBuildTest
            } = Enum.find(import["rows"], &(&1["import_action"] == "review_refresh_budget"))
 
     assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(import)
+             Orbital.Artifact.Catalog.validate(import)
   end
 
   defp result_set do

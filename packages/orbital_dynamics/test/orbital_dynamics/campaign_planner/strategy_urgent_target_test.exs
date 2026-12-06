@@ -1,12 +1,9 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyUrgentTargetTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
 
   alias OrbitalDynamics.Replanning
-  alias OrbitalDynamics.Schema
 
   test "strategy stages urgent target insertion with approval boundary" do
     prior_plan =
@@ -131,7 +128,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyUrgentTargetTest do
            |> Enum.all?(&(&1["ends_at_s"] <= 250.0))
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy normalizes numeric-string target objective branch fields" do
@@ -178,7 +175,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyUrgentTargetTest do
            ]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy urgent target chooses a real candidate window when available" do
@@ -218,7 +215,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyUrgentTargetTest do
            ] = branch(artifact, "urgent")["candidate_plan"]["strategic_additions"]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy target revisit objective stages multiple validated observation windows" do
@@ -413,7 +410,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyUrgentTargetTest do
     refute Enum.any?(urgent["risk_indicators"], &(&1["type"] == "urgent_target_unvalidated"))
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy normalizes string false for generated urgent placeholder policy" do
@@ -455,7 +452,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyUrgentTargetTest do
     refute Enum.any?(urgent["risk_indicators"], &(&1["type"] == "urgent_target_unvalidated"))
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy stages urgent targets from branch-generated refresh candidates" do

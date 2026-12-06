@@ -4,7 +4,6 @@ defmodule OrbitalDynamics.Constraints.ArtifactMetricTest do
   alias OrbitalDynamics.Constraints.ArtifactMetric
   alias OrbitalDynamics.HandoffManifest
   alias OrbitalDynamics.OperatorReview
-  alias OrbitalDynamics.Schema
 
   test "declares constraint capabilities" do
     assert %{
@@ -96,7 +95,7 @@ defmodule OrbitalDynamics.Constraints.ArtifactMetricTest do
     assert "numeric_threshold_violations_can_be_warnings" in model_limits
 
     assert {:ok, %{"schema_contract" => "constraint_report.v1"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "normalizes clean numeric string constraint thresholds" do
@@ -142,7 +141,7 @@ defmodule OrbitalDynamics.Constraints.ArtifactMetricTest do
              ])
 
     assert {:ok, %{"schema_contract" => "constraint_report.v1"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "top-level public APIs expose artifact metric constraint behavior" do
@@ -156,7 +155,7 @@ defmodule OrbitalDynamics.Constraints.ArtifactMetricTest do
     ]
 
     assert {:ok, rows} =
-             OrbitalDynamics.FacadeCompat.evaluate_artifact_metric_constraints(
+             OrbitalDynamics.Constraints.ArtifactMetric.evaluate_all(
                artifact(),
                constraints
              )
@@ -164,7 +163,7 @@ defmodule OrbitalDynamics.Constraints.ArtifactMetricTest do
     assert Enum.map(rows, & &1.status) == [:pass, :fail]
 
     assert {:ok, report} =
-             OrbitalDynamics.FacadeCompat.artifact_metric_constraint_report(
+             OrbitalDynamics.Constraints.ArtifactMetric.report(
                artifact(),
                constraints
              )
@@ -175,13 +174,13 @@ defmodule OrbitalDynamics.Constraints.ArtifactMetricTest do
            } = report
 
     assert {:error, {:invalid_field, "constraints"}} =
-             OrbitalDynamics.FacadeCompat.artifact_metric_constraint_report(
+             OrbitalDynamics.Constraints.ArtifactMetric.report(
                artifact(),
                :bad_constraints
              )
 
     assert {:ok, %{"schema_contract" => "constraint_report.v1"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "warning severity downgrades numeric threshold violations but not missing metrics" do
@@ -258,13 +257,13 @@ defmodule OrbitalDynamics.Constraints.ArtifactMetricTest do
              ])
 
     assert {:ok, %{"schema_contract" => "constraint_report.v1"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(import)
+             Orbital.Artifact.Catalog.validate(import)
   end
 
   test "implements the constraint behaviour for one constraint" do

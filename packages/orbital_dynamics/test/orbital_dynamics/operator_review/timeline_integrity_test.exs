@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineIntegrityTest do
 
   alias OrbitalDynamics.HandoffManifest
   alias OrbitalDynamics.OperatorReview
-  alias OrbitalDynamics.Schema
+
   alias Orbital.Timeline
 
   test "timeline integrity reports become operator review rows" do
@@ -101,22 +101,20 @@ defmodule OrbitalDynamics.OperatorReview.TimelineIntegrityTest do
 
     assert "exclusivity_overlap" in hd(tl(package["rows"]))["timeline_integrity_issue_types"]
 
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(report) == package
+    assert OrbitalDynamics.OperatorReview.from_artifact(report) == package
 
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(
-             Map.delete(report, "schema_contract")
-           ) ==
+    assert OrbitalDynamics.OperatorReview.from_artifact(Map.delete(report, "schema_contract")) ==
              package
 
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(atom_key_report) == package
+    assert OrbitalDynamics.OperatorReview.from_artifact(atom_key_report) == package
 
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(
+    assert OrbitalDynamics.OperatorReview.from_artifact(
              Map.delete(atom_key_report, :schema_contract)
            ) ==
              package
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
 
     invalid_source_integrity =
       put_in(
@@ -126,7 +124,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineIntegrityTest do
       )
 
     assert {:error, invalid_source_integrity_report} =
-             Schema.validate_artifact(invalid_source_integrity)
+             Orbital.Artifact.Catalog.validate(invalid_source_integrity)
 
     assert Enum.any?(
              invalid_source_integrity_report["errors"],
@@ -223,10 +221,10 @@ defmodule OrbitalDynamics.OperatorReview.TimelineIntegrityTest do
            } = Enum.find(import["rows"], &(&1["activity_id"] == "cmd_main"))
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(import)
+             Orbital.Artifact.Catalog.validate(import)
   end
 
   test "CandidateRefresh lifts mission state timeline integrity reports" do
@@ -294,10 +292,10 @@ defmodule OrbitalDynamics.OperatorReview.TimelineIntegrityTest do
            } = Enum.find(import["rows"], &(&1["activity_id"] == "dl_conflict"))
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(import)
+             Orbital.Artifact.Catalog.validate(import)
   end
 
   defp timeline_integrity_report do

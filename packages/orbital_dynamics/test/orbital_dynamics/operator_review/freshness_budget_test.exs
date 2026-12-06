@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.OperatorReview.FreshnessBudgetTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{OperatorReview, Schema}
+  alias OrbitalDynamics.{OperatorReview}
 
   test "freshness report source ids fall back through defaults" do
     assert %{"source_artifact_id" => "freshness:report"} =
@@ -68,7 +68,7 @@ defmodule OrbitalDynamics.OperatorReview.FreshnessBudgetTest do
 
     freshness_package = OperatorReview.from_freshness_report(stale_freshness)
 
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(stale_freshness) ==
+    assert OrbitalDynamics.OperatorReview.from_artifact(stale_freshness) ==
              freshness_package
 
     assert %{
@@ -89,7 +89,7 @@ defmodule OrbitalDynamics.OperatorReview.FreshnessBudgetTest do
              OperatorReview.from_freshness_report(current_freshness)
 
     budget_package = OperatorReview.from_refresh_budget_report(budget)
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(budget) == budget_package
+    assert OrbitalDynamics.OperatorReview.from_artifact(budget) == budget_package
 
     assert %{
              "source_artifact_type" => "refresh_budget_report.v1",
@@ -111,10 +111,10 @@ defmodule OrbitalDynamics.OperatorReview.FreshnessBudgetTest do
              OperatorReview.from_refresh_budget_report(empty_budget)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(freshness_package)
+             Orbital.Artifact.Catalog.validate(freshness_package)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(budget_package)
+             Orbital.Artifact.Catalog.validate(budget_package)
 
     invalid_freshness_source_status_value =
       update_in(freshness_package, ["rows"], fn [row] ->
@@ -128,7 +128,7 @@ defmodule OrbitalDynamics.OperatorReview.FreshnessBudgetTest do
       end)
 
     assert {:error, invalid_freshness_source_status_value_report} =
-             Schema.validate_artifact(invalid_freshness_source_status_value)
+             Orbital.Artifact.Catalog.validate(invalid_freshness_source_status_value)
 
     assert Enum.any?(
              invalid_freshness_source_status_value_report["errors"],
@@ -141,7 +141,7 @@ defmodule OrbitalDynamics.OperatorReview.FreshnessBudgetTest do
       end)
 
     assert {:error, invalid_freshness_source_status_report} =
-             Schema.validate_artifact(invalid_freshness_source_status)
+             Orbital.Artifact.Catalog.validate(invalid_freshness_source_status)
 
     assert Enum.any?(
              invalid_freshness_source_status_report["errors"],
@@ -161,7 +161,7 @@ defmodule OrbitalDynamics.OperatorReview.FreshnessBudgetTest do
       end)
 
     assert {:error, invalid_budget_source_evidence_report} =
-             Schema.validate_artifact(invalid_budget_source_evidence)
+             Orbital.Artifact.Catalog.validate(invalid_budget_source_evidence)
 
     assert Enum.any?(
              invalid_budget_source_evidence_report["errors"],
@@ -178,7 +178,8 @@ defmodule OrbitalDynamics.OperatorReview.FreshnessBudgetTest do
         end
       )
 
-    assert {:error, stale_budget_source_report} = Schema.validate_artifact(stale_budget_source)
+    assert {:error, stale_budget_source_report} =
+             Orbital.Artifact.Catalog.validate(stale_budget_source)
 
     assert Enum.any?(
              stale_budget_source_report["errors"],

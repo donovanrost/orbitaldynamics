@@ -1,5 +1,3 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewImportSourceReportTest do
   use ExUnit.Case, async: true
 
@@ -8,7 +6,6 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewImportSourceReportTest d
   alias OrbitalDynamics.HandoffManifest
   alias OrbitalDynamics.CandidateRefresh
   alias OrbitalDynamics.OperatorReview
-  alias OrbitalDynamics.Schema
 
   test "strategy carries mission-state review and import source reports into branch refresh requests" do
     schema_validation_report =
@@ -213,7 +210,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewImportSourceReportTest d
            ]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   defp merge_artifact_rows(left, right) do

@@ -6,7 +6,6 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationPressureBuildTest do
   alias Orbital.Foundation.Epoch
   alias OrbitalDynamics.OperatorReview
   alias Orbital.Studies.ResultSet
-  alias OrbitalDynamics.Schema
 
   test "derives downlink completion objectives from source contact allocation reports" do
     report = %{
@@ -45,7 +44,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationPressureBuildTest do
              "candidate_refresh.objectives.downlink_completion"
 
     assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "ignores contact allocation rows that do not represent blocked downlink pressure" do
@@ -97,7 +96,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationPressureBuildTest do
     refute Map.has_key?(downlink, "selected_downlink_shortfall_mb")
 
     assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "replays source contact allocation station blocks into ground network state" do
@@ -163,7 +162,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationPressureBuildTest do
            } = get_in(artifact, ["provenance", "source_reports", "contact_allocation_report"])
 
     assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "applies exact row-derived contact allocation resource blocks by spacecraft" do
@@ -255,16 +254,16 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationPressureBuildTest do
              )
 
     assert {:ok, %{"schema_contract" => "candidate_rejection_report.v2"}} =
-             Schema.validate_artifact(rejection_report)
+             Orbital.Artifact.Catalog.validate(rejection_report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(import)
+             Orbital.Artifact.Catalog.validate(import)
 
     assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
 
     cross_spacecraft_artifact =
       result_set()
@@ -441,7 +440,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationPressureBuildTest do
     assert "contact allocation excluded refreshed contact candidates" in artifact["warnings"]
 
     assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "replays source contact allocation precedence station pressure into allocation policy" do
@@ -519,7 +518,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationPressureBuildTest do
            )
 
     assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "replays nested source contact allocation capacity-pack fractions into station feedback" do
@@ -575,7 +574,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationPressureBuildTest do
            } = allocation_row
 
     assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   defp result_set do

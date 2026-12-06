@@ -3,8 +3,6 @@ defmodule OrbitalDynamics.Validation.OperationalReadinessFixtureTest do
 
   alias Orbital.Evidence
 
-  alias OrbitalDynamics.Schema
-
   import OrbitalDynamics.Validation.OperationalReadinessFixtures,
     only: [
       operational_execution_boundary_summary_fixture: 0,
@@ -55,14 +53,14 @@ defmodule OrbitalDynamics.Validation.OperationalReadinessFixtureTest do
     package = operator_review_package_fixture()
 
     assert {:ok, _schema_report} =
-             Schema.validate_artifact(package,
+             Orbital.Artifact.Catalog.validate(package,
                schema_contract: "operator_review_package.v2"
              )
 
     stale_review_count = Map.put(package, "review_count", 7)
 
     assert {:error, stale_review_count_report} =
-             Schema.validate_artifact(stale_review_count,
+             Orbital.Artifact.Catalog.validate(stale_review_count,
                schema_contract: "operator_review_package.v2"
              )
 
@@ -75,7 +73,7 @@ defmodule OrbitalDynamics.Validation.OperationalReadinessFixtureTest do
       put_in(package, ["review_type_counts", "timeline_diff_review"], 0)
 
     assert {:error, stale_review_type_counts_report} =
-             Schema.validate_artifact(stale_review_type_counts,
+             Orbital.Artifact.Catalog.validate(stale_review_type_counts,
                schema_contract: "operator_review_package.v2"
              )
 
@@ -87,7 +85,7 @@ defmodule OrbitalDynamics.Validation.OperationalReadinessFixtureTest do
     stale_review_queue_counts = Map.put(package, "review_queue_counts", %{})
 
     assert {:error, stale_review_queue_counts_report} =
-             Schema.validate_artifact(stale_review_queue_counts,
+             Orbital.Artifact.Catalog.validate(stale_review_queue_counts,
                schema_contract: "operator_review_package.v2"
              )
 
@@ -100,7 +98,7 @@ defmodule OrbitalDynamics.Validation.OperationalReadinessFixtureTest do
       Map.put(package, "required_operator_action_counts", %{})
 
     assert {:error, stale_required_operator_action_counts_report} =
-             Schema.validate_artifact(stale_required_operator_action_counts,
+             Orbital.Artifact.Catalog.validate(stale_required_operator_action_counts,
                schema_contract: "operator_review_package.v2"
              )
 
@@ -113,7 +111,7 @@ defmodule OrbitalDynamics.Validation.OperationalReadinessFixtureTest do
       Map.put(package, "model_limits", Enum.drop(Map.fetch!(package, "model_limits"), 1))
 
     assert {:error, stale_model_limits_report} =
-             Schema.validate_artifact(stale_model_limits,
+             Orbital.Artifact.Catalog.validate(stale_model_limits,
                schema_contract: "operator_review_package.v2"
              )
 
@@ -126,7 +124,7 @@ defmodule OrbitalDynamics.Validation.OperationalReadinessFixtureTest do
       put_in(package, ["assumptions", "boundary"], "api_write_ready")
 
     assert {:error, stale_assumption_boundary_report} =
-             Schema.validate_artifact(stale_assumption_boundary,
+             Orbital.Artifact.Catalog.validate(stale_assumption_boundary,
                schema_contract: "operator_review_package.v2"
              )
 
@@ -197,14 +195,14 @@ defmodule OrbitalDynamics.Validation.OperationalReadinessFixtureTest do
            )
 
     assert {:ok, _schema_report} =
-             Schema.validate_artifact(report,
+             Orbital.Artifact.Catalog.validate(report,
                schema_contract: "operational_readiness_report.v2"
              )
 
     stale_model = Map.put(report, "model", "stale_operational_readiness_model")
 
     assert {:error, stale_model_report} =
-             Schema.validate_artifact(stale_model,
+             Orbital.Artifact.Catalog.validate(stale_model,
                schema_contract: "operational_readiness_report.v2"
              )
 
@@ -218,7 +216,7 @@ defmodule OrbitalDynamics.Validation.OperationalReadinessFixtureTest do
     stale_import_classification = Map.put(report, "import_classification", "review_only")
 
     assert {:error, stale_import_classification_report} =
-             Schema.validate_artifact(stale_import_classification,
+             Orbital.Artifact.Catalog.validate(stale_import_classification,
                schema_contract: "operational_readiness_report.v2"
              )
 
@@ -230,7 +228,7 @@ defmodule OrbitalDynamics.Validation.OperationalReadinessFixtureTest do
     stale_readiness_level = Map.put(report, "readiness_level", "operator_review")
 
     assert {:error, stale_readiness_level_report} =
-             Schema.validate_artifact(stale_readiness_level,
+             Orbital.Artifact.Catalog.validate(stale_readiness_level,
                schema_contract: "operational_readiness_report.v2"
              )
 
@@ -242,7 +240,7 @@ defmodule OrbitalDynamics.Validation.OperationalReadinessFixtureTest do
     stale_gate_count = Map.put(report, "gate_count", 4)
 
     assert {:error, stale_gate_count_report} =
-             Schema.validate_artifact(stale_gate_count,
+             Orbital.Artifact.Catalog.validate(stale_gate_count,
                schema_contract: "operational_readiness_report.v2"
              )
 
@@ -254,7 +252,7 @@ defmodule OrbitalDynamics.Validation.OperationalReadinessFixtureTest do
     stale_passed_gate_count = Map.put(report, "passed_gate_count", 4)
 
     assert {:error, stale_passed_gate_count_report} =
-             Schema.validate_artifact(stale_passed_gate_count,
+             Orbital.Artifact.Catalog.validate(stale_passed_gate_count,
                schema_contract: "operational_readiness_report.v2"
              )
 
@@ -266,7 +264,7 @@ defmodule OrbitalDynamics.Validation.OperationalReadinessFixtureTest do
     stale_evidence_count = put_in(report, ["evidence", "ready_for_import_count"], 0)
 
     assert {:error, stale_evidence_count_report} =
-             Schema.validate_artifact(stale_evidence_count,
+             Orbital.Artifact.Catalog.validate(stale_evidence_count,
                schema_contract: "operational_readiness_report.v2"
              )
 
@@ -278,7 +276,7 @@ defmodule OrbitalDynamics.Validation.OperationalReadinessFixtureTest do
     stale_evidence_map = put_in(report, ["evidence", "import_status_counts"], %{})
 
     assert {:error, stale_evidence_map_report} =
-             Schema.validate_artifact(stale_evidence_map,
+             Orbital.Artifact.Catalog.validate(stale_evidence_map,
                schema_contract: "operational_readiness_report.v2"
              )
 
@@ -291,7 +289,7 @@ defmodule OrbitalDynamics.Validation.OperationalReadinessFixtureTest do
       Map.put(report, "model_limits", Enum.drop(Map.fetch!(report, "model_limits"), 1))
 
     assert {:error, stale_model_limits_report} =
-             Schema.validate_artifact(stale_model_limits,
+             Orbital.Artifact.Catalog.validate(stale_model_limits,
                schema_contract: "operational_readiness_report.v2"
              )
 
@@ -308,7 +306,7 @@ defmodule OrbitalDynamics.Validation.OperationalReadinessFixtureTest do
       )
 
     assert {:error, stale_assumptions_report} =
-             Schema.validate_artifact(stale_assumptions,
+             Orbital.Artifact.Catalog.validate(stale_assumptions,
                schema_contract: "operational_readiness_report.v2"
              )
 
@@ -391,7 +389,7 @@ defmodule OrbitalDynamics.Validation.OperationalReadinessFixtureTest do
            )
 
     assert {:ok, _schema_report} =
-             Schema.validate_artifact(report,
+             Orbital.Artifact.Catalog.validate(report,
                schema_contract: "operational_execution_boundary_summary.v2"
              )
   end
@@ -461,7 +459,7 @@ defmodule OrbitalDynamics.Validation.OperationalReadinessFixtureTest do
            )
 
     assert {:ok, _schema_report} =
-             Schema.validate_artifact(report,
+             Orbital.Artifact.Catalog.validate(report,
                schema_contract: "operational_import_eligibility_summary.v2"
              )
   end
@@ -546,7 +544,7 @@ defmodule OrbitalDynamics.Validation.OperationalReadinessFixtureTest do
            )
 
     assert {:ok, _schema_report} =
-             Schema.validate_artifact(report,
+             Orbital.Artifact.Catalog.validate(report,
                schema_contract: "operational_readiness_gate_summary.v2"
              )
   end

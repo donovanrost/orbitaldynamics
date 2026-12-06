@@ -1,5 +1,3 @@
-Code.require_file("support.exs", __DIR__)
-
 Code.ensure_loaded!(OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureEventsFixture)
 
 Code.ensure_loaded!(
@@ -16,7 +14,6 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureHandoffT
 
   alias OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureEventsFixture
   alias OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureExpectedHandoffFixture
-  alias OrbitalDynamics.Schema
 
   @artifact_context_key {__MODULE__, :artifacts}
 
@@ -916,7 +913,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureHandoffT
     assert selected_import_row["branch_station_reservation_expiration_statuses"] == ["active"]
 
     review_import =
-      OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(artifact["operator_review_package"])
+      OrbitalDynamics.HandoffManifest.manifest(artifact["operator_review_package"])
 
     review_import_row =
       review_import["rows"]
@@ -1010,7 +1007,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureHandoffT
            ] == ["active"]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
 
     urgent_row_index =
       Enum.find_index(
@@ -1031,7 +1028,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureHandoffT
       )
 
     assert {:error, downlink_context_report} =
-             Schema.validate_artifact(downlink_context_invalid)
+             Orbital.Artifact.Catalog.validate(downlink_context_invalid)
 
     assert Enum.any?(
              downlink_context_report["errors"],
@@ -1052,7 +1049,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureHandoffT
       )
 
     assert {:error, capacity_pack_context_report} =
-             Schema.validate_artifact(capacity_pack_context_invalid)
+             Orbital.Artifact.Catalog.validate(capacity_pack_context_invalid)
 
     assert Enum.any?(
              capacity_pack_context_report["errors"],
@@ -1073,7 +1070,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureHandoffT
       )
 
     assert {:error, capacity_pack_direction_report} =
-             Schema.validate_artifact(capacity_pack_direction_invalid)
+             Orbital.Artifact.Catalog.validate(capacity_pack_direction_invalid)
 
     assert Enum.any?(
              capacity_pack_direction_report["errors"],
@@ -1094,7 +1091,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureHandoffT
       )
 
     assert {:error, timeline_integrity_report} =
-             Schema.validate_artifact(timeline_integrity_invalid)
+             Orbital.Artifact.Catalog.validate(timeline_integrity_invalid)
 
     assert Enum.any?(
              timeline_integrity_report["errors"],
@@ -1115,7 +1112,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureHandoffT
       )
 
     assert {:error, timeline_dependency_impact_report} =
-             Schema.validate_artifact(timeline_dependency_impact_invalid)
+             Orbital.Artifact.Catalog.validate(timeline_dependency_impact_invalid)
 
     assert Enum.any?(
              timeline_dependency_impact_report["errors"],
@@ -1136,7 +1133,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureHandoffT
       )
 
     assert {:error, timeline_publication_report} =
-             Schema.validate_artifact(timeline_publication_invalid)
+             Orbital.Artifact.Catalog.validate(timeline_publication_invalid)
 
     assert Enum.any?(
              timeline_publication_report["errors"],
@@ -1157,7 +1154,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureHandoffT
       )
 
     assert {:error, timeline_lifecycle_state_report} =
-             Schema.validate_artifact(timeline_lifecycle_state_invalid)
+             Orbital.Artifact.Catalog.validate(timeline_lifecycle_state_invalid)
 
     assert Enum.any?(
              timeline_lifecycle_state_report["errors"],
@@ -1178,7 +1175,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureHandoffT
       )
 
     assert {:error, timeline_activity_lifecycle_state_report} =
-             Schema.validate_artifact(timeline_activity_lifecycle_state_invalid)
+             Orbital.Artifact.Catalog.validate(timeline_activity_lifecycle_state_invalid)
 
     assert Enum.any?(
              timeline_activity_lifecycle_state_report["errors"],
@@ -1199,7 +1196,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureHandoffT
       )
 
     assert {:error, timeline_activity_precondition_report} =
-             Schema.validate_artifact(timeline_activity_precondition_invalid)
+             Orbital.Artifact.Catalog.validate(timeline_activity_precondition_invalid)
 
     assert Enum.any?(
              timeline_activity_precondition_report["errors"],
@@ -1220,7 +1217,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureHandoffT
       )
 
     assert {:error, timeline_preservation_report} =
-             Schema.validate_artifact(timeline_preservation_invalid)
+             Orbital.Artifact.Catalog.validate(timeline_preservation_invalid)
 
     assert Enum.any?(
              timeline_preservation_report["errors"],
@@ -1240,7 +1237,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureHandoffT
         ["stale_branch_objective_status"]
       )
 
-    assert {:error, mission_identity_report} = Schema.validate_artifact(mission_identity_invalid)
+    assert {:error, mission_identity_report} =
+             Orbital.Artifact.Catalog.validate(mission_identity_invalid)
 
     assert Enum.any?(
              mission_identity_report["errors"],
@@ -1276,7 +1274,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureHandoffT
       )
 
     assert {:error, source_window_context_report} =
-             Schema.validate_artifact(source_window_context_invalid)
+             Orbital.Artifact.Catalog.validate(source_window_context_invalid)
 
     assert Enum.any?(
              source_window_context_report["errors"],
@@ -1299,7 +1297,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureHandoffT
       )
 
     assert {:error, operational_event_report} =
-             Schema.validate_artifact(operational_event_invalid)
+             Orbital.Artifact.Catalog.validate(operational_event_invalid)
 
     assert Enum.any?(
              operational_event_report["errors"],
@@ -1321,7 +1319,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureHandoffT
       )
 
     assert {:error, execution_uncertainty_report} =
-             Schema.validate_artifact(execution_uncertainty_invalid)
+             Orbital.Artifact.Catalog.validate(execution_uncertainty_invalid)
 
     assert Enum.any?(
              execution_uncertainty_report["errors"],
@@ -1344,7 +1342,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureHandoffT
       )
 
     assert {:error, operational_readiness_report} =
-             Schema.validate_artifact(operational_readiness_invalid)
+             Orbital.Artifact.Catalog.validate(operational_readiness_invalid)
 
     assert Enum.any?(
              operational_readiness_report["errors"],
@@ -1366,7 +1364,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureHandoffT
         "stale_image_quality_score_source"
       )
 
-    assert {:error, feedback_detail_report} = Schema.validate_artifact(feedback_detail_invalid)
+    assert {:error, feedback_detail_report} =
+             Orbital.Artifact.Catalog.validate(feedback_detail_invalid)
 
     assert Enum.any?(
              feedback_detail_report["errors"],
@@ -1377,7 +1376,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureHandoffT
            )
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2", "status" => "pass"}} =
-             Schema.validate_artifact(review_import)
+             Orbital.Artifact.Catalog.validate(review_import)
 
     recommendation_review_index =
       Enum.find_index(
@@ -1393,7 +1392,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureHandoffT
       )
 
     assert {:error, missing_review_expiration_report} =
-             Schema.validate_artifact(missing_review_expiration)
+             Orbital.Artifact.Catalog.validate(missing_review_expiration)
 
     assert Enum.any?(
              missing_review_expiration_report["errors"],
@@ -1420,7 +1419,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureHandoffT
         end
       )
 
-    assert {:ok, _legacy_review_expiration} = Schema.validate_artifact(legacy_review_expiration)
+    assert {:ok, _legacy_review_expiration} =
+             Orbital.Artifact.Catalog.validate(legacy_review_expiration)
 
     selected_import_index =
       Enum.find_index(
@@ -1436,7 +1436,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureHandoffT
       )
 
     assert {:error, stale_selected_expiration_report} =
-             Schema.validate_artifact(stale_selected_expiration)
+             Orbital.Artifact.Catalog.validate(stale_selected_expiration)
 
     assert Enum.any?(
              stale_selected_expiration_report["errors"],
@@ -1455,7 +1455,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureHandoffT
       )
 
     assert {:error, missing_review_import_expiration_report} =
-             Schema.validate_artifact(missing_review_import_expiration)
+             Orbital.Artifact.Catalog.validate(missing_review_import_expiration)
 
     assert Enum.any?(
              missing_review_import_expiration_report["errors"],
@@ -7486,7 +7486,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureHandoffT
       )
 
     review_import =
-      OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(artifact["operator_review_package"])
+      OrbitalDynamics.HandoffManifest.manifest(artifact["operator_review_package"])
 
     review_import_row =
       Enum.find(
@@ -7513,7 +7513,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureHandoffT
       )
 
     assert {:error, missing_review_context_report} =
-             Schema.validate_artifact(missing_review_context)
+             Orbital.Artifact.Catalog.validate(missing_review_context)
 
     assert Enum.any?(
              missing_review_context_report["errors"],
@@ -7534,7 +7534,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureHandoffT
         )
       )
 
-    assert {:ok, _legacy_review_context} = Schema.validate_artifact(legacy_review_context)
+    assert {:ok, _legacy_review_context} =
+             Orbital.Artifact.Catalog.validate(legacy_review_context)
 
     selected_import_index =
       Enum.find_index(
@@ -7550,7 +7551,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureHandoffT
       )
 
     assert {:error, stale_selected_context_report} =
-             Schema.validate_artifact(stale_selected_context)
+             Orbital.Artifact.Catalog.validate(stale_selected_context)
 
     assert Enum.any?(
              stale_selected_context_report["errors"],
@@ -7568,7 +7569,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureHandoffT
       )
 
     assert {:error, missing_review_import_context_report} =
-             Schema.validate_artifact(missing_review_import_context)
+             Orbital.Artifact.Catalog.validate(missing_review_import_context)
 
     assert Enum.any?(
              missing_review_import_context_report["errors"],

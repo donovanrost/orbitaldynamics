@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.OperatorReview.StrategyArtifactTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{OperatorReview, Schema}
+  alias OrbitalDynamics.{OperatorReview}
 
   test "builds strategy review package from recommendation risks approvals and branch warnings" do
     package =
@@ -563,7 +563,7 @@ defmodule OrbitalDynamics.OperatorReview.StrategyArtifactTest do
            } = Enum.find(package["rows"], &(&1["review_type"] == "resource_projection_review"))
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
 
     stale_source_risk =
       update_in(package, ["rows"], fn rows ->
@@ -578,7 +578,8 @@ defmodule OrbitalDynamics.OperatorReview.StrategyArtifactTest do
         end)
       end)
 
-    assert {:error, stale_source_risk_report} = Schema.validate_artifact(stale_source_risk)
+    assert {:error, stale_source_risk_report} =
+             Orbital.Artifact.Catalog.validate(stale_source_risk)
 
     assert Enum.any?(
              stale_source_risk_report["errors"],
@@ -606,7 +607,7 @@ defmodule OrbitalDynamics.OperatorReview.StrategyArtifactTest do
       end)
 
     assert {:error, stale_source_recommendation_report} =
-             Schema.validate_artifact(stale_source_recommendation)
+             Orbital.Artifact.Catalog.validate(stale_source_recommendation)
 
     assert Enum.any?(
              stale_source_recommendation_report["errors"],
@@ -632,7 +633,7 @@ defmodule OrbitalDynamics.OperatorReview.StrategyArtifactTest do
       end)
 
     assert {:error, stale_source_tradeoff_report} =
-             Schema.validate_artifact(stale_source_tradeoff)
+             Orbital.Artifact.Catalog.validate(stale_source_tradeoff)
 
     assert Enum.any?(
              stale_source_tradeoff_report["errors"],

@@ -1,11 +1,7 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffObservationPressureTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
-
-  alias OrbitalDynamics.Schema
 
   test "strategy derives changed timeline diff collection latency refresh from late observation rows" do
     prior_plan =
@@ -128,7 +124,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffObservationPressur
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy ignores on-time changed timeline diff collection latency rows" do
@@ -178,7 +174,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffObservationPressur
     refute branch(artifact, "derived_timeline_diff_changed_obs_latency_ok_source")
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives changed timeline diff contact feedback from operator review rows" do
@@ -258,7 +254,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffObservationPressur
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives changed timeline diff observation refresh from failed outcome rows" do
@@ -366,7 +362,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffObservationPressur
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives branch-local refresh from changed timeline diff observation quality rows" do
@@ -485,7 +481,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffObservationPressur
     )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives branch-local refresh from changed timeline diff observation pointing rows" do
@@ -606,7 +602,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffObservationPressur
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives branch-local refresh from changed timeline diff observation target mismatch rows" do
@@ -712,7 +708,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffObservationPressur
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives branch-local refresh from changed timeline diff observation product identity rows" do
@@ -869,7 +865,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffObservationPressur
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy ignores healthy changed timeline diff observation pointing rows" do
@@ -921,7 +917,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffObservationPressur
     refute branch(artifact, "derived_timeline_diff_changed_obs_pointing_nominal_source")
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives branch-local refresh from changed timeline diff observation lighting rows" do
@@ -1043,7 +1039,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffObservationPressur
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy ignores healthy changed timeline diff observation lighting rows" do
@@ -1095,7 +1091,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffObservationPressur
     refute branch(artifact, "derived_timeline_diff_changed_obs_lighting_nominal_source")
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives branch-local refresh from changed timeline diff target priority rows" do
@@ -1199,7 +1195,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffObservationPressur
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy ignores low-priority changed timeline diff target priority rows" do
@@ -1244,7 +1240,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffObservationPressur
     refute branch(artifact, "derived_timeline_diff_changed_obs_priority_low_source")
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy ignores successful changed timeline diff observation rows" do
@@ -1290,7 +1286,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffObservationPressur
     refute branch(artifact, "derived_timeline_diff_changed_obs_success_source")
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives changed timeline diff observation refresh from operator review rows" do
@@ -1382,7 +1378,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffObservationPressur
            ] = branch["candidate_plan"]["strategic_additions"]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   defp assert_execution_feedback_pressure_score_terms(branch, artifact, risk_types) do

@@ -1,11 +1,8 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.RepairMissedDownlinkReplacementTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
 
-  alias OrbitalDynamics.Schema
   alias OrbitalDynamics.CampaignPlanner.RealizedActivity
 
   test "repair moves a missed downlink to the next viable access window" do
@@ -193,10 +190,10 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairMissedDownlinkReplacementTest do
     assert objective_delta == 0.0
 
     assert {:ok, %{"schema_contract" => "score_term_report.v1"}} =
-             Schema.validate_artifact(artifact["score_term_report"])
+             Orbital.Artifact.Catalog.validate(artifact["score_term_report"])
 
     assert {:ok, %{"schema_contract" => "objective_tradeoff_report.v1"}} =
-             Schema.validate_artifact(artifact["objective_tradeoff_report"])
+             Orbital.Artifact.Catalog.validate(artifact["objective_tradeoff_report"])
 
     assert %{
              "score_term_review_count" => 3,
@@ -275,7 +272,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairMissedDownlinkReplacementTest do
            } = artifact["link_capacity_report"]
 
     assert {:ok, %{"schema_contract" => "link_capacity_report.v2"}} =
-             Schema.validate_artifact(artifact["link_capacity_report"])
+             Orbital.Artifact.Catalog.validate(artifact["link_capacity_report"])
 
     assert %{
              "schema_contract" => "contact_allocation_report.v2",
@@ -295,7 +292,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairMissedDownlinkReplacementTest do
            } = artifact["contact_allocation_report"]
 
     assert {:ok, %{"schema_contract" => "contact_allocation_report.v2"}} =
-             Schema.validate_artifact(artifact["contact_allocation_report"])
+             Orbital.Artifact.Catalog.validate(artifact["contact_allocation_report"])
 
     assert %{
              "schema_contract" => "timeline_feedback_report.v2",
@@ -313,7 +310,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairMissedDownlinkReplacementTest do
            } = artifact["source_timeline_feedback_report"]
 
     assert {:ok, %{"schema_contract" => "timeline_feedback_report.v2"}} =
-             Schema.validate_artifact(artifact["source_timeline_feedback_report"])
+             Orbital.Artifact.Catalog.validate(artifact["source_timeline_feedback_report"])
 
     assert %{
              "schema_contract" => "timeline_transition_application_report.v2",
@@ -352,7 +349,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairMissedDownlinkReplacementTest do
              "timeline_id" => "timeline:contact:leo_1:equator_prime:daily-pass"
            } =
              List.first(
-               OrbitalDynamics.FacadeCompat.timeline_transition_selected_activities(
+               Orbital.Timeline.transition_selected_activities(
                  artifact["timeline_transition_application_report"]
                )
              )
@@ -361,7 +358,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairMissedDownlinkReplacementTest do
     assert artifact["repair_metadata"]["transition_application_review_required_count"] == 2
 
     assert {:ok, %{"schema_contract" => "timeline_transition_application_report.v2"}} =
-             Schema.validate_artifact(artifact["timeline_transition_application_report"])
+             Orbital.Artifact.Catalog.validate(artifact["timeline_transition_application_report"])
 
     assert %{
              "schema_contract" => "operator_review_package.v2",
@@ -502,7 +499,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairMissedDownlinkReplacementTest do
              )
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(artifact["operator_review_package"])
+             Orbital.Artifact.Catalog.validate(artifact["operator_review_package"])
 
     assert %{
              "schema_contract" => "scheduler_handoff_manifest.v2",
@@ -640,10 +637,10 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairMissedDownlinkReplacementTest do
     assert repair_id == artifact["repair_metadata"]["repair_id"]
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(artifact["scheduler_handoff_manifest"])
+             Orbital.Artifact.Catalog.validate(artifact["scheduler_handoff_manifest"])
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
 
     stale_timeline_protection =
       put_in(
@@ -653,7 +650,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairMissedDownlinkReplacementTest do
       )
 
     assert {:error, stale_timeline_protection_report} =
-             Schema.validate_artifact(stale_timeline_protection)
+             Orbital.Artifact.Catalog.validate(stale_timeline_protection)
 
     assert Enum.any?(
              stale_timeline_protection_report["errors"],

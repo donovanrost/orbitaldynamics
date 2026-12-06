@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelinePublicationTest do
 
   alias OrbitalDynamics.HandoffManifest
   alias OrbitalDynamics.OperatorReview
-  alias OrbitalDynamics.Schema
+
   alias Orbital.Timeline
 
   test "timeline publication summaries become operator review rows" do
@@ -118,13 +118,13 @@ defmodule OrbitalDynamics.OperatorReview.TimelinePublicationTest do
            ] = package["rows"]
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
 
     stale_publication_status =
       put_in(package, ["rows", Access.at(0), "publication_status"], "published")
 
     assert {:error, stale_publication_status_report} =
-             Schema.validate_artifact(stale_publication_status)
+             Orbital.Artifact.Catalog.validate(stale_publication_status)
 
     assert Enum.any?(
              stale_publication_status_report["errors"],
@@ -133,16 +133,14 @@ defmodule OrbitalDynamics.OperatorReview.TimelinePublicationTest do
                    "must equal source_timeline_publication_summary.publication_status")
            )
 
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(summary) == package
+    assert OrbitalDynamics.OperatorReview.from_artifact(summary) == package
 
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(
-             Map.delete(summary, "schema_contract")
-           ) ==
+    assert OrbitalDynamics.OperatorReview.from_artifact(Map.delete(summary, "schema_contract")) ==
              package
 
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(atom_key_summary) == package
+    assert OrbitalDynamics.OperatorReview.from_artifact(atom_key_summary) == package
 
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(
+    assert OrbitalDynamics.OperatorReview.from_artifact(
              Map.delete(atom_key_summary, :schema_contract)
            ) ==
              package
@@ -244,9 +242,9 @@ defmodule OrbitalDynamics.OperatorReview.TimelinePublicationTest do
            )
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(import)
+             Orbital.Artifact.Catalog.validate(import)
   end
 end

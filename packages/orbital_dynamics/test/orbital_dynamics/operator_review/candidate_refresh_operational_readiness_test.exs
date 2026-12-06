@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.OperatorReview.CandidateRefreshOperationalReadinessTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{OperatorReview, Schema}
+  alias OrbitalDynamics.{OperatorReview}
 
   test "candidate refresh result artifact operational readiness reports become operator review rows" do
     report =
@@ -53,7 +53,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshOperationalReadinessTes
            } = Enum.find(package["rows"], &(&1["readiness_gate_id"] == "resource_availability"))
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 
   test "candidate refresh operational readiness summaries become operator review rows" do
@@ -128,7 +128,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshOperationalReadinessTes
              )
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 
   test "candidate refresh result artifact operational readiness summaries become review rows" do
@@ -185,7 +185,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshOperationalReadinessTes
              )
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 
   defp study_result_fixture(filename) do

@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.OperatorReview.CandidateRefreshObjectiveTradeoffTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{OperatorReview, Schema}
+  alias OrbitalDynamics.{OperatorReview}
 
   test "candidate refresh source objective tradeoff reports become operator review rows" do
     artifact = %{
@@ -57,7 +57,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshObjectiveTradeoffTest d
     assert row["score_delta_from_selected"] == 0.0
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 
   test "candidate refresh result artifact objective tradeoff reports become operator review rows" do
@@ -116,6 +116,6 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshObjectiveTradeoffTest d
     assert row["score_delta_from_selected"] == 0.0
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 end

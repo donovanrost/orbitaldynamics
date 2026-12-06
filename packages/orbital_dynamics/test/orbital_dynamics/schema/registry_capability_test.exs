@@ -135,7 +135,7 @@ defmodule OrbitalDynamics.Schema.RegistryCapabilityTest do
 
     invalid_artifact = Map.put(campaign_artifact(), "plan_id", "campaign plan with spaces")
 
-    assert {:error, report} = Schema.validate_artifact(invalid_artifact)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_artifact)
     assert Enum.any?(report["errors"], &(&1["path"] == "$.plan_id"))
   end
 
@@ -299,60 +299,60 @@ defmodule OrbitalDynamics.Schema.RegistryCapabilityTest do
     }
 
     assert {:ok, %{"schema_contract" => "activity_template.v1", "status" => "pass"}} =
-             Schema.validate_artifact(template)
+             Orbital.Artifact.Catalog.validate(template)
 
     invalid_id = %{template | "id" => "bad id"}
-    assert {:error, report} = Schema.validate_artifact(invalid_id)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_id)
     assert Enum.any?(report["errors"], &(&1["path"] == "$.id"))
 
     unsupported_type = %{template | "activity_type" => "payload_warmup"}
-    assert {:error, report} = Schema.validate_artifact(unsupported_type)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(unsupported_type)
     assert Enum.any?(report["errors"], &(&1["path"] == "$.activity_type"))
 
     stale_field_count = %{template | "field_count" => 7}
-    assert {:error, report} = Schema.validate_artifact(stale_field_count)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(stale_field_count)
     assert Enum.any?(report["errors"], &(&1["path"] == "$.field_count"))
 
     malformed_fields = %{template | "required_fields" => ["id", 42]}
-    assert {:error, report} = Schema.validate_artifact(malformed_fields)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(malformed_fields)
     assert Enum.any?(report["errors"], &(&1["path"] == "$.required_fields[1]"))
 
     undeclared_default = %{template | "default_fields" => %{"undeclared" => true}}
-    assert {:error, report} = Schema.validate_artifact(undeclared_default)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(undeclared_default)
     assert Enum.any?(report["errors"], &(&1["path"] == "$.default_fields.undeclared"))
 
     invalid_display_name = Map.put(template, "display_name", 123)
-    assert {:error, report} = Schema.validate_artifact(invalid_display_name)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_display_name)
     assert Enum.any?(report["errors"], &(&1["path"] == "$.display_name"))
 
     invalid_assumptions = %{template | "assumptions" => "not-map"}
-    assert {:error, report} = Schema.validate_artifact(invalid_assumptions)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_assumptions)
     assert Enum.any?(report["errors"], &(&1["path"] == "$.assumptions"))
 
     null_default_fields = %{template | "default_fields" => nil}
-    assert {:error, report} = Schema.validate_artifact(null_default_fields)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(null_default_fields)
     assert Enum.any?(report["errors"], &(&1["path"] == "$.default_fields"))
 
     null_resource_hints = %{template | "resource_hints" => nil}
-    assert {:error, report} = Schema.validate_artifact(null_resource_hints)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(null_resource_hints)
     assert Enum.any?(report["errors"], &(&1["path"] == "$.resource_hints"))
 
     null_field_count = %{template | "field_count" => nil}
-    assert {:error, report} = Schema.validate_artifact(null_field_count)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(null_field_count)
     assert Enum.any?(report["errors"], &(&1["path"] == "$.field_count"))
 
     null_lifecycle_status = put_in(template, ["lifecycle_defaults", "status"], nil)
-    assert {:error, report} = Schema.validate_artifact(null_lifecycle_status)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(null_lifecycle_status)
     assert Enum.any?(report["errors"], &(&1["path"] == "$.lifecycle_defaults.status"))
 
     negative_setup_duration = put_in(template, ["operational_hints", "setup_duration_s"], -1.0)
-    assert {:error, report} = Schema.validate_artifact(negative_setup_duration)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(negative_setup_duration)
     assert Enum.any?(report["errors"], &(&1["path"] == "$.operational_hints.setup_duration_s"))
 
     malformed_confirmation_required =
       put_in(template, ["operational_hints", "telemetry_confirmation_required"], "yes")
 
-    assert {:error, report} = Schema.validate_artifact(malformed_confirmation_required)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(malformed_confirmation_required)
 
     assert Enum.any?(
              report["errors"],
@@ -360,13 +360,13 @@ defmodule OrbitalDynamics.Schema.RegistryCapabilityTest do
            )
 
     invalid_subsystem_state_hints = put_in(template, ["subsystem_state_hints"], "not-map")
-    assert {:error, report} = Schema.validate_artifact(invalid_subsystem_state_hints)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_subsystem_state_hints)
     assert Enum.any?(report["errors"], &(&1["path"] == "$.subsystem_state_hints"))
 
     invalid_required_states =
       put_in(template, ["subsystem_state_hints", "required_states"], "not-list")
 
-    assert {:error, report} = Schema.validate_artifact(invalid_required_states)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_required_states)
 
     assert Enum.any?(
              report["errors"],
@@ -378,7 +378,7 @@ defmodule OrbitalDynamics.Schema.RegistryCapabilityTest do
         "subsystem" => "payload"
       })
 
-    assert {:error, report} = Schema.validate_artifact(invalid_state_hint)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_state_hint)
 
     assert Enum.any?(
              report["errors"],
@@ -392,7 +392,7 @@ defmodule OrbitalDynamics.Schema.RegistryCapabilityTest do
         "yes"
       )
 
-    assert {:error, report} = Schema.validate_artifact(invalid_blocking)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_blocking)
 
     assert Enum.any?(
              report["errors"],
@@ -406,7 +406,7 @@ defmodule OrbitalDynamics.Schema.RegistryCapabilityTest do
         ]
     }
 
-    assert {:error, report} = Schema.validate_artifact(invalid_precondition)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_precondition)
 
     assert Enum.any?(
              report["errors"],
@@ -416,7 +416,7 @@ defmodule OrbitalDynamics.Schema.RegistryCapabilityTest do
     null_precondition_status =
       put_in(template, ["precondition_hints", Access.at(0), "status"], nil)
 
-    assert {:error, report} = Schema.validate_artifact(null_precondition_status)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(null_precondition_status)
 
     assert Enum.any?(
              report["errors"],
@@ -428,7 +428,7 @@ defmodule OrbitalDynamics.Schema.RegistryCapabilityTest do
     artifact = OrbitalDynamics.capability_catalog_artifact()
 
     assert {:ok, %{"schema_contract" => "capability_catalog.v1", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
 
     invalid =
       put_in(
@@ -437,7 +437,7 @@ defmodule OrbitalDynamics.Schema.RegistryCapabilityTest do
         artifact["validation"]["schema"]["artifact_contract_count"] + 1
       )
 
-    assert {:error, report} = Schema.validate_artifact(invalid)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
 
     assert Enum.any?(
              report["errors"],
@@ -459,10 +459,10 @@ defmodule OrbitalDynamics.Schema.RegistryCapabilityTest do
              Orbital.Resources.SubsystemModel.validate_capability(storage_capability)
 
     assert {:ok, %{"schema_contract" => "subsystem_model_capability.v1", "status" => "pass"}} =
-             Schema.validate_artifact(capability)
+             Orbital.Artifact.Catalog.validate(capability)
 
     assert {:ok, %{"schema_contract" => "subsystem_model_capability.v1", "status" => "pass"}} =
-             Schema.validate_artifact(storage_capability)
+             Orbital.Artifact.Catalog.validate(storage_capability)
 
     battery_fixture = read_json!("study_results/subsystem_model_capability_v1.json")
     storage_fixture = read_json!("study_results/subsystem_model_capability_storage_v1.json")
@@ -473,7 +473,7 @@ defmodule OrbitalDynamics.Schema.RegistryCapabilityTest do
     stale_limits = Map.put(capability, "known_limits", ["different"])
 
     assert {:error, report} =
-             Schema.validate_artifact(stale_limits,
+             Orbital.Artifact.Catalog.validate(stale_limits,
                schema_contract: "subsystem_model_capability.v1"
              )
 
@@ -498,7 +498,7 @@ defmodule OrbitalDynamics.Schema.RegistryCapabilityTest do
                  Orbital.Resources.SubsystemModel.validate_capability(invalid)
 
         assert {:error, invalid_report} =
-                 Schema.validate_artifact(invalid,
+                 Orbital.Artifact.Catalog.validate(invalid,
                    schema_contract: "subsystem_model_capability.v1"
                  )
 

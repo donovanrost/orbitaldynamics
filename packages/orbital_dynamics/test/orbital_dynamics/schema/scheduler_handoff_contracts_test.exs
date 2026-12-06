@@ -130,7 +130,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       )
 
     assert {:error, row_pressure_activity_report} =
-             Schema.validate_artifact(invalid_row_pressure_activity)
+             Orbital.Artifact.Catalog.validate(invalid_row_pressure_activity)
 
     assert Enum.any?(
              row_pressure_activity_report["errors"],
@@ -145,7 +145,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       )
 
     assert {:error, source_pressure_activity_report} =
-             Schema.validate_artifact(invalid_source_pressure_activity)
+             Orbital.Artifact.Catalog.validate(invalid_source_pressure_activity)
 
     assert Enum.any?(
              source_pressure_activity_report["errors"],
@@ -236,7 +236,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       put_in(resource_pressure_manifest, ["rows", Access.at(0), "blocked_import_count"], "1")
 
     assert {:error, blocked_import_count_report} =
-             Schema.validate_artifact(invalid_blocked_import_count)
+             Orbital.Artifact.Catalog.validate(invalid_blocked_import_count)
 
     assert Enum.any?(
              blocked_import_count_report["errors"],
@@ -272,7 +272,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
            } = Enum.at(package["rows"], review_index)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
 
     invalid_package =
       put_in(
@@ -281,7 +281,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
         1.25
       )
 
-    assert {:error, invalid_package_report} = Schema.validate_artifact(invalid_package)
+    assert {:error, invalid_package_report} = Orbital.Artifact.Catalog.validate(invalid_package)
 
     assert Enum.any?(
              invalid_package_report["errors"],
@@ -292,7 +292,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       put_in(package, ["rows", Access.at(review_index), "used_capacity_fraction"], 1.25)
 
     assert {:error, invalid_group_fraction_report} =
-             Schema.validate_artifact(invalid_group_fraction)
+             Orbital.Artifact.Catalog.validate(invalid_group_fraction)
 
     assert Enum.any?(
              invalid_group_fraction_report["errors"],
@@ -312,7 +312,8 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
         1.25
       )
 
-    assert {:error, invalid_requirement_report} = Schema.validate_artifact(invalid_requirement)
+    assert {:error, invalid_requirement_report} =
+             Orbital.Artifact.Catalog.validate(invalid_requirement)
 
     assert Enum.any?(
              invalid_requirement_report["errors"],
@@ -336,7 +337,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
            } = Enum.at(manifest["rows"], import_index)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
 
     invalid_manifest =
       put_in(
@@ -345,7 +346,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
         1.25
       )
 
-    assert {:error, invalid_manifest_report} = Schema.validate_artifact(invalid_manifest)
+    assert {:error, invalid_manifest_report} = Orbital.Artifact.Catalog.validate(invalid_manifest)
 
     assert Enum.any?(
              invalid_manifest_report["errors"],
@@ -365,7 +366,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       )
 
     assert {:error, invalid_source_review_report} =
-             Schema.validate_artifact(invalid_source_review)
+             Orbital.Artifact.Catalog.validate(invalid_source_review)
 
     assert Enum.any?(
              invalid_source_review_report["errors"],
@@ -381,7 +382,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       )
 
     assert {:error, invalid_source_group_fraction_report} =
-             Schema.validate_artifact(invalid_source_group_fraction)
+             Orbital.Artifact.Catalog.validate(invalid_source_group_fraction)
 
     assert Enum.any?(
              invalid_source_group_fraction_report["errors"],
@@ -393,7 +394,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
     manifest = read_json!("study_results/scheduler_handoff_manifest_v2.json")
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
 
     invalid_import_generated_energy =
       put_in(
@@ -403,7 +404,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       )
 
     assert {:error, invalid_import_generated_energy_report} =
-             Schema.validate_artifact(invalid_import_generated_energy)
+             Orbital.Artifact.Catalog.validate(invalid_import_generated_energy)
 
     assert Enum.any?(
              invalid_import_generated_energy_report["errors"],
@@ -418,7 +419,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       )
 
     assert {:error, invalid_source_review_analysis_mode_report} =
-             Schema.validate_artifact(invalid_source_review_analysis_mode)
+             Orbital.Artifact.Catalog.validate(invalid_source_review_analysis_mode)
 
     assert Enum.any?(
              invalid_source_review_analysis_mode_report["errors"],
@@ -433,7 +434,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       )
 
     assert {:error, invalid_source_review_completion_fraction_report} =
-             Schema.validate_artifact(invalid_source_review_completion_fraction)
+             Orbital.Artifact.Catalog.validate(invalid_source_review_completion_fraction)
 
     assert Enum.any?(
              invalid_source_review_completion_fraction_report["errors"],
@@ -453,7 +454,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       )
 
     assert {:error, invalid_source_review_resource_variance_report} =
-             Schema.validate_artifact(invalid_source_review_resource_variance)
+             Orbital.Artifact.Catalog.validate(invalid_source_review_resource_variance)
 
     assert Enum.any?(
              invalid_source_review_resource_variance_report["errors"],
@@ -473,7 +474,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       )
 
     assert {:error, invalid_source_review_eclipse_overlap_fraction_report} =
-             Schema.validate_artifact(invalid_source_review_eclipse_overlap_fraction)
+             Orbital.Artifact.Catalog.validate(invalid_source_review_eclipse_overlap_fraction)
 
     assert Enum.any?(
              invalid_source_review_eclipse_overlap_fraction_report["errors"],
@@ -497,7 +498,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       )
 
     assert {:error, invalid_source_review_eclipse_lighting_handoff_report} =
-             Schema.validate_artifact(invalid_source_review_eclipse_lighting_handoff)
+             Orbital.Artifact.Catalog.validate(invalid_source_review_eclipse_lighting_handoff)
 
     assert Enum.any?(
              invalid_source_review_eclipse_lighting_handoff_report["errors"],
@@ -522,7 +523,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       )
 
     assert {:error, invalid_source_review_image_quality_score_report} =
-             Schema.validate_artifact(invalid_source_review_image_quality_score)
+             Orbital.Artifact.Catalog.validate(invalid_source_review_image_quality_score)
 
     assert Enum.any?(
              invalid_source_review_image_quality_score_report["errors"],
@@ -542,7 +543,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       )
 
     assert {:error, invalid_source_review_observation_quality_handoff_report} =
-             Schema.validate_artifact(invalid_source_review_observation_quality_handoff)
+             Orbital.Artifact.Catalog.validate(invalid_source_review_observation_quality_handoff)
 
     assert Enum.any?(
              invalid_source_review_observation_quality_handoff_report["errors"],
@@ -579,7 +580,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       )
 
     assert {:error, invalid_source_review_feedback_maneuver_handoff_report} =
-             Schema.validate_artifact(invalid_source_review_feedback_maneuver_handoff)
+             Orbital.Artifact.Catalog.validate(invalid_source_review_feedback_maneuver_handoff)
 
     for field <- [
           "feedback_weight",
@@ -608,7 +609,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       )
 
     assert {:error, invalid_source_review_link_error_rate_report} =
-             Schema.validate_artifact(invalid_source_review_link_error_rate)
+             Orbital.Artifact.Catalog.validate(invalid_source_review_link_error_rate)
 
     assert Enum.any?(
              invalid_source_review_link_error_rate_report["errors"],
@@ -632,7 +633,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       )
 
     assert {:error, invalid_source_review_link_handoff_report} =
-             Schema.validate_artifact(invalid_source_review_link_handoff)
+             Orbital.Artifact.Catalog.validate(invalid_source_review_link_handoff)
 
     assert Enum.any?(
              invalid_source_review_link_handoff_report["errors"],
@@ -657,7 +658,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       )
 
     assert {:error, invalid_source_review_attitude_confidence_report} =
-             Schema.validate_artifact(invalid_source_review_attitude_confidence)
+             Orbital.Artifact.Catalog.validate(invalid_source_review_attitude_confidence)
 
     assert Enum.any?(
              invalid_source_review_attitude_confidence_report["errors"],
@@ -670,7 +671,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       |> put_in(["rows", Access.at(0), "thermal_confidence"], 1.2)
 
     assert {:error, invalid_row_thermal_handoff_report} =
-             Schema.validate_artifact(invalid_row_thermal_handoff)
+             Orbital.Artifact.Catalog.validate(invalid_row_thermal_handoff)
 
     assert Enum.any?(
              invalid_row_thermal_handoff_report["errors"],
@@ -690,7 +691,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       )
 
     assert {:error, invalid_source_review_thermal_handoff_report} =
-             Schema.validate_artifact(invalid_source_review_thermal_handoff)
+             Orbital.Artifact.Catalog.validate(invalid_source_review_thermal_handoff)
 
     assert Enum.any?(
              invalid_source_review_thermal_handoff_report["errors"],
@@ -755,7 +756,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       )
 
     assert {:error, mismatched_source_review_resource_variance_report} =
-             Schema.validate_artifact(mismatched_source_review_resource_variance)
+             Orbital.Artifact.Catalog.validate(mismatched_source_review_resource_variance)
 
     assert Enum.any?(
              mismatched_source_review_resource_variance_report["errors"],
@@ -767,7 +768,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       put_in(manifest, ["import_action_counts", "import_replacement_activity"], -1)
 
     assert {:error, invalid_import_count_report} =
-             Schema.validate_artifact(invalid_import_count)
+             Orbital.Artifact.Catalog.validate(invalid_import_count)
 
     assert Enum.any?(
              invalid_import_count_report["errors"],
@@ -792,7 +793,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       invalid_lifted_summary_counts = Map.put(manifest, field, counts)
 
       assert {:error, lifted_summary_counts_report} =
-               Schema.validate_artifact(invalid_lifted_summary_counts)
+               Orbital.Artifact.Catalog.validate(invalid_lifted_summary_counts)
 
       assert Enum.any?(
                lifted_summary_counts_report["errors"],
@@ -806,7 +807,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       })
 
     assert {:error, invalid_provider_request_status_report} =
-             Schema.validate_artifact(invalid_provider_request_status)
+             Orbital.Artifact.Catalog.validate(invalid_provider_request_status)
 
     assert Enum.any?(
              invalid_provider_request_status_report["errors"],
@@ -819,7 +820,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       })
 
     assert {:error, resource_blocked_ids_report} =
-             Schema.validate_artifact(invalid_resource_blocked_ids)
+             Orbital.Artifact.Catalog.validate(invalid_resource_blocked_ids)
 
     assert Enum.any?(
              resource_blocked_ids_report["errors"],
@@ -830,7 +831,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       Map.put(manifest, "station_pressure_contact_ids", ["bad id"])
 
     assert {:error, station_pressure_top_ids_report} =
-             Schema.validate_artifact(invalid_station_pressure_top_ids)
+             Orbital.Artifact.Catalog.validate(invalid_station_pressure_top_ids)
 
     assert Enum.any?(
              station_pressure_top_ids_report["errors"],
@@ -857,7 +858,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
         "station_pressure_contact_ids" => ["contact_a", "contact_b"]
       })
 
-    assert {:ok, _manifest} = Schema.validate_artifact(valid_station_pressure_identity)
+    assert {:ok, _manifest} = Orbital.Artifact.Catalog.validate(valid_station_pressure_identity)
 
     for {contact_count, contact_ids, error_path} <- [
           {2, ["contact_b", "contact_a"], "$.station_pressure_contact_ids"},
@@ -870,7 +871,8 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
           "station_pressure_contact_ids" => contact_ids
         })
 
-      assert {:error, invalid_identity_report} = Schema.validate_artifact(invalid_identity)
+      assert {:error, invalid_identity_report} =
+               Orbital.Artifact.Catalog.validate(invalid_identity)
 
       assert Enum.any?(invalid_identity_report["errors"], &(&1["path"] == error_path))
     end
@@ -881,7 +883,8 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
         "station_pressure_review_contact_ids" => ["contact_a", "contact_b"]
       })
 
-    assert {:ok, _manifest} = Schema.validate_artifact(valid_station_pressure_review_identity)
+    assert {:ok, _manifest} =
+             Orbital.Artifact.Catalog.validate(valid_station_pressure_review_identity)
 
     explicit_empty_station_pressure_review_identity =
       Map.merge(manifest, %{
@@ -890,12 +893,12 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       })
 
     assert {:ok, _manifest} =
-             Schema.validate_artifact(explicit_empty_station_pressure_review_identity)
+             Orbital.Artifact.Catalog.validate(explicit_empty_station_pressure_review_identity)
 
     assert {:ok, _manifest} =
              manifest
              |> Map.put("station_pressure_review_contact_count", 2)
-             |> Schema.validate_artifact()
+             |> Orbital.Artifact.Catalog.validate()
 
     for {contact_count, contact_ids, error_path} <- [
           {2, ["contact_b", "contact_a"], "$.station_pressure_review_contact_ids"},
@@ -909,7 +912,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
         })
 
       assert {:error, invalid_review_identity_report} =
-               Schema.validate_artifact(invalid_review_identity)
+               Orbital.Artifact.Catalog.validate(invalid_review_identity)
 
       assert Enum.any?(invalid_review_identity_report["errors"], &(&1["path"] == error_path))
     end
@@ -940,7 +943,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
         |> Map.put(count_field, %{key => 2})
         |> Map.put(id_field, %{key => ["contact_a", "contact_b"]})
 
-      assert {:ok, _manifest} = Schema.validate_artifact(valid_group)
+      assert {:ok, _manifest} = Orbital.Artifact.Catalog.validate(valid_group)
 
       for {count, contact_ids, error_path} <- [
             {2, ["contact_b", "contact_a"], "$.#{id_field}.#{key}"},
@@ -952,7 +955,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
           |> Map.put(count_field, %{key => count})
           |> Map.put(id_field, %{key => contact_ids})
 
-        assert {:error, invalid_group_report} = Schema.validate_artifact(invalid_group)
+        assert {:error, invalid_group_report} = Orbital.Artifact.Catalog.validate(invalid_group)
         assert Enum.any?(invalid_group_report["errors"], &(&1["path"] == error_path))
       end
     end
@@ -980,12 +983,12 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       |> Map.put(flat_direction_field, %{"downlink" => ["contact_a", "contact_b"]})
       |> Map.put(nested_direction_field, %{"downlink" => %{"gs_a" => ["contact_b"]}})
 
-    assert {:ok, _manifest} = Schema.validate_artifact(valid_direction_routes)
+    assert {:ok, _manifest} = Orbital.Artifact.Catalog.validate(valid_direction_routes)
 
     nested_only_direction_route =
       Map.put(manifest, nested_direction_field, %{"downlink" => %{"gs_a" => ["contact_b"]}})
 
-    assert {:ok, _manifest} = Schema.validate_artifact(nested_only_direction_route)
+    assert {:ok, _manifest} = Orbital.Artifact.Catalog.validate(nested_only_direction_route)
 
     routed_station_pressure_identity =
       Map.merge(manifest, %{
@@ -1001,7 +1004,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
         }
       })
 
-    assert {:ok, _manifest} = Schema.validate_artifact(routed_station_pressure_identity)
+    assert {:ok, _manifest} = Orbital.Artifact.Catalog.validate(routed_station_pressure_identity)
 
     valid_routed_top_identity =
       Map.merge(routed_station_pressure_identity, %{
@@ -1013,7 +1016,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
         ]
       })
 
-    assert {:ok, _manifest} = Schema.validate_artifact(valid_routed_top_identity)
+    assert {:ok, _manifest} = Orbital.Artifact.Catalog.validate(valid_routed_top_identity)
 
     incomplete_routed_top_identity =
       Map.merge(routed_station_pressure_identity, %{
@@ -1022,7 +1025,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       })
 
     assert {:error, incomplete_routed_top_identity_report} =
-             Schema.validate_artifact(incomplete_routed_top_identity)
+             Orbital.Artifact.Catalog.validate(incomplete_routed_top_identity)
 
     assert Enum.any?(
              incomplete_routed_top_identity_report["errors"],
@@ -1040,7 +1043,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
         |> Map.put(flat_direction_field, %{"downlink" => flat_ids})
         |> Map.put(nested_direction_field, %{"downlink" => %{"gs_a" => nested_ids}})
 
-      assert {:error, invalid_routes_report} = Schema.validate_artifact(invalid_routes)
+      assert {:error, invalid_routes_report} = Orbital.Artifact.Catalog.validate(invalid_routes)
       assert Enum.any?(invalid_routes_report["errors"], &(&1["path"] == error_path))
     end
 
@@ -1050,7 +1053,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       })
 
     assert {:error, station_pressure_ids_report} =
-             Schema.validate_artifact(invalid_station_pressure_ids)
+             Orbital.Artifact.Catalog.validate(invalid_station_pressure_ids)
 
     assert Enum.any?(
              station_pressure_ids_report["errors"],
@@ -1064,7 +1067,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       })
 
     assert {:error, station_reservation_routing_ids_report} =
-             Schema.validate_artifact(invalid_station_reservation_routing_ids)
+             Orbital.Artifact.Catalog.validate(invalid_station_reservation_routing_ids)
 
     assert Enum.any?(
              station_reservation_routing_ids_report["errors"],
@@ -1075,7 +1078,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       Map.put(manifest, "blocked_gate_count", -1)
 
     assert {:error, quality_gate_count_report} =
-             Schema.validate_artifact(invalid_quality_gate_count)
+             Orbital.Artifact.Catalog.validate(invalid_quality_gate_count)
 
     assert Enum.any?(
              quality_gate_count_report["errors"],
@@ -1086,7 +1089,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       Map.put(manifest, "blocked_gate_ids", ["bad id"])
 
     assert {:error, quality_gate_ids_report} =
-             Schema.validate_artifact(invalid_quality_gate_ids)
+             Orbital.Artifact.Catalog.validate(invalid_quality_gate_ids)
 
     assert Enum.any?(
              quality_gate_ids_report["errors"],
@@ -1099,7 +1102,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       })
 
     assert {:error, quality_gate_routing_ids_report} =
-             Schema.validate_artifact(invalid_quality_gate_routing_ids)
+             Orbital.Artifact.Catalog.validate(invalid_quality_gate_routing_ids)
 
     assert Enum.any?(
              quality_gate_routing_ids_report["errors"],
@@ -1110,7 +1113,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       Map.put(manifest, "capacity_pack_group_ids", ["bad id"])
 
     assert {:error, capacity_pack_group_ids_report} =
-             Schema.validate_artifact(invalid_capacity_pack_group_ids)
+             Orbital.Artifact.Catalog.validate(invalid_capacity_pack_group_ids)
 
     assert Enum.any?(
              capacity_pack_group_ids_report["errors"],
@@ -1123,7 +1126,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       })
 
     assert {:error, capacity_pack_group_ids_by_status_report} =
-             Schema.validate_artifact(invalid_capacity_pack_group_ids_by_status)
+             Orbital.Artifact.Catalog.validate(invalid_capacity_pack_group_ids_by_status)
 
     assert Enum.any?(
              capacity_pack_group_ids_by_status_report["errors"],
@@ -1136,7 +1139,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       })
 
     assert {:error, required_capacity_source_ids_report} =
-             Schema.validate_artifact(invalid_required_capacity_source_ids)
+             Orbital.Artifact.Catalog.validate(invalid_required_capacity_source_ids)
 
     assert Enum.any?(
              required_capacity_source_ids_report["errors"],
@@ -1192,7 +1195,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
         }
       })
 
-    assert {:ok, _manifest} = Schema.validate_artifact(routed_provider_review_identity)
+    assert {:ok, _manifest} = Orbital.Artifact.Catalog.validate(routed_provider_review_identity)
 
     valid_provider_review_identity =
       Map.merge(routed_provider_review_identity, %{
@@ -1205,7 +1208,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
         ]
       })
 
-    assert {:ok, _manifest} = Schema.validate_artifact(valid_provider_review_identity)
+    assert {:ok, _manifest} = Orbital.Artifact.Catalog.validate(valid_provider_review_identity)
 
     incomplete_provider_review_identity =
       Map.merge(routed_provider_review_identity, %{
@@ -1214,7 +1217,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       })
 
     assert {:error, incomplete_provider_review_identity_report} =
-             Schema.validate_artifact(incomplete_provider_review_identity)
+             Orbital.Artifact.Catalog.validate(incomplete_provider_review_identity)
 
     assert Enum.any?(
              incomplete_provider_review_identity_report["errors"],
@@ -1227,7 +1230,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       })
 
     assert {:error, invalid_provider_review_route_report} =
-             Schema.validate_artifact(invalid_provider_review_route)
+             Orbital.Artifact.Catalog.validate(invalid_provider_review_route)
 
     assert Enum.any?(
              invalid_provider_review_route_report["errors"],
@@ -1247,7 +1250,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
         })
 
       assert {:error, invalid_provider_review_identity_report} =
-               Schema.validate_artifact(invalid_provider_review_identity)
+               Orbital.Artifact.Catalog.validate(invalid_provider_review_identity)
 
       assert Enum.any?(
                invalid_provider_review_identity_report["errors"],
@@ -1303,7 +1306,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
         }
       })
 
-    assert {:ok, _manifest} = Schema.validate_artifact(routed_provider_request_identity)
+    assert {:ok, _manifest} = Orbital.Artifact.Catalog.validate(routed_provider_request_identity)
 
     valid_provider_request_identity =
       Map.merge(routed_provider_request_identity, %{
@@ -1316,7 +1319,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
         ]
       })
 
-    assert {:ok, _manifest} = Schema.validate_artifact(valid_provider_request_identity)
+    assert {:ok, _manifest} = Orbital.Artifact.Catalog.validate(valid_provider_request_identity)
 
     incomplete_provider_request_identity =
       Map.merge(routed_provider_request_identity, %{
@@ -1325,7 +1328,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       })
 
     assert {:error, incomplete_provider_request_identity_report} =
-             Schema.validate_artifact(incomplete_provider_request_identity)
+             Orbital.Artifact.Catalog.validate(incomplete_provider_request_identity)
 
     assert Enum.any?(
              incomplete_provider_request_identity_report["errors"],
@@ -1338,7 +1341,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       })
 
     assert {:error, invalid_provider_request_route_report} =
-             Schema.validate_artifact(invalid_provider_request_route)
+             Orbital.Artifact.Catalog.validate(invalid_provider_request_route)
 
     assert Enum.any?(
              invalid_provider_request_route_report["errors"],
@@ -1358,7 +1361,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
         })
 
       assert {:error, invalid_provider_request_identity_report} =
-               Schema.validate_artifact(invalid_provider_request_identity)
+               Orbital.Artifact.Catalog.validate(invalid_provider_request_identity)
 
       assert Enum.any?(
                invalid_provider_request_identity_report["errors"],
@@ -1403,7 +1406,8 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
         }
       })
 
-    assert {:ok, _manifest} = Schema.validate_artifact(routed_provider_no_request_identity)
+    assert {:ok, _manifest} =
+             Orbital.Artifact.Catalog.validate(routed_provider_no_request_identity)
 
     valid_provider_no_request_identity =
       Map.merge(routed_provider_no_request_identity, %{
@@ -1414,7 +1418,8 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
         ]
       })
 
-    assert {:ok, _manifest} = Schema.validate_artifact(valid_provider_no_request_identity)
+    assert {:ok, _manifest} =
+             Orbital.Artifact.Catalog.validate(valid_provider_no_request_identity)
 
     incomplete_provider_no_request_identity =
       Map.merge(routed_provider_no_request_identity, %{
@@ -1423,7 +1428,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       })
 
     assert {:error, incomplete_provider_no_request_identity_report} =
-             Schema.validate_artifact(incomplete_provider_no_request_identity)
+             Orbital.Artifact.Catalog.validate(incomplete_provider_no_request_identity)
 
     assert Enum.any?(
              incomplete_provider_no_request_identity_report["errors"],
@@ -1436,7 +1441,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       })
 
     assert {:error, invalid_provider_no_request_route_report} =
-             Schema.validate_artifact(invalid_provider_no_request_route)
+             Orbital.Artifact.Catalog.validate(invalid_provider_no_request_route)
 
     assert Enum.any?(
              invalid_provider_no_request_route_report["errors"],
@@ -1455,7 +1460,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
         })
 
       assert {:error, invalid_provider_no_request_identity_report} =
-               Schema.validate_artifact(invalid_provider_no_request_identity)
+               Orbital.Artifact.Catalog.validate(invalid_provider_no_request_identity)
 
       assert Enum.any?(
                invalid_provider_no_request_identity_report["errors"],
@@ -1467,7 +1472,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       Map.put(manifest, "provider_reservation_review_contact_count", -1)
 
     assert {:error, provider_reservation_count_report} =
-             Schema.validate_artifact(invalid_provider_reservation_count)
+             Orbital.Artifact.Catalog.validate(invalid_provider_reservation_count)
 
     assert Enum.any?(
              provider_reservation_count_report["errors"],
@@ -1478,7 +1483,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       Map.put(manifest, "provider_reservation_review_contact_ids", ["bad id"])
 
     assert {:error, provider_reservation_ids_report} =
-             Schema.validate_artifact(invalid_provider_reservation_ids)
+             Orbital.Artifact.Catalog.validate(invalid_provider_reservation_ids)
 
     assert Enum.any?(
              provider_reservation_ids_report["errors"],
@@ -1491,7 +1496,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       })
 
     assert {:error, provider_reservation_routing_ids_report} =
-             Schema.validate_artifact(invalid_provider_reservation_routing_ids)
+             Orbital.Artifact.Catalog.validate(invalid_provider_reservation_routing_ids)
 
     assert Enum.any?(
              provider_reservation_routing_ids_report["errors"],
@@ -1503,7 +1508,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       Map.put(manifest, "capacity_pack_deferred_required_capacity_fraction", -1.0)
 
     assert {:error, capacity_pack_demand_report} =
-             Schema.validate_artifact(invalid_capacity_pack_demand)
+             Orbital.Artifact.Catalog.validate(invalid_capacity_pack_demand)
 
     assert Enum.any?(
              capacity_pack_demand_report["errors"],
@@ -1520,7 +1525,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       )
 
     assert {:error, capacity_pack_demand_map_report} =
-             Schema.validate_artifact(invalid_capacity_pack_demand_map)
+             Orbital.Artifact.Catalog.validate(invalid_capacity_pack_demand_map)
 
     assert Enum.any?(
              capacity_pack_demand_map_report["errors"],
@@ -1534,7 +1539,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       })
 
     assert {:error, capacity_pack_contact_ids_report} =
-             Schema.validate_artifact(invalid_capacity_pack_contact_ids)
+             Orbital.Artifact.Catalog.validate(invalid_capacity_pack_contact_ids)
 
     assert Enum.any?(
              capacity_pack_contact_ids_report["errors"],
@@ -1548,7 +1553,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       })
 
     assert {:error, capacity_pack_station_contact_ids_report} =
-             Schema.validate_artifact(invalid_capacity_pack_station_contact_ids)
+             Orbital.Artifact.Catalog.validate(invalid_capacity_pack_station_contact_ids)
 
     assert Enum.any?(
              capacity_pack_station_contact_ids_report["errors"],
@@ -1560,7 +1565,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       Map.put(manifest, "reduced_capacity_deferred_contact_ids", ["bad id"])
 
     assert {:error, reduced_capacity_deferred_ids_report} =
-             Schema.validate_artifact(invalid_reduced_capacity_deferred_ids)
+             Orbital.Artifact.Catalog.validate(invalid_reduced_capacity_deferred_ids)
 
     assert Enum.any?(
              reduced_capacity_deferred_ids_report["errors"],
@@ -1574,7 +1579,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
     invalid_scalar_count = Map.put(manifest, "ready_count", -1)
 
     assert {:error, invalid_scalar_count_report} =
-             Schema.validate_artifact(invalid_scalar_count)
+             Orbital.Artifact.Catalog.validate(invalid_scalar_count)
 
     assert Enum.any?(
              invalid_scalar_count_report["errors"],
@@ -1593,7 +1598,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       })
 
     assert {:error, replacement_lineage_report} =
-             Schema.validate_artifact(invalid_replacement_lineage)
+             Orbital.Artifact.Catalog.validate(invalid_replacement_lineage)
 
     assert Enum.any?(
              replacement_lineage_report["errors"],
@@ -1609,7 +1614,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
         "repair_action" => "moved"
       })
 
-    assert {:error, source_delta_report} = Schema.validate_artifact(invalid_source_delta)
+    assert {:error, source_delta_report} = Orbital.Artifact.Catalog.validate(invalid_source_delta)
 
     assert Enum.any?(
              source_delta_report["errors"],
@@ -1625,7 +1630,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       })
 
     assert {:error, source_requirement_report} =
-             Schema.validate_artifact(invalid_source_requirement)
+             Orbital.Artifact.Catalog.validate(invalid_source_requirement)
 
     assert Enum.any?(
              source_requirement_report["errors"],
@@ -1639,7 +1644,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       })
 
     assert {:error, source_policy_decision_report} =
-             Schema.validate_artifact(invalid_source_policy_decision)
+             Orbital.Artifact.Catalog.validate(invalid_source_policy_decision)
 
     assert Enum.any?(
              source_policy_decision_report["errors"],
@@ -1652,7 +1657,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       })
 
     assert {:error, source_policy_escalation_report} =
-             Schema.validate_artifact(invalid_source_policy_escalation)
+             Orbital.Artifact.Catalog.validate(invalid_source_policy_escalation)
 
     assert Enum.any?(
              source_policy_escalation_report["errors"],
@@ -1668,7 +1673,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       })
 
     assert {:error, source_contact_suppression_report} =
-             Schema.validate_artifact(invalid_source_contact_suppression)
+             Orbital.Artifact.Catalog.validate(invalid_source_contact_suppression)
 
     assert Enum.any?(
              source_contact_suppression_report["errors"],
@@ -1687,7 +1692,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       })
 
     assert {:error, source_link_capacity_report} =
-             Schema.validate_artifact(invalid_source_link_capacity)
+             Orbital.Artifact.Catalog.validate(invalid_source_link_capacity)
 
     assert Enum.any?(
              source_link_capacity_report["errors"],
@@ -1700,7 +1705,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       |> put_in(["rows", Access.at(0), "capacity_fraction_max"], 1.2)
 
     assert {:error, import_capacity_range_report} =
-             Schema.validate_artifact(invalid_import_capacity_range)
+             Orbital.Artifact.Catalog.validate(invalid_import_capacity_range)
 
     assert Enum.any?(
              import_capacity_range_report["errors"],
@@ -1723,7 +1728,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       })
 
     assert {:error, source_resource_projection_report} =
-             Schema.validate_artifact(invalid_source_resource_projection)
+             Orbital.Artifact.Catalog.validate(invalid_source_resource_projection)
 
     assert Enum.any?(
              source_resource_projection_report["errors"],
@@ -1744,7 +1749,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       })
 
     assert {:error, resource_projection_battery_handoff_report} =
-             Schema.validate_artifact(invalid_resource_projection_battery_handoff)
+             Orbital.Artifact.Catalog.validate(invalid_resource_projection_battery_handoff)
 
     assert Enum.any?(
              resource_projection_battery_handoff_report["errors"],
@@ -1774,7 +1779,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       )
 
     assert {:error, stale_source_review_battery_handoff_report} =
-             Schema.validate_artifact(stale_source_review_battery_handoff)
+             Orbital.Artifact.Catalog.validate(stale_source_review_battery_handoff)
 
     assert Enum.any?(
              stale_source_review_battery_handoff_report["errors"],
@@ -1801,7 +1806,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       )
 
     assert {:error, stale_operator_source_flow_report} =
-             Schema.validate_artifact(stale_operator_source_flow)
+             Orbital.Artifact.Catalog.validate(stale_operator_source_flow)
 
     assert Enum.any?(
              stale_operator_source_flow_report["errors"],
@@ -1825,7 +1830,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       )
 
     assert {:error, stale_cadence_source_flow_report} =
-             Schema.validate_artifact(stale_cadence_source_flow)
+             Orbital.Artifact.Catalog.validate(stale_cadence_source_flow)
 
     assert Enum.any?(
              stale_cadence_source_flow_report["errors"],
@@ -1840,7 +1845,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       )
 
     assert {:error, stale_nested_source_aggregate_report} =
-             Schema.validate_artifact(stale_nested_source_aggregate)
+             Orbital.Artifact.Catalog.validate(stale_nested_source_aggregate)
 
     assert Enum.any?(
              stale_nested_source_aggregate_report["errors"],
@@ -1866,7 +1871,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       )
 
     assert {:error, stale_cadence_source_review_flow_report} =
-             Schema.validate_artifact(stale_cadence_source_review_flow)
+             Orbital.Artifact.Catalog.validate(stale_cadence_source_review_flow)
 
     assert Enum.any?(
              stale_cadence_source_review_flow_report["errors"],
@@ -1887,7 +1892,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       put_in(manifest, ["rows", Access.at(0), "source_timeline_diff"], source_timeline_diff_row)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest_with_timeline_diff_source)
+             Orbital.Artifact.Catalog.validate(manifest_with_timeline_diff_source)
 
     invalid_source_timeline_diff =
       put_in(
@@ -1897,7 +1902,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       )
 
     assert {:error, source_timeline_diff_report} =
-             Schema.validate_artifact(invalid_source_timeline_diff)
+             Orbital.Artifact.Catalog.validate(invalid_source_timeline_diff)
 
     assert Enum.any?(
              source_timeline_diff_report["errors"],
@@ -1913,7 +1918,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       put_in(manifest, ["rows", Access.at(0), "source_command_window"], command_window_row)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest_with_command_window_source)
+             Orbital.Artifact.Catalog.validate(manifest_with_command_window_source)
 
     invalid_source_command_window =
       put_in(
@@ -1923,7 +1928,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       )
 
     assert {:error, source_command_window_report} =
-             Schema.validate_artifact(invalid_source_command_window)
+             Orbital.Artifact.Catalog.validate(invalid_source_command_window)
 
     assert Enum.any?(
              source_command_window_report["errors"],
@@ -1939,7 +1944,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       put_in(manifest, ["rows", Access.at(0), "source_maneuver_review"], maneuver_review_row)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest_with_maneuver_review_source)
+             Orbital.Artifact.Catalog.validate(manifest_with_maneuver_review_source)
 
     invalid_source_maneuver_review =
       put_in(
@@ -1949,7 +1954,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       )
 
     assert {:error, source_maneuver_review_report} =
-             Schema.validate_artifact(invalid_source_maneuver_review)
+             Orbital.Artifact.Catalog.validate(invalid_source_maneuver_review)
 
     assert Enum.any?(
              source_maneuver_review_report["errors"],
@@ -1969,7 +1974,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       )
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest_with_ranking_comparison_source)
+             Orbital.Artifact.Catalog.validate(manifest_with_ranking_comparison_source)
 
     invalid_source_ranking_comparison =
       put_in(
@@ -1979,7 +1984,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       )
 
     assert {:error, source_ranking_comparison_report} =
-             Schema.validate_artifact(invalid_source_ranking_comparison)
+             Orbital.Artifact.Catalog.validate(invalid_source_ranking_comparison)
 
     assert Enum.any?(
              source_ranking_comparison_report["errors"],
@@ -1995,7 +2000,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       put_in(manifest, ["rows", Access.at(0), "source_contention_group"], contention_group)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest_with_contention_group_source)
+             Orbital.Artifact.Catalog.validate(manifest_with_contention_group_source)
 
     invalid_source_contention_group =
       put_in(
@@ -2005,7 +2010,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       )
 
     assert {:error, source_contention_group_report} =
-             Schema.validate_artifact(invalid_source_contention_group)
+             Orbital.Artifact.Catalog.validate(invalid_source_contention_group)
 
     assert Enum.any?(
              source_contention_group_report["errors"],
@@ -2025,7 +2030,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       )
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest_with_station_calendar_source)
+             Orbital.Artifact.Catalog.validate(manifest_with_station_calendar_source)
 
     invalid_source_station_calendar_review =
       put_in(
@@ -2035,7 +2040,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       )
 
     assert {:error, source_station_calendar_review_report} =
-             Schema.validate_artifact(invalid_source_station_calendar_review)
+             Orbital.Artifact.Catalog.validate(invalid_source_station_calendar_review)
 
     assert Enum.any?(
              source_station_calendar_review_report["errors"],
@@ -2052,7 +2057,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       put_in(manifest, ["rows", Access.at(0), "source_feedback"], source_feedback_row)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest_with_feedback_source)
+             Orbital.Artifact.Catalog.validate(manifest_with_feedback_source)
 
     invalid_source_feedback =
       put_in(
@@ -2061,7 +2066,8 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
         "activity with spaces"
       )
 
-    assert {:error, source_feedback_report} = Schema.validate_artifact(invalid_source_feedback)
+    assert {:error, source_feedback_report} =
+             Orbital.Artifact.Catalog.validate(invalid_source_feedback)
 
     assert Enum.any?(
              source_feedback_report["errors"],
@@ -2076,7 +2082,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       )
 
     assert {:error, source_feedback_factor_report} =
-             Schema.validate_artifact(invalid_source_feedback_factor)
+             Orbital.Artifact.Catalog.validate(invalid_source_feedback_factor)
 
     assert Enum.any?(
              source_feedback_factor_report["errors"],
@@ -2091,7 +2097,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       )
 
     assert {:error, source_feedback_quality_report} =
-             Schema.validate_artifact(invalid_source_feedback_quality)
+             Orbital.Artifact.Catalog.validate(invalid_source_feedback_quality)
 
     assert Enum.any?(
              source_feedback_quality_report["errors"],
@@ -2102,7 +2108,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       put_in(manifest_with_feedback_source, ["rows", Access.at(0), "blur_score"], -0.1)
 
     assert {:error, row_quality_fraction_report} =
-             Schema.validate_artifact(invalid_row_quality_fraction)
+             Orbital.Artifact.Catalog.validate(invalid_row_quality_fraction)
 
     assert Enum.any?(
              row_quality_fraction_report["errors"],
@@ -2113,7 +2119,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       put_in(manifest_with_feedback_source, ["rows", Access.at(0), "image_quality_score"], 1.2)
 
     assert {:error, row_image_quality_score_report} =
-             Schema.validate_artifact(invalid_row_image_quality_score)
+             Orbital.Artifact.Catalog.validate(invalid_row_image_quality_score)
 
     assert Enum.any?(
              row_image_quality_score_report["errors"],
@@ -2128,7 +2134,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       |> put_in(["rows", Access.at(0), "image_quality_source"], 42)
 
     assert {:error, row_observation_quality_handoff_report} =
-             Schema.validate_artifact(invalid_row_observation_quality_handoff)
+             Orbital.Artifact.Catalog.validate(invalid_row_observation_quality_handoff)
 
     assert Enum.any?(
              row_observation_quality_handoff_report["errors"],
@@ -2160,7 +2166,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       |> put_in(["rows", Access.at(0), "maneuver_success_factor_source"], 42)
 
     assert {:error, row_feedback_maneuver_handoff_report} =
-             Schema.validate_artifact(invalid_row_feedback_maneuver_handoff)
+             Orbital.Artifact.Catalog.validate(invalid_row_feedback_maneuver_handoff)
 
     for field <- [
           "feedback_weight",
@@ -2183,7 +2189,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       |> put_in(["rows", Access.at(0), "lighting_confidence"], %{"label" => "high"})
 
     assert {:error, row_eclipse_lighting_handoff_report} =
-             Schema.validate_artifact(invalid_row_eclipse_lighting_handoff)
+             Orbital.Artifact.Catalog.validate(invalid_row_eclipse_lighting_handoff)
 
     assert Enum.any?(
              row_eclipse_lighting_handoff_report["errors"],
@@ -2204,7 +2210,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       put_in(manifest_with_feedback_source, ["rows", Access.at(0), "packet_loss_rate"], 1.2)
 
     assert {:error, row_link_error_rate_report} =
-             Schema.validate_artifact(invalid_row_link_error_rate)
+             Orbital.Artifact.Catalog.validate(invalid_row_link_error_rate)
 
     assert Enum.any?(
              row_link_error_rate_report["errors"],
@@ -2218,7 +2224,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       |> put_in(["rows", Access.at(0), "carrier_lock"], "locked")
 
     assert {:error, row_link_handoff_report} =
-             Schema.validate_artifact(invalid_row_link_handoff)
+             Orbital.Artifact.Catalog.validate(invalid_row_link_handoff)
 
     assert Enum.any?(
              row_link_handoff_report["errors"],
@@ -2288,7 +2294,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       })
 
     assert {:error, review_copy_lineage_report} =
-             Schema.validate_artifact(invalid_review_copy_lineage)
+             Orbital.Artifact.Catalog.validate(invalid_review_copy_lineage)
 
     assert Enum.any?(
              review_copy_lineage_report["errors"],
@@ -2307,7 +2313,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       })
 
     assert {:error, review_copy_delta_report} =
-             Schema.validate_artifact(invalid_review_copy_delta)
+             Orbital.Artifact.Catalog.validate(invalid_review_copy_delta)
 
     assert Enum.any?(
              review_copy_delta_report["errors"],
@@ -2325,7 +2331,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       })
 
     assert {:error, review_copy_requirement_report} =
-             Schema.validate_artifact(invalid_review_copy_requirement)
+             Orbital.Artifact.Catalog.validate(invalid_review_copy_requirement)
 
     assert Enum.any?(
              review_copy_requirement_report["errors"],
@@ -2341,7 +2347,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       })
 
     assert {:error, review_copy_policy_decision_report} =
-             Schema.validate_artifact(invalid_review_copy_policy_decision)
+             Orbital.Artifact.Catalog.validate(invalid_review_copy_policy_decision)
 
     assert Enum.any?(
              review_copy_policy_decision_report["errors"],
@@ -2355,7 +2361,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       })
 
     assert {:error, review_copy_policy_escalation_report} =
-             Schema.validate_artifact(invalid_review_copy_policy_escalation)
+             Orbital.Artifact.Catalog.validate(invalid_review_copy_policy_escalation)
 
     assert Enum.any?(
              review_copy_policy_escalation_report["errors"],
@@ -2373,7 +2379,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       })
 
     assert {:error, review_copy_resource_suppression_report} =
-             Schema.validate_artifact(invalid_review_copy_resource_suppression)
+             Orbital.Artifact.Catalog.validate(invalid_review_copy_resource_suppression)
 
     assert Enum.any?(
              review_copy_resource_suppression_report["errors"],
@@ -2394,7 +2400,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       })
 
     assert {:error, review_copy_link_capacity_report} =
-             Schema.validate_artifact(invalid_review_copy_link_capacity)
+             Orbital.Artifact.Catalog.validate(invalid_review_copy_link_capacity)
 
     assert Enum.any?(
              review_copy_link_capacity_report["errors"],
@@ -2408,7 +2414,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       })
 
     assert {:error, review_copy_capacity_range_report} =
-             Schema.validate_artifact(invalid_review_copy_capacity_range)
+             Orbital.Artifact.Catalog.validate(invalid_review_copy_capacity_range)
 
     assert Enum.any?(
              review_copy_capacity_range_report["errors"],
@@ -2427,7 +2433,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       })
 
     assert {:error, review_copy_timeline_diff_report} =
-             Schema.validate_artifact(invalid_review_copy_timeline_diff)
+             Orbital.Artifact.Catalog.validate(invalid_review_copy_timeline_diff)
 
     assert Enum.any?(
              review_copy_timeline_diff_report["errors"],
@@ -2441,7 +2447,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       })
 
     assert {:error, review_copy_command_window_report} =
-             Schema.validate_artifact(invalid_review_copy_command_window)
+             Orbital.Artifact.Catalog.validate(invalid_review_copy_command_window)
 
     assert Enum.any?(
              review_copy_command_window_report["errors"],
@@ -2456,7 +2462,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       })
 
     assert {:error, review_copy_maneuver_review_report} =
-             Schema.validate_artifact(invalid_review_copy_maneuver_review)
+             Orbital.Artifact.Catalog.validate(invalid_review_copy_maneuver_review)
 
     assert Enum.any?(
              review_copy_maneuver_review_report["errors"],
@@ -2470,7 +2476,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       })
 
     assert {:error, review_copy_ranking_comparison_report} =
-             Schema.validate_artifact(invalid_review_copy_ranking_comparison)
+             Orbital.Artifact.Catalog.validate(invalid_review_copy_ranking_comparison)
 
     assert Enum.any?(
              review_copy_ranking_comparison_report["errors"],
@@ -2484,7 +2490,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       })
 
     assert {:error, review_copy_contention_group_report} =
-             Schema.validate_artifact(invalid_review_copy_contention_group)
+             Orbital.Artifact.Catalog.validate(invalid_review_copy_contention_group)
 
     assert Enum.any?(
              review_copy_contention_group_report["errors"],
@@ -2499,7 +2505,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       })
 
     assert {:error, review_copy_station_calendar_review_report} =
-             Schema.validate_artifact(invalid_review_copy_station_calendar_review)
+             Orbital.Artifact.Catalog.validate(invalid_review_copy_station_calendar_review)
 
     assert Enum.any?(
              review_copy_station_calendar_review_report["errors"],
@@ -2513,7 +2519,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       })
 
     assert {:error, review_copy_feedback_report} =
-             Schema.validate_artifact(invalid_review_copy_feedback)
+             Orbital.Artifact.Catalog.validate(invalid_review_copy_feedback)
 
     assert Enum.any?(
              review_copy_feedback_report["errors"],
@@ -2526,7 +2532,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       })
 
     assert {:error, review_copy_feedback_factor_report} =
-             Schema.validate_artifact(invalid_review_copy_feedback_factor)
+             Orbital.Artifact.Catalog.validate(invalid_review_copy_feedback_factor)
 
     assert Enum.any?(
              review_copy_feedback_factor_report["errors"],
@@ -2540,7 +2546,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       })
 
     assert {:error, review_copy_feedback_quality_report} =
-             Schema.validate_artifact(invalid_review_copy_feedback_quality)
+             Orbital.Artifact.Catalog.validate(invalid_review_copy_feedback_quality)
 
     assert Enum.any?(
              review_copy_feedback_quality_report["errors"],
@@ -2554,7 +2560,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       })
 
     assert {:error, review_copy_quality_fraction_report} =
-             Schema.validate_artifact(invalid_review_copy_quality_fraction)
+             Orbital.Artifact.Catalog.validate(invalid_review_copy_quality_fraction)
 
     assert Enum.any?(
              review_copy_quality_fraction_report["errors"],
@@ -2567,7 +2573,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       })
 
     assert {:error, review_copy_image_quality_score_report} =
-             Schema.validate_artifact(invalid_review_copy_image_quality_score)
+             Orbital.Artifact.Catalog.validate(invalid_review_copy_image_quality_score)
 
     assert Enum.any?(
              review_copy_image_quality_score_report["errors"],
@@ -2580,7 +2586,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       })
 
     assert {:error, review_copy_link_error_rate_report} =
-             Schema.validate_artifact(invalid_review_copy_link_error_rate)
+             Orbital.Artifact.Catalog.validate(invalid_review_copy_link_error_rate)
 
     assert Enum.any?(
              review_copy_link_error_rate_report["errors"],
@@ -2620,7 +2626,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
         }
       })
 
-    assert {:ok, _manifest} = Schema.validate_artifact(routed_identity)
+    assert {:ok, _manifest} = Orbital.Artifact.Catalog.validate(routed_identity)
 
     valid_identity =
       Map.merge(routed_identity, %{
@@ -2628,7 +2634,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
         "capacity_pack_group_ids" => ["pack_direction", "pack_nested"]
       })
 
-    assert {:ok, _manifest} = Schema.validate_artifact(valid_identity)
+    assert {:ok, _manifest} = Orbital.Artifact.Catalog.validate(valid_identity)
 
     incomplete_identity =
       Map.merge(routed_identity, %{
@@ -2636,7 +2642,8 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
         "capacity_pack_group_ids" => ["pack_direction"]
       })
 
-    assert {:error, incomplete_identity_report} = Schema.validate_artifact(incomplete_identity)
+    assert {:error, incomplete_identity_report} =
+             Orbital.Artifact.Catalog.validate(incomplete_identity)
 
     assert Enum.any?(
              incomplete_identity_report["errors"],
@@ -2651,7 +2658,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
         }
       })
 
-    assert {:error, invalid_route_report} = Schema.validate_artifact(invalid_route)
+    assert {:error, invalid_route_report} = Orbital.Artifact.Catalog.validate(invalid_route)
 
     assert Enum.any?(
              invalid_route_report["errors"],
@@ -2661,7 +2668,8 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
     invalid_status_count =
       put_in(routed_identity, ["reduced_capacity_pack_status_counts", "all_fit"], 1)
 
-    assert {:error, invalid_status_count_report} = Schema.validate_artifact(invalid_status_count)
+    assert {:error, invalid_status_count_report} =
+             Orbital.Artifact.Catalog.validate(invalid_status_count)
 
     assert Enum.any?(
              invalid_status_count_report["errors"],
@@ -2679,7 +2687,8 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
           "capacity_pack_group_ids" => group_ids
         })
 
-      assert {:error, invalid_identity_report} = Schema.validate_artifact(invalid_identity)
+      assert {:error, invalid_identity_report} =
+               Orbital.Artifact.Catalog.validate(invalid_identity)
 
       assert Enum.any?(
                invalid_identity_report["errors"],
@@ -2721,10 +2730,10 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
         }
       })
 
-    assert {:ok, _manifest} = Schema.validate_artifact(valid_identity)
+    assert {:ok, _manifest} = Orbital.Artifact.Catalog.validate(valid_identity)
 
     count_only = Map.put(manifest, "capacity_pack_status_counts", %{status => 2})
-    assert {:ok, _manifest} = Schema.validate_artifact(count_only)
+    assert {:ok, _manifest} = Orbital.Artifact.Catalog.validate(count_only)
 
     invalid_route =
       Map.merge(manifest, %{
@@ -2734,7 +2743,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
         }
       })
 
-    assert {:error, invalid_route_report} = Schema.validate_artifact(invalid_route)
+    assert {:error, invalid_route_report} = Orbital.Artifact.Catalog.validate(invalid_route)
 
     assert Enum.any?(
              invalid_route_report["errors"],
@@ -2749,7 +2758,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
           "capacity_pack_contact_ids_by_status" => %{status => ["contact_a", "contact_b"]}
         })
 
-      assert {:error, invalid_count_report} = Schema.validate_artifact(invalid_count)
+      assert {:error, invalid_count_report} = Orbital.Artifact.Catalog.validate(invalid_count)
 
       assert Enum.any?(
                invalid_count_report["errors"],
@@ -2787,10 +2796,10 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
         }
       })
 
-    assert {:ok, _manifest} = Schema.validate_artifact(valid_identity)
+    assert {:ok, _manifest} = Orbital.Artifact.Catalog.validate(valid_identity)
 
     count_only = Map.put(manifest, "station_reservation_match_status_counts", %{status => 2})
-    assert {:ok, _manifest} = Schema.validate_artifact(count_only)
+    assert {:ok, _manifest} = Orbital.Artifact.Catalog.validate(count_only)
 
     invalid_route =
       Map.merge(manifest, %{
@@ -2800,7 +2809,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
         }
       })
 
-    assert {:error, invalid_route_report} = Schema.validate_artifact(invalid_route)
+    assert {:error, invalid_route_report} = Orbital.Artifact.Catalog.validate(invalid_route)
 
     assert Enum.any?(
              invalid_route_report["errors"],
@@ -2818,7 +2827,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
           }
         })
 
-      assert {:error, invalid_count_report} = Schema.validate_artifact(invalid_count)
+      assert {:error, invalid_count_report} = Orbital.Artifact.Catalog.validate(invalid_count)
 
       assert Enum.any?(
                invalid_count_report["errors"],
@@ -2857,17 +2866,17 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
         }
       })
 
-    assert {:ok, _manifest} = Schema.validate_artifact(valid_identity)
+    assert {:ok, _manifest} = Orbital.Artifact.Catalog.validate(valid_identity)
 
     route_only =
       Map.put(manifest, "station_reservation_ids_by_match_status", %{
         "overlap" => ["reservation_routed"]
       })
 
-    assert {:ok, _manifest} = Schema.validate_artifact(route_only)
+    assert {:ok, _manifest} = Orbital.Artifact.Catalog.validate(route_only)
 
     invalid_top = Map.put(valid_identity, "station_reservation_ids", ["reservation_direct"])
-    assert {:error, invalid_top_report} = Schema.validate_artifact(invalid_top)
+    assert {:error, invalid_top_report} = Orbital.Artifact.Catalog.validate(invalid_top)
 
     assert Enum.any?(
              invalid_top_report["errors"],
@@ -2886,7 +2895,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
         }
       })
 
-    assert {:error, invalid_route_report} = Schema.validate_artifact(invalid_route)
+    assert {:error, invalid_route_report} = Orbital.Artifact.Catalog.validate(invalid_route)
 
     assert Enum.any?(
              invalid_route_report["errors"],
@@ -2933,17 +2942,17 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
         }
       })
 
-    assert {:ok, _manifest} = Schema.validate_artifact(valid_vocabularies)
+    assert {:ok, _manifest} = Orbital.Artifact.Catalog.validate(valid_vocabularies)
 
     route_only =
       Map.put(manifest, "station_reservation_ids_by_reserved_by", %{
         "owner_route" => ["reservation_owner"]
       })
 
-    assert {:ok, _manifest} = Schema.validate_artifact(route_only)
+    assert {:ok, _manifest} = Orbital.Artifact.Catalog.validate(route_only)
 
     invalid_owner = Map.put(valid_vocabularies, "station_reserved_bys", ["owner_direct"])
-    assert {:error, invalid_owner_report} = Schema.validate_artifact(invalid_owner)
+    assert {:error, invalid_owner_report} = Orbital.Artifact.Catalog.validate(invalid_owner)
 
     assert Enum.any?(
              invalid_owner_report["errors"],
@@ -2955,7 +2964,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
         "station_reservation_statuses" => ["status_z", "status_a"]
       })
 
-    assert {:error, invalid_status_report} = Schema.validate_artifact(invalid_status)
+    assert {:error, invalid_status_report} = Orbital.Artifact.Catalog.validate(invalid_status)
 
     assert Enum.any?(
              invalid_status_report["errors"],
@@ -2986,10 +2995,10 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
         "earliest_station_reservation_expires_at_s" => 120.0
       })
 
-    assert {:ok, _manifest} = Schema.validate_artifact(valid_expirations)
+    assert {:ok, _manifest} = Orbital.Artifact.Catalog.validate(valid_expirations)
 
     scalar_only = Map.put(manifest, "earliest_station_reservation_expires_at_s", 300.0)
-    assert {:ok, _manifest} = Schema.validate_artifact(scalar_only)
+    assert {:ok, _manifest} = Orbital.Artifact.Catalog.validate(scalar_only)
 
     invalid_order =
       Map.merge(manifest, %{
@@ -2997,7 +3006,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
         "earliest_station_reservation_expires_at_s" => 120.0
       })
 
-    assert {:error, invalid_order_report} = Schema.validate_artifact(invalid_order)
+    assert {:error, invalid_order_report} = Orbital.Artifact.Catalog.validate(invalid_order)
 
     assert Enum.any?(
              invalid_order_report["errors"],
@@ -3007,7 +3016,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
     invalid_earliest =
       Map.put(valid_expirations, "earliest_station_reservation_expires_at_s", 300.0)
 
-    assert {:error, invalid_earliest_report} = Schema.validate_artifact(invalid_earliest)
+    assert {:error, invalid_earliest_report} = Orbital.Artifact.Catalog.validate(invalid_earliest)
 
     assert Enum.any?(
              invalid_earliest_report["errors"],
@@ -3044,7 +3053,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
         }
       })
 
-    assert {:ok, _manifest} = Schema.validate_artifact(valid_routes)
+    assert {:ok, _manifest} = Orbital.Artifact.Catalog.validate(valid_routes)
 
     invalid_request_order =
       Map.put(manifest, "provider_reservation_request_ids_by_match_status", %{
@@ -3052,7 +3061,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       })
 
     assert {:error, invalid_request_order_report} =
-             Schema.validate_artifact(invalid_request_order)
+             Orbital.Artifact.Catalog.validate(invalid_request_order)
 
     assert Enum.any?(
              invalid_request_order_report["errors"],
@@ -3065,7 +3074,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       })
 
     assert {:error, invalid_review_duplicates_report} =
-             Schema.validate_artifact(invalid_review_duplicates)
+             Orbital.Artifact.Catalog.validate(invalid_review_duplicates)
 
     assert Enum.any?(
              invalid_review_duplicates_report["errors"],
@@ -3102,10 +3111,10 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
         }
       })
 
-    assert {:ok, _manifest} = Schema.validate_artifact(valid_identity)
+    assert {:ok, _manifest} = Orbital.Artifact.Catalog.validate(valid_identity)
 
     count_only = Map.put(manifest, "station_reserved_by_counts", %{owner => 2})
-    assert {:ok, _manifest} = Schema.validate_artifact(count_only)
+    assert {:ok, _manifest} = Orbital.Artifact.Catalog.validate(count_only)
 
     invalid_route =
       Map.merge(manifest, %{
@@ -3115,7 +3124,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
         }
       })
 
-    assert {:error, invalid_route_report} = Schema.validate_artifact(invalid_route)
+    assert {:error, invalid_route_report} = Orbital.Artifact.Catalog.validate(invalid_route)
 
     assert Enum.any?(
              invalid_route_report["errors"],
@@ -3132,7 +3141,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
           }
         })
 
-      assert {:error, invalid_count_report} = Schema.validate_artifact(invalid_count)
+      assert {:error, invalid_count_report} = Orbital.Artifact.Catalog.validate(invalid_count)
 
       assert Enum.any?(
                invalid_count_report["errors"],
@@ -3170,10 +3179,10 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
         }
       })
 
-    assert {:ok, _manifest} = Schema.validate_artifact(valid_identity)
+    assert {:ok, _manifest} = Orbital.Artifact.Catalog.validate(valid_identity)
 
     count_only = Map.put(manifest, "station_reservation_status_counts", %{status => 2})
-    assert {:ok, _manifest} = Schema.validate_artifact(count_only)
+    assert {:ok, _manifest} = Orbital.Artifact.Catalog.validate(count_only)
 
     invalid_route =
       Map.merge(manifest, %{
@@ -3183,7 +3192,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
         }
       })
 
-    assert {:error, invalid_route_report} = Schema.validate_artifact(invalid_route)
+    assert {:error, invalid_route_report} = Orbital.Artifact.Catalog.validate(invalid_route)
 
     assert Enum.any?(
              invalid_route_report["errors"],
@@ -3200,7 +3209,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
           }
         })
 
-      assert {:error, invalid_count_report} = Schema.validate_artifact(invalid_count)
+      assert {:error, invalid_count_report} = Orbital.Artifact.Catalog.validate(invalid_count)
 
       assert Enum.any?(
                invalid_count_report["errors"],
@@ -3242,7 +3251,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
         }
       })
 
-    assert {:ok, _manifest} = Schema.validate_artifact(valid_identity)
+    assert {:ok, _manifest} = Orbital.Artifact.Catalog.validate(valid_identity)
 
     count_only =
       Map.merge(manifest, %{
@@ -3250,12 +3259,12 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
         scalar_count_field => 2
       })
 
-    assert {:ok, _manifest} = Schema.validate_artifact(count_only)
+    assert {:ok, _manifest} = Orbital.Artifact.Catalog.validate(count_only)
 
     assert {:ok, _manifest} =
              valid_identity
              |> Map.delete(scalar_count_field)
-             |> Schema.validate_artifact()
+             |> Orbital.Artifact.Catalog.validate()
 
     invalid_route =
       put_in(
@@ -3264,7 +3273,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
         ["contact_b", "contact_a"]
       )
 
-    assert {:error, invalid_route_report} = Schema.validate_artifact(invalid_route)
+    assert {:error, invalid_route_report} = Orbital.Artifact.Catalog.validate(invalid_route)
 
     assert Enum.any?(
              invalid_route_report["errors"],
@@ -3280,7 +3289,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
           if(count == nil, do: %{}, else: %{status => count})
         )
 
-      assert {:error, invalid_count_report} = Schema.validate_artifact(invalid_count)
+      assert {:error, invalid_count_report} = Orbital.Artifact.Catalog.validate(invalid_count)
 
       assert Enum.any?(
                invalid_count_report["errors"],
@@ -3289,7 +3298,9 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
     end
 
     invalid_scalar_count = Map.put(valid_identity, scalar_count_field, 1)
-    assert {:error, invalid_scalar_report} = Schema.validate_artifact(invalid_scalar_count)
+
+    assert {:error, invalid_scalar_report} =
+             Orbital.Artifact.Catalog.validate(invalid_scalar_count)
 
     assert Enum.any?(
              invalid_scalar_report["errors"],
@@ -3326,10 +3337,10 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
         }
       })
 
-    assert {:ok, _manifest} = Schema.validate_artifact(valid_identity)
+    assert {:ok, _manifest} = Orbital.Artifact.Catalog.validate(valid_identity)
 
     count_only = Map.put(manifest, "required_capacity_fraction_source_counts", %{source => 2})
-    assert {:ok, _manifest} = Schema.validate_artifact(count_only)
+    assert {:ok, _manifest} = Orbital.Artifact.Catalog.validate(count_only)
 
     invalid_route =
       Map.merge(manifest, %{
@@ -3339,7 +3350,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
         }
       })
 
-    assert {:error, invalid_route_report} = Schema.validate_artifact(invalid_route)
+    assert {:error, invalid_route_report} = Orbital.Artifact.Catalog.validate(invalid_route)
 
     assert Enum.any?(
              invalid_route_report["errors"],
@@ -3356,7 +3367,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
           }
         })
 
-      assert {:error, invalid_count_report} = Schema.validate_artifact(invalid_count)
+      assert {:error, invalid_count_report} = Orbital.Artifact.Catalog.validate(invalid_count)
 
       assert Enum.any?(
                invalid_count_report["errors"],
@@ -3373,7 +3384,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
         "overlap" => ["contact_review"]
       })
 
-    assert {:ok, _manifest} = Schema.validate_artifact(review_contact_only)
+    assert {:ok, _manifest} = Orbital.Artifact.Catalog.validate(review_contact_only)
 
     aligned_routes =
       Map.merge(manifest, %{
@@ -3387,7 +3398,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
         }
       })
 
-    assert {:ok, _manifest} = Schema.validate_artifact(aligned_routes)
+    assert {:ok, _manifest} = Orbital.Artifact.Catalog.validate(aligned_routes)
 
     overlap_request_routes =
       Map.merge(manifest, %{
@@ -3400,7 +3411,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       })
 
     assert {:error, overlap_request_routes_report} =
-             Schema.validate_artifact(overlap_request_routes)
+             Orbital.Artifact.Catalog.validate(overlap_request_routes)
 
     for field <- [
           "provider_reservation_request_contact_ids_by_match_status",
@@ -3422,7 +3433,8 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
         }
       })
 
-    assert {:error, unsupported_routes_report} = Schema.validate_artifact(unsupported_routes)
+    assert {:error, unsupported_routes_report} =
+             Orbital.Artifact.Catalog.validate(unsupported_routes)
 
     for field <- [
           "provider_reservation_review_contact_ids_by_match_status",
@@ -3444,7 +3456,8 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
         }
       })
 
-    assert {:error, mismatched_routes_report} = Schema.validate_artifact(mismatched_routes)
+    assert {:error, mismatched_routes_report} =
+             Orbital.Artifact.Catalog.validate(mismatched_routes)
 
     assert Enum.any?(
              mismatched_routes_report["errors"],
@@ -3465,17 +3478,17 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
           status => 1
         })
 
-      assert {:ok, _manifest} = Schema.validate_artifact(legacy_status_only)
+      assert {:ok, _manifest} = Orbital.Artifact.Catalog.validate(legacy_status_only)
 
       assert {:ok, _manifest} =
                legacy_status_only
                |> Map.put(contact_count_field, 1)
-               |> Schema.validate_artifact()
+               |> Orbital.Artifact.Catalog.validate()
 
       invalid_zero_evidence = Map.put(legacy_status_only, contact_count_field, 0)
 
       assert {:error, invalid_zero_evidence_report} =
-               Schema.validate_artifact(invalid_zero_evidence)
+               Orbital.Artifact.Catalog.validate(invalid_zero_evidence)
 
       assert Enum.any?(
                invalid_zero_evidence_report["errors"],
@@ -3525,7 +3538,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
     recommendation_manifest = put_in(manifest, ["rows", Access.at(0)], recommendation_row)
 
     assert {:ok, _recommendation_manifest} =
-             Schema.validate_artifact(recommendation_manifest)
+             Orbital.Artifact.Catalog.validate(recommendation_manifest)
 
     for field <- [
           "branch_source_window_count",
@@ -3544,7 +3557,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
         )
 
       assert {:error, missing_recommendation_coverage_report} =
-               Schema.validate_artifact(missing_recommendation_coverage)
+               Orbital.Artifact.Catalog.validate(missing_recommendation_coverage)
 
       assert Enum.any?(
                missing_recommendation_coverage_report["errors"],
@@ -3560,7 +3573,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       )
 
     assert {:error, missing_recommendation_window_report} =
-             Schema.validate_artifact(missing_recommendation_window)
+             Orbital.Artifact.Catalog.validate(missing_recommendation_window)
 
     assert Enum.any?(
              missing_recommendation_window_report["errors"],
@@ -3575,7 +3588,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       )
 
     assert {:error, stale_recommendation_window_report} =
-             Schema.validate_artifact(stale_recommendation_window)
+             Orbital.Artifact.Catalog.validate(stale_recommendation_window)
 
     assert Enum.any?(
              stale_recommendation_window_report["errors"],
@@ -3590,7 +3603,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       )
 
     assert {:error, stale_recommendation_bounds_report} =
-             Schema.validate_artifact(stale_recommendation_bounds)
+             Orbital.Artifact.Catalog.validate(stale_recommendation_bounds)
 
     assert Enum.any?(
              stale_recommendation_bounds_report["errors"],
@@ -3633,7 +3646,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
 
     tradeoff_manifest = put_in(manifest, ["rows", Access.at(0)], tradeoff_row)
 
-    assert {:ok, _tradeoff_manifest} = Schema.validate_artifact(tradeoff_manifest)
+    assert {:ok, _tradeoff_manifest} = Orbital.Artifact.Catalog.validate(tradeoff_manifest)
 
     for field <- [
           "branch_source_window_count",
@@ -3652,7 +3665,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
         )
 
       assert {:error, missing_tradeoff_coverage_report} =
-               Schema.validate_artifact(missing_tradeoff_coverage)
+               Orbital.Artifact.Catalog.validate(missing_tradeoff_coverage)
 
       assert Enum.any?(
                missing_tradeoff_coverage_report["errors"],
@@ -3668,7 +3681,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       )
 
     assert {:error, missing_tradeoff_window_report} =
-             Schema.validate_artifact(missing_tradeoff_window)
+             Orbital.Artifact.Catalog.validate(missing_tradeoff_window)
 
     assert Enum.any?(
              missing_tradeoff_window_report["errors"],
@@ -3683,7 +3696,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       )
 
     assert {:error, stale_tradeoff_window_report} =
-             Schema.validate_artifact(stale_tradeoff_window)
+             Orbital.Artifact.Catalog.validate(stale_tradeoff_window)
 
     assert Enum.any?(
              stale_tradeoff_window_report["errors"],
@@ -3698,7 +3711,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       )
 
     assert {:error, missing_tradeoff_bounds_report} =
-             Schema.validate_artifact(missing_tradeoff_bounds)
+             Orbital.Artifact.Catalog.validate(missing_tradeoff_bounds)
 
     assert Enum.any?(
              missing_tradeoff_bounds_report["errors"],
@@ -3713,7 +3726,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       )
 
     assert {:error, stale_tradeoff_bounds_report} =
-             Schema.validate_artifact(stale_tradeoff_bounds)
+             Orbital.Artifact.Catalog.validate(stale_tradeoff_bounds)
 
     assert Enum.any?(
              stale_tradeoff_bounds_report["errors"],

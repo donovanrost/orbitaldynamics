@@ -4,7 +4,6 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignContactIntentsTest do
   alias OrbitalDynamics.CampaignPlanner
   alias Orbital.Foundation.Epoch
   alias Orbital.Studies.ResultSet
-  alias OrbitalDynamics.Schema
 
   test "campaign contact intents preserve approval policy evidence" do
     result_set =
@@ -131,7 +130,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignContactIntentsTest do
            } = Enum.find(import_rows, &(&1["import_action"] == "review_contact_intent"))
 
     assert {:ok, %{"schema_contract" => "campaign_plan.v2", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "campaign access windows can opt into command tracking and health-check candidates" do
@@ -157,7 +156,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignContactIntentsTest do
         generated_at: ~U[2026-05-14 00:00:00Z]
       )
 
-    assert {:ok, %{"status" => "pass"}} = Schema.validate_artifact(artifact)
+    assert {:ok, %{"status" => "pass"}} = Orbital.Artifact.Catalog.validate(artifact)
 
     assert Enum.map(artifact["candidate_activities"], & &1["id"]) == [
              "leo_1_command_equator_prime_1",

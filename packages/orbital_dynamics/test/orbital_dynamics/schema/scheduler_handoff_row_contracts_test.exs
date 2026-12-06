@@ -79,12 +79,12 @@ defmodule OrbitalDynamics.Schema.CadenceRowContractsTest do
     }
 
     assert {:ok, %{"schema_contract" => "proposed_contact.v2"}} =
-             Schema.validate_artifact(proposed_contact)
+             Orbital.Artifact.Catalog.validate(proposed_contact)
 
     fixture_proposed_contact = read_json!("study_results/proposed_contact_v2.json")
 
     assert {:ok, %{"schema_contract" => "proposed_contact.v2"}} =
-             Schema.validate_artifact(fixture_proposed_contact)
+             Orbital.Artifact.Catalog.validate(fixture_proposed_contact)
 
     assert {:ok, proposed_contact_schema} = Schema.json_schema("proposed_contact.v2")
 
@@ -118,7 +118,7 @@ defmodule OrbitalDynamics.Schema.CadenceRowContractsTest do
       Map.put(fixture_proposed_contact, "timeline_id", "timeline id with spaces")
 
     assert {:error, invalid_proposed_timeline_report} =
-             Schema.validate_artifact(invalid_proposed_contact_timeline)
+             Orbital.Artifact.Catalog.validate(invalid_proposed_contact_timeline)
 
     assert Enum.any?(
              invalid_proposed_timeline_report["errors"],
@@ -129,7 +129,7 @@ defmodule OrbitalDynamics.Schema.CadenceRowContractsTest do
       Map.put(fixture_proposed_contact, "model_limits", ["artifact_level_only"])
 
     assert {:error, invalid_proposed_limits_report} =
-             Schema.validate_artifact(invalid_proposed_contact_limits)
+             Orbital.Artifact.Catalog.validate(invalid_proposed_contact_limits)
 
     assert Enum.any?(
              invalid_proposed_limits_report["errors"],
@@ -137,10 +137,10 @@ defmodule OrbitalDynamics.Schema.CadenceRowContractsTest do
            )
 
     assert {:ok, %{"schema_contract" => "contact_intent.v2"}} =
-             Schema.validate_artifact(contact_intent)
+             Orbital.Artifact.Catalog.validate(contact_intent)
 
     assert {:ok, %{"schema_contract" => "resource_summary.v1"}} =
-             Schema.validate_artifact(resource_summary)
+             Orbital.Artifact.Catalog.validate(resource_summary)
 
     assert {:ok, resource_summary_schema} = Schema.json_schema("resource_summary.v1")
 
@@ -161,7 +161,7 @@ defmodule OrbitalDynamics.Schema.CadenceRowContractsTest do
     invalid_resource_soc = Map.put(resource_summary, "battery_state_of_charge", 1.2)
 
     assert {:error, invalid_resource_soc_report} =
-             Schema.validate_artifact(invalid_resource_soc)
+             Orbital.Artifact.Catalog.validate(invalid_resource_soc)
 
     assert Enum.any?(
              invalid_resource_soc_report["errors"],
@@ -172,7 +172,7 @@ defmodule OrbitalDynamics.Schema.CadenceRowContractsTest do
     invalid_resource_stale_soc = Map.put(resource_summary, "battery_state_of_charge", 0.52)
 
     assert {:error, invalid_resource_stale_soc_report} =
-             Schema.validate_artifact(invalid_resource_stale_soc)
+             Orbital.Artifact.Catalog.validate(invalid_resource_stale_soc)
 
     assert Enum.any?(
              invalid_resource_stale_soc_report["errors"],
@@ -184,7 +184,7 @@ defmodule OrbitalDynamics.Schema.CadenceRowContractsTest do
     invalid_resource_stale_storage = Map.put(resource_summary, "storage_margin", 0.7)
 
     assert {:error, invalid_resource_stale_storage_report} =
-             Schema.validate_artifact(invalid_resource_stale_storage)
+             Orbital.Artifact.Catalog.validate(invalid_resource_stale_storage)
 
     assert Enum.any?(
              invalid_resource_stale_storage_report["errors"],
@@ -196,7 +196,7 @@ defmodule OrbitalDynamics.Schema.CadenceRowContractsTest do
     invalid_resource_capacity = Map.put(resource_summary, "storage_capacity_mb", -1.0)
 
     assert {:error, invalid_resource_capacity_report} =
-             Schema.validate_artifact(invalid_resource_capacity)
+             Orbital.Artifact.Catalog.validate(invalid_resource_capacity)
 
     assert Enum.any?(
              invalid_resource_capacity_report["errors"],
@@ -208,7 +208,7 @@ defmodule OrbitalDynamics.Schema.CadenceRowContractsTest do
       Map.put(resource_summary, "suppressed_activity_types", ["observe", 42])
 
     assert {:error, invalid_resource_activity_type_report} =
-             Schema.validate_artifact(invalid_resource_activity_types)
+             Orbital.Artifact.Catalog.validate(invalid_resource_activity_types)
 
     assert Enum.any?(
              invalid_resource_activity_type_report["errors"],
@@ -251,7 +251,7 @@ defmodule OrbitalDynamics.Schema.CadenceRowContractsTest do
     }
 
     assert {:ok, %{"schema_contract" => "resource_projection_report.v2"}} =
-             Schema.validate_artifact(resource_projection_report)
+             Orbital.Artifact.Catalog.validate(resource_projection_report)
 
     invalid_projection_latency =
       put_in(
@@ -267,7 +267,7 @@ defmodule OrbitalDynamics.Schema.CadenceRowContractsTest do
       )
 
     assert {:error, invalid_projection_latency_report} =
-             Schema.validate_artifact(invalid_projection_latency)
+             Orbital.Artifact.Catalog.validate(invalid_projection_latency)
 
     assert Enum.any?(
              invalid_projection_latency_report["errors"],
@@ -289,7 +289,7 @@ defmodule OrbitalDynamics.Schema.CadenceRowContractsTest do
       )
 
     assert {:error, invalid_projection_completed_fraction_report} =
-             Schema.validate_artifact(invalid_projection_completed_fraction)
+             Orbital.Artifact.Catalog.validate(invalid_projection_completed_fraction)
 
     assert Enum.any?(
              invalid_projection_completed_fraction_report["errors"],
@@ -312,7 +312,7 @@ defmodule OrbitalDynamics.Schema.CadenceRowContractsTest do
       )
 
     assert {:error, invalid_projection_battery_soc_report} =
-             Schema.validate_artifact(invalid_projection_battery_state_of_charge_after)
+             Orbital.Artifact.Catalog.validate(invalid_projection_battery_state_of_charge_after)
 
     assert Enum.any?(
              invalid_projection_battery_soc_report["errors"],
@@ -339,7 +339,7 @@ defmodule OrbitalDynamics.Schema.CadenceRowContractsTest do
     }
 
     assert {:ok, %{"schema_contract" => "resource_filter_report.v2"}} =
-             Schema.validate_artifact(resource_filter_report)
+             Orbital.Artifact.Catalog.validate(resource_filter_report)
 
     station_calendar_report = %{
       "schema_contract" => "station_calendar_report.v2",
@@ -372,10 +372,12 @@ defmodule OrbitalDynamics.Schema.CadenceRowContractsTest do
     }
 
     assert {:ok, %{"schema_contract" => "station_calendar_report.v2"}} =
-             Schema.validate_artifact(station_calendar_report)
+             Orbital.Artifact.Catalog.validate(station_calendar_report)
 
     assert {:ok, %{"schema_contract" => "planned_activity.v2"}} =
-             Schema.validate_artifact(planned_activity, schema_contract: "planned_activity.v2")
+             Orbital.Artifact.Catalog.validate(planned_activity,
+               schema_contract: "planned_activity.v2"
+             )
 
     alias_planned_activity =
       planned_activity
@@ -383,7 +385,7 @@ defmodule OrbitalDynamics.Schema.CadenceRowContractsTest do
       |> Map.put("activity_type", "command")
 
     assert {:ok, %{"schema_contract" => "planned_activity.v2"}} =
-             Schema.validate_artifact(alias_planned_activity,
+             Orbital.Artifact.Catalog.validate(alias_planned_activity,
                schema_contract: "planned_activity.v2"
              )
 
@@ -392,7 +394,7 @@ defmodule OrbitalDynamics.Schema.CadenceRowContractsTest do
       |> Map.delete("activity_type")
 
     assert {:error, alias_report} =
-             Schema.validate_artifact(invalid_alias_planned_activity,
+             Orbital.Artifact.Catalog.validate(invalid_alias_planned_activity,
                schema_contract: "planned_activity.v2"
              )
 
@@ -501,12 +503,13 @@ defmodule OrbitalDynamics.Schema.CadenceRowContractsTest do
     checked_in_planned_activity = read_json!("study_results/planned_activity_v2.json")
 
     assert {:ok, %{"schema_contract" => "planned_activity.v2"}} =
-             Schema.validate_artifact(checked_in_planned_activity)
+             Orbital.Artifact.Catalog.validate(checked_in_planned_activity)
 
     invalid_command_success =
       Map.put(checked_in_planned_activity, "command_success_factor", 1.5)
 
-    assert {:error, command_success_report} = Schema.validate_artifact(invalid_command_success)
+    assert {:error, command_success_report} =
+             Orbital.Artifact.Catalog.validate(invalid_command_success)
 
     assert Enum.any?(
              command_success_report["errors"],
@@ -516,7 +519,8 @@ defmodule OrbitalDynamics.Schema.CadenceRowContractsTest do
     invalid_planned_quality =
       Map.put(checked_in_planned_activity, "cloud_cover_fraction", 1.2)
 
-    assert {:error, planned_quality_report} = Schema.validate_artifact(invalid_planned_quality)
+    assert {:error, planned_quality_report} =
+             Orbital.Artifact.Catalog.validate(invalid_planned_quality)
 
     assert Enum.any?(
              planned_quality_report["errors"],
@@ -525,7 +529,8 @@ defmodule OrbitalDynamics.Schema.CadenceRowContractsTest do
 
     invalid_storage_margin = Map.put(checked_in_planned_activity, "storage_margin", 128.0)
 
-    assert {:error, storage_margin_report} = Schema.validate_artifact(invalid_storage_margin)
+    assert {:error, storage_margin_report} =
+             Orbital.Artifact.Catalog.validate(invalid_storage_margin)
 
     assert Enum.any?(
              storage_margin_report["errors"],
@@ -536,7 +541,9 @@ defmodule OrbitalDynamics.Schema.CadenceRowContractsTest do
     invalid_execution_uncertainty =
       Map.put(checked_in_planned_activity, "execution_uncertainty", "operator_estimate")
 
-    assert {:error, uncertainty_report} = Schema.validate_artifact(invalid_execution_uncertainty)
+    assert {:error, uncertainty_report} =
+             Orbital.Artifact.Catalog.validate(invalid_execution_uncertainty)
+
     assert Enum.any?(uncertainty_report["errors"], &(&1["path"] == "$.execution_uncertainty"))
 
     invalid_execution_uncertainty_delta =
@@ -545,7 +552,7 @@ defmodule OrbitalDynamics.Schema.CadenceRowContractsTest do
       })
 
     assert {:error, uncertainty_delta_report} =
-             Schema.validate_artifact(invalid_execution_uncertainty_delta)
+             Orbital.Artifact.Catalog.validate(invalid_execution_uncertainty_delta)
 
     assert Enum.any?(
              uncertainty_delta_report["errors"],
@@ -556,19 +563,19 @@ defmodule OrbitalDynamics.Schema.CadenceRowContractsTest do
       Map.put(checked_in_planned_activity, "downlink_rate_mb_s", "1")
 
     assert {:error, planned_rate_report} =
-             Schema.validate_artifact(invalid_planned_downlink_rate)
+             Orbital.Artifact.Catalog.validate(invalid_planned_downlink_rate)
 
     assert Enum.any?(planned_rate_report["errors"], &(&1["path"] == "$.downlink_rate_mb_s"))
 
     invalid_intent = Map.put(contact_intent, "direction", "broadcast")
 
-    assert {:error, report} = Schema.validate_artifact(invalid_intent)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_intent)
     assert Enum.any?(report["errors"], &(&1["path"] == "$.direction"))
 
     invalid_intent_import =
       Map.put(contact_intent, "scheduler_handoff", %{"activity_type" => "contact"})
 
-    assert {:error, import_report} = Schema.validate_artifact(invalid_intent_import)
+    assert {:error, import_report} = Orbital.Artifact.Catalog.validate(invalid_intent_import)
     assert Enum.any?(import_report["errors"], &(&1["path"] == "$.scheduler_handoff.external_id"))
   end
 

@@ -4,7 +4,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineActivityLifecycleStateReplayS
   alias OrbitalDynamics.HandoffManifest
   alias OrbitalDynamics.CandidateRefresh
   alias OrbitalDynamics.OperatorReview
-  alias OrbitalDynamics.Schema
+
   alias Orbital.Timeline
 
   test "operator review and import lift timeline activity lifecycle states from candidate refresh artifacts" do
@@ -205,7 +205,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineActivityLifecycleStateReplayS
            } = replay_summary
 
     assert replay_summary ==
-             OrbitalDynamics.FacadeCompat.candidate_refresh_timeline_activity_lifecycle_state_replay_summary(
+             OrbitalDynamics.CandidateRefresh.timeline_activity_lifecycle_state_replay_summary(
                artifact
              )
 
@@ -309,10 +309,10 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineActivityLifecycleStateReplayS
            )
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(import)
+             Orbital.Artifact.Catalog.validate(import)
   end
 
   test "timeline activity lifecycle state replay summary omits contract when source report is absent" do

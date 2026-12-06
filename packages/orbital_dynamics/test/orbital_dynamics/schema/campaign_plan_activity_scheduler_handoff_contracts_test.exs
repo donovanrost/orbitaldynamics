@@ -78,7 +78,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanActivitySchedulerHandoffContractsTe
     for {_schema_path, {access, path}} <- activity_surfaces() do
       invalid = update_in(artifact, access, &Map.delete(&1, "scheduler_handoff"))
 
-      assert {:error, report} = Schema.validate_artifact(invalid)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
       assert error?(report, path <> ".scheduler_handoff", "is required")
     end
   end
@@ -89,7 +89,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanActivitySchedulerHandoffContractsTe
     for {_schema_path, {access, path}} <- activity_surfaces() do
       invalid = put_in(artifact, access ++ ["scheduler_handoff"], [])
 
-      assert {:error, report} = Schema.validate_artifact(invalid)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
       assert error?(report, path <> ".scheduler_handoff", "must be a map")
     end
   end
@@ -101,7 +101,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanActivitySchedulerHandoffContractsTe
         field <- ["external_id", "activity_type"] do
       invalid = update_in(artifact, access ++ ["scheduler_handoff"], &Map.delete(&1, field))
 
-      assert {:error, report} = Schema.validate_artifact(invalid)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
       assert error?(report, "#{path}.scheduler_handoff.#{field}", "is required")
     end
   end
@@ -110,7 +110,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanActivitySchedulerHandoffContractsTe
     for {_schema_path, {access, path}} <- activity_surfaces() do
       invalid = put_in(artifact, access ++ ["scheduler_handoff", "external_id"], "bad id")
 
-      assert {:error, report} = Schema.validate_artifact(invalid)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
 
       assert Enum.any?(
                report["errors"],
@@ -131,7 +131,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanActivitySchedulerHandoffContractsTe
   } do
     for {_schema_path, {access, path}} <- activity_surfaces() do
       non_string = put_in(artifact, access ++ ["scheduler_handoff", "activity_type"], [])
-      assert {:error, non_string_report} = Schema.validate_artifact(non_string)
+      assert {:error, non_string_report} = Orbital.Artifact.Catalog.validate(non_string)
 
       assert error?(
                non_string_report,
@@ -146,7 +146,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanActivitySchedulerHandoffContractsTe
                )
 
       blank = put_in(artifact, access ++ ["scheduler_handoff", "activity_type"], "  ")
-      assert {:error, blank_report} = Schema.validate_artifact(blank)
+      assert {:error, blank_report} = Orbital.Artifact.Catalog.validate(blank)
 
       assert error?(
                blank_report,
@@ -178,7 +178,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanActivitySchedulerHandoffContractsTe
           )
         end)
 
-      assert {:error, report} = Schema.validate_artifact(invalid)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
 
       assert error?(
                report,
@@ -203,14 +203,14 @@ defmodule OrbitalDynamics.Schema.CampaignPlanActivitySchedulerHandoffContractsTe
       |> Map.put("contact_intents", [])
 
     assert {:ok, %{"schema_contract" => "campaign_plan.v2"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "reconciles external ID on every V1 activity surface", %{artifact: artifact} do
     for {_schema_path, {access, path}} <- activity_surfaces() do
       invalid = put_in(artifact, access ++ ["scheduler_handoff", "external_id"], "other_activity")
 
-      assert {:error, report} = Schema.validate_artifact(invalid)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
       assert error?(report, path <> ".scheduler_handoff.external_id", "must match activity id")
     end
   end
@@ -226,7 +226,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanActivitySchedulerHandoffContractsTe
           {put_in(artifact, ["candidate_activities", Access.at(0), "scheduler_handoff"], []),
            "must be a map"}
         ] do
-      assert {:error, report} = Schema.validate_artifact(invalid)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
 
       cadence_errors =
         Enum.filter(

@@ -4,7 +4,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineLifecycleStateReplaySummaryTe
   alias OrbitalDynamics.HandoffManifest
   alias OrbitalDynamics.CandidateRefresh
   alias OrbitalDynamics.OperatorReview
-  alias OrbitalDynamics.Schema
+
   alias Orbital.Timeline
 
   test "source report summary replays timeline lifecycle-state summaries" do
@@ -108,7 +108,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineLifecycleStateReplaySummaryTe
       |> Map.put("provenance", %{"trust_boundary" => "ops_lifecycle_summary"})
 
     assert {:ok, %{"schema_contract" => "timeline_lifecycle_state_summary.v1"}} =
-             Schema.validate_artifact(lifecycle_summary)
+             Orbital.Artifact.Catalog.validate(lifecycle_summary)
 
     refresh = %{
       "accepted_planning_state" => %{
@@ -360,9 +360,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineLifecycleStateReplaySummaryTe
              "branch_local_lifecycle_preservation_pressure" => true
            } = replay
 
-    assert OrbitalDynamics.FacadeCompat.candidate_refresh_timeline_lifecycle_state_replay_summary(
-             refresh
-           ) ==
+    assert OrbitalDynamics.CandidateRefresh.timeline_lifecycle_state_replay_summary(refresh) ==
              replay
 
     artifact = %{
@@ -383,9 +381,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineLifecycleStateReplaySummaryTe
 
     assert CandidateRefresh.timeline_lifecycle_state_replay_summary(artifact) == replay
 
-    assert OrbitalDynamics.FacadeCompat.candidate_refresh_timeline_lifecycle_state_replay_summary(
-             artifact
-           ) ==
+    assert OrbitalDynamics.CandidateRefresh.timeline_lifecycle_state_replay_summary(artifact) ==
              replay
   end
 
@@ -797,9 +793,9 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineLifecycleStateReplaySummaryTe
            )
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(import)
+             Orbital.Artifact.Catalog.validate(import)
   end
 end

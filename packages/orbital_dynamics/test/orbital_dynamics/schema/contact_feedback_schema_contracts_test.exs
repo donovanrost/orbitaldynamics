@@ -806,7 +806,7 @@ defmodule OrbitalDynamics.Schema.ContactFeedbackSchemaContractsTest do
 
     invalid_model = Map.put(feedback_report, "model", "timeline_feedback_v0")
 
-    assert {:error, invalid_model_report} = Schema.validate_artifact(invalid_model)
+    assert {:error, invalid_model_report} = Orbital.Artifact.Catalog.validate(invalid_model)
 
     assert Enum.any?(
              invalid_model_report["errors"],
@@ -817,7 +817,8 @@ defmodule OrbitalDynamics.Schema.ContactFeedbackSchemaContractsTest do
 
     stale_model_limits = Map.put(feedback_report, "model_limits", ["artifact_level_only"])
 
-    assert {:error, stale_model_limits_report} = Schema.validate_artifact(stale_model_limits)
+    assert {:error, stale_model_limits_report} =
+             Orbital.Artifact.Catalog.validate(stale_model_limits)
 
     assert Enum.any?(
              stale_model_limits_report["errors"],
@@ -829,7 +830,7 @@ defmodule OrbitalDynamics.Schema.ContactFeedbackSchemaContractsTest do
       put_in(feedback_report, ["feedback_kind_counts", "maneuver"], 99)
 
     assert {:error, invalid_feedback_counts_report} =
-             Schema.validate_artifact(invalid_feedback_counts)
+             Orbital.Artifact.Catalog.validate(invalid_feedback_counts)
 
     assert Enum.any?(
              invalid_feedback_counts_report["errors"],
@@ -839,7 +840,7 @@ defmodule OrbitalDynamics.Schema.ContactFeedbackSchemaContractsTest do
     invalid_negative_counts = put_in(feedback_report, ["status_counts", "matched"], -1)
 
     assert {:error, invalid_negative_counts_report} =
-             Schema.validate_artifact(invalid_negative_counts)
+             Orbital.Artifact.Catalog.validate(invalid_negative_counts)
 
     assert Enum.any?(
              invalid_negative_counts_report["errors"],
@@ -849,7 +850,7 @@ defmodule OrbitalDynamics.Schema.ContactFeedbackSchemaContractsTest do
     invalid_float_planned_count = Map.put(feedback_report, "planned_count", 1.0)
 
     assert {:error, invalid_float_planned_count_report} =
-             Schema.validate_artifact(invalid_float_planned_count)
+             Orbital.Artifact.Catalog.validate(invalid_float_planned_count)
 
     assert Enum.any?(
              invalid_float_planned_count_report["errors"],
@@ -860,7 +861,7 @@ defmodule OrbitalDynamics.Schema.ContactFeedbackSchemaContractsTest do
       Map.put(feedback_report, "ambiguous_timeline_feedback_count", -1)
 
     assert {:error, invalid_negative_ambiguous_count_report} =
-             Schema.validate_artifact(invalid_negative_ambiguous_count)
+             Orbital.Artifact.Catalog.validate(invalid_negative_ambiguous_count)
 
     assert Enum.any?(
              invalid_negative_ambiguous_count_report["errors"],
@@ -889,7 +890,7 @@ defmodule OrbitalDynamics.Schema.ContactFeedbackSchemaContractsTest do
           put_in(feedback_report, ["rows", Access.at(0), field], value)
 
         assert {:error, invalid_success_factor_report} =
-                 Schema.validate_artifact(invalid_success_factor)
+                 Orbital.Artifact.Catalog.validate(invalid_success_factor)
 
         assert Enum.any?(
                  invalid_success_factor_report["errors"],
@@ -912,7 +913,7 @@ defmodule OrbitalDynamics.Schema.ContactFeedbackSchemaContractsTest do
           put_in(feedback_report, ["rows", Access.at(0), field], value)
 
         assert {:error, invalid_quality_fraction_report} =
-                 Schema.validate_artifact(invalid_quality_fraction)
+                 Orbital.Artifact.Catalog.validate(invalid_quality_fraction)
 
         assert Enum.any?(
                  invalid_quality_fraction_report["errors"],
@@ -934,7 +935,7 @@ defmodule OrbitalDynamics.Schema.ContactFeedbackSchemaContractsTest do
           put_in(feedback_report, ["rows", Access.at(0), field], value)
 
         assert {:error, invalid_identity_list_report} =
-                 Schema.validate_artifact(invalid_identity_list)
+                 Orbital.Artifact.Catalog.validate(invalid_identity_list)
 
         assert Enum.any?(
                  invalid_identity_list_report["errors"],

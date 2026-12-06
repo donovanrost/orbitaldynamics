@@ -1,11 +1,7 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateDiffSemanticMatchTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
-
-  alias OrbitalDynamics.Schema
 
   test "repair prefers semantic candidate-diff replacement links" do
     semantic_replacement =
@@ -147,7 +143,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateDiffSemanticMatchTest d
            ] = artifact["deltas"]
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
 
     stale_candidate_diff =
       put_in(
@@ -162,7 +158,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateDiffSemanticMatchTest d
         "stale_reason"
       )
 
-    assert {:error, stale_report} = Schema.validate_artifact(stale_candidate_diff)
+    assert {:error, stale_report} = Orbital.Artifact.Catalog.validate(stale_candidate_diff)
 
     assert Enum.any?(
              stale_report["errors"],
@@ -172,7 +168,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateDiffSemanticMatchTest d
     assert {:error, report} =
              artifact
              |> Map.delete("source_candidate_diff_report")
-             |> Schema.validate_artifact()
+             |> Orbital.Artifact.Catalog.validate()
 
     assert Enum.any?(
              report["errors"],

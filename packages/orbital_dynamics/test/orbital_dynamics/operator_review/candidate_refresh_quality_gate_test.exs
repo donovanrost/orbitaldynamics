@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.OperatorReview.CandidateRefreshQualityGateTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{HandoffManifest, OperatorReview, Schema}
+  alias OrbitalDynamics.{HandoffManifest, OperatorReview}
 
   test "candidate refresh source quality gate reports become operator review rows" do
     artifact = %{
@@ -80,7 +80,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshQualityGateTest do
            } = List.first(package["rows"])
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 
   test "candidate refresh result artifact quality gate reports become operator review rows" do
@@ -141,7 +141,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshQualityGateTest do
            ] = package["rows"]
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 
   test "candidate refresh operational quality gate summaries become operator review rows" do
@@ -206,7 +206,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshQualityGateTest do
              )
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 
   test "candidate refresh result artifact operational quality gate summaries become operator review rows" do
@@ -266,7 +266,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshQualityGateTest do
              )
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 
   test "candidate refresh compact quality gate import-readiness summaries become review and import rows" do
@@ -397,10 +397,10 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshQualityGateTest do
              )
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "candidate refresh compact unavailable-resource quality gate summaries become review and import rows" do
@@ -504,10 +504,10 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshQualityGateTest do
            } = List.first(manifest["rows"])
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "candidate refresh compact operator-training quality gate summaries become review and import rows" do
@@ -607,10 +607,10 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshQualityGateTest do
            } = List.first(manifest["rows"])
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "candidate refresh compact schema-validation quality gate summaries become review and import rows" do
@@ -700,10 +700,10 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshQualityGateTest do
            } = List.first(manifest["rows"])
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   defp quality_gate_import_readiness_summary do

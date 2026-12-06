@@ -504,9 +504,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummaryTest do
     assert CandidateRefresh.contact_contention_replay_summary(refresh) ==
              contact_contention_replay_summary
 
-    assert OrbitalDynamics.FacadeCompat.candidate_refresh_contact_contention_replay_summary(
-             refresh
-           ) ==
+    assert OrbitalDynamics.CandidateRefresh.contact_contention_replay_summary(refresh) ==
              contact_contention_replay_summary
 
     assert %{
@@ -601,7 +599,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummaryTest do
       "provenance" => %{"source_reports" => source_reports}
     }
 
-    assert OrbitalDynamics.FacadeCompat.candidate_refresh_source_report_summary(artifact) ==
+    assert OrbitalDynamics.CandidateRefresh.source_report_summary(artifact) ==
              CandidateRefresh.source_report_summary(artifact)
 
     assert %{
@@ -615,9 +613,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummaryTest do
     assert CandidateRefresh.contact_contention_replay_summary(artifact) ==
              contact_contention_replay_summary
 
-    assert OrbitalDynamics.FacadeCompat.candidate_refresh_contact_contention_replay_summary(
-             artifact
-           ) ==
+    assert OrbitalDynamics.CandidateRefresh.contact_contention_replay_summary(artifact) ==
              contact_contention_replay_summary
   end
 end

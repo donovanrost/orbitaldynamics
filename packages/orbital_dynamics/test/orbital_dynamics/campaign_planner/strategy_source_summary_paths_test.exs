@@ -1,11 +1,7 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategySourceSummaryPathsTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
-
-  alias OrbitalDynamics.Schema
 
   test "strategy preserves wrapped expanded candidate-refresh source summary input paths" do
     mission_state =
@@ -49,7 +45,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySourceSummaryPathsTest do
     assert "mission_state.source_result_artifact.timeline_publication_summary" in source_report_input_paths
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy records summary feedback source paths on explicit branch events" do
@@ -89,6 +85,6 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySourceSummaryPathsTest do
            ]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 end

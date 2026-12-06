@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.OperatorReview.OperationalReadinessTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{OperatorReview, Schema}
+  alias OrbitalDynamics.{OperatorReview}
 
   test "operational readiness source ids and provenance use mapper package input" do
     assert %{
@@ -22,7 +22,7 @@ defmodule OrbitalDynamics.OperatorReview.OperationalReadinessTest do
     report = operational_readiness_resource_report()
     package = OperatorReview.from_operational_readiness_report(report)
 
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(report) == package
+    assert OrbitalDynamics.OperatorReview.from_artifact(report) == package
 
     assert %{
              "source_artifact_type" => "operational_readiness_report.v2",
@@ -89,7 +89,7 @@ defmodule OrbitalDynamics.OperatorReview.OperationalReadinessTest do
              )
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
 
     invalid_source_evidence =
       update_in(package, ["rows"], fn rows ->
@@ -107,7 +107,7 @@ defmodule OrbitalDynamics.OperatorReview.OperationalReadinessTest do
       end)
 
     assert {:error, invalid_source_evidence_report} =
-             Schema.validate_artifact(invalid_source_evidence)
+             Orbital.Artifact.Catalog.validate(invalid_source_evidence)
 
     assert Enum.any?(
              invalid_source_evidence_report["errors"],
@@ -132,7 +132,8 @@ defmodule OrbitalDynamics.OperatorReview.OperationalReadinessTest do
         end)
       end)
 
-    assert {:error, stale_source_report_result} = Schema.validate_artifact(stale_source_report)
+    assert {:error, stale_source_report_result} =
+             Orbital.Artifact.Catalog.validate(stale_source_report)
 
     assert Enum.any?(
              stale_source_report_result["errors"],
@@ -196,7 +197,7 @@ defmodule OrbitalDynamics.OperatorReview.OperationalReadinessTest do
              )
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 
   defp operational_readiness_resource_report do

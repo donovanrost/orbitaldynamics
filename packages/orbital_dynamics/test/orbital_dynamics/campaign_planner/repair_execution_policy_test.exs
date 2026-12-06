@@ -1,12 +1,9 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.RepairExecutionPolicyTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
 
   alias OrbitalDynamics.CampaignPlanner.RepairMetadata
-  alias OrbitalDynamics.Schema
 
   test "repair reassigns a failed observation to a viable spacecraft and charges churn" do
     artifact =
@@ -32,7 +29,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairExecutionPolicyTest do
     assert artifact["score_terms"]["schedule_move_penalty"] < 0.0
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
 
     wrong_target =
       update_in(artifact, ["source_candidate_activities"], fn candidates ->
@@ -74,10 +71,10 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairExecutionPolicyTest do
       )
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-             Schema.validate_artifact(exempt_degraded_candidate)
+             Orbital.Artifact.Catalog.validate(exempt_degraded_candidate)
 
     for invalid <- [wrong_target, wrong_kind, degraded_candidate] do
-      assert {:error, report} = Schema.validate_artifact(invalid)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
 
       assert Enum.any?(
                report["errors"],
@@ -102,7 +99,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairExecutionPolicyTest do
         )
 
       assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-               Schema.validate_artifact(legacy)
+               Orbital.Artifact.Catalog.validate(legacy)
     end
   end
 
@@ -158,7 +155,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairExecutionPolicyTest do
            )
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "repair does not reuse a future selected activity as a replacement candidate" do
@@ -218,7 +215,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairExecutionPolicyTest do
     assert artifact["score_terms"]["schedule_move_penalty"] == -200.0
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
 
     invalid_ranking =
       update_in(
@@ -231,7 +228,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairExecutionPolicyTest do
         end
       )
 
-    assert {:error, report} = Schema.validate_artifact(invalid_ranking)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_ranking)
 
     assert Enum.any?(
              report["errors"],
@@ -390,7 +387,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairExecutionPolicyTest do
              |> Enum.filter(&(&1["activity_id"] == "obs_degraded"))
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "repair uses policy command and health exemptions for degraded spacecraft" do

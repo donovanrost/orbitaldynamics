@@ -1,11 +1,7 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyContactPressureTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
-
-  alias OrbitalDynamics.Schema
 
   test "strategy derives branch refresh from blocked contact intent review rows" do
     prior_plan =
@@ -189,7 +185,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactPressureTest do
            } = List.first(missing_branch["events"])
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives branch refresh from direct contact intent rows" do
@@ -391,7 +387,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactPressureTest do
            end)
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives branch refresh from mission-state contact intent rows" do
@@ -498,7 +494,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactPressureTest do
              ])
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives branch refresh from removed plan delta review rows" do
@@ -612,7 +608,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactPressureTest do
            } = List.first(downlink_branch["events"])
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives branch refresh from prior contact contention resolution pressure" do
@@ -711,7 +707,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactPressureTest do
     assert_contact_contention_pressure_score_terms(pressure_branch, artifact)
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives branch refresh from mission-state contact contention resolution pressure" do
@@ -813,7 +809,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactPressureTest do
     assert_contact_contention_pressure_score_terms(pressure_branch, artifact)
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives branch refresh from mission-state contact contention conflicts" do
@@ -930,7 +926,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactPressureTest do
     assert planned_downlink_mb == 0.0
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives contact contention conflicts from mission-state result artifacts" do
@@ -1006,7 +1002,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactPressureTest do
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives contact contention pressure from result artifact reports" do
@@ -1092,7 +1088,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactPressureTest do
              pressure_branch["assumptions"]["candidate_source"]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy ignores resolution recommendations shadowed by a contention report contract" do
@@ -1438,7 +1434,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactPressureTest do
     assert canonical_branch_id in comparison_branch_ids
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   defp assert_candidate_refresh_request_report_path(branch, expected_path) do

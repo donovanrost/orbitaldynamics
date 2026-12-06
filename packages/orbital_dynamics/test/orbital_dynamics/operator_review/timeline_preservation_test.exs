@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelinePreservationTest do
 
   alias OrbitalDynamics.HandoffManifest
   alias OrbitalDynamics.OperatorReview
-  alias OrbitalDynamics.Schema
+
   alias Orbital.Timeline
 
   test "timeline preservation artifacts become operator review rows" do
@@ -102,27 +102,23 @@ defmodule OrbitalDynamics.OperatorReview.TimelinePreservationTest do
              }
            ] = package["rows"]
 
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(report) == package
+    assert OrbitalDynamics.OperatorReview.from_artifact(report) == package
 
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(
-             Map.delete(report, "schema_contract")
-           ) ==
+    assert OrbitalDynamics.OperatorReview.from_artifact(Map.delete(report, "schema_contract")) ==
              package
 
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(atom_key_report) == package
+    assert OrbitalDynamics.OperatorReview.from_artifact(atom_key_report) == package
 
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(
+    assert OrbitalDynamics.OperatorReview.from_artifact(
              Map.delete(atom_key_report, :schema_contract)
            ) ==
              package
 
-    status_package = OrbitalDynamics.FacadeCompat.operator_review_package(atom_key_status)
+    status_package = OrbitalDynamics.OperatorReview.from_artifact(atom_key_status)
 
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(status) == status_package
+    assert OrbitalDynamics.OperatorReview.from_artifact(status) == status_package
 
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(
-             Map.delete(status, "schema_contract")
-           ) ==
+    assert OrbitalDynamics.OperatorReview.from_artifact(Map.delete(status, "schema_contract")) ==
              status_package
 
     assert %{
@@ -142,13 +138,13 @@ defmodule OrbitalDynamics.OperatorReview.TimelinePreservationTest do
              }
            ] = status_package["rows"]
 
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(
+    assert OrbitalDynamics.OperatorReview.from_artifact(
              Map.delete(atom_key_status, :schema_contract)
            ) ==
              status_package
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
 
     invalid_source_preservation =
       put_in(
@@ -158,7 +154,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelinePreservationTest do
       )
 
     assert {:error, invalid_source_preservation_report} =
-             Schema.validate_artifact(invalid_source_preservation)
+             Orbital.Artifact.Catalog.validate(invalid_source_preservation)
 
     assert Enum.any?(
              invalid_source_preservation_report["errors"],
@@ -259,10 +255,10 @@ defmodule OrbitalDynamics.OperatorReview.TimelinePreservationTest do
            ] = import["rows"]
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(import)
+             Orbital.Artifact.Catalog.validate(import)
   end
 
   test "CandidateRefresh lifts mission state preservation statuses" do
@@ -332,10 +328,10 @@ defmodule OrbitalDynamics.OperatorReview.TimelinePreservationTest do
            ] = import["rows"]
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(import)
+             Orbital.Artifact.Catalog.validate(import)
   end
 
   test "CandidateRefresh lifts all nested preservation source paths" do

@@ -1,11 +1,7 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyPriorityCommitmentRefreshTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
-
-  alias OrbitalDynamics.Schema
 
   test "strategy derives refresh branches for normal priority commitments" do
     mission_state =
@@ -165,7 +161,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyPriorityCommitmentRefreshTest 
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy priority commitments honor explicit target selector lists" do
@@ -228,7 +224,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyPriorityCommitmentRefreshTest 
     assert baseline_row["priority_commitment_missed_target_ids"] == ["target_b"]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy priority commitments carry inline target specs into refresh" do
@@ -283,7 +279,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyPriorityCommitmentRefreshTest 
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy priority commitments carry provider target-spec aliases into refresh" do
@@ -341,6 +337,6 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyPriorityCommitmentRefreshTest 
     assert baseline_row["priority_commitment_missed_target_ids"] == ["target_required_spec"]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 end

@@ -1,11 +1,7 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyManeuverFeedbackTelemetryTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
-
-  alias OrbitalDynamics.Schema
 
   test "strategy derives maneuver success feedback from realized maneuver telemetry" do
     prior_plan =
@@ -122,7 +118,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyManeuverFeedbackTelemetryTest 
     assert maneuver_event["maneuver_success_factor"] == 0.0
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "explicit operational feedback overrides mission-state derived maneuver telemetry" do

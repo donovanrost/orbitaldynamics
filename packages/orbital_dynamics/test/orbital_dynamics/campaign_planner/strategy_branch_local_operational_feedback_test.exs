@@ -1,11 +1,7 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchLocalOperationalFeedbackTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
-
-  alias OrbitalDynamics.Schema
 
   test "strategy-derived refresh canonicalizes branch-local resource aliases" do
     mission_state =
@@ -212,7 +208,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchLocalOperationalFeedback
     assert "antenna_availability_low" in alias_row["resource_risk_types"]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy recommendation explains selected operational feedback drivers" do
@@ -302,7 +298,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchLocalOperationalFeedback
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy recommendation preserves command feedback risk identity" do
@@ -364,7 +360,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchLocalOperationalFeedback
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy review-gates out-of-range branch-local feedback before scoring" do
@@ -562,7 +558,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchLocalOperationalFeedback
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy damps branch-authored success feedback by confidence weight" do
@@ -663,7 +659,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchLocalOperationalFeedback
            ]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy review-gates out-of-range top-level success feedback before refresh and scoring" do
@@ -753,7 +749,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchLocalOperationalFeedback
            ]) == invalid_sections
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives contact success refresh branch from operational feedback" do
@@ -799,7 +795,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchLocalOperationalFeedback
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   # Full campaign_strategy.v4 validation takes several seconds, more under load (BUG-M2-2).
@@ -1271,7 +1267,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchLocalOperationalFeedback
     assert cadence_observation_success_factor == 0.0
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
 
     command_row_index =
       Enum.find_index(
@@ -1292,7 +1288,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchLocalOperationalFeedback
       )
 
     assert {:error, routing_validation_report} =
-             Schema.validate_artifact(routing_context_invalid)
+             Orbital.Artifact.Catalog.validate(routing_context_invalid)
 
     assert Enum.any?(
              routing_validation_report["errors"],
@@ -1313,7 +1309,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchLocalOperationalFeedback
       )
 
     assert {:error, calendar_validation_report} =
-             Schema.validate_artifact(calendar_context_invalid)
+             Orbital.Artifact.Catalog.validate(calendar_context_invalid)
 
     assert Enum.any?(
              calendar_validation_report["errors"],
@@ -1334,7 +1330,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchLocalOperationalFeedback
       )
 
     assert {:error, reservation_validation_report} =
-             Schema.validate_artifact(reservation_context_invalid)
+             Orbital.Artifact.Catalog.validate(reservation_context_invalid)
 
     assert Enum.any?(
              reservation_validation_report["errors"],

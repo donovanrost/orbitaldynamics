@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineActivityStateTest do
 
   alias OrbitalDynamics.HandoffManifest
   alias OrbitalDynamics.OperatorReview
-  alias OrbitalDynamics.Schema
+
   alias Orbital.Timeline
 
   test "single activity timeline states become operator review rows" do
@@ -29,7 +29,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineActivityStateTest do
     status_state = Timeline.activity_status_state(planned, realized)
     approval_state = Timeline.activity_approval_state(planned, realized)
     lifecycle_state = Timeline.activity_lifecycle_state(planned, realized)
-    activity_state = OrbitalDynamics.FacadeCompat.timeline_activity_state(planned, realized)
+    activity_state = Orbital.Timeline.Feedback.activity_state(planned, realized)
 
     atom_key_lifecycle_state =
       lifecycle_state
@@ -145,39 +145,39 @@ defmodule OrbitalDynamics.OperatorReview.TimelineActivityStateTest do
              }
            ] = lifecycle_package["rows"]
 
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(status_state) == status_package
+    assert OrbitalDynamics.OperatorReview.from_artifact(status_state) == status_package
 
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(
+    assert OrbitalDynamics.OperatorReview.from_artifact(
              Map.delete(status_state, "schema_contract")
            ) ==
              status_package
 
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(activity_state) ==
+    assert OrbitalDynamics.OperatorReview.from_artifact(activity_state) ==
              activity_state_package
 
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(
+    assert OrbitalDynamics.OperatorReview.from_artifact(
              Map.delete(activity_state, "schema_contract")
            ) ==
              activity_state_package
 
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(approval_state) ==
+    assert OrbitalDynamics.OperatorReview.from_artifact(approval_state) ==
              approval_package
 
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(lifecycle_state) ==
+    assert OrbitalDynamics.OperatorReview.from_artifact(lifecycle_state) ==
              lifecycle_package
 
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(atom_key_lifecycle_state) ==
+    assert OrbitalDynamics.OperatorReview.from_artifact(atom_key_lifecycle_state) ==
              lifecycle_package
 
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(
+    assert OrbitalDynamics.OperatorReview.from_artifact(
              Map.delete(atom_key_lifecycle_state, :schema_contract)
            ) == lifecycle_package
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(lifecycle_package)
+             Orbital.Artifact.Catalog.validate(lifecycle_package)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(activity_state_package)
+             Orbital.Artifact.Catalog.validate(activity_state_package)
 
     invalid_activity_state_source =
       put_in(
@@ -187,7 +187,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineActivityStateTest do
       )
 
     assert {:error, invalid_activity_state_source_report} =
-             Schema.validate_artifact(invalid_activity_state_source)
+             Orbital.Artifact.Catalog.validate(invalid_activity_state_source)
 
     assert Enum.any?(
              invalid_activity_state_source_report["errors"],
@@ -233,7 +233,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineActivityStateTest do
            ] = invalid_status_package["rows"]
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(invalid_status_package)
+             Orbital.Artifact.Catalog.validate(invalid_status_package)
 
     invalid_approval_state =
       Timeline.activity_approval_state(
@@ -259,7 +259,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineActivityStateTest do
            ] = invalid_approval_package["rows"]
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(invalid_approval_package)
+             Orbital.Artifact.Catalog.validate(invalid_approval_package)
 
     invalid_lifecycle_state =
       Timeline.activity_lifecycle_state(
@@ -290,7 +290,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineActivityStateTest do
            ] = invalid_lifecycle_package["rows"]
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(invalid_lifecycle_package)
+             Orbital.Artifact.Catalog.validate(invalid_lifecycle_package)
   end
 
   test "single activity timeline state source ids fall back to adapter defaults" do
@@ -385,10 +385,10 @@ defmodule OrbitalDynamics.OperatorReview.TimelineActivityStateTest do
            ] = import["rows"]
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(import)
+             Orbital.Artifact.Catalog.validate(import)
   end
 
   test "CandidateRefresh lifts accepted planning state aggregate activity states" do
@@ -408,7 +408,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineActivityStateTest do
       metadata: %{timeline_id: :"timeline:cmd_accepted_activity_state"}
     }
 
-    state = OrbitalDynamics.FacadeCompat.timeline_activity_state(planned, realized)
+    state = Orbital.Timeline.Feedback.activity_state(planned, realized)
 
     artifact = %{
       "schema_contract" => "candidate_refresh.v2",
@@ -467,10 +467,10 @@ defmodule OrbitalDynamics.OperatorReview.TimelineActivityStateTest do
            ] = import["rows"]
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(import)
+             Orbital.Artifact.Catalog.validate(import)
   end
 
   test "CandidateRefresh lifts mission state activity approval states" do
@@ -551,10 +551,10 @@ defmodule OrbitalDynamics.OperatorReview.TimelineActivityStateTest do
            ] = import["rows"]
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(import)
+             Orbital.Artifact.Catalog.validate(import)
   end
 
   test "CandidateRefresh lifts mission state activity lifecycle states" do
@@ -637,9 +637,9 @@ defmodule OrbitalDynamics.OperatorReview.TimelineActivityStateTest do
            ] = import["rows"]
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(import)
+             Orbital.Artifact.Catalog.validate(import)
   end
 end

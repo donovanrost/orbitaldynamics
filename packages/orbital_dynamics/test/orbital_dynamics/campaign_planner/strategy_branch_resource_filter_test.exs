@@ -1,11 +1,7 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchResourceFilterTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
-
-  alias OrbitalDynamics.Schema
 
   test "strategy-derived refresh applies degraded spacecraft events through resource filters" do
     artifact =
@@ -98,7 +94,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchResourceFilterTest do
     assert "spacecraft_availability_low" in degraded_row["resource_risk_types"]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy-derived refresh synthesizes resource summaries from mission-state resources" do

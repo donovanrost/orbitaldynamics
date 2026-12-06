@@ -2,11 +2,10 @@ defmodule OrbitalDynamics.HandoffManifest.CandidateRejectionTest do
   use ExUnit.Case, async: true
 
   alias OrbitalDynamics.HandoffManifest
-  alias OrbitalDynamics.Schema
 
   test "builds import manifest from standalone candidate rejection report" do
     report =
-      OrbitalDynamics.FacadeCompat.candidate_rejection_report(
+      OrbitalDynamics.CampaignPlanner.CandidateRejection.candidate_rejection_report(
         [
           %{
             id: :dl_reserved,
@@ -28,7 +27,7 @@ defmodule OrbitalDynamics.HandoffManifest.CandidateRejectionTest do
 
     manifest = HandoffManifest.from_candidate_rejection_report(report)
     assert HandoffManifest.manifest(report) == manifest
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(report) == manifest
+    assert OrbitalDynamics.HandoffManifest.manifest(report) == manifest
 
     assert %{
              "source_artifact_type" => "candidate_rejection_report.v2",
@@ -67,7 +66,7 @@ defmodule OrbitalDynamics.HandoffManifest.CandidateRejectionTest do
     assert "station_reserved" in row["candidate_rejection_reasons"]
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
 
     invalid_source_evidence =
       update_in(manifest, ["rows"], fn [row] ->
@@ -80,7 +79,7 @@ defmodule OrbitalDynamics.HandoffManifest.CandidateRejectionTest do
         ]
       end)
 
-    assert {:error, report} = Schema.validate_artifact(invalid_source_evidence)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_source_evidence)
 
     assert Enum.any?(
              report["errors"],
@@ -95,7 +94,7 @@ defmodule OrbitalDynamics.HandoffManifest.CandidateRejectionTest do
       )
 
     assert {:error, nested_source_report} =
-             Schema.validate_artifact(invalid_nested_source_evidence)
+             Orbital.Artifact.Catalog.validate(invalid_nested_source_evidence)
 
     assert Enum.any?(
              nested_source_report["errors"],
@@ -110,7 +109,8 @@ defmodule OrbitalDynamics.HandoffManifest.CandidateRejectionTest do
         "unsupported_rejection_reason"
       )
 
-    assert {:error, source_reason_report} = Schema.validate_artifact(invalid_source_reason)
+    assert {:error, source_reason_report} =
+             Orbital.Artifact.Catalog.validate(invalid_source_reason)
 
     assert Enum.any?(
              source_reason_report["errors"],
@@ -132,7 +132,7 @@ defmodule OrbitalDynamics.HandoffManifest.CandidateRejectionTest do
       )
 
     assert {:error, nested_source_reason_report} =
-             Schema.validate_artifact(invalid_nested_source_reason)
+             Orbital.Artifact.Catalog.validate(invalid_nested_source_reason)
 
     assert Enum.any?(
              nested_source_reason_report["errors"],
@@ -148,7 +148,8 @@ defmodule OrbitalDynamics.HandoffManifest.CandidateRejectionTest do
         "station_reserved"
       )
 
-    assert {:error, stale_source_review_report} = Schema.validate_artifact(stale_source_review)
+    assert {:error, stale_source_review_report} =
+             Orbital.Artifact.Catalog.validate(stale_source_review)
 
     assert Enum.any?(
              stale_source_review_report["errors"],
@@ -173,7 +174,7 @@ defmodule OrbitalDynamics.HandoffManifest.CandidateRejectionTest do
     }
 
     manifest = HandoffManifest.from_invalidated_candidate(candidate)
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(candidate) == manifest
+    assert OrbitalDynamics.HandoffManifest.manifest(candidate) == manifest
 
     assert %{
              "source_artifact_type" => "invalidated_candidate.v1",
@@ -195,6 +196,6 @@ defmodule OrbitalDynamics.HandoffManifest.CandidateRejectionTest do
            } = manifest
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 end

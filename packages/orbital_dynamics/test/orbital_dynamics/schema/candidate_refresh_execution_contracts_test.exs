@@ -95,7 +95,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshExecutionContractsTest do
               "schema_contract" => "candidate_refresh_execution.v1",
               "artifact_family" => "candidate_refresh_execution",
               "status" => "pass"
-            }} = Schema.validate_artifact(report)
+            }} = Orbital.Artifact.Catalog.validate(report)
   end
 
   test "standalone validation rejects the exact all-nil required-field probe" do
@@ -105,7 +105,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshExecutionContractsTest do
       |> Map.put("schema_contract", "candidate_refresh_execution.v1")
 
     assert {:error, %{"status" => "fail", "errors" => [_first | _rest]}} =
-             Schema.validate_artifact(all_nil)
+             Orbital.Artifact.Catalog.validate(all_nil)
   end
 
   test "standalone validation rejects nil, wrong-type, unknown, and unsafe fields without raising" do
@@ -175,7 +175,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshExecutionContractsTest do
     artifact = run!()
 
     assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
 
     policy = execution_policy(artifact)
     report = artifact["candidate_refresh_execution"]
@@ -196,7 +196,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshExecutionContractsTest do
         |> Map.delete(ExecutionPolicy.evidence_key())
       end)
 
-    assert {:ok, %{"status" => "pass"}} = Schema.validate_artifact(legacy_shape)
+    assert {:ok, %{"status" => "pass"}} = Orbital.Artifact.Catalog.validate(legacy_shape)
   end
 
   test "rejects orphaned execution policy or report" do
@@ -353,7 +353,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshExecutionContractsTest do
           substituted_station,
           forged_refresh_id
         ] do
-      assert {:error, report} = Schema.validate_artifact(invalid)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
       assert report["errors"] != []
     end
   end
@@ -644,7 +644,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshExecutionContractsTest do
     assert decoded["refresh_id"] == artifact["refresh_id"]
     assert decoded["candidate_refresh_execution"]["refresh_id"] == artifact["refresh_id"]
     assert :ok = ExecutionPolicy.validate_serialized(execution_policy(decoded))
-    assert {:ok, %{"status" => "pass"}} = Schema.validate_artifact(decoded)
+    assert {:ok, %{"status" => "pass"}} = Orbital.Artifact.Catalog.validate(decoded)
   end
 
   test "whole candidate-refresh preflight rejects unsafe terms and improper containers without raises" do
@@ -669,14 +669,14 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshExecutionContractsTest do
     ]
 
     for invalid <- invalid_cases do
-      assert {:error, report} = Schema.validate_artifact(invalid)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
       assert is_list(report["errors"]) and report["errors"] != []
     end
 
     canonical_null =
       put_in(artifact, ["assumptions", "model_assumptions", "optional_review_value"], :null)
 
-    assert {:ok, %{"status" => "pass"}} = Schema.validate_artifact(canonical_null)
+    assert {:ok, %{"status" => "pass"}} = Orbital.Artifact.Catalog.validate(canonical_null)
   end
 
   test "public validation returns errors rather than raising for hostile execution values" do
@@ -697,7 +697,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshExecutionContractsTest do
     ]
 
     for invalid <- invalid_cases do
-      assert {:error, report} = Schema.validate_artifact(invalid)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
       assert is_list(report["errors"]) and report["errors"] != []
     end
   end
@@ -708,13 +708,15 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshExecutionContractsTest do
   end
 
   defp assert_error_path(artifact, path) do
-    assert {:error, report} = Schema.validate_artifact(artifact)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(artifact)
     assert Enum.any?(report["errors"], &(&1["path"] == path))
   end
 
   defp assert_standalone_error(report, path) do
     assert {:error, validation} =
-             Schema.validate_artifact(report, schema_contract: "candidate_refresh_execution.v1")
+             Orbital.Artifact.Catalog.validate(report,
+               schema_contract: "candidate_refresh_execution.v1"
+             )
 
     assert Enum.any?(validation["errors"], &(&1["path"] == path))
   end

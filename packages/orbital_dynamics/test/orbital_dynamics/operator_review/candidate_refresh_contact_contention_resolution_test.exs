@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.OperatorReview.CandidateRefreshContactContentionResolutionTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{HandoffManifest, OperatorReview, Schema}
+  alias OrbitalDynamics.{HandoffManifest, OperatorReview}
 
   test "candidate refresh source contact contention resolution reports become operator review rows" do
     artifact = %{
@@ -59,7 +59,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshContactContentionResolu
     assert row["starts_at_s"] == 100.0
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 
   test "candidate refresh result artifact contact contention resolution reports become operator review rows" do
@@ -121,7 +121,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshContactContentionResolu
     assert row["starts_at_s"] == 100.0
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 
   test "candidate refresh accepted planning state contact contention resolution summaries become review rows" do
@@ -200,10 +200,10 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshContactContentionResolu
            } = List.first(manifest["rows"])
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "candidate refresh mission state contact contention resolution summaries become review rows" do
@@ -248,7 +248,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshContactContentionResolu
              )
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 
   defp study_result_fixture(filename) do

@@ -1,11 +1,7 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategyScoreTermDownlinkContactRefreshTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
-
-  alias OrbitalDynamics.Schema
 
   test "strategy derives branch refresh from routed score-term downlink gaps" do
     prior_plan =
@@ -80,7 +76,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyScoreTermDownlinkContactRefres
            ]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives branch refresh from mission-state score-term downlink gaps" do
@@ -153,7 +149,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyScoreTermDownlinkContactRefres
            ]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives branch refresh from result artifact score-term reports" do
@@ -217,7 +213,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyScoreTermDownlinkContactRefres
              score_branch["assumptions"]["candidate_source"]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy keeps independent score-term pressures for the same row identity" do
@@ -300,7 +296,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyScoreTermDownlinkContactRefres
            ) == MapSet.new([["dl_score_a"], ["dl_score_b"]])
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives branch refresh from score-term station object aliases" do
@@ -350,7 +346,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyScoreTermDownlinkContactRefres
            } = List.first(score_branch["events"])
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives branch refresh from routed score-term contact-count gaps" do
@@ -409,7 +405,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyScoreTermDownlinkContactRefres
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives collection-latency refresh from routed score-term gaps" do
@@ -512,7 +508,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyScoreTermDownlinkContactRefres
            } = List.first(score_branch["events"])
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   defp assert_candidate_source_report_path(branch, expected_path) do

@@ -16,7 +16,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanWarningContractsTest do
 
   test "validates checked-in V1 warnings", %{artifact: artifact} do
     assert {:ok, %{"schema_contract" => "campaign_plan.v2"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "validates direct generated warnings" do
@@ -41,7 +41,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanWarningContractsTest do
     assert Enum.all?(artifact["warnings"], &(String.trim(&1) != ""))
 
     assert {:ok, %{"schema_contract" => "campaign_plan.v2"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "exports non-empty unique warning strings" do
@@ -61,7 +61,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanWarningContractsTest do
     ]
 
     for {index, invalid} <- invalid_cases do
-      assert {:error, report} = Schema.validate_artifact(invalid)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
       assert Enum.any?(report["errors"], &(&1["path"] == "$.warnings[#{index}]"))
     end
   end
@@ -69,14 +69,14 @@ defmodule OrbitalDynamics.Schema.CampaignPlanWarningContractsTest do
   test "rejects duplicate warnings", %{artifact: artifact} do
     invalid = Map.put(artifact, "warnings", ["review contact", "review contact"])
 
-    assert {:error, report} = Schema.validate_artifact(invalid)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
     assert Enum.any?(report["errors"], &(&1["path"] == "$.warnings"))
   end
 
   test "handles a malformed warning collection without crashing", %{artifact: artifact} do
     invalid = Map.put(artifact, "warnings", %{})
 
-    assert {:error, report} = Schema.validate_artifact(invalid)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
     assert Enum.any?(report["errors"], &(&1["path"] == "$.warnings"))
   end
 

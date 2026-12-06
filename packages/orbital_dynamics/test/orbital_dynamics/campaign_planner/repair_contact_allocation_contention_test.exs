@@ -1,11 +1,7 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.RepairContactAllocationContentionTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
-
-  alias OrbitalDynamics.Schema
 
   test "repair allocation detects same-spacecraft cross-station contention in repaired activities" do
     primary_contact = refreshed_downlink("dl_equator", 100.0, 220.0)
@@ -88,9 +84,9 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairContactAllocationContentionTest 
            )
 
     assert {:ok, %{"schema_contract" => "contact_allocation_report.v2"}} =
-             Schema.validate_artifact(artifact["contact_allocation_report"])
+             Orbital.Artifact.Catalog.validate(artifact["contact_allocation_report"])
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 end

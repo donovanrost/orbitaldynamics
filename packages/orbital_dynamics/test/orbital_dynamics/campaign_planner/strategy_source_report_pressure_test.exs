@@ -1,11 +1,7 @@
-Code.require_file("support.exs", __DIR__)
-
 defmodule OrbitalDynamics.CampaignPlanner.StrategySourceReportPressureTest do
   use ExUnit.Case, async: true
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
-
-  alias OrbitalDynamics.Schema
 
   test "strategy derives prior result-artifact resource and comms pressure from source report keys" do
     prior_plan =
@@ -283,7 +279,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySourceReportPressureTest do
            } = List.first(calendar_branch["events"])
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy keeps independent resource projection pressures for the same spacecraft" do
@@ -397,6 +393,6 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySourceReportPressureTest do
     assert beta_branch_id in comparison_branch_ids
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 end
