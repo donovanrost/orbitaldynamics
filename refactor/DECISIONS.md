@@ -866,3 +866,12 @@ The generator reads the exported schema, which was typed by the global `FieldTyp
 - Context: nearly every governance/activity/timeline/resources/contacts test also needs top-package code (`OrbitalDynamics.Schema` json_schema/identity_policy, `HandoffManifest`/`OperatorReview` in review, `Validation.*` fixtures, schema export tasks, or the shared `study_results/` fixtures). `Schema.validate_artifact/2` is a pure delegate to `Orbital.Artifact.Catalog.validate/2`.
 - Choice: tests that only need the package plus `validate_artifact` were retargeted to the Catalog call and moved (`timeline_lifecycle_state_test` to orbital_timeline, `resource_summary_test` to orbital_resources). Tests with other `Schema`/review/fixture needs stay and only drop FacadeCompat. The three contacts tests that read `study_results/*.json` (`communications_report_fixtures`, `contact_allocation_report_contracts`, `link_capacity_summary_empty_ids`) stay because that fixture directory is shared with oracle jobs and many other tests; moving them would need a fixtures package or cross-package paths.
 - Consequence: once `Schema`/`HandoffManifest`/fixtures are distributed (post-G4), the STAY-MINE list in `refactor/analysis/G4b2_test_classification.txt` is the move list.
+
+## DEC-ORCH-3: test relocation is gated on fixtures and Schema helpers (G4b2 review)
+- G4b2 moved only 2 of 55 ops-package tests. The rest need the top package's `Schema` helpers
+  beyond `validate_artifact`, review modules, `Validation.*` fixtures, or the shared
+  `study_results/*.json` fixtures.
+- Accepted for M4: the shim callers are retargeted, so no test depends on the removed facade.
+- Follow-up node G4c (after M4): move shared `study_results` fixtures into a dev/test-only
+  fixture location that lower packages can read, and retarget `Schema.*` test helpers to
+  `Orbital.Artifact.Catalog`. Then move the STAY-MINE rows of the G4b*_test_classification files.
