@@ -668,7 +668,8 @@ defmodule Orbital.Contacts.ContactPlanning.LinkCapacity do
       "rows" => rows,
       "assumptions" =>
         %{
-          "downlink_rate_mb_s" => Map.get(policy, "downlink_rate_mb_s", 1.0),
+          "downlink_rate_mb_s" =>
+            Encoding.numeric_value(Map.get(policy, "downlink_rate_mb_s")) || 1.0,
           "throughput_model" => "fixed_rate_from_campaign_policy",
           "capacity_adjusted_throughput_model" =>
             "estimated_throughput_mb_times_declared_station_capacity_fraction",
