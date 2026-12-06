@@ -1,4 +1,4 @@
-defmodule Orbital.Timeline.TransitionIntegrity do
+defmodule Orbital.Timeline.Transitions.TransitionIntegrity do
   @moduledoc """
   Gates transition applications on timeline integrity of the selected activities.
   """
@@ -8,7 +8,9 @@ defmodule Orbital.Timeline.TransitionIntegrity do
         opts
       ) do
     [selected_activity]
-    |> Orbital.Timeline.TransitionApplication.annotate_transition_selected_activities(opts)
+    |> Orbital.Timeline.Transitions.TransitionApplication.annotate_transition_selected_activities(
+      opts
+    )
     |> case do
       [%{} = selected_with_integrity] ->
         application
@@ -148,25 +150,27 @@ defmodule Orbital.Timeline.TransitionIntegrity do
         opts
       ) do
     source =
-      Orbital.Timeline.TransitionApplication.transition_application_activity(
+      Orbital.Timeline.Transitions.TransitionApplication.transition_application_activity(
         source_activity,
         opts
       )
 
     replacement =
-      Orbital.Timeline.TransitionApplication.transition_application_activity(
+      Orbital.Timeline.Transitions.TransitionApplication.transition_application_activity(
         replacement_activity,
         opts
       )
 
     decision
-    |> Orbital.Timeline.TransitionApplication.selection(source, replacement)
+    |> Orbital.Timeline.Transitions.TransitionApplication.selection(source, replacement)
     |> Map.get("selected_activity")
     |> case do
       %{} = selected_activity ->
         selected_activity
         |> List.wrap()
-        |> Orbital.Timeline.TransitionApplication.annotate_transition_selected_activities(opts)
+        |> Orbital.Timeline.Transitions.TransitionApplication.annotate_transition_selected_activities(
+          opts
+        )
         |> case do
           [%{} = selected_with_integrity] ->
             gate_decision(
@@ -226,7 +230,9 @@ defmodule Orbital.Timeline.TransitionIntegrity do
     if Keyword.get(opts, :validate_selected_integrity?, false) do
       activity
       |> List.wrap()
-      |> Orbital.Timeline.TransitionApplication.annotate_transition_selected_activities(opts)
+      |> Orbital.Timeline.Transitions.TransitionApplication.annotate_transition_selected_activities(
+        opts
+      )
       |> case do
         [%{} = selected_with_integrity] ->
           if Orbital.Activity.Timeline.Rows.integrity_review?(selected_with_integrity) do

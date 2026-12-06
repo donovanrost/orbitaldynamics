@@ -1,4 +1,4 @@
-defmodule Orbital.Timeline.Transition do
+defmodule Orbital.Timeline.Transitions.Transition do
   @moduledoc """
   Computes lifecycle transitions and applies transition decisions to single activities.
   """
@@ -75,7 +75,7 @@ defmodule Orbital.Timeline.Transition do
         transition
       )
       |> Orbital.Activity.Normalize.normalize_activity()
-      |> Orbital.Timeline.TransitionIntegrity.validate(opts)
+      |> Orbital.Timeline.Transitions.TransitionIntegrity.validate(opts)
     end
   end
 
@@ -94,7 +94,7 @@ defmodule Orbital.Timeline.Transition do
         activity
 
       {:error, transition} ->
-        Orbital.Timeline.TransitionIntegrity.raise_status_error!(transition)
+        Orbital.Timeline.Transitions.TransitionIntegrity.raise_status_error!(transition)
     end
   end
 
@@ -152,7 +152,7 @@ defmodule Orbital.Timeline.Transition do
         transition
       )
       |> Orbital.Activity.Normalize.normalize_activity()
-      |> Orbital.Timeline.TransitionIntegrity.validate(opts)
+      |> Orbital.Timeline.Transitions.TransitionIntegrity.validate(opts)
     end
   end
 
@@ -171,7 +171,7 @@ defmodule Orbital.Timeline.Transition do
         activity
 
       {:error, transition} ->
-        Orbital.Timeline.TransitionIntegrity.raise_approval_status_error!(transition)
+        Orbital.Timeline.Transitions.TransitionIntegrity.raise_approval_status_error!(transition)
     end
   end
 
@@ -234,7 +234,7 @@ defmodule Orbital.Timeline.Transition do
           )
         )
         |> Orbital.Activity.Normalize.normalize_activity()
-        |> Orbital.Timeline.TransitionIntegrity.validate(opts)
+        |> Orbital.Timeline.Transitions.TransitionIntegrity.validate(opts)
 
       transition ->
         {:error, transition}
@@ -257,7 +257,7 @@ defmodule Orbital.Timeline.Transition do
         activity
 
       {:error, transition} ->
-        Orbital.Timeline.TransitionIntegrity.raise_lifecycle_event_error!(transition)
+        Orbital.Timeline.Transitions.TransitionIntegrity.raise_lifecycle_event_error!(transition)
     end
   end
 
@@ -272,7 +272,7 @@ defmodule Orbital.Timeline.Transition do
   def transition_decision(source_activity, replacement_activity, opts \\ []) do
     source_activity
     |> build(replacement_activity, opts)
-    |> Orbital.Timeline.TransitionIntegrity.gate(
+    |> Orbital.Timeline.Transitions.TransitionIntegrity.gate(
       source_activity,
       replacement_activity,
       opts
@@ -336,7 +336,7 @@ defmodule Orbital.Timeline.Transition do
   end
 
   defp transition_decision_report(source_activities, replacement_activities, opts) do
-    Orbital.Timeline.Diff.diff_report(source_activities, replacement_activities, opts)
+    Orbital.Timeline.Transitions.Diff.diff_report(source_activities, replacement_activities, opts)
   end
 
   defp summarize_transition_decision_rows(%{"rows" => []}) do

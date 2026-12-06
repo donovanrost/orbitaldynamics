@@ -1,10 +1,10 @@
-defmodule Orbital.Timeline.TransitionApplication do
+defmodule Orbital.Timeline.Transitions.TransitionApplication do
   @moduledoc """
   Builds transition application reports and summaries over source and replacement timelines.
   """
 
   alias Orbital.Artifact.Encoding
-  alias Orbital.Timeline.RevisionReplay
+  alias Orbital.Timeline.Transitions.RevisionReplay
 
   @transition_application_schema_contract Orbital.Activity.Timeline.Model.transition_application_schema_contract()
   @transition_application_summary_schema_contract Orbital.Activity.Timeline.Model.transition_application_summary_schema_contract()
@@ -33,7 +33,7 @@ defmodule Orbital.Timeline.TransitionApplication do
   """
   def transition_application(source_activity, replacement_activity, opts \\ []) do
     decision =
-      Orbital.Timeline.Transition.build(
+      Orbital.Timeline.Transitions.Transition.build(
         source_activity,
         replacement_activity,
         opts
@@ -59,7 +59,7 @@ defmodule Orbital.Timeline.TransitionApplication do
         replacement
       )
     )
-    |> Orbital.Timeline.TransitionIntegrity.gate_single(opts)
+    |> Orbital.Timeline.Transitions.TransitionIntegrity.gate_single(opts)
     |> Encoding.compact_map()
   end
 
@@ -102,7 +102,11 @@ defmodule Orbital.Timeline.TransitionApplication do
   def transition_application_report(source_activities, replacement_activities, opts)
       when is_list(source_activities) and is_list(replacement_activities) do
     diff_report =
-      Orbital.Timeline.Diff.diff_report(source_activities, replacement_activities, opts)
+      Orbital.Timeline.Transitions.Diff.diff_report(
+        source_activities,
+        replacement_activities,
+        opts
+      )
 
     source_by_timeline =
       Orbital.Activity.Timeline.Rows.normalized_activity_groups(
@@ -130,7 +134,7 @@ defmodule Orbital.Timeline.TransitionApplication do
       |> annotate_transition_selected_activities(opts)
 
     applications =
-      Orbital.Timeline.TransitionIntegrity.put_batch(
+      Orbital.Timeline.Transitions.TransitionIntegrity.put_batch(
         applications,
         selected_activities
       )
@@ -338,19 +342,19 @@ defmodule Orbital.Timeline.TransitionApplication do
       "review_activity_ids" =>
         application_activity_ids(applications, &(&1["requires_operator_review"] == true)),
       "review_timeline_ids_by_required_operator_action" =>
-        Orbital.Timeline.Diff.timeline_ids_by(
+        Orbital.Timeline.Transitions.Diff.timeline_ids_by(
           applications,
           & &1["required_operator_action"],
           &(&1["requires_operator_review"] == true)
         ),
       "review_timeline_ids_by_status_transition_category" =>
-        Orbital.Timeline.Diff.timeline_ids_by(
+        Orbital.Timeline.Transitions.Diff.timeline_ids_by(
           applications,
           &get_in(&1, ["status_transition", "transition_category"]),
           &(&1["requires_operator_review"] == true)
         ),
       "review_timeline_ids_by_approval_transition_category" =>
-        Orbital.Timeline.Diff.timeline_ids_by(
+        Orbital.Timeline.Transitions.Diff.timeline_ids_by(
           applications,
           &get_in(&1, ["approval_transition", "transition_category"]),
           &(&1["requires_operator_review"] == true)

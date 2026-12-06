@@ -1,4 +1,4 @@
-defmodule Orbital.Timeline.DiffRow do
+defmodule Orbital.Timeline.Transitions.DiffRow do
   @moduledoc """
   Builds one timeline diff row (added, removed, changed or duplicate-identity) with its review and protection context.
   """
@@ -105,8 +105,10 @@ defmodule Orbital.Timeline.DiffRow do
       "replacement_status" => replacement["status"],
       "replacement_approval_status" => replacement["approval_status"],
       "replacement_locked" => replacement["locked"],
-      "status_transition" => Orbital.Timeline.Transition.status_transition(nil, replacement),
-      "approval_transition" => Orbital.Timeline.Transition.approval_transition(nil, replacement),
+      "status_transition" =>
+        Orbital.Timeline.Transitions.Transition.status_transition(nil, replacement),
+      "approval_transition" =>
+        Orbital.Timeline.Transitions.Transition.approval_transition(nil, replacement),
       "changed_fields" => ["timeline_presence"],
       "requires_operator_review" => true,
       "required_operator_action" => required_operator_action,
@@ -151,8 +153,10 @@ defmodule Orbital.Timeline.DiffRow do
       "source_status" => source["status"],
       "source_approval_status" => source["approval_status"],
       "source_locked" => source["locked"],
-      "status_transition" => Orbital.Timeline.Transition.status_transition(source, nil),
-      "approval_transition" => Orbital.Timeline.Transition.approval_transition(source, nil),
+      "status_transition" =>
+        Orbital.Timeline.Transitions.Transition.status_transition(source, nil),
+      "approval_transition" =>
+        Orbital.Timeline.Transitions.Transition.approval_transition(source, nil),
       "changed_fields" => ["timeline_presence"],
       "requires_operator_review" => true,
       "required_operator_action" => required_operator_action,
@@ -170,10 +174,12 @@ defmodule Orbital.Timeline.DiffRow do
   def build(timeline_id, rank, [source], [replacement]) do
     changed_fields = Orbital.Activity.Timeline.Rows.changed_fields(source, replacement)
     diff_status = if changed_fields == [], do: "unchanged", else: "changed"
-    status_transition = Orbital.Timeline.Transition.status_transition(source, replacement)
+
+    status_transition =
+      Orbital.Timeline.Transitions.Transition.status_transition(source, replacement)
 
     approval_transition =
-      Orbital.Timeline.Transition.approval_transition(source, replacement)
+      Orbital.Timeline.Transitions.Transition.approval_transition(source, replacement)
 
     integrity_review? =
       Orbital.Activity.Timeline.Rows.integrity_review?(source) or

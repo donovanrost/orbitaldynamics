@@ -6,11 +6,21 @@
   # Activities, timelines, communications, policy and resource planning artifacts.
   {:ops_planning,
    [
-     # Moved contract helpers, specs and resource producers reference each other (BUG-R1-1, BUG-C5d-1, DEC-C5c-4).
-     namespace_cycles: false,
      paths: [
-       "orbital/timeline",
+       "orbital/timeline"
+     ]
+   ]},
+  # Hand-written contract validators the bridged specs still call (C5 follow-up: split them).
+  {:contracts, [paths: ["orbital/timeline/contracts"]]},
+  # Spec check modules: read the contract validators and are called by the specs.
+  {:spec_checks,
+   [
+     paths: [
+       "orbital/timeline/activity_lifecycle_state_checks",
        "orbital/timeline/activity_precondition_summary_spec/checks",
+       "orbital/timeline/contracts/operational_timeline_validation",
+       "orbital/timeline/contracts/timeline_transition_application_report_contracts",
+       "orbital/timeline/contracts/timeline_transition_application_summary_contracts",
        "orbital/timeline/activity_state_spec/checks",
        "orbital/timeline/dependency_impact_summary_spec/checks",
        "orbital/timeline/diff_report_spec/checks",
@@ -18,12 +28,12 @@
        "orbital/timeline/integrity_report_spec/checks",
        "orbital/timeline/lifecycle_state_summary_spec/checks",
        "orbital/timeline/operational_timeline_report_spec/checks",
+       "orbital/timeline/preservation_checks",
        "orbital/timeline/publication_summary_spec/checks",
-       "orbital/timeline/revision_spec/checks"
+       "orbital/timeline/revision_spec/checks",
+       "orbital/timeline/transition_application_checks"
      ]
    ]},
-  # Hand-written contract validators the bridged specs still call (C5 follow-up: split them).
-  {:contracts, [paths: []]},
   # Shared fragments the specs nest.
   {:artifact_fragments,
    [

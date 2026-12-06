@@ -1,4 +1,4 @@
-defmodule Orbital.Timeline.Diff do
+defmodule Orbital.Timeline.Transitions.Diff do
   @moduledoc """
   Builds timeline diff reports, summaries and dependency-impact summaries between two timelines.
   """
@@ -74,14 +74,14 @@ defmodule Orbital.Timeline.Diff do
         source_matches = Map.get(source_by_timeline, timeline_id, [])
         replacement_matches = Map.get(replacement_by_timeline, timeline_id, [])
 
-        Orbital.Timeline.DiffRow.build(
+        Orbital.Timeline.Transitions.DiffRow.build(
           timeline_id,
           rank,
           source_matches,
           replacement_matches
         )
       end)
-      |> Enum.map(&Orbital.Timeline.DiffRow.put_transition_decision/1)
+      |> Enum.map(&Orbital.Timeline.Transitions.DiffRow.put_transition_decision/1)
 
     %{
       "schema_contract" => @diff_schema_contract,

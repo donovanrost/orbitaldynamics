@@ -1,4 +1,4 @@
-defmodule Orbital.Timeline.RevisionReplay do
+defmodule Orbital.Timeline.Transitions.RevisionReplay do
   @moduledoc false
 
   alias Orbital.Artifact.Encoding
@@ -55,7 +55,7 @@ defmodule Orbital.Timeline.RevisionReplay do
            ),
          :ok <- prior_revision_matches(expected, actual_prior_revision_id),
          actual_report <-
-           Orbital.Timeline.TransitionApplication.transition_application_report(
+           Orbital.Timeline.Transitions.TransitionApplication.transition_application_report(
              source_activities,
              replacement_activities,
              Keyword.put(opts, :timeline_revision?, true)
