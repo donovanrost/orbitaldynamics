@@ -5,10 +5,8 @@ defmodule OrbitalDynamics.Communications.StationCalendar.ApprovalRequirements do
 
   alias Orbital.Artifact.Encoding
 
-  alias OrbitalDynamics.Communications.StationCalendar.{
-    ProviderCounterofferHandoffSummary,
-    ProviderResult
-  }
+  alias OrbitalDynamics.Communications.ProviderResult
+  alias OrbitalDynamics.Communications.StationCalendar.ProviderCounterofferHandoffSummary
 
   @command_contact_directions ~w(command uplink)
 

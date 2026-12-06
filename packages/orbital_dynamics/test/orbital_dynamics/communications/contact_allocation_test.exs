@@ -57,7 +57,6 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
              contention_resolution_priority_override_aliases:
                contention_resolution_priority_override_aliases,
              public_facades: public_facades,
-             handoff_artifacts: handoff_artifacts,
              handoff_review_types: handoff_review_types,
              handoff_import_actions: handoff_import_actions,
              known_limits: known_limits,
@@ -356,7 +355,10 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
              :contact_allocation_provider_reservation_request_summary
            ]
 
-    assert handoff_artifacts == ["operator_review_package.v1", "cadence_import_manifest.v1"]
+    refute Map.has_key?(ContactAllocation.capabilities(), :handoff_artifacts)
+
+    assert OrbitalDynamics.capability_catalog().operations.contact_allocation.handoff_artifacts ==
+             ["operator_review_package.v1", "cadence_import_manifest.v1"]
 
     assert handoff_review_types == [
              "contact_allocation_review",

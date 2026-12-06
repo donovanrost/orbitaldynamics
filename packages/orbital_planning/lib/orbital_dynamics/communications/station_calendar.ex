@@ -113,7 +113,7 @@ defmodule OrbitalDynamics.Communications.StationCalendar do
   alias OrbitalDynamics.Communications.StationCalendar.ProviderCounterofferReport
   alias OrbitalDynamics.Communications.StationCalendar.ProviderCounterofferReviewSummary
   alias OrbitalDynamics.Communications.StationCalendar.ProviderContention
-  alias OrbitalDynamics.Communications.StationCalendar.ProviderResult
+  alias OrbitalDynamics.Communications.ProviderResult
   alias OrbitalDynamics.Communications.StationCalendar.PrecedenceSummary
   alias OrbitalDynamics.Communications.StationCalendar.ReservationSourceEvidence
   alias OrbitalDynamics.Communications.StationCalendar.ReservationReviewSummary
@@ -168,10 +168,6 @@ defmodule OrbitalDynamics.Communications.StationCalendar do
         :provider_counteroffer_review_summary,
         :provider_counteroffer_import_readiness_summary,
         :provider_counteroffer_plan_impact_summary
-      ],
-      handoff_artifacts: [
-        "operator_review_package.v1",
-        "cadence_import_manifest.v1"
       ],
       availability_values: Availability.values(),
       provider_availability_precedence_order: @availability_precedence_order,

@@ -2,7 +2,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacity.StationReservationEvidence
   @moduledoc false
 
   alias Orbital.Artifact.Encoding
-  alias OrbitalDynamics.Communications.LinkCapacity.ContactNormalization
+  alias OrbitalDynamics.Communications.ContactNormalization
 
   @unavailable_aliases ["outage", "down", "offline"]
 

@@ -118,10 +118,6 @@ defmodule OrbitalDynamics.ResourceProjection do
         :resource_projection_flow_report,
         :resource_projection_flow_summary
       ],
-      handoff_artifacts: [
-        "operator_review_package.v1",
-        "cadence_import_manifest.v1"
-      ],
       handoff_review_type: "resource_projection_review",
       handoff_import_action: "review_resource_projection",
       subsystem_model_capability_contract: "subsystem_model_capability.v1",

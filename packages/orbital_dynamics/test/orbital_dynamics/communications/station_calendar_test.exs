@@ -46,7 +46,6 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
                provider_counteroffer_plan_impact_statuses,
              provider_counteroffer_field_paths: provider_counteroffer_field_paths,
              public_facades: public_facades,
-             handoff_artifacts: handoff_artifacts,
              provider_counteroffer_review_type: "provider_counteroffer_review",
              provider_counteroffer_import_action: "review_provider_counteroffer",
              known_limits: known_limits,
@@ -258,10 +257,10 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
              :provider_counteroffer_plan_impact_summary
            ]
 
-    assert handoff_artifacts == [
-             "operator_review_package.v1",
-             "cadence_import_manifest.v1"
-           ]
+    refute Map.has_key?(StationCalendar.capabilities(), :handoff_artifacts)
+
+    assert OrbitalDynamics.capability_catalog().operations.station_calendar.handoff_artifacts ==
+             ["operator_review_package.v1", "cadence_import_manifest.v1"]
 
     assert OrbitalDynamics.capability_catalog().operations.station_calendar.public_facades ==
              public_facades

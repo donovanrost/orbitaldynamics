@@ -2,7 +2,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.ReturnedAllocation do
   @moduledoc false
 
   alias Orbital.Artifact.Encoding
-  alias OrbitalDynamics.Communications.ContactAllocation.ContactIdentity
+  alias OrbitalDynamics.Communications.ContactIdentity
   alias OrbitalDynamics.Communications.ContactAllocation.ProviderCounteroffer
 
   def deferred_by_contact_id(resolution_report) do

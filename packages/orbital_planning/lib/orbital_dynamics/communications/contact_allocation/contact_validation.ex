@@ -1,8 +1,9 @@
 defmodule OrbitalDynamics.Communications.ContactAllocation.ContactValidation do
   @moduledoc false
 
+  alias OrbitalDynamics.Communications.ContactIdentity
+
   alias OrbitalDynamics.Communications.ContactAllocation.{
-    ContactIdentity,
     StationCapacityEvidence,
     ThroughputEvidence
   }

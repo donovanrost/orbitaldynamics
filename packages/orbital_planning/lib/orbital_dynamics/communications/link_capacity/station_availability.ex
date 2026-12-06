@@ -1,7 +1,8 @@
 defmodule OrbitalDynamics.Communications.LinkCapacity.StationAvailability do
   @moduledoc false
 
-  alias OrbitalDynamics.Communications.LinkCapacity.ContactNormalization
+  alias OrbitalDynamics.Communications.SourceStationCalendar
+  alias OrbitalDynamics.Communications.ContactNormalization
   alias OrbitalDynamics.Communications.LinkCapacity.StationCapacity
 
   @unavailable_aliases ["outage", "down", "offline"]
@@ -74,8 +75,8 @@ defmodule OrbitalDynamics.Communications.LinkCapacity.StationAvailability do
       contact["station_calendar_status"],
       contact["status"]
     ] ++
-      source_station_calendar_availability_candidates(contact["source_station_calendar_entry"]) ++
-      source_station_calendar_availability_candidates(contact["source_station_calendar_overlaps"])
+      SourceStationCalendar.availability_candidates(contact["source_station_calendar_entry"]) ++
+      SourceStationCalendar.availability_candidates(contact["source_station_calendar_overlaps"])
   end
 
   defp highest_station_availability([]), do: nil
@@ -94,20 +95,6 @@ defmodule OrbitalDynamics.Communications.LinkCapacity.StationAvailability do
     do: @station_availability_severity["unavailable"]
 
   defp station_availability_severity(value), do: Map.get(@station_availability_severity, value, 0)
-
-  defp source_station_calendar_availability_candidates(sources) when is_list(sources),
-    do: Enum.flat_map(sources, &source_station_calendar_availability_candidates/1)
-
-  defp source_station_calendar_availability_candidates(%{} = source) do
-    [
-      source["station_availability"],
-      source["availability"],
-      source["station_calendar_status"],
-      source["status"]
-    ]
-  end
-
-  defp source_station_calendar_availability_candidates(_source), do: []
 
   defp capacity_fraction_value(contact), do: StationCapacity.value(contact)
 

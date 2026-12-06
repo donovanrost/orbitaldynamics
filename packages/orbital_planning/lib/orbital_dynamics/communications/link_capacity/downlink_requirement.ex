@@ -2,7 +2,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacity.DownlinkRequirement do
   @moduledoc false
 
   alias Orbital.Artifact.Encoding
-  alias OrbitalDynamics.Communications.LinkCapacity.ContactIdentity
+  alias OrbitalDynamics.Communications.ContactIdentity
 
   @contact_paths [
     ["required_downlink_mb"],
@@ -58,7 +58,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacity.DownlinkRequirement do
         _value -> false
       end
     end)
-    |> Enum.map(&ContactIdentity.contact_id!/1)
+    |> Enum.map(&ContactIdentity.contact_id/1)
     |> Enum.sort()
   end
 
@@ -227,7 +227,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacity.DownlinkRequirement do
   defp contact_completion_sources(contact) when is_map(contact) do
     first_string_list(path_values(contact, @sources_paths)) ||
       first_string_list(Enum.map(path_values(contact, @source_paths), &[&1])) ||
-      ["link_capacity.contact.required_downlink_mb:#{ContactIdentity.contact_id!(contact)}"]
+      ["link_capacity.contact.required_downlink_mb:#{ContactIdentity.contact_id(contact)}"]
   end
 
   defp first_string_list(values) do

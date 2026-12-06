@@ -1,11 +1,8 @@
 defmodule OrbitalDynamics.Communications.LinkCapacity.ContactFeedback do
   @moduledoc false
 
+  alias OrbitalDynamics.Communications.ProviderResult
   alias Orbital.Artifact.Encoding
-
-  @provider_result_map_value_keys ~w(result results outcome outcomes status state disposition provider_result provider_results provider_outcome provider_outcomes provider_status provider_state provider_code code reason reasons message messages error errors details metadata provider diagnostics)
-
-  def provider_result_map_value_keys, do: @provider_result_map_value_keys
 
   def context(contacts) do
     %{
@@ -74,48 +71,13 @@ defmodule OrbitalDynamics.Communications.LinkCapacity.ContactFeedback do
 
   defp aggregate_string(contacts, key) do
     contacts
-    |> Enum.map(&provider_result_artifact_value(value(&1, key)))
+    |> Enum.map(&ProviderResult.artifact_value(value(&1, key)))
     |> Enum.filter(&(is_binary(&1) and &1 != ""))
     |> Enum.uniq()
     |> case do
       [value] -> value
       [_value | _rest] -> "mixed"
       [] -> nil
-    end
-  end
-
-  defp provider_result_values(values) when is_list(values) do
-    values
-    |> Enum.flat_map(&provider_result_values/1)
-    |> Enum.reject(&(&1 == ""))
-  end
-
-  defp provider_result_values(%{} = result) do
-    @provider_result_map_value_keys
-    |> Enum.flat_map(fn key -> provider_result_values(Map.get(result, key)) end)
-    |> Enum.reject(&(&1 == ""))
-  end
-
-  defp provider_result_values(value) when is_binary(value) do
-    value
-    |> String.trim()
-    |> case do
-      "" -> []
-      normalized -> [normalized]
-    end
-  end
-
-  defp provider_result_values(nil), do: []
-
-  defp provider_result_values(value) when is_atom(value),
-    do: provider_result_values(Atom.to_string(value))
-
-  defp provider_result_values(value), do: provider_result_values(to_string(value))
-
-  defp provider_result_artifact_value(value) do
-    case provider_result_values(value) do
-      [] -> nil
-      values -> Enum.join(values, ",")
     end
   end
 

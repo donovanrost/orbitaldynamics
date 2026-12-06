@@ -6,13 +6,15 @@ defmodule OrbitalDynamics.Communications.ContactIntent do
   reserve provider assets, or execute commands.
   """
 
+  alias OrbitalDynamics.Communications.ContactNormalization
+  alias OrbitalDynamics.Communications.SourceStationCalendar
   alias Orbital.Artifact.Encoding
   alias Orbital.Foundation.ContactDirection
 
   alias OrbitalDynamics.Activity.Normalize
   alias OrbitalDynamics.Policy
   alias OrbitalDynamics.Communications.ContactIntent.CapacityEvidence
-  alias OrbitalDynamics.Communications.ContactIntent.ProviderResult
+  alias OrbitalDynamics.Communications.ProviderResult
   alias OrbitalDynamics.Communications.ContactIntent.Summary
 
   @schema_contract "contact_intent.v1"
@@ -677,7 +679,7 @@ defmodule OrbitalDynamics.Communications.ContactIntent do
   defp normalize_activity(activity) do
     activity
     |> Encoding.stringify_keys()
-    |> normalize_station_id()
+    |> ContactNormalization.normalize_station_id()
     |> normalize_activity_time("starts_at_s", "start_s")
     |> normalize_activity_time("ends_at_s", "end_s")
     |> normalize_number_field("estimated_throughput_mb")
@@ -688,7 +690,7 @@ defmodule OrbitalDynamics.Communications.ContactIntent do
     |> normalize_direction_field("direction")
     |> normalize_number_field("contact_success_factor")
     |> normalize_number_field("command_success_factor")
-    |> normalize_activity_type_alias()
+    |> ContactNormalization.normalize_activity_type_alias()
     |> normalize_provider_downlink_activity()
     |> normalize_direction_contact_activity()
   end
@@ -725,45 +727,6 @@ defmodule OrbitalDynamics.Communications.ContactIntent do
       integer -> Map.put(activity, field, integer)
     end
   end
-
-  defp normalize_station_id(%{"ground_station_id" => station_id} = activity)
-       when not is_nil(station_id),
-       do: activity
-
-  defp normalize_station_id(%{"station_id" => station_id} = activity) when not is_nil(station_id),
-    do: Map.put(activity, "ground_station_id", station_id)
-
-  defp normalize_station_id(activity) when not is_map(activity), do: activity
-
-  defp normalize_station_id(activity) do
-    case nested_station_id(activity) do
-      nil -> activity
-      station_id -> Map.put(activity, "ground_station_id", station_id)
-    end
-  end
-
-  defp nested_station_id(activity) do
-    Enum.find_value(["ground_station", "station"], fn station_key ->
-      case Map.get(activity, station_key) do
-        %{} = station ->
-          Enum.find_value(["ground_station_id", "station_id", "id"], fn identity_key ->
-            Map.get(station, identity_key)
-          end)
-
-        _station ->
-          nil
-      end
-    end)
-  end
-
-  defp normalize_activity_type_alias(%{"type" => type} = activity) when not is_nil(type),
-    do: activity
-
-  defp normalize_activity_type_alias(%{"activity_type" => type} = activity)
-       when is_binary(type) and type != "",
-       do: Map.put(activity, "type", type)
-
-  defp normalize_activity_type_alias(activity), do: activity
 
   defp normalize_provider_downlink_activity(activity) when not is_map(activity), do: activity
 
@@ -820,25 +783,9 @@ defmodule OrbitalDynamics.Communications.ContactIntent do
       activity["station_calendar_status"],
       activity["status"]
     ] ++
-      source_station_calendar_availability_candidates(activity["source_station_calendar_entry"]) ++
-      source_station_calendar_availability_candidates(
-        activity["source_station_calendar_overlaps"]
-      )
+      SourceStationCalendar.availability_candidates(activity["source_station_calendar_entry"]) ++
+      SourceStationCalendar.availability_candidates(activity["source_station_calendar_overlaps"])
   end
-
-  defp source_station_calendar_availability_candidates(sources) when is_list(sources),
-    do: Enum.flat_map(sources, &source_station_calendar_availability_candidates/1)
-
-  defp source_station_calendar_availability_candidates(%{} = source) do
-    [
-      source["station_availability"],
-      source["availability"],
-      source["station_calendar_status"],
-      source["status"]
-    ]
-  end
-
-  defp source_station_calendar_availability_candidates(_source), do: []
 
   defp station_reservation_expiration_context(activity) do
     [

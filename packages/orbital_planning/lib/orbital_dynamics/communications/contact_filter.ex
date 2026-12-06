@@ -34,10 +34,11 @@ defmodule OrbitalDynamics.Communications.ContactFilter do
     {:percent, ["capacity_percent"]},
     {:percent, ["station_capacity_percent"]}
   ]
-  @provider_result_map_value_keys ~w(result results outcome outcomes status state disposition provider_result provider_results provider_outcome provider_outcomes provider_status provider_state provider_code code reason reasons message messages error errors details metadata provider diagnostics)
+  alias OrbitalDynamics.Communications.ProviderResult
   alias Orbital.Artifact.Encoding
   alias OrbitalDynamics.Policy
-  alias OrbitalDynamics.Communications.ContactFilter.ContactNormalization
+  alias OrbitalDynamics.Communications.ContactIdentity
+  alias OrbitalDynamics.Communications.ContactNormalization
   alias OrbitalDynamics.Communications.ContactFilter.ProviderCounterofferContext
   alias OrbitalDynamics.Communications.ContactFilter.StationState
   alias OrbitalDynamics.Communications.StationCalendar
@@ -60,9 +61,9 @@ defmodule OrbitalDynamics.Communications.ContactFilter do
       contact_capacity_percent_paths: @capacity_percent_paths,
       contact_capacity_value_paths: capacity_value_path_metadata(@capacity_value_paths),
       provider_direction_aliases: ContactNormalization.provider_direction_aliases(),
-      provider_result_map_value_keys: @provider_result_map_value_keys,
+      provider_result_map_value_keys: ProviderResult.map_value_keys(),
       provider_counteroffer_fields: ProviderCounterofferContext.fields(),
-      contact_stable_identity_fields: ContactNormalization.stable_identity_fields(),
+      contact_stable_identity_fields: ContactIdentity.stable_identity_fields(:filter),
       row_semantics: [
         :invalid_contact_input_review,
         :feedback_unit_interval_input_validation,
@@ -593,19 +594,27 @@ defmodule OrbitalDynamics.Communications.ContactFilter do
   defp contact_direction(row), do: if(provider_downlink_contact_input?(row), do: "downlink")
 
   defp normalize_contact(contact),
-    do: ContactNormalization.normalize(contact, @unavailable_aliases, @suppressed_directions)
+    do:
+      ContactNormalization.normalize(contact, :filter,
+        unavailable_aliases: @unavailable_aliases,
+        type_directions: @suppressed_directions
+      )
 
   defp normalize_station_calendar_status_fields(row),
     do: ContactNormalization.normalize_station_calendar_status_fields(row, @unavailable_aliases)
 
   defp contact_spacecraft_id(contact),
-    do: ContactNormalization.contact_spacecraft_id(contact)
+    do: ContactIdentity.spacecraft_id(contact)
 
-  defp candidate_id(candidate), do: ContactNormalization.candidate_id(candidate)
-  defp contact_id_issue(candidate), do: ContactNormalization.contact_id_issue(candidate)
+  defp candidate_id(candidate), do: ContactIdentity.contact_id_or_nil(candidate)
+  defp contact_id_issue(candidate), do: ContactIdentity.contact_id_issue(candidate)
 
   defp contact_identity_issue(candidate),
-    do: ContactNormalization.contact_identity_issue(candidate)
+    do:
+      ContactIdentity.contact_identity_issue(
+        candidate,
+        ContactIdentity.stable_identity_fields(:filter)
+      )
 
   defp station_state(ground_network, ground_station_id, starts_at_s, ends_at_s, direction),
     do: StationState.resolve(ground_network, ground_station_id, starts_at_s, ends_at_s, direction)
@@ -731,13 +740,13 @@ defmodule OrbitalDynamics.Communications.ContactFilter do
       "direction" => candidate["direction"] || contact_direction(candidate),
       "contact_success" => candidate_boolean_value(candidate, "contact_success"),
       "contact_result" =>
-        provider_result_artifact_value(candidate_value(candidate, "contact_result")),
+        ProviderResult.artifact_value(candidate_value(candidate, "contact_result")),
       "contact_success_factor" => unit_interval_factor(candidate, "contact_success_factor"),
       "contact_success_factor_source" =>
         candidate_value(candidate, "contact_success_factor_source"),
       "command_success" => candidate_boolean_value(candidate, "command_success"),
       "command_result" =>
-        provider_result_artifact_value(candidate_value(candidate, "command_result")),
+        ProviderResult.artifact_value(candidate_value(candidate, "command_result")),
       "command_success_factor" => unit_interval_factor(candidate, "command_success_factor"),
       "command_success_factor_source" =>
         candidate_value(candidate, "command_success_factor_source"),
@@ -1189,11 +1198,11 @@ defmodule OrbitalDynamics.Communications.ContactFilter do
           "station_reserved_by" => row["station_reserved_by"],
           "station_reservation_match_status" => row["station_reservation_match_status"],
           "contact_success" => row["contact_success"],
-          "contact_result" => provider_result_artifact_value(row["contact_result"]),
+          "contact_result" => ProviderResult.artifact_value(row["contact_result"]),
           "contact_success_factor" => row["contact_success_factor"],
           "contact_success_factor_source" => row["contact_success_factor_source"],
           "command_success" => row["command_success"],
-          "command_result" => provider_result_artifact_value(row["command_result"]),
+          "command_result" => ProviderResult.artifact_value(row["command_result"]),
           "command_success_factor" => row["command_success_factor"],
           "command_success_factor_source" => row["command_success_factor_source"],
           "source_window_id" => row["source_window_id"],
@@ -1211,79 +1220,6 @@ defmodule OrbitalDynamics.Communications.ContactFilter do
       do: "health_check_review",
       else: "contact_schedule_change"
   end
-
-  defp provider_result_values(result) when is_binary(result) do
-    result
-    |> String.split(",", trim: true)
-    |> Enum.map(&String.trim/1)
-    |> Enum.reject(&(&1 == ""))
-  end
-
-  defp provider_result_values(values) when is_list(values) do
-    Enum.flat_map(values, &provider_result_values/1)
-  end
-
-  defp provider_result_values(%{} = result) do
-    Enum.flat_map(@provider_result_map_value_keys, fn key ->
-      result
-      |> Map.get(key)
-      |> provider_result_values()
-    end)
-  end
-
-  defp provider_result_values(nil), do: []
-
-  defp provider_result_values(result) when is_atom(result) do
-    result
-    |> Atom.to_string()
-    |> provider_result_values()
-  end
-
-  defp provider_result_values(result)
-       when is_integer(result) or is_float(result) or is_boolean(result) do
-    result
-    |> to_string()
-    |> provider_result_values()
-  end
-
-  defp provider_result_values(_result), do: []
-
-  defp provider_result_artifact_value(nil), do: nil
-
-  defp provider_result_artifact_value(result) when is_binary(result) do
-    case String.trim(result) do
-      "" -> nil
-      _value -> result
-    end
-  end
-
-  defp provider_result_artifact_value(results) when is_list(results) do
-    case provider_result_values(results) do
-      [] -> nil
-      values -> Enum.join(values, ",")
-    end
-  end
-
-  defp provider_result_artifact_value(%{} = result) do
-    case provider_result_values(result) do
-      [] -> nil
-      values -> Enum.join(values, ",")
-    end
-  end
-
-  defp provider_result_artifact_value(result) when is_integer(result),
-    do: Integer.to_string(result)
-
-  defp provider_result_artifact_value(result) when is_float(result), do: Float.to_string(result)
-  defp provider_result_artifact_value(result) when is_boolean(result), do: Atom.to_string(result)
-
-  defp provider_result_artifact_value(result) when is_atom(result) do
-    result
-    |> Atom.to_string()
-    |> provider_result_artifact_value()
-  end
-
-  defp provider_result_artifact_value(_result), do: nil
 
   defp unit_interval_factor(row, field) do
     case Encoding.numeric_or_nil(candidate_value(row, field)) do

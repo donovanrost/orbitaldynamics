@@ -1,10 +1,10 @@
 defmodule OrbitalDynamics.Communications.LinkCapacity.ThroughputEvidence do
   @moduledoc false
 
+  alias OrbitalDynamics.Communications.ContactIdentity
   alias Orbital.Artifact.Encoding
 
   alias OrbitalDynamics.Communications.LinkCapacity.{
-    ContactIdentity,
     StationAvailability,
     StationCapacity
   }
@@ -422,7 +422,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacity.ThroughputEvidence do
   def actual_completion_contact_ids(contacts), do: actual_throughput_contact_ids(contacts)
 
   defp contact_station_availability(contact), do: StationAvailability.contact_value(contact)
-  defp contact_id(contact), do: ContactIdentity.contact_id!(contact)
+  defp contact_id(contact), do: ContactIdentity.contact_id(contact)
   defp contact_ground_station_id(contact), do: ContactIdentity.ground_station_id(contact)
   defp clamp_unit_interval(value), do: value |> max(0.0) |> min(1.0)
 end

@@ -7,6 +7,8 @@ defmodule OrbitalDynamics.Communications.CommandWindow do
   reserve providers, mutate plans, or execute commands.
   """
 
+  alias OrbitalDynamics.Communications.ProviderResult
+  alias OrbitalDynamics.Communications.SourceStationCalendar
   alias Orbital.Artifact.Encoding
   alias Orbital.Foundation.ContactDirection
 
@@ -103,7 +105,6 @@ defmodule OrbitalDynamics.Communications.CommandWindow do
                                            do: {:percent, path}
                                          )
   @provider_direction_aliases ContactDirection.aliases()
-  @provider_result_map_value_keys ~w(result results outcome outcomes status state disposition provider_result provider_results provider_outcome provider_outcomes provider_status provider_state provider_code code reason reasons message messages error errors details metadata provider diagnostics)
   @station_reservation_expiration_fields [
     "station_reservation_expires_at_s",
     "reservation_expires_at_s",
@@ -141,7 +142,7 @@ defmodule OrbitalDynamics.Communications.CommandWindow do
       station_calendar_reservation_expiration_fields:
         @station_calendar_reservation_expiration_fields,
       provider_direction_aliases: @provider_direction_aliases,
-      provider_result_map_value_keys: @provider_result_map_value_keys,
+      provider_result_map_value_keys: ProviderResult.map_value_keys(),
       row_semantics: [
         :window_type,
         :command_window_activity_types,
@@ -342,9 +343,9 @@ defmodule OrbitalDynamics.Communications.CommandWindow do
       "approval_status" => row["approval_status"],
       "locked" => row["locked"],
       "contact_success" => context_value(row, "contact_success"),
-      "contact_result" => provider_result_artifact_value(context_value(row, "contact_result")),
+      "contact_result" => ProviderResult.artifact_value(context_value(row, "contact_result")),
       "command_success" => context_value(row, "command_success"),
-      "command_result" => provider_result_artifact_value(context_value(row, "command_result")),
+      "command_result" => ProviderResult.artifact_value(context_value(row, "command_result")),
       "command_success_factor" => context_value(row, "command_success_factor"),
       "command_success_factor_source" => context_value(row, "command_success_factor_source"),
       "station_availability" => row["station_availability"],
@@ -513,12 +514,12 @@ defmodule OrbitalDynamics.Communications.CommandWindow do
       row["availability"],
       row["station_calendar_status"]
     ] ++
-      source_station_calendar_availability_candidates(row["source_station_calendar_entry"]) ++
-      source_station_calendar_availability_candidates(row["source_station_calendar_overlaps"]) ++
-      source_station_calendar_availability_candidates(
+      SourceStationCalendar.availability_candidates(row["source_station_calendar_entry"]) ++
+      SourceStationCalendar.availability_candidates(row["source_station_calendar_overlaps"]) ++
+      SourceStationCalendar.availability_candidates(
         context_value(row, "source_station_calendar_entry")
       ) ++
-      source_station_calendar_availability_candidates(
+      SourceStationCalendar.availability_candidates(
         context_value(row, "source_station_calendar_overlaps")
       )
   end
@@ -537,20 +538,6 @@ defmodule OrbitalDynamics.Communications.CommandWindow do
         context_value(row, "source_station_calendar_overlaps")
       )
   end
-
-  defp source_station_calendar_availability_candidates(sources) when is_list(sources),
-    do: Enum.flat_map(sources, &source_station_calendar_availability_candidates/1)
-
-  defp source_station_calendar_availability_candidates(%{} = source) do
-    [
-      source["station_availability"],
-      source["availability"],
-      source["station_calendar_status"],
-      source["status"]
-    ]
-  end
-
-  defp source_station_calendar_availability_candidates(_source), do: []
 
   defp source_station_calendar_status_candidates(sources) when is_list(sources),
     do: Enum.flat_map(sources, &source_station_calendar_status_candidates/1)
@@ -1029,7 +1016,7 @@ defmodule OrbitalDynamics.Communications.CommandWindow do
 
   defp command_window_activity_context(row, command_window_id, command_window_type) do
     (row["activity_context"] || %{})
-    |> normalize_provider_result_artifact_fields()
+    |> ProviderResult.normalize_artifact_fields(~w(contact_result command_result))
     |> Map.merge(%{
       "activity_id" => row["activity_id"],
       "timeline_id" => row["timeline_id"],
@@ -1110,7 +1097,7 @@ defmodule OrbitalDynamics.Communications.CommandWindow do
       "reason" => row["operator_action_reason"] || "command window requires operator review",
       "activity_context" =>
         (row["activity_context"] || %{})
-        |> normalize_provider_result_artifact_fields()
+        |> ProviderResult.normalize_artifact_fields(~w(contact_result command_result))
         |> Map.merge(%{
           "activity_id" => row["activity_id"],
           "timeline_id" => row["timeline_id"],
@@ -1129,9 +1116,9 @@ defmodule OrbitalDynamics.Communications.CommandWindow do
           "approval_status" => row["approval_status"],
           "locked" => row["locked"],
           "contact_success" => row["contact_success"],
-          "contact_result" => provider_result_artifact_value(row["contact_result"]),
+          "contact_result" => ProviderResult.artifact_value(row["contact_result"]),
           "command_success" => row["command_success"],
-          "command_result" => provider_result_artifact_value(row["command_result"]),
+          "command_result" => ProviderResult.artifact_value(row["command_result"]),
           "command_success_factor" => row["command_success_factor"],
           "command_success_factor_source" => row["command_success_factor_source"],
           "station_availability" => row["station_availability"],
@@ -1496,95 +1483,4 @@ defmodule OrbitalDynamics.Communications.CommandWindow do
   defp context_value(row, field), do: get_in(row, ["activity_context", field])
 
   defp row_context_value(row, field), do: row[field] || context_value(row, field)
-
-  defp normalize_provider_result_artifact_fields(%{} = map) do
-    ["contact_result", "command_result"]
-    |> Enum.reduce(map, fn field, acc ->
-      case Map.fetch(acc, field) do
-        {:ok, value} ->
-          case provider_result_artifact_value(value) do
-            nil -> Map.delete(acc, field)
-            normalized -> Map.put(acc, field, normalized)
-          end
-
-        :error ->
-          acc
-      end
-    end)
-  end
-
-  defp normalize_provider_result_artifact_fields(value), do: value
-
-  defp provider_result_values(result) when is_binary(result) do
-    result
-    |> String.split(",", trim: true)
-    |> Enum.map(&String.trim/1)
-    |> Enum.reject(&(&1 == ""))
-  end
-
-  defp provider_result_values(values) when is_list(values) do
-    Enum.flat_map(values, &provider_result_values/1)
-  end
-
-  defp provider_result_values(%{} = result) do
-    Enum.flat_map(@provider_result_map_value_keys, fn key ->
-      result
-      |> Map.get(key)
-      |> provider_result_values()
-    end)
-  end
-
-  defp provider_result_values(nil), do: []
-
-  defp provider_result_values(result) when is_atom(result) do
-    result
-    |> Atom.to_string()
-    |> provider_result_values()
-  end
-
-  defp provider_result_values(result)
-       when is_integer(result) or is_float(result) or is_boolean(result) do
-    result
-    |> to_string()
-    |> provider_result_values()
-  end
-
-  defp provider_result_values(_result), do: []
-
-  defp provider_result_artifact_value(nil), do: nil
-
-  defp provider_result_artifact_value(result) when is_binary(result) do
-    case String.trim(result) do
-      "" -> nil
-      _value -> result
-    end
-  end
-
-  defp provider_result_artifact_value(results) when is_list(results) do
-    case provider_result_values(results) do
-      [] -> nil
-      values -> Enum.join(values, ",")
-    end
-  end
-
-  defp provider_result_artifact_value(%{} = result) do
-    case provider_result_values(result) do
-      [] -> nil
-      values -> Enum.join(values, ",")
-    end
-  end
-
-  defp provider_result_artifact_value(result) when is_integer(result),
-    do: Integer.to_string(result)
-
-  defp provider_result_artifact_value(result) when is_float(result), do: Float.to_string(result)
-  defp provider_result_artifact_value(result) when is_boolean(result), do: Atom.to_string(result)
-
-  defp provider_result_artifact_value(result) when is_atom(result) do
-    result
-    |> Atom.to_string()
-    |> provider_result_artifact_value()
-  end
-
-  defp provider_result_artifact_value(_result), do: nil
 end

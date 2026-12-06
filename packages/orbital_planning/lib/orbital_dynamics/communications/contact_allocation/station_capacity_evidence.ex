@@ -1,6 +1,7 @@
 defmodule OrbitalDynamics.Communications.ContactAllocation.StationCapacityEvidence do
   @moduledoc false
 
+  alias OrbitalDynamics.Communications.SourceStationCalendar
   alias Orbital.Artifact.Encoding
 
   def invalid_station_capacity_declared?(contact, policy) do
@@ -62,8 +63,8 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.StationCapacityEviden
       contact["availability"],
       contact["station_calendar_status"]
     ] ++
-      source_station_calendar_availability_candidates(contact["source_station_calendar_entry"]) ++
-      source_station_calendar_availability_candidates(contact["source_station_calendar_overlaps"])
+      SourceStationCalendar.availability_candidates(contact["source_station_calendar_entry"]) ++
+      SourceStationCalendar.availability_candidates(contact["source_station_calendar_overlaps"])
   end
 
   defp station_availability_value?(value)
@@ -74,20 +75,6 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.StationCapacityEviden
 
   defp station_availability_severity(value, policy),
     do: Map.get(policy.station_availability_severity, value, 0)
-
-  defp source_station_calendar_availability_candidates(sources) when is_list(sources),
-    do: Enum.flat_map(sources, &source_station_calendar_availability_candidates/1)
-
-  defp source_station_calendar_availability_candidates(%{} = source) do
-    [
-      source["station_availability"],
-      source["availability"],
-      source["station_calendar_status"],
-      source["status"]
-    ]
-  end
-
-  defp source_station_calendar_availability_candidates(_source), do: []
 
   def required_capacity_fraction_value(contact, policy) do
     first_unit_interval(required_capacity_fraction_candidates(contact, policy))
