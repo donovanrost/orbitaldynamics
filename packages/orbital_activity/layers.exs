@@ -10,7 +10,7 @@
        "orbital/activity"
      ]
    ]},
-  # Hand-written contract validators the bridged specs still call (C5 follow-up: split them).
+  # Hand-written contract validators that spec `Checks` modules call.
   {:contracts, [paths: ["orbital/activity/contracts"]]},
   # Shared fragments the specs nest.
   {:artifact_fragments,

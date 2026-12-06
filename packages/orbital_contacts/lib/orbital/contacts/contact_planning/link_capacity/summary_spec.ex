@@ -222,8 +222,7 @@ defmodule Orbital.Contacts.ContactPlanning.LinkCapacity.SummarySpec do
   field(:station_calendar_provider_ids, list_of(:stable_id))
   field(:station_calendar_provider_entry_ids, list_of(:stable_id))
 
-  # Transitional bridge (SPEC_GUIDE "Bridging"): cross-field checks that still live in the
-  # hand-written validator, moved to orbital_planning with it. Primitive checks run first.
+  # Cross-field checks live in `Checks`; the primitive field checks derived above run first.
   def semantic_checks(artifact, path),
     do: Orbital.Contacts.ContactPlanning.LinkCapacity.Checks.summary_semantics([], path, artifact)
 end

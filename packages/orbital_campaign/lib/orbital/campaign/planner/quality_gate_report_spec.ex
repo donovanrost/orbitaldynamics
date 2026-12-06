@@ -73,8 +73,7 @@ defmodule Orbital.Campaign.Planner.QualityGateReportSpec do
   field :analysis_only_gate_ids, list_of(:stable_id)
   field :blocked_gate_ids, list_of(:stable_id)
 
-  # Transitional bridge (SPEC_GUIDE, "Bridging"): cross-field and replay checks stay in the
-  # hand-written validator; primitive field checks are derived above and run first.
+  # Cross-field checks live in `Checks`; the primitive field checks derived above run first.
   def semantic_checks(artifact, path),
     do:
       Orbital.Campaign.OperationalReadiness.Checks.validate_quality_gate_report(

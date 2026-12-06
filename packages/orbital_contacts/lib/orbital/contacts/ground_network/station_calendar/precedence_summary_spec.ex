@@ -83,8 +83,7 @@ defmodule Orbital.Contacts.GroundNetwork.StationCalendar.PrecedenceSummarySpec d
 
   field(:reserved_under_higher_precedence_contact_ids_by_reserved_by, map_of(list_of(:stable_id)))
 
-  # Transitional bridge (SPEC_GUIDE "Bridging"): cross-field checks that still live in the
-  # hand-written validator, moved to orbital_planning with it. Primitive checks run first.
+  # Cross-field checks live in `Checks`; the primitive field checks derived above run first.
   def semantic_checks(artifact, path),
     do:
       Orbital.Contacts.GroundNetwork.StationCalendar.Checks.semantics(

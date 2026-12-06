@@ -87,9 +87,7 @@ defmodule Orbital.Campaign.OperationalReadiness.QualityGateImportReadinessSummar
   field :review_timeline_ids, list_of(:string)
   field :timeline_ids_by_changed_field, map_of(list_of(:stable_id))
 
-  # Transitional bridge (SPEC_GUIDE, "Bridging"): the cross-field and replay checks still live in
-  # the hand-written validator. Primitive field checks are derived above and run first, so this
-  # only runs on artifacts that pass them.
+  # Cross-field checks live in `Checks`; the primitive field checks derived above run first.
   def semantic_checks(artifact, path),
     do:
       Orbital.Campaign.OperationalReadiness.Checks.validate_operational_quality_gate_import_readiness_summary(

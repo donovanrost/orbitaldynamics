@@ -97,8 +97,7 @@ defmodule Orbital.Contacts.ContactPlanning.ContactContention.ResolutionSummarySp
     map_of(number(min: 0.0))
   )
 
-  # Transitional bridge (SPEC_GUIDE "Bridging"): cross-field checks that still live in the
-  # hand-written validator, moved to orbital_planning with it. Primitive checks run first.
+  # Cross-field checks live in `Checks`; the primitive field checks derived above run first.
   def semantic_checks(artifact, path),
     do:
       Orbital.Contacts.ContactPlanning.ContactContention.Checks.contention_resolution_summary_semantics(

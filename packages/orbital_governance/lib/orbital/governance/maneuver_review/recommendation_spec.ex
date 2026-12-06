@@ -33,9 +33,7 @@ defmodule Orbital.Governance.ManeuverReview.RecommendationSpec do
 
   field(:validation_level, :string)
 
-  # Transitional bridge (SPEC_GUIDE, "Bridging"): the cross-field, replay and nested-contract
-  # checks still live in the hand-written validator. Primitive field checks are derived above
-  # and run first, so this only runs on artifacts that pass them.
+  # Cross-field checks live in `Checks`; the primitive field checks derived above run first.
   def semantic_checks(artifact, path),
     do:
       Orbital.Governance.ManeuverReview.RecommendationSpec.Checks.validate(

@@ -26,8 +26,7 @@ defmodule Orbital.Campaign.Planner.OptimizerContractSpec do
   field :scoring_policy, :map
   field :known_limits, list_of(:string)
 
-  # Transitional bridge (SPEC_GUIDE, "Bridging"): cross-field and replay checks stay in the
-  # hand-written validator; primitive field checks are derived above and run first.
+  # Cross-field checks live in `Checks`; the primitive field checks derived above run first.
   def semantic_checks(artifact, path),
     do:
       Orbital.Campaign.Planner.OptimizerContractSpec.Checks.validate_semantics(
