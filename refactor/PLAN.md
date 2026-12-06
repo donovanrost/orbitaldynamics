@@ -129,7 +129,7 @@ for it. The S2 node encodes this table as `packages.exs` and the `mix orbital.pa
 |---|---|
 | artifact | — |
 | lineage, assurance, foundation | artifact |
-| governance | artifact |
+| governance | activity (DEC-F7-1) |
 | activity, link | foundation |
 | astro | foundation, assurance |
 | propagators_nx, events, orbit_data, optimization | astro |
