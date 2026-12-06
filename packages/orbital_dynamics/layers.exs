@@ -9,20 +9,21 @@
   # Campaign planning, candidate refresh, operator review and scheduler handoff.
   {:campaign,
    [
-     # BUG-D1-1: still a cycle after D4 (scheduler_handoff, campaign_evidence, campaign_planner,
+     # BUG-D1-1: still a cycle after D4 (handoff_manifest, campaign_evidence, campaign_planner,
      # candidate_refresh, operational_readiness, operator_review, timeline_feedback_report). The
      # remaining upward edges are listed in refactor/analysis/campaign_back_edges.txt; G2/G3
      # split the namespaces and this option goes.
      namespace_cycles: false,
      paths: [
        "orbital_dynamics/access_event_result_admission",
-       "orbital_dynamics/scheduler_handoff",
+       "orbital_dynamics/cadence",
        "orbital_dynamics/campaign_evidence",
        "orbital_dynamics/campaign_planner",
        "orbital_dynamics/candidate_refresh",
        "orbital_dynamics/collection_latency_objective_type",
        "orbital_dynamics/constraint",
        "orbital_dynamics/constraints",
+       "orbital_dynamics/handoff_manifest",
        "orbital_dynamics/operational_readiness",
        "orbital_dynamics/operator_review",
        "orbital_dynamics/recommendation_risk_context",
