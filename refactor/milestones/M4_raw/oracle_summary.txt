@@ -1,0 +1,4 @@
+/private/tmp/m4a/oracle_m3.log:1 files differ
+/private/tmp/m4a/oracle_r3.log:identical (397 files)
+/private/tmp/m4a/oracle_baseline.log:done in 42s; 32 jobs, 1 errored
+/private/tmp/m4a/oracle_baseline.log:521 files differ
