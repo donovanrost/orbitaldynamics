@@ -1,8 +1,6 @@
 defmodule OrbitalDynamics.Schema.ContactAllocationProviderReservationContractsTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.Schema
-
   test "validates provider reservation request direction maps against rows" do
     request_row = %{
       "id" => "provider_request:request",
@@ -91,7 +89,7 @@ defmodule OrbitalDynamics.Schema.ContactAllocationProviderReservationContractsTe
 
     assert {:ok,
             %{"schema_contract" => "contact_allocation_provider_reservation_request_summary.v2"}} =
-             Schema.validate_artifact(summary)
+             Orbital.Artifact.Catalog.validate(summary)
 
     matched_review_row =
       review_row
@@ -109,7 +107,7 @@ defmodule OrbitalDynamics.Schema.ContactAllocationProviderReservationContractsTe
 
     assert {:ok,
             %{"schema_contract" => "contact_allocation_provider_reservation_request_summary.v2"}} =
-             Schema.validate_artifact(matched_review_summary)
+             Orbital.Artifact.Catalog.validate(matched_review_summary)
 
     invalid_match_status_routes =
       Map.merge(summary, %{
@@ -122,7 +120,7 @@ defmodule OrbitalDynamics.Schema.ContactAllocationProviderReservationContractsTe
       })
 
     assert {:error, invalid_match_status_routes_report} =
-             Schema.validate_artifact(invalid_match_status_routes)
+             Orbital.Artifact.Catalog.validate(invalid_match_status_routes)
 
     for field <- [
           "provider_reservation_request_contact_ids_by_match_status",
@@ -155,7 +153,7 @@ defmodule OrbitalDynamics.Schema.ContactAllocationProviderReservationContractsTe
     |> Enum.each(fn {field, stale_value, message} ->
       stale_summary = Map.put(summary, field, stale_value)
 
-      assert {:error, validation_report} = Schema.validate_artifact(stale_summary)
+      assert {:error, validation_report} = Orbital.Artifact.Catalog.validate(stale_summary)
 
       assert Enum.any?(
                validation_report["errors"],

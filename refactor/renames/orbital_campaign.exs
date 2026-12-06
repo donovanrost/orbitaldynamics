@@ -427,5 +427,12 @@
   {"OrbitalDynamics.Constraints.CampaignLocalTest", "Orbital.Campaign.Constraints.CampaignLocalTest"},
   {"OrbitalDynamics.OptimizerHardFeasibilityTest", "Orbital.Campaign.OptimizerHardFeasibilityTest"},
   {"OrbitalDynamics.OrbitDataOemInterpolationTest", "Orbital.Campaign.OrbitDataOemInterpolationTest"},
-  {"OrbitalDynamics.TimelineCandidateRejectionTest", "Orbital.Campaign.TimelineCandidateRejectionTest"}
+  {"OrbitalDynamics.TimelineCandidateRejectionTest", "Orbital.Campaign.TimelineCandidateRejectionTest"},
+  {"OrbitalDynamics.CampaignPlanner.CampaignEclipseFilteringTest", "Orbital.Campaign.Planner.CampaignEclipseFilteringTest"},
+  {"OrbitalDynamics.CampaignPlanner.CampaignObjectiveDownlinkTest", "Orbital.Campaign.Planner.CampaignObjectiveDownlinkTest"},
+  {"OrbitalDynamics.CampaignPlanner.CampaignStationAvailabilityTest", "Orbital.Campaign.Planner.CampaignStationAvailabilityTest"},
+  {"OrbitalDynamics.CampaignPlanner.V1LocalSearchSelectionTest", "Orbital.Campaign.Planner.V1LocalSearchSelectionTest"},
+  {"OrbitalDynamics.CampaignPlannerTest", "Orbital.Campaign.CampaignPlannerTest"},
+  {"OrbitalDynamics.HandoffManifest.CampaignLocalSearchImportTest", "Orbital.Campaign.HandoffManifest.CampaignLocalSearchImportTest"},
+  {"OrbitalDynamics.StudyResultArtifactTest", "Orbital.Campaign.StudyResultArtifactTest"}
 ]

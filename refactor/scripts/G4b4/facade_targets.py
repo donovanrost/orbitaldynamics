@@ -5,7 +5,9 @@ their (non-default) arguments unchanged to ONE package function. Superset of the
 import re, pathlib
 root = pathlib.Path(__file__).resolve().parents[3]
 def load():
-    src = (root/'packages/orbital_dynamics/test/support/facade_compat.ex').read_text()
+    f = root/'packages/orbital_dynamics/test/support/facade_compat.ex'
+    if not f.exists(): return {}   # shim deleted by G4b4
+    src = f.read_text()
     al = {}
     for base, asn in re.findall(r'^\s*alias\s+([\w.]+)(?:,\s*as:\s*(\w+))?\s*$', src, re.M):
         al[asn or base.split('.')[-1]] = base

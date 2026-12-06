@@ -9,7 +9,7 @@ defmodule OrbitalDynamics.StudyResultArtifactTest do
   alias Orbital.Foundation.Epoch
   alias Orbital.Foundation.Frame
   alias Orbital.Foundation.SurfaceSite
-  alias OrbitalDynamics.Schema
+
   alias Orbital.Foundation.Spacecraft
   alias Orbital.Foundation.StateVector
   alias Orbital.Studies.Study
@@ -93,7 +93,7 @@ defmodule OrbitalDynamics.StudyResultArtifactTest do
              "none"
 
     assert {:ok, %{"schema_contract" => "execution_report.v1"}} =
-             artifact.execution_report |> json_round_trip() |> Schema.validate_artifact()
+             artifact.execution_report |> json_round_trip() |> Orbital.Artifact.Catalog.validate()
 
     assert artifact.payload_metrics.schema_contract == "result_payload_metrics.v1"
     assert artifact.payload_metrics.encoding == "erlang_json_compact_utf8"
@@ -210,7 +210,7 @@ defmodule OrbitalDynamics.StudyResultArtifactTest do
     assert {:ok, %{"schema_contract" => "result_artifact.v2"}} =
              artifact
              |> json_round_trip()
-             |> Schema.validate_artifact(schema_contract: "result_artifact.v2")
+             |> Orbital.Artifact.Catalog.validate(schema_contract: "result_artifact.v2")
 
     assert :json.encode(artifact) |> IO.iodata_to_binary() =~ ~s("access_windows")
     assert :json.encode(artifact) |> IO.iodata_to_binary() =~ ~s("eclipse_intervals")
@@ -238,7 +238,7 @@ defmodule OrbitalDynamics.StudyResultArtifactTest do
     assert {:ok, %{"schema_contract" => "result_artifact.v2"}} =
              artifact
              |> json_round_trip()
-             |> Schema.validate_artifact(contract: "result_artifact.v2")
+             |> Orbital.Artifact.Catalog.validate(contract: "result_artifact.v2")
   end
 
   test "node distribution preserves atom and string nodes across results and errors" do
@@ -328,7 +328,7 @@ defmodule OrbitalDynamics.StudyResultArtifactTest do
     assert {:ok, %{"schema_contract" => "result_artifact.v2"}} =
              artifact
              |> json_round_trip()
-             |> Schema.validate_artifact(contract: "result_artifact.v2")
+             |> Orbital.Artifact.Catalog.validate(contract: "result_artifact.v2")
   end
 
   test "node distribution uses unknown for malformed results without a builder node" do
@@ -358,7 +358,7 @@ defmodule OrbitalDynamics.StudyResultArtifactTest do
     assert {:ok, %{"schema_contract" => "result_artifact.v2"}} =
              artifact
              |> json_round_trip()
-             |> Schema.validate_artifact(contract: "result_artifact.v2")
+             |> Orbital.Artifact.Catalog.validate(contract: "result_artifact.v2")
   end
 
   test "exports mode-specific access refinement evidence" do
@@ -424,7 +424,7 @@ defmodule OrbitalDynamics.StudyResultArtifactTest do
            ] = artifact.execution_report.failed_scenarios
 
     assert {:ok, %{"schema_contract" => "execution_report.v1"}} =
-             artifact.execution_report |> json_round_trip() |> Schema.validate_artifact()
+             artifact.execution_report |> json_round_trip() |> Orbital.Artifact.Catalog.validate()
   end
 
   test "preflights reusable result artifacts for manifest resume" do
@@ -489,7 +489,7 @@ defmodule OrbitalDynamics.StudyResultArtifactTest do
       )
 
     assert {:ok, result_set} =
-             OrbitalDynamics.run_study(study,
+             Orbital.Studies.Runner.run(study,
                ground_track_crossings: [
                  %{id: :prime_meridian, crossing: :longitude, longitude_deg: 0.0}
                ]
@@ -557,7 +557,7 @@ defmodule OrbitalDynamics.StudyResultArtifactTest do
     }
 
     assert {:ok, result_set} =
-             OrbitalDynamics.run_study(study,
+             Orbital.Studies.Runner.run(study,
                central_body: earth,
                run_id: "artifact-resume-run",
                manifest: manifest
@@ -582,7 +582,7 @@ defmodule OrbitalDynamics.StudyResultArtifactTest do
       )
 
     assert {:ok, result_set} =
-             OrbitalDynamics.run_study(study,
+             Orbital.Studies.Runner.run(study,
                ground_track_crossings: [
                  %{
                    id: :provider_prime_meridian,
@@ -803,7 +803,7 @@ defmodule OrbitalDynamics.StudyResultArtifactTest do
     assert {:ok, %{"schema_contract" => "monte_carlo_reproducibility_report.v1"}} =
              artifact.monte_carlo_reproducibility_report
              |> json_round_trip()
-             |> Schema.validate_artifact()
+             |> Orbital.Artifact.Catalog.validate()
   end
 
   defp result_set(metadata \\ %{}) do
@@ -827,7 +827,7 @@ defmodule OrbitalDynamics.StudyResultArtifactTest do
     station = SurfaceSite.new!(:equator, 0.0, 0.0)
 
     assert {:ok, result_set} =
-             OrbitalDynamics.run_study(study,
+             Orbital.Studies.Runner.run(study,
                ground_stations: [station],
                central_body: earth,
                sun_direction: {-1.0, 0.0, 0.0}
@@ -874,7 +874,9 @@ defmodule OrbitalDynamics.StudyResultArtifactTest do
         }
       )
 
-    assert {:ok, result_set} = OrbitalDynamics.run_study(study, central_body: CentralBody.earth())
+    assert {:ok, result_set} =
+             Orbital.Studies.Runner.run(study, central_body: CentralBody.earth())
+
     result_set
   end
 
@@ -896,7 +898,9 @@ defmodule OrbitalDynamics.StudyResultArtifactTest do
         propagator_opts: [max_step_s: 10.0]
       )
 
-    assert {:ok, result_set} = OrbitalDynamics.run_study(study, central_body: CentralBody.earth())
+    assert {:ok, result_set} =
+             Orbital.Studies.Runner.run(study, central_body: CentralBody.earth())
+
     result_set
   end
 
@@ -914,7 +918,7 @@ defmodule OrbitalDynamics.StudyResultArtifactTest do
     bad_scenario = %{scenario | id: :bad_artifact, initial_state: zero_radius_state()}
     study = Study.new!(:execution_failure_study, [bad_scenario], outputs: [:trajectories])
 
-    assert {:ok, result_set} = OrbitalDynamics.run_study(study, central_body: earth)
+    assert {:ok, result_set} = Orbital.Studies.Runner.run(study, central_body: earth)
     result_set
   end
 
