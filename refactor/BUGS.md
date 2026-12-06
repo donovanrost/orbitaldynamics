@@ -315,3 +315,15 @@ Append entries in the format given in AGENT_GUIDE.md. Fixed in batches after mil
 - Suspected cause: G4a rewrote only call syntax; these tests reference facade names as atoms / expect old task text. Belong to G4b2 (resources, link, timeline) and G4b3 (replanning).
 - Files: packages/orbital_dynamics/test/orbital_dynamics/{resource_state_trace,timeline}_test.exs, communications/downlink_link_budget_test.exs, test/mix/tasks/orbital_dynamics.level5_workflow_test.exs
 - Status: open (G4b1 fixed the same pattern in optimizer_local_search_output_budget_test: dropped the removed `OrbitalDynamics.certified_local_search` facade row; the two builder rows already cover `LocalSearchCertificate.build`)
+
+## BUG-R3-1: candidate-refresh ids depend on the BEAM md5 of the executable modules
+- Node: R3  | Tags: orbital_campaign, orbital_astro, [oracle], [test]
+- Symptom: editing only two error strings in `Orbital.Astro.Scenario` changed `model_assumptions.executable_beam_digests.scenario`, hence the `refresh_id` hash, failing `validation_test` "builds deterministic reference fixture reports" (fixture.artifact.candidate_refresh_execution.v1). Reverted the edit.
+- Suspected cause: `ExecutionPolicy.Executables` digests compiled modules; any source edit of those modules (including renames) changes ids baked into fixtures.
+- Files: packages/orbital_campaign/lib/orbital/campaign/candidate_refresh/execution_policy/executables.ex
+- Status: open (design smell; no artifact change in R3)
+
+## BUG-R3-2: top-package prose and strings still name OrbitalDynamics modules
+- Node: R3  | Tags: orbital_assurance, orbital_astro, orbital_evidence
+- Symptom: 4 artifact-visible strings (see DEC-R3-3) plus 2 Scenario error messages still say `OrbitalDynamics.*`; they need a content-change node that regenerates fixtures.
+- Status: open
