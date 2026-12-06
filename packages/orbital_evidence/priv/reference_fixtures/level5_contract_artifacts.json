@@ -111,7 +111,7 @@
       "model_limit_count": 14,
       "policy_fingerprint": "7478970e3e3ba420f1a3820421cee0e8a7739f224d14cf9cef520d0dfb5d08a6",
       "propagation_max_step_s": 10.0,
-      "refresh_id": "candidate_refresh:scenario_a:10b6864f770aff6b",
+      "refresh_id": "candidate_refresh:scenario_a:f97ebaef78190182",
       "scenario_id": "scenario_a",
       "schema_contract": "candidate_refresh_execution.v1",
       "snapshot_id": "snapshot_a",

@@ -184,6 +184,21 @@ defmodule Orbital.Campaign.CandidateRefresh.RunnerTest do
     assert changed["candidate_refresh_execution"]["refresh_id"] == changed["refresh_id"]
   end
 
+  test "refresh ids do not depend on the BEAM digests of the executable modules (BUG-R3-1)" do
+    assert {:ok, artifact} = CandidateRefresh.run(refresh(), generated_at: @generated_at)
+    policy = execution_policy(artifact)
+
+    other_digests =
+      Map.new(policy["executable_beam_digests"], fn {name, _digest} ->
+        {name, String.duplicate("0", 32)}
+      end)
+
+    refute other_digests == policy["executable_beam_digests"]
+
+    assert refresh_id_for_policy(Map.put(policy, "executable_beam_digests", other_digests)) ==
+             refresh_id_for_policy(policy)
+  end
+
   test "provider or detector drift changes canonical material and is rejected as a captured policy" do
     assert {:ok, artifact} = CandidateRefresh.run(refresh(), generated_at: @generated_at)
     policy = execution_policy(artifact)
